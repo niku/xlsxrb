@@ -878,12 +878,12 @@ module Xlsxrb
       class SheetViewListener
         include REXML::SAX2Listener
 
-        attr_reader :view, :pane, :selection, :pivot_selections
+        attr_reader :view, :pane, :selections, :pivot_selections
 
         def initialize
           @view = {}
           @pane = nil
-          @selection = nil
+          @selections = []
           @pivot_selections = []
           @inside_sheet_views = false
           @current_pivot_selection = nil
@@ -976,7 +976,11 @@ module Xlsxrb
             sel[:pane] = pn if pn
             acid = attributes["activeCellId"]
             sel[:active_cell_id] = acid.to_i if acid
-            @selection = sel if ac || sq || pn || acid
+            return unless ac || sq || pn || acid
+
+            # A pane has one selection. A frozen or split sheet has one for each of its panes.
+            @selections.reject! { |other| (other[:pane] || "topLeft") == (pn || "topLeft") }
+            @selections << sel
           when "pivotSelection"
             return unless @inside_sheet_views
 

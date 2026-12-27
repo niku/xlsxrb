@@ -1425,7 +1425,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     # caches/defaults, and PivotTable generated cache metadata.
     sheet_attrs = %i[
       name state sheet_properties sheet_view sheet_format page_margins page_setup
-      print_options header_footer sheet_protection freeze_pane split_pane selection
+      print_options header_footer sheet_protection freeze_pane split_pane selections
       auto_filter sort_state print_area print_titles outline_properties columns
       merged_cells hyperlinks comments threaded_comments data_validations
       conditional_formats tables sparkline_groups images row_breaks column_breaks

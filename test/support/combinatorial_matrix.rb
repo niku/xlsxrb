@@ -49,7 +49,7 @@ module Xlsxrb
         split_pane= state= tab_color= tab_ratio= workbook_properties= workbook_protection= workbook_view=
         columns custom_properties defined_names ignored_errors sheet_names show_sheet_tabs? styles
         merged_cells hyperlinks hyperlinks_by_ref tables data_validations conditional_formats comments threaded_comments sparkline_groups
-        pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns
+        pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns selections
         calc_properties calc_properties= sheet_calc_properties sheet_calc_properties=
       ].freeze
 

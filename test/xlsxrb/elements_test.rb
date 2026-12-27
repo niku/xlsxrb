@@ -9599,7 +9599,7 @@ class ElementsTest < Test::Unit::TestCase
     split_pane: [Xlsxrb::Elements::SplitPane, { x_split: 100 }],
     sort_state: [Xlsxrb::Elements::SortState, { ref: "A1:A3" }]
   }.freeze
-  # The reader of an attribute of Worksheet: the name that 0.4.0 gives the attribute where it has one.
+  # The reader of an attribute of Worksheet: one that does not warn where 0.4.0 renames the attribute.
   def worksheet_reader(key)
     key == :sheet_calc_properties ? :sheet_calculation_properties : key
   end
@@ -9626,7 +9626,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Worksheet.new builds single elements from Hashes, keeps elements as given, and reads nil as the default or none" do
-    WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).each do |key, (klass, spec)|
+    WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS.except(:selection)).each do |key, (klass, spec)|
       element = klass.new(**spec)
       built = Xlsxrb::Elements::Worksheet.new(name: "S", key => spec).public_send(worksheet_reader(key))
       assert_equal(element, built, key)
@@ -9654,12 +9654,35 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(%w[A1], Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: { cell_watches: %w[A1] }).cell_watches)
   end
 
-  test "Worksheet.new reads a selection list element by element" do
-    element = Xlsxrb::Elements::Selection.new(pane: :bottom_right, active_cell: "C3")
-    selection = Xlsxrb::Elements::Worksheet.new(name: "S", selection: [{ active_cell: "B2" }, element]).selection
-    assert_equal([Xlsxrb::Elements::Selection.new(active_cell: "B2"), element], selection)
-    assert_instance_of(Xlsxrb::Elements::Selection, selection.first)
-    assert_same(element, selection.last)
+  test "Worksheet.new takes one selection or a list, and selections reads them as an Array" do
+    warning = "Elements::Worksheet#selection is deprecated and will be removed in 0.4.0; use selections, which is always an Array."
+    top = Xlsxrb::Elements::Selection.new(active_cell: "B2")
+    bottom = Xlsxrb::Elements::Selection.new(pane: :bottom_right, active_cell: "C3")
+    sheet = ->(**options) { Xlsxrb::Elements::Worksheet.new(name: "S", **options) }
+
+    [sheet.call(selection: [top.to_h, bottom]), sheet.call(selections: [top.to_h, bottom])].each do |ws|
+      assert_equal([top, bottom], ws.selections)
+      assert_instance_of(Xlsxrb::Elements::Selection, ws.selections.first)
+      assert_same(bottom, ws.selections.last)
+      assert_true(ws.selections.frozen?)
+      assert_equal([top, bottom], ws.with(name: "T").selections)
+      assert_equal([top], ws.with(selections: [top]).selections)
+      assert_equal([top], ws.with(selection: top).selections)
+      assert_equal([], ws.with(selection: nil).selections)
+      assert_equal([], ws.with(selections: nil).selections)
+      assert_equal([top, bottom], ws.deconstruct_keys([:selections])[:selections])
+      assert_false(ws.deconstruct_keys(nil).key?(:selections))
+    end
+    assert_equal(sheet.call(selection: [top, bottom]), sheet.call(selections: [top, bottom]))
+    assert_not_equal(sheet.call(selections: [bottom]), sheet.call(selections: [top, bottom]))
+    assert_deprecated(warning) { assert_equal([top, bottom], sheet.call(selection: [top, bottom]).selection) }
+    assert_deprecated(warning) { assert_equal([top, bottom], sheet.call(selection: [top, bottom]).with(name: "T").selection) }
+    assert_deprecated(warning) { assert_same(bottom, sheet.call(selections: [top, bottom]).selection) }
+    assert_deprecated(warning) { assert_same(bottom, sheet.call(selections: [top, bottom]).with(name: "T").selection) }
+    assert_deprecated(warning) { assert_same(top, sheet.call(selection: top).selection) }
+    assert_deprecated(warning) { assert_nil(sheet.call.selection) }
+    assert_equal([], sheet.call.selections)
+    assert_raise(ArgumentError.new("Xlsxrb::Elements::Worksheet takes :selections or :selection, not both")) { sheet.call(selection: top, selections: [top]) }
   end
 
   test "Worksheet.new reads page breaks from elements, Hashes, and row numbers or column letters" do
@@ -9848,8 +9871,8 @@ class ElementsTest < Test::Unit::TestCase
     lists = WORKSHEET_LIST_ELEMENTS.transform_values { |klass, spec| [klass.new(**spec)] }
     singles = WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).transform_values { |klass, spec| klass.new(**spec) }
     values = WORKSHEET_PLAIN_VALUES.merge(lists, singles)
-    # sheet_calculation_properties is the other keyword of sheet_calc_properties.
-    keywords = Xlsxrb::Elements::Worksheet.instance_method(:initialize).parameters.map(&:last) - [:sheet_calculation_properties]
+    # sheet_calculation_properties and selections are the other keywords of sheet_calc_properties and selection.
+    keywords = Xlsxrb::Elements::Worksheet.instance_method(:initialize).parameters.map(&:last) - %i[sheet_calculation_properties selections]
     assert_equal(keywords.sort, values.keys.sort)
 
     read = ->(ws) { { **ws.to_h, unmapped_data: ws.unmapped_data, errors: ws.errors.map(&:to_s) } }

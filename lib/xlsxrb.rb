@@ -1360,13 +1360,7 @@ module Xlsxrb
       sd[:freeze_pane] = ws.freeze_pane.respond_to?(:to_h) ? ws.freeze_pane.to_h : ws.freeze_pane if ws.respond_to?(:freeze_pane) && ws.freeze_pane
       sd[:split_pane] = ws.split_pane.respond_to?(:to_h) ? ws.split_pane.to_h : ws.split_pane if ws.respond_to?(:split_pane) && ws.split_pane
       sd[:sheet_view] = ws.sheet_view.respond_to?(:to_h) ? ws.sheet_view.to_h : ws.sheet_view if ws.respond_to?(:sheet_view) && ws.sheet_view && !ws.sheet_view.empty?
-      if ws.respond_to?(:selection) && ws.selection
-        sd[:selection] = if ws.selection.is_a?(Array)
-                           ws.selection.map { |sel| sel.respond_to?(:to_h) ? sel.to_h : sel }
-                         else
-                           ws.selection.respond_to?(:to_h) ? ws.selection.to_h : ws.selection
-                         end
-      end
+      sd[:selection] = ws.selections.map(&:to_h) if ws.respond_to?(:selections) && !ws.selections.empty?
       sd[:selection] ||= ws.sheet_view[:selection] if ws.respond_to?(:sheet_view) && ws.sheet_view.is_a?(Hash) && ws.sheet_view[:selection]
       sd[:page_setup] = ws.page_setup.respond_to?(:to_h) ? ws.page_setup.to_h : ws.page_setup if ws.respond_to?(:page_setup) && ws.page_setup && !ws.page_setup.empty?
       sd[:page_margins] = ws.page_margins.respond_to?(:to_h) ? ws.page_margins.to_h : ws.page_margins if ws.respond_to?(:page_margins) && ws.page_margins && !ws.page_margins.empty?
@@ -1746,8 +1740,8 @@ module Xlsxrb
       fallbacks.find { |f| zip_reader.entry?(f) }
     end
 
-    #: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?col_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selection: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calc_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?) -> Elements::Worksheet
-    def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil, type_cast: false, max_cells: nil, cell_counter: nil)
+    #: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?col_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calc_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?) -> Elements::Worksheet
+    def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selections: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil, type_cast: false, max_cells: nil, cell_counter: nil)
       sheet_dimension = dimension || sheet_xml&.slice(/<(?:[a-zA-Z0-9_]+:)?dimension\b[^>]*\bref=["']([^"']+)["']/, 1)
       if sheet_xml.nil? || sheet_xml.empty?
         return Elements::Worksheet.new(
@@ -1767,7 +1761,7 @@ module Xlsxrb
           print_options: print_options || {}, sheet_protection: sheet_protection, sheet_view: sheet_view || {},
           sheet_properties: sheet_properties || {}, sheet_format: sheet_format || {}, row_breaks: row_breaks || [], column_breaks: column_breaks || [],
           protected_ranges: protected_ranges || [], cell_watches: cell_watches || [], ignored_errors: ignored_errors || [],
-          phonetic_properties: phonetic_properties, selection: selection, sheet_calc_properties: sheet_calc_properties,
+          phonetic_properties: phonetic_properties, selections: selections, sheet_calc_properties: sheet_calc_properties,
           background_image: background_image,
           threaded_comments: threaded_comments || []
         )
@@ -1827,7 +1821,7 @@ module Xlsxrb
         freeze_pane: freeze_pane,
         split_pane: split_pane,
         sheet_view: sheet_view,
-        selection: selection,
+        selections: selections,
         sheet_protection: sheet_protection,
         sheet_properties: sheet_properties,
         sheet_format: sheet_format,
@@ -1899,7 +1893,7 @@ module Xlsxrb
         cell_watches: meta[:cell_watches],
         ignored_errors: meta[:ignored_errors],
         phonetic_properties: meta[:phonetic_properties],
-        selection: meta[:selection],
+        selections: meta[:selections],
         sheet_calc_properties: meta[:sheet_calc_properties],
         background_image: sheet_bg_image,
         threaded_comments: sheet_threaded_comments
@@ -1945,8 +1939,8 @@ module Xlsxrb
       xml_src
     end
 
-    #: (String metadata_xml, columns: Array[Elements::Column]?, merged_cells: Array[String]?, auto_filter: String?, filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, sort_state: Hash[Symbol, untyped]?, freeze_pane: Hash[Symbol, untyped]?, split_pane: Hash[Symbol, untyped]?, sheet_view: Hash[Symbol, untyped]?, selection: untyped?, sheet_protection: Hash[Symbol, untyped]?, sheet_properties: Hash[Symbol, untyped]?, sheet_format: Hash[Symbol, untyped]?, page_setup: Hash[Symbol, untyped]?, page_margins: Hash[Symbol, untyped]?, header_footer: Hash[Symbol, untyped]?, print_options: Hash[Symbol, untyped]?, row_breaks: Array[untyped]?, column_breaks: Array[untyped]?, protected_ranges: Array[Hash[Symbol, untyped]]?, cell_watches: Array[String]?, ignored_errors: Array[Hash[Symbol, untyped]]?, phonetic_properties: Hash[Symbol, untyped]?, sheet_calc_properties: Hash[Symbol, untyped]?, sparkline_groups: untyped?) -> Hash[Symbol, untyped]
-    def parse_worksheet_metadata(metadata_xml, columns:, merged_cells:, auto_filter:, filter_columns:, sort_state:, freeze_pane:, split_pane:, sheet_view:, selection:, sheet_protection:, sheet_properties:, sheet_format:, page_setup:, page_margins:, header_footer:, print_options:, row_breaks:, column_breaks:, protected_ranges:, cell_watches:, ignored_errors:, phonetic_properties:, sheet_calc_properties:, sparkline_groups:)
+    #: (String metadata_xml, columns: Array[Elements::Column]?, merged_cells: Array[String]?, auto_filter: String?, filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, sort_state: Hash[Symbol, untyped]?, freeze_pane: Hash[Symbol, untyped]?, split_pane: Hash[Symbol, untyped]?, sheet_view: Hash[Symbol, untyped]?, selections: untyped?, sheet_protection: Hash[Symbol, untyped]?, sheet_properties: Hash[Symbol, untyped]?, sheet_format: Hash[Symbol, untyped]?, page_setup: Hash[Symbol, untyped]?, page_margins: Hash[Symbol, untyped]?, header_footer: Hash[Symbol, untyped]?, print_options: Hash[Symbol, untyped]?, row_breaks: Array[untyped]?, column_breaks: Array[untyped]?, protected_ranges: Array[Hash[Symbol, untyped]]?, cell_watches: Array[String]?, ignored_errors: Array[Hash[Symbol, untyped]]?, phonetic_properties: Hash[Symbol, untyped]?, sheet_calc_properties: Hash[Symbol, untyped]?, sparkline_groups: untyped?) -> Hash[Symbol, untyped]
+    def parse_worksheet_metadata(metadata_xml, columns:, merged_cells:, auto_filter:, filter_columns:, sort_state:, freeze_pane:, split_pane:, sheet_view:, selections:, sheet_protection:, sheet_properties:, sheet_format:, page_setup:, page_margins:, header_footer:, print_options:, row_breaks:, column_breaks:, protected_ranges:, cell_watches:, ignored_errors:, phonetic_properties:, sheet_calc_properties:, sparkline_groups:)
       listeners = []
 
       col_listener = if columns.nil? && metadata_xml.include?("<cols")
@@ -1979,7 +1973,7 @@ module Xlsxrb
                       listeners << l
                       l
                     end
-      need_sv = freeze_pane.nil? || split_pane.nil? || sheet_view.nil? || selection.nil?
+      need_sv = freeze_pane.nil? || split_pane.nil? || sheet_view.nil? || selections.nil?
       sv_listener = if need_sv && metadata_xml.include?("<sheetView")
                       l = Ooxml::Reader::SheetViewListener.new
                       listeners << l
@@ -2055,11 +2049,11 @@ module Xlsxrb
       end
 
       sheet_view_data = if !need_sv
-                          { view: sheet_view, pane: freeze_pane || split_pane, selection: selection }
+                          { view: sheet_view, pane: freeze_pane || split_pane, selections: selections }
                         elsif sv_listener
-                          { view: sv_listener.view, pane: sv_listener.pane, selection: sv_listener.selection }
+                          { view: sv_listener.view, pane: sv_listener.pane, selections: sv_listener.selections }
                         else
-                          { view: {}, pane: nil, selection: nil }
+                          { view: {}, pane: nil, selections: [] }
                         end
 
       resolved_sparklines = sparkline_groups || (sg_listener ? sg_listener.groups : []).map do |grp|
@@ -2077,7 +2071,7 @@ module Xlsxrb
         freeze_pane: freeze_pane || (sheet_view_data[:pane] if sheet_view_data[:pane] && sheet_view_data[:pane][:state] == :frozen),
         split_pane: split_pane || (sheet_view_data[:pane] if sheet_view_data[:pane] && sheet_view_data[:pane][:state] != :frozen),
         sheet_view: sheet_view || sheet_view_data[:view] || {},
-        selection: selection || sheet_view_data[:selection],
+        selections: selections || sheet_view_data[:selections],
         sheet_protection: sheet_protection || prot_listener&.protection,
         sheet_properties: sheet_properties || pr_listener&.properties || {},
         sheet_format: sheet_format || fmt_listener&.properties || {},

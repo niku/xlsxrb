@@ -1072,9 +1072,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.split_pane = { "x_split" => 100 }
         assert_equal({ x_split: 100, y_split: 0, state: :split }, s.split_pane.to_h)
         s.selection = [{ active_cell: "A1" }, Xlsxrb::Elements::Selection.new(pane: :top_right, active_cell: "B1")]
-        assert_equal([{ active_cell: "A1" }, { pane: :top_right, active_cell: "B1" }], s.selection.map(&:to_h))
+        assert_equal([{ active_cell: "A1" }, { pane: :top_right, active_cell: "B1" }], s.selections.map(&:to_h))
         s.selection = { "active_cell" => "C3" }
-        assert_equal({ active_cell: "C3" }, s.selection.to_h)
+        assert_equal([{ active_cell: "C3" }], s.selections.map(&:to_h))
         s.phonetic_properties = Xlsxrb::Elements::PhoneticProperties.new(font_id: 3, type: :hiragana)
         assert_equal({ font_id: 3, type: :hiragana }, s.phonetic_properties.to_h)
         s.phonetic_properties = 2
@@ -1126,6 +1126,65 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       Xlsxrb.write(again, Xlsxrb.load(StringIO.new(io.string)))
       assert_equal("_xlfn.IFS(TRUE,1)", Xlsxrb.load(StringIO.new(again.string)).sheet(0).rows[1].cells[1].formula.expression)
     end
+  end
+
+  test "each pane of a sheet keeps its selection when it is written, read, and written again" do
+    warning = "Reading selection of a sheet is deprecated and will be removed in 0.4.0; use selections, which is always an Array."
+    top = { pane: :top_right, active_cell: "C1", sqref: "C1" }
+    block = lambda do |w|
+      w.sheet("S") do |s|
+        s.freeze_pane(row: 1, column: 1)
+        assert_equal([], s.selections)
+        assert_deprecated(warning) { assert_nil(s.selection) }
+        s.selection("A1")
+        s.selection("C1", pane: :top_right)
+        s.selection("B5", pane: :bottom_right)
+        s.selection("B2", pane: :top_left)
+        s.selection("D4:E5", pane: :bottom_right)
+        expected = [top, { active_cell: "B2", sqref: "B2", pane: :top_left }, { active_cell: "D4", sqref: "D4:E5", pane: :bottom_right }]
+        assert_equal(expected, s.selections.map(&:to_h))
+        assert_deprecated(warning) { assert_equal(s.selections, s.selection) }
+        s.row([1])
+      end
+      w.sheet("One") do |s|
+        s.selection("B2")
+        assert_deprecated(warning) { assert_equal(s.selections.first, s.selection) }
+      end
+      w.sheet("None") { |s| s.row([1]) }
+    end
+    workbook = Xlsxrb.build(&block)
+    built = StringIO.new
+    Xlsxrb.write(built, workbook)
+    streamed = StringIO.new
+    Xlsxrb.write(streamed, &block)
+
+    [built, streamed].each do |io|
+      read = Xlsxrb.load(StringIO.new(io.string))
+      again = StringIO.new
+      Xlsxrb.write(again, read)
+      [read, Xlsxrb.load(StringIO.new(again.string))].each do |loaded|
+        assert_equal(workbook.sheets.map(&:selections), loaded.sheets.map(&:selections))
+        assert_equal([3, 1, 0], loaded.sheets.map { |sheet| sheet.selections.size })
+      end
+      loaded_warning = "Elements::Worksheet#selection is deprecated and will be removed in 0.4.0; use selections, which is always an Array."
+      assert_deprecated(loaded_warning) { assert_equal("D4", read.sheet(0).selection.active_cell) }
+      Xlsxrb.read(StringIO.new(io.string)) do |sheet|
+        next unless sheet.name == "S"
+
+        assert_equal(workbook.sheet(0).selections, sheet.selections)
+        assert_deprecated("StreamSheet#selection is deprecated and will be removed in 0.4.0; use selections.") { assert_equal("D4", sheet.selection.active_cell) }
+      end
+    end
+  end
+
+  test "a file with two selections for one pane is read with the last" do
+    data = StringIO.new
+    Xlsxrb.write(data) { |w| w.sheet("S") { |s| s.selection("A1") } }
+    parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(data.string), &:read_all)
+    xml = parts["xl/worksheets/sheet1.xml"].sub(%r{<selection[^>]*/>}) { |tag| "#{tag}<selection pane=\"topRight\" activeCell=\"C1\"/><selection/><selection pane=\"topLeft\" activeCell=\"B2\"/>" }
+    listener = Xlsxrb::Ooxml::Reader::SheetViewListener.new
+    Xlsxrb::Ooxml::XmlParser.parse(xml, listener)
+    assert_equal(%w[C1 B2], listener.selections.map { |selection| selection[:active_cell] })
   end
 
   test "print_titles in generate API" do

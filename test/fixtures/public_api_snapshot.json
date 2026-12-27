@@ -10028,9 +10028,16 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Worksheet#selection": {
+      "kind": "method",
+      "signatures": [
+        "() -> (Elements::Selection | Array[Elements::Selection])?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::Worksheet#selections": {
       "kind": "attr_reader",
       "signatures": [
-        "(Elements::Selection | Array[Elements::Selection])?"
+        "Array[Elements::Selection]"
       ],
       "deprecated": false
     },
@@ -10816,6 +10823,13 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::Selection?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::StreamSheet#selections": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Selection]"
       ],
       "deprecated": false
     },
@@ -11713,6 +11727,13 @@
       "kind": "method",
       "signatures": [
         "(Elements::Selection | Array[Elements::Selection | Hash[Symbol, untyped]] | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::StreamWriter::WorksheetProxy#selections": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Selection]"
       ],
       "deprecated": false
     },
@@ -13450,6 +13471,13 @@
       "kind": "method",
       "signatures": [
         "(Elements::Selection | Array[Elements::Selection | Hash[Symbol, untyped]] | Hash[Symbol, untyped] | nil opts) -> void"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::WorksheetBuilder#selections": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[Elements::Selection]"
       ],
       "deprecated": false
     },

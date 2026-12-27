@@ -1,7 +1,11 @@
 ## [Unreleased]
 
+### Added
+- `selections` of a sheet, in `Xlsxrb.build`, a stream, `Xlsxrb.load`, and `Xlsxrb.read`: the selection of each pane as an Array of `Elements::Selection`, which is empty when the sheet has none. `Elements::Worksheet.new` and `with` take `selections:`.
+
 ### Deprecated
 - From version 0.4.0, a formula is read with the function names that Excel shows: `cell.formula.expression` will be `XLOOKUP(1,A:A,B:B)` where it is `_xlfn.XLOOKUP(1,A:A,B:B)` now. No warning is given when a formula is read. Code that compares formulas with a prefixed name has to compare them with the plain one then ([ADR 0049](docs/adr/0049-formulas-have-the-function-names-excel-shows.md)).
+- Reading `selection` of a sheet warns; use `selections`, which is always an Array. It was one `Elements::Selection` or an Array of them, depending on the sheet, and is removed in 0.4.0. Writing with `selection("B2")` and `selection = { active_cell: "B2" }` stays.
 
 ### Fixed
 - A print area of several ranges (`s.print_area = "A1:B2,D1:E2"`) is written with the name of the sheet before each range in `Xlsxrb.build` and in a stream. Excel did not open a file in which only the first range had it. The print area and the print titles of a sheet with a comma in its name are read whole.
@@ -9,6 +13,7 @@
 - Text in an encoding other than UTF-8, such as Shift_JIS or UTF-16, is converted to UTF-8 when it is written, in a cell, a formula, a comment, the name of a sheet, a defined name, and every other text of a workbook. It raised `Encoding::CompatibilityError`. Binary text is taken as UTF-8 everywhere, as it was in cells, and text with a character that Unicode does not have raises `EncodingError`.
 - `freeze_pane=`, `split_pane=`, `selection=`, and `phonetic_properties=` of a sheet raise `ArgumentError` for an unknown key, a reference that is not a cell, and a value that is neither a Hash nor a value object. `s.freeze_pane = { rows: 1 }` froze nothing and said nothing. They take String keys, which the first two ignored, and `phonetic_properties=` takes an `Elements::PhoneticProperties`, whose values it dropped.
 - A formula with a function that was added to Excel after the file format, such as `XLOOKUP`, `IFS`, `STDEV.S`, or `LET`, is written with the prefix the file needs (`_xlfn.XLOOKUP`), in a cell, a conditional format, a data validation, a defined name, and a column of a table ([ADR 0049](docs/adr/0049-formulas-have-the-function-names-excel-shows.md)). Excel showed `#NAME?` for `Xlsxrb.formula("XLOOKUP(1,A:A,B:B)")`, and did not open a file with `FILTER` or `SORT`. The names that `LET` and `LAMBDA` declare get their prefix too. A formula that has the prefixes already is written as before.
+- A frozen or split sheet keeps the selection of each of its panes. `Xlsxrb.load` and `Xlsxrb.read` kept the last one in the file, so writing the workbook again lost the others, and a second call of `s.selection("B5", pane: :bottom_right)` dropped the first one of another pane.
 
 ## [0.3.5] - 2026-12-27
 

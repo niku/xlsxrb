@@ -1679,7 +1679,7 @@ module Xlsxrb
         listener = SheetViewListener.new
         parser.listen(listener)
         parser.parse
-        { view: listener.view, pane: listener.pane, selection: listener.selection, pivot_selections: listener.pivot_selections }
+        { view: listener.view, pane: listener.pane, selection: listener.selections.last, pivot_selections: listener.pivot_selections }
       end
 
       def parse_worksheet_print_page(xml)

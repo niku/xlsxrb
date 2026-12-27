@@ -2727,6 +2727,11 @@ module Xlsxrb
     # : (?x_split: Numeric?, ?y_split: Numeric?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> Hash[Symbol, untyped]
     def self.split_pane_attributes: (?x_split: Numeric?, ?y_split: Numeric?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> Hash[Symbol, untyped]
 
+    # Returns the selections of a sheet, +current+, with +selection+ in the place of the one of the
+    # same pane. One selection is a Hash, and several are an Array of them, as +selection=+ takes them.
+    # : ((Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])? current, Hash[Symbol, untyped] selection) -> (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])
+    def self.with_selection: ((Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])? current, Hash[Symbol, untyped] selection) -> (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])
+
     # Returns the attributes of the selection of a pane given to +selection=+.
     #
     # @param spec [Hash, Elements::Selection]

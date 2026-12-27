@@ -817,10 +817,13 @@ module Xlsxrb
       # : (Elements::SplitPane | Hash[Symbol, untyped] | nil opts) -> void
       def split_pane=: (Elements::SplitPane | Hash[Symbol, untyped] | nil opts) -> void
 
-      # Sets or queries the active/selected cell on the sheet (<selection>).
+      # Adds the active cell and the selected ranges of a pane (<selection>).
+      #
+      # A frozen or split sheet has a selection for each of its panes. A call for another +pane+ adds
+      # its selection, and one for the same pane replaces it.
       #
       # When called with no arguments, returns the selection ({Elements::Selection}, Array, or nil).
-      # When called with arguments, updates the selection and returns nil.
+      # That is deprecated and removed in 0.4.0; use {#selections}.
       #
       # @param active_cell [String, nil] Cell reference (e.g. "A1") or range (e.g. "A1:D10").
       # @param sqref [String, nil] Selection range.
@@ -831,6 +834,13 @@ module Xlsxrb
       # : (?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void
       def selection: () -> (Elements::Selection | Array[Elements::Selection])?
                    | (?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void
+
+      # Returns the selection of each pane defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::Selection>] A frozen copy; {#selection} adds to the sheet.
+      # @api public
+      # : () -> Array[Elements::Selection]
+      def selections: () -> Array[Elements::Selection]
 
       # Sets or clears the selection configuration.
       #

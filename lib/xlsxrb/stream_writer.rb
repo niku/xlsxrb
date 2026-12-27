@@ -1216,10 +1216,13 @@ module Xlsxrb
         @writer.__send__(:_sheet_split_pane=, opts)
       end
 
-      # Sets or queries the active/selected cell on the sheet (<selection>).
+      # Adds the active cell and the selected ranges of a pane (<selection>).
+      #
+      # A frozen or split sheet has a selection for each of its panes. A call for another +pane+ adds
+      # its selection, and one for the same pane replaces it.
       #
       # When called with no arguments, returns the selection ({Elements::Selection}, Array, or nil).
-      # When called with arguments, updates the selection and returns nil.
+      # That is deprecated and removed in 0.4.0; use {#selections}.
       #
       # @param active_cell [String, nil] Cell reference (e.g. "A1") or range (e.g. "A1:D10").
       # @param sqref [String, nil] Selection range.
@@ -1232,6 +1235,17 @@ module Xlsxrb
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
         @writer.__send__(:_sheet_selection, ...)
+      end
+
+      # Returns the selection of each pane defined for this worksheet so far, as a built worksheet holds them.
+      #
+      # @return [Array<Elements::Selection>] A frozen copy; {#selection} adds to the sheet.
+      # @api public
+      #: () -> Array[Elements::Selection]
+      def selections
+        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
+
+        @writer.__send__(:_sheet_held_as, :selections)
       end
 
       # Sets or clears the selection configuration.
@@ -2955,6 +2969,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("selection") unless active_cell.nil? && sqref.nil? && pane.nil?
       if active_cell.nil? && sqref.nil? && pane.nil?
+        Deprecation.warn("Reading selection of a sheet is deprecated and will be removed in 0.4.0; use selections, which is always an Array.", uplevel: nil)
         return nil if @current_selection.nil?
         return @current_selection.map { |s| Elements::Selection.new(**s) } if @current_selection.is_a?(Array)
 
@@ -2970,7 +2985,7 @@ module Xlsxrb
       DslHelpers.validate_selection_refs!(active_cell, sqref)
       sel = { active_cell: active_cell, sqref: sqref }
       sel[:pane] = Elements::Enums.normalize_input!(:pane, pane, name: :pane) if pane
-      @current_selection = sel
+      @current_selection = DslHelpers.with_selection(@current_selection, sel)
       nil
     end
 
@@ -3327,6 +3342,7 @@ module Xlsxrb
              when :protected_ranges then @current_protected_ranges
              when :cell_watches then @current_cell_watches
              when :filter_columns then @current_filter_columns
+             when :selections then [@current_selection].flatten.compact
              end
       Elements::Worksheet.new(name: @current_sheet, reader => held).public_send(reader)
     end

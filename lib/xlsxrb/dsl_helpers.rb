@@ -5073,6 +5073,15 @@ module Xlsxrb
       entry
     end
 
+    # Returns the selections of a sheet, +current+, with +selection+ in the place of the one of the
+    # same pane. One selection is a Hash, and several are an Array of them, as +selection=+ takes them.
+    #: ((Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])? current, Hash[Symbol, untyped] selection) -> (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])
+    def self.with_selection(current, selection)
+      pane = selection[:pane] || :top_left
+      others = [current].flatten.compact.reject { |other| (other[:pane] || :top_left) == pane }
+      others.empty? ? selection : [*others, selection]
+    end
+
     # Returns the attributes of the selection of a pane given to +selection=+.
     #
     # @param spec [Hash, Elements::Selection]

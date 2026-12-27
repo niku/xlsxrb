@@ -438,9 +438,18 @@ module Xlsxrb
     # : () -> Elements::SortState?
     def sort_state: () -> Elements::SortState?
 
-    # Returns selection settings for this worksheet, or nil if none.
+    # Returns the selection of each pane of this worksheet, in the order of the file. A sheet that
+    # is neither frozen nor split has one pane.
+    #
+    # @return [Array<Elements::Selection>]
+    # @api public
+    # : () -> Array[Elements::Selection]
+    def selections: () -> Array[Elements::Selection]
+
+    # Returns the last selection of this worksheet, or nil if none.
     #
     # @return [Elements::Selection, nil]
+    # @deprecated Removed in 0.4.0. Use {#selections}, which has the selection of each pane.
     # @api public
     # : () -> Elements::Selection?
     def selection: () -> Elements::Selection?

@@ -8519,12 +8519,12 @@ class WriterTest < Test::Unit::TestCase
       # Verify reader
       wb = Xlsxrb.load(path)
       s1 = wb.sheets[0]
-      assert_equal({ active_cell: "B2", sqref: "B2:C3", pane: :bottom_right }, s1.selection.to_h)
+      assert_equal({ active_cell: "B2", sqref: "B2:C3", pane: :bottom_right }, s1.selections.first.to_h)
       assert_true(s1.sheet_view.tab_selected?)
       assert_equal(120, s1.sheet_view.zoom_scale_normal)
 
       s2 = wb.sheets[1]
-      assert_nil(s2.selection)
+      assert_empty(s2.selections)
       assert_false(s2.sheet_view.tab_selected?)
       assert_equal(85, s2.sheet_view.zoom_scale)
     end

@@ -242,7 +242,7 @@ module Xlsxrb
 
         attr_reader pane: untyped
 
-        attr_reader selection: untyped
+        attr_reader selections: untyped
 
         attr_reader pivot_selections: untyped
 

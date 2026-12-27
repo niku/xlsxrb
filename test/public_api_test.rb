@@ -364,7 +364,7 @@ class PublicApiTest < Test::Unit::TestCase
 
     xml = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_entry("xl/worksheets/sheet1.xml")
     assert_equal(%w[topRight bottomLeft bottomRight], xml.scan(/<selection pane="(\w+)"/).flatten)
-    assert_equal("C2", Xlsxrb.load(StringIO.new(data)).sheets.first.selection.active_cell)
+    assert_equal(%w[C1 A2 C2], Xlsxrb.load(StringIO.new(data)).sheets.first.selections.map(&:active_cell))
   end
 
   test "read and load report a missing path as Errno::ENOENT" do
@@ -651,7 +651,7 @@ class PublicApiTest < Test::Unit::TestCase
     # What a stream keeps for a sheet is read while the sheet is the one being written.
     sheet_collections = %i[
       merged_cells hyperlinks hyperlinks_by_ref tables data_validations conditional_formats comments threaded_comments sparkline_groups
-      pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns
+      pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns selections
     ]
 
     # Every public method is either in a table above or named here, so a new method has to be classified.
@@ -729,6 +729,7 @@ class PublicApiTest < Test::Unit::TestCase
         read[[key, :empty]] = SHEET_COLLECTION_READERS.to_h { |name| [name, s.public_send(name)] }
         assert_equal(SHEET_COLLECTION_READERS.to_h { |name| [name, empty.fetch(name, [])] }, read[[key, :empty]])
 
+        s.selection("A2")
         s.row(%w[a b c d])
         s.row([1, 2, 3, 4])
         s.row([5, 6, 7, 8])
@@ -798,7 +799,7 @@ class PublicApiTest < Test::Unit::TestCase
 
   SHEET_COLLECTION_READERS = %i[
     merged_cells hyperlinks hyperlinks_by_ref tables data_validations conditional_formats comments threaded_comments sparkline_groups
-    pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns
+    pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns selections
   ].freeze
 
   test "a stream sheet reads what it holds only while it is the sheet being written" do
@@ -3562,7 +3563,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.selection("C3")
       end
     end
-    sel = wb.sheet(0).selection
+    sel = wb.sheet(0).selections.first
     assert_equal "C3", sel.active_cell
   end
 
@@ -3956,7 +3957,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.selection("D4")
       end
     end
-    selection = wb.sheet(0).selection
+    selection = wb.sheet(0).selections.first
     assert_equal "D4", selection.active_cell
   end
 
@@ -6504,7 +6505,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_true(wb.workbook_protection.lock_structure?)
     assert_equal(1, ws.data_validations.size)
     assert_true(ws.sheet_protection.sheet?)
-    assert_equal "B2:C5", ws.selection.sqref
+    assert_equal "B2:C5", ws.selections.first.sqref
     assert_equal Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), ws.sheet_properties.tab_color
     assert ws.sheet_properties.enable_format_conditions_calculation?
     assert ws.print_options.grid_lines?
@@ -7037,14 +7038,14 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil s.split_pane
 
         # selection
-        assert_nil s.selection
+        assert_empty s.selections
         ret = s.selection("B2")
         assert_nil ret
-        sel = s.selection
+        sel = s.selections.first
         assert_instance_of Xlsxrb::Elements::Selection, sel
         assert_equal "B2", sel.active_cell
         s.selection = { active_cell: "C3" }
-        assert_equal "C3", s.selection.active_cell
+        assert_equal "C3", s.selections.first.active_cell
 
         # sort_state
         assert_nil s.sort_state
@@ -7161,13 +7162,13 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil s.split_pane
 
         # selection
-        assert_nil s.selection
+        assert_empty s.selections
         ret = s.selection("D4")
         assert_nil ret
-        assert_instance_of Xlsxrb::Elements::Selection, s.selection
-        assert_equal "D4", s.selection.active_cell
+        assert_instance_of Xlsxrb::Elements::Selection, s.selections.first
+        assert_equal "D4", s.selections.first.active_cell
         s.selection = { active_cell: "E5" }
-        assert_equal "E5", s.selection.active_cell
+        assert_equal "E5", s.selections.first.active_cell
 
         # sort_state
         assert_nil s.sort_state

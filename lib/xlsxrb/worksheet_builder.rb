@@ -991,10 +991,13 @@ module Xlsxrb
       nil
     end
 
-    # Configures or queries the active cell and selection area (<selection>).
+    # Adds the active cell and the selected ranges of a pane (<selection>).
+    #
+    # A frozen or split sheet has a selection for each of its panes. A call for another +pane+ adds
+    # its selection, and one for the same pane replaces it.
     #
     # When called with no arguments, returns the selection ({Elements::Selection}, Array, or nil).
-    # When called with arguments, updates the selection and returns nil.
+    # That is deprecated and removed in 0.4.0; use {#selections}.
     #
     # @param active_cell [String, nil] Active cell reference (e.g. "A1") or range (e.g. "A1:D10").
     # @param sqref [String, nil] Selected range reference (e.g. "A1:D10").
@@ -1005,6 +1008,7 @@ module Xlsxrb
     #: (?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void
     def selection(active_cell = nil, sqref: nil, pane: nil)
       if active_cell.nil? && sqref.nil? && pane.nil?
+        Deprecation.warn("Reading selection of a sheet is deprecated and will be removed in 0.4.0; use selections, which is always an Array.")
         return nil if @selection.nil?
         return @selection.map { |s| Elements::Selection.new(**s) } if @selection.is_a?(Array)
 
@@ -1022,8 +1026,17 @@ module Xlsxrb
       DslHelpers.validate_selection_refs!(active_cell, sqref)
       sel = { active_cell: active_cell, sqref: sqref }
       sel[:pane] = Elements::Enums.normalize_input!(:pane, pane, name: :pane) if pane
-      @selection = sel
+      @selection = DslHelpers.with_selection(@selection, sel)
       nil
+    end
+
+    # Returns the selection of each pane defined for this worksheet so far, as the built worksheet holds them.
+    #
+    # @return [Array<Elements::Selection>] A frozen copy; {#selection} adds to the sheet.
+    # @api public
+    #: () -> Array[Elements::Selection]
+    def selections
+      held_as(:selections, [@selection].flatten.compact)
     end
 
     # Sets or clears the selection configuration.

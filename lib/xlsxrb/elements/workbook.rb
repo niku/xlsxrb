@@ -681,7 +681,7 @@ module Xlsxrb
           validate_optional_ref_into(sheet.print_area, :print_area, "print_area", at, errs)
           validate_optional_ref_into(sheet.freeze_pane&.top_left_cell, :cell, "freeze_pane top_left_cell", at, errs)
           validate_optional_ref_into(sheet.split_pane&.top_left_cell, :cell, "split_pane top_left_cell", at, errs)
-          Array(sheet.selection).each do |sel|
+          sheet.selections.each do |sel|
             validate_optional_ref_into(sel.active_cell, :cell, "selection active_cell", at, errs)
             validate_optional_ref_into(sel.sqref, :sqref, "selection sqref", at, errs)
           end

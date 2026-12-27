@@ -418,7 +418,7 @@ module Xlsxrb
         cell_watches: cell_watches,
         ignored_errors: ignored_errors,
         phonetic_properties: phonetic_properties,
-        selection: selection,
+        selections: selections,
         sheet_calc_properties: sheet_calculation_properties,
         background_image: background_image,
         header_footer_images: header_footer_images,
@@ -798,16 +798,25 @@ module Xlsxrb
                       end
     end
 
-    # Returns selection settings for this worksheet, or nil if none.
+    # Returns the selection of each pane of this worksheet, in the order of the file. A sheet that
+    # is neither frozen nor split has one pane.
+    #
+    # @return [Array<Elements::Selection>]
+    # @api public
+    #: () -> Array[Elements::Selection]
+    def selections
+      sheet_view_data[:selections].map { |sel| Elements::Selection.new(**sel) }.freeze
+    end
+
+    # Returns the last selection of this worksheet, or nil if none.
     #
     # @return [Elements::Selection, nil]
+    # @deprecated Removed in 0.4.0. Use {#selections}, which has the selection of each pane.
     # @api public
     #: () -> Elements::Selection?
     def selection
-      sel = sheet_view_data[:selection]
-      return unless sel
-
-      sel.is_a?(Elements::Selection) ? sel : Elements::Selection.new(**sel)
+      Deprecation.warn("StreamSheet#selection is deprecated and will be removed in 0.4.0; use selections.")
+      selections.last
     end
 
     # Returns sheet protection settings as a hash, or nil if unprotected.
@@ -1283,9 +1292,9 @@ module Xlsxrb
       @sheet_view_data ||= if raw_sheet_xml.include?("<sheetView")
                              listener = Ooxml::Reader::SheetViewListener.new
                              Ooxml::XmlParser.parse(raw_sheet_xml, listener)
-                             { view: listener.view, pane: listener.pane, selection: listener.selection }
+                             { view: listener.view, pane: listener.pane, selections: listener.selections }
                            else
-                             { view: {}, pane: nil, selection: nil }
+                             { view: {}, pane: nil, selections: [] }
                            end
     end
 
