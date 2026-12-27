@@ -144,6 +144,8 @@ puts sheet.page_setup.orientation
 puts sheet.hyperlinks["B2"].url
 ```
 
+`Xlsxrb.write(workbook)` writes a new file from this model. A part of the loaded file that the model does not hold is not in the new file, and there is no warning for it: macros (`vbaProject.bin`), links to other workbooks, chart sheets, data connections, slicers, controls and embedded objects, custom XML, and printer settings. Excel does not open the new file when a formula in it refers to another workbook, as the link is missing. Keep the original file when it may hold any of these parts.
+
 ### In-Memory Build (Document Creation)
 
 Constructs an in-memory `Elements::Workbook` using the declarative builder DSL:

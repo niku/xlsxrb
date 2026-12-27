@@ -555,6 +555,11 @@ module Xlsxrb
   # The underlying zip resources are closed immediately.
   # A String is always a file path; xlsx data held in memory is passed as a stream, as in +StringIO.new(data)+.
   #
+  # The workbook does not hold every part of the file: macros, links to other workbooks, chart sheets,
+  # data connections, slicers, controls and embedded objects, custom XML, and printer settings are
+  # left out without a warning, and are not in a file that {Xlsxrb.write} makes from the workbook.
+  # Excel does not open that file when a formula in it refers to another workbook.
+  #
   # @example
   #   wb = Xlsxrb.load("report.xlsx")
   #   puts wb["Sheet1"]["A1"].value
@@ -600,6 +605,7 @@ module Xlsxrb
   #   Serializes the workbook as provided; build-only options (`strict_excel_mode:`, `default_font:`)
   #   raise `ArgumentError`. Validate manually constructed or edited workbooks beforehand via
   #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
+  #   Parts of a loaded file that the workbook does not hold, such as macros, are not written; see {Xlsxrb.load}.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the binary string.
   #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password. Only `:agile` (AES-256, with an
@@ -613,6 +619,7 @@ module Xlsxrb
   #   Serializes the workbook as provided; build-only options (`strict_excel_mode:`, `default_font:`)
   #   raise `ArgumentError`. Validate manually constructed or edited workbooks beforehand via
   #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
+  #   Parts of a loaded file that the workbook does not hold, such as macros, are not written; see {Xlsxrb.load}.
   #   @param target [String, Pathname, IO, StringIO] Destination file path or writable IO object.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the output file.
