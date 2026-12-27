@@ -3843,11 +3843,10 @@ module Xlsxrb
     # @param options [Hash{Symbol => Object}] The keywords of a chart, under the names the 0.3
     #   series stores.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is given together with the one that takes its place.
+    # @raise [ArgumentError] As {held_chart_series} and {held_chart_marker} describe.
     # @api private
     #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.held_chart_keywords(options)
-      check_chart_twins!(options)
       held = chart_part(:chart, options, "chart")
       held.key?(:series) ? held.merge(series: held_chart_markers(held.fetch(:series), held[:type])) : held
     end
@@ -3862,18 +3861,14 @@ module Xlsxrb
     # @param context [String] What takes the part, for messages: +chart+ and the keywords that
     #   lead to the part.
     # @return [Object]
-    # @raise [ArgumentError] If a keyword is given together with the one that takes its place.
+    # @raise [ArgumentError] As {held_chart_series} describes.
     # @api private
     #: (Symbol kind, untyped value, String context) -> untyped
     def self.chart_part(kind, value, context)
       return value.map { |item| chart_part(kind, item, context) } if value.is_a?(Array)
       return value unless value.is_a?(Hash)
 
-      spec = CHART_PARTS.fetch(kind)
-      spec.fetch(:replaced).each do |old, kept|
-        raise ArgumentError, "#{context} takes #{kept.inspect} or #{old.inspect}, not both" if value.key?(old) && value.key?(kept)
-      end
-      parts = spec.fetch(:parts)
+      parts = CHART_PARTS.fetch(kind).fetch(:parts)
       held = value.to_h { |key, item| [key, parts.key?(key) ? chart_part(parts.fetch(key), item, "#{context} #{key}") : item] }
       kind.equal?(:series) ? held_chart_series(held, context) : held
     end
@@ -3884,68 +3879,23 @@ module Xlsxrb
     # @param series [Hash{Symbol => Object}] The keywords of a series.
     # @param context [String] What takes the series, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If the two keywords of a pair are given, as {check_chart_series_pair!} describes.
+    # @raise [ArgumentError] If one of these forms, which 0.3.4 added, is given together with the
+    #   keyword that 0.4.0 rejects. A pair in the forms taken before is written as it was, with the
+    #   warning for the keyword that 0.4.0 rejects.
     # @api private
     #: (Hash[Symbol, untyped] series, String context) -> Hash[Symbol, untyped]
     def self.held_chart_series(series, context)
       trendlines = series[:trendlines]
-      series = series.merge(trendlines: [trendlines]) if trendlines.is_a?(Hash)
-      check_chart_series_pair!(series, :trendlines, :trendline, context)
-      check_chart_series_pair!(series, :error_bars, :error_bars_list, context)
-      series[:error_bars].is_a?(Array) ? series.transform_keys(error_bars: :error_bars_list) : series
-    end
+      if trendlines.is_a?(Hash)
+        raise ArgumentError, "#{context} takes :trendlines or :trendline, not both" if series[:trendline]
 
-    # Raises ArgumentError if a series has both the keyword +kept+ and the keyword +old+ that
-    # 0.4.0 rejects, unless one holds an Array and the other the first of it. That is what a
-    # series read from a file holds: the first trendline as +trendline+ next to +trendlines+, and
-    # the first error bars as +error_bars+ next to +error_bars_list+.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] series, Symbol kept, Symbol old, String context) -> void
-    def self.check_chart_series_pair!(series, kept, old, context)
-      values = series.slice(kept, old).values
-      return if values.size < 2
-
-      case values.partition { |value| value.is_a?(Array) }
-      in [[list], [single]] if list.first == single
-        nil
-      else
-        raise ArgumentError, "#{context} takes #{kept.inspect} or #{old.inspect}, not both"
+        series = series.merge(trendlines: [trendlines])
       end
-    end
+      error_bars = series[:error_bars]
+      return series unless error_bars.is_a?(Array)
+      raise ArgumentError, "#{context} takes :error_bars or :error_bars_list, not both" if series[:error_bars_list]
 
-    # Raises ArgumentError if the keywords of a chart hold both keywords of a pair of CHART_TWINS.
-    #
-    # @param options [Hash{Symbol => Object}] The keywords of a chart, with those that a block set.
-    # @return [void]
-    # @raise [ArgumentError] If a keyword is given together with the one that takes its place.
-    # @api private
-    #: (Hash[Symbol, untyped] options) -> void
-    def self.check_chart_twins!(options)
-      CHART_TWINS.each do |kept_part, kept, old_part, old|
-        next unless chart_option?(options, kept_part, kept) && chart_option?(options, old_part, old)
-
-        raise ArgumentError, "chart takes #{chart_option_name(kept_part, kept)} or #{chart_option_name(old_part, old)}, not both"
-      end
-    end
-
-    # Whether the keywords of a chart give the keyword +key+: as a keyword of +chart+ where
-    # +part+ is nil, and otherwise as a key of the Hash that the keyword +part+ takes.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] options, Symbol? part, Symbol key) -> bool
-    def self.chart_option?(options, part, key)
-      held = part ? options[part] : options
-      held.is_a?(Hash) && held.key?(key)
-    end
-
-    # The text that names a keyword of a chart in a message: +:style+, or
-    # <tt>chart_space: { style: }</tt> for a key of the Hash that the keyword +part+ takes.
-    #
-    # @api private
-    #: (Symbol? part, Symbol key) -> String
-    def self.chart_option_name(part, key)
-      part ? key_path([part, key]) : key.inspect
+      series.except(:error_bars).merge(error_bars_list: error_bars)
     end
 
     # Validates enum values in +opts+ against canonical Symbols in {Elements::Enums}.
@@ -4734,19 +4684,18 @@ module Xlsxrb
     # Returns the entry of CHART_PARTS for one kind of part: +known+ are the keywords the writer
     # reads from the Hash of the part besides those of its parts, or nil for a part whose
     # keywords are checked elsewhere; +parts+ maps a keyword to the kind of the Hash, or of each
-    # Hash of the Array, that it takes; +replaced+ maps a keyword that 0.4.0 rejects to the
-    # keyword of the same Hash that takes its place; +misplaced+ maps a keyword that is not
-    # written to the keyword of the same Hash that is; +line+ and +fill+ are how the part holds
+    # Hash of the Array, that it takes; +misplaced+ maps a keyword that is not written to
+    # the keyword of the same Hash that is; +line+ and +fill+ are how the part holds
     # its +line:+ and its +fill:+ as the lambdas above return it, nil for a part that takes no
     # such keyword, and +fill+ false for a part with a line and no fill; +old+ adds keywords that
     # 0.4.0 rejects to those of +line+ and +fill+, each with what replaces it; +hashes+ maps a
     # keyword whose value is written only where {written_chart_value?} says so to what is
     # written. +taken+ lists every keyword that is written.
-    chart_part_spec = lambda do |known, parts: {}, replaced: {}, misplaced: {}, line: nil, fill: nil, old: {}, hashes: {}|
+    chart_part_spec = lambda do |known, parts: {}, misplaced: {}, line: nil, fill: nil, old: {}, hashes: {}|
       drawing = [(:line if line), (:fill unless fill.nil?)].compact
-      taken = known && (known | parts.keys | replaced.keys | replaced.values | drawing).freeze
+      taken = known && (known | parts.keys | drawing).freeze
       old = { **(line || {}).fetch(:old, {}), **(fill || {}).fetch(:old, {}), **old }.freeze
-      { parts: parts.freeze, replaced: replaced.freeze, misplaced: misplaced.freeze, line: line, fill: fill, old: old, hashes: hashes.freeze, taken: taken }.freeze
+      { parts: parts.freeze, misplaced: misplaced.freeze, line: line, fill: fill, old: old, hashes: hashes.freeze, taken: taken }.freeze
     end
     # Returns the entry of CHART_PARTS for the +line:+ or the +fill:+ of a series, from the keys
     # that the setters of a series take besides those 0.4.0 keeps, each with the key that stays.
@@ -4784,7 +4733,7 @@ module Xlsxrb
     chart_axis_parts = { **chart_text, title: :axis_title, major_gridlines: :rule, minor_gridlines: :rule, disp_units: :display_units }.freeze
     chart_axis_drawing = { misplaced: { fill_color: "fill: { color: }" }.freeze, line: chart_emu_line, fill: chart_axis_fill }.freeze
     chart_value_axis = chart_part_spec.call(
-      [*chart_axis, :cross_between, :disp_units], parts: chart_axis_parts, replaced: { rotation: :label_rotation }, **chart_axis_drawing
+      [*chart_axis, :rotation, :cross_between, :disp_units], parts: chart_axis_parts, **chart_axis_drawing
     )
     # The parts of a chart that {chart_part} and {warn_chart_part} look into, by kind, each as
     # the lambda above returns it. The keywords are those the 0.3 series stores. A series also
@@ -4804,8 +4753,8 @@ module Xlsxrb
         }
       ),
       category_axis: chart_part_spec.call(
-        [*chart_axis, :auto, :lbl_algn, :lbl_offset, :tick_lbl_skip, :tick_mark_skip, :no_multi_lvl_lbl, :type, :base_time_unit, :major_time_unit, :minor_time_unit],
-        parts: chart_axis_parts.except(:disp_units), replaced: { rotation: :label_rotation }, **chart_axis_drawing
+        [*chart_axis, :rotation, :auto, :lbl_algn, :lbl_offset, :tick_lbl_skip, :tick_mark_skip, :no_multi_lvl_lbl, :type, :base_time_unit, :major_time_unit, :minor_time_unit],
+        parts: chart_axis_parts.except(:disp_units), **chart_axis_drawing
       ),
       value_axis: chart_value_axis,
       series_axis: chart_part_spec.call(
@@ -4824,13 +4773,12 @@ module Xlsxrb
         parts: { **chart_text, protection: :protection, print_settings: :print_settings }, line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
       ),
       series: chart_part_spec.call(
-        %i[name categories values cat_ref val_ref cat_ref_type bubble_size_ref type chart_type order smooth shape invert_if_negative explosion cat_cache val_cache],
+        %i[name categories values cat_ref val_ref cat_ref_type bubble_size_ref type chart_type order smooth shape invert_if_negative explosion axis secondary_axis cat_cache val_cache],
         parts: {
           line: :series_line, fill: :series_fill, marker: :marker,
           data_points: :data_point, data_labels: :data_labels, trendline: :trendline, trendlines: :trendline,
           error_bars: :error_bars, error_bars_list: :error_bars
         },
-        replaced: { axis: :secondary_axis },
         line: chart_line.call(chart_series_line_names, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
       ),
       series_line: chart_long_keys.call(chart_series_line_names.invert),
@@ -4871,17 +4819,7 @@ module Xlsxrb
       print_margins: chart_part_spec.call(%i[l r t b header footer], misplaced: { left: ":l", right: ":r", top: ":t", bottom: ":b" }),
       print_setup: chart_part_spec.call(%i[paper_size first_page_number orientation horizontal_dpi vertical_dpi copies])
     }.freeze
-    # The keywords of a chart that are not given together: the keyword that stays and the one that
-    # 0.4.0 rejects, each after the keyword of the Hash that takes it, or after nil for a keyword
-    # of +chart+.
-    CHART_TWINS = [
-      [nil, :view_3d, nil, :view3d], [nil, :secondary_value_axis, nil, :secondary_axis],
-      [nil, :series, nil, :cat_ref], [nil, :series, nil, :val_ref],
-      [nil, :style, :chart_space, :style], [nil, :rounded_corners, :chart_space, :rounded_corners],
-      [nil, :protection, :chart_space, :protection], [nil, :print_settings, :chart_space, :print_settings],
-      [:plot_area, :layout, nil, :plot_area_layout], [:chart_space, :font, nil, :chart_font]
-    ].freeze
-    private_constant :CHART_PARTS, :CHART_TWINS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES
+    private_constant :CHART_PARTS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES
 
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES = { "jpg" => ["jpeg"].freeze, "tiff" => ["tif"].freeze }.freeze

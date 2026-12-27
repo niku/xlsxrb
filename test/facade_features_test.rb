@@ -3179,41 +3179,53 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "chart raises for a keyword given together with the one that takes its place" do
+  test "chart takes a keyword together with the one that takes its place, warns, and writes the one it wrote in 0.3.3" do
     omit "Passes keywords that the RBS runtime checks reject before the method does" if defined?(RBS::Test)
 
-    kept, old = chart_keywords_of_each_pair
-    data = kept[:series].first
-    chart = ->(options, &block) { without_warnings { Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:scatter, **options, &block) }) } }
-    stream = ->(options) { without_warnings { Xlsxrb.write(&one_sheet_with_chart { |s| s.chart(:scatter, **options) }) } }
-    {
-      { view_3d: kept[:view_3d], view3d: old[:view3d] } => "chart takes :view_3d or :view3d, not both",
-      { secondary_value_axis: {}, secondary_axis: {} } => "chart takes :secondary_value_axis or :secondary_axis, not both",
-      { series: [data], cat_ref: "S!$A$1:$A$1" } => "chart takes :series or :cat_ref, not both",
-      { series: [data], val_ref: "S!$B$1:$C$1" } => "chart takes :series or :val_ref, not both",
-      { style: 5, chart_space: { style: 5 } } => "chart takes :style or chart_space: { style: }, not both",
-      { rounded_corners: false, chart_space: { rounded_corners: true } } => "chart takes :rounded_corners or chart_space: { rounded_corners: }, not both",
-      { protection: {}, chart_space: { protection: {} } } => "chart takes :protection or chart_space: { protection: }, not both",
-      { print_settings: {}, chart_space: { print_settings: {} } } => "chart takes :print_settings or chart_space: { print_settings: }, not both",
-      { plot_area: { layout: {} }, plot_area_layout: {} } => "chart takes plot_area: { layout: } or :plot_area_layout, not both",
-      { chart_space: { font: {} }, chart_font: {} } => "chart takes chart_space: { font: } or :chart_font, not both",
-      { category_axis: { label_rotation: 0, rotation: 0 } } => "chart category_axis takes :label_rotation or :rotation, not both",
-      { secondary_value_axis: { label_rotation: 0, rotation: 0 } } => "chart secondary_value_axis takes :label_rotation or :rotation, not both",
-      { series: [data, { **data, secondary_axis: true, axis: :secondary }] } => "chart series takes :secondary_axis or :axis, not both",
-      { series: [{ **data, trendlines: [{ type: :linear }], trendline: { type: :power } }] } => "chart series takes :trendlines or :trendline, not both",
-      { series: [{ **data, trendlines: { type: :linear }, trendline: [{ type: :linear }] }] } => "chart series takes :trendlines or :trendline, not both",
-      { series: [{ **data, error_bars: { direction: :x }, error_bars_list: [{ direction: :y }] }] } => "chart series takes :error_bars or :error_bars_list, not both",
-      { series: [{ **data, error_bars: [{ direction: :x }], error_bars_list: [{ direction: :x }] }] } => "chart series takes :error_bars or :error_bars_list, not both"
-    }.each do |options, message|
-      assert_raise(ArgumentError.new(message), options.inspect) { chart.call(options) }
-      assert_raise(ArgumentError.new(message), options.inspect) { stream.call(options) }
+    data = { categories: "S!$A$1:$A$1", values: "S!$B$1:$C$1" }
+    one = { series: [data] }
+    linear = [{ type: :linear }]
+    second = ->(options) { { series: [data, { **data, **options }] } }
+    writers = [->(dsl) { Xlsxrb.write(Xlsxrb.build(&dsl)) }, ->(dsl) { Xlsxrb.write(&dsl) }].map do |write|
+      ->(options) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(write.call(one_sheet_with_chart { |s| s.chart(:line, **options) }))).read_entry("xl/charts/chart1.xml") }
     end
-    assert_raise(ArgumentError.new("chart takes :view_3d or :view3d, not both")) { chart.call({ view3d: old[:view3d] }) { |c| c.view_3d(rotation_x: 1) } }
-    assert_raise(ArgumentError.new("chart takes :style or chart_space: { style: }, not both")) { chart.call({ style: 5 }) { |c| c.chart_space(style: 5) } }
-    assert_raise(ArgumentError.new("chart category_axis takes :label_rotation or :rotation, not both")) { chart.call({}) { |c| c.category_axis(label_rotation: 0, rotation: 0) } }
-    assert_raise(ArgumentError.new("chart value_axis takes :label_rotation or :rotation, not both")) { chart.call({}) { |c| c.value_axis = { label_rotation: 0, rotation: 0 } } }
-    assert_raise(ArgumentError.new("chart series takes :secondary_axis or :axis, not both")) { chart.call({}) { |c| c.series(**data, secondary_axis: true, axis: :secondary) } }
+    [
+      # Both keywords, what is written, and the keyword that warns.
+      [{ view_3d: { rotation_x: 10 }, view3d: { rotation_x: 20 }, **one }, { view_3d: { rotation_x: 10 }, **one }, "view3d"],
+      [{ secondary_value_axis: { title: "A" }, secondary_axis: { title: "B" }, **second.call({ secondary_axis: true }) },
+       { secondary_value_axis: { title: "A" }, **second.call({ secondary_axis: true }) }, "secondary_axis"],
+      [{ **one, cat_ref: "S!$A$1:$A$1" }, one, "cat_ref"],
+      [{ **one, val_ref: "S!$C$1:$C$1" }, one, "val_ref"],
+      [{ style: 5, chart_space: { style: 6 }, **one }, { style: 5, **one }, "style"],
+      [{ rounded_corners: false, chart_space: { rounded_corners: true }, **one }, { rounded_corners: false, **one }, "rounded_corners"],
+      [{ protection: { data: true }, chart_space: { protection: { formatting: true } }, **one }, { protection: { data: true }, **one }, "protection"],
+      [{ print_settings: { page_setup: { copies: 1 } }, chart_space: { print_settings: { page_setup: { copies: 2 } } }, **one },
+       { print_settings: { page_setup: { copies: 1 } }, **one }, "print_settings"],
+      [{ plot_area: { layout: { x: 0.1 } }, plot_area_layout: { x: 0.2 }, **one }, { plot_area: { layout: { x: 0.2 } }, **one }, "plot_area_layout"],
+      [{ chart_space: { font: { size: 10 } }, chart_font: { size: 12 }, **one }, { chart_space: { font: { size: 12 } }, **one }, "chart_font"],
+      [{ category_axis: { label_rotation: 60_000, rotation: 120_000 }, **one }, { category_axis: { label_rotation: 60_000 }, **one }, "rotation"],
+      [{ value_axis: { label_rotation: 60_000, rotation: 120_000 }, **one }, { value_axis: { label_rotation: 60_000 }, **one }, "rotation"],
+      [second.call({ secondary_axis: false, axis: :secondary }), second.call({ secondary_axis: true }), "axis"],
+      [second.call({ trendlines: linear, trendline: { type: :power } }), second.call({ trendlines: linear }), "trendline"],
+      [second.call({ error_bars: { direction: :x, val: 1 }, error_bars_list: [{ direction: :y, val: 2 }] }), second.call({ error_bars: [{ direction: :y, val: 2 }] }), "error_bars_list"]
+    ].each do |both, written, old|
+      writers.each do |write|
+        chart = nil
+        warnings = capture_warnings { chart = write.call(both) }
+        assert_equal([old], warnings.scan(/DEPRECATION\] keyword :(\w+) for chart/).flatten, both.inspect)
+        assert_equal(write.call(written), chart, both.inspect)
+      end
+    end
 
+    # The forms that trendlines: and error_bars: did not take before have no such result to keep.
+    {
+      { trendlines: { type: :linear }, trendline: { type: :power } } => "chart series takes :trendlines or :trendline, not both",
+      { error_bars: [{ direction: :x }], error_bars_list: [{ direction: :x }] } => "chart series takes :error_bars or :error_bars_list, not both"
+    }.each do |options, message|
+      writers.each { |write| assert_raise(ArgumentError.new(message)) { without_warnings { write.call(second.call(options)) } } }
+    end
+
+    chart = ->(options) { without_warnings { Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:scatter, **options) }) } }
     # A series read from a file holds the first trendline and the first error bars next to the lists.
     read = { **data, trendlines: [{ type: :linear }], trendline: { type: :linear }, error_bars_list: [{ direction: :x }], error_bars: { direction: :x } }
     assert_equal(read, chart.call({ series: [read] }).sheet(0).charts.first.to_h[:series].first)
