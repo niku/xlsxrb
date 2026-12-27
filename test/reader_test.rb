@@ -4,6 +4,39 @@ require "test_helper"
 require "tempfile"
 
 class ReaderTest < Test::Unit::TestCase
+  test "a stylesheet with only elements and attributes is read as the XML parser reads it" do
+    parser = Xlsxrb::Ooxml::StylesParser
+    scan = ->(xml) { parser.send(:scan_plain, xml)&.result }
+    built = Xlsxrb.build do |w|
+      w.style(:money, number_format: '"&"#,##0.00 <x>', bold: true, fill: { foreground_color: "FFFF00" })
+      w.sheet("S") { |s| s.row([1], cell_styles: :money) }
+    end
+    xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(Xlsxrb.write(built))) { |zip| zip.read_entry("xl/styles.xml") }
+    assert_equal(parser.send(:parse_xml, xml).result, scan.call(xml))
+    assert_include(scan.call(xml)[:num_fmts].values, '"&"#,##0.00 <x>')
+
+    head = %(<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n)
+    font = ->(attributes) { %(<styleSheet><fonts count="1"><font><b #{attributes}/></font></fonts></styleSheet>) }
+    [font.call(""), font.call('val="0"'), "#{head}#{font.call("")}\n", '<x:styleSheet xmlns:x="u"><x:fonts><x:font><x:i/></x:font></x:fonts></x:styleSheet>',
+     '<styleSheet xmlns:m="u" m:Ignorable="q" xml:space="preserve"/>', "<a>#{"<b>" * 255}#{"</b>" * 255}</a>"].each do |document|
+      assert_equal(parser.send(:parse_xml, document).result, scan.call(document), document)
+    end
+    assert_true(scan.call(font.call(""))[:fonts].first[:bold])
+    assert_false(scan.call(font.call('val="0"'))[:fonts].first[:bold])
+  end
+
+  test "a stylesheet with anything else in it is left to the XML parser" do
+    scan = ->(xml) { Xlsxrb::Ooxml::StylesParser.send(:scan_plain, xml) }
+    ["", " ", "text", "<a>", "<a></b>", "</a>", "<a/><b/>", "<a/>x", "<a>x</a>", "<a><!-- c --></a>", "<!DOCTYPE a><a/>", "<a><![CDATA[x]]></a>", "<a><?p i?></a>",
+     "<a b='1'/>", "<a b=1/>", '<a b="1" b="2"/>', '<a b="<"/>', '<a b="&"/>', '<a b="&#65;"/>', '<a b="&c;"/>', "<a b=\"\n\"/>", "<a b=\"\u0001\"/>", '<a b="1"c="2"/>',
+     "<x:a/>", '<a x:b="1"/>', '<a></a b="1">', "<a></a/>", '<?xml version="1.0" encoding="Shift_JIS"?><a/>', "<é/>", "<a/>".b, "<a b=\"\xFF\"/>", "<a/>".encode("UTF-16LE"),
+     "#{"<a>" * 257}#{"</a>" * 257}"].each { |xml| assert_nil(scan.call(xml), xml.inspect) }
+
+    commented = "<styleSheet><!-- c --><fonts><font><b/></font></fonts></styleSheet>"
+    assert_true(Xlsxrb::Ooxml::StylesParser.parse(commented).fonts.first.bold?)
+    assert_raise(Xlsxrb::ParseError) { Xlsxrb::Ooxml::StylesParser.parse("<styleSheet><fonts></styleSheet>") }
+  end
+
   test "reads inline string written by writer" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-roundtrip", ".xlsx"])
     xlsx_path = xlsx_tempfile.path

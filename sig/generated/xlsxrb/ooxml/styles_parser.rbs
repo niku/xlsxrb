@@ -8,6 +8,27 @@ module Xlsxrb
       # : (String? xml_string) -> Elements::Styles
       def self.parse: (String? xml_string) -> Elements::Styles
 
+      # : (String xml_string) -> Listener
+      def self.parse_xml: (String xml_string) -> Listener
+
+      PLAIN_DECLARATION_RE: ::Regexp
+
+      PLAIN_NAME: ::Regexp
+
+      PLAIN_ATTRIBUTE: ::Regexp
+
+      PLAIN_TAG_RE: ::Regexp
+
+      PLAIN_ATTRIBUTE_RE: ::Regexp
+
+      # Reads a stylesheet that has only elements and attributes, as Excel and this library write
+      # it, in about a third of the time that REXML takes. The stylesheet is read once for every
+      # workbook that is built or loaded, and is most of the work for a small one.
+      # Returns nil for a document with anything else in it (text, comments, a document type), and
+      # for one that is not well-formed, so that XmlParser reads it or reports what is wrong.
+      # : (String xml_string) -> Listener?
+      def self.scan_plain: (String xml_string) -> Listener?
+
       # SAX listener for parsing styles.xml content.
       class Listener
         include REXML::SAX2Listener

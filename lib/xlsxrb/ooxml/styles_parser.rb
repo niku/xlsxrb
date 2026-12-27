@@ -14,13 +14,66 @@ module Xlsxrb
       def self.parse(xml_string)
         return Elements::Styles.new if xml_string.nil? || xml_string.empty?
 
-        listener = Listener.new
-        XmlParser.parse(xml_string, listener)
-        styles = Elements::Styles.new(listener.result)
+        styles = Elements::Styles.new((scan_plain(xml_string) || parse_xml(xml_string)).result)
         # Resolves the number format of every cell format now, so that it is not done while rows are read.
         styles.format_type(0)
         styles
       end
+
+      #: (String xml_string) -> Listener
+      def self.parse_xml(xml_string)
+        listener = Listener.new
+        XmlParser.parse(xml_string, listener)
+        listener
+      end
+      private_class_method :parse_xml
+
+      PLAIN_DECLARATION_RE = /\A<\?xml version="1\.0"(?: encoding="(?i:utf-8)")?(?: standalone="(?:yes|no)")?\?>/
+      PLAIN_NAME = /[A-Za-z_][A-Za-z0-9_.-]*/
+      PLAIN_ATTRIBUTE = /\s+(?:#{PLAIN_NAME}:)?#{PLAIN_NAME}="(?:[^"<&\x00-\x1F]|&(?:amp|lt|gt|quot|apos);)*"/
+      PLAIN_TAG_RE = %r{\G\s*<(/)?(?:(#{PLAIN_NAME}):)?(#{PLAIN_NAME})((?:#{PLAIN_ATTRIBUTE})*)\s*(/)?>}
+      PLAIN_ATTRIBUTE_RE = /([^\s=]+)="([^"]*)"/
+      private_constant :PLAIN_DECLARATION_RE, :PLAIN_NAME, :PLAIN_ATTRIBUTE, :PLAIN_TAG_RE, :PLAIN_ATTRIBUTE_RE
+
+      # Reads a stylesheet that has only elements and attributes, as Excel and this library write
+      # it, in about a third of the time that REXML takes. The stylesheet is read once for every
+      # workbook that is built or loaded, and is most of the work for a small one.
+      # Returns nil for a document with anything else in it (text, comments, a document type), and
+      # for one that is not well-formed, so that XmlParser reads it or reports what is wrong.
+      #: (String xml_string) -> Listener?
+      def self.scan_plain(xml_string)
+        return nil unless xml_string.encoding == Encoding::UTF_8 && xml_string.valid_encoding?
+
+        listener = Listener.new
+        open_tags = [] #: Array[String]
+        prefixes = { "xml" => true, "xmlns" => true } #: Hash[String, bool]
+        pos = xml_string[PLAIN_DECLARATION_RE]&.bytesize || 0
+        while (tag = xml_string.byteindex(PLAIN_TAG_RE, pos) && Regexp.last_match)
+          pos = tag.byteend(0)
+          closing, prefix, name, attributes, empty = tag.captures
+          qname = prefix ? "#{prefix}:#{name}" : name
+          if closing
+            return nil unless attributes.empty? && !empty && open_tags.pop == qname
+          else
+            attrs = {} #: Hash[String, String]
+            attributes.scan(PLAIN_ATTRIBUTE_RE) do |key, value|
+              return nil if attrs.key?(key)
+
+              prefixes[key.delete_prefix("xmlns:")] = true if key.start_with?("xmlns:")
+              attrs[key] = value.include?("&") ? REXML::Text.unnormalize(value) : value
+            end
+            used_prefixes = [prefix, *attrs.each_key.filter_map { |key| key[/\A[^:]+(?=:)/] }].compact
+            return nil unless used_prefixes.all? { |used| prefixes.key?(used) } && open_tags.size < XmlParser::MAX_ELEMENT_DEPTH
+
+            listener.start_element(nil, name, qname, attrs)
+            open_tags << qname unless empty
+          end
+          listener.end_element(nil, name, qname) if closing || empty
+          break if open_tags.empty?
+        end
+        listener if open_tags.empty? && pos.positive? && xml_string.byteslice(pos..).strip.empty?
+      end
+      private_class_method :scan_plain
 
       # SAX listener for parsing styles.xml content.
       class Listener
