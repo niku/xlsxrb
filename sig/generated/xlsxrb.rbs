@@ -811,8 +811,21 @@ module Xlsxrb
   # : (untyped defined_name, String? sheet_name, Integer? sheet_index) -> bool
   private def self.match_sheet_defined_name?: (untyped defined_name, String? sheet_name, Integer? sheet_index) -> bool
 
-  # : (untyped raw_row, ?Hash[String, untyped] hyperlinks, ?(Array[untyped] | Hash[String, untyped]) comments, ?Hash[untyped, untyped]? styles, ?date1904: bool, ?threaded_comments: (Array[untyped] | Hash[String, untyped])) -> (Elements::Row | untyped)
-  private def self.build_row_from_raw: (untyped raw_row, ?Hash[String, untyped] hyperlinks, ?Array[untyped] | Hash[String, untyped] comments, ?Hash[untyped, untyped]? styles, ?date1904: bool, ?threaded_comments: Array[untyped] | Hash[String, untyped]) -> (Elements::Row | untyped)
+  # Builds the rows of a sheet, and attaches the hyperlinks and the comments to their cells.
+  # : (Array[untyped] raw_rows, Hash[String, untyped]? hyperlinks, (Array[untyped] | Hash[String, untyped]) comments, (Array[untyped] | Hash[String, untyped]) threaded_comments, untyped styles, date1904: bool, type_cast: bool) -> Array[Elements::Row]
+  private def self.build_rows_from_raw: (Array[untyped] raw_rows, Hash[String, untyped]? hyperlinks, Array[untyped] | Hash[String, untyped] comments, Array[untyped] | Hash[String, untyped] threaded_comments, untyped styles, date1904: bool, type_cast: bool) -> Array[Elements::Row]
+
+  # : (Hash[String, untyped]? hyperlinks) -> Hash[String, Elements::Hyperlink]
+  private def self.hyperlinks_by_cell: (Hash[String, untyped]? hyperlinks) -> Hash[String, Elements::Hyperlink]
+
+  # : ((Array[untyped] | Hash[String, untyped]) comments) -> Hash[String, Elements::Comment]
+  private def self.comments_by_cell: (Array[untyped] | Hash[String, untyped] comments) -> Hash[String, Elements::Comment]
+
+  # : ((Array[untyped] | Hash[String, untyped]) threaded_comments) -> Hash[String, Array[Elements::ThreadedComment]]
+  private def self.threaded_comments_by_cell: (Array[untyped] | Hash[String, untyped] threaded_comments) -> Hash[String, Array[Elements::ThreadedComment]]
+
+  # : (untyped raw_row, ?Hash[String, Elements::Hyperlink] hyperlinks_map, ?Hash[String, Elements::Comment] comments_map, ?Hash[String, Array[Elements::ThreadedComment]] threaded_comments_map, ?untyped styles, ?date1904: bool, ?type_cast: bool) -> Elements::Row
+  private def self.build_row_from_raw: (untyped raw_row, ?Hash[String, Elements::Hyperlink] hyperlinks_map, ?Hash[String, Elements::Comment] comments_map, ?Hash[String, Array[Elements::ThreadedComment]] threaded_comments_map, ?untyped styles, ?date1904: bool, ?type_cast: bool) -> Elements::Row
 
   # The scheme to encrypt with. Only Agile is supported when writing (ADR 0013).
   # : (Symbol? encryption_mode) -> Symbol

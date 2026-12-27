@@ -1857,7 +1857,7 @@ module Xlsxrb
         sparkline_groups: sparkline_groups
       )
 
-      rows = raw_rows.map { |rr| build_row_from_raw(rr, sheet_hyperlinks, sheet_comments, styles, date1904: date1904, threaded_comments: sheet_threaded_comments, type_cast: type_cast) }
+      rows = build_rows_from_raw(raw_rows, sheet_hyperlinks, sheet_comments, sheet_threaded_comments, styles, date1904: date1904, type_cast: type_cast)
       sheet_tables = tables || resolve_tables(zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries])
       sheet_pivot_tables = pivot_tables || resolve_pivot_tables(zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries])
       sheet_hf_images = header_footer_images || if metadata_xml.include?("legacyDrawingHF")
@@ -2922,44 +2922,50 @@ module Xlsxrb
       false
     end
 
-    #: (untyped raw_row, ?Hash[String, untyped] hyperlinks, ?(Array[untyped] | Hash[String, untyped]) comments, ?Hash[untyped, untyped]? styles, ?date1904: bool, ?threaded_comments: (Array[untyped] | Hash[String, untyped])) -> (Elements::Row | untyped)
-    def build_row_from_raw(raw_row, hyperlinks = {}, comments = [], styles = nil, date1904: false, threaded_comments: [], type_cast: false)
+    # Builds the rows of a sheet, and attaches the hyperlinks and the comments to their cells.
+    #: (Array[untyped] raw_rows, Hash[String, untyped]? hyperlinks, (Array[untyped] | Hash[String, untyped]) comments, (Array[untyped] | Hash[String, untyped]) threaded_comments, untyped styles, date1904: bool, type_cast: bool) -> Array[Elements::Row]
+    def build_rows_from_raw(raw_rows, hyperlinks, comments, threaded_comments, styles, date1904:, type_cast:)
+      attachments = [hyperlinks_by_cell(hyperlinks), comments_by_cell(comments), threaded_comments_by_cell(threaded_comments)]
+      attachment_rows = attachments.flat_map(&:keys).to_h { |ref| [Elements::Cell._parse_ref(ref)&.first, true] }
+
+      raw_rows.map do |raw_row|
+        # The cells that a StreamRow reads are complete but for what is attached to them.
+        if raw_row.is_a?(StreamRow) && !type_cast && raw_row.date1904? == date1904 && !attachment_rows.key?(raw_row.index)
+          Elements::Row.new(**raw_row.attributes, cells: raw_row.cells)
+        else
+          build_row_from_raw(raw_row, *attachments, styles, date1904: date1904, type_cast: type_cast)
+        end
+      end
+    end
+
+    #: (Hash[String, untyped]? hyperlinks) -> Hash[String, Elements::Hyperlink]
+    def hyperlinks_by_cell(hyperlinks)
+      (hyperlinks || {}).to_h { |ref, link| [ref.to_s.upcase, link.is_a?(Elements::Hyperlink) ? link : Elements::Hyperlink.new(**link)] }
+    end
+
+    #: ((Array[untyped] | Hash[String, untyped]) comments) -> Hash[String, Elements::Comment]
+    def comments_by_cell(comments)
+      if comments.is_a?(Hash)
+        comments.to_h { |ref, comment| [ref.to_s.upcase, comment.is_a?(Elements::Comment) ? comment : Elements::Comment.new(**comment)] }
+      else
+        comments.each_with_object({}) do |comment, map|
+          comment = Elements::Comment.new(**comment) unless comment.is_a?(Elements::Comment)
+          map[comment.ref.to_s.upcase] = comment if comment.ref
+        end
+      end
+    end
+
+    #: ((Array[untyped] | Hash[String, untyped]) threaded_comments) -> Hash[String, Array[Elements::ThreadedComment]]
+    def threaded_comments_by_cell(threaded_comments)
+      to_comment = ->(comment) { comment.is_a?(Elements::ThreadedComment) ? comment : Elements::ThreadedComment.new(**comment) }
+      return threaded_comments.to_h { |ref, comments| [ref.to_s.upcase, Array(comments).map(&to_comment)] } if threaded_comments.is_a?(Hash)
+
+      threaded_comments.map(&to_comment).select(&:ref).group_by { |comment| comment.ref.to_s.upcase }
+    end
+
+    #: (untyped raw_row, ?Hash[String, Elements::Hyperlink] hyperlinks_map, ?Hash[String, Elements::Comment] comments_map, ?Hash[String, Array[Elements::ThreadedComment]] threaded_comments_map, ?untyped styles, ?date1904: bool, ?type_cast: bool) -> Elements::Row
+    def build_row_from_raw(raw_row, hyperlinks_map = {}, comments_map = {}, threaded_comments_map = {}, styles = nil, date1904: false, type_cast: false)
       return raw_row if raw_row.is_a?(Elements::Row)
-
-      comments_map = if comments.is_a?(Hash)
-                       comments.each_with_object({}) do |(k, c), acc|
-                         acc[k.to_s.upcase] = c.is_a?(Elements::Comment) ? c : Elements::Comment.new(**c)
-                       end
-                     else
-                       comments.each_with_object({}) do |c, acc|
-                         obj = c.is_a?(Elements::Comment) ? c : Elements::Comment.new(**c)
-                         r = obj.ref
-                         acc[r.to_s.upcase] = obj if r
-                       end
-                     end
-
-      threaded_comments_map = if threaded_comments.is_a?(Hash)
-                                threaded_comments.each_with_object({}) do |(k, tcs), acc|
-                                  arr = Array(tcs).map do |tc|
-                                    tc.is_a?(Elements::ThreadedComment) ? tc : Elements::ThreadedComment.new(**tc)
-                                  end
-                                  acc[k.to_s.upcase] = arr
-                                end
-                              else
-                                threaded_comments.each_with_object({}) do |c, acc|
-                                  obj = c.is_a?(Elements::ThreadedComment) ? c : Elements::ThreadedComment.new(**c)
-                                  r = obj.ref
-                                  (acc[r.to_s.upcase] ||= []) << obj if r
-                                end
-                              end
-
-      hyperlinks_map = if hyperlinks && !hyperlinks.empty?
-                         hyperlinks.each_with_object({}) do |(k, hl), acc|
-                           acc[k.to_s.upcase] = hl.is_a?(Elements::Hyperlink) ? hl : Elements::Hyperlink.new(**hl)
-                         end
-                       else
-                         {}
-                       end
 
       raw_cells = raw_row.respond_to?(:cells) ? raw_row.cells : raw_row[:cells]
       cells = raw_cells.map do |rc|
