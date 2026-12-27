@@ -868,9 +868,9 @@ module Xlsxrb
 
       value_attributes :x_split, :y_split, :top_left_cell, :active_pane, :state
 
-      # Horizontal split position in twips.
+      # Distance of the split from the left edge, in twentieths of a point. In 0.4.0 it is in points.
       attr_reader :x_split #: (Integer | Float)?
-      # Vertical split position in twips.
+      # Distance of the split from the top edge, in the same unit.
       attr_reader :y_split #: (Integer | Float)?
       # Top-left visible cell of the bottom-right pane.
       attr_reader :top_left_cell #: String?

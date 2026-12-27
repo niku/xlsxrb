@@ -1,6 +1,6 @@
 # ADR 0047: Units of Drawing and Chart Numbers
 
-* Status: Accepted
+* Status: Superseded by ADR 0052
 * Date: 2026-12-27
 * Deciders: xlsxrb maintainers
 * Relevant Components: [`Xlsxrb::DslHelpers`](../../lib/xlsxrb/dsl_helpers.rb), [`Xlsxrb::Elements`](../../lib/xlsxrb/elements/drawing.rb), [`Xlsxrb::ChartBuilder`](../../lib/xlsxrb/chart_builder.rb), [`Xlsxrb::Ooxml::Writer`](../../lib/xlsxrb/ooxml/writer/drawing_xml.rb)
