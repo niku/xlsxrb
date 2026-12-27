@@ -2781,7 +2781,7 @@ module Xlsxrb
                 if entry[:type] == :rt
                   write_rich_text_xml(xml, entry[:value])
                 else
-                  xml.tag("t") { xml.xstring_text(entry[:value]) }
+                  xml.xstring_tag("t", entry[:value])
                 end
               end
             end

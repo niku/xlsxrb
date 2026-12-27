@@ -770,6 +770,27 @@ class OoxmlTest < Test::Unit::TestCase
     assert_equal("_x005F_x0001_&amp;_x0001_&lt;café_x0001_&lt;123", fragment)
   end
 
+  test "xml_builder asks to keep the white space at the start and the end of a text" do
+    builder = Xlsxrb::Ooxml::XmlBuilder
+    plain = ["", "a", "!a!", "a b", "a\nb", "\u00A0a\u00A0", "\u3000a\u3000", "_x0001_"]
+    outer = [" ", " a", "\na", "\ta", "\ra", "a ", "a\n", "a\t", "a\r"]
+    plain.each do |text|
+      assert_equal([false, {}, "<t>"], [builder.outer_space?(text), builder.space_attrs(text), builder.text_start_tag(text)], text.inspect)
+    end
+    outer.each do |text|
+      assert_equal([true, { "xml:space": "preserve" }, '<t xml:space="preserve">'],
+                   [builder.outer_space?(text), builder.space_attrs(text), builder.text_start_tag(text)], text.inspect)
+    end
+
+    xml = builder.build do |b|
+      assert_same(b, b.xstring_tag("t", " a & _x0041_"))
+      b.xstring_tag("t", "a")
+      b.xstring_tag("t", 1)
+      b.xstring_tag("t", nil)
+    end
+    assert_equal('<t xml:space="preserve"> a &amp; _x005F_x0041_</t><t>a</t><t>1</t><t></t>', xml)
+  end
+
   # --- XmlParser::BaseListener ---
 
   test "base_listener captures unknown elements as nested unmapped_data trees" do

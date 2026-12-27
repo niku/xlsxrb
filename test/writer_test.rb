@@ -14,6 +14,33 @@ class CellWritingTest < Test::Unit::TestCase
   cover "Xlsxrb::WorksheetBuilder::PendingRow#named_cells"
   cover "Xlsxrb::WorksheetBuilder::PendingRow#unstyled_cells"
 
+  test "every text of a cell or a comment asks Excel to keep the white space at its start and its end" do
+    rich = Xlsxrb.rich_text(["bold ", { bold: true }], " plain", "end")
+    texts = [" lead", "trail ", "\nline", "line\n", " ", " <&> ", "in side", "in\nside"]
+    content = lambda do |w|
+      w.style(:red, font_color: "FF0000")
+      w.sheet("S") do |s|
+        s.row([*texts, rich])
+        s.row([*texts, rich], cell_styles: Array.new(texts.size + 1, :red))
+        s.comment("A1", " comment ", author: "A")
+        s.comment("B1", "comment", author: "A")
+        s.comment("C1", rich, author: "A")
+      end
+    end
+    keep = '<t xml:space="preserve">'
+    rich_tags = ["#{keep}bold ", "#{keep} plain", "<t>end"]
+    cell_tags = ["#{keep} lead", "#{keep}trail ", "#{keep}\nline", "#{keep}line\n", "#{keep} ", "#{keep} &lt;&amp;&gt; ", "<t>in side", "<t>in\nside", *rich_tags]
+    comment_tags = ["#{keep} comment ", "<t>comment", *rich_tags]
+    [true, false].each do |shared_strings|
+      [Xlsxrb.write(Xlsxrb.build(&content), shared_strings: shared_strings), Xlsxrb.write(shared_strings: shared_strings, &content)].each do |bytes|
+        parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)
+        tags = %w[xl/sharedStrings.xml xl/worksheets/sheet1.xml xl/comments1.xml].map { |name| parts.fetch(name, "").b.scan(/<t(?: [^>]*)?>[^<]*/) }
+        assert_equal([shared_strings ? cell_tags : [], shared_strings ? [] : cell_tags * 2, comment_tags], tags)
+        assert_equal([[*texts, rich]] * 2, Xlsxrb.load(StringIO.new(bytes)).sheets.first.rows.map { |row| row.cells.map(&:value) })
+      end
+    end
+  end
+
   test "a workbook in memory writes each text of its cells once into the shared strings" do
     rich = Xlsxrb::Elements::RichText.new(runs: [{ text: "rich" }])
     workbook = Xlsxrb.build do |w|
@@ -9517,8 +9544,8 @@ class WriterTest < Test::Unit::TestCase
     end
 
     ws_xml = read_xml_from_xlsx(buf.string, "xl/worksheets/sheet1.xml")
-    assert_match(%r{<c r="A1" t="inlineStr"><is><r><rPr><b/><color rgb="FFFF0000"/></rPr><t>Bold</t></r><r><t> Normal</t></r></is></c>}, ws_xml)
-    assert_match(%r{<c r="A2" s="[0-9]+" t="inlineStr"><is><r><rPr><i/></rPr><t>Italic</t></r><r><rPr><color rgb="FF0000FF"/></rPr><t> Blue</t></r></is></c>}, ws_xml)
+    assert_match(%r{<c r="A1" t="inlineStr"><is><r><rPr><b/><color rgb="FFFF0000"/></rPr><t>Bold</t></r><r><t xml:space="preserve"> Normal</t></r></is></c>}, ws_xml)
+    assert_match(%r{<c r="A2" s="[0-9]+" t="inlineStr"><is><r><rPr><i/></rPr><t>Italic</t></r><r><rPr><color rgb="FF0000FF"/></rPr><t xml:space="preserve"> Blue</t></r></is></c>}, ws_xml)
     refute_match(%r{<is><t>Bold Normal</t></is>}, ws_xml)
     refute_match(%r{<is><t>Italic Blue</t></is>}, ws_xml)
 

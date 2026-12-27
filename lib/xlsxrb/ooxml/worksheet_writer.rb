@@ -349,7 +349,7 @@ module Xlsxrb
             if xml_val.is_a?(Xlsxrb::Elements::RichText)
               write_inline_rich_text(buf, xml_val)
             else
-              buf << "><is><t>" << escape_text(xml_val.to_s) << "</t></is></c>"
+              write_inline_text(buf, xml_val.to_s)
             end
           elsif formula_expr || (formula_type && formula_type.to_sym == :shared && !formula_si.nil?)
             f_attrs = +""
@@ -445,7 +445,7 @@ module Xlsxrb
                 idx_str = idx < 65_536 ? INTEGER_STRINGS[idx] : idx.to_s
                 buf << '<c r="' << col_ref << row_num_str << '" t="s"><v>' << idx_str << "</v></c>"
               else
-                buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"><is><t>' << escape_text(value) << "</t></is></c>"
+                write_inline_text(buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"', value)
               end
             when true
               buf << '<c r="' << col_ref << row_num_str << '" t="b"><v>1</v></c>'
@@ -531,7 +531,7 @@ module Xlsxrb
                 buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"'
                 write_inline_rich_text(buf, value)
               else
-                buf << "<c r=\"#{col_ref}#{row_num_str}\" t=\"inlineStr\"><is><t>#{escape_text(value.to_s)}</t></is></c>"
+                write_inline_text(buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"', value.to_s)
               end
             end
           end
@@ -677,7 +677,7 @@ module Xlsxrb
               end
               buf << '<c r="' << col_ref << row_num_str << s_attr << '" t="s"><v>' << (INTEGER_STRINGS[idx] || idx.to_s) << "</v></c>"
             else
-              buf << '<c r="' << col_ref << row_num_str << s_attr << '" t="inlineStr"><is><t>' << escape_text(value) << "</t></is></c>"
+              write_inline_text(buf << '<c r="' << col_ref << row_num_str << s_attr << '" t="inlineStr"', value)
             end
           when true
             buf << '<c r="' << col_ref << row_num_str << s_attr << '" t="b"><v>1</v></c>'
@@ -815,7 +815,7 @@ module Xlsxrb
           if xml_val.is_a?(Xlsxrb::Elements::RichText)
             write_inline_rich_text(buf, xml_val)
           else
-            buf << "><is><t>" << escape_text(xml_val.to_s) << "</t></is></c>"
+            write_inline_text(buf, xml_val.to_s)
           end
         else
           v_str = xml_val.to_s
@@ -1798,6 +1798,13 @@ module Xlsxrb
         Xlsxrb::Elements::Cell._column_letter(index)
       end
 
+      # Writes the rest of a cell with an inline text, from the end of its start tag on.
+      #: (String buf, String value) -> void
+      def write_inline_text(buf, value)
+        text = escape_text(value)
+        buf << (XmlBuilder.outer_space?(text) ? '><is><t xml:space="preserve">' : "><is><t>") << text << "</t></is></c>"
+      end
+
       #: (String buf, Elements::RichText rich_text) -> void
       def write_inline_rich_text(buf, rich_text)
         buf << "><is>"
@@ -1837,11 +1844,12 @@ module Xlsxrb
             buf << '<family val="' << escape_xml(font[:family]) << '"/>' if font[:family]
             buf << '<charset val="' << escape_xml(font[:charset]) << '"/>' if font[:charset]
             buf << '<scheme val="' << escape_xml(Elements::Enums.to_xml(:font_scheme, font[:scheme])) << '"/>' if font[:scheme]
-            buf << "</rPr><t>"
+            buf << "</rPr>"
           else
-            buf << "<r><t>"
+            buf << "<r>"
           end
-          buf << escape_text(run.text.to_s) << "</t></r>"
+          text = escape_text(run.text.to_s)
+          buf << XmlBuilder.text_start_tag(text) << text << "</t></r>"
         end
         buf << "</is></c>"
       end

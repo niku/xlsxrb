@@ -165,6 +165,10 @@ module Xlsxrb
 
       def column_letter: (untyped index) -> untyped
 
+      # Writes the rest of a cell with an inline text, from the end of its start tag on.
+      # : (String buf, String value) -> void
+      def write_inline_text: (String buf, String value) -> void
+
       # : (String buf, Elements::RichText rich_text) -> void
       def write_inline_rich_text: (String buf, Elements::RichText rich_text) -> void
 

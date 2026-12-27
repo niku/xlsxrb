@@ -393,7 +393,7 @@ module Xlsxrb
                   xml.empty_tag("scheme", { val: Elements::Enums.to_xml(:font_scheme, font[:scheme]) }) if font[:scheme]
                 end
               end
-              xml.tag("t") { xml.xstring_text(run.text) }
+              xml.xstring_tag("t", run.text)
             end
           end
         end
@@ -481,7 +481,7 @@ module Xlsxrb
               end
             else
               xml.tag("c", { r: cell_ref || "", t: "inlineStr", s: style_idx, ph: ph_val, cm: cm, vm: vm }) do
-                xml.tag("is") { xml.tag("t") { xml.xstring_text(value) } }
+                xml.tag("is") { xml.xstring_tag("t", value) }
               end
             end
           end

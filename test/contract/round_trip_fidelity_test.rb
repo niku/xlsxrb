@@ -645,7 +645,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         s.comment("B1", "plain text", author: "me")
       end
     end
-    expected = '<comment ref="A1" authorId="0"><text><r><rPr><b/><sz val="9"/><color rgb="FFFF0000"/><rFont val="Tahoma"/></rPr><t>Bold </t></r><r><t>plain</t></r></text></comment>' \
+    expected = '<comment ref="A1" authorId="0"><text><r><rPr><b/><sz val="9"/><color rgb="FFFF0000"/><rFont val="Tahoma"/></rPr><t xml:space="preserve">Bold </t></r><r><t>plain</t></r></text></comment>' \
                '<comment ref="B1" authorId="0"><text><r><t>plain text</t></r></text></comment>'
     built = Xlsxrb.build(&definition)
     written = Xlsxrb.write(built)

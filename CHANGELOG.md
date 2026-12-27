@@ -8,6 +8,9 @@
 - Building or loading a small workbook takes less time. A stylesheet with only elements and attributes, which is what Excel and this library write, is read by a scanner of its own instead of by REXML, which still reads any other and reports one that is not well-formed. Building a workbook of 11 rows 500 times took 0.26 s instead of 0.40 s, and loading one 300 times took 0.31 s instead of 0.37 s, with YJIT.
 - `Xlsxrb.build` takes less time for rows without cell styles. Building 1,000,000 cells took 0.44 s instead of 0.74 s with YJIT.
 
+### Fixed
+- Excel keeps the white space at the start and the end of a text of a cell, of a run of a rich text, and of a comment. `s.row(["  total  "])` was shown as `total`, a cell with only spaces as an empty one, and the runs `"bold "` and `" text"` without the space between them, as the text was written without `xml:space="preserve"`. `Xlsxrb.read` and `Xlsxrb.load` return the same text as before.
+
 ## [0.3.4] - 2026-12-27
 
 ### Added

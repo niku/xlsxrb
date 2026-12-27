@@ -5,6 +5,7 @@ require "nokogiri"
 require "zip"
 require "tempfile"
 require_relative "support/kitchen_sink_workbook"
+require_relative "support/xsd_validator"
 
 class XsdValidationTest < Test::Unit::TestCase
   XSD_DIR = File.expand_path("fixtures/xsd", __dir__)
@@ -27,7 +28,7 @@ class XsdValidationTest < Test::Unit::TestCase
         next unless entry.name.end_with?(".xml")
 
         xml_content = entry.get_input_stream.read
-        doc = Nokogiri::XML(xml_content)
+        doc = XsdValidator.parse_part(xml_content)
 
         case entry.name
         when %r{\Axl/workbook\.xml\z},
@@ -597,6 +598,21 @@ class XsdValidationTest < Test::Unit::TestCase
   end
 
   # 16. Phonetic properties XSD sequence conformance
+  def test_outer_white_space_xsd_validation
+    [true, false].each do |shared_strings|
+      tmp = Tempfile.new(["xsd_white_space", ".xlsx"])
+      Xlsxrb.write(tmp.path, shared_strings: shared_strings) do |w|
+        w.sheet("White space") do |s|
+          s.row([" text ", Xlsxrb.rich_text(["bold ", { bold: true }], " plain")])
+          s.comment("A1", " comment ", author: "Author")
+        end
+      end
+      validate_xlsx_file(tmp.path)
+    ensure
+      tmp&.close!
+    end
+  end
+
   def test_phonetic_properties_xsd_validation
     tmp = Tempfile.new(["xsd_phonetic", ".xlsx"])
     begin

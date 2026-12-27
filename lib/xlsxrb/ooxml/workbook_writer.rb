@@ -1563,15 +1563,17 @@ module Xlsxrb
                 buf << '<family val="' << escape_xml(font[:family]) << '"/>' if font[:family]
                 buf << '<charset val="' << escape_xml(font[:charset]) << '"/>' if font[:charset]
                 buf << '<scheme val="' << escape_xml(Elements::Enums.to_xml(:font_scheme, font[:scheme])) << '"/>' if font[:scheme]
-                buf << "</rPr><t>"
+                buf << "</rPr>"
               else
-                buf << "<r><t>"
+                buf << "<r>"
               end
-              buf << escape_text(run.text.to_s) << "</t></r>"
+              text = escape_text(run.text.to_s)
+              buf << XmlBuilder.text_start_tag(text) << text << "</t></r>"
             end
             buf << "</si>"
           else
-            buf << "<si><t>" << escape_text(str.to_s) << "</t></si>"
+            text = escape_text(str.to_s)
+            buf << (XmlBuilder.outer_space?(text) ? '<si><t xml:space="preserve">' : "<si><t>") << text << "</t></si>"
           end
 
           if buf.bytesize >= 32_768

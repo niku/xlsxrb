@@ -45,6 +45,10 @@ module Xlsxrb
       # : (untyped content) -> self
       def xstring_text: (untyped content) -> self
 
+      # Writes an element of ST_Xstring-encoded and XML-escaped text whose outer white space is kept.
+      # : (String name, untyped content) -> self
+      def xstring_tag: (String name, untyped content) -> self
+
       # Write raw XML string (for unmapped_data restoration).
       def raw: (untyped xml_string) -> untyped
 
@@ -83,6 +87,29 @@ module Xlsxrb
       # @return [String]
       # : (String value) -> String
       def self.encode_xstring: (String value) -> String
+
+      # Excel drops the white space at the start and the end of a <t> element without this attribute.
+      PRESERVE_SPACE_ATTRS: untyped
+
+      TEXT_START_TAG: ::String
+
+      SPACE_TEXT_START_TAG: ::String
+
+      # Whether a text starts or ends with white space of XML. It is called for each text of a cell, and
+      # compares bytes as that takes less time than start_with? and end_with? with four arguments, and
+      # getbyte takes less time with YJIT for an index from the start than for -1. The other bytes up to
+      # 32 are control characters, for which the attribute makes no difference.
+      # : (String text) -> bool
+      def self.outer_space?: (String text) -> bool
+
+      # The attributes of the element that holds the text of a cell or a comment.
+      # : (String text) -> Hash[untyped, untyped]
+      def self.space_attrs: (String text) -> Hash[untyped, untyped]
+
+      # The start tag of the <t> element that holds a text, for the writers that build their XML
+      # without an XmlBuilder.
+      # : (String text) -> String
+      def self.text_start_tag: (String text) -> String
 
       ENTITY_RE: ::Regexp
 

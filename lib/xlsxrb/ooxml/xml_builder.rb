@@ -101,6 +101,15 @@ module Xlsxrb
         self
       end
 
+      # Writes an element of ST_Xstring-encoded and XML-escaped text whose outer white space is kept.
+      #: (String name, untyped content) -> self
+      def xstring_tag(name, content)
+        str = content.to_s
+        open_tag(name, self.class.space_attrs(str))
+        xstring_text(str)
+        close_tag(name)
+      end
+
       # Write raw XML string (for unmapped_data restoration).
       def raw(xml_string)
         @io << xml_string
@@ -176,6 +185,38 @@ module Xlsxrb
 
         # The underscore is U+005F, so the same format gives _x005F_.
         value.gsub(XSTRING_ENCODE_RE) { |char| format("_x%04X_", char.ord) }
+      end
+
+      # Excel drops the white space at the start and the end of a <t> element without this attribute.
+      PRESERVE_SPACE_ATTRS = { "xml:space": "preserve" }.freeze
+      TEXT_START_TAG = "<t>"
+      SPACE_TEXT_START_TAG = '<t xml:space="preserve">'
+      private_constant :PRESERVE_SPACE_ATTRS, :TEXT_START_TAG, :SPACE_TEXT_START_TAG
+
+      # Whether a text starts or ends with white space of XML. It is called for each text of a cell, and
+      # compares bytes as that takes less time than start_with? and end_with? with four arguments, and
+      # getbyte takes less time with YJIT for an index from the start than for -1. The other bytes up to
+      # 32 are control characters, for which the attribute makes no difference.
+      #: (String text) -> bool
+      def self.outer_space?(text)
+        return false if text.empty?
+
+        first = text.getbyte(0) #: Integer
+        last = text.getbyte(text.bytesize - 1) #: Integer
+        first <= 32 || last <= 32
+      end
+
+      # The attributes of the element that holds the text of a cell or a comment.
+      #: (String text) -> Hash[untyped, untyped]
+      def self.space_attrs(text)
+        outer_space?(text) ? PRESERVE_SPACE_ATTRS : EMPTY_HASH
+      end
+
+      # The start tag of the <t> element that holds a text, for the writers that build their XML
+      # without an XmlBuilder.
+      #: (String text) -> String
+      def self.text_start_tag(text)
+        outer_space?(text) ? SPACE_TEXT_START_TAG : TEXT_START_TAG
       end
 
       ENTITY_RE = /&(?:amp|lt|gt|quot|apos|#(\d+)|#x([0-9a-fA-F]+));/

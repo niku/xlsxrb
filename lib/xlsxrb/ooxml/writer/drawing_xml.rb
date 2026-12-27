@@ -106,7 +106,8 @@ module Xlsxrb
                       if c[:text].is_a?(Xlsxrb::Elements::RichText)
                         write_rich_text_xml(xml, c[:text])
                       else
-                        xml.tag("r") { xml.text_tag("t", c[:text] || "") }
+                        text = (c[:text] || "").to_s
+                        xml.tag("r") { xml.text_tag("t", text, XmlBuilder.space_attrs(text)) }
                       end
                     end
                     write_comment_pr_xml(xml, c[:comment_pr]) if c[:comment_pr]

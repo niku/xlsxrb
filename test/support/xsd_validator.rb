@@ -52,6 +52,15 @@ module XsdValidator
     end
   end
 
+  # Parses a part for validation, without the xml:space attribute of the <t> elements. The schema gives
+  # <t> the simple type ST_Xstring, which has no attributes, while Excel writes the attribute there and
+  # drops the outer white space of a text without it.
+  def parse_part(xml_content)
+    doc = Nokogiri::XML(xml_content)
+    doc.xpath("//s:t/@xml:space", "s" => "http://schemas.openxmlformats.org/spreadsheetml/2006/main").each(&:remove)
+    doc
+  end
+
   # Returns an Array of XSD validation error strings for all known XML parts in +data+.
   def check(data)
     parts = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_all
@@ -64,7 +73,7 @@ module XsdValidator
       schema_key = schema_key_for(name)
       next unless schema_key
 
-      doc = Nokogiri::XML(xml_content)
+      doc = parse_part(xml_content)
       loaded_schemas[schema_key].validate(doc).each do |err|
         errors << "#{name}: #{err}"
       end
