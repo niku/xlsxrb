@@ -218,6 +218,14 @@ module Xlsxrb
           end
         end
 
+        if val.is_a?(String) && !val.encoding.equal?(Encoding::UTF_8) && !val.ascii_only?
+          unless values_copied
+            values = values.dup
+            values_copied = true
+          end
+          val = values[col_index] = Ooxml::Utils.utf8_text(val)
+        end
+
         # See: https://support.microsoft.com/en-us/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3
         DslHelpers.check_cell_text_length!(val) if @strict_excel_mode && val.is_a?(String) && val.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 
@@ -1267,6 +1275,7 @@ module Xlsxrb
     def defined_name(name, value = nil, hidden: false, columns: nil, rows: nil, range: nil, sheet: nil, scope: nil)
       check_open!
       local_sheet = DslHelpers.resolve_defined_name_scope(scope, current_sheet: @name)
+      name = Ooxml::Utils.utf8_text(name) if name.is_a?(String)
       if @strict_excel_mode
         DslHelpers.validate_defined_name!(name)
         DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)

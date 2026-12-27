@@ -1028,6 +1028,40 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [streamed, built].each { |io| assert_equal(["Data"], Xlsxrb.load(StringIO.new(io.string)).sheet_names) }
   end
 
+  test "text of any encoding is written as UTF-8" do
+    ["Shift_JIS", "EUC-JP", "UTF-16LE", Encoding::BINARY].each do |encoding|
+      text = encoding == Encoding::BINARY ? "日本".b : "日本".encode(encoding)
+      block = lambda do |w|
+        w.core_properties(title: text)
+        w.defined_name(text, "=".encode(text.encoding) + "1".encode(text.encoding))
+        w.sheet(text) do |s|
+          s.header_footer(odd_header: text)
+          s.row([text, Xlsxrb.formula(text, cached_value: text), Xlsxrb.rich_text({ text: text })])
+          s.comment("A1", text)
+        end
+        assert_equal("日本", w[text].name)
+      end
+      streamed = StringIO.new
+      Xlsxrb.write(streamed, &block)
+      inline = StringIO.new
+      Xlsxrb.write(inline, shared_strings: false, &block)
+      workbook = Xlsxrb.build(&block)
+      built = StringIO.new
+      Xlsxrb.write(built, workbook)
+      assert_equal("日本", workbook.sheet(0).rows[0].cells[0].value)
+
+      [streamed, inline, built].each do |io|
+        read = Xlsxrb.load(StringIO.new(io.string))
+        sheet = read.sheet("日本")
+        cells = sheet.rows[0].cells
+        texts = [read.core_properties.title, read.defined_names[0].name, sheet.header_footer.odd_header, cells[0].value, cells[1].formula.expression,
+                 cells[1].value, cells[2].value.to_s, cells[0].comment.text.to_s]
+        assert_equal(["日本"] * 8, texts, encoding.to_s)
+        assert_equal("1", read.defined_names[0].value)
+      end
+    end
+  end
+
   test "print_titles in generate API" do
     tmp = Tempfile.new(["facade_printtitles_stream", ".xlsx"])
     Xlsxrb.write(tmp.path) do |w|

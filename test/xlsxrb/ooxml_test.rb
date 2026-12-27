@@ -611,9 +611,10 @@ class OoxmlTest < Test::Unit::TestCase
     kept = codepoints.call(0x09, 0x0A, 0x0D, 0x20, 0x7F, 0xD7FF, 0xE000, 0xFFFD, 0x10000, 0x10FFFF)
     assert_same(kept, escape.call(kept))
 
-    # Binary strings are only escaped, as before.
-    binary = "a\xFF<\x01".b
-    assert_equal("a\xFF&lt;\x01".b, escape.call(binary))
+    # Text of another encoding is converted, and binary text is taken as UTF-8.
+    assert_equal("日&lt;", escape.call("日<\x01".b))
+    assert_equal("日&lt;", escape.call("日<".encode("Shift_JIS")))
+    assert_raise(ArgumentError) { escape.call("a\xFF".b) }
   end
 
   test "XmlBuilder.encode_xstring encodes text that unescape would change" do

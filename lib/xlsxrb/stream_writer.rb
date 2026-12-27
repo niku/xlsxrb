@@ -1988,7 +1988,7 @@ module Xlsxrb
                       all_names = sheet_names
                       all_names[name_or_index] || raise(ArgumentError, "Sheet index #{name_or_index} out of bounds")
                     else
-                      name_or_index.to_s
+                      Ooxml::Utils.utf8_text(name_or_index.to_s)
                     end
       raise ArgumentError, "Sheet '#{target_name}' does not exist. Create it with sheet." unless sheet_names.include?(target_name)
 
@@ -2156,6 +2156,7 @@ module Xlsxrb
     def defined_name(name, value = nil, sheet: nil, scope: nil, hidden: false, columns: nil, rows: nil, range: nil)
       check_open!
       local_sheet = DslHelpers.resolve_defined_name_scope(scope)
+      name = Ooxml::Utils.utf8_text(name) if name.is_a?(String)
       if @strict_excel_mode
         DslHelpers.validate_defined_name!(name)
         DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)

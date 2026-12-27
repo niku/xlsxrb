@@ -1537,7 +1537,7 @@ module Xlsxrb
     #: (untyped formula) -> untyped
     def self.formula_text(formula)
       case formula
-      when String then formula.delete_prefix("=")
+      when String then Ooxml::Utils.utf8_text(formula).delete_prefix("=")
       else formula
       end
     end
@@ -4266,7 +4266,7 @@ module Xlsxrb
     # @raise [ArgumentError]
     #: (String text) -> void
     def self.check_cell_text_length!(text)
-      length = Ooxml::Utils.utf16_length(text)
+      length = Ooxml::Utils.utf16_length(Ooxml::Utils.utf8_text(text))
       return if length <= MAX_CELL_TEXT_LENGTH
 
       raise ArgumentError, "Cell text length #{length} exceeds Excel limit of 32,767 characters, counted in UTF-16 code units as Excel does"
@@ -4288,7 +4288,7 @@ module Xlsxrb
       units.encode(Encoding::UTF_8)
     end
 
-    # Returns the name given to a sheet as a String, or nil if none is given.
+    # Returns the name given to a sheet as a String in UTF-8, or nil if none is given.
     #
     # @param name [String, Symbol, nil]
     # @return [String, nil]
@@ -4297,8 +4297,8 @@ module Xlsxrb
     #: (untyped name) -> String?
     def self.sheet_name(name)
       case name
-      when nil, String then name
-      when Symbol then name.to_s
+      when nil then nil
+      when String, Symbol then Ooxml::Utils.utf8_text(name.to_s)
       else raise ArgumentError, "sheet name must be a String or a Symbol (got #{name.inspect})"
       end
     end

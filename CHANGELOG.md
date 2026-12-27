@@ -3,6 +3,7 @@
 ### Fixed
 - A print area of several ranges (`s.print_area = "A1:B2,D1:E2"`) is written with the name of the sheet before each range in `Xlsxrb.build` and in a stream. Excel did not open a file in which only the first range had it. The print area and the print titles of a sheet with a comma in its name are read whole.
 - `sheet` in `Xlsxrb.build` and in a stream takes the name as a Symbol (`w.sheet(:Data)`), as `[]` does. It raised `NoMethodError`. A name of another type raises `ArgumentError`.
+- Text in an encoding other than UTF-8, such as Shift_JIS or UTF-16, is converted to UTF-8 when it is written, in a cell, a formula, a comment, the name of a sheet, a defined name, and every other text of a workbook. It raised `Encoding::CompatibilityError`. Binary text is taken as UTF-8 everywhere, as it was in cells, and text with a character that Unicode does not have raises `EncodingError`.
 
 ## [0.3.5] - 2026-12-27
 

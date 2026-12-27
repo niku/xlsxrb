@@ -483,7 +483,7 @@ module Xlsxrb
                       elsif name_or_index.is_a?(Integer)
                         @sheet_builders[name_or_index] || raise(ArgumentError, "Sheet index #{name_or_index} out of bounds")
                       else
-                        name = name_or_index.to_s
+                        name = Ooxml::Utils.utf8_text(name_or_index.to_s)
                         @sheet_builders.find { |sb| sb.name == name } || raise(ArgumentError, "Sheet '#{name}' does not exist. Create it with sheet.")
                       end
       yield sheet_builder if block_given?
@@ -509,6 +509,7 @@ module Xlsxrb
     def defined_name(name, value = nil, sheet: nil, scope: nil, hidden: false, columns: nil, rows: nil, range: nil)
       check_open!
       local_sheet = DslHelpers.resolve_defined_name_scope(scope)
+      name = Ooxml::Utils.utf8_text(name) if name.is_a?(String)
       if @strict_excel_mode
         DslHelpers.validate_defined_name!(name)
         DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)

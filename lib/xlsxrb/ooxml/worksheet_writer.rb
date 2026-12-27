@@ -374,7 +374,6 @@ module Xlsxrb
               buf << "<v>0</v></c>"
             else
               v_str = xml_val.to_s
-              v_str = v_str.dup.force_encoding(Encoding::UTF_8) if v_str.encoding == Encoding::BINARY
               v_str = if type == "str" || (type != "e" && xml_val.is_a?(String))
                         escape_text(v_str)
                       elsif xml_val.is_a?(Numeric)
@@ -386,7 +385,6 @@ module Xlsxrb
             end
           else
             v_str = xml_val.to_s
-            v_str = v_str.dup.force_encoding(Encoding::UTF_8) if v_str.encoding == Encoding::BINARY
             v_str = if type == "str"
                       escape_text(v_str)
                     elsif xml_val.is_a?(Numeric) || xml_val.is_a?(BigDecimal)
@@ -801,7 +799,6 @@ module Xlsxrb
             buf << "<v>0</v></c>"
           else
             v_str = xml_val.to_s
-            v_str = v_str.dup.force_encoding(Encoding::UTF_8) if v_str.encoding == Encoding::BINARY
             v_str = if type == "str" || (type != "e" && xml_val.is_a?(String))
                       escape_text(v_str)
                     elsif xml_val.is_a?(Numeric)
@@ -819,7 +816,6 @@ module Xlsxrb
           end
         else
           v_str = xml_val.to_s
-          v_str = v_str.dup.force_encoding(Encoding::UTF_8) if v_str.encoding == Encoding::BINARY
           v_str = escape_xml(v_str) unless xml_val.is_a?(Numeric) || xml_val.is_a?(BigDecimal)
           buf << "><v>" << v_str << "</v></c>"
         end
@@ -1889,7 +1885,7 @@ module Xlsxrb
 
       def escape_xml(value)
         str = value.to_s
-        str = str.dup.force_encoding(Encoding::UTF_8) if str.encoding == Encoding::BINARY
+        str = Utils.utf8_text(str) unless str.encoding.equal?(Encoding::UTF_8)
         str = str.gsub(INVALID_XML_CHARS_RE, "") if str.match?(INVALID_XML_CHARS_RE)
         str.match?(ESCAPE_RE) ? str.gsub(ESCAPE_RE, ESCAPE_MAP) : str
       end
@@ -1901,7 +1897,7 @@ module Xlsxrb
         str = value.to_s
         return str if str.ascii_only? && !str.match?(XmlBuilder::ASCII_TEXT_TO_ENCODE_RE)
 
-        str = str.dup.force_encoding(Encoding::UTF_8) if str.encoding == Encoding::BINARY
+        str = Utils.utf8_text(str) unless str.encoding.equal?(Encoding::UTF_8)
         # Most text has neither; the checks cost less than encode_xstring's own.
         str = XmlBuilder.encode_xstring(str) if str.include?("_x") || str.match?(INVALID_XML_CHARS_RE)
         str.match?(ESCAPE_RE) ? str.gsub(ESCAPE_RE, ESCAPE_MAP) : str

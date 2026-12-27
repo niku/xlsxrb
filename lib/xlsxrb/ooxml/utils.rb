@@ -88,6 +88,19 @@ module Xlsxrb
           text.length + text.b.count(SUPPLEMENTARY_LEAD_BYTES)
         end
 
+        # Returns +text+ in UTF-8, the encoding of the parts of a file. Binary text is taken as
+        # UTF-8, as text read from a file or a socket often is, and text of any other encoding
+        # is converted.
+        # Raises EncodingError if a character of the text has no counterpart in Unicode.
+        #: (String text) -> String
+        def utf8_text(text)
+          case text.encoding
+          when Encoding::UTF_8, Encoding::US_ASCII then text
+          when Encoding::BINARY then text.dup.force_encoding(Encoding::UTF_8)
+          else text.encode(Encoding::UTF_8)
+          end
+        end
+
         # Checks whether a serial number is a valid Excel date within the supported range.
         #: (untyped serial, ?date1904: bool) -> bool
         def valid_excel_date?(serial, date1904: false)

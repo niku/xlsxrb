@@ -689,11 +689,11 @@ module Xlsxrb
   # : (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
   def self.build: (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) ?{ (WorkbookBuilder) -> void } -> Elements::Workbook
 
-  # Raises ArgumentError unless +expression+ is a String with something after an optional
+  # Returns +expression+ in UTF-8, or raises ArgumentError unless it is a String with something after an optional
   # leading "=". A cell that follows a shared formula has no expression of its own, so an
   # empty one is allowed there.
-  # : (untyped expression, String context, allow_empty: bool) -> void
-  private def self.check_formula_expression!: (untyped expression, String context, allow_empty: bool) -> void
+  # : (untyped expression, String context, allow_empty: bool) -> String
+  private def self.check_formula_expression!: (untyped expression, String context, allow_empty: bool) -> String
 
   # Warns when a row iteration option was given to an entry point, where it is deprecated (ADR 0035),
   # and returns the three options as true or false.

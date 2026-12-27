@@ -1504,7 +1504,7 @@ module Xlsxrb
 
       def escape_xml(value)
         str = value.to_s
-        str = str.dup.force_encoding(Encoding::UTF_8) if str.encoding == Encoding::BINARY
+        str = Utils.utf8_text(str) unless str.encoding.equal?(Encoding::UTF_8)
         str = str.gsub(INVALID_XML_CHARS_RE, "") if str.match?(INVALID_XML_CHARS_RE)
         str.match?(ESCAPE_RE) ? str.gsub(ESCAPE_RE, ESCAPE_MAP) : str
       end
@@ -1516,7 +1516,7 @@ module Xlsxrb
         str = value.to_s
         return str if str.ascii_only? && !str.match?(XmlBuilder::ASCII_TEXT_TO_ENCODE_RE)
 
-        str = str.dup.force_encoding(Encoding::UTF_8) if str.encoding == Encoding::BINARY
+        str = Utils.utf8_text(str) unless str.encoding.equal?(Encoding::UTF_8)
         # Most text has neither; the checks cost less than encode_xstring's own.
         str = XmlBuilder.encode_xstring(str) if str.include?("_x") || str.match?(INVALID_XML_CHARS_RE)
         str.match?(ESCAPE_RE) ? str.gsub(ESCAPE_RE, ESCAPE_MAP) : str

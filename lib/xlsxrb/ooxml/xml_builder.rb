@@ -96,7 +96,7 @@ module Xlsxrb
       #: (untyped content) -> self
       def xstring_text(content)
         str = content.to_s
-        str = str.dup.force_encoding(Encoding::UTF_8) if str.encoding.equal?(Encoding::BINARY)
+        str = Utils.utf8_text(str) unless str.encoding.equal?(Encoding::UTF_8)
         @io << escape(self.class.encode_xstring(str))
         self
       end
@@ -154,14 +154,15 @@ module Xlsxrb
 
       # Escapes XML special characters in a string, and removes characters that XML 1.0
       # cannot hold, such as U+0001 and U+FFFE: a part that contains one is not well-formed.
-      # Binary strings are only escaped.
+      # Text of another encoding is written as UTF-8.
       #
       # @param value [Object]
       # @return [String]
       #: (untyped value) -> String
       def self.escape(value)
         str = value.to_s
-        str = str.gsub(INVALID_XML_CHARS_RE, "") if !str.encoding.equal?(Encoding::BINARY) && str.match?(INVALID_XML_CHARS_RE)
+        str = Utils.utf8_text(str) unless str.encoding.equal?(Encoding::UTF_8)
+        str = str.gsub(INVALID_XML_CHARS_RE, "") if str.match?(INVALID_XML_CHARS_RE)
         str.match?(ESCAPE_RE) ? str.gsub(ESCAPE_RE, ESCAPE_MAP) : str
       end
 

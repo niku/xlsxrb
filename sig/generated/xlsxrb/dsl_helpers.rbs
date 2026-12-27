@@ -2393,7 +2393,7 @@ module Xlsxrb
     # : (String text) -> String
     def self.truncate_cell_text: (String text) -> String
 
-    # Returns the name given to a sheet as a String, or nil if none is given.
+    # Returns the name given to a sheet as a String in UTF-8, or nil if none is given.
     #
     # @param name [String, Symbol, nil]
     # @return [String, nil]

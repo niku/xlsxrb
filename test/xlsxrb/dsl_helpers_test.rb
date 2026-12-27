@@ -3866,9 +3866,29 @@ class DslHelpersSheetNameTest < Test::Unit::TestCase
     assert_equal("Data", Xlsxrb::DslHelpers.sheet_name("Data"))
     assert_equal("Data", Xlsxrb::DslHelpers.sheet_name(string_subclass.new("Data")))
     assert_equal("Data", Xlsxrb::DslHelpers.sheet_name(:Data))
+    ["日本".encode("Shift_JIS"), "日本".encode("Shift_JIS").to_sym, "日本".b].each { |name| assert_equal("日本", Xlsxrb::DslHelpers.sheet_name(name)) }
 
     error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.sheet_name(1) }
     assert_equal("sheet name must be a String or a Symbol (got 1)", error.message)
+  end
+end
+
+class UtilsUtf8TextTest < Test::Unit::TestCase
+  cover "Xlsxrb::Ooxml::Utils.utf8_text"
+
+  test "utf8_text converts text to UTF-8 and takes binary text as UTF-8" do
+    ["日本", "abc".encode("US-ASCII")].each { |text| assert_same(text, Xlsxrb::Ooxml::Utils.utf8_text(text)) }
+
+    binary = "日本".b
+    assert_equal("日本", Xlsxrb::Ooxml::Utils.utf8_text(binary))
+    assert_equal(Encoding::BINARY, binary.encoding)
+
+    %w[Shift_JIS EUC-JP UTF-16LE].each do |encoding|
+      converted = Xlsxrb::Ooxml::Utils.utf8_text("日本".encode(encoding))
+      assert_equal("日本", converted, encoding)
+      assert_equal(Encoding::UTF_8, converted.encoding, encoding)
+    end
+    assert_raise(Encoding::InvalidByteSequenceError) { Xlsxrb::Ooxml::Utils.utf8_text("\x81".dup.force_encoding("Shift_JIS")) }
   end
 end
 

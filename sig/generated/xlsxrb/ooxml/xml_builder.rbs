@@ -65,7 +65,7 @@ module Xlsxrb
 
       # Escapes XML special characters in a string, and removes characters that XML 1.0
       # cannot hold, such as U+0001 and U+FFFE: a part that contains one is not well-formed.
-      # Binary strings are only escaped.
+      # Text of another encoding is written as UTF-8.
       #
       # @param value [Object]
       # @return [String]

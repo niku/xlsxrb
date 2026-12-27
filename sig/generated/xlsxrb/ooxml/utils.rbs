@@ -54,6 +54,13 @@ module Xlsxrb
       # : (String text) -> Integer
       def self.utf16_length: (String text) -> Integer
 
+      # Returns +text+ in UTF-8, the encoding of the parts of a file. Binary text is taken as
+      # UTF-8, as text read from a file or a socket often is, and text of any other encoding
+      # is converted.
+      # Raises EncodingError if a character of the text has no counterpart in Unicode.
+      # : (String text) -> String
+      def self.utf8_text: (String text) -> String
+
       # Checks whether a serial number is a valid Excel date within the supported range.
       # : (untyped serial, ?date1904: bool) -> bool
       def self.valid_excel_date?: (untyped serial, ?date1904: bool) -> bool
