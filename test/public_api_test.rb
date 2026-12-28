@@ -1311,7 +1311,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal([rejected.call(:color, "data_bar: { color: }", "conditional_format")], warnings.lines.map { |line| line.sub(/\A.*?: warning: /, "") }) unless defined?(RBS::Test)
     end
     # dxf: warns where font: and fill: take what it holds, and both write one format.
-    format = { font: { bold: true }, fill: { pattern: :solid, foreground_color: "FFFF00" } }
+    format = { font: { bold: true }, fill: { pattern_type: :solid, foreground_color: "FFFF00" } }
     %i[build stream].each do |mode|
       quiet.call { assert_include(rules.call(mode) { |s| s.conditional_format("A1:A9", type: :expression, formulas: "A1>0", **format) }, 'dxfId="0"') }
       warnings = capture_warnings { assert_include(rules.call(mode) { |s| s.conditional_format("A1:A9", type: :expression, formulas: "A1>0", dxf: format) }, 'dxfId="0"') }

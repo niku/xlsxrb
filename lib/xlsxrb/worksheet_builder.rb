@@ -709,7 +709,7 @@ module Xlsxrb
     #   The formula of the rule is made from it unless +formulas:+ is given. Case is ignored, and +*+ and +?+ in the
     #   text of the first two stand for any characters, as in Excel.
     # @option opts [Hash] :font The font of matching cells (e.g. +{ bold: true, color: "FF0000" }+).
-    # @option opts [Hash] :fill The fill of matching cells (e.g. +{ pattern: :solid, foreground_color: "FFFF00" }+).
+    # @option opts [Hash] :fill The fill of matching cells (e.g. +{ pattern_type: :solid, foreground_color: "FFFF00" }+).
     # @option opts [Hash] :color_scale The color scale of a +:color_scale+ rule (e.g. +{ colors: %w[F8696B 63BE7B] }+).
     # @option opts [Hash] :data_bar The data bar of a +:data_bar+ rule (e.g. +{ color: "5A8DD4" }+).
     # @option opts [Hash] :icon_set The icon set of an +:icon_set+ rule (e.g. +{ icon_style: :three_arrows }+).

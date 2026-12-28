@@ -1376,6 +1376,26 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the names that a style does not take for a font and a fill warn in the format of a rule" do
+    font = { sz: [12, :size], vert_align: %i[superscript vertical_align] }
+    fill = { pattern: %i[solid pattern_type], color: ["FF0000", :foreground_color], fill_color: ["FF0000", :foreground_color] }
+    rule = ->(**format) { ->(s) { s.conditional_format("A1", type: :expression, formulas: "TRUE", **format) } }
+    note = ->(key, name, part) { "keyword #{key.inspect} for conditional_format #{part} is deprecated; use #{name.inspect}." }
+    { font: font, fill: fill }.each do |part, names|
+      names.each do |old, (value, name)|
+        notes = sheet_notes(&rule.call(part => { old => value }))
+        assert_equal([note.call(old, name, part)], notes)
+        assert_equal([], sheet_notes(&rule.call(part => { name => value })))
+        assert_include(sheet_notes(&rule.call(dxf: { part => { old => value }, border: { top: :thin } })), note.call(old, name, "dxf #{part}"))
+        dxf = ->(key) { without_warnings { built_and_streamed("xl/styles.xml", &rule.call(part => { key => value })) }.map { |xml, _| xml[%r{<dxfs.*</dxfs>}] } }
+        assert_equal(dxf.call(name), dxf.call(old), old)
+      end
+    end
+    format = { number_format_id: 165, format_code: "0.0" }
+    assert_equal([note.call(:num_fmt, :number_format, "dxf")], sheet_notes(&rule.call(dxf: { num_fmt: format })))
+    assert_equal([], sheet_notes(&rule.call(dxf: { number_format: format })))
+  end
+
   test "rich_text takes its runs as one Array and another rich text as its runs" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     bold = { text: "b", font: { bold: true } }

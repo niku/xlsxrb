@@ -5727,9 +5727,16 @@ module Xlsxrb
     # The number format id of a pivot data field, whose name changes in 0.4.0 (ADR 0041).
     PIVOT_DATA_FIELD_KEYWORDS = { renames: { number_format_id: :num_fmt_id }.freeze }.freeze
     private_constant :SORT_CONDITION_KEYWORDS, :PIVOT_DATA_FIELD_KEYWORDS
-    # The parts of a conditional format that hold a fill.
-    CONDITIONAL_FORMAT_FILL_KEYWORDS = { nested: { fill: FILL_KEYWORDS, dxf: { nested: { fill: FILL_KEYWORDS }.freeze }.freeze }.freeze }.freeze
-    private_constant :CONDITIONAL_FORMAT_FILL_KEYWORDS
+    # The keywords of the format of a conditional format whose names change in 0.4.0, and the ones that
+    # 0.4.0 rejects because a style and the value objects take only the other name.
+    conditional_format_parts = {
+      font: { deprecated: { sz: :size, vert_align: :vertical_align }.freeze }.freeze,
+      fill: { **FILL_KEYWORDS, deprecated: { pattern: :pattern_type, color: :foreground_color, fill_color: :foreground_color }.freeze }.freeze
+    }.freeze
+    CONDITIONAL_FORMAT_PART_KEYWORDS = {
+      nested: { **conditional_format_parts, dxf: { deprecated: { num_fmt: :number_format }.freeze, nested: conditional_format_parts }.freeze }.freeze
+    }.freeze
+    private_constant :CONDITIONAL_FORMAT_PART_KEYWORDS
 
     # What each group of style options takes, as an error message shows it.
     OPTION_GROUP_FORMS = {
@@ -5897,7 +5904,7 @@ module Xlsxrb
       conditional_format_dxf(opts.slice(:font))
       opts[:dxf] = conditional_format_dxf(opts.fetch(:dxf)) if opts[:dxf]
       warn_dxf_of_font_and_fill(opts[:dxf])
-      opts = rename_keywords(opts.except(*TARGET_KEYS), CONDITIONAL_FORMAT_FILL_KEYWORDS, "conditional_format")
+      opts = rename_keywords(opts.except(*TARGET_KEYS), CONDITIONAL_FORMAT_PART_KEYWORDS, "conditional_format")
 
       check_option_types(:conditional_format, opts)
       opts[:text] = opts[:text].to_s if opts[:text]

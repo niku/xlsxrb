@@ -3134,8 +3134,7 @@ module Xlsxrb
     # The number format id of a pivot data field, whose name changes in 0.4.0 (ADR 0041).
     PIVOT_DATA_FIELD_KEYWORDS: untyped
 
-    # The parts of a conditional format that hold a fill.
-    CONDITIONAL_FORMAT_FILL_KEYWORDS: untyped
+    CONDITIONAL_FORMAT_PART_KEYWORDS: untyped
 
     # What each group of style options takes, as an error message shows it.
     OPTION_GROUP_FORMS: untyped

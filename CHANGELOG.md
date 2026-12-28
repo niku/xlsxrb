@@ -82,6 +82,7 @@
 - A cell with a number larger than `Float::MAX` warns, since Excel does not open a file with it. It will raise `ArgumentError` in 0.4.0.
 - - `Elements::Shape.new` and `#with` warn for `width:`, `height:`, `left:`, `top:`, and `type:`, which are not written to a file. 0.4.0 rejects them; use `width_emu:`, `height_emu:`, `from_column:`, and `from_row:`.
 - A run of `Xlsxrb.rich_text` given as an Array warns if its second entry is no font or if it has more than two entries, which are not written. It will raise `ArgumentError` in 0.4.0.
+- The format of `conditional_format` warns for the names that `style` and the value objects do not take: `sz:` and `vert_align:` in `font:` (use `size:` and `vertical_align:`), `pattern:`, `color:`, and `fill_color:` in `fill:` (use `pattern_type:` and `foreground_color:`), and `num_fmt:` in `dxf:` (use `number_format:`). They will be rejected in 0.4.0.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.

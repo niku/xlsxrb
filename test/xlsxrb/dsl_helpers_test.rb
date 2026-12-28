@@ -1328,16 +1328,16 @@ class DslHelpersTest < Test::Unit::TestCase
     line = __LINE__ + 1
     rule = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", type: :expression, formulas: "A1>0", **opts).first }
     message = ->(key, part, replacement) { "[Xlsxrb DEPRECATION] keyword #{key.inspect} for conditional_format #{part} is deprecated; use #{replacement.inspect}. It will be rejected in version 0.4.0.\n" }
-    stored = { pattern: :dark_gray, fg_color: "FF0000", bg_color: "00FF00" }
+    stored = { pattern_type: :dark_gray, fg_color: "FF0000", bg_color: "00FF00" }
     quiet = capture_warnings do
-      assert_equal(stored, rule.call(fill: { pattern: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" })[:fill])
+      assert_equal(stored, rule.call(fill: { pattern_type: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" })[:fill])
       assert_equal([nil, :expression], rule.call(fill: nil).values_at(:fill, :type))
       # The targets are not options of the rule.
       assert_equal([{ sqref: "A1:A1048576", type: :unique_values }], Xlsxrb::DslHelpers.normalize_conditional_format(columns: 0, type: :unique_values))
     end
     assert_equal("", quiet)
     without_warnings do
-      assert_equal({ font: { bold: true }, fill: stored }, rule.call(dxf: { font: { bold: true }, fill: { pattern: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" } })[:dxf])
+      assert_equal({ font: { bold: true }, fill: stored }, rule.call(dxf: { font: { bold: true }, fill: { pattern_type: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" } })[:dxf])
     end
 
     warnings = capture_warnings { assert_equal(stored, rule.call(fill: stored)[:fill]) }
@@ -1514,7 +1514,7 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_equal({ type: :color_scale, color_scale: { colors: [red, red], cfvo: two } }, cf.call(type: :color_scale, color_scale: { colors: %w[FF0000 FF0000] }))
       assert_equal({ type: :data_bar, data_bar: { color: red } }, cf.call(type: :data_bar, data_bar: { color: "FF0000" }))
       assert_equal({ type: :icon_set, icon_set: { icon_set: :three_flags, cfvo: three } }, cf.call(type: :icon_set, icon_set: { icon_style: :three_flags }))
-      assert_equal({ font: { bold: true }, fill: { pattern: :solid } }, cf.call(font: { bold: true }, fill: { pattern: :solid }))
+      assert_equal({ font: { bold: true }, fill: { pattern_type: :solid } }, cf.call(font: { bold: true }, fill: { pattern_type: :solid }))
     end
     assert_equal("", kept)
 
@@ -1530,9 +1530,9 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ font: font }, helpers.normalize_conditional_format("A1", dxf: { font: font }).first[:dxf]) }
     assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ fill: nil, font: font, border: nil }, helpers.normalize_conditional_format("A1", dxf: { "fill" => nil, font: font, border: nil }).first[:dxf]) }
     assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({}, helpers.normalize_conditional_format("A1", dxf: {}).first[:dxf]) }
-    assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ fill: { pattern: :solid } }, helpers.normalize_conditional_format("A1", dxf: { fill: { pattern: :solid } }).first[:dxf]) }
+    assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ fill: { pattern_type: :solid } }, helpers.normalize_conditional_format("A1", dxf: { fill: { pattern_type: :solid } }).first[:dxf]) }
     assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ font: font }, helpers.normalize_conditional_format("A1", dxf: { "font" => font }).first[:dxf]) }
-    assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ fill: { pattern: :solid } }, helpers.normalize_conditional_format("A1", dxf: { "fill" => { pattern: :solid } }).first[:dxf]) }
+    assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ fill: { pattern_type: :solid } }, helpers.normalize_conditional_format("A1", dxf: { "fill" => { pattern_type: :solid } }).first[:dxf]) }
     assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal(format, helpers.normalize_conditional_format("A1", dxf: format).first[:dxf]) }
     assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ font: font }, helpers.normalize_conditional_format("A1") { |rule| rule.dxf = { font: font } }.first[:dxf]) }
     # No other keyword takes a border, a number format, an alignment, or a protection, so a format with one of them is quiet.
