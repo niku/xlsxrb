@@ -3252,6 +3252,53 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "a loaded chart keeps the layout of each of its parts apart" do
+    place = ->(x) { { x: x, y: 0.2, width: 0.5, height: 0.4 } }
+    bytes = Xlsxrb.write(Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        3.times { |i| s.row([i, i * 2]) }
+        s.chart(
+          :line,
+          title: { text: "T", layout: place.call(0.01) }, legend: { position: :right, layout: place.call(0.02) }, plot_area: { layout: place.call(0.03) },
+          category_axis: { title: { text: "C", layout: place.call(0.04) } }, value_axis: { title: { text: "V", layout: place.call(0.05) } },
+          secondary_value_axis: { title: { text: "W", layout: place.call(0.06) } },
+          series: [
+            { values: "S!$A$1:$A$3", trendlines: [{ type: :linear, label: { layout: { x: 0.07, y: 0.2 } } }] },
+            { values: "S!$B$1:$B$3", secondary_axis: true }
+          ],
+          data_labels: { show_value: true, labels: [{ index: 1, show_value: true, layout: { x: 0.08, y: 0.2 } }] }
+        )
+      end
+    end)
+    chart_xml = ->(file) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(file)) { |zip| zip.read_entry("xl/charts/chart1.xml") } }
+    written = chart_xml.call(bytes)
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    assert_equal([0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08], written.scan(/<c:x val="([^"]+)"/).flatten.map(&:to_f).uniq.sort)
+    assert_equal(written, chart_xml.call(Xlsxrb.write(loaded)))
+    options = loaded.sheet("S").charts.first.to_h
+    places = { title_layout: 0.01, plot_area_layout: 0.03, cat_axis_title_layout: 0.04, val_axis_title_layout: 0.05, sec_val_axis_title_layout: 0.06 }
+    assert_equal(places.transform_values { |x| { x: x, y: 0.2, w: 0.5, h: 0.4 } }, options.slice(*places.keys))
+  end
+
+  test "a chart keeps the modes of the layout of a title, and a display-unit label does not move the plot area" do
+    layout = '<c:layout><c:manualLayout><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="0.1"/><c:y val="0.2"/></c:manualLayout></c:layout>'
+    xml = <<~XML
+      <c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart">
+        <c:chart><c:title>#{layout}</c:title><c:plotArea><c:layout/><c:barChart/>
+          <c:valAx><c:axId val="2"/><c:dispUnits><c:builtInUnit val="thousands"/><c:dispUnitsLbl>#{layout}</c:dispUnitsLbl></c:dispUnits></c:valAx>
+        </c:plotArea></c:chart>
+      </c:chartSpace>
+    XML
+    listener = Xlsxrb::Ooxml::Reader::ChartTypeListener.new
+    parser = Xlsxrb::Ooxml::XmlParser.sax2_parser(xml)
+    parser.listen(listener)
+    parser.parse
+    assert_nil(listener.plot_area_layout)
+    assert_equal({ x_mode: "edge", y_mode: "edge", x: 0.1, y: 0.2 }, listener.title_layout)
+    chart = Xlsxrb::Elements::Chart.new(type: :bar, title: "T", title_layout: listener.title_layout, series: [{ values: "S!$A$1:$A$3" }])
+    assert_include(Xlsxrb::Ooxml::Writer.new.send(:generate_chart_xml, chart.to_h), layout)
+  end
+
   test "load and read find the settings of a worksheet whose elements have a namespace prefix" do
     png = ["89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c6300010000050001"].pack("H*")
     bytes = Xlsxrb.write(Xlsxrb.build do |w|

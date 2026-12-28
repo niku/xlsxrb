@@ -76,6 +76,8 @@ module Xlsxrb
       class ChartTypeListener
         include REXML::SAX2Listener
 
+        MANUAL_LAYOUT_KEYS: untyped
+
         SECONDARY_VALUE_AXIS_SETTINGS: untyped
 
         attr_reader title: untyped
@@ -486,7 +488,9 @@ module Xlsxrb
         # Returns the Hash of the display-unit label of the value axis being read.
         def val_axis_disp_units_label: () -> untyped
 
-        def assign_title_layout_value: (untyped key, untyped value) -> untyped
+        # Gives a layout to the innermost part it is in. The parts of a chart nest: the label of a
+        # trendline, a data label, and the title of an axis are all in the plot area.
+        def assign_manual_layout: (untyped layout) -> untyped
 
         def assign_chart_color: (untyped color_value) -> untyped
 

@@ -4127,6 +4127,7 @@ module Xlsxrb
         title_layout: LAYOUT_ENUMS,
         cat_axis_title_layout: LAYOUT_ENUMS,
         val_axis_title_layout: LAYOUT_ENUMS,
+        sec_val_axis_title_layout: LAYOUT_ENUMS,
         series_axis: AXIS_ENUMS,
         print_settings: { page_setup: { orientation: :orientation }.freeze }.freeze,
         pivot_fmts: { marker: { symbol: :chart_marker_style }.freeze }.freeze

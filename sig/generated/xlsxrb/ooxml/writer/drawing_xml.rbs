@@ -120,9 +120,6 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped spec) -> void
         def write_title_sp_pr: (untyped xml, untyped spec) -> untyped
 
-        # : (XmlBuilder xml, untyped layout) -> void
-        def write_title_layout_xml: (untyped xml, untyped layout) -> untyped
-
         # : (XmlBuilder xml, ::String tag, untyped spec) -> void
         def write_gridlines_xml: (untyped xml, untyped tag, untyped spec) -> untyped
 
@@ -167,7 +164,7 @@ module Xlsxrb
         def write_plot_area_xml: (untyped xml, untyped chart, untyped chart_type) -> untyped
 
         # : (XmlBuilder xml, untyped layout, ?emit_empty: bool) -> void
-        def write_plot_area_layout_xml: (untyped xml, untyped layout, ?emit_empty: untyped) -> untyped
+        def write_layout_xml: (untyped xml, untyped layout, ?emit_empty: untyped) -> untyped
 
         # : (untyped all_series, ::String chart_type) -> ::Array[untyped]
         def group_chart_series: (untyped all_series, untyped chart_type) -> untyped

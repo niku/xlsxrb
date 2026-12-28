@@ -1114,9 +1114,16 @@ module Xlsxrb
       class ChartTypeListener
         include REXML::SAX2Listener
 
+        MANUAL_LAYOUT_KEYS = {
+          "layoutTarget" => :target, "xMode" => :x_mode, "yMode" => :y_mode, "wMode" => :w_mode, "hMode" => :h_mode,
+          "x" => :x, "y" => :y, "w" => :w, "h" => :h
+        }.freeze
+        private_constant :MANUAL_LAYOUT_KEYS
+
         SECONDARY_VALUE_AXIS_SETTINGS = %i[
           sec_val_axis_title sec_val_axis_title_font sec_val_axis_title_fill sec_val_axis_title_no_fill
           sec_val_axis_title_line_color sec_val_axis_title_line_width sec_val_axis_title_line_dash sec_val_axis_title_rotation
+          sec_val_axis_title_layout
           sec_val_axis_major_gridlines sec_val_axis_minor_gridlines sec_val_axis_delete sec_val_axis_orientation
           sec_val_axis_num_fmt sec_val_axis_major_tick_mark sec_val_axis_minor_tick_mark sec_val_axis_tick_lbl_pos
           sec_val_axis_crosses sec_val_axis_crosses_at sec_val_axis_cross_between
@@ -1266,7 +1273,6 @@ module Xlsxrb
           @title_rotation = nil
           @cat_axis_title_rotation = nil
           @val_axis_title_rotation = nil
-          @inside_title_layout = false
           @inside_title_sp_pr = false
           @inside_title_ln = false
           @inside_title_solid_fill = false
@@ -1436,7 +1442,6 @@ module Xlsxrb
           @plot_area_line_width = nil
           @plot_area_line_dash = nil
           @inside_plot_area = false
-          @inside_plot_area_layout = false
           @inside_plot_area_sp_pr = false
           @inside_plot_area_ln = false
           @inside_plot_area_solid_fill = false
@@ -1495,7 +1500,6 @@ module Xlsxrb
           @inside_trendline_ln = false
           @inside_trendline_solid_fill = false
           @inside_trendline_lbl = false
-          @inside_trendline_lbl_layout = false
           @inside_trendline_lbl_tx = false
           @inside_trendline_lbl_sp_pr = false
           @inside_trendline_lbl_ln = false
@@ -1521,7 +1525,6 @@ module Xlsxrb
           @cache_values = []
           @inside_legend = false
           @inside_legend_entry = false
-          @inside_legend_layout = false
           @current_legend_entry = nil
           @legend_font = nil
           @inside_legend_sp_pr = false
@@ -1533,7 +1536,6 @@ module Xlsxrb
           @inside_dlbl_sp_pr = false
           @inside_dlbl_solid_fill = false
           @inside_dlbl_ln = false
-          @inside_dlbl_layout = false
           @current_dlbl = nil
           @inside_dlbls_sp_pr = false
           @inside_dlbls_ln = false
@@ -2293,46 +2295,11 @@ module Xlsxrb
           when "legendPos"
             @legend[:position] = attributes["val"] if @inside_legend && attributes["val"]
           when "manualLayout"
-            @inside_legend_layout = true if @inside_legend
-            @inside_plot_area_layout = true if @inside_plot_area && !@inside_legend && !@inside_title
-            @inside_dlbl_layout = true if @inside_dlbl
-            @inside_title_layout = true if (@inside_title || @inside_ax_title) && !@inside_legend && !@inside_dlbl
-            @inside_trendline_lbl_layout = true if @inside_trendline_lbl
-          when "layoutTarget"
-            (@legend[:layout] ||= {})[:target] = attributes["val"] if @inside_legend_layout && attributes["val"]
-            (@plot_area_layout ||= {})[:target] = attributes["val"] if @inside_plot_area_layout && attributes["val"]
-          when "xMode"
-            (@legend[:layout] ||= {})[:x_mode] = attributes["val"] if @inside_legend_layout && attributes["val"]
-            (@plot_area_layout ||= {})[:x_mode] = attributes["val"] if @inside_plot_area_layout && attributes["val"]
-          when "yMode"
-            (@legend[:layout] ||= {})[:y_mode] = attributes["val"] if @inside_legend_layout && attributes["val"]
-            (@plot_area_layout ||= {})[:y_mode] = attributes["val"] if @inside_plot_area_layout && attributes["val"]
-          when "wMode"
-            (@legend[:layout] ||= {})[:w_mode] = attributes["val"] if @inside_legend_layout && attributes["val"]
-            (@plot_area_layout ||= {})[:w_mode] = attributes["val"] if @inside_plot_area_layout && attributes["val"]
-          when "hMode"
-            (@legend[:layout] ||= {})[:h_mode] = attributes["val"] if @inside_legend_layout && attributes["val"]
-            (@plot_area_layout ||= {})[:h_mode] = attributes["val"] if @inside_plot_area_layout && attributes["val"]
-          when "x"
-            (@legend[:layout] ||= {})[:x] = attributes["val"].to_f if @inside_legend_layout && attributes["val"]
-            (@plot_area_layout ||= {})[:x] = attributes["val"].to_f if @inside_plot_area_layout && attributes["val"]
-            (@current_dlbl[:layout] ||= {})[:x] = attributes["val"].to_f if @inside_dlbl_layout && @current_dlbl && attributes["val"]
-            assign_title_layout_value(:x, attributes["val"].to_f) if @inside_title_layout && attributes["val"]
-            ((@current_trendline[:label] ||= {})[:layout] ||= {})[:x] = attributes["val"].to_f if @inside_trendline_lbl_layout && @current_trendline && attributes["val"]
-          when "y"
-            (@legend[:layout] ||= {})[:y] = attributes["val"].to_f if @inside_legend_layout && attributes["val"]
-            (@plot_area_layout ||= {})[:y] = attributes["val"].to_f if @inside_plot_area_layout && attributes["val"]
-            (@current_dlbl[:layout] ||= {})[:y] = attributes["val"].to_f if @inside_dlbl_layout && @current_dlbl && attributes["val"]
-            assign_title_layout_value(:y, attributes["val"].to_f) if @inside_title_layout && attributes["val"]
-            ((@current_trendline[:label] ||= {})[:layout] ||= {})[:y] = attributes["val"].to_f if @inside_trendline_lbl_layout && @current_trendline && attributes["val"]
-          when "w"
-            (@legend[:layout] ||= {})[:w] = attributes["val"].to_f if @inside_legend_layout && attributes["val"]
-            (@plot_area_layout ||= {})[:w] = attributes["val"].to_f if @inside_plot_area_layout && attributes["val"]
-            assign_title_layout_value(:w, attributes["val"].to_f) if @inside_title_layout && attributes["val"]
-          when "h"
-            (@legend[:layout] ||= {})[:h] = attributes["val"].to_f if @inside_legend_layout && attributes["val"]
-            (@plot_area_layout ||= {})[:h] = attributes["val"].to_f if @inside_plot_area_layout && attributes["val"]
-            assign_title_layout_value(:h, attributes["val"].to_f) if @inside_title_layout && attributes["val"]
+            @manual_layout = {}
+          when "layoutTarget", "xMode", "yMode", "wMode", "hMode"
+            @manual_layout[MANUAL_LAYOUT_KEYS.fetch(name)] = attributes["val"] if @manual_layout && attributes["val"]
+          when "x", "y", "w", "h"
+            @manual_layout[MANUAL_LAYOUT_KEYS.fetch(name)] = attributes["val"].to_f if @manual_layout && attributes["val"]
           when "legendEntry"
             if @inside_legend
               @inside_legend_entry = true
@@ -2969,7 +2936,6 @@ module Xlsxrb
             @inside_trendline_ln = false
             @inside_trendline_solid_fill = false
             @inside_trendline_lbl = false
-            @inside_trendline_lbl_layout = false
             @inside_trendline_lbl_tx = false
             @inside_trendline_lbl_sp_pr = false
             @inside_trendline_lbl_ln = false
@@ -2978,7 +2944,6 @@ module Xlsxrb
           when "trendlineLbl"
             (@current_trendline[:label] ||= {})[:font] = @trendline_lbl_font if @trendline_lbl_font && @current_trendline
             @inside_trendline_lbl = false
-            @inside_trendline_lbl_layout = false
             @inside_trendline_lbl_tx = false
             @inside_trendline_lbl_sp_pr = false
             @inside_trendline_lbl_ln = false
@@ -3212,13 +3177,14 @@ module Xlsxrb
             @gridlines_target = nil
           when "chart"
             @inside_chart = false
+          when "manualLayout"
+            assign_manual_layout(@manual_layout) if @manual_layout && !@manual_layout.empty?
+            @manual_layout = nil
           when "plotArea"
             @inside_plot_area = false
-            @inside_plot_area_layout = false
           when "title"
             @title_depth -= 1
             @inside_title = false if @title_depth.zero?
-            @inside_title_layout = false
             @inside_ax_title = false
             @inside_ax_title_rpr = false
             @inside_ax_title_sp_pr = false
@@ -3236,7 +3202,6 @@ module Xlsxrb
             @inside_axis_def_rpr = false
           when "legend"
             @inside_legend = false
-            @inside_legend_layout = false
             @inside_axis_tx_pr = false
             @inside_axis_def_rpr = false
           when "dLbls"
@@ -3268,7 +3233,6 @@ module Xlsxrb
             @inside_dlbl_sp_pr = false
             @inside_dlbl_solid_fill = false
             @inside_dlbl_ln = false
-            @inside_dlbl_layout = false
           when "tx"
             @inside_dlbl_tx = false if @inside_dlbl
           when "separator"
@@ -3465,19 +3429,26 @@ module Xlsxrb
           units[:label] ||= {}
         end
 
-        def assign_title_layout_value(key, value)
-          if @inside_ax_title
+        # Gives a layout to the innermost part it is in. The parts of a chart nest: the label of a
+        # trendline, a data label, and the title of an axis are all in the plot area.
+        def assign_manual_layout(layout)
+          if @inside_trendline_lbl
+            (@current_trendline[:label] ||= {})[:layout] = layout if @current_trendline
+          elsif @inside_dlbl
+            place = layout.slice(:x_mode, :y_mode, :x, :y)
+            (@current_dlbl[:layout] ||= {}).merge!(place) if @current_dlbl && !place.empty?
+          elsif @inside_ax_title
             if @inside_cat_ax
-              (@cat_axis_title_layout ||= {})[key] = value
-            elsif @inside_val_ax
-              if @is_secondary_val_ax
-                (@sec_val_axis_title_layout ||= {})[key] = value
-              else
-                (@val_axis_title_layout ||= {})[key] = value
-              end
+              @cat_axis_title_layout = layout
+            else
+              assign_val_axis(:title_layout, layout)
             end
-          elsif @inside_title && @title_depth == 1
-            (@title_layout ||= {})[key] = value
+          elsif @inside_title
+            @title_layout = layout
+          elsif @inside_legend
+            @legend[:layout] = layout
+          elsif @inside_plot_area && !@inside_disp_units_lbl
+            @plot_area_layout = layout
           end
         end
 

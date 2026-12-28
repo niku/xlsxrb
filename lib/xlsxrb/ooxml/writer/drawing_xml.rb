@@ -902,7 +902,7 @@ module Xlsxrb
                   end
                 end
               end
-              write_title_layout_xml(xml, title_spec[:layout])
+              write_layout_xml(xml, title_spec[:layout])
               xml.empty_tag("c:overlay", { val: overlay_val })
               write_title_sp_pr(xml, title_spec)
             else
@@ -927,8 +927,9 @@ module Xlsxrb
           lw_key = :"#{prefix}_line_width"
           ld_key = :"#{prefix}_line_dash"
           rot_key = :"#{prefix}_rotation"
+          layout_key = :"#{prefix}_layout"
           return title_spec unless chart[font_key] || chart[fill_key] || chart[no_fill_key] ||
-                                   chart[lc_key] || chart[lw_key] || chart[ld_key] || chart[rot_key]
+                                   chart[lc_key] || chart[lw_key] || chart[ld_key] || chart[rot_key] || chart[layout_key]
 
           spec = title_spec.is_a?(Hash) ? title_spec.dup : { text: title_spec }
           spec[:font] ||= chart[font_key] if chart[font_key]
@@ -938,26 +939,13 @@ module Xlsxrb
           spec[:line_width] ||= chart[lw_key] if chart[lw_key]
           spec[:line_dash] ||= chart[ld_key] if chart[ld_key]
           spec[:rotation] ||= chart[rot_key] if chart[rot_key]
+          spec[:layout] ||= chart[layout_key] if chart[layout_key]
           spec
         end
 
         # : (XmlBuilder xml, untyped spec) -> void
         def write_title_sp_pr(xml, spec)
           write_simple_sp_pr_from_hash(xml, spec)
-        end
-
-        # : (XmlBuilder xml, untyped layout) -> void
-        def write_title_layout_xml(xml, layout)
-          return unless layout.is_a?(Hash)
-
-          attrs = { x: layout[:x], y: layout[:y], w: layout[:w], h: layout[:h] }.compact
-          return if attrs.empty?
-
-          xml.tag("c:layout") do
-            xml.tag("c:manualLayout") do
-              attrs.each { |k, v| xml.empty_tag("c:#{k}", { val: v }) }
-            end
-          end
         end
 
         # : (XmlBuilder xml, ::String tag, untyped spec) -> void
@@ -1226,7 +1214,7 @@ module Xlsxrb
           title_spec = chart[:title]
           if chart[:title_font] || chart[:title_fill_color] || chart[:title_no_fill] ||
              chart[:title_line_color] || chart[:title_line_width] || chart[:title_line_dash] ||
-             chart[:title_rotation]
+             chart[:title_rotation] || chart[:title_layout]
             title_spec = title_spec.is_a?(Hash) ? title_spec.dup : { text: title_spec }
             title_spec[:font] ||= chart[:title_font] if chart[:title_font]
             title_spec[:fill_color] ||= chart[:title_fill_color] if chart[:title_fill_color]
@@ -1235,6 +1223,7 @@ module Xlsxrb
             title_spec[:line_width] ||= chart[:title_line_width] if chart[:title_line_width]
             title_spec[:line_dash] ||= chart[:title_line_dash] if chart[:title_line_dash]
             title_spec[:rotation] ||= chart[:title_rotation] if chart[:title_rotation]
+            title_spec[:layout] ||= chart[:title_layout] if chart[:title_layout]
           end
           write_chart_title_xml(xml, title_spec, overlay: chart[:title_overlay])
         end
@@ -1274,7 +1263,7 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped chart, ::String chart_type) -> void
         def write_plot_area_xml(xml, chart, chart_type)
           xml.tag("c:plotArea") do
-            write_plot_area_layout_xml(xml, chart[:plot_area_layout])
+            write_layout_xml(xml, chart[:plot_area_layout], emit_empty: true)
             all_series = chart[:series] || []
 
             has_secondary = !chart[:sec_val_axis_title].nil? ||
@@ -1302,7 +1291,7 @@ module Xlsxrb
         end
 
         # : (XmlBuilder xml, untyped layout, ?emit_empty: bool) -> void
-        def write_plot_area_layout_xml(xml, layout, emit_empty: true)
+        def write_layout_xml(xml, layout, emit_empty: false)
           ml_entries = if layout.is_a?(Hash)
                          [
                            ["c:layoutTarget", Elements::Enums.to_xml(:chart_layout_target, layout[:target])],
@@ -1568,18 +1557,7 @@ module Xlsxrb
                 if lbl[:delete]
                   xml.empty_tag("c:delete", { val: 1 })
                 else
-                  if (lbl_layout = lbl[:layout])
-                    ml_entries = [["c:x", lbl_layout[:x]], ["c:y", lbl_layout[:y]]].select { |_, val| val }
-                    if ml_entries.empty?
-                      xml.empty_tag("c:layout")
-                    else
-                      xml.tag("c:layout") do
-                        xml.tag("c:manualLayout") do
-                          ml_entries.each { |tag_name, val| xml.empty_tag(tag_name, { val: val }) }
-                        end
-                      end
-                    end
-                  end
+                  write_layout_xml(xml, lbl[:layout], emit_empty: true) if lbl[:layout]
                   if lbl[:text]
                     xml.tag("c:tx") do
                       xml.tag("c:rich") do
@@ -1642,7 +1620,7 @@ module Xlsxrb
             xml.empty_tag("c:dispEq", { val: trendline[:disp_eq] ? 1 : 0 }) unless trendline[:disp_eq].nil?
             if (lbl = trendline[:label])
               xml.tag("c:trendlineLbl") do
-                write_title_layout_xml(xml, lbl[:layout])
+                write_layout_xml(xml, lbl[:layout])
                 if lbl[:text]
                   xml.tag("c:tx") do
                     xml.tag("c:rich") do
@@ -1831,7 +1809,7 @@ module Xlsxrb
                 end
               end
             end
-            write_plot_area_layout_xml(xml, legend&.[](:layout), emit_empty: false)
+            write_layout_xml(xml, legend&.[](:layout))
             xml.empty_tag("c:overlay", { val: legend_overlay ? 1 : 0 }) unless legend_overlay.nil?
             write_simple_sp_pr_from_hash(xml, legend) if legend
             write_axis_txpr(xml, nil, legend[:font]) if legend&.[](:font)
