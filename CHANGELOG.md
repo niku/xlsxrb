@@ -49,6 +49,7 @@
 - `conditional_format` warns about values in `font:`, `dxf:`, `color_scale:`, `data_bar:`, and `icon_set:` that a file does not hold: a font size that is no number, a flag other than `true` and `false`, an unknown key in an entry of `cfvo:`, such as `value:` for `val:`, and a threshold without the `val:` that its type needs. It also warns about an entry of `cfvo:` without `type:`, since Excel does not open a file with one. They will raise `ArgumentError` in 0.4.0.
 - A sparkline of `sparkline_group` is given as `formula:` and `sqref:`, the names that `Elements::Sparkline` reads it under. `data_ref:`, `f:`, `data:`, `location_ref:`, and `location:` warn, and 0.4.0 rejects them. A keyword that is not written, such as `range:`, and a sparkline without a cell warn, too.
 - `sparkline_group` warns about sparklines with which Excel does not open the file: a data range that is not the cells of one row or one column, such as `"Sheet1!A1:B5"`, a cell that is no reference, and an empty `sparklines:`. They will raise `ArgumentError` in 0.4.0, except with `strict_excel_mode: false`.
+- A column of `table` warns for a value of another type, such as `totals_row_label: false`, for `id:`, which is not written, and, unless `strict_excel_mode: false` is given, for what Excel does not open: a formula that is empty or no formula, a name or a `unique_name:` of more than 255 characters, a `totals_row_label:` longer than the text of a cell, and `header_row_differential_format_id:` or `header_row_cell_style:`. The flags of `style_info:` warn for other values than `true` and `false`. They will raise `ArgumentError` in 0.4.0, or be rejected.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -111,6 +112,7 @@
 - A stream writes the criteria that `filter_column` is given as a built workbook does: a `type:` given as a String, keys that are Strings, and a Hash of the attributes of an `Elements::FilterColumn` wrote a filter without criteria, and an unknown `type:` or a negative column raises `ArgumentError`.
 - `cfvo:` that is no Array of Hashes, `colors:` that is no Array, and a part of `dxf:` of the wrong kind raise `ArgumentError` where `conditional_format` is called. They raised `NoMethodError` or `TypeError` when the file was written, or were replaced by the defaults without a word.
 - A sparkline given with String keys, or in a stream with `data:`, is written with its data range. It was written without one.
+- `table` takes the columns of a table that was read, as its documentation says. Each column was named after the object, as in `#<Xlsxrb::Elements::TableColumn>`.
 
 ## [0.3.6] - 2026-12-28
 

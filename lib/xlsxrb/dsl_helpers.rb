@@ -1537,6 +1537,7 @@ module Xlsxrb
       end
       style = written_options(style, Elements::TableStyleInfo, "table style")
       opts[:style_info] = written_options(opts[:style_info], Elements::TableStyleInfo, "table style_info") if opts[:style_info]
+      [style, opts[:style_info]].grep(Hash) { |given| warn_criterion_values(given, TABLE_STYLE_VALUES, "table style_info") }
       case (style_name = opts[:style_info])
       when String, Symbol
         raise ArgumentError, "table takes :style_info or :style, not both" if style
@@ -1617,14 +1618,19 @@ module Xlsxrb
     def self.rename_table_columns(columns, context = "table column")
       case columns
       when Array then columns.map { |column| rename_table_columns(column, context) }
-      when Hash then rename_keywords(symbol_keys(columns), TABLE_COLUMN_KEYWORDS, context)
+      when Hash
+        column = symbol_keys(columns)
+        warn_unwritten_keyword(:id, nil, context) if column.key?(:id)
+        rename_keywords(column.except(:id), TABLE_COLUMN_KEYWORDS, context)
+      # A column that was read has a number, which a table gives anew.
+      when Elements::TableColumn then columns.to_h.compact.except(:id)
       else columns
       end
     end
 
     # Returns the name of a table column, or its options with names and formulas as Strings.
     # The formula of a calculated column given as formula is returned as calculated_column_formula,
-    # the name a table column has for it, and not under formula.
+    # the name a table column has for it, and not under formula. Warns about values of other types.
     #
     # @api private
     #: (untyped column) -> (String | Hash[Symbol, untyped])
@@ -1633,13 +1639,15 @@ module Xlsxrb
       when Hash
         column = validate_allowed_keywords(column, allowed: TABLE_COLUMN_KEYS, context: "table column", renamed: TABLE_COLUMN_KEYWORDS)
         validate_enum_fields!(column, { totals_row_function: :totals_row_function })
+        warn_criterion_values(column, TABLE_COLUMN_VALUES, "table column")
         column.slice(:name).each { |key, name| column[key] = name.to_s }
         others = [column.delete(:formula), column.delete(:data_formula)]
-        formula = column[:calculated_column_formula] || others.find(&:itself)
-        column[:calculated_column_formula] = formula_text(formula.to_s) if formula
+        formula = [column[:calculated_column_formula], *others].compact.first
+        column[:calculated_column_formula] = formula_string(formula) unless formula.nil?
         total = column[:totals_row_formula]
-        total ? { totals_row_function: :custom, **column, totals_row_formula: formula_text(total.to_s) } : column
+        total.nil? ? column : { totals_row_function: :custom, **column, totals_row_formula: formula_string(total) }
       else
+        warn_criterion_values({ name: column }, TABLE_COLUMN_VALUES, "table column")
         column.to_s
       end
     end
@@ -5979,6 +5987,13 @@ module Xlsxrb
       totals_row_function totals_row_label data_dxf_id totals_row_dxf_id header_row_dxf_id
       data_cell_style header_row_cell_style totals_row_cell_style
     ].freeze
+    TABLE_COLUMN_VALUES = {
+      name: %i[text number].freeze, **%i[unique_name totals_row_label data_cell_style header_row_cell_style totals_row_cell_style].to_h { |key| [key, :text] },
+      **%i[formula data_formula calculated_column_formula totals_row_formula].to_h { |key| [key, :formula] },
+      **%i[header_row_dxf_id data_dxf_id totals_row_dxf_id].to_h { |key| [key, Elements::AttributeTypes::UNSIGNED_INT] }
+    }.freeze
+    TABLE_STYLE_VALUES = { name: :text, **TABLE_STYLE_FLAGS.to_h { |key| [key, :boolean] } }.freeze
+    private_constant :TABLE_COLUMN_VALUES, :TABLE_STYLE_VALUES
     CONDITIONAL_FORMAT_KEYS = %i[
       sqref columns rows except_rows type operator formula formulas priority dxf dxf_id format_id
       font fill fill_color font_color bold italic underline font_name font_size stop_if_true

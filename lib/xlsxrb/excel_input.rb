@@ -13,7 +13,7 @@ module Xlsxrb
     LIMITS = {
       formula: 8192, header_footer: 255, tooltip: 255,
       prompt: 255, prompt_title: 255, error: 255, error_title: 255, font_name: 31, comment: 32_767,
-      code_name: 31, protected_range: 255
+      code_name: 31, protected_range: 255, table_column: 255, table_label: 32_767
     }.freeze
     # Up to this many bytes a formula is within its length also with the prefixes of its functions.
     SHORT_FORMULA = 250
@@ -304,6 +304,20 @@ module Xlsxrb
         end
         refuse("The table on #{table[:ref]}", "has no row for data") if bounds[2] - bounds[0] < header_rows(table) + table[:totals_row_count].to_i
         check_filter(table, auto_filter)
+        table[:columns].each { |column| check_table_column("The column #{shown((column.is_a?(Hash) ? column[:name] : column).to_s)} of the table on #{table[:ref]}", column) }
+      end
+
+      #: (String what, String | Hash[Symbol, untyped] column) -> void
+      def check_table_column(what, column)
+        column = { name: column } unless column.is_a?(Hash)
+        check_length(what, :table_column, column[:name])
+        check_length("The unique_name of #{what.sub("The", "the")}", :table_column, column[:unique_name])
+        check_length("The totals_row_label of #{what.sub("The", "the")}", :table_label, column[:totals_row_label])
+        header = %i[header_row_dxf_id header_row_cell_style].find { |key| column[key] }
+        refuse(what, "has #{DslHelpers::TABLE_COLUMN_KEYWORDS[:renames].key(header) || header}:, a format of its header cell; format the cell itself") if header
+        formulas = column.values_at(:calculated_column_formula, :totals_row_formula).compact
+        refuse(what, "has an empty formula") if formulas.include?("")
+        check_formulas(what.sub("The", "the"), formulas, :cell)
       end
 
       #: (Hash[Symbol, untyped] table, String? auto_filter) -> void

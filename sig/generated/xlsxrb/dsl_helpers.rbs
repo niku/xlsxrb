@@ -896,7 +896,7 @@ module Xlsxrb
 
     # Returns the name of a table column, or its options with names and formulas as Strings.
     # The formula of a calculated column given as formula is returned as calculated_column_formula,
-    # the name a table column has for it, and not under formula.
+    # the name a table column has for it, and not under formula. Warns about values of other types.
     #
     # @api private
     # : (untyped column) -> (String | Hash[Symbol, untyped])
@@ -3266,6 +3266,10 @@ module Xlsxrb
     TABLE_STYLE_FLAGS: untyped
 
     TABLE_COLUMN_KEYS: untyped
+
+    TABLE_COLUMN_VALUES: untyped
+
+    TABLE_STYLE_VALUES: untyped
 
     CONDITIONAL_FORMAT_KEYS: untyped
 

@@ -1025,7 +1025,8 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "the DSL takes an index into the styles under a name that spells out the words before _id, and the shortened names warn" do
-    sheet = { part: "xl/worksheets/sheet1.xml" }
+    # Excel does not open a file with an index of a format that is not there.
+    sheet = { part: "xl/worksheets/sheet1.xml", strict: false }
     rule = { type: :cell_is, operator: :greater_than, formulas: "1" }
     assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "conditional_format", xml: 'operator="greaterThan" dxfId="0"') { |s, id| s.conditional_format("A1:A9", **rule, **id) }
     assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "ConditionalFormatBuilder", xml: 'operator="greaterThan" dxfId="0"') { |s, id| s.conditional_format("A1:A9", **rule, **id) { |cf| cf.priority = 1 } }
@@ -1033,7 +1034,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "sort_state conditions", xml: '<sortCondition ref="A1:A2" sortBy="cellColor" dxfId="0"/>') { |s, id| (s.auto_filter = "A1:B2") && s.sort_state("A1:B2", conditions: [{ ref: "A1:A2", sort_by: "cellColor", **id }]) }
     assert_renamed_keyword(:number_format_id, :num_fmt_id, 2, context: "pivot_table data_fields", part: "xl/pivotTables/pivotTable1.xml", xml: 'fld="1" subtotal="sum" numFmtId="2"') { |s, id| s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [{ field: 1, **id }]) }
 
-    table = { part: "xl/tables/table1.xml" }
+    table = { part: "xl/tables/table1.xml", strict: false }
     { header_row_differential_format_id: [:header_row_dxf_id, "headerRowDxfId"], data_differential_format_id: [:data_dxf_id, "dataDxfId"],
       totals_row_differential_format_id: [:totals_row_dxf_id, "totalsRowDxfId"] }.each do |new, (old, attribute)|
       xml = %(<tableColumn id="1" name="a" #{attribute}="1"/>)

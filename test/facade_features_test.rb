@@ -3799,6 +3799,43 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a table takes the columns that were read, and checks the options of a column" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    outcomes = lambda do |options = {}, &block|
+      write = ->(w) { w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.table("A1:B2", **options, &block) } }
+      [-> { Xlsxrb.write(Xlsxrb.build(&write)) }, -> { Xlsxrb.write(&write) }].map do |run|
+        bytes = nil
+        warnings = capture_warnings { bytes = run.call }
+        [zip_entry(bytes, "xl/tables/table1.xml"), warnings.scan(/DEPRECATION\] (.*)/).flatten]
+      end
+    end
+    given = [{ name: "a", calculated_column_formula: "1+1", totals_row_label: "Total" }, { name: "b", totals_row_function: :sum }]
+    expected = outcomes.call({ columns: given })
+    assert_equal([[], []], expected.map(&:last))
+    read = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.table("A1:B2", columns: given) } })).sheets[0].tables[0]
+    assert_equal(expected, outcomes.call({ columns: read.columns }))
+    assert_equal(expected, outcomes.call { |table| table.columns = read.columns })
+    assert_equal(expected, outcomes.call { |table| read.columns.each { |column| table.column(column) } })
+    assert_equal(expected.map(&:first), outcomes.call({ columns: [{ **given[0], id: 7 }, given[1]] }).map(&:first))
+
+    later = "It will raise ArgumentError in version 0.4.0."
+    refused = "Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, except with strict_excel_mode: false."
+    on = 'column "a" of the table on A1:B2'
+    {
+      { id: 7 } => "keyword :id for table column is not written to the file. It will be rejected in version 0.4.0.",
+      { data_differential_format_id: "1" } => 'table column data_dxf_id: takes an Integer in 0..4294967295, got "1". It will raise ArgumentError in version 0.4.0.',
+      { totals_row_label: false } => "table column totals_row_label: takes a String or a Symbol, got false. #{later}",
+      { header_row_differential_format_id: 0 } => "The #{on} has header_row_differential_format_id:, a format of its header cell; format the cell itself. #{refused}",
+      { header_row_cell_style: "Normal" } => "The #{on} has header_row_cell_style:, a format of its header cell; format the cell itself. #{refused}",
+      { formula: "SUM(1;2)" } => "The formula \"SUM(1;2)\" of the #{on} has a semicolon, where a file has a comma between arguments. #{refused}",
+      { totals_row_formula: "" } => "The #{on} has an empty formula. #{refused}",
+      { unique_name: "x" * 256 } => "The unique_name of the #{on} has 256 characters, more than 255. #{refused}",
+      { totals_row_label: "x" * 32_768 } => "The totals_row_label of the #{on} has 32768 characters, more than 32767. #{refused}"
+    }.each { |options, message| assert_equal([[message]] * 2, outcomes.call({ columns: [{ name: "a", **options }, "b"] }).map(&:last), options.keys.inspect) }
+    assert_equal([true, true], outcomes.call({ columns: [{ name: "a", formula: false, totals_row_formula: true }, "b"] }).map { |xml, _| xml.include?("<calculatedColumnFormula>FALSE</calculatedColumnFormula><totalsRowFormula>TRUE</totalsRowFormula>") })
+    assert_equal([["table style_info show_row_stripes: takes true or false, got 1. #{later}"]] * 2, outcomes.call({ columns: %w[a b], style_info: { name: "TableStyleLight1", show_row_stripes: 1 } }).map(&:last))
+  end
+
   test "the options of a row or a column style given as a Hash are read where they are given" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     [->(s, style) { s.row([1], row_style: style) }, ->(s, style) { s.column("A", column_style: style) }, ->(s, style) { s.group_columns("A".."B", column_style: style) }].each do |call|

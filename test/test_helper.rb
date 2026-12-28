@@ -197,7 +197,8 @@ module Test
       # both write +xml+ into the entry +part+, in a built workbook and in a stream. The block is written on one
       # line and gives the keywords it is called with to the workbook (+scope: :workbook+) or to a sheet of it.
       # A keyword given under both names raises, unless +both: :reads+ says that the call still reads the two.
-      def assert_renamed_keyword(new, old, value, context:, part:, xml:, scope: :sheet, both: :raises, &define)
+      # +strict: false+ is for a value with which Excel does not open the file.
+      def assert_renamed_keyword(new, old, value, context:, part:, xml:, scope: :sheet, both: :raises, strict: true, &define)
         %i[build stream].each do |mode|
           write = lambda do |keywords|
             definition = lambda do |w|
@@ -207,7 +208,7 @@ module Test
                 define.call(s, keywords) if scope == :sheet
               end
             end
-            bytes = mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition)
+            bytes = mode == :build ? Xlsxrb.write(Xlsxrb.build(strict_excel_mode: strict, &definition)) : Xlsxrb.write(strict_excel_mode: strict, &definition)
             Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry(part).force_encoding(Encoding::UTF_8) }
           end
           quiet = capture_warnings { assert_include(write.call({ new => value }), xml, "#{mode} #{new}") }

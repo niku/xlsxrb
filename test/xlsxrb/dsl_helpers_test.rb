@@ -1827,7 +1827,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([{ calculated_column_formula: "A" }], column.call({ calculated_column_formula: :A, formula: "B" }))
     assert_equal([{ calculated_column_formula: "B" }], column.call({ calculated_column_formula: nil, formula: :B }))
     assert_equal([{ calculated_column_formula: "B" }], column.call({ formula: "B", data_formula: "C" }))
-    assert_equal([{ calculated_column_formula: "C" }], column.call({ formula: false, data_formula: "C" }))
+    assert_equal([{ calculated_column_formula: "FALSE" }], column.call({ formula: false, data_formula: "C" }))
     assert_equal([{ id: 1 }], column.call({ formula: nil, id: 1 }))
     assert_equal([{ calculated_column_formula: nil }], column.call({ calculated_column_formula: nil, formula: nil }))
     assert_equal([{ totals_row_formula: "A", totals_row_function: nil }], column.call({ totals_row_formula: "A", totals_row_function: nil }))
@@ -1873,8 +1873,8 @@ class DslHelpersTest < Test::Unit::TestCase
     quiet = capture_warnings do
       assert_equal({ name: "a", data_dxf_id: 1, header_row_dxf_id: 2, totals_row_dxf_id: 3 },
                    helpers.rename_table_columns({ "name" => "a", "data_differential_format_id" => 1, header_row_differential_format_id: 2, totals_row_differential_format_id: 3 }))
-      column = Xlsxrb::Elements::TableColumn.new(name: "c")
-      assert_equal(["a", :b, { name: "c", data_dxf_id: 1 }, column, nil], helpers.rename_table_columns(["a", :b, { "name" => "c", data_differential_format_id: 1 }, column, nil]))
+      column = Xlsxrb::Elements::TableColumn.new(id: 3, name: "c")
+      assert_equal(["a", :b, { name: "c", data_dxf_id: 1 }, { name: "c" }, nil], helpers.rename_table_columns(["a", :b, { "name" => "c", data_differential_format_id: 1 }, column, nil]))
       assert_equal(["a", nil, [[{ data_dxf_id: 1 }]]], [helpers.rename_table_columns("a"), helpers.rename_table_columns(nil), helpers.rename_table_columns([[{ data_differential_format_id: 1 }]])])
     end
     assert_equal("", quiet)
