@@ -8739,6 +8739,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the core properties are read from the part that Excel reads when a package names two" do
+    bytes = Xlsxrb.write do |w|
+      w.core_properties(creator: "right")
+      w.sheet("S") { |s| s.row([1]) }
+    end
+    other = '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/metadata/core-properties" Target="docProps/app.xml"/>'
+    named = rewrite_entry(bytes, "_rels/.rels") { |xml| xml.sub("<Relationship ") { "#{other}<Relationship " } }
+    assert_equal("right", Xlsxrb.load(StringIO.new(named)).core_properties.creator)
+    only = rewrite_entry(bytes, "_rels/.rels") { |xml| xml.sub("package/2006/relationships/metadata/core-properties", "officeDocument/2006/relationships/metadata/core-properties") }
+    assert_equal("right", Xlsxrb.load(StringIO.new(only)).core_properties.creator)
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

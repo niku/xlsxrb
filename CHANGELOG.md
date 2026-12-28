@@ -215,7 +215,7 @@
 - Write a page break as it was read: one that Excel placed itself became a manual break, and the mark of a break that a pivot table causes was left out.
 - Keep a formula that spills when a file is loaded and written. It became an array formula with a fixed range.
 - Write the cells of a what-if data table (`Formula` of the type `:data_table`) with their range and input cells, and `always_calculate_array` and `assign_to_name` of a formula. They were left out, so that a data table of a loaded file lost its formula.
-- Read the document properties of a file that keeps them in other parts than `docProps/core.xml`, `app.xml`, and `custom.xml`, as files written with the Open XML SDK can. `Xlsxrb.load` returned a workbook without them.
+- Read the document properties of a file that keeps them in other parts than `docProps/core.xml`, `app.xml`, and `custom.xml`, as files written with the Open XML SDK can. `Xlsxrb.load` returned a workbook without them. When a package names two parts for the core properties, the one that Excel reads is taken.
 - Keep the comment, the formats, the filter criteria, and the sort state of a table when a file is loaded and written. A filtered table lost its criteria while its rows stayed hidden.
 - Write the `tint:` of a color that is given by `rgb:`, `indexed:`, or `auto:`, and keep it when a file is loaded. Only a theme color kept its tint in fonts, fills, borders, and rich text. A data bar also takes a color with `indexed:`, `auto:`, or `tint:` given as a Hash.
 - Keep the scenarios of a What-If Analysis and the settings of a consolidation of data when a file is loaded and written.

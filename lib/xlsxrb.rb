@@ -1730,7 +1730,9 @@ module Xlsxrb
     #: (Ooxml::ZipReader zip_reader, Array[Hash[Symbol, untyped]] entries, String kind, untyped listener) -> untyped
     def read_properties(zip_reader, entries, kind, listener)
       # The type ends with "core-properties", or in a Strict file with "extendedProperties".
-      named = entries.find { |entry| entry[:type].to_s.match?(%r{/#{kind}-?properties\z}i) }
+      # Excel reads the core properties from the part with the type of the packages, and a file may name another.
+      named = entries.select { |entry| entry[:type].to_s.match?(%r{/#{kind}-?properties\z}i) }
+      named = named.find { |entry| entry[:type].to_s.include?("/package/") } || named.first
       xml = [named && named[:target].to_s.delete_prefix("/"), PROPERTY_PARTS.fetch(kind)].compact.lazy.map { |name| zip_reader.read_entry(name) }.find { |text| text && !text.empty? }
       Ooxml::XmlParser.parse(xml, listener) if xml
       listener.properties
