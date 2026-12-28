@@ -1912,7 +1912,7 @@ class DslHelpersTest < Test::Unit::TestCase
     }
     assert_equal(base, pivot.call)
     rejected = "keyword :ref for pivot_table is deprecated; use :destination. It will be rejected in version 0.4.0."
-    assert_deprecated(rejected) { assert_equal(base.merge(ref: "F2", destination: "F2", name: "P", items: [1]), helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], ref: "F2", name: "P", items: [1])) }
+    assert_deprecated(rejected) { assert_equal(base.merge(ref: "F2", destination: "F2", name: "P", items: { 0 => [1] }), helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], ref: "F2", name: "P", items: { 0 => [1] })) }
     assert_equal("", capture_warnings { assert_equal([base.merge(ref: "G3", destination: "G3"), base], [pivot.call(destination: "G3"), pivot.call(ref: nil)]) })
     assert_deprecated(rejected) { assert_equal(base.merge(ref: "F2", destination: "G3"), helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], ref: "F2", destination: "G3")) }
     assert_raise(ArgumentError.new('Invalid pivot_table ref range: "zz"')) { without_warnings { pivot.call(ref: "zz") } }
@@ -6571,17 +6571,82 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("chart series takes :trendlines or :trendline, not both")) { helpers.chart_part(:chart, { series: { trendlines: {}, trendline: 2 } }, "chart") }
     message = "chart series takes :trendlines or :trendline, not both"
     assert_raise(ArgumentError.new(message)) { helpers.chart_part(:chart, { series: [{ trendlines: {}, trendline: 2 }] }, "chart") }
-    assert_raise(ArgumentError.new(message)) { helpers.held_chart_keywords({ series: [{ trendlines: {}, trendline: 2 }] }) }
+    assert_raise(ArgumentError.new(message)) { helpers.held_chart_keywords({ series: [{ trendlines: {}, trendline: {} }] }) }
     assert_raise(KeyError) { helpers.chart_part(:bogus, {}, "chart") }
   end
 
-  test "held_chart_series rejects data given as an Array" do
-    %i[categories values bubble_size_ref cat_ref val_ref].each do |key|
-      assert_raise(ArgumentError.new("a series #{key}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got [1, 2]")) do
-        Xlsxrb::DslHelpers.held_chart_series({ key => [1, 2] }, "a series")
+  test "held_chart_series rejects data that is not the range of its cells, and a name that is not a text" do
+    %i[categories values bubble_size_ref cat_ref val_ref].product([[1, 2], 1, true]).each do |key, value|
+      assert_raise(ArgumentError.new("a series #{key}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{value.inspect}")) do
+        Xlsxrb::DslHelpers.held_chart_series({ key => value }, "a series")
       end
     end
-    assert_equal({ values: "S!A1" }, Xlsxrb::DslHelpers.held_chart_series({ values: "S!A1" }, "a series"))
+    assert_raise(ArgumentError.new('a series name: takes a String, such as "Sheet1!$B$1", got 2024')) { helpers.held_chart_series({ name: 2024 }, "a series") }
+    [{ values: "S!A1", name: "S!B1" }, { values: :A1, name: :A1 }, { values: nil, name: nil }, { values: false, name: false }].each do |series|
+      assert_equal(series, helpers.held_chart_series(series, "a series"))
+    end
+  end
+
+  test "text? tells a String and a Symbol from other values" do
+    ["a", :a, Class.new(String).new].each { |value| assert_true(helpers.text?(value)) }
+    [nil, 1, ["a"]].each { |value| assert_false(helpers.text?(value)) }
+  end
+
+  test "check_chart_shape! takes a Hash, or a list where the keyword takes one" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    check = ->(key, value) { helpers.check_chart_shape!(key, value, "chart part") }
+    hash = Class.new(Hash).new
+    [nil, false, hash].each { |value| assert_nil(check.call(:font, value)) }
+    [nil, false, hash, [], [hash], Class.new(Array).new([{}])].each { |value| %i[series trendlines error_bars].each { |key| assert_nil(check.call(key, value)) } }
+    [nil, [], [hash]].each { |value| %i[error_bars_list data_points labels pivot_fmts band_fmts].each { |key| assert_nil(check.call(key, value)) } }
+    assert_nil(check.call(:data_table, true))
+    assert_nil(check.call(:series, {}.each))
+    {
+      [:font, true] => "a Hash", [:font, [{}]] => "a Hash", [:data_table, 1] => "a Hash", [:trendlines, 1] => "a Hash or an Array of Hashes", [:trendlines, true] => "a Hash or an Array of Hashes",
+      [:series, [1]] => "a Hash or an Array of Hashes", [:error_bars, [{}, nil]] => "a Hash or an Array of Hashes",
+      [:data_points, false] => "an Array of Hashes", [:data_points, {}] => "an Array of Hashes", [:labels, [1]] => "an Array of Hashes"
+    }.each { |(key, value), form| assert_raise(ArgumentError.new("chart part: takes #{form}, got #{value.inspect}")) { check.call(key, value) } }
+  end
+
+  test "check_chart_shapes! looks into the parts of a part and names them by the keywords that 0.4.0 keeps" do
+    check = ->(value, kind = :chart) { helpers.check_chart_shapes!(kind, value, "chart") }
+    assert_nothing_raised { check.call({ title: "T", type: :pie, series: Class.new(Array).new([{ marker: 1, line: 1 }]), value_axis: { major_gridlines: true }, cust_split: [1], drop_lines: 1, legend: 1 }) }
+    [nil, 5, "a"].each { |value| assert_nil(check.call(value)) }
+    assert_nothing_raised { check.call({ cust_split: false, bogus: 1 }) }
+    {
+      { title: { font: 1 } } => "title font: takes a Hash, got 1", { series: { data_points: 1 } } => "series data_points: takes an Array of Hashes, got 1",
+      { series: [{}, { data_labels: { labels: [{ font: 1 }] } }] } => "series data_labels labels font: takes a Hash, got 1",
+      { value_axis: { disp_units: { label: 1 } } } => "value_axis display_units label: takes a Hash, got 1", { pivot_fmts: 1 } => "pivot_formats: takes an Array of Hashes, got 1",
+      Class.new(Hash)[view_3d: 1] => "view_3d: takes a Hash, got 1", { cust_split: 1 } => "custom_split: takes an Array of the indexes of data points, got 1"
+    }.each do |chart, message|
+      assert_raise(ArgumentError.new("chart #{message}")) { check.call(chart) }
+      assert_raise(ArgumentError.new("chart #{message}")) { helpers.held_chart_keywords(chart) }
+    end
+    assert_raise(ArgumentError.new("chart font: takes a Hash, got 1")) { check.call([{}, { font: 1 }], :legend) }
+    assert_raise(ArgumentError.new("chart title font: takes a Hash, got 1")) { helpers.checked_chart_part(:title, { font: 1 }, "ChartBuilder#title", [:title]) }
+  end
+
+  test "every keyword of a chart that 0.4.0 renames has its new name in messages" do
+    { num_fmt: :number_format, idx: :index, lbl_offset: :label_offset, rot_x: :rotation_x, w: :width, bar_dir: :bar_direction, disp_r_sqr: :display_r_squared }.each do |stored, name|
+      assert_equal(name, helpers.chart_part_name(stored))
+    end
+  end
+
+  test "check_pivot_table_shapes! names an option that is not of the kind it has" do
+    check = ->(options) { helpers.check_pivot_table_shapes!(options) }
+    assert_equal(helpers.const_get(:PIVOT_TABLE_SHAPES), check.call({}))
+    good = { items: { 0 => %w[a], 1 => nil }, field_attrs: [{}, nil], fields: [{ name: "a" }], cache: { fields: 1 } }
+    [good, { items: nil, field_attrs: { 0 => {} }, fields: [], cache: {} }].each { |options| assert_nothing_raised { check.call(options) } }
+    {
+      { items: [["a"]] } => 'items: takes a Hash of an Array for each field, got [["a"]]', { items: { 0 => 1 } } => "items: takes a Hash of an Array for each field, got {0 => 1}",
+      { items: false } => "items: takes a Hash of an Array for each field, got false", { field_attrs: { 0 => 1 } } => "field_attrs: takes a Hash of a Hash for each field, got {0 => 1}",
+      { field_attrs: 1 } => "field_attrs: takes a Hash of a Hash for each field, got 1", { fields: {} } => "fields: takes an Array of Hashes, got {}",
+      { fields: [1] } => "fields: takes an Array of Hashes, got [1]", { cache: [] } => "cache: takes a Hash, got []"
+    }.each do |options, message|
+      assert_raise(ArgumentError.new("pivot_table #{message}")) { check.call(options) }
+      assert_raise(ArgumentError.new("pivot_table #{message}")) { helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], **options) }
+    end
   end
 
   test "held_chart_series holds one trendline as a list and a list of error bars under error_bars_list" do

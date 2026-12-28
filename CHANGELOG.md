@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Fixed
+- A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
+
 ## [0.3.6] - 2026-12-28
 
 ### Added

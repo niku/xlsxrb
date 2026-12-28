@@ -3933,13 +3933,13 @@ module Xlsxrb
       end
     end
 
-    # Returns the name that 0.4.0 gives to the keyword of a chart part that is stored under
+    # Returns the name that 0.4.0 gives to a keyword of a chart or of its parts that is stored under
     # another name, for messages, and any other keyword as it is.
     #
     # @api private
     #: (untyped key) -> untyped
     def self.chart_part_name(key)
-      CHART_PART_NAMES.fetch(key, key)
+      CHART_KEYWORD_NAMES.fetch(key, key)
     end
 
     # Returns +value+, a part of a chart given to a setter of +ChartBuilder+, after the warnings
@@ -3955,6 +3955,7 @@ module Xlsxrb
     # @api private
     #: (Symbol kind, untyped value, String setter, Array[Symbol] path) -> untyped
     def self.checked_chart_part(kind, value, setter, path)
+      check_chart_shapes!(kind, value, chart_context(path))
       warn_chart_part(kind, value, setter)
       chart_part(kind, value, chart_context(path))
       chart_part_drawing(kind, value, path)
@@ -4200,6 +4201,7 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.held_chart_keywords(options)
+      check_chart_shapes!(:chart, options, "chart")
       held = chart_part(:chart, options, "chart")
       held.key?(:series) ? held.merge(series: held_chart_markers(chart_series_list(held.fetch(:series)), held[:type])) : held
     end
@@ -4238,6 +4240,51 @@ module Xlsxrb
       kind.equal?(:series) ? held_chart_series(held, context) : held
     end
 
+    # Raises for a part of a chart that is given as something its keywords cannot be read from,
+    # in the part and in the parts inside it. Such a value has nothing to write.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param value [Object] The part; a value that is neither a Hash nor an Array is not looked into.
+    # @param context [String] What takes the part, for the messages.
+    # @return [void]
+    # @raise [ArgumentError] As {check_chart_shape!} describes.
+    # @api private
+    #: (Symbol kind, untyped value, String context) -> void
+    def self.check_chart_shapes!(kind, value, context)
+      return value.each { |item| check_chart_shapes!(kind, item, context) } if value.is_a?(Array)
+      return unless value.is_a?(Hash)
+
+      split = value[:cust_split]
+      raise ArgumentError, "#{context} custom_split: takes an Array of the indexes of data points, got #{split.inspect}" if split && !split.is_a?(Array)
+
+      parts = CHART_PARTS.fetch(kind).fetch(:parts)
+      value.each do |key, item|
+        part = parts[key] or next
+        inner = "#{context} #{chart_part_name(key)}"
+        check_chart_shape!(key, item, inner) if CHART_HASHES.include?(part)
+        check_chart_shapes!(part, item, inner)
+      end
+    end
+
+    # Raises unless +value+, a part of a chart given as +key+, is a Hash, or an Array of Hashes
+    # for a keyword that takes a list. nil stands for a part that is not given, and so does false
+    # except for the lists that the writer goes through as they are.
+    #
+    # @api private
+    #: (Symbol key, untyped value, String context) -> void
+    def self.check_chart_shape!(key, value, context)
+      list = CHART_LISTS[key]
+      return if value.nil? || (value.equal?(false) && !list.equal?(:only)) || (value.equal?(true) && key.equal?(:data_table))
+      return if list && value.is_a?(Array) && value.all?(Hash)
+      return if !list.equal?(:only) && value.is_a?(Hash)
+
+      # What gives the series of a chart need not be an Array; {chart_series_list} checks it.
+      return if key.equal?(:series) && !value.is_a?(Array)
+
+      expected = { nil => "a Hash", only: "an Array of Hashes", or_one: "a Hash or an Array of Hashes" }.fetch(list)
+      raise ArgumentError, "#{context}: takes #{expected}, got #{value.inspect}"
+    end
+
     # The keywords of a series that name the cells of its data.
     CHART_REFERENCES = %i[categories values bubble_size_ref cat_ref val_ref].freeze
     private_constant :CHART_REFERENCES
@@ -4248,8 +4295,8 @@ module Xlsxrb
     # @param series [Hash{Symbol => Object}] The keywords of a series.
     # @param context [String] What takes the series, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If the data is given as an Array and not as the range of its cells, or
-    #   if one of these forms, which 0.3.4 added, is given together with the keyword that 0.4.0 rejects. A pair in the forms taken before is written as it was, with the
+    # @raise [ArgumentError] If the data is given as something else than the range of its cells, if
+    #   the name is neither a String nor a Symbol, or if one of these forms, which 0.3.4 added, is given together with the keyword that 0.4.0 rejects. A pair in the forms taken before is written as it was, with the
     #   warning for the keyword that 0.4.0 rejects.
     # @api private
     #: (Hash[Symbol, untyped] series, String context) -> Hash[Symbol, untyped]
@@ -4260,14 +4307,25 @@ module Xlsxrb
 
         series = series.merge(trendlines: [trendlines])
       end
-      values = CHART_REFERENCES.find { |key| series[key].is_a?(Array) }
+      values = CHART_REFERENCES.find { |key| series[key] && !text?(series[key]) }
       raise ArgumentError, "#{context} #{values}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{series[values].inspect}" if values
+
+      name = series[:name]
+      raise ArgumentError, "#{context} name: takes a String, such as \"Sheet1!$B$1\", got #{name.inspect}" if name && !text?(name)
 
       error_bars = series[:error_bars]
       return series unless error_bars.is_a?(Array)
       raise ArgumentError, "#{context} takes :error_bars or :error_bars_list, not both" if series[:error_bars_list]
 
       series.except(:error_bars).merge(error_bars_list: error_bars)
+    end
+
+    # Whether +value+ is a String or a Symbol.
+    #
+    # @api private
+    #: (untyped value) -> bool
+    def self.text?(value)
+      value.is_a?(String) || value.is_a?(Symbol)
     end
 
     # Validates enum values in +opts+ against canonical Symbols in {Elements::Enums}.
@@ -4971,10 +5029,6 @@ module Xlsxrb
     # The chart keywords that give the line or the fill of the plot area or of the chart space
     # outside its Hash, by their prefix, each with the keyword of the Hash.
     CHART_AREA_PREFIXES = { "plot_area_" => "plot_area", "chart_" => "chart_space" }.freeze
-    # The keywords of the chart parts that are stored under another name than the one 0.4.0 keeps.
-    CHART_PART_NAMES = {
-      ser_lines: :series_lines, hi_low_lines: :high_low_lines, band_fmts: :band_formats, pivot_fmts: :pivot_formats, disp_units: :display_units
-    }.freeze
     # The parts whose +line_width+ is in EMU, where the +width:+ of +line:+ is in points.
     CHART_EMU_WIDTHS = %i[cat_axis_line_width val_axis_line_width sec_val_axis_line_width plot_area_line_width].freeze
     chart_flat_drawing = [] #: Array[[Array[Symbol], Symbol, Symbol]]
@@ -4997,7 +5051,7 @@ module Xlsxrb
     # lead to the Hash of the part, +:line+ or +:fill+, and the keyword.
     CHART_FLAT_DRAWING = chart_flat_drawing.each(&:freeze).freeze
     private_constant :CHART_AXIS_PREFIXES, :CHART_NESTED_NAMES, :CHART_FLAT_KEYWORDS, :CHART_DRAWING_NAMES, :CHART_AREA_PREFIXES,
-                     :CHART_EMU_WIDTHS, :CHART_FLAT_DRAWING, :CHART_PART_NAMES
+                     :CHART_EMU_WIDTHS, :CHART_FLAT_DRAWING
     CHART_TRENDLINE_KEYWORDS = {
       renames: { display_r_squared: :disp_r_sqr, display_equation: :disp_eq }.freeze,
       nested: { label: CHART_NUMBER_FORMAT_KEYWORDS }.freeze
@@ -5208,7 +5262,23 @@ module Xlsxrb
       print_margins: chart_part_spec.call(%i[l r t b header footer], misplaced: { left: ":l", right: ":r", top: ":t", bottom: ":b" }),
       print_setup: chart_part_spec.call(%i[paper_size first_page_number orientation horizontal_dpi vertical_dpi copies])
     }.freeze
-    private_constant :CHART_PARTS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES
+    # The kinds of chart parts that are written from their keywords only.
+    CHART_HASHES = %i[
+      series data_point data_labels data_label label_layout trendline trendline_label error_bars data_table wall bar
+      pivot_format pivot_marker band_format display_units_label view_3d protection font
+      print_settings print_header_footer print_margins print_setup
+    ].freeze
+    # The keywords that take a list of parts: +:only+ a list, or +:or_one+ one part too.
+    CHART_LISTS = {
+      series: :or_one, trendlines: :or_one, error_bars: :or_one,
+      error_bars_list: :only, data_points: :only, labels: :only, pivot_fmts: :only, band_fmts: :only
+    }.freeze
+    # Every keyword of a chart and of its parts that 0.4.0 renames, by the name the 0.3 series stores.
+    chart_renames = lambda do |changes|
+      changes.fetch(:nested, {}).values.reduce(changes.fetch(:renames, {}).invert) { |names, nested| names.merge(chart_renames.call(nested)) }
+    end
+    CHART_KEYWORD_NAMES = chart_renames.call(CHART_KEYWORDS).freeze
+    private_constant :CHART_PARTS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES, :CHART_HASHES, :CHART_LISTS, :CHART_KEYWORD_NAMES
 
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES = { "jpg" => ["jpeg"].freeze, "tiff" => ["tif"].freeze }.freeze
@@ -5608,6 +5678,29 @@ module Xlsxrb
     }.freeze
     private_constant :PIVOT_TABLE_STYLE_KEYS, :PIVOT_TABLE_STYLE_KEYWORDS, :PIVOT_TABLE_KEYWORDS
 
+    # The options of a pivot table that hold others: what each is, what it holds, and both for a message.
+    PIVOT_TABLE_SHAPES = {
+      items: [[Hash], Array, "a Hash of an Array for each field"], field_attrs: [[Hash, Array], Hash, "a Hash of a Hash for each field"],
+      fields: [[Array], Hash, "an Array of Hashes"], cache: [[Hash], Object, "a Hash"]
+    }.freeze
+    private_constant :PIVOT_TABLE_SHAPES
+
+    # Raises for an option of a pivot table that is not of the kind the writer reads.
+    #
+    # @param options [Hash{Symbol => Object}] The options of a pivot table; nil stands for one that is not given.
+    # @return [void]
+    # @raise [ArgumentError] If one of PIVOT_TABLE_SHAPES is of another kind.
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> void
+    def self.check_pivot_table_shapes!(options)
+      PIVOT_TABLE_SHAPES.each do |key, (kinds, held, form)|
+        value = options[key]
+        next if value.nil? || (kinds.any? { |kind| value.is_a?(kind) } && (value.is_a?(Hash) ? value.values : value).all? { |item| item.nil? || item.is_a?(held) })
+
+        raise ArgumentError, "pivot_table #{key}: takes #{form}, got #{value.inspect}"
+      end
+    end
+
     # Normalizes the +pivot_table_style:+ option of a pivot table to the Hash the writer reads.
     #
     # @param style [String, Hash, nil] Style name, or a Hash of the name and the flags of +<pivotTableStyleInfo>+.
@@ -5640,6 +5733,7 @@ module Xlsxrb
     def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
       opts = validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table", changes: PIVOT_TABLE_KEYWORDS)
       warn_deprecated_keyword(:ref, :destination, "pivot_table") if ref
+      check_pivot_table_shapes!({ **opts, items: items })
       opts[:pivot_table_style] = normalize_pivot_table_style(opts.fetch(:pivot_table_style)) if opts.key?(:pivot_table_style)
       source_ref = pivot_source_ref!(source_ref)
       targets = { ref: ref, **opts.slice(:dest_ref, :destination) }.compact.to_h { |key, range| [key, range_ref!(range, context: "pivot_table #{key}")] }

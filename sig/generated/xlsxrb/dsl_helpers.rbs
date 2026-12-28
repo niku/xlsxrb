@@ -2212,7 +2212,7 @@ module Xlsxrb
     # : (Symbol kind, untyped value, String context) -> void
     def self.warn_chart_part: (Symbol kind, untyped value, String context) -> void
 
-    # Returns the name that 0.4.0 gives to the keyword of a chart part that is stored under
+    # Returns the name that 0.4.0 gives to a keyword of a chart or of its parts that is stored under
     # another name, for messages, and any other keyword as it is.
     #
     # @api private
@@ -2385,6 +2385,26 @@ module Xlsxrb
     # : (Symbol kind, untyped value, String context) -> untyped
     def self.chart_part: (Symbol kind, untyped value, String context) -> untyped
 
+    # Raises for a part of a chart that is given as something its keywords cannot be read from,
+    # in the part and in the parts inside it. Such a value has nothing to write.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param value [Object] The part; a value that is neither a Hash nor an Array is not looked into.
+    # @param context [String] What takes the part, for the messages.
+    # @return [void]
+    # @raise [ArgumentError] As {check_chart_shape!} describes.
+    # @api private
+    # : (Symbol kind, untyped value, String context) -> void
+    def self.check_chart_shapes!: (Symbol kind, untyped value, String context) -> void
+
+    # Raises unless +value+, a part of a chart given as +key+, is a Hash, or an Array of Hashes
+    # for a keyword that takes a list. nil stands for a part that is not given, and so does false
+    # except for the lists that the writer goes through as they are.
+    #
+    # @api private
+    # : (Symbol key, untyped value, String context) -> void
+    def self.check_chart_shape!: (Symbol key, untyped value, String context) -> void
+
     # The keywords of a series that name the cells of its data.
     CHART_REFERENCES: untyped
 
@@ -2394,12 +2414,18 @@ module Xlsxrb
     # @param series [Hash{Symbol => Object}] The keywords of a series.
     # @param context [String] What takes the series, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If the data is given as an Array and not as the range of its cells, or
-    #   if one of these forms, which 0.3.4 added, is given together with the keyword that 0.4.0 rejects. A pair in the forms taken before is written as it was, with the
+    # @raise [ArgumentError] If the data is given as something else than the range of its cells, if
+    #   the name is neither a String nor a Symbol, or if one of these forms, which 0.3.4 added, is given together with the keyword that 0.4.0 rejects. A pair in the forms taken before is written as it was, with the
     #   warning for the keyword that 0.4.0 rejects.
     # @api private
     # : (Hash[Symbol, untyped] series, String context) -> Hash[Symbol, untyped]
     def self.held_chart_series: (Hash[Symbol, untyped] series, String context) -> Hash[Symbol, untyped]
+
+    # Whether +value+ is a String or a Symbol.
+    #
+    # @api private
+    # : (untyped value) -> bool
+    def self.text?: (untyped value) -> bool
 
     # Validates enum values in +opts+ against canonical Symbols in {Elements::Enums}.
     #
@@ -2758,9 +2784,6 @@ module Xlsxrb
     # outside its Hash, by their prefix, each with the keyword of the Hash.
     CHART_AREA_PREFIXES: untyped
 
-    # The keywords of the chart parts that are stored under another name than the one 0.4.0 keeps.
-    CHART_PART_NAMES: untyped
-
     # The parts whose +line_width+ is in EMU, where the +width:+ of +line:+ is in points.
     CHART_EMU_WIDTHS: untyped
 
@@ -2798,6 +2821,14 @@ module Xlsxrb
     # layout, or of one of its entries raises where {validate_chart_legend!} checks it. The
     # +line:+ and the +fill:+ of a series are parts for the long names of their keys only.
     CHART_PARTS: untyped
+
+    # The kinds of chart parts that are written from their keywords only.
+    CHART_HASHES: untyped
+
+    # The keywords that take a list of parts: +:only+ a list, or +:or_one+ one part too.
+    CHART_LISTS: untyped
+
+    CHART_KEYWORD_NAMES: untyped
 
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES: untyped
@@ -3029,6 +3060,18 @@ module Xlsxrb
     PIVOT_TABLE_STYLE_KEYWORDS: untyped
 
     PIVOT_TABLE_KEYWORDS: untyped
+
+    # The options of a pivot table that hold others: what each is, what it holds, and both for a message.
+    PIVOT_TABLE_SHAPES: untyped
+
+    # Raises for an option of a pivot table that is not of the kind the writer reads.
+    #
+    # @param options [Hash{Symbol => Object}] The options of a pivot table; nil stands for one that is not given.
+    # @return [void]
+    # @raise [ArgumentError] If one of PIVOT_TABLE_SHAPES is of another kind.
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> void
+    def self.check_pivot_table_shapes!: (Hash[Symbol, untyped] options) -> void
 
     # Normalizes the +pivot_table_style:+ option of a pivot table to the Hash the writer reads.
     #

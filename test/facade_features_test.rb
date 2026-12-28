@@ -4397,4 +4397,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   def zip_entry(bytes, name)
     Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry(name).force_encoding(Encoding::UTF_8) }
   end
+
+  test "a part of a chart or a pivot table of the wrong kind raises where it is given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    series = { values: "S!$A$1:$A$2" }
+    calls = {
+      "chart title font: takes a Hash, got true" => ->(s) { s.chart(type: :line, title: { text: "T", font: true }, series: [series]) },
+      "chart series data_points: takes an Array of Hashes, got 1" => ->(s) { s.chart(type: :line, series: [{ **series, data_points: 1 }]) },
+      "chart data_labels: takes a Hash, got true" => ->(s) { s.chart(:line) { |c| c.data_labels = true } },
+      "pivot_table items: takes a Hash of an Array for each field, got 1" => ->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], items: 1) }
+    }
+    calls.each do |message, call|
+      assert_raise(ArgumentError.new(message)) { Xlsxrb.build { |w| w.sheet("S", &call) } }
+      assert_raise(ArgumentError.new(message)) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S", &call) } }
+    end
+  end
 end
