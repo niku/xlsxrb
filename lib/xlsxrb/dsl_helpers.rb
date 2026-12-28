@@ -2632,7 +2632,8 @@ module Xlsxrb
         warn_unwritten_value("list: of a data validation has no item, and Excel accepts no value") if list.empty?
         warn_unwritten_value("list: of a data validation is not written next to formula1:; give one of them") if opts[:formula1]
         opts[:type] ||= :list
-        opts[:formula1] ||= %("#{list.join(",")}")
+        # A quote in an item is doubled, as in every text of a formula.
+        opts[:formula1] ||= %("#{list.join(",").gsub('"', '""')}")
       when nil then nil
       else warn_unwritten_value("list: of a data validation takes an Array of the items, and #{list.inspect} is not written")
       end

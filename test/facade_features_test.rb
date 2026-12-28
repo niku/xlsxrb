@@ -1892,6 +1892,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a quote in an item of a list of a data validation is doubled" do
+    write = ->(w) { w.sheet("S") { |s| s.data_validation("A1", list: ['5" pipe', 'a"b"']) } }
+    [Xlsxrb.write(Xlsxrb.build(&write)), Xlsxrb.write(&write)].each do |file|
+      assert_equal(['"5"" pipe,a""b"""'], Xlsxrb.load(StringIO.new(file)).sheet(0).data_validations.map(&:formula1))
+    end
+  end
+
   test "errors names what is in the list of sheets and is no sheet" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

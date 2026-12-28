@@ -226,6 +226,7 @@
 - - `Workbook#errors` and `#valid?` report objects among the sheets that are no `Elements::Worksheet`. They raised `NoMethodError`.
 - - The type signatures declare values that the methods already take: a Symbol as the name of a table or of the default font, `false` for the groups of a style and the style of a table, a comment that was read in a stream, a fraction in `split_pane`, and the colors of a palette as `Elements::Color`.
 - - `Xlsxrb.write` to an IO that is not at its start, or to a file opened with `"a"`, writes a workbook that can be read and keeps what was written before. It overwrote the first bytes of the output, and the workbook was damaged.
+- - An item with a double quote in `list:` of a data validation is written so that Excel opens the file. The quote ended the text of the list, and Excel did not open the file.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
