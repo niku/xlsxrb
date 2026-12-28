@@ -489,6 +489,8 @@ module Xlsxrb
 
         COLOR_TAG_MAP: untyped
 
+        FLAGS: untyped
+
         # @return [Array<Hash[Symbol, untyped]>]
         attr_reader groups: Array[Hash[Symbol, untyped]]
 

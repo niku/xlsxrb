@@ -3244,7 +3244,9 @@ module Xlsxrb
     }.freeze
     SPARKLINE_GROUP_ENUMS = {
       type: :sparkline_type,
-      display_empty_cells_as: :display_empty_cells_as
+      display_empty_cells_as: :display_empty_cells_as,
+      min_axis_type: :sparkline_axis_type,
+      max_axis_type: :sparkline_axis_type
     }.freeze
     CHART_ENUMS = {
       type: :chart_type,
@@ -7201,6 +7203,7 @@ module Xlsxrb
       type color_series color_negative color_axis color_markers color_first color_last
       color_high color_low sparklines display_empty_cells_as markers high low first
       last negative manual_max manual_min line_weight display_empty max min
+      min_axis_type max_axis_type display_x_axis display_hidden right_to_left
     ].freeze
     # The keywords of sparkline_group that 0.4.0 rejects, and the keyword that replaces each.
     SPARKLINE_GROUP_KEYWORDS = { deprecated: { display_empty: :display_empty_cells_as, max: :manual_max, min: :manual_min }.freeze }.freeze
@@ -7220,6 +7223,10 @@ module Xlsxrb
         given = opts.delete(old)
         opts[name] = given if opts[name].nil? && !given.nil?
       end
+      # Excel uses the limits of an axis of the type "custom" only, and the color of an axis that it draws.
+      opts[:max_axis_type] ||= :custom if opts[:manual_max]
+      opts[:min_axis_type] ||= :custom if opts[:manual_min]
+      opts[:display_x_axis] = true if opts[:color_axis] && opts[:display_x_axis].nil?
       opts
     end
     DEFAULT_FONT_KEYS = %i[name size sz family charset scheme color bold italic strike underline].freeze

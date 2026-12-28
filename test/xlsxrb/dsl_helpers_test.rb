@@ -2331,11 +2331,11 @@ class DslHelpersTest < Test::Unit::TestCase
   test "sparkline_group_keywords symbolizes keys, warns for the keywords another one replaces, and rejects an unknown keyword" do
     helpers = Xlsxrb::DslHelpers
     given = { "manual_max" => 2, manual_min: 1, display_empty_cells_as: :gap }
-    assert_equal("", capture_warnings { assert_equal({ manual_max: 2, manual_min: 1, display_empty_cells_as: :gap }, helpers.sparkline_group_keywords(given)) })
+    assert_equal("", capture_warnings { assert_equal({ manual_max: 2, manual_min: 1, display_empty_cells_as: :gap, max_axis_type: :custom, min_axis_type: :custom }, helpers.sparkline_group_keywords(given)) })
     assert_equal({ "manual_max" => 2, manual_min: 1, display_empty_cells_as: :gap }, given)
     rejected = ->(old, new) { "keyword :#{old} for sparkline_group is deprecated; use :#{new}. It will be rejected in version 0.4.0." }
-    assert_deprecated(rejected.call(:max, :manual_max)) { assert_equal({ manual_max: 2 }, helpers.sparkline_group_keywords({ "max" => 2 })) }
-    assert_deprecated(rejected.call(:min, :manual_min)) { assert_equal({ manual_min: 3 }, helpers.sparkline_group_keywords({ min: 1, manual_min: 3 })) }
+    assert_deprecated(rejected.call(:max, :manual_max)) { assert_equal({ manual_max: 2, max_axis_type: :custom }, helpers.sparkline_group_keywords({ "max" => 2 })) }
+    assert_deprecated(rejected.call(:min, :manual_min)) { assert_equal({ manual_min: 3, min_axis_type: :custom }, helpers.sparkline_group_keywords({ min: 1, manual_min: 3 })) }
     assert_deprecated(rejected.call(:display_empty, :display_empty_cells_as)) { assert_equal({ display_empty_cells_as: :zero }, helpers.sparkline_group_keywords({ display_empty: :zero })) }
     assert_raise(ArgumentError.new("unknown keyword: :manual_maxx for Xlsxrb::Elements::SparklineGroup; did you mean :manual_max?")) { helpers.sparkline_group_keywords({ manual_maxx: 1 }) }
     assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for Xlsxrb::Elements::SparklineGroup")) { helpers.sparkline_group_keywords({ "zzzzzz" => 1 }) }

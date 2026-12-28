@@ -396,7 +396,8 @@ module Xlsxrb
     # @param sparklines [Array<Hash>] List of { formula:, sqref: } items. A data range
     #   without a sheet, such as "A1:E1", is that of this sheet.
     # @param type [Symbol, nil] :line (default), :column, or :stacked.
-    # @param opts [Hash] Color and formatting options.
+    # @param opts [Hash] Color and formatting options, by the names of the attributes of {Elements::SparklineGroup}.
+    #   +manual_min:+ and +manual_max:+ set the type of their axis to :custom, and +color_axis:+ shows the axis.
     # @return [void]
     # @api public
     # : (sparklines: Array[String | Hash[Symbol, untyped] | Elements::Sparkline], ?type: Symbol?, **untyped opts) -> void

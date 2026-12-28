@@ -158,6 +158,7 @@ module Xlsxrb
         }.freeze,
         sparkline_type: enum_map(%w[line column stacked]),
         display_empty_cells_as: enum_map(%w[gap zero span]),
+        sparkline_axis_type: enum_map(%w[individual group custom]),
         chart_type: {
           bar: "barChart",
           column: "barChart",

@@ -1740,6 +1740,11 @@ module Xlsxrb
           sg_attrs[:manualMax] = max_val.to_s if max_val
           sg_attrs[:manualMin] = min_val.to_s if min_val
           sg_attrs[:lineWeight] = group[:line_weight].to_s if group[:line_weight]
+          sg_attrs[:minAxisType] = Elements::Enums.to_xml(:sparkline_axis_type, group[:min_axis_type]) if group[:min_axis_type]
+          sg_attrs[:maxAxisType] = Elements::Enums.to_xml(:sparkline_axis_type, group[:max_axis_type]) if group[:max_axis_type]
+          sg_attrs[:displayXAxis] = "1" if group[:display_x_axis]
+          sg_attrs[:displayHidden] = "1" if group[:display_hidden]
+          sg_attrs[:rightToLeft] = "1" if group[:right_to_left]
 
           @builder.open_tag("x14:sparklineGroup", sg_attrs)
 

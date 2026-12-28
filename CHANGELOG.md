@@ -30,6 +30,7 @@
 - `font:` of a style takes `family:`, `charset:`, and `scheme:`, which almost every font of a file that Excel saved has. `style(:x, font: font)` with such a font raised `ArgumentError`.
 - `default_font` takes a font that was read, as `default_font:` does. It wrote the text of the Ruby object as the name. A new name given later takes away the family, the charset, and the scheme of the one before.
 - `Elements::Table.new` takes the names of its columns as Strings or Symbols, as `table` of a builder and `Table#with` do.
+- `sparkline_group` and `Elements::SparklineGroup` have `min_axis_type`, `max_axis_type`, `display_x_axis`, `display_hidden`, and `right_to_left`, which reading a file lost. A builder sets the type `:custom` for `manual_min:` and `manual_max:` and shows the axis that `color_axis:` colors; Excel ignored these three without them.
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.

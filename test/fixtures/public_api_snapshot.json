@@ -8594,6 +8594,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::SparklineGroup#display_hidden?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SparklineGroup#display_x_axis?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::SparklineGroup#first?": {
       "kind": "method",
       "signatures": [
@@ -8650,7 +8664,28 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::SparklineGroup#max_axis_type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(String | Symbol)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SparklineGroup#min_axis_type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(String | Symbol)?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::SparklineGroup#negative?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::SparklineGroup#right_to_left?": {
       "kind": "method",
       "signatures": [
         "() -> bool"

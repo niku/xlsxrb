@@ -8600,6 +8600,31 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("A1", Xlsxrb::Elements::Shape.new(text_link: "=A1").text_link)
   end
 
+  test "the axes of sparklines are written as Excel uses them, and read back" do
+    data = [{ formula: "A1:B1", sqref: "C1" }]
+    groups = {
+      { manual_max: 5, color_axis: "FF0000", right_to_left: true } => 'manualMax="5" maxAxisType="custom" displayXAxis="1" rightToLeft="1"',
+      { manual_min: 0, max_axis_type: :group, display_hidden: true } => 'manualMin="0" minAxisType="custom" maxAxisType="group" displayHidden="1"',
+      { manual_min: 1, min_axis_type: :individual, color_axis: "FF0000", display_x_axis: false } => 'manualMin="1" minAxisType="individual"'
+    }
+    groups.each do |options, attributes|
+      built_and_streamed("xl/worksheets/sheet1.xml") { |s| s.sparkline_group(sparklines: data, **options) }.each do |xml, warnings|
+        assert_equal("<x14:sparklineGroup #{attributes}>", xml[/<x14:sparklineGroup .*?>/])
+        assert_equal([], warnings)
+      end
+      workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.sparkline_group(sparklines: data, **options) } }
+      bytes = Xlsxrb.write(workbook)
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal(zip_entry(bytes, "xl/worksheets/sheet1.xml"), zip_entry(Xlsxrb.write(loaded), "xl/worksheets/sheet1.xml"))
+      asked = ->(group) { [group.min_axis_type, group.max_axis_type, group.display_x_axis?, group.display_hidden?, group.right_to_left?] }
+      assert_equal(asked.call(workbook[0].sparkline_groups[0]), asked.call(loaded[0].sparkline_groups[0]))
+    end
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.sparkline_group(sparklines: data, manual_max: 5, color_axis: "FF0000") } }
+    plain = rewrite_entry(bytes, "xl/worksheets/sheet1.xml") { |xml| xml.sub(' maxAxisType="custom" displayXAxis="1"', "").sub('manualMax="5"', 'manualMax="1.5E3"') }
+    group = Xlsxrb.load(StringIO.new(plain))[0].sparkline_groups[0]
+    assert_equal([1500.0, nil, false], [group.manual_max, group.max_axis_type, group.display_x_axis?])
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

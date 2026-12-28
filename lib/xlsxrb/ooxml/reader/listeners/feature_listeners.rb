@@ -2134,6 +2134,11 @@ module Xlsxrb
           "colorHigh" => :color_high,
           "colorLow" => :color_low
         }.freeze
+        FLAGS = {
+          "markers" => :markers, "high" => :high, "low" => :low, "first" => :first, "last" => :last, "negative" => :negative,
+          "displayXAxis" => :display_x_axis, "displayHidden" => :display_hidden, "rightToLeft" => :right_to_left
+        }.freeze
+        private_constant :FLAGS
 
         # @return [Array<Hash[Symbol, untyped]>]
         attr_reader :groups #: Array[Hash[Symbol, untyped]]
@@ -2173,9 +2178,8 @@ module Xlsxrb
               line_weight: line_weight,
               sparklines: []
             }
-            %w[markers high low first last negative].each do |attr_name|
-              @current_group[attr_name.to_sym] = %w[1 true].include?(attributes[attr_name]) if attributes.key?(attr_name)
-            end
+            @current_group.merge!({ min_axis_type: attributes["minAxisType"], max_axis_type: attributes["maxAxisType"] }.compact)
+            FLAGS.each { |attr_name, key| @current_group[key] = Utils.true_text?(attributes[attr_name]) if attributes.key?(attr_name) }
           when "colorSeries", "colorNegative", "colorAxis", "colorMarkers", "colorFirst", "colorLast", "colorHigh", "colorLow"
             if @current_group
               color = parse_color(attributes)
@@ -2239,7 +2243,7 @@ module Xlsxrb
         def parse_numeric(str)
           return nil if str.nil? || str.empty?
 
-          str.include?(".") ? str.to_f : str.to_i
+          str.match?(/[.eE]/) ? str.to_f : str.to_i
         end
 
         #: (Hash[String, String] attributes) -> (Elements::Color | nil)
