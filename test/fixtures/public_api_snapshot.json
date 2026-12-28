@@ -3535,6 +3535,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Color#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::ColorPalette#indexed": {
       "kind": "attr_reader",
       "signatures": [
@@ -5716,6 +5723,13 @@
       "kind": "attr_reader",
       "signatures": [
         "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Fill#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
       ],
       "deprecated": false
     },

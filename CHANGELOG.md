@@ -202,6 +202,7 @@
 - Take what Excel saves at its limits: a column width up to 256, as Excel saves 255.7109375 for its largest width, 255, and a row height up to 409.5. `column`, `row`, and `Workbook#errors` refused them. A page scale of 0 in a file is read as no scale and no longer makes `errors` tell of it.
 - A new name of a font shows in Excel: `font.with(name: "Arial")` and `font_name=` keep neither the scheme nor the family and the charset of the font before. Excel shows the font of the theme in place of the name for a font with a scheme, which almost every font of a file that Excel saved has.
 - A style that takes a font, an alignment, or a protection that was read no longer warns about `to_hash`, which the caller does not use.
+- A change to a color or a fill that was read shows in Excel: `color.with(rgb: "FF0000")` takes away the theme color and its tint, which Excel showed in place of the new one, and `fill.with(foreground_color: ...)` takes away a gradient, which was written in place of the pattern. An `Elements::Fill` with a color alone is written as a solid fill, as a style takes it; it was written with the pattern `none`, which shows nothing.
 
 ## [0.3.6] - 2026-12-28
 

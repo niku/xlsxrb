@@ -164,7 +164,8 @@ module Xlsxrb
           when "fill"
             @current_fill = {} if parent_context?("fills") || (@current_dxf && parent_context?("dxf"))
           when "patternFill"
-            @current_fill_pattern = attrs["patternType"] if @current_fill
+            # A cell shows no fill for a pattern without a type, and a differential format a solid one.
+            @current_fill_pattern = attrs["patternType"] || ("none" unless @current_dxf) if @current_fill
           when "gradientFill"
             if @current_fill
               gradient = { type: Elements::Enums.from_xml(:gradient_type, attrs["type"]), degree: attrs["degree"]&.to_f }

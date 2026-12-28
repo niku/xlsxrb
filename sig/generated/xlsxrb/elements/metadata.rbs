@@ -3557,6 +3557,18 @@ module Xlsxrb
       # : (?pattern_type: (Symbol | String)?, ?fg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?bg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: (Elements::GradientFill | Hash[Symbol, untyped])?) -> void
       def initialize: (?pattern_type: (Symbol | String)?, ?fg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?bg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: (Elements::GradientFill | Hash[Symbol, untyped])?) -> void
 
+      # The attributes of a pattern, under each of their names.
+      PATTERN_ATTRIBUTES: untyped
+
+      # Returns a copy with the given attributes replaced. A pattern or its color takes away a gradient, and a gradient
+      # takes away a pattern, as a fill has one of them.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Fill]
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
+
       # Returns the foreground color of the pattern (<fgColor>), or nil.
       #
       # @return [Elements::Color, nil]
@@ -4050,6 +4062,18 @@ module Xlsxrb
 
       # : (?rgb: (String | Symbol)?, ?indexed: Integer?, ?theme: Integer?, ?tint: Numeric?, ?auto: bool?) -> void
       def initialize: (?rgb: (String | Symbol)?, ?indexed: Integer?, ?theme: Integer?, ?tint: Numeric?, ?auto: bool?) -> void
+
+      # What a color is given by, one of them for each color.
+      KINDS: untyped
+
+      # Returns a copy with the given attributes replaced. A color given another way takes away what gave the old one,
+      # with its tint, as Excel shows the theme color of a color that has an RGB value too.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Color]
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
 
       # Returns whether automatic color is enabled.
       # @return [Boolean]

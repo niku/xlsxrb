@@ -1503,6 +1503,45 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [{ family: 15 }, { charset: 256 }].each { |options| assert_raises(ArgumentError) { written.call(font: options) } }
   end
 
+  # Excel shows the theme color of a color that has an RGB value too.
+  test "a color given another way takes away the old one" do
+    color = Xlsxrb::Elements::Color.new(theme: 4, tint: 0.5)
+    {
+      { rgb: "FF0000" } => { rgb: "FFFF0000" }, { theme: nil, rgb: "FF0000" } => { rgb: "FFFF0000" }, { rgb: "FF0000", tint: 0.2 } => { rgb: "FFFF0000", tint: 0.2 },
+      { indexed: 3 } => { indexed: 3 }, { auto: true } => { auto: true }, { theme: 5 } => { theme: 5, tint: 0.5 }, { tint: 0.1 } => { theme: 4, tint: 0.1 },
+      { rgb: "FF0000", theme: 1 } => { rgb: "FFFF0000", theme: 1 }, { auto: false } => { theme: 4, tint: 0.5, auto: false }, { theme: nil } => { tint: 0.5 }, {} => { theme: 4, tint: 0.5 }
+    }.each { |changes, expected| assert_equal(expected, color.with(**changes).to_h, changes.inspect) }
+  end
+
+  test "a fill has either a pattern or a gradient after a change" do
+    gradient = { type: :linear, stops: [{ position: 0.0, color: { rgb: "FFFF0000" } }] }
+    faded = Xlsxrb::Elements::Fill.new(gradient: gradient)
+    solid = Xlsxrb::Elements::Fill.new(pattern_type: :solid, foreground_color: "00FF00")
+    red = { rgb: "FFFF0000" }
+    held = ->(fill) { [fill.pattern_type, fill.foreground_color&.to_h, fill.gradient&.to_h] }
+    {
+      [faded, { pattern_type: :solid, foreground_color: "FF0000" }] => [:solid, red, nil], [faded, { foreground_color: "FF0000" }] => [nil, red, nil],
+      [faded, { gradient: nil }] => [nil, nil, nil], [faded, {}] => [nil, nil, gradient], [solid, { gradient: gradient }] => [nil, nil, gradient],
+      [solid, { foreground_color: "FF0000" }] => [:solid, red, nil], [solid, { gradient: gradient, pattern_type: :gray125 }] => [:gray125, { rgb: "FF00FF00" }, gradient]
+    }.each { |(fill, changes), expected| assert_equal(expected, held.call(fill.with(**changes)), changes.inspect) }
+  end
+
+  test "a color alone is a solid fill in the styles of a workbook, and a pattern of a file without a type is none" do
+    workbook = Xlsxrb.build do |w|
+      w.style(:a, fill_color: "FF0000")
+      w.sheet("S") { |s| s.row([1], cell_styles: { 0 => :a }) }
+    end
+    styles = workbook.styles
+    alone = styles.fills.map { |fill| fill.foreground_color ? Xlsxrb::Elements::Fill.new(foreground_color: "00FF00") : fill }
+    file = Xlsxrb.write(workbook.with(styles: styles.with(fills: alone)))
+    solid = '<patternFill patternType="solid"><fgColor rgb="FF00FF00"/></patternFill>'
+    assert_include(read_part(file, "xl/styles.xml"), solid)
+
+    untyped = Xlsxrb.load(StringIO.new(rewrite_entry(file, "xl/styles.xml") { |xml| xml.sub(solid, solid.sub(' patternType="solid"', "")) }))
+    assert_equal(%i[none gray125 none], untyped.styles.fills.map(&:pattern_type))
+    assert_include(read_part(Xlsxrb.write(untyped), "xl/styles.xml"), solid.sub("solid", "none"))
+  end
+
   test "default_font takes a font that was read, and a new name alone" do
     font = Xlsxrb::Elements::Font.new(name: "Calibri", size: 12, family: 2, charset: 128, scheme: :minor)
     whole = '<font><sz val="12"/><name val="Calibri"/><family val="2"/><charset val="128"/><scheme val="minor"/></font>'

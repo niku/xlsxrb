@@ -1099,7 +1099,9 @@ module Xlsxrb
                 write_gradient_fill(b, fill_props[:gradient])
               else
                 # Elements::Fill names the pattern :pattern_type; StyleBuilder fills use :pattern.
-                b.tag("patternFill", { patternType: Elements::Enums.to_xml(:pattern_type, fill_props[:pattern_type] || fill_props[:pattern]) || "none" }) do |_|
+                # A color alone is a solid fill, as a style takes it.
+                pattern = fill_props[:pattern_type] || fill_props[:pattern] || (fill_props.keys.any? { |key| key.to_s.include?("color") } ? "solid" : "none")
+                b.tag("patternFill", { patternType: Elements::Enums.to_xml(:pattern_type, pattern) }) do |_|
                   fg_attrs = color_tag_attrs(fill_props[:fg_color] || (fill_props[:fg_color_theme] ? { theme: fill_props[:fg_color_theme], tint: fill_props[:fg_color_tint] } : nil) || (fill_props[:fg_color_indexed] ? { indexed: fill_props[:fg_color_indexed] } : nil))
                   b.empty_tag("fgColor", fg_attrs) if fg_attrs
 

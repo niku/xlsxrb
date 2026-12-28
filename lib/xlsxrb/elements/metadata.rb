@@ -5134,6 +5134,25 @@ module Xlsxrb
         freeze
       end
 
+      # The attributes of a pattern, under each of their names.
+      PATTERN_ATTRIBUTES = %i[pattern_type foreground_color background_color fg_color bg_color].freeze
+      private_constant :PATTERN_ATTRIBUTES
+
+      # Returns a copy with the given attributes replaced. A pattern or its color takes away a gradient, and a gradient
+      # takes away a pattern, as a fill has one of them.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Fill]
+      # @api public
+      #: (**untyped changes) -> self
+      def with(**changes)
+        pattern = PATTERN_ATTRIBUTES.any? { |name| changes[name] }
+        if changes[:gradient] then pattern ? super : super(pattern_type: nil, fg_color: nil, bg_color: nil, **changes)
+        elsif pattern && !changes.key?(:gradient) then super(gradient: nil, **changes)
+        else super
+        end
+      end
+
       # Returns the foreground color of the pattern (<fgColor>), or nil.
       #
       # @return [Elements::Color, nil]
@@ -5824,6 +5843,26 @@ module Xlsxrb
         @tint = tint&.to_f
         @auto = auto
         freeze
+      end
+
+      # What a color is given by, one of them for each color.
+      KINDS = %i[rgb indexed theme auto].freeze
+      private_constant :KINDS
+
+      # Returns a copy with the given attributes replaced. A color given another way takes away what gave the old one,
+      # with its tint, as Excel shows the theme color of a color that has an RGB value too.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Color]
+      # @api public
+      #: (**untyped changes) -> self
+      def with(**changes)
+        given = KINDS.select { |kind| changes[kind] }
+        return super if given.empty?
+
+        held = to_h
+        left = given.all? { |kind| held[kind] } ? KINDS : [*KINDS, :tint]
+        super(**(left - given).to_h { |name| [name, nil] }, **changes)
       end
 
       # Returns whether automatic color is enabled.
