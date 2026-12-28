@@ -513,7 +513,8 @@ module Xlsxrb
       # : (untyped value) -> untyped
       def values=: (untyped value) -> untyped
 
-      # Gets the name for this series (e.g. "Total Sales" or cell reference "Sheet1!$B$1").
+      # Gets the name for this series: a text ("Total Sales"), or a reference to the cell that holds it
+      # ("Sheet1!$B$1"). A cell without its sheet ("B1") is a text.
       #
       # @return [Object]
       # @api public

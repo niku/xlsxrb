@@ -2272,6 +2272,13 @@ module Xlsxrb
       # The charts that have a series axis. The schema lets a contour chart (surfaceChart) go without
       # it, and Excel does not open such a file.
       THREE_AXIS_CHARTS = %w[surfaceChart surface3DChart].freeze
+      # The names of a series that refer to a cell, whether or not the workbook has the sheet they name: a
+      # cell or a range with its sheet, a list of them in parentheses, and what Excel leaves of a reference
+      # it lost.
+      SERIES_NAME_REFERENCE = /
+        \A(?:\#REF!|\[\d+\][^!]*!|'(?:[^']|'')+'!|\([^()]*!\$?[A-Z]{1,3}\$?\d{1,7}\)\z|
+        [^!]+!(?:\#REF!|\$?[A-Z]{1,3}\$?\d{1,7}(?::\$?[A-Z]{1,3}\$?\d{1,7})?)\z)
+      /ix
       GROUPING_CHARTS = %w[barChart lineChart areaChart bar3DChart line3DChart area3DChart].freeze
       # The elements of a manual layout in the order of the schema, each with its enumeration.
       LAYOUT_ELEMENTS = {

@@ -3377,6 +3377,33 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     }
   end
 
+  test "a series name is written as a reference when it refers to a cell and as text otherwise, and is read back" do
+    references = {
+      "S!$B$1" => "S!$B$1", "s!B1" => "s!B1", "Other!$A$1:$B$1" => "Other!$A$1:$B$1", "'S'!$B$1" => "'S'!$B$1", "'It''s'!A1" => "'It''s'!A1", "=S!$B$1" => "S!$B$1", "[0]!Total" => "[0]!Total",
+      "S!Total" => "S!Total", "(S!$A$1,S!$B$1)" => "(S!$A$1,S!$B$1)", "[1]Book!$A$1" => "[1]Book!$A$1", "#REF!" => "#REF!", "S!#REF!" => "S!#REF!", :"S!$B$1" => "S!$B$1"
+    }
+    texts = ["Total Sales", "Revenue", "Q1", "$B$1", "Wow! Sales", "Wow!Sales", "S! x", "Sales (all!)", "'24", "[Draft] A", "=Total", "売上 & <b>", :Revenue]
+    names = references.keys + texts
+    book = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[x Header])
+        s.row(["a", 1])
+        s.chart(:line, series: names.map { |name| { name: name, categories: "S!$A$2", values: "S!$B$2" } })
+      end
+    end
+    [Xlsxrb.write(Xlsxrb.build(&book)), StringIO.new("".b).tap { |io| Xlsxrb.write(io, &book) }.string].each do |bytes|
+      series = zip_entry(bytes, "xl/charts/chart1.xml").scan(%r{<c:tx>(.*?)</c:tx>}m).flatten
+      assert_equal(references.values, series.first(references.size).map { |tx| tx[%r{\A<c:strRef><c:f>(.*?)</c:f>}, 1].gsub("&apos;", "'") })
+      assert_equal(texts.map { |text| "<c:v>#{text.to_s.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;").gsub("'", "&apos;")}</c:v>" }, series.drop(references.size))
+      expected = references.values + texts.map(&:to_s)
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal(expected, loaded.sheets.first.charts.first.series.map { |ser| ser[:name] })
+      assert_equal(expected, Xlsxrb.read(StringIO.new(bytes)) { |sheet| break sheet.charts.first.series.map { |ser| ser[:name] } })
+      again = zip_entry(Xlsxrb.write(loaded), "xl/charts/chart1.xml").scan(%r{<c:tx>(.*?)</c:tx>}m).flatten
+      assert_equal(series.map { |tx| tx[%r{<c:(?:f|v)>.*?</c:(?:f|v)>}] }, again.map { |tx| tx[%r{<c:(?:f|v)>.*?</c:(?:f|v)>}] })
+    end
+  end
+
   def one_sheet_with_chart
     lambda do |w|
       w.sheet("S") do |s|

@@ -1404,20 +1404,42 @@ module Xlsxrb
           end
         end
 
+        # Writes a name that refers to a cell as a reference, and any other as the text it is. Excel shows
+        # neither a text nor a name of its own for a reference it cannot read.
+        # : (XmlBuilder xml, ::String name) -> void
+        def write_series_name_xml(xml, name)
+          xml.tag("c:tx") do
+            ref = name.delete_prefix("=")
+            if series_name_reference?(ref)
+              xml.tag("c:strRef") do
+                xml.text_tag("c:f", ref)
+                write_str_cache_xml(xml, ref)
+              end
+            else
+              xml.text_tag("c:v", name)
+            end
+          end
+        end
+
+        # Whether the name of a series refers to cells: "S!$B$1", "'My Sheet'!B1", or a defined name with a
+        # sheet of this workbook, "S!Total", or with the workbook, "[0]!Total".
+        # : (::String name) -> bool
+        def series_name_reference?(name)
+          return true if name.match?(SERIES_NAME_REFERENCE)
+
+          sheet, defined_name = name.split("!", 2)
+          return false unless sheet && defined_name
+
+          defined_name.match?(/\A[^\s!]+\z/) && @sheets.each_key.any? { |key| key.casecmp?(sheet) }
+        end
+
         # : (XmlBuilder xml, untyped ser, ::Integer idx, ::String g_type, untyped chart) -> void
         def write_chart_series_xml(xml, ser, idx, g_type, chart)
           ser_order = ser[:order] || idx
           xml.tag("c:ser") do
             xml.empty_tag("c:idx", { val: idx })
             xml.empty_tag("c:order", { val: ser_order })
-            if ser[:name]
-              xml.tag("c:tx") do
-                xml.tag("c:strRef") do
-                  xml.text_tag("c:f", ser[:name])
-                  write_str_cache_xml(xml, ser[:name])
-                end
-              end
-            end
+            write_series_name_xml(xml, ser[:name].to_s) if ser[:name]
 
             # The series schemas order these children spPr, then invertIfNegative, marker, or
             # explosion (by chart type), then dPt.

@@ -716,6 +716,11 @@ module Xlsxrb
       # it, and Excel does not open such a file.
       THREE_AXIS_CHARTS: untyped
 
+      # The names of a series that refer to a cell, whether or not the workbook has the sheet they name: a
+      # cell or a range with its sheet, a list of them in parentheses, and what Excel leaves of a reference
+      # it lost.
+      SERIES_NAME_REFERENCE: ::Regexp
+
       GROUPING_CHARTS: untyped
 
       # The elements of a manual layout in the order of the schema, each with its enumeration.

@@ -2162,6 +2162,9 @@ module Xlsxrb
             if @inside_cache_pt
               @inside_cache_v = true
               @text_buffer = +""
+            elsif @inside_ser_tx
+              @inside_ser_name = true
+              @text_buffer = +""
             end
           when "title"
             @title_depth += 1
@@ -2293,6 +2296,7 @@ module Xlsxrb
           when "tx"
             @inside_dlbl_tx = true if @inside_dlbl
             @inside_trendline_lbl_tx = true if @inside_trendline_lbl
+            @inside_ser_tx = true if @inside_ser && !@inside_dlbl && !@inside_trendline_lbl
           when "showVal"
             if @inside_dlbl && @current_dlbl
               @current_dlbl[:show_val] = attributes["val"] == "1"
@@ -2743,7 +2747,7 @@ module Xlsxrb
         end
 
         def characters(text)
-          @text_buffer << text if @inside_t || @inside_f || @inside_separator || @inside_trendline_name || @inside_cache_v ||
+          @text_buffer << text if @inside_t || @inside_f || @inside_ser_name || @inside_separator || @inside_trendline_name || @inside_cache_v ||
                                   @inside_ps_odd_header || @inside_ps_odd_footer ||
                                   @inside_ps_even_header || @inside_ps_even_footer ||
                                   @inside_ps_first_header || @inside_ps_first_footer
@@ -2799,6 +2803,9 @@ module Xlsxrb
             if @inside_cache_v
               @cache_values[@current_cache_idx] = @text_buffer.dup
               @inside_cache_v = false
+            elsif @inside_ser_name
+              @current_ser[:name] = @text_buffer.dup
+              @inside_ser_name = false
             end
           when "pt"
             @inside_cache_pt = false
@@ -3150,6 +3157,7 @@ module Xlsxrb
             @inside_dlbl_ln = false
           when "tx"
             @inside_dlbl_tx = false if @inside_dlbl
+            @inside_ser_tx = false
           when "separator"
             if @inside_separator
               if @inside_dlbl && @current_dlbl

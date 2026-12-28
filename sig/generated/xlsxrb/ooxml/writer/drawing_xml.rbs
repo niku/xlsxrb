@@ -179,6 +179,16 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped grp, untyped chart) -> void
         def write_chart_group_xml: (untyped xml, untyped grp, untyped chart) -> untyped
 
+        # Writes a name that refers to a cell as a reference, and any other as the text it is. Excel shows
+        # neither a text nor a name of its own for a reference it cannot read.
+        # : (XmlBuilder xml, ::String name) -> void
+        def write_series_name_xml: (untyped xml, untyped name) -> untyped
+
+        # Whether the name of a series refers to cells: "S!$B$1", "'My Sheet'!B1", or a defined name with a
+        # sheet of this workbook, "S!Total", or with the workbook, "[0]!Total".
+        # : (::String name) -> bool
+        def series_name_reference?: (untyped name) -> untyped
+
         # : (XmlBuilder xml, untyped ser, ::Integer idx, ::String g_type, untyped chart) -> void
         def write_chart_series_xml: (untyped xml, untyped ser, untyped idx, untyped g_type, untyped chart) -> untyped
 
