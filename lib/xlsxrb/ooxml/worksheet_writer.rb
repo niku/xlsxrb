@@ -1486,11 +1486,18 @@ module Xlsxrb
 
       def write_header_footer(opts)
         opts = opts.to_h if opts.is_a?(Elements::MetadataRecord)
-        @builder.open_tag("headerFooter")
+        attrs = {}
+        attrs[:differentOddEven] = "1" if opts[:different_odd_even]
+        attrs[:differentFirst] = "1" if opts[:different_first]
+        attrs[:scaleWithDoc] = "0" if opts[:scale_with_doc] == false
+        attrs[:alignWithMargins] = "0" if opts[:align_with_margins] == false
+        @builder.open_tag("headerFooter", attrs)
         @builder.tag("oddHeader") { |b| b.text(opts[:odd_header]) } if opts[:odd_header]
         @builder.tag("oddFooter") { |b| b.text(opts[:odd_footer]) } if opts[:odd_footer]
         @builder.tag("evenHeader") { |b| b.text(opts[:even_header]) } if opts[:even_header]
         @builder.tag("evenFooter") { |b| b.text(opts[:even_footer]) } if opts[:even_footer]
+        @builder.tag("firstHeader") { |b| b.text(opts[:first_header]) } if opts[:first_header]
+        @builder.tag("firstFooter") { |b| b.text(opts[:first_footer]) } if opts[:first_footer]
         @builder.close_tag("headerFooter")
       end
 

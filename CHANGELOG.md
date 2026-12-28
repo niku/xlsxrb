@@ -14,6 +14,7 @@
 - A pivot table whose `items:` mix numbers with texts or booleans, or are booleans, opens in Excel. The file did not say that such a field has more than one type (`containsMixedTypes`), or said that a field of booleans has no texts, and Excel did not open it.
 - `row_fields:` or `data_fields:` of `pivot_table` that is not a list, such as `row_fields: "Region"`, and a key that is neither a Symbol nor a String in the options of `pivot_table`, `page_setup=`, `sheet_view=`, and the other setters that take a Hash raise `ArgumentError` with the keyword. They raised `NoMethodError` from inside the library.
 - The signature of `WorksheetBuilder#pivot_table` has the 0-based index of a column among the values of `data_fields:`, which the method takes, as for `row_fields:` and `column_fields:`.
+- Every value of `header_footer` is written: `first_header:`, `first_footer:`, `different_first:`, `different_odd_even:`, `scale_with_doc: false`, and `align_with_margins: false` were not in the file, so that Excel showed the header of the odd pages on every page, and loading a file and writing it lost them.
 
 ## [0.3.6] - 2026-12-28
 

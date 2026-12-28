@@ -3221,6 +3221,33 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal({ odd_header: "test" }, wb.sheet(0).header_footer.to_h)
   end
 
+  test "every value of header_footer is written, in build and stream, and kept when a loaded workbook is written" do
+    settings = {
+      odd_header: "&COdd", odd_footer: "&CFoot", even_header: "&CEven", even_footer: "&CEven foot", first_header: "&CFirst <1>", first_footer: "&CFirst foot",
+      different_odd_even: true, different_first: true, scale_with_doc: false, align_with_margins: false
+    }
+    populate = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(["a"])
+        s.header_footer = settings
+      end
+      w.sheet("Default") { |s| s.header_footer = { odd_header: "&CX", different_odd_even: false, different_first: false, scale_with_doc: true, align_with_margins: true } }
+    end
+    built = Xlsxrb.write(Xlsxrb.build(&populate))
+    [built, Xlsxrb.write(&populate), Xlsxrb.write(Xlsxrb.load(StringIO.new(built)))].each do |bytes|
+      assert_empty(ExcelRules.check(bytes).map(&:to_s))
+      assert_equal([settings, { odd_header: "&CX" }], Xlsxrb.load(StringIO.new(bytes)).sheets.map { |sheet| sheet.header_footer.to_h })
+      streamed = []
+      Xlsxrb.read(StringIO.new(bytes)) { |sheet| streamed << sheet.header_footer.to_h }
+      assert_equal([settings, { odd_header: "&CX" }], streamed)
+    end
+    entry = ->(name) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(built)) { |zip| zip.read_entry(name) } }
+    xml = entry.call("xl/worksheets/sheet1.xml")
+    assert_include(xml, '<headerFooter differentOddEven="1" differentFirst="1" scaleWithDoc="0" alignWithMargins="0"><oddHeader>')
+    assert_include(xml, "<firstHeader>&amp;CFirst &lt;1&gt;</firstHeader><firstFooter>&amp;CFirst foot</firstFooter></headerFooter>")
+    assert_include(entry.call("xl/worksheets/sheet2.xml"), "<headerFooter><oddHeader>")
+  end
+
   test "WorkbookBuilder#core_properties configures correctly" do
     wb = Xlsxrb.build do |w|
       w.core_properties(creator: "test")

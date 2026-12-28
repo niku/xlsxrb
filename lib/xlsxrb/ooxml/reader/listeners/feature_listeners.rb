@@ -1379,9 +1379,9 @@ module Xlsxrb
             doe = attributes["differentOddEven"]
             @header_footer[:different_odd_even] = true if %w[1 true].include?(doe)
             swd = attributes["scaleWithDoc"]
-            @header_footer[:scale_with_doc] = swd != "0" if swd
+            @header_footer[:scale_with_doc] = !%w[0 false].include?(swd) if swd
             awm = attributes["alignWithMargins"]
-            @header_footer[:align_with_margins] = awm != "0" if awm
+            @header_footer[:align_with_margins] = !%w[0 false].include?(awm) if awm
           when "oddHeader", "oddFooter", "evenHeader", "evenFooter", "firstHeader", "firstFooter"
             if @inside_header_footer
               @current_hf_field = name
