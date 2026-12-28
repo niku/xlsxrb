@@ -7993,6 +7993,33 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a filter button stays hidden in a column without criteria" do
+    file = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.auto_filter = "A1:C3"
+        s.filter_column(0, hidden_button: true)
+        s.filter_column(1, show_button: false)
+        s.filter_column(2, type: :filters, values: ["x"], hidden_button: true)
+        3.times { s.row(%w[a b c]) }
+      end
+      w.sheet("T") do |s|
+        s.row(%w[a b])
+        s.row([1, 2])
+        s.table("A1:B2", name: "Items", columns: %w[a b], filter_columns: { 1 => { hidden_button: true } })
+      end
+    end
+    loaded = Xlsxrb.load(StringIO.new(file))
+    [loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))].each do |workbook|
+      assert_equal([], workbook.errors)
+      columns = workbook.sheet("S").filter_columns
+      assert_equal([[0, true, true, nil], [1, false, false, nil], [2, true, true, ["x"]]],
+                   columns.map { |index, column| [index, column.hidden_button?, column.show_button?, column.filters] })
+      assert_equal([[1, true]], workbook.sheet("T").tables.first.filter_columns.map { |index, column| [index, Xlsxrb::Elements::FilterColumn.from_spec(index, column.to_h).hidden_button?] })
+    end
+    plain = rewrite_entry(file, "xl/worksheets/sheet1.xml") { |xml| xml.sub(' showButton="0"', "") }
+    assert_equal([0, 2], Xlsxrb.load(StringIO.new(plain)).sheet("S").filter_columns.keys)
+  end
+
   test "the text that a formula gives keeps its white space and may be empty" do
     file = Xlsxrb.write do |w|
       w.sheet("S") { |s| s.row([Xlsxrb.formula("A2", cached_value: " x "), Xlsxrb.formula("B2", cached_value: " "), Xlsxrb.formula("C2", cached_value: ""), Xlsxrb.formula("D2", cached_value: "a\n"), 1]) }

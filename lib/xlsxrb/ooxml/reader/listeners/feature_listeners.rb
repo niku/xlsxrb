@@ -106,11 +106,11 @@ module Xlsxrb
             end
             @inside_custom_filters = false
           when "filterColumn"
-            if @current_col_id && @current_filter
-              @current_filter[:hidden_button] = true if @fc_hidden_button
-              @current_filter[:show_button] = false if @fc_show_button == false
-              @filter_columns[@current_col_id] = @current_filter
-            end
+            # A column without criteria can still have its button hidden.
+            filter = @current_filter || {}
+            filter[:hidden_button] = true if @fc_hidden_button
+            filter[:show_button] = false if @fc_show_button == false
+            @filter_columns[@current_col_id] = filter if @current_col_id && !filter.empty?
             @current_col_id = nil
             @current_filter = nil
           end
