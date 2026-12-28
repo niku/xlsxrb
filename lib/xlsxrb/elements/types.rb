@@ -277,6 +277,62 @@ module Xlsxrb
       end
     end
 
+    # Gives a value object the formulas that are given to new from outside this library, or to with,
+    # as a file holds them and as the methods of a builder store them: without the "=" that starts a
+    # formula typed into a cell, and a date, a number, or a flag as a formula. A formula that was read from a
+    # file is left as it is. Such a class lists the attributes in FORMULA_ATTRIBUTES, prepends this
+    # module to its singleton class, and includes {With}.
+    #
+    # @api private
+    module FormulaValues # :nodoc: all
+      # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
+      # @rbs %a{rbs:test:skip}
+      #: (**untyped kwargs) -> untyped
+      def new(**kwargs)
+        held = FormulaValues.held(self, kwargs)
+        kwargs = held unless held.equal?(kwargs) || Deprecation.called_from_library?
+        super
+      end
+
+      # Returns +kwargs+ with its formulas as a file holds them, or +kwargs+ itself when they are.
+      #
+      # @param klass [Class] The value object class.
+      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new or with.
+      # @param type [Object] The type of the object that with was called on.
+      # @return [Hash{Symbol => Object}]
+      #: (Class klass, Hash[Symbol, untyped] kwargs, ?untyped type) -> Hash[Symbol, untyped]
+      def self.held(klass, kwargs, type = nil)
+        changes = {} #: Hash[Symbol, untyped]
+        klass.const_get(:FORMULA_ATTRIBUTES).each do |name|
+          given = kwargs[name]
+          next if given.nil?
+
+          held = given.is_a?(Array) ? given.map { |formula| text(formula) } : text(given, kwargs.fetch(:type, type))
+          changes[name] = held unless held == given
+        end
+        changes.empty? ? kwargs : kwargs.merge(changes)
+      end
+
+      #: (untyped formula, ?untyped type) -> untyped
+      def self.text(formula, type = nil)
+        case formula
+        when String then formula.start_with?("=") ? DslHelpers.formula_text(formula) : formula
+        when true, false, Numeric then DslHelpers.formula_text(formula)
+        else DslHelpers.date?(formula) ? DslHelpers.condition_formula(formula, type) : formula
+        end
+      end
+
+      # Converts the formulas given to with.
+      module With
+        #: (**untyped changes) -> self
+        def with(**changes)
+          held = FormulaValues.held(self.class, changes, (@type if defined?(@type)))
+          changes = held unless held.equal?(changes) || Deprecation.called_from_library?(through: "with")
+          super
+        end
+      end
+    end
+
     # Takes the attributes of a value object under the names that version 0.4.0 gives them.
     #
     # A class lists them in RENAMED_ATTRIBUTES, each new name with the attribute that holds the

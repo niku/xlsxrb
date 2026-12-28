@@ -877,6 +877,17 @@ module Xlsxrb
     # : (String ref, untyped totals_row_count) -> String
     def self.table_filter_ref: (String ref, untyped totals_row_count) -> String
 
+    # Returns the keywords given to {Elements::Table#with} with those that follow from them. A
+    # display name that is the name of the table, and a filter on the rows of the table, are the
+    # ones a new name and a new range have too.
+    #
+    # @param changes [Hash{Symbol => Object}]
+    # @param table [Elements::Table]
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    # : (Hash[Symbol, untyped] changes, Elements::Table table) -> Hash[Symbol, untyped]
+    def self.held_table_changes: (Hash[Symbol, untyped] changes, Elements::Table table) -> Hash[Symbol, untyped]
+
     # Warns for the keywords of a table that +style_info:+ replaces: the style name as +style:+ and
     # the four flags of the style next to it. A table calls this where the caller gives its keywords,
     # so that what a builder has stored does not warn again.
@@ -1201,6 +1212,13 @@ module Xlsxrb
     # @return [Object]
     # : (untyped formula) -> untyped
     def self.formula_text: (untyped formula) -> untyped
+
+    # Returns {formula_text} of a formula of a data validation of the type +type+. A rule for the
+    # time of day compares with a time without a date.
+    #
+    # @api private
+    # : (untyped formula, untyped type) -> untyped
+    def self.condition_formula: (untyped formula, untyped type) -> untyped
 
     # Returns {formula_text} of +formula+ as a String, whatever is given.
     #
@@ -2681,6 +2699,31 @@ module Xlsxrb
     # @api private
     # : (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_object_options: (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+
+    # Returns the keywords given to {Elements::PivotTable} as a pivot table holds them, which is
+    # what +pivot_table+ of a builder stores for them.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.held_pivot_changes: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+
+    # Returns a data field as a pivot table holds it, for one given by its name or its index.
+    #
+    # @api private
+    # : (untyped field) -> untyped
+    def self.pivot_data_field: (untyped field) -> untyped
+
+    # Returns the keywords given to {Elements::ConditionalFormat} with the formula, and the operator
+    # of a rule on a text, that follow from them. Excel evaluates the formula of such a rule and not
+    # its text, so one that was made from the rule is made again, and one that differs is kept.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.held_rule_changes: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?
+    def self.made_rule_formula: (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?
 
     # @api private
     # : (Class klass, Hash[Symbol, untyped] options, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void

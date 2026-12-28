@@ -2273,6 +2273,11 @@ module Xlsxrb
 
       value_attributes :name, :value, :local_sheet_id, :local_sheet_name, :hidden, :comment
 
+      FORMULA_ATTRIBUTES = %i[value].freeze
+      private_constant :FORMULA_ATTRIBUTES
+      singleton_class.prepend(FormulaValues)
+      include FormulaValues::With
+
       # Defined name identifier.
       attr_reader :name #: String?
       # Formula or range expression.
@@ -2620,6 +2625,11 @@ module Xlsxrb
         :formula1, :formula2, :ime_mode, :hide_drop_down
       )
 
+      FORMULA_ATTRIBUTES = %i[formula1 formula2].freeze
+      private_constant :FORMULA_ATTRIBUTES
+      singleton_class.prepend(FormulaValues)
+      include FormulaValues::With
+
       # Target cell or range sequence reference.
       attr_reader :sqref #: String?
       # Validation type (:list, :whole, :decimal, :date, :time, :text_length, :custom, :none).
@@ -2726,6 +2736,9 @@ module Xlsxrb
         :options,
         open_keywords: true
       )
+
+      FORMULA_ATTRIBUTES = %i[formulas].freeze
+      private_constant :FORMULA_ATTRIBUTES
 
       # Target cell or range sequence reference.
       attr_reader :sqref #: String?
@@ -2960,6 +2973,11 @@ module Xlsxrb
         :unique_name, :header_row_dxf_id, :totals_row_dxf_id, :header_row_cell_style, :totals_row_cell_style
       )
 
+      FORMULA_ATTRIBUTES = %i[totals_row_formula calculated_column_formula].freeze
+      private_constant :FORMULA_ATTRIBUTES
+      singleton_class.prepend(FormulaValues)
+      include FormulaValues::With
+
       # Unique column identifier within the table.
       attr_reader :id #: Integer?
       # Column header name.
@@ -3129,6 +3147,13 @@ module Xlsxrb
       singleton_class.prepend(UnknownKeywords)
       include UnknownKeywords::With
 
+      # Takes the columns as {WorksheetBuilder#table} does, and lets the display name and the range of
+      # the filter, which Excel compares with the table, follow a new name and a new range.
+      #: (**untyped changes) -> self
+      def with(**changes)
+        super(**DslHelpers.held_table_changes(changes, self))
+      end
+
       # Unique numeric table identifier.
       attr_reader :id #: Integer?
       # Internal table name.
@@ -3274,6 +3299,11 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes :sqref, :formula
+
+      FORMULA_ATTRIBUTES = %i[formula].freeze
+      private_constant :FORMULA_ATTRIBUTES
+      singleton_class.prepend(FormulaValues)
+      include FormulaValues::With
 
       # Target cell reference displaying the sparkline.
       attr_reader :sqref #: String?

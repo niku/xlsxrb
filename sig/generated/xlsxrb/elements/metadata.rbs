@@ -1548,6 +1548,10 @@ module Xlsxrb
     class DefinedName
       include MetadataRecord
 
+      FORMULA_ATTRIBUTES: untyped
+
+      include FormulaValues::With
+
       # Defined name identifier.
       attr_reader name: String?
 
@@ -1789,6 +1793,10 @@ module Xlsxrb
     class DataValidation
       include MetadataRecord
 
+      FORMULA_ATTRIBUTES: untyped
+
+      include FormulaValues::With
+
       # Target cell or range sequence reference.
       attr_reader sqref: String?
 
@@ -1865,6 +1873,8 @@ module Xlsxrb
       include OptionKeywords::With
 
       REMOVED_KEYWORDS: untyped
+
+      FORMULA_ATTRIBUTES: untyped
 
       # Target cell or range sequence reference.
       attr_reader sqref: String?
@@ -2015,6 +2025,10 @@ module Xlsxrb
 
       # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
       RENAMED_ATTRIBUTES: untyped
+
+      FORMULA_ATTRIBUTES: untyped
+
+      include FormulaValues::With
 
       # Unique column identifier within the table.
       attr_reader id: Integer?
@@ -2242,6 +2256,10 @@ module Xlsxrb
     # @api public
     class Sparkline
       include MetadataRecord
+
+      FORMULA_ATTRIBUTES: untyped
+
+      include FormulaValues::With
 
       # Target cell reference displaying the sparkline.
       attr_reader sqref: String?

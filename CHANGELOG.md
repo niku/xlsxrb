@@ -145,6 +145,10 @@
 - `Elements::Chart#with` and `Chart.new` take the parts of a chart as `chart` takes them. A `fill:` or `line:` of the plot area or of the chart space was written as an invalid color, new names such as `show_value:`, `rotation_x:`, and `bar_direction:` were not written, and a new axis, area, or data labels given to a loaded chart had no effect. A given part now replaces what the file gave for it.
 - `Elements::Image#with(filename:)` gives the image the content type of the new extension.
 - `pivot_table` with a range without the name of a sheet, or on a sheet whose name has an apostrophe, names its sheet as Excel reads it; the pivot table was empty. One with `source_name:` writes the name of the table alone; Excel did not open the file.
+- `Elements::ConditionalFormat#with` makes the formula of a rule on a text, blanks, or errors again for a new `text:`, `type:`, or `sqref:`. Excel evaluates the formula, which was still that of the old rule.
+- `Elements::Table#with` lets the display name follow a new `name:` when both were the same, and the range of the filter follow a new range or totals row, without which Excel does not open the file, and takes the names of columns as Strings. Formulas that name the table are not changed.
+- `Elements::PivotTable#with` writes `column_grand_totals:` and `first_data_column:`, and takes the name of a style as `pivot_table_style:` and names or indexes of fields as `data_fields:`, as `pivot_table` does.
+- Formulas given to `new` and `with` of `Elements::DataValidation`, `ConditionalFormat`, `DefinedName`, `Sparkline`, and `TableColumn` are held as the builders hold them: without a leading `=`, and with a date as `DATE(2026,1,2)`, which was written as `2026-01-02`, a subtraction.
 
 ## [0.3.6] - 2026-12-28
 

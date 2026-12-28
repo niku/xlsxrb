@@ -6449,4 +6449,90 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a changed rule makes the formula that Excel evaluates again, and keeps one that is its own" do
+    rule = lambda do |given, **changes|
+      book = Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A2:A7", **given) } }
+      loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))
+      changed = [book, loaded].map { |workbook| workbook.sheet(0).conditional_formats.first.with(**changes).to_h.values_at(:operator, :formulas) }
+      assert_equal(changed[0], changed[1])
+      changed[0]
+    end
+    text = { type: :contains_text, text: "x" }
+    assert_equal([:contains_text, ['NOT(ISERROR(SEARCH("y",A2)))']], rule.call(text, text: "y"))
+    assert_equal([:begins_with, ['LEFT(A2,LEN("x"))="x"']], rule.call(text, type: :begins_with))
+    assert_equal([:contains_text, ['NOT(ISERROR(SEARCH("x",C3)))']], rule.call(text, sqref: "C3:C7"))
+    assert_equal([nil, ["LEN(TRIM(B1))=0"]], rule.call({ type: :contains_blanks }, sqref: "B1"))
+    assert_equal([:contains_text, ["A2=1"]], rule.call({ **text, operator: :contains_text, formulas: ["A2=1"] }, text: "y"))
+    assert_equal([:contains_text, ["B2>1"]], rule.call(text, text: "y", formulas: ["=B2>1"]))
+  end
+
+  test "a changed pivot table takes the options in the forms pivot_table does" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    book = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        [%w[a b c], ["x", 1, 2]].each { |row| s.row(row) }
+        s.pivot_table("A1:C2", row_fields: [0], data_fields: [1], destination: "F2")
+      end
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))
+    written = lambda do |workbook, **changes|
+      sheet = workbook.sheet(0)
+      read_part(Xlsxrb.write(workbook.with(sheets: [sheet.with(pivot_tables: [sheet.pivot_tables.first.with(**changes)])])), "xl/pivotTables/pivotTable1.xml")
+    end
+    [book, loaded].each do |workbook|
+      assert_match(/ colGrandTotals="0"/, written.call(workbook, column_grand_totals: false))
+      assert_match(%r{<pivotTableStyleInfo name="PivotStyleDark1"/>}, written.call(workbook, pivot_table_style: "PivotStyleDark1"))
+      assert_match(/ firstDataCol="2"/, written.call(workbook, first_data_column: 2))
+      assert_match(%r{<dataField name="Sum of c" fld="2" subtotal="sum"/>}, written.call(workbook, data_fields: ["c"]))
+    end
+    warning = capture_warnings { loaded.sheet(0).pivot_tables.first.with(pivot_table_style: 5) }
+    assert_match(/Invalid pivot_table_style: 5/, warning)
+  end
+
+  test "the display name and the filter of a changed table follow its name and its range" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    book = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        [%w[a b], [1, 2], [3, 4]].each { |row| s.row(row) }
+        s.table("A1:B3", name: "Sales", columns: %w[a b])
+      end
+    end
+    [book, Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))].each do |workbook|
+      table = workbook.sheet(0).tables.first
+      held = ->(**changes) { table.with(**changes).then { |changed| [changed.name, changed.display_name, changed.auto_filter] } }
+      assert_equal(["Other_", "Other_", { ref: "A1:B3" }], held.call(name: "Other_"))
+      assert_equal(["Other_", "Shown", { ref: "A1:B2" }], held.call(name: "Other_", display_name: "Shown", ref: "A1:B2"))
+      assert_equal(["Sales", "Sales", { ref: "A1:B2" }], held.call(totals_row_count: 1))
+      assert_equal(["Sales", "Sales", { ref: "A1:B2" }], held.call(totals_row_shown: true))
+      assert_equal(["Sales", "Sales", false], held.call(ref: "A1:B2", auto_filter: false))
+      assert_equal(%w[c d], table.with(columns: ["c", :d]).columns.map(&:name))
+    end
+    own = book.sheet(0).tables.first.with(display_name: "Shown", auto_filter: { ref: "A1:A3" }).with(name: "Other_", ref: "A1:B2")
+    assert_equal(["Shown", { ref: "A1:A3" }], [own.display_name, own.auto_filter])
+  end
+
+  test "a value object takes a formula in the forms the builders do" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    date = Date.new(2026, 1, 2)
+    forms = { "=A2>1" => "A2>1", date => "DATE(2026,1,2)", 5 => "5", true => "TRUE", "A2" => "A2" }
+    elements = Xlsxrb::Elements
+    holders = {
+      elements::DataValidation => %i[formula1 formula2], elements::DefinedName => %i[value],
+      elements::Sparkline => %i[formula], elements::TableColumn => %i[calculated_column_formula totals_row_formula]
+    }
+    holders.each do |klass, names|
+      names.product(forms.to_a).each do |name, (given, held)|
+        assert_equal(held, klass.new(name => given).public_send(name), "#{klass}.new #{name} #{given.inspect}")
+        assert_equal(held, klass.new(name => "A1").with(name => given).public_send(name), "#{klass}#with #{name} #{given.inspect}")
+      end
+    end
+    assert_equal(forms.values, elements::ConditionalFormat.new(type: :expression, sqref: "A1", formulas: forms.keys).formulas)
+    assert_equal(forms.values, elements::ConditionalFormat.new(type: :expression, sqref: "A1").with(formulas: forms.keys).formulas)
+    time = Time.new(2026, 1, 2, 9, 30, 0)
+    assert_equal("TIME(9,30,0)", elements::DataValidation.new(type: :time, formula1: time).formula1)
+    assert_equal("TIME(9,30,0)", elements::DataValidation.new(type: :time).with(formula1: time).formula1)
+  end
 end

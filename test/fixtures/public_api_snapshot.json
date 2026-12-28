@@ -9014,6 +9014,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Table#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::TableColumn#calculated_column_formula": {
       "kind": "attr_reader",
       "signatures": [

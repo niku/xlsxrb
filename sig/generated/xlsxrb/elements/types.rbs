@@ -197,6 +197,39 @@ module Xlsxrb
       end
     end
 
+    # Gives a value object the formulas that are given to new from outside this library, or to with,
+    # as a file holds them and as the methods of a builder store them: without the "=" that starts a
+    # formula typed into a cell, and a date, a number, or a flag as a formula. A formula that was read from a
+    # file is left as it is. Such a class lists the attributes in FORMULA_ATTRIBUTES, prepends this
+    # module to its singleton class, and includes {With}.
+    #
+    # @api private
+    module FormulaValues
+      # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
+      # @rbs %a{rbs:test:skip}
+      # : (**untyped kwargs) -> untyped
+      %a{rbs:test:skip}
+      def new: (**untyped kwargs) -> untyped
+
+      # Returns +kwargs+ with its formulas as a file holds them, or +kwargs+ itself when they are.
+      #
+      # @param klass [Class] The value object class.
+      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new or with.
+      # @param type [Object] The type of the object that with was called on.
+      # @return [Hash{Symbol => Object}]
+      # : (Class klass, Hash[Symbol, untyped] kwargs, ?untyped type) -> Hash[Symbol, untyped]
+      def self.held: (Class klass, Hash[Symbol, untyped] kwargs, ?untyped type) -> Hash[Symbol, untyped]
+
+      # : (untyped formula, ?untyped type) -> untyped
+      def self.text: (untyped formula, ?untyped type) -> untyped
+
+      # Converts the formulas given to with.
+      module With
+        # : (**untyped changes) -> self
+        def with: (**untyped changes) -> self
+      end
+    end
+
     # Takes the attributes of a value object under the names that version 0.4.0 gives them.
     #
     # A class lists them in RENAMED_ATTRIBUTES, each new name with the attribute that holds the

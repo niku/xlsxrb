@@ -1593,6 +1593,28 @@ module Xlsxrb
       totals.positive? ? ref.sub(/\d+\z/) { |last| (last.to_i - totals).to_s } : ref
     end
 
+    # Returns the keywords given to {Elements::Table#with} with those that follow from them. A
+    # display name that is the name of the table, and a filter on the rows of the table, are the
+    # ones a new name and a new range have too.
+    #
+    # @param changes [Hash{Symbol => Object}]
+    # @param table [Elements::Table]
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    #: (Hash[Symbol, untyped] changes, Elements::Table table) -> Hash[Symbol, untyped]
+    def self.held_table_changes(changes, table)
+      made = {} #: Hash[Symbol, untyped]
+      columns = changes[:columns]
+      made[:columns] = columns.map { |column| column.is_a?(String) || column.is_a?(Symbol) ? { name: column.to_s } : column } if columns.is_a?(Array)
+      made[:display_name] = changes[:name] if changes[:name] && !changes.key?(:display_name) && table.display_name == table.name
+      ref = changes.fetch(:ref, table.ref)
+      filter = table.auto_filter
+      follows = !changes.key?(:auto_filter) && filter.is_a?(Hash) && filter[:ref] == table_filter_ref(table.ref.to_s, table.totals_row_count)
+      totals = changes.fetch(:totals_row_count) { changes[:totals_row_shown] && table.totals_row_count.to_i.zero? ? 1 : table.totals_row_count }
+      made[:auto_filter] = { **filter, ref: table_filter_ref(ref, totals) } if follows && ref.is_a?(String)
+      { **changes, **made }
+    end
+
     # Warns for the keywords of a table that +style_info:+ replaces: the style name as +style:+ and
     # the four flags of the style next to it. A table calls this where the caller gives its keywords,
     # so that what a builder has stored does not warn again.
@@ -2196,6 +2218,15 @@ module Xlsxrb
       end
     end
 
+    # Returns {formula_text} of a formula of a data validation of the type +type+. A rule for the
+    # time of day compares with a time without a date.
+    #
+    # @api private
+    #: (untyped formula, untyped type) -> untyped
+    def self.condition_formula(formula, type)
+      type == :time && date?(formula) && formula.respond_to?(:hour) ? time_formula(formula) : formula_text(formula)
+    end
+
     # Returns {formula_text} of +formula+ as a String, whatever is given.
     #
     # @api private
@@ -2363,8 +2394,7 @@ module Xlsxrb
 
       check_option_types(:data_validation, opts)
       opts.slice(:formula1, :formula2).each do |key, formula|
-        # A rule for the time of day compares with a time without a date.
-        opts[key] = opts[:type] == :time && date?(formula) && formula.respond_to?(:hour) ? time_formula(formula) : formula_text(formula)
+        opts[key] = condition_formula(formula, opts[:type])
       end
 
       # ST_Xstring conversion for newlines in prompt and error messages
@@ -4869,7 +4899,69 @@ module Xlsxrb
     def self.held_object_options(klass, given, held)
       kind = klass.const_get(:OPTIONS_OF)
       warn_object_options(klass, OBJECT_OPTIONS.fetch(kind), given, held)
-      kind.equal?(:chart) ? held_chart_changes(given, held) : given
+      case kind
+      when :chart then held_chart_changes(given, held)
+      when :pivot_table then held_pivot_changes(given, held)
+      when :conditional_format then held_rule_changes(given, held)
+      else given
+      end
+    end
+
+    # Returns the keywords given to {Elements::PivotTable} as a pivot table holds them, which is
+    # what +pivot_table+ of a builder stores for them.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.held_pivot_changes(given, held)
+      changes = given.dup
+      changes[:data_fields] = changes[:data_fields].map { |field| pivot_data_field(field) } if changes[:data_fields].is_a?(Array) && !held.empty?
+      # The attribute is written, also where the option was read next to it.
+      changes[:column_grand_totals] = changes[:col_grand_totals] if changes.key?(:col_grand_totals) && !changes.key?(:column_grand_totals)
+      changes[:first_data_col] = changes.delete(:first_data_column) if changes.key?(:first_data_column)
+      return changes unless changes.key?(:pivot_table_style)
+
+      problem = nil
+      begin
+        changes[:pivot_table_style] = normalize_pivot_table_style(changes[:pivot_table_style])
+      rescue ArgumentError => e
+        problem = e.message
+      end
+      warn_unwritten_value(problem) if problem
+      changes
+    end
+
+    # Returns a data field as a pivot table holds it, for one given by its name or its index.
+    #
+    # @api private
+    #: (untyped field) -> untyped
+    def self.pivot_data_field(field)
+      case field
+      when Integer, String, Symbol then { field: field }
+      else field
+      end
+    end
+
+    # Returns the keywords given to {Elements::ConditionalFormat} with the formula, and the operator
+    # of a rule on a text, that follow from them. Excel evaluates the formula of such a rule and not
+    # its text, so one that was made from the rule is made again, and one that differs is kept.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.held_rule_changes(given, held)
+      given = Elements::FormulaValues.held(Elements::ConditionalFormat, given)
+      return given if held.empty? || given.key?(:formulas) || !%i[type text sqref].intersect?(given.keys)
+
+      made = made_rule_formula(held)
+      return given unless made && made[:formulas] == held[:formulas]
+
+      made_rule_formula({ **held, **given, operator: given[:operator] })&.merge(given) || given
+    end
+
+    # @api private
+    #: (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?
+    def self.made_rule_formula(rule)
+      sqref = rule[:sqref].to_s
+      rule_formula(rule.except(:formulas), sqref) if sqref.split.any? && sqref.split.all? { |ref| parse_merge_bounds(ref) }
     end
 
     # @api private
@@ -6526,7 +6618,7 @@ module Xlsxrb
       shape: { known: SHAPE_KEYS, unwritten: {}.freeze }.freeze,
       conditional_format: { known: [].freeze, unwritten: {}.freeze }.freeze,
       pivot_table: {
-        known: (PIVOT_TABLE_KEYS - %i[sheet]).freeze,
+        known: ((PIVOT_TABLE_KEYS - %i[sheet]) | %i[first_data_column]).freeze,
         unwritten: { fields: "field_names:", col_fields: "column_fields:", cache_id: nil, row_page_count: "page_fields:", col_page_count: "page_fields:" }.freeze
       }.freeze
     }.freeze
