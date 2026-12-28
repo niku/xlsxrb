@@ -3128,8 +3128,8 @@ module Xlsxrb
     # @param field_names [Array<String>, nil]
     # @param used [Array<Integer>] The indexes of the fields that the pivot table uses.
     # @api private
-    # : (String? source_ref, Array[String]? field_names, Array[Integer] used) -> Integer
-    def self.pivot_field_count: (String? source_ref, Array[String]? field_names, Array[Integer] used) -> Integer
+    # : (String? source_ref, Array[String]? field_names, ?Array[Integer] used) -> Integer
+    def self.pivot_field_count: (String? source_ref, Array[String]? field_names, ?Array[Integer] used) -> Integer
 
     PIVOT_DATA_FIELD_KEYS: untyped
 

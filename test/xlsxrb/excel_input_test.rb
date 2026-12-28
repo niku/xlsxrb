@@ -330,6 +330,7 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_equal(["chart category_axis tick_label_skip: 0 is less than 1"], chart_problems(category_axis: { tick_label_skip: 0 }))
     assert_equal(["chart category_axis major_unit: -1 is less than 0"], chart_problems(category_axis: { type: :date, major_unit: -1 }))
     assert_equal([], chart_problems(category_axis: { major_unit: -1 }))
+    assert_equal([], chart_problems(category_axis: { type: :category, major_unit: -1 }))
   end
 
   test "check_chart looks into the series of a chart" do
@@ -361,6 +362,8 @@ class ExcelInputTest < Test::Unit::TestCase
         assert_equal(stored.call("#{what} font size", size, "100..400000", "hundredths of a point", "points"), chart_problems(**options))
       end
     end
+    title = { title: { text: "T", font: { size: 14 } } }
+    assert_equal([__FILE__], capture_warnings { Xlsxrb::ExcelInput.check_chart(title) }.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }) unless defined?(RBS::Test)
     limit = 2_147_483_647
     [limit, -limit - 1, "x"].each { |number| assert_equal([], chart_problems(title: { text: "T", rotation: number }, value_axis: { label_rotation: number })) }
     [22.5, limit + 1, -limit - 2].each do |number|
@@ -371,7 +374,7 @@ class ExcelInputTest < Test::Unit::TestCase
   end
 
   test "check_chart knows what an axis with a logarithmic scale needs" do
-    [{ log_base: 10, min: 1, max: 0.5 }, { min: 0, max: -1 }, { log_base: 10, min: "x" }].each { |axis| assert_equal([], chart_problems(value_axis: axis)) }
+    [{ log_base: 10, min: 1, max: 0.5 }, { log_base: nil, min: 0 }, { min: 0, max: -1 }, { log_base: 10, min: "x" }].each { |axis| assert_equal([], chart_problems(value_axis: axis)) }
     { min: 0, max: -1 }.each do |key, number|
       problem = "#{key}: #{number} is not more than 0, which an axis with log_base: needs"
       assert_equal(["chart value_axis #{problem}"], chart_problems(value_axis: { log_base: 10, key => number }))
@@ -394,6 +397,11 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_equal(["chart band_formats has an entry without index:"], chart_problems(type: :surface, band_formats: [{}]))
     assert_equal(["band_formats: of a chart is given for a series of type :line"], chart_problems(type: :line, **bands))
     assert_equal(["band_formats: of a chart is given for a series of type :bar"], chart_problems(type: :combo, series: [], band_formats: []))
+    assert_equal([], chart_problems(type: :surface, series: [], **bands))
+    assert_equal([], chart_problems(type: :line, band_formats: nil))
+    mixed = [{ values: "S!$A$1" }, { values: "S!$A$1", type: :area }]
+    assert_equal(["band_formats: of a chart is given for a series of type :area"], chart_problems(type: :surface, series: mixed, **bands))
+    [{}, { series: [{}] }].each { |chart| assert_nothing_raised { Xlsxrb::ExcelInput.check_chart(chart) } }
   end
 
   test "check_chart knows where a chart of a type has its data labels" do
@@ -443,17 +451,18 @@ class ExcelInputTest < Test::Unit::TestCase
       { row_fields: [3] } => unknown.call(3), { column_fields: [-1] } => unknown.call(-1), { data_fields: [{ field: 3 }] } => unknown.call(3), { data_fields: [{ field: -2 }] } => unknown.call(-2),
       { field_names: %w[a b], data_fields: [{ field: 2 }] } => unknown.call(2, 2), { column_fields: [0] } => twice.call(0), { row_fields: [1, 0, 1] } => twice.call(1),
       { row_fields: [0, -2], column_fields: [-2] } => twice.call(-2), { data_fields: [1, 2, { field: 2 }] } => ['The data field "Sum of Field3" of a pivot table has the name of another one'],
-      { items: { 1 => %w[a b B] } } => items.call('"b" twice'), { items: { 1 => [1, 1.0] } } => items.call("1 twice"), { items: { 1 => [nil, "x", nil] } } => items.call("nil twice"),
+      { items: { 1 => %w[a b B] } } => items.call('"b" twice'), { items: { 1 => ["b", Class.new(String).new("B")] } } => items.call('"b" twice'), { items: { 1 => [1, 1.0] } } => items.call("1 twice"), { items: { 1 => [nil, "x", nil] } } => items.call("nil twice"),
+      { items: { 1 => ["\u00C4", "\u00E4".encode("UTF-16LE")] } } => items.call("\"\u00C4\" twice"), { items: { 1 => ["a" * 256, "b"] } } => items.call("a text of 256 characters, more than 255"),
       { items: { 0 => [1], 1 => ["x", "a" * 256] } } => items.call("a text of 256 characters, more than 255"),
       { first_header_row: 2 } => ["first_header_row: 2 of a pivot table is after first_data_row: 1"], { first_data_row: 0 } => ["first_header_row: 1 of a pivot table is after first_data_row: 0"]
     }.each { |options, expected| assert_equal(expected, problems.call(**options), options.inspect) }
     [
       {}, { row_fields: [0, 1], column_fields: [2] }, { row_fields: [], data_fields: [] }, { column_fields: [-2] }, { data_fields: [1, 2] }, { data_fields: [{ field: 0 }] },
-      { data_fields: [{ field: 2, name: "x" }, { field: 1, name: "X" }] }, { items: { 1 => [1, "1", true, "TRUE", nil, false], 0 => nil } }, { items: { 1 => ["a" * 255, "\u{1F600}" * 127] } },
+      { data_fields: [{ field: 2, name: "x" }, { field: 1, name: "X" }] }, { items: { 1 => [1, 1.5, "1", true, "TRUE", nil, false], 0 => nil } }, { items: { 1 => %W[\u00DF ss] } }, { items: { 1 => ["a" * 255, "\u{1F600}" * 127] } },
       { first_header_row: 3, first_data_row: 3 }, { first_header_row: 0 }, { first_data_row: 20 }
     ].each { |options| assert_equal([], problems.call(**options), options.inspect) }
     assert_equal(items.call("a text of 256 characters, more than 255"), problems.call(items: { 1 => ["\u{1F600}" * 128] }))
-    without_warnings { assert_equal([], problems.call(first_header_row: "x")) }
+    without_warnings { %i[first_header_row first_data_row].each { |key| assert_equal([], problems.call(key => "x")) } }
   end
 
   test "a pivot table is checked where it is given, and not without strict_excel_mode" do

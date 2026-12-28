@@ -4251,7 +4251,7 @@ module Xlsxrb
     # @api private
     #: (Symbol kind, untyped value, String context) -> void
     def self.check_chart_shapes!(kind, value, context)
-      return value.each { |item| check_chart_shapes!(kind, item, context) } if value.is_a?(Array)
+      value.each { |item| check_chart_shapes!(kind, item, context) } if value.is_a?(Array)
       return unless value.is_a?(Hash)
 
       split = value[:cust_split]
@@ -4291,7 +4291,7 @@ module Xlsxrb
     # @api private
     #: (Symbol kind, untyped value, String context) { (Symbol, Hash[Symbol, untyped], String) -> void } -> void
     def self.each_chart_part(kind, value, context, &)
-      return value.each { |item| each_chart_part(kind, item, context, &) } if value.is_a?(Array)
+      value.each { |item| each_chart_part(kind, item, context, &) } if value.is_a?(Array)
       return unless value.is_a?(Hash)
 
       yield kind, value, context
@@ -4415,8 +4415,10 @@ module Xlsxrb
 
         series = series.merge(trendlines: [trendlines])
       end
-      values = CHART_REFERENCES.find { |key| series[key] && !text?(series[key]) }
-      raise ArgumentError, "#{context} #{values}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{series[values].inspect}" if values
+      CHART_REFERENCES.each do |key|
+        cells = series[key]
+        raise ArgumentError, "#{context} #{key}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{cells.inspect}" if cells && !text?(cells)
+      end
 
       name = series[:name]
       raise ArgumentError, "#{context} name: takes a String, such as \"Sheet1!$B$1\", got #{name.inspect}" if name && !text?(name)
@@ -4433,7 +4435,10 @@ module Xlsxrb
     # @api private
     #: (untyped value) -> bool
     def self.text?(value)
-      value.is_a?(String) || value.is_a?(Symbol)
+      case value
+      when String, Symbol then true
+      else false
+      end
     end
 
     # Validates enum values in +opts+ against canonical Symbols in {Elements::Enums}.
@@ -5823,12 +5828,12 @@ module Xlsxrb
     # @param field_names [Array<String>, nil]
     # @param used [Array<Integer>] The indexes of the fields that the pivot table uses.
     # @api private
-    #: (String? source_ref, Array[String]? field_names, Array[Integer] used) -> Integer
-    def self.pivot_field_count(source_ref, field_names, used)
+    #: (String? source_ref, Array[String]? field_names, ?Array[Integer] used) -> Integer
+    def self.pivot_field_count(source_ref, field_names, used = [])
       return field_names.size if field_names
 
-      _, left, _, right = parse_merge_bounds(source_ref&.slice(/[^!]*\z/)&.delete("$"))
-      right ? right - left + 1 : [used.max.to_i + 1, used.count { |index| index >= 0 }].max
+      _, left, _, right = parse_merge_bounds(source_ref&.slice(/[^!]+\z/)&.delete("$"))
+      right ? right - left + 1 : [used.max.to_i + 1, (used - [PIVOT_VALUES_FIELD]).size].max
     end
 
     PIVOT_DATA_FIELD_KEYS = %i[field name subtotal num_fmt_id show_data_as base_field base_item].freeze
@@ -5934,13 +5939,13 @@ module Xlsxrb
     def self.warn_pivot_table_values(pivot_table)
       warn_pivot_part_values(:pivot_table, pivot_table, "pivot_table")
       warn_pivot_part_values(:pivot_table_style, pivot_table[:pivot_table_style] || {}, "pivot_table pivot_table_style")
-      pivot_table[:data_fields].each do |field|
+      pivot_table.fetch(:data_fields).each do |field|
         warn_pivot_part_values(:data_fields, field, "pivot_table data_fields")
         shown = field[:show_data_as]
         warn_value("pivot_table data_fields show_data_as", "one of #{PIVOT_SHOW_DATA_AS.join(", ")}", shown) unless shown.nil? || PIVOT_SHOW_DATA_AS.include?(shown.to_s)
       end
       %i[cache_id sheet].each { |key| warn_unwritten_keyword(key, nil, "pivot_table") if pivot_table[key] }
-      field = pivot_table[:items]&.keys&.find { |key| !key.is_a?(Integer) }
+      field, = pivot_table.fetch(:items)&.keys&.grep_v(Integer)
       warn_value("pivot_table items", "the 0-based index of a field for each list", field) if field
     end
 
@@ -5950,8 +5955,9 @@ module Xlsxrb
     #: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
     def self.warn_pivot_part_values(kind, part, context)
       PIVOT_VALUE_TYPES.fetch(kind).each do |key, type|
-        form = value_form(type, part[key])
-        warn_value("#{context} #{PIVOT_KEYWORD_NAMES.fetch(key, key)}", form, part[key]) if form
+        value = part[key]
+        form = value_form(type, value)
+        warn_value("#{context} #{PIVOT_KEYWORD_NAMES.fetch(key, key)}", form, value) if form
       end
     end
 

@@ -1980,6 +1980,7 @@ class DslHelpersTest < Test::Unit::TestCase
     end
 
     pivot = ->(**opts) { helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], **opts) }
+    assert_equal(%w[F2 G3], pivot.call(destination: "$f$2", dest_ref: "g3").values_at(:ref, :dest_ref))
     assert_false(pivot.call.key?(:pivot_table_style))
     assert_equal({ name: "PivotStyleLight16" }, pivot.call(pivot_table_style: "PivotStyleLight16")[:pivot_table_style])
     assert_equal({ pivot_table_style: nil }, pivot.call(pivot_table_style: nil).slice(:pivot_table_style))
@@ -6576,12 +6577,13 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   end
 
   test "held_chart_series rejects data that is not the range of its cells, and a name that is not a text" do
-    %i[categories values bubble_size_ref cat_ref val_ref].product([[1, 2], 1, true]).each do |key, value|
+    %i[categories values bubble_size_ref cat_ref val_ref].product([[1, 2], 1, true, "A1".."A3"]).each do |key, value|
       assert_raise(ArgumentError.new("a series #{key}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{value.inspect}")) do
         Xlsxrb::DslHelpers.held_chart_series({ key => value }, "a series")
       end
     end
     assert_raise(ArgumentError.new('a series name: takes a String, such as "Sheet1!$B$1", got 2024')) { helpers.held_chart_series({ name: 2024 }, "a series") }
+    assert_raise(ArgumentError.new('a series name: takes a String, such as "Sheet1!$B$1", got "a".."b"')) { helpers.held_chart_series({ name: "a".."b" }, "a series") }
     [{ values: "S!A1", name: "S!B1" }, { values: :A1, name: :A1 }, { values: nil, name: nil }, { values: false, name: false }].each do |series|
       assert_equal(series, helpers.held_chart_series(series, "a series"))
     end
@@ -6604,21 +6606,22 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_nil(check.call(:series, {}.each))
     {
       [:font, true] => "a Hash", [:font, [{}]] => "a Hash", [:data_table, 1] => "a Hash", [:trendlines, 1] => "a Hash or an Array of Hashes", [:trendlines, true] => "a Hash or an Array of Hashes",
-      [:series, [1]] => "a Hash or an Array of Hashes", [:error_bars, [{}, nil]] => "a Hash or an Array of Hashes",
+      [:font, "a"] => "a Hash", [:series, Class.new(Array).new([1])] => "a Hash or an Array of Hashes", [:series, [1]] => "a Hash or an Array of Hashes", [:error_bars, [{}, nil]] => "a Hash or an Array of Hashes",
       [:data_points, false] => "an Array of Hashes", [:data_points, {}] => "an Array of Hashes", [:labels, [1]] => "an Array of Hashes"
     }.each { |(key, value), form| assert_raise(ArgumentError.new("chart part: takes #{form}, got #{value.inspect}")) { check.call(key, value) } }
   end
 
   test "check_chart_shapes! looks into the parts of a part and names them by the keywords that 0.4.0 keeps" do
     check = ->(value, kind = :chart) { helpers.check_chart_shapes!(kind, value, "chart") }
-    assert_nothing_raised { check.call({ title: "T", type: :pie, series: Class.new(Array).new([{ marker: 1, line: 1 }]), value_axis: { major_gridlines: true }, cust_split: [1], drop_lines: 1, legend: 1 }) }
+    assert_nothing_raised { check.call({ title: "T", type: :pie, series: Class.new(Array).new([{ marker: 1, line: 1 }]), value_axis: { major_gridlines: true }, cust_split: Class.new(Array).new([1]), drop_lines: 1, legend: 1 }) }
     [nil, 5, "a"].each { |value| assert_nil(check.call(value)) }
     assert_nothing_raised { check.call({ cust_split: false, bogus: 1 }) }
+    assert_raise(ArgumentError.new("chart font: takes a Hash, got 1")) { check.call(Class.new(Array).new([{ bogus: 1, font: 1 }]), :legend) }
     {
       { title: { font: 1 } } => "title font: takes a Hash, got 1", { series: { data_points: 1 } } => "series data_points: takes an Array of Hashes, got 1",
       { series: [{}, { data_labels: { labels: [{ font: 1 }] } }] } => "series data_labels labels font: takes a Hash, got 1",
       { value_axis: { disp_units: { label: 1 } } } => "value_axis display_units label: takes a Hash, got 1", { pivot_fmts: 1 } => "pivot_formats: takes an Array of Hashes, got 1",
-      Class.new(Hash)[view_3d: 1] => "view_3d: takes a Hash, got 1", { cust_split: 1 } => "custom_split: takes an Array of the indexes of data points, got 1"
+      Class.new(Hash)[view_3d: 1] => "view_3d: takes a Hash, got 1", { cust_split: "a" } => 'custom_split: takes an Array of the indexes of data points, got "a"'
     }.each do |chart, message|
       assert_raise(ArgumentError.new("chart #{message}")) { check.call(chart) }
       assert_raise(ArgumentError.new("chart #{message}")) { helpers.held_chart_keywords(chart) }
@@ -6648,6 +6651,9 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal("true or false", helpers.value_form(:boolean, 1))
     assert_equal("an Integer in 0..5", helpers.value_form(0..5, 6))
     assert_equal(["chart min: takes a finite number, got \"abc\". It will raise ArgumentError in version 0.4.0."], deprecations { helpers.warn_value("chart min", "a finite number", "abc") })
+    return if defined?(RBS::Test)
+
+    assert_equal([__FILE__], capture_warnings { helpers.warn_chart_values({ gap_width: "x" }) }.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] })
   end
 
   test "chart_series_type is the type that a series is written as" do
@@ -6669,7 +6675,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       %i[chart cust_split] => ["an Array of Integers of at least 0", [[], [0, 3], false], [[-1], [0, "x"], [1.5]]],
       %i[value_axis min] => ["a finite number", [-1, 0.5], ["x", Float::NAN, true, 1r]], %i[category_axis lbl_offset] => [index, [0], [-1]],
       %i[value_axis major_gridlines] => ["true, false, or a Hash", [true, false, {}], [0, "x"]], %i[chart up_down_bars] => ["true, false, or a Hash", [true, {}], [1]],
-      %i[chart secondary_value_axis] => ["true, false, or a Hash", [true, false, {}], [1]], %i[chart value_axis] => ["a Hash", [{}], [true, false, 1]],
+      %i[chart secondary_value_axis] => ["true, false, or a Hash", [true, false, {}], [1]], %i[chart value_axis] => ["a Hash", [{}, Class.new(Hash).new], [true, false, 1]],
       %i[title layout] => ["a Hash", [{}], [true, [1]]], %i[chart plot_area] => ["a Hash", [{}], [1]], %i[chart title] => [nil, ["T", {}, true], []], %i[value_axis bogus] => [nil, [1], []]
     }.each do |(kind, key), (expected, good, bad)|
       [nil, *good].each { |value| assert_nil(form.call(kind, key, value), "#{key} #{value.inspect}") }
@@ -6728,6 +6734,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal(["value_axis for chart with series of type :doughnut"], unused.call(:doughnut, value_axis: {}, series: []))
     assert_equal(["value_axis for chart with series of type :pie, :doughnut"], unused.call(:line, value_axis: {}, series: [{ type: :pie }, { type: :doughnut }, { type: :pie }]))
     assert_equal([], unused.call(nil, value_axis: {}, series: nil))
+    assert_nothing_raised { helpers.warn_unused_chart_keywords({ value_axis: {} }) }
     second = { secondary_axis: true }
     assert_equal(["secondary_axis for chart series of type :pie"], unused.call(:combo, series: [{ **second, type: :line }, { **second, type: :pie }, { secondary_axis: false, type: :pie }]))
   end
@@ -6742,7 +6749,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal([], unused.call(category_axis: { major_unit: nil }))
     both = { crosses: :max, crosses_at: 5 }
     assert_equal(%w[value_axis secondary_value_axis category_axis].map { |axis| "crosses_at for chart #{axis} with crosses:" }, unused.call(value_axis: both, secondary_value_axis: both, category_axis: both))
-    [{ crosses: :max }, { crosses_at: 5 }].each { |axis| assert_equal([], unused.call(value_axis: axis, category_axis: axis)) }
+    [{ crosses: :max }, { crosses_at: 5 }, { crosses: nil, crosses_at: 5 }, { crosses: :max, crosses_at: nil }].each { |axis| assert_equal([], unused.call(value_axis: axis, category_axis: axis)) }
   end
 
   test "warn_pivot_table_values warns for each value of another type, and for items without a field" do
@@ -6760,7 +6767,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       { items: { 0 => [1], "a" => [1] } } => ['items: takes the 0-based index of a field for each list, got "a"']
     }.each { |options, messages| assert_equal(messages.map { |message| "pivot_table #{message}#{ending}" }, warned.call(**options)) }
     { cache_id: 3, sheet: "S" }.each { |key, value| assert_equal(["keyword :#{key} for pivot_table is not written to the file. It will be rejected in version 0.4.0."], warned.call(key => value)) }
-    [{}, { items: { 0 => [1] }, column_grand_totals: false, indent: 0, created_version: 255, pivot_table_style: { name: "S" } }, { pivot_table_style: "S" },
+    [{}, { cache_id: nil, sheet: nil }, { items: { 0 => [1] }, column_grand_totals: false, indent: 0, created_version: 255, pivot_table_style: { name: "S" } }, { pivot_table_style: "S" },
      { data: { show_data_as: :percentOfTotal, base_field: -1 } }, { data: { show_data_as: "index" } }].each { |options| assert_equal([], warned.call(**options)) }
   end
 
@@ -6776,6 +6783,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     options = ->(**given) { helpers.normalize_pivot_table_options("A1:C4", row_fields: [0], data_fields: [1, 2], **given).values_at(:row_fields, :column_fields) }
     assert_equal([[0], [-2]], options.call)
     assert_equal([[0, -2], []], options.call(data_on_rows: true))
+    assert_equal([[0], [-2]], options.call(data_on_rows: false))
   end
 
   test "pivot_field_count counts the names, the columns of the source, or the fields in use" do
@@ -6784,19 +6792,24 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     { "A1:C4" => 3, "S!B2:D9" => 3, "'a!b'!$B$2:$C$9" => 2, "S!B2" => 1 }.each { |source, columns| assert_equal(columns, count.call(source, nil, [0, 7])) }
     assert_equal(6, count.call(nil, nil, [0, 5, -2]))
     assert_equal(3, count.call("Table1", nil, [0, 1, 1, -2]))
+    assert_equal(1, count.call("S!", nil, [0]))
     assert_equal(1, count.call(nil, nil, []))
+    assert_equal(1, helpers.pivot_field_count(nil, nil))
   end
 
   test "check_pivot_table_shapes! names an option that is not of the kind it has" do
     check = ->(options) { helpers.check_pivot_table_shapes!(options) }
     assert_equal(helpers.const_get(:PIVOT_TABLE_SHAPES), check.call({}))
     good = { items: { 0 => %w[a], 1 => nil }, field_attrs: [{}, nil], fields: [{ name: "a" }], cache: { fields: 1 } }
-    [good, { items: nil, field_attrs: { 0 => {} }, fields: [], cache: {} }].each { |options| assert_nothing_raised { check.call(options) } }
+    own = { items: Class.new(Hash)[0 => Class.new(Array).new(["a"])], fields: Class.new(Array).new([Class.new(Hash).new]) }
+    [good, own, { items: nil, field_attrs: { 0 => {} }, fields: [], cache: {} }].each { |options| assert_nothing_raised { check.call(options) } }
     {
       { items: [["a"]] } => 'items: takes a Hash of an Array for each field, got [["a"]]', { items: { 0 => 1 } } => "items: takes a Hash of an Array for each field, got {0 => 1}",
+      { items: Class.new(Hash)[0 => 1] } => "items: takes a Hash of an Array for each field, got {0 => 1}",
       { items: false } => "items: takes a Hash of an Array for each field, got false", { field_attrs: { 0 => 1 } } => "field_attrs: takes a Hash of a Hash for each field, got {0 => 1}",
       { field_attrs: 1 } => "field_attrs: takes a Hash of a Hash for each field, got 1", { fields: {} } => "fields: takes an Array of Hashes, got {}",
-      { fields: [1] } => "fields: takes an Array of Hashes, got [1]", { cache: [] } => "cache: takes a Hash, got []"
+      { fields: [1] } => "fields: takes an Array of Hashes, got [1]", { cache: [] } => "cache: takes a Hash, got []",
+      { cache: "a" } => 'cache: takes a Hash, got "a"'
     }.each do |options, message|
       assert_raise(ArgumentError.new("pivot_table #{message}")) { check.call(options) }
       assert_raise(ArgumentError.new("pivot_table #{message}")) { helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], **options) }

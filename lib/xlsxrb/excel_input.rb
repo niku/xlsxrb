@@ -219,12 +219,12 @@ module Xlsxrb
       # Checks what a chart gives that depends on the type of its series, and the order of them.
       #: (Hash[Symbol, untyped] chart) -> void
       def check_chart_series(chart)
-        series = [*chart[:series]]
+        series = chart[:series] || []
         types = series.map { |item| DslHelpers.chart_series_type(item, chart[:type]) }
-        types << DslHelpers.chart_series_type({}, chart[:type]) if types.empty?
         order, = series.each_with_index.map { |item, index| item[:order] || index }.tally.find { |_, count| count > 1 }
         refuse("The order #{order} of a chart series", "is the one of another series, where a series without order: has its index") if order
-        refuse("band_formats: of a chart", "is given for a series of type #{(types - SURFACES).first.inspect}") if chart[:band_fmts] && (types - SURFACES).any?
+        flat = types.empty? ? DslHelpers.chart_series_type({}, chart[:type]) : (types - SURFACES).first
+        refuse("band_formats: of a chart", "is given for a series of type #{flat.inspect}") if chart[:band_fmts] && flat && !SURFACES.include?(flat)
         series.zip(types) { |item, type| check_label_positions(item[:data_labels] || chart[:data_labels], type, chart[:grouping]) }
       end
 
@@ -233,12 +233,12 @@ module Xlsxrb
       #: (Hash[Symbol, untyped] pivot) -> void
       def check_pivot_table(pivot)
         check_pivot_fields(pivot)
-        names = pivot[:data_fields].map { |field| field[:name] }
+        names = pivot.fetch(:data_fields).map { |field| field.fetch(:name) }
         name = names.find { |given| names.count(given) > 1 }
         refuse("The data field #{shown(name)} of a pivot table", "has the name of another one") if name
         pivot[:items]&.each { |field, items| check_pivot_items(field, items) }
         header, data = pivot.values_at(:first_header_row, :first_data_row).map { |row| row || 1 }
-        refuse("first_header_row: #{header} of a pivot table", "is after first_data_row: #{data}") if header.is_a?(Integer) && data.is_a?(Integer) && header > data
+        refuse("first_header_row: #{header} of a pivot table", "is after first_data_row: #{data}") if [header, data].all?(Integer) && header > data
       end
 
       #: (StyleBuilder style) -> void
@@ -340,9 +340,9 @@ module Xlsxrb
 
       #: (Hash[Symbol, untyped] pivot) -> void
       def check_pivot_fields(pivot)
-        data = pivot[:data_fields].map { |field| field[:field] }
-        axes = [*pivot[:row_fields], *pivot[:column_fields]]
-        count = DslHelpers.pivot_field_count(pivot[:source_ref], pivot[:field_names], axes + data)
+        data = pivot.fetch(:data_fields).map { |field| field.fetch(:field) }
+        axes = pivot.fetch(:row_fields) + pivot.fetch(:column_fields)
+        count = DslHelpers.pivot_field_count(pivot.fetch(:source_ref), pivot.fetch(:field_names))
         unknown = (axes - [DslHelpers::PIVOT_VALUES_FIELD] + data).grep_v(0...count).first
         refuse("The field #{unknown} of a pivot table", "is none of its source, which has #{count}, counted from 0") if unknown
         twice = axes.find { |field| axes.count(field) > 1 }
@@ -354,21 +354,17 @@ module Xlsxrb
       def check_pivot_items(field, items)
         what = "The items of the field #{field} of a pivot table"
         keys = [*items].map do |item|
-          case item
-          when Numeric then item.to_f
-          when String then Ooxml::Utils.utf8_text(item).downcase
-          else item
-          end
+          item.is_a?(String) ? Ooxml::Utils.utf8_text(item).downcase : item
         end
         twice = keys.index { |key| keys.count(key) > 1 }
-        refuse(what, "have #{items[twice].inspect} twice") if twice
-        length = keys.grep(String).map { |text| Ooxml::Utils.utf16_length(text) }.max.to_i
+        refuse(what, "have #{items.fetch(twice).inspect} twice") if twice
+        length = keys.grep(String) { |text| Ooxml::Utils.utf16_length(text) }.max.to_i
         refuse(what, "have a text of #{length} characters, more than #{MAX_ITEM}") if length > MAX_ITEM
       end
 
       #: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
       def check_chart_numbers(kind, part, context)
-        limits = kind.equal?(:category_axis) && part[:type].equal?(:date) ? :date_axis : kind
+        limits = part[:type].equal?(:date) ? :date_axis : kind
         CHART_RANGES.fetch(limits, {}).each do |key, range|
           number = part[key]
           next if number.nil? || range.cover?(number) || DslHelpers.chart_value_form(kind, key, number)
@@ -391,7 +387,7 @@ module Xlsxrb
 
       #: (String what, untyped number, Range[Integer] range, String unit) -> void
       def check_stored(what, number, range, unit)
-        return if !number.is_a?(Numeric) || (number.is_a?(Integer) && range.cover?(number))
+        return if !number.is_a?(Numeric) || Elements::AttributeTypes.match?(range, number)
 
         Deprecation.warn("#{what}: #{number} is not an Integer in #{range}, and Excel does not open a file with it. " \
                          "It is in #{unit} until version 0.4.0, which takes #{unit[/point|degree/]}s.", uplevel: nil)
@@ -410,7 +406,7 @@ module Xlsxrb
         return unless labels
 
         places = LABEL_POSITIONS.fetch(type, [])
-        places -= %i[out_end] if type.equal?(:bar) && STACKED.include?(grouping)
+        places -= %i[out_end] if STACKED.include?(grouping)
         [labels, *labels[:labels]].each do |label|
           position = label[:position]
           next if position.nil? || places.include?(position)
