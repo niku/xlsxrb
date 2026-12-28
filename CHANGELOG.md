@@ -266,6 +266,7 @@
 - A text cell of the type "str" without a formula, as SheetJS writes texts, keeps the spaces around its text when it is read. `" 001 "` was read as `"001"`.
 - `Cell#with(value: Xlsxrb.formula(...))` and `Cell.new(value: Xlsxrb.formula(...))` give the cell the formula and its cached value, as a row of a builder takes it. Such a cell passed `valid?` and raised when the workbook was written.
 - `eql?` of `Cell`, `Worksheet`, and `Styles` compares as `hash` does, so an object with 1 and one with 1.0 are two keys of a Hash. They were `eql?` with different hashes, which `Hash` and `uniq` do not allow. `==` is as before.
+- The links given to `Worksheet.new` and `Worksheet#with` as `hyperlinks:` are found by their cells whatever way the references are written. A link given for `"a1"` or `"$A$1"` was kept, but `sheet["A1"].hyperlink` was `nil`.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

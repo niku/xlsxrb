@@ -8234,6 +8234,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the links of a sheet are found whatever way their cells are written" do
+    sheet = Xlsxrb.build { |w| w.sheet("S") { |s| s.row(%w[a b]) } }[0].with(hyperlinks: { "a1" => "https://example.com/a", "$B$1": "https://example.com/b" })
+    assert_equal(%w[A1 B1], sheet.hyperlinks.keys)
+    assert_equal(%w[https://example.com/a https://example.com/b], %w[A1 B1].map { |ref| sheet[ref].hyperlink.url })
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

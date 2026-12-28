@@ -227,8 +227,11 @@ module Xlsxrb
         @state = Enums.from_xml(:sheet_state, state || :visible)
         # Links are also taken as a list, as comments are, since each can hold its place.
         hyperlinks = hyperlinks.map { |link| link.is_a?(Array) ? link : [self.class.element(Hyperlink, link).ref, link] } if hyperlinks.is_a?(Array)
+        raise ArgumentError, "hyperlinks must be a Hash with cell references as keys, or an Array of links (got #{hyperlinks.inspect})" unless hyperlinks.nil? || hyperlinks.is_a?(Hash) || hyperlinks.is_a?(Array)
+
         @hyperlinks = hyperlinks.to_h do |ref, hl|
-          ref = ref.to_s
+          # A cell looks its link up by the reference in capitals.
+          ref = ref.to_s.delete("$").upcase
           hl_obj = case hl
                    when Hash
                      Hyperlink.new(**hl, ref: ref)
