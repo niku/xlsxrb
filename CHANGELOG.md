@@ -208,6 +208,7 @@
 - `SheetProperties#with(page_setup_properties: { fit_to_page: false })`, and the same with `outline_properties:`, replaces what the object holds; the old value was written until now.
 - `sheet_view(top_left_cell:)` and `sheet_properties(sync_ref:)` take a reference in every form that the other methods take (`"$B$2"`, `:b2`). One that is no cell of a sheet warns and will raise `ArgumentError` in 0.4.0; Excel ignores such a `top_left_cell:` and does not open a file with such a `sync_ref:`.
 - A row height and a column width that the file does not mark as set stay so when a workbook is loaded and written. They were marked as set, after which Excel no longer fits the row to its cells. `row(..., height: 16, custom_height: false)` and `column(..., width: 9, custom_width: false)` are written as given, and a `Row` or `Column` made with a height or a width alone counts it as set, as the builders do.
+- A changed part of a loaded chart is written also where the chart holds the part under a second name: a trendline or the error bars of a series (`trendline`/`trendlines`), the number format, the labels, or the display units of an axis, and any part to which a keyword of the builders such as `line:`, `fill:`, `marker:`, `number_format:`, or `show_value:` was added with `merge`. The value of the file was written. Data labels that were taken away from a series are left out, and `data_labels: false` for a series of `chart` leaves out the labels of the chart for it.
 
 ## [0.3.6] - 2026-12-28
 

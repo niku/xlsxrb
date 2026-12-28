@@ -1471,7 +1471,7 @@ module Xlsxrb
             write_marker_xml(xml, ser)
             ser[:data_points]&.each { |dp| write_data_point_xml(xml, dp) }
 
-            if (dl = ser[:data_labels] || chart[:data_labels])
+            if (dl = ser[:data_labels].nil? ? chart[:data_labels] : ser[:data_labels])
               write_data_labels_xml(xml, dl)
             end
             trendline_list = ser[:trendlines] || (ser[:trendline] ? [ser[:trendline]] : [])

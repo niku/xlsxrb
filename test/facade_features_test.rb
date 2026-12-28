@@ -1633,6 +1633,80 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     { {} => false, { size: 20 } => true, { size: 20, custom: false } => false, { size: 20, custom: nil } => true, { custom: true } => true }.each { |given, set| assert_equal([set, set], kept.call(**given), given.inspect) }
   end
 
+  # A loaded chart holds its parts under the names of the 0.3 series, some of them twice.
+  test "a changed part of a loaded chart is written under each name that gives it" do
+    line = { color: "FF0000", width: 1 }
+    axis = { number_format: "0", tick_label_position: :low, line: line }
+    workbook = Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.chart(
+          type: :line, value_axis: { **axis, display_units: :thousands }, category_axis: { **axis, label_offset: 50 },
+          series: [{
+            values: "S!$A$1:$A$2", line: line, marker: { symbol: :circle, size: 5 }, trendlines: { type: :linear, line: line },
+            error_bars: { value_type: :percentage, value: 5, line: line }, data_labels: { show_value: true, number_format: "0" },
+            data_points: [{ index: 0, fill: { color: "00FF00" } }]
+          }]
+        )
+      end
+    end)))
+    sheet = workbook.sheet(0)
+    chart = sheet.charts[0]
+    series = chart.series[0]
+    write = ->(changed) { read_part(Xlsxrb.write(workbook.with(sheets: [sheet.with(charts: [changed])])), "xl/charts/chart1.xml") }
+    change = lambda do |part, **changes|
+      held = series[part]
+      chart.with(series: [series.merge(part => held.is_a?(Array) ? held.map { |item| item.merge(changes) } : held.merge(changes))])
+    end
+    blue = { color: "0000FF" }
+    blue_line = '<a:ln><a:solidFill><a:srgbClr val="0000FF"/></a:solidFill></a:ln>'
+    warnings = capture_warnings do
+      {
+        chart.with(value_axis: chart.value_axis.merge(number_format: "0.0")) => '<c:numFmt formatCode="0.0" sourceLinked="0"/>',
+        chart.with(value_axis: { number_format: "0.0" }) => '<c:numFmt formatCode="0.0" sourceLinked="0"/>',
+        chart.with(value_axis: { num_fmt: { format_code: "0.0" } }) => '<c:numFmt formatCode="0.0"',
+        chart.with(value_axis: chart.value_axis.merge(display_units: :millions)) => '<c:builtInUnit val="millions"/>',
+        chart.with(category_axis: chart.category_axis.merge(label_offset: 60)) => '<c:lblOffset val="60"/>',
+        chart.with(category_axis: chart.category_axis.merge(tick_label_position: :high)) => '<c:tickLblPos val="high"/>',
+        chart.with(series: [series.merge(line: blue)]) => blue_line,
+        chart.with(series: series.merge(marker: { symbol: :square })) => '<c:marker><c:symbol val="square"/></c:marker>',
+        chart.with(series: [series.merge(trendlines: { type: :log })]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
+        chart.with(series: [series.merge(trendlines: [{ type: :log }])]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
+        chart.with(series: [series.merge(error_bars: { value_type: :percentage, value: 7 })]) => '<c:val val="7"/></c:errBars>',
+        chart.with(series: [series.merge(error_bars: [{ value_type: :percentage, value: 7 }])]) => '<c:val val="7"/></c:errBars>',
+        change.call(:trendlines, line: blue) => blue_line,
+        change.call(:error_bars, value: 8) => '<c:val val="8"/>',
+        change.call(:error_bars, line: blue) => blue_line,
+        change.call(:data_labels, show_value: false) => '<c:showVal val="0"/>',
+        change.call(:data_labels, number_format: "0.0") => '<c:numFmt formatCode="0.0"',
+        change.call(:data_points, index: 1) => '<c:dPt><c:idx val="1"/>',
+        change.call(:data_points, fill: blue) => '<a:srgbClr val="0000FF"/>'
+      }.each { |changed, xml| assert_include(write.call(changed), xml) }
+      {
+        "<c:trendline>" => %i[trendline trendlines], "<c:errBars>" => %i[error_bars error_bars_list], "<c:dLbls>" => %i[data_labels]
+      }.each do |tag, keys|
+        assert_include(write.call(chart), tag)
+        keys.each { |key| assert_not_include(write.call(chart.with(series: [series.merge(key => nil)])), tag, key) }
+      end
+      assert_not_include(write.call(chart.with(series: [series.except(:data_labels)])), "<c:dLbls>")
+      assert_include(write.call(chart.with(data_labels: { show_percent: true })), '<c:dLbls><c:showPercent val="1"/></c:dLbls>')
+    end
+    assert_empty(warnings)
+    assert_match(/takes :line or :line_color, not both/, capture_warnings { chart.with(series: [series.merge(line: blue, line_color: "00FF00")]) })
+  end
+
+  test "data_labels: false of a series leaves out the labels of the chart" do
+    build = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1, 2])
+        s.chart(type: :column, data_labels: { show_value: true }, series: [{ values: "S!$A$1" }, { values: "S!$B$1", data_labels: false }])
+      end
+    end
+    [Xlsxrb.write(Xlsxrb.build(&build)), Xlsxrb.write(&build)].each do |file|
+      assert_equal([true, false], read_part(file, "xl/charts/chart1.xml").scan(%r{<c:ser>.*?</c:ser>}m).map { |xml| xml.include?("<c:dLbls>") })
+    end
+  end
+
   test "print titles take the forms in which a spreadsheet shows a range of rows or columns" do
     formulas = lambda do |titles|
       build = lambda do |w|

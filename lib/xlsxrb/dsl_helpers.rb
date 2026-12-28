@@ -5268,17 +5268,89 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_chart_changes(given, held)
       type = given.fetch(:type, held[:type])
+      given = changed_chart_part(:chart, CHART_KEYWORDS, given, [held]) unless held.empty?
       changes = given.each_with_object({}) do |(key, value), changed|
         same = %i[legend options].include?(key) || (held.key?(key) && held[key] == value)
         same ? changed[key] = value : changed.update(held_chart_change(key, value, type))
       end
       return changes if held.empty?
 
-      # A file repeats the data labels of the chart in each series that has none of its own.
-      if held[:data_labels] && changes.fetch(:data_labels, held[:data_labels]) != held[:data_labels] && !changes.key?(:series)
-        changes[:series] = held[:series]&.map { |series| series[:data_labels] == held[:data_labels] ? series.except(:data_labels) : series }
+      labels = held[:data_labels]
+      if labels && changes.fetch(:data_labels, labels) == labels
+        changes[:series] = unlabeled_series(changes[:series], held[:series]) if changes[:series] && held[:series]
+      elsif labels && !changes.key?(:series)
+        # A file repeats the data labels of the chart in each series that has none of its own.
+        changes[:series] = held[:series]&.map { |series| series[:data_labels] == labels ? series.except(:data_labels) : series }
       end
       { options: held.except(*Elements::Chart.const_get(:ALLOWED_KEYWORDS)).reject { |key, _value| replaced_chart_option?(key, changes, held) }, **changes }
+    end
+
+    # Returns +series+ with +false+ for the data labels that were taken away from one of them, which
+    # without it would show those of the chart.
+    #
+    # @api private
+    #: (Array[Hash[Symbol, untyped]] series, Array[Hash[Symbol, untyped]] held) -> Array[Hash[Symbol, untyped]]
+    def self.unlabeled_series(series, held)
+      series.zip(held).map { |item, before| before && before[:data_labels] && item[:data_labels].nil? ? item.merge(data_labels: false) : item }
+    end
+
+    # Returns a part of a chart without what a new keyword in it replaces. The parts of a loaded chart hold
+    # the names of the 0.3 series, so that a Hash of it to which +line:+ or +number_format:+ was
+    # added has the +line_color+ or the +num_fmt+ of the file beside the new value. A value that
+    # is not the one of the file is left in the part, where the two are refused together.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param changes [Hash] The keywords of the part whose names change, as {rename_keywords} takes them.
+    # @param value [Object] The part, or an Array of parts.
+    # @param held [Array<Hash>] The parts of this kind that the chart holds.
+    # @api private
+    #: (Symbol kind, Hash[Symbol, untyped] changes, untyped value, Array[Hash[Symbol, untyped]] held) -> untyped
+    def self.changed_chart_part(kind, changes, value, held)
+      return value.map { |item| changed_chart_part(kind, changes, item, held) } if value.is_a?(Array)
+      return value unless value.is_a?(Hash)
+
+      value = changed_series_parts(value, held) if kind.equal?(:series)
+      replaced = value.keys.flat_map { |key| held.any? { |part| part.key?(key) } ? [] : stored_chart_names(kind, changes, key) }
+      value = value.reject { |key, item| replaced.include?(key) && held.any? { |part| part.key?(key) && part[key] == item } }
+      parts = CHART_PARTS.fetch(kind).fetch(:parts)
+      value.to_h do |key, item|
+        name = changes.fetch(:renames, {}).fetch(key, key)
+        next [key, item] unless parts.key?(name)
+
+        inner = held.flat_map { |part| part[name].is_a?(Array) ? part[name] : [part[name]] }.grep(Hash)
+        [key, changed_chart_part(parts.fetch(name), changes.fetch(:nested, {}).fetch(name, {}), item, inner)]
+      end
+    end
+
+    # Returns the names under which a part of a chart holds what its keyword +key+ gives.
+    #
+    # @api private
+    #: (Symbol kind, Hash[Symbol, untyped] changes, Symbol key) -> Array[Symbol]
+    def self.stored_chart_names(kind, changes, key)
+      spec = CHART_PARTS.fetch(kind)
+      case key
+      when :line, :fill then (spec.fetch(key) || {}).fetch(:names, {}).values
+      when :marker then spec.fetch(:parts).key?(key) ? CHART_MARKER_NAMES.values : []
+      else changes.fetch(:renames, {}).values_at(key).compact
+      end
+    end
+
+    # Returns a series without the older one of two keywords for the same part. A series of a file
+    # holds its trendlines and its error bars under both +trendline+ and +trendlines+, and
+    # +error_bars+ and +error_bars_list+, so that a new value under one stands beside the value
+    # of the file under the other.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] series, Array[Hash[Symbol, untyped]] held) -> Hash[Symbol, untyped]
+    def self.changed_series_parts(series, held)
+      CHART_SERIES_TWINS.reduce(series) do |changed, (one, list)|
+        next changed unless series.key?(one) && series.key?(list)
+
+        same = held.find { |before| before[list] == series[list] }
+        next changed.except(one) unless same
+
+        same[one] == series[one] ? changed : changed.except(list)
+      end
     end
 
     # Returns one keyword given to {Elements::Chart} as {held_chart_changes} describes. A value that
@@ -5343,7 +5415,7 @@ module Xlsxrb
       name = key.name.delete_prefix(prefix)
       path = [(CHART_AXIS_PREFIXES[prefix] || CHART_AREA_PREFIXES[prefix] || "title").to_sym]
       path << :title if path != [:title] && name.delete_prefix!("title_")
-      [path, CHART_OPTION_GROUPS.find { |group| group.include?(name.to_sym) } || [CHART_NESTED_NAMES.fetch(name, name).to_sym]]
+      [path, CHART_OPTION_GROUPS.find { |group| group.include?(name.to_sym) } || [name.to_sym, CHART_NESTED_NAMES.fetch(name, name).to_sym].uniq]
     end
 
     # Returns the value of +series:+ of a chart as a list: one series, a Hash, needs no Array.
@@ -6978,7 +7050,9 @@ module Xlsxrb
     ].freeze
     # The options of a chart that are stored under either of two names, each with the other one.
     CHART_OPTION_TWINS = CHART_KEYWORDS.fetch(:deprecated).slice(:first_slice_ang, :disp_blanks_as, :plot_vis_only, :view3d, :secondary_axis).then { |twins| twins.merge(twins.invert) }.freeze
-    private_constant :OBJECT_OPTIONS, :CHART_FLAT_PREFIXES, :CHART_OPTION_GROUPS, :CHART_OPTION_TWINS
+    # The keywords of a series that give one part and a list of them.
+    CHART_SERIES_TWINS = { trendline: :trendlines, error_bars: :error_bars_list }.freeze
+    private_constant :CHART_SERIES_TWINS, :OBJECT_OPTIONS, :CHART_FLAT_PREFIXES, :CHART_OPTION_GROUPS, :CHART_OPTION_TWINS
 
     # Returns how a kind of chart part holds its +line:+: +names+ maps a key of +line:+ to the
     # keyword the part stores it under, +points+ says whether the part stores the width in points

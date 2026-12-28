@@ -2896,6 +2896,41 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_chart_changes: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
 
+    # Returns +series+ with +false+ for the data labels that were taken away from one of them, which
+    # without it would show those of the chart.
+    #
+    # @api private
+    # : (Array[Hash[Symbol, untyped]] series, Array[Hash[Symbol, untyped]] held) -> Array[Hash[Symbol, untyped]]
+    def self.unlabeled_series: (Array[Hash[Symbol, untyped]] series, Array[Hash[Symbol, untyped]] held) -> Array[Hash[Symbol, untyped]]
+
+    # Returns a part of a chart without what a new keyword in it replaces. The parts of a loaded chart hold
+    # the names of the 0.3 series, so that a Hash of it to which +line:+ or +number_format:+ was
+    # added has the +line_color+ or the +num_fmt+ of the file beside the new value. A value that
+    # is not the one of the file is left in the part, where the two are refused together.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param changes [Hash] The keywords of the part whose names change, as {rename_keywords} takes them.
+    # @param value [Object] The part, or an Array of parts.
+    # @param held [Array<Hash>] The parts of this kind that the chart holds.
+    # @api private
+    # : (Symbol kind, Hash[Symbol, untyped] changes, untyped value, Array[Hash[Symbol, untyped]] held) -> untyped
+    def self.changed_chart_part: (Symbol kind, Hash[Symbol, untyped] changes, untyped value, Array[Hash[Symbol, untyped]] held) -> untyped
+
+    # Returns the names under which a part of a chart holds what its keyword +key+ gives.
+    #
+    # @api private
+    # : (Symbol kind, Hash[Symbol, untyped] changes, Symbol key) -> Array[Symbol]
+    def self.stored_chart_names: (Symbol kind, Hash[Symbol, untyped] changes, Symbol key) -> Array[Symbol]
+
+    # Returns a series without the older one of two keywords for the same part. A series of a file
+    # holds its trendlines and its error bars under both +trendline+ and +trendlines+, and
+    # +error_bars+ and +error_bars_list+, so that a new value under one stands beside the value
+    # of the file under the other.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] series, Array[Hash[Symbol, untyped]] held) -> Hash[Symbol, untyped]
+    def self.changed_series_parts: (Hash[Symbol, untyped] series, Array[Hash[Symbol, untyped]] held) -> Hash[Symbol, untyped]
+
     # Returns one keyword given to {Elements::Chart} as {held_chart_changes} describes. A value that
     # +chart+ of a builder raises for is held as it is after a warning, since a value object takes any value until 0.4.0.
     #
@@ -3730,6 +3765,9 @@ module Xlsxrb
 
     # The options of a chart that are stored under either of two names, each with the other one.
     CHART_OPTION_TWINS: untyped
+
+    # The keywords of a series that give one part and a list of them.
+    CHART_SERIES_TWINS: untyped
 
     # The types of a series that has a marker in the file.
     CHART_MARKER_TYPES: untyped
