@@ -251,6 +251,7 @@
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
 - - `Xlsxrb.load` counts the text that shared formulas get in their cells toward `max_total_uncompressed_size:`, and a row without cells as one cell toward `max_cells:`. A file of 500 KB with one long shared formula took a minute and as much memory as its cells asked for, and one of 28 KB with a million empty rows took 640 MB.
+- - `Elements::Workbook#errors` and `#valid?` take time in proportion to the protected ranges and the conditional formatting rules of a sheet. The time grew with the square of their number: a file of 56 KB with 20,000 protected ranges took 20 seconds.
 
 ## [0.3.6] - 2026-12-28
 

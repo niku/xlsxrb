@@ -742,7 +742,12 @@ module Xlsxrb
             end
           end
           sheet.data_validations.each { |dv| validate_optional_ref_into(dv.sqref, :sqref, "data_validation", at, errs) }
-          sheet.conditional_formats.each { |cf| validate_optional_ref_into(cf.sqref, :sqref, "conditional_format", at, errs) }
+          # The rules of one element have the same ranges, which can be many.
+          problems = Hash.new do |checked, sqref|
+            validate_optional_ref_into(sqref, :sqref, "conditional_format", at, found = []) #: untyped
+            checked[sqref] = found
+          end
+          sheet.conditional_formats.each { |cf| errs.concat(problems[cf.sqref]) }
           sheet.protected_ranges.each { |pr| validate_optional_ref_into(pr.sqref, :sqref, "protected_range", at, errs) }
           sheet.ignored_errors.each { |ie| validate_optional_ref_into(ie.sqref, :sqref, "ignored_error", at, errs) }
           sheet.cell_watches.each { |cw| validate_optional_ref_into(cw, :cell, "cell_watch", at, errs) }

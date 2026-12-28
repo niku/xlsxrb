@@ -264,8 +264,8 @@ class ExcelInputTest < Test::Unit::TestCase
                    "The protected range #{("a" * 60).inspect}... has 256 characters, more than 255", 'The protected range "OK" has the name of another one') do |s, _w|
       ["", "a b!", "1a", "a" * 256, "ok", "OK"].each { |name| s.protected_range(name, "A1") }
     end
-    check = ->(name) { capture_warnings { Xlsxrb::ExcelInput.check_protected_range(name, []) } }
-    assert_equal(1, capture_warnings { Xlsxrb::ExcelInput.check_protected_range("", [{ name: "" }]) }.scan("DEPRECATION").size)
+    check = ->(name) { capture_warnings { Xlsxrb::ExcelInput.check_protected_range(name, Set.new) } }
+    assert_equal(1, capture_warnings { Xlsxrb::ExcelInput.check_protected_range("", Set[""]) }.scan("DEPRECATION").size)
     assert_equal("", check.call("\u{65E5}\u{672C}".encode(Encoding::Shift_JIS)))
     ["a b", " a", "a ", "A1", "R1C1", "a.b", "a?b", "a\\b", "\\a", "_a", "true", "RC", "\u{65E5}\u{672C}", "a\u{1F600}b", "a1", "a" * 255].each { |name| assert_equal("", check.call(name), name) }
     "!-/:(),&'\"+#@$%=;[]~<>^{|}`*".each_char { |char| assert_include(check.call("a#{char}b"), "has a name with #{char.inspect}#{ENDING}") }

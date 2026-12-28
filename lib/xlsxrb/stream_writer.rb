@@ -3363,7 +3363,7 @@ module Xlsxrb
       end
       name = DslHelpers.given_name("the name of a protected range", name)
       entry = { name: name, sqref: sqref }
-      ExcelInput.check_protected_range(name, @current_protected_ranges) if @strict_excel_mode
+      ExcelInput.check_protected_range(name, @current_protected_ranges.to_set { |range| range[:name].downcase(:fold) }) if @strict_excel_mode
       entry[:password] = password if password
       entry.merge!(opts.except(:sqref))
       @current_protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)

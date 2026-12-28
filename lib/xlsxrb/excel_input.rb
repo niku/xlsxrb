@@ -371,16 +371,17 @@ module Xlsxrb
         refuse("A sheet with #{count} #{kind} breaks", "has more than #{MAX_BREAKS}") if count == MAX_BREAKS + 1
       end
 
-      # Checks the name of a protected range, which no other of its sheet has. +ranges+ holds the ones given before.
-      #: (String name, Array[untyped] ranges) -> void
-      def check_protected_range(name, ranges)
+      # Checks the name of a protected range, which no other of its sheet has. +names+ holds the ones given
+      # before in the form in which names are the same whatever their case is.
+      #: (String name, Set[String] names) -> void
+      def check_protected_range(name, names)
         what = "The protected range #{shown(name)}"
         text = Ooxml::Utils.utf8_text(name)
         return refuse(what, "has an empty name") if text.empty?
 
         refuse(what, "has a name with #{text[NOT_A_RANGE_NAME].inspect}") if text.match?(NOT_A_RANGE_NAME)
         check_length(what, :protected_range, text)
-        refuse(what, "has the name of another one") if ranges.any? { |range| range[:name].casecmp?(text) }
+        refuse(what, "has the name of another one") unless names.add?(text.downcase(:fold))
       end
 
       # Checks the numbers of a chart, what its parts belong to, and what its type has no place for.
@@ -615,11 +616,8 @@ module Xlsxrb
         sync_ref = sheet.sheet_properties&.sync_ref.to_s
         refuse("The sync_ref #{shown(sync_ref)}", "is no cell or range of a sheet") unless sync_ref.empty? || DslHelpers.canonical_range(sync_ref)
         { "row" => sheet.row_breaks, "column" => sheet.column_breaks }.each { |kind, breaks| check_breaks(kind, [breaks.size, MAX_BREAKS + 1].min) }
-        ranges = [] #: Array[Hash[Symbol, untyped]]
-        sheet.protected_ranges.each do |range|
-          check_protected_range(range.name.to_s, ranges)
-          ranges << { name: range.name.to_s }
-        end
+        names = Set.new #: Set[String]
+        sheet.protected_ranges.each { |range| check_protected_range(range.name.to_s, names) }
       end
 
       #: (Elements::Worksheet sheet) -> void

@@ -191,6 +191,23 @@ class DosProtectionTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb.read(StringIO.new(bytes), max_cells: -1) { |_s| nil } }
   end
 
+  test "the errors of a loaded workbook take time in proportion to its protected ranges and rules" do
+    ranges = Array.new(20_000) { |i| Xlsxrb::Elements::ProtectedRange.new(name: "r#{i}", sqref: "A1") }
+    sqref = (1..2000).map { |row| "A#{row * 2}" }.join(" ")
+    rules = Array.new(2000) { |i| Xlsxrb::Elements::ConditionalFormat.new(sqref: sqref, type: :expression, formulas: ["A1"], priority: i + 1) }
+    book = Xlsxrb.build { |b| b.sheet("S") { |s| s.row([1]) } }
+    sheet = book.sheet("S").with(protected_ranges: ranges, conditional_formats: rules)
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    assert_equal([], book.with(sheets: [sheet]).errors)
+    assert_operator(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 5) # It took 26 s.
+
+    twice = [*ranges.first(3), ranges[1].with(name: "R1")]
+    broken = rules.first(2).map { |rule| rule.with(sqref: "nowhere") }
+    errors = book.with(sheets: [sheet.with(protected_ranges: twice, conditional_formats: broken)]).errors.map(&:message)
+    assert_equal(1, errors.count { |message| message.include?('"R1" has the name of another one') })
+    assert_equal(2, errors.count { |message| message.include?("nowhere") })
+  end
+
   test "Xlsxrb.load counts rows without cells and the text of shared formulas toward its limits" do
     rewrite = lambda do |sheet_data|
       parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }), &:read_all)

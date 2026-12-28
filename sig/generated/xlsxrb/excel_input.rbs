@@ -219,9 +219,10 @@ module Xlsxrb
     # : (String kind, Integer count) -> void
     def self.check_breaks: (String kind, Integer count) -> void
 
-    # Checks the name of a protected range, which no other of its sheet has. +ranges+ holds the ones given before.
-    # : (String name, Array[untyped] ranges) -> void
-    def self.check_protected_range: (String name, Array[untyped] ranges) -> void
+    # Checks the name of a protected range, which no other of its sheet has. +names+ holds the ones given
+    # before in the form in which names are the same whatever their case is.
+    # : (String name, Set[String] names) -> void
+    def self.check_protected_range: (String name, Set[String] names) -> void
 
     # Checks the numbers of a chart, what its parts belong to, and what its type has no place for.
     # A value of another type than the one of its keyword is left to {DslHelpers.warn_chart_values}.
