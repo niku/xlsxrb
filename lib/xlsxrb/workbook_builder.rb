@@ -29,6 +29,7 @@ module Xlsxrb
     # @param default_font [String, Hash, Elements::Font, nil] Optional default font name, options Hash, or {Elements::Font}.
     #: (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) -> void
     def initialize(strict_excel_mode: true, default_font: nil)
+      DslHelpers.warn_flag("strict_excel_mode", strict_excel_mode)
       @strict_excel_mode = strict_excel_mode
       @default_font = DslHelpers.given_default_font(default_font)
       @sheet_builders = [] # The builder of each sheet, in sheet order

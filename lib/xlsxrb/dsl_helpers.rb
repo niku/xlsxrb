@@ -5057,6 +5057,15 @@ module Xlsxrb
       Elements::AttributeTypes.describe(type) unless value.nil? || Elements::AttributeTypes.match?(type, value)
     end
 
+    # Warns for a flag of a whole file that is neither true nor false. nil warns too: it turns off
+    # what the default turns on.
+    #
+    # @api private
+    #: (String name, untyped value) -> void
+    def self.warn_flag(name, value)
+      warn_value(name, "true or false", value) unless true.equal?(value) || false.equal?(value)
+    end
+
     # Returns the type that a series of a chart is written as: its own, or the one of the chart. A
     # column chart is a bar chart with a direction.
     #

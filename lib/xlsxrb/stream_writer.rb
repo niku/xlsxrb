@@ -73,6 +73,8 @@ module Xlsxrb
     def initialize(target, strict_excel_mode: true, default_font: nil, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL)
       target = target.to_s if defined?(Pathname) && target.is_a?(Pathname)
       @target = target
+      DslHelpers.warn_flag("strict_excel_mode", strict_excel_mode)
+      DslHelpers.warn_flag("shared_strings", shared_strings)
       @strict_excel_mode = strict_excel_mode
       @format_indexes = [] #: Array[[String, untyped]]
       @shared_strings = shared_strings ? true : false

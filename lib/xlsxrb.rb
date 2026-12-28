@@ -898,6 +898,7 @@ module Xlsxrb
     # The archive is open only while the block runs (ADR 0016), so there is nothing to return without one.
     raise ArgumentError, "Xlsxrb.read requires a block; pass a block, or use Xlsxrb.load to get the whole workbook" unless block_given?
 
+    max_uncompressed_size = entry_size_limit(max_uncompressed_size)
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
     source = prepare_source_io(source, password)
@@ -1001,6 +1002,7 @@ module Xlsxrb
   # @api public
   #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Elements::Workbook
   def self.load(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: Ooxml::ZipReader::DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, max_cells: DEFAULT_MAX_CELLS, type_cast: OMITTED_OPTION)
+    max_uncompressed_size = entry_size_limit(max_uncompressed_size)
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
     trim_empty_rows, pad_empty_rows, pad_empty_cells = row_iteration_options("Xlsxrb.load", trim_empty_rows, pad_empty_rows, pad_empty_cells)
@@ -1322,6 +1324,7 @@ module Xlsxrb
     workbook = workbook_or_nil
     raise ArgumentError, "workbook must be an Elements::Workbook" unless workbook.is_a?(Elements::Workbook)
 
+    DslHelpers.warn_flag("shared_strings", shared_strings)
     if shared_strings
       sst = []
       sst_index = {}
@@ -1628,6 +1631,16 @@ module Xlsxrb
         "call typed_value on a cell, or pass type_cast: true to values or each_row_values.",
         uplevel: nil
       )
+    end
+
+    # Returns the limit of the size of one entry, or nil for the default. false has been the default
+    # as well; it warns, since it reads as no limit.
+    #: (untyped limit) -> Integer?
+    def entry_size_limit(limit)
+      return validate_positive_limit!(limit, "max_uncompressed_size") unless false.equal?(limit)
+
+      DslHelpers.warn_value("max_uncompressed_size", "a positive Integer", limit)
+      nil
     end
 
     #: (untyped limit, String name) -> Integer?

@@ -4052,6 +4052,35 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["Total"] * 2, ["Total", :Total].map { |name| workbook.defined_name(name).name })
   end
 
+  test "the size limit of an entry is a positive Integer" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }
+    calls = [->(limit) { Xlsxrb.load(StringIO.new(file), max_uncompressed_size: limit).size }, ->(limit) { Xlsxrb.read(StringIO.new(file), max_uncompressed_size: limit) { |sheet| sheet.each_row.to_a } }]
+    calls.each do |call|
+      [0, -1, 1.5, "9", true].each { |limit| assert_raise(ArgumentError.new("max_uncompressed_size must be a positive Integer")) { call.call(limit) } }
+      assert_equal("", capture_warnings { [nil, 1_000_000].each(&call) })
+      assert_match("DEPRECATION] max_uncompressed_size: takes a positive Integer, got false. It will raise ArgumentError in version 0.4.0.", capture_warnings { call.call(false) })
+    end
+  end
+
+  test "a flag of a whole file takes true or false" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    rows = ->(w) { w.sheet("S") { |s| s.row(["a"]) } }
+    workbook = Xlsxrb.build(&rows)
+    strict = [->(flag) { Xlsxrb.build(strict_excel_mode: flag, &rows) }, ->(flag) { Xlsxrb.write(strict_excel_mode: flag, &rows) }]
+    shared = [->(flag) { Xlsxrb.write(shared_strings: flag, &rows) }, ->(flag) { Xlsxrb.write(workbook, shared_strings: flag) }]
+    { "strict_excel_mode" => strict, "shared_strings" => shared }.each do |name, calls|
+      calls.each do |call|
+        assert_equal("", capture_warnings { [true, false].each(&call) })
+        [nil, "false", 0].each do |flag|
+          assert_equal(["#{name}: takes true or false, got #{flag.inspect}."], capture_warnings { call.call(flag) }.scan(/DEPRECATION\] (.*?) It will/).flatten)
+        end
+      end
+    end
+  end
+
   test "a sheet name is made of text in any encoding" do
     names = ["a:b".encode("UTF-16LE"), "\u65E5/\u672C".encode("Shift_JIS"), "\u65E5".b, "a\xFFb"]
     assert_equal(%w[a_b 日_本 日 a_b], names.map { |name| Xlsxrb.sanitize_sheet_name(name) })

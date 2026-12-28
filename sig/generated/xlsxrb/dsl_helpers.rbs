@@ -2763,6 +2763,13 @@ module Xlsxrb
     # : (untyped type, untyped value) -> String?
     def self.value_form: (untyped type, untyped value) -> String?
 
+    # Warns for a flag of a whole file that is neither true nor false. nil warns too: it turns off
+    # what the default turns on.
+    #
+    # @api private
+    # : (String name, untyped value) -> void
+    def self.warn_flag: (String name, untyped value) -> void
+
     # Returns the type that a series of a chart is written as: its own, or the one of the chart. A
     # column chart is a bar chart with a direction.
     #

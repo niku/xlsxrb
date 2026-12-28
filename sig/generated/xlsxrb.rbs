@@ -731,6 +731,11 @@ module Xlsxrb
   # : (String entry_point, untyped option) -> void
   private def self.warn_for_type_cast: (String entry_point, untyped option) -> void
 
+  # Returns the limit of the size of one entry, or nil for the default. false has been the default
+  # as well; it warns, since it reads as no limit.
+  # : (untyped limit) -> Integer?
+  private def self.entry_size_limit: (untyped limit) -> Integer?
+
   # : (untyped limit, String name) -> Integer?
   private def self.validate_positive_limit!: (untyped limit, String name) -> Integer?
 
