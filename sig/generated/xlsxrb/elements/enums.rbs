@@ -96,6 +96,29 @@ module Xlsxrb
       # : (Symbol category, untyped value, ?name: Symbol | String) -> String?
       def self.to_xml!: (Symbol category, untyped value, ?name: Symbol | String) -> String?
 
+      # Returns whether there is a category of this name.
+      #
+      # @param name [Symbol]
+      # @return [Boolean]
+      # : (Symbol name) -> bool
+      def self.category?: (Symbol name) -> bool
+
+      # Returns what an option of +category+ takes, for a message, or nil if +value+ is nil, a
+      # canonical Symbol, or a token.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] What the option was given.
+      # @return [String, nil]
+      # : (Symbol category, untyped value) -> String?
+      def self.form: (Symbol category, untyped value) -> String?
+
+      # Returns the Symbols of a category for a message: all of them, or the first ones if there are many.
+      #
+      # @param keys [Array<Symbol>]
+      # @return [String]
+      # : (Array[Symbol] keys) -> String
+      def self.listed: (Array[Symbol] keys) -> String
+
       # Validates and returns a canonical Symbol for strict high-level DSL inputs.
       # Rejects Strings and non-canonical camelCase Symbols with ArgumentError.
       # A Symbol that 0.4.0 gives to a renamed value is taken, and returned as the Symbol a

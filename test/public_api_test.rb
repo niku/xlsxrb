@@ -3818,7 +3818,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     assert_equal(%w[A B], wb.sheet(0).filter_columns[0].filters)
-    assert_raise_message("unknown filter type: :value") do
+    assert_raise_message("unknown filter type: :value (expected one of :filters, :custom, :dynamic, :top10, :color_filter, :icon_filter)") do
       Xlsxrb.build { |w| w.sheet("S") { |s| s.filter_column(0, { type: :value }) } }
     end
   end
@@ -6705,7 +6705,7 @@ class PublicApiTest < Test::Unit::TestCase
       [:hyperlink, ->(w) { w.hyperlink("A1", "https://example.com") }],
       [:auto_filter, :auto_filter.to_proc],
       [:auto_filter=, ->(w) { w.auto_filter = "A1:B2" }],
-      [:filter_column, ->(w) { w.filter_column(0, ["A"]) }],
+      [:filter_column, ->(w) { (w.auto_filter = "A1:B2") && w.filter_column(0, ["A"]) }],
       [:sort_state, ->(w) { w.sort_state("A1:B2", [{ ref: "A2:A2" }]) }],
       [:sort_state=, ->(w) { w.sort_state = nil }],
       [:data_validation, ->(w) { w.data_validation("A2:A5", type: :list, list: %w[X Y]) }],

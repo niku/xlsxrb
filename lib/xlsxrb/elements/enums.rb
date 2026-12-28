@@ -120,6 +120,7 @@ module Xlsxrb
         totals_row_function: enum_map(%w[none sum min max average count countNums stdDev var custom]),
         data_consolidate_function: enum_map(%w[average count countNums max min product stdDev stdDevp sum var varp]),
         sort_method: enum_map(%w[stroke pinYin none]),
+        sort_by: enum_map(%w[value cellColor fontColor icon]),
         filter_operator: enum_map(%w[equal lessThan lessThanOrEqual notEqual greaterThanOrEqual greaterThan]),
         dynamic_filter_type: enum_map(%w[
                                         null aboveAverage belowAverage tomorrow today yesterday nextWeek thisWeek lastWeek
@@ -524,6 +525,37 @@ module Xlsxrb
         to_xml(category, normalize_input!(category, from_xml(category, value), name: name))
       end
 
+      # Returns whether there is a category of this name.
+      #
+      # @param name [Symbol]
+      # @return [Boolean]
+      #: (Symbol name) -> bool
+      def self.category?(name)
+        TO_XML.key?(name)
+      end
+
+      # Returns what an option of +category+ takes, for a message, or nil if +value+ is nil, a
+      # canonical Symbol, or a token.
+      #
+      # @param category [Symbol] Enum category name.
+      # @param value [Object] What the option was given.
+      # @return [String, nil]
+      #: (Symbol category, untyped value) -> String?
+      def self.form(category, value)
+        return if value.nil? || FROM_XML.fetch(category).key?(to_xml(category, value).to_s)
+
+        "one of #{listed(TO_XML.fetch(category).keys.map { |key| renamed(category, key) })}"
+      end
+
+      # Returns the Symbols of a category for a message: all of them, or the first ones if there are many.
+      #
+      # @param keys [Array<Symbol>]
+      # @return [String]
+      #: (Array[Symbol] keys) -> String
+      def self.listed(keys)
+        keys.size > MAX_LISTED_VALUES ? "#{keys.first(8).map(&:inspect).join(", ")}, ... (#{keys.size} values)" : keys.map(&:inspect).join(", ")
+      end
+
       # Validates and returns a canonical Symbol for strict high-level DSL inputs.
       # Rejects Strings and non-canonical camelCase Symbols with ArgumentError.
       # A Symbol that 0.4.0 gives to a renamed value is taken, and returned as the Symbol a
@@ -550,8 +582,7 @@ module Xlsxrb
                     DidYouMean::SpellChecker.new(dictionary: keys).correct(text).first
         suggested = renamed(category, suggested)
 
-        preview = keys.size > MAX_LISTED_VALUES ? "#{keys.first(8).map(&:inspect).join(", ")}, ... (#{keys.size} values)" : keys.map(&:inspect).join(", ")
-        msg = "Invalid #{name}: #{value.inspect} (expected a canonical Symbol such as #{preview})"
+        msg = "Invalid #{name}: #{value.inspect} (expected a canonical Symbol such as #{listed(keys)})"
         msg << "; did you mean #{suggested.inspect}?" if suggested
         raise ArgumentError, msg
       end

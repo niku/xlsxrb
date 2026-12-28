@@ -100,6 +100,7 @@ module Xlsxrb
       @current_hyperlinks = []
       @current_auto_filter = nil
       @current_filter_columns = {}
+      @current_filter_letters = {} #: Hash[Integer, String]
       @current_sort_state = nil
       @current_data_validations = []
       @current_conditional_formats = []
@@ -808,11 +809,13 @@ module Xlsxrb
       # @example Simple values filter
       #   s.filter_column(0, ["Active", "Pending"])
       #
-      # @param col_id [Integer, String, Symbol] 0-based column index relative to auto-filter range or column letter.
-      # @param filter [Hash] Values or filter specification hash.
+      # @param col_id [Integer, String, Symbol] 0-based index of the column in the range of the auto-filter, or a column
+      #   letter, which stands for its own index until 0.4.0 and is warned about if the range does not start in column A.
+      # @param filter [Hash, Array, Elements::FilterColumn] Filter criteria with their +type:+, the values that are shown,
+      #   or a filter column of another sheet.
       # @return [void]
       # @api public
-      #: (Integer | String | Symbol col_id, (Hash[untyped, untyped] | Array[untyped]) filter) -> void
+      #: (Integer | String | Symbol col_id, (Hash[untyped, untyped] | Array[untyped] | Elements::FilterColumn | String | Numeric) filter) -> void
       def filter_column(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2070,6 +2073,7 @@ module Xlsxrb
       @current_hyperlinks = []
       @current_auto_filter = nil
       @current_filter_columns = {}
+      @current_filter_letters = {} #: Hash[Integer, String]
       @current_sort_state = nil
       @current_data_validations = []
       @current_conditional_formats = []
@@ -2772,17 +2776,20 @@ module Xlsxrb
     def _sheet_auto_filter=(range)
       ensure_sheet_started!
       @current_auto_filter = range.nil? ? nil : Elements.frozen_value(DslHelpers.range_ref!(range, context: "auto_filter"))
-      @current_tables.each { |table| ExcelInput.check_filter(table, @current_auto_filter) } if @strict_excel_mode
+      if @strict_excel_mode
+        @current_tables.each { |table| ExcelInput.check_filter(table, @current_auto_filter) }
+        ExcelInput.check_sort_state(@current_sort_state, @current_auto_filter)
+      end
       @current_auto_filter
     end
 
     def _sheet_filter_column(col_id, filter)
       sheet if @current_sheet.nil?
-      col_id = Elements::Cell._column_index(col_id) if col_id.is_a?(String) || col_id.is_a?(Symbol)
-      # An Array of values, or one value, is the shorthand for a discrete filter. It takes the
-      # way of a built worksheet, so that both write the same.
-      filter = Elements::FilterColumn.new(column_id: col_id, filters: filter.is_a?(Array) ? filter : [filter.to_s]).to_spec unless filter.is_a?(Hash)
-      @current_filter_columns[col_id] = filter
+      index = Elements::Cell._column_index(col_id)
+      criteria = DslHelpers.filter_criteria(filter)
+      ExcelInput.check_filter_column(index, criteria) if @strict_excel_mode
+      DslHelpers.hold_filter_letter(@current_filter_letters, index, col_id)
+      @current_filter_columns[index] = criteria
       nil
     end
 
@@ -2791,6 +2798,7 @@ module Xlsxrb
       options = DslHelpers.given_sort_state(ref, sort_conditions, { case_sensitive: case_sensitive, sort_method: sort_method, **opts })
       return (Elements::SortState.new(**@current_sort_state) if @current_sort_state) if options.nil?
 
+      ExcelInput.check_sort_state(options, @current_auto_filter) if @strict_excel_mode
       @current_sort_state = options
       @current_settings.called(:sort_state)
       nil
@@ -2805,6 +2813,7 @@ module Xlsxrb
         validated = DslHelpers.sort_state_keywords(h)
         DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
         @current_sort_state = DslHelpers.sort_state_options(validated)
+        ExcelInput.check_sort_state(@current_sort_state, @current_auto_filter) if @strict_excel_mode
       end
       @current_settings.assigned(:sort_state, opts)
       nil
@@ -3715,6 +3724,7 @@ module Xlsxrb
     def flush_current_sheet
       return unless @current_sheet
 
+      DslHelpers.warn_filter_columns(@current_filter_columns, @current_filter_letters, @current_auto_filter)
       check_table_cells if @strict_excel_mode
       # Normalize conditional formatting rules and record dxfs in @dxfs
       unless @current_conditional_formats.empty?

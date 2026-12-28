@@ -491,12 +491,14 @@ module Xlsxrb
       # @example Simple values filter
       #   s.filter_column(0, ["Active", "Pending"])
       #
-      # @param col_id [Integer, String, Symbol] 0-based column index relative to auto-filter range or column letter.
-      # @param filter [Hash] Values or filter specification hash.
+      # @param col_id [Integer, String, Symbol] 0-based index of the column in the range of the auto-filter, or a column
+      #   letter, which stands for its own index until 0.4.0 and is warned about if the range does not start in column A.
+      # @param filter [Hash, Array, Elements::FilterColumn] Filter criteria with their +type:+, the values that are shown,
+      #   or a filter column of another sheet.
       # @return [void]
       # @api public
-      # : (Integer | String | Symbol col_id, (Hash[untyped, untyped] | Array[untyped]) filter) -> void
-      def filter_column: (Integer | String | Symbol col_id, Hash[untyped, untyped] | Array[untyped] filter) -> void
+      # : (Integer | String | Symbol col_id, (Hash[untyped, untyped] | Array[untyped] | Elements::FilterColumn | String | Numeric) filter) -> void
+      def filter_column: (Integer | String | Symbol col_id, Hash[untyped, untyped] | Array[untyped] | Elements::FilterColumn | String | Numeric filter) -> void
 
       # Configures or queries sort state on a range.
       #

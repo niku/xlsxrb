@@ -22,6 +22,16 @@ module Xlsxrb
 
     MAX_ITEM: ::Integer
 
+    MAX_SORT_CONDITIONS: ::Integer
+
+    # The numbers of a filter with which Excel opens a file.
+    TOP_ITEMS: untyped
+
+    DATE_PARTS: untyped
+
+    # What a filter of a type has to have.
+    FILTER_NEEDS: untyped
+
     # The first characters and the others that the name of a protected range does not have.
     NOT_A_RANGE_NAME: ::Regexp
 
@@ -172,6 +182,14 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] table, String? auto_filter) -> void
     def self.check_filter: (Hash[Symbol, untyped] table, String? auto_filter) -> void
 
+    # : (Integer index, Hash[Symbol, untyped] filter) -> void
+    def self.check_filter_column: (Integer index, Hash[Symbol, untyped] filter) -> void
+
+    # Checks a sort state against what a sheet can be sorted by: each condition is one column of the
+    # range, or one row if columns are sorted, which a sheet with an auto_filter does not do.
+    # : (Hash[Symbol, untyped]? sort_state, String? auto_filter) -> void
+    def self.check_sort_state: (Hash[Symbol, untyped]? sort_state, String? auto_filter) -> void
+
     # Checks that the header cells of a table hold the names of its columns. The block returns the
     # values of the row with an index, [] for one that was not written, and nil for one it does
     # not know.
@@ -217,6 +235,17 @@ module Xlsxrb
 
     # : (String what, untyped number, Range[Integer] range, String unit) -> void
     private def self.check_stored: (String what, untyped number, Range[Integer] range, String unit) -> void
+
+    # : (String what, Hash[Symbol, untyped] item) -> void
+    private def self.check_date_group: (String what, Hash[Symbol, untyped] item) -> void
+
+    # Returns the problem with the index of an icon in its set, or nil. The name of a set starts
+    # with the number of its icons, and the set of a sort condition without one has three.
+    # : (untyped icon_set, untyped icon_id) -> String?
+    private def self.icon_problem: (untyped icon_set, untyped icon_id) -> String?
+
+    # : (Hash[Symbol, untyped] condition, [Integer, Integer, Integer, Integer] range, untyped columns) -> String?
+    private def self.sort_condition_problem: (Hash[Symbol, untyped] condition, [ Integer, Integer, Integer, Integer ] range, untyped columns) -> String?
 
     # : (Hash[Symbol, untyped] axis, String context) -> void
     private def self.check_log_axis: (Hash[Symbol, untyped] axis, String context) -> void

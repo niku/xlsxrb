@@ -1726,7 +1726,7 @@ module Xlsxrb
       # Range that the condition orders.
       attr_reader :ref #: String?
       # What the condition orders by (`sortBy`: "value", "cellColor", "fontColor", or "icon"), or nil.
-      attr_reader :sort_by #: (String | Symbol)?
+      attr_reader :sort_by #: String?
       # Custom list that gives the order (`customList`), or nil.
       attr_reader :custom_list #: String?
       # Icon set to order by (`:three_arrows`, etc.), or nil.
@@ -1736,7 +1736,7 @@ module Xlsxrb
 
       # @param ref [String, nil] Range that the condition orders.
       # @param descending [Boolean, nil] Whether the order is descending.
-      # @param sort_by [String, Symbol, nil] What the condition orders by.
+      # @param sort_by [Symbol, String, nil] What the condition orders by: :value, :cell_color, :font_color, or :icon. It is held as its OOXML name.
       # @param custom_list [String, nil] Custom list that gives the order.
       # @param dxf_id [Integer, nil] Index of the differential format to order by.
       # @param icon_set [Symbol, String, nil] Icon set to order by; an OOXML name such as "3Arrows" becomes its Symbol.
@@ -1747,7 +1747,7 @@ module Xlsxrb
       def initialize(ref: nil, descending: nil, sort_by: nil, custom_list: nil, dxf_id: nil, icon_set: nil, icon_id: nil)
         @ref = ref
         @descending = descending
-        @sort_by = sort_by
+        @sort_by = sort_by.is_a?(Symbol) ? Enums.to_xml(:sort_by, sort_by) : sort_by
         @custom_list = custom_list
         @dxf_id = dxf_id
         @icon_set = Enums.from_xml(:cf_icon_set, icon_set)

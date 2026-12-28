@@ -3852,6 +3852,153 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(['<sortState ref="A1:B2"><sortCondition ref="A1:A2" descending="1"/></sortState>'], xml.uniq)
   end
 
+  # The warnings, and the filter or sort state in the sheet, that a call of the block gives in a
+  # build and in a stream, which are the same.
+  def filter_results(auto_filter: "A1:C3", **options, &call)
+    block = lambda do |w|
+      w.sheet("S") do |s|
+        [%w[a b c], [1, 2, 3], [4, 5, 6]].each { |values| s.row(values) }
+        s.auto_filter = auto_filter
+        call.call(s)
+      end
+    end
+    results = [-> { Xlsxrb.write(Xlsxrb.build(**options, &block)) }, -> { Xlsxrb.write(**options, &block) }].map do |write|
+      bytes = nil
+      warnings = option_warnings { bytes = write.call }
+      [warnings, zip_entry(bytes, "xl/worksheets/sheet1.xml")[%r{(?<=<autoFilter ref="#{auto_filter}">).*(?=</autoFilter>)}]]
+    end
+    assert_equal(1, results.uniq.size, results.inspect)
+    results.first
+  end
+
+  test "filter_column writes the same criteria for each form that gives them, in build and stream" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    custom = '<filterColumn colId="1"><customFilters><customFilter operator="greaterThan" val="5"/></customFilters></filterColumn>'
+    read = Xlsxrb::Elements::FilterColumn.new(column_id: 0, custom_filters: [{ operator: "greaterThan", val: "5" }])
+    [{ type: :custom, operator: :greater_than, val: 5 }, { "type" => "custom", "operator" => "greaterThan", "val" => "5" }, { type: :custom, filters: [{ "operator" => :greater_than, val: 5 }] },
+     { custom_filters: [{ operator: :greater_than, val: 5 }] }, read].each do |filter|
+      assert_equal([[], custom], filter_results { |s| s.filter_column("B", filter) }, filter.inspect)
+    end
+    shown = ->(*values) { "<filterColumn colId=\"0\"><filters>#{values.map { |value| "<filter val=\"#{value}\"/>" }.join}</filters></filterColumn>" }
+    { [1, "x", true, :y] => shown.call(1, "x", true, "y"), 7 => shown.call(7), { type: :filters, values: 1..2 } => shown.call(1, 2), { type: :filters, values: "x" } => shown.call("x"),
+      { type: :filters, values: [] } => '<filterColumn colId="0"></filterColumn>', {} => '<filterColumn colId="0"></filterColumn>',
+      { type: :filters, blank: true } => '<filterColumn colId="0"><filters blank="1"/></filterColumn>' }.each do |filter, xml|
+      assert_equal([[], xml], filter_results { |s| s.filter_column(0, filter) }, filter.inspect)
+    end
+
+    values = nil
+    assert_equal([[], shown.call("x")], filter_results { |s| s.filter_column(0, values = ["x"]) || (values << "y") })
+  end
+
+  test "filter_column warns for what it does not write, and for values that a file does not hold" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    unwritten = ->(key, context, hint = "") { "keyword #{key.inspect} for filter_column type: #{context} is not written to the file#{hint}. It will be rejected in version 0.4.0." }
+    takes = ->(what, form, value) { "filter_column#{what}: takes #{form}, got #{value.inspect}. It will raise ArgumentError in version 0.4.0." }
+    calendar = { date_time_grouping: :month, year: 2024, month: 1 }
+    {
+      { type: :filters, values: ["a"], filters: ["b"] } => [unwritten.call(:filters, ":filters", "; use :values")],
+      { type: :custom, filters: [{ operator: :equal, val: 1, value: 2 }], val: 3, values: [1] } =>
+        [unwritten.call(:value, ":custom filters"), unwritten.call(:val, ":custom"), unwritten.call(:values, ":custom")],
+      { type: :top10, val: 3, filters: 1, hidden_button: 1 } => [unwritten.call(:filters, ":top10"), takes.call(" type: :top10 hidden_button", "true or false", 1)],
+      { type: :custom, operator: :bigger, val: 1 } =>
+        [takes.call(" type: :custom operator", "one of :equal, :less_than, :less_than_or_equal, :not_equal, :greater_than_or_equal, :greater_than", :bigger)],
+      { type: :custom, filters: [{ operator: :equal, val: nil }] * 3 } => [takes.call(" type: :custom filters", "one or two conditions", [{ operator: :equal, val: nil }] * 3)],
+      { type: :custom, filters: [] } => [takes.call(" type: :custom filters", "one or two conditions", [])],
+      { type: :filters, values: ["a", nil] } => [takes.call(" type: :filters values", "an Array of texts and numbers", ["a", nil])],
+      { type: :filters, date_group_items: [{ **calendar, hour: "1" }] } => [takes.call(" type: :filters date_group_items hour", "an Integer in 0..65535", "1")],
+      { type: :color_filter, dxf_id: -1 } => [takes.call(" type: :color_filter dxf_id", "an Integer in 0..4294967295", -1)],
+      nil => [takes.call("", "a Hash of criteria, an Array of values, or one value", nil)], (1..2) => [takes.call("", "a Hash of criteria, an Array of values, or one value", 1..2)]
+    }.each { |filter, warnings| assert_equal(warnings, filter_results { |s| s.filter_column(0, filter) }.first, filter.inspect) }
+
+    {
+      { type: :filters, date_group_items: 1 } => "filter_column type: :filters date_group_items: takes an Array of Hashes of date_time_grouping:, year:, month:, day:, hour:, minute:, second:, got 1",
+      { type: :custom, filters: [1] } => "filter_column type: :custom filters: takes an Array of Hashes of operator:, val:, got [1]", { val: "A" } => "unknown keyword: :val for Xlsxrb::Elements::FilterColumn"
+    }.each do |filter, message|
+      %i[build write].each { |entry| assert_raise(ArgumentError.new(message)) { Xlsxrb.public_send(entry) { |w| w.sheet("S") { |s| s.filter_column(0, filter) } } } }
+    end
+    [-1, 1.5, nil].each do |column|
+      %i[build write].each { |entry| assert_raise(ArgumentError, column.inspect) { Xlsxrb.public_send(entry) { |w| w.sheet("S") { |s| s.filter_column(column, ["a"]) } } } }
+    end
+  end
+
+  test "filter_column warns for criteria with which Excel does not open a file, unless strict_excel_mode is off" do
+    dates = ->(**parts) { { type: :filters, date_group_items: [{ date_time_grouping: :second, year: 2024, **parts }] } }
+    {
+      { type: :dynamic } => "is of type :dynamic and has no dynamic_type:", { type: :top10 } => "is of type :top10 and has no val:", { type: :icon_filter } => "is of type :icon_filter and has no icon_set:",
+      { type: :top10, val: 0 } => "is of type :top10 and has val: 0, which is not in 1..500", { type: :top10, val: 500.5 } => "is of type :top10 and has val: 500.5, which is not in 1..500",
+      { type: :icon_filter, icon_set: :four_arrows, icon_id: 4 } => "has icon_id: 4, but its icons are 0 to 3",
+      { type: :filters, date_group_items: [{ date_time_grouping: :year }] } => "has a date group without year:", { type: :filters, date_group_items: [{ year: 2024 }] } => "has a date group without date_time_grouping:",
+      dates.call(month: 13) => "has a date group with month: 13, which is not in 1..12", dates.call(day: 0) => "has a date group with day: 0, which is not in 1..31",
+      dates.call(hour: 24) => "has a date group with hour: 24, which is not in 0..23", dates.call(minute: 60) => "has a date group with minute: 60, which is not in 0..59",
+      dates.call(second: 60) => "has a date group with second: 60, which is not in 0..59", dates.call(year: 10_000) => "has a date group with year: 10000, which is not in 0..9999"
+    }.each do |filter, problem|
+      expected = "The filter of column 2 #{problem}. Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, except with strict_excel_mode: false."
+      assert_equal([expected], filter_results { |s| s.filter_column(2, filter) }.first, filter.inspect)
+      assert_equal([], filter_results(strict_excel_mode: false) { |s| s.filter_column(2, filter) }.first, filter.inspect)
+    end
+    [{ type: :top10, val: 1 }, { type: :top10, val: 500 }, { type: :icon_filter, icon_set: :five_rating, icon_id: 4 }, { type: :icon_filter, icon_set: :three_arrows }, { type: :dynamic, dynamic_type: :q1 },
+     { type: :color_filter }, dates.call(month: 12, day: 31, hour: 23, minute: 59, second: 59), dates.call(year: 0, month: 1, day: 1, hour: 0, minute: 0, second: 0)].each do |filter|
+      assert_equal([], filter_results { |s| s.filter_column(2, filter) }.first, filter.inspect)
+    end
+  end
+
+  test "filter_column warns for a column that filters nothing, and for a letter that 0.4.0 counts from column A" do
+    ending = "It will raise ArgumentError in version 0.4.0."
+    assert_equal(["filter_column 2 filters nothing; the auto_filter on B1:C3 has 2 columns, counted from 0. #{ending}"], filter_results(auto_filter: "B1:C3") { |s| s.filter_column(2, ["1"]) }.first)
+    assert_equal([], filter_results(auto_filter: "B1:C3") { |s| s.filter_column(1, ["1"]) }.first)
+    assert_equal([], filter_results { |s| s.filter_column(:c, ["1"]) }.first)
+    moved = "counted from the first column of the auto_filter on B1:C3. It will filter column"
+    assert_equal(["filter_column \"B\" filters column C, #{moved} B in version 0.4.0; use 1 to filter column C, or 0 for column B."], filter_results(auto_filter: "B1:C3") { |s| s.filter_column(:b, ["1"]) }.first)
+    assert_equal(["filter_column \"A\" filters column B, #{moved} A in version 0.4.0; use 0 to filter column B."], filter_results(auto_filter: "B1:C3") { |s| s.filter_column("A", ["1"]) }.first)
+    assert_equal([], filter_results(auto_filter: "B1:C3") { |s| s.filter_column("A", ["1"]) || s.filter_column(0, ["2"]) }.first)
+
+    block = lambda do |w|
+      w.sheet("S") { |s| s.row([1]) || s.filter_column(0, ["1"]) }
+      w.sheet("T") { |s| s.row([1]) }
+    end
+    [-> { Xlsxrb.build(&block) }, -> { Xlsxrb.write(&block) }].each do |write|
+      assert_equal(["filter_column is given on a sheet without an auto_filter, and is not written. #{ending}"], option_warnings(&write))
+    end
+  end
+
+  test "sort_state takes sort_by: as a Symbol, and warns for conditions that Excel does not open or a file does not hold" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    sorted = ->(conditions, ref: "A2:C3", **options, &setup) { filter_results { |s| setup&.call(s) || s.sort_state(ref, conditions: conditions, **options) } }
+    { cell_color: "cellColor", font_color: "fontColor", icon: "icon", value: "value", "cellColor" => "cellColor" }.each do |by, xml|
+      assert_equal([[], "<sortState ref=\"A2:C3\"><sortCondition ref=\"A2:A3\" sortBy=\"#{xml}\"/></sortState>"], sorted.call([{ ref: "A2:A3", sort_by: by }]))
+    end
+    assert_equal("cellColor", Xlsxrb::Elements::SortCondition.new(sort_by: :cell_color).sort_by)
+    { sort_by: ["one of :value, :cell_color, :font_color, :icon", "color"], descending: ["true or false", 1], custom_list: ["a String", 1], differential_format_id: ["an Integer in 0..4294967295", "1"],
+      icon_id: ["an Integer in 0..4294967295", 1.5] }.each do |key, (form, value)|
+      assert_equal(["sort_state conditions #{key}: takes #{form}, got #{value.inspect}. It will raise ArgumentError in version 0.4.0."], sorted.call([{ ref: "A2:A3", key => value }]).first)
+    end
+
+    ending = "Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, except with strict_excel_mode: false."
+    {
+      [{ ref: "A2:B3" }] => " with the condition on A2:B3 is not in one column", [{ ref: "E2:E3" }] => " with the condition on E2:E3 is outside of the range",
+      [{ ref: "A2:A3" }, { ref: "B2:B3" }, { ref: "A2:A3" }] => " has two conditions for A2:A3", [{ descending: true }] => " has a condition without ref:",
+      [{ ref: "A2:A3", icon_id: 3 }] => " with the condition on A2:A3 has icon_id: 3, but its icons are 0 to 2",
+      [{ ref: "A2:A3", icon_set: :four_arrows, icon_id: 4 }] => " with the condition on A2:A3 has icon_id: 4, but its icons are 0 to 3"
+    }.each { |conditions, problem| assert_equal(["The sort_state on A2:C3#{problem}. #{ending}"], sorted.call(conditions).first, conditions.inspect) }
+    many = (2..66).map { |row| { ref: "A#{row}" } }
+    assert_equal(["The sort_state on A2:C99 has 65 conditions, more than 64. #{ending}"], sorted.call(many, ref: "A2:C99").first)
+    assert_equal([], sorted.call(many.drop(1), ref: "A2:C99").first)
+    assert_equal([], sorted.call([{ ref: "A2" }, { ref: "B1:B9", icon_set: :four_arrows, icon_id: 3 }]).first)
+
+    columns = "The sort_state on A2:C3 has column_sort: on a sheet with an auto_filter, which sorts rows. #{ending}"
+    assert_equal([columns], sorted.call([{ ref: "A2:C2" }], column_sort: true).first)
+    assert_equal([columns], sorted.call([]) { |s| s.sort_state = { ref: "A2:C3", column_sort: true } }.first)
+    block = lambda do |w|
+      w.sheet("S") { |s| s.row([1]) || s.sort_state("A2:C3", column_sort: true, conditions: [{ ref: "A2:C2" }]) }
+      w.sheet("T") { |s| s.row([1]) || s.sort_state("A2:C3", column_sort: true, conditions: [{ ref: "A2:A3" }]) || (s.auto_filter = "A1:C3") }
+    end
+    row = "The sort_state on A2:C3 with the condition on A2:A3 is not in one row. #{ending}"
+    [-> { Xlsxrb.build(&block) }, -> { Xlsxrb.write(&block) }].each { |write| assert_equal([row, columns, row], option_warnings(&write)) }
+  end
+
   test "the cached values of a chart hold only the numbers of its cells" do
     values = ["head", 1, 1.5, "5", true, Xlsxrb.formula("1+1", cached_value: 2), Xlsxrb.formula('"a"', cached_value: "a"), Xlsxrb.rich_text("r"), Xlsxrb::Elements::CellError.new(code: "#N/A"), nil, Date.new(2024, 1, 1)]
     numbers = [%w[1 1], ["2", "1.5"], %w[5 2], %w[10 45292]]

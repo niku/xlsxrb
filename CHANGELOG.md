@@ -11,6 +11,8 @@
 - `series_axis:` works for the types `:bar3d`, `:line3d`, and `:area3d`, which show the series one behind the other. It was left out, also from a loaded chart.
 - `comment` takes a box of which only a part is given, such as `from_row: 20`. The rest has the place and the size of the box that a comment has without it. It raised `ArgumentError`.
 - The parts of a chart take the full names `value:` and `value_type:` of `error_bars:`, `custom_unit:` of `display_units:`, and `left:`, `right:`, `top:`, and `bottom:` of the `page_margins:` of `print_settings:`.
+- `sort_by:` of a condition of `sort_state` takes the Symbols `:value`, `:cell_color`, `:font_color`, and `:icon` besides the names of OOXML. `:cell_color` and `:font_color` were written as they are, which is not a value that a file holds. The condition holds the name of OOXML, as one that is read does.
+- `filter_column` takes an `Elements::FilterColumn`, such as one read from another sheet, in both `Xlsxrb.build` and `Xlsxrb.write`. A stream wrote the text of the object as a value to show.
 
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.
@@ -41,6 +43,8 @@
 - `threaded_comment` warns for an `id:` that is no GUID or that another comment of the sheet has, and for a `parent_id:` that is not the id of an earlier comment that starts a thread, because Excel does not open a file with them; and for a `created:` that is no time. They will raise `ArgumentError` in version 0.4.0.
 - A chart warns for a value of another kind in its texts (`name:`, `description:`, `frame_title:`, `frame_macro:`, the texts and names of its parts, `separator:`, `number_format:`, the headers and footers of a printed chart), for a `fill:` that is no Hash where a color alone is not written, for a `type:` of the category axis other than `:date`, and for a `gap_width:` of `up_down_bars:` over 500; and for `display_units:` without a unit, with two units, or with a `number_format:` in their label, which the file has no place for. They will raise `ArgumentError` in version 0.4.0.
 - The short names `val:` and `val_type:` of the `error_bars:` of a chart, `cust_unit:` of `display_units:`, and `l:`, `r:`, `t:`, and `b:` of the `page_margins:` of `print_settings:`. Use the full names. They will be rejected in version 0.4.0.
+- `filter_column` and the conditions of `sort_state` warn for a keyword that is not written, such as `filters:` with `type: :filters`, for a value of another type, and for criteria with which Excel does not open a file, such as `val: 0` with `type: :top10`, a condition on more than one column, or `column_sort:` on a sheet with an auto-filter. `filter_column` on a sheet without an `auto_filter`, or for a column beside its range, warns, too. They will raise `ArgumentError` in version 0.4.0.
+- A column letter given to `filter_column` on a sheet whose `auto_filter` does not start in column A. It is counted from the first column of the range, so that `"B"` filters column D of `C1:F9`. In version 0.4.0 it will name the column of the sheet. Give the 0-based index of the column in the range.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -100,6 +104,7 @@
 - Excel opens a file with a comment on one of the last cells of a sheet, such as `XFD1` or `A1048576`. The box of the comment ended outside the sheet.
 - `page_margins:` in the `print_settings:` of a chart writes the margins that are not given as Excel does. The file lacked what the schema requires.
 - A `font:` that is `false` in a part of a chart means no font. It raised `TypeError`. A font size that is no number, and `display_units:` that are neither a name nor a Hash, raise `ArgumentError` with what they take. They raised an error from inside the library, or wrote a file that breaks the schema.
+- A stream writes the criteria that `filter_column` is given as a built workbook does: a `type:` given as a String, keys that are Strings, and a Hash of the attributes of an `Elements::FilterColumn` wrote a filter without criteria, and an unknown `type:` or a negative column raises `ArgumentError`.
 
 ## [0.3.6] - 2026-12-28
 

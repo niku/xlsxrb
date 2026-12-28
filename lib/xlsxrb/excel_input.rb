@@ -22,9 +22,16 @@ module Xlsxrb
     MAX_BREAKS = 1024
     MAX_PAGES = 32_767
     MAX_ITEM = 255
+    MAX_SORT_CONDITIONS = 64
+    # The numbers of a filter with which Excel opens a file.
+    TOP_ITEMS = (1..500)
+    DATE_PARTS = { year: (0..9999), month: (1..12), day: (1..31), hour: (0..23), minute: (0..59), second: (0..59) }.freeze
+    # What a filter of a type has to have.
+    FILTER_NEEDS = { dynamic: :dynamic_type, top10: :val, icon_filter: :icon_set }.freeze
     # The first characters and the others that the name of a protected range does not have.
     NOT_A_RANGE_NAME = /\A[0-9.?]|[\x00-\x7F&&[^A-Za-z0-9_.\\? ]]/
-    private_constant :LIMITS, :SHORT_FORMULA, :MAX_TAB_RATIO, :MAX_BREAKS, :MAX_PAGES, :MAX_ITEM, :NOT_A_RANGE_NAME
+    private_constant :LIMITS, :SHORT_FORMULA, :MAX_TAB_RATIO, :MAX_BREAKS, :MAX_PAGES, :MAX_ITEM, :MAX_SORT_CONDITIONS, :TOP_ITEMS, :DATE_PARTS,
+                     :FILTER_NEEDS, :NOT_A_RANGE_NAME
 
     # The numbers of each kind of chart part with which Excel opens a file, under the names that
     # DslHelpers::CHART_PARTS has.
@@ -288,6 +295,35 @@ module Xlsxrb
         refuse("The auto_filter on #{auto_filter}", "is on the table on #{table[:ref]}, which has its own filter") if bounds && DslHelpers.ranges_overlap?(filter, bounds)
       end
 
+      #: (Integer index, Hash[Symbol, untyped] filter) -> void
+      def check_filter_column(index, filter)
+        what = "The filter of column #{index}"
+        need = FILTER_NEEDS[filter[:type]]
+        refuse(what, "is of type #{filter[:type].inspect} and has no #{need}:") if need && filter[need].nil?
+        refuse(what, "is of type :top10 and has val: #{filter[:val]}, which is not in #{TOP_ITEMS}") if filter[:type] == :top10 && filter[:val].is_a?(Numeric) && !TOP_ITEMS.cover?(filter[:val])
+        refuse(what, icon_problem(filter[:icon_set], filter[:icon_id])) if filter[:type] == :icon_filter
+        Array(filter[:date_group_items]).each { |item| check_date_group(what, item) }
+      end
+
+      # Checks a sort state against what a sheet can be sorted by: each condition is one column of the
+      # range, or one row if columns are sorted, which a sheet with an auto_filter does not do.
+      #: (Hash[Symbol, untyped]? sort_state, String? auto_filter) -> void
+      def check_sort_state(sort_state, auto_filter)
+        range = sort_state && DslHelpers.parse_merge_bounds(sort_state[:ref]) or return
+
+        what = "The sort_state on #{sort_state[:ref]}"
+        columns = sort_state[:column_sort] == true
+        refuse(what, "has column_sort: on a sheet with an auto_filter, which sorts rows") if columns && auto_filter
+        conditions = sort_state[:conditions] || sort_state[:sort_conditions] || []
+        refuse(what, "has #{conditions.size} conditions, more than #{MAX_SORT_CONDITIONS}") if conditions.size > MAX_SORT_CONDITIONS
+        refs = conditions.map { |condition| condition[:ref] }
+        refuse(what, "has two conditions for #{refs.find { |ref| refs.count(ref) > 1 }}") if refs.uniq.size < refs.size
+        refuse(what, "has a condition without ref:") if refs.include?(nil)
+        conditions.each do |condition|
+          refuse("#{what} with the condition on #{condition[:ref]}", sort_condition_problem(condition, range, columns))
+        end
+      end
+
       # Checks that the header cells of a table hold the names of its columns. The block returns the
       # values of the row with an index, [] for one that was not written, and nil for one it does
       # not know.
@@ -439,6 +475,33 @@ module Xlsxrb
 
         Deprecation.warn("#{what}: #{number} is not an Integer in #{range}, and Excel does not open a file with it. " \
                          "It is in #{unit} until version 0.4.0, which takes #{unit[/point|degree/]}s.", uplevel: nil)
+      end
+
+      #: (String what, Hash[Symbol, untyped] item) -> void
+      def check_date_group(what, item)
+        %i[date_time_grouping year].each { |key| refuse(what, "has a date group without #{key}:") if item[key].nil? }
+        DATE_PARTS.each do |key, range|
+          number = item[key]
+          refuse(what, "has a date group with #{key}: #{number}, which is not in #{range}") if number.is_a?(Integer) && !range.cover?(number)
+        end
+      end
+
+      # Returns the problem with the index of an icon in its set, or nil. The name of a set starts
+      # with the number of its icons, and the set of a sort condition without one has three.
+      #: (untyped icon_set, untyped icon_id) -> String?
+      def icon_problem(icon_set, icon_id)
+        icons = (Elements::Enums.to_xml(:cf_icon_set, icon_set) || "3").to_i
+        "has icon_id: #{icon_id}, but its icons are 0 to #{icons - 1}" if icon_id.is_a?(Integer) && icons.positive? && icon_id >= icons
+      end
+
+      #: (Hash[Symbol, untyped] condition, [Integer, Integer, Integer, Integer] range, untyped columns) -> String?
+      def sort_condition_problem(condition, range, columns)
+        bounds = DslHelpers.parse_merge_bounds(condition[:ref]) or return
+        top, left, bottom, right = bounds
+        return "is not in one #{columns ? "row" : "column"}" if columns ? top != bottom : left != right
+        return "is outside of the range" unless DslHelpers.ranges_overlap?(bounds, range)
+
+        icon_problem(condition[:icon_set], condition[:icon_id])
       end
 
       #: (Hash[Symbol, untyped] axis, String context) -> void

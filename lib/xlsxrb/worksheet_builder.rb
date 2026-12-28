@@ -38,6 +38,7 @@ module Xlsxrb
       @hyperlinks = []
       @auto_filter = nil
       @filter_columns = {}
+      @filter_letters = {} #: Hash[Integer, String]
       @sort_state = nil
       @data_validations = []
       @conditional_formats = []
@@ -610,21 +611,29 @@ module Xlsxrb
     def auto_filter=(range)
       check_open!
       @auto_filter = range.nil? ? nil : Elements.frozen_value(DslHelpers.range_ref!(range, context: "auto_filter"))
-      @tables.each { |table| ExcelInput.check_filter(table, @auto_filter) } if @strict_excel_mode
+      if @strict_excel_mode
+        @tables.each { |table| ExcelInput.check_filter(table, @auto_filter) }
+        ExcelInput.check_sort_state(@sort_state, @auto_filter)
+      end
       @auto_filter
     end
 
     # Configures filtering rules on a specific column of an auto-filter.
     #
-    # @param col_id [Integer, String, Symbol] 0-based column index relative to filter range or column letter ("A", :B).
-    # @param filter [Hash] Filter criteria (e.g. values, custom filters).
+    # @param col_id [Integer, String, Symbol] 0-based index of the column in the range of the auto-filter, or a column
+    #   letter ("A", :B), which stands for its own index until 0.4.0 and is warned about if the range does not start in column A.
+    # @param filter [Hash, Array, Elements::FilterColumn] Filter criteria with their +type:+ (e.g. <tt>{ type: :custom,
+    #   operator: :greater_than, val: 5 }</tt>), the values that are shown, or a filter column of another sheet.
     # @return [void]
     # @api public
-    #: (Integer | String | Symbol col_id, (Hash[untyped, untyped] | Array[untyped]) filter) -> void
+    #: (Integer | String | Symbol col_id, (Hash[untyped, untyped] | Array[untyped] | Elements::FilterColumn | String | Numeric) filter) -> void
     def filter_column(col_id, filter)
       check_open!
-      col_id = Elements::Cell._column_index(col_id) if col_id.is_a?(String) || col_id.is_a?(Symbol)
-      @filter_columns[col_id] = filter
+      index = Elements::Cell._column_index(col_id)
+      criteria = DslHelpers.filter_criteria(filter)
+      ExcelInput.check_filter_column(index, criteria) if @strict_excel_mode
+      DslHelpers.hold_filter_letter(@filter_letters, index, col_id)
+      @filter_columns[index] = criteria
       nil
     end
 
@@ -647,6 +656,7 @@ module Xlsxrb
       return (Elements::SortState.new(**@sort_state) if @sort_state) if options.nil?
 
       check_open!
+      ExcelInput.check_sort_state(options, @auto_filter) if @strict_excel_mode
       @sort_state = options
       @settings.called(:sort_state)
       nil
@@ -667,6 +677,7 @@ module Xlsxrb
         validated = DslHelpers.sort_state_keywords(h)
         DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
         @sort_state = DslHelpers.sort_state_options(validated)
+        ExcelInput.check_sort_state(@sort_state, @auto_filter) if @strict_excel_mode
       end
       @settings.assigned(:sort_state, opts)
       nil
@@ -2080,7 +2091,10 @@ module Xlsxrb
     # @api private
     #: () -> void
     def close
-      check_table_cells if @strict_excel_mode && !@closed
+      unless @closed
+        DslHelpers.warn_filter_columns(@filter_columns, @filter_letters, @auto_filter)
+        check_table_cells if @strict_excel_mode
+      end
       @closed = true
       nil
     end

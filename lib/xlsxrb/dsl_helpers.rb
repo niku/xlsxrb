@@ -340,10 +340,14 @@ module Xlsxrb
       %i[sort_conditions conditions].each do |key|
         given = with_references(rename_keywords(options[key], SORT_CONDITION_KEYWORDS, "sort_state conditions"), :ref) { |ref| range_ref!(ref, context: "sort_state condition") }
         conditions = Elements::MetadataRecord.parts(Elements::SortCondition, key, given)
-        # to_h leaves out what is nil, so the only value this drops is a flag that is off.
         next unless conditions
 
-        options[key] = conditions.map { |condition| condition.to_h.select { |_name, value| value } }
+        options[key] = conditions.map do |condition|
+          held = condition.to_h
+          warn_criterion_values({ **held, differential_format_id: held[:dxf_id] }, SORT_CONDITION_VALUES, "sort_state conditions")
+          # to_h leaves out what is nil, so the only value this drops is a flag that is off.
+          held.select { |_name, value| value }
+        end
       end
       if options[:ref].nil?
         warn_unwritten_value("sort_state has no ref:, the range that is sorted, and Excel does not open a file without it")
@@ -352,6 +356,173 @@ module Xlsxrb
       end
       options
     end
+
+    # The values of a filter column of each type and of the parts it holds, each with its type as
+    # {Elements::AttributeTypes} takes it, or with the category of {Elements::Enums} it is from.
+    criterion_index = Elements::AttributeTypes::UNSIGNED_INT
+    criterion_value = %i[text number boolean].freeze
+    unsigned_short = (0..65_535)
+    FILTER_VALUES = {
+      filters: { blank: :boolean, calendar_type: :calendar_type }.freeze,
+      custom: { and: :boolean, operator: :filter_operator, val: criterion_value }.freeze,
+      dynamic: { dynamic_type: :dynamic_filter_type, val: :number, val_iso: :string, max_val: :number, max_val_iso: :string }.freeze,
+      top10: { top: :boolean, percent: :boolean, val: :number, filter_val: :number }.freeze,
+      color_filter: { dxf_id: criterion_index, cell_color: :boolean }.freeze,
+      icon_filter: { icon_set: :cf_icon_set, icon_id: criterion_index }.freeze
+    }.freeze
+    FILTER_BUTTONS = { hidden_button: :boolean, show_button: :boolean }.freeze
+    # The Hashes that a filter column holds a list of, by the type and the key.
+    FILTER_PARTS = {
+      custom: { filters: { operator: :filter_operator, val: criterion_value }.freeze }.freeze,
+      filters: {
+        date_group_items: {
+          date_time_grouping: :date_time_grouping, year: unsigned_short, month: unsigned_short, day: unsigned_short,
+          hour: unsigned_short, minute: unsigned_short, second: unsigned_short
+        }.freeze
+      }.freeze
+    }.freeze
+    SORT_CONDITION_VALUES = {
+      descending: :boolean, sort_by: :sort_by, custom_list: :string, differential_format_id: criterion_index, icon_set: :cf_icon_set, icon_id: criterion_index
+    }.freeze
+    private_constant :FILTER_VALUES, :FILTER_BUTTONS, :FILTER_PARTS, :SORT_CONDITION_VALUES
+
+    # Returns what filter_column is given as the Hash that a worksheet is written with (see
+    # {Elements::FilterColumn.from_spec}), and warns about what of it is not written, or makes a file
+    # that breaks the schema.
+    #
+    # @param filter [Hash, Array, Elements::FilterColumn, Object] The criteria, the values that are shown, or one such value.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If the type is unknown, a key of a Hash without a type is, or a list is not one.
+    # @api private
+    #: (untyped filter) -> Hash[Symbol, untyped]
+    def self.filter_criteria(filter)
+      spec = case filter
+             when Elements::FilterColumn then filter.to_spec
+             when Hash then typed_filter(symbol_keys(filter))
+             when Array then filter.empty? ? {} : { type: :filters, values: filter }
+             else
+               warn_value("filter_column", "a Hash of criteria, an Array of values, or one value", filter) if value_form(FILTER_VALUES.fetch(:custom).fetch(:val), filter) || filter.nil?
+               { type: :filters, values: [filter.to_s] }
+             end
+      Elements.frozen_value(checked_filter(spec, spec[:type]))
+    end
+
+    # Returns the criteria with their type as a Symbol. A Hash without a type holds the attributes
+    # of a {Elements::FilterColumn}.
+    #
+    # @raise [ArgumentError] If the type or a key is unknown.
+    #: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
+    def self.typed_filter(spec)
+      given = spec[:type]
+      return Elements::FilterColumn.from_spec(0, spec).to_spec if given.nil?
+
+      type = FILTER_VALUES.keys.find { |name| name.name == given.to_s }
+      raise ArgumentError, "unknown filter type: #{given.inspect} (expected one of #{Elements::Enums.listed(FILTER_VALUES.keys)})" unless type
+
+      { **spec, type: type }
+    end
+
+    # Returns the criteria that are written, as a worksheet holds them, with the lists as Arrays, and
+    # warns about the other ones.
+    #
+    # @raise [ArgumentError] If a list of Hashes is not one.
+    #: (Hash[Symbol, untyped] spec, Symbol? type) -> Hash[Symbol, untyped]
+    def self.checked_filter(spec, type)
+      return spec if type.nil?
+
+      context = "filter_column type: #{type.inspect}"
+      parts = FILTER_PARTS.fetch(type, {}).select { |key, _values| spec[key] }
+      held = parts.to_h { |key, values| [key, filter_parts(spec.fetch(key), values, "#{context} #{key}")] }
+      held[:values] = filter_values(spec[:values], context) if type == :filters && spec.key?(:values)
+      values = { **FILTER_VALUES.fetch(type), **FILTER_BUTTONS }
+      # The conditions of a custom filter are given as a list, or as the one condition itself.
+      values = values.except(:operator, :val) if held.key?(:filters)
+      single = spec.except(:type, *held.keys).compact
+      single.except(*values.keys).each_key { |key| warn_unwritten_keyword(key, (":values" if type == :filters && key == :filters), context) }
+      warn_criterion_values(single, values, context)
+      Elements::FilterColumn.from_spec(0, { type: type, **single.slice(*values.keys), **held }).to_spec
+    end
+
+    # Returns the values that a filter shows as an Array, and warns if one of them is neither a text,
+    # a number, nor true or false.
+    #: (untyped values, String context) -> Array[untyped]
+    def self.filter_values(values, context)
+      list = values.is_a?(Enumerable) && !values.is_a?(Hash) ? values.to_a : [*values]
+      warn_value("#{context} values", "an Array of texts and numbers", values) unless list.all? { |value| Elements::AttributeTypes.match?(%i[text number boolean], value) }
+      list
+    end
+
+    # Returns the Hashes that a filter holds a list of with Symbol keys, and warns about what they
+    # hold that is not written as a file has it.
+    #
+    # @raise [ArgumentError] If +parts+ is not an Array of Hashes.
+    #: (untyped parts, Hash[Symbol, untyped] values, String context) -> Array[Hash[Symbol, untyped]]
+    def self.filter_parts(parts, values, context)
+      form = "an Array of Hashes of #{values.keys.map { |key| "#{key}:" }.join(", ")}"
+      reject_value(context, form, parts) unless parts.is_a?(Array) && parts.all?(Hash)
+      warn_value(context, "one or two conditions", parts) if values.key?(:operator) && !parts.size.between?(1, 2)
+      parts.map do |part|
+        held = symbol_keys(part)
+        held.except(*values.keys).each_key { |key| warn_unwritten_keyword(key, nil, context) }
+        warn_criterion_values(held, values, context)
+        held
+      end
+    end
+
+    # Warns about each value of a filter or a sort condition that is not of its type.
+    #: (Hash[Symbol, untyped] held, Hash[Symbol, untyped] values, String context) -> void
+    def self.warn_criterion_values(held, values, context)
+      values.each do |key, type|
+        value = held[key]
+        form = type.is_a?(Symbol) && Elements::Enums.category?(type) ? Elements::Enums.form(type, value) : value_form(type, value)
+        warn_value("#{context} #{key}", form, value) if form
+      end
+    end
+    private_class_method :typed_filter, :checked_filter, :filter_values, :filter_parts, :warn_criterion_values
+
+    # Notes in +letters+ the letter that the filter column with an index is given by, if it is given by one.
+    #
+    # @api private
+    #: (Hash[Integer, String] letters, Integer index, Integer | String | Symbol column) -> void
+    def self.hold_filter_letter(letters, index, column)
+      letters.delete(index)
+      letters[index] = column.to_s.upcase if column.to_s.match?(/\A[A-Za-z]/)
+    end
+
+    # Warns about the filter columns of a sheet that filter nothing: the ones of a sheet without an
+    # auto_filter, which are not written, and the ones beside its range. A column given by its
+    # letter is counted from the first column of the range until 0.4.0, and is warned about
+    # if the range does not start in column A.
+    #
+    # @param columns [Hash{Integer => Object}] The criteria by the index of their column in the range.
+    # @param letters [Hash{Integer => String}] The letters that the columns were given by.
+    # @param range [String, nil] The auto_filter.
+    # @return [void]
+    # @api private
+    #: (Hash[Integer, untyped] columns, Hash[Integer, String] letters, String? range) -> void
+    def self.warn_filter_columns(columns, letters, range)
+      return if columns.empty?
+      return warn_unwritten_value("filter_column is given on a sheet without an auto_filter, and is not written") if range.nil?
+
+      _top, left, _bottom, right = parse_merge_bounds(range) || return
+      columns.each_key do |index|
+        letter = letters[index]
+        if letter && left.positive?
+          warn_moved_filter_column(index, letter, left, range)
+        elsif index > right - left
+          warn_unwritten_value("filter_column #{index} filters nothing; the auto_filter on #{range} has #{right - left + 1} columns, counted from 0")
+        end
+      end
+    end
+
+    # Warns that a filter column given by a letter is another column from 0.4.0.
+    #: (Integer index, String letter, Integer left, String range) -> void
+    def self.warn_moved_filter_column(index, letter, left, range)
+      column = Elements::Cell._column_letter(left + index)
+      Deprecation.warn("filter_column #{letter.inspect} filters column #{column}, counted from the first column of the auto_filter on #{range}. " \
+                       "It will filter column #{letter} in version 0.4.0; use #{index} to filter column #{column}#{", or #{index - left} for column #{letter}" if index >= left}.", uplevel: nil)
+    end
+    private_class_method :warn_moved_filter_column
 
     # Returns the sort state that a call of sort_state gives, or nil if the call gives nothing and
     # so reads the sort state.

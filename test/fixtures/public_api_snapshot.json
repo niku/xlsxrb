@@ -8226,7 +8226,7 @@
     "Xlsxrb::Elements::SortCondition#sort_by": {
       "kind": "attr_reader",
       "signatures": [
-        "(String | Symbol)?"
+        "String?"
       ],
       "deprecated": false
     },
@@ -11473,7 +11473,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#filter_column": {
       "kind": "method",
       "signatures": [
-        "(Integer | String | Symbol col_id, Hash[untyped, untyped] | Array[untyped] filter) -> void"
+        "(Integer | String | Symbol col_id, Hash[untyped, untyped] | Array[untyped] | Elements::FilterColumn | String | Numeric filter) -> void"
       ],
       "deprecated": false
     },
@@ -13217,7 +13217,7 @@
     "Xlsxrb::WorksheetBuilder#filter_column": {
       "kind": "method",
       "signatures": [
-        "(Integer | String | Symbol col_id, Hash[untyped, untyped] | Array[untyped] filter) -> void"
+        "(Integer | String | Symbol col_id, Hash[untyped, untyped] | Array[untyped] | Elements::FilterColumn | String | Numeric filter) -> void"
       ],
       "deprecated": false
     },

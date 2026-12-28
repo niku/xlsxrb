@@ -311,7 +311,7 @@ module Xlsxrb
 
         if feature_set[:auto_filter_and_sort]
           sheet.auto_filter = "G1:H5"
-          sheet.filter_column(0, { type: :filters, filters: %w[K1 K2] })
+          sheet.filter_column(0, { type: :filters, values: %w[K1 K2] })
           sheet.sort_state("G1:H5", conditions: [{ ref: "G2:G5" }])
         end
 
