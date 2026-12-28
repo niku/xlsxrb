@@ -2768,6 +2768,7 @@ module Xlsxrb
       options = DslHelpers.chart_of_sheet(DslHelpers.held_chart_keywords(options), @current_sheet)
       DslHelpers.warn_chart_values(options)
       DslHelpers.warn_unused_chart_keywords(options)
+      options = DslHelpers.stacked_chart(options)
       ExcelInput.check_chart(options) if @strict_excel_mode
 
       options = DslHelpers.place_drawing!(:chart, { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options))

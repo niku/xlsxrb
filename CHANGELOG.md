@@ -257,6 +257,7 @@
 - `row` leaves nothing behind when it raises for one of its values, and the next row takes its place. In a stream, the row stayed in the file without its end, so a caller that rescued the error and went on wrote a file that Excel cannot open; in a build, its row number was used up.
 - A cell keeps the text it was given when the caller fills the same String again, for example with `buffer.replace` in a loop. The cells written before got the text of the last one.
 - `data_validation` with a type or a list keeps other values out of the cell, as a rule made in Excel does. Without `error:` or `error_title:`, Excel accepted every value. `show_error_message: false` gives the former file.
+- The bars of a chart with `grouping: :stacked` or `:percent_stacked` are drawn on each other. Without `overlap:`, Excel drew them next to each other, each at the height of its stack. `overlap: 0` gives the former chart.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

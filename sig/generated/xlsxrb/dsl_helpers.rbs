@@ -3140,6 +3140,16 @@ module Xlsxrb
     # : (Symbol kind, untyped value, String context) { (Symbol, Hash[Symbol, untyped], String) -> void } -> void
     def self.each_chart_part: (Symbol kind, untyped value, String context) { (Symbol, Hash[Symbol, untyped], String) -> void } -> void
 
+    # Returns the keywords of a chart with the overlap that puts the bars of a stacked chart on each
+    # other, unless the caller gives one. Excel draws them next to each other without it, and writes it
+    # for each stacked chart that is made in Excel.
+    #
+    # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    # : (Hash[Symbol, untyped] chart) -> Hash[Symbol, untyped]
+    def self.stacked_chart: (Hash[Symbol, untyped] chart) -> Hash[Symbol, untyped]
+
     # Warns for each number and flag of a chart that is given as a value of another type, and for
     # a part that takes a Hash and is given as something that is not written.
     #

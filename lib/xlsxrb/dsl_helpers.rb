@@ -5820,6 +5820,24 @@ module Xlsxrb
       value.each { |key, item| each_chart_part(parts.fetch(key), item, "#{context} #{chart_part_name(key)}", &) if parts.key?(key) }
     end
 
+    # Returns the keywords of a chart with the overlap that puts the bars of a stacked chart on each
+    # other, unless the caller gives one. Excel draws them next to each other without it, and writes it
+    # for each stacked chart that is made in Excel.
+    #
+    # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    #: (Hash[Symbol, untyped] chart) -> Hash[Symbol, untyped]
+    def self.stacked_chart(chart)
+      return chart unless chart[:overlap].nil?
+
+      series = chart[:series] || []
+      stacked = (series.empty? ? [{}] : series).zip(chart_series_types(chart)).any? do |item, type|
+        %i[bar column].include?(type) && %i[stacked percent_stacked].include?(item[:grouping] || chart[:grouping])
+      end
+      stacked ? chart.merge(overlap: 100) : chart
+    end
+
     # Warns for each number and flag of a chart that is given as a value of another type, and for
     # a part that takes a Hash and is given as something that is not written.
     #

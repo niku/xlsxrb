@@ -8089,6 +8089,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the bars of a stacked chart are drawn on each other unless the chart says otherwise" do
+    overlap = lambda do |type, **options|
+      series = options.delete(:series) || [{ values: "A1:A2" }]
+      built, streamed = built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type, series: series, **options) }.map { |file, _| file.scan(/<c:overlap val="(-?\d+)"/).flatten }
+      assert_equal(built, streamed)
+      built
+    end
+    %i[stacked percent_stacked].each do |grouping|
+      assert_equal([["100"], ["100"]], [overlap.call(:bar, bar_direction: :bar, grouping: grouping), overlap.call(:column, grouping: grouping)])
+      assert_equal([["0"], ["100"]], [overlap.call(:column, grouping: grouping, overlap: 0), overlap.call(:column, grouping: grouping, overlap: nil)])
+      assert_equal([[]] * 3, %i[line area bar3d].map { |type| overlap.call(type, grouping: grouping, **(type == :bar3d ? { bar_direction: :column } : {})) })
+    end
+    assert_equal([[], []], [overlap.call(:column), overlap.call(:column, grouping: :clustered)])
+    assert_equal(["100"], overlap.call(:combo, series: [{ type: :column, values: "A1:A2", grouping: :stacked }, { type: :line, values: "B1:B2" }]))
+    assert_equal([], overlap.call(:combo, series: [{ type: :column, values: "A1:A2" }, { type: :line, values: "B1:B2", grouping: :stacked }]))
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
