@@ -68,6 +68,7 @@
 - `Elements::Cell#with(number_format:)` without `style_index:`, and `Elements::Image#with(content_type:)` that differs from the type of the extension, warn since they are not written.
 - A pivot table with an empty or repeated name in `field_names:`, with which Excel does not open the file, and one whose field names are not known or are not those of its source, which Excel shows empty, warn and will raise `ArgumentError` in 0.4.0.
 - Values that were written as they are, or ignored, warn and will raise `ArgumentError` in 0.4.0: a column beyond the last one of a sheet and an empty defined name, with which Excel does not open the file, a `row_break` that is no index, a name of a style or a protected range that is neither a String nor a Symbol, a defined name for an Array, a Range, or `nil`, `fit_to_page=` with neither `true` nor `false`, an empty range of columns, an entry of `rows:` that is no row, and rows given to `group_rows` next to a block.
+- Values of a workbook that were written as they are warn and will raise `ArgumentError` in 0.4.0: a font without a name, a default font whose name is longer than 31 characters, and a custom property without a name, with which Excel does not open the file, `tab_ratio=` and `show_sheet_tabs=` with a value that `workbook_view` refuses, and a custom property for an object that is no text, number, flag, or date.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -153,6 +154,7 @@
 - Formulas given to `new` and `with` of `Elements::DataValidation`, `ConditionalFormat`, `DefinedName`, `Sparkline`, and `TableColumn` are held as the builders hold them: without a leading `=`, and with a date as `DATE(2026,1,2)`, which was written as `2026-01-02`, a subtraction.
 - A number format that Excel does not open warns also in a build when it is given to `style` of a sheet or in an inline style of a cell, a row, or a column.
 - Giving many columns to `column` takes linear time: 16,384 columns took 4 seconds.
+- Setters of options, such as `core_properties=` and `page_margins=`, raise `ArgumentError` with what they take when they are given something else. They raised `NoMethodError` or `TypeError`.
 
 ## [0.3.6] - 2026-12-28
 

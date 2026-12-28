@@ -32,6 +32,7 @@ module Xlsxrb
       DslHelpers.warn_flag("strict_excel_mode", strict_excel_mode)
       @strict_excel_mode = strict_excel_mode
       @default_font = DslHelpers.given_default_font(default_font)
+      ExcelInput.check_default_font(@default_font) if strict_excel_mode
       @sheet_builders = [] # The builder of each sheet, in sheet order
       @closed = false
       @style_log = StyleLog.new # When each style is defined, for the rows that use it
@@ -75,6 +76,7 @@ module Xlsxrb
         name = opts[:name]
       end
       validated = DslHelpers.default_font_options(opts, name: name, size: size)
+      ExcelInput.check_font_name(name || opts[:name]) if @strict_excel_mode
       existing[:name] = name if name
       existing[:size] = size if size
       @default_font = existing.merge(validated)
@@ -208,6 +210,7 @@ module Xlsxrb
     #: (bool? visible) -> bool?
     def show_sheet_tabs=(visible)
       check_open!
+      DslHelpers.warn_attribute_value(Elements::WorkbookView, :show_sheet_tabs, visible)
       @workbook_view[:show_sheet_tabs] = visible
       visible
     end
@@ -239,6 +242,7 @@ module Xlsxrb
     def tab_ratio=(ratio)
       check_open!
       ExcelInput.check_tab_ratio(ratio) if @strict_excel_mode
+      DslHelpers.warn_attribute_value(Elements::WorkbookView, :tab_ratio, ratio) unless ratio.is_a?(Integer) && ratio.positive?
       @workbook_view[:tab_ratio] = ratio
       ratio
     end
@@ -297,7 +301,7 @@ module Xlsxrb
     #: (untyped props) -> void
     def workbook_properties=(props)
       check_open!
-      h = props.respond_to?(:to_h) ? props.to_h : (props || {})
+      h = DslHelpers.given_options("workbook_properties=", props)
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
       @workbook_properties = validated
@@ -335,7 +339,7 @@ module Xlsxrb
     #: (untyped view) -> void
     def workbook_view=(view)
       check_open!
-      h = view.respond_to?(:to_h) ? view.to_h : (view || {})
+      h = DslHelpers.given_options("workbook_view=", view)
       validated = DslHelpers.workbook_view_keywords(h)
       @workbook_view = validated
       @active_sheet = @workbook_view[:active_sheet_index]
@@ -371,6 +375,7 @@ module Xlsxrb
     #: (untyped props) -> void
     def calculation_properties=(props)
       check_open!
+      props = DslHelpers.given_options("calculation_properties=", props) unless props.is_a?(Elements::CalculationProperties)
       @calc_properties = DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, props, "calculation_properties=")
       @settings.assigned(:calculation_properties, props)
       nil
@@ -576,7 +581,7 @@ module Xlsxrb
     #: (untyped opts) -> void
     def workbook_protection=(opts)
       check_open!
-      @workbook_protection = opts.is_a?(Elements::MetadataRecord) ? opts.to_h : (opts && DslHelpers.normalize_workbook_protection(opts))
+      @workbook_protection = opts.is_a?(Elements::MetadataRecord) ? opts.to_h : (opts && DslHelpers.normalize_workbook_protection(DslHelpers.given_options("workbook_protection=", opts)))
       @settings.assigned(:workbook_protection, opts)
     end
 
@@ -610,7 +615,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::CoreProperties | nil props) -> void
     def core_properties=(props)
       check_open!
-      h = props.respond_to?(:to_h) ? props.to_h : (props || {})
+      h = DslHelpers.given_options("core_properties=", props)
       validated = DslHelpers.check_option_types(:core_properties, DslHelpers.validate_strict_keywords(Elements::CoreProperties, h))
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
       validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
@@ -646,7 +651,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::AppProperties | nil props) -> void
     def app_properties=(props)
       check_open!
-      h = props.respond_to?(:to_h) ? props.to_h : (props || {})
+      h = DslHelpers.given_options("app_properties=", props)
       @app_properties = DslHelpers.normalize_app_properties(h)
       @settings.assigned(:app_properties, props)
       nil
@@ -669,9 +674,14 @@ module Xlsxrb
 
       DslHelpers.check_option_types(:custom_property, { link_target: link_target })
 
-      DslHelpers.check_custom_property_name!(name.to_s, @custom_properties.map(&:name)) if @strict_excel_mode
+      name = DslHelpers.given_name("the name of a custom property", name)
+      if @strict_excel_mode
+        DslHelpers.check_custom_property_name!(name, @custom_properties.map(&:name))
+        ExcelInput.check_custom_property(name)
+      end
+      DslHelpers.warn_custom_property_value(value, type)
 
-      prop = Elements::CustomProperty.new(name: name.to_s, value: value, type: type, link_target: link_target)
+      prop = Elements::CustomProperty.new(name: name, value: value, type: type, link_target: link_target)
       DslHelpers.add_custom_property(@custom_properties, prop)
     end
 

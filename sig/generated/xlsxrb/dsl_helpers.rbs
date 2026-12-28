@@ -1436,6 +1436,25 @@ module Xlsxrb
     # : (Array[Hash[Symbol, untyped]] links, Hash[String, bool] cells, Hash[Symbol, untyped] link) -> void
     def self.add_hyperlink: (Array[Hash[Symbol, untyped]] links, Hash[String, bool] cells, Hash[Symbol, untyped] link) -> void
 
+    # Returns the options that a setter such as +page_margins=+ is given, as a Hash. nil and false give none.
+    #
+    # @raise [ArgumentError] If +value+ is nothing that a Hash can be made of.
+    # @api private
+    # : (String what, untyped value) -> Hash[untyped, untyped]
+    def self.given_options: (String what, untyped value) -> Hash[untyped, untyped]
+
+    # Warns if +value+ is not what the attribute +name+ of +klass+ takes. nil gives no value.
+    #
+    # @api private
+    # : (untyped klass, Symbol name, untyped value) -> void
+    def self.warn_attribute_value: (untyped klass, Symbol name, untyped value) -> void
+
+    # Warns for the value of a custom property that is written with to_s though it is no text.
+    #
+    # @api private
+    # : (untyped value, untyped type) -> void
+    def self.warn_custom_property_value: (untyped value, untyped type) -> void
+
     # Returns the name of a style, a protected range, or a defined name as a String, and warns for
     # one that is neither a String nor a Symbol.
     #

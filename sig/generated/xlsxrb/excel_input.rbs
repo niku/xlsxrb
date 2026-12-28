@@ -215,6 +215,16 @@ module Xlsxrb
     # : (StyleBuilder style) -> void
     def self.check_style: (StyleBuilder style) -> void
 
+    # : (untyped name) -> void
+    def self.check_font_name: (untyped name) -> void
+
+    # Checks the font that a workbook is created with: its name, its options, or an object of another kind, which warns elsewhere.
+    # : (untyped font) -> void
+    def self.check_default_font: (untyped font) -> void
+
+    # : (String name) -> void
+    def self.check_custom_property: (String name) -> void
+
     # Checks that a table has one row for its header and one for its totals at most, and a row
     # besides them, and that the filter of its
     # sheet, which a sheet has next to the ones of its tables, is apart from it.

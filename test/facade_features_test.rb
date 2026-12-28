@@ -6618,4 +6618,62 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([problem], sheet_notes { |s| s.row([1], cell_styles: [options]) })
     assert_equal([problem], sheet_notes { |s| s.row([1], row_style: options) })
   end
+
+  # Returns the warnings of a call on a workbook in a build and in a stream, which are the same, or the message of its error.
+  def workbook_notes(&block)
+    notes = %i[build write].map do |method|
+      message = nil
+      warnings = capture_warnings do
+        Xlsxrb.public_send(method) do |w|
+          block.call(w)
+          w.sheet("S") { |s| s.row([1]) }
+        end
+      rescue ArgumentError => e
+        message = e.message
+      end
+      message || warnings.scan(/DEPRECATION\] (.*?) (?:It will|Excel does)/).flatten
+    end
+    assert_equal(notes[0], notes[1])
+    notes[0]
+  end
+
+  test "a setter of options says what it takes when it is given something else" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    form = "a Hash of options, or the object that a sheet or a workbook holds for them"
+    %i[core_properties app_properties workbook_properties workbook_protection workbook_view calculation_properties].each do |name|
+      assert_equal("#{name}=: takes #{form}, got \"x\"", workbook_notes { |w| w.public_send(:"#{name}=", "x") })
+      assert_equal("#{name}=: takes #{form}, got [1]", workbook_notes { |w| w.public_send(:"#{name}=", [1]) })
+      assert_equal([[], [], []], [nil, {}, []].map { |none| workbook_notes { |w| w.public_send(:"#{name}=", none) } })
+    end
+    %i[page_margins header_footer print_options print_titles sheet_properties sheet_view outline_properties sort_state].each do |name|
+      assert_equal("#{name}=: takes #{form}, got 1", sheet_notes { |s| s.public_send(:"#{name}=", 1) })
+    end
+    held = Struct.new(:title).new("T")
+    assert_equal("T", Xlsxrb.build { |w| w.sheet("S") && w.core_properties = held }.core_properties.title)
+  end
+
+  test "values that a workbook writes as they are given warn" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    {
+      "tab_ratio=: takes an Integer in 0..1000, got \"a\"." => ->(w) { w.tab_ratio = "a" },
+      "tab_ratio=: takes an Integer in 0..1000, got -1." => ->(w) { w.tab_ratio = -1 },
+      "The tab_ratio 1001 is more than 1000." => ->(w) { w.tab_ratio = 1001 },
+      "show_sheet_tabs=: takes true or false, got \"no\"." => ->(w) { w.show_sheet_tabs = "no" },
+      "the name of a custom property: takes a String or a Symbol, got 1." => ->(w) { w.custom_property(1, "x") },
+      "the value of a custom property: takes a text, a number, true, false, or a date, got [1]." => ->(w) { w.custom_property("a", [1]) },
+      "A custom property has an empty name." => ->(w) { w.custom_property("", "x") },
+      "The font name \"\" is empty." => ->(w) { w.default_font("", 11) },
+      "The font name \"#{"a" * 32}\" has 32 characters, more than 31." => ->(w) { w.default_font(name: "a" * 32) }
+    }.each { |note, call| assert_equal([note], workbook_notes(&call)) }
+    assert_equal(["The font name \"\" is empty."], workbook_notes { |w| w.style(:a, font_name: "") })
+    assert_equal([[], [], []], [nil, 0, 1000].map { |ratio| workbook_notes { |w| w.tab_ratio = ratio } })
+    [1, 1.5, "a", :a, true, Date.new(2026, 1, 2), Time.at(0)].each { |value| assert_equal([], workbook_notes { |w| w.custom_property("a", value) }) }
+
+    font = capture_warnings { Xlsxrb.build(default_font: "") { |w| w.sheet("S") } }
+    assert_match(/The font name "" is empty/, font)
+    assert_equal("", capture_warnings { Xlsxrb.build(default_font: "", strict_excel_mode: false) { |w| w.sheet("S") } })
+    assert_equal(font.scan("is empty").size, capture_warnings { Xlsxrb.write(default_font: "") { |w| w.sheet("S") } }.scan("is empty").size)
+  end
 end

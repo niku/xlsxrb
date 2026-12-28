@@ -2651,6 +2651,40 @@ module Xlsxrb
       links << link
     end
 
+    # Returns the options that a setter such as +page_margins=+ is given, as a Hash. nil and false give none.
+    #
+    # @raise [ArgumentError] If +value+ is nothing that a Hash can be made of.
+    # @api private
+    #: (String what, untyped value) -> Hash[untyped, untyped]
+    def self.given_options(what, value)
+      return {} unless value
+
+      pairs = !value.is_a?(Range) && (!value.is_a?(Array) || value.all?(Array))
+      return value.to_h if pairs && value.respond_to?(:to_h)
+
+      reject_value(what, "a Hash of options, or the object that a sheet or a workbook holds for them", value)
+    end
+
+    # Warns if +value+ is not what the attribute +name+ of +klass+ takes. nil gives no value.
+    #
+    # @api private
+    #: (untyped klass, Symbol name, untyped value) -> void
+    def self.warn_attribute_value(klass, name, value)
+      form = value_form(klass::ATTRIBUTE_TYPES.fetch(name), value)
+      warn_value("#{name}=", form, value) if form
+    end
+
+    # Warns for the value of a custom property that is written with to_s though it is no text.
+    #
+    # @api private
+    #: (untyped value, untyped type) -> void
+    def self.warn_custom_property_value(value, type)
+      return unless type.nil? || type.equal?(:string)
+      return if [String, Symbol, Numeric, Time, Date].any? { |kind| value.is_a?(kind) } || true.equal?(value) || false.equal?(value)
+
+      warn_value("the value of a custom property", "a text, a number, true, false, or a date", value)
+    end
+
     # Returns the name of a style, a protected range, or a defined name as a String, and warns for
     # one that is neither a String nor a Symbol.
     #

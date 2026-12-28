@@ -152,6 +152,7 @@ module Xlsxrb
       #: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Elements::Styles? styles) -> void
       def check_book(sheets, defined_names, styles)
         defined_names.each { |defined| check_formulas("the defined name #{defined.name}", defined.value, :name) }
+        styles&.fonts&.each { |font| check_font_name(font.name) }
         styles&.number_formats&.each_value { |code| refuse("The number format #{shown(code)}", number_format_problem(code)) }
         indexes = sheets.flat_map { |sheet| format_indexes(rules: sheet.conditional_formats, tables: sheet.tables, filters: sheet.filter_columns, sort_state: sheet.sort_state) }
         check_format_indexes(indexes, styles ? styles.differential_formats.size : 0)
@@ -380,7 +381,28 @@ module Xlsxrb
       def check_style(style)
         code = style.number_format
         refuse("The number format #{shown(code)}", number_format_problem(code)) if code.is_a?(String)
-        check_length("The font name #{shown(style.font_name)}", :font_name, style.font_name)
+        check_font_name(style.font_name)
+      end
+
+      #: (untyped name) -> void
+      def check_font_name(name)
+        return if name.nil?
+
+        what = "The font name #{shown(name.to_s)}"
+        return refuse(what, "is empty") if name.to_s.empty?
+
+        check_length(what, :font_name, name)
+      end
+
+      # Checks the font that a workbook is created with: its name, its options, or an object of another kind, which warns elsewhere.
+      #: (untyped font) -> void
+      def check_default_font(font)
+        check_font_name(font.is_a?(Hash) ? font[:name] : font)
+      end
+
+      #: (String name) -> void
+      def check_custom_property(name)
+        refuse("A custom property", "has an empty name") if name.empty?
       end
 
       # Checks that a table has one row for its header and one for its totals at most, and a row

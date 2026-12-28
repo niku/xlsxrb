@@ -155,7 +155,9 @@ module Xlsxrb
       @current_row_hidden = false
       @current_cells = {}
       @styles = {} # { style_name => StyleBuilder }
-      @style_writer = Ooxml::Writer.new(default_font: DslHelpers.given_default_font(default_font))
+      default_font = DslHelpers.given_default_font(default_font)
+      ExcelInput.check_default_font(default_font) if strict_excel_mode
+      @style_writer = Ooxml::Writer.new(default_font: default_font)
       # The styles of a Date and of a Time that have no style of their own are registered when the row
       # writer first asks for one, so a workbook without dates has the styles a built one has.
       @style_name_to_id = Hash.new { |_ids, name| register_default_date_style(name) }
@@ -231,6 +233,7 @@ module Xlsxrb
     #: (bool? visible) -> bool?
     def show_sheet_tabs=(visible)
       check_open!
+      DslHelpers.warn_attribute_value(Elements::WorkbookView, :show_sheet_tabs, visible)
       @workbook_view[:show_sheet_tabs] = visible
       visible
     end
@@ -262,6 +265,7 @@ module Xlsxrb
     def tab_ratio=(ratio)
       check_open!
       ExcelInput.check_tab_ratio(ratio) if @strict_excel_mode
+      DslHelpers.warn_attribute_value(Elements::WorkbookView, :tab_ratio, ratio) unless ratio.is_a?(Integer) && ratio.positive?
       @workbook_view[:tab_ratio] = ratio
       ratio
     end
@@ -301,7 +305,7 @@ module Xlsxrb
     #: (untyped props) -> void
     def workbook_properties=(props)
       check_open!
-      h = props.respond_to?(:to_h) ? props.to_h : (props || {})
+      h = DslHelpers.given_options("workbook_properties=", props)
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
       check_date1904_before_sheets!(validated[:date1904])
@@ -340,7 +344,7 @@ module Xlsxrb
     #: (untyped view) -> void
     def workbook_view=(view)
       check_open!
-      h = view.respond_to?(:to_h) ? view.to_h : (view || {})
+      h = DslHelpers.given_options("workbook_view=", view)
       validated = DslHelpers.workbook_view_keywords(h)
       @workbook_view = validated
       @active_sheet = @workbook_view[:active_sheet_index]
@@ -376,6 +380,7 @@ module Xlsxrb
     #: (untyped props) -> void
     def calculation_properties=(props)
       check_open!
+      props = DslHelpers.given_options("calculation_properties=", props) unless props.is_a?(Elements::CalculationProperties)
       @calc_properties = DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, props, "calculation_properties=")
       @settings.assigned(:calculation_properties, props)
       nil
@@ -493,6 +498,7 @@ module Xlsxrb
       check_open!
       font_opts = name.is_a?(Hash) ? name.merge(opts) : opts
       DslHelpers.default_font_options(font_opts, name: (name unless name.is_a?(Hash)), size: size)
+      ExcelInput.check_font_name(name.nil? || name.is_a?(Hash) ? font_opts[:name] : name) if @strict_excel_mode
       @style_writer.default_font(name, size, **opts)
     end
 
@@ -1212,7 +1218,7 @@ module Xlsxrb
         if opts.nil?
           @writer.__send__(:_sheet_clear_print_titles, sheet: @sheet_name)
         else
-          @writer.__send__(:_sheet_print_titles=, opts.to_h)
+          @writer.__send__(:_sheet_print_titles=, DslHelpers.given_options("print_titles=", opts))
         end
         opts
       end
@@ -2257,7 +2263,7 @@ module Xlsxrb
     #: (untyped opts) -> void
     def workbook_protection=(opts)
       check_open!
-      @workbook_protection = opts.is_a?(Elements::MetadataRecord) ? opts.to_h : (opts && DslHelpers.normalize_workbook_protection(opts))
+      @workbook_protection = opts.is_a?(Elements::MetadataRecord) ? opts.to_h : (opts && DslHelpers.normalize_workbook_protection(DslHelpers.given_options("workbook_protection=", opts)))
       @settings.assigned(:workbook_protection, opts)
     end
 
@@ -2291,7 +2297,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::CoreProperties | nil props) -> void
     def core_properties=(props)
       check_open!
-      h = props.respond_to?(:to_h) ? props.to_h : (props || {})
+      h = DslHelpers.given_options("core_properties=", props)
       validated = DslHelpers.check_option_types(:core_properties, DslHelpers.validate_strict_keywords(Elements::CoreProperties, h))
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
       validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
@@ -2327,7 +2333,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::AppProperties | nil props) -> void
     def app_properties=(props)
       check_open!
-      h = props.respond_to?(:to_h) ? props.to_h : (props || {})
+      h = DslHelpers.given_options("app_properties=", props)
       @app_properties = DslHelpers.normalize_app_properties(h)
       @settings.assigned(:app_properties, props)
       nil
@@ -2350,9 +2356,14 @@ module Xlsxrb
 
       DslHelpers.check_option_types(:custom_property, { link_target: link_target })
 
-      DslHelpers.check_custom_property_name!(name.to_s, @custom_properties.map(&:name)) if @strict_excel_mode
+      name = DslHelpers.given_name("the name of a custom property", name)
+      if @strict_excel_mode
+        DslHelpers.check_custom_property_name!(name, @custom_properties.map(&:name))
+        ExcelInput.check_custom_property(name)
+      end
+      DslHelpers.warn_custom_property_value(value, type)
 
-      prop = Elements::CustomProperty.new(name: name.to_s, value: value, type: type, link_target: link_target)
+      prop = Elements::CustomProperty.new(name: name, value: value, type: type, link_target: link_target)
       DslHelpers.add_custom_property(@custom_properties, prop)
     end
 
@@ -2709,7 +2720,7 @@ module Xlsxrb
 
     def _sheet_outline_properties=(opts)
       sheet if @current_sheet.nil?
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      h = DslHelpers.given_options("outline_properties=", opts)
       validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
       @current_settings.merged(:outline_properties, @current_sheet_properties[:outline_properties], validated)
       _sheet_outline_properties(**validated)
@@ -2801,7 +2812,7 @@ module Xlsxrb
       if opts.nil?
         @current_sort_state = nil
       else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        h = DslHelpers.given_options("sort_state=", opts)
         validated = DslHelpers.sort_state_keywords(h)
         DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
         @current_sort_state = DslHelpers.sort_state_options(validated)
@@ -3050,7 +3061,7 @@ module Xlsxrb
       if opts.nil?
         @current_page_margins = nil
       else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        h = DslHelpers.given_options("page_margins=", opts)
         @current_page_margins = DslHelpers::DEFAULT_PAGE_MARGINS.merge(DslHelpers.normalize_page_margins(**h))
       end
       @current_settings.assigned(:page_margins, opts)
@@ -3091,7 +3102,7 @@ module Xlsxrb
 
     def _sheet_header_footer=(opts)
       sheet if @current_sheet.nil?
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      h = DslHelpers.given_options("header_footer=", opts)
       @current_header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, h)
       ExcelInput.check_header_footer(@current_header_footer) if @strict_excel_mode
       DslHelpers.warn_unshown_header_footer(@current_header_footer, opts)
@@ -3110,7 +3121,7 @@ module Xlsxrb
 
     def _sheet_print_options=(opts)
       sheet if @current_sheet.nil?
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      h = DslHelpers.given_options("print_options=", opts)
       @current_print_options = DslHelpers.validate_strict_keywords(Elements::PrintOptions, h)
       @current_settings.assigned(:print_options, opts)
       nil
@@ -3134,7 +3145,7 @@ module Xlsxrb
       elsif opts == true
         @current_sheet_protection = DslHelpers.normalize_protection_options({ sheet: true }, element_class: Elements::SheetProtection)
       else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        h = DslHelpers.given_options("sheet_protection=", opts)
         @current_sheet_protection = DslHelpers.normalize_protection_options(h, element_class: Elements::SheetProtection)
       end
       @current_settings.assigned(:sheet_protection, opts)
@@ -3288,7 +3299,7 @@ module Xlsxrb
     def _sheet_sheet_properties=(opts)
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("sheet_properties=")
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      h = DslHelpers.given_options("sheet_properties=", opts)
       validated = DslHelpers.normalize_sheet_properties_options(h)
       validated[:page_setup_properties] = (validated[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
       @current_sheet_properties = validated
@@ -3309,7 +3320,7 @@ module Xlsxrb
     def _sheet_sheet_view=(opts)
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("sheet_view=")
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      h = DslHelpers.given_options("sheet_view=", opts)
       @current_sheet_view = DslHelpers.sheet_view_attributes(h)
       @current_settings.assigned(:sheet_view, opts)
       nil

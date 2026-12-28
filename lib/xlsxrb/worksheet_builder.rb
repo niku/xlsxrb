@@ -516,7 +516,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void
     def outline_properties=(opts)
       check_open!
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      h = DslHelpers.given_options("outline_properties=", opts)
       validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
       @settings.merged(:outline_properties, @sheet_properties[:outline_properties], validated)
       outline_properties(**validated)
@@ -666,7 +666,7 @@ module Xlsxrb
       if opts.nil?
         @sort_state = nil
       else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        h = DslHelpers.given_options("sort_state=", opts)
         validated = DslHelpers.sort_state_keywords(h)
         DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
         @sort_state = DslHelpers.sort_state_options(validated)
@@ -1118,7 +1118,7 @@ module Xlsxrb
       if opts.nil?
         @page_margins = nil
       else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        h = DslHelpers.given_options("page_margins=", opts)
         @page_margins = DslHelpers::DEFAULT_PAGE_MARGINS.merge(DslHelpers.normalize_page_margins(**h))
       end
       @settings.assigned(:page_margins, opts)
@@ -1221,7 +1221,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::HeaderFooter | nil opts) -> void
     def header_footer=(opts)
       check_open!
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      h = DslHelpers.given_options("header_footer=", opts)
       @header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, h)
       ExcelInput.check_header_footer(@header_footer) if @strict_excel_mode
       DslHelpers.warn_unshown_header_footer(@header_footer, opts)
@@ -1256,7 +1256,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::PrintOptions | nil opts) -> void
     def print_options=(opts)
       check_open!
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      h = DslHelpers.given_options("print_options=", opts)
       @print_options = DslHelpers.validate_strict_keywords(Elements::PrintOptions, h)
       @settings.assigned(:print_options, opts)
       nil
@@ -1352,7 +1352,7 @@ module Xlsxrb
       if opts.nil?
         @print_titles = nil
       else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        h = DslHelpers.given_options("print_titles=", opts)
         @settings.merged(:print_titles, @print_titles.to_h, h)
         print_titles(**h)
       end
@@ -1394,7 +1394,7 @@ module Xlsxrb
       elsif opts == true
         @sheet_protection = DslHelpers.normalize_protection_options({ sheet: true }, element_class: Elements::SheetProtection)
       else
-        h = opts.respond_to?(:to_h) ? opts.to_h : opts
+        h = DslHelpers.given_options("sheet_protection=", opts)
         @sheet_protection = DslHelpers.normalize_protection_options(h, element_class: Elements::SheetProtection)
       end
       @settings.assigned(:sheet_protection, opts)
@@ -1642,7 +1642,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::SheetProperties | nil opts) -> void
     def sheet_properties=(opts)
       check_open!
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      h = DslHelpers.given_options("sheet_properties=", opts)
       validated = DslHelpers.normalize_sheet_properties_options(h)
       validated[:page_setup_properties] = (validated[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
       @sheet_properties = validated
@@ -1677,7 +1677,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::SheetView | nil opts) -> void
     def sheet_view=(opts)
       check_open!
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
+      h = DslHelpers.given_options("sheet_view=", opts)
       @sheet_view = DslHelpers.sheet_view_attributes(h)
       @settings.assigned(:sheet_view, opts)
       nil
