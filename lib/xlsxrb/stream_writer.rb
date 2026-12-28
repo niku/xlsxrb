@@ -165,6 +165,7 @@ module Xlsxrb
       # The styles of a Date and of a Time that have no style of their own are registered when the row
       # writer first asks for one, so a workbook without dates has the styles a built one has.
       @style_name_to_id = Hash.new { |_ids, name| register_default_date_style(name) }
+      @named_xf_ids = {} #: Hash[String, Integer]
       @has_named_cell_styles = false
       @time_like_style_ids = {} # cell style id or column style name => style id for Time-like values, see time_like_style_id
       # Workbook-level settings
@@ -475,7 +476,7 @@ module Xlsxrb
       yield style_builder if block_given?
       ExcelInput.check_style(style_builder) if @strict_excel_mode
       DslHelpers.warn_replaced_style(style_name, @styles[style_name], style_builder)
-      _, style_id = StyleBuilder.register_named_cell_style(
+      xf_id, style_id = StyleBuilder.register_named_cell_style(
         style_builder, @style_writer,
         name: style_name,
         builtin_id: builtin_id,
@@ -483,6 +484,7 @@ module Xlsxrb
         hidden: hidden,
         custom_builtin: custom_builtin
       )
+      @named_xf_ids[style_name] = xf_id
       @styles[style_name] = style_builder
       @style_name_to_id[style_name] = style_id
       @style_name_to_id.delete("#{style_name}__xlsxrb_date")
@@ -3570,7 +3572,7 @@ module Xlsxrb
       unless @style_name_to_id.key?(variant_name)
         variant_builder = style_builder.with_number_format(variant_name, DslHelpers::TIME_NUMBER_FORMAT)
         @styles[variant_name] = variant_builder
-        @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer)
+        @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer, xf_id: DslHelpers.named_xf_id(variant_name, @named_xf_ids))
       end
       @style_name_to_id.fetch(variant_name)
     end
@@ -3615,7 +3617,7 @@ module Xlsxrb
                          unless @style_name_to_id.key?(variant_name)
                            variant_builder = @styles[style_name.to_s].with_number_format(variant_name, number_format)
                            @styles[variant_name] = variant_builder
-                           @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer)
+                           @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer, xf_id: DslHelpers.named_xf_id(variant_name, @named_xf_ids))
                          end
                          variant_name
                        elsif from_column || style_name.start_with?("__xlsxrb_")

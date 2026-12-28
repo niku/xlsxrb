@@ -1303,6 +1303,13 @@ module Xlsxrb
     # : (untyped value, String style_name, StyleBuilder? style_builder) -> [String, String]?
     def self.date_style_variant: (untyped value, String style_name, StyleBuilder? style_builder) -> [ String, String ]?
 
+    # Returns the base format of the style +name+ if it is the variant for dates of one of the named cell
+    # styles, whose base formats +xf_ids+ has: a cell with the variant has the named style too.
+    #
+    # @api private
+    # : (String name, Hash[String, Integer] xf_ids) -> Integer
+    def self.named_xf_id: (String name, Hash[String, Integer] xf_ids) -> Integer
+
     # Validates row index and height against Excel limits in strict mode.
     #
     # @param row_index [Integer]

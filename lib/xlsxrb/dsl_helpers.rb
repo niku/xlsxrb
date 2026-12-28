@@ -2388,6 +2388,16 @@ module Xlsxrb
       end
     end
 
+    # Returns the base format of the style +name+ if it is the variant for dates of one of the named cell
+    # styles, whose base formats +xf_ids+ has: a cell with the variant has the named style too.
+    #
+    # @api private
+    #: (String name, Hash[String, Integer] xf_ids) -> Integer
+    def self.named_xf_id(name, xf_ids)
+      base = name.delete_suffix("__xlsxrb_date").delete_suffix("__xlsxrb_time")
+      base == name ? 0 : xf_ids.fetch(base, 0)
+    end
+
     # Validates row index and height against Excel limits in strict mode.
     #
     # @param row_index [Integer]

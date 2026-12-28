@@ -8949,6 +8949,24 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a date in a cell with a named style keeps the name of the style" do
+    define = lambda do |w|
+      w.cell_style("Input", builtin_id: 20, bold: true)
+      w.style("plain", italic: true)
+      w.sheet("S") do |s|
+        s.column(3, column_style: "Input")
+        s.row([1, Date.new(2026, 1, 2), Time.utc(2026, 1, 2)], cell_styles: ["Input"] * 3)
+        s.row([Date.new(2026, 1, 2)], row_style: "Input")
+        s.row([nil, nil, nil, Date.new(2026, 1, 2)])
+        s.row([Date.new(2026, 1, 2)], cell_styles: ["plain"])
+      end
+    end
+    [Xlsxrb.build(&define), Xlsxrb.load(StringIO.new(Xlsxrb.write(&define)))].each do |workbook|
+      ids = workbook[0].rows.map { |row| row.cells.map { |cell| workbook.styles.cell_formats[cell.style_index].cell_style_format_id.to_i } }
+      assert_equal([[1, 1, 1], [1], [1], [0]], ids)
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

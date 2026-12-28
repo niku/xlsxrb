@@ -303,6 +303,7 @@
 - `errors` of a workbook reports a frozen or split pane with a size that is no number, and a sheet name or a cell with bytes that are no characters. It raised `ArgumentError` for the texts, and writing the pane raised `NoMethodError`.
 - `page_setup =` with `fit_to_width:` or `fit_to_height:` scales the sheet to those pages, as the method form does. Excel did not use the numbers. In a stream it has to come before the first row, and warns after it.
 - A formula with a `Date` or a `Time` as its `cached_value:` shows a date, as a cell with the value does. Without a number format it showed the serial number.
+- A date in a cell with a named style of `cell_style` keeps the style. The format with the date had no name in Excel.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

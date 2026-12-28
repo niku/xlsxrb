@@ -1113,8 +1113,9 @@ module Xlsxrb
       temp_writer = Ooxml::Writer.new(default_font: @default_font)
       style_name_to_id = {}
       named_builders = {}
+      named_xf_ids = {} #: Hash[String, Integer]
       @named_cell_styles.each do |entry|
-        _, style_id = StyleBuilder.register_named_cell_style(
+        named_xf_ids[entry[:name]], style_id = StyleBuilder.register_named_cell_style(
           entry[:builder], temp_writer,
           name: entry[:name],
           builtin_id: entry[:builtin_id],
@@ -1128,7 +1129,7 @@ module Xlsxrb
       all_style_builders.each do |name, builder|
         next if named_builders[name.to_s].equal?(builder)
 
-        style_id = builder.register_with(temp_writer)
+        style_id = builder.register_with(temp_writer, xf_id: DslHelpers.named_xf_id(name.to_s, named_xf_ids))
         style_name_to_id[name.to_s] = style_id
       end
 
