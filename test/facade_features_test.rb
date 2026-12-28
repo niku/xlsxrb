@@ -8240,6 +8240,46 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(%w[https://example.com/a https://example.com/b], %w[A1 B1].map { |ref| sheet[ref].hyperlink.url })
   end
 
+  test "errors reports a cell format, a column, and a table that Excel does not open" do
+    workbook = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row(%w[a b]) } }))
+    messages = ->(changed) { changed.errors.map(&:message) }
+    formats = workbook.styles.cell_formats
+    broken = workbook.styles.with(cell_formats: [*formats, formats[0].with(font_id: 1), formats[0].with(fill_id: 2, border_id: -1)])
+    assert_equal(
+      [
+        "cell format 1: font_id 1 is not in the fonts of the workbook (0..0)",
+        "cell format 2: fill_id 2 is not in the fills of the workbook (0..1)",
+        "cell format 2: border_id -1 is not in the borders of the workbook (0..0)"
+      ],
+      messages.call(workbook.with(styles: broken))
+    )
+    sheet = ->(changes) { messages.call(workbook.with(sheets: [workbook[0].with(**changes)])) }
+    column = ->(last) { Xlsxrb::Elements::Column.new(index: 5, end_index: last, width: 9) }
+    assert_equal([[], [], []], [nil, 5, 6].map { |last| sheet.call({ columns: [column.call(last)] }) })
+    assert_equal(["end_index 4 is before the index of the column, 5"], sheet.call({ columns: [column.call(4)] }))
+    assert_equal(['table "Sales" has no columns'], sheet.call({ tables: [Xlsxrb::Elements::Table.new(ref: "A1:B2", name: "Sales")] }))
+  end
+
+  test "a sheet takes Hashes for its parts, and errors reports objects of another class" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    workbook = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row(%w[a b]) } }))
+    sheet = workbook[0]
+    messages = ->(changes) { workbook.with(sheets: [sheet.with(**changes)]).errors.map(&:message) }
+    { rows: "Row", columns: "Column", images: "Image", tables: "Table", conditional_formats: "ConditionalFormat", sparkline_groups: "SparklineGroup" }.each do |name, klass|
+      assert_equal(["#{name} must hold Xlsxrb::Elements::#{klass} objects only (got String, Array)"], messages.call({ name => ["x", [1], "y"] }))
+    end
+    assert_equal(["cells must hold Xlsxrb::Elements::Cell objects only (got Integer)"], messages.call({ rows: [sheet.rows[0].with(cells: [1])] }))
+    changed = sheet.with(columns: [{ index: 0, width: 30 }], images: [{ data: "x", filename: "a.png" }], conditional_formats: [{ sqref: "A1", type: :unique_values }])
+    assert_equal([30, "a.png", :unique_values], [changed.columns[0].width, changed.images[0].filename, changed.conditional_formats[0].type])
+    %i[columns images tables conditional_formats sparkline_groups merged_cells row_breaks column_breaks cell_watches].each do |name|
+      ["A1", 1, { index: 0 }].each do |value|
+        assert_raise(ArgumentError.new("#{name} must be an Array (got #{value.inspect})")) { sheet.with(name => value) }
+      end
+    end
+    assert_raise(ArgumentError.new('hyperlinks must be a Hash with cell references as keys, or an Array of links (got "A1")')) { sheet.with(hyperlinks: "A1") }
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

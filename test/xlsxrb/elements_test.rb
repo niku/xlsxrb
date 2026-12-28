@@ -5107,7 +5107,7 @@ class ElementsTest < Test::Unit::TestCase
       hyperlinks: { "A1:B1" => "https://example.com" },
       tables: [
         { name: "Sales", ref: "A1:B3", columns: %w[a b], header_row_count: 0 }, { name: "Costs", ref: "D1:E3", columns: %w[c d], header_row_count: 0 },
-        { name: "NoColumns", ref: "K1:L2", columns: [] }
+        { name: "Rates", ref: "K1:L2", columns: %w[e f], header_row_count: 0 }
       ],
       merged_cells: ["G1:H1"],
       auto_filter: "A11:B13",
@@ -5175,7 +5175,7 @@ class ElementsTest < Test::Unit::TestCase
     )
 
     bad_table = Xlsxrb::Elements::Worksheet.new(name: "Table", tables: [{ name: "Sales", ref: "A0", columns: [] }])
-    assert_equal(['Sheet "Table" (index 0): Invalid table range: "A0"'], Xlsxrb::Elements::Workbook.validate([bad_table]).map(&:to_s))
+    assert_equal(['Sheet "Table" (index 0): table "Sales" has no columns', 'Sheet "Table" (index 0): Invalid table range: "A0"'], Xlsxrb::Elements::Workbook.validate([bad_table]).map(&:to_s))
     taken = Xlsxrb::Elements::Worksheet.new(name: "Table", tables: [{ name: "Sales", ref: "A1:A2", columns: ["a"], header_row_count: 0 }])
     names = [Xlsxrb::Elements::DefinedName.new(name: "SALES", value: "1")]
     assert_equal(Xlsxrb::DslHelpers.table_defined_name_collisions(taken.tables, names), Xlsxrb::Elements::Workbook.validate([taken], defined_names: names).map(&:to_s))

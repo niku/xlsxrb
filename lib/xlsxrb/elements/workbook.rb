@@ -75,7 +75,15 @@ module Xlsxrb
         fonts: "font", fills: "fill", borders: "border", cell_formats: "cell_format", cell_style_formats: "cell_style_format",
         differential_formats: "differential_format"
       }.freeze
-      private_constant :SHEET_SETTINGS, :SHEET_PARTS, :TYPED_PARTS, :STYLE_PARTS
+      # The attributes of a sheet that hold any object they are given, each with the class it needs.
+      PART_CLASSES = {
+        rows: :Row, columns: :Column, images: :Image, tables: :Table, conditional_formats: :ConditionalFormat,
+        sparkline_groups: :SparklineGroup
+      }.freeze
+      # The attributes of a cell format that name an entry of another list of the styles, each with that
+      # list and the number of entries a file has when the list is empty.
+      FORMAT_PARTS = { font_id: [:fonts, 1].freeze, fill_id: [:fills, 2].freeze, border_id: [:borders, 1].freeze }.freeze
+      private_constant :SHEET_SETTINGS, :SHEET_PARTS, :TYPED_PARTS, :STYLE_PARTS, :FORMAT_PARTS, :PART_CLASSES
       private_constant :STALE_UNMAPPED_KEYS, :VALID_SHEET_STATES, :MERGE_RANGE_PATTERN
 
       # @param sheets [Array<Elements::Worksheet>] Worksheets in the workbook.
@@ -494,6 +502,9 @@ module Xlsxrb
         others = sheets.grep_v(Worksheet)
         return [error("sheets must hold Worksheet objects only (got #{others.map(&:class).uniq.join(", ")})")] unless others.empty?
 
+        misplaced = sheets.each_with_index.flat_map { |sheet, index| misplaced_parts(sheet, index) }
+        return misplaced unless misplaced.empty?
+
         errs = [] #: Array[Elements::ValidationError]
         errs << error("workbook must have at least one visible sheet") if sheets.none? { |s| s.state == :visible }
         validate_duplicate_sheet_names_into(sheets, errs)
@@ -520,6 +531,28 @@ module Xlsxrb
         #: (String message, **untyped at) -> Elements::ValidationError
         def error(message, **at)
           ValidationError.new(message: message, **at)
+        end
+
+        # Returns an error for each list of a sheet that holds objects of another class. The other checks
+        # ask the parts of a sheet for their attributes, so they need the right ones.
+        #: (Elements::Worksheet sheet, Integer index) -> Array[Elements::ValidationError]
+        def misplaced_parts(sheet, index)
+          at = { sheet_index: index, sheet_name: sheet.name }
+          errs = PART_CLASSES.filter_map do |name, class_name|
+            klass = Elements.const_get(class_name)
+            parts = sheet.public_send(name)
+            error(misplaced_message(name, klass, parts), **at) unless !parts.is_a?(Array) || parts.all?(klass)
+          end
+          rows = sheet.rows
+          return errs unless errs.empty? && rows.is_a?(Array)
+
+          row = rows.find { |entry| entry.cells.is_a?(Array) && !entry.cells.all?(Cell) }
+          row ? [error(misplaced_message(:cells, Cell, row.cells), **at, row_index: row.index)] : errs
+        end
+
+        #: (Symbol name, untyped klass, Array[untyped] parts) -> String
+        def misplaced_message(name, klass, parts)
+          "#{name} must hold #{klass} objects only (got #{parts.grep_v(klass).map(&:class).uniq.join(", ")})"
         end
 
         #: (Array[Elements::Worksheet] sheets, Array[Elements::ValidationError] errs) -> void
@@ -666,7 +699,10 @@ module Xlsxrb
           TYPED_PARTS.each do |name, method|
             [*sheet.public_send(name)].each { |part| DslHelpers.option_type_problems(method, part.to_h).each { |problem| errs << error(problem, **at) } }
           end
-          sheet.tables.each { |table| errs << error("table #{table.name.inspect} has no ref", **at) if table.ref.nil? }
+          sheet.tables.each do |table|
+            errs << error("table #{table.name.inspect} has no ref", **at) if table.ref.nil?
+            errs << error("table #{table.name.inspect} has no columns", **at) if table.columns.empty?
+          end
           sheet.comments.each { |comment| errs << error("a comment has no ref", **at) if comment.ref.nil? }
           sheet.images.each { |image| errs << error("an image has no data", **at) unless image.data.is_a?(String) || (image.data.nil? && image.unmapped_data[:link]) }
           sheet.hyperlinks.each_value { |link| DslHelpers.option_type_problems(:hyperlink, link.to_h).each { |problem| errs << error(problem, **at) } }
@@ -814,6 +850,8 @@ module Xlsxrb
             # A column that Excel shows with its largest width, 255, has a part of a character for its margins as well.
             w = col.width
             errs << error("width #{w.inspect} must be between 0 and 256 characters", **at_column) unless w.nil? || (0..256).cover?(w)
+            last = col.end_index
+            errs << error("end_index #{last} is before the index of the column, #{col.index}", **at_column) if last.is_a?(Integer) && col.index.is_a?(Integer) && last < col.index
             validate_outline_level_into(col.outline_level, at_column, errs)
             validate_style_index_into(col.style_index, styled, at_column, errs)
           end
@@ -869,11 +907,19 @@ module Xlsxrb
           errs << error("the cells of a row must be in the order of their columns, one for each, and this one is after column #{pair[0]}", **at, column_index: pair[1]) if pair
         end
 
-        # Reports the enumeration values of fonts, fills, borders, and alignments that no style has.
+        # Reports the fonts, fills, borders, and alignments whose enumeration values no style has, and the
+        # cell formats that name a font, fill, or border the workbook does not have.
         #: (Elements::Styles styles, Array[Elements::ValidationError] errs) -> void
         def validate_style_values_into(styles, errs)
           STYLE_PARTS.each do |name, label|
             DslHelpers.enum_problems(styles.public_send(name)).each { |problem| errs << error("#{label}: #{problem}") }
+          end
+          FORMAT_PARTS.each do |attr, (name, written)|
+            last = [styles.public_send(name).size, written].max - 1
+            styles.cell_formats.each_with_index do |format, index|
+              id = format.public_send(attr)
+              errs << error("cell format #{index}: #{attr} #{id} is not in the #{name} of the workbook (0..#{last})") if id.is_a?(Integer) && !id.between?(0, last)
+            end
           end
         end
 

@@ -70,6 +70,13 @@ module Xlsxrb
       # The entries of the styles that hold enumeration values, each with the name for messages.
       STYLE_PARTS: untyped
 
+      # The attributes of a sheet that hold any object they are given, each with the class it needs.
+      PART_CLASSES: untyped
+
+      # The attributes of a cell format that name an entry of another list of the styles, each with that
+      # list and the number of entries a file has when the list is empty.
+      FORMAT_PARTS: untyped
+
       # @param sheets [Array<Elements::Worksheet>] Worksheets in the workbook.
       # @param shared_strings [Array<String, Elements::RichText>] Shared strings table.
       # @param styles [Elements::Styles, Hash, nil] Styles definition.
@@ -368,6 +375,14 @@ module Xlsxrb
       # : (String message, **untyped at) -> Elements::ValidationError
       private def self.error: (String message, **untyped at) -> Elements::ValidationError
 
+      # Returns an error for each list of a sheet that holds objects of another class. The other checks
+      # ask the parts of a sheet for their attributes, so they need the right ones.
+      # : (Elements::Worksheet sheet, Integer index) -> Array[Elements::ValidationError]
+      private def self.misplaced_parts: (Elements::Worksheet sheet, Integer index) -> Array[Elements::ValidationError]
+
+      # : (Symbol name, untyped klass, Array[untyped] parts) -> String
+      private def self.misplaced_message: (Symbol name, untyped klass, Array[untyped] parts) -> String
+
       # : (Array[Elements::Worksheet] sheets, Array[Elements::ValidationError] errs) -> void
       private def self.validate_duplicate_sheet_names_into: (Array[Elements::Worksheet] sheets, Array[Elements::ValidationError] errs) -> void
 
@@ -424,7 +439,8 @@ module Xlsxrb
       # : (untyped index, Array[Elements::Cell] cells, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
       private def self.validate_cell_places_into: (untyped index, Array[Elements::Cell] cells, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
-      # Reports the enumeration values of fonts, fills, borders, and alignments that no style has.
+      # Reports the fonts, fills, borders, and alignments whose enumeration values no style has, and the
+      # cell formats that name a font, fill, or border the workbook does not have.
       # : (Elements::Styles styles, Array[Elements::ValidationError] errs) -> void
       private def self.validate_style_values_into: (Elements::Styles styles, Array[Elements::ValidationError] errs) -> void
 
