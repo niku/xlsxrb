@@ -128,7 +128,7 @@ class ExcelInputTest < Test::Unit::TestCase
 
   test "a build and a stream warn about a text that is too long for Excel, counted as Excel does" do
     assert_refused("The odd_header of a sheet has 256 characters, more than 255") { |s, _w| s.header_footer(odd_header: "\u{1F600}" * 128, odd_footer: "a" * 255) }
-    assert_refused("The even_footer of a sheet has 256 characters, more than 255") { |s, _w| s.header_footer = { even_footer: "a" * 256 } }
+    assert_refused("The even_footer of a sheet has 256 characters, more than 255") { |s, _w| s.header_footer = { even_footer: "a" * 256, different_odd_even: true } }
     assert_refused("The tooltip of the link on A1 has 256 characters, more than 255") do |s, _w|
       s.hyperlink("A1", "https://example.com/", tooltip: "a" * 256)
       s.hyperlink("A2", "https://example.com/", tooltip: "a" * 255)

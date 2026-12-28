@@ -2352,6 +2352,19 @@ module Xlsxrb
     # : (untyped key, String? written, String context) -> nil
     def self.warn_unwritten_keyword: (untyped key, String? written, String context) -> nil
 
+    # The texts of a header or footer that Excel shows only with a flag, by the flag.
+    HEADER_FOOTER_FLAGS: untyped
+
+    # Warns for the texts of the first page and of even pages that are given without the flag they need.
+    # A flag that is given as false is meant, as is a {Elements::HeaderFooter}, which may be one that was read.
+    #
+    # @param held [Hash{Symbol => Object}] The options of the header and footer so far.
+    # @param given [Hash, Elements::HeaderFooter, nil] What was given last.
+    # @return [void]
+    # @api private
+    # : (Hash[Symbol, untyped] held, untyped given) -> void
+    def self.warn_unshown_header_footer: (Hash[Symbol, untyped] held, untyped given) -> void
+
     # Returns the keywords of a chart as a chart holds them, with its parts as {chart_part}
     # returns them. The builders call this with the keywords of +chart+, and again with those
     # and what its block set; what it returns it takes again without a change.

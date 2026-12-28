@@ -1351,6 +1351,9 @@ module Xlsxrb
       # When called with no arguments, returns the {Elements::HeaderFooter} value object.
       # When called with keyword arguments, updates headers and footers and returns nil.
       #
+      # Excel shows +first_header:+ and +first_footer:+ with +different_first: true+, and +even_header:+ and
+      # +even_footer:+ with +different_odd_even: true+.
+      #
       # @param opts [Hash] Header and footer specifications.
       # @return [Elements::HeaderFooter, void]
       # @api public
@@ -3116,6 +3119,7 @@ module Xlsxrb
 
       @current_header_footer.merge!(DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts))
       ExcelInput.check_header_footer(opts) if @strict_excel_mode
+      DslHelpers.warn_unshown_header_footer(@current_header_footer, opts)
       @current_settings.called(:header_footer)
       nil
     end
@@ -3125,6 +3129,7 @@ module Xlsxrb
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @current_header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, h)
       ExcelInput.check_header_footer(@current_header_footer) if @strict_excel_mode
+      DslHelpers.warn_unshown_header_footer(@current_header_footer, opts)
       @current_settings.assigned(:header_footer, opts)
       nil
     end

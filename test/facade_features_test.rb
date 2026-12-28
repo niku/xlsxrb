@@ -3404,6 +3404,33 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "header_footer warns for a text of the first or even pages without the flag that shows it" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    message = ->(keys, flag) { "header_footer #{keys} without #{flag}: true is not shown by Excel. It will raise ArgumentError in version 0.4.0." }
+    cases = {
+      { first_header: "F" } => [message.call("first_header:", "different_first")],
+      { first_header: "F", first_footer: "G" } => [message.call("first_header: and first_footer:", "different_first")],
+      { even_footer: "E", first_footer: "G" } => [message.call("first_footer:", "different_first"), message.call("even_footer:", "different_odd_even")],
+      { even_header: "E", different_first: true } => [message.call("even_header:", "different_odd_even")],
+      { first_header: "F", different_first: true } => [], { first_header: "F", different_first: false } => [],
+      { even_header: "E", different_odd_even: true } => [], { odd_header: "O" } => [], { different_first: true } => [], { first_header: nil } => []
+    }
+    build = ->(&block) { Xlsxrb.build { |w| w.sheet("S", &block) } }
+    stream = ->(&block) { Xlsxrb.write(StringIO.new("".b)) { |w| w.sheet("S", &block) } }
+    [build, stream].each do |write|
+      cases.each do |given, expected|
+        [->(s) { s.header_footer(**given) }, ->(s) { s.header_footer = given }].each do |set|
+          warnings = capture_warnings { write.call { |s| set.call(s) } }
+          assert_equal(expected, warnings.scan(/DEPRECATION\] (.*)\n/).flatten, given.inspect)
+          warnings.each_line { |line| assert_match(/\A#{Regexp.escape(__FILE__)}:\d+: /, line) }
+        end
+      end
+      # A header that was read may have a text that its file does not show.
+      assert_equal("", capture_warnings { write.call { |s| s.header_footer = Xlsxrb::Elements::HeaderFooter.new(first_header: "F") } })
+    end
+  end
+
   def one_sheet_with_chart
     lambda do |w|
       w.sheet("S") do |s|

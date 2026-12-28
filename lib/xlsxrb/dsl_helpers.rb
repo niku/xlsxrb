@@ -4191,6 +4191,29 @@ module Xlsxrb
       Deprecation.warn("keyword #{key.inspect} for #{context} is not written to the file#{hint}. It will be rejected in version 0.4.0.", uplevel: nil)
     end
 
+    # The texts of a header or footer that Excel shows only with a flag, by the flag.
+    HEADER_FOOTER_FLAGS = { different_first: %i[first_header first_footer], different_odd_even: %i[even_header even_footer] }.freeze
+    private_constant :HEADER_FOOTER_FLAGS
+
+    # Warns for the texts of the first page and of even pages that are given without the flag they need.
+    # A flag that is given as false is meant, as is a {Elements::HeaderFooter}, which may be one that was read.
+    #
+    # @param held [Hash{Symbol => Object}] The options of the header and footer so far.
+    # @param given [Hash, Elements::HeaderFooter, nil] What was given last.
+    # @return [void]
+    # @api private
+    #: (Hash[Symbol, untyped] held, untyped given) -> void
+    def self.warn_unshown_header_footer(held, given)
+      return if given.is_a?(Elements::HeaderFooter)
+
+      HEADER_FOOTER_FLAGS.each do |flag, texts|
+        unshown = held[flag].nil? ? texts.select { |key| held[key] } : []
+        next if unshown.empty?
+
+        Deprecation.warn("header_footer #{unshown.map { |key| "#{key}:" }.join(" and ")} without #{flag}: true is not shown by Excel. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
+      end
+    end
+
     # Returns the keywords of a chart as a chart holds them, with its parts as {chart_part}
     # returns them. The builders call this with the keywords of +chart+, and again with those
     # and what its block set; what it returns it takes again without a change.

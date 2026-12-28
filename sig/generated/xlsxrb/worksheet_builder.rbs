@@ -530,6 +530,9 @@ module Xlsxrb
     # When called with no arguments, returns the {Elements::HeaderFooter} value object.
     # When called with keyword arguments, updates headers and footers and returns nil.
     #
+    # Excel shows +first_header:+ and +first_footer:+ with +different_first: true+, and +even_header:+ and
+    # +even_footer:+ with +different_odd_even: true+.
+    #
     # @param opts [Hash] Header and footer options (e.g. odd_header: "&CHeader Text").
     # @return [Elements::HeaderFooter, void]
     # @api public
