@@ -8908,6 +8908,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { Xlsxrb.build(&late) })
   end
 
+  test "a password of a workbook locks its structure unless another lock is given" do
+    { {} => [true, false], { lock_windows: true } => [false, true], { lock_structure: false } => [false, false] }.each do |locks, expected|
+      define = lambda do |w|
+        w.workbook_protection(password: "secret", **locks)
+        w.sheet("S") { |s| s.row([1]) }
+      end
+      [Xlsxrb.build(&define), Xlsxrb.load(StringIO.new(Xlsxrb.write(&define)))].each do |workbook|
+        protection = workbook.workbook_protection
+        assert_equal(expected, [protection.lock_structure?, protection.lock_windows?], locks.inspect)
+      end
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

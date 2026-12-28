@@ -1601,7 +1601,10 @@ module Xlsxrb
     # @return [Hash]
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_workbook_protection(opts)
-      held = check_option_types(:workbook_protection, Elements::StrictKeywords.normalize(Elements::WorkbookProtection, hash_password_option(opts)))
+      hashed = hash_password_option(opts)
+      # Without a lock Excel asks for no password. The structure is what its dialog locks.
+      hashed = { **hashed, lock_structure: true } if symbol_keys(opts)[:password] && hashed.values_at(:lock_structure, :lock_windows, :lock_revision).all?(&:nil?)
+      held = check_option_types(:workbook_protection, Elements::StrictKeywords.normalize(Elements::WorkbookProtection, hashed))
       ["", "revisions_"].each do |prefix|
         next if held[:"#{prefix}algorithm_name"]
 
