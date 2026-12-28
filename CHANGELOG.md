@@ -69,6 +69,7 @@
 - A pivot table with an empty or repeated name in `field_names:`, with which Excel does not open the file, and one whose field names are not known or are not those of its source, which Excel shows empty, warn and will raise `ArgumentError` in 0.4.0.
 - Values that were written as they are, or ignored, warn and will raise `ArgumentError` in 0.4.0: a column beyond the last one of a sheet and an empty defined name, with which Excel does not open the file, a `row_break` that is no index, a name of a style or a protected range that is neither a String nor a Symbol, a defined name for an Array, a Range, or `nil`, `fit_to_page=` with neither `true` nor `false`, an empty range of columns, an entry of `rows:` that is no row, and rows given to `group_rows` next to a block.
 - Values of a workbook that were written as they are warn and will raise `ArgumentError` in 0.4.0: a font without a name, a default font whose name is longer than 31 characters, and a custom property without a name, with which Excel does not open the file, `tab_ratio=` and `show_sheet_tabs=` with a value that `workbook_view` refuses, and a custom property for an object that is no text, number, flag, or date.
+- A cell with a number larger than `Float::MAX` warns, since Excel does not open a file with it. It will raise `ArgumentError` in 0.4.0.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -158,6 +159,8 @@
 - An empty core property, an empty list of the application properties, and an empty `macro:`, `text_link:`, or `font:` of a shape are left out in a stream as they are in a build.
 - `dxf: { border: { left: { style: 1 } } }` of a conditional format writes the line that the number stands for. It wrote the number, which is no value of the file format.
 - `source_ref:` given to `pivot_table` next to its first argument is checked like it, and warns when the two differ. A value of another kind raised `NoMethodError` when the file was written.
+- A cell with an Integer or a BigDecimal of more than 254 digits is written as the nearest Float. Excel did not open a file with the digits.
+- A cell text with bytes that are no characters, and in a build a date that no workbook holds, raise at the row that has them. They raised after the last row, without naming the text.
 
 ## [0.3.6] - 2026-12-28
 

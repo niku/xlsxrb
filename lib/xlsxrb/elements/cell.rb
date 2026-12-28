@@ -973,7 +973,8 @@ module Xlsxrb
         # Text is no longer in UTF-16 code units than in bytes, so only text over the limit in bytes is measured.
         utf16_len = Ooxml::Utils.utf16_length(value) if value.is_a?(String) && value.bytesize > 32_767
         too_long = !utf16_len.nil? && utf16_len > 32_767
-        return EMPTY_ERRORS if valid_coordinates?(row_index, column_index) && valid_val && !too_long
+        too_large = value.is_a?(Numeric) && valid_val && !value.to_f.finite?
+        return EMPTY_ERRORS if valid_coordinates?(row_index, column_index) && valid_val && !too_long && !too_large
 
         errs = []
         errs << ValidationError.new(message: "row_index must be a non-negative Integer (got #{row_index.inspect})") if !row_index.instance_of?(Integer) || row_index.negative?
@@ -982,6 +983,7 @@ module Xlsxrb
         errs << ValidationError.new(message: "column_index must be < 16384 (got #{column_index}, max column is XFD=16383)") if column_index.instance_of?(Integer) && column_index >= 16_384
         errs << ValidationError.new(message: "unsupported value type: #{value.class} (#{value.inspect}) — supported types: String, Integer, finite Float or BigDecimal, true/false, Date, Time, Formula, RichText, CellError, or nil") unless valid_val
         errs << ValidationError.new(message: "cell text exceeds Excel limit of 32,767 characters (counted in UTF-16 code units, got #{utf16_len})") if too_long
+        errs << ValidationError.new(message: "cell number is larger than #{Float::MAX}, and Excel does not open a file with it") if too_large
         errs
       end
     end

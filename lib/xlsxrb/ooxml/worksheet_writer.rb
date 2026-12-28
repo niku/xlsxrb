@@ -219,7 +219,11 @@ module Xlsxrb
             s_attr = style_id ? (style_attrs[style_id] ||= -%(" s="#{style_id})) : ""
             case value
             when Integer, Float
-              value_str = value.is_a?(Integer) && value >= 0 && value < 65_536 ? INTEGER_STRINGS[value] : value.to_s
+              value_str = if value.is_a?(Integer)
+                            value >= 0 && value < 65_536 ? INTEGER_STRINGS[value] : integer_text(value)
+                          else
+                            value.to_s
+                          end
               buf << '<c r="' << col_ref << row_ref << s_attr << '"><v>' << value_str << "</v></c>"
               next
             when String
@@ -331,7 +335,7 @@ module Xlsxrb
             when BigDecimal
               raise ArgumentError, "Non-finite BigDecimal #{value} is not supported in XLSX" unless value.finite?
 
-              xml_val = value.to_s("F")
+              xml_val = decimal_text(value)
             when Xlsxrb::Elements::CellError
               xml_val = value.code
               type = "e"
@@ -427,7 +431,7 @@ module Xlsxrb
 
             case value
             when Integer
-              val_str = value >= 0 && value < 65_536 ? INTEGER_STRINGS[value] : value.to_s
+              val_str = value >= 0 && value < 65_536 ? INTEGER_STRINGS[value] : integer_text(value)
               buf << '<c r="' << col_ref << row_num_str << '"><v>' << val_str << "</v></c>"
             when Float
               raise ArgumentError, "Non-finite Float #{value} is not supported in XLSX" unless value.finite?
@@ -438,6 +442,7 @@ module Xlsxrb
 
               if sst_index
                 idx = (sst_index[value] ||= begin
+                  DslHelpers.check_cell_text_encoding!(value)
                   sst << value
                   sst.size - 1
                 end)
@@ -516,7 +521,7 @@ module Xlsxrb
             when BigDecimal
               raise ArgumentError, "Non-finite BigDecimal #{value} is not supported in XLSX" unless value.finite?
 
-              buf << "<c r=\"#{col_ref}#{row_num_str}\"><v>#{value.to_s("F")}</v></c>"
+              buf << "<c r=\"#{col_ref}#{row_num_str}\"><v>#{decimal_text(value)}</v></c>"
             else
               raise ArgumentError, "Invalid cell value type or value: #{value.class} for value #{value.inspect}" unless value.is_a?(Xlsxrb::Elements::RichText)
 
@@ -660,7 +665,7 @@ module Xlsxrb
           s_attr = style_id ? (style_attrs[style_id] ||= -%(" s="#{style_id})) : ""
           case value
           when Integer
-            buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << (value >= 0 && value < 65_536 ? INTEGER_STRINGS[value] : value.to_s) << "</v></c>"
+            buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << (value >= 0 && value < 65_536 ? INTEGER_STRINGS[value] : integer_text(value)) << "</v></c>"
           when Float
             raise ArgumentError, "Non-finite Float #{value} is not supported in XLSX" unless value.finite?
 
@@ -671,6 +676,7 @@ module Xlsxrb
             if sst_index
               idx = sst_index[value]
               unless idx
+                DslHelpers.check_cell_text_encoding!(value)
                 sst << value
                 idx = sst.size - 1
                 sst_index[value] = idx
@@ -764,7 +770,7 @@ module Xlsxrb
         when BigDecimal
           raise ArgumentError, "Non-finite BigDecimal #{value} is not supported in XLSX" unless value.finite?
 
-          xml_val = value.to_s("F")
+          xml_val = decimal_text(value)
         when Xlsxrb::Elements::CellError
           xml_val = value.code
           type = "e"
@@ -827,6 +833,22 @@ module Xlsxrb
       # Returns the index of a text in the shared strings, adding it when it is not there yet.
       def shared_string_index(value, sst_index, sst)
         sst_index[value] || (sst && (sst_index[value] = sst.push(value).size - 1))
+      end
+
+      # Returns the text of a whole number of a cell.
+      #: (Integer value) -> String
+      def integer_text(value)
+        return value.to_s if value.between?(-DslHelpers::SMALL_NUMBER, DslHelpers::SMALL_NUMBER)
+
+        ExcelInput.check_number(value) if @strict_excel_mode
+        DslHelpers.number_text(value)
+      end
+
+      # Returns the text of a BigDecimal of a cell.
+      #: (BigDecimal value) -> String
+      def decimal_text(value)
+        ExcelInput.check_number(value) if @strict_excel_mode
+        DslHelpers.number_text(value)
       end
 
       def resolve_style_id(style, style_map)
@@ -1887,6 +1909,9 @@ module Xlsxrb
           [nil, Xlsxrb::Ooxml::Utils.date_to_serial(val, date1904: @date1904)]
         when TimeLike
           [nil, Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(val), date1904: @date1904)]
+        when Integer, BigDecimal
+          # A result with more digits than Excel reads is written as the nearest Float.
+          [nil, val.to_s.size > DslHelpers::MAX_NUMBER_TEXT && val.to_f.finite? ? val.to_f : val]
         else
           [nil, val]
         end

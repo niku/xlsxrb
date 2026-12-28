@@ -163,12 +163,22 @@ module Xlsxrb
         refuse(what, length_problem(kind, text)) unless text.nil?
       end
 
+      # Checks that a number of a cell is not larger than a Float, which Excel holds all numbers as.
+      #: (Integer | Float | BigDecimal number) -> void
+      def check_number(number)
+        return if number.to_f.finite?
+
+        refuse("The number #{number.to_s[0, 20]}... in a cell", "is larger than #{Float::MAX}")
+      end
+
       # Checks a formula of a cell. +shared+ holds the indexes of the shared formulas that were
       # given with their range, which the cells after it name by index.
       #: (Elements::Formula formula, Hash[untyped, bool] shared) -> void
       def check_formula(formula, shared)
         problem = formula_problem(formula.expression) || (range_problem(formula, shared) if formula.type)
         refuse("The formula #{shown(formula.expression)}", problem) if problem
+        result = formula.cached_value
+        check_number(result) if result.is_a?(Integer) || result.is_a?(BigDecimal)
       end
 
       # Checks the formulas of a conditional format, a data validation, a sparkline, or a defined name.

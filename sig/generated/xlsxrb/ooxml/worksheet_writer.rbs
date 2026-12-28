@@ -94,6 +94,14 @@ module Xlsxrb
       # Returns the index of a text in the shared strings, adding it when it is not there yet.
       def shared_string_index: (untyped value, untyped sst_index, untyped sst) -> untyped
 
+      # Returns the text of a whole number of a cell.
+      # : (Integer value) -> String
+      def integer_text: (Integer value) -> String
+
+      # Returns the text of a BigDecimal of a cell.
+      # : (BigDecimal value) -> String
+      def decimal_text: (BigDecimal value) -> String
+
       def resolve_style_id: (untyped style, untyped style_map) -> untyped
 
       def write_sheet_properties: (untyped props) -> untyped

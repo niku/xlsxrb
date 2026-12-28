@@ -3340,6 +3340,27 @@ module Xlsxrb
     # : (String text) -> void
     def self.check_cell_text_length!: (String text) -> void
 
+    # Raises ArgumentError if +text+ has bytes that are no characters. It cannot be written, and a
+    # writer finds that only when it writes the texts of all cells, after the last row.
+    #
+    # @raise [ArgumentError]
+    # @api private
+    # : (String text) -> void
+    def self.check_cell_text_encoding!: (String text) -> void
+
+    # Whole numbers up to this one have a short text, which a comparison of two small Integers tells.
+    SMALL_NUMBER: ::Integer
+
+    # The longest text of a number that Excel reads. It does not open a file with a longer one.
+    MAX_NUMBER_TEXT: ::Integer
+
+    # Returns the text that a cell holds an Integer or a BigDecimal as: its digits, or if there are more than
+    # Excel reads, those of the nearest Float. A number that no Float is near to keeps its digits.
+    #
+    # @api private
+    # : (Integer | BigDecimal number) -> String
+    def self.number_text: (Integer | BigDecimal number) -> String
+
     # Cuts +text+ to the whole characters that fit in a cell: 32,767 UTF-16 code units, as
     # Excel counts them (ADR 0011). Text of 32,767 bytes or fewer always fits and is returned
     # as is, so most text is not counted. Longer text is returned as a new UTF-8 String.

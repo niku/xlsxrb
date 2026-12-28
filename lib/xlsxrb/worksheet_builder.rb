@@ -239,6 +239,15 @@ module Xlsxrb
           val = values[col_index] = Ooxml::Utils.utf8_text(val)
         end
 
+        case val
+        when String
+          DslHelpers.check_cell_text_encoding!(val) unless val.valid_encoding?
+        when Numeric
+          ExcelInput.check_number(val) if @strict_excel_mode && (val > DslHelpers::SMALL_NUMBER || val < -DslHelpers::SMALL_NUMBER)
+        when Date, Time
+          Ooxml::Utils.check_date!(val)
+        end
+
         # See: https://support.microsoft.com/en-us/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3
         DslHelpers.check_cell_text_length!(val) if @strict_excel_mode && val.is_a?(String) && val.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 

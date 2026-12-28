@@ -6709,4 +6709,36 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("Invalid pivot_table source_ref: 1", pivot.call({ source_ref: 1 }))
     assert_match(/\Apivot_table fields: takes an Array of Hashes/, pivot.call({ fields: [nil] }))
   end
+
+  test "a number with more digits than Excel reads is written as the nearest Float" do
+    write = ->(w) { w.sheet("S") { |s| s.row([10**253, 10**254, -(10**300), BigDecimal("1e-300"), BigDecimal("1.5"), Xlsxrb.formula("1+1", cached_value: 10**300)]) } }
+    expected = [(10**253).to_s, "1.0e+254", "-1.0e+300", "1.0e-300", "1.5", "1.0e+300"]
+    [Xlsxrb.write(Xlsxrb.build(&write)), Xlsxrb.write(&write)].each do |file|
+      assert_equal(expected, read_part(file, "xl/worksheets/sheet1.xml").scan(%r{<v>([^<]*)</v>}).flatten)
+    end
+  end
+
+  test "a number that is larger than a Float warns where it is given" do
+    message = /\AThe number 10000000000000000000\.\.\. in a cell is larger than 1\.7976931348623157e\+308\.\z/
+    [10**400, Xlsxrb.formula("1+1", cached_value: 10**400)].each do |value|
+      notes = sheet_notes { |s| s.row([value]) }
+      assert_equal(1, notes.size)
+      assert_match(message, notes.first)
+    end
+    assert_equal([], sheet_notes { |s| s.row([Float::MAX, 10**308, -(10**308)]) })
+    workbook = nil
+    capture_warnings { workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([10**400]) } } }
+    assert_false(workbook.valid?)
+    assert_match(/cell number is larger than/, workbook.errors.join)
+  end
+
+  test "a text or a date that no file holds is refused where it is given" do
+    row = ->(value) { sheet_notes { |s| s.row([value]) } }
+    assert_equal('Cell text "a\\xFFb" has bytes that are no characters in UTF-8', row.call("a\xffb"))
+    assert_equal('Cell text "a\\xFF" has bytes that are no characters in UTF-8', row.call("a\xff".b))
+    [Date.new(10_000, 1, 1), Time.utc(10_000, 1, 1)].each { |day| assert_equal("Date exceeds the maximum supported date (9999-12-31)", row.call(day)) }
+    [Date.new(1899, 12, 30), DateTime.new(1800, 1, 1)].each { |day| assert_equal("Date is before the 1900 date system epoch (1899-12-31)", row.call(day)) }
+    assert_equal([], row.call(Date.new(1899, 12, 31)))
+    assert_equal([], row.call(Date.new(9999, 12, 31)))
+  end
 end

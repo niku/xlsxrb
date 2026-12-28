@@ -118,6 +118,13 @@ module Xlsxrb
           serial >= 0 && serial < max_serial + 1
         end
 
+        # Raises ArgumentError if the day of +time+, a Date or a Time, is one that no workbook holds.
+        #: (untyped time) -> void
+        def check_date!(time)
+          year = time.year
+          date_to_serial(Date.new(year, time.month, time.day)) unless year.between?(1900, 9999)
+        end
+
         # Converts a Date to an Excel serial number (1900 or 1904 system).
         #: (Date date, ?date1904: bool) -> untyped
         def date_to_serial(date, date1904: false)

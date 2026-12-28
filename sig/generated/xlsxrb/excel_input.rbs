@@ -123,6 +123,10 @@ module Xlsxrb
     # : (String what, Symbol kind, untyped text) -> void
     def self.check_length: (String what, Symbol kind, untyped text) -> void
 
+    # Checks that a number of a cell is not larger than a Float, which Excel holds all numbers as.
+    # : (Integer | Float | BigDecimal number) -> void
+    def self.check_number: (Integer | Float | BigDecimal number) -> void
+
     # Checks a formula of a cell. +shared+ holds the indexes of the shared formulas that were
     # given with their range, which the cells after it name by index.
     # : (Elements::Formula formula, Hash[untyped, bool] shared) -> void

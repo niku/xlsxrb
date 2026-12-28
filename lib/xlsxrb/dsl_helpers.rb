@@ -6169,6 +6169,36 @@ module Xlsxrb
       raise ArgumentError, "Cell text length #{length} exceeds Excel limit of 32,767 characters, counted in UTF-16 code units as Excel does"
     end
 
+    # Raises ArgumentError if +text+ has bytes that are no characters. It cannot be written, and a
+    # writer finds that only when it writes the texts of all cells, after the last row.
+    #
+    # @raise [ArgumentError]
+    # @api private
+    #: (String text) -> void
+    def self.check_cell_text_encoding!(text)
+      return if Ooxml::Utils.utf8_text(text).valid_encoding?
+
+      raise ArgumentError, "Cell text #{text[0, 60].inspect} has bytes that are no characters in UTF-8"
+    end
+
+    # Whole numbers up to this one have a short text, which a comparison of two small Integers tells.
+    SMALL_NUMBER = 4_611_686_018_427_387_903
+    # The longest text of a number that Excel reads. It does not open a file with a longer one.
+    MAX_NUMBER_TEXT = 254
+
+    # Returns the text that a cell holds an Integer or a BigDecimal as: its digits, or if there are more than
+    # Excel reads, those of the nearest Float. A number that no Float is near to keeps its digits.
+    #
+    # @api private
+    #: (Integer | BigDecimal number) -> String
+    def self.number_text(number)
+      text = number.is_a?(Integer) ? number.to_s : number.to_s("F")
+      return text if text.size <= MAX_NUMBER_TEXT
+
+      float = number.to_f
+      float.finite? ? float.to_s : text
+    end
+
     # Cuts +text+ to the whole characters that fit in a cell: 32,767 UTF-16 code units, as
     # Excel counts them (ADR 0011). Text of 32,767 bytes or fewer always fits and is returned
     # as is, so most text is not counted. Longer text is returned as a new UTF-8 String.
