@@ -9195,6 +9195,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a text that is to be above and below the line warns" do
+    message = "superscript: and subscript: are given together, and a text has one of them"
+    both = { superscript: true, subscript: true }
+    {
+      style: -> { Xlsxrb.build { |w| w.style(:x, **both) || w.sheet("S") } }, stream: -> { Xlsxrb.write { |w| w.style(:x, font: both) || w.sheet("S") } },
+      rich_text: -> { Xlsxrb.rich_text(["a", both]) }
+    }.each { |name, call| assert_equal(1, capture_warnings { call.call }.scan(message).size, name.to_s) }
+    assert_equal("", capture_warnings { Xlsxrb.rich_text(["a", { superscript: true, subscript: false }]) })
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

@@ -120,6 +120,7 @@
 - An `app_version:` of `app_properties` without a number after a point, such as `"foo"` or `"16"`, and more than 65,530 hyperlinks on a sheet warn, and `errors` reports the links. Excel does not open a file with them. They will raise `ArgumentError` in 0.4.0, except with `strict_excel_mode: false`.
 - A font of `Xlsxrb.rich_text` with a value of another type, such as `size: "abc"` or `bold: "no"`, warns, and will raise `ArgumentError` in 0.4.0. Excel does not open a file with such a size, and `style` rejects it.
 - A `cell_style` that replaces one whose name differs only by its case warns, as one with the same name does, and will raise `ArgumentError` in 0.4.0.
+- `superscript: true` together with `subscript: true` warns, and will raise `ArgumentError` in 0.4.0. One of them was left out.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.

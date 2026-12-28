@@ -443,6 +443,7 @@ module Xlsxrb
         self.condense = opts[:condense] if opts.key?(:condense)
         self.extend = opts[:extend] if opts.key?(:extend)
         self.font_vertical_align = opts[:font_vertical_align] if opts.key?(:font_vertical_align)
+        DslHelpers.warn_two_scripts(opts)
         self.superscript = opts[:superscript] if opts.key?(:superscript)
         self.subscript = opts[:subscript] if opts.key?(:subscript)
       end
@@ -552,6 +553,7 @@ module Xlsxrb
       self.condense = opts[:condense] if opts.key?(:condense)
       self.extend = opts[:extend] if opts.key?(:extend)
       self.font_vertical_align = opts[:vertical_align] if opts.key?(:vertical_align)
+      DslHelpers.warn_two_scripts(opts)
       self.superscript = opts[:superscript] if opts.key?(:superscript)
       self.subscript = opts[:subscript] if opts.key?(:subscript)
       # The name takes these away, so they come after it.

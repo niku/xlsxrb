@@ -6447,6 +6447,14 @@ module Xlsxrb
       validate_enum_fields!(hash, FONT_FILL_STYLE_ENUMS)
     end
 
+    # Warns for a text that is to be above and below the line, of which a font has one.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> void
+    def self.warn_two_scripts(options)
+      warn_unwritten_value("superscript: and subscript: are given together, and a text has one of them") if options[:superscript] && options[:subscript]
+    end
+
     # Returns the font options of a rich text run as the keywords of {Elements::Font}:
     # +superscript: true+ and +subscript: true+ set +vertical_align+ unless it is given.
     #
@@ -6457,6 +6465,7 @@ module Xlsxrb
     def self.run_font_options(options)
       return options unless options.key?(:superscript) || options.key?(:subscript)
 
+      warn_two_scripts(options)
       font = options.except(:superscript, :subscript)
       font[:vertical_align] ||= :superscript if options[:superscript]
       font[:vertical_align] ||= :subscript if options[:subscript]

@@ -3479,6 +3479,12 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] hash) -> Hash[Symbol, untyped]
     def self.validate_font_fill_enums!: (Hash[Symbol, untyped] hash) -> Hash[Symbol, untyped]
 
+    # Warns for a text that is to be above and below the line, of which a font has one.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> void
+    def self.warn_two_scripts: (Hash[Symbol, untyped] options) -> void
+
     # Returns the font options of a rich text run as the keywords of {Elements::Font}:
     # +superscript: true+ and +subscript: true+ set +vertical_align+ unless it is given.
     #
