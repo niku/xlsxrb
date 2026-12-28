@@ -1475,10 +1475,15 @@ module Xlsxrb
           @inside_calc_formula = false
           @inside_totals_formula = false
           @text_buffer = +""
+          @ext_lst_depth = 0
         end
 
         def start_element(_uri, local_name, qname, attributes)
           name = element_name(local_name, qname)
+          # The extension with the alternative text of a table is an x14:table of its own.
+          @ext_lst_depth += 1 if name == "extLst"
+          return if @ext_lst_depth.positive?
+
           case name
           when "table"
             @table = {

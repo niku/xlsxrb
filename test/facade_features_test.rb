@@ -8800,6 +8800,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a table with an alternative text is read as it is" do
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.table("A1:B2", name: "T", columns: %w[a b]) } }
+    extension = '<extLst><ext uri="{504A1905-F514-4f6f-8877-14C23A59335A}" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"><x14:table altText="Alt"/></ext></extLst></table>'
+    file = rewrite_entry(bytes, "xl/tables/table1.xml") { |xml| xml.sub("</table>", extension) }
+    table = Xlsxrb.load(StringIO.new(bytes))[0].tables[0]
+    assert_equal(table, Xlsxrb.load(StringIO.new(file))[0].tables[0])
+    Xlsxrb.read(StringIO.new(file)) { |sheet| assert_equal([table], sheet.tables) }
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
