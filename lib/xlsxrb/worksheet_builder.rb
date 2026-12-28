@@ -956,6 +956,7 @@ module Xlsxrb
       check_open!
 
       @freeze_pane = DslHelpers.freeze_pane_attributes(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
+      ExcelInput.check_freeze_pane(@freeze_pane) if @strict_excel_mode
       @settings.called(:freeze_pane)
       nil
     end
@@ -974,6 +975,7 @@ module Xlsxrb
         attributes = opts.is_a?(Hash) && opts.key?(:col) ? { column: opts[:col] }.merge(opts.except(:col)) : opts
         attributes = DslHelpers.setting_attributes(Elements::FreezePane, attributes, "freeze_pane=")
         @freeze_pane = DslHelpers.freeze_pane_attributes(**attributes.except(:state))
+        ExcelInput.check_freeze_pane(@freeze_pane) if @strict_excel_mode
       end
       @settings.assigned(:freeze_pane, opts)
       nil

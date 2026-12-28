@@ -98,6 +98,12 @@ module Xlsxrb
     # : (untyped ratio) -> void
     def self.check_tab_ratio: (untyped ratio) -> void
 
+    # : (Hash[Symbol, untyped] pane) -> void
+    def self.check_freeze_pane: (Hash[Symbol, untyped] pane) -> void
+
+    # : (String name) -> void
+    def self.check_sheet_name: (String name) -> void
+
     # Checks the number of copies and pages of a page setup.
     # : (Hash[Symbol, untyped] page_setup) -> void
     def self.check_page_setup: (Hash[Symbol, untyped] page_setup) -> void

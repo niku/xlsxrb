@@ -163,6 +163,25 @@ class ExcelInputTest < Test::Unit::TestCase
     end
   end
 
+  test "a build and a stream warn about a rule, a pane, and a sheet name that Excel does not read" do
+    assert_refused("The conditional format on A1:B2 has no type:", "The conditional format on A1 is of type :cell_is and has no operator:") do |s, _w|
+      s.conditional_format("A1:B2", bold: true)
+      s.conditional_format("A1", type: :cell_is, formulas: ["1"])
+      s.conditional_format("A1", type: :cell_is, operator: :equal, formulas: ["1"])
+      s.conditional_format("A1", type: :expression, formulas: ["A1>1"])
+    end
+    assert_refused("A freeze_pane of 1048576 rows leaves no row of the sheet", "A freeze_pane of 16384 columns leaves no column of the sheet") do |s, _w|
+      s.freeze_pane(row: 1_048_576, column: 16_384)
+    end
+    assert_refused("A freeze_pane of 1048576 rows leaves no row of the sheet") { |s, _w| s.freeze_pane = { row: 1_048_576, column: 16_383 } }
+    assert_refused("A freeze_pane of 16384 columns leaves no column of the sheet") { |s, _w| s.freeze_pane = { row: 1_048_575, column: 16_384 } }
+    [->(&block) { Xlsxrb.build(&block) }, ->(&block) { Xlsxrb.write(&block) }].each do |run|
+      warnings = capture_warnings { run.call { |w| w.sheet("") && w.sheet } }
+      assert_equal(1, warnings.scan("DEPRECATION").size)
+      assert_include(warnings, "The sheet name \"\" is empty#{ENDING}")
+    end
+  end
+
   test "a build and a stream warn about a workbook that a formula names by a number" do
     problem = "names another workbook by a number, for which the file has no link; name it as in [Book1.xlsx]Sheet1!A1"
     numbered = ["[1]S!A1", "'[1]My S'!A1", "[12]!nm", "SUM([1]S!A1:A3)", "1+'[2]It''s'!A1", '"a"&[1]S!A1', "[1]S1:S3!A1", "SUM(1,[1]S!A1)"]

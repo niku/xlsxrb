@@ -21,6 +21,7 @@
 - A value that is given and not written, or not as given, warns, and will raise `ArgumentError` in 0.4.0 ([ADR 0053](docs/adr/0053-a-value-that-is-given-is-written-or-rejected.md)): `list:` of `data_validation` next to `formula1:`, a `list:` that is not an Array, and an item of it with a comma, at which Excel splits it into two; `comment` and `threaded_comment` with `nil` as the text; `ignored_error` without an error to ignore; a sparkline without a data range; and `row_break` and `column_break` outside the sheet.
 - A second `hyperlink` on a cell, a second `style` or `cell_style` of a name with another format, and a second `custom_property` of a name replace the first with a warning, and will raise `ArgumentError` in 0.4.0. Defining a style again with the same format does not warn.
 - A formula that names another workbook by a number (`Xlsxrb.formula("[1]Sheet1!A1")`), as a file holds it, warns in `Xlsxrb.build` and in a stream, and will raise `ArgumentError` in 0.4.0, unless `strict_excel_mode: false` is given. A new file has no link for the number, and Excel does not open it. Name the workbook, as in `[Book1.xlsx]Sheet1!A1`.
+- A `conditional_format` without `type:`, or of type `:cell_is` without `operator:`, a `freeze_pane` of all rows or columns of a sheet, and an empty sheet name (`w.sheet("")`) warn, as Excel does not open a file with them, and will raise `ArgumentError` in 0.4.0, unless `strict_excel_mode: false` is given ([ADR 0051](docs/adr/0051-input-excel-cannot-open-is-rejected-where-it-is-given.md)). A font at the end of `Xlsxrb.rich_text` that no text follows, such as `{ txt: "a" }` for `{ text: "a" }`, and a negative `row:` of `freeze_pane` are not written, which warns too ([ADR 0053](docs/adr/0053-a-value-that-is-given-is-written-or-rejected.md)).
 
 ### Fixed
 - A print area of several ranges (`s.print_area = "A1:B2,D1:E2"`) is written with the name of the sheet before each range in `Xlsxrb.build` and in a stream. Excel did not open a file in which only the first range had it. The print area and the print titles of a sheet with a comma in its name are read whole.
@@ -35,6 +36,7 @@
 - `chart(series: { ... })` takes one series without an Array, as `ChartBuilder#series=` does. A stream raised `TypeError`, and `Xlsxrb.build` held a chart whose `series` was not a list. A value that is neither a Hash nor a list raises `ArgumentError`.
 - A stream writes the last of two hyperlinks on one cell and of two custom properties of one name, as `Xlsxrb.build` does. It wrote both, and Excel did not open the file with two properties of a name.
 - `Xlsxrb.load` keeps the links to other workbooks, and `Xlsxrb.write` writes them. Excel did not open a file written from a loaded workbook with a formula such as `[1]Sheet1!A1`, in a cell, a defined name, or a rule, as the link that the number stands for was missing.
+- `values:` and `categories:` of a chart series given as an Array of numbers raise `ArgumentError` where they are given, and the message names the form they take, a range of cells. They raised `NoMethodError` when the file was written.
 
 ## [0.3.5] - 2026-12-27
 

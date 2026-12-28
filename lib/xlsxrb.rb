@@ -284,6 +284,7 @@ module Xlsxrb
           normalized_runs << Elements::RichTextRun.new(text: item.to_s)
         end
       end
+      DslHelpers.warn_unwritten_value("The font #{pending_font.inspect} of a rich text has no text after it and is not written") if pending_font
       if base.is_a?(Hash) && !base.empty?
         normalized_runs = normalized_runs.map do |run|
           rich_text_run(run.text, run.font ? base.merge(run.font.to_h) : base)

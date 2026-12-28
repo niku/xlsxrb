@@ -1974,6 +1974,7 @@ module Xlsxrb
       check_open!
       sheet_count = @sheets.size + (@current_sheet ? 1 : 0)
       name = DslHelpers.sheet_name(name) || "Sheet#{sheet_count + 1}"
+      ExcelInput.check_sheet_name(name) if @strict_excel_mode
       raise ArgumentError, "Sheet name '#{name}' must be <= 31 characters, counted in UTF-16 code units as Excel does (Excel limitation)" if @strict_excel_mode && Ooxml::Utils.utf16_length(name) > 31
       raise ArgumentError, "Sheet name '#{name}' contains invalid characters (Excel limitation)" if name.match?(Elements::Worksheet.forbidden_name_chars)
       raise ArgumentError, "Sheet name '#{name}' cannot start or end with an apostrophe (Excel limitation)" if @strict_excel_mode && (name.start_with?("'") || name.end_with?("'"))
@@ -2983,6 +2984,7 @@ module Xlsxrb
       end
 
       @current_freeze_pane = DslHelpers.freeze_pane_attributes(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
+      ExcelInput.check_freeze_pane(@current_freeze_pane) if @strict_excel_mode
       @current_settings.called(:freeze_pane)
       nil
     end
@@ -2996,6 +2998,7 @@ module Xlsxrb
         attributes = opts.is_a?(Hash) && opts.key?(:col) ? { column: opts[:col] }.merge(opts.except(:col)) : opts
         attributes = DslHelpers.setting_attributes(Elements::FreezePane, attributes, "freeze_pane=")
         @current_freeze_pane = DslHelpers.freeze_pane_attributes(**attributes.except(:state))
+        ExcelInput.check_freeze_pane(@current_freeze_pane) if @strict_excel_mode
       end
       @current_settings.assigned(:freeze_pane, opts)
       nil

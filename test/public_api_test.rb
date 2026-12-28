@@ -4566,7 +4566,7 @@ class PublicApiTest < Test::Unit::TestCase
       sheet.chart(type: :column, from_column: 3, from_row: 0, to_column: 8, to_row: 12) do |c|
         c.title = "My Chart"
         c.series do |s|
-          s.values = [1, 2, 3]
+          s.values = "Data!$A$1:$A$3"
         end
       end
 

@@ -275,12 +275,12 @@ module Xlsxrb
     def self.sort_state_options(options)
       options = options.reject { |key, value| SORT_STATE_FLAGS.include?(key) && !value }
       %i[sort_conditions conditions].each do |key|
-        conditions = Elements::MetadataRecord.parts(Elements::SortCondition, key, rename_keywords(options[key], SORT_CONDITION_KEYWORDS, "sort_state conditions"))
+        given = with_references(rename_keywords(options[key], SORT_CONDITION_KEYWORDS, "sort_state conditions"), :ref) { |ref| range_ref!(ref, context: "sort_state condition") }
+        conditions = Elements::MetadataRecord.parts(Elements::SortCondition, key, given)
         # to_h leaves out what is nil, so the only value this drops is a flag that is off.
         next unless conditions
 
-        held = conditions.map { |condition| condition.to_h.select { |_name, value| value } }
-        options[key] = with_references(held, :ref) { |ref| range_ref!(ref, context: "sort_state condition") }
+        options[key] = conditions.map { |condition| condition.to_h.select { |_name, value| value } }
       end
       options[:ref] = range_ref!(options[:ref], context: "sort_state") unless options[:ref].nil?
       options
@@ -4237,14 +4237,18 @@ module Xlsxrb
       kind.equal?(:series) ? held_chart_series(held, context) : held
     end
 
+    # The keywords of a series that name the cells of its data.
+    CHART_REFERENCES = %i[categories values bubble_size_ref cat_ref val_ref].freeze
+    private_constant :CHART_REFERENCES
+
     # Returns a series of a chart as a chart holds it: +trendlines:+ given as one Hash becomes an
     # Array of it, and +error_bars:+ given as an Array is held as +error_bars_list+.
     #
     # @param series [Hash{Symbol => Object}] The keywords of a series.
     # @param context [String] What takes the series, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If one of these forms, which 0.3.4 added, is given together with the
-    #   keyword that 0.4.0 rejects. A pair in the forms taken before is written as it was, with the
+    # @raise [ArgumentError] If the data is given as an Array and not as the range of its cells, or
+    #   if one of these forms, which 0.3.4 added, is given together with the keyword that 0.4.0 rejects. A pair in the forms taken before is written as it was, with the
     #   warning for the keyword that 0.4.0 rejects.
     # @api private
     #: (Hash[Symbol, untyped] series, String context) -> Hash[Symbol, untyped]
@@ -4255,6 +4259,9 @@ module Xlsxrb
 
         series = series.merge(trendlines: [trendlines])
       end
+      values = CHART_REFERENCES.find { |key| series[key].is_a?(Array) }
+      raise ArgumentError, "#{context} #{values}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{series[values].inspect}" if values
+
       error_bars = series[:error_bars]
       return series unless error_bars.is_a?(Array)
       raise ArgumentError, "#{context} takes :error_bars or :error_bars_list, not both" if series[:error_bars_list]
@@ -5380,6 +5387,7 @@ module Xlsxrb
     def self.freeze_pane_attributes(row: nil, column: nil, top_left_cell: nil, active_pane: nil)
       top_left_cell = cell_ref!(top_left_cell, context: "freeze_pane top_left_cell") unless top_left_cell.nil?
       row ||= 0
+      warn_unwritten_value("row: #{row} of a freeze_pane freezes no row") if row.negative?
       column = column ? Elements::Cell._column_index(column) : 0
       default_pane = if column.positive? && row.positive?
                        :bottom_right

@@ -2385,14 +2385,17 @@ module Xlsxrb
     # : (Symbol kind, untyped value, String context) -> untyped
     def self.chart_part: (Symbol kind, untyped value, String context) -> untyped
 
+    # The keywords of a series that name the cells of its data.
+    CHART_REFERENCES: untyped
+
     # Returns a series of a chart as a chart holds it: +trendlines:+ given as one Hash becomes an
     # Array of it, and +error_bars:+ given as an Array is held as +error_bars_list+.
     #
     # @param series [Hash{Symbol => Object}] The keywords of a series.
     # @param context [String] What takes the series, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If one of these forms, which 0.3.4 added, is given together with the
-    #   keyword that 0.4.0 rejects. A pair in the forms taken before is written as it was, with the
+    # @raise [ArgumentError] If the data is given as an Array and not as the range of its cells, or
+    #   if one of these forms, which 0.3.4 added, is given together with the keyword that 0.4.0 rejects. A pair in the forms taken before is written as it was, with the
     #   warning for the keyword that 0.4.0 rejects.
     # @api private
     # : (Hash[Symbol, untyped] series, String context) -> Hash[Symbol, untyped]

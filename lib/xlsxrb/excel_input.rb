@@ -94,7 +94,10 @@ module Xlsxrb
 
       #: (Array[Hash[Symbol, untyped]] rules) -> void
       def check_conditional_format(rules)
-        check_formulas("a conditional format", rules.first&.fetch(:formulas, nil))
+        rule = rules.first or return
+        refuse("The conditional format on #{rule[:sqref]}", "has no type:") if rule[:type].nil?
+        refuse("The conditional format on #{rule[:sqref]}", "is of type :cell_is and has no operator:") if rule[:type] == :cell_is && rule[:operator].nil?
+        check_formulas("a conditional format", rule[:formulas])
       end
 
       #: (untyped sparklines) -> void
@@ -125,6 +128,17 @@ module Xlsxrb
       #: (untyped ratio) -> void
       def check_tab_ratio(ratio)
         refuse("The tab_ratio #{ratio}", "is more than #{MAX_TAB_RATIO}") if ratio.is_a?(Integer) && ratio > MAX_TAB_RATIO
+      end
+
+      #: (Hash[Symbol, untyped] pane) -> void
+      def check_freeze_pane(pane)
+        refuse("A freeze_pane of #{pane[:row]} rows", "leaves no row of the sheet") if pane[:row] >= MAX_ROW
+        refuse("A freeze_pane of #{pane[:column]} columns", "leaves no column of the sheet") if pane[:column] >= MAX_COLUMN
+      end
+
+      #: (String name) -> void
+      def check_sheet_name(name)
+        refuse("The sheet name \"\"", "is empty") if name.empty?
       end
 
       # Checks the number of copies and pages of a page setup.
