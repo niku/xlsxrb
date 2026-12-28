@@ -67,7 +67,7 @@ module Xlsxrb
 
                 write_plot_area_xml(xml, chart, chart_type)
 
-                write_chart_legend_xml(xml, chart[:legend])
+                write_chart_legend_xml(xml, chart[:legend]) unless chart[:legend].equal?(false)
                 xml.empty_tag("c:plotVisOnly", { val: chart[:plot_vis_only] ? 1 : 0 }) unless chart[:plot_vis_only].nil?
                 xml.empty_tag("c:dispBlanksAs", { val: Elements::Enums.to_xml(:chart_display_blanks_as, chart[:disp_blanks_as]) }) if chart[:disp_blanks_as]
                 xml.empty_tag("c:showDLblsOverMax", { val: chart[:show_d_lbls_over_max] ? 1 : 0 }) unless chart[:show_d_lbls_over_max].nil?

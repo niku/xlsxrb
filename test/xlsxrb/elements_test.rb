@@ -8584,7 +8584,7 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     {
-      { legend: "bottom" } => 'legend must be an Elements::ChartLegend, a Hash, or nil (got "bottom")',
+      { legend: "bottom" } => 'legend must be an Elements::ChartLegend, a Hash, false, or nil (got "bottom")',
       { legend: { pos: :top } } => "unknown keyword: :pos for Xlsxrb::Elements::ChartLegend",
       { legend: { layout: "keep" } } => 'layout must be an Elements::ChartLayout, a Hash, or nil (got "keep")',
       { legend: { layout: { left: 1 } } } => "unknown keyword: :left for Xlsxrb::Elements::ChartLayout",

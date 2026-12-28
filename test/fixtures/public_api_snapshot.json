@@ -3032,9 +3032,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Chart#legend": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Elements::ChartLegend?"
+        "() -> Elements::ChartLegend?"
       ],
       "deprecated": false
     },

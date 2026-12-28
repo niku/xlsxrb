@@ -40,14 +40,19 @@ module Xlsxrb
       # @param klass [Class] The class of the part.
       # @param name [Symbol] The attribute that holds the part, for the error message.
       # @param value [Object, Hash, nil]
-      # @return [Object, nil]
+      # @param removable [Boolean] Whether +value+ can also be false, for a part that is there unless it is
+      #   removed. It is returned as it is.
+      # @return [Object, false, nil]
       # @raise [ArgumentError] If +value+ is none of these, or the Hash has an unknown key.
-      #: (untyped klass, Symbol name, untyped value) -> untyped
-      def self.part(klass, name, value)
+      #: (untyped klass, Symbol name, untyped value, ?removable: bool) -> untyped
+      def self.part(klass, name, value, removable: false)
         case value
         when nil, klass then value
         when Hash then klass.new(**value)
-        else raise ArgumentError, "#{name} must be an #{klass.name.delete_prefix("Xlsxrb::")}, a Hash, or nil (got #{value.inspect})"
+        else
+          return false if removable && value == false
+
+          raise ArgumentError, "#{name} must be an #{klass.name.delete_prefix("Xlsxrb::")}, a Hash, #{"false, " if removable}or nil (got #{value.inspect})"
         end
       end
 
@@ -3968,8 +3973,6 @@ module Xlsxrb
       attr_reader :type #: (String | Symbol)?
       # Chart data series specifications.
       attr_reader :series #: Array[untyped]?
-      # Legend, or nil.
-      attr_reader :legend #: Elements::ChartLegend?
       # Primary category axis configuration.
       attr_reader :category_axis #: untyped
       # Primary value axis configuration.
@@ -4001,6 +4004,17 @@ module Xlsxrb
       # Data labels configuration.
       attr_reader :data_labels #: untyped
 
+      # Returns the legend, or nil for a chart without one. A chart that was made without `legend:`
+      # returns nil too, and is written with a legend at the right; {#to_h} has `legend: false` for a
+      # chart without a legend.
+      #
+      # @return [Elements::ChartLegend, nil]
+      # @api public
+      #: () -> Elements::ChartLegend?
+      def legend
+        @legend || nil
+      end
+
       # Returns the Hash of the chart styling and layout options that are not attributes, or nil.
       #
       # @return [Hash{Symbol => Object}, nil]
@@ -4012,14 +4026,14 @@ module Xlsxrb
         @options
       end
 
-      #: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped])?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      #: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(name: nil, title: nil, type: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, data_labels: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
         @name = name
         @title = title
         @type = Enums.from_xml(:chart_type, type)
         @series = series&.map { |entry| normalize_enums(entry, SERIES_ENUMS) }
-        @legend = MetadataRecord.part(ChartLegend, :legend, legend)
+        @legend = MetadataRecord.part(ChartLegend, :legend, legend, removable: true)
         @category_axis = normalize_enums(category_axis, AXIS_ENUMS)
         @value_axis = normalize_enums(value_axis, AXIS_ENUMS)
         @secondary_value_axis = normalize_enums(secondary_value_axis, AXIS_ENUMS)

@@ -3777,7 +3777,8 @@ module Xlsxrb
     end
 
     # Validates the enums of a chart legend and that it is what {Elements::ChartLegend} takes:
-    # a Hash of its keywords with entries and a layout of theirs, the value object, or nil.
+    # a Hash of its keywords with entries and a layout of theirs, the value object, false for a
+    # chart without a legend, or nil.
     #
     # @api private
     # @raise [ArgumentError] If an enum is not a canonical Symbol, the legend is of another kind,
@@ -3785,7 +3786,7 @@ module Xlsxrb
     #: (untyped legend) -> untyped
     def self.validate_chart_legend!(legend)
       validate_nested_enums!(legend, CHART_LEGEND_ENUMS)
-      Elements::MetadataRecord.part(Elements::ChartLegend, :legend, legend)
+      Elements::MetadataRecord.part(Elements::ChartLegend, :legend, legend, removable: true)
       legend
     end
 

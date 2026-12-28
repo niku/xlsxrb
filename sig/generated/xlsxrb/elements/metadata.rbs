@@ -27,10 +27,12 @@ module Xlsxrb
       # @param klass [Class] The class of the part.
       # @param name [Symbol] The attribute that holds the part, for the error message.
       # @param value [Object, Hash, nil]
-      # @return [Object, nil]
+      # @param removable [Boolean] Whether +value+ can also be false, for a part that is there unless it is
+      #   removed. It is returned as it is.
+      # @return [Object, false, nil]
       # @raise [ArgumentError] If +value+ is none of these, or the Hash has an unknown key.
-      # : (untyped klass, Symbol name, untyped value) -> untyped
-      def self.part: (untyped klass, Symbol name, untyped value) -> untyped
+      # : (untyped klass, Symbol name, untyped value, ?removable: bool) -> untyped
+      def self.part: (untyped klass, Symbol name, untyped value, ?removable: bool) -> untyped
 
       # Returns +values+ as the parts of an element that +klass+ models: a frozen Array with
       # each instance of +klass+ as it is and each Hash of the keywords of its constructor as
@@ -2747,9 +2749,6 @@ module Xlsxrb
       # Chart data series specifications.
       attr_reader series: Array[untyped]?
 
-      # Legend, or nil.
-      attr_reader legend: Elements::ChartLegend?
-
       # Primary category axis configuration.
       attr_reader category_axis: untyped
 
@@ -2795,6 +2794,15 @@ module Xlsxrb
       # Data labels configuration.
       attr_reader data_labels: untyped
 
+      # Returns the legend, or nil for a chart without one. A chart that was made without `legend:`
+      # returns nil too, and is written with a legend at the right; {#to_h} has `legend: false` for a
+      # chart without a legend.
+      #
+      # @return [Elements::ChartLegend, nil]
+      # @api public
+      # : () -> Elements::ChartLegend?
+      def legend: () -> Elements::ChartLegend?
+
       # Returns the Hash of the chart styling and layout options that are not attributes, or nil.
       #
       # @return [Hash{Symbol => Object}, nil]
@@ -2803,8 +2811,8 @@ module Xlsxrb
       # : () -> Hash[Symbol, untyped]?
       def options: () -> Hash[Symbol, untyped]?
 
-      # : (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped])?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped])?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      # : (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
       # Which enum category each chart option holds, by key. A nested Hash describes the option
       # Hash, or each Hash in the Array, found under that key. The entry under nil applies when

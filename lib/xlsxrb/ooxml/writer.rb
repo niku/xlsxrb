@@ -1417,7 +1417,7 @@ module Xlsxrb
         chart[:title_line_width] = title_line_width if title_line_width
         chart[:title_line_dash] = title_line_dash if title_line_dash
         chart[:title_rotation] = title_rotation if title_rotation
-        chart[:legend] = legend if legend
+        chart[:legend] = legend unless legend.nil?
         chart[:data_labels] = data_labels if data_labels
         chart[:cat_axis_title] = cat_axis_title if cat_axis_title
         chart[:val_axis_title] = val_axis_title if val_axis_title

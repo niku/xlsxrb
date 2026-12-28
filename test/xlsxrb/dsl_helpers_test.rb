@@ -963,10 +963,12 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_same(value, helpers.validate_chart_legend!(value))
     assert_same(value, helpers.validate_chart_options!({ legend: value })[:legend])
     assert_nil(helpers.validate_chart_legend!(nil))
+    assert_equal(false, helpers.validate_chart_legend!(false))
+    assert_equal({ legend: false }, helpers.validate_chart_options!({ legend: false }))
     assert_equal({ type: :bar }, helpers.validate_chart_options!({ type: :bar }))
 
     {
-      true => "legend must be an Elements::ChartLegend, a Hash, or nil (got true)",
+      true => "legend must be an Elements::ChartLegend, a Hash, false, or nil (got true)",
       { bogus: 1 } => "unknown keyword: :bogus for Xlsxrb::Elements::ChartLegend",
       { layout: { left: 1 } } => "unknown keyword: :left for Xlsxrb::Elements::ChartLayout",
       { entries: [{ position: 0 }] } => "unknown keyword: :position for Xlsxrb::Elements::ChartLegendEntry",

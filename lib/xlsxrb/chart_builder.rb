@@ -180,9 +180,9 @@ module Xlsxrb
       end
     end
 
-    # Sets the legend property.
+    # Sets the legend property. `false` writes the chart without a legend, which it has otherwise.
     #
-    # @param value [Object]
+    # @param value [Hash{Symbol => Object}, Elements::ChartLegend, false, nil]
     # @return [Object]
     # @api public
     #: (untyped value) -> untyped

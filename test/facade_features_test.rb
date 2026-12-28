@@ -4018,6 +4018,32 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal({ line: { dash: :dash }, fill: { none: true } }, built.legend)
   end
 
+  test "legend: false writes a chart without a legend, and a chart without legend: has one" do
+    charts = {
+      false => [->(s) { s.chart(:line, legend: false) }, ->(s) { s.chart(:line) { |chart| chart.legend = false } }, ->(s) { s.chart(:pie, legend: false) { |chart| chart.legend = { position: :top } } }],
+      true => [->(s) { s.chart(:line) }, ->(s) { s.chart(:line, legend: nil) }, ->(s) { s.chart(:line, legend: {}) }, ->(s) { s.chart(:line) { |chart| chart.legend = nil } }]
+    }
+    assert_equal("", capture_warnings do
+      charts.each do |shown, definitions|
+        definitions.each do |definition|
+          built = Xlsxrb.build(&one_sheet_with_chart(&definition))
+          [Xlsxrb.write(built), Xlsxrb.write(&one_sheet_with_chart(&definition))].each { |bytes| assert_equal(shown, zip_entry(bytes, "xl/charts/chart1.xml").include?("<c:legend>")) }
+          chart = built.sheets.first.charts.first
+          assert_equal(shown, chart.to_h[:legend] != false)
+          assert_equal(chart, chart.with(name: chart.name))
+          assert_nil(chart.legend) unless shown
+        end
+      end
+      Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:line) { |chart| assert_equal([false, false], [chart.legend = false, chart.legend]) } })
+    end)
+    chart = Xlsxrb::Elements::Chart.new(type: :bar, legend: false)
+    assert_equal([{ type: :bar, legend: false }, nil], [chart.to_h, chart.legend])
+    assert_equal({ type: :bar }, chart.with(legend: nil).to_h)
+    assert_equal(:top, chart.with(legend: { position: :top }).legend.position)
+    message = "legend must be an Elements::ChartLegend, a Hash, false, or nil (got true)"
+    assert_raise(ArgumentError.new(message)) { Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:line, legend: true) }) }
+  end
+
   test "the legend of a built and of a loaded chart returns its border and its fill as value objects" do
     legend = { position: :top, line: { color: "FF0000", width: 1.5, dash: :system_dash }, fill: { color: { scheme: :accent1 } } }
     definition = one_sheet_with_chart { |s| s.chart(:line, legend: legend) }
