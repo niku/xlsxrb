@@ -3267,6 +3267,7 @@ module Xlsxrb
 
     #: (untyped source, String? password) -> untyped
     def prepare_source_io(source, password)
+      DslHelpers.warn_value("password", "a String", password) unless password.nil? || password.is_a?(String)
       source = source.to_s if defined?(Pathname) && source.is_a?(Pathname)
       if source.is_a?(String)
         # A String is a path (ADR 0012). Its content only chooses the error for a String that

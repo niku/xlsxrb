@@ -117,7 +117,7 @@ module Xlsxrb
           end
 
           def derive_key(password, salt, block_num = 0)
-            pw_utf16 = password.encode("UTF-16LE").b
+            pw_utf16 = Utils.password_bytes(password)
             h = OpenSSL::Digest::SHA1.digest(salt + pw_utf16)
 
             ITERATION_COUNT.times do |i|

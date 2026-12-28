@@ -116,6 +116,15 @@ module Xlsxrb
           text&.gsub(/_x000a_/i, "\n")
         end
 
+        # Returns the bytes of +password+ that its hash or its key is made from.
+        #: (String password) -> String
+        def password_bytes(password)
+          utf8_text(password).encode(Encoding::UTF_16LE).b
+        rescue EncodingError
+          # The error of Ruby shows a byte of the password.
+          raise ArgumentError, "the password has bytes that are no characters in #{password.encoding}", cause: nil
+        end
+
         # Returns +text+ in UTF-8, the encoding of the parts of a file. Binary text is taken as
         # UTF-8, as text read from a file or a socket often is, and text of any other encoding
         # is converted.
@@ -220,7 +229,7 @@ module Xlsxrb
 
           salt_bytes = (salt || SecureRandom.random_bytes(16)).b
           # OOXML sheet/workbook protection hashing uses UTF-16LE password bytes.
-          password_bytes = password.encode("UTF-16LE").b
+          password_bytes = password_bytes(password)
 
           digest_name = algorithm.tr("-", "")
           hash = OpenSSL::Digest.digest(digest_name, salt_bytes + password_bytes)

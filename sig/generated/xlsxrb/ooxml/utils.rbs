@@ -68,6 +68,10 @@ module Xlsxrb
       # : (String? text) -> String?
       def self.read_line_breaks: (String? text) -> String?
 
+      # Returns the bytes of +password+ that its hash or its key is made from.
+      # : (String password) -> String
+      def self.password_bytes: (String password) -> String
+
       # Returns +text+ in UTF-8, the encoding of the parts of a file. Binary text is taken as
       # UTF-8, as text read from a file or a socket often is, and text of any other encoding
       # is converted.

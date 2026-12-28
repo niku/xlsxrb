@@ -292,7 +292,7 @@ module Xlsxrb
           end
 
           def derive_h_final(digest, password, salt, spin_count)
-            pw_utf16 = password.encode("UTF-16LE").b
+            pw_utf16 = Utils.password_bytes(password)
             h = digest.digest(salt + pw_utf16)
 
             spin_count.times do |i|

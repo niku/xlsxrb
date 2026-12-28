@@ -9270,6 +9270,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [Xlsxrb.build(&define), Xlsxrb.load(StringIO.new(Xlsxrb.write(&define)))].each { |workbook| assert_equal(%w[sheet2 Sheet3 Sheet4], workbook.map(&:name)) }
   end
 
+  test "a password that cannot be used is told of without its bytes" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    error = assert_raise(ArgumentError) { Xlsxrb.write(password: "secret\xE9") { |w| w.sheet("S") } }
+    assert_equal(["the password has bytes that are no characters in UTF-8", nil], [error.message, error.cause])
+    assert_raise(ArgumentError.new(error.message)) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sheet_protection(password: "x\xE9") } } }
+    file = Xlsxrb.write(password: "123") { |w| w.sheet("S") }
+    assert_equal(["S"], Xlsxrb.load(StringIO.new(file), password: "123".b).map(&:name))
+    assert_include(capture_warnings { Xlsxrb.load(StringIO.new(file), password: 123) }, "password: takes a String, got 123")
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

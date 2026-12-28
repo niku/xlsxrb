@@ -335,6 +335,7 @@
 - `Elements::Workbook#errors` and `#valid?` take time in proportion to the protected ranges and the conditional formatting rules of a sheet. The time grew with the square of their number: a file of 56 KB with 20,000 protected ranges took 20 seconds.
 - A small crafted file can no longer keep a program busy with one long rich text that every cell uses, a cell reference of many thousand letters, or print areas of many sheets. Loading, `valid?`, and writing read such a text again for each cell, so a file of 4,000 cells took more than a minute. A text of more than 32 characters is no cell reference.
 - `password:` in a Hash for `sheet_protection:`, `protected_ranges:`, or `workbook_protection:` of `with` is hashed, as the builders do. It raised `ArgumentError` with the advice to use `legacy_password_hash:`, which writes the password to the file as it is.
+- The error for a password with bytes that are no characters does not show them, and is an `ArgumentError`. A `password:` of `load` or `read` that is no String warns.
 
 ## [0.3.6] - 2026-12-28
 
