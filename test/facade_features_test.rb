@@ -8929,6 +8929,26 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { [change.call(load.call(1)), dated.with(workbook_properties: dated.workbook_properties.with(code_name: "W"))] })
   end
 
+  test "a formula whose result is a date shows it, with and without a style" do
+    date = Date.new(2026, 1, 2)
+    time = Time.utc(2026, 1, 2, 3, 4, 5)
+    shown = ["2026-01-02", "2026-01-02 03:04:05"]
+    {
+      {} => [shown, "0"], { cell_styles: [{ bold: true }] * 2 } => [shown, "0"], { row_style: { italic: true } } => [shown, "0"],
+      { cell_styles: [{ number_format: "yyyy" }] * 2 } => [%w[2026 2026], "0"]
+    }.each do |options, (texts, number)|
+      define = lambda do |w|
+        w.sheet("S") do |s|
+          s.row([Xlsxrb.formula("TODAY()", cached_value: date), Xlsxrb.formula("NOW()", cached_value: time)], **options)
+          s.row([Xlsxrb.formula("1-1", cached_value: 0)])
+        end
+      end
+      [Xlsxrb.build(&define), Xlsxrb.load(StringIO.new(Xlsxrb.write(&define)))].each do |workbook|
+        assert_equal([texts, [number]], workbook[0].rows.map(&:formatted_values), options.inspect)
+      end
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

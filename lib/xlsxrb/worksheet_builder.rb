@@ -175,6 +175,8 @@ module Xlsxrb
       # Auto-detect Date / Time for built-in styles
       values.each_with_index do |val, idx|
         cell_style = cell_styles.is_a?(Array) ? cell_styles[idx] : cell_styles
+        given = val
+        val = val.cached_value if val.is_a?(Elements::Formula)
 
         if val.is_a?(Date) && !val.is_a?(DateTime) && cell_style.nil?
           auto_style = inherited_date_style(row_style, idx)
@@ -185,7 +187,7 @@ module Xlsxrb
         elsif val.is_a?(Time) || val.is_a?(DateTime)
           # A value that claims to be a Time without being one, such as
           # ActiveSupport::TimeWithZone, is kept as a Time with the same wall clock.
-          unless Time === val || val.is_a?(DateTime) # rubocop:disable Style/CaseEquality
+          unless Time === val || val.is_a?(DateTime) || !given.equal?(val) # rubocop:disable Style/CaseEquality
             unless values_copied
               values = values.dup
               values_copied = true

@@ -2549,7 +2549,7 @@ module Xlsxrb
           end
         end
       end
-      if cell_styles || row_style || !@current_column_style_names.empty?
+      if cell_styles || row_style || !@current_column_style_names.empty? || (values.is_a?(Array) && values.any?(Elements::Formula))
         cell_styles = with_date_style_variants(values, cell_styles, row_style.is_a?(Hash) ? inline_name : row_style)
       end
 
@@ -3583,7 +3583,7 @@ module Xlsxrb
     def with_date_style_variants(values, cell_styles, row_style)
       # This runs for every styled row. any? with a class checks the values in C, which
       # costs less than the loop below for the rows without dates.
-      return cell_styles unless values.any?(Date) || values.any?(Time)
+      return cell_styles unless values.any?(Date) || values.any?(Time) || values.any?(Elements::Formula)
 
       styles_for_cells = cell_styles.is_a?(Array) ? cell_styles : nil
       idx = -1
@@ -3591,6 +3591,8 @@ module Xlsxrb
       while idx < last
         idx += 1
         value = values[idx]
+        formula = value.is_a?(Elements::Formula)
+        value = value.cached_value if formula
         next unless value.is_a?(Date) || value.is_a?(Time)
 
         style_name = styles_for_cells ? styles_for_cells[idx] : cell_styles
@@ -3602,6 +3604,8 @@ module Xlsxrb
           else
             style_name = row_style
           end
+          # The row writer has a format for the dates without a style, but not for those that a formula gives.
+          style_name = value.is_a?(Time) || value.is_a?(DateTime) ? "__xlsxrb_time" : "__xlsxrb_date" if formula && style_name.nil?
         end
         next unless style_name.is_a?(String) || style_name.is_a?(Symbol)
 
@@ -3614,7 +3618,7 @@ module Xlsxrb
                            @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer)
                          end
                          variant_name
-                       elsif from_column
+                       elsif from_column || style_name.start_with?("__xlsxrb_")
                          style_name
                        end
         next unless target_style

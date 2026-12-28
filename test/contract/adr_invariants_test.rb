@@ -962,8 +962,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
         [[day, day.to_s, Date.new(2026, 4, 1), date1904, nil], [day + 0.5, "#{day}.5", Time.utc(2026, 4, 1, 12), date1904, nil],
          [day + 0.75, "#{day}.75", Time.utc(2026, 4, 1, 18), date1904, nil], [day.to_f, "#{day}.0", Time.utc(2026, 4, 1), date1904, nil],
          [1.5, "1.5", 1.5, date1904, nil], ["text", "text", "text", date1904, nil]],
-        [[day, day.to_s, day, date1904, day], [day + 0.5, "#{day}.5", day + 0.5, date1904, day + 0.5], [day + 0.75, "#{day}.75", day + 0.75, date1904, day + 0.75],
-         [day + 0.25, "#{day}.25", day + 0.25, date1904, day + 0.25], [0, "0", 0, date1904, 0], [3, "3", 3, date1904, 3], ["a", "a", "a", date1904, "a"]],
+        [[day, day.to_s, Date.new(2026, 4, 1), date1904, day], [day + 0.5, "#{day}.5", Time.utc(2026, 4, 1, 12), date1904, day + 0.5],
+         [day + 0.75, "#{day}.75", Time.utc(2026, 4, 1, 18), date1904, day + 0.75], [day + 0.25, "#{day}.25", Time.utc(2026, 4, 1, 6), date1904, day + 0.25], [0, "0", 0, date1904, 0], [3, "3", 3, date1904, 3], ["a", "a", "a", date1904, "a"]],
         [[day, day.to_s, day, date1904, nil], [0, "0", 0, date1904, 0]]
       ]
 

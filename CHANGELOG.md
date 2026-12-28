@@ -302,6 +302,7 @@
 - A print area of whole columns or rows, such as `"A:C"` or `"1:5"`, is taken by `print_area=` and `print_area`, which raised `ArgumentError`, and is written in absolute form when a loaded sheet is renamed. One that a formula computes is kept then; it was split at its commas into a name that Excel cannot read.
 - `errors` of a workbook reports a frozen or split pane with a size that is no number, and a sheet name or a cell with bytes that are no characters. It raised `ArgumentError` for the texts, and writing the pane raised `NoMethodError`.
 - `page_setup =` with `fit_to_width:` or `fit_to_height:` scales the sheet to those pages, as the method form does. Excel did not use the numbers. In a stream it has to come before the first row, and warns after it.
+- A formula with a `Date` or a `Time` as its `cached_value:` shows a date, as a cell with the value does. Without a number format it showed the serial number.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
