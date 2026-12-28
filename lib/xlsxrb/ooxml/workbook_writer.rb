@@ -1313,6 +1313,7 @@ module Xlsxrb
 
       def write_dxf_font(builder, font)
         font = font.to_h if font.is_a?(Elements::MetadataRecord)
+        font = font.compact
         builder.tag("font") do |_|
           if font.key?(:bold)
             font[:bold] ? builder.empty_tag("b") : builder.empty_tag("b", { val: "0" })

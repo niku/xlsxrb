@@ -64,6 +64,9 @@
 - - The filter of a table with `totals_row_count:` leaves out the totals row, as in Excel. It covered the row, which a filter hid and a sort moved.
 - - A sheet with `sheet_format` but without `default_row_height:`, such as `sheet_format(default_column_width: 20)`, opens in Excel. The file lacked the default row height that the schema asks for; it is 15 points unless one is given. `default_row_height: 30` takes effect in Excel: it sets `custom_height`, as `height:` of a row does, unless `custom_height: false` is given.
 - - `defined_name` of a sheet in `Xlsxrb.build` warns for a formula that Excel does not read, as it does for a workbook and in a stream.
+- - `Xlsxrb.build` and a stream write the same for these options, which they wrote differently or one of them left out: an option of a style that is `nil` (a stream wrote `<name/>`, which the schema does not allow, for `font_name: nil`), an empty or `nil` text of `header_footer`, an empty `code_name:` or `sync_ref:`, `bold: nil` or `italic: nil` of `conditional_format`, `custom_height: true` of a row without a height, `sheet: nil` of `sheet_protection`, and `nil` for a flag of a `table`.
+- `totals_row_shown: true` of `table` gives the table a totals row in a stream, as in `Xlsxrb.build`. A table that is read with the flag but without a number of totals rows, as one whose totals row was hidden again, has none, and is written back so.
+- `max:`, `min:`, and `display_empty:` of `sparkline_group` and `data_formula:` of a table column, which 0.4.0 rejects, are written in `Xlsxrb.build`, too, until then. It left out the first three without a word, and raised `ArgumentError` for the last.
 
 ## [0.3.6] - 2026-12-28
 

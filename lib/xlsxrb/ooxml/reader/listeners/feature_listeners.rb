@@ -1483,6 +1483,8 @@ module Xlsxrb
             @table[:totals_row_count] = trc.to_i if trc
             trs = attributes["totalsRowShown"]
             @table[:totals_row_shown] = %w[1 true].include?(trs) unless trs.nil?
+            # The flag tells whether the table has ever shown the row. Without a number it has none now.
+            @table[:totals_row_count] ||= 0 if @table[:totals_row_shown]
             hrc = attributes["headerRowCount"]
             @table[:header_row_count] = hrc.to_i if hrc
             @table[:published] = true if attributes["published"] == "1"

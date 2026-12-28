@@ -852,11 +852,11 @@ module Xlsxrb
         attrs = {}
         attrs[:syncHorizontal] = props[:sync_horizontal] ? "1" : "0" unless props[:sync_horizontal].nil?
         attrs[:syncVertical] = props[:sync_vertical] ? "1" : "0" unless props[:sync_vertical].nil?
-        attrs[:syncRef] = props[:sync_ref].to_s if props[:sync_ref]
+        attrs[:syncRef] = props[:sync_ref].to_s unless props[:sync_ref].to_s.empty?
         attrs[:transitionEvaluation] = props[:transition_evaluation] ? "1" : "0" unless props[:transition_evaluation].nil?
         attrs[:transitionEntry] = props[:transition_entry] ? "1" : "0" unless props[:transition_entry].nil?
         attrs[:published] = props[:published] ? "1" : "0" unless props[:published].nil?
-        attrs[:codeName] = props[:code_name].to_s if props[:code_name]
+        attrs[:codeName] = props[:code_name].to_s unless props[:code_name].to_s.empty?
         attrs[:filterMode] = props[:filter_mode] ? "1" : "0" unless props[:filter_mode].nil?
         attrs[:enableFormatConditionsCalculation] = props[:enable_format_conditions_calculation] ? "1" : "0" unless props[:enable_format_conditions_calculation].nil?
         tc_attrs = build_tab_color_attrs(props)
@@ -1492,13 +1492,14 @@ module Xlsxrb
         attrs[:differentFirst] = "1" if opts[:different_first]
         attrs[:scaleWithDoc] = "0" if opts[:scale_with_doc] == false
         attrs[:alignWithMargins] = "0" if opts[:align_with_margins] == false
+        texts = {
+          "oddHeader" => opts[:odd_header], "oddFooter" => opts[:odd_footer], "evenHeader" => opts[:even_header],
+          "evenFooter" => opts[:even_footer], "firstHeader" => opts[:first_header], "firstFooter" => opts[:first_footer]
+        }.reject { |_name, text| text.to_s.empty? }
+        return if attrs.empty? && texts.empty?
+
         @builder.open_tag("headerFooter", attrs)
-        @builder.tag("oddHeader") { |b| b.text(opts[:odd_header]) } if opts[:odd_header]
-        @builder.tag("oddFooter") { |b| b.text(opts[:odd_footer]) } if opts[:odd_footer]
-        @builder.tag("evenHeader") { |b| b.text(opts[:even_header]) } if opts[:even_header]
-        @builder.tag("evenFooter") { |b| b.text(opts[:even_footer]) } if opts[:even_footer]
-        @builder.tag("firstHeader") { |b| b.text(opts[:first_header]) } if opts[:first_header]
-        @builder.tag("firstFooter") { |b| b.text(opts[:first_footer]) } if opts[:first_footer]
+        texts.each { |name, text| @builder.tag(name) { |b| b.text(text) } }
         @builder.close_tag("headerFooter")
       end
 

@@ -1156,7 +1156,7 @@ module Xlsxrb
       normalized = hash_password_option(opts)
       return normalized unless element_class
 
-      normalized = { sheet: true, **normalized } if element_class == Elements::SheetProtection
+      normalized = { sheet: true, **normalized.compact } if element_class == Elements::SheetProtection
       method = element_class == Elements::SheetProtection ? :sheet_protection : :protected_range
       check_option_types(method, Elements::StrictKeywords.normalize(element_class, normalized))
     end
@@ -1224,7 +1224,9 @@ module Xlsxrb
     #: (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options(ref, columns:, name: nil, display_name: nil, style: nil, **opts)
       ref = range_ref!(ref, context: "table")
-      opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table")
+      opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table").compact
+      # The flag shows the row, so there is one unless its number is given.
+      opts[:totals_row_count] ||= 1 if opts[:totals_row_shown]
       check_option_types(:table, { name: name, display_name: display_name, **opts })
       TABLE_UNWRITTEN_KEYS.each { |key| warn_unwritten_keyword(key, nil, "table") if opts.key?(key) && !opts[key].nil? }
       filter = opts[:auto_filter]
@@ -1304,8 +1306,8 @@ module Xlsxrb
         column = validate_allowed_keywords(column, allowed: TABLE_COLUMN_KEYS, context: "table column", renamed: TABLE_COLUMN_KEYWORDS)
         validate_enum_fields!(column, { totals_row_function: :totals_row_function })
         column.slice(:name).each { |key, name| column[key] = name.to_s }
-        short_formula = column.delete(:formula)
-        formula = column[:calculated_column_formula] || short_formula
+        others = [column.delete(:formula), column.delete(:data_formula)]
+        formula = column[:calculated_column_formula] || others.find(&:itself)
         column[:calculated_column_formula] = formula_text(formula.to_s) if formula
         total = column[:totals_row_formula]
         total ? { totals_row_function: :custom, **column, totals_row_formula: formula_text(total.to_s) } : column
@@ -5309,8 +5311,7 @@ module Xlsxrb
       color_high color_low sparklines display_empty_cells_as markers high low first
       last negative manual_max manual_min line_weight display_empty max min
     ].freeze
-    # The keywords of sparkline_group that 0.4.0 rejects. A stream writes them as the keywords
-    # that replace them, and a built workbook leaves them out.
+    # The keywords of sparkline_group that 0.4.0 rejects, and the keyword that replaces each.
     SPARKLINE_GROUP_KEYWORDS = { deprecated: { display_empty: :display_empty_cells_as, max: :manual_max, min: :manual_min }.freeze }.freeze
     private_constant :SPARKLINE_GROUP_KEYWORDS
 
@@ -5323,7 +5324,12 @@ module Xlsxrb
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.sparkline_group_keywords(opts)
       opts = rename_keywords(symbol_keys(opts), SPARKLINE_GROUP_KEYWORDS, "sparkline_group")
-      validate_allowed_keywords(opts, allowed: SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup")
+      opts = validate_allowed_keywords(opts, allowed: SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup")
+      SPARKLINE_GROUP_KEYWORDS.fetch(:deprecated).each do |old, name|
+        given = opts.delete(old)
+        opts[name] = given if opts[name].nil? && !given.nil?
+      end
+      opts
     end
     DEFAULT_FONT_KEYS = %i[name size sz family charset scheme color bold italic strike underline].freeze
     # The keyword of default_font that 0.4.0 rejects because size: takes the same value.

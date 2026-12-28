@@ -1676,7 +1676,11 @@ module Xlsxrb
 
     #: (untyped writer) -> Hash[Symbol, untyped]
     def register_components(writer)
-      font_id = @font_props.any? ? writer.add_font(**@font_props) : 0
+      # An option given as nil is not set, and a flag of an alignment that is false is the default.
+      font = @font_props.compact
+      alignment = @alignment.select { |_name, value| value }
+      protection = @protection.compact
+      font_id = font.any? ? writer.add_font(**font) : 0
       fill_id = @fill_props.any? ? writer.add_fill(**@fill_props) : 0
       border_id = @border_props.any? ? writer.add_border(**@border_props) : 0
       resolved_num_fmt_id = @num_fmt_id.is_a?(String) ? writer.add_number_format(@num_fmt_id) : @num_fmt_id
@@ -1687,8 +1691,8 @@ module Xlsxrb
         fill_id: fill_id,
         border_id: border_id
       }
-      opts[:alignment] = @alignment if @alignment.any?
-      opts[:protection] = @protection if @protection.any?
+      opts[:alignment] = alignment if alignment.any?
+      opts[:protection] = protection if protection.any?
       opts
     end
 

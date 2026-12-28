@@ -3573,6 +3573,50 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a build and a stream write the same for an option that is nil, false, empty, or under its old name" do
+    before = lambda do |options|
+      lambda do |w|
+        w.sheet("S") { |s| options.call(s, w) || [%w[a b], [1, 2], [nil, nil]].each { |row| s.row(row) } }
+      end
+    end
+    after = lambda do |options|
+      lambda do |w|
+        w.sheet("S") { |s| [%w[a b], [1, 2], [nil, nil]].each { |row| s.row(row) } && options.call(s, w) }
+      end
+    end
+    styled = ->(**options) { ->(w) { w.style("h", **options) || w.sheet("S") { |s| s.row([1], cell_styles: [:h]) } } }
+    sheet = "xl/worksheets/sheet1.xml"
+    styles = "xl/styles.xml"
+    table = "xl/tables/table1.xml"
+    {
+      styled.call(font_name: nil) => [styles, '<fonts count="1">'], styled.call(font_name: nil, bold: true) => [styles, '<font><b/><name val="Calibri"/></font>'],
+      styled.call(wrap_text: false) => [styles, 'xfId="0"/></cellXfs>'], styled.call(align_horizontal: nil, indent: 1) => [styles, '<alignment indent="1"/>'],
+      after.call(->(s, _w) { s.header_footer(odd_header: nil, odd_footer: "") }) => [sheet, "</sheetData></worksheet>"],
+      after.call(->(s, _w) { s.header_footer(odd_header: "", odd_footer: "x") }) => [sheet, "<headerFooter><oddFooter>x</oddFooter></headerFooter>"],
+      before.call(->(s, _w) { s.sheet_properties(code_name: "", sync_ref: "") }) => [sheet, "relationships\"><sheet"],
+      after.call(->(s, _w) { s.conditional_format("A1", type: :duplicate_values, bold: nil, italic: true) }) => [styles, "<dxf><font><i/></font></dxf>"],
+      ->(w) { w.sheet("S") { |s| s.row([1], custom_height: true) } } => [sheet, '<row r="1" customHeight="1">'],
+      after.call(->(s, _w) { s.sheet_protection(sheet: nil, allow_sort: true) }) => [sheet, '<sheetProtection sheet="1"'],
+      after.call(->(s, _w) { s.table("A1:B3", columns: %w[a b], show_row_stripes: nil) }) => [table, 'showRowStripes="1"'],
+      after.call(->(s, _w) { s.table("A1:B3", columns: %w[a b], totals_row_shown: true) }) => [table, 'totalsRowCount="1"'],
+      after.call(->(s, _w) { s.sparkline_group(sparklines: [{ sqref: "C1", formula: "S!A1:B1" }], max: 9, min: 1, display_empty: :zero) }) => [sheet, 'displayEmptyCellsAs="zero" manualMax="9" manualMin="1"']
+    }.each_with_index do |(define, (part, expected)), index|
+      files = []
+      capture_warnings { files.push(Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)) }
+      built, streamed = files.map { |bytes| zip_entry(bytes, part).sub(%r{<sheetViews>.*</sheetViews>}, "") }
+      assert_equal(built, streamed, "case #{index}")
+      assert_include(built, expected)
+    end
+  end
+
+  test "a table that has shown its totals row once has none when it is read without a number" do
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| [["a"], [1], [2]].each { |row| s.row(row) } && s.table("A1:A3", columns: ["a"], totals_row_shown: true, totals_row_count: 0) } }
+    assert_match(/totalsRowShown="1"/, zip_entry(bytes, "xl/tables/table1.xml"))
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    assert_equal([0, true], [loaded.sheet(0).tables.first.totals_row_count, loaded.sheet(0).tables.first.totals_row_shown?])
+    assert_not_match(/totalsRowCount/, zip_entry(Xlsxrb.write(loaded), "xl/tables/table1.xml"))
+  end
+
   test "an option that is not written warns in a build and in a stream" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

@@ -2536,7 +2536,7 @@ module Xlsxrb
       effective_hidden = hidden || @current_row_hidden
 
       attrs = nil
-      if height || effective_hidden || effective_outline || effective_collapsed || row_style_id
+      if height || effective_hidden || effective_outline || effective_collapsed || custom_height || row_style_id
         attrs = {}
         attrs[:height] = height if height
         attrs[:hidden] = true if effective_hidden

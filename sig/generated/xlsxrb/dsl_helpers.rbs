@@ -2935,8 +2935,7 @@ module Xlsxrb
 
     SPARKLINE_GROUP_KEYS: untyped
 
-    # The keywords of sparkline_group that 0.4.0 rejects. A stream writes them as the keywords
-    # that replace them, and a built workbook leaves them out.
+    # The keywords of sparkline_group that 0.4.0 rejects, and the keyword that replaces each.
     SPARKLINE_GROUP_KEYWORDS: untyped
 
     # Returns the keywords of a sparkline group with Symbol keys, and warns for the ones that 0.4.0 rejects.

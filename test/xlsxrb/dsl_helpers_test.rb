@@ -204,7 +204,7 @@ class DslHelpersTest < Test::Unit::TestCase
     info = Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleLight1")
     [{ name: "TableStyleLight1" }, info, nil].each do |given|
       assert_same(given, normalize.call(style_info: given, show_row_stripes: false)[:style_info])
-      assert_equal({ style: "TableStyleDark1", style_info: given }, normalize.call(style: "TableStyleDark1", style_info: given))
+      assert_equal({ style: "TableStyleDark1", style_info: given }.compact, normalize.call(style: "TableStyleDark1", style_info: given))
     end
     assert_equal({ style_info: { name: "TableStyleLight1" } }, normalize.call(style: nil, style_info: "TableStyleLight1"))
     ["TableStyleLight1", :TableStyleLight1].each do |name|
@@ -351,7 +351,7 @@ class DslHelpersTest < Test::Unit::TestCase
 
     array_subclass = Class.new(Array)
     assert_equal({ ref: "A1:B2", columns: %w[a b] }, Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: array_subclass[:a, :b]))
-    { nil => 0, "3" => 3 }.each do |given, count|
+    { 0 => 0, "3" => 3 }.each do |given, count|
       assert_equal({ ref: "A1:B2", columns: %w[a b], totals_row_count: count }, Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[a b], totals_row_count: given))
     end
     {
@@ -1743,8 +1743,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ name: "c", calculated_column_formula: "[@a]*2" }, column.call({ name: "c", formula: "=[@a]*2" }))
     assert_equal({ name: "c", calculated_column_formula: "=[@a]*2" }, column.call({ name: "c", calculated_column_formula: "==[@a]*2" }))
     assert_equal({ totals_row_function: :custom, name: "c", totals_row_formula: "SUM([c])" }, column.call({ name: "c", totals_row_formula: "=SUM([c])" }))
-    # data_formula is passed on as it is.
-    assert_equal({ name: "c", data_formula: "=[@a]" }, column.call({ name: "c", data_formula: "=[@a]" }))
+    assert_equal({ name: "c", calculated_column_formula: "[@a]" }, column.call({ name: "c", data_formula: "=[@a]" }))
   end
 
   test "normalize_cfvo_list! keeps entries that are not hashes" do
@@ -1770,15 +1769,19 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ "name" => nil, formula: :"1+1", totals_row_formula: :"SUM(1)" }, given)
     assert_equal([{ calculated_column_formula: "A" }], column.call({ calculated_column_formula: :A, formula: "B" }))
     assert_equal([{ calculated_column_formula: "B" }], column.call({ calculated_column_formula: nil, formula: :B }))
-    assert_equal([{ calculated_column_formula: "B", data_formula: "C" }], column.call({ formula: "B", data_formula: "C" }))
-    assert_equal([{ data_formula: "C" }], column.call({ formula: false, data_formula: "C" }))
+    assert_equal([{ calculated_column_formula: "B" }], column.call({ formula: "B", data_formula: "C" }))
+    assert_equal([{ calculated_column_formula: "C" }], column.call({ formula: false, data_formula: "C" }))
     assert_equal([{ id: 1 }], column.call({ formula: nil, id: 1 }))
     assert_equal([{ calculated_column_formula: nil }], column.call({ calculated_column_formula: nil, formula: nil }))
     assert_equal([{ totals_row_formula: "A", totals_row_function: nil }], column.call({ totals_row_formula: "A", totals_row_function: nil }))
     assert_equal([{ totals_row_formula: nil, id: 1 }], column.call({ totals_row_formula: nil, id: 1 }))
 
     assert_equal(2, helpers.normalize_table_options("A1", columns: "a", totals_row_count: "2")[:totals_row_count])
-    { nil => 0, 3 => 3, "2" => 2 }.each do |value, count|
+    assert_equal({ ref: "A1", columns: ["a"] }, helpers.normalize_table_options("A1", columns: "a", totals_row_count: nil, comment: nil))
+    assert_equal({ ref: "A1", columns: ["a"], totals_row_count: 1, totals_row_shown: true }, helpers.normalize_table_options("A1", columns: "a", totals_row_shown: true))
+    assert_equal(0, helpers.normalize_table_options("A1", columns: "a", totals_row_shown: true, totals_row_count: 0)[:totals_row_count])
+    assert_false(helpers.normalize_table_options("A1", columns: "a", totals_row_shown: false).key?(:totals_row_count))
+    { 0 => 0, 3 => 3, "2" => 2 }.each do |value, count|
       assert_equal({ ref: "A1", columns: ["a"], totals_row_count: count }, helpers.normalize_table_options("A1", columns: "a", totals_row_count: value))
     end
     assert_raise(ArgumentError.new("unknown keyword: :totals_row for table; did you mean :totals_row_shown?")) { helpers.normalize_table_options("A1", columns: "a", totals_row: true) }
@@ -2222,10 +2225,9 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { assert_equal({ manual_max: 2, manual_min: 1, display_empty_cells_as: :gap }, helpers.sparkline_group_keywords(given)) })
     assert_equal({ "manual_max" => 2, manual_min: 1, display_empty_cells_as: :gap }, given)
     rejected = ->(old, new) { "keyword :#{old} for sparkline_group is deprecated; use :#{new}. It will be rejected in version 0.4.0." }
-    # The keywords are returned as they are given: a stream writes them, and a built workbook leaves them out.
-    assert_deprecated(rejected.call(:max, :manual_max)) { assert_equal({ max: 2 }, helpers.sparkline_group_keywords({ "max" => 2 })) }
-    assert_deprecated(rejected.call(:min, :manual_min)) { assert_equal({ min: 1, manual_min: 3 }, helpers.sparkline_group_keywords({ min: 1, manual_min: 3 })) }
-    assert_deprecated(rejected.call(:display_empty, :display_empty_cells_as)) { assert_equal({ display_empty: :zero }, helpers.sparkline_group_keywords({ display_empty: :zero })) }
+    assert_deprecated(rejected.call(:max, :manual_max)) { assert_equal({ manual_max: 2 }, helpers.sparkline_group_keywords({ "max" => 2 })) }
+    assert_deprecated(rejected.call(:min, :manual_min)) { assert_equal({ manual_min: 3 }, helpers.sparkline_group_keywords({ min: 1, manual_min: 3 })) }
+    assert_deprecated(rejected.call(:display_empty, :display_empty_cells_as)) { assert_equal({ display_empty_cells_as: :zero }, helpers.sparkline_group_keywords({ display_empty: :zero })) }
     assert_raise(ArgumentError.new("unknown keyword: :manual_maxx for Xlsxrb::Elements::SparklineGroup; did you mean :manual_max?")) { helpers.sparkline_group_keywords({ manual_maxx: 1 }) }
     assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for Xlsxrb::Elements::SparklineGroup")) { helpers.sparkline_group_keywords({ "zzzzzz" => 1 }) }
   end
