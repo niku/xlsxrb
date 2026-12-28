@@ -3411,6 +3411,16 @@ module Xlsxrb
       # : (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?, ?charset: Integer?) -> void
       def initialize: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?, ?charset: Integer?) -> void
 
+      # Returns a copy with the given attributes replaced. A new name takes away the scheme, the family, and the
+      # charset that are not given beside it: they tell of the old name, and Excel shows the font of a scheme in place
+      # of the name.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Font]
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
+
       # Returns whether the font is bold.
       # @return [Boolean]
       # @api public

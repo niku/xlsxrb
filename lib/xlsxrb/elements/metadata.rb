@@ -4951,6 +4951,20 @@ module Xlsxrb
         freeze
       end
 
+      # Returns a copy with the given attributes replaced. A new name takes away the scheme, the family, and the
+      # charset that are not given beside it: they tell of the old name, and Excel shows the font of a scheme in place
+      # of the name.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Font]
+      # @api public
+      #: (**untyped changes) -> self
+      def with(**changes)
+        return super unless changes.key?(:name) && changes[:name] != name
+
+        super(family: nil, charset: nil, scheme: nil, **changes)
+      end
+
       # Returns whether the font is bold.
       # @return [Boolean]
       # @api public

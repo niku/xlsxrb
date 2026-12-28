@@ -342,7 +342,7 @@ module Xlsxrb
     # The types of the options that take a plain value; see {Elements::AttributeTypes}.
     ATTRIBUTE_TYPES = {
       bold: :boolean, italic: :boolean, strike: :boolean, outline: :boolean, shadow: :boolean, condense: :boolean, extend: :boolean,
-      superscript: :boolean, subscript: :boolean, font_name: :string, font_size: (1.0..409.0),
+      superscript: :boolean, subscript: :boolean, font_name: :string, font_size: (1.0..409.0), family: (0..14), charset: (0..255),
       wrap_text: :boolean, shrink_to_fit: :boolean, indent: (0..250), text_rotation: [(-90..180), (255..255)].freeze,
       reading_order: Elements::AttributeTypes::UNSIGNED_INT, relative_indent: (-2_147_483_648..2_147_483_647),
       locked: :boolean, hidden: :boolean, border_outline: :boolean,
@@ -369,7 +369,7 @@ module Xlsxrb
 
     # Keys accepted inside the nested option hashes.
     NESTED_OPTION_KEYS = {
-      font: %i[bold italic size name color underline strike outline shadow condense extend vertical_align superscript subscript].freeze,
+      font: %i[bold italic size name color underline strike outline shadow condense extend vertical_align superscript subscript family charset scheme].freeze,
       fill: %i[pattern_type fg_color bg_color].freeze,
       fill_pattern: %i[pattern_type fg_color bg_color].freeze,
       border: %i[all left right top bottom diagonal start end vertical horizontal outline].freeze,
@@ -429,21 +429,7 @@ module Xlsxrb
       opts = opts.except(*held.keys)
 
       if opts.key?(:font)
-        font_opts = opts[:font] || {}
-        self.bold = font_opts[:bold] if font_opts.key?(:bold)
-        self.italic = font_opts[:italic] if font_opts.key?(:italic)
-        self.font_size = font_opts[:size] if font_opts.key?(:size)
-        self.font_name = font_opts[:name] if font_opts.key?(:name)
-        self.font_color = font_opts[:color] if font_opts.key?(:color)
-        self.underline = font_opts[:underline] if font_opts.key?(:underline)
-        self.strike = font_opts[:strike] if font_opts.key?(:strike)
-        self.outline = font_opts[:outline] if font_opts.key?(:outline)
-        self.shadow = font_opts[:shadow] if font_opts.key?(:shadow)
-        self.condense = font_opts[:condense] if font_opts.key?(:condense)
-        self.extend = font_opts[:extend] if font_opts.key?(:extend)
-        self.font_vertical_align = font_opts[:vertical_align] if font_opts.key?(:vertical_align)
-        self.superscript = font_opts[:superscript] if font_opts.key?(:superscript)
-        self.subscript = font_opts[:subscript] if font_opts.key?(:subscript)
+        font(**opts[:font]) if opts[:font]
       else
         self.bold = opts[:bold] if opts.key?(:bold)
         self.italic = opts[:italic] if opts.key?(:italic)
@@ -545,7 +531,8 @@ module Xlsxrb
     private :apply_options_internal!
 
     # Configures multiple font properties at once, or returns the font when called without arguments.
-    # @param opts [Hash] The font properties.
+    # @param opts [Hash] The font properties. +family:+, +charset:+, and +scheme:+ (+:minor+ or +:major+) are those
+    #   of a font that was read: Excel shows the font that the theme has for a scheme in place of the name.
     # @return [Elements::Font, void]
     # @api public
     #: () -> Elements::Font
@@ -568,6 +555,9 @@ module Xlsxrb
       self.font_vertical_align = opts[:vertical_align] if opts.key?(:vertical_align)
       self.superscript = opts[:superscript] if opts.key?(:superscript)
       self.subscript = opts[:subscript] if opts.key?(:subscript)
+      # The name takes these away, so they come after it.
+      %i[family charset].each { |key| @font_props[key] = typed(key, opts[key]) if opts.key?(key) }
+      @font_props[:scheme] = Elements::Enums.normalize_input!(:font_scheme, opts[:scheme], name: :scheme) if opts.key?(:scheme)
       nil
     end
 
@@ -577,7 +567,7 @@ module Xlsxrb
     # @api public
     #: ((Hash[Symbol, untyped] | Elements::Font)? opts) -> (Hash[Symbol, untyped] | Elements::Font)?
     def font=(opts)
-      font(**DslHelpers.option_group!(:font, opts))
+      font(**DslHelpers.option_group!(:font, opts).to_h)
       opts
     end
 
@@ -717,7 +707,10 @@ module Xlsxrb
     # @api public
     #: (String name) -> String
     def font_name=(name)
-      @font_props[:name] = typed(:font_name, name)
+      typed(:font_name, name)
+      # They tell of the name before, and Excel shows the font of a scheme in place of the name.
+      %i[family charset scheme].each { |key| @font_props.delete(key) } if name != @font_props[:name]
+      @font_props[:name] = name
     end
 
     # Gets the font color.
@@ -1315,7 +1308,7 @@ module Xlsxrb
     # @api public
     #: ((Hash[Symbol, untyped] | Elements::Alignment)? opts) -> (Hash[Symbol, untyped] | Elements::Alignment)?
     def alignment=(opts)
-      alignment(**DslHelpers.option_group!(:alignment, opts))
+      alignment(**DslHelpers.option_group!(:alignment, opts).to_h)
       opts
     end
 
@@ -1451,7 +1444,7 @@ module Xlsxrb
     # @api public
     #: ((Hash[Symbol, untyped] | Elements::CellProtection)? opts) -> (Hash[Symbol, untyped] | Elements::CellProtection)?
     def protection=(opts)
-      protection(**DslHelpers.option_group!(:protection, opts))
+      protection(**DslHelpers.option_group!(:protection, opts).to_h)
       opts
     end
 

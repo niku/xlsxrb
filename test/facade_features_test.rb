@@ -1477,6 +1477,56 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], workbook.errors)
   end
 
+  test "a style takes the font, the alignment, and the protection that were read" do
+    font = Xlsxrb::Elements::Font.new(name: "Calibri", size: 11, bold: true, family: 2, charset: 128, scheme: :minor)
+    alignment = Xlsxrb::Elements::Alignment.new(horizontal: :center, wrap_text: true)
+    protection = Xlsxrb::Elements::CellProtection.new(locked: false)
+    xml = '<font><b/><sz val="11"/><name val="Calibri"/><family val="2"/><charset val="128"/><scheme val="minor"/></font>'
+    written = lambda do |**options, &block|
+      write = lambda do |w|
+        w.style(:f, **options, &block)
+        w.sheet("S") { |s| s.row([1], cell_styles: { 0 => :f }) }
+      end
+      [Xlsxrb.write(Xlsxrb.build(&write)), Xlsxrb.write(&write)].map { |file| read_part(file, "xl/styles.xml").scan(%r{<font>.*?</font>}).last }
+    end
+    forms = [
+      [{ font: font, alignment: alignment, protection: protection }, nil], [{ font: font.to_h }, nil], [{}, ->(s) { s.font = font }], [{}, ->(s) { s.font(**font.to_h) }],
+      [{}, ->(s) { [s.alignment = alignment, s.protection = protection, s.font = font] }]
+    ]
+    forms.each_with_index do |(options, block), index|
+      warnings = capture_warnings { assert_equal([xml, xml], written.call(**options, &block), index.to_s) }
+      assert_equal("", warnings, index.to_s)
+    end
+
+    message = "Invalid scheme: :body (expected a canonical Symbol such as :none, :major, :minor)"
+    assert_equal(message, assert_raises(ArgumentError) { written.call(font: { scheme: :body }) }.message)
+    [{ family: 15 }, { charset: 256 }].each { |options| assert_raises(ArgumentError) { written.call(font: options) } }
+  end
+
+  # Excel shows the font that the theme has for a scheme in place of the name.
+  test "a new name of a font takes away what tells of the old one" do
+    font = Xlsxrb::Elements::Font.new(name: "Calibri", size: 11, family: 2, charset: 128, scheme: :minor)
+    assert_equal({ name: "Arial", size: 11 }, font.with(name: "Arial").to_h)
+    assert_equal({ name: "Arial", size: 11, family: 3, scheme: :major }, font.with(name: "Arial", family: 3, scheme: :major).to_h)
+    assert_equal([font, font.to_h.merge(size: 12)], [font.with(name: "Calibri"), font.with(size: 12).to_h])
+
+    named = lambda do |&block|
+      held = nil
+      Xlsxrb.build do |w|
+        w.style(:f) do |s|
+          s.font = font
+          block.call(s)
+          held = s.font.to_h
+        end
+        w.sheet("S")
+      end
+      held
+    end
+    assert_equal({ name: "Arial", size: 11 }, named.call { |s| s.font_name = "Arial" })
+    assert_equal({ name: "Arial", size: 11, scheme: :major }, named.call { |s| s.font(scheme: :major, name: "Arial") })
+    assert_equal(font.to_h, named.call { |s| s.font_name = "Calibri" })
+  end
+
   test "a style takes a gradient in every form of its fill" do
     stops = [{ position: 0, color: "FF0000" }, { position: 1, color: "00FF00" }]
     path = { type: :path, left: 0.5, right: 0.5, top: 0.25, bottom: 0.25, stops: stops }

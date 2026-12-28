@@ -27,6 +27,7 @@
 - `table` takes `comment:`, the comment that the Name Manager of Excel shows, `filter_columns:` and `sort_state:` with the criteria and the order of its rows, the formats of its parts by index, such as `data_differential_format_id:`, and `header_row_cell_style:`, `data_cell_style:`, and `totals_row_cell_style:`. `Elements::Table` has the same attributes.
 - `Xlsxrb.rich_text` takes one Array of runs, as `Elements::RichText#runs` returns it, and another rich text as its runs. An Array was written to the cell as the text of the Ruby object.
 - A style takes a gradient under `fill:` in every form, as `conditional_format` and `fill=` do: `style(:g, fill: { gradient: { ... } })`, `cell_styles: { 0 => { fill: { gradient: { ... } } } }`, and `fill(gradient: { ... })` in the block. A gradient of the type `:path` takes `left:`, `right:`, `top:`, and `bottom:`, and `fill=` and `fill_gradient:` take one that was read; they raised `ArgumentError`.
+- `font:` of a style takes `family:`, `charset:`, and `scheme:`, which almost every font of a file that Excel saved has. `style(:x, font: font)` with such a font raised `ArgumentError`.
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.
@@ -198,6 +199,8 @@
 - Read one version of a drawing object that Excel writes in two versions (`mc:AlternateContent`): the new one if it can be read, otherwise the replacement for older versions. Both were read, so the object appeared twice. A chart of a type that Excel 2016 added, such as a waterfall, was read as a chart without a type; its replacement is read now, a text box that says that the chart is not available.
 - Show threaded comments in Excel. Excel ignores a thread without a comment on the same cell that names it, which `threaded_comment` did not write. Files get this comment now. `comments` of a sheet that was read does not list it, also in a file that Excel saved, as `threaded_comments` has the thread.
 - Take what Excel saves at its limits: a column width up to 256, as Excel saves 255.7109375 for its largest width, 255, and a row height up to 409.5. `column`, `row`, and `Workbook#errors` refused them. A page scale of 0 in a file is read as no scale and no longer makes `errors` tell of it.
+- A new name of a font shows in Excel: `font.with(name: "Arial")` and `font_name=` keep neither the scheme nor the family and the charset of the font before. Excel shows the font of the theme in place of the name for a font with a scheme, which almost every font of a file that Excel saved has.
+- A style that takes a font, an alignment, or a protection that was read no longer warns about `to_hash`, which the caller does not use.
 
 ## [0.3.6] - 2026-12-28
 

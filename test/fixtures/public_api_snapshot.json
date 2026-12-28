@@ -5929,6 +5929,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Font#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Formula#always_calculate_array?": {
       "kind": "method",
       "signatures": [

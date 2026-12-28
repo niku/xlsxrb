@@ -124,7 +124,8 @@ module Xlsxrb
     def apply_options_internal!: (**untyped) -> self
 
     # Configures multiple font properties at once, or returns the font when called without arguments.
-    # @param opts [Hash] The font properties.
+    # @param opts [Hash] The font properties. +family:+, +charset:+, and +scheme:+ (+:minor+ or +:major+) are those
+    #   of a font that was read: Excel shows the font that the theme has for a scheme in place of the name.
     # @return [Elements::Font, void]
     # @api public
     # : () -> Elements::Font

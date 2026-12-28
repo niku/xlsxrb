@@ -780,7 +780,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     sections = {
       font: [
         { bold: true, italic: true, size: 12, name: "Arial", color: "FF0000", underline: :double, strike: true, outline: true, shadow: true,
-          condense: true, extend: true, vertical_align: :superscript },
+          condense: true, extend: true, vertical_align: :superscript, family: 2, charset: 128, scheme: :minor },
         { superscript: true }, { subscript: true }
       ],
       fill: [{ pattern_type: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" }],
