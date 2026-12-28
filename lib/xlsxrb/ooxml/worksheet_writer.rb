@@ -473,6 +473,8 @@ module Xlsxrb
               xml_val = value
             end
             formula_expr = formula_expr[1..] if formula_expr.is_a?(String) && formula_expr.start_with?("=")
+            # The 0 written for a formula without a result is not to be taken for its result.
+            formula_ca ||= xml_val.nil?
           end
 
           raise ArgumentError, "Non-finite Float #{xml_val} is not supported in XLSX" if xml_val.is_a?(Float) && !xml_val.finite?
@@ -657,7 +659,7 @@ module Xlsxrb
               formula_expr = value.expression
               formula_expr = formula_expr[1..] if formula_expr.start_with?("=")
               dynamic = value.dynamic?
-              f_attrs = formula_attributes(value, value.type, value.ref || ("#{col_ref}#{row_num_str}" if dynamic), value.shared_index, value.calculate_always?)
+              f_attrs = formula_attributes(value, value.type, value.ref || ("#{col_ref}#{row_num_str}" if dynamic), value.shared_index, value.calculate_always? || value.cached_value.nil?)
               c_type_sym, resolved_v = resolve_formula_cached_value(value.cached_value)
               c_type = FORMULA_C_TYPE_ATTRS[c_type_sym] || ""
               v_val = if resolved_v.nil?

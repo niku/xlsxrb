@@ -2489,13 +2489,13 @@ module Xlsxrb
       end
 
       # Returns +formula+ with the cached value that a file stores for it: the serial
-      # number of a Date or a Time, and 0 when the formula has no cached value.
+      # number of a Date or a Time, and 0, to be calculated on load, when the formula has no cached value.
       #: (Elements::Formula formula, bool date1904) -> Elements::Formula
       def self.stored_formula(formula, date1904)
         cached = formula.cached_value
-        stored = if cached.nil?
-                   0
-                 elsif cached.is_a?(Time)
+        return formula.with(cached_value: 0, calculate_always: true) if cached.nil?
+
+        stored = if cached.is_a?(Time)
                    # A Time, or a value that claims to be one, such as ActiveSupport::TimeWithZone.
                    stored_value(Ooxml::WorksheetWriter::TimeLike.to_time(cached), date1904)
                  else

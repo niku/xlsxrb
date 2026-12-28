@@ -8297,6 +8297,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.read(StringIO.new(file)) { |sheet| assert_equal('#<Xlsxrb::StreamSheet name="S", state=:visible>', sheet.inspect) }
   end
 
+  test "a formula without a result is calculated when the file is opened" do
+    formula = Xlsxrb::Elements::Formula.new(expression: "A1*2")
+    built_and_streamed("xl/worksheets/sheet1.xml") { |s| s.row([2, formula, Xlsxrb.formula("A1*3", cached_value: 6)]) }.map(&:first).each do |xml|
+      assert_match(%r{<f ca="1">A1\*2</f><v>0</v></c><c r="C\d"><f>A1\*3</f><v>6</v></c>}, xml)
+    end
+    # Other libraries write a formula without a result, for the program that opens the file.
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([2, Xlsxrb.formula("A1*2", cached_value: 4)]) } }
+    file = rewrite_entry(file, "xl/worksheets/sheet1.xml") { |xml| xml.sub("<v>4</v>", "") }
+    loaded = Xlsxrb.load(StringIO.new(file))
+    assert_equal([nil, nil], [loaded[0]["B1"].value, loaded[0]["B1"].formula.cached_value])
+    assert_include(zip_entry(Xlsxrb.write(loaded), "xl/worksheets/sheet1.xml"), '<c r="B1"><f ca="1">A1*2</f><v>0</v></c>')
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

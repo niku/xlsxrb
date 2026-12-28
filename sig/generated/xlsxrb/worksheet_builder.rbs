@@ -1251,7 +1251,7 @@ module Xlsxrb
       def self.stored_value: (untyped value, bool date1904) -> untyped
 
       # Returns +formula+ with the cached value that a file stores for it: the serial
-      # number of a Date or a Time, and 0 when the formula has no cached value.
+      # number of a Date or a Time, and 0, to be calculated on load, when the formula has no cached value.
       # : (Elements::Formula formula, bool date1904) -> Elements::Formula
       def self.stored_formula: (Elements::Formula formula, bool date1904) -> Elements::Formula
 

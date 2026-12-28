@@ -1615,10 +1615,10 @@ class OoxmlTest < Test::Unit::TestCase
     writer.finish
 
     xml = io.string
-    assert_include(xml, '<c r="A1"><f>SUM(A1:A10)</f><v>0</v></c>')
+    assert_include(xml, '<c r="A1"><f ca="1">SUM(A1:A10)</f><v>0</v></c>')
     assert_include(xml, '<c r="B1"><f>SUM(B1:B10)</f><v>42</v></c>')
     assert_include(xml, '<c r="A2"><f>A1*2</f><v>0</v></c>')
-    assert_include(xml, '<c r="B2"><f>SUM(A1:A10)</f><v>0</v></c>')
+    assert_include(xml, '<c r="B2"><f ca="1">SUM(A1:A10)</f><v>0</v></c>')
     assert_include(xml, '<c r="C2"><f>NOW()</f><v>0</v></c>')
   end
 
@@ -1806,7 +1806,7 @@ class OoxmlTest < Test::Unit::TestCase
     assert_include(xml, '<c r="B1" t="b"><f>A1&gt;5</f><v>1</v></c>')
     assert_include(xml, '<c r="C1"><f>SUM(B1:B5)</f><v>0</v></c>')
     assert_include(xml, '<c r="D1" t="str"><f>_xlfn.CONCAT(A1,B1)</f><v>res</v></c>')
-    assert_include(xml, '<c r="E1"><f>A1+1</f><v>0</v></c>')
+    assert_include(xml, '<c r="E1"><f ca="1">A1+1</f><v>0</v></c>')
 
     # Row 2 (write_row_values)
     assert_include(xml, '<c r="A2" t="b"><f>A1&gt;10</f><v>0</v></c>')
