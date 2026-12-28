@@ -91,6 +91,9 @@ module Xlsxrb
 
         def finalize_paragraph_runs: (untyped para) -> untyped
 
+        # Adds the break of a line, which a builder takes as "\n" in a text, to the last run of +para+.
+        def add_line_break: (untyped para) -> untyped
+
         def merge_paragraph_to_shape: (untyped para, untyped shape) -> untyped
 
         def element_name: (untyped local_name, untyped qname) -> untyped

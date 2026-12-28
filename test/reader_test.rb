@@ -9820,8 +9820,9 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("Bold Italic", shape[:text])
     assert_equal(true, shape[:text_font][:italic])
 
-    # Single paragraph, so no text_paragraphs at shape level
-    assert_nil(shape[:text_paragraphs])
+    # The runs of the one paragraph are kept too
+    runs = [{ text: "Bold", font: { bold: true } }, { text: " Italic", font: { italic: true } }]
+    assert_equal([runs], shape[:text_paragraphs].map { |paragraph| paragraph[:runs] })
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

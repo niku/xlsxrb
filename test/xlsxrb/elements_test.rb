@@ -7968,8 +7968,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(shape.text)
     assert_equal({ name: "n", text_paragraphs: [{}] }, shape.with(paragraphs: [{}]).to_h)
     assert_equal({ name: "n" }, shape.with(paragraphs: nil).to_h)
-    # A shape that holds a text takes paragraphs: through with; the writer writes the paragraphs.
-    assert_equal({ text: "x", text_paragraphs: [{ text: "a" }] }, shape_class.new(text: "x").with(paragraphs: [{ text: "a" }]).to_h)
+    # A text and paragraphs replace each other.
+    assert_equal({ text: "y", text_paragraphs: nil }, shape_class.new(paragraphs: [{ text: "a" }]).with(text: "y").to_h)
+    assert_equal({ text_paragraphs: [{ text: "a" }] }, shape_class.new(text: "x").with(paragraphs: [{ text: "a" }]).to_h)
     assert_raise(ArgumentError.new("Elements::Shape takes :paragraphs or :paragraph, not both")) { shape_class.new(paragraphs: [{}], paragraph: {}) }
     assert_raise(ArgumentError.new("Elements::Shape paragraphs: takes one paragraph or more")) { shape_class.new(paragraphs: []) }
     # A font given to a shape of several paragraphs has no paragraph to go to.

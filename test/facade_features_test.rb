@@ -8509,6 +8509,47 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the text of a shape is read with its runs and line breaks, and a new text or new paragraphs replace it" do
+    bytes = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.shape(preset: :rect, paragraphs: [{ runs: [{ text: "plain " }, { text: "bold", font: { bold: true } }] }])
+        s.shape(preset: :rect, paragraphs: [{ text: "one" }, { text: "two" }])
+      end
+    end
+    drawing = "xl/drawings/drawing1.xml"
+    runs, both = Xlsxrb.load(StringIO.new(bytes))[0].shapes
+    assert_equal([["plain ", nil], ["bold", true]], runs.paragraphs[0].runs.map { |run| [run.text, run.font&.bold?] })
+    assert_equal("plain bold", runs.text)
+    assert_equal(zip_entry(bytes, drawing), zip_entry(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes))), drawing))
+
+    [runs, both].each do |shape|
+      changed = shape.with(text: "new")
+      assert_equal(["new", ["new"]], [changed.text, changed.paragraphs.map(&:text)])
+    end
+    changed = both.with(paragraphs: [{ text: "x" }])
+    assert_equal([nil, ["x"]], [changed.text, changed.paragraphs.map(&:text)])
+    assert_equal(true, both.with(text: "new", font: { bold: true }).font.bold?)
+    assert_raise(ArgumentError) { both.with(font: { bold: true }) }
+
+    # A font replaces the ones of the parts, and the rest of the paragraph leaves them.
+    [{ font: { italic: true } }, { text_font: { italic: true } }].each do |font|
+      changed = runs.with(**font)
+      assert_equal([nil, "plain bold", true], [changed.to_h[:text_paragraphs], changed.text, changed.font.italic?])
+    end
+    { paragraph: { level: 2 }, text_level: 2 }.each do |key, value|
+      changed = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(**runs.with(key => value).to_h.compact.except(:id)) } }))[0].shapes[0]
+      assert_equal([2, [nil, true]], [changed.paragraphs[0].paragraph.level, changed.paragraphs[0].runs.map { |run| run.font&.bold? }])
+    end
+    ended = runs.with(end_paragraph_font: { bold: true }).to_h[:text_paragraphs][0]
+    assert_equal([{ bold: true }, 2], [ended[:end_para_rpr], ended[:runs].size])
+
+    broken = rewrite_entry(bytes, drawing) { |xml| xml.sub("<a:t>one</a:t></a:r>", "<a:t>one</a:t></a:r><a:br/><a:r><a:t>more</a:t></a:r>").sub("<a:r><a:t>plain ", "<a:br/><a:r><a:t>plain ") }
+    first, second = Xlsxrb.load(StringIO.new(broken))[0].shapes
+    assert_equal("\nplain bold", first.text)
+    assert_equal("one\nmore\ntwo", second.text)
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

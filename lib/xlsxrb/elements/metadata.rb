@@ -4627,7 +4627,9 @@ module Xlsxrb
       #: (**untyped changes) -> self
       def with(**changes)
         cleared = DslHelpers.replaced_shape_keywords(changes.keys).to_h { |name| [name, nil] }
-        super(**cleared, **changes)
+        text = DslHelpers.changed_shape_text(changes, to_h)
+        changes = changes.except(:paragraph, :end_paragraph_font) if text[:text_paragraphs]
+        super(**cleared, **text, **changes)
       end
 
       private

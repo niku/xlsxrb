@@ -4581,6 +4581,31 @@ module Xlsxrb
       SHAPE_NESTED_KEYWORDS.slice(*keys).values.flatten
     end
 
+    # Returns what the +changes+ of a shape that holds +held+ change of its text besides themselves. A
+    # text and paragraphs are two forms of what the shape says, and one replaces the other. A shape of
+    # one paragraph that was read holds both when parts of it have a font of their own: a font for
+    # the whole text replaces those, and the other keywords of the paragraph leave them.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.changed_shape_text(changes, held)
+      return { text: nil } if changes.key?(:paragraphs) && held.key?(:text)
+
+      paragraphs = held[:text_paragraphs]
+      return {} if paragraphs.nil? || changes.key?(:paragraphs) || changes.key?(:text_paragraphs)
+      return { text_paragraphs: nil } if changes.key?(:text)
+      return {} if paragraphs.size != 1 || held[:text].nil?
+      return { text_paragraphs: nil } if changes.key?(:font) || changes.key?(:text_font)
+
+      nested = changes.slice(:paragraph, :end_paragraph_font)
+      names = replaced_shape_keywords(nested.keys)
+      given = { **names.to_h { |name| [name, nil] }, **held_shape_keywords(nested, "Elements::Shape"),
+                **changes.slice(*replaced_shape_keywords(%i[paragraph end_paragraph_font])) }
+      return {} if given.empty?
+
+      { **given, text_paragraphs: [paragraphs.fetch(0).merge(given.transform_keys { |name| name.name.delete_prefix("text_").to_sym }).compact] }
+    end
+
     # Returns the keys a shape holds for the nested keyword +key+ and its +value+.
     #
     # @api private

@@ -2464,6 +2464,15 @@ module Xlsxrb
     # : (Array[Symbol] keys) -> Array[Symbol]
     def self.replaced_shape_keywords: (Array[Symbol] keys) -> Array[Symbol]
 
+    # Returns what the +changes+ of a shape that holds +held+ change of its text besides themselves. A
+    # text and paragraphs are two forms of what the shape says, and one replaces the other. A shape of
+    # one paragraph that was read holds both when parts of it have a font of their own: a font for
+    # the whole text replaces those, and the other keywords of the paragraph leave them.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.changed_shape_text: (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+
     # Returns the keys a shape holds for the nested keyword +key+ and its +value+.
     #
     # @api private

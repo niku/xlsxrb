@@ -939,6 +939,8 @@ module Xlsxrb
           when "t"
             @inside_t = true if @inside_tx_body
             @text_buffer = +""
+          when "br"
+            add_line_break(@current_paragraph) if @inside_tx_body && @current_paragraph
           when "col", "colOff", "row", "rowOff"
             @current_field = name
             @text_buffer = +""
@@ -1073,7 +1075,7 @@ module Xlsxrb
               @current_paragraph = nil
             end
           when "txBody"
-            @current_shape[:text_paragraphs] = @paragraphs_for_shape if @inside_tx_body && @inside_sp && @current_shape && @paragraphs_for_shape && @paragraphs_for_shape.size > 1
+            @current_shape[:text_paragraphs] = @paragraphs_for_shape if @inside_tx_body && @inside_sp && @current_shape && (@paragraphs_for_shape&.size.to_i > 1 || @paragraphs_for_shape&.any? { |para| para[:runs] })
             @inside_tx_body = false
             @paragraphs_for_shape = nil
           when "col", "colOff", "row", "rowOff"
@@ -1155,6 +1157,12 @@ module Xlsxrb
           para[:font] = last_font if last_font && !para[:font]
           # Remove :runs key when only one run (simplify output)
           para.delete(:runs) if para[:runs].size <= 1
+        end
+
+        # Adds the break of a line, which a builder takes as "\n" in a text, to the last run of +para+.
+        def add_line_break(para)
+          run = (para[:runs] ||= []).last || para[:runs].push({}).last
+          run[:text] = "#{run[:text]}\n"
         end
 
         def merge_paragraph_to_shape(para, shape)
