@@ -98,6 +98,9 @@ module Xlsxrb
     # Keys accepted inside the nested option hashes.
     NESTED_OPTION_KEYS: untyped
 
+    # The groups of options that have a setter for a Hash.
+    OPTION_GROUPS: untyped
+
     # Flat keys that the nested form of each group replaces; giving both is ambiguous.
     FLAT_KEYS_BY_GROUP: untyped
 

@@ -4606,6 +4606,30 @@ module Xlsxrb
     CONDITIONAL_FORMAT_FILL_KEYWORDS = { nested: { fill: FILL_KEYWORDS, dxf: { nested: { fill: FILL_KEYWORDS }.freeze }.freeze }.freeze }.freeze
     private_constant :CONDITIONAL_FORMAT_FILL_KEYWORDS
 
+    # What each group of style options takes, as an error message shows it.
+    OPTION_GROUP_FORMS = {
+      font: '{ name: "Arial", size: 12 }, or font_name: "Arial"',
+      fill: '{ pattern_type: :solid, foreground_color: "FFFF00" }, or fill_color: "FFFF00"',
+      fill_gradient: '{ type: :linear, stops: [{ position: 0, color: "FFFFFF" }, { position: 1, color: "FFFF00" }] }',
+      border: "{ top: :thin }, or border_all: :thin",
+      alignment: "{ horizontal: :center }, or align_horizontal: :center",
+      protection: "{ locked: false }, or locked: false",
+      dxf: "{ border: { top: { style: :thin } } }"
+    }.freeze
+    private_constant :OPTION_GROUP_FORMS
+
+    # Returns +value+, a group of style options, when it is a Hash or nil. A group that was read,
+    # such as an {Elements::Font}, converts to a Hash.
+    #
+    # @api private
+    # @raise [ArgumentError] If it is a value of another kind.
+    #: (Symbol group, untyped value) -> untyped
+    def self.option_group!(group, value)
+      return value if value.nil? || value.respond_to?(:to_hash)
+
+      raise ArgumentError, "Invalid #{group}: #{value.inspect} (expected a Hash such as #{OPTION_GROUP_FORMS.fetch(group)})"
+    end
+
     # Extracts a differential format (dxf) hash from a conditional formatting rule hash.
     # Mutates the rule hash by deleting extracted font and fill keys.
     #
@@ -4701,6 +4725,7 @@ module Xlsxrb
         opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", changes: CONDITIONAL_FORMAT_KEYWORDS)
       end
       sqrefs = target_sqrefs(sqref, opts, "conditional format")
+      { font: opts[:font], fill: opts[:fill], dxf: opts[:dxf] || nil }.each { |group, value| option_group!(group, value) }
       warn_dxf_of_font_and_fill(opts[:dxf])
       opts = rename_keywords(opts.except(*TARGET_KEYS), CONDITIONAL_FORMAT_FILL_KEYWORDS, "conditional_format")
 

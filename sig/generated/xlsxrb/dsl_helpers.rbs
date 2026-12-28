@@ -2589,6 +2589,17 @@ module Xlsxrb
     # The parts of a conditional format that hold a fill.
     CONDITIONAL_FORMAT_FILL_KEYWORDS: untyped
 
+    # What each group of style options takes, as an error message shows it.
+    OPTION_GROUP_FORMS: untyped
+
+    # Returns +value+, a group of style options, when it is a Hash or nil. A group that was read,
+    # such as an {Elements::Font}, converts to a Hash.
+    #
+    # @api private
+    # @raise [ArgumentError] If it is a value of another kind.
+    # : (Symbol group, untyped value) -> untyped
+    def self.option_group!: (Symbol group, untyped value) -> untyped
+
     # Extracts a differential format (dxf) hash from a conditional formatting rule hash.
     # Mutates the rule hash by deleting extracted font and fill keys.
     #

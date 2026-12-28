@@ -959,6 +959,56 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal("unknown keyword: :background_colour for StyleBuilder#fill=; did you mean :background_color?", error.message)
   end
 
+  test "a group of style options that is no Hash raises where it is given and names the form to use" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    forms = {
+      font: '{ name: "Arial", size: 12 }, or font_name: "Arial"', fill: '{ pattern_type: :solid, foreground_color: "FFFF00" }, or fill_color: "FFFF00"',
+      border: "{ top: :thin }, or border_all: :thin", alignment: "{ horizontal: :center }, or align_horizontal: :center", protection: "{ locked: false }, or locked: false"
+    }
+    error = ->(group, value) { ArgumentError.new("Invalid #{group}: #{value.inspect} (expected a Hash such as #{forms.fetch(group)})") }
+    rule = ->(**options) { Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :expression, formulas: "TRUE", **options) } } }
+    forms.each_key do |group|
+      ["Arial", 1, true, [1]].each do |value|
+        assert_raise(error.call(group, value)) { Xlsxrb.build { |w| w.style(:a, group => value) } }
+        assert_raise(error.call(group, value)) { Xlsxrb::StyleBuilder.new.public_send(:"#{group}=", value) }
+        assert_raise(error.call(group, value)) { rule.call(group => value) } if %i[font fill].include?(group)
+      end
+      # Neither sets anything.
+      [nil, false].each { |value| assert_nothing_raised { Xlsxrb.build { |w| [w.style(:a, group => value), w.sheet("S")] } } }
+      assert_nothing_raised { Xlsxrb::StyleBuilder.new.public_send(:"#{group}=", nil) }
+    end
+    assert_nothing_raised { Xlsxrb::StyleBuilder.new.fill = false }
+    assert_raise(error.call(:border, :thin)) { Xlsxrb.build { |w| w.style(:a, border: :thin) } }
+    assert_raise(error.call(:fill, :solid)) { rule.call(fill: :solid) }
+    assert_raise(ArgumentError.new('Invalid dxf: "x" (expected a Hash such as { border: { top: { style: :thin } } })')) { rule.call(dxf: "x") }
+    gradient = '{ type: :linear, stops: [{ position: 0, color: "FFFFFF" }, { position: 1, color: "FFFF00" }] }'
+    assert_raise(ArgumentError.new("Invalid fill_gradient: 90 (expected a Hash such as #{gradient})")) { Xlsxrb.build { |w| w.style(:a, fill_gradient: 90) } }
+  end
+
+  test "style takes the font, fill, border, alignment, and protection that its block takes" do
+    source = Xlsxrb::StyleBuilder.new
+    source.font(bold: true, name: "Arial")
+    source.fill(pattern_type: :dark_gray, foreground_color: "FFFF0000")
+    source.border(top: :thin)
+    source.alignment(horizontal: :center)
+    source.protection(locked: false)
+    groups = %i[font fill border alignment protection].to_h { |group| [group, source.public_send(group)] }
+    formats = lambda do |**options, &block|
+      definition = lambda do |w|
+        w.style(:a, **options, &block)
+        w.sheet("S") { |s| s.row([1], cell_styles: :a) }
+      end
+      [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].map { |bytes| Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)["xl/styles.xml"] }
+    end
+    groups.each do |group, value|
+      expected = formats.call { |style| style.public_send(:"#{group}=", value) }
+      assert_equal(expected, formats.call(group => value), group.inspect)
+      assert_not_equal(formats.call { |style| style.bold = false }, expected, group.inspect)
+    end
+    assert_raise_message(/\AGive font options either as font: \{ ... \} or as flat keys, not both/) { Xlsxrb.build { |w| w.style(:a, font: source.font, bold: true) } }
+  end
+
   def capture_stderr_for_style(&)
     capture_warnings(&)
   end

@@ -377,6 +377,10 @@ module Xlsxrb
       protection: %i[locked hidden].freeze
     }.freeze
 
+    # The groups of options that have a setter for a Hash.
+    OPTION_GROUPS = %i[font fill border alignment protection].freeze
+    private_constant :OPTION_GROUPS
+
     # Flat keys that the nested form of each group replaces; giving both is ambiguous.
     FLAT_KEYS_BY_GROUP = {
       font: %i[bold italic font_size font_name font_color underline strike outline shadow condense extend font_vertical_align superscript subscript].freeze,
@@ -418,6 +422,10 @@ module Xlsxrb
     def apply_options_internal!(**opts)
       opts = fill_options_under_stored_names(opts)
       check_options!(opts)
+      # A group that was read, such as an Elements::Font, goes through the setter, which takes it.
+      held = opts.select { |group, value| OPTION_GROUPS.include?(group) && value && !value.is_a?(Hash) }
+      held.each { |group, value| public_send(:"#{group}=", value) }
+      opts = opts.except(*held.keys)
 
       if opts.key?(:font)
         font_opts = opts[:font] || {}
@@ -471,7 +479,7 @@ module Xlsxrb
           end
         end
       end
-      fill_gradient(**opts[:fill_gradient]) if opts.key?(:fill_gradient) && opts[:fill_gradient]
+      fill_gradient(**DslHelpers.option_group!(:fill_gradient, opts[:fill_gradient])) if opts[:fill_gradient]
 
       if opts.key?(:border)
         border_opts = opts[:border] || {}
@@ -568,7 +576,7 @@ module Xlsxrb
     # @api public
     #: ((Hash[Symbol, untyped] | Elements::Font)? opts) -> (Hash[Symbol, untyped] | Elements::Font)?
     def font=(opts)
-      font(**opts)
+      font(**DslHelpers.option_group!(:font, opts))
       opts
     end
 
@@ -959,6 +967,7 @@ module Xlsxrb
         pattern, fg_color, bg_color = validated.values_at(:pattern_type, :fg_color, :bg_color)
         assign_fill_pattern(pattern || :solid, fg_color, bg_color) unless pattern.nil? && fg_color.nil? && bg_color.nil?
       else
+        DslHelpers.option_group!(:fill, props || nil) unless props.is_a?(Symbol)
         assign_fill_pattern(props, nil, nil) unless props.nil?
       end
       opts
@@ -1046,7 +1055,7 @@ module Xlsxrb
     # @api public
     #: ((Hash[Symbol, untyped] | Elements::Border)? opts) -> (Hash[Symbol, untyped] | Elements::Border)?
     def border=(opts)
-      props = opts.to_h
+      props = DslHelpers.option_group!(:border, opts).to_h
       directions = { up: props[:diagonal_up], down: props[:diagonal_down] }.compact
       props = props.except(:diagonal_up, :diagonal_down)
       diagonal = props[:diagonal]
@@ -1295,7 +1304,7 @@ module Xlsxrb
     # @api public
     #: ((Hash[Symbol, untyped] | Elements::Alignment)? opts) -> (Hash[Symbol, untyped] | Elements::Alignment)?
     def alignment=(opts)
-      alignment(**opts)
+      alignment(**DslHelpers.option_group!(:alignment, opts))
       opts
     end
 
@@ -1428,7 +1437,7 @@ module Xlsxrb
     # @api public
     #: ((Hash[Symbol, untyped] | Elements::CellProtection)? opts) -> (Hash[Symbol, untyped] | Elements::CellProtection)?
     def protection=(opts)
-      protection(**opts)
+      protection(**DslHelpers.option_group!(:protection, opts))
       opts
     end
 
@@ -1579,6 +1588,7 @@ module Xlsxrb
 
       NESTED_OPTION_KEYS.each do |group, allowed|
         nested = opts[group]
+        DslHelpers.option_group!(group, nested || nil) unless group == :fill_pattern
         next unless nested.is_a?(Hash)
 
         nested.each_key { |key| raise ArgumentError, unknown_option_message(key, current_option_keys(group, allowed), "#{group}: option") unless allowed.include?(key) }
