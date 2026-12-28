@@ -4315,6 +4315,29 @@ module Xlsxrb
       end
     end
 
+    # Warns for each keyword of a chart that its type, or another keyword, leaves nothing to write
+    # for: the axes of a pie chart, a series axis without a surface, units of days without a date
+    # axis. What Excel ignores in a file is written, and not a part of this.
+    #
+    # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
+    # @return [void]
+    # @api private
+    #: (Hash[Symbol, untyped] chart) -> void
+    def self.warn_unused_chart_keywords(chart)
+      series = chart[:series] || []
+      types = (series.empty? ? [{}] : series).map { |item| chart_series_type(item, chart[:type]) }
+      CHART_TYPE_KEYWORDS.each do |key, uses|
+        warn_unwritten_keyword(key, nil, "chart with series of type #{types.uniq.map(&:inspect).join(", ")}") unless chart[key].nil? || types.intersect?(uses)
+      end
+      series.zip(types) { |item, type| warn_unwritten_keyword(:secondary_axis, nil, "chart series of type #{type.inspect}") if item[:secondary_axis] && CHART_SLICES.include?(type) }
+      each_chart_part(:chart, chart, "chart") do |kind, part, context|
+        warn_unwritten_keyword(:crosses_at, nil, "#{context} with crosses:") if part[:crosses] && part[:crosses_at]
+        next if !kind.equal?(:category_axis) || part[:type].equal?(:date)
+
+        CHART_DATE_KEYWORDS.each { |key| warn_unwritten_keyword(key, nil, "#{context} without type: :date") if part[key] }
+      end
+    end
+
     # Returns what the keyword +key+ of a chart part takes when +value+ is not that, or nil.
     #
     # @api private
@@ -5405,6 +5428,15 @@ module Xlsxrb
       print_margins: chart_typed.call(:number, :l, :r, :t, :b, :header, :footer),
       print_setup: chart_typed.call(chart_index, :paper_size, :first_page_number, :horizontal_dpi, :vertical_dpi, :copies)
     }.each_value(&:freeze).freeze
+    # The types without axes, the keywords that a chart has in the file for a series of these types
+    # only, and the keywords of a date axis only. A column chart counts as a bar chart.
+    CHART_SLICES = %i[pie pie3d doughnut of_pie].freeze
+    chart_with_axes = %i[bar line area scatter radar bar3d line3d area3d surface surface3d stock bubble].freeze
+    CHART_TYPE_KEYWORDS = {
+      category_axis: chart_with_axes, value_axis: chart_with_axes, secondary_value_axis: chart_with_axes,
+      series_axis: %i[surface surface3d].freeze, bubble_3d: %i[bubble].freeze
+    }.freeze
+    CHART_DATE_KEYWORDS = %i[base_time_unit major_time_unit minor_time_unit major_unit minor_unit].freeze
     # The keywords that take a list of parts: +:only+ a list, or +:or_one+ one part too.
     CHART_LISTS = {
       series: :or_one, trendlines: :or_one, error_bars: :or_one,
@@ -5416,7 +5448,7 @@ module Xlsxrb
     end
     CHART_KEYWORD_NAMES = chart_renames.call(CHART_KEYWORDS).freeze
     private_constant :CHART_PARTS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES, :CHART_HASHES, :CHART_LISTS, :CHART_KEYWORD_NAMES,
-                     :CHART_SWITCHES, :CHART_SETTINGS, :CHART_VALUE_TYPES
+                     :CHART_SWITCHES, :CHART_SETTINGS, :CHART_VALUE_TYPES, :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS
 
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES = { "jpg" => ["jpeg"].freeze, "tiff" => ["tif"].freeze }.freeze
@@ -5907,6 +5939,7 @@ module Xlsxrb
         shown = field[:show_data_as]
         warn_value("pivot_table data_fields show_data_as", "one of #{PIVOT_SHOW_DATA_AS.join(", ")}", shown) unless shown.nil? || PIVOT_SHOW_DATA_AS.include?(shown.to_s)
       end
+      %i[cache_id sheet].each { |key| warn_unwritten_keyword(key, nil, "pivot_table") if pivot_table[key] }
       field = pivot_table[:items]&.keys&.find { |key| !key.is_a?(Integer) }
       warn_value("pivot_table items", "the 0-based index of a field for each list", field) if field
     end

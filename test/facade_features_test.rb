@@ -3404,11 +3404,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     definition = ->(options) { one_sheet_with_chart { |s| s.chart(:combo, **options) } }
     built = written = nil
-    assert_equal("", capture_warnings do
-      # No type has a use for all of the keywords, and Excel does not open a file with band formats of a bar chart.
+    # No type has a use for all of the keywords, and Excel does not open a file with band formats of a bar chart.
+    unused = capture_warnings do
       built = Xlsxrb.build(strict_excel_mode: false, &definition.call(new_names))
       written = [Xlsxrb.write(built), Xlsxrb.write(strict_excel_mode: false, &definition.call(new_names))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
-    end)
+    end
+    assert_equal(["series_axis for chart with series of type :bar"] * 2, unused.scan(/DEPRECATION\] keyword :(.*) is not written/).flatten)
+    assert_equal(2, unused.lines.size)
     warnings = capture_warnings do
       built_from_old = Xlsxrb.build(&definition.call(old_names))
       assert_equal(built_from_old.sheet(0).charts.first.to_h, built.sheet(0).charts.first.to_h)
@@ -3422,7 +3424,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
      "<c:showHorzBorder val=\"1\"/><c:showVertBorder val=\"0\"/>", "formatCode=\"0.00\""].each { |xml| written.each { |chart| assert_include(chart, xml) } }
 
     expected = used.call(old_names).tally.slice(*CHART_KEYWORD_NAMES.values).to_h { |name, count| [name, count * 2] }
-    assert_equal(expected, warnings.scan(/keyword :(\w+) for chart/).flatten.map(&:to_sym).tally)
+    assert_equal(expected, warnings.scan(/keyword :(\w+) for chart.*; use/).flatten.map(&:to_sym).tally)
     assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning: \[Xlsxrb DEPRECATION\]/, 1] }.uniq)
     CHART_KEYWORD_NAMES.each { |new_name, old_name| assert_include(warnings, "keyword #{old_name.inspect} for chart") && assert_include(warnings, "use #{new_name.inspect}. It will be rejected in version 0.4.0.") }
   end
@@ -3600,7 +3602,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     builders = %i[data_labels category_axis value_axis secondary_value_axis series_axis view_3d data_table series]
     definition = ->(options) { one_sheet_with_chart { |s| s.chart(:combo) { |chart| configure.call(chart, options) } } }
     built = nil
-    assert_equal("", capture_warnings { built = Xlsxrb.build(&definition.call(new_names)) })
+    # The chart has no surface, and so no use for a series axis.
+    assert_match(/\A.*keyword :series_axis for chart with series of type :bar is not written.*\n\z/, capture_warnings { built = Xlsxrb.build(&definition.call(new_names)) })
     old_names = with_stored_chart_keyword_names(new_names)
     stored = built.sheet(0).charts.first.to_h
     assert_equal(old_names.slice(*builders).except(:series), stored.slice(*builders).except(:series))

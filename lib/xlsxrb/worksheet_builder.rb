@@ -530,6 +530,7 @@ module Xlsxrb
       DslHelpers.warn_renamed_values(:chart, options)
       options = DslHelpers.held_chart_keywords(options)
       DslHelpers.warn_chart_values(options)
+      DslHelpers.warn_unused_chart_keywords(options)
       ExcelInput.check_chart(options) if @strict_excel_mode
       options = { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options)
       DslHelpers.validate_drawing_anchor!(

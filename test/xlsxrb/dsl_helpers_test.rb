@@ -6708,6 +6708,43 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     end
   end
 
+  test "warn_unused_chart_keywords warns for what the type of a chart has no place for" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    unused = lambda do |type, **options|
+      deprecations { helpers.warn_unused_chart_keywords({ type: type, series: [{ values: "S!A1" }], **options }) }.map { |message| message[/\Akeyword :(.*) is not written to the file\. It will be rejected in version 0\.4\.0\.\z/, 1] }
+    end
+    all = { category_axis: {}, value_axis: { min: 1 }, secondary_value_axis: false, series_axis: {}, bubble_3d: false }
+    dropped = { %i[pie pie3d doughnut of_pie] => all.keys, %i[surface surface3d] => [:bubble_3d], %i[bubble] => [:series_axis],
+                %i[column bar line area scatter radar stock bar3d line3d area3d combo] => %i[series_axis bubble_3d] }
+    dropped.each do |types, keys|
+      types.each do |type|
+        shown = { column: :bar, combo: :bar }.fetch(type, type)
+        assert_equal(keys.map { |key| "#{key} for chart with series of type #{shown.inspect}" }, unused.call(type, **all))
+      end
+    end
+    assert_equal([], unused.call(:pie, value_axis: nil, title: "T"))
+    assert_equal([], unused.call(:pie, value_axis: {}, series: [{}, { type: :line }]))
+    assert_equal(["value_axis for chart with series of type :doughnut"], unused.call(:doughnut, value_axis: {}, series: []))
+    assert_equal(["value_axis for chart with series of type :pie, :doughnut"], unused.call(:line, value_axis: {}, series: [{ type: :pie }, { type: :doughnut }, { type: :pie }]))
+    assert_equal([], unused.call(nil, value_axis: {}, series: nil))
+    second = { secondary_axis: true }
+    assert_equal(["secondary_axis for chart series of type :pie"], unused.call(:combo, series: [{ **second, type: :line }, { **second, type: :pie }, { secondary_axis: false, type: :pie }]))
+  end
+
+  test "warn_unused_chart_keywords warns for the keywords of an axis that another one leaves out" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    unused = ->(**options) { deprecations { helpers.warn_unused_chart_keywords({ type: :line, series: [{}], **options }) }.map { |message| message[/\Akeyword :(.*) is not written/, 1] } }
+    units = { base_time_unit: :days, major_time_unit: :months, minor_time_unit: :days, major_unit: 1, minor_unit: 1 }
+    [{}, { type: :category }].each { |type| assert_equal(units.keys.map { |key| "#{key} for chart category_axis without type: :date" }, unused.call(category_axis: { **units, **type })) }
+    assert_equal([], unused.call(category_axis: { **units, type: :date }, value_axis: { major_unit: 1, minor_unit: 1 }, title: { type: :line }))
+    assert_equal([], unused.call(category_axis: { major_unit: nil }))
+    both = { crosses: :max, crosses_at: 5 }
+    assert_equal(%w[value_axis secondary_value_axis category_axis].map { |axis| "crosses_at for chart #{axis} with crosses:" }, unused.call(value_axis: both, secondary_value_axis: both, category_axis: both))
+    [{ crosses: :max }, { crosses_at: 5 }].each { |axis| assert_equal([], unused.call(value_axis: axis, category_axis: axis)) }
+  end
+
   test "warn_pivot_table_values warns for each value of another type, and for items without a field" do
     omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
 
@@ -6722,6 +6759,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       { data: { show_data_as: :bogus } } => ["data_fields show_data_as: takes one of normal, difference, percent, percentDiff, runTotal, percentOfRow, percentOfCol, percentOfTotal, index, got :bogus"],
       { items: { 0 => [1], "a" => [1] } } => ['items: takes the 0-based index of a field for each list, got "a"']
     }.each { |options, messages| assert_equal(messages.map { |message| "pivot_table #{message}#{ending}" }, warned.call(**options)) }
+    { cache_id: 3, sheet: "S" }.each { |key, value| assert_equal(["keyword :#{key} for pivot_table is not written to the file. It will be rejected in version 0.4.0."], warned.call(key => value)) }
     [{}, { items: { 0 => [1] }, column_grand_totals: false, indent: 0, created_version: 255, pivot_table_style: { name: "S" } }, { pivot_table_style: "S" },
      { data: { show_data_as: :percentOfTotal, base_field: -1 } }, { data: { show_data_as: "index" } }].each { |options| assert_equal([], warned.call(**options)) }
   end

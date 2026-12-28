@@ -2421,6 +2421,16 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] chart) -> void
     def self.warn_chart_values: (Hash[Symbol, untyped] chart) -> void
 
+    # Warns for each keyword of a chart that its type, or another keyword, leaves nothing to write
+    # for: the axes of a pie chart, a series axis without a surface, units of days without a date
+    # axis. What Excel ignores in a file is written, and not a part of this.
+    #
+    # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
+    # @return [void]
+    # @api private
+    # : (Hash[Symbol, untyped] chart) -> void
+    def self.warn_unused_chart_keywords: (Hash[Symbol, untyped] chart) -> void
+
     # Returns what the keyword +key+ of a chart part takes when +value+ is not that, or nil.
     #
     # @api private
@@ -2881,6 +2891,14 @@ module Xlsxrb
     CHART_SETTINGS: untyped
 
     CHART_VALUE_TYPES: untyped
+
+    # The types without axes, the keywords that a chart has in the file for a series of these types
+    # only, and the keywords of a date axis only. A column chart counts as a bar chart.
+    CHART_SLICES: untyped
+
+    CHART_TYPE_KEYWORDS: untyped
+
+    CHART_DATE_KEYWORDS: untyped
 
     # The keywords that take a list of parts: +:only+ a list, or +:or_one+ one part too.
     CHART_LISTS: untyped
