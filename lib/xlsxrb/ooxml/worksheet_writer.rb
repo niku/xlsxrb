@@ -386,7 +386,7 @@ module Xlsxrb
           style_id = cell_style_id.nil? ? (row_style || (@column_styles && col_idx && resolve_style_id(@column_styles[col_idx], nil))) : cell_style_id
           style_id = nil unless style_id.is_a?(Integer)
 
-          raise ArgumentError, "Non-finite Float #{value} is not supported in XLSX" if value.is_a?(Float) && !value.finite?
+          raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_ref}") if value.is_a?(Float) && !value.finite?
 
           # Fast path for common cells, styled or not
           if !formula && !cell_type_val
@@ -477,7 +477,7 @@ module Xlsxrb
             formula_ca ||= xml_val.nil?
           end
 
-          raise ArgumentError, "Non-finite Float #{xml_val} is not supported in XLSX" if xml_val.is_a?(Float) && !xml_val.finite?
+          raise DslHelpers.unsupported_cell_value(xml_val, "#{col_ref}#{row_ref}") if xml_val.is_a?(Float) && !xml_val.finite?
 
           if formula_expr
             type, xml_val = resolve_formula_cached_value(xml_val)
@@ -511,7 +511,7 @@ module Xlsxrb
             when TimeLike # after Date, so Date values skip TimeLike.===
               xml_val = Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904)
             when BigDecimal
-              raise ArgumentError, "Non-finite BigDecimal #{value} is not supported in XLSX" unless value.finite?
+              raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_ref}") unless value.finite?
 
               xml_val = decimal_text(value)
             when Xlsxrb::Elements::CellError
@@ -520,7 +520,7 @@ module Xlsxrb
             when Integer, Float, nil
               nil
             else
-              raise ArgumentError, "Invalid cell value type or value: #{value.class} for value #{value.inspect}"
+              raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_ref}")
             end
           end
 
@@ -604,7 +604,7 @@ module Xlsxrb
               val_str = value >= 0 && value < 65_536 ? INTEGER_STRINGS[value] : integer_text(value)
               buf << '<c r="' << col_ref << row_num_str << '"><v>' << val_str << "</v></c>"
             when Float
-              raise ArgumentError, "Non-finite Float #{value} is not supported in XLSX" unless value.finite?
+              raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
 
               buf << '<c r="' << col_ref << row_num_str << '"><v>' << value.to_s << "</v></c>"
             when String
@@ -654,7 +654,7 @@ module Xlsxrb
             when Xlsxrb::Elements::Formula
               ExcelInput.check_formula(value, @shared_formulas, value.type && Elements::Cell._parse_ref("#{col_ref}#{row_num_str}")) if @strict_excel_mode
               value = placed_formula(value, "#{col_ref}#{row_num_str}") if value.type
-              raise ArgumentError, "Non-finite Float #{value.cached_value} is not supported in XLSX" if value.cached_value.is_a?(Float) && !value.cached_value.finite?
+              raise DslHelpers.unsupported_cell_value(value.cached_value, "#{col_ref}#{row_num_str}") if value.cached_value.is_a?(Float) && !value.cached_value.finite?
 
               formula_expr = value.expression
               formula_expr = formula_expr[1..] if formula_expr.start_with?("=")
@@ -677,18 +677,14 @@ module Xlsxrb
                         "<f#{f_attrs}/>"
                       end
               buf << "<c r=\"#{col_ref}#{row_num_str}\"#{c_type}#{cell_metadata if dynamic}>#{f_tag}<v>#{v_val}</v></c>"
-            when Hash
-              raise ArgumentError, "Hash cell values are not supported; pass Xlsxrb.formula(...) or Elements::Formula.new(...) for formulas"
-            when Array
-              raise ArgumentError, "Array cell values are not supported; pass Xlsxrb.rich_text(...) or Elements::RichText.new(...) for rich text"
             when Xlsxrb::Elements::CellError
               buf << "<c r=\"#{col_ref}#{row_num_str}\" t=\"e\"><v>#{escape_xml(value.code)}</v></c>"
             when BigDecimal
-              raise ArgumentError, "Non-finite BigDecimal #{value} is not supported in XLSX" unless value.finite?
+              raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
 
               buf << "<c r=\"#{col_ref}#{row_num_str}\"><v>#{decimal_text(value)}</v></c>"
             else
-              raise ArgumentError, "Invalid cell value type or value: #{value.class} for value #{value.inspect}" unless value.is_a?(Xlsxrb::Elements::RichText)
+              raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.is_a?(Xlsxrb::Elements::RichText)
 
               if sst_index
                 idx = shared_string_index(value, sst_index, sst)
@@ -844,7 +840,7 @@ module Xlsxrb
           when Integer
             buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << (value >= 0 && value < 65_536 ? INTEGER_STRINGS[value] : integer_text(value)) << "</v></c>"
           when Float
-            raise ArgumentError, "Non-finite Float #{value} is not supported in XLSX" unless value.finite?
+            raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
 
             buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << value.to_s << "</v></c>"
           when String
@@ -986,10 +982,6 @@ module Xlsxrb
           formula_ref = value.ref
           formula_si = value.shared_index
           type, xml_val = resolve_formula_cached_value(value.cached_value)
-        when Hash
-          raise ArgumentError, "Hash cell values are not supported; pass Xlsxrb.formula(...) or Elements::Formula.new(...) for formulas"
-        when Array
-          raise ArgumentError, "Array cell values are not supported; pass Xlsxrb.rich_text(...) or Elements::RichText.new(...) for rich text"
         when Xlsxrb::Elements::RichText
           if sst_index
             idx = sst_index[value]
@@ -1005,17 +997,17 @@ module Xlsxrb
             type = "inlineStr"
           end
         when BigDecimal
-          raise ArgumentError, "Non-finite BigDecimal #{value} is not supported in XLSX" unless value.finite?
+          raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
 
           xml_val = decimal_text(value)
         when Xlsxrb::Elements::CellError
           xml_val = value.code
           type = "e"
         else
-          raise ArgumentError, "Invalid cell value type or value: #{value.class} for value #{value.inspect}"
+          raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}")
         end
 
-        raise ArgumentError, "Non-finite Float #{xml_val} is not supported in XLSX" if xml_val.is_a?(Float) && !xml_val.finite?
+        raise DslHelpers.unsupported_cell_value(xml_val, "#{col_ref}#{row_num_str}") if xml_val.is_a?(Float) && !xml_val.finite?
 
         formula_expr = formula_expr[1..] if formula_expr&.start_with?("=")
 

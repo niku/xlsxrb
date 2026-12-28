@@ -8661,6 +8661,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the error for a value that a cell cannot hold names the cell and stays short" do
+    long = Struct.new(:text).new("y" * 500)
+    { { a: 1 } => "Hash cell values are not supported", [1] => "Array cell values are not supported", Float::NAN => "Non-finite Float NaN", BigDecimal("Infinity") => "Non-finite BigDecimal Infinity",
+      long => "give its text, such as value.to_s, or a number" }.each do |value, message|
+      write = ->(**options) { ->(w) { w.sheet("S") { |s| [[1], [1, nil, value]].each { |row| s.row(row, **options) } } } }
+      [-> { Xlsxrb.build(&write.call) }, -> { Xlsxrb.write(&write.call) }, -> { Xlsxrb.write(&write.call(cell_styles: { "A" => { bold: true } })) }].each do |call|
+        error = assert_raise(ArgumentError) { call.call }
+        assert_include(error.message, message)
+        assert_match(/ \(cell C2\)\z/, error.message)
+        assert_operator(error.message.length, :<, 300)
+      end
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

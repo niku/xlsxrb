@@ -225,15 +225,8 @@ module Xlsxrb
       col_index = 0
       while col_index < max_len
         val = col_index < values.size ? values[col_index] : nil
-        unless val.nil? || val.is_a?(String) || val.is_a?(Integer) || (val.is_a?(Numeric) && Elements::Cell.valid_number?(val)) || val.is_a?(TrueClass) || val.is_a?(FalseClass) || val.is_a?(Date) || val.is_a?(Time) || val.is_a?(Elements::Formula) || val.is_a?(Elements::RichText) || val.is_a?(Elements::CellError)
-          if val.is_a?(Hash)
-            raise ArgumentError, "Hash cell values are not supported; pass Xlsxrb.formula(...) or Elements::Formula.new(...) for formulas"
-          elsif val.is_a?(Array)
-            raise ArgumentError, "Array cell values are not supported; pass Xlsxrb.rich_text(...) or Elements::RichText.new(...) for rich text"
-          else
-            raise ArgumentError, "Invalid cell value type or value: #{val.class} for value #{val.inspect}"
-          end
-        end
+        supported = val.nil? || val.is_a?(String) || val.is_a?(Integer) || (val.is_a?(Numeric) && Elements::Cell.valid_number?(val)) || val.is_a?(TrueClass) || val.is_a?(FalseClass) || val.is_a?(Date) || val.is_a?(Time) || val.is_a?(Elements::Formula) || val.is_a?(Elements::RichText) || val.is_a?(Elements::CellError)
+        raise DslHelpers.unsupported_cell_value(val, "#{Elements::Cell._column_letter(col_index)}#{row_index + 1}") unless supported
 
         if val.is_a?(String) && !val.encoding.equal?(Encoding::UTF_8) && !val.ascii_only?
           unless values_copied

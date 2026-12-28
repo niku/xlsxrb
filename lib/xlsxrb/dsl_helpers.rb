@@ -284,6 +284,25 @@ module Xlsxrb
       end
     end
 
+    # Returns the error for +value+, which a cell cannot hold, with what to give in its place.
+    #
+    # @param value [Object]
+    # @param cell [String, nil] The reference of the cell.
+    # @return [ArgumentError]
+    # @api private
+    #: (untyped value, String? cell) -> ArgumentError
+    def self.unsupported_cell_value(value, cell)
+      problem = case value
+                when Hash then "Hash cell values are not supported; pass Xlsxrb.formula(...) or Elements::Formula.new(...) for formulas"
+                when Array then "Array cell values are not supported; pass Xlsxrb.rich_text(...) or Elements::RichText.new(...) for rich text"
+                when Float, BigDecimal then "Non-finite #{value.class} #{value} is not supported in XLSX"
+                else
+                  shown = value.inspect
+                  "Invalid cell value type or value: #{value.class} for value #{shown.length > 100 ? "#{shown[0, 100]}..." : shown}; give its text, such as value.to_s, or a number"
+                end
+      ArgumentError.new(cell ? "#{problem} (cell #{cell})" : problem)
+    end
+
     # Returns whether a drawing has a size and no end, which a file holds as a one-cell anchor.
     #
     # @api private

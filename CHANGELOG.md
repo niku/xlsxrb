@@ -41,6 +41,7 @@
 - Thousands of conditional formats with their own colors, custom properties, protected ranges, authors of threaded comments, or sheets with a print area are written in time proportional to their number. Each one was compared with all the ones before it, so 1,000 sheets with a print area took 4 seconds.
 - `StreamSheet#inspect` is a one-line summary, as that of `Worksheet` is. It showed the shared strings and styles of the whole workbook.
 - The error for an IO that `Xlsxrb.load` or `Xlsxrb.read` does not find at its start names its position, and the one for `format:` or `style:` of `conditional_format` names `font:` and `fill:`.
+- The error for a value that a cell cannot hold names the cell, says what to give in its place, and shows no more than 100 characters of the value.
 
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.

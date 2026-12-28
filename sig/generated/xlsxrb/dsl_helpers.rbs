@@ -177,6 +177,15 @@ module Xlsxrb
     # : (Symbol kind, Hash[Symbol, untyped] options) -> void
     def self.warn_unplaced_end: (Symbol kind, Hash[Symbol, untyped] options) -> void
 
+    # Returns the error for +value+, which a cell cannot hold, with what to give in its place.
+    #
+    # @param value [Object]
+    # @param cell [String, nil] The reference of the cell.
+    # @return [ArgumentError]
+    # @api private
+    # : (untyped value, String? cell) -> ArgumentError
+    def self.unsupported_cell_value: (untyped value, String? cell) -> ArgumentError
+
     # Returns whether a drawing has a size and no end, which a file holds as a one-cell anchor.
     #
     # @api private

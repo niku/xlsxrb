@@ -844,7 +844,8 @@ class PublicApiTest < Test::Unit::TestCase
     modes = { build: ->(&block) { Xlsxrb.build(&block) }, write: ->(&block) { Xlsxrb.write(StringIO.new, &block) } }
     cell = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }.sheets.first.rows.first.cells.first
     [1r / 3, Complex(1, 2), :a, cell].each do |value|
-      message = "Invalid cell value type or value: #{value.class} for value #{value.inspect}"
+      shown = value.inspect.then { |text| text.length > 100 ? "#{text[0, 100]}..." : text }
+      message = "Invalid cell value type or value: #{value.class} for value #{shown}; give its text, such as value.to_s, or a number (cell A1)"
       modes.each do |mode, run|
         assert_raise(ArgumentError.new(message), "#{mode} #{value.class}") { run.call { |w| w.sheet("S") { |s| s.row([value]) } } }
         assert_raise(ArgumentError.new(message), "#{mode} styled #{value.class}") do
