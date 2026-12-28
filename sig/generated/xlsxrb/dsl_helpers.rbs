@@ -183,6 +183,16 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> bool
     def self.one_cell_drawing?: (Hash[Symbol, untyped] options) -> bool
 
+    # Returns the attributes that +changes+ to a drawing clear: a size is written for a drawing
+    # without an end, so a new size takes the place of the end that the drawing has.
+    #
+    # @param changes [Hash{Symbol => Object}] The keywords given to with.
+    # @param held [Hash{Symbol => Object}] What the drawing holds.
+    # @return [Hash{Symbol => nil}]
+    # @api private
+    # : (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, nil]
+    def self.resized_drawing: (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, nil]
+
     # Returns the options of a drawing with its place: a start that is not given is the first column
     # or row, and an end that is not given is the end of a drawing at the start of the sheet, or, for
     # a drawing that starts there or after it, as many columns or rows after its start. A drawing

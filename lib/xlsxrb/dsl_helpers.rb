@@ -292,6 +292,27 @@ module Xlsxrb
       options[:to_column].nil? && options[:to_row].nil? && !options[:width_emu].nil? && !options[:height_emu].nil?
     end
 
+    # Returns the attributes that +changes+ to a drawing clear: a size is written for a drawing
+    # without an end, so a new size takes the place of the end that the drawing has.
+    #
+    # @param changes [Hash{Symbol => Object}] The keywords given to with.
+    # @param held [Hash{Symbol => Object}] What the drawing holds.
+    # @return [Hash{Symbol => nil}]
+    # @api private
+    #: (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, nil]
+    def self.resized_drawing(changes, held)
+      size = changes.slice(:width_emu, :height_emu).compact
+      return {} if size.empty? || changes.key?(:to_column) || changes.key?(:to_row)
+
+      if held.slice(:width_emu, :height_emu).compact.merge(size).size < 2
+        other = size.key?(:width_emu) ? "height_emu" : "width_emu"
+        warn_unwritten_value("#{size.keys[0]}: #{size.values[0].inspect} is not written for a drawing that ends at a cell; give #{other}: too")
+        return {}
+      end
+
+      (%i[to_column to_row to_column_offset to_row_offset] | (held.key?(:edit_as) ? %i[edit_as] : [])).to_h { |name| [name, nil] }
+    end
+
     # Returns the options of a drawing with its place: a start that is not given is the first column
     # or row, and an end that is not given is the end of a drawing at the start of the sheet, or, for
     # a drawing that starts there or after it, as many columns or rows after its start. A drawing

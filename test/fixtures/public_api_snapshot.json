@@ -3276,6 +3276,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Chart#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::ChartLayout#h": {
       "kind": "method",
       "signatures": [

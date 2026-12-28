@@ -4211,6 +4211,17 @@ module Xlsxrb
         freeze
       end
 
+      # Returns a copy with the given attributes replaced. A size takes the place of the end of the
+      # chart.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Chart]
+      # @api public
+      #: (**untyped changes) -> self
+      def with(**changes)
+        super(**DslHelpers.resized_drawing(changes, to_h), **changes)
+      end
+
       # Which enum category each chart option holds, by key. A nested Hash describes the option
       # Hash, or each Hash in the Array, found under that key. The entry under nil applies when
       # something other than a Hash or an Array is given there.
@@ -4627,9 +4638,10 @@ module Xlsxrb
       #: (**untyped changes) -> self
       def with(**changes)
         cleared = DslHelpers.replaced_shape_keywords(changes.keys).to_h { |name| [name, nil] }
-        text = DslHelpers.changed_shape_text(changes, to_h)
+        held = to_h
+        text = DslHelpers.changed_shape_text(changes, held)
         changes = changes.except(:paragraph, :end_paragraph_font) if text[:text_paragraphs]
-        super(**cleared, **text, **changes)
+        super(**cleared, **text, **DslHelpers.resized_drawing(changes, held), **changes)
       end
 
       private

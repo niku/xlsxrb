@@ -276,7 +276,7 @@ module Xlsxrb
         cleared[:unmapped_data] = unmapped_data.except(:link) if changes.key?(:data) && changes[:data] != data
         written = self.class.content_type_of(changes.fetch(:filename, filename))
         DslHelpers.warn_unwritten_value("The content_type given to Elements::Image#with is not written; the extension of filename: gives it, and #{written.inspect} is written") if ![nil, content_type, written].include?(changes[:content_type]) && !Deprecation.called_from_library?
-        super(**cleared, **changes)
+        super(**cleared, **DslHelpers.resized_drawing(changes, to_h), **changes)
       end
 
       # Returns the content type that a file gives an image with this name.

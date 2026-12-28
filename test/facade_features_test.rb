@@ -8550,6 +8550,31 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("one\nmore\ntwo", second.text)
   end
 
+  test "a size that is given to a drawing that was read takes the place of its end" do
+    png = "\x89PNG\r\n\x1A\n".b
+    workbook = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.shape(preset: :rect, text: "x")
+        s.image(png)
+        s.chart(:line, series: [{ values: "A1:A1" }])
+      end
+    end
+    sheet = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))[0]
+    size = { width_emu: 952_500, height_emu: 476_250 }
+    drawings = %i[shapes images charts].to_h { |name| [name, sheet.public_send(name).map { |drawing| drawing.with(**size) }] }
+    changed = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook.with(sheets: [sheet.with(**drawings)]))))[0]
+    drawings.each_key do |name|
+      drawing = changed.public_send(name)[0]
+      assert_equal([nil, nil, 952_500, 476_250], [drawing.to_column, drawing.to_row, drawing.width_emu, drawing.height_emu], name.to_s)
+      assert_equal(952_500, drawing.with(height_emu: 1).width_emu)
+    end
+    image = sheet.images[0]
+    assert_equal(9, image.with(**size, to_column: 9, to_row: 9).to_column)
+    warnings = capture_warnings { assert_equal(image.to_column, image.with(height_emu: 5).to_column) }
+    assert_include(warnings, "height_emu: 5 is not written for a drawing that ends at a cell; give width_emu: too")
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
