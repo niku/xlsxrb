@@ -5968,9 +5968,8 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     pts = reader.pivot_tables
     cache = pts[0][:cache]
-    assert_equal("Sheet1", cache[:source_sheet])
-    assert_equal("A1:B2", cache[:source_ref])
-    assert_equal("MyNamedRange", cache[:source_name])
+    # Excel does not open a file with a name next to the sheet and the range.
+    assert_equal([nil, nil, "MyNamedRange"], cache.values_at(:source_sheet, :source_ref, :source_name))
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

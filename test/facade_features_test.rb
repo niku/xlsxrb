@@ -6382,4 +6382,71 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     loaded = { value_axis: { num_fmt: "0", line_color: "FF0000" }, cat_axis_no_line: true, series: [{ name: "n", name_cache: ["n"], bubble_size_cache: ["1"] }], bar_dir: :bar }
     assert_equal("", capture_warnings { chart.new(**loaded) })
   end
+
+  # Returns the source, the names of the fields, and the names of the data fields of the first pivot table, and the warnings, of both paths.
+  def pivot_names(&)
+    [-> { Xlsxrb.write(Xlsxrb.build(&)) }, -> { Xlsxrb.write(&) }].map do |call|
+      file = nil
+      warnings = capture_warnings { file = call.call }.scan(/DEPRECATION\] (.*?) It will/).flatten
+      cache = read_part(file, "xl/pivotCache/pivotCacheDefinition1.xml")
+      table = read_part(file, "xl/pivotTables/pivotTable1.xml")
+      [cache[/<worksheetSource[^>]*>/], cache.scan(/<cacheField name="([^"]*)"/).flatten, table.scan(/<dataField name="([^"]*)"/).flatten, warnings]
+    end
+  end
+
+  test "a pivot table takes the names of its fields from the header of its source" do
+    options = { row_fields: [0], data_fields: [1], destination: "F2" }
+    rows = ->(s, header = %w[a b c]) { [header, ["x", 1, 2]].each { |row| s.row(row) } }
+    source = '<worksheetSource ref="A1:C2" sheet="S"/>'
+    names = [%w[a b c], ["Sum of b"], []]
+    {
+      [source, *names] => ->(w) { w.sheet("S") { |s| rows[s] && s.pivot_table("A1:C2", **options) } },
+      ["#{source} ", *names] => ->(w) { w.sheet("S") { |s| rows[s] && s.pivot_table("S!A1:C2", **options, row_fields: ["a"], data_fields: ["b"]) } },
+      ["#{source}  ", *names] => ->(w) { w.sheet("S") { |s| [s.pivot_table("A1:C2", **options), rows[s]] } },
+      ['<worksheetSource ref="A1:C2" sheet="It&apos;s"/>', *names] => ->(w) { w.sheet("P") { |s| s.pivot_table("'It''s'!A1:C2", **options) } && w.sheet("It's") { |s| rows[s] } },
+      ['<worksheetSource ref="A1:C2" sheet="d"/>', *names] => ->(w) { w.sheet("D") { |s| rows[s] } && w.sheet("P") { |s| s.pivot_table("d!A1:C2", **options) } },
+      [source, %w[a b B2], ["Sum of b"], []] => ->(w) { w.sheet("S") { |s| rows[s, %w[a b B]] && s.pivot_table("A1:C2", **options) } },
+      [source, %w[a 2024 TRUE], ["Sum of 2024"], []] => ->(w) { w.sheet("S") { |s| rows[s, ["a", 2024.0, true]] && s.pivot_table("A1:C2", **options) } }
+    }.each { |wanted, block| pivot_names { |w| block.call(w) }.each { |got| assert_equal([wanted[0].strip, *wanted[1..]], got) } }
+
+    deep = lambda do |w, after|
+      w.sheet("S") do |s|
+        s.pivot_table("A21:C22", **options) unless after
+        20.times { s.row(["-"]) }
+        rows[s]
+        s.pivot_table("A21:C22", **options) if after
+      end
+    end
+    assert_equal([%w[a b c]] * 2, pivot_names { |w| deep.call(w, false) }.map { |got| got[1] })
+    built, streamed = pivot_names { |w| deep.call(w, true) }
+    assert_equal([%w[a b c], []], built.values_at(1, 3))
+    assert_match(/The pivot table of A21:C22 has no field_names:, and not every header cell of its source is known/, streamed[3].join)
+  end
+
+  test "a pivot table whose fields Excel would show empty warns, and one with a table as its source names only the table" do
+    options = { row_fields: [0], data_fields: [1], destination: "F2" }
+    written = lambda do |header, reference = "A1:C2", **more|
+      pivot_names do |w|
+        w.sheet("S") do |s|
+          s.row(header)
+          s.row(["x", 1, 2])
+          s.table("A1:C2", name: "Sales", columns: header) if more[:source_name]
+          s.pivot_table(reference, **options, **more)
+        end
+      end
+    end
+    unknown = "has no field_names:, and not every header cell of its source is known and has a text, so Excel shows it empty."
+    { ["a", "b", nil] => "A1:C2", ["a", Date.new(2026, 1, 2), "c"] => "A1:C2", %w[a b c] => "No!A1:C2" }.each do |header, reference|
+      written.call(header, reference).each { |got| assert_equal(["The pivot table of #{reference} #{unknown}"], got[3]) }
+    end
+    written.call(%w[a b c], field_names: %w[A b d]).each do |got|
+      assert_equal(['The pivot table of A1:C2 has the field name "d", but its source gives "c", so Excel shows the field empty.'], got[3])
+    end
+    written.call(%w[a b c], source_name: "Sales").each { |got| assert_equal(['<worksheetSource name="Sales"/>', %w[a b c], ["Sum of b"], []], got) }
+
+    { %w[a b b] => /The field name "b" of a pivot table is given twice in field_names:/, ["a", "", "c"] => /The field 1 of a pivot table has an empty name in field_names:/ }.each do |names, message|
+      written.call(%w[a b b], field_names: names).each { |got| assert_match(message, got[3].join) }
+    end
+  end
+
 end

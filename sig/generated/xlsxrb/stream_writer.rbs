@@ -1738,6 +1738,20 @@ module Xlsxrb
     # : () -> void
     def check_table_cells: () -> void
 
+    # Returns the values of a row for the header of a pivot table on the sheet +own+: of the sheet with
+    # a name, or of its own for nil. nil stands for a row that the stream has written and not kept.
+    # : (String own, String? name, Integer row_index) -> Array[untyped]?
+    def pivot_header: (String own, String? name, Integer row_index) -> Array[untyped]?
+
+    # Keeps the header of a pivot table when its row comes later on this sheet.
+    # : (Hash[Symbol, untyped] pivot) -> void
+    def hold_pivot_header: (Hash[Symbol, untyped] pivot) -> void
+
+    # Names the fields of the pivot tables that were given before the header of their source. Their
+    # parts are written last, so the source can be on a sheet that comes after them.
+    # : () -> void
+    def name_pivot_fields: () -> void
+
     # : () -> (nil | untyped)
     def flush_current_sheet: () -> (nil | untyped)
   end

@@ -91,6 +91,7 @@ module Xlsxrb
         @sst_index = nil
       end
       @sheets = []
+      @held_sheets = {} #: Hash[String, [Hash[Integer, Array[untyped]], Integer]]
       @sheet_proxies = {} # sheet name => the WorksheetProxy that sheet and [] return
       @current_sheet = nil
       @current_sheet_index = 0
@@ -2389,6 +2390,7 @@ module Xlsxrb
       raise ArgumentError, "Workbook must contain at least one sheet (Excel limitation)" if @strict_excel_mode && @sheets.empty? && @current_sheet.nil?
 
       flush_current_sheet
+      name_pivot_fields
 
       raise ArgumentError, "Workbook must contain at least one visible sheet (Excel limitation)" if @strict_excel_mode && @sheets.none? { |s| (s.is_a?(Hash) ? s[:state] : s.state) == :visible }
 
@@ -2513,11 +2515,11 @@ module Xlsxrb
       if @strict_excel_mode
         raise ArgumentError, "Row contains #{values.length} columns, exceeding Excel limit of 16_384 columns" if values.length > 16_384
 
-        @current_held_rows[row_index] = values.dup if @current_held_rows.size < HELD_ROWS || @current_checked_rows.key?(row_index)
         @current_last_index = row_index
         # A copy, because the caller may fill the same Array again for the next row.
         @current_last_values = values.dup
       end
+      @current_held_rows[row_index] = values.dup if @current_held_rows.size < HELD_ROWS || @current_checked_rows.key?(row_index)
 
       row_style_id = if row_style.is_a?(Hash)
                        inline_name = "__inline_row_#{row_style.hash}"
@@ -2870,14 +2872,15 @@ module Xlsxrb
     end
 
     def _sheet_pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
+      sheet if @current_sheet.nil?
       entry = DslHelpers.normalize_pivot_table_options(
         source_ref,
         row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
         ref: ref, name: name, field_names: field_names, items: items, **opts
-      )
+      ) { |name_of_sheet, row| pivot_header(@current_sheet, name_of_sheet, row) }
       DslHelpers.warn_renamed_values(:pivot_data_fields, data_fields)
       ExcelInput.check_pivot_table(entry) if @strict_excel_mode
-      sheet if @current_sheet.nil?
+      hold_pivot_header(entry)
       @current_pivot_tables ||= []
       @current_pivot_tables << entry
     end
@@ -3698,6 +3701,40 @@ module Xlsxrb
       end
     end
 
+    # Returns the values of a row for the header of a pivot table on the sheet +own+: of the sheet with
+    # a name, or of its own for nil. nil stands for a row that the stream has written and not kept.
+    #: (String own, String? name, Integer row_index) -> Array[untyped]?
+    def pivot_header(own, name, row_index)
+      name ||= own
+      held, written = if @current_sheet&.casecmp?(name)
+                        [@current_held_rows, @current_row_index]
+                      else
+                        @held_sheets[name.downcase]
+                      end
+      held[row_index] || (row_index < written ? nil : []) if held && written
+    end
+
+    # Keeps the header of a pivot table when its row comes later on this sheet.
+    #: (Hash[Symbol, untyped] pivot) -> void
+    def hold_pivot_header(pivot)
+      name, row = DslHelpers.pivot_source_header(pivot[:source_ref])
+      @current_checked_rows[row] = true if row && (name.nil? || @current_sheet&.casecmp?(name))
+    end
+
+    # Names the fields of the pivot tables that were given before the header of their source. Their
+    # parts are written last, so the source can be on a sheet that comes after them.
+    #: () -> void
+    def name_pivot_fields
+      @sheets.each do |sheet|
+        sheet[:pivot_tables]&.map! do |pivot|
+          names = DslHelpers.pivot_header_names(pivot[:source_ref]) { |name, row| pivot_header(sheet[:name], name, row) }
+          pivot = DslHelpers.named_pivot_table(pivot, names) if names && !pivot[:field_names]
+          ExcelInput.check_pivot_names(pivot, names) if @strict_excel_mode
+          pivot
+        end
+      end
+    end
+
     #: () -> (nil | untyped)
     def flush_current_sheet
       return unless @current_sheet
@@ -3810,6 +3847,7 @@ module Xlsxrb
 
       @zip.finish_entry
       @sheets << sheet_data
+      @held_sheets[@current_sheet.downcase] = [@current_held_rows, @current_row_index]
 
       @current_sheet = nil
       @current_row_writer = nil

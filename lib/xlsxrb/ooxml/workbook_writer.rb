@@ -454,7 +454,7 @@ module Xlsxrb
             # whatever the worksheet is called; source ranges name their own sheet.
             pivot_writer = Xlsxrb::Ooxml::Writer.new
             sheet_pivot_tables.each do |pt|
-              source_ref, args = pivot_table_arguments(pt)
+              source_ref, args = pivot_table_arguments(pt, sheet[:name])
               pivot_writer.add_pivot_table(source_ref, **args)
             end
 
@@ -544,15 +544,17 @@ module Xlsxrb
 
       # Returns the source and keyword arguments of Writer#add_pivot_table for a pivot table hash,
       # as the builders create it or as Xlsxrb.load reads it (with the source, field names, and
-      # shared items in :cache, and pivot field attributes in :fields).
-      #: (Hash[Symbol, untyped] pivot_table) -> [String?, Hash[Symbol, untyped]]
-      def pivot_table_arguments(pivot_table)
+      # shared items in :cache, and pivot field attributes in :fields). A source without a sheet is
+      # on +sheet_name+, the one of the pivot table, which Excel does not take for granted.
+      #: (Hash[Symbol, untyped] pivot_table, String sheet_name) -> [String?, Hash[Symbol, untyped]]
+      def pivot_table_arguments(pivot_table, sheet_name)
         cache = pivot_table[:cache] || {}
         cache_fields = cache[:fields] || []
         source_ref = pivot_table[:source_ref]
         if source_ref.nil? && cache[:source_ref]
           source_ref = cache[:source_sheet] ? "#{DslHelpers.quote_sheet_name(cache[:source_sheet])}!#{cache[:source_ref]}" : cache[:source_ref]
         end
+        source_ref = "#{DslHelpers.quote_sheet_name(sheet_name)}!#{source_ref}" if source_ref && !source_ref.include?("!") && DslHelpers.pivot_source_header(source_ref)
         field_names = pivot_table[:field_names] || (cache_fields.map { |f| f[:name] } unless cache_fields.empty?)
         items = pivot_table[:items]
         if items.nil? && cache_fields.any? { |f| f[:shared_items] }

@@ -351,9 +351,22 @@ module Xlsxrb
         names = pivot.fetch(:data_fields).map { |field| field.fetch(:name) }
         name = names.find { |given| names.count(given) > 1 }
         refuse("The data field #{shown(name)} of a pivot table", "has the name of another one") if name
+        check_pivot_field_names(pivot[:field_names]) if pivot[:field_names]
         pivot[:items]&.each { |field, items| check_pivot_items(field, items) }
         header, data = pivot.values_at(:first_header_row, :first_data_row).map { |row| row || 1 }
         refuse("first_header_row: #{header} of a pivot table", "is after first_data_row: #{data}") if [header, data].all?(Integer) && header > data
+      end
+
+      # Tells of a pivot table whose fields have no names, or others than +header+, the ones its source
+      # gives them, or nil if it is not known. Excel opens the file and shows such fields empty.
+      #: (Hash[Symbol, untyped] pivot, Array[String]? header) -> void
+      def check_pivot_names(pivot, header)
+        names = pivot[:field_names]
+        what = "The pivot table of #{pivot[:source_ref]}"
+        return DslHelpers.warn_unwritten_value("#{what} has no field_names:, and not every header cell of its source is known and has a text, so Excel shows it empty") unless names
+
+        name, wanted = names.zip(header || names).find { |given, text| !text.nil? && !given.to_s.casecmp?(text) }
+        DslHelpers.warn_unwritten_value("#{what} has the field name #{shown(name)}, but its source gives #{shown(wanted)}, so Excel shows the field empty") if wanted
       end
 
       #: (StyleBuilder style) -> void
@@ -580,6 +593,17 @@ module Xlsxrb
         refuse("The field #{unknown} of a pivot table", "is none of its source, which has #{count}, counted from 0") if unknown
         twice = axes.find { |field| axes.count(field) > 1 }
         refuse("The field #{twice} of a pivot table", "is given twice in row_fields: and column_fields:") if twice
+      end
+
+      # Excel does not open a file with a field that has no name, or the name of another one. Names
+      # that differ only in case are different.
+      #: (Array[untyped] names) -> void
+      def check_pivot_field_names(names)
+        names = names.map(&:to_s)
+        empty = names.index("")
+        refuse("The field #{empty} of a pivot table", "has an empty name in field_names:") if empty
+        twice = names.tally.key(names.tally.values.find { |count| count > 1 })
+        refuse("The field name #{shown(twice)} of a pivot table", "is given twice in field_names:") if twice
       end
 
       # Excel compares the texts of the items without regard to case.

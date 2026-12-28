@@ -2062,6 +2062,14 @@ module Xlsxrb
       "'#{sheet_name.to_s.gsub("'", "''")}'"
     end
 
+    # Returns the name of a sheet as a reference gives it, in quotes or without: the opposite of {quote_sheet_name}.
+    #
+    # @api private
+    #: (String name) -> String
+    def self.unquoted_sheet_name(name)
+      name.start_with?("'") && name.end_with?("'") ? name[1..-2].to_s.gsub("''", "'") : name
+    end
+
     # Returns the formula of the defined name that holds the print area +range+ of a sheet: each of
     # its comma-separated areas in absolute form after the name of the sheet, as Excel requires.
     #
@@ -7210,6 +7218,84 @@ module Xlsxrb
       entry.is_a?(Array) && entry.size == 2 && Elements::AttributeTypes.match?(:text, entry[0]) && Elements::AttributeTypes.match?(Elements::AttributeTypes::UNSIGNED_INT, entry[1])
     end
 
+    # Returns the sheet that the source of a pivot table is on, nil when it names none, and the
+    # row, the first, and the last column of its header, or nil for a source that is no range.
+    #
+    # @param source_ref [String, nil] The source, as {pivot_source_ref!} returns it or as a file gives it.
+    # @return [Array(String?, Integer, Integer, Integer), nil]
+    # @api private
+    #: (String? source_ref) -> [String?, Integer, Integer, Integer]?
+    def self.pivot_source_header(source_ref)
+      sheet, bang, range = source_ref.to_s.rpartition("!")
+      row, left, _, right = parse_merge_bounds(range.delete("$"))
+      return unless row && left && right
+
+      [(unquoted_sheet_name(sheet) if bang == "!"), row, left, right]
+    end
+
+    # Returns the names that Excel gives the fields of a pivot table, which are the texts of the
+    # header cells of its source: a name that is there already gets a number, as in "Total", "Total2".
+    # Excel reads the fields again when it opens the file, and empties a pivot table whose names differ.
+    #
+    # @param source_ref [String, nil] The source of the pivot table.
+    # @yield [sheet, row] Asks for the values of a row, by its 0-based index, of the sheet with a name, or of the
+    #   sheet of the pivot table for nil.
+    # @yieldreturn [Array, nil]
+    # @return [Array<String>, nil] nil if a header cell is not known, is empty, or shows a text that is not known here, as a date does.
+    # @api private
+    #: (String? source_ref) { (String?, Integer) -> Array[untyped]? } -> Array[String]?
+    def self.pivot_header_names(source_ref)
+      sheet, row, left, right = pivot_source_header(source_ref)
+      return unless row && left && right
+
+      values = yield(sheet, row)
+      texts = (left..right).map { |column| pivot_header_text(values[column]) if values }
+      return if texts.any? { |text| text.nil? || text.empty? }
+
+      seen = {} #: Hash[String, true]
+      texts.map do |text|
+        name = text.to_s
+        number = 1
+        name = "#{text}#{number += 1}" while seen.key?(name.downcase)
+        seen[name.downcase] = true
+        name
+      end
+    end
+
+    # @api private
+    #: (untyped value) -> String?
+    def self.pivot_header_text(value)
+      case value
+      when Elements::Formula then pivot_header_text(value.cached_value)
+      when String, Elements::RichText then Ooxml::Utils.utf8_text(value.to_s)
+      when Integer, Symbol then value.to_s
+      when Float then if value.finite?
+                        value.to_i == value ? value.to_i.to_s : value.to_s
+                      end
+      when true, false then value.to_s.upcase
+      end
+    end
+
+    # Returns +pivot+, a pivot table as {normalize_pivot_table_options} returns it, with the names of
+    # its fields, where it was given before its header was written.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] pivot, Array[String] names) -> Hash[Symbol, untyped]
+    def self.named_pivot_table(pivot, names)
+      data_fields = pivot.fetch(:data_fields).map do |field|
+        unnamed = field[:name] == pivot_data_field_name(field[:subtotal], field[:field], nil)
+        unnamed ? field.merge(name: pivot_data_field_name(field[:subtotal], field[:field], names)) : field
+      end
+      pivot.merge(field_names: names, data_fields: data_fields)
+    end
+
+    # @api private
+    #: (Symbol subtotal, Integer index, Array[String]? field_names) -> String
+    def self.pivot_data_field_name(subtotal, index, field_names)
+      function = Elements::Enums.to_xml(:data_consolidate_function, subtotal).sub(/./, &:upcase)
+      "#{function} of #{field_names ? field_names.at(index) : "Field#{index + 1}"}"
+    end
+
     # Resolves a pivot table field given as a 0-based index or as a name in +field_names+.
     #
     # @param field [Integer, String, Symbol] 0-based field index or field name.
@@ -7274,8 +7360,7 @@ module Xlsxrb
 
       index = resolve_pivot_field(field, field_names)
       subtotal = Elements::Enums.normalize_input!(:data_consolidate_function, data_field[:subtotal], name: :subtotal) || :sum
-      function = Elements::Enums.to_xml(:data_consolidate_function, subtotal).sub(/./, &:upcase)
-      { name: "#{function} of #{field_names ? field_names.at(index) : "Field#{index + 1}"}", **data_field.compact, field: index, subtotal: subtotal }
+      { name: pivot_data_field_name(subtotal, index, field_names), **data_field.compact, field: index, subtotal: subtotal }
     end
 
     # Checks that +row_fields:+ or +data_fields:+ of a pivot table is a list.
@@ -7552,9 +7637,10 @@ module Xlsxrb
     # @param field_names [Array<String>, nil] Optional field names list.
     # @param items [Hash, nil] Optional field items map.
     # @param opts [Hash] Additional pivot table options.
+    # @yield [sheet, row] Asks for the header of the source where no names are given, as {pivot_header_names} does.
     # @return [Hash{Symbol => Object}]
-    #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> Hash[Symbol, untyped]
-    def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
+    #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
+    def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts, &header)
       opts = validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table", changes: PIVOT_TABLE_KEYWORDS)
       warn_deprecated_keyword(:ref, :destination, "pivot_table") if ref
       check_pivot_field_list!(:row_fields, row_fields)
@@ -7563,6 +7649,7 @@ module Xlsxrb
       reject_value("pivot_table field_names", "an Array of names", field_names) unless field_names.nil? || field_names.is_a?(Array)
       opts[:pivot_table_style] = normalize_pivot_table_style(opts.fetch(:pivot_table_style)) if opts.key?(:pivot_table_style)
       source_ref = pivot_source_ref!(source_ref)
+      field_names ||= pivot_header_names(source_ref, &header) if header
       targets = { ref: ref, **opts.slice(:dest_ref, :destination) }.compact.to_h { |key, range| [key, range_ref!(range, context: "pivot_table #{key}")] }
       ref = targets.delete(:ref)
       opts.update(targets)

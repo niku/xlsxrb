@@ -468,7 +468,8 @@ module Xlsxrb
         style_log: @style_log,
         seen_table_names: @seen_table_names,
         seen_table_display_names: @seen_table_display_names,
-        existing_defined_names: @defined_names
+        existing_defined_names: @defined_names,
+        sheet_rows: ->(sheet, row) { @sheet_builders.find { |builder| builder.name.casecmp?(sheet) }&.row_values(row) }
       )
       sheet_builder.code_name = code_name if code_name
       sheet_builder.tab_color = tab_color if tab_color
@@ -727,6 +728,8 @@ module Xlsxrb
         raise ArgumentError, "Workbook must contain at least one sheet (Excel limitation)" if @sheet_builders.empty?
         raise ArgumentError, "Workbook must contain at least one visible sheet (Excel limitation)" if @sheet_builders.none? { |sb| sb.state == :visible }
       end
+
+      @sheet_builders.each(&:name_pivot_fields)
 
       # Process styles from all sheets and collect style definitions
       processed_sheets, styles_definition = process_styles(@sheet_builders.map(&:snapshot))

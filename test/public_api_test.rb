@@ -655,7 +655,7 @@ class PublicApiTest < Test::Unit::TestCase
     ]
 
     # Every public method is either in a table above or named here, so a new method has to be classified.
-    internal = { Xlsxrb::WorksheetBuilder => %i[close defined_names snapshot styles],
+    internal = { Xlsxrb::WorksheetBuilder => %i[close defined_names name_pivot_fields row_values snapshot styles],
                  Xlsxrb::StreamWriter => %i[cleanup! close compression_level current_sheet internal_sheet_setup shared_strings? start_sheet_entry] }
     { Xlsxrb::WorkbookBuilder => workbook_calls.keys + workbook_readers,
       Xlsxrb::StreamWriter => workbook_calls.keys + workbook_readers,
@@ -1032,7 +1032,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "ConditionalFormatBuilder", xml: 'operator="greaterThan" dxfId="0"') { |s, id| s.conditional_format("A1:A9", **rule, **id) { |cf| cf.priority = 1 } }
     assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "sort_state conditions", xml: '<sortCondition ref="A1:A2" sortBy="cellColor" dxfId="0"/>') { |s, id| (s.auto_filter = "A1:B2") && s.sort_state("A1:B2", [{ ref: "A1:A2", sort_by: "cellColor", **id }]) }
     assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "sort_state conditions", xml: '<sortCondition ref="A1:A2" sortBy="cellColor" dxfId="0"/>') { |s, id| (s.auto_filter = "A1:B2") && s.sort_state("A1:B2", conditions: [{ ref: "A1:A2", sort_by: "cellColor", **id }]) }
-    assert_renamed_keyword(:number_format_id, :num_fmt_id, 2, context: "pivot_table data_fields", part: "xl/pivotTables/pivotTable1.xml", xml: 'fld="1" subtotal="sum" numFmtId="2"') { |s, id| s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [{ field: 1, **id }]) }
+    assert_renamed_keyword(:number_format_id, :num_fmt_id, 2, context: "pivot_table data_fields", part: "xl/pivotTables/pivotTable1.xml", xml: 'fld="1" subtotal="sum" numFmtId="2"') { |s, id| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [{ field: 1, **id }]) }
 
     table = { part: "xl/tables/table1.xml", strict: false }
     { header_row_differential_format_id: [:header_row_dxf_id, "headerRowDxfId"], data_differential_format_id: [:data_dxf_id, "dataDxfId"],
@@ -1853,7 +1853,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
     (table, cache, records), = pivot.call(data_fields: [{ field: 2 }], items: { 0 => ["x"] })
     assert_match(/<pivotFields count="3">/, table)
-    assert_match(/<cacheFields count="3">.*Field2.*Sum of Field3/m, cache)
+    assert_match(/<cacheFields count="3">.*name="a".*name="b".*name="c"/m, cache)
     assert_match(%r{<r><x v="0"/><n v="0"/><n v="0"/></r>}, records)
     { {} => [[0], [-2]], { data_on_rows: true } => [[0, -2], []] }.each do |options, axes|
       _, loaded = pivot.call(data_fields: [1, 2], **options)
@@ -1879,7 +1879,6 @@ class PublicApiTest < Test::Unit::TestCase
     assert_match(%r{<dataField name="Average of Sales" fld="2" subtotal="average"/><dataField name="Sum of Sales" fld="2" subtotal="sum"/>}, xml)
     assert_match(%r{<dataField name="Total" fld="2" subtotal="sum"/>}, pivot_xml.call(row_fields: [0], data_fields: [{ field: 2, name: "Total" }]))
 
-    assert_raise_message(/pivot table field "Region" is a name; pass field_names:/) { pivot_xml.call(row_fields: ["Region"], data_fields: [{ field: 2 }]) }
     assert_raise_message(/pivot table field "Regoin" is not in field_names/) do
       pivot_xml.call(field_names: %w[Region Quarter Sales], row_fields: ["Regoin"], data_fields: [{ field: 2 }])
     end
@@ -6712,7 +6711,7 @@ class PublicApiTest < Test::Unit::TestCase
       [:data_validation, ->(w) { w.data_validation("A2:A5", type: :list, list: %w[X Y]) }],
       [:conditional_format, ->(w) { w.conditional_format("A2:A5", type: :cell_is, operator: :greater_than, formulas: "0", fill_color: "FFEEAA") }],
       [:table, ->(w) { 2.times { w.row(%w[A B]) } && w.table("A1:B2", columns: %w[A B]) }],
-      [:pivot_table, ->(w) { w.pivot_table("Data!A1:B2", row_fields: [0], data_fields: [{ field: 1 }]) }],
+      [:pivot_table, ->(w) { w.pivot_table("Data!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [{ field: 1 }]) }],
       [:comment, ->(w) { w.comment("A1", "Note") }],
       [:threaded_comment, ->(w) { w.threaded_comment("B1", "Thread") }],
       [:sparkline_group, ->(w) { w.sparkline_group(sparklines: [{ formula: "Data!A2:B2", sqref: "C2" }]) }],

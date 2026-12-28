@@ -203,6 +203,11 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] pivot) -> void
     def self.check_pivot_table: (Hash[Symbol, untyped] pivot) -> void
 
+    # Tells of a pivot table whose fields have no names, or others than +header+, the ones its source
+    # gives them, or nil if it is not known. Excel opens the file and shows such fields empty.
+    # : (Hash[Symbol, untyped] pivot, Array[String]? header) -> void
+    def self.check_pivot_names: (Hash[Symbol, untyped] pivot, Array[String]? header) -> void
+
     # : (StyleBuilder style) -> void
     def self.check_style: (StyleBuilder style) -> void
 
@@ -271,6 +276,11 @@ module Xlsxrb
 
     # : (Hash[Symbol, untyped] pivot) -> void
     private def self.check_pivot_fields: (Hash[Symbol, untyped] pivot) -> void
+
+    # Excel does not open a file with a field that has no name, or the name of another one. Names
+    # that differ only in case are different.
+    # : (Array[untyped] names) -> void
+    private def self.check_pivot_field_names: (Array[untyped] names) -> void
 
     # Excel compares the texts of the items without regard to case.
     # : (Integer field, Array[untyped]? items) -> void

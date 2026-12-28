@@ -561,7 +561,7 @@ class ExcelInputTest < Test::Unit::TestCase
   end
 
   test "a pivot table is checked where it is given, and not without strict_excel_mode" do
-    assert_refused("The field 5 of a pivot table is none of its source, which has 2, counted from 0") { |s, _w| s.pivot_table("S!A1:B2", row_fields: [5], data_fields: [1]) }
-    assert_refused { |s, _w| s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1]) }
+    assert_refused("The field 5 of a pivot table is none of its source, which has 2, counted from 0") { |s, _w| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [5], data_fields: [1]) }
+    assert_refused { |s, _w| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1]) }
   end
 end

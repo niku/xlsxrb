@@ -15,8 +15,9 @@ module Xlsxrb
     # @param style_log [StyleLog] When the workbook's styles are defined (internal).
     # @param existing_defined_names [Array<Hash>] The defined names of the workbook, which
     #   the sheet adds its own to (internal).
-    # : (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped]) -> void
-    def initialize: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped]) -> void
+    # @param sheet_rows [Proc, nil] Returns the values of a row of another sheet of the workbook (internal).
+    # : (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?sheet_rows: Proc?) -> void
+    def initialize: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?sheet_rows: Proc?) -> void
 
     # Worksheet name.
     #
@@ -325,7 +326,8 @@ module Xlsxrb
     # @param column_fields [Array<String, Integer>, nil] Field names or indices for columns.
     # @param ref [String, Symbol, nil] Deprecated; rejected in 0.4.0. Use +destination:+.
     # @param name [String, nil] Pivot table name.
-    # @param field_names [Array<String>, nil] Custom field display names.
+    # @param field_names [Array<String>, nil] The names of the fields, one for each column of the source (default: the texts of its header
+    #   cells). They have to be those texts: Excel reads them again when it opens the file, and shows a field with another name empty.
     # @param items [Hash{Integer => Array}, nil] Items of each field, by 0-based field index.
     # @option opts [String] :destination Cell of the top-left corner of the pivot table (default: "E1").
     #   The cells the table takes have to be empty: Excel shows #SPILL! in it otherwise.
@@ -1087,6 +1089,26 @@ module Xlsxrb
 
     # : () -> void
     def check_table_cells: () -> void
+
+    # Returns the values of a row for the header of a pivot table: of this sheet, or of another one of the workbook.
+    # : (String? sheet, Integer row_index) -> Array[untyped]?
+    def pivot_header: (String? sheet, Integer row_index) -> Array[untyped]?
+
+    # : (Hash[Symbol, untyped] pivot) -> Array[String]?
+    def pivot_field_names: (Hash[Symbol, untyped] pivot) -> Array[String]?
+
+    # Returns the values of the row with a 0-based index, [] for one that was not written.
+    #
+    # @api private
+    # : (Integer row_index) -> Array[untyped]
+    def row_values: (Integer row_index) -> Array[untyped]
+
+    # Names the fields of the pivot tables that were given before the header of their source.
+    #
+    # @return [void]
+    # @api private
+    # : () -> void
+    def name_pivot_fields: () -> void
 
     # Returns the state of the sheet as it is now, for the workbook to build its rows from.
     #

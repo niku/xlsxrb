@@ -19,9 +19,11 @@ module Xlsxrb
     # @param style_log [StyleLog] When the workbook's styles are defined (internal).
     # @param existing_defined_names [Array<Hash>] The defined names of the workbook, which
     #   the sheet adds its own to (internal).
-    #: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped]) -> void
-    def initialize(name, strict_excel_mode: true, state: :visible, style_log: StyleLog.new, seen_table_names: {}, seen_table_display_names: {}, existing_defined_names: [])
+    # @param sheet_rows [Proc, nil] Returns the values of a row of another sheet of the workbook (internal).
+    #: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?sheet_rows: Proc?) -> void
+    def initialize(name, strict_excel_mode: true, state: :visible, style_log: StyleLog.new, seen_table_names: {}, seen_table_display_names: {}, existing_defined_names: [], sheet_rows: nil)
       @name = Elements.frozen_value(name)
+      @sheet_rows = sheet_rows
       @style_log = style_log
       @seen_table_names = seen_table_names
       @seen_table_display_names = seen_table_display_names
@@ -785,7 +787,8 @@ module Xlsxrb
     # @param column_fields [Array<String, Integer>, nil] Field names or indices for columns.
     # @param ref [String, Symbol, nil] Deprecated; rejected in 0.4.0. Use +destination:+.
     # @param name [String, nil] Pivot table name.
-    # @param field_names [Array<String>, nil] Custom field display names.
+    # @param field_names [Array<String>, nil] The names of the fields, one for each column of the source (default: the texts of its header
+    #   cells). They have to be those texts: Excel reads them again when it opens the file, and shows a field with another name empty.
     # @param items [Hash{Integer => Array}, nil] Items of each field, by 0-based field index.
     # @option opts [String] :destination Cell of the top-left corner of the pivot table (default: "E1").
     #   The cells the table takes have to be empty: Excel shows #SPILL! in it otherwise.
@@ -797,7 +800,7 @@ module Xlsxrb
       entry = DslHelpers.normalize_pivot_table_options(
         source_ref,
         row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
-        ref: ref, name: name, field_names: field_names, items: items, **opts
+        ref: ref, name: name, field_names: field_names, items: items, **opts, &method(:pivot_header)
       )
       DslHelpers.warn_renamed_values(:pivot_data_fields, data_fields)
       ExcelInput.check_pivot_table(entry) if @strict_excel_mode
@@ -2077,6 +2080,7 @@ module Xlsxrb
       unless @closed
         DslHelpers.warn_filter_columns(@filter_columns, @filter_letters, @auto_filter)
         check_table_cells if @strict_excel_mode
+        @pivot_tables&.each { |pivot| ExcelInput.check_pivot_names(pivot, pivot_field_names(pivot)) } if @strict_excel_mode
       end
       @closed = true
       nil
@@ -2085,15 +2089,43 @@ module Xlsxrb
     #: () -> void
     def check_table_cells
       @tables.each do |table|
-        values = lambda do |row_index|
-          row = @rows.bsearch { |pending| pending.index >= row_index }
-          row&.index == row_index ? row.values : []
-        end
-        ExcelInput.check_table_header(table, &values)
-        ExcelInput.check_table_totals(table, &values)
+        ExcelInput.check_table_header(table) { |row_index| row_values(row_index) }
+        ExcelInput.check_table_totals(table) { |row_index| row_values(row_index) }
       end
     end
-    private :check_table_cells
+
+    # Returns the values of a row for the header of a pivot table: of this sheet, or of another one of the workbook.
+    #: (String? sheet, Integer row_index) -> Array[untyped]?
+    def pivot_header(sheet, row_index)
+      sheet.nil? || sheet.casecmp?(name) ? row_values(row_index) : @sheet_rows&.call(sheet, row_index)
+    end
+
+    #: (Hash[Symbol, untyped] pivot) -> Array[String]?
+    def pivot_field_names(pivot)
+      DslHelpers.pivot_header_names(pivot[:source_ref]) { |sheet, row| pivot_header(sheet, row) }
+    end
+    private :check_table_cells, :pivot_header, :pivot_field_names
+
+    # Returns the values of the row with a 0-based index, [] for one that was not written.
+    #
+    # @api private
+    #: (Integer row_index) -> Array[untyped]
+    def row_values(row_index)
+      row = @rows.bsearch { |pending| pending.index >= row_index }
+      row&.index == row_index ? row.values : []
+    end
+
+    # Names the fields of the pivot tables that were given before the header of their source.
+    #
+    # @return [void]
+    # @api private
+    #: () -> void
+    def name_pivot_fields
+      @pivot_tables&.map! do |pivot|
+        names = pivot_field_names(pivot) unless pivot[:field_names]
+        names ? DslHelpers.named_pivot_table(pivot, names) : pivot
+      end
+    end
 
     # Returns the state of the sheet as it is now, for the workbook to build its rows from.
     #

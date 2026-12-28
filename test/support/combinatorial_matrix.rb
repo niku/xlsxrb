@@ -40,7 +40,7 @@ module Xlsxrb
       # duplicate setters/`=` aliases, getters/predicates, single-slot pane variant `split_pane`,
       # or names that 0.4.0 removes).
       NON_FEATURE_DSL_METHODS = %i[
-        [] << row sheet name close snapshot skip_rows split_pane
+        [] << row sheet name close snapshot name_pivot_fields row_values skip_rows split_pane
         active_sheet= app_properties= auto_filter= background_image= calculation_properties= code_name=
         core_properties= first_sheet= fit_to_page? freeze_pane= header_footer=
         outline_properties= page_margins= page_setup= phonetic_properties=

@@ -184,17 +184,13 @@ module Xlsxrb
 
           XmlBuilder.build(declaration: :plain) do |xml|
             xml.tag("pivotCacheDefinition", pcd_attrs) do
-              # Parse source ref: "Sheet1!A1:C4" => sheet name + range.
-              source = pivot_table[:source_ref]
-              ws_attrs = {}
-              if source&.include?("!")
-                sname, srange = source.split("!", 2)
-                ws_attrs[:ref] = srange
-                ws_attrs[:sheet] = sname.delete("'")
-              elsif !source.nil?
-                ws_attrs[:ref] = source
-              end
-              ws_attrs[:name] = pivot_table[:source_name] if pivot_table[:source_name]
+              # The name of a table stands for its sheet and its range: Excel does not open a file with both.
+              sheet_name, _, range = pivot_table[:source_ref].to_s.rpartition("!")
+              ws_attrs = if pivot_table[:source_name]
+                           { name: pivot_table[:source_name] }
+                         else
+                           { ref: (range unless range.empty?), sheet: (DslHelpers.unquoted_sheet_name(sheet_name) unless sheet_name.empty?) }.compact
+                         end
               xml.tag("cacheSource", { type: "worksheet" }) do
                 xml.empty_tag("worksheetSource", ws_attrs)
               end

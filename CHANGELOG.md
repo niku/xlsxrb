@@ -17,6 +17,7 @@
 - The block of a chart series sets every option that `series` takes: `trendlines=`, `error_bars=`, `data_points=`, `secondary_axis=`, `invert_if_negative=`, `explosion=`, `bubble_size_ref=`, `category_ref_type=`, and `order=`, each with its reader.
 - `comment` takes a comment made with `Xlsxrb.comment` or read from a workbook, and `threaded_comment` one read from a workbook, with their options: `sheet.comments.each { |comment| s.comment(comment.ref, comment) }`. `comment` took the text of one only, and wrote another author. `hyperlink` is documented to take a `URI`.
 - `hyperlink` of a read sheet finds the link of a range for each cell in it, `defined_name` of a workbook takes a Symbol, and `max_column:` of `Row#padded` takes a column letter.
+- A pivot table takes the names of its fields from the header cells of its source when `field_names:` is left out, so `row_fields:` and `data_fields:` can name them, too. Excel reads the names again when it opens the file, and showed a pivot table without `field_names:` empty. A stream knows the header when it is one of the first 16 rows of its sheet, or comes after the pivot table on the same sheet.
 
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.
@@ -64,6 +65,7 @@
 - `Elements::Styles#with` and `.new` warn for an entry that is not written, such as `font:` for `fonts:`. It will raise `ArgumentError` in 0.4.0.
 - `new` and `with` of `Elements::Chart`, `Elements::Shape`, `Elements::PivotTable`, and `Elements::ConditionalFormat` warn for a keyword they do not have, such as `titel:`, and for one that is held and not written, such as `fields:` of a loaded pivot table. `Elements::Chart` also warns for values that `chart` refuses. They will be rejected in 0.4.0.
 - `Elements::Cell#with(number_format:)` without `style_index:`, and `Elements::Image#with(content_type:)` that differs from the type of the extension, warn since they are not written.
+- A pivot table with an empty or repeated name in `field_names:`, with which Excel does not open the file, and one whose field names are not known or are not those of its source, which Excel shows empty, warn and will raise `ArgumentError` in 0.4.0.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -142,6 +144,7 @@
 - `Elements::Styles#with` and `.new` take `number_formats:`, the name of its reader. It was ignored, and only `num_fmts:` was written.
 - `Elements::Chart#with` and `Chart.new` take the parts of a chart as `chart` takes them. A `fill:` or `line:` of the plot area or of the chart space was written as an invalid color, new names such as `show_value:`, `rotation_x:`, and `bar_direction:` were not written, and a new axis, area, or data labels given to a loaded chart had no effect. A given part now replaces what the file gave for it.
 - `Elements::Image#with(filename:)` gives the image the content type of the new extension.
+- `pivot_table` with a range without the name of a sheet, or on a sheet whose name has an apostrophe, names its sheet as Excel reads it; the pivot table was empty. One with `source_name:` writes the name of the table alone; Excel did not open the file.
 
 ## [0.3.6] - 2026-12-28
 
