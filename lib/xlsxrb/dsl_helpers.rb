@@ -5718,6 +5718,7 @@ module Xlsxrb
       return ("a String, a Symbol, or a Hash" unless Elements::AttributeTypes.match?(:text, value)) if CHART_TITLES.include?(part) && value
       return "a Hash" if key.equal?(:fill) && spec.fetch(:fill) && [*spec.fetch(:old).keys, *spec.fetch(:hashes).keys].none?(:fill)
       return (":date" unless value.equal?(:date)) if kind.equal?(:category_axis) && key.equal?(:type)
+      return (":num, or nil for texts" unless %i[num str].include?(value)) if key.equal?(:cat_ref_type) && value
       return ("true, false, or a Hash" unless Elements::AttributeTypes.match?(:boolean, value)) if CHART_SWITCHES.include?(part) || key.equal?(:secondary_value_axis)
 
       "a Hash" if CHART_SETTINGS.include?(part)

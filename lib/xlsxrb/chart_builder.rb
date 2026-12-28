@@ -1140,7 +1140,7 @@ module Xlsxrb
         @options[:bubble_size_ref] = value
       end
 
-      # Gets what the categories of this series are read as, when it is not told by their reference.
+      # Gets what the categories of this series are read as: +:num+ for numbers, or nil for texts.
       #
       # @return [Symbol, nil]
       # @api public

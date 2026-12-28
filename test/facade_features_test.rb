@@ -1783,6 +1783,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "category_ref_type of a series warns for a value that is not written" do
+    series = { categories: "S!$A$1:$B$1", values: "S!$A$2:$B$2" }
+    { nil => "strRef", :str => "strRef", :num => "numRef", :number => "strRef", false => "strRef" }.each do |type, tag|
+      results = built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type: :line, series: [{ **series, category_ref_type: type }]) }
+      expected = type == :number ? ["chart series category_ref_type: takes :num, or nil for texts, got :number."] : []
+      results.each do |xml, warnings|
+        assert_include(xml, "<c:cat><c:#{tag}>")
+        assert_equal(expected, warnings, type.inspect)
+      end
+    end
+  end
+
   test "print titles take the forms in which a spreadsheet shows a range of rows or columns" do
     formulas = lambda do |titles|
       build = lambda do |w|
