@@ -12,6 +12,11 @@
             ]
         }
     },
+    // Files in /commandhistory outlive the container. Another base image makes a new container,
+    // and everything else outside the workspace folder is gone with the old one.
+    "mounts": [
+        "source=${localWorkspaceFolderBasename}-history,target=/commandhistory,type=volume"
+    ],
     "remoteUser": "vscode",
     "postCreateCommand": "bundle install && bin/setup"
 }

@@ -122,6 +122,24 @@ If you prefer to use the terminal instead of VS Code, you can run the devcontain
      bin/devcontainer rake test
      ```
 
+### Keeping Files When the Container Is Rebuilt
+
+A change of the base image or of `.devcontainer/` takes effect in a new container. The workspace folder is on the host and stays. In the container, only `/commandhistory` stays: it is the Docker volume `<workspace folder name>-history`, and holds the shell history. The home folder is lost with the old container.
+
+To keep the sessions and settings of a command line tool, keep its folder in the volume and link to it from the home folder, for example in the install script of your dotfiles. The folder has to be copied before the old container is removed, while the tool is not running. `~/.example-tool` stands for the folder of the tool:
+
+```bash
+cp -a ~/.example-tool /commandhistory/
+```
+
+In the new container:
+
+```bash
+ln -s /commandhistory/.example-tool ~/.example-tool
+```
+
+The Dev Container runs Ruby 4.1. `rake wasm`, and `rake doc`, `rake doc:check`, and `rake doc:e2e`, which run it, need Ruby 4.0 until [ruby_wasm](https://rubygems.org/gems/ruby_wasm) has a built gem for Ruby 4.1.
+
 ### Customizing with Personal Overrides (e.g., Dotfiles, API Keys, Shell History)
 
 The `bin/devcontainer` script dynamically parses a personal configuration patch and maps it to devcontainer CLI flags on startup. This is a workaround for a specification limit of devcontainer CLI's `--override-config` flag, which acts as a complete replacement of the configuration rather than a partial merge, wiping out base configurations like build settings.

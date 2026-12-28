@@ -1,4 +1,4 @@
-FROM ruby:4.0
+FROM ruby:4.1
 
 ARG USERNAME=vscode
 ARG USER_UID=1000
@@ -54,8 +54,10 @@ RUN apt-get update && apt-get install -y nodejs npm \
     && chmod -R a+rX /workspaces/node_modules /ms-playwright \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Pre-create the workspace folder and assign ownership to the vscode user
-RUN mkdir -p /workspaces/xlsxrb && chown -R ${USERNAME}:${USERNAME} /workspaces
+# Pre-create the workspace folder and the mount point of the history volume, and assign ownership to
+# the vscode user. A new volume takes the owner of the folder that it is mounted on.
+RUN mkdir -p /workspaces/xlsxrb /commandhistory && chown -R ${USERNAME}:${USERNAME} /workspaces /commandhistory
+ENV HISTFILE=/commandhistory/.bash_history PROMPT_COMMAND="history -a"
 
 # Set up the workspace
 USER ${USERNAME}
