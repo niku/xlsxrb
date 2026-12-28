@@ -1561,7 +1561,7 @@ class DslHelpersTest < Test::Unit::TestCase
     cf = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
     own = [{ type: :num, val: 1 }, { type: nil, val: nil }, { gte: true }]
-    own_out = [{ type: :num, val: "1" }, { type: nil, val: nil }, { gte: true }]
+    own_out = [{ type: :num, val: "1" }, {}, { gte: true }]
     two = [{ type: :min }, { type: :max }]
     three = [{ type: :min }, { type: :percent, val: "50" }, { type: :max }]
     {
@@ -1759,8 +1759,8 @@ class DslHelpersTest < Test::Unit::TestCase
     hourly = Struct.new(:hour).new(5)
     assert_same(hourly, dv.call(:time, hourly).first)
 
-    assert_equal([{ type: :num, val: "DATE(2024,1,31)" }, { type: :num, val: "5" }, { type: :min, val: nil }],
-                 helpers.normalize_cfvo_list!([{ type: :num, val: date }, { type: :num, val: 5 }, { type: :min, val: nil }]))
+    assert_equal([{ type: :num, val: "DATE(2024,1,31)" }, { type: :num, val: "5" }, { type: :min }],
+                 helpers.normalize_cfvo_list!([{ type: :num, val: date }, { type: :num, val: 5 }, { type: :min, val: nil }], "cfvo"))
     assert_equal("DATE(2024,1,31)", helpers.normalize_defined_name_value(date))
   end
 
@@ -1772,7 +1772,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(%w[1 10], cf.call(type: :cell_is, formulas: [1, "10"])[:formulas])
     scale = cf.call(type: :color_scale, color_scale: { colors: %w[FF0000 00FF00], cfvo: [{ type: :formula, val: "=MIN(A1:A9)" }, { type: :num, val: 5 }] })
     assert_equal([{ type: :formula, val: "MIN(A1:A9)" }, { type: :num, val: "5" }], scale[:color_scale][:cfvo])
-    assert_equal([{ type: :formula, val: "A1" }, { type: :max, val: nil }], helpers.normalize_cfvo_list!([{ type: :formula, val: :"=A1" }, { type: :max, val: nil }]))
+    assert_equal([{ type: :formula, val: "A1" }, { type: :max }], helpers.normalize_cfvo_list!([{ type: :formula, val: :"=A1" }, { type: :max, val: nil }], "cfvo"))
 
     dv = ->(**opts) { helpers.normalize_data_validation("A1", **opts).first }
     assert_equal({ type: :whole, formula1: "1", formula2: "=10", sqref: "A1" }, dv.call(type: :whole, formula1: "=1", formula2: "==10"))
@@ -1790,9 +1790,22 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ name: "c", calculated_column_formula: "[@a]" }, column.call({ name: "c", data_formula: "=[@a]" }))
   end
 
-  test "normalize_cfvo_list! keeps entries that are not hashes" do
-    entry = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
-    assert_equal([entry, { type: :min }], Xlsxrb::DslHelpers.normalize_cfvo_list!([entry, { type: :min }]))
+  test "normalize_cfvo_list! warns for the thresholds that lose a value or have none" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    list = lambda do |entry|
+      held = nil
+      warnings = capture_warnings { held = Xlsxrb::DslHelpers.normalize_cfvo_list!([entry], "icon_set cfvo") }
+      [held.first, *warnings.scan(/DEPRECATION\] (.*)/).flatten]
+    end
+    later = "It will raise ArgumentError in version 0.4.0."
+    assert_equal([{ type: :num, val: "3", gte: false }], list.call({ "type" => :number, "val" => 3, "gte" => false }))
+    %i[min max].each { |type| assert_equal([{ type: type }], list.call({ type: type })) }
+    assert_equal([{}], list.call({}))
+    assert_equal([{ type: :percent }, "icon_set cfvo of type :percent has no val:. #{later}"], list.call({ type: :percent }))
+    held, *warnings = list.call({ type: :max, value: 3, zz: 1, gte: 1 })
+    assert_equal({ type: :max, gte: 1 }, held)
+    assert_equal(3, warnings.size, warnings.inspect)
+    [/:value.*:val/, /:zz/, /gte: .*true or false.*1/].zip(warnings) { |pattern, warning| assert_match(pattern, warning) }
   end
 
   test "normalize_table_options converts names, columns, and totals rows without changing its input" do
@@ -2720,10 +2733,13 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_equal({ type: :data_bar, data_bar: false }, normalize.call(type: :data_bar, data_bar: false, **unused))
       assert_equal({ dxf: { font: nil } }, normalize.call(dxf: { font: nil }))
     end
-    assert_equal({ data_bar: { cfvo: "x" } }, normalize.call(data_bar: { cfvo: "x" }))
+    ["x", [1], { type: :min }].each do |cfvo|
+      message = "data_bar cfvo: takes an Array of Hashes of type:, val:, gte:, got #{cfvo.inspect}"
+      assert_raise(ArgumentError.new(message)) { normalize.call(data_bar: { cfvo: cfvo }) }
+    end
+    ["x", :red, 1..2].each { |colors| assert_raise(ArgumentError.new("color_scale colors: takes an Array of 2 or 3 colors, got #{colors.inspect}")) { normalize.call(color_scale: { colors: colors }) } }
     assert_equal({ font: nil }, normalize.call(font: nil))
-    assert_equal([false, nil, { cfvo: "x" }], [false, nil, { cfvo: "x" }].map { |bar| Xlsxrb::DslHelpers.normalize_data_bar(bar) })
-    assert_equal({ cfvo: 5 }, Xlsxrb::DslHelpers.normalize_cfvo_option({ cfvo: 5 }))
+    assert_equal([false, nil, { cfvo: nil }], [false, nil, { cfvo: nil }].map { |bar| Xlsxrb::DslHelpers.normalize_data_bar(bar) })
     assert_nil(Xlsxrb::DslHelpers.infer_conditional_format_type({ time_period: nil, rank: nil, text: nil }))
   end
 

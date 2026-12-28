@@ -2955,6 +2955,30 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] rule, String sqref) -> Hash[Symbol, untyped]?
     def self.rule_formula: (Hash[Symbol, untyped] rule, String sqref) -> Hash[Symbol, untyped]?
 
+    # Returns the format that +dxf:+ gives a conditional format, with its border as a style holds the
+    # same border, so that a side can be given by its line alone, as in <tt>{ top: :thin }</tt>. Warns about a
+    # value that a style does not take.
+    #
+    # @api private
+    # @raise [ArgumentError] If a part of the format, or a side of its border, is not a Hash or what it is read as.
+    # : (untyped dxf) -> untyped
+    def self.conditional_format_dxf: (untyped dxf) -> untyped
+
+    STYLE_GROUPS: untyped
+
+    # Returns the options of a group of a differential format, a border as a style holds it.
+    #
+    # @api private
+    # @raise [ArgumentError] If a side of a border is of a kind that is not written.
+    # : (Symbol group, Hash[Symbol, untyped] options) -> untyped
+    def self.conditional_format_style: (Symbol group, Hash[Symbol, untyped] options) -> untyped
+
+    # Warns about the first value of a group of style options that a style does not take.
+    #
+    # @api private
+    # : (Symbol group, Hash[Symbol, untyped] options) -> void
+    def self.warn_untaken_style: (Symbol group, Hash[Symbol, untyped] options) -> void
+
     # Warns that dxf: of a conditional format is rejected from 0.4.0 where it holds a font, a fill,
     # or both, which font: and fill: take. A format with another part (a border, a number format,
     # an alignment, or a protection) has no other keyword, so it does not warn.
@@ -3002,16 +3026,27 @@ module Xlsxrb
     def self.normalize_icon_set: (untyped icons, untyped style) -> Hash[Symbol, untyped]
 
     # @api private
-    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def self.normalize_cfvo_option: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.normalize_cfvo_option: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+
+    # The keys of a threshold, a conditional format value object (cfvo), with the types of their values, and
+    # the types of the options of a color scale, a data bar, and an icon set.
+    CFVO_VALUES: untyped
+
+    VISUAL_RULE_VALUES: untyped
+
+    # The types of the thresholds that have no value of their own.
+    CFVO_WITHOUT_VALUE: untyped
 
     # Validates and normalizes conditional format value object (CFVO) entries.
     #
     # @param cfvos [Array<Hash>]
+    # @param context [String] What holds them, for messages.
     # @return [Array<Hash>]
+    # @raise [ArgumentError] If a +type:+ is unknown.
     # @api private
-    # : (Array[untyped] cfvos) -> Array[untyped]
-    def self.normalize_cfvo_list!: (Array[untyped] cfvos) -> Array[untyped]
+    # : (Array[Hash[untyped, untyped]] cfvos, String context) -> Array[Hash[Symbol, untyped]]
+    def self.normalize_cfvo_list!: (Array[Hash[untyped, untyped]] cfvos, String context) -> Array[Hash[Symbol, untyped]]
 
     CF_COLOR_SCALE_KEYS: untyped
 

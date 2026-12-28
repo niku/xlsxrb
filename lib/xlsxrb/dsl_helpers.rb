@@ -5272,6 +5272,8 @@ module Xlsxrb
       sqrefs = target_sqrefs(sqref, opts, "conditional format")
       { font: opts[:font], fill: opts[:fill], dxf: opts[:dxf] || nil }.each { |group, value| option_group!(group, value) }
       opts = opts.merge(opts.slice(:font, :fill, :dxf).transform_values { |part| symbol_format_keys(part) })
+      conditional_format_dxf(opts.slice(:font))
+      opts[:dxf] = conditional_format_dxf(opts.fetch(:dxf)) if opts[:dxf]
       warn_dxf_of_font_and_fill(opts[:dxf])
       opts = rename_keywords(opts.except(*TARGET_KEYS), CONDITIONAL_FORMAT_FILL_KEYWORDS, "conditional_format")
 
@@ -5417,6 +5419,52 @@ module Xlsxrb
       { operator: operator, **rule.compact.slice(:operator), formulas: [formula] }.compact
     end
 
+    # Returns the format that +dxf:+ gives a conditional format, with its border as a style holds the
+    # same border, so that a side can be given by its line alone, as in <tt>{ top: :thin }</tt>. Warns about a
+    # value that a style does not take.
+    #
+    # @api private
+    # @raise [ArgumentError] If a part of the format, or a side of its border, is not a Hash or what it is read as.
+    #: (untyped dxf) -> untyped
+    def self.conditional_format_dxf(dxf)
+      return dxf unless dxf.is_a?(Hash)
+
+      dxf.to_h do |group, part|
+        next [group, part] unless STYLE_GROUPS.include?(group)
+
+        held = option_group!(group, part || nil)
+        [group, held.is_a?(Hash) ? conditional_format_style(group, held) : held]
+      end
+    end
+
+    STYLE_GROUPS = %i[font fill border alignment protection].freeze
+    private_constant :STYLE_GROUPS
+
+    # Returns the options of a group of a differential format, a border as a style holds it.
+    #
+    # @api private
+    # @raise [ArgumentError] If a side of a border is of a kind that is not written.
+    #: (Symbol group, Hash[Symbol, untyped] options) -> untyped
+    def self.conditional_format_style(group, options)
+      problem = rule_format_problem({ dxf: { group => options } })
+      taken = StyleBuilder::NESTED_OPTION_KEYS.fetch(group)
+      return StyleBuilder.new.tap { |style| style.border = options }.border if problem && group == :border && (options.keys - taken).empty?
+
+      # A problem is reported with those of the other parts. A format takes keys of a font, such as family:, that a style does not take.
+      warn_untaken_style(group, options.slice(*taken)) unless problem || group == :fill
+      options
+    end
+
+    # Warns about the first value of a group of style options that a style does not take.
+    #
+    # @api private
+    #: (Symbol group, Hash[Symbol, untyped] options) -> void
+    def self.warn_untaken_style(group, options)
+      StyleBuilder.new.public_send(:"#{group}=", options)
+    rescue ArgumentError => e
+      warn_unwritten_value("conditional_format #{group}: #{e.message}")
+    end
+
     # Warns that dxf: of a conditional format is rejected from 0.4.0 where it holds a font, a fill,
     # or both, which font: and fill: take. A format with another part (a border, a number format,
     # an alignment, or a protection) has no other keyword, so it does not warn.
@@ -5462,12 +5510,14 @@ module Xlsxrb
     def self.normalize_color_scale(scale, colors)
       scale = conditional_format_part!(:color_scale, scale) { '{ colors: ["F8696B", "63BE7B"] }' }
       scale = validate_allowed_keywords(scale || {}, allowed: CF_COLOR_SCALE_KEYS, context: "color_scale")
-      case colors = scale[:colors] || colors
-      when Array
+      colors = scale[:colors] || colors
+      if colors
+        reject_value("color_scale colors", "an Array of 2 or 3 colors", colors) unless colors.is_a?(Array)
+
         scale[:colors] = colors.map { |color| Elements::Color.normalize(color) }
         scale[:cfvo] ||= colors.size == 2 ? [{ type: :min }, { type: :max }] : [{ type: :min }, { type: :percent, val: "50" }, { type: :max }]
       end
-      normalize_cfvo_option(scale)
+      normalize_cfvo_option(scale, "color_scale")
     end
 
     # @api private
@@ -5478,7 +5528,7 @@ module Xlsxrb
       case bar
       when Hash
         bar = validate_allowed_keywords(bar, allowed: CF_DATA_BAR_KEYS, context: "data_bar")
-        normalize_cfvo_option(normalize_colors(bar, %i[color]))
+        normalize_cfvo_option(normalize_colors(bar, %i[color]), "data_bar")
       else bar
       end
     end
@@ -5514,37 +5564,45 @@ module Xlsxrb
         thresholds = ICON_THRESHOLDS.fetch(Elements::Enums.to_xml(:cf_icon_set, style)[0], DEFAULT_ICON_THRESHOLDS)
         icons[:cfvo] ||= thresholds.map { |val| { type: :percent, val: val } }
       end
-      normalize_cfvo_option(icons)
+      normalize_cfvo_option(icons, "icon_set")
     end
 
     # @api private
-    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def self.normalize_cfvo_option(opts)
-      case cfvo = opts[:cfvo]
-      when Array then opts.merge(cfvo: normalize_cfvo_list!(cfvo))
-      else opts
-      end
+    #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.normalize_cfvo_option(opts, context)
+      warn_criterion_values(opts, VISUAL_RULE_VALUES, context)
+      cfvo = opts[:cfvo] or return opts
+      reject_value("#{context} cfvo", "an Array of Hashes of type:, val:, gte:", cfvo) unless cfvo.is_a?(Array) && cfvo.all?(Hash)
+
+      opts.merge(cfvo: normalize_cfvo_list!(cfvo, "#{context} cfvo"))
     end
+
+    # The keys of a threshold, a conditional format value object (cfvo), with the types of their values, and
+    # the types of the options of a color scale, a data bar, and an icon set.
+    CFVO_VALUES = { type: :cfvo_type, val: :formula, gte: :boolean }.freeze
+    VISUAL_RULE_VALUES = {
+      min_length: Elements::AttributeTypes::UNSIGNED_INT, max_length: Elements::AttributeTypes::UNSIGNED_INT, show_value: :boolean, reverse: :boolean, percent: :boolean
+    }.freeze
+    # The types of the thresholds that have no value of their own.
+    CFVO_WITHOUT_VALUE = %i[min max].freeze
+    private_constant :CFVO_VALUES, :VISUAL_RULE_VALUES, :CFVO_WITHOUT_VALUE
 
     # Validates and normalizes conditional format value object (CFVO) entries.
     #
     # @param cfvos [Array<Hash>]
+    # @param context [String] What holds them, for messages.
     # @return [Array<Hash>]
+    # @raise [ArgumentError] If a +type:+ is unknown.
     # @api private
-    #: (Array[untyped] cfvos) -> Array[untyped]
-    def self.normalize_cfvo_list!(cfvos)
-      cfvos.map do |cfvo|
-        case cfvo
-        when Hash
-          cfvo.to_h do |key, value|
-            [key, case key
-                  when :type then Elements::Enums.normalize_input!(:cfvo_type, value, name: :type)
-                  when :val then (formula_string(value) unless value.nil?)
-                  else value
-                  end]
-          end
-        else cfvo
-        end
+    #: (Array[Hash[untyped, untyped]] cfvos, String context) -> Array[Hash[Symbol, untyped]]
+    def self.normalize_cfvo_list!(cfvos, context)
+      cfvos.map do |entry|
+        cfvo = symbol_keys(entry)
+        type = Elements::Enums.normalize_input!(:cfvo_type, cfvo[:type], name: :type)
+        cfvo.except(*CFVO_VALUES.keys).each_key { |key| warn_unwritten_keyword(key, (":val" if key == :value), context) }
+        warn_criterion_values(cfvo, CFVO_VALUES, context)
+        warn_unwritten_value("#{context} of type #{type.inspect} has no val:") if type && !CFVO_WITHOUT_VALUE.include?(type) && cfvo[:val].nil?
+        { **cfvo.slice(*CFVO_VALUES.keys), type: type, val: (formula_string(cfvo[:val]) unless cfvo[:val].nil?) }.compact
       end
     end
 

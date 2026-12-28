@@ -3762,6 +3762,43 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the format of a conditional format takes the border and rejects the values that a style does" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    outcomes = lambda do |**options|
+      write = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :expression, formulas: "A1>0", **options) } }
+      [-> { Xlsxrb.write(Xlsxrb.build(&write)) }, -> { Xlsxrb.write(&write) }].map do |run|
+        bytes = nil
+        warnings = capture_warnings { bytes = run.call }
+        [zip_entry(bytes, "xl/styles.xml")[%r{<dxfs.*</dxfs>}m], warnings.scan(/DEPRECATION\] (.*)/).flatten]
+      end
+    end
+    # A side given by its line alone, and all sides at once, as border: of a style takes them.
+    long = { left: { style: :thin }, right: { style: :thin }, top: { style: :thin }, bottom: { style: :thin } }
+    assert_equal(outcomes.call(dxf: { border: long }), outcomes.call(dxf: { border: { all: :thin } }))
+    assert_equal(outcomes.call(dxf: { border: { top: { style: :thin } } }), outcomes.call(dxf: { border: { top: :thin } }))
+    assert_equal([[]] * 2, outcomes.call(dxf: { border: { top: :thin, left: { style: :thin, color: "FF0000" } } }).map(&:last))
+    [{ border: { top: "x" } }, { border: { top: 1.5 } }, { border: { top: :zzz } }, { border: "x" }, { font: 5 }, { alignment: [1] }, { protection: true }].each do |dxf|
+      assert_raise(ArgumentError, dxf.inspect) { outcomes.call(dxf: dxf) }
+    end
+    { { font: { size: "big" } } => "font: ", { dxf: { border: { top: { style: "thin" } } } } => "border: ", { dxf: { alignment: { wrap_text: 1 } } } => "alignment: ", { dxf: { protection: { locked: "no" }, border: {} } } => "protection: " }.each do |options, part|
+      outcomes.call(**options).map(&:last).each do |warnings|
+        assert_equal(1, warnings.size, options.inspect)
+        assert_match(/\Aconditional_format #{part}.* It will raise ArgumentError in version 0\.4\.0\.\z/, warnings[0])
+      end
+    end
+  end
+
+  test "a threshold without type: warns, since Excel does not open a file with it" do
+    warned = lambda do |strict, part|
+      capture_warnings do
+        Xlsxrb.write(strict_excel_mode: strict) { |w| w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", **part) } }
+      end.scan("has an entry of cfvo: without type:").size
+    end
+    { color_scale: { cfvo: [{ val: 1 }, { type: :max }], colors: %w[FF0000 00FF00] }, data_bar: { cfvo: [{ val: 1 }, { type: :max }] } }.each do |type, part|
+      assert_equal([1, 0], [true, false].map { |strict| warned.call(strict, { type: type, type => part }) }, type.inspect)
+    end
+  end
+
   test "the options of a row or a column style given as a Hash are read where they are given" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     [->(s, style) { s.row([1], row_style: style) }, ->(s, style) { s.column("A", column_style: style) }, ->(s, style) { s.group_columns("A".."B", column_style: style) }].each do |call|
