@@ -3092,6 +3092,27 @@ module Xlsxrb
     # : (untyped field, untyped field_names) -> Integer
     def self.resolve_pivot_field: (untyped field, untyped field_names) -> Integer
 
+    # The index that stands for the values among the row and the column fields of a pivot table.
+    PIVOT_VALUES_FIELD: ::Integer
+
+    # Returns the row and the column fields of a pivot table with the place of its values: two or
+    # more data fields have one, among the columns, or among the rows with +data_on_rows+. Fields
+    # that hold it already stay as they are, and so do those of a pivot table with one data field.
+    #
+    # @api private
+    # : (Array[Integer] row_fields, Array[Integer] column_fields, Integer data_fields, untyped data_on_rows) -> [Array[Integer], Array[Integer]]
+    def self.pivot_axes: (Array[Integer] row_fields, Array[Integer] column_fields, Integer data_fields, untyped data_on_rows) -> [ Array[Integer], Array[Integer] ]
+
+    # Returns how many fields a pivot table has: one for each of +field_names+, or for each column
+    # of its source. Where neither is known, as for the name of a table, it has the ones it uses.
+    #
+    # @param source_ref [String, nil] The source range, with or without the name of a sheet.
+    # @param field_names [Array<String>, nil]
+    # @param used [Array<Integer>] The indexes of the fields that the pivot table uses.
+    # @api private
+    # : (String? source_ref, Array[String]? field_names, Array[Integer] used) -> Integer
+    def self.pivot_field_count: (String? source_ref, Array[String]? field_names, Array[Integer] used) -> Integer
+
     PIVOT_DATA_FIELD_KEYS: untyped
 
     # Normalizes a pivot table data field to a Hash with an Integer +:field+.

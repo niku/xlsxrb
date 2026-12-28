@@ -5769,6 +5769,36 @@ module Xlsxrb
       index
     end
 
+    # The index that stands for the values among the row and the column fields of a pivot table.
+    PIVOT_VALUES_FIELD = -2
+
+    # Returns the row and the column fields of a pivot table with the place of its values: two or
+    # more data fields have one, among the columns, or among the rows with +data_on_rows+. Fields
+    # that hold it already stay as they are, and so do those of a pivot table with one data field.
+    #
+    # @api private
+    #: (Array[Integer] row_fields, Array[Integer] column_fields, Integer data_fields, untyped data_on_rows) -> [Array[Integer], Array[Integer]]
+    def self.pivot_axes(row_fields, column_fields, data_fields, data_on_rows)
+      return [row_fields, column_fields] if data_fields < 2 || [*row_fields, *column_fields].include?(PIVOT_VALUES_FIELD)
+
+      data_on_rows ? [[*row_fields, PIVOT_VALUES_FIELD], column_fields] : [row_fields, [*column_fields, PIVOT_VALUES_FIELD]]
+    end
+
+    # Returns how many fields a pivot table has: one for each of +field_names+, or for each column
+    # of its source. Where neither is known, as for the name of a table, it has the ones it uses.
+    #
+    # @param source_ref [String, nil] The source range, with or without the name of a sheet.
+    # @param field_names [Array<String>, nil]
+    # @param used [Array<Integer>] The indexes of the fields that the pivot table uses.
+    # @api private
+    #: (String? source_ref, Array[String]? field_names, Array[Integer] used) -> Integer
+    def self.pivot_field_count(source_ref, field_names, used)
+      return field_names.size if field_names
+
+      _, left, _, right = parse_merge_bounds(source_ref&.slice(/[^!]*\z/)&.delete("$"))
+      right ? right - left + 1 : [used.max.to_i + 1, used.count { |index| index >= 0 }].max
+    end
+
     PIVOT_DATA_FIELD_KEYS = %i[field name subtotal num_fmt_id show_data_as base_field base_item].freeze
 
     # Normalizes a pivot table data field to a Hash with an Integer +:field+.
@@ -5932,11 +5962,11 @@ module Xlsxrb
       opts.update(targets)
       # The cell a pivot table is read back at is its +ref+, so destination: is held there too.
       target_ref = ref || opts[:destination] || "E1"
+      data_fields = rename_pivot_data_fields(data_fields).map { |field| resolve_pivot_data_field(field, field_names) }
+      row_fields, column_fields = [row_fields, [*(column_fields || opts[:col_fields])]].map { |fields| fields.map { |field| resolve_pivot_field(field, field_names) } }
+      row_fields, column_fields = pivot_axes(row_fields, column_fields, data_fields.size, opts[:data_on_rows])
       pivot_table = {
-        source_ref: source_ref,
-        row_fields: row_fields.map { |field| resolve_pivot_field(field, field_names) },
-        data_fields: rename_pivot_data_fields(data_fields).map { |field| resolve_pivot_data_field(field, field_names) },
-        column_fields: [*(column_fields || opts[:col_fields])].map { |field| resolve_pivot_field(field, field_names) },
+        source_ref: source_ref, row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
         ref: target_ref, destination: opts[:dest_ref] || target_ref, name: name, field_names: field_names, items: items
       }.merge(opts)
       warn_pivot_table_values(pivot_table)

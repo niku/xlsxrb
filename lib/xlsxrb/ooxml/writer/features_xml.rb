@@ -65,12 +65,7 @@ module Xlsxrb
             pageWrap: pivot_table[:page_wrap]
           }
 
-          # Compute field count from source range or explicit field_names.
-          field_count = if pivot_table[:field_names]
-                          pivot_table[:field_names].size
-                        else
-                          (pivot_table[:row_fields].size + pivot_table[:col_fields].size + pivot_table[:data_fields].size).clamp(1, 100)
-                        end
+          field_count = pivot_field_count(pivot_table)
 
           XmlBuilder.build(declaration: :plain) do |xml|
             xml.tag("pivotTableDefinition", pt_attrs) do
@@ -204,7 +199,7 @@ module Xlsxrb
                 xml.empty_tag("worksheetSource", ws_attrs)
               end
 
-              field_count = pivot_table[:field_names] ? pivot_table[:field_names].size : (pivot_table[:row_fields].size + pivot_table[:col_fields].size + pivot_table[:data_fields].size)
+              field_count = pivot_field_count(pivot_table)
               xml.tag("cacheFields", { count: field_count }) do
                 field_count.times do |fi|
                   fname = if pivot_table[:field_names] && pivot_table[:field_names][fi]
@@ -232,6 +227,12 @@ module Xlsxrb
               end
             end
           end
+        end
+
+        # : (untyped pivot_table) -> ::Integer
+        def pivot_field_count(pivot_table)
+          used = [*pivot_table[:row_fields], *pivot_table[:col_fields], *pivot_table[:data_fields].map { |field| field[:field].nil? ? field[:fld] : field[:field] }]
+          DslHelpers.pivot_field_count(pivot_table[:source_ref], pivot_table[:field_names], used)
         end
 
         # Writes <sharedItems> and its typed children for a cache field.
@@ -267,7 +268,7 @@ module Xlsxrb
           XmlBuilder.build(declaration: :plain) do |xml|
             if items&.values&.any? { |v| v && !v.empty? }
               max_len = items.values.map { |v| v ? v.size : 0 }.max
-              field_count = pivot_table[:field_names] ? pivot_table[:field_names].size : (pivot_table[:row_fields].size + pivot_table[:col_fields].size + pivot_table[:data_fields].size)
+              field_count = pivot_field_count(pivot_table)
               xml.tag("pivotCacheRecords", { xmlns: SSML_NS, count: max_len }) do
                 max_len.times do |ri|
                   xml.tag("r") do

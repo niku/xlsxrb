@@ -11,6 +11,9 @@ module Xlsxrb
         # : (untyped pivot_table, untyped _cache_id) -> untyped
         def generate_pivot_cache_definition_xml: (untyped pivot_table, untyped _cache_id) -> untyped
 
+        # : (untyped pivot_table) -> ::Integer
+        def pivot_field_count: (untyped pivot_table) -> untyped
+
         # Writes <sharedItems> and its typed children for a cache field.
         # : (XmlBuilder xml, Array[untyped] values) -> void
         def write_shared_items_xml: (untyped xml, untyped values) -> untyped

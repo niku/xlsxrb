@@ -6,6 +6,8 @@
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
+- A pivot table with two or more `data_fields:` opens in Excel. The place of the values among the columns or the rows was not written unless it was given as `-2` in `column_fields:` or `row_fields:`, and Excel did not open the file. It now goes last among the columns, or among the rows with `data_on_rows: true`, and the built sheet holds it as the loaded one does.
+- A pivot table without `field_names:` has a field for each column of its source. It had one for each field it used, so that `pivot_table("A1:C4", row_fields: [0], data_fields: [{ field: 2 }])` wrote two fields and used the third, and Excel did not open the file.
 
 ## [0.3.6] - 2026-12-28
 

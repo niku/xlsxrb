@@ -1842,6 +1842,30 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(comment.text.to_a, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))).sheets.first.comments.first.text.to_a)
   end
 
+  test "a pivot table has a field for each column of its source, and a place for its values, in build and stream" do
+    pivot = lambda do |**options|
+      sheet = lambda do |w|
+        w.sheet("S") do |s|
+          [%w[a b c], ["x", 1, 2]].each { |row| s.row(row) }
+          s.pivot_table("S!A1:C2", row_fields: [0], **options)
+        end
+      end
+      xml = [Xlsxrb.write(Xlsxrb.build(&sheet)), Xlsxrb.write(&sheet)].map do |bytes|
+        %w[pivotTables/pivotTable1 pivotCache/pivotCacheDefinition1 pivotCache/pivotCacheRecords1].map { |part| Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/#{part}.xml") } }
+      end
+      assert_equal(xml[0], xml[1])
+      [xml[0], Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build(&sheet)))).sheet(0).pivot_tables.first]
+    end
+    (table, cache, records), = pivot.call(data_fields: [{ field: 2 }], items: { 0 => ["x"] })
+    assert_match(/<pivotFields count="3">/, table)
+    assert_match(/<cacheFields count="3">.*Field2.*Sum of Field3/m, cache)
+    assert_match(%r{<r><x v="0"/><n v="0"/><n v="0"/></r>}, records)
+    { {} => [[0], [-2]], { data_on_rows: true } => [[0, -2], []] }.each do |options, axes|
+      _, loaded = pivot.call(data_fields: [1, 2], **options)
+      assert_equal(axes, [loaded.row_fields, loaded.column_fields])
+    end
+  end
+
   test "pivot tables resolve field names given in field_names" do
     pivot_xml = lambda do |**opts|
       data = Xlsxrb.write(Xlsxrb.build do |b|
@@ -1856,7 +1880,7 @@ class PublicApiTest < Test::Unit::TestCase
 
     xml = pivot_xml.call(field_names: %w[Region Quarter Sales], row_fields: ["Region"], column_fields: ["Quarter"],
                          data_fields: [{ field: "Sales", subtotal: :average }, "Sales"])
-    assert_match(%r{<rowFields count="1"><field x="0"/></rowFields><colFields count="1"><field x="1"/></colFields>}, xml)
+    assert_match(%r{<rowFields count="1"><field x="0"/></rowFields><colFields count="2"><field x="1"/><field x="-2"/></colFields>}, xml)
     assert_match(%r{<dataField name="Average of Sales" fld="2" subtotal="average"/><dataField name="Sum of Sales" fld="2" subtotal="sum"/>}, xml)
     assert_match(%r{<dataField name="Total" fld="2" subtotal="sum"/>}, pivot_xml.call(row_fields: [0], data_fields: [{ field: 2, name: "Total" }]))
 

@@ -2728,7 +2728,7 @@ class DslHelpersTest < Test::Unit::TestCase
     options = helpers.normalize_pivot_table_options("A1:B2", row_fields: ["a"], data_fields: [1, 5], field_names: %w[a b], tag: "not a range")
     assert_equal(
       { source_ref: "A1:B2", row_fields: [0], data_fields: [{ name: "Sum of b", field: 1, subtotal: :sum }, { name: "Sum of ", field: 5, subtotal: :sum }],
-        column_fields: [], ref: "E1", destination: "E1", name: nil, field_names: %w[a b], items: nil, tag: "not a range" }, options
+        column_fields: [-2], ref: "E1", destination: "E1", name: nil, field_names: %w[a b], items: nil, tag: "not a range" }, options
     )
     assert_raise(ArgumentError.new('pivot table field "c" is not in field_names ["a", "b"]')) { helpers.resolve_pivot_field("c", %w[a b]) }
     data_field = { name: "Total" }
@@ -2848,7 +2848,7 @@ class DslHelpersTest < Test::Unit::TestCase
       data_fields: [{ field: "Sales", subtotal: :average }, "Sales", { field: 2, name: "Total" }]
     )
     assert_equal([0], normalized[:row_fields])
-    assert_equal([1], normalized[:column_fields])
+    assert_equal([1, -2], normalized[:column_fields])
     assert_equal(
       [
         { field: 2, name: "Average of Sales", subtotal: :average },
@@ -6724,6 +6724,29 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     }.each { |options, messages| assert_equal(messages.map { |message| "pivot_table #{message}#{ending}" }, warned.call(**options)) }
     [{}, { items: { 0 => [1] }, column_grand_totals: false, indent: 0, created_version: 255, pivot_table_style: { name: "S" } }, { pivot_table_style: "S" },
      { data: { show_data_as: :percentOfTotal, base_field: -1 } }, { data: { show_data_as: "index" } }].each { |options| assert_equal([], warned.call(**options)) }
+  end
+
+  test "pivot_axes gives two or more data fields a place among the columns or the rows" do
+    axes = ->(rows, columns, count, on_rows = nil) { helpers.pivot_axes(rows, columns, count, on_rows) }
+    assert_equal([[0], []], axes.call([0], [], 1, true))
+    assert_equal([[0], []], axes.call([0], [], 0))
+    assert_equal([[0], [1, -2]], axes.call([0], [1], 2))
+    assert_equal([[0], [-2]], axes.call([0], [], 3, false))
+    assert_equal([[0, -2], [1]], axes.call([0], [1], 2, true))
+    assert_equal([[0, -2], [1]], axes.call([0, -2], [1], 2))
+    assert_equal([[0], [-2, 1]], axes.call([0], [-2, 1], 2, true))
+    options = ->(**given) { helpers.normalize_pivot_table_options("A1:C4", row_fields: [0], data_fields: [1, 2], **given).values_at(:row_fields, :column_fields) }
+    assert_equal([[0], [-2]], options.call)
+    assert_equal([[0, -2], []], options.call(data_on_rows: true))
+  end
+
+  test "pivot_field_count counts the names, the columns of the source, or the fields in use" do
+    count = ->(source, names, used) { helpers.pivot_field_count(source, names, used) }
+    assert_equal(2, count.call("S!A1:D4", %w[a b], [0]))
+    { "A1:C4" => 3, "S!B2:D9" => 3, "'a!b'!$B$2:$C$9" => 2, "S!B2" => 1 }.each { |source, columns| assert_equal(columns, count.call(source, nil, [0, 7])) }
+    assert_equal(6, count.call(nil, nil, [0, 5, -2]))
+    assert_equal(3, count.call("Table1", nil, [0, 1, 1, -2]))
+    assert_equal(1, count.call(nil, nil, []))
   end
 
   test "check_pivot_table_shapes! names an option that is not of the kind it has" do

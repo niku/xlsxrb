@@ -1113,9 +1113,9 @@ class AdrInvariantsTest < Test::Unit::TestCase
                 field.new(name: "Share", field: 2, subtotal: :sum, show_data_as: "percentOfTotal", base_field: 0, base_item: 0)]
     holder = ->(workbook) { workbook.sheet(0).pivot_tables.first }
     assert_adr_0037_part(expected, :data_fields, dsl, holder: holder, read: lambda(&:data_fields))
-    # The fields on the row and column axes are 0-based indexes on a built pivot table as on a loaded one.
+    # The fields on the row and column axes are 0-based indexes on a built pivot table as on a loaded one, and -2 is the place of the values.
     tables = [Xlsxrb.build(&dsl), Xlsxrb.load(StringIO.new(Xlsxrb.write(&dsl))), Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build(&dsl))))].map(&holder)
-    assert_equal([[[0], [1], expected]] * 3, tables.map { |table| [table.row_fields, table.column_fields, table.data_fields] })
+    assert_equal([[[0], [1, -2], expected]] * 3, tables.map { |table| [table.row_fields, table.column_fields, table.data_fields] })
 
     # A data field with an unknown key raises where it is given, in both modes.
     [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry|
