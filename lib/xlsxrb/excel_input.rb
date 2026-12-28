@@ -350,6 +350,16 @@ module Xlsxrb
         refuse("A freeze_pane of #{pane[:column]} columns", "leaves no column of the sheet") if pane[:column] >= MAX_COLUMN
       end
 
+      # Excel does not open a file with a selection of a pane that the sheet does not have.
+      #: (untyped selections, untyped freeze_pane, untyped split_pane) -> void
+      def check_selections(selections, freeze_pane, split_pane)
+        panes = DslHelpers.panes_of(freeze_pane, split_pane)
+        [selections].flatten.compact.each do |selection|
+          pane = Elements::Enums.to_xml(:pane, selection.to_h[:pane])
+          refuse("The selection of the pane #{pane}", "is in none of the panes of the sheet") unless pane.nil? || panes.include?(pane)
+        end
+      end
+
       #: (String name) -> void
       def check_sheet_name(name)
         refuse("The sheet name \"\"", "is empty") if name.empty?
@@ -644,6 +654,7 @@ module Xlsxrb
         check_page_setup(sheet.page_setup.to_h)
         check_print_titles(sheet.print_titles&.rows, sheet.print_titles&.columns)
         check_freeze_pane({ row: 0, column: 0, **sheet.freeze_pane.to_h.select { |_, count| count.is_a?(Integer) } })
+        check_selections(sheet.selections, sheet.freeze_pane, sheet.split_pane)
         check_length("The code_name of a sheet", :code_name, sheet.sheet_properties&.code_name)
         sync_ref = sheet.sheet_properties&.sync_ref.to_s
         refuse("The sync_ref #{shown(sync_ref)}", "is no cell or range of a sheet") unless sync_ref.empty? || DslHelpers.canonical_range(sync_ref)

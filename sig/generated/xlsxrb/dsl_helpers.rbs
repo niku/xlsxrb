@@ -939,6 +939,19 @@ module Xlsxrb
     # : (untyped freeze_pane, untyped split_pane) -> void
     def self.warn_two_panes: (untyped freeze_pane, untyped split_pane) -> void
 
+    # Returns the panes that a sheet is divided into, as the file format names them. The top left one is there without any division.
+    #
+    # @api private
+    # : (untyped freeze_pane, untyped split_pane) -> Array[String]
+    def self.panes_of: (untyped freeze_pane, untyped split_pane) -> Array[String]
+
+    # Returns the +selections+ of a sheet that gets other panes: those of the panes it still has, or
+    # without one of these the last selection, for the sheet as a whole. Excel writes that of the active pane last.
+    #
+    # @api private
+    # : (Array[Elements::Selection] selections, untyped freeze_pane, untyped split_pane) -> Array[Elements::Selection]
+    def self.selections_in_panes: (Array[Elements::Selection] selections, untyped freeze_pane, untyped split_pane) -> Array[Elements::Selection]
+
     # Normalizes page margins, given in inches, into a compact hash.
     #
     # @param left [Float, Integer, nil]

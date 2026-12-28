@@ -3782,6 +3782,7 @@ module Xlsxrb
       end
 
       start_sheet_entry unless @sheet_entry_started
+      ExcelInput.check_selections(@current_selection, @current_freeze_pane, @current_split_pane) if @strict_excel_mode
 
       sheet_data = {
         name: @current_sheet,

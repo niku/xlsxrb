@@ -1681,6 +1681,28 @@ module Xlsxrb
       warn_unwritten_value("split_pane is not written next to freeze_pane; a sheet has one of them") if freeze_pane && split_pane
     end
 
+    # Returns the panes that a sheet is divided into, as the file format names them. The top left one is there without any division.
+    #
+    # @api private
+    #: (untyped freeze_pane, untyped split_pane) -> Array[String]
+    def self.panes_of(freeze_pane, split_pane)
+      freeze = freeze_pane.to_h
+      split = split_pane.to_h
+      rows, columns = (freeze.empty? ? split.values_at(:y_split, :x_split) : freeze.values_at(:row, :column)).map { |size| size.is_a?(Numeric) && size.positive? }
+      ["topLeft", ("bottomLeft" if rows), ("topRight" if columns), ("bottomRight" if rows && columns)].compact
+    end
+
+    # Returns the +selections+ of a sheet that gets other panes: those of the panes it still has, or
+    # without one of these the last selection, for the sheet as a whole. Excel writes that of the active pane last.
+    #
+    # @api private
+    #: (Array[Elements::Selection] selections, untyped freeze_pane, untyped split_pane) -> Array[Elements::Selection]
+    def self.selections_in_panes(selections, freeze_pane, split_pane)
+      panes = panes_of(freeze_pane, split_pane)
+      held = selections.select { |selection| selection.pane.nil? || panes.include?(Elements::Enums.to_xml(:pane, selection.pane)) }
+      held.empty? ? selections.last(1).map { |selection| selection.with(pane: nil) } : held
+    end
+
     # Normalizes page margins, given in inches, into a compact hash.
     #
     # @param left [Float, Integer, nil]

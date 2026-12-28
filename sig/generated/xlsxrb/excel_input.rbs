@@ -216,6 +216,10 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] pane) -> void
     def self.check_freeze_pane: (Hash[Symbol, untyped] pane) -> void
 
+    # Excel does not open a file with a selection of a pane that the sheet does not have.
+    # : (untyped selections, untyped freeze_pane, untyped split_pane) -> void
+    def self.check_selections: (untyped selections, untyped freeze_pane, untyped split_pane) -> void
+
     # : (String name) -> void
     def self.check_sheet_name: (String name) -> void
 

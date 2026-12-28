@@ -8771,6 +8771,35 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a sheet whose panes change keeps the selections that it has a pane for" do
+    selections = [{ pane: :top_right, active_cell: "C1" }, { pane: :bottom_left, active_cell: "A3" }, { pane: :bottom_right, active_cell: "C3" }]
+    write = lambda do |w|
+      w.sheet("S") do |s|
+        s.freeze_pane(row: 1, column: 1)
+        s.selection = selections
+        s.row([1])
+      end
+    end
+    bytes = nil
+    assert_equal("", capture_warnings { bytes = Xlsxrb.write(&write) })
+    workbook = Xlsxrb.load(StringIO.new(bytes))
+    assert_equal([], workbook.errors)
+    shown = ->(sheet) { zip_entry(Xlsxrb.write(workbook.with(sheets: [sheet])), "xl/worksheets/sheet1.xml").scan(/<selection [^>]*>/) }
+    sheet = workbook[0]
+    assert_equal(3, shown.call(sheet).size)
+    assert_equal(['<selection activeCell="C3" sqref="C3"/>'], shown.call(sheet.with(freeze_pane: nil)))
+    assert_equal(['<selection pane="bottomLeft" activeCell="A3" sqref="A3"/>'], shown.call(sheet.with(freeze_pane: { row: 1, column: 0 })))
+    assert_equal(3, shown.call(sheet.with(freeze_pane: nil, split_pane: { x_split: 100, y_split: 100 })).size)
+    given = sheet.with(freeze_pane: nil, selections: [{ pane: :bottom_left, active_cell: "A3" }])
+    message = "The selection of the pane bottomLeft is in none of the panes of the sheet, and Excel does not open a file with it"
+    assert_include(workbook.with(sheets: [given]).errors.map(&:message).join, message.split(",").first)
+
+    { build: ->(define) { Xlsxrb.build(&define) }, write: ->(define) { Xlsxrb.write(&define) } }.each do |name, call|
+      warnings = capture_warnings { call.call(->(w) { w.sheet("S") { |s| s.selection("A3", pane: :bottom_left) || s.row([1]) } }) }
+      assert_include(warnings, message.split(",").first, name.to_s)
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

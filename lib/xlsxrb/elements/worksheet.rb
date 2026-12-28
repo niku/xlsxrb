@@ -751,6 +751,11 @@ module Xlsxrb
         # to_h has the last selection of a sheet that was read from a file.
         current[:selections] = @selections unless changes.key?(:selection) || changes.key?(:selections) || @selection.is_a?(Array)
         current.delete(:selection) if current.key?(:selections) || changes.key?(:selections)
+        if (changes.key?(:freeze_pane) || changes.key?(:split_pane)) && !changes.key?(:selection) && !changes.key?(:selections)
+          current.delete(:selection)
+          panes = { freeze_pane: freeze_pane, split_pane: split_pane, **changes }
+          current[:selections] = DslHelpers.selections_in_panes(selections, panes[:freeze_pane], panes[:split_pane])
+        end
         current[:errors] = nil if changes.key?(:name) || changes.key?(:rows)
         # A key that is not an attribute reaches the constructor, which raises ArgumentError for it.
         sheet = self.class.new(**current, **scaled_by_page_setup(changes))

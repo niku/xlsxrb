@@ -2170,6 +2170,7 @@ module Xlsxrb
     # @api private
     #: () -> Snapshot
     def snapshot
+      ExcelInput.check_selections(@selection, @freeze_pane, @split_pane) if @strict_excel_mode
       hl_hash = {}
       @hyperlinks.each do |h|
         if h.is_a?(Elements::Hyperlink)
