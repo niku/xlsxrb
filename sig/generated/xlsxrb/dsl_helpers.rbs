@@ -1057,6 +1057,12 @@ module Xlsxrb
     # : (?(String | Symbol)? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_data_validation: (?(String | Symbol)? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
 
+    # Returns what a data validation lacks, or nil. One without type: and formula1: shows a message.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] rule) -> String?
+    def self.missing_in_data_validation: (Hash[Symbol, untyped] rule) -> String?
+
     # Warns about an item of a data validation list that Excel takes for more than one: a file holds
     # the items as one text with a comma between them.
     #
@@ -2635,12 +2641,34 @@ module Xlsxrb
     # : (?(String | Symbol)? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_conditional_format: (?(String | Symbol)? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
 
+    # Warns about a conditional format or a data validation that lacks what it needs to work. Excel
+    # opens a file with it, and the rule matches no cell, or every cell.
+    #
+    # @api private
+    # : (String rule, String? problem) -> void
+    def self.warn_incomplete_rule: (String rule, String? problem) -> void
+
+    # Returns what a conditional format lacks, or nil.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] rule) -> String?
+    def self.missing_in_conditional_format: (Hash[Symbol, untyped] rule) -> String?
+
+    # Returns what is wrong with the number of the thresholds of a color scale, a data bar, or an icon set, or nil.
+    #
+    # @api private
+    # : (Symbol type, Hash[Symbol, untyped] part) -> String?
+    def self.mismatched_cfvo: (Symbol type, Hash[Symbol, untyped] part) -> String?
+
     # The formulas that Excel evaluates for the rules on texts, blanks, and errors. It writes them next
     # to the type, and a rule without one matches no cell.
     RULE_FORMULAS: untyped
 
     # The operators that go with the rules on a text.
     TEXT_RULE_OPERATORS: untyped
+
+    # The operators that compare with two values.
+    RANGE_OPERATORS: untyped
 
     # The longest text that a formula of Excel holds.
     MAX_FORMULA_TEXT: ::Integer

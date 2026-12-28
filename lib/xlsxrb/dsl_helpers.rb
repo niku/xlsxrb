@@ -1865,6 +1865,7 @@ module Xlsxrb
       case list = opts.delete(:list)
       when Array
         warn_list_items(list)
+        warn_unwritten_value("list: of a data validation has no item, and Excel accepts no value") if list.empty?
         warn_unwritten_value("list: of a data validation is not written next to formula1:; give one of them") if opts[:formula1]
         opts[:type] ||= :list
         opts[:formula1] ||= %("#{list.join(",")}")
@@ -1886,7 +1887,25 @@ module Xlsxrb
 
       validate_enum_fields!(opts, DATA_VALIDATION_ENUMS)
       opts = validate_strict_keywords(Elements::DataValidation, opts)
-      sqrefs.map { |ref| opts.merge(sqref: ref) }
+      rules = sqrefs.map { |ref| opts.merge(sqref: ref) }
+      warn_incomplete_rule("data validation on #{sqrefs[0]}", missing_in_data_validation(opts))
+      rules
+    end
+
+    # Returns what a data validation lacks, or nil. One without type: and formula1: shows a message.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] rule) -> String?
+    def self.missing_in_data_validation(rule)
+      type = rule[:type] || :none
+      operator = rule[:operator] || :between
+      if type == :none
+        "has formula1: and no type:, and Excel accepts every value" if rule[:formula1]
+      elsif !rule[:formula1]
+        "is of type #{type.inspect} and has no formula1:, and Excel accepts every value"
+      elsif !%i[list custom].include?(type) && RANGE_OPERATORS.include?(operator) && !rule[:formula2]
+        "has the operator #{operator.inspect}, which needs formula2: next to formula1:"
+      end
     end
 
     # Warns about an item of a data validation list that Excel takes for more than one: a file holds
@@ -4709,7 +4728,55 @@ module Xlsxrb
       }
       opts.update(visual.reject { |_, value| [nil, {}].include?(value) })
 
-      sqrefs.map { |ref| { **opts, **rule_formula(opts, ref), sqref: ref } }
+      rules = sqrefs.map { |ref| { **opts, **rule_formula(opts, ref), sqref: ref } }
+      warn_incomplete_rule("conditional format on #{sqrefs[0]}", missing_in_conditional_format(rules[0]))
+      rules
+    end
+
+    # Warns about a conditional format or a data validation that lacks what it needs to work. Excel
+    # opens a file with it, and the rule matches no cell, or every cell.
+    #
+    # @api private
+    #: (String rule, String? problem) -> void
+    def self.warn_incomplete_rule(rule, problem)
+      warn_unwritten_value("The #{rule} #{problem}") if problem
+    end
+
+    # Returns what a conditional format lacks, or nil.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] rule) -> String?
+    def self.missing_in_conditional_format(rule)
+      count = [*rule[:formulas]].size
+      case type = rule[:type]
+      when :cell_is
+        operator = rule[:operator]
+        needed = RANGE_OPERATORS.include?(operator) ? 2 : 1
+        "has the operator #{operator.inspect}, which needs #{needed} in formulas:, and has #{count}" if operator && count < needed
+      when :top10 then "is of type :top10 and has no rank: of 1 or more" unless rule[:rank].to_i.positive?
+      when :color_scale, :data_bar, :icon_set then mismatched_cfvo(type, rule[type] || {})
+      when :expression then "is of type :expression and has no formulas:" if count.zero?
+      when :time_period then "is of type :time_period and has no time_period:" if count.zero? && !rule[:time_period]
+      when *TEXT_RULE_OPERATORS.keys then "is of type #{type.inspect} and has no text: of 1 to #{MAX_FORMULA_TEXT} characters" if count.zero?
+      end
+    end
+
+    # Returns what is wrong with the number of the thresholds of a color scale, a data bar, or an icon set, or nil.
+    #
+    # @api private
+    #: (Symbol type, Hash[Symbol, untyped] part) -> String?
+    def self.mismatched_cfvo(type, part)
+      cfvo = part[:cfvo] or return
+      case type
+      when :color_scale
+        colors = [*part[:colors]].size
+        "gives #{colors} in colors: and #{cfvo.size} in cfvo: of color_scale:, which takes 2 or 3 of both" unless colors == cfvo.size && colors.between?(2, 3)
+      when :data_bar
+        "gives #{cfvo.size} in cfvo: of data_bar:, which takes 2" unless cfvo.size == 2
+      else
+        icons = (Elements::Enums.to_xml(:cf_icon_set, part[:icon_set]) || "3").to_i
+        "gives #{cfvo.size} in cfvo: of icon_set:, which takes one for each of its #{icons} icons" unless cfvo.size == icons
+      end
     end
 
     # The formulas that Excel evaluates for the rules on texts, blanks, and errors. It writes them next
@@ -4726,9 +4793,11 @@ module Xlsxrb
     }.freeze
     # The operators that go with the rules on a text.
     TEXT_RULE_OPERATORS = { contains_text: :contains_text, not_contains_text: :not_contains, begins_with: :begins_with, ends_with: :ends_with }.freeze
+    # The operators that compare with two values.
+    RANGE_OPERATORS = %i[between not_between].freeze
     # The longest text that a formula of Excel holds.
     MAX_FORMULA_TEXT = 255
-    private_constant :RULE_FORMULAS, :TEXT_RULE_OPERATORS, :MAX_FORMULA_TEXT
+    private_constant :RULE_FORMULAS, :TEXT_RULE_OPERATORS, :RANGE_OPERATORS, :MAX_FORMULA_TEXT
 
     # Returns the formula, and the operator of a rule on a text, that a conditional format needs and
     # does not give. There is none for a text that is empty or longer than a formula holds.

@@ -687,7 +687,9 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "normalize_conditional_format makes the formula of a rule on texts, blanks, or errors" do
-    rule = ->(sqref = "A2:A5", **options) { Xlsxrb::DslHelpers.normalize_conditional_format(sqref, **options)[0].slice(:type, :operator, :formulas).values }
+    rule = lambda do |sqref = "A2:A5", **options|
+      without_warnings { Xlsxrb::DslHelpers.normalize_conditional_format(sqref, **options)[0].slice(:type, :operator, :formulas).values }
+    end
     {
       contains_text: [:contains_text, 'NOT(ISERROR(SEARCH("x",A2)))'], not_contains_text: [:not_contains, 'ISERROR(SEARCH("x",A2))'],
       begins_with: [:begins_with, 'LEFT(A2,LEN("x"))="x"'], ends_with: [:ends_with, 'RIGHT(A2,LEN("x"))="x"']
@@ -714,6 +716,64 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(["NOT(ISERROR(SEARCH(\"#{"a" * 255}\",A2)))"], formula.call("a" * 255))
     assert_nil(formula.call("a" * 256))
     assert_nil(formula.call("\u{1F600}" * 128))
+  end
+
+  test "a conditional format without what its type needs warns" do
+    problems = lambda do |sqref = "A2:A5", **options|
+      warnings = capture_warnings { Xlsxrb::DslHelpers.normalize_conditional_format(sqref, **options) }
+      warnings.scan(/DEPRECATION\] The conditional format on A2:A5 (.*)\. It will raise ArgumentError in version 0\.4\.0\.$/).flatten
+    end
+    needs = ->(operator, needed, count) { ["has the operator #{operator.inspect}, which needs #{needed} in formulas:, and has #{count}"] }
+    text = ->(type) { ["is of type #{type.inspect} and has no text: of 1 to 255 characters"] }
+    rank = ["is of type :top10 and has no rank: of 1 or more"]
+    scale = ->(colors, cfvo) { ["gives #{colors} in colors: and #{cfvo} in cfvo: of color_scale:, which takes 2 or 3 of both"] }
+    bar = ->(cfvo) { ["gives #{cfvo} in cfvo: of data_bar:, which takes 2"] }
+    icons = ->(cfvo, count) { ["gives #{cfvo} in cfvo: of icon_set:, which takes one for each of its #{count} icons"] }
+    limits = ->(count) { [{ type: :min }] * count }
+    reds = ->(count) { %w[FF0000] * count }
+    {
+      { type: :cell_is, operator: :between, formulas: 1 } => needs.call(:between, 2, 1), { type: :cell_is, operator: :not_between } => needs.call(:not_between, 2, 0),
+      { type: :cell_is, operator: :equal } => needs.call(:equal, 1, 0), { type: :expression } => ["is of type :expression and has no formulas:"],
+      { type: :time_period } => ["is of type :time_period and has no time_period:"], { type: :time_period, time_period: nil } => ["is of type :time_period and has no time_period:"],
+      { type: :contains_text } => text.call(:contains_text), { type: :not_contains_text, text: "" } => text.call(:not_contains_text),
+      { type: :begins_with, text: "a" * 256 } => text.call(:begins_with), { type: :ends_with, operator: :ends_with } => text.call(:ends_with),
+      { type: :top10 } => rank, { rank: 0 } => rank, { type: :top10, rank: -1 } => rank,
+      { color_scale: { colors: reds.call(1) }, type: :color_scale } => scale.call(1, 3), { color_scale: { colors: reds.call(4) }, type: :color_scale } => scale.call(4, 3), { color_scale: { cfvo: limits.call(3), colors: reds.call(2) }, type: :color_scale } => scale.call(2, 3),
+      { color_scale: { cfvo: limits.call(1), colors: reds.call(1) }, type: :color_scale } => scale.call(1, 1), { color_scale: { cfvo: limits.call(2) }, type: :color_scale } => scale.call(0, 2),
+      { color_scale: { cfvo: limits.call(4), colors: reds.call(4) }, type: :color_scale } => scale.call(4, 4),
+      { data_bar: { cfvo: limits.call(1) }, type: :data_bar } => bar.call(1), { data_bar: { cfvo: limits.call(3) }, type: :data_bar } => bar.call(3),
+      { icon_set: { cfvo: limits.call(2) }, type: :icon_set } => icons.call(2, 3), { icon_set: { icon_style: :five_arrows, cfvo: limits.call(3) }, type: :icon_set } => icons.call(3, 5)
+    }.each { |options, expected| assert_equal(expected, problems.call(**options), options.inspect) }
+    [
+      {}, { priority: 1 }, { type: :cell_is, operator: nil }, { type: :cell_is, formulas: 1 }, { type: :cell_is, operator: :between, formulas: [1, 2] }, { type: :cell_is, operator: :less_than, formulas: 1 }, { type: :expression, formulas: "TRUE" },
+      { time_period: :today }, { type: :time_period, formulas: "TRUE" }, { text: "x" }, { type: :contains_text, formulas: "TRUE" }, { rank: 1 }, { type: :contains_blanks }, { type: :unique_values }, { type: :above_average },
+      { type: :color_scale }, { type: :color_scale, color_scale: {} }, { type: :color_scale, color_scale: { colors: reds.call(2) } }, { type: :color_scale, color_scale: { cfvo: limits.call(3), colors: reds.call(3) } },
+      { type: :data_bar }, { type: :data_bar, data_bar: { color: "FF0000" } }, { type: :data_bar, data_bar: { cfvo: limits.call(2) } },
+      { type: :icon_set }, { type: :icon_set, icon_set: { icon_style: :four_arrows } }, { type: :icon_set, icon_set: { icon_style: :four_arrows, cfvo: limits.call(4) } }, { type: :icon_set, icon_set: { cfvo: limits.call(3) } }
+    ].each { |options| assert_equal([], problems.call(**options), options.inspect) }
+    # One call warns once, whatever number of rules it makes.
+    ranges = (1..Xlsxrb::MAX_REFS_PER_VALIDATION).map { |row| "C#{row}" }
+    warnings = capture_warnings { assert_equal(2, Xlsxrb::DslHelpers.normalize_conditional_format("#{ranges.join(" ")} D1", type: :top10).size) }
+    assert_equal(1, warnings.scan("DEPRECATION").size)
+  end
+
+  test "a data validation without what its type needs warns" do
+    problems = lambda do |**options|
+      warnings = capture_warnings { Xlsxrb::DslHelpers.normalize_data_validation("A1", **options) }
+      warnings.scan(/DEPRECATION\] (?:The data validation on A1 )?(.*)\. It will raise ArgumentError in version 0\.4\.0\.$/).flatten
+    end
+    none = ->(type) { ["is of type #{type.inspect} and has no formula1:, and Excel accepts every value"] }
+    second = ->(operator) { ["has the operator #{operator.inspect}, which needs formula2: next to formula1:"] }
+    %i[whole decimal list date time text_length custom].each { |type| assert_equal(none.call(type), problems.call(type: type)) }
+    {
+      { type: :whole, formula1: nil, formula2: 1 } => none.call(:whole), { type: :whole, formula1: 1, formula2: nil } => second.call(:between), { type: :date, operator: :not_between, formula1: 1 } => second.call(:not_between),
+      { formula1: 1 } => ["has formula1: and no type:, and Excel accepts every value"], { type: :none, formula1: 1 } => ["has formula1: and no type:, and Excel accepts every value"],
+      { list: [] } => ["list: of a data validation has no item, and Excel accepts no value"]
+    }.each { |options, expected| assert_equal(expected, problems.call(**options), options.inspect) }
+    [
+      {}, { prompt: "p" }, { type: :none, formula1: nil }, { type: :whole, formula1: 1, formula2: 2 }, { type: :whole, operator: :equal, formula1: 1 }, { type: :list, formula1: "$A$1:$A$3" },
+      { type: :list, operator: :between, formula1: "$A$1:$A$3" }, { type: :custom, formula1: "TRUE" }, { list: %w[a b] }
+    ].each { |options| assert_equal([], problems.call(**options), options.inspect) }
   end
 
   test "the formula of a rule on texts is that of the first row and column of its ranges" do
@@ -1145,7 +1205,7 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_equal(stored, rule.call(fill: { pattern: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" })[:fill])
       assert_equal([nil, :expression], rule.call(fill: nil).values_at(:fill, :type))
       # The targets are not options of the rule.
-      assert_equal([{ sqref: "A1:A1048576", type: :expression }], Xlsxrb::DslHelpers.normalize_conditional_format(columns: 0, type: :expression))
+      assert_equal([{ sqref: "A1:A1048576", type: :unique_values }], Xlsxrb::DslHelpers.normalize_conditional_format(columns: 0, type: :unique_values))
     end
     assert_equal("", quiet)
     without_warnings do
@@ -1355,7 +1415,7 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     assert_equal("", quiet)
     assert_deprecated(rejected.call(:formula, ":formulas", "ConditionalFormatBuilder")) { assert_equal(%w[1], helpers.normalize_conditional_format("A1", formula: "1") { |rule| rule.priority = 1 }.first[:formulas]) }
-    assert_deprecated(rejected.call(:colors, "color_scale: { colors: }", "ConditionalFormatBuilder")) { assert_equal([red], helpers.normalize_conditional_format("A1", type: :color_scale, colors: [:red]) { |rule| rule.priority = 1 }.first[:color_scale][:colors]) }
+    assert_deprecated(rejected.call(:colors, "color_scale: { colors: }", "ConditionalFormatBuilder")) { assert_equal([red, red], helpers.normalize_conditional_format("A1", type: :color_scale, colors: %i[red red]) { |rule| rule.priority = 1 }.first[:color_scale][:colors]) }
 
     # A value given both ways is read as the 0.3 series reads it: the keyword that stays wins.
     without_warnings do
@@ -1833,8 +1893,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([comma.call(':"a,b"')], warned.call { dv.call(list: [1, :"a,b"]) })
     assert_equal(["list: of a data validation is not written next to formula1:; give one of them#{ending}"],
                  warned.call { assert_equal("S!$A$1", dv.call(list: %w[a b], formula1: "S!$A$1")[:formula1]) })
-    assert_equal(["list: of a data validation takes an Array of the items, and \"a\" is not written#{ending}"], warned.call { dv.call(list: "a", type: :whole) })
-    assert_equal([], warned.call { [dv.call(list: ["a", 1, nil]), dv.call(list: []), dv.call(list: nil, formula1: "1")] })
+    assert_equal(["list: of a data validation takes an Array of the items, and \"a\" is not written#{ending}"], warned.call { dv.call(list: "a", type: :custom, formula1: "1") })
+    assert_equal([], warned.call { [dv.call(list: ["a", 1, nil]), dv.call(type: :custom, list: nil, formula1: "1")] })
 
     outside = ->(call) { "#{call} is outside a worksheet and gives no page break#{ending}" }
     [[:row_break, -1], [:row_break, 5], [:column_break, 6]].each do |name, index|
