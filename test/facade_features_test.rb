@@ -8009,6 +8009,47 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "signals that arrive while a workbook is written or read do no harm" do
+    omit "Windows has no signal USR1" if Gem.win_platform?
+
+    book = Xlsxrb.build { |b| b.sheet("S") { |s| 2000.times { |i| s.row([i, "text #{i}"]) } } }
+    expected = book.sheet("S").rows.map(&:values)
+    previous = trap(:USR1) { nil }
+    running = true
+    sender = Thread.new do
+      while running
+        sleep 0.0005
+        Process.kill(:USR1, Process.pid)
+      end
+    end
+    10.times do
+      bytes = Xlsxrb.write(book) # raised Zlib::BufError
+      assert_equal(expected, Xlsxrb.load(StringIO.new(bytes)).sheet("S").rows.map(&:values))
+    end
+  ensure
+    running = false
+    sender&.join
+    trap(:USR1, previous) if previous
+  end
+
+  test "an interrupted zlib stream keeps its output, and one that is cut off is reported" do
+    interrupted = Class.new(Zlib::Deflate) do
+      def deflate(...)
+        @given = super
+        raise Zlib::BufError
+      end
+
+      def flush_next_out = [@given, @given = "".b].first
+    end
+    stream = interrupted.new
+    bytes = Xlsxrb::Ooxml::ZlibStream.run(stream, "abc" * 1000) << Xlsxrb::Ooxml::ZlibStream.finish(stream)
+    assert_equal("abc" * 1000, Zlib::Inflate.inflate(bytes))
+
+    inflater = Zlib::Inflate.new
+    Xlsxrb::Ooxml::ZlibStream.run(inflater, bytes.byteslice(0, bytes.bytesize - 6))
+    assert_raise(Zlib::BufError) { Xlsxrb::Ooxml::ZlibStream.finish(inflater) }
+  end
+
   test "Xlsxrb.load and Xlsxrb.read take streams that are read once, with a password too" do
     plain = Xlsxrb.write { |w| w.sheet("S") { |s| 300.times { |i| s.row([i, "text #{i}"]) } } }
     encrypted = Xlsxrb.write(password: "secret") { |w| w.sheet("S") { |s| s.row([1]) } }

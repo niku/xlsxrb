@@ -3,6 +3,7 @@
 # rbs_inline: enabled
 
 require "zlib"
+require_relative "zlib_stream"
 
 module Xlsxrb
   module Ooxml
@@ -150,12 +151,7 @@ module Xlsxrb
       end
 
       def compress(content)
-        deflater = Zlib::Deflate.new(Zlib::DEFAULT_COMPRESSION, -Zlib::MAX_WBITS)
-        begin
-          deflater.deflate(content, Zlib::FINISH)
-        ensure
-          deflater.close
-        end
+        ZlibStream.deflate(content, Zlib::DEFAULT_COMPRESSION)
       end
 
       def crc32(content)

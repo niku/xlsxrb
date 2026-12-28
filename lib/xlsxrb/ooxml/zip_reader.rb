@@ -5,6 +5,7 @@
 require "zlib"
 require "stringio"
 require "tempfile"
+require_relative "zlib_stream"
 
 module Xlsxrb
   module Ooxml
@@ -190,7 +191,7 @@ module Xlsxrb
                   @bytes_read_compressed += raw.bytesize
                   inflater = @inflater
                   begin
-                    inflated << inflater.inflate(raw) if inflater
+                    inflated << ZlibStream.run(inflater, raw) if inflater
                   rescue Zlib::Error => e
                     raise ZipError, "Corrupt ZIP entry data: #{e.message}"
                   end
@@ -199,7 +200,7 @@ module Xlsxrb
                 inflater = @inflater
                 if inflater && !inflater.finished?
                   begin
-                    inflated << inflater.finish
+                    inflated << ZlibStream.finish(inflater)
                   rescue Zlib::BufError, Zlib::DataError
                     # Stream ended
                   end
@@ -714,7 +715,7 @@ module Xlsxrb
             break if chunk.empty?
 
             fed += chunk.bytesize
-            delta = inflater.inflate(chunk).bytesize
+            delta = ZlibStream.run(inflater, chunk).bytesize
             uncompressed_size += delta
             raise ZipBombError, "ZIP bomb detected: Uncompressed size exceeds #{limit} bytes" if uncompressed_size > limit
 
@@ -786,14 +787,14 @@ module Xlsxrb
         begin
           while offset < raw_len
             chunk = raw.byteslice(offset, chunk_size)
-            inflated = inflater.inflate(chunk)
+            inflated = ZlibStream.run(inflater, chunk)
             raise ZipBombError, "ZIP bomb detected: Uncompressed size exceeds #{limit} bytes" if result.bytesize + inflated.bytesize > limit
 
             track_total_uncompressed!(inflated.bytesize)
             result << inflated
             offset += chunk_size
           end
-          inflated = inflater.finish
+          inflated = ZlibStream.finish(inflater)
           raise ZipBombError, "ZIP bomb detected: Uncompressed size exceeds #{limit} bytes" if result.bytesize + inflated.bytesize > limit
 
           track_total_uncompressed!(inflated.bytesize)

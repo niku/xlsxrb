@@ -4,6 +4,7 @@
 
 require "fcntl"
 require "zlib"
+require_relative "zlib_stream"
 
 module Xlsxrb
   module Ooxml
@@ -106,7 +107,7 @@ module Xlsxrb
 
         @entry_crc = Zlib.crc32(str, @entry_crc)
         @entry_uncompressed_size += str.bytesize
-        compressed = @entry_deflater.deflate(str)
+        compressed = ZlibStream.run(@entry_deflater, str)
         @entry_compressed_size += compressed.bytesize
         write_bytes(compressed)
       end
@@ -117,7 +118,7 @@ module Xlsxrb
         @has_current_entry = false
 
         # Flush remaining deflate data
-        remaining = @entry_deflater.finish
+        remaining = ZlibStream.finish(@entry_deflater)
         @entry_compressed_size += remaining.bytesize
         write_bytes(remaining)
         @entry_deflater.close
@@ -268,7 +269,7 @@ module Xlsxrb
         validate_entry_name!(path)
         gp_flag = entry_gp_flag(path)
         crc = Zlib.crc32(content_bytes) & 0xFFFFFFFF
-        compressed = deflate(content_bytes)
+        compressed = ZlibStream.deflate(content_bytes, @compression_level)
         offset = @bytes_written
 
         write_local_header(path, crc, compressed.bytesize, content_bytes.bytesize, gp_flag: gp_flag)
@@ -283,15 +284,6 @@ module Xlsxrb
           gp_flag: gp_flag,
           method: 8
         }
-      end
-
-      def deflate(content)
-        deflater = Zlib::Deflate.new(@compression_level, -Zlib::MAX_WBITS)
-        begin
-          deflater.deflate(content, Zlib::FINISH)
-        ensure
-          deflater.close
-        end
       end
 
       def write_local_header(path, crc, compressed_size, uncompressed_size, gp_flag: 0, method: 8, version: VERSION_DEFAULT)
