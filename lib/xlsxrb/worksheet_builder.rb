@@ -784,6 +784,7 @@ module Xlsxrb
     # @param field_names [Array<String>, nil] Custom field display names.
     # @param items [Hash{Integer => Array}, nil] Items of each field, by 0-based field index.
     # @option opts [String] :destination Cell of the top-left corner of the pivot table (default: "E1").
+    #   The cells the table takes have to be empty: Excel shows #SPILL! in it otherwise.
     # @return [void]
     # @api public
     #: (String | Symbol source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Integer | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void

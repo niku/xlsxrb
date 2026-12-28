@@ -15,16 +15,8 @@ Xlsxrb.write(output_path) do |wb|
     sheet.row(["North", "Q1", 800, "Charlie"])
     sheet.row(["North", "Q2", 950, "Charlie"])
 
-    sheet.row([])
-    sheet.row([])
-    # Pre-populate summary cells in the pivot table target region (A10:D15) for headless renderers
-    sheet.row(["Sum of Sales", "Quarter", nil, nil])
-    sheet.row(["Region", "Q1", "Q2", "Grand Total"])
-    sheet.row(["East", 1000, 1200, 2200])
-    sheet.row(["North", 800, 950, 1750])
-    sheet.row(["West", 1500, 1800, 3300])
-    sheet.row(["Grand Total", 3300, 3950, 7250])
-
+    # The spreadsheet application fills in the table when it opens the file. The cells from destination: on
+    # have to be empty; Excel shows #SPILL! otherwise.
     sheet.pivot_table(
       "SalesData!A1:D7",
       field_names: %w[Region Quarter Sales Rep],
