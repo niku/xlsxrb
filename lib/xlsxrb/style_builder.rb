@@ -1499,6 +1499,7 @@ module Xlsxrb
     #: (String | Integer num_fmt_id) -> (String | Integer)
     def number_format=(num_fmt_id)
       @num_fmt_id = typed(:number_format, num_fmt_id)
+      DslHelpers.warn_unwritten_value("number_format #{num_fmt_id} is not the number of a built-in format, and Excel shows the General format for it") if num_fmt_id.is_a?(Integer) && !Ooxml::Utils::BUILTIN_NUM_FMT_CODES.key?(num_fmt_id)
     end
 
     # Register this style with the given Writer, returning the style_id.

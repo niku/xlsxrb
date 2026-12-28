@@ -9183,6 +9183,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the built-in formats of currencies and accounts are known by their numbers" do
+    { 5 => "$1,235", 7 => "$1,234.50", 41 => "1,235", 42 => "$1,235", 43 => "1,234.50", 44 => "$1,234.50" }.each do |number, text|
+      assert_equal(text, Xlsxrb.format_value(1234.5, number).delete(" "), number.to_s)
+      cell = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1234.5], row_style: { number_format: number }) } }[0]["A1"]
+      assert_equal([text, false], [cell.formatted_value.delete(" "), cell.date_format?])
+    end
+    assert_equal(["($1,234.50)", "(1,234.50)"], [8, 43].map { |number| Xlsxrb.format_value(-1234.5, number).delete(" ") })
+    [23, 164, 200].each do |number|
+      %i[build write].each { |entry| assert_include(capture_warnings { Xlsxrb.public_send(entry) { |w| w.style(:x, number_format: number) || w.sheet("S") } }, "number_format #{number} is not the number of a built-in format") }
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

@@ -636,7 +636,7 @@ class NumberFormatterTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { assert_equal(formats.values, formats.keys.map { |code| Xlsxrb.format_value(0.5, code) }) })
     cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 0.5)
     assert_equal("50.00%", cell.formatted_value(10))
-    { 7 => "7", ["0%"] => "" }.each do |code, text|
+    { 23 => "23", ["0%"] => "" }.each do |code, text|
       warning = capture_warnings { assert_equal(text, Xlsxrb.format_value(0.5, code)) }
       assert_include(warning, "The format of a value: takes a format code or the number of a built-in format, got #{code.inspect}. It will raise ArgumentError in version 0.4.0.")
     end

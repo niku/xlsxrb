@@ -320,6 +320,7 @@
 - A String that is filled again after it is given to a link, a sheet name, a property, a header, or another option no longer changes what is written. All of them got the last text, and a sheet of a stream could get a name that is not allowed.
 - `Xlsxrb.rich_text` takes runs in different encodings, such as Shift_JIS next to UTF-8, as cells do. It raised `Encoding::CompatibilityError`.
 - `custom_property` writes a `BigDecimal` or a `Rational` as a number. It wrote the text `0.12345e4`.
+- The built-in formats 5 to 8 and 41 to 44, those of currencies and accounts, are known: `Cell#number_format`, `Cell#formatted_value`, and `Xlsxrb.format_value` use them. A number given as `number_format:` that is no built-in format warns, as Excel shows the General format for it.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
