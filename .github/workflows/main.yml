@@ -19,6 +19,7 @@ jobs:
         ruby:
           - '3.4'
           - '4.0'
+          - '4.1'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -77,7 +78,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '4.0'
+          ruby-version: '4.1'
           bundler-cache: true
       - name: Cache SDK-generated reader fixtures
         uses: actions/cache@v6
@@ -107,7 +108,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '4.0'
+          ruby-version: '4.1'
           bundler-cache: true
       - name: Cache SDK-generated reader fixtures
         uses: actions/cache@v6
@@ -167,6 +168,7 @@ jobs:
         ruby:
           - '3.4'
           - '4.0'
+          - '4.1'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -198,6 +200,7 @@ jobs:
         ruby:
           - '3.4'
           - '4.0'
+          - '4.1'
     steps:
       - uses: actions/checkout@v7
         with:

@@ -24,7 +24,9 @@ gem "rbs-inline"
 gem "rubocop"
 gem "rubocop-rake"
 gem "ruby-lsp"
-gem "ruby_wasm"
+# ruby_wasm 2.11.1 has no built gem for Ruby 4.1, and building it takes Rust 1.89 or later.
+# Only `rake wasm` and the documentation tasks that run it use this gem; run them on Ruby 4.0.
+gem "ruby_wasm" if RUBY_VERSION < "4.1"
 gem "rubyzip"
 gem "simplecov"
 gem "simplecov_json_formatter"

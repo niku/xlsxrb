@@ -239,6 +239,9 @@ RUBY_WASM_VERSION = "2.10.1"
 
 desc "Build custom packed ruby.wasm from staging bundle"
 task :wasm do
+  # The Gemfile leaves ruby_wasm out on Ruby 4.1.
+  abort "rake wasm runs on Ruby 4.0: ruby_wasm has no built gem for Ruby #{RUBY_VERSION}." unless RUBY_VERSION < "4.1"
+
   original_wasm_cache = File.expand_path("tmp/test_env/ruby-#{RUBY_WASM_VERSION}.wasm", __dir__)
   packed_wasm_path = File.expand_path("docs/wasm/ruby.wasm", __dir__)
   wasm_bundle_dir = File.expand_path("tmp/wasm_bundle", __dir__)

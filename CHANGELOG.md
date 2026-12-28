@@ -3,6 +3,7 @@
 ### Added
 - `selections` of a sheet, in `Xlsxrb.build`, a stream, `Xlsxrb.load`, and `Xlsxrb.read`: the selection of each pane as an Array of `Elements::Selection`, which is empty when the sheet has none. `Elements::Worksheet.new` and `with` take `selections:`.
 - `Elements::Shape#locks_text?`, `#no_group?`, and `#no_rotation?`, and `Elements::FilterColumn#blank?` and `#custom_filters_and?`. They are `true` or `false`, with the default of the file format where nothing is set, as the predicates of the other elements are ([ADR 0030](docs/adr/0030-ecma376-default-values-for-boolean-predicates.md)).
+- - The test suite runs on Ruby 4.1 in CI, in addition to 3.4 and 4.0.
 
 ### Changed
 - The error for image data of an unknown format says that a String is the bytes of the image and not a path, and how to read a file: pass a `Pathname` or `File.binread(path)`.

@@ -43,6 +43,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
+          # rake wasm needs ruby_wasm, which has no built gem for Ruby 4.1 yet (see the Gemfile).
           ruby-version: '4.0'
           bundler-cache: true
 
