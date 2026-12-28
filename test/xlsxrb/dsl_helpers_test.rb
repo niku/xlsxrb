@@ -6817,7 +6817,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     [good, own, { items: nil, field_attrs: { 0 => {} }, fields: [], cache: {} }].each { |options| assert_nothing_raised { check.call(options) } }
     {
       { items: [["a"]] } => 'items: takes a Hash of an Array for each field, got [["a"]]', { items: { 0 => 1 } } => "items: takes a Hash of an Array for each field, got {0 => 1}",
-      { items: Class.new(Hash)[0 => 1] } => "items: takes a Hash of an Array for each field, got {0 => 1}",
+      { items: Class.new(Hash)[2 => 1] } => "items: takes a Hash of an Array for each field, got {2 => 1}",
       { items: false } => "items: takes a Hash of an Array for each field, got false", { field_attrs: { 0 => 1 } } => "field_attrs: takes a Hash of a Hash for each field, got {0 => 1}",
       { field_attrs: 1 } => "field_attrs: takes a Hash of a Hash for each field, got 1", { fields: {} } => "fields: takes an Array of Hashes, got {}",
       { fields: [1] } => "fields: takes an Array of Hashes, got [1]", { cache: [] } => "cache: takes a Hash, got []",
