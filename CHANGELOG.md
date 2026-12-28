@@ -36,6 +36,7 @@
 - `table` and `protected_range` warn when the keyword `ref:` or `sqref:` gives another range than the first argument. It will raise `ArgumentError` in version 0.4.0.
 - `column` warns for `custom_width: true` without `width:`, which is not written. It will raise `ArgumentError` in version 0.4.0.
 - `conditional_format` warns for an option that a rule of its type is written without: `formulas:` of a color scale, a data bar, or an icon set; `color_scale:`, `data_bar:`, or `icon_set:` of a rule of another type; and `above_average: false` of a rule that is not on the average. They will be rejected in version 0.4.0.
+- `threaded_comment` warns for an `id:` that is no GUID or that another comment of the sheet has, and for a `parent_id:` that is not the id of an earlier comment that starts a thread, because Excel does not open a file with them; and for a `created:` that is no time. They will raise `ArgumentError` in version 0.4.0.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -91,6 +92,7 @@
 - `table` and `protected_range` check the range given as `ref:` or `sqref:` next to the first argument and raise `ArgumentError` for one that is none. They wrote it as it was, which gave a file that Excel does not open.
 - A number given as `formula1:` or `formula2:` of `data_validation`, as `text:` of `conditional_format` or `shape`, or as `revision:` of `core_properties` is held as the String that the file has, as in a loaded workbook. `true` and `false` in a formula are written as `TRUE` and `FALSE`.
 - A built workbook holds the settings of its sheets, tables, rules, and shapes as the workbook read back from its file does: `nil` for a flag that the file leaves out because it has its default value, for an empty text, and for an empty list. The predicates, such as `grid_lines?`, return what they returned.
+- `threaded_comment` takes a `Date` or a `DateTime` as `created:`. It wrote the time of the call for them. A built comment holds `id:` and `parent_id:` in the form of the file, in braces and capital letters.
 
 ## [0.3.6] - 2026-12-28
 

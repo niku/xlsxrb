@@ -5126,7 +5126,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         outline_properties: [[[], {}], { summary_below: flag, summary_right: flag, show_outline_symbols: flag, apply_styles: flag }],
         table: [table, { name: named, display_name: named, totals_row_shown: flag, totals_row_count: count }],
         comment: [[%w[A1 text], {}], { author: named, visible: flag }],
-        threaded_comment: [[%w[A1 text], {}], { author: text, author_id: text, provider_id: text, id: text, parent_id: text, resolved: flag }],
+        threaded_comment: [[%w[A1 text], {}], { author: text, author_id: text, provider_id: text, parent_id: text, resolved: flag }],
         defined_name: [[%w[n A1], {}], { hidden: flag, sheet: named }],
         sort_state: [[["A1:B3", [{ ref: "A1:A3" }]], {}], { column_sort: flag, case_sensitive: flag }],
         image: [[[DRAWING_TEST_PNG], {}], { **drawing, no_change_aspect: flag, no_crop: flag }],
@@ -5345,6 +5345,43 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       built = nil
       assert_equal([expected, expected], [option_warnings { built = Xlsxrb.build(&definition) }, option_warnings { Xlsxrb.write(&definition) }], options.inspect)
       assert_equal(Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheet(0).conditional_formats, built.sheet(0).conditional_formats, options.inspect)
+    end
+  end
+
+  test "threaded_comment warns for ids that Excel does not open a file with" do
+    first, second, third = %w[1 2 3].map { |digit| "{#{[8, 4, 4, 4, 12].map { |size| digit * size }.join("-")}}" }
+    refused = ->(problem) { "The threaded comment on A1 #{problem}. Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, except with strict_excel_mode: false." }
+    {
+      [{ id: first }, { id: second, parent_id: first }, { id: third, parent_id: first }] => [],
+      [{ id: first.delete("{}") }, { parent_id: first }] => [],
+      [{ id: "x" }] => [refused.call("has the id {X}, which is no GUID")],
+      [{ id: first }, { id: first }] => [refused.call("has the id of another comment, #{first}")],
+      [{ parent_id: first }] => [refused.call("answers #{first}, which is no comment before it that starts a thread")],
+      [{ id: first }, { id: second, parent_id: first }, { parent_id: second }] => [refused.call("answers #{second}, which is no comment before it that starts a thread")],
+      [{ parent_id: "x" }] => ['threaded_comment parent_id: takes the GUID of the comment that it answers, got "x". It will raise ArgumentError in version 0.4.0.']
+    }.each do |comments, expected|
+      definition = ->(w) { w.sheet("S") { |s| comments.each { |comment| s.threaded_comment("A1", "t", **comment) } } }
+      assert_equal([expected, expected], [option_warnings { Xlsxrb.build(&definition) }, option_warnings { Xlsxrb.write(&definition) }], comments.inspect)
+    end
+    loose = ->(w) { w.sheet("S") { |s| s.threaded_comment("A1", "t", id: "x") } }
+    assert_equal([[], []], [option_warnings { Xlsxrb.build(strict_excel_mode: false, &loose) }, option_warnings { Xlsxrb.write(strict_excel_mode: false, &loose) }])
+  end
+
+  test "threaded_comment takes a time, a date, and an ISO 8601 text, and warns for another created" do
+    id = "11111111-aaaa-4111-8111-111111111111"
+    write = ->(created) { ->(w) { w.sheet("S") { |s| s.threaded_comment("A1", "t", id: id, created: created) } } }
+    paths = [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }]
+    {
+      Time.utc(2024, 1, 31, 9, 30) => "2024-01-31T09:30:00Z", Date.new(2024, 1, 31) => "2024-01-31T00:00:00Z",
+      DateTime.new(2024, 1, 31, 9, 30, 0, "+9") => "2024-01-31T00:30:00Z", "2024-01-31T09:30:00.12" => "2024-01-31T09:30:00.12"
+    }.each do |created, written|
+      assert_equal([], option_warnings { paths.each { |path| assert_include(zip_entry(path.call(write.call(created)), "xl/threadedComments/threadedComment1.xml"), %(dT="#{written}")) } })
+    end
+    comment = Xlsxrb.build(&write.call(Date.new(2024, 1, 31))).sheet(0).threaded_comments.first
+    assert_equal(["{#{id.upcase}}", Time.utc(2024, 1, 31)], [comment.id, comment.created])
+    { "x" => '"x"', "" => '""', true => "true" }.each do |created, shown|
+      message = "threaded_comment created: takes a Time, a Date, or a String in ISO 8601, got #{shown}. It will raise ArgumentError in version 0.4.0."
+      assert_equal([message] * 2, option_warnings { paths.each { |path| path.call(write.call(created)) } })
     end
   end
 

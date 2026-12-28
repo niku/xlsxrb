@@ -114,6 +114,7 @@ module Xlsxrb
       @current_sparkline_groups = []
       @current_comments = []
       @current_commented_cells = {}
+      @current_threads = {}
       @current_linked_cells = {}
       @current_threaded_comments = []
       @current_merge_cells = []
@@ -967,11 +968,11 @@ module Xlsxrb
       # @param cell [String, Symbol] The cell reference (e.g. "A1").
       # @param text [String] The comment text.
       # @param author [String] The author name.
-      # @param created [Time, String, nil] When the comment was created: a Time, or an ISO 8601 String that is
+      # @param created [Time, Date, String, nil] When the comment was created: a Time, a Date, or an ISO 8601 String that is
       #   written as it is. Without it, the time of the call.
       # @param created_at [String, Time, nil] Deprecated; rejected in 0.4.0. Use +created:+.
-      # @param id [String, nil] Optional GUID for this comment.
-      # @param parent_id [String, nil] Optional parent comment GUID for replies.
+      # @param id [String, nil] GUID of this comment, such as SecureRandom.uuid returns. Without it, a new one.
+      # @param parent_id [String, nil] GUID of the comment before this one that starts the thread, for a reply.
       # @param resolved [Boolean, nil] Optional resolved flag.
       # @param author_id [String, nil] Optional author/user ID.
       # @param provider_id [String, nil] Optional provider ID.
@@ -2081,6 +2082,7 @@ module Xlsxrb
       @current_sparkline_groups = []
       @current_comments = []
       @current_commented_cells = {}
+      @current_threads = {}
       @current_linked_cells = {}
       @current_threaded_comments = []
       @current_merge_cells = []
@@ -2921,27 +2923,13 @@ module Xlsxrb
 
     def _sheet_threaded_comment(cell, text, author: "Author", created: nil, created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
       ref_str = DslHelpers.cell_ref!(cell, context: "threaded_comment")
-      DslHelpers.check_option_types(:threaded_comment, { author: author, id: id, parent_id: parent_id, resolved: resolved, author_id: author_id, provider_id: provider_id })
       sheet if @current_sheet.nil?
-      created = DslHelpers.threaded_comment_created(created, created_at)
-      formatted_ts = case created
-                     when nil then Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
-                     when Time then created.getutc.strftime("%Y-%m-%dT%H:%M:%SZ")
-                     else created
-                     end
-      DslHelpers.warn_missing_text("The threaded comment on #{ref_str}", text)
-      ExcelInput.check_length("The threaded comment on #{ref_str}", :comment, text) if @strict_excel_mode
-      @current_threaded_comments << {
-        ref: ref_str,
-        text: text,
-        author: author,
-        created_at: formatted_ts,
-        id: id || "{#{SecureRandom.uuid.upcase}}",
-        parent_id: parent_id,
-        resolved: (true if resolved),
-        author_id: author_id || "AD:#{author}",
-        provider_id: provider_id || "AD"
-      }.compact
+      entry = DslHelpers.threaded_comment_entry(
+        ref_str, text, { author: author, created: DslHelpers.threaded_comment_created(created, created_at), id: id, parent_id: parent_id, resolved: resolved,
+                         author_id: author_id, provider_id: provider_id }
+      )
+      ExcelInput.check_threaded_comment(entry, @current_threads) if @strict_excel_mode
+      @current_threaded_comments << entry
       nil
     end
 

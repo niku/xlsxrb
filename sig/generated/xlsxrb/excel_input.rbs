@@ -120,6 +120,11 @@ module Xlsxrb
     # : (String cell, untyped text, Hash[String, bool] cells) -> void
     def self.check_comment: (String cell, untyped text, Hash[String, bool] cells) -> void
 
+    # Checks the text and the ids of a threaded comment. +threads+ holds, by its id, whether each comment before
+    # it starts a thread, which a reply needs.
+    # : (Hash[Symbol, untyped] comment, Hash[String, bool] threads) -> void
+    def self.check_threaded_comment: (Hash[Symbol, untyped] comment, Hash[String, bool] threads) -> void
+
     # : (untyped ratio) -> void
     def self.check_tab_ratio: (untyped ratio) -> void
 

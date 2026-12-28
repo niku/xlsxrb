@@ -624,11 +624,11 @@ module Xlsxrb
       # @param cell [String, Symbol] The cell reference (e.g. "A1").
       # @param text [String] The comment text.
       # @param author [String] The author name.
-      # @param created [Time, String, nil] When the comment was created: a Time, or an ISO 8601 String that is
+      # @param created [Time, Date, String, nil] When the comment was created: a Time, a Date, or an ISO 8601 String that is
       #   written as it is. Without it, the time of the call.
       # @param created_at [String, Time, nil] Deprecated; rejected in 0.4.0. Use +created:+.
-      # @param id [String, nil] Optional GUID for this comment.
-      # @param parent_id [String, nil] Optional parent comment GUID for replies.
+      # @param id [String, nil] GUID of this comment, such as SecureRandom.uuid returns. Without it, a new one.
+      # @param parent_id [String, nil] GUID of the comment before this one that starts the thread, for a reply.
       # @param resolved [Boolean, nil] Optional resolved flag.
       # @param author_id [String, nil] Optional author/user ID.
       # @param provider_id [String, nil] Optional provider ID.

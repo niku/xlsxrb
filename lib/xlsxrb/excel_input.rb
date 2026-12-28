@@ -165,6 +165,19 @@ module Xlsxrb
         cells[cell] = true
       end
 
+      # Checks the text and the ids of a threaded comment. +threads+ holds, by its id, whether each comment before
+      # it starts a thread, which a reply needs.
+      #: (Hash[Symbol, untyped] comment, Hash[String, bool] threads) -> void
+      def check_threaded_comment(comment, threads)
+        what = "The threaded comment on #{comment[:ref]}"
+        check_length(what, :comment, comment[:text])
+        id, parent_id = comment.values_at(:id, :parent_id)
+        refuse(what, "has the id #{id}, which is no GUID") unless id.match?(DslHelpers::GUID)
+        refuse(what, "has the id of another comment, #{id}") if threads.key?(id)
+        refuse(what, "answers #{parent_id}, which is no comment before it that starts a thread") if parent_id&.match?(DslHelpers::GUID) && !threads[parent_id]
+        threads[id] = parent_id.nil?
+      end
+
       #: (untyped ratio) -> void
       def check_tab_ratio(ratio)
         refuse("The tab_ratio #{ratio}", "is more than #{MAX_TAB_RATIO}") if ratio.is_a?(Integer) && ratio > MAX_TAB_RATIO

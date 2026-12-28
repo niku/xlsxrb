@@ -3018,6 +3018,33 @@ module Xlsxrb
     # : (untyped created, untyped created_at) -> untyped
     def self.threaded_comment_created: (untyped created, untyped created_at) -> untyped
 
+    # Returns a threaded comment as a sheet holds it and a loaded workbook has it, and warns for a
+    # value that is not what its keyword takes.
+    #
+    # @param ref [String] The cell of the comment.
+    # @param text [String]
+    # @param opts [Hash{Symbol => Object}] The keywords of threaded_comment, with created: and without created_at:.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    # : (String ref, untyped text, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.threaded_comment_entry: (String ref, untyped text, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+
+    # An id of a threaded comment as Excel writes it.
+    GUID: ::Regexp
+
+    # Returns +id+ in the form of a GUID in a file, in braces and in capital letters.
+    #
+    # @api private
+    # : (untyped id) -> String
+    def self.guid: (untyped id) -> String
+
+    # Returns +created+ as the text of the file, the time of the call for nil. A String is written as
+    # it is, and one that is no time warns, as does a value of another kind, which is not written.
+    #
+    # @api private
+    # : (untyped created) -> String
+    def self.threaded_comment_time: (untyped created) -> String
+
     # Returns the style given to column or group_columns, and warns for the keyword that 0.4.0 rejects.
     #
     # @param column_style [Object] What column_style: was given.

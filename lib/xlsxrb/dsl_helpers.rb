@@ -5486,6 +5486,64 @@ module Xlsxrb
       created_at
     end
 
+    # Returns a threaded comment as a sheet holds it and a loaded workbook has it, and warns for a
+    # value that is not what its keyword takes.
+    #
+    # @param ref [String] The cell of the comment.
+    # @param text [String]
+    # @param opts [Hash{Symbol => Object}] The keywords of threaded_comment, with created: and without created_at:.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    #: (String ref, untyped text, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.threaded_comment_entry(ref, text, opts)
+      check_option_types(:threaded_comment, opts)
+      parent_id = opts[:parent_id]
+      warn_value("threaded_comment parent_id", "the GUID of the comment that it answers", parent_id) if parent_id.is_a?(String) && !guid(parent_id).match?(GUID)
+      warn_missing_text("The threaded comment on #{ref}", text)
+      author = opts.fetch(:author)
+      {
+        ref: ref,
+        text: text,
+        author: author,
+        created_at: threaded_comment_time(opts[:created]),
+        id: opts[:id].to_s.empty? ? "{#{SecureRandom.uuid.upcase}}" : guid(opts[:id]),
+        parent_id: (guid(parent_id) if parent_id),
+        resolved: (true if opts[:resolved]),
+        author_id: opts[:author_id] || "AD:#{author}",
+        provider_id: opts[:provider_id] || "AD"
+      }.compact
+    end
+
+    # An id of a threaded comment as Excel writes it.
+    GUID = /\A\{\h{8}(?:-\h{4}){3}-\h{12}\}\z/
+
+    # Returns +id+ in the form of a GUID in a file, in braces and in capital letters.
+    #
+    # @api private
+    #: (untyped id) -> String
+    def self.guid(id)
+      "{#{id.to_s.strip.delete_prefix("{").delete_suffix("}").upcase}}"
+    end
+
+    # Returns +created+ as the text of the file, the time of the call for nil. A String is written as
+    # it is, and one that is no time warns, as does a value of another kind, which is not written.
+    #
+    # @api private
+    #: (untyped created) -> String
+    def self.threaded_comment_time(created)
+      time = case created
+             when DateTime then created.to_time
+             when Date then Time.utc(created.year, created.month, created.day)
+             when Time then created
+             end
+      return time.getutc.strftime("%Y-%m-%dT%H:%M:%SZ") if time
+
+      held = created.is_a?(String) ? created : Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+      known = created.nil? || (created.is_a?(String) && Elements::ThreadedComment.new(created_at: created).created)
+      warn_value("threaded_comment created", "a Time, a Date, or a String in ISO 8601", created) unless known
+      held
+    end
+
     # Returns the style given to column or group_columns, and warns for the keyword that 0.4.0 rejects.
     #
     # @param column_style [Object] What column_style: was given.
@@ -6689,7 +6747,7 @@ module Xlsxrb
         **option_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :header_row_count, :totals_row_count)
       }.freeze,
       comment: { author: :text, visible: :boolean }.freeze,
-      threaded_comment: { **option_typed.call(:string, :author, :author_id, :provider_id, :id, :parent_id), resolved: :boolean }.freeze,
+      threaded_comment: { **option_typed.call(:string, :author, :author_id, :provider_id, :parent_id), resolved: :boolean }.freeze,
       defined_name: { hidden: :boolean, sheet: :text }.freeze,
       cell_style: {
         **option_typed.call(:boolean, :hidden, :custom_builtin), builtin_id: Elements::AttributeTypes::UNSIGNED_INT, i_level: Elements::AttributeTypes::OUTLINE_LEVEL
