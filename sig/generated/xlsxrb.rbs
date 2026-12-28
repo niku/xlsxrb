@@ -555,10 +555,10 @@ module Xlsxrb
   # The underlying zip resources are closed immediately.
   # A String is always a file path; xlsx data held in memory is passed as a stream, as in +StringIO.new(data)+.
   #
-  # The workbook does not hold every part of the file: macros, links to other workbooks, chart sheets,
+  # The workbook does not hold every part of the file: macros, chart sheets,
   # data connections, slicers, controls and embedded objects, custom XML, and printer settings are
   # left out without a warning, and are not in a file that {Xlsxrb.write} makes from the workbook.
-  # Excel does not open that file when a formula in it refers to another workbook.
+  # The links that formulas have to other workbooks are kept, in {Elements::Workbook#unmapped_data}.
   #
   # @example
   #   wb = Xlsxrb.load("report.xlsx")
