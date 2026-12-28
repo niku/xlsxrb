@@ -177,6 +177,8 @@
 - Read a sheet whose page setup states how cell errors are printed or the size of the paper, or whose protected range has `securityDescriptor` elements; `Xlsxrb.load` raised `ArgumentError` ("unknown keyword") for such a file. They are held as `PageSetup#cell_errors`, `#paper_width`, and `#paper_height`, and as `ProtectedRange#security_descriptors`, and written again.
 - Keep the settings of a workbook that the value objects do not name when it is loaded and written: the calculation mode, iteration, and precision, the window and its scroll bars, the read-only recommendation and write reservation (`fileSharing`), and the options of `workbookPr` and `fileRecoveryPr`. They were left out of the new file, so a workbook with manual or iterative calculation was calculated differently. Of a workbook with several windows, the first is read; the values of all of them were mixed before.
 - Write the comment of a defined name. `DefinedName#comment` was read and left out of the file.
+- Read the first view of a sheet that several windows show. The panes, selections, and zooms of all of its views were mixed.
+- Write a page break as it was read: one that Excel placed itself became a manual break, and the mark of a break that a pivot table causes was left out.
 
 ## [0.3.6] - 2026-12-28
 

@@ -1531,35 +1531,28 @@ module Xlsxrb
       end
 
       def write_row_breaks(breaks)
-        @builder.open_tag("rowBreaks", { count: breaks.size.to_s, manualBreakCount: breaks.size.to_s })
-        breaks.each do |brk|
-          brk = brk.to_h if brk.is_a?(Elements::MetadataRecord)
-          attrs = if brk.is_a?(Hash) || brk.is_a?(Elements::PageBreak)
-                    a = { id: (brk[:id] || brk[:row] || 0).to_s, max: (brk[:max] || 16_383).to_s, man: brk.fetch(:manual, brk.fetch(:man, true)) ? "1" : "0" }
-                    a[:min] = brk[:min].to_s if brk[:min]
-                    a
-                  else
-                    { id: brk.to_s, max: "16383", man: "1" }
-                  end
-          @builder.empty_tag("brk", attrs)
-        end
-        @builder.close_tag("rowBreaks")
+        write_breaks("rowBreaks", breaks, :row, 16_383)
       end
 
       def write_col_breaks(breaks)
-        @builder.open_tag("colBreaks", { count: breaks.size.to_s, manualBreakCount: breaks.size.to_s })
-        breaks.each do |brk|
+        write_breaks("colBreaks", breaks, :col, 1_048_575)
+      end
+
+      # Writes the page breaks between rows or columns. +axis+ is the key that names a break besides +id+,
+      # and +last+ the last column or row that a break reaches.
+      #: (String tag, Array[untyped] breaks, Symbol axis, Integer last) -> void
+      def write_breaks(tag, breaks, axis, last)
+        entries = breaks.map do |brk|
           brk = brk.to_h if brk.is_a?(Elements::MetadataRecord)
-          attrs = if brk.is_a?(Hash) || brk.is_a?(Elements::PageBreak)
-                    a = { id: (brk[:id] || brk[:col] || 0).to_s, max: (brk[:max] || 1_048_575).to_s, man: brk.fetch(:manual, brk.fetch(:man, true)) ? "1" : "0" }
-                    a[:min] = brk[:min].to_s if brk[:min]
-                    a
-                  else
-                    { id: brk.to_s, max: "1048575", man: "1" }
-                  end
-          @builder.empty_tag("brk", attrs)
+          brk = { id: brk } unless brk.is_a?(Hash)
+          attrs = { id: (brk[:id] || brk[axis] || 0).to_s, max: (brk[:max] || last).to_s, man: [1, true].include?(brk.fetch(:manual, brk.fetch(:man, true))) ? 1 : 0 }
+          attrs[:min] = brk[:min].to_s if brk[:min]
+          attrs[:pt] = 1 if brk[:pivot_table]
+          attrs
         end
-        @builder.close_tag("colBreaks")
+        @builder.open_tag(tag, { count: entries.size, manualBreakCount: entries.sum { |attrs| attrs[:man] } })
+        entries.each { |attrs| @builder.empty_tag("brk", attrs) }
+        @builder.close_tag(tag)
       end
 
       def write_cell_watches(watches)

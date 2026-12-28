@@ -147,6 +147,11 @@ module Xlsxrb
 
       def write_col_breaks: (untyped breaks) -> untyped
 
+      # Writes the page breaks between rows or columns. +axis+ is the key that names a break besides +id+,
+      # and +last+ the last column or row that a break reaches.
+      # : (String tag, Array[untyped] breaks, Symbol axis, Integer last) -> void
+      def write_breaks: (String tag, Array[untyped] breaks, Symbol axis, Integer last) -> void
+
       def write_cell_watches: (untyped watches) -> untyped
 
       def write_ignored_errors: (untyped errors) -> untyped

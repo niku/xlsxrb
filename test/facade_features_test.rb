@@ -1172,6 +1172,32 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_not_match(/fileSharing|workbookView|calcPr|fileRecoveryPr/, read_part(Xlsxrb.write(plain), "xl/workbook.xml"))
   end
 
+  test "the first view of a sheet with several ones is read" do
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }
+    file = rewrite_entry(file, "xl/worksheets/sheet1.xml") do |xml|
+      xml.sub(%r{<sheetViews>.*</sheetViews>|(?=<sheetData>)}m) do
+        '<sheetViews><sheetView zoomScale="70" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="B3" sqref="B3"/></sheetView>' \
+          '<sheetView zoomScale="200" showGridLines="0" workbookViewId="1"><pane xSplit="3" topLeftCell="D1" activePane="topRight" state="frozen"/><selection pane="topRight" activeCell="E5" sqref="E5"/></sheetView></sheetViews>'
+      end
+    end
+    sheets = [Xlsxrb.load(StringIO.new(file)).sheet(0)]
+    Xlsxrb.read(StringIO.new(file)) { |sheet| sheets << sheet.load }
+    assert_equal(2, sheets.size)
+    sheets.each do |sheet|
+      assert_equal([70, true, 1, 0, %w[B3]], [sheet.sheet_view.zoom_scale, sheet.sheet_view.show_grid_lines?, sheet.freeze_pane.row, sheet.freeze_pane.column, sheet.selections.map(&:active_cell)])
+    end
+  end
+
+  test "page breaks are written as they were read" do
+    breaks = '<rowBreaks count="3" manualBreakCount="2"><brk id="4" max="16383" man="1"/><brk id="8" max="16383"/><brk id="9" min="1" max="5" man="1" pt="1"/></rowBreaks>'
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }
+    file = rewrite_entry(file, "xl/worksheets/sheet1.xml") { |xml| xml.sub("</sheetData>") { "</sheetData>#{breaks}" } }
+    loaded = Xlsxrb.load(StringIO.new(file))
+    assert_equal([[true, false], [false, false], [true, true]], loaded.sheet(0).row_breaks.map { |entry| [entry.manual?, entry.pivot_table?] })
+    assert_include(read_part(Xlsxrb.write(loaded), "xl/worksheets/sheet1.xml"),
+                   '<rowBreaks count="3" manualBreakCount="2"><brk id="4" max="16383" man="1"/><brk id="8" max="16383" man="0"/><brk id="9" max="5" man="1" min="1" pt="1"/></rowBreaks>')
+  end
+
   test "a defined name has a comment" do
     definition = lambda do |w|
       w.defined_name("Rate", "=0.1", comment: "A \"rate\" < 1")

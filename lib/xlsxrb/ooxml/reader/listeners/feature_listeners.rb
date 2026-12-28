@@ -886,6 +886,7 @@ module Xlsxrb
           @selections = []
           @pivot_selections = []
           @inside_sheet_views = false
+          @view_read = false
           @current_pivot_selection = nil
           @current_pivot_area = nil
           @current_pivot_ref = nil
@@ -898,7 +899,10 @@ module Xlsxrb
             @inside_sheet_views = true
           when "sheetView"
             return unless @inside_sheet_views
+            # A sheet of a workbook with several windows has a view for each of them. One is written, which is the first.
+            return @inside_sheet_views = false if @view_read
 
+            @view_read = true
             wp = attributes["windowProtection"]
             @view[:window_protection] = %w[1 true].include?(wp) unless wp.nil?
             sf = attributes["showFormulas"]
@@ -1407,7 +1411,8 @@ module Xlsxrb
               brk[:min] = mn.to_i if mn
               mx = attributes["max"]
               brk[:max] = mx.to_i if mx
-              brk[:manual] = true if %w[1 true].include?(attributes["man"])
+              # A break without the attribute is one that Excel placed, not the user.
+              brk[:manual] = Utils.true_text?(attributes["man"])
               brk[:pivot_table] = true if %w[1 true].include?(attributes["pt"])
               @row_breaks << brk if @inside_row_breaks
               @col_breaks << brk if @inside_col_breaks
