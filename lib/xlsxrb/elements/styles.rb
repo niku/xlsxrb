@@ -19,21 +19,29 @@ module Xlsxrb
 
       # The names that version 0.4.0 gives the entries, with the entries of {#to_h} that hold them.
       RENAMED_ATTRIBUTES = {
-        cell_formats: :cell_xfs, cell_style_formats: :cell_style_xfs, differential_formats: :dxfs, recent_colors: :mru_colors
+        number_formats: :num_fmts, cell_formats: :cell_xfs, cell_style_formats: :cell_style_xfs, differential_formats: :dxfs,
+        recent_colors: :mru_colors
       }.freeze
       private_constant :RENAMED_ATTRIBUTES
 
+      # The entries that are read and written.
+      ENTRIES = %i[num_fmts fonts fills borders cell_xfs cell_style_xfs cell_styles dxfs table_styles indexed_colors mru_colors].freeze
+      private_constant :ENTRIES
+
       # Initializes the styles container, optionally wrapping an existing styles dictionary.
       #
-      # The entries +cell_xfs+, +cell_style_xfs+, +dxfs+, and +mru_colors+ are also taken as +cell_formats+,
-      # +cell_style_formats+, +differential_formats+, and +recent_colors+, the names that version 0.4.0
-      # gives them; {#to_h} holds them under the names of the 0.3 series.
+      # The entries +num_fmts+, +cell_xfs+, +cell_style_xfs+, +dxfs+, and +mru_colors+ are also taken as
+      # +number_formats+, +cell_formats+, +cell_style_formats+, +differential_formats+, and +recent_colors+,
+      # the names that version 0.4.0 gives them; {#to_h} holds them under the names of the 0.3 series.
+      # An Elements::ColorPalette for +colors+ gives +indexed_colors+ and +recent_colors+.
+      # Any other entry warns, because it is not written.
       #
       # @param initial_hash [Hash, nil] Initial styles dictionary.
       # @raise [ArgumentError] If an entry is given under both of its names.
       #: (?Hash[untyped, untyped]? initial_hash) -> void
       def initialize(initial_hash = nil)
         @data = initial_hash.is_a?(Hash) ? Elements.frozen_value(held_entries(initial_hash)) : EMPTY_HASH
+        (@data.keys - ENTRIES).each { |name| DslHelpers.warn_unwritten_keyword(name, nil, "Elements::Styles") }
         # Frozen styles cannot build a collection when it is first read, so each is built here.
         @fonts = build { build_fonts }
         @fills = build { build_fills }
@@ -570,15 +578,20 @@ module Xlsxrb
 
       #: () -> Elements::ColorPalette
       def build_colors
-        raw = @data[:colors]
-        raw.is_a?(ColorPalette) ? raw : ColorPalette.new(**raw)
+        ColorPalette.new(indexed: @data[:indexed_colors], mru: @data[:mru_colors])
       end
 
       # Returns +entries+ with each entry held under its name of the 0.3 series, and +entries+
       # itself when it names none of them in another way.
       #: (Hash[untyped, untyped] entries) -> Hash[untyped, untyped]
       def held_entries(entries)
-        RENAMED_ATTRIBUTES.any? { |name, _| entries.key?(name) } ? RenamedAttributes.held(Styles, entries) : entries
+        entries = RenamedAttributes.held(Styles, entries) if RENAMED_ATTRIBUTES.any? { |name, _| entries.key?(name) }
+        if entries.key?(:colors)
+          palette = entries[:colors]
+          palette = ColorPalette.new(**palette) unless palette.is_a?(ColorPalette)
+          entries = { indexed_colors: palette.indexed, mru_colors: palette.recent }.merge(entries.except(:colors))
+        end
+        entries
       end
 
       #: () -> Array[String?]

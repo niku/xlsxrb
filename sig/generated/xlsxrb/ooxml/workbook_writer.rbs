@@ -89,6 +89,14 @@ module Xlsxrb
 
       def build_styles_xml: () -> untyped
 
+      # Writes the default styles of tables, and the styles that a loaded workbook defines.
+      # : (XmlBuilder builder, Hash[Symbol, untyped] table_styles) -> void
+      def write_table_styles: (XmlBuilder builder, Hash[Symbol, untyped] table_styles) -> void
+
+      # Writes the palette that color indexes name, and the colors that Excel offers as the recent ones.
+      # : (XmlBuilder builder, Array[String] indexed, Array[Elements::Color] recent) -> void
+      def write_palette: (XmlBuilder builder, Array[String] indexed, Array[Elements::Color] recent) -> void
+
       def preprocess_conditional_formats!: () -> untyped
 
       def extract_dxf_from_rule!: (untyped rule) -> untyped

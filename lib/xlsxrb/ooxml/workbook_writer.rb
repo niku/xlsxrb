@@ -1189,8 +1189,40 @@ module Xlsxrb
           end
         end
 
+        write_table_styles(b, @styles.respond_to?(:table_styles) ? @styles.table_styles.to_h : {})
+        write_palette(b, *(@styles.respond_to?(:colors) ? [@styles.indexed_colors, @styles.recent_colors] : [[], []]))
         b.close_tag("styleSheet")
         io.string
+      end
+
+      # Writes the default styles of tables, and the styles that a loaded workbook defines.
+      #: (XmlBuilder builder, Hash[Symbol, untyped] table_styles) -> void
+      def write_table_styles(builder, table_styles)
+        styles = table_styles[:styles] || []
+        names = { defaultTableStyle: table_styles[:default_table_style], defaultPivotStyle: table_styles[:default_pivot_style] }.compact
+        return if styles.empty? && names.empty?
+
+        builder.tag("tableStyles", { count: styles.size.to_s, **names }) do |_|
+          styles.each do |style|
+            flags = style.slice(:pivot, :table).compact.transform_values { |flag| flag ? "1" : "0" }
+            parts = style[:elements] || []
+            builder.tag("tableStyle", { name: style[:name], **flags, count: parts.size.to_s }) do |_|
+              parts.each { |part| builder.empty_tag("tableStyleElement", { type: part[:type]&.to_s, size: part[:size]&.to_s, dxfId: part[:dxf_id]&.to_s }.compact) }
+            end
+          end
+        end
+      end
+
+      # Writes the palette that color indexes name, and the colors that Excel offers as the recent ones.
+      #: (XmlBuilder builder, Array[String] indexed, Array[Elements::Color] recent) -> void
+      def write_palette(builder, indexed, recent)
+        recent = recent.filter_map { |color| color_tag_attrs(color) }
+        return if indexed.empty? && recent.empty?
+
+        builder.tag("colors") do |_|
+          builder.tag("indexedColors") { |_| indexed.each { |rgb| builder.empty_tag("rgbColor", { rgb: rgb }) } } unless indexed.empty?
+          builder.tag("mruColors") { |_| recent.each { |attrs| builder.empty_tag("color", attrs) } } unless recent.empty?
+        end
       end
 
       def preprocess_conditional_formats!
@@ -1241,12 +1273,18 @@ module Xlsxrb
           borderId: (format[:border_id] || 0).to_s
         }
         attrs[:xfId] = format[:xf_id].to_s if style_xf_count && format[:xf_id] && format[:xf_id].to_i < style_xf_count
-        attrs[:applyNumberFormat] = "1" if format[:num_fmt_id]&.to_i&.positive?
-        attrs[:applyFont] = "1" if format[:font_id]&.to_i&.positive?
-        attrs[:applyFill] = "1" if format[:fill_id]&.to_i&.positive?
-        attrs[:applyBorder] = "1" if format[:border_id]&.to_i&.positive?
-        attrs[:applyAlignment] = "1" if format[:alignment]
-        attrs[:applyProtection] = "1" if format[:protection]
+        {
+          applyNumberFormat: [format[:apply_number_format], format[:num_fmt_id].to_i.positive?],
+          applyFont: [format[:apply_font], format[:font_id].to_i.positive?],
+          applyFill: [format[:apply_fill], format[:fill_id].to_i.positive?],
+          applyBorder: [format[:apply_border], format[:border_id].to_i.positive?],
+          applyAlignment: [format[:apply_alignment], format[:alignment]],
+          applyProtection: [format[:apply_protection], format[:protection]]
+        }.each do |name, (given, used)|
+          attrs[name] = given == false ? "0" : "1" if used || given || (given == false && style_xf_count.nil?)
+        end
+        attrs[:quotePrefix] = "1" if format[:quote_prefix]
+        attrs[:pivotButton] = "1" if format[:pivot_button]
         return builder.empty_tag("xf", attrs) unless format[:alignment] || format[:protection]
 
         builder.tag("xf", attrs) do |_|

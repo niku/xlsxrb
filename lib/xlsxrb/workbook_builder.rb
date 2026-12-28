@@ -1303,7 +1303,6 @@ module Xlsxrb
         fills: writer.fills.dup,
         borders: writer.borders.dup,
         cell_xfs: writer.xf_entries.dup,
-        xf_entries: writer.xf_entries.dup,
         num_fmts: writer.num_fmts.dup
       }
       if @named_cell_styles.any?

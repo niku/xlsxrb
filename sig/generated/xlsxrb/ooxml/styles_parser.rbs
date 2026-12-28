@@ -3,7 +3,8 @@
 module Xlsxrb
   module Ooxml
     # SAX-based parser for xl/styles.xml.
-    # Returns an Elements::Styles (Hash) with :num_fmts, :fonts, :fills, :borders, :cell_xfs, :cell_style_xfs, :cell_styles.
+    # Returns an Elements::Styles with :num_fmts, :fonts, :fills, :borders, :cell_xfs, :cell_style_xfs,
+    # :cell_styles, and :dxfs, and with :table_styles, :indexed_colors, and :mru_colors when the file has them.
     class StylesParser
       # : (String? xml_string) -> Elements::Styles
       def self.parse: (String? xml_string) -> Elements::Styles
@@ -54,6 +55,19 @@ module Xlsxrb
         def handle_border_side: (untyped side, untyped attrs) -> untyped
 
         def handle_xf: (untyped attrs) -> untyped
+
+        # Reads the names of the default styles of tables, and the styles that the file defines.
+        # : (String localname, Hash[String, String] attrs) -> void
+        def handle_table_style: (String localname, Hash[String, String] attrs) -> void
+
+        # Returns whether an xf applies a part of its format. A cell format that does not tell does not, and a cell
+        # style format does, so it is nil there, as is one that is written without the flag.
+        # : (String? val) -> bool?
+        def apply_flag: (String? val) -> bool?
+
+        # Returns nil for a flag that is not given.
+        # : (String? val) -> bool?
+        def given_flag: (String? val) -> bool?
 
         # : (untyped val) -> bool
         def boolean_val: (untyped val) -> bool

@@ -8,7 +8,8 @@ require_relative "../elements/styles"
 module Xlsxrb
   module Ooxml
     # SAX-based parser for xl/styles.xml.
-    # Returns an Elements::Styles (Hash) with :num_fmts, :fonts, :fills, :borders, :cell_xfs, :cell_style_xfs, :cell_styles.
+    # Returns an Elements::Styles with :num_fmts, :fonts, :fills, :borders, :cell_xfs, :cell_style_xfs,
+    # :cell_styles, and :dxfs, and with :table_styles, :indexed_colors, and :mru_colors when the file has them.
     class StylesParser
       #: (String? xml_string) -> Elements::Styles
       def self.parse(xml_string)
@@ -147,7 +148,11 @@ module Xlsxrb
               @current_font[:size] = sz_val
             end
           when "color"
-            handle_color(attrs)
+            parent_context?("mruColors") ? (@result[:mru_colors] ||= []) << extract_color(attrs).to_h : handle_color(attrs)
+          when "rgbColor"
+            (@result[:indexed_colors] ||= []) << attrs["rgb"] if parent_context?("indexedColors") && attrs["rgb"]
+          when "tableStyles", "tableStyle", "tableStyleElement"
+            handle_table_style(localname, attrs)
           when "name"
             @current_font[:name] = attrs["val"] if @current_font
           when "family"
@@ -304,13 +309,45 @@ module Xlsxrb
             fill_id: attrs["fillId"]&.to_i,
             border_id: attrs["borderId"]&.to_i,
             xf_id: attrs["xfId"]&.to_i,
-            apply_number_format: boolean_val(attrs["applyNumberFormat"]),
-            apply_font: boolean_val(attrs["applyFont"]),
-            apply_fill: boolean_val(attrs["applyFill"]),
-            apply_border: boolean_val(attrs["applyBorder"]),
-            apply_alignment: boolean_val(attrs["applyAlignment"]),
-            apply_protection: boolean_val(attrs["applyProtection"])
+            apply_number_format: apply_flag(attrs["applyNumberFormat"]),
+            apply_font: apply_flag(attrs["applyFont"]),
+            apply_fill: apply_flag(attrs["applyFill"]),
+            apply_border: apply_flag(attrs["applyBorder"]),
+            apply_alignment: apply_flag(attrs["applyAlignment"]),
+            apply_protection: apply_flag(attrs["applyProtection"])
           }
+          @current_xf[:quote_prefix] = true if boolean_val(attrs["quotePrefix"])
+          @current_xf[:pivot_button] = true if boolean_val(attrs["pivotButton"])
+        end
+
+        # Reads the names of the default styles of tables, and the styles that the file defines.
+        #: (String localname, Hash[String, String] attrs) -> void
+        def handle_table_style(localname, attrs)
+          case localname
+          when "tableStyles"
+            @result[:table_styles] = { default_table_style: attrs["defaultTableStyle"], default_pivot_style: attrs["defaultPivotStyle"] }.compact
+          when "tableStyle"
+            table_styles = @result[:table_styles] || {} #: Hash[Symbol, untyped]
+            styles = table_styles[:styles] ||= [] #: Array[untyped]
+            styles.push({ name: attrs["name"], pivot: given_flag(attrs["pivot"]), table: given_flag(attrs["table"]), elements: [] }.compact)
+          else
+            style = @result.dig(:table_styles, :styles)&.last
+            style[:elements] << { type: attrs["type"], size: attrs["size"]&.to_i, dxf_id: attrs["dxfId"]&.to_i }.compact if style
+          end
+        end
+
+        # Returns whether an xf applies a part of its format. A cell format that does not tell does not, and a cell
+        # style format does, so it is nil there, as is one that is written without the flag.
+        #: (String? val) -> bool?
+        def apply_flag(val)
+          given = given_flag(val)
+          given.nil? && @in_cell_xfs ? false : given
+        end
+
+        # Returns nil for a flag that is not given.
+        #: (String? val) -> bool?
+        def given_flag(val)
+          val && boolean_val(val)
         end
 
         #: (untyped val) -> bool

@@ -4191,6 +4191,47 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], workbook.errors)
   end
 
+  test "the table styles, the palette, and the flags of cell formats in a stylesheet are read and written" do
+    elements = Xlsxrb::Elements
+    parts = [{ type: "wholeTable", dxf_id: 1 }, { type: "firstRowStripe", size: 2, dxf_id: 0 }]
+    table_styles = { default_table_style: "Mine", default_pivot_style: "PivotStyleLight16", styles: [{ name: "Mine", pivot: false, elements: parts }, { name: "None", elements: [] }] }
+    palette = elements::ColorPalette.new(indexed: %w[FF010203 FF040506], recent: [{ rgb: "FFABCDEF" }, { theme: 4, tint: 0.5 }])
+    workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
+    format = elements::CellFormat.new(number_format_id: 9, font_id: 0, fill_id: 0, border_id: 0)
+    formats = [format, format.with(quote_prefix: true, apply_number_format: false), format.with(pivot_button: true, apply_font: false, apply_fill: true)]
+    changed = workbook.styles.with(table_styles: elements::TableStyles.new(**table_styles), colors: palette, cell_formats: formats)
+    file = StringIO.new
+    Xlsxrb.write(file, workbook.with(styles: changed))
+    file.rewind
+    styles = Xlsxrb.load(file).styles
+    assert_equal(table_styles, styles.table_styles.to_h)
+    assert_equal([palette, %w[FF010203 FF040506], palette.recent], [styles.colors, styles.indexed_colors, styles.recent_colors.map(&:to_h)])
+    assert_equal([{ apply_number_format: true }, { quote_prefix: true }, { apply_number_format: true, pivot_button: true, apply_fill: true }],
+                 styles.cell_formats.map { |held| held.to_h.select { |_, value| value == true } })
+    assert_match('<xf numFmtId="9" fontId="0" fillId="0" borderId="0" applyNumberFormat="0" quotePrefix="1"/>', read_part(file.string, "xl/styles.xml"))
+    again = StringIO.new
+    Xlsxrb.write(again, Xlsxrb.load(file.tap(&:rewind)))
+    assert_equal(*[file, again].map { |written| read_part(written.string, "xl/styles.xml") })
+  end
+
+  test "a stylesheet without table styles and a palette is written without them" do
+    file = StringIO.new
+    Xlsxrb.write(file) { |w| w.sheet("S") { |s| s.row([1]) } }
+    styles = Xlsxrb.load(file.tap(&:rewind)).styles
+    assert_equal([[], [], {}], [styles.indexed_colors, styles.recent_colors, styles.table_styles.to_h.compact])
+    assert_not_match(/tableStyles|colors/, read_part(file.string, "xl/styles.xml"))
+  end
+
+  test "Styles takes an entry by the name of its reader and warns for one that is not written" do
+    styles = Xlsxrb::Elements::Styles.new
+    assert_equal({ 164 => "0.0" }, styles.with(number_formats: { 164 => "0.0" }).number_formats)
+    assert_equal({ num_fmts: { 164 => "0.0" } }, styles.with(number_formats: { 164 => "0.0" }).to_h)
+    assert_raise(ArgumentError) { styles.with(number_formats: {}, num_fmts: {}) }
+    warnings = capture_warnings { styles.with(font: [], fonts: []) }
+    assert_equal(["keyword :font for Elements::Styles is not written to the file. It will be rejected in version 0.4.0."], warnings.scan(/DEPRECATION\] (.*)$/).flatten)
+    assert_equal("", capture_warnings { Xlsxrb::Elements::Styles.new(fonts: [], colors: { indexed: %w[FF000000] }) })
+  end
+
   test "a sheet name is made of text in any encoding" do
     names = ["a:b".encode("UTF-16LE"), "\u65E5/\u672C".encode("Shift_JIS"), "\u65E5".b, "a\xFFb"]
     assert_equal(%w[a_b 日_本 日 a_b], names.map { |name| Xlsxrb.sanitize_sheet_name(name) })

@@ -2397,7 +2397,7 @@ module Xlsxrb
         fonts: @style_writer.fonts.dup,
         fills: @style_writer.fills.dup,
         borders: @style_writer.borders.dup,
-        xf_entries: @style_writer.xf_entries.dup,
+        cell_xfs: @style_writer.xf_entries.dup,
         num_fmts: @style_writer.num_fmts.dup,
         dxfs: @dxfs || []
       }

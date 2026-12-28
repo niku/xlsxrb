@@ -61,6 +61,7 @@
 - Asking a read sheet for the comment, link, threaded comments, or images of what is not a cell, such as `"S!A1"` or the row -1, warns and will raise `ArgumentError` in 0.4.0, as `sheet["S!A1"]` does. It returned nothing, or what is on another cell.
 - A `strict_excel_mode:` or `shared_strings:` that is neither true nor false warns and will raise `ArgumentError` in 0.4.0; `nil` turns off what is on by default. So does `max_uncompressed_size: false`, which is the default limit and not no limit.
 - A new `hyperlink:`, `comment:`, or `threaded_comments:` given to `Elements::Cell#with` warns and will raise `ArgumentError` in 0.4.0. The worksheet holds them, and only what `Elements::Worksheet#with` is given is written.
+- `Elements::Styles#with` and `.new` warn for an entry that is not written, such as `font:` for `fonts:`. It will raise `ArgumentError` in 0.4.0.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -135,6 +136,8 @@
 - A new value of a cell with a formula, as in `cell.with(value: 9)`, is written as the result of the formula; the file kept the old one without a word. `cell.with(value: 9, formula: nil)` replaces the formula. `raw_value` no longer keeps the text of the old value.
 - `Elements::Row#with(index:)` moves the cells of the row with it. They kept the old row, which Excel does not open. `Elements::Workbook#valid?` is false for a cell in another row, for rows or cells out of order, and for two cells in one place, none of which Excel opens; it was true.
 - `Elements::Workbook#valid?` and `#errors` find what Excel does not open and a builder refuses, also in a workbook that was read and changed: a second comment on a cell, a table whose header cells do not hold the names of its columns, a `style_index` that the styles do not have, a formula or a number format that Excel does not read, and the limits of data validations, conditional formats, sparklines, filters, sort states, tables, protected ranges, page setups, and texts. They reported such a workbook as valid. The contents of charts and pivot tables are still not checked there.
+- The styles of tables that a stylesheet defines, its default table and PivotTable styles, its palette, its recent colors, and the `quotePrefix` and `pivotButton` of a cell format are read by `Xlsxrb.load` and written by `Xlsxrb.write(workbook)`. `Styles#table_styles`, `#colors`, `#indexed_colors`, `#recent_colors`, `CellFormat#quote_prefix?`, and `#pivot_button?` returned nothing for a loaded workbook, and a table with a style of its own lost it when the workbook was written. The `apply…` flags of a cell format are written as the file had them. One that a format of `cell_style_formats` leaves out, which applies its part, is nil in `to_h` instead of false.
+- `Elements::Styles#with` and `.new` take `number_formats:`, the name of its reader. It was ignored, and only `num_fmts:` was written.
 
 ## [0.3.6] - 2026-12-28
 

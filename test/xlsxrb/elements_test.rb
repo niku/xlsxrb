@@ -5147,13 +5147,13 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(["FF000000"], palette.indexed)
     assert_equal([{ rgb: "FFFF0000" }], palette.recent)
     given = Xlsxrb::Elements::Styles.new({ colors: palette })
-    assert_same(palette, given.colors)
+    assert_equal([palette, { indexed_colors: palette.indexed, mru_colors: palette.recent }], [given.colors, given.to_h])
     from_hash = Xlsxrb::Elements::Styles.new({ colors: { indexed: ["FF000000"], mru: [{ rgb: "FFFF0000" }] } })
     assert_equal(palette, from_hash.colors)
     assert_same(from_hash.colors, from_hash.colors)
     assert_equal(Xlsxrb::Elements::ColorPalette.new, Xlsxrb::Elements::Styles.new.colors)
-    subclassed = Class.new(Xlsxrb::Elements::ColorPalette).new(indexed: ["FF000000"])
-    assert_same(subclassed, Xlsxrb::Elements::Styles.new({ colors: subclassed }).colors)
+    assert_equal([%w[FF111111], palette.recent], given.with(indexed_colors: %w[FF111111]).colors.then { |colors| [colors.indexed, colors.recent] })
+    assert_match(/\Aunknown keyword: :bogus for Xlsxrb::Elements::ColorPalette/, assert_raise(ArgumentError) { Xlsxrb::Elements::Styles.new({ colors: { bogus: 1 } }) }.message)
   end
 
   test "Styles is made from a copy of a Hash and compares by its data" do
@@ -10463,7 +10463,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([{}, true], types::Styles.new.to_h.then { |hash| [hash, hash.frozen?] })
 
     { fonts: [{ bogus: 1 }], fills: [{ bogus: 1 }], borders: [{ bogus: 1 }], cell_xfs: [{ bogus: 1 }], dxfs: [{ bogus: 1 }], cell_style_xfs: [{ bogus: 1 }],
-      cell_styles: [{ bogus: 1 }], table_styles: { bogus: 1 }, mru_colors: [{ bogus: 1 }], colors: { bogus: 1 } }.each do |key, value|
+      cell_styles: [{ bogus: 1 }], table_styles: { bogus: 1 }, mru_colors: [{ bogus: 1 }] }.each do |key, value|
       broken = types::Styles.new(key => value)
       assert_true(Ractor.shareable?(broken), key.to_s)
       messages = Array.new(2) { assert_raise(ArgumentError) { broken.public_send(styles_reader(key)) }.message }
