@@ -93,6 +93,11 @@ module Xlsxrb
       def initialize(row_index:, column_index:, value: nil, formula: nil, style: nil, style_index: nil, unmapped_data: nil, errors: nil, hyperlink: nil, comment: nil, raw_value: nil, number_format: nil, date1904: false, threaded_comments: nil)
         @row_index = row_index
         @column_index = column_index
+        # A formula given as the value, as a row of a builder takes it, is the formula of the cell.
+        if value.is_a?(Formula)
+          formula ||= value
+          value = value.cached_value
+        end
         @value = value
         @formula = self.class.normalize_formula(formula)
         @style = Elements.frozen_value(style)
@@ -350,6 +355,10 @@ module Xlsxrb
         revalidate = changes.key?(:row_index) || changes.key?(:column_index) || changes.key?(:value)
         if changes.key?(:value)
           new_value = changes[:value]
+          if new_value.is_a?(Formula)
+            changes[:formula] ||= new_value
+            new_value = changes[:value] = new_value.cached_value
+          end
           changes[:formula] = @formula.with(cached_value: new_value) if !changes.key?(:formula) && @formula.is_a?(Formula) && !@formula.cached_value.nil?
           changes[:raw_value] = nil unless changes.key?(:raw_value) || new_value.eql?(value)
         end

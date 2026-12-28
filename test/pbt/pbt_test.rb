@@ -421,7 +421,9 @@ class PbtTest < Test::Unit::TestCase
         cell = Xlsxrb::Elements::Cell.new(row_index: row_idx, column_index: col_idx, value: val)
 
         assert_true cell.valid?
-        assert_equal val, cell.value
+        # A formula given as the value is the formula of the cell, and its cached value the value.
+        assert_equal val.is_a?(Xlsxrb::Elements::Formula) ? val.cached_value : val, cell.value
+        assert_equal val, cell.formula if val.is_a?(Xlsxrb::Elements::Formula)
         assert_equal row_idx, cell.row_index
         assert_equal col_idx, cell.column_index
 

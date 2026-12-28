@@ -8199,6 +8199,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a formula given as the value of a cell is its formula" do
+    formula = Xlsxrb.formula("A1*3", cached_value: 6)
+    workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([2, 5, Xlsxrb.formula("A1*2", cached_value: 4)]) } }
+    sheet = workbook[0]
+    replaced = [sheet["A1"], sheet["B1"].with(value: formula), sheet["C1"].with(value: formula)]
+    replaced.last(2).each { |cell| assert_equal([6, formula, nil], [cell.value, cell.formula, cell.raw_value]) }
+    given = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 3, value: formula)
+    assert_equal([6, "A1*3"], [given.value, given.formula_expression])
+    changed = workbook.with(sheets: [sheet.with(rows: [sheet.rows[0].with(cells: [*replaced, given])])])
+    assert(changed.valid?)
+    assert_equal([nil, "A1*3", "A1*3", "A1*3"], Xlsxrb.load(StringIO.new(Xlsxrb.write(changed)))[0].rows[0].cells.map(&:formula_expression))
+    other = Xlsxrb.formula("A1*9")
+    assert_equal([6, other], [given.with(value: formula, formula: other).value, given.with(value: formula, formula: other).formula])
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

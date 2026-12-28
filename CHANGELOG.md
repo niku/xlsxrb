@@ -263,6 +263,7 @@
 - The bars of a chart with `grouping: :stacked` or `:percent_stacked` are drawn on each other. Without `overlap:`, Excel drew them next to each other, each at the height of its stack. `overlap: 0` gives the former chart.
 - `group_rows` in the block of a `group_rows(hidden: true)` hides its rows as well. They stayed visible in the middle of the hidden group. The documentation of `collapsed:` says what it does: it marks the row after a collapsed group, and `hidden: true` hides the rows of the group.
 - A text cell of the type "str" without a formula, as SheetJS writes texts, keeps the spaces around its text when it is read. `" 001 "` was read as `"001"`.
+- `Cell#with(value: Xlsxrb.formula(...))` and `Cell.new(value: Xlsxrb.formula(...))` give the cell the formula and its cached value, as a row of a builder takes it. Such a cell passed `valid?` and raised when the workbook was written.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
