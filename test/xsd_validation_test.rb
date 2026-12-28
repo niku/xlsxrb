@@ -2173,8 +2173,8 @@ class XsdValidationTest < Test::Unit::TestCase
       end
     end
     validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
-      assert_equal(["0", nil], drawing.xpath("//sp").map { |shape| shape["fLocksText"] })
-      assert_equal([{ "noGrp" => "0", "noRot" => "0" }], drawing.xpath("//spLocks").map { |node| node.attributes.transform_values(&:value) })
+      assert_equal(%w[0 0], drawing.xpath("//sp").map { |shape| shape["fLocksText"] })
+      assert_equal([{ "noGrp" => "0", "noRot" => "0" }] * 2, drawing.xpath("//spLocks").map { |node| node.attributes.transform_values(&:value) })
     end
     # The old keywords write 0 for the Integer 0, the value a shape holds for a false given in a nested keyword.
     zeros = { text: "x", f_locks_text: 0, no_rot: 0, text_rtl: 0, text_upright: 0, text_font: { bold: 0 } }

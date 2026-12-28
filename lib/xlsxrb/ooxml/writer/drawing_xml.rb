@@ -412,7 +412,7 @@ module Xlsxrb
           xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, shape[:edit_as]) }) do
             write_anchor_xml(xml, "from", shape[:from_column] || shape[:from_col], shape[:from_row], col_off: shape[:from_column_offset] || shape[:from_col_off] || 0, row_off: shape[:from_row_offset] || shape[:from_row_off] || 0)
             write_anchor_xml(xml, "to", shape[:to_column] || shape[:to_col], shape[:to_row], col_off: shape[:to_column_offset] || shape[:to_col_off] || 0, row_off: shape[:to_row_offset] || shape[:to_row_off] || 0)
-            xml.tag("xdr:sp", { macro: shape[:macro], textlink: shape[:textlink], fLocksText: shape_flag_attr(shape[:f_locks_text]), fPublished: (1 if shape[:published]) }) do
+            xml.tag("xdr:sp", { macro: shape[:macro], textlink: shape[:textlink], fLocksText: shape_lock_attr(shape[:f_locks_text]), fPublished: (1 if shape[:published]) }) do
               xml.tag("xdr:nvSpPr") do
                 xml.empty_tag(
                   "xdr:cNvPr",
@@ -424,13 +424,13 @@ module Xlsxrb
                     hidden: (1 if shape[:hidden])
                   }
                 )
-                if shape[:no_grp] || shape[:no_rot]
+                if [shape[:no_grp], shape[:no_rot]].any? { |lock| !lock.nil? }
                   xml.tag("xdr:cNvSpPr") do
                     xml.empty_tag(
                       "a:spLocks",
                       {
-                        noGrp: shape_flag_attr(shape[:no_grp]),
-                        noRot: shape_flag_attr(shape[:no_rot])
+                        noGrp: shape_lock_attr(shape[:no_grp]),
+                        noRot: shape_lock_attr(shape[:no_rot])
                       }
                     )
                   end
@@ -795,6 +795,12 @@ module Xlsxrb
           return 0 if value.eql?(0)
 
           1 if value
+        end
+
+        # A lock that is off is written as such, false too: the text of a shape is locked without it.
+        # : (untyped value) -> ::Integer?
+        def shape_lock_attr(value)
+          value == false ? 0 : shape_flag_attr(value)
         end
 
         # : (XmlBuilder xml, ::String tag, untyped font) -> void

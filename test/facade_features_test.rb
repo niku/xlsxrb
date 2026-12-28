@@ -5231,6 +5231,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the locks of a shape that are off are written, and stay off in a loaded workbook" do
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(text: "x", locks_text: false, no_group: false, no_rotation: false) } }
+    2.times do
+      drawing = zip_entry(bytes, "xl/drawings/drawing1.xml")
+      assert_include(drawing, 'fLocksText="0"')
+      assert_include(drawing, '<a:spLocks noGrp="0" noRot="0"/>')
+      bytes = Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))
+    end
+  end
+
   test "a range among the attributes of a value object stays one in to_h" do
     assert_equal({ manager: 1..2 }, Xlsxrb::Elements::AppProperties.new(manager: 1..2).to_h)
     assert_equal({ titles_of_parts: [1..2, { a: 1 }] }, Xlsxrb::Elements::AppProperties.new(titles_of_parts: [1..2, Struct.new(:a).new(1)]).to_h)

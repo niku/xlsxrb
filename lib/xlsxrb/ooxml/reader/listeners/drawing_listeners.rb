@@ -613,8 +613,8 @@ module Xlsxrb
             if @inside_sp && @current_shape
               # Versions up to 0.3.2 wrote the flag of xdr:sp here.
               @current_shape[:f_locks_text] = true if %w[1 true].include?(attributes["fLocksText"])
-              @current_shape[:no_grp] = true if %w[1 true].include?(attributes["noGrp"])
-              @current_shape[:no_rot] = true if %w[1 true].include?(attributes["noRot"])
+              @current_shape[:no_grp] = %w[1 true].include?(attributes["noGrp"]) if attributes["noGrp"]
+              @current_shape[:no_rot] = %w[1 true].include?(attributes["noRot"]) if attributes["noRot"]
             end
           when "srgbClr"
             assign_shape_color(attributes["val"]) if attributes["val"]

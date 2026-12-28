@@ -102,6 +102,10 @@ module Xlsxrb
         # : (untyped value) -> Integer?
         def shape_flag_attr: (untyped value) -> untyped
 
+        # A lock that is off is written as such, false too: the text of a shape is locked without it.
+        # : (untyped value) -> ::Integer?
+        def shape_lock_attr: (untyped value) -> untyped
+
         # : (XmlBuilder xml, ::String tag, untyped font) -> void
         def write_text_char_props_xml: (untyped xml, untyped tag, untyped font) -> untyped
 
