@@ -589,6 +589,14 @@ class OoxmlTest < Test::Unit::TestCase
     assert_equal(expected, b.to_s)
   end
 
+  test "XmlBuilder names a text with bytes that are no characters" do
+    builder = Xlsxrb::Ooxml::XmlBuilder
+    text = "a\xFF#{"b" * 70}"
+    message = "The text #{text[0, 60].inspect} has bytes that are no characters in UTF-8"
+    [builder.method(:escape), builder.method(:encode_xstring), builder.method(:valid_text!)].each { |call| assert_raise(ArgumentError.new(message)) { call.call(text) } }
+    assert_same(message, builder.valid_text!(message))
+  end
+
   test "XmlBuilder.escape correctly escapes XML special characters" do
     assert_equal("Tom &amp; Jerry", Xlsxrb::Ooxml::XmlBuilder.escape("Tom & Jerry"))
     assert_equal("&lt;tag&gt;", Xlsxrb::Ooxml::XmlBuilder.escape("<tag>"))

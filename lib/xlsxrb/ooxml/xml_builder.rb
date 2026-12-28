@@ -152,6 +152,17 @@ module Xlsxrb
       INVALID_XML_CHARS_RE = /[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/
       private_constant :INVALID_XML_CHARS_RE
 
+      # Returns +text+, or raises when it has bytes that are no characters, which no part can hold.
+      #
+      # @raise [ArgumentError]
+      # @api private
+      #: (String text) -> String
+      def self.valid_text!(text)
+        return text if text.valid_encoding?
+
+        raise ArgumentError, "The text #{text[0, 60].inspect} has bytes that are no characters in #{text.encoding}"
+      end
+
       # Escapes XML special characters in a string, and removes characters that XML 1.0
       # cannot hold, such as U+0001 and U+FFFE: a part that contains one is not well-formed.
       # Text of another encoding is written as UTF-8.
@@ -160,7 +171,7 @@ module Xlsxrb
       # @return [String]
       #: (untyped value) -> String
       def self.escape(value)
-        str = Utils.utf8_text(value.to_s)
+        str = valid_text!(Utils.utf8_text(value.to_s))
         str = str.gsub(INVALID_XML_CHARS_RE, "") if str.match?(INVALID_XML_CHARS_RE)
         str.match?(ESCAPE_RE) ? str.gsub(ESCAPE_RE, ESCAPE_MAP) : str
       end
@@ -199,7 +210,7 @@ module Xlsxrb
       # @return [String]
       #: (String value) -> String
       def self.encode_xstring(value)
-        return value unless value.match?(XSTRING_ENCODE_RE)
+        return value unless valid_text!(value).match?(XSTRING_ENCODE_RE)
 
         # The underscore is U+005F, so the same format gives _x005F_.
         value.gsub(XSTRING_ENCODE_RE) { |char| format("_x%04X_", char.ord) }

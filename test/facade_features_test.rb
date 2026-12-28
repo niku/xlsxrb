@@ -1938,6 +1938,36 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["'My S'!A2:A3", "'My S'!A1:B1"], [sheet.charts.first.series.first.to_h[:categories], sheet.sparkline_groups.first.sparklines.first.formula])
   end
 
+  test "names of tables, their columns, and pivot fields are taken in other encodings" do
+    sales, kind = %w[売上 種別].map { |text| text.encode(Encoding::Shift_JIS) }
+    write = lambda do |w|
+      w.sheet("S") do |s|
+        [[kind, "売上"], ["a", 1], ["b", 2]].each { |row| s.row(row) }
+        s.table("A1:B3", columns: [kind, { name: sales, totals_row_function: :sum }], name: sales)
+        s.pivot_table("A1:B3", row_fields: [kind], data_fields: [sales], destination: "E1")
+        s.pivot_table("A1:B3", row_fields: ["種別"], data_fields: [{ field: sales }], field_names: [kind, sales], destination: "H1")
+        s.data_validation("C1", list: ["é", sales])
+      end
+    end
+    [Xlsxrb.write(Xlsxrb.build(&write)), Xlsxrb.write(&write)].each do |file|
+      sheet = Xlsxrb.load(StringIO.new(file)).sheet(0)
+      assert_equal(["売上", %w[種別 売上]], [sheet.tables.first.name, sheet.tables.first.columns.map(&:name)])
+      assert_equal([[[0], [1]]] * 2, sheet.pivot_tables.map { |pivot| [pivot.row_fields, pivot.data_fields.map(&:field)] })
+      assert_equal('"é,売上"', sheet.data_validations.first.formula1)
+    end
+  end
+
+  test "a text with bytes that are no characters raises an error that names it" do
+    message = 'The text "a\xFFb" has bytes that are no characters in UTF-8'
+    assert_raise(ArgumentError.new(message)) { Xlsxrb.formula("a\xFFb") }
+    given = { comment: ->(s) { s.comment("A1", "a\xFFb") }, title: ->(s) { s.chart(:line, title: "a\xFFb", series: [{ values: "A1:A2" }]) },
+              formula: ->(s) { s.row([Xlsxrb.formula("A2", cached_value: "a\xFFb")]) }, rich_text: ->(s) { s.row([Xlsxrb.rich_text("a\xFFb")]) } }
+    given.each do |name, settings|
+      write = ->(w) { w.sheet("S", &settings) }
+      [-> { Xlsxrb.write(Xlsxrb.build(&write)) }, -> { Xlsxrb.write(&write) }].each { |call| assert_raise(ArgumentError.new(message), name.to_s, &call) }
+    end
+  end
+
   test "two keys for one column of a row give a warning" do
     calls = { [{ "A" => 1, 0 => 2 }] => /row has two keys for column A, and 1 is not written\. It will raise ArgumentError in version 0\.4\.0\./,
               [{ "b" => :x, B: nil }] => /row has two keys for column B, and :x is not written/,

@@ -1591,7 +1591,7 @@ module Xlsxrb
     def check_formula_expression!(expression, context, allow_empty:)
       raise ArgumentError, "#{context} expression must be a String (got #{expression.inspect})" unless expression.is_a?(String)
 
-      expression = Ooxml::Utils.utf8_text(expression)
+      expression = Ooxml::XmlBuilder.valid_text!(Ooxml::Utils.utf8_text(expression))
       return expression if allow_empty || !expression.delete_prefix("=").strip.empty?
 
       raise ArgumentError, "#{context} expression must not be empty (got #{expression.inspect})"

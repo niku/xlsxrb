@@ -63,6 +63,13 @@ module Xlsxrb
 
       INVALID_XML_CHARS_RE: ::Regexp
 
+      # Returns +text+, or raises when it has bytes that are no characters, which no part can hold.
+      #
+      # @raise [ArgumentError]
+      # @api private
+      # : (String text) -> String
+      def self.valid_text!: (String text) -> String
+
       # Escapes XML special characters in a string, and removes characters that XML 1.0
       # cannot hold, such as U+0001 and U+FFFE: a part that contains one is not well-formed.
       # Text of another encoding is written as UTF-8.

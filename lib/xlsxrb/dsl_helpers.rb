@@ -1669,8 +1669,8 @@ module Xlsxrb
       {
         ref: ref,
         columns: columns.map { |column| normalize_table_column(column) },
-        name: name&.to_s,
-        display_name: display_name&.to_s,
+        name: name && Ooxml::Utils.utf8_text(name.to_s),
+        display_name: display_name && Ooxml::Utils.utf8_text(display_name.to_s),
         style: style
       }.compact.merge(opts.to_h { |key, value| [key, key == :totals_row_count ? value.to_i : value] })
     end
@@ -1806,7 +1806,7 @@ module Xlsxrb
         column = validate_allowed_keywords(column, allowed: TABLE_COLUMN_KEYS, context: "table column", renamed: TABLE_COLUMN_KEYWORDS)
         validate_enum_fields!(column, { totals_row_function: :totals_row_function })
         warn_criterion_values(column, TABLE_COLUMN_VALUES, "table column")
-        column.slice(:name).each { |key, name| column[key] = name.to_s }
+        column.slice(:name).each { |key, name| column[key] = Ooxml::Utils.utf8_text(name.to_s) }
         others = [column.delete(:formula), column.delete(:data_formula)]
         formula = [column[:calculated_column_formula], *others].compact.first
         column[:calculated_column_formula] = formula_string(formula) unless formula.nil?
@@ -1814,7 +1814,7 @@ module Xlsxrb
         total.nil? ? column : { totals_row_function: :custom, **column, totals_row_formula: formula_string(total) }
       else
         warn_criterion_values({ name: column }, TABLE_COLUMN_VALUES, "table column")
-        column.to_s
+        Ooxml::Utils.utf8_text(column.to_s)
       end
     end
 
@@ -2661,6 +2661,7 @@ module Xlsxrb
 
       case list = opts.delete(:list)
       when Array
+        list = list.map { |item| item.is_a?(String) ? Ooxml::Utils.utf8_text(item) : item }
         warn_list_items(list)
         warn_unwritten_value("list: of a data validation has no item, and Excel accepts no value") if list.empty?
         warn_unwritten_value("list: of a data validation is not written next to formula1:; give one of them") if opts[:formula1]
@@ -8062,7 +8063,7 @@ module Xlsxrb
       case field when Integer then return field end
       raise ArgumentError, "pivot table field #{field.inspect} is a name; pass field_names: to resolve it" unless field_names
 
-      index = field_names.index(field.to_s)
+      index = field_names.index(Ooxml::Utils.utf8_text(field.to_s))
       raise ArgumentError, "pivot table field #{field.inspect} is not in field_names #{field_names}" unless index
 
       index
@@ -8438,6 +8439,7 @@ module Xlsxrb
       reject_value("pivot_table field_names", "an Array of names", field_names) unless field_names.nil? || field_names.is_a?(Array)
       opts[:pivot_table_style] = normalize_pivot_table_style(opts.fetch(:pivot_table_style)) if opts.key?(:pivot_table_style)
       source_ref = second_range(pivot_source_ref!(source_ref), opts.delete(:source_ref), "pivot_table") { |given| pivot_source_ref!(given) }
+      field_names = field_names&.map { |given| given.is_a?(String) ? Ooxml::Utils.utf8_text(given) : given }
       field_names ||= pivot_header_names(source_ref, &header) if header
       targets = { ref: ref, **opts.slice(:dest_ref, :destination) }.compact.to_h { |key, range| [key, range_ref!(range, context: "pivot_table #{key}")] }
       ref = targets.delete(:ref)

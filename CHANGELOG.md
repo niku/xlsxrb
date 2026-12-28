@@ -32,6 +32,7 @@
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.
+- - A text with bytes that are no characters raises `ArgumentError` with the text, as a cell does. The message was "invalid byte sequence in UTF-8", and `Xlsxrb.formula` raised `Encoding::CompatibilityError`.
 
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.
@@ -232,6 +233,7 @@
 - - An item with a double quote in `list:` of a data validation is written so that Excel opens the file. The quote ended the text of the list, and Excel did not open the file.
 - - The cells of a series of a chart and the data range of a sparkline can be given without a sheet, as in `values: "B2:B3"`. They are those of the sheet that shows them, as the source of a pivot table is. Excel showed no data for such a series, and did not open a file with such a sparkline.
 - - Workbooks with many defined names, sheets, or styles are written in a time that grows with their number, not with its square. 2,000 defined names took 17 seconds and take 0.1 seconds.
+- - The name and the columns of a table, the fields of a pivot table, and the items in `list:` of a data validation can be given in another encoding than UTF-8, as other texts can. They raised `Encoding::CompatibilityError`, or the field was not found.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
