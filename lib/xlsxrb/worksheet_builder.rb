@@ -541,7 +541,8 @@ module Xlsxrb
     #
     # @param type [Symbol, nil] Optional chart type (e.g. :bar, :line).
     # @param options [Hash] Chart configuration options. A chart has a legend at the right unless `legend:`
-    #   says otherwise; `legend: false` leaves it out.
+    #   says otherwise; `legend: false` leaves it out. The cells of a series without a sheet, such as
+    #   "B2:B5", are those of this sheet.
     #   `width_emu:` and `height_emu:` give a size in EMUs in place of `to_column:` and `to_row:`.
     # @yield [builder]
     # @yieldparam builder [Xlsxrb::ChartBuilder]
@@ -563,7 +564,7 @@ module Xlsxrb
       DslHelpers.warn_bar_chart_without_direction(options)
       DslHelpers.warn_chart_line_tokens(options)
       DslHelpers.warn_renamed_values(:chart, options)
-      options = DslHelpers.held_chart_keywords(options)
+      options = DslHelpers.chart_of_sheet(DslHelpers.held_chart_keywords(options), @name)
       DslHelpers.warn_chart_values(options)
       DslHelpers.warn_unused_chart_keywords(options)
       ExcelInput.check_chart(options) if @strict_excel_mode
@@ -882,8 +883,8 @@ module Xlsxrb
 
     # Adds a sparkline group to the sheet.
     #
-    # @param sparklines [Array<Hash>] List of { formula:, sqref: } items. The data range names
-    #   its sheet, as in "Sheet1!A1:E1": Excel does not open a file without it.
+    # @param sparklines [Array<Hash>] List of { formula:, sqref: } items. A data range
+    #   without a sheet, such as "A1:E1", is that of this sheet.
     # @param type [Symbol, nil] :line (default), :column, or :stacked.
     # @param opts [Hash] Color and formatting options.
     # @return [void]
@@ -897,7 +898,7 @@ module Xlsxrb
           DslHelpers::SPARKLINE_GROUP_ENUMS
         )
       )
-      sparklines = DslHelpers.sparkline_entries(sparklines)
+      sparklines = DslHelpers.sparklines_of_sheet(DslHelpers.sparkline_entries(sparklines), @name)
       DslHelpers.warn_sparklines_without_data(sparklines)
       ExcelInput.check_sparklines(sparklines) if @strict_excel_mode
       group = { sparklines: sparklines }

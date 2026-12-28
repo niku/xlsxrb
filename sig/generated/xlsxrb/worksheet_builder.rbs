@@ -191,7 +191,8 @@ module Xlsxrb
     #
     # @param type [Symbol, nil] Optional chart type (e.g. :bar, :line).
     # @param options [Hash] Chart configuration options. A chart has a legend at the right unless `legend:`
-    #   says otherwise; `legend: false` leaves it out.
+    #   says otherwise; `legend: false` leaves it out. The cells of a series without a sheet, such as
+    #   "B2:B5", are those of this sheet.
     #   `width_emu:` and `height_emu:` give a size in EMUs in place of `to_column:` and `to_row:`.
     # @yield [builder]
     # @yieldparam builder [Xlsxrb::ChartBuilder]
@@ -379,8 +380,8 @@ module Xlsxrb
 
     # Adds a sparkline group to the sheet.
     #
-    # @param sparklines [Array<Hash>] List of { formula:, sqref: } items. The data range names
-    #   its sheet, as in "Sheet1!A1:E1": Excel does not open a file without it.
+    # @param sparklines [Array<Hash>] List of { formula:, sqref: } items. A data range
+    #   without a sheet, such as "A1:E1", is that of this sheet.
     # @param type [Symbol, nil] :line (default), :column, or :stacked.
     # @param opts [Hash] Color and formatting options.
     # @return [void]

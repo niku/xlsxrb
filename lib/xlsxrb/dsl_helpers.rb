@@ -2834,6 +2834,47 @@ module Xlsxrb
       end
     end
 
+    # A run of whole columns or rows, which the data of a chart or a sparkline can be.
+    WHOLE_LINES = /\A(?:\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}|\$?\d{1,7}:\$?\d{1,7})\z/
+    private_constant :WHOLE_LINES
+
+    # Returns the reference +cells+ to the data of a chart or a sparkline with the sheet it is on: cells
+    # without a sheet are those of the sheet +name+. Excel shows no data for a reference without a sheet.
+    # Everything else, such as a name, is returned as it is.
+    #
+    # @api private
+    #: (untyped cells, String? name) -> untyped
+    def self.cells_of_sheet(cells, name)
+      return cells unless name && text?(cells)
+
+      reference = cells.to_s.delete_prefix("=")
+      canonical_range(reference) || reference.match?(WHOLE_LINES) ? "#{quote_sheet_name(name)}!#{reference}" : cells
+    end
+
+    # Returns the sparklines that {sparkline_entries} returned with the sheet of their data, as {cells_of_sheet} does.
+    #
+    # @api private
+    #: (untyped sparklines, String? name) -> untyped
+    def self.sparklines_of_sheet(sparklines, name)
+      sparklines&.map do |entry|
+        cells = entry.to_h[:formula]
+        placed = cells_of_sheet(cells, name)
+        placed.equal?(cells) ? entry : { **entry.to_h, formula: placed }
+      end
+    end
+
+    # Returns the keywords of a chart, as {held_chart_keywords} returned them, with the sheet of the
+    # data of each series, as {cells_of_sheet} does.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] options, String? name) -> Hash[Symbol, untyped]
+    def self.chart_of_sheet(options, name)
+      series = options[:series]
+      return options unless series.is_a?(Array)
+
+      options.merge(series: series.map { |entry| entry.to_h { |key, value| [key, CHART_REFERENCES.include?(key) ? cells_of_sheet(value, name) : value] } })
+    end
+
     # Returns the link that hyperlink is given as it keeps it for a sheet, and warns for a value of
     # a type that the link does not take. A link that is a value object gives the options as well.
     #

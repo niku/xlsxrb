@@ -1910,6 +1910,34 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_empty(capture_warnings { Xlsxrb.build(&known) } + capture_warnings { Xlsxrb.write(&known) })
   end
 
+  test "the data of a chart and of a sparkline without a sheet is on the sheet that shows it" do
+    series = { categories: "A2:A3", values: "=$B$2:$B$3", name: "B1" }
+    given = { "A1:B1" => "'My S'!A1:B1", :B2 => "'My S'!B2", "B:B" => "'My S'!B:B", "$2:$2" => "'My S'!$2:$2", "Other!A1:B1" => "Other!A1:B1", "sales" => "sales" }
+    write = lambda do |w|
+      w.sheet("My S") do |s|
+        [%w[a b], ["x", 1], ["y", 2]].each { |row| s.row(row) }
+        s.chart(type: :column, series: [series])
+        s.chart(:bubble) { |chart| chart.series(categories: "A2:A3", values: "B2:B3", bubble_size_ref: "Other!C1:C2") }
+        s.sparkline_group(sparklines: [Xlsxrb::Elements::Sparkline.new(formula: "A3:B3", sqref: "D9"), *given.keys.map.with_index { |cells, row| { sqref: "D#{row + 1}", formula: cells } }])
+      end
+      w.sheet("Other")
+    end
+    write_streamed = ->(w) { w.sheet("My S") { |s| s.chart(type: :column, series: [series]) || s.sparkline_group(sparklines: [{ sqref: "D1", formula: "A1:B1" }]) } }
+    streamed = nil
+    built = Xlsxrb.build(&write)
+    assert_empty(capture_warnings { streamed = Xlsxrb.write(&write_streamed) })
+    [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))].each do |book|
+      sheet = book.sheet(0)
+      first, second = sheet.charts.map { |chart| chart.series.first.to_h }
+      assert_equal(["'My S'!A2:A3", "'My S'!$B$2:$B$3", "B1"], first.values_at(:categories, :values, :name))
+      assert_equal("'My S'!B2:B3", second[:values])
+      assert_include(second.values, "Other!C1:C2")
+      assert_equal(["'My S'!A3:B3", *given.values], sheet.sparkline_groups.first.sparklines.map(&:formula))
+    end
+    sheet = Xlsxrb.load(StringIO.new(streamed)).sheet(0)
+    assert_equal(["'My S'!A2:A3", "'My S'!A1:B1"], [sheet.charts.first.series.first.to_h[:categories], sheet.sparkline_groups.first.sparklines.first.formula])
+  end
+
   test "two keys for one column of a row give a warning" do
     calls = { [{ "A" => 1, 0 => 2 }] => /row has two keys for column A, and 1 is not written\. It will raise ArgumentError in version 0\.4\.0\./,
               [{ "b" => :x, B: nil }] => /row has two keys for column B, and :x is not written/,

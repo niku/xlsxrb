@@ -119,8 +119,8 @@ class ExcelInputTest < Test::Unit::TestCase
       s.data_validation("A1", type: :list, list: ["a b;", "c" * 1000])
       s.data_validation("A1", type: :custom, formula1: "A1>1")
     end
-    assert_refused('The formula "A1:B1" of a sparkline names a cell without its sheet', 'The formula "S!$A$" of a sparkline has a "$" without a reference') do |s, _w|
-      s.sparkline_group(sparklines: [{ sqref: "C1", formula: "A1:B1" }, { sqref: "C2", formula: "S!$A$" }, { sqref: "C3", formula: "S!A1:B1" }])
+    assert_refused('The formula "A1+B1" of a sparkline names a cell without its sheet', 'The formula "S!$A$" of a sparkline has a "$" without a reference') do |s, _w|
+      s.sparkline_group(sparklines: [{ sqref: "C1", formula: "A1+B1" }, { sqref: "C2", formula: "S!$A$" }, { sqref: "C3", formula: "S!A1:B1" }])
     end
     assert_refused('The formula "$A$1:$B$2" of the defined name nm names a cell without its sheet') { |_s, w| w.defined_name("nm", "A1:B2") && w.defined_name("ok", "A1:B2", sheet: "S") }
   end
@@ -141,9 +141,9 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_equal('has "g" next to digits and not in quotes', Xlsxrb::ExcelInput.number_format_problem("0 kg".encode(Encoding::UTF_16LE)))
     assert_nil(Xlsxrb::ExcelInput.length_problem(:tooltip, ("表" * 255).b))
     assert_equal("has 256 characters, more than 255", Xlsxrb::ExcelInput.length_problem(:tooltip, ("表" * 256).encode(Encoding::UTF_16LE)))
-    assert_refused('The formula "A1" of a sparkline names a cell without its sheet', 'The formula "B1" of a sparkline names a cell without its sheet') do |s, _w|
-      s.sparkline_group(sparklines: [Xlsxrb::Elements::Sparkline.new(formula: "A1", sqref: "C1"), { sqref: "C2", formula: "B1" }])
-    end
+    # A loaded sheet can hold a sparkline whose cells have no sheet.
+    group = Xlsxrb::Elements::SparklineGroup.new(sparklines: [Xlsxrb::Elements::Sparkline.new(formula: "A1", sqref: "C1")])
+    assert_equal(['The formula "A1" of a sparkline names a cell without its sheet'], Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_sparklines(group.sparklines) })
   end
 
   test "a build and a stream warn about a text that is too long for Excel, counted as Excel does" do

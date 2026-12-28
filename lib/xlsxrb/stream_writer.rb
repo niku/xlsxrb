@@ -1031,8 +1031,8 @@ module Xlsxrb
       # @example
       #   s.sparkline_group(sparklines: [{ formula: "Sheet1!A1:E1", sqref: "F1" }], type: :line)
       #
-      # @param sparklines [Array<Hash, String>] Array of { formula:, sqref: } hashes. The
-      #   data range names its sheet, as in "Sheet1!A1:E1": Excel does not open a file without it. A String
+      # @param sparklines [Array<Hash, String>] Array of { formula:, sqref: } hashes. A
+      #   data range without a sheet, such as "A1:E1", is that of this sheet. A String
       #   is the cell of a sparkline that is written without a data range, as in Xlsxrb.build.
       # @param type [Symbol, nil] :line (default), :column, or :stacked.
       # @param opts [Hash] Additional sparkline options.
@@ -2764,7 +2764,7 @@ module Xlsxrb
       DslHelpers.warn_bar_chart_without_direction(options)
       DslHelpers.warn_chart_line_tokens(options)
       DslHelpers.warn_renamed_values(:chart, options)
-      options = DslHelpers.held_chart_keywords(options)
+      options = DslHelpers.chart_of_sheet(DslHelpers.held_chart_keywords(options), @current_sheet)
       DslHelpers.warn_chart_values(options)
       DslHelpers.warn_unused_chart_keywords(options)
       ExcelInput.check_chart(options) if @strict_excel_mode
@@ -2945,7 +2945,7 @@ module Xlsxrb
           DslHelpers::SPARKLINE_GROUP_ENUMS
         )
       )
-      sparklines = DslHelpers.sparkline_entries(sparklines)
+      sparklines = DslHelpers.sparklines_of_sheet(DslHelpers.sparkline_entries(sparklines), @current_sheet)
       DslHelpers.warn_sparklines_without_data(sparklines)
       ExcelInput.check_sparklines(sparklines) if @strict_excel_mode
       group = { sparklines: sparklines }
