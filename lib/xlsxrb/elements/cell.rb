@@ -255,7 +255,6 @@ module Xlsxrb
           errors == other.errors &&
           hyperlink == other.hyperlink &&
           comment == other.comment &&
-          raw_value == other.raw_value &&
           @format_code == other.number_format &&
           threaded_comments == other.threaded_comments
       end
@@ -275,12 +274,13 @@ module Xlsxrb
         compared_attributes.hash
       end
 
-      # The attributes that make two cells the same key.
+      # The attributes that make two cells the same key. The raw value is how a file spells the value, as
+      # 1E-3 for 0.001, and makes no other cell.
       #
       # @api private
       #: () -> Array[untyped]
       def compared_attributes
-        [row_index, column_index, value, formula, @style, style_index, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments]
+        [row_index, column_index, value, formula, @style, style_index, unmapped_data, errors, hyperlink, comment, @format_code, threaded_comments]
       end
       protected :compared_attributes
 

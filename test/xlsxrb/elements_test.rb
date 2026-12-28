@@ -8309,7 +8309,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", quiet)
   end
 
-  test "Cell#== and #hash compare every attribute, and == takes a cell of a subclass and no other object" do
+  test "Cell#== and #hash compare every attribute but the raw value, and == takes a cell of a subclass and no other object" do
     given = {
       row_index: 1, column_index: 2, value: 3, formula: "A1", style: :bold, style_index: 4, unmapped_data: { u: 1 }, errors: ["e"],
       hyperlink: "http://a", comment: "c", raw_value: "3", number_format: "0.0", threaded_comments: [{ ref: "C2", text: "t" }]
@@ -8320,12 +8320,14 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([true, true, true], [cell == same, cell.eql?(same), cell.hash == same.hash])
     changes = {
       row_index: 2, column_index: 3, value: 4, formula: "B1", style: :italic, style_index: 5, unmapped_data: { u: 2 }, errors: ["f"],
-      hyperlink: "http://b", comment: "d", raw_value: "4", number_format: "0.00", threaded_comments: []
+      hyperlink: "http://b", comment: "d", number_format: "0.00", threaded_comments: []
     }
     changes.each do |key, value|
       other = make.call(Xlsxrb::Elements::Cell, key => value)
       assert_equal([false, false, false], [cell == other, cell.eql?(other), cell.hash == other.hash], key.inspect)
     end
+    respelled = make.call(Xlsxrb::Elements::Cell, raw_value: "3.0")
+    assert_equal([true, true, true], [cell == respelled, cell.eql?(respelled), cell.hash == respelled.hash])
     assert_true(cell == make.call(Class.new(Xlsxrb::Elements::Cell)))
     assert_equal([false, false, false], [cell == nil, cell == cell.to_h, cell == Object.new]) # rubocop:disable Style/NilComparison
   end

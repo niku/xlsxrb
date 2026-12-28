@@ -9236,6 +9236,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["filter_columns 1 is beside the auto_filter B1:B3, and filters nothing"], errors.call(auto_filter: "B1:B3"))
   end
 
+  test "cells of the same value are equal however a file spells it" do
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([0.001]) } }
+    file = rewrite_entry(bytes, "xl/worksheets/sheet1.xml") { |xml| xml.sub("<v>0.001</v>", "<v>1E-3</v>") }
+    cells = [bytes, file].map { |given| Xlsxrb.load(StringIO.new(given))[0]["A1"] }
+    assert_equal(["0.001", "1E-3"], cells.map(&:raw_value))
+    assert_equal(1, cells.uniq.size)
+    assert_equal(*cells)
+    assert_equal(cells[0], cells[0].with(value: 5).with(value: 0.001))
+    assert_not_equal(cells[0], cells[0].with(value: 5))
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
