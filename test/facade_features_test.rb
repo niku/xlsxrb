@@ -5385,6 +5385,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the box of a comment on the last cells of a sheet is inside the sheet" do
+    { "XFD1" => "16381, 15, 0, 10, 16383, 15, 4, 4", "A1048576" => "1, 15, 1048571, 10, 3, 15, 1048575, 4", "XFC1048572" => "16381, 15, 1048571, 10, 16383, 15, 1048575, 4",
+      "XFA1048571" => "16381, 15, 1048570, 10, 16383, 15, 1048574, 4" }.each do |cell, box|
+      bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.comment(cell, "t") } }
+      assert_include(zip_entry(bytes, "xl/drawings/vmlDrawing1.vml"), "<x:Anchor>#{box}</x:Anchor>")
+      assert_nil(Xlsxrb.load(StringIO.new(bytes)).sheet(0).comments.first.from_row)
+    end
+  end
+
   test "column warns for a custom width without a width" do
     message = "column custom_width: true is not written without width:. It will raise ArgumentError in version 0.4.0."
     { { custom_width: true } => [message], { custom_width: true, width: 12 } => [], { width: 12 } => [] }.each do |options, expected|

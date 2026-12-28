@@ -93,6 +93,7 @@
 - A number given as `formula1:` or `formula2:` of `data_validation`, as `text:` of `conditional_format` or `shape`, or as `revision:` of `core_properties` is held as the String that the file has, as in a loaded workbook. `true` and `false` in a formula are written as `TRUE` and `FALSE`.
 - A built workbook holds the settings of its sheets, tables, rules, and shapes as the workbook read back from its file does: `nil` for a flag that the file leaves out because it has its default value, for an empty text, and for an empty list. The predicates, such as `grid_lines?`, return what they returned.
 - `threaded_comment` takes a `Date` or a `DateTime` as `created:`. It wrote the time of the call for them. A built comment holds `id:` and `parent_id:` in the form of the file, in braces and capital letters.
+- Excel opens a file with a comment on one of the last cells of a sheet, such as `XFD1` or `A1048576`. The box of the comment ended outside the sheet.
 
 ## [0.3.6] - 2026-12-28
 

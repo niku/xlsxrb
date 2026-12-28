@@ -1682,7 +1682,8 @@ module Xlsxrb
       def visible?: () -> bool
 
       # The anchor of a comment box without an explicit anchor: next to the cell at the
-      # 0-based +column+ and +row+, two columns wide and four rows high.
+      # 0-based +column+ and +row+, two columns wide and four rows high. Next to the last cells of
+      # a sheet it starts so much earlier that it ends in the sheet, as Excel opens no other file.
       #
       # @param column [Integer]
       # @param row [Integer]

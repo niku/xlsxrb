@@ -2466,7 +2466,8 @@ module Xlsxrb
       end
 
       # The anchor of a comment box without an explicit anchor: next to the cell at the
-      # 0-based +column+ and +row+, two columns wide and four rows high.
+      # 0-based +column+ and +row+, two columns wide and four rows high. Next to the last cells of
+      # a sheet it starts so much earlier that it ends in the sheet, as Excel opens no other file.
       #
       # @param column [Integer]
       # @param row [Integer]
@@ -2474,7 +2475,9 @@ module Xlsxrb
       # @api private
       #: (Integer column, Integer row) -> Array[Integer]
       def self.default_anchor(column, row)
-        [column + 1, 15, row, 10, column + 3, 15, row + 4, 4]
+        from_column = [column + 1, MAX_COLUMN - 3].min
+        from_row = [row, MAX_ROW - 5].min
+        [from_column, 15, from_row, 10, from_column + 2, 15, from_row + 4, 4]
       end
 
       # Returns whether the comment has no text.
