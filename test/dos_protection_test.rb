@@ -539,6 +539,7 @@ class DosProtectionTest < Test::Unit::TestCase
   end
 
   test "print areas and titles of many sheets are found in time proportional to the sheets" do
+    omit "RBS runtime checks take longer than the limit of this test" if defined?(RBS::Test)
     file = Xlsxrb.write do |w|
       1500.times do |i|
         w.sheet("S#{i}") do |s|

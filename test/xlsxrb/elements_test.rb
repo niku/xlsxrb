@@ -119,6 +119,7 @@ class ElementsTest < Test::Unit::TestCase
   # --- Cell ---
 
   test "Worksheet finds a row and a cell without looking at the others, and the first of two at one place" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     elements = Xlsxrb::Elements
     looked_at = 0
     counted = Class.new(elements::Row) do

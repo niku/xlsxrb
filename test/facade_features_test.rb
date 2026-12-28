@@ -8122,6 +8122,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a solid fill with a background color alone warns, because Excel does not show it" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     warned = ->(&block) { capture_warnings { Xlsxrb::StyleBuilder.new("x").tap(&block) }.scan("background_color: of a solid fill").size }
     assert_equal([1, 1], [warned.call { |s| s.fill(background_color: "FF0000") }, warned.call { |s| s.fill = { pattern_type: :solid, background_color: "FF0000" } }])
     assert_equal([0, 0], [warned.call { |s| s.fill(background_color: "FF0000", foreground_color: "00FF00") }, warned.call { |s| s.fill(pattern_type: :gray125, background_color: "FF0000") }])
@@ -8234,6 +8235,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "the links of a sheet are found whatever way their cells are written" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     sheet = Xlsxrb.build { |w| w.sheet("S") { |s| s.row(%w[a b]) } }[0].with(hyperlinks: { "a1" => "https://example.com/a", "$B$1": "https://example.com/b" })
     assert_equal(%w[A1 B1], sheet.hyperlinks.keys)
     assert_equal(%w[https://example.com/a https://example.com/b], %w[A1 B1].map { |ref| sheet[ref].hyperlink.url })

@@ -32,6 +32,7 @@ class RubyLspAddonTest < Test::Unit::TestCase
 
   # The parameters shown for a method are those it takes, in its order.
   def test_shown_parameters_match_the_methods
+    omit "Under RBS runtime checks a method has the parameters of their wrapper" if defined?(RBS::Test)
     listener = RubyLsp::Xlsxrb::CompletionListener
     { STREAM_WRITER_ITEMS: Xlsxrb::StreamWriter, WORKBOOK_BUILDER_ITEMS: Xlsxrb::WorkbookBuilder, WORKSHEET_PROXY_ITEMS: Xlsxrb::WorksheetBuilder }.each do |items, owner|
       listener.const_get(items).each do |item|
@@ -49,6 +50,7 @@ class RubyLspAddonTest < Test::Unit::TestCase
   end
 
   def test_shown_examples_of_sheet_methods_run
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     examples = RubyLsp::Xlsxrb::CompletionListener::WORKSHEET_PROXY_ITEMS.filter_map { |item| item[:documentation][/```ruby\n(.*)\n```/m, 1] || item[:documentation][/`(s\.\w+[ (].*?)`\)/, 1] }
     assert_operator(examples.size, :>=, 12)
     examples.each do |code|
