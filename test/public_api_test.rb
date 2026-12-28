@@ -3221,6 +3221,37 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal({ odd_header: "test" }, wb.sheet(0).header_footer.to_h)
   end
 
+  test "a loaded chart keeps the settings of its secondary value axis apart from the primary one" do
+    settings = {
+      title: { text: "Rate", rotation: 45, fill: { color: "FF0000" }, line: { color: "00FF00", width: 2, dash: :dash }, font: { name: "Arial", size: 1200, bold: true, italic: true, color: "0000FF" } },
+      position: :right, major_gridlines: true, minor_gridlines: true, number_format: "0.0", orientation: :max_min, delete: true,
+      min: 1.0, max: 9.0, major_unit: 2.0, minor_unit: 1.0, log_base: 10.0, crosses: :min, cross_between: :mid_category,
+      major_tick_mark: :cross, minor_tick_mark: :in, tick_label_position: :high, label_rotation: 30,
+      font: { name: "Arial", size: 9, bold: true, italic: true, color: "0000FF" }, fill: { color: "FFFF00" }, line: { color: "00FFFF", dash: :dot },
+      display_units: { built_in_unit: :thousands, label: { number_format: "0", fill: { color: "FF00FF" }, line: { color: "00FF00", width: 1, dash: :dash }, font: { size: 8 } } }
+    }
+    series = [{ values: "S!$A$1:$A$3" }, { values: "S!$B$1:$B$3", secondary_axis: true }]
+    chart_xml = lambda do |bytes|
+      Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/charts/chart1.xml") }
+    end
+    [settings, { title: { text: "Rate", fill: { none: true } }, fill: { none: true }, crosses_at: 2.0, display_units: { label: { fill: { none: true } } } }].each do |axis|
+      bytes = Xlsxrb.write(Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          3.times { |i| s.row([i, i * 2]) }
+          s.chart(:line, series: series, secondary_value_axis: axis)
+        end
+      end)
+      written = chart_xml.call(bytes)
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal(written, chart_xml.call(Xlsxrb.write(loaded)))
+      read = nil
+      Xlsxrb.read(StringIO.new(bytes)) { |sheet| read = sheet.charts }
+      assert_equal(loaded.sheet("S").charts.map(&:to_h), read.map(&:to_h))
+      primary = loaded.sheet("S").charts.first.to_h.select { |key, _| key.start_with?("val_axis_") }
+      assert_equal({ val_axis_delete: false, val_axis_orientation: :min_max, val_axis_pos: :left }, primary)
+    end
+  end
+
   test "load and read find the settings of a worksheet whose elements have a namespace prefix" do
     png = ["89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c6300010000050001"].pack("H*")
     bytes = Xlsxrb.write(Xlsxrb.build do |w|

@@ -1114,6 +1114,19 @@ module Xlsxrb
       class ChartTypeListener
         include REXML::SAX2Listener
 
+        SECONDARY_VALUE_AXIS_SETTINGS = %i[
+          sec_val_axis_title sec_val_axis_title_font sec_val_axis_title_fill sec_val_axis_title_no_fill
+          sec_val_axis_title_line_color sec_val_axis_title_line_width sec_val_axis_title_line_dash sec_val_axis_title_rotation
+          sec_val_axis_major_gridlines sec_val_axis_minor_gridlines sec_val_axis_delete sec_val_axis_orientation
+          sec_val_axis_num_fmt sec_val_axis_major_tick_mark sec_val_axis_minor_tick_mark sec_val_axis_tick_lbl_pos
+          sec_val_axis_crosses sec_val_axis_crosses_at sec_val_axis_cross_between
+          sec_val_axis_major_unit sec_val_axis_minor_unit sec_val_axis_disp_units
+          sec_val_axis_scaling_max sec_val_axis_scaling_min sec_val_axis_log_base sec_val_axis_pos
+          sec_val_axis_label_rotation sec_val_axis_font sec_val_axis_fill sec_val_axis_no_fill
+          sec_val_axis_line_color sec_val_axis_line_width sec_val_axis_line_dash
+        ].freeze
+        private_constant :SECONDARY_VALUE_AXIS_SETTINGS
+
         attr_reader :title, :title_overlay, :title_font,
                     :title_fill_color, :title_no_fill, :title_line_color, :title_line_width, :title_line_dash,
                     :series, :legend, :data_labels, :cat_axis_title, :val_axis_title,
@@ -1559,6 +1572,12 @@ module Xlsxrb
           @val_axis_font = nil
         end
 
+        # Returns the settings of the secondary value axis that the chart holds, by the keyword of
+        # the writer. A setting that is not in the file is left out.
+        def secondary_value_axis_settings
+          SECONDARY_VALUE_AXIS_SETTINGS.to_h { |key| [key, public_send(key)] }.reject { |key, value| value.nil? || (value == false && key != :sec_val_axis_delete) }
+        end
+
         def start_element(_uri, local_name, qname, attributes)
           name = element_name(local_name, qname)
           if CHART_TYPES.include?(name)
@@ -1933,17 +1952,12 @@ module Xlsxrb
                 if @inside_cat_ax
                   @cat_axis_title_line_width = lw
                 elsif @inside_val_ax
-                  @val_axis_title_line_width = lw
+                  assign_val_axis(:title_line_width, lw)
                 end
               end
             elsif @inside_disp_units_lbl_sp_pr
               @inside_disp_units_lbl_ln = true
-              if attributes["w"]
-                du = @val_axis_disp_units
-                du = du.is_a?(String) ? { built_in_unit: du } : {} unless du.is_a?(Hash)
-                @val_axis_disp_units = du
-                (du[:label] ||= {})[:line_width] = attributes["w"].to_i / 12_700.0
-              end
+              val_axis_disp_units_label[:line_width] = attributes["w"].to_i / 12_700.0 if attributes["w"]
             elsif @inside_gridlines_sp_pr
               @inside_gridlines_ln = true
               if attributes["w"] && @gridlines_target
@@ -1961,7 +1975,7 @@ module Xlsxrb
                 if @inside_cat_ax
                   @cat_axis_line_width = attributes["w"].to_i
                 elsif @inside_val_ax
-                  @val_axis_line_width = attributes["w"].to_i
+                  assign_val_axis(:line_width, attributes["w"].to_i)
                 end
               end
             elsif @inside_wall_sp_pr
@@ -2044,18 +2058,15 @@ module Xlsxrb
               if @inside_cat_ax
                 @cat_axis_title_line_dash = attributes["val"]
               elsif @inside_val_ax
-                @val_axis_title_line_dash = attributes["val"]
+                assign_val_axis(:title_line_dash, attributes["val"])
               end
             elsif @inside_disp_units_lbl_ln && attributes["val"]
-              du = @val_axis_disp_units
-              du = du.is_a?(String) ? { built_in_unit: du } : {} unless du.is_a?(Hash)
-              @val_axis_disp_units = du
-              (du[:label] ||= {})[:line_dash] = attributes["val"]
+              val_axis_disp_units_label[:line_dash] = attributes["val"]
             elsif @inside_ax_sp_pr && @inside_ax_ln && attributes["val"]
               if @inside_cat_ax
                 @cat_axis_line_dash = attributes["val"]
               elsif @inside_val_ax
-                @val_axis_line_dash = attributes["val"]
+                assign_val_axis(:line_dash, attributes["val"])
               end
             elsif @inside_title_sp_pr && @inside_title_ln && attributes["val"]
               @title_line_dash = attributes["val"]
@@ -2151,7 +2162,7 @@ module Xlsxrb
             elsif @inside_ax_title_sp_pr && @inside_cat_ax
               @cat_axis_title_no_fill = true
             elsif @inside_ax_title_sp_pr && @inside_val_ax
-              @val_axis_title_no_fill = true
+              assign_val_axis(:title_no_fill, true)
             elsif @inside_title_sp_pr
               @title_no_fill = true
             elsif @inside_dlbl_sp_pr && @inside_dlbl_ln && @current_dlbl
@@ -2165,10 +2176,7 @@ module Xlsxrb
             elsif @inside_err_bars_sp_pr && @current_err_bars
               @current_err_bars[:no_fill] = true
             elsif @inside_disp_units_lbl_sp_pr
-              du = @val_axis_disp_units
-              du = du.is_a?(String) ? { built_in_unit: du } : {} unless du.is_a?(Hash)
-              @val_axis_disp_units = du
-              (du[:label] ||= {})[:no_fill] = true
+              val_axis_disp_units_label[:no_fill] = true
             elsif @inside_legend_sp_pr
               @legend[:no_fill] = true
             elsif @inside_d_table_sp_pr && @data_table
@@ -2176,7 +2184,7 @@ module Xlsxrb
             elsif @inside_ax_sp_pr && @inside_cat_ax
               @cat_axis_no_fill = true
             elsif @inside_ax_sp_pr && @inside_val_ax
-              @val_axis_no_fill = true
+              assign_val_axis(:no_fill, true)
             elsif @inside_plot_area_sp_pr
               @plot_area_no_fill = true
             elsif @inside_chart_space_sp_pr
@@ -2235,10 +2243,10 @@ module Xlsxrb
                 @cat_axis_title_font[:italic] = true if attributes["i"] == "1"
                 @cat_axis_title_font[:size] = attributes["sz"].to_i if attributes["sz"]
               elsif @inside_val_ax
-                @val_axis_title_font ||= {}
-                @val_axis_title_font[:bold] = true if attributes["b"] == "1"
-                @val_axis_title_font[:italic] = true if attributes["i"] == "1"
-                @val_axis_title_font[:size] = attributes["sz"].to_i if attributes["sz"]
+                font = val_axis_part(:title_font)
+                font[:bold] = true if attributes["b"] == "1"
+                font[:italic] = true if attributes["i"] == "1"
+                font[:size] = attributes["sz"].to_i if attributes["sz"]
               end
               @inside_ax_title_rpr = true
             elsif @inside_title && @title_depth == 1
@@ -2255,7 +2263,7 @@ module Xlsxrb
               elsif @inside_cat_ax
                 (@cat_axis_font ||= {})[:name] = attributes["typeface"]
               elsif @inside_val_ax
-                (@val_axis_font ||= {})[:name] = attributes["typeface"]
+                val_axis_part(:font)[:name] = attributes["typeface"]
               elsif @inside_legend_entry && @current_legend_entry
                 (@current_legend_entry[:font] ||= {})[:name] = attributes["typeface"]
               elsif @inside_legend
@@ -2277,7 +2285,7 @@ module Xlsxrb
               if @inside_cat_ax
                 (@cat_axis_title_font ||= {})[:name] = attributes["typeface"]
               elsif @inside_val_ax
-                (@val_axis_title_font ||= {})[:name] = attributes["typeface"]
+                val_axis_part(:title_font)[:name] = attributes["typeface"]
               end
             end
           when "legend"
@@ -2515,12 +2523,7 @@ module Xlsxrb
             elsif @inside_disp_units_lbl && attributes["formatCode"]
               nf = { format_code: attributes["formatCode"] }
               nf[:source_linked] = attributes["sourceLinked"] == "1" if attributes["sourceLinked"]
-              if @val_axis_disp_units.is_a?(String)
-                @val_axis_disp_units = { built_in_unit: @val_axis_disp_units }
-              elsif @val_axis_disp_units.nil?
-                @val_axis_disp_units = {}
-              end
-              (@val_axis_disp_units[:label] ||= {})[:num_fmt] = nf
+              val_axis_disp_units_label[:num_fmt] = nf
             elsif (@inside_cat_ax || @inside_val_ax) && attributes["formatCode"]
               nf = { format_code: attributes["formatCode"] }
               nf[:source_linked] = attributes["sourceLinked"] == "1" if attributes["sourceLinked"]
@@ -2668,9 +2671,9 @@ module Xlsxrb
           when "minorTimeUnit"
             @cat_axis_minor_time_unit = attributes["val"] if @inside_cat_ax && attributes["val"]
           when "builtInUnit"
-            @val_axis_disp_units = attributes["val"] if @inside_val_ax && @inside_disp_units && attributes["val"]
+            assign_val_axis(:disp_units, attributes["val"]) if @inside_val_ax && @inside_disp_units && attributes["val"]
           when "custUnit"
-            @val_axis_disp_units = { cust_unit: attributes["val"].to_f } if @inside_val_ax && @inside_disp_units && attributes["val"]
+            assign_val_axis(:disp_units, { cust_unit: attributes["val"].to_f }) if @inside_val_ax && @inside_disp_units && attributes["val"]
           when "dispUnits"
             @inside_disp_units = true if @inside_val_ax
           when "dispUnitsLbl"
@@ -2688,13 +2691,13 @@ module Xlsxrb
                 if @inside_cat_ax
                   @cat_axis_label_rotation = attributes["rot"].to_i
                 elsif @inside_val_ax
-                  @val_axis_label_rotation = attributes["rot"].to_i
+                  assign_val_axis(:label_rotation, attributes["rot"].to_i)
                 end
               elsif @inside_ax_title
                 if @inside_cat_ax
                   @cat_axis_title_rotation = attributes["rot"].to_i
                 elsif @inside_val_ax
-                  @val_axis_title_rotation = attributes["rot"].to_i
+                  assign_val_axis(:title_rotation, attributes["rot"].to_i)
                 end
               elsif @inside_title && @title_depth == 1
                 @title_rotation = attributes["rot"].to_i
@@ -2712,7 +2715,7 @@ module Xlsxrb
               elsif @inside_cat_ax
                 @cat_axis_font = (@cat_axis_font || {}).merge(font)
               elsif @inside_val_ax
-                @val_axis_font = (@val_axis_font || {}).merge(font)
+                val_axis_part(:font).merge!(font)
               elsif @inside_legend_entry && @current_legend_entry
                 @current_legend_entry[:font] = (@current_legend_entry[:font] || {}).merge(font)
               elsif @inside_legend
@@ -3303,12 +3306,7 @@ module Xlsxrb
             @inside_disp_units_lbl_solid_fill = false
             @disp_units_lbl_font = nil
           when "dispUnitsLbl"
-            if @disp_units_lbl_font
-              du = @val_axis_disp_units
-              du = du.is_a?(String) ? { built_in_unit: du } : {} unless du.is_a?(Hash)
-              @val_axis_disp_units = du
-              (du[:label] ||= {})[:font] = @disp_units_lbl_font
-            end
+            val_axis_disp_units_label[:font] = @disp_units_lbl_font if @disp_units_lbl_font
             @inside_disp_units_lbl = false
             @inside_disp_units_lbl_sp_pr = false
             @inside_disp_units_lbl_ln = false
@@ -3446,6 +3444,27 @@ module Xlsxrb
 
         private
 
+        # Returns the variable that holds a setting of the value axis being read.
+        def val_axis_variable(name)
+          @is_secondary_val_ax ? :"@sec_val_axis_#{name}" : :"@val_axis_#{name}"
+        end
+
+        def assign_val_axis(name, value)
+          instance_variable_set(val_axis_variable(name), value)
+        end
+
+        # Returns the Hash that holds a part of the value axis being read, such as its font.
+        def val_axis_part(name)
+          instance_variable_get(val_axis_variable(name)) || assign_val_axis(name, {})
+        end
+
+        # Returns the Hash of the display-unit label of the value axis being read.
+        def val_axis_disp_units_label
+          units = instance_variable_get(val_axis_variable(:disp_units))
+          units = assign_val_axis(:disp_units, units.is_a?(String) ? { built_in_unit: units } : {}) unless units.is_a?(Hash)
+          units[:label] ||= {}
+        end
+
         def assign_title_layout_value(key, value)
           if @inside_ax_title
             if @inside_cat_ax
@@ -3469,7 +3488,7 @@ module Xlsxrb
             elsif @inside_cat_ax
               (@cat_axis_font ||= {})[:color] = color_value
             elsif @inside_val_ax
-              (@val_axis_font ||= {})[:color] = color_value
+              val_axis_part(:font)[:color] = color_value
             elsif @inside_legend_entry && @current_legend_entry
               (@current_legend_entry[:font] ||= {})[:color] = color_value
             elsif @inside_legend
@@ -3491,19 +3510,19 @@ module Xlsxrb
             if @inside_cat_ax
               (@cat_axis_title_font ||= {})[:color] = color_value
             elsif @inside_val_ax
-              (@val_axis_title_font ||= {})[:color] = color_value
+              val_axis_part(:title_font)[:color] = color_value
             end
           elsif @inside_ax_title_sp_pr && @inside_ax_title_ln && @inside_ax_title_solid_fill
             if @inside_cat_ax
               @cat_axis_title_line_color = color_value
             elsif @inside_val_ax
-              @val_axis_title_line_color = color_value
+              assign_val_axis(:title_line_color, color_value)
             end
           elsif @inside_ax_title_sp_pr && @inside_ax_title_solid_fill
             if @inside_cat_ax
               @cat_axis_title_fill = color_value
             elsif @inside_val_ax
-              @val_axis_title_fill = color_value
+              assign_val_axis(:title_fill, color_value)
             end
           elsif @inside_pivot_fmt_sp_pr && @inside_pivot_fmt_ln && @inside_pivot_fmt_solid_fill && @current_pivot_fmt
             @current_pivot_fmt[:line_color] = color_value
@@ -3588,24 +3607,18 @@ module Xlsxrb
             if @inside_cat_ax
               @cat_axis_line_color = color_value
             elsif @inside_val_ax
-              @val_axis_line_color = color_value
+              assign_val_axis(:line_color, color_value)
             end
           elsif @inside_ax_sp_pr && @inside_ax_solid_fill
             if @inside_cat_ax
               @cat_axis_fill = color_value
             elsif @inside_val_ax
-              @val_axis_fill = color_value
+              assign_val_axis(:fill, color_value)
             end
           elsif @inside_disp_units_lbl_sp_pr && @inside_disp_units_lbl_ln && @inside_disp_units_lbl_solid_fill
-            du = @val_axis_disp_units
-            du = du.is_a?(String) ? { built_in_unit: du } : {} unless du.is_a?(Hash)
-            @val_axis_disp_units = du
-            (du[:label] ||= {})[:line_color] = color_value
+            val_axis_disp_units_label[:line_color] = color_value
           elsif @inside_disp_units_lbl_sp_pr && @inside_disp_units_lbl_solid_fill
-            du = @val_axis_disp_units
-            du = du.is_a?(String) ? { built_in_unit: du } : {} unless du.is_a?(Hash)
-            @val_axis_disp_units = du
-            (du[:label] ||= {})[:fill_color] = color_value
+            val_axis_disp_units_label[:fill_color] = color_value
           elsif @inside_wall_sp_pr && @inside_wall_ln && @inside_wall_solid_fill && @current_wall
             @current_wall[:line_color] = color_value
           elsif @inside_wall_sp_pr && @inside_wall_solid_fill && @current_wall

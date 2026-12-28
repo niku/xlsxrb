@@ -16,6 +16,7 @@
 - The signature of `WorksheetBuilder#pivot_table` has the 0-based index of a column among the values of `data_fields:`, which the method takes, as for `row_fields:` and `column_fields:`.
 - Every value of `header_footer` is written: `first_header:`, `first_footer:`, `different_first:`, `different_odd_even:`, `scale_with_doc: false`, and `align_with_margins: false` were not in the file, so that Excel showed the header of the odd pages on every page, and loading a file and writing it lost them.
 - `Xlsxrb.load` and `Xlsxrb.read` find the settings of a worksheet whose elements have a namespace prefix (`<x:worksheet>`), as the Open XML SDK writes it. The merged cells, data validations, and conditional formats of `load`, and the columns, panes, filters, protection, page setup, breaks, and the other settings of both, were empty.
+- `Xlsxrb.load` and `Xlsxrb.read` keep every setting of the secondary value axis of a chart: orientation, `delete`, crossing, tick marks, tick labels, logarithmic base, display units, font, fill, line, and the style of its title. Some were left out, and the rest replaced those of the primary value axis.
 
 ## [0.3.6] - 2026-12-28
 

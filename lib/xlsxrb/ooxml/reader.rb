@@ -902,15 +902,7 @@ module Xlsxrb
           chart[:protection] = cl.protection if cl.protection
           chart[:print_settings] = cl.print_settings if cl.print_settings
           chart[:chart_font] = cl.chart_font if cl.chart_font
-          chart[:sec_val_axis_title] = cl.sec_val_axis_title if cl.sec_val_axis_title
-          chart[:sec_val_axis_major_gridlines] = cl.sec_val_axis_major_gridlines if cl.sec_val_axis_major_gridlines
-          chart[:sec_val_axis_minor_gridlines] = cl.sec_val_axis_minor_gridlines if cl.sec_val_axis_minor_gridlines
-          chart[:sec_val_axis_num_fmt] = cl.sec_val_axis_num_fmt if cl.sec_val_axis_num_fmt
-          chart[:sec_val_axis_pos] = cl.sec_val_axis_pos if cl.sec_val_axis_pos
-          chart[:sec_val_axis_scaling_max] = cl.sec_val_axis_scaling_max if cl.sec_val_axis_scaling_max
-          chart[:sec_val_axis_scaling_min] = cl.sec_val_axis_scaling_min if cl.sec_val_axis_scaling_min
-          chart[:sec_val_axis_major_unit] = cl.sec_val_axis_major_unit if cl.sec_val_axis_major_unit
-          chart[:sec_val_axis_minor_unit] = cl.sec_val_axis_minor_unit if cl.sec_val_axis_minor_unit
+          chart.merge!(cl.secondary_value_axis_settings)
           next unless cl.sec_val_axis_title || cl.sec_val_axis_major_gridlines || cl.sec_val_axis_scaling_max ||
                       cl.sec_val_axis_scaling_min || cl.sec_val_axis_num_fmt || cl.sec_val_axis_pos
 
@@ -923,7 +915,8 @@ module Xlsxrb
             max: cl.sec_val_axis_scaling_max,
             min: cl.sec_val_axis_scaling_min,
             major_unit: cl.sec_val_axis_major_unit,
-            minor_unit: cl.sec_val_axis_minor_unit
+            minor_unit: cl.sec_val_axis_minor_unit,
+            delete: cl.sec_val_axis_delete
           }.compact
           chart[:secondary_value_axis] = sva unless sva.empty?
         end

@@ -76,6 +76,8 @@ module Xlsxrb
       class ChartTypeListener
         include REXML::SAX2Listener
 
+        SECONDARY_VALUE_AXIS_SETTINGS: untyped
+
         attr_reader title: untyped
 
         attr_reader title_overlay: untyped
@@ -461,6 +463,10 @@ module Xlsxrb
 
         def initialize: () -> untyped
 
+        # Returns the settings of the secondary value axis that the chart holds, by the keyword of
+        # the writer. A setting that is not in the file is left out.
+        def secondary_value_axis_settings: () -> untyped
+
         def start_element: (untyped _uri, untyped local_name, untyped qname, untyped attributes) -> untyped
 
         def characters: (untyped text) -> untyped
@@ -468,6 +474,17 @@ module Xlsxrb
         def end_element: (untyped _uri, untyped local_name, untyped qname) -> untyped
 
         private
+
+        # Returns the variable that holds a setting of the value axis being read.
+        def val_axis_variable: (untyped name) -> untyped
+
+        def assign_val_axis: (untyped name, untyped value) -> untyped
+
+        # Returns the Hash that holds a part of the value axis being read, such as its font.
+        def val_axis_part: (untyped name) -> untyped
+
+        # Returns the Hash of the display-unit label of the value axis being read.
+        def val_axis_disp_units_label: () -> untyped
 
         def assign_title_layout_value: (untyped key, untyped value) -> untyped
 
