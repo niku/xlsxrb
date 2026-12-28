@@ -2747,26 +2747,8 @@ module Xlsxrb
     def _sheet_hyperlink(cell, url = nil, display: nil, tooltip: nil, location: nil)
       cell = DslHelpers.range_ref!(cell, context: "hyperlink")
       sheet if @current_sheet.nil?
-      if url.is_a?(Elements::Hyperlink)
-        eff_url = url.url
-        eff_location = url.location || location
-        DslHelpers.validate_hyperlink_target!(eff_url, eff_location)
-        link = { cell: cell }
-        link[:url] = eff_url if eff_url
-        link[:display] = url.display || display if url.display || display
-        link[:tooltip] = url.tooltip || tooltip if url.tooltip || tooltip
-        link[:location] = eff_location if eff_location
-        ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, link[:tooltip]) if @strict_excel_mode
-        DslHelpers.add_hyperlink(@current_hyperlinks, @current_linked_cells, link)
-        return
-      end
-      DslHelpers.validate_hyperlink_target!(url, location)
-      link = { cell: cell }
-      link[:url] = url if url
-      link[:display] = display if display
-      link[:tooltip] = tooltip if tooltip
-      link[:location] = location if location
-      ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, tooltip) if @strict_excel_mode
+      link = DslHelpers.hyperlink_entry(cell, url, { display: display, tooltip: tooltip, location: location })
+      ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, link[:tooltip]) if @strict_excel_mode
       DslHelpers.add_hyperlink(@current_hyperlinks, @current_linked_cells, link)
       nil
     end
@@ -2902,16 +2884,11 @@ module Xlsxrb
                        from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
                        to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
       cell = DslHelpers.cell_ref!(cell, context: "comment")
-      DslHelpers.check_option_types(:comment, { author: author, visible: visible })
-      box = DslHelpers.comment_box(
-        cell, { from_column: from_column, from_column_offset: from_column_offset, from_row: from_row, from_row_offset: from_row_offset,
-                to_column: to_column, to_column_offset: to_column_offset, to_row: to_row, to_row_offset: to_row_offset }
-      )
-      cm = Elements::Comment.new(
-        ref: cell, text: text.is_a?(Elements::RichText) ? text : text.to_s, author: author.to_s, visible: visible ? true : false, **box
+      cm = DslHelpers.comment_entry(
+        cell, text, { author: author, visible: visible, from_column: from_column, from_column_offset: from_column_offset, from_row: from_row, from_row_offset: from_row_offset,
+                      to_column: to_column, to_column_offset: to_column_offset, to_row: to_row, to_row_offset: to_row_offset }
       )
       sheet if @current_sheet.nil?
-      DslHelpers.warn_missing_text("The comment on #{cell}", text)
       ExcelInput.check_comment(cell, cm.text, @current_commented_cells) if @strict_excel_mode
       @current_comments << cm
       nil

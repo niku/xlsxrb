@@ -3924,6 +3924,73 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("table ref must be provided")) { Xlsxrb.build { |w| w.sheet("S") { |s| s.table(**options) } } }
   end
 
+  # Returns the links, the comments, and the threaded comments of a sheet that is built and one
+  # that is streamed, and the warnings.
+  def written_notes(&block)
+    write = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(["v"])
+        block.call(s)
+      end
+    end
+    [-> { Xlsxrb.write(Xlsxrb.build(&write)) }, -> { Xlsxrb.write(&write) }].map do |call|
+      file = nil
+      warnings = capture_warnings { file = call.call }.scan(/DEPRECATION\] (.*?) It will/).flatten
+      sheet = Xlsxrb.load(StringIO.new(file)).sheet(0)
+      [sheet.hyperlinks.values, sheet.comments, sheet.threaded_comments, warnings]
+    end
+  end
+
+  test "a comment, a threaded comment, and a link that were read give their options" do
+    note = Xlsxrb.comment("t", author: "B", visible: true)
+    id = "{11111111-2222-3333-4444-555555555555}"
+    first = written_notes do |s|
+      s.comment("A1", "t", author: "B", visible: true, from_column: 2, from_column_offset: 0, from_row: 1, from_row_offset: 0, to_column: 5, to_column_offset: 3, to_row: 6, to_row_offset: 4)
+      s.threaded_comment("B1", "q", author: "C", created: Time.utc(2024, 1, 2, 3, 4, 5), id: id, resolved: true)
+      s.hyperlink("A1", "https://example.com/", display: "D", tooltip: "T")
+    end
+    again = written_notes do |s|
+      s.comment("A1", first[0][1][0])
+      s.threaded_comment("B1", first[0][2][0])
+      s.hyperlink("A1", first[0][0][0])
+    end
+    assert_equal(first, again)
+    assert_equal([[]] * 4, (first + again).map(&:last))
+    assert_equal([["t", "B", true], ["C", id, true]], [[note.text, note.author, note.visible?], [first[0][2][0].author, first[0][2][0].id, first[0][2][0].resolved?]])
+    assert_equal([[["t", "B", true]]] * 2, written_notes { |s| s.comment("A1", note) }.map { |_, comments| comments.map { |comment| [comment.text, comment.author, comment.visible?] } })
+    # A keyword gives what the object lacks. One that differs from it is not written.
+    link = Xlsxrb.hyperlink("https://example.com/", tooltip: "T")
+    [[{ tooltip: "U", display: "D" }, ["keyword :tooltip for hyperlink is not written to the file; use that of the hyperlink given."]], [{ tooltip: "T", display: "D" }, []]].each do |options, warnings|
+      result = written_notes { |s| s.hyperlink("A1", link, **options) }
+      assert_equal([[["https://example.com/", "D", "T"], warnings]] * 2, result.map { |links, _, _, given| [[links[0].url, links[0].display, links[0].tooltip], given] })
+    end
+    assert_equal([["B", ["keyword :author for comment is not written to the file; use that of the comment given."]]] * 2,
+                 written_notes { |s| s.comment("A1", note, author: "Z") }.map { |_, comments, _, warnings| [comments[0].author, warnings] })
+  end
+
+  test "a comment or a link of another type warns" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    text = "takes a String or a Symbol or a finite number"
+    [[true, "true"], [[1], "[1]"], [{}, "{}"]].each do |value, shown|
+      assert_equal([[[shown], ["comment text: #{text}, got #{shown}."]]] * 2, written_notes { |s| s.comment("A1", value) }.map { |_, comments, _, warnings| [comments.map(&:text), warnings] })
+      assert_equal([[[shown], ["threaded_comment text: #{text}, got #{shown}."]]] * 2, written_notes { |s| s.threaded_comment("A1", value) }.map { |_, _, threads, warnings| [threads.map(&:text), warnings] })
+      assert_equal([[[shown], ["hyperlink url: takes a String or a Symbol, got #{shown}."]]] * 2, written_notes { |s| s.hyperlink("A1", value) }.map { |links, _, _, warnings| [links.map(&:url), warnings] })
+      %i[display tooltip location].each do |key|
+        assert_equal([[[shown], ["hyperlink #{key}: #{text}, got #{shown}."]]] * 2, written_notes { |s| s.hyperlink("A1", "https://example.com/", key => value) }.map { |links, _, _, warnings| [links.map(&key), warnings] })
+      end
+    end
+    require "uri"
+    taken = written_notes do |s|
+      s.hyperlink("A1", URI("https://example.com/"), display: 5)
+      s.comment("A1", 5)
+      s.threaded_comment("B1", :word)
+    end
+    assert_equal([["https://example.com/", "5", ["5"], ["word"], []]] * 2, taken.map { |links, comments, threads, warnings| [links[0].url, links[0].display, comments.map(&:text), threads.map(&:text), warnings] })
+    built = Xlsxrb.build { |w| w.sheet("S") { |s| s.hyperlink("A1", URI("https://example.com/"), display: 5) } }
+    assert_equal(["https://example.com/", "5"], [built.sheets[0].hyperlinks["A1"].url, built.sheets[0].hyperlinks["A1"].display])
+  end
+
   test "a flag that a block sets to nil is false with a warning where that is not the default" do
     nils = {
       ["TableBuilder", :auto_filter] => ->(s, &b) { s.table("A1:B2", columns: %w[a b], &b) },

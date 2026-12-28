@@ -563,36 +563,19 @@ module Xlsxrb
     # warning, and raises +ArgumentError+ from version 0.4.0.
     #
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
-    # @param url [String, nil] Target external URL.
+    # @param url [String, URI::Generic, Elements::Hyperlink, nil] Target external URL, or a link made with {Xlsxrb.hyperlink}
+    #   or read from a workbook, which gives its display text, tooltip, and location too.
     # @param display [String, nil] Optional display text.
     # @param tooltip [String, nil] Optional hover tooltip text.
     # @param location [String, nil] Optional internal sheet location (e.g. "Sheet2!A1").
     # @return [void]
     # @api public
-    #: (String | Symbol cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+    #: (String | Symbol cell, ?(String | Symbol | URI::Generic | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
     def hyperlink(cell, url = nil, display: nil, tooltip: nil, location: nil)
       check_open!
       cell = DslHelpers.range_ref!(cell, context: "hyperlink")
-      if url.is_a?(Elements::Hyperlink)
-        eff_url = url.url
-        eff_location = url.location || location
-        DslHelpers.validate_hyperlink_target!(eff_url, eff_location)
-        link = { cell: cell }
-        link[:url] = eff_url if eff_url
-        link[:display] = url.display || display if url.display || display
-        link[:tooltip] = url.tooltip || tooltip if url.tooltip || tooltip
-        link[:location] = eff_location if eff_location
-        ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, link[:tooltip]) if @strict_excel_mode
-        DslHelpers.add_hyperlink(@hyperlinks, @linked_cells, link)
-        return
-      end
-      DslHelpers.validate_hyperlink_target!(url, location)
-      link = { cell: cell }
-      link[:url] = url if url
-      link[:display] = display if display
-      link[:tooltip] = tooltip if tooltip
-      link[:location] = location if location
-      ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, tooltip) if @strict_excel_mode
+      link = DslHelpers.hyperlink_entry(cell, url, { display: display, tooltip: tooltip, location: location })
+      ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, link[:tooltip]) if @strict_excel_mode
       DslHelpers.add_hyperlink(@hyperlinks, @linked_cells, link)
       nil
     end
@@ -825,7 +808,8 @@ module Xlsxrb
     # Adds a cell comment / note.
     #
     # @param cell [String, Symbol] Cell reference (e.g. "B2").
-    # @param text [String, Elements::RichText] The comment text, or rich text made with {Xlsxrb.rich_text}.
+    # @param text [String, Elements::RichText, Elements::Comment] The comment text, or rich text made with {Xlsxrb.rich_text}.
+    #   A comment made with {Xlsxrb.comment} or read from a workbook gives its author, its visibility, and its box too.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
     # @param from_column [Integer, nil] Starting column index of the comment box (0-based).
@@ -838,21 +822,16 @@ module Xlsxrb
     # @param to_row_offset [Integer, nil] Ending row offset in pixels.
     # @return [void]
     # @api public
-    #: (String | Symbol cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    #: (String | Symbol cell, String | Symbol | Numeric | Elements::RichText | Elements::Comment text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
     def comment(cell, text, author: "Author", visible: false,
                 from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
                 to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
       check_open!
       cell = DslHelpers.cell_ref!(cell, context: "comment")
-      DslHelpers.check_option_types(:comment, { author: author, visible: visible })
-      box = DslHelpers.comment_box(
-        cell, { from_column: from_column, from_column_offset: from_column_offset, from_row: from_row, from_row_offset: from_row_offset,
-                to_column: to_column, to_column_offset: to_column_offset, to_row: to_row, to_row_offset: to_row_offset }
+      cm = DslHelpers.comment_entry(
+        cell, text, { author: author, visible: visible, from_column: from_column, from_column_offset: from_column_offset, from_row: from_row, from_row_offset: from_row_offset,
+                      to_column: to_column, to_column_offset: to_column_offset, to_row: to_row, to_row_offset: to_row_offset }
       )
-      cm = Elements::Comment.new(
-        ref: cell, text: text.is_a?(Elements::RichText) ? text : text.to_s, author: author.to_s, visible: visible ? true : false, **box
-      )
-      DslHelpers.warn_missing_text("The comment on #{cell}", text)
       ExcelInput.check_comment(cell, cm.text, @commented_cells) if @strict_excel_mode
       @comments << cm
       nil
@@ -861,7 +840,8 @@ module Xlsxrb
     # Adds a threaded comment to a cell.
     #
     # @param cell [String, Symbol] Cell reference (e.g. "B2").
-    # @param text [String] The comment text.
+    # @param text [String, Elements::ThreadedComment] The comment text, or a comment read from a workbook, which gives its author,
+    #   time, ids, and resolved flag too.
     # @param author [String] Author display name.
     # @param created [Time, Date, String, nil] When the comment was created: a Time, a Date, or an ISO 8601 String that is
     #   written as it is. Without it, the time of the call.
@@ -873,7 +853,7 @@ module Xlsxrb
     # @param provider_id [String, nil] Optional provider ID.
     # @return [void]
     # @api public
-    #: (String | Symbol cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    #: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
     def threaded_comment(cell, text, author: "Author", created: nil, created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
       check_open!
       ref_str = DslHelpers.cell_ref!(cell, context: "threaded_comment")

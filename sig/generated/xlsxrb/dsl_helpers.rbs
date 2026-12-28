@@ -1328,6 +1328,29 @@ module Xlsxrb
     # : (untyped sparklines) -> void
     def self.warn_sparklines_without_data: (untyped sparklines) -> void
 
+    # Returns the link that hyperlink is given as it keeps it for a sheet, and warns for a value of
+    # a type that the link does not take. A link that is a value object gives the options as well.
+    #
+    # @raise [ArgumentError] If there is no target, or an empty one.
+    # @api private
+    # : (String cell, untyped url, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.hyperlink_entry: (String cell, untyped url, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+
+    # Returns the comment that comment is given, and warns for a value of a type that it does not
+    # take. A comment that is a value object gives the options as well.
+    #
+    # @api private
+    # : (String cell, untyped text, Hash[Symbol, untyped] options) -> Elements::Comment
+    def self.comment_entry: (String cell, untyped text, Hash[Symbol, untyped] options) -> Elements::Comment
+
+    # Returns the options of a part that is given as the value object +object+: those that it holds,
+    # and of +options+ those that it lacks. One that differs from what the object holds warns, unless
+    # it is the default, which stands for no value.
+    #
+    # @api private
+    # : (untyped object, Hash[Symbol, untyped] options, Hash[Symbol, untyped] defaults, String context) -> Hash[Symbol, untyped]
+    def self.object_options: (untyped object, Hash[Symbol, untyped] options, Hash[Symbol, untyped] defaults, String context) -> Hash[Symbol, untyped]
+
     # Adds +link+ to +links+, the Hashes that hyperlink keeps for a sheet. A second link of a cell
     # replaces the first with a warning; 0.4.0 rejects it (ADR 0053).
     #

@@ -10,6 +10,7 @@ target :lib do
   library "openssl"
   library "pathname"
   library "tempfile"
+  library "uri"
   library "bigdecimal"
   library "fileutils"
   library "stringio"

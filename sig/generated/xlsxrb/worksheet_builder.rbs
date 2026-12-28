@@ -201,14 +201,15 @@ module Xlsxrb
     # warning, and raises +ArgumentError+ from version 0.4.0.
     #
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
-    # @param url [String, nil] Target external URL.
+    # @param url [String, URI::Generic, Elements::Hyperlink, nil] Target external URL, or a link made with {Xlsxrb.hyperlink}
+    #   or read from a workbook, which gives its display text, tooltip, and location too.
     # @param display [String, nil] Optional display text.
     # @param tooltip [String, nil] Optional hover tooltip text.
     # @param location [String, nil] Optional internal sheet location (e.g. "Sheet2!A1").
     # @return [void]
     # @api public
-    # : (String | Symbol cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
-    def hyperlink: (String | Symbol cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+    # : (String | Symbol cell, ?(String | Symbol | URI::Generic | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+    def hyperlink: (String | Symbol cell, ?(String | Symbol | URI::Generic | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
 
     # Returns the auto-filter range for the worksheet, or nil if none.
     #
@@ -336,7 +337,8 @@ module Xlsxrb
     # Adds a cell comment / note.
     #
     # @param cell [String, Symbol] Cell reference (e.g. "B2").
-    # @param text [String, Elements::RichText] The comment text, or rich text made with {Xlsxrb.rich_text}.
+    # @param text [String, Elements::RichText, Elements::Comment] The comment text, or rich text made with {Xlsxrb.rich_text}.
+    #   A comment made with {Xlsxrb.comment} or read from a workbook gives its author, its visibility, and its box too.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
     # @param from_column [Integer, nil] Starting column index of the comment box (0-based).
@@ -349,13 +351,14 @@ module Xlsxrb
     # @param to_row_offset [Integer, nil] Ending row offset in pixels.
     # @return [void]
     # @api public
-    # : (String | Symbol cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
-    def comment: (String | Symbol cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    # : (String | Symbol cell, String | Symbol | Numeric | Elements::RichText | Elements::Comment text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    def comment: (String | Symbol cell, String | Symbol | Numeric | Elements::RichText | Elements::Comment text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
 
     # Adds a threaded comment to a cell.
     #
     # @param cell [String, Symbol] Cell reference (e.g. "B2").
-    # @param text [String] The comment text.
+    # @param text [String, Elements::ThreadedComment] The comment text, or a comment read from a workbook, which gives its author,
+    #   time, ids, and resolved flag too.
     # @param author [String] Author display name.
     # @param created [Time, Date, String, nil] When the comment was created: a Time, a Date, or an ISO 8601 String that is
     #   written as it is. Without it, the time of the call.
@@ -367,8 +370,8 @@ module Xlsxrb
     # @param provider_id [String, nil] Optional provider ID.
     # @return [void]
     # @api public
-    # : (String | Symbol cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
-    def threaded_comment: (String | Symbol cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    # : (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    def threaded_comment: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
 
     # Adds a sparkline group to the sheet.
     #

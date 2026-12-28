@@ -2452,6 +2452,59 @@ module Xlsxrb
       end
     end
 
+    # Returns the link that hyperlink is given as it keeps it for a sheet, and warns for a value of
+    # a type that the link does not take. A link that is a value object gives the options as well.
+    #
+    # @raise [ArgumentError] If there is no target, or an empty one.
+    # @api private
+    #: (String cell, untyped url, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.hyperlink_entry(cell, url, options)
+      if url.is_a?(Elements::Hyperlink)
+        options = object_options(url, options, {}, "hyperlink")
+        url = url.url
+      end
+      # A URI exists only where the caller has loaded its library.
+      url = url.to_s if defined?(URI::Generic) && url.is_a?(URI::Generic)
+      validate_hyperlink_target!(url, options[:location])
+      check_option_types(:hyperlink, { url: url, **options })
+      { cell: cell }.merge({ url: url, **options }.select { |_, value| value }.transform_values(&:to_s))
+    end
+
+    # Returns the comment that comment is given, and warns for a value of a type that it does not
+    # take. A comment that is a value object gives the options as well.
+    #
+    # @api private
+    #: (String cell, untyped text, Hash[Symbol, untyped] options) -> Elements::Comment
+    def self.comment_entry(cell, text, options)
+      if text.is_a?(Elements::Comment)
+        options = object_options(text, options, { author: "Author", visible: false }, "comment")
+        text = text.text
+      end
+      rich = text.is_a?(Elements::RichText)
+      check_option_types(:comment, { text: (text unless rich), **options.slice(:author, :visible) })
+      warn_missing_text("The comment on #{cell}", text)
+      Elements::Comment.new(
+        ref: cell, text: rich ? text : text.to_s, author: options.fetch(:author).to_s, visible: options.fetch(:visible) ? true : false,
+        **comment_box(cell, options.except(:author, :visible))
+      )
+    end
+
+    # Returns the options of a part that is given as the value object +object+: those that it holds,
+    # and of +options+ those that it lacks. One that differs from what the object holds warns, unless
+    # it is the default, which stands for no value.
+    #
+    # @api private
+    #: (untyped object, Hash[Symbol, untyped] options, Hash[Symbol, untyped] defaults, String context) -> Hash[Symbol, untyped]
+    def self.object_options(object, options, defaults, context)
+      held = object.to_h.slice(*options.keys).compact
+      options.each do |key, value|
+        next if value.nil? || value == defaults[key] || !held.key?(key) || held[key] == value
+
+        warn_unwritten_keyword(key, "that of the #{context} given", context)
+      end
+      { **options, **held }
+    end
+
     # Adds +link+ to +links+, the Hashes that hyperlink keeps for a sheet. A second link of a cell
     # replaces the first with a warning; 0.4.0 rejects it (ADR 0053).
     #
@@ -5863,14 +5916,19 @@ module Xlsxrb
     # @api private
     #: (String ref, untyped text, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.threaded_comment_entry(ref, text, opts)
-      check_option_types(:threaded_comment, opts)
+      if text.is_a?(Elements::ThreadedComment)
+        opts = object_options(text, opts.merge(created_at: opts[:created]), { author: "Author", resolved: false }, "threaded_comment")
+        opts = { **opts.except(:created_at), created: opts[:created_at] }
+        text = text.text
+      end
+      check_option_types(:threaded_comment, { text: text, **opts })
       parent_id = opts[:parent_id]
       warn_value("threaded_comment parent_id", "the GUID of the comment that it answers", parent_id) if parent_id.is_a?(String) && !guid(parent_id).match?(GUID)
       warn_missing_text("The threaded comment on #{ref}", text)
       author = opts.fetch(:author)
       {
         ref: ref,
-        text: text,
+        text: text&.to_s,
         author: author,
         created_at: threaded_comment_time(opts[:created]),
         id: opts[:id].to_s.empty? ? "{#{SecureRandom.uuid.upcase}}" : guid(opts[:id]),
@@ -7128,8 +7186,9 @@ module Xlsxrb
         **option_typed.call(:boolean, :totals_row_shown, *TABLE_STYLE_FLAGS), **option_typed.call(:text, :name, :display_name),
         **option_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :header_row_count, :totals_row_count)
       }.freeze,
-      comment: { author: :text, visible: :boolean }.freeze,
-      threaded_comment: { **option_typed.call(:string, :author, :author_id, :provider_id, :parent_id), resolved: :boolean }.freeze,
+      comment: { text: %i[text number].freeze, author: :text, visible: :boolean }.freeze,
+      hyperlink: { url: :text, **option_typed.call(%i[text number].freeze, :display, :tooltip, :location) }.freeze,
+      threaded_comment: { text: %i[text number].freeze, **option_typed.call(:string, :author, :author_id, :provider_id, :parent_id), resolved: :boolean }.freeze,
       defined_name: { hidden: :boolean, sheet: :text }.freeze,
       cell_style: {
         **option_typed.call(:boolean, :hidden, :custom_builtin), builtin_id: Elements::AttributeTypes::UNSIGNED_INT, i_level: Elements::AttributeTypes::OUTLINE_LEVEL

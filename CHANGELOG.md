@@ -15,6 +15,7 @@
 - `filter_column` takes an `Elements::FilterColumn`, such as one read from another sheet, in both `Xlsxrb.build` and `Xlsxrb.write`. A stream wrote the text of the object as a value to show.
 - The `border:` in `dxf:` of `conditional_format` takes what `border:` of a style takes: a side given by its line alone, as in `{ top: :thin }`, and all sides at once, as in `{ all: :thin }`. A stream raised an internal error for the first and left out the second, and a built workbook rejected both.
 - The block of a chart series sets every option that `series` takes: `trendlines=`, `error_bars=`, `data_points=`, `secondary_axis=`, `invert_if_negative=`, `explosion=`, `bubble_size_ref=`, `category_ref_type=`, and `order=`, each with its reader.
+- `comment` takes a comment made with `Xlsxrb.comment` or read from a workbook, and `threaded_comment` one read from a workbook, with their options: `sheet.comments.each { |comment| s.comment(comment.ref, comment) }`. `comment` took the text of one only, and wrote another author. `hyperlink` is documented to take a `URI`.
 
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.
@@ -55,6 +56,7 @@
 - What the block of `chart` gives for an option that is also a keyword, and that differs from it, warns: the keyword is written and that of the block was dropped without a word. The block will change what the keywords give in 0.4.0, as the block of `table` does.
 - A value of another type that the block of `table`, `conditional_format`, or `data_validation` sets, such as `rule.rank = "3"` or `rule.stop_if_true = 1`, warns as it does for the keyword, and will raise `ArgumentError` in 0.4.0. `nil` for `auto_filter=` and `header_row_shown=` of a table and `bold=`, `italic=`, and `above_average=` of a rule is still taken for `false`, with a warning, and will be no value in 0.4.0.
 - `trendline`, `trendline=`, `axis`, and `axis=` of the block of a chart series warn, as their keywords do; use `trendlines` and `secondary_axis`.
+- A text of `comment` or `threaded_comment` and a `url`, `display:`, `tooltip:`, or `location:` of `hyperlink` of another type, such as `true` or an Array, warns and will raise `ArgumentError` in 0.4.0. So does a keyword that differs from what the link or the comment given holds, which is not written.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
