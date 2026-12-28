@@ -2544,7 +2544,9 @@ module Xlsxrb
           rotation: raw_img[:rotation],
           src_rect: raw_img[:src_rect],
           alpha_mod_fix: raw_img[:alpha_mod_fix],
-          edit_as: raw_img[:edit_as],
+          # An anchor with two cells and no editAs moves and sizes with them. An image without edit_as is
+          # written as one that only moves, which is what the builders give an image.
+          edit_as: raw_img[:edit_as] || (:two_cell if to_col && to_row),
           locks_with_sheet: raw_img[:locks_with_sheet],
           prints_with_sheet: raw_img[:prints_with_sheet],
           published: raw_img[:published],

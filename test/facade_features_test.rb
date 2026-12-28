@@ -1847,6 +1847,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "an image that moves and sizes with its cells is kept as one" do
+    drawing = "xl/drawings/drawing1.xml"
+    built = Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| s.image(MINIMAL_PNG) } })
+    { '<xdr:twoCellAnchor editAs="oneCell">' => :one_cell, "<xdr:twoCellAnchor>" => :two_cell, '<xdr:twoCellAnchor editAs="absolute">' => :absolute }.each do |anchor, edit_as|
+      book = Xlsxrb.load(StringIO.new(rewrite_entry(built, drawing) { |xml| xml.sub('<xdr:twoCellAnchor editAs="oneCell">', anchor) }))
+      assert_equal(edit_as, book.images[0].edit_as)
+      again = Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))
+      assert_equal(edit_as, again.images[0].edit_as)
+    end
+    one_cell = Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| s.image(MINIMAL_PNG, width_emu: 9525, height_emu: 9525) } })
+    assert_nil(Xlsxrb.load(StringIO.new(one_cell)).images[0].edit_as)
+  end
+
   test "a picture that is linked to its file is kept with and without its data" do
     drawing = "xl/drawings/drawing1.xml"
     rels = "xl/drawings/_rels/drawing1.xml.rels"

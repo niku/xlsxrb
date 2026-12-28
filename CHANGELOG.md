@@ -219,6 +219,7 @@
 - `Xlsxrb.write` writes a loaded workbook whose active sheet is hidden, as openpyxl writes one whose first sheet is hidden. It raised `ArgumentError`. Such a workbook has no `active_sheet_index`, and the first visible sheet is the active one, also in `Elements::Workbook#active_sheet`.
 - - `Elements::Worksheet#==`, `#eql?`, and `#hash`, and with them those of `Elements::Workbook`, compare the images, print area, print titles, sparklines, pivot tables, split pane, filter columns, sort state, and header or footer images too. Worksheets that differ only in one of them were equal.
 - - `Elements::Workbook#with(sheets:)` keeps the local defined names, the active sheet, and the first sheet of the tab bar on their sheets when sheets are added, moved, or removed. They kept their numbers, which were then those of other sheets. The names that are local to a removed sheet are left out.
+- - An image that is set to "Move and size with cells" in Excel stays so when a loaded workbook is written, and `Elements::Image#edit_as` is `:two_cell` for it. It was `nil`, and the image was written as one that moves but does not size with its cells.
 
 ## [0.3.6] - 2026-12-28
 
