@@ -147,8 +147,7 @@ module Xlsxrb
       @current_row_hidden = false
       @current_cells = {}
       @styles = {} # { style_name => StyleBuilder }
-      normalized_font = default_font.is_a?(Elements::Font) ? default_font.to_h.compact : default_font
-      @style_writer = Ooxml::Writer.new(default_font: normalized_font)
+      @style_writer = Ooxml::Writer.new(default_font: DslHelpers.given_default_font(default_font))
       # The styles of a Date and of a Time that have no style of their own are registered when the row
       # writer first asks for one, so a workbook without dates has the styles a built one has.
       @style_name_to_id = Hash.new { |_ids, name| register_default_date_style(name) }
@@ -447,6 +446,7 @@ module Xlsxrb
     def cell_style(name, builtin_id: nil, outline_level: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts)
       check_open!
       i_level = DslHelpers.rename_keywords({ outline_level: outline_level, i_level: i_level }.compact, DslHelpers::CELL_STYLE_KEYWORDS, "cell_style")[:i_level]
+      DslHelpers.check_option_types(:cell_style, { builtin_id: builtin_id, i_level: i_level, hidden: hidden, custom_builtin: custom_builtin })
       style_name = name.to_s
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
@@ -482,10 +482,7 @@ module Xlsxrb
     def default_font(name = nil, size = nil, **opts)
       check_open!
       font_opts = name.is_a?(Hash) ? name.merge(opts) : opts
-      unless font_opts.empty?
-        validated = DslHelpers.validate_allowed_keywords(font_opts, allowed: DslHelpers::DEFAULT_FONT_KEYS, context: "default_font", changes: DslHelpers::DEFAULT_FONT_KEYWORDS)
-        DslHelpers.validate_font_fill_enums!(validated)
-      end
+      DslHelpers.default_font_options(font_opts, name: (name unless name.is_a?(Hash)), size: size)
       @style_writer.default_font(name, size, **opts)
     end
 
@@ -1996,6 +1993,7 @@ module Xlsxrb
       hidden = opts.delete(:hidden)
       code_name = opts.delete(:code_name) if opts.key?(:code_name)
       tab_color = opts.delete(:tab_color) if opts.key?(:tab_color)
+      DslHelpers.check_option_types(:sheet, { active: active, hidden: hidden })
       state ||= :hidden if hidden
       state = Elements::Enums.normalize_input!(:sheet_state, state, name: :state) || :visible
 
@@ -2181,6 +2179,7 @@ module Xlsxrb
     def code_name=(val)
       check_open!
       ExcelInput.check_length("The code_name of a #{@current_sheet.nil? ? "workbook" : "sheet"}", :code_name, val) if @strict_excel_mode
+      DslHelpers.check_option_types(:sheet, { code_name: val })
       if @current_sheet.nil?
         @workbook_properties[:code_name] = val&.to_s
       else
@@ -2206,6 +2205,7 @@ module Xlsxrb
     #: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void
     def defined_name(name, value = nil, sheet: nil, scope: nil, hidden: false, columns: nil, rows: nil, range: nil)
       check_open!
+      DslHelpers.check_option_types(:defined_name, { hidden: hidden, sheet: sheet })
       local_sheet = DslHelpers.resolve_defined_name_scope(scope)
       name = Ooxml::Utils.utf8_text(name) if name.is_a?(String)
       if @strict_excel_mode
@@ -2274,7 +2274,7 @@ module Xlsxrb
       return Elements::CoreProperties.new(**@core_properties) if opts.empty?
 
       check_open!
-      validated = DslHelpers.validate_strict_keywords(Elements::CoreProperties, opts)
+      validated = DslHelpers.check_option_types(:core_properties, DslHelpers.validate_strict_keywords(Elements::CoreProperties, opts))
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
       validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
       @core_properties.merge!(validated)
@@ -2291,7 +2291,7 @@ module Xlsxrb
     def core_properties=(props)
       check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
-      validated = DslHelpers.validate_strict_keywords(Elements::CoreProperties, h)
+      validated = DslHelpers.check_option_types(:core_properties, DslHelpers.validate_strict_keywords(Elements::CoreProperties, h))
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
       validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
       @core_properties = validated
@@ -2346,6 +2346,8 @@ module Xlsxrb
     def custom_property(name, value, type: nil, link_target: nil)
       check_open!
       raise ArgumentError, "custom property value must not be nil" if value.nil?
+
+      DslHelpers.check_option_types(:custom_property, { link_target: link_target })
 
       DslHelpers.check_custom_property_name!(name.to_s, @custom_properties.map(&:name)) if @strict_excel_mode
 
@@ -2686,6 +2688,7 @@ module Xlsxrb
       props[:show_outline_symbols] = show_outline_symbols unless show_outline_symbols.nil?
       props[:apply_styles] = apply_styles unless apply_styles.nil?
       props.merge!(validated)
+      DslHelpers.check_option_types(:outline_properties, props)
       @current_sheet_properties[:outline_properties] = props
       @current_sheet_properties[:summary_below] = props[:summary_below] unless props[:summary_below].nil?
       @current_sheet_properties[:summary_right] = props[:summary_right] unless props[:summary_right].nil?
@@ -2792,6 +2795,7 @@ module Xlsxrb
         return @current_sort_state ? Elements::SortState.new(**@current_sort_state) : nil
       end
 
+      DslHelpers.check_option_types(:sort_state, { case_sensitive: case_sensitive })
       validated = DslHelpers.sort_state_keywords(opts)
       entry = { ref: ref, sort_conditions: sort_conditions }
       entry[:case_sensitive] = true if case_sensitive
@@ -2895,6 +2899,7 @@ module Xlsxrb
                        from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
                        to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
       cell = DslHelpers.cell_ref!(cell, context: "comment")
+      DslHelpers.check_option_types(:comment, { author: author, visible: visible })
       if [from_column, from_column_offset, from_row, from_row_offset, to_column, to_column_offset, to_row, to_row_offset].any? { |v| !v.nil? }
         DslHelpers.validate_drawing_anchor!(
           from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row,
@@ -2926,6 +2931,7 @@ module Xlsxrb
 
     def _sheet_threaded_comment(cell, text, author: "Author", created: nil, created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
       ref_str = DslHelpers.cell_ref!(cell, context: "threaded_comment")
+      DslHelpers.check_option_types(:threaded_comment, { author: author, id: id, parent_id: parent_id, resolved: resolved, author_id: author_id, provider_id: provider_id })
       sheet if @current_sheet.nil?
       created = DslHelpers.threaded_comment_created(created, created_at)
       formatted_ts = case created
@@ -3412,7 +3418,7 @@ module Xlsxrb
     def _sheet_ignored_error(sqref, **opts)
       sheet if @current_sheet.nil?
       sqref = DslHelpers.sqref!(sqref, context: "ignored_error")
-      @current_ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref))
+      @current_ignored_errors << DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref)))
       DslHelpers.warn_no_ignored_error(sqref, opts)
       nil
     end

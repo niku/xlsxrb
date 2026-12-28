@@ -482,6 +482,7 @@ module Xlsxrb
       props[:show_outline_symbols] = show_outline_symbols unless show_outline_symbols.nil?
       props[:apply_styles] = apply_styles unless apply_styles.nil?
       props.merge!(validated)
+      DslHelpers.check_option_types(:outline_properties, props)
       @sheet_properties[:outline_properties] = props
       @sheet_properties[:summary_below] = props[:summary_below] unless props[:summary_below].nil?
       @sheet_properties[:summary_right] = props[:summary_right] unless props[:summary_right].nil?
@@ -641,6 +642,7 @@ module Xlsxrb
 
       check_open!
 
+      DslHelpers.check_option_types(:sort_state, { case_sensitive: case_sensitive })
       validated = DslHelpers.sort_state_keywords(opts)
       entry = { ref: ref, sort_conditions: sort_conditions }
       entry[:case_sensitive] = true if case_sensitive
@@ -826,6 +828,7 @@ module Xlsxrb
                 to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
       check_open!
       cell = DslHelpers.cell_ref!(cell, context: "comment")
+      DslHelpers.check_option_types(:comment, { author: author, visible: visible })
       if [from_column, from_column_offset, from_row, from_row_offset, to_column, to_column_offset, to_row, to_row_offset].any? { |v| !v.nil? }
         DslHelpers.validate_drawing_anchor!(
           from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row,
@@ -873,6 +876,7 @@ module Xlsxrb
     def threaded_comment(cell, text, author: "Author", created: nil, created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
       check_open!
       ref_str = DslHelpers.cell_ref!(cell, context: "threaded_comment")
+      DslHelpers.check_option_types(:threaded_comment, { author: author, id: id, parent_id: parent_id, resolved: resolved, author_id: author_id, provider_id: provider_id })
       created = DslHelpers.threaded_comment_created(created, created_at)
       formatted_ts = case created
                      when nil then Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -1304,6 +1308,7 @@ module Xlsxrb
         DslHelpers.validate_defined_name!(name)
         DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)
       end
+      DslHelpers.check_option_types(:defined_name, { hidden: hidden, sheet: sheet })
       ref_sheet = sheet || @name
       normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: ref_sheet, columns: columns, rows: rows, range: range)
       entry = { name: name, value: normalized_val, hidden: hidden }
@@ -1809,7 +1814,7 @@ module Xlsxrb
     def ignored_error(sqref, **opts)
       check_open!
       sqref = DslHelpers.sqref!(sqref, context: "ignored_error")
-      @ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref))
+      @ignored_errors << DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref)))
       DslHelpers.warn_no_ignored_error(sqref, opts)
       nil
     end
@@ -2035,6 +2040,7 @@ module Xlsxrb
     def code_name=(val)
       check_open!
       ExcelInput.check_length("The code_name of a sheet", :code_name, val) if @strict_excel_mode
+      DslHelpers.check_option_types(:sheet, { code_name: val })
       @sheet_properties[:code_name] = val&.to_s
     end
 

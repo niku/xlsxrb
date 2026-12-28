@@ -8886,6 +8886,8 @@ class ElementsTest < Test::Unit::TestCase
     {
       boolean: [[true, false], [nil, 0, 1, "true", :true]], # rubocop:disable Lint/BooleanSymbol
       string: [["", "a", string_subclass.new("a")], [nil, :a, 1]],
+      text: [["", "a", string_subclass.new("a"), :a], [nil, 1, true, []]],
+      formula: [["", "=A1", :a, 1, -1.5, 1r, BigDecimal("1.5"), Date.new(2024, 1, 2), Time.new(2024, 1, 2), true, false], [nil, [], {}, 1..2, Float::NAN]],
       number: [[0, -1, 2**70, 0.5, -0.5], [nil, "1", Float::NAN, Float::INFINITY, -Float::INFINITY, 1r, Complex(1, 0)]],
       (10..400) => [[10, 400], [9, 401, 10.0, "10", nil]],
       (0.5..2.5) => [[1, 0.5, 2.5, 2], [0, 3, 0.4, 2.6, "1", nil, Float::NAN, 1r]],
@@ -8898,6 +8900,18 @@ class ElementsTest < Test::Unit::TestCase
       others.each { |value| assert_false(types.match?(type, value), "#{type.inspect} #{value.inspect}") }
     end
     assert_equal([0..4_294_967_295, 0..7, 0.0..], [types::UNSIGNED_INT, types::OUTLINE_LEVEL, types::NON_NEGATIVE])
+  end
+
+  test "to_h of a value object keeps what is Enumerable and is no Hash" do
+    record = Struct.new(:a)
+    held = {
+      { a: 1 } => { a: 1 }, record.new(1) => { a: 1 }, (1..2) => (1..2), Xlsxrb::Elements::Font.new(bold: true) => { bold: true },
+      Xlsxrb::Elements::AppProperties.new(company: "C") => { company: "C" }, "x" => "x", 1 => 1, [["a", 1]] => [["a", 1]], [1..2, record.new(1)] => [1..2, { a: 1 }]
+    }
+    held.each { |value, expected| assert_equal({ manager: expected }, Xlsxrb::Elements::AppProperties.new(manager: value).to_h, value.inspect) }
+    text = Xlsxrb.rich_text("a")
+    assert_same(text, Xlsxrb::Elements::AppProperties.new(manager: text).to_h[:manager])
+    assert_equal({ a: 1 }, Xlsxrb::Elements::MetadataRecord.plain(Class.new(Hash).new.merge(a: 1)))
   end
 
   test "AttributeTypes reports each value that does not match the type declared for its name" do

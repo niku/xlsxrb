@@ -293,6 +293,10 @@ module Xlsxrb
       # : (untyped value) -> bool
       def self.number?: (untyped value) -> bool
 
+      # Returns whether +value+ stands for a formula: its text, or a constant.
+      # : (untyped value) -> bool
+      def self.formula?: (untyped value) -> bool
+
       # Describes +type+ for an error message.
       # : (untyped type) -> String
       def self.describe: (untyped type) -> String

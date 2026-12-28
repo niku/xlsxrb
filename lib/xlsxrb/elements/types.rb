@@ -367,7 +367,10 @@ module Xlsxrb
       # Margins, widths, and heights have no upper limit in the schema.
       NON_NEGATIVE = (0.0..) #: Range[Float]
 
-      NAMES = { boolean: "true or false", string: "a String", number: "a finite number" }.freeze #: Hash[Symbol, String]
+      NAMES = {
+        boolean: "true or false", string: "a String", text: "a String or a Symbol", number: "a finite number",
+        formula: "a formula, a number, a date, or true or false"
+      }.freeze #: Hash[Symbol, String]
 
       # Returns one message for each value in +attributes+ that does not match the type declared for its name.
       #
@@ -406,6 +409,8 @@ module Xlsxrb
         when Array then type.any? { |alternative| match?(alternative, value) }
         when :boolean then [true, false].include?(value)
         when :string then value.is_a?(String)
+        when :text then value.is_a?(String) || value.instance_of?(Symbol)
+        when :formula then formula?(value)
         when :number then number?(value)
         else (type.begin.instance_of?(Integer) ? value.instance_of?(Integer) : number?(value)) && type.cover?(value)
         end
@@ -418,6 +423,15 @@ module Xlsxrb
         when Integer then true
         when Float then value.finite?
         else false
+        end
+      end
+
+      # Returns whether +value+ stands for a formula: its text, or a constant.
+      #: (untyped value) -> bool
+      def self.formula?(value)
+        case value
+        when String, Symbol, Date, Time, Rational, BigDecimal, true, false then true
+        else number?(value)
         end
       end
 

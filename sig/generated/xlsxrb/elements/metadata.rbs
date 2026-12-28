@@ -70,6 +70,18 @@ module Xlsxrb
       # : (untyped value) -> untyped
       def self.float: (untyped value) -> untyped
 
+      # Returns +value+ as {#to_h} holds it: a value object or a Struct as its Hash, and any other value as it is.
+      #
+      # What is Enumerable responds to to_h too, and takes each of its items for a key-value pair. A
+      # RichText, a value object over its runs, stays one, which the writers accept as cell and
+      # comment text, and so do the [name, count] pairs of AppProperties#heading_pairs.
+      #
+      # @api private
+      # @param value [Object]
+      # @return [Object]
+      # : (untyped value) -> untyped
+      def self.plain: (untyped value) -> untyped
+
       # Returns whether all attributes are nil or empty.
       #
       # @return [Boolean]

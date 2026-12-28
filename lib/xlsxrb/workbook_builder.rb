@@ -30,7 +30,7 @@ module Xlsxrb
     #: (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) -> void
     def initialize(strict_excel_mode: true, default_font: nil)
       @strict_excel_mode = strict_excel_mode
-      @default_font = default_font.is_a?(Elements::Font) ? default_font.to_h.compact : default_font
+      @default_font = DslHelpers.given_default_font(default_font)
       @sheet_builders = [] # The builder of each sheet, in sheet order
       @closed = false
       @style_log = StyleLog.new # When each style is defined, for the rows that use it
@@ -73,7 +73,7 @@ module Xlsxrb
         opts = name.merge(opts)
         name = opts[:name]
       end
-      validated = DslHelpers.validate_font_fill_enums!(DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::DEFAULT_FONT_KEYS, context: "default_font", changes: DslHelpers::DEFAULT_FONT_KEYWORDS))
+      validated = DslHelpers.default_font_options(opts, name: name, size: size)
       existing[:name] = name if name
       existing[:size] = size if size
       @default_font = existing.merge(validated)
@@ -131,6 +131,7 @@ module Xlsxrb
     def cell_style(name, builtin_id: nil, outline_level: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts)
       check_open!
       i_level = DslHelpers.rename_keywords({ outline_level: outline_level, i_level: i_level }.compact, DslHelpers::CELL_STYLE_KEYWORDS, "cell_style")[:i_level]
+      DslHelpers.check_option_types(:cell_style, { builtin_id: builtin_id, i_level: i_level, hidden: hidden, custom_builtin: custom_builtin })
       style_name = name.to_s
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
@@ -448,6 +449,7 @@ module Xlsxrb
       hidden = opts.delete(:hidden)
       code_name = opts.delete(:code_name) if opts.key?(:code_name)
       tab_color = opts.delete(:tab_color) if opts.key?(:tab_color)
+      DslHelpers.check_option_types(:sheet, { active: active, hidden: hidden })
       state ||= :hidden if hidden
       state = Elements::Enums.normalize_input!(:sheet_state, state, name: :state) || :visible
 
@@ -522,6 +524,7 @@ module Xlsxrb
     #: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void
     def defined_name(name, value = nil, sheet: nil, scope: nil, hidden: false, columns: nil, rows: nil, range: nil)
       check_open!
+      DslHelpers.check_option_types(:defined_name, { hidden: hidden, sheet: sheet })
       local_sheet = DslHelpers.resolve_defined_name_scope(scope)
       name = Ooxml::Utils.utf8_text(name) if name.is_a?(String)
       if @strict_excel_mode
@@ -587,7 +590,7 @@ module Xlsxrb
       return Elements::CoreProperties.new(**@core_properties) if opts.empty?
 
       check_open!
-      validated = DslHelpers.validate_strict_keywords(Elements::CoreProperties, opts)
+      validated = DslHelpers.check_option_types(:core_properties, DslHelpers.validate_strict_keywords(Elements::CoreProperties, opts))
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
       validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
       @core_properties.merge!(validated)
@@ -604,7 +607,7 @@ module Xlsxrb
     def core_properties=(props)
       check_open!
       h = props.respond_to?(:to_h) ? props.to_h : (props || {})
-      validated = DslHelpers.validate_strict_keywords(Elements::CoreProperties, h)
+      validated = DslHelpers.check_option_types(:core_properties, DslHelpers.validate_strict_keywords(Elements::CoreProperties, h))
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
       validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
       @core_properties = validated
@@ -659,6 +662,8 @@ module Xlsxrb
     def custom_property(name, value, type: nil, link_target: nil)
       check_open!
       raise ArgumentError, "custom property value must not be nil" if value.nil?
+
+      DslHelpers.check_option_types(:custom_property, { link_target: link_target })
 
       DslHelpers.check_custom_property_name!(name.to_s, @custom_properties.map(&:name)) if @strict_excel_mode
 

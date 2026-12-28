@@ -4648,7 +4648,159 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "an option given as a value of another type warns with what the option takes" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    flag = "true or false"
+    text = "a String"
+    named = "a String or a Symbol"
+    count = "an Integer in 0..4294967295"
+    integer = "an Integer in -2147483648..2147483647"
+    size = "a number in 1.0..409.0"
+    formula = "a formula, a number, a date, or true or false"
+    hashes = { algorithm_name: text, hash_value: text, salt_value: text, spin_count: count }
+    drawing = { title: text, description: text, macro: text, hidden: flag, published: flag, locks_with_sheet: flag, prints_with_sheet: flag, name: text }
+    allowed = %i[
+      objects scenarios format_cells format_columns format_rows insert_columns insert_rows insert_hyperlinks delete_columns delete_rows
+      select_locked_cells select_unlocked_cells sort auto_filter pivot_tables
+    ].to_h { |name| [:"allow_#{name}", flag] }
+    errors = %i[
+      eval_error two_digit_text_year number_stored_as_text formula formula_range unlocked_formula empty_cell_reference list_data_validation calculated_column
+    ].to_h { |name| [name, flag] }
+    table = [["A1:B3"], { columns: %w[a b] }]
+    options = {
+      sheet: {
+        conditional_format: [
+          [["A1"], { type: :top10, rank: 1 }],
+          { bold: flag, italic: flag, stop_if_true: flag, above_average: flag, equal_average: flag, percent: flag, bottom: flag, pivot: flag, font_name: text,
+            font_size: size, text: "a String or a Symbol or a finite number", priority: integer, standard_deviation: integer, rank: integer, differential_format_id: count }
+        ],
+        data_validation: [
+          [["A1"], { type: :whole, formula1: 1, formula2: 2 }],
+          { allow_blank: flag, show_input_message: flag, show_error_message: flag, hide_drop_down: flag, prompt: named, prompt_title: named, error: named,
+            error_title: named, formula1: formula, formula2: formula }
+        ],
+        sheet_protection: [[[], {}], { sheet: flag, **hashes, **allowed }],
+        protected_range: [[%w[r A1], {}], { **hashes, security_descriptor: text }],
+        ignored_error: [[["A1"], { eval_error: true }], errors],
+        outline_properties: [[[], {}], { summary_below: flag, summary_right: flag, show_outline_symbols: flag, apply_styles: flag }],
+        table: [table, { name: named, display_name: named, totals_row_shown: flag, totals_row_count: count }],
+        comment: [[%w[A1 text], {}], { author: named, visible: flag }],
+        threaded_comment: [[%w[A1 text], {}], { author: text, author_id: text, provider_id: text, id: text, parent_id: text, resolved: flag }],
+        defined_name: [[%w[n A1], {}], { hidden: flag, sheet: named }],
+        sort_state: [[["A1:B3", [{ ref: "A1:A3" }]], {}], { column_sort: flag, case_sensitive: flag }],
+        image: [[[DRAWING_TEST_PNG], {}], { **drawing, no_change_aspect: flag, no_crop: flag }],
+        shape: [[[], {}], { **drawing, text: "a String or a Symbol or a finite number" }]
+      },
+      workbook: {
+        workbook_protection: [
+          [[], { algorithm_name: "SHA-512", revisions_algorithm_name: "SHA-512" }],
+          { lock_structure: flag, lock_windows: flag, lock_revision: flag, workbook_password_character_set: text, revisions_password_character_set: text,
+            **hashes, **hashes.transform_keys { |name| :"revisions_#{name}" } }
+        ],
+        core_properties: [
+          [[], {}],
+          { title: text, subject: text, creator: text, keywords: text, description: text, last_modified_by: text, category: text, content_status: text,
+            language: text, revision: "a String or an Integer in 0..4294967295" }
+        ],
+        app_properties: [
+          [[], {}],
+          { app_name: text, app_version: text, manager: text, company: text, hyperlink_base: text, scale_crop: flag, links_up_to_date: flag, shared_doc: flag,
+            hyperlinks_changed: flag, doc_security: integer }
+        ],
+        default_font: [[[], {}], { bold: flag, italic: flag, strike: flag, size: size, name: named, family: "an Integer in 0..14", charset: "an Integer in 0..255", color: "a color" }],
+        cell_style: [[["c"], {}], { hidden: flag, custom_builtin: flag, builtin_id: count, outline_level: "an Integer in 0..7" }],
+        sheet: [[["T"], {}], { active: flag, hidden: flag, code_name: named }],
+        custom_property: [[["p", 1], {}], { link_target: text }]
+      }
+    }
+    value = Object.new.freeze
+    options.each do |scope, methods|
+      methods.each do |method, ((arguments, keywords), forms)|
+        forms.each do |option, form|
+          given = method == :table ? { totals_row_count: "1", totals_row_shown: 1 }.fetch(option, Comparable) : value
+          definition = lambda do |w|
+            w.public_send(method, *arguments, **keywords, option => given) if scope == :workbook
+            w.sheet("S") do |s|
+              # A stream takes the settings of a sheet before its rows.
+              s.outline_properties(option => given) if method == :outline_properties
+              [%w[a b], [1, 2], [3, 4]].each { |values| s.row(values) }
+              s.public_send(method, *arguments, **keywords, option => given) if scope == :sheet && method != :outline_properties
+            end
+          end
+          message = "#{method} #{option}: takes #{form}, got #{given.inspect}. It will raise ArgumentError in version 0.4.0."
+          assert_equal([message], option_warnings { Xlsxrb.build(&definition) }, "build #{method} #{option}")
+          assert_equal([message], option_warnings { Xlsxrb.write(&definition) }, "stream #{method} #{option}")
+        end
+      end
+    end
+  end
+
+  test "options of the types they take give no warning" do
+    definition = lambda do |w|
+      w.default_font(:Arial, 12, bold: true, color: "FF0000", family: 2, charset: 128)
+      w.core_properties(title: "T", revision: 2)
+      w.app_properties(company: "C", doc_security: 0)
+      w.sheet("S", code_name: :Code) do |s|
+        [%w[a b], [1, 2], [3, 4]].each { |values| s.row(values) }
+        s.table("A1:B3", columns: %w[a b], name: :T, header_row_count: 1)
+        s.comment("A1", "text", author: :me, visible: false)
+        s.conditional_format("A1:A3", type: :contains_text, text: 2024, bold: true, font_size: 9.5)
+        s.conditional_format("B1:B3", type: :contains_text, text: :x)
+        [Date.new(2024, 1, 2), Time.new(2024, 1, 2), 1, 1.5, 1r, BigDecimal("1.5"), :name, "=A1", true].each_with_index do |formula, i|
+          s.data_validation("D#{i + 1}", type: :custom, formula1: formula)
+        end
+        s.shape(text: 5, rotation: 1.5)
+      end
+    end
+    assert_equal([], option_warnings { Xlsxrb.build(&definition) })
+    assert_equal([], option_warnings { Xlsxrb.write(&definition) })
+  end
+
+  test "default_font: of a new workbook warns for what is not written as it is given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    raising = "It will raise ArgumentError in version 0.4.0."
+    fonts = {
+      { zz: 1, size: 12 } => ["keyword :zz for default_font is not written to the file. It will be rejected in version 0.4.0."],
+      { "size" => "x" } => ["default_font size: takes a number in 1.0..409.0, got \"x\". #{raising}"],
+      { color: "zz" } => ["default_font color: takes a color, got \"zz\". #{raising}"],
+      5 => ["default_font: takes a name, a Hash, or a font, got 5. #{raising}"],
+      :Arial => [], "Arial" => [], nil => [], Xlsxrb::Elements::Font.new(name: "Arial") => []
+    }
+    fonts.each do |font, warnings|
+      definition = ->(w) { w.sheet { |s| s.row([1]) } }
+      assert_equal(warnings, option_warnings { Xlsxrb.build(default_font: font, &definition) }, font.inspect)
+      assert_equal(warnings, option_warnings { Xlsxrb.write(StringIO.new, default_font: font, &definition) }, font.inspect)
+    end
+    # The names of the options may be Strings, as in the Hash that the method default_font takes.
+    built = Xlsxrb.build(default_font: { "name" => "Arial", "size" => 14 }) { |w| w.sheet { |s| s.row([1]) } }
+    assert_include(zip_entry(Xlsxrb.write(built), "xl/styles.xml"), '<font><sz val="14"/><name val="Arial"/></font>')
+  end
+
+  test "outline_properties takes apply_styles alone" do
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.outline_properties(apply_styles: true)
+        s.row([1])
+        assert_true(s.outline_properties.apply_styles?)
+      end
+    end
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      assert_include(zip_entry(bytes, "xl/worksheets/sheet1.xml"), '<outlinePr applyStyles="1"/>')
+    end
+  end
+
+  test "a range among the attributes of a value object stays one in to_h" do
+    assert_equal({ manager: 1..2 }, Xlsxrb::Elements::AppProperties.new(manager: 1..2).to_h)
+    assert_equal({ titles_of_parts: [1..2, { a: 1 }] }, Xlsxrb::Elements::AppProperties.new(titles_of_parts: [1..2, Struct.new(:a).new(1)]).to_h)
+  end
+
   private
+
+  def option_warnings(&)
+    capture_warnings(&).lines(chomp: true).grep(/DEPRECATION/).map { |line| line.sub(/.*\[Xlsxrb DEPRECATION\] /, "") }
+  end
 
   def zip_entry(bytes, name)
     Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry(name).force_encoding(Encoding::UTF_8) }

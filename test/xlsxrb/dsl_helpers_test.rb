@@ -718,6 +718,46 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nil(formula.call("\u{1F600}" * 128))
   end
 
+  test "check_option_types warns for a value of another type and raises for one that cannot be written" do
+    check = ->(method, options) { capture_warnings { assert_same(options, Xlsxrb::DslHelpers.check_option_types(method, options)) }[/DEPRECATION\] (.*)/, 1] }
+    ending = "It will raise ArgumentError in version 0.4.0."
+    assert_equal("cell_style outline_level: takes an Integer in 0..7, got 8. #{ending}", check.call(:cell_style, { i_level: 8, hidden: true }))
+    assert_equal("comment visible: takes true or false, got 1. #{ending}", check.call(:comment, { author: "a", visible: 1 }))
+    assert_equal('table totals_row_count: takes an Integer in 0..4294967295, got "2". It will raise ArgumentError in version 0.4.0.', check.call(:table, { totals_row_count: "2" }))
+    assert_equal("image line_width: takes a finite number, got \"2\". #{ending}", check.call(:image, { line_width: "2" }))
+    assert_nil(check.call(:table, { totals_row_count: 2, header_row_count: nil, other: Object }))
+    assert_raise(KeyError) { Xlsxrb::DslHelpers.check_option_types(:unknown, {}) }
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_option_types(:shape, { rotation: true }) }
+    assert_equal("shape rotation: takes a finite number, got true", error.message)
+  end
+
+  test "default_font_options checks the keywords and the values of a default font" do
+    helpers = Xlsxrb::DslHelpers
+    warned = ->(&block) { capture_warnings(&block).scan(/DEPRECATION\] (.*) It will/).flatten }
+    given = { "name" => "Arial", size: 12, color: "FF0000" }
+    assert_equal([], warned.call { assert_equal({ name: "Arial", size: 12, color: "FF0000" }, helpers.default_font_options(given, name: nil)) })
+    assert_equal(["default_font name: takes a String or a Symbol, got 1."], warned.call { helpers.default_font_options({}, name: 1) })
+    assert_equal(["default_font size: takes a number in 1.0..409.0, got 0."], warned.call { helpers.default_font_options({}, size: 0) })
+    assert_equal(['default_font size: takes a number in 1.0..409.0, got "x".'], warned.call { helpers.default_font_options({ size: "x" }, size: 12) })
+    assert_equal(["default_font color: takes a color, got true."], warned.call { helpers.default_font_options({ color: true }) })
+    assert_equal(["keyword :sz for default_font is deprecated; use :size."], warned.call { assert_equal({ sz: 9 }, helpers.default_font_options({ sz: 9 })) })
+    assert_equal("unknown keyword: :zz for default_font", assert_raise(ArgumentError) { helpers.default_font_options({ zz: 1 }) }.message)
+    assert_raise(ArgumentError) { helpers.default_font_options({ scheme: :zz }) }
+    assert_equal([true, true, true, false, false], [nil, "FF0000", { theme: 1 }, "zz", 1].map { |color| helpers.color?(color) })
+  end
+
+  test "given_default_font returns what the method default_font takes" do
+    helpers = Xlsxrb::DslHelpers
+    [nil, "Arial", :Arial].each { |font| assert_equal(["", font], [capture_warnings { assert_same(font, helpers.given_default_font(font)) }, font]) }
+    assert_equal("", capture_warnings { assert_equal({ name: "Arial", bold: true }, helpers.given_default_font(Xlsxrb::Elements::Font.new(name: "Arial", bold: true))) })
+    assert_equal({ name: "Arial" }, helpers.given_default_font({ "name" => "Arial" }))
+    warnings = capture_warnings { assert_equal({ size: true }, helpers.given_default_font({ zz: 1, "size" => true })) }
+    messages = ["keyword :zz for default_font is not written to the file.", "default_font size: takes a number in 1.0..409.0, got true."]
+    assert_equal(messages, warnings.scan(/DEPRECATION\] (.*) It will/).flatten)
+    warnings = capture_warnings { assert_equal(5, helpers.given_default_font(5)) }
+    assert_include(warnings, "default_font: takes a name, a Hash, or a font, got 5. It will raise ArgumentError in version 0.4.0.")
+  end
+
   test "a conditional format without what its type needs warns" do
     problems = lambda do |sqref = "A2:A5", **options|
       warnings = capture_warnings { Xlsxrb::DslHelpers.normalize_conditional_format(sqref, **options) }

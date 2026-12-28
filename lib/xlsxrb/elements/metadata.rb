@@ -110,6 +110,24 @@ module Xlsxrb
         value.is_a?(Numeric) ? value.to_f : value
       end
 
+      # Returns +value+ as {#to_h} holds it: a value object or a Struct as its Hash, and any other value as it is.
+      #
+      # What is Enumerable responds to to_h too, and takes each of its items for a key-value pair. A
+      # RichText, a value object over its runs, stays one, which the writers accept as cell and
+      # comment text, and so do the [name, count] pairs of AppProperties#heading_pairs.
+      #
+      # @api private
+      # @param value [Object]
+      # @return [Object]
+      #: (untyped value) -> untyped
+      def self.plain(value)
+        case value
+        when Struct then value.to_h
+        when Enumerable then value
+        else value.respond_to?(:to_h) ? value.to_h : value
+        end
+      end
+
       # Returns whether all attributes are nil or empty.
       #
       # @return [Boolean]
@@ -132,18 +150,7 @@ module Xlsxrb
           val = instance_variable_get(ivar)
           next if val.nil?
 
-          res[name] = case val
-                      when Array
-                        # Nested Arrays, such as the [name, count] pairs of AppProperties#heading_pairs,
-                        # respond to to_h but are not key-value pairs, so they stay as they are.
-                        val.map { |v| v.respond_to?(:to_h) && !v.is_a?(Array) ? v.to_h : v }.freeze
-                      when RichText
-                        # RichText is Enumerable over its runs, so Enumerable#to_h would treat each run as a
-                        # key-value pair. It stays a value object, which the writers accept as cell and comment text.
-                        val
-                      else
-                        val.respond_to?(:to_h) ? val.to_h : val
-                      end
+          res[name] = val.is_a?(Array) ? val.map { |v| MetadataRecord.plain(v) }.freeze : MetadataRecord.plain(val)
         end
         # Options are folded in under the attributes, which take precedence over them.
         res.delete(:options)&.each { |ok, ov| res[ok] ||= ov }

@@ -313,7 +313,7 @@ module Xlsxrb
       opts = validate_allowed_keywords(opts, allowed: IMAGE_KEYS, context: "image", aliases: { ext: :extension }, changes: IMAGE_KEYWORDS)
       validate_enum_fields!(opts, { edit_as: :edit_as })
       opts[:line_color] = normalize_drawing_color!(opts.fetch(:line_color), context: "image line_color") if opts.key?(:line_color)
-      held = held_image_keywords(opts, "image")
+      held = check_option_types(:image, held_image_keywords(opts, "image"))
       held[:src_rect] = image_source_rect(held.fetch(:src_rect)) if held.key?(:src_rect)
       held
     end
@@ -1154,7 +1154,8 @@ module Xlsxrb
       return normalized unless element_class
 
       normalized = { sheet: true, **normalized } if element_class == Elements::SheetProtection
-      Elements::StrictKeywords.normalize(element_class, normalized)
+      method = element_class == Elements::SheetProtection ? :sheet_protection : :protected_range
+      check_option_types(method, Elements::StrictKeywords.normalize(element_class, normalized))
     end
 
     # Normalizes workbook protection options. A plain-text +password+ is unconditionally hashed into
@@ -1165,7 +1166,7 @@ module Xlsxrb
     # @return [Hash]
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_workbook_protection(opts)
-      Elements::StrictKeywords.normalize(Elements::WorkbookProtection, hash_password_option(opts))
+      check_option_types(:workbook_protection, Elements::StrictKeywords.normalize(Elements::WorkbookProtection, hash_password_option(opts)))
     end
 
     # Normalizes column index or letter or Range to an array of 0-based column integers.
@@ -1212,6 +1213,7 @@ module Xlsxrb
     def self.normalize_table_options(ref, columns:, name: nil, display_name: nil, style: nil, **opts)
       ref = range_ref!(ref, context: "table")
       opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table")
+      check_option_types(:table, { name: name, display_name: display_name, **opts })
       case (style_name = opts[:style_info])
       when String, Symbol
         raise ArgumentError, "table takes :style_info or :style, not both" if style
@@ -1873,6 +1875,7 @@ module Xlsxrb
       else warn_unwritten_value("list: of a data validation takes an Array of the items, and #{list.inspect} is not written")
       end
 
+      check_option_types(:data_validation, opts)
       opts.slice(:formula1, :formula2).each do |key, formula|
         # A rule for the time of day compares with a time without a date.
         opts[key] = opts[:type] == :time && date?(formula) && formula.respond_to?(:hour) ? time_formula(formula) : formula_text(formula)
@@ -3328,7 +3331,7 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
     def self.held_shape(opts, context)
-      held = held_shape_keywords(opts, context)
+      held = check_option_types(:shape, held_shape_keywords(opts, context))
       held.merge(text: shape_text(opts, held, held.fetch(:text)))
     end
 
@@ -4729,6 +4732,7 @@ module Xlsxrb
       warn_dxf_of_font_and_fill(opts[:dxf])
       opts = rename_keywords(opts.except(*TARGET_KEYS), CONDITIONAL_FORMAT_FILL_KEYWORDS, "conditional_format")
 
+      check_option_types(:conditional_format, opts)
       type = opts[:type] || infer_conditional_format_type(opts)
       opts[:type] = type if type
       validate_enum_fields!(opts, CONDITIONAL_FORMAT_ENUMS)
@@ -4778,7 +4782,7 @@ module Xlsxrb
         operator = rule[:operator]
         needed = RANGE_OPERATORS.include?(operator) ? 2 : 1
         "has the operator #{operator.inspect}, which needs #{needed} in formulas:, and has #{count}" if operator && count < needed
-      when :top10 then "is of type :top10 and has no rank: of 1 or more" unless rule[:rank].to_i.positive?
+      when :top10 then "is of type :top10 and has no rank: of 1 or more" if rule[:rank].nil? || (..0).cover?(rule.fetch(:rank))
       when :color_scale, :data_bar, :icon_set then mismatched_cfvo(type, rule[type] || {})
       when :expression then "is of type :expression and has no formulas:" if count.zero?
       when :time_period then "is of type :time_period and has no time_period:" if count.zero? && !rule[:time_period]
@@ -5163,7 +5167,7 @@ module Xlsxrb
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.sort_state_keywords(opts)
       opts = rename_keywords(symbol_keys(opts), SORT_STATE_KEYWORDS, "sort_state")
-      validate_allowed_keywords(opts, allowed: SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
+      check_option_types(:sort_state, validate_allowed_keywords(opts, allowed: SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState"))
     end
 
     SPARKLINE_GROUP_KEYS = %i[
@@ -5190,6 +5194,55 @@ module Xlsxrb
     DEFAULT_FONT_KEYS = %i[name size sz family charset scheme color bold italic strike underline].freeze
     # The keyword of default_font that 0.4.0 rejects because size: takes the same value.
     DEFAULT_FONT_KEYWORDS = { deprecated: { sz: :size }.freeze }.freeze
+
+    # Returns the options of a default font with Symbol keys, and warns for each value that is not
+    # what its option takes: the file holds it as it is, and no color for one that is none.
+    #
+    # @param name [String, nil] The name given as the first argument.
+    # @param size [Numeric, nil] The size given as the second argument.
+    # @param opts [Hash] Keywords of default_font.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, or an enum has a value that it does not take.
+    # @api private
+    #: (Hash[untyped, untyped] opts, ?name: untyped, ?size: untyped) -> Hash[Symbol, untyped]
+    def self.default_font_options(opts, name: nil, size: nil)
+      opts = validate_font_fill_enums!(validate_allowed_keywords(opts, allowed: DEFAULT_FONT_KEYS, context: "default_font", changes: DEFAULT_FONT_KEYWORDS))
+      check_option_types(:default_font, { name: name, size: size }.merge(opts))
+      warn_value("default_font color", "a color", opts.fetch(:color)) unless color?(opts[:color])
+      opts
+    end
+
+    # Returns what +default_font:+ of a new workbook was given as the method +default_font+ takes it,
+    # and warns for what a file is written without, or with a name that names no font.
+    #
+    # @param font [String, Symbol, Hash, Elements::Font, nil]
+    # @return [Object]
+    # @api private
+    #: (untyped font) -> untyped
+    def self.given_default_font(font)
+      case font
+      when nil, String, Symbol then font
+      when Elements::Font then font.to_h
+      when Hash
+        font = symbol_keys(font)
+        (font.keys - DEFAULT_FONT_KEYS).each { |key| warn_unwritten_keyword(key, nil, "default_font") }
+        default_font_options(font.slice(*DEFAULT_FONT_KEYS))
+      else
+        warn_value("default_font", "a name, a Hash, or a font", font)
+        font
+      end
+    end
+
+    # Returns whether +value+ is one that a color is given as, or nil.
+    #
+    # @api private
+    #: (untyped value) -> bool
+    def self.color?(value)
+      Elements::Color.normalize(value)
+      true
+    rescue ArgumentError
+      false
+    end
     TABLE_KEYS = %i[
       id ref columns name display_name style style_info totals_row_count totals_row_shown
       header_row_count published comment insert_row insert_row_shift
@@ -6019,7 +6072,7 @@ module Xlsxrb
         sym = k.to_sym
         mapped[sym == :application ? :app_name : sym] = v
       end
-      Elements::StrictKeywords.normalize(Elements::AppProperties, mapped)
+      check_option_types(:app_properties, Elements::StrictKeywords.normalize(Elements::AppProperties, mapped))
     end
 
     # Resolves a pivot table field given as a 0-based index or as a name in +field_names+.
@@ -6137,6 +6190,110 @@ module Xlsxrb
       deprecated: { col_fields: :column_fields, dest_ref: :destination }.freeze
     }.freeze
     private_constant :PIVOT_TABLE_STYLE_KEYS, :PIVOT_TABLE_STYLE_KEYWORDS, :PIVOT_TABLE_KEYWORDS
+
+    # The types of the options of the methods that write what they are given without declaring a type,
+    # as {Elements::AttributeTypes} takes them, by the method and by the name the option is held under.
+    # A String that is held as it is given has the type +:string+, and one that is converted +:text+.
+    option_typed = ->(type, *names) { names.to_h { |name| [name, type] }.freeze }
+    option_integer = (-2_147_483_648..2_147_483_647)
+    option_hash = {
+      **option_typed.call(:string, :algorithm_name, :hash_value, :salt_value), spin_count: Elements::AttributeTypes::UNSIGNED_INT
+    }.freeze
+    option_drawing = {
+      **option_typed.call(:string, :name, :title, :description, :macro),
+      **option_typed.call(:boolean, :hidden, :published, :locks_with_sheet, :prints_with_sheet),
+      **option_typed.call(:number, :rotation, :line_width)
+    }.freeze
+    OPTION_TYPES = {
+      conditional_format: {
+        **option_typed.call(:boolean, :bold, :italic, :stop_if_true, :above_average, :equal_average, :percent, :bottom, :pivot),
+        font_name: :string, font_size: (1.0..409.0), text: %i[text number].freeze, dxf_id: Elements::AttributeTypes::UNSIGNED_INT,
+        **option_typed.call(option_integer, :priority, :std_dev, :rank)
+      }.freeze,
+      data_validation: {
+        **option_typed.call(:boolean, :allow_blank, :show_input_message, :show_error_message, :hide_drop_down),
+        **option_typed.call(:text, *DV_MESSAGE_KEYS), **option_typed.call(:formula, :formula1, :formula2)
+      }.freeze,
+      sheet_protection: {
+        **option_hash,
+        **option_typed.call(
+          :boolean, :sheet, :allow_objects, :allow_scenarios, :allow_format_cells, :allow_format_columns, :allow_format_rows, :allow_insert_columns,
+          :allow_insert_rows, :allow_insert_hyperlinks, :allow_delete_columns, :allow_delete_rows, :allow_select_locked_cells,
+          :allow_select_unlocked_cells, :allow_sort, :allow_auto_filter, :allow_pivot_tables
+        )
+      }.freeze,
+      protected_range: { **option_hash, name: :text, security_descriptor: :string }.freeze,
+      workbook_protection: {
+        **option_hash, **option_hash.transform_keys { |key| :"revisions_#{key}" },
+        **option_typed.call(:boolean, :lock_structure, :lock_windows, :lock_revision),
+        **option_typed.call(:string, :workbook_password_character_set, :revisions_password_character_set)
+      }.freeze,
+      core_properties: {
+        **option_typed.call(
+          :string, :title, :subject, :creator, :keywords, :description, :last_modified_by, :category, :content_status, :language
+        ),
+        revision: [:string, Elements::AttributeTypes::UNSIGNED_INT].freeze
+      }.freeze,
+      app_properties: {
+                                                                                                         **option_typed.call(:string, :app_name, :app_version, :manager, :company, :hyperlink_base),
+        **option_typed.call(:boolean, :scale_crop, :links_up_to_date, :shared_doc, :hyperlinks_changed), doc_security: option_integer
+      }.freeze,
+      default_font: {
+        **option_typed.call(:boolean, :bold, :italic, :strike), **option_typed.call(1.0..409.0, :size, :sz),
+        name: :text, family: (0..14), charset: (0..255)
+      }.freeze,
+      ignored_error: option_typed.call(
+        :boolean, :eval_error, :two_digit_text_year, :number_stored_as_text, :formula, :formula_range, :unlocked_formula, :empty_cell_reference,
+        :list_data_validation, :calculated_column
+      ),
+      outline_properties: option_typed.call(:boolean, *OUTLINE_PROPERTY_KEYS),
+      table: {
+        **option_typed.call(:boolean, :totals_row_shown, *TABLE_STYLE_FLAGS), **option_typed.call(:text, :name, :display_name),
+        **option_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :header_row_count, :totals_row_count)
+      }.freeze,
+      comment: { author: :text, visible: :boolean }.freeze,
+      threaded_comment: { **option_typed.call(:string, :author, :author_id, :provider_id, :id, :parent_id), resolved: :boolean }.freeze,
+      defined_name: { hidden: :boolean, sheet: :text }.freeze,
+      cell_style: {
+        **option_typed.call(:boolean, :hidden, :custom_builtin), builtin_id: Elements::AttributeTypes::UNSIGNED_INT, i_level: Elements::AttributeTypes::OUTLINE_LEVEL
+      }.freeze,
+      sort_state: option_typed.call(:boolean, *SORT_STATE_FLAGS),
+      sheet: { **option_typed.call(:boolean, :active, :hidden), code_name: :text }.freeze,
+      custom_property: { link_target: :string }.freeze,
+      image: { **option_drawing, **option_typed.call(:boolean, :no_change_aspect, :no_crop) }.freeze,
+      shape: { **option_drawing, text: %i[text number].freeze }.freeze
+    }.freeze
+    # The types of the options above that no method can write a value of another type for. A value
+    # that matches one of these and not its type warns, and any other raises.
+    WRITABLE_OPTION_TYPES = {
+      table: option_typed.call(%i[number string].freeze, :header_row_count, :totals_row_count),
+      image: option_typed.call(%i[number string].freeze, :rotation, :line_width), shape: option_typed.call(%i[number string].freeze, :rotation, :line_width)
+    }.freeze
+    # The options above that have another name in a message: the one that 0.4.0 keeps.
+    OPTION_NAMES = { std_dev: :standard_deviation, dxf_id: :differential_format_id, i_level: :outline_level }.freeze
+    private_constant :OPTION_TYPES, :WRITABLE_OPTION_TYPES, :OPTION_NAMES
+
+    # Warns for each option of +method+ that is given as a value of another type, which the file
+    # then holds as it is, or not at all, and raises for one that cannot be written.
+    #
+    # @param method [Symbol] A key of OPTION_TYPES.
+    # @param options [Hash{Symbol => Object}] The options by the names they are held under.
+    # @return [Hash{Symbol => Object}] +options+
+    # @raise [ArgumentError] If a value has a type that no file can be written with.
+    # @api private
+    #: (Symbol method, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.check_option_types(method, options)
+      OPTION_TYPES.fetch(method).each do |key, type|
+        value = options[key]
+        form = value_form(type, value) or next
+        name = "#{method} #{OPTION_NAMES.fetch(key, key)}"
+        writable = WRITABLE_OPTION_TYPES.dig(method, key)
+        raise ArgumentError, "#{name}: takes #{form}, got #{value.inspect}" if writable && !Elements::AttributeTypes.match?(writable, value)
+
+        warn_value(name, form, value)
+      end
+      options
+    end
 
     # The options of a pivot table that hold others: what each is, what it holds, and both for a message.
     PIVOT_TABLE_SHAPES = {

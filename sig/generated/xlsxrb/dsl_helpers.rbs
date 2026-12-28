@@ -2891,6 +2891,33 @@ module Xlsxrb
     # The keyword of default_font that 0.4.0 rejects because size: takes the same value.
     DEFAULT_FONT_KEYWORDS: untyped
 
+    # Returns the options of a default font with Symbol keys, and warns for each value that is not
+    # what its option takes: the file holds it as it is, and no color for one that is none.
+    #
+    # @param name [String, nil] The name given as the first argument.
+    # @param size [Numeric, nil] The size given as the second argument.
+    # @param opts [Hash] Keywords of default_font.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, or an enum has a value that it does not take.
+    # @api private
+    # : (Hash[untyped, untyped] opts, ?name: untyped, ?size: untyped) -> Hash[Symbol, untyped]
+    def self.default_font_options: (Hash[untyped, untyped] opts, ?name: untyped, ?size: untyped) -> Hash[Symbol, untyped]
+
+    # Returns what +default_font:+ of a new workbook was given as the method +default_font+ takes it,
+    # and warns for what a file is written without, or with a name that names no font.
+    #
+    # @param font [String, Symbol, Hash, Elements::Font, nil]
+    # @return [Object]
+    # @api private
+    # : (untyped font) -> untyped
+    def self.given_default_font: (untyped font) -> untyped
+
+    # Returns whether +value+ is one that a color is given as, or nil.
+    #
+    # @api private
+    # : (untyped value) -> bool
+    def self.color?: (untyped value) -> bool
+
     TABLE_KEYS: untyped
 
     # The flags of the style of a table. 0.4.0 takes them in +style_info:+ and rejects them next to it.
@@ -3291,6 +3318,26 @@ module Xlsxrb
     PIVOT_TABLE_STYLE_KEYWORDS: untyped
 
     PIVOT_TABLE_KEYWORDS: untyped
+
+    OPTION_TYPES: untyped
+
+    # The types of the options above that no method can write a value of another type for. A value
+    # that matches one of these and not its type warns, and any other raises.
+    WRITABLE_OPTION_TYPES: untyped
+
+    # The options above that have another name in a message: the one that 0.4.0 keeps.
+    OPTION_NAMES: untyped
+
+    # Warns for each option of +method+ that is given as a value of another type, which the file
+    # then holds as it is, or not at all, and raises for one that cannot be written.
+    #
+    # @param method [Symbol] A key of OPTION_TYPES.
+    # @param options [Hash{Symbol => Object}] The options by the names they are held under.
+    # @return [Hash{Symbol => Object}] +options+
+    # @raise [ArgumentError] If a value has a type that no file can be written with.
+    # @api private
+    # : (Symbol method, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.check_option_types: (Symbol method, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
     # The options of a pivot table that hold others: what each is, what it holds, and both for a message.
     PIVOT_TABLE_SHAPES: untyped
