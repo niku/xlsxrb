@@ -13,11 +13,11 @@ gemfile(true) do
   gem "caxlsx", "4.5.0"
   gem "xlsxtream", "3.1.0"
   gem "fast_excel", "0.6.1", platform: :mri
-  gem "rubyXL", "3.4.38"
+  gem "rubyXL", "3.5.0"
   gem "roo", "4.0.0"
   gem "creek", "2.6.3"
   gem "xsv", "1.4.1"
-  gem "write_xlsx", "1.15.1"
+  gem "write_xlsx", "1.15.8"
   gem "simple_xlsx_reader", "5.1.0"
 end
 
@@ -341,9 +341,9 @@ write_targets = [
   ["xlsxrb (Streaming)", "xlsxrb_stream", "Streaming", "SST (Shared)"],
   ["fast_excel 0.6.1 (C)", "fast_excel", "Streaming", "SST (Shared)"],
   ["caxlsx 4.5.0", "caxlsx", "In-Memory", "Inline String"],
-  ["write_xlsx 1.15.1", "write_xlsx", "In-Memory", "SST (Shared)"],
+  ["write_xlsx 1.15.8", "write_xlsx", "In-Memory", "SST (Shared)"],
   ["xlsxrb (In-Memory)", "xlsxrb_inmemory", "In-Memory", "SST (Shared)"],
-  ["rubyXL 3.4.38", "rubyXL", "In-Memory", "Inline String"]
+  ["rubyXL 3.5.0", "rubyXL", "In-Memory", "Inline String"]
 ]
 
 write_results = []
@@ -367,7 +367,7 @@ read_targets = [
   ["roo 4.0.0", "roo", "Streaming"],
   ["simple_xlsx_reader 5.1.0", "simple_xlsx_reader", "Streaming"],
   ["xsv 1.4.1", "xsv", "Streaming"],
-  ["rubyXL 3.4.38", "rubyXL", "In-Memory"]
+  ["rubyXL 3.5.0", "rubyXL", "In-Memory"]
 ]
 
 read_results = []
