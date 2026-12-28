@@ -1030,7 +1030,8 @@ module Xlsxrb
         attrs[:zeroHeight] = "1" if fmt[:zero_height]
         attrs[:thickTop] = "1" if fmt[:thick_top]
         attrs[:thickBottom] = "1" if fmt[:thick_bottom]
-        @builder.empty_tag("sheetFormatPr", attrs) unless attrs.empty?
+        # The schema asks for the height, and Excel does not open a file without it.
+        @builder.empty_tag("sheetFormatPr", { defaultRowHeight: "15", **attrs }) unless attrs.empty?
       end
 
       # --- Post-sheetData elements (in OOXML order) ---

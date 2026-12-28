@@ -3175,6 +3175,18 @@ module Xlsxrb
     # : (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
     def self.validate_renamed_keywords: (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
 
+    # Returns +held+, the format of a sheet, with the options that sheet_format is given. A file has a
+    # default row height whenever it has another option, which is 15 points unless one is given, and
+    # Excel takes a height that is given only with +custom_height+.
+    #
+    # @param held [Hash{Symbol => Object}] What the sheet has so far.
+    # @param opts [Hash, Elements::SheetFormat, nil] The options; a value object is taken as it is.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
+    # @api private
+    # : (Hash[Symbol, untyped] held, untyped opts) -> Hash[Symbol, untyped]
+    def self.sheet_format_attributes: (Hash[Symbol, untyped] held, untyped opts) -> Hash[Symbol, untyped]
+
     # Returns the keywords of +workbook_view+, whose sheets are given by their 0-based indexes or by their names.
     #
     # @param opts [Hash] Keywords of workbook_view, or the Hash given to workbook_view=.

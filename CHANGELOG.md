@@ -60,6 +60,7 @@
 - - An option that no file can be written with raises `ArgumentError` where it is given, and the message says what it takes: `rows:` of `defined_name`, `row:` of `freeze_pane`, `x_split:` and `y_split:` of `split_pane`, `field_names:` of `pivot_table`, `sparklines:` of `sparkline_group`, `style_info:` of `table`, `heading_pairs:` and `titles_of_parts:` of `app_properties`, the sheet of `workbook_view`, `active_sheet=`, and `first_sheet=`, the fonts and the `series:` of `chart`, and the lists, fills, and line ends of `shape`. Such values raised `NoMethodError` or `TypeError`, some of them only when the file was written.
 - - The chart types `:line3d` and `:area3d` with `drop_lines:` and `gap_depth:`, and every `:line3d` chart, are valid by the schema: the two options were written in the wrong order, and the series axis that a 3-D line chart needs was missing. It is written as a hidden axis unless `series_axis:` is given, so the chart looks the same.
 - - The filter of a table with `totals_row_count:` leaves out the totals row, as in Excel. It covered the row, which a filter hid and a sort moved.
+- - A sheet with `sheet_format` but without `default_row_height:`, such as `sheet_format(default_column_width: 20)`, opens in Excel. The file lacked the default row height that the schema asks for; it is 15 points unless one is given. `default_row_height: 30` takes effect in Excel: it sets `custom_height`, as `height:` of a row does, unless `custom_height: false` is given.
 
 ## [0.3.6] - 2026-12-28
 

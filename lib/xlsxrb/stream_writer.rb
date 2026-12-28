@@ -3376,7 +3376,7 @@ module Xlsxrb
       check_sheet_setting_before_rows!("sheet_format") unless opts.empty?
       return Elements::SheetFormat.new(**@current_sheet_format) if opts.empty?
 
-      @current_sheet_format.merge!(DslHelpers.validate_strict_keywords(Elements::SheetFormat, opts))
+      @current_sheet_format = DslHelpers.sheet_format_attributes(@current_sheet_format, opts)
       @current_settings.called(:sheet_format)
       nil
     end
@@ -3384,8 +3384,7 @@ module Xlsxrb
     def _sheet_sheet_format=(opts)
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("sheet_format=")
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @current_sheet_format = DslHelpers.validate_strict_keywords(Elements::SheetFormat, h)
+      @current_sheet_format = DslHelpers.sheet_format_attributes({}, opts)
       @current_settings.assigned(:sheet_format, opts)
       nil
     end

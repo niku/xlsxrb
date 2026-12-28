@@ -109,7 +109,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal [{ sqref: "A1:A5", type: :cell_is, priority: 1, operator: :greater_than, formulas: ["10"] }], s.conditional_formats.map(&:to_h)
         assert_equal [{ sqref: "B1:B5", type: :whole, operator: :between, formula1: "1", formula2: "100" }], s.data_validations.map(&:to_h)
         assert_equal({ tab_color: { rgb: "FFFF0000" } }, s.sheet_properties.to_h)
-        assert_equal({ default_row_height: 20.0 }, s.sheet_format.to_h)
+        assert_equal({ default_row_height: 20.0, custom_height: true }, s.sheet_format.to_h)
       end
     ensure
       tmp1.close!
@@ -624,7 +624,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal([20.0, 30.5, nil], sheet.rows.map(&:height))
     assert_equal([Float, Float, NilClass], sheet.rows.map { |row| row.height.class })
     assert_equal([true, true, false], sheet.rows.map(&:custom_height?))
-    assert_equal({ default_row_height: 15.0, default_column_width: 10.0 }, sheet.sheet_format.to_h)
+    assert_equal({ default_row_height: 15.0, default_column_width: 10.0, custom_height: true }, sheet.sheet_format.to_h)
     assert_equal({ left: 1.0, right: 2.0, top: 3.0, bottom: 4.0, header: 5.0, footer: 6.0 }, sheet.page_margins.to_h)
     {
       rows: [sheet.rows, loaded.sheet(0).rows],

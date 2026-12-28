@@ -5962,6 +5962,25 @@ module Xlsxrb
       validate_strict_keywords(klass, rename_keywords(symbol_keys(spec), { renames: klass.const_get(:RENAMED_ATTRIBUTES) }, context))
     end
 
+    # Returns +held+, the format of a sheet, with the options that sheet_format is given. A file has a
+    # default row height whenever it has another option, which is 15 points unless one is given, and
+    # Excel takes a height that is given only with +custom_height+.
+    #
+    # @param held [Hash{Symbol => Object}] What the sheet has so far.
+    # @param opts [Hash, Elements::SheetFormat, nil] The options; a value object is taken as it is.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
+    # @api private
+    #: (Hash[Symbol, untyped] held, untyped opts) -> Hash[Symbol, untyped]
+    def self.sheet_format_attributes(held, opts)
+      given = validate_strict_keywords(Elements::SheetFormat, opts.respond_to?(:to_h) ? opts.to_h : opts)
+      format = { **held, **given }.compact
+      return format if format.empty?
+
+      custom = given[:default_row_height] && !opts.is_a?(Elements::SheetFormat) ? { custom_height: true } : {}
+      { default_row_height: 15.0, **custom, **format }
+    end
+
     # Returns the keywords of +workbook_view+, whose sheets are given by their 0-based indexes or by their names.
     #
     # @param opts [Hash] Keywords of workbook_view, or the Hash given to workbook_view=.

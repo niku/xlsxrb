@@ -718,6 +718,20 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nil(formula.call("\u{1F600}" * 128))
   end
 
+  test "sheet_format_attributes has a default row height, which a given one replaces with custom_height" do
+    format = Xlsxrb::DslHelpers.method(:sheet_format_attributes)
+    {
+      [{}, nil] => {}, [{}, {}] => {}, [{}, { default_row_height: nil }] => {}, [{}, { zero_height: true }] => { default_row_height: 15.0, zero_height: true },
+      [{}, { "default_row_height" => 30 }] => { default_row_height: 30, custom_height: true }, [{}, { default_row_height: 30, custom_height: false }] => { default_row_height: 30, custom_height: false },
+      [{}, Xlsxrb::Elements::SheetFormat.new(default_row_height: 20)] => { default_row_height: 20.0 },
+      [{ default_row_height: 15.0, default_column_width: 9 }, { default_row_height: 30 }] => { default_row_height: 30, custom_height: true, default_column_width: 9 },
+      [{ default_row_height: 30, custom_height: true }, { default_column_width: 9 }] => { default_row_height: 30, custom_height: true, default_column_width: 9 },
+      [{ default_row_height: 30, custom_height: false }, { default_row_height: 31 }] => { default_row_height: 31, custom_height: false }
+    }.each { |(held, given), expected| assert_equal(expected, format.call(held, given), [held, given].inspect) }
+    assert_raise(ArgumentError) { format.call({}, { bogus: 1 }) }
+    assert_raise(ArgumentError) { format.call({}, { default_row_height: "1" }) }
+  end
+
   test "table_filter_ref leaves out the totals rows" do
     assert_equal(%w[A1:B20 A1:B20 A1:B19 A1:B18], [nil, 0, 1, 2].map { |totals| Xlsxrb::DslHelpers.table_filter_ref("A1:B20", totals) })
   end

@@ -1725,7 +1725,7 @@ module Xlsxrb
       return Elements::SheetFormat.new(**@sheet_format) if opts.empty?
 
       check_open!
-      @sheet_format.merge!(DslHelpers.validate_strict_keywords(Elements::SheetFormat, opts))
+      @sheet_format = DslHelpers.sheet_format_attributes(@sheet_format, opts)
       @settings.called(:sheet_format)
       nil
     end
@@ -1738,8 +1738,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::SheetFormat | nil opts) -> void
     def sheet_format=(opts)
       check_open!
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @sheet_format = DslHelpers.validate_strict_keywords(Elements::SheetFormat, h)
+      @sheet_format = DslHelpers.sheet_format_attributes({}, opts)
       @settings.assigned(:sheet_format, opts)
       nil
     end

@@ -3573,6 +3573,24 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "sheet_format writes the row height that a file needs, and custom_height for one that is given" do
+    {
+      { default_column_width: 20 } => '<sheetFormatPr defaultRowHeight="15" defaultColWidth="20"/>', { default_row_height: 30 } => '<sheetFormatPr defaultRowHeight="30" customHeight="1"/>'
+    }.each do |options, element|
+      [->(s) { s.sheet_format(**options) }, ->(s) { s.sheet_format = options }].each do |set|
+        define = ->(w) { w.sheet("S") { |s| set.call(s) || s.row([1]) } }
+        built = Xlsxrb.build(&define)
+        [Xlsxrb.write(built), Xlsxrb.write(&define)].each do |bytes|
+          assert_equal(element, zip_entry(bytes, "xl/worksheets/sheet1.xml")[/<sheetFormatPr[^>]*>/].gsub(".0", ""))
+          assert_equal(built.sheet(0).sheet_format, Xlsxrb.load(StringIO.new(bytes)).sheet(0).sheet_format)
+        end
+      end
+    end
+    sheet = Xlsxrb::Elements::Worksheet.new(name: "S", sheet_format: Xlsxrb::Elements::SheetFormat.new(default_column_width: 20))
+    bytes = Xlsxrb.write(Xlsxrb::Elements::Workbook.new(sheets: [sheet]))
+    assert_include(zip_entry(bytes, "xl/worksheets/sheet1.xml"), '<sheetFormatPr defaultRowHeight="15" defaultColWidth="20.0"/>')
+  end
+
   test "the filter of a table leaves out its totals row" do
     define = lambda do |w|
       w.sheet("S") do |s|
