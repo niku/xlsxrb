@@ -3310,8 +3310,36 @@ class PublicApiTest < Test::Unit::TestCase
       assert_not_include(chart.to_h.keys, :cat_axis_label_rotation)
     end
     written = chart_part(Xlsxrb.write(loaded))
-    assert_equal([%w[1 2], %w[1 3]], written.scan(%r{<c:axId val="(\d)"/><c:axId val="(\d)"/></c:(?:bar|line)Chart>}))
+    assert_equal([%w[1 2], %w[4 3]], written.scan(%r{<c:axId val="(\d)"/><c:axId val="(\d)"/></c:(?:bar|line)Chart>}))
     assert_include(written, '<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/>')
+  end
+
+  test "the series on the secondary value axis have a hidden horizontal axis of their own" do
+    first = { categories: "S!$A$1:$A$3", values: "S!$A$1:$A$3" }
+    second = { **first, values: "S!$B$1:$B$3", secondary_axis: true }
+    hidden = '<c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="1"/><c:axPos val="b"/><c:crossAx val="3"/>'
+    [
+      [:line, {}, {}, {}, %w[catAx catAx]],
+      [:line, {}, {}, { category_axis: { type: :date } }, %w[dateAx dateAx]],
+      [:scatter, {}, {}, { category_axis: { min: 0.0, max: 9.0 } }, %w[valAx valAx]],
+      [:combo, { type: :column }, { type: :scatter }, {}, %w[catAx valAx]],
+      [:combo, { type: :scatter }, { type: :column }, {}, %w[valAx catAx]]
+    ].each do |type, left, right, options, (across, second_across)|
+      bytes = Xlsxrb.write(Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          3.times { |i| s.row([i, i * 2]) }
+          s.chart(type, series: [{ **first, **left }, { **second, **right }], **options)
+        end
+      end)
+      written = chart_part(bytes)
+      assert_equal([%w[1 2], %w[4 3]], written.scan(%r{<c:axId val="(\d)"/><c:axId val="(\d)"/></c:\w+Chart>}))
+      assert_equal([[across, "1", "2"], %w[valAx 2 1], %w[valAx 3 4], [second_across, "4", "3"]],
+                   written.scan(%r{<c:(\w+Ax)><c:axId val="(\d)"/>.*?<c:crossAx val="(\d)"/>}))
+      assert_include(written, "<c:#{second_across}><c:axId val=\"4\"/>#{hidden}</c:#{second_across}>")
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal([nil, true], loaded.sheet("S").charts.first.series.map { |series| series[:secondary_axis] })
+      assert_equal(written, chart_part(Xlsxrb.write(loaded)))
+    end
   end
 
   test "a loaded chart whose value axis has the id 3 has no secondary axis" do

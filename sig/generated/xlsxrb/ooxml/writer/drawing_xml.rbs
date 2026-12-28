@@ -171,6 +171,11 @@ module Xlsxrb
         # : (untyped all_series, ::String chart_type) -> ::Array[untyped]
         def group_chart_series: (untyped all_series, untyped chart_type) -> untyped
 
+        # Gives each group the id of its horizontal axis. Excel draws a group on the secondary value
+        # axis only if the group has a horizontal axis of its own, next to a group on the primary axes.
+        # : (::Array[untyped] groups) -> ::Array[untyped]
+        def assign_horizontal_axes: (untyped groups) -> untyped
+
         # : (XmlBuilder xml, untyped grp, untyped chart) -> void
         def write_chart_group_xml: (untyped xml, untyped grp, untyped chart) -> untyped
 
@@ -209,6 +214,15 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped chart, ::Array[untyped] groups, bool has_secondary) -> void
         def write_chart_axes_xml: (untyped xml, untyped chart, untyped groups, untyped has_secondary) -> untyped
+
+        # Returns whether the horizontal axis of the groups is a value axis.
+        # : (::Array[untyped] groups, untyped chart) -> bool
+        def value_axis_across?: (untyped groups, untyped chart) -> untyped
+
+        # Writes the horizontal axis that belongs to the secondary value axis. It is hidden, as in the
+        # files of Excel, which then places the series along the primary one.
+        # : (XmlBuilder xml, ::Array[untyped] groups, untyped chart) -> void
+        def write_secondary_horizontal_axis_xml: (untyped xml, untyped groups, untyped chart) -> untyped
 
         # Writes the category or date axis of a chart.
         # : (XmlBuilder xml, untyped chart) -> void

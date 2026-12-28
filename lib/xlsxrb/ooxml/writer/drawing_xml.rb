@@ -1338,7 +1338,16 @@ module Xlsxrb
           if groups.empty?
             groups << { type: (chart_type == "comboChart" ? "barChart" : chart_type), val_ax_id: 2, series: [] }
           end
-          groups
+          assign_horizontal_axes(groups)
+        end
+
+        # Gives each group the id of its horizontal axis. Excel draws a group on the secondary value
+        # axis only if the group has a horizontal axis of its own, next to a group on the primary axes.
+        # : (::Array[untyped] groups) -> ::Array[untyped]
+        def assign_horizontal_axes(groups)
+          with_axes = groups.reject { |group| NO_AXIS_CHARTS.include?(group[:type]) }
+          paired = with_axes.any? { |group| group[:val_ax_id] == 2 }
+          groups.each { |group| group[:cat_ax_id] = paired && group[:val_ax_id] == 3 ? 4 : 1 }
         end
 
         # : (XmlBuilder xml, untyped grp, untyped chart) -> void
@@ -1391,7 +1400,7 @@ module Xlsxrb
             xml.empty_tag("c:marker", { val: chart[:marker] ? 1 : 0 }) unless chart[:marker].nil?
             xml.empty_tag("c:smooth", { val: chart[:smooth] ? 1 : 0 }) unless chart[:smooth].nil?
             unless g_no_axes
-              xml.empty_tag("c:axId", { val: 1 })
+              xml.empty_tag("c:axId", { val: grp[:cat_ax_id] })
               xml.empty_tag("c:axId", { val: g_val_ax })
               xml.empty_tag("c:axId", { val: 3 }) if THREE_AXIS_CHARTS.include?(g_type)
             end
@@ -1693,13 +1702,15 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped chart, ::Array[untyped] groups, bool has_secondary) -> void
         def write_chart_axes_xml(xml, chart, groups, has_secondary)
-          if chart[:cat_axis_type] != :date && groups.all? { |group| XY_CHARTS.include?(group[:type]) }
+          secondary, primary = groups.partition { |group| group[:cat_ax_id] == 4 }
+          if value_axis_across?(primary, chart)
             write_val_ax_xml(xml, ax_id: 1, prefix: :cat_axis, chart: chart, default_pos: "b", cross_ax_id: 2)
           else
             write_cat_ax_xml(xml, chart)
           end
           write_val_ax_xml(xml, ax_id: 2, prefix: :val_axis, chart: chart, default_pos: "l")
-          write_val_ax_xml(xml, ax_id: 3, prefix: :sec_val_axis, chart: chart, default_pos: "r", default_crosses: "max") if has_secondary
+          write_val_ax_xml(xml, ax_id: 3, prefix: :sec_val_axis, chart: chart, default_pos: "r", default_crosses: "max", cross_ax_id: secondary.empty? ? 1 : 4) if has_secondary
+          write_secondary_horizontal_axis_xml(xml, secondary, chart) unless secondary.empty?
 
           return unless groups.any? { |g| THREE_AXIS_CHARTS.include?(g[:type]) }
 
@@ -1714,6 +1725,26 @@ module Xlsxrb
             xml.empty_tag("c:crossAx", { val: 2 })
             xml.empty_tag("c:tickLblSkip", { val: chart[:ser_axis_tick_lbl_skip] }) if chart[:ser_axis_tick_lbl_skip]
             xml.empty_tag("c:tickMarkSkip", { val: chart[:ser_axis_tick_mark_skip] }) if chart[:ser_axis_tick_mark_skip]
+          end
+        end
+
+        # Returns whether the horizontal axis of the groups is a value axis.
+        # : (::Array[untyped] groups, untyped chart) -> bool
+        def value_axis_across?(groups, chart)
+          chart[:cat_axis_type] != :date && groups.all? { |group| XY_CHARTS.include?(group[:type]) }
+        end
+
+        # Writes the horizontal axis that belongs to the secondary value axis. It is hidden, as in the
+        # files of Excel, which then places the series along the primary one.
+        # : (XmlBuilder xml, ::Array[untyped] groups, untyped chart) -> void
+        def write_secondary_horizontal_axis_xml(xml, groups, chart)
+          category_axis = chart[:cat_axis_type] == :date ? "c:dateAx" : "c:catAx"
+          xml.tag(value_axis_across?(groups, chart) ? "c:valAx" : category_axis) do
+            xml.empty_tag("c:axId", { val: 4 })
+            xml.tag("c:scaling") { xml.empty_tag("c:orientation", { val: "minMax" }) }
+            xml.empty_tag("c:delete", { val: 1 })
+            xml.empty_tag("c:axPos", { val: "b" })
+            xml.empty_tag("c:crossAx", { val: 3 })
           end
         end
 

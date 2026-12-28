@@ -30,6 +30,7 @@
 - A part of a chart whose border has no fill in the file, which is how Excel writes a chart without a border, is read as one without a line (`line: { none: true }`). It was read as one without a fill, so that a loaded chart lost the color of its background when it was written, or had both a color and no fill, which the schema does not allow.
 - The data labels of one series of a loaded chart stay with that series. They were taken for the labels of the chart, so that writing the workbook showed them on every series. The labels that a file gives to a group of series, and a series whose labels are removed in such a group, are kept too.
 - A chart without a legend stays without one when a loaded workbook is written. It got one at the right. `legend` of a loaded chart is nil when the file has no legend, and its `to_h` has `legend: false`.
+- Excel draws the series with `secondary_axis: true` on the secondary value axis. It drew them on the primary one, because all series of the chart shared one horizontal axis; those on the secondary axis now have a hidden horizontal axis of their own, as in the files that Excel writes.
 
 ## [0.3.6] - 2026-12-28
 
