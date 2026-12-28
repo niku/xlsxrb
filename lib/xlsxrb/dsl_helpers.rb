@@ -1558,7 +1558,7 @@ module Xlsxrb
                 end
       end
 
-      str = formula_text(value.to_s)
+      str = formula_string(value)
       absolute = format_absolute_reference(str)
       return str unless absolute
 
@@ -1567,8 +1567,8 @@ module Xlsxrb
 
     # Returns +formula+ without the "=" that starts a formula typed into a cell. A file holds the
     # formula of a conditional format, a data validation, a defined name, or a table column
-    # without it, as it holds the formula of a cell. One "=" is removed, and a value that is not
-    # a String is returned as it is.
+    # without it, as it holds the formula of a cell. One "=" is removed. A Date or a Time is
+    # returned as {date_formula} writes it, and a value of another kind as it is.
     #
     # @api private
     # @param formula [Object]
@@ -1577,8 +1577,50 @@ module Xlsxrb
     def self.formula_text(formula)
       case formula
       when String then Ooxml::Utils.utf8_text(formula).delete_prefix("=")
-      else formula
+      else date?(formula) ? date_formula(formula) : formula
       end
+    end
+
+    # Returns {formula_text} of +formula+ as a String, whatever is given.
+    #
+    # @api private
+    #: (untyped formula) -> String
+    def self.formula_string(formula)
+      formula_text(date?(formula) ? formula : formula.to_s)
+    end
+
+    # Tells whether +value+ is a Date or a Time, or claims to be a Time as ActiveSupport::TimeWithZone does.
+    #
+    # @api private
+    #: (untyped value) -> bool
+    def self.date?(value)
+      value.is_a?(Date) || value.is_a?(Time)
+    end
+
+    # Returns the formula that gives the date +value+, such as <tt>DATE(2024,1,31)</tt> or
+    # <tt>DATE(2024,1,31)+TIME(9,30,0)</tt>. It gives the serial number of the date system that the
+    # workbook has. A time is taken by its wall clock, as in a cell.
+    #
+    # @api private
+    # @param value [Date, Time]
+    # @return [String]
+    # @raise [ArgumentError] If a file cannot hold the date.
+    #: (untyped value) -> String
+    def self.date_formula(value)
+      raise ArgumentError, "#{value} is outside the dates of a formula, 1900-01-01 to 9999-12-31" unless value.year.between?(1900, 9999)
+
+      date = "DATE(#{value.year},#{value.month},#{value.day})"
+      value.respond_to?(:hour) ? "#{date}+#{time_formula(value)}" : date
+    end
+
+    # Returns the formula that gives the time of day of +value+, such as <tt>TIME(9,30,0)</tt>.
+    #
+    # @api private
+    # @param value [Time, DateTime]
+    # @return [String]
+    #: (untyped value) -> String
+    def self.time_formula(value)
+      "TIME(#{value.hour},#{value.min},#{value.sec})"
     end
 
     # A reference to the row of the formula in the short form Excel shows in its formula bar:
@@ -1697,7 +1739,10 @@ module Xlsxrb
         opts[:formula1] ||= %("#{list.join(",")}")
       end
 
-      opts.slice(:formula1, :formula2).each { |key, formula| opts[key] = formula_text(formula) }
+      opts.slice(:formula1, :formula2).each do |key, formula|
+        # A rule for the time of day compares with a time without a date.
+        opts[key] = opts[:type] == :time && date?(formula) && formula.respond_to?(:hour) ? time_formula(formula) : formula_text(formula)
+      end
 
       # ST_Xstring conversion for newlines in prompt and error messages
       opts = opts.to_h { |key, value| [key, DV_MESSAGE_KEYS.include?(key) ? value&.to_s&.gsub(/\r\n|\r|\n/, "_x000a_") : value] }
@@ -4138,7 +4183,9 @@ module Xlsxrb
 
       formula = opts.delete(:formula)
       formulas = opts.delete(:formulas) { formula }
-      opts[:formulas] = Array(formulas).map { |text| formula_text(text.to_s) } unless formulas.nil?
+      # Array() takes a Time apart.
+      formulas = [formulas] if date?(formulas)
+      opts[:formulas] = Array(formulas).map { |text| formula_string(text) } unless formulas.nil?
       format_id = opts.delete(:format_id)
       opts[:dxf_id] ||= format_id if format_id
 
@@ -4276,7 +4323,7 @@ module Xlsxrb
           cfvo.to_h do |key, value|
             [key, case key
                   when :type then Elements::Enums.normalize_input!(:cfvo_type, value, name: :type)
-                  when :val then formula_text(value&.to_s)
+                  when :val then (formula_string(value) unless value.nil?)
                   else value
                   end]
           end

@@ -1473,14 +1473,14 @@
     "Xlsxrb::ConditionalFormatBuilder#formulas": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Numeric | Array[String | Numeric] | nil)"
+        "() -> (String | Numeric | Date | Time | _TimeLike | Array[String | Numeric | Date | Time | _TimeLike] | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::ConditionalFormatBuilder#formulas=": {
       "kind": "method",
       "signatures": [
-        "(String | Numeric | Array[String | Numeric] | nil val) -> (String | Numeric | Array[String | Numeric] | nil)"
+        "(String | Numeric | Date | Time | _TimeLike | Array[String | Numeric | Date | Time | _TimeLike] | nil val) -> (String | Numeric | Date | Time | _TimeLike | Array[String | Numeric | Date | Time | _TimeLike] | nil)"
       ],
       "deprecated": false
     },
@@ -1816,28 +1816,28 @@
     "Xlsxrb::DataValidationBuilder#formula1": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Numeric | nil)"
+        "() -> (String | Numeric | Date | Time | _TimeLike | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::DataValidationBuilder#formula1=": {
       "kind": "method",
       "signatures": [
-        "(String | Numeric | nil val) -> (String | Numeric | nil)"
+        "(String | Numeric | Date | Time | _TimeLike | nil val) -> (String | Numeric | Date | Time | _TimeLike | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::DataValidationBuilder#formula2": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Numeric | nil)"
+        "() -> (String | Numeric | Date | Time | _TimeLike | nil)"
       ],
       "deprecated": false
     },
     "Xlsxrb::DataValidationBuilder#formula2=": {
       "kind": "method",
       "signatures": [
-        "(String | Numeric | nil val) -> (String | Numeric | nil)"
+        "(String | Numeric | Date | Time | _TimeLike | nil val) -> (String | Numeric | Date | Time | _TimeLike | nil)"
       ],
       "deprecated": false
     },

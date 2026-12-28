@@ -1460,6 +1460,50 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(:"=A1", text.call(:"=A1"))
   end
 
+  test "formula_text and formula_string write a date and a time as the functions that give them" do
+    helpers = Xlsxrb::DslHelpers
+    time = Time.new(2024, 1, 31, 9, 30, 5.5, "+09:00")
+    { Date.new(2024, 1, 31) => "DATE(2024,1,31)", Date.new(1900, 1, 1) => "DATE(1900,1,1)", Date.new(9999, 12, 31) => "DATE(9999,12,31)",
+      time => "DATE(2024,1,31)+TIME(9,30,5)", DateTime.new(2024, 2, 1, 0, 0, 0) => "DATE(2024,2,1)+TIME(0,0,0)" }.each do |value, formula|
+      assert_equal([formula, formula], [helpers.formula_text(value), helpers.formula_string(value)])
+    end
+    [Date.new(1899, 12, 31), Date.new(10_000, 1, 1), Time.new(1800, 1, 1)].each do |value|
+      error = assert_raises(ArgumentError) { helpers.formula_text(value) }
+      assert_equal("#{value} is outside the dates of a formula, 1900-01-01 to 9999-12-31", error.message)
+    end
+    # ActiveSupport::TimeWithZone is a Time only for is_a?.
+    zoned = Object.new
+    zoned.define_singleton_method(:is_a?) { |klass| klass == Time || super(klass) }
+    { year: 2024, month: 1, day: 31, hour: 9, min: 30, sec: 0 }.each { |name, value| zoned.define_singleton_method(name) { value } }
+    assert_equal("DATE(2024,1,31)+TIME(9,30,0)", helpers.formula_text(zoned))
+
+    assert_equal(["A1", "=A1", "A1", "5", "", "1.5"], ["=A1", "==A1", :"=A1", 5, nil, 1.5].map { |value| helpers.formula_string(value) })
+  end
+
+  test "a date is an operand of a rule, a threshold, and the value of a defined name" do
+    helpers = Xlsxrb::DslHelpers
+    date = Date.new(2024, 1, 31)
+    time = Time.utc(2024, 1, 31, 9, 30, 0)
+    cf = ->(formulas) { helpers.normalize_conditional_format("A1", type: :cell_is, formulas: formulas).first[:formulas] }
+    assert_equal(["DATE(2024,1,31)+TIME(9,30,0)"], cf.call(time))
+    assert_equal(["DATE(2024,1,31)"], cf.call(date))
+    assert_equal(["DATE(2024,1,31)", "5"], cf.call([date, 5]))
+    assert_equal(%w[1 2], cf.call(1..2))
+    assert_not_include(helpers.normalize_conditional_format("A1", type: :duplicate_values, formulas: nil).first, :formulas)
+
+    dv = ->(type, value) { helpers.normalize_data_validation("A1", type: type, formula1: value, formula2: value).first.values_at(:formula1, :formula2) }
+    assert_equal(["DATE(2024,1,31)+TIME(9,30,0)"] * 2, dv.call(:date, time))
+    assert_equal(["TIME(9,30,0)"] * 2, dv.call(:time, time))
+    assert_equal(["DATE(2024,1,31)"] * 2, dv.call(:time, date))
+    assert_equal(["0.5", 5], ["0.5", 5].map { |value| dv.call(:time, value).first })
+    hourly = Struct.new(:hour).new(5)
+    assert_same(hourly, dv.call(:time, hourly).first)
+
+    assert_equal([{ type: :num, val: "DATE(2024,1,31)" }, { type: :num, val: "5" }, { type: :min, val: nil }],
+                 helpers.normalize_cfvo_list!([{ type: :num, val: date }, { type: :num, val: 5 }, { type: :min, val: nil }]))
+    assert_equal("DATE(2024,1,31)", helpers.normalize_defined_name_value(date))
+  end
+
   test "the formulas of a conditional format, a data validation, and a table column lose one leading =" do
     helpers = Xlsxrb::DslHelpers
     cf = ->(**opts) { helpers.normalize_conditional_format("A1:A9", **opts).first }

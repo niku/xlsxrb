@@ -1028,6 +1028,28 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [streamed, built].each { |io| assert_equal(["Data"], Xlsxrb.load(StringIO.new(io.string)).sheet_names) }
   end
 
+  test "a date in a data validation, a conditional format, and a defined name is that date" do
+    block = lambda do |w|
+      w.defined_name("start", Date.new(2024, 1, 31))
+      w.sheet("S") do |s|
+        s.data_validation("A1", type: :date, operator: :between, formula1: Date.new(2024, 1, 31), formula2: Time.new(2024, 2, 1, 9, 30, 0))
+        s.data_validation("A2") do |dv|
+          dv.type = :time
+          dv.formula1 = Time.new(2024, 2, 1, 9, 30, 0)
+        end
+        s.conditional_format("B1", type: :cell_is, operator: :greater_than, formulas: Time.new(2024, 2, 1, 9, 30, 0), bold: true)
+        s.conditional_format("B2", type: :cell_is, operator: :greater_than, bold: true) { |cf| cf.formulas = Date.new(2024, 1, 31) }
+      end
+    end
+    built = Xlsxrb.build(&block)
+    [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))), Xlsxrb.load(StringIO.new(Xlsxrb.write(&block)))].each do |workbook|
+      sheet = workbook.sheet(0)
+      assert_equal([["DATE(2024,1,31)", "DATE(2024,2,1)+TIME(9,30,0)"], ["TIME(9,30,0)", nil]], sheet.data_validations.map { |dv| [dv.formula1, dv.formula2] })
+      assert_equal([["DATE(2024,2,1)+TIME(9,30,0)"], ["DATE(2024,1,31)"]], sheet.conditional_formats.map(&:formulas))
+      assert_equal("DATE(2024,1,31)", workbook.defined_names[0].value)
+    end
+  end
+
   test "text of any encoding is written as UTF-8" do
     ["Shift_JIS", "EUC-JP", "UTF-16LE", Encoding::BINARY].each do |encoding|
       text = encoding == Encoding::BINARY ? "日本".b : "日本".encode(encoding)

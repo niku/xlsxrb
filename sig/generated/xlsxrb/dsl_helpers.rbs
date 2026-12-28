@@ -894,14 +894,45 @@ module Xlsxrb
 
     # Returns +formula+ without the "=" that starts a formula typed into a cell. A file holds the
     # formula of a conditional format, a data validation, a defined name, or a table column
-    # without it, as it holds the formula of a cell. One "=" is removed, and a value that is not
-    # a String is returned as it is.
+    # without it, as it holds the formula of a cell. One "=" is removed. A Date or a Time is
+    # returned as {date_formula} writes it, and a value of another kind as it is.
     #
     # @api private
     # @param formula [Object]
     # @return [Object]
     # : (untyped formula) -> untyped
     def self.formula_text: (untyped formula) -> untyped
+
+    # Returns {formula_text} of +formula+ as a String, whatever is given.
+    #
+    # @api private
+    # : (untyped formula) -> String
+    def self.formula_string: (untyped formula) -> String
+
+    # Tells whether +value+ is a Date or a Time, or claims to be a Time as ActiveSupport::TimeWithZone does.
+    #
+    # @api private
+    # : (untyped value) -> bool
+    def self.date?: (untyped value) -> bool
+
+    # Returns the formula that gives the date +value+, such as <tt>DATE(2024,1,31)</tt> or
+    # <tt>DATE(2024,1,31)+TIME(9,30,0)</tt>. It gives the serial number of the date system that the
+    # workbook has. A time is taken by its wall clock, as in a cell.
+    #
+    # @api private
+    # @param value [Date, Time]
+    # @return [String]
+    # @raise [ArgumentError] If a file cannot hold the date.
+    # : (untyped value) -> String
+    def self.date_formula: (untyped value) -> String
+
+    # Returns the formula that gives the time of day of +value+, such as <tt>TIME(9,30,0)</tt>.
+    #
+    # @api private
+    # @param value [Time, DateTime]
+    # @return [String]
+    # : (untyped value) -> String
+    def self.time_formula: (untyped value) -> String
 
     # A reference to the row of the formula in the short form Excel shows in its formula bar:
     # "[@]", "[@Name]", "[@[Name]]", or "[@[First]:[Last]]", after a table name or without one.

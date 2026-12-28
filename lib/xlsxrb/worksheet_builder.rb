@@ -684,7 +684,8 @@ module Xlsxrb
     #
     # @param sqref [String, nil] Target cell range reference (e.g. "C2:C50").
     # @param opts [Hash] Rule options (e.g. type: :cell_is, operator: :greater_than, formulas: "100").
-    # @option opts [String, Numeric, Array<String, Numeric>] :formulas The formulas or operands of the rule; one needs no Array.
+    # @option opts [String, Numeric, Date, Time, Array<String, Numeric, Date, Time>] :formulas The formulas or operands of the
+    #   rule; one needs no Array.
     # @option opts [Hash] :font The font of matching cells (e.g. +{ bold: true, color: "FF0000" }+).
     # @option opts [Hash] :fill The fill of matching cells (e.g. +{ pattern: :solid, foreground_color: "FFFF00" }+).
     # @option opts [Hash] :color_scale The color scale of a +:color_scale+ rule (e.g. +{ colors: %w[F8696B 63BE7B] }+).
@@ -3060,38 +3061,38 @@ module Xlsxrb
 
     # Returns the primary formula or lower bound expression.
     #
-    # @return [String, Numeric, nil]
+    # @return [String, Numeric, Date, Time, nil]
     # @api public
-    #: () -> (String | Numeric | nil)
+    #: () -> (String | Numeric | Date | Time | _TimeLike | nil)
     def formula1
       Elements.frozen_value(@options[:formula1])
     end
 
     # Sets the primary formula or lower bound expression.
     #
-    # @param val [String, Numeric, nil] Primary formula or bound.
-    # @return [String, Numeric, nil]
+    # @param val [String, Numeric, Date, Time, nil] Primary formula or bound.
+    # @return [String, Numeric, Date, Time, nil]
     # @api public
-    #: (String | Numeric | nil val) -> (String | Numeric | nil)
+    #: (String | Numeric | Date | Time | _TimeLike | nil val) -> (String | Numeric | Date | Time | _TimeLike | nil)
     def formula1=(val)
       @options[:formula1] = val
     end
 
     # Returns the secondary formula or upper bound expression.
     #
-    # @return [String, Numeric, nil]
+    # @return [String, Numeric, Date, Time, nil]
     # @api public
-    #: () -> (String | Numeric | nil)
+    #: () -> (String | Numeric | Date | Time | _TimeLike | nil)
     def formula2
       Elements.frozen_value(@options[:formula2])
     end
 
     # Sets the secondary formula or upper bound expression.
     #
-    # @param val [String, Numeric, nil] Secondary formula or upper bound.
-    # @return [String, Numeric, nil]
+    # @param val [String, Numeric, Date, Time, nil] Secondary formula or upper bound.
+    # @return [String, Numeric, Date, Time, nil]
     # @api public
-    #: (String | Numeric | nil val) -> (String | Numeric | nil)
+    #: (String | Numeric | Date | Time | _TimeLike | nil val) -> (String | Numeric | Date | Time | _TimeLike | nil)
     def formula2=(val)
       @options[:formula2] = val
     end
@@ -3433,9 +3434,9 @@ module Xlsxrb
     # Returns the formulas or operands of the rule as they were given: what {#formulas=} or the
     # keyword +formulas:+ set, and otherwise what +formula:+ set.
     #
-    # @return [String, Numeric, Array<String, Numeric>, nil]
+    # @return [String, Numeric, Date, Time, Array<String, Numeric, Date, Time>, nil]
     # @api public
-    #: () -> (String | Numeric | Array[String | Numeric] | nil)
+    #: () -> (String | Numeric | Date | Time | _TimeLike | Array[String | Numeric | Date | Time | _TimeLike] | nil)
     def formulas
       Elements.frozen_value(@options.fetch(:formulas) { @options[:formula] })
     end
@@ -3444,10 +3445,10 @@ module Xlsxrb
     #
     # One formula needs no Array: <tt>cf.formulas = "100"</tt> is <tt>cf.formulas = ["100"]</tt>.
     #
-    # @param val [String, Numeric, Array<String, Numeric>, nil] One formula, or a list of them.
-    # @return [String, Numeric, Array<String, Numeric>, nil]
+    # @param val [String, Numeric, Date, Time, Array<String, Numeric, Date, Time>, nil] One formula, or a list of them.
+    # @return [String, Numeric, Date, Time, Array<String, Numeric, Date, Time>, nil]
     # @api public
-    #: (String | Numeric | Array[String | Numeric] | nil val) -> (String | Numeric | Array[String | Numeric] | nil)
+    #: (String | Numeric | Date | Time | _TimeLike | Array[String | Numeric | Date | Time | _TimeLike] | nil val) -> (String | Numeric | Date | Time | _TimeLike | Array[String | Numeric | Date | Time | _TimeLike] | nil)
     def formulas=(val)
       @options[:formulas] = val
     end
