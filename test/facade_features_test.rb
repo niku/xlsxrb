@@ -9123,6 +9123,29 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { Xlsxrb.rich_text(["a", { size: 11.5, bold: true, color: "FF0000", underline: :double, superscript: true }]) })
   end
 
+  test "a String that is filled again after it is given does not change what is written" do
+    define = lambda do |w|
+      text = +"first"
+      again = -> { text.replace("other") && text.replace("first") }
+      w.core_properties(title: text)
+      w.custom_property(text, 1)
+      name = +"ok"
+      w.sheet(name) do |s|
+        name.replace("a/b")
+        s.row([1])
+        s.hyperlink("A1", text, tooltip: text, display: text)
+        s.header_footer(odd_header: text)
+        again.call
+        text.replace("second")
+      end
+    end
+    [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each do |bytes|
+      workbook = Xlsxrb.load(StringIO.new(bytes))
+      link = workbook["ok"].hyperlink("A1")
+      assert_equal(["first"] * 6, [workbook.core_properties.title, workbook.custom_properties.keys[0], link.url, link.tooltip, link.display, workbook[0].header_footer.odd_header])
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

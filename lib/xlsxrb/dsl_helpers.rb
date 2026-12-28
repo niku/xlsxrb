@@ -3166,7 +3166,7 @@ module Xlsxrb
       url = url.to_s if defined?(URI::Generic) && url.is_a?(URI::Generic)
       validate_hyperlink_target!(url, options[:location])
       check_option_types(:hyperlink, { url: url, **options })
-      { cell: cell }.merge({ url: url, **options }.select { |_, value| value }.transform_values(&:to_s))
+      { cell: cell }.merge({ url: url, **options }.select { |_, value| value }.transform_values { |value| own_text(value.to_s) })
     end
 
     # Returns the comment that comment is given, and warns for a value of a type that it does not
@@ -3262,7 +3262,7 @@ module Xlsxrb
     # @api private
     #: (String what, untyped name) -> String
     def self.given_name(what, name)
-      return name if name.is_a?(String)
+      return own_text(name) if name.is_a?(String)
 
       warn_value(what, "a String or a Symbol", name) unless name.is_a?(Symbol)
       name.to_s
@@ -7125,7 +7125,7 @@ module Xlsxrb
     def self.sheet_name(name)
       case name
       when nil then nil
-      when String, Symbol then Ooxml::Utils.utf8_text(name.to_s)
+      when String, Symbol then -Ooxml::Utils.utf8_text(name.to_s)
       else raise ArgumentError, "sheet name must be a String or a Symbol (got #{name.inspect})"
       end
     end
@@ -8176,7 +8176,7 @@ module Xlsxrb
     #   that +klass+ declares for it in ATTRIBUTE_TYPES.
     #: (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.validate_strict_keywords(klass, opts)
-      Elements::AttributeTypes.check!(klass, Elements::StrictKeywords.normalize(klass, symbol_keys(opts)))
+      own_texts(Elements::AttributeTypes.check!(klass, Elements::StrictKeywords.normalize(klass, symbol_keys(opts))))
     end
 
     # Returns the keywords that the DSL was given for a value object whose attributes are renamed in
@@ -8754,7 +8754,27 @@ module Xlsxrb
 
         warn_value(name, form, value)
       end
-      options
+      own_texts(options)
+    end
+
+    # Returns +options+ with a copy in UTF-8 of each String that the caller could change later, before
+    # it is written.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.own_texts(options)
+      return options unless options.any? { |_, value| value.is_a?(String) && !(value.frozen? && value.encoding.equal?(Encoding::UTF_8)) }
+
+      # Binary data is not text, and may be large.
+      options.transform_values { |value| value.is_a?(String) && !value.encoding.equal?(Encoding::BINARY) ? own_text(value) : value }
+    end
+
+    # @api private
+    #: (String text) -> String
+    def self.own_text(text)
+      -Ooxml::Utils.utf8_text(text)
+    rescue EncodingError
+      -text
     end
 
     # Returns one message for each option of +method+ that is held as a value of another type, for

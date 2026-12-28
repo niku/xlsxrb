@@ -316,6 +316,7 @@
 - A number format is taken as one of a date only for letters that show a date. `row.values(type_cast: true)`, `Cell#typed_value`, and `to_date` gave a date for a number with a format such as `_-* #,##0.00 _D_M_-` or `0_s`, whose letters only leave space, and a number for a date shown as a weekday or an era in Japanese (`aaa`, `gge`).
 - A stream rejects a cell style beside the last column of a sheet, as `Xlsxrb.build` does. It wrote a cell in the column XFE.
 - A formula with a text such as `"_x0041_"` is read back as it was given. Excel and `load` took it as the letter A.
+- A String that is filled again after it is given to a link, a sheet name, a property, a header, or another option no longer changes what is written. All of them got the last text, and a sheet of a stream could get a name that is not allowed.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
