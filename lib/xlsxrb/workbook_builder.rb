@@ -102,6 +102,7 @@ module Xlsxrb
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       ExcelInput.check_style(style_builder) if @strict_excel_mode
+      DslHelpers.warn_replaced_style(style_name, @style_log.last(style_name), style_builder)
       @styles[style_name] = style_builder
       @style_log.record(style_name, style_builder)
       nil
@@ -135,6 +136,7 @@ module Xlsxrb
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       ExcelInput.check_style(style_builder) if @strict_excel_mode
+      DslHelpers.warn_replaced_style(style_name, @style_log.last(style_name), style_builder)
       @named_cell_styles << {
         name: style_name,
         builder: style_builder,
@@ -232,9 +234,9 @@ module Xlsxrb
     #: (Integer? ratio) -> Integer?
     def tab_ratio=(ratio)
       check_open!
+      ExcelInput.check_tab_ratio(ratio) if @strict_excel_mode
       @workbook_view[:tab_ratio] = ratio
       ratio
-      ExcelInput.check_tab_ratio(ratio) if @strict_excel_mode
     end
 
     # Gets the internal code name of the workbook.
@@ -254,9 +256,9 @@ module Xlsxrb
     #: (String | Symbol | nil name) -> String?
     def code_name=(name)
       check_open!
+      ExcelInput.check_length("The code_name of a workbook", :code_name, name) if @strict_excel_mode
       @workbook_properties[:code_name] = name&.to_s
     end
-      ExcelInput.check_length("The code_name of a workbook", :code_name, name) if @strict_excel_mode
 
     # Configures or queries workbook-level properties.
     #
@@ -660,7 +662,7 @@ module Xlsxrb
       DslHelpers.check_custom_property_name!(name.to_s, @custom_properties.map(&:name)) if @strict_excel_mode
 
       prop = Elements::CustomProperty.new(name: name.to_s, value: value, type: type, link_target: link_target)
-      @custom_properties << prop
+      DslHelpers.add_custom_property(@custom_properties, prop)
     end
 
     # Returns custom document properties.

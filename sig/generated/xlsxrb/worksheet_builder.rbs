@@ -193,7 +193,8 @@ module Xlsxrb
     # : (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
     def chart: (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
 
-    # Adds a hyperlink to a cell.
+    # Adds a hyperlink to a cell. A cell has one: a second one replaces it with a deprecation
+    # warning, and raises +ArgumentError+ from version 0.4.0.
     #
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
     # @param url [String, nil] Target external URL.

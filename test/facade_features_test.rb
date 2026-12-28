@@ -1069,6 +1069,65 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a build and a stream warn about what is given and not written" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    {
+      "The comment on A1 has no text" => ->(s, _w) { s.comment("A1", nil) },
+      "The threaded comment on A1 has no text" => ->(s, _w) { s.threaded_comment("A1", nil) },
+      "ignored_error on A1 names no error" => ->(s, _w) { s.ignored_error("$a$1") },
+      "The sparkline on A1 has no data range" => ->(s, _w) { s.sparkline_group(sparklines: [{ sqref: "a1" }]) },
+      "row_break(-1) is outside" => ->(s, _w) { s.row_break(-1) },
+      "row_break(1048576) is outside" => ->(s, _w) { s.row_break(1_048_576) },
+      "column_break(16384) is outside" => ->(s, _w) { s.column_break(16_384) },
+      "The item \"a,b\"" => ->(s, _w) { s.data_validation("A1", list: ["a,b"]) }
+    }.each do |message, call|
+      %i[build write].each do |method|
+        warnings = capture_warnings { Xlsxrb.public_send(method, strict_excel_mode: false) { |w| w.sheet("S") { |s| call.call(s, w) } } }
+        assert_equal(1, warnings.scan("DEPRECATION").size, warnings)
+        assert_include(warnings, message)
+      end
+    end
+  end
+
+  test "a second hyperlink, style, or custom property warns, and a build and a stream write the last one" do
+    link = "https://example.com/"
+    {
+      "A second hyperlink on A1" => [lambda { |s, _w|
+        s.hyperlink("A1", "#{link}1")
+        s.hyperlink("a1", Xlsxrb.hyperlink("#{link}2"))
+      }, ->(w) { w.sheet(0).hyperlinks_by_ref.transform_values(&:url) }, { "A1" => "#{link}2" }],
+      'A second custom property named "a"' => [lambda { |_s, w|
+        w.custom_property("a", "1")
+        w.custom_property("a", "2")
+      }, ->(w) { w.custom_properties.transform_values(&:value) }, { "a" => "2" }],
+      'A second style named "x"' => [lambda { |s, w|
+        w.style(:x, bold: true)
+        s.row([1], cell_styles: :x)
+        s.style(:x, bold: true)
+        s.style(:x, italic: true)
+        s.row([1], cell_styles: :x)
+      }, ->(w) { w.sheet(0).rows.map { |row| row.cells[0].style_index }.uniq.size }, 2]
+    }.each do |message, (call, read, expected)|
+      block = ->(w) { w.sheet("S") { |s| call.call(s, w) } }
+      [-> { Xlsxrb.write(Xlsxrb.build(&block)) }, -> { Xlsxrb.write(&block) }].each do |run|
+        file = nil
+        warnings = capture_warnings { file = run.call }
+        assert_equal(1, warnings.scan("DEPRECATION").size, warnings)
+        assert_include(warnings, message)
+        assert_equal(expected, read.call(Xlsxrb.load(StringIO.new(file))))
+      end
+    end
+    cells = capture_warnings { Xlsxrb.build { |w| %w[S T].each { |name| w.sheet(name) { |s| s.hyperlink("A1", link) || s.style(:x, bold: true) } } } }
+    assert_equal("", cells)
+    [->(w) { w.cell_style("x", bold: true) }, ->(w) { w.style("x", bold: true) }].each do |definition|
+      %i[build write].each do |method|
+        warnings = capture_warnings { Xlsxrb.public_send(method) { |w| [definition, ->(b) { b.cell_style("x", italic: true) }].each { |call| call.call(w) } && w.sheet("S") } }
+        assert_include(warnings, 'A second style named "x"')
+      end
+    end
+  end
+
   test "a chart takes one series without an Array" do
     series = { categories: "S!$A$1:$A$2", values: "S!$B$1:$B$2" }
     list = lambda do |given|

@@ -1758,6 +1758,66 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new('Invalid sort_state condition range: "zz"')) { helpers.sort_state_options({ conditions: [{ ref: "zz" }] }) }
   end
 
+  test "a value that is given and not written warns" do
+    helpers = Xlsxrb::DslHelpers
+    ending = ". It will raise ArgumentError in version 0.4.0."
+    warned = ->(&block) { capture_warnings(&block).lines.map { |line| line.strip.sub(/\A.*?\[Xlsxrb DEPRECATION\] /, "") } }
+
+    comma = ->(item) { "The item #{item} of a data validation list has a comma, at which Excel splits it into more items; write the items to cells and give their range as formula1:#{ending}" }
+    dv = ->(**opts) { helpers.normalize_data_validation("A1", **opts).first }
+    assert_equal([comma.call('"a,b"')], warned.call { assert_equal('"x,a,b,c,d"', dv.call(list: ["x", "a,b", "c,d"])[:formula1]) })
+    assert_equal([comma.call(':"a,b"')], warned.call { dv.call(list: [1, :"a,b"]) })
+    assert_equal(["list: of a data validation is not written next to formula1:; give one of them#{ending}"],
+                 warned.call { assert_equal("S!$A$1", dv.call(list: %w[a b], formula1: "S!$A$1")[:formula1]) })
+    assert_equal(["list: of a data validation takes an Array of the items, and \"a\" is not written#{ending}"], warned.call { dv.call(list: "a", type: :whole) })
+    assert_equal([], warned.call { [dv.call(list: ["a", 1, nil]), dv.call(list: []), dv.call(list: nil, formula1: "1")] })
+
+    outside = ->(call) { "#{call} is outside a worksheet and gives no page break#{ending}" }
+    [[:row_break, -1], [:row_break, 5], [:column_break, 6]].each do |name, index|
+      assert_equal([outside.call("#{name}(#{index})")], warned.call { helpers.warn_break_outside(name, index, 5) })
+    end
+    assert_equal([], warned.call { [0, 4, "9", nil, 9.0].each { |index| helpers.warn_break_outside(:row_break, index, 5) } })
+
+    assert_equal(["The comment on A1 has no text and is written empty#{ending}"], warned.call { helpers.warn_missing_text("The comment on A1", nil) })
+    assert_equal([], warned.call { ["", "a", false].each { |text| helpers.warn_missing_text("x", text) } })
+
+    none = "ignored_error on A1 names no error to ignore, such as number_stored_as_text: true#{ending}"
+    assert_equal([none, none], warned.call { [{}, { formula: false, eval_error: nil }].each { |flags| helpers.warn_no_ignored_error("A1", flags) } })
+    assert_equal([], warned.call { helpers.warn_no_ignored_error("A1", { formula: false, eval_error: true }) })
+
+    sparkline = Xlsxrb::Elements::Sparkline
+    without = [{ sqref: "A1" }, { location_ref: "A2", formula: "" }, { location: "A3" }, sparkline.new(sqref: "A4"), "A5"]
+    assert_equal((1..5).map { |row| "The sparkline on A#{row} has no data range; give it as formula:#{ending}" }, warned.call { helpers.warn_sparklines_without_data(without) })
+    with = %i[formula data_ref f data].map { |key| { sqref: "A1", key => "S!A1:B1" } }
+    assert_equal([], warned.call { [nil, [], [*with, sparkline.new(sqref: "A1", formula: "S!A1:B1")]].each { |entries| helpers.warn_sparklines_without_data(entries) } })
+  end
+
+  test "a second link of a cell, style of a name, and custom property of a name warn and replace the first" do
+    helpers = Xlsxrb::DslHelpers
+    ending = "It will raise ArgumentError in version 0.4.0."
+    links = []
+    cells = {}
+    first = { cell: "A1", url: "a" }
+    other = { cell: "B1", url: "b" }
+    second = { cell: "A1", url: "c" }
+    assert_equal("", capture_warnings { [first, other].each { |link| helpers.add_hyperlink(links, cells, link) } })
+    assert_equal([first, other], links)
+    assert_include(capture_warnings { assert_same(links, helpers.add_hyperlink(links, cells, second)) }, "A second hyperlink on A1 replaces the first. #{ending}")
+    assert_equal([other, second], links)
+
+    bold, same, italic = [{ bold: true }, { bold: true }, { italic: true }].map { |opts| Xlsxrb::StyleBuilder.new("x").tap { |style| style.font(**opts) } }
+    assert_equal("", capture_warnings { [nil, same].each { |held| helpers.warn_replaced_style("x", held, bold) } })
+    assert_include(capture_warnings { helpers.warn_replaced_style("x", bold, italic) },
+                   "A second style named \"x\" with another format replaces the first for what is written after it; give it a name of its own. #{ending}")
+
+    property = ->(name, value) { Xlsxrb::Elements::CustomProperty.new(name: name, value: value) }
+    held = []
+    given = [property.call("a", "1"), property.call("b", "2")]
+    assert_equal("", capture_warnings { given.each { |prop| helpers.add_custom_property(held, prop) } })
+    assert_include(capture_warnings { helpers.add_custom_property(held, property.call("a", "3")) }, "A second custom property named \"a\" replaces the first. #{ending}")
+    assert_equal([property.call("a", "3"), given.last], held)
+  end
+
   test "normalize_merge_range names the range it rejects" do
     helpers = Xlsxrb::DslHelpers
     ["A1:B2:C3", "B2:A1", "XFE1", "ABCD1", "A1:ABCD1", "-A1", "1A", "A1\n", "$A$", "A1:", ""].each do |range|

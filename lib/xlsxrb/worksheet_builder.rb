@@ -43,6 +43,7 @@ module Xlsxrb
       @tables = []
       @comments = []
       @commented_cells = {} #: Hash[String, bool]
+      @linked_cells = {} #: Hash[String, bool]
       @shared_formulas = {} #: Hash[untyped, bool]
       @threaded_comments = []
       @sparkline_groups = []
@@ -109,6 +110,7 @@ module Xlsxrb
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
+      DslHelpers.warn_replaced_style(style_name, @style_log.last(style_name), style_builder)
       @styles[style_name] = style_builder
       @style_log.record(style_name, style_builder)
       nil
@@ -539,7 +541,8 @@ module Xlsxrb
       nil
     end
 
-    # Adds a hyperlink to a cell.
+    # Adds a hyperlink to a cell. A cell has one: a second one replaces it with a deprecation
+    # warning, and raises +ArgumentError+ from version 0.4.0.
     #
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
     # @param url [String, nil] Target external URL.
@@ -562,7 +565,7 @@ module Xlsxrb
         link[:tooltip] = url.tooltip || tooltip if url.tooltip || tooltip
         link[:location] = eff_location if eff_location
         ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, link[:tooltip]) if @strict_excel_mode
-        @hyperlinks << link
+        DslHelpers.add_hyperlink(@hyperlinks, @linked_cells, link)
         return
       end
       DslHelpers.validate_hyperlink_target!(url, location)
@@ -572,7 +575,7 @@ module Xlsxrb
       link[:tooltip] = tooltip if tooltip
       link[:location] = location if location
       ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, tooltip) if @strict_excel_mode
-      @hyperlinks << link
+      DslHelpers.add_hyperlink(@hyperlinks, @linked_cells, link)
       nil
     end
 
@@ -831,6 +834,7 @@ module Xlsxrb
         to_row: to_row,
         to_row_offset: to_row_offset
       )
+      DslHelpers.warn_missing_text("The comment on #{cell}", text)
       ExcelInput.check_comment(cell, cm.text, @commented_cells) if @strict_excel_mode
       @comments << cm
       nil
@@ -861,6 +865,7 @@ module Xlsxrb
                      when Time then created.getutc.strftime("%Y-%m-%dT%H:%M:%SZ")
                      else created
                      end
+      DslHelpers.warn_missing_text("The threaded comment on #{ref_str}", text)
       ExcelInput.check_length("The threaded comment on #{ref_str}", :comment, text) if @strict_excel_mode
       entry = {
         ref: ref_str,
@@ -895,6 +900,7 @@ module Xlsxrb
         )
       )
       sparklines = DslHelpers.sparkline_entries(sparklines)
+      DslHelpers.warn_sparklines_without_data(sparklines)
       ExcelInput.check_sparklines(sparklines) if @strict_excel_mode
       group = { sparklines: sparklines }
       group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type, name: :type) unless type.nil?
@@ -1139,12 +1145,12 @@ module Xlsxrb
       check_open!
       validated = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, opts), DslHelpers::PAGE_SETUP_ENUMS)
       @page_setup.merge!(validated)
+      ExcelInput.check_page_setup(validated) if @strict_excel_mode
       @sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@sheet_properties.key?(:fit_to_page)
       @settings.called(:page_setup)
       nil
     end
 
-      ExcelInput.check_page_setup(validated) if @strict_excel_mode
     # Sets page setup configuration.
     #
     # @param opts [Hash, Elements::PageSetup]
@@ -1155,12 +1161,12 @@ module Xlsxrb
       check_open!
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @page_setup = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, h), DslHelpers::PAGE_SETUP_ENUMS)
+      ExcelInput.check_page_setup(@page_setup) if @strict_excel_mode
       @settings.assigned(:page_setup, opts)
       nil
     end
 
     # Returns whether page setup fits content to page width/height.
-      ExcelInput.check_page_setup(@page_setup) if @strict_excel_mode
     #
     # @return [Boolean]
     # @api public
@@ -1720,21 +1726,24 @@ module Xlsxrb
     #: (Integer row_index) -> void
     def row_break(row_index)
       check_open!
+      DslHelpers.warn_break_outside(:row_break, row_index, MAX_ROW)
       @row_breaks << { id: row_index, max: 16_383, manual: true }
+      ExcelInput.check_breaks("row", @row_breaks.size) if @strict_excel_mode
       nil
     end
 
     # Inserts a vertical page break after the specified column.
     #
     # @param col [Integer, String, Symbol] Column index (0-based) or letter ("B", :B).
-      ExcelInput.check_breaks("row", @row_breaks.size) if @strict_excel_mode
     # @return [void]
     # @api public
     #: (Integer | String | Symbol col) -> void
     def column_break(col)
       check_open!
       col_index = Elements::Cell._column_index(col)
+      DslHelpers.warn_break_outside(:column_break, col_index, MAX_COLUMN)
       @col_breaks << { id: col_index, max: 1_048_575, manual: true }
+      ExcelInput.check_breaks("column", @col_breaks.size) if @strict_excel_mode
       nil
     end
 
@@ -1742,7 +1751,6 @@ module Xlsxrb
     #
     # @param name [String] Name of the protected range.
     # @param sqref [String, Symbol] Cell range (e.g. "A1:B10").
-      ExcelInput.check_breaks("column", @col_breaks.size) if @strict_excel_mode
     # @param password [String, nil] Optional password or hash.
     # @param opts [Hash] Additional options.
     # @return [void]
@@ -1751,6 +1759,7 @@ module Xlsxrb
     def protected_range(name, sqref, password: nil, **opts)
       check_open!
       entry = { name: name.to_s, sqref: DslHelpers.sqref!(sqref, context: "protected_range") }
+      ExcelInput.check_protected_range(name.to_s, @protected_ranges) if @strict_excel_mode
       entry[:password] = password if password
       entry.merge!(opts) unless opts.empty?
       @protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
@@ -1758,7 +1767,6 @@ module Xlsxrb
     end
 
     # Adds a cell watch to the worksheet.
-      ExcelInput.check_protected_range(name.to_s, @protected_ranges) if @strict_excel_mode
     #
     # @param ref [String, Symbol] Cell reference (e.g. "A1").
     # @return [void]
@@ -1779,7 +1787,9 @@ module Xlsxrb
     #: (String | Symbol sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
     def ignored_error(sqref, **opts)
       check_open!
-      @ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: DslHelpers.sqref!(sqref, context: "ignored_error")))
+      sqref = DslHelpers.sqref!(sqref, context: "ignored_error")
+      @ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref))
+      DslHelpers.warn_no_ignored_error(sqref, opts)
       nil
     end
 
@@ -2003,6 +2013,7 @@ module Xlsxrb
     #: (String | Symbol | nil val) -> String?
     def code_name=(val)
       check_open!
+      ExcelInput.check_length("The code_name of a sheet", :code_name, val) if @strict_excel_mode
       @sheet_properties[:code_name] = val&.to_s
     end
 
@@ -2012,7 +2023,6 @@ module Xlsxrb
     # When called with keyword options, updates calculation properties and returns nil.
     #
     # @param opts [Hash] Calculation properties options (e.g. `full_calculation_on_load: true`).
-      ExcelInput.check_length("The code_name of a sheet", :code_name, val) if @strict_excel_mode
     # @return [Elements::SheetCalculationProperties, nil, void]
     # @api public
     #: () -> Elements::SheetCalculationProperties?

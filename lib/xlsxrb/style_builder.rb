@@ -1723,5 +1723,11 @@ module Xlsxrb
       @clock += 1
       (@definitions[name] ||= []) << [@clock, builder]
     end
+
+    # Returns the latest definition of the name, or nil.
+    #: (String name) -> StyleBuilder?
+    def last(name)
+      @definitions[name]&.last&.last
+    end
   end
 end

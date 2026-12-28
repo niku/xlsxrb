@@ -112,6 +112,7 @@ module Xlsxrb
       @current_sparkline_groups = []
       @current_comments = []
       @current_commented_cells = {}
+      @current_linked_cells = {}
       @current_threaded_comments = []
       @current_merge_cells = []
       @current_merge_index = DslHelpers::MergeRangeIndex.new
@@ -251,8 +252,8 @@ module Xlsxrb
     #: (Integer? ratio) -> Integer?
     def tab_ratio=(ratio)
       check_open!
-      @workbook_view[:tab_ratio] = ratio
       ExcelInput.check_tab_ratio(ratio) if @strict_excel_mode
+      @workbook_view[:tab_ratio] = ratio
       ratio
     end
 
@@ -412,6 +413,7 @@ module Xlsxrb
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       ExcelInput.check_style(style_builder) if @strict_excel_mode
+      DslHelpers.warn_replaced_style(style_name, @styles[style_name], style_builder)
       @styles[style_name] = style_builder
 
       # Register immediately with low-level style writer
@@ -450,6 +452,7 @@ module Xlsxrb
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       ExcelInput.check_style(style_builder) if @strict_excel_mode
+      DslHelpers.warn_replaced_style(style_name, @styles[style_name], style_builder)
       _, style_id = StyleBuilder.register_named_cell_style(
         style_builder, @style_writer,
         name: style_name,
@@ -2067,6 +2070,7 @@ module Xlsxrb
       @current_sparkline_groups = []
       @current_comments = []
       @current_commented_cells = {}
+      @current_linked_cells = {}
       @current_threaded_comments = []
       @current_merge_cells = []
       @current_merge_index = DslHelpers::MergeRangeIndex.new
@@ -2168,11 +2172,11 @@ module Xlsxrb
     #: (String | Symbol | nil val) -> String?
     def code_name=(val)
       check_open!
+      ExcelInput.check_length("The code_name of a #{@current_sheet.nil? ? "workbook" : "sheet"}", :code_name, val) if @strict_excel_mode
       if @current_sheet.nil?
         @workbook_properties[:code_name] = val&.to_s
       else
         check_sheet_setting_before_rows!("code_name=")
-      ExcelInput.check_length("The code_name of a #{@current_sheet.nil? ? "workbook" : "sheet"}", :code_name, val) if @strict_excel_mode
         @current_sheet_properties[:code_name] = val&.to_s
       end
     end
@@ -2337,11 +2341,8 @@ module Xlsxrb
 
       DslHelpers.check_custom_property_name!(name.to_s, @custom_properties.map(&:name)) if @strict_excel_mode
 
-      # simplecov:disable
-      # Edge case / untested delegation block
       prop = Elements::CustomProperty.new(name: name.to_s, value: value, type: type, link_target: link_target)
-      @custom_properties << prop
-      # simplecov:enable
+      DslHelpers.add_custom_property(@custom_properties, prop)
     end
 
     # Returns custom document properties.
@@ -2737,7 +2738,7 @@ module Xlsxrb
         link[:tooltip] = url.tooltip || tooltip if url.tooltip || tooltip
         link[:location] = eff_location if eff_location
         ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, link[:tooltip]) if @strict_excel_mode
-        @current_hyperlinks << link
+        DslHelpers.add_hyperlink(@current_hyperlinks, @current_linked_cells, link)
         return
       end
       DslHelpers.validate_hyperlink_target!(url, location)
@@ -2747,7 +2748,7 @@ module Xlsxrb
       link[:tooltip] = tooltip if tooltip
       link[:location] = location if location
       ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, tooltip) if @strict_excel_mode
-      @current_hyperlinks << link
+      DslHelpers.add_hyperlink(@current_hyperlinks, @current_linked_cells, link)
       nil
     end
 
@@ -2905,6 +2906,7 @@ module Xlsxrb
         to_row_offset: to_row_offset
       )
       sheet if @current_sheet.nil?
+      DslHelpers.warn_missing_text("The comment on #{cell}", text)
       ExcelInput.check_comment(cell, cm.text, @current_commented_cells) if @strict_excel_mode
       @current_comments << cm
       nil
@@ -2919,6 +2921,7 @@ module Xlsxrb
                      when Time then created.getutc.strftime("%Y-%m-%dT%H:%M:%SZ")
                      else created
                      end
+      DslHelpers.warn_missing_text("The threaded comment on #{ref_str}", text)
       ExcelInput.check_length("The threaded comment on #{ref_str}", :comment, text) if @strict_excel_mode
       @current_threaded_comments << {
         ref: ref_str,
@@ -2943,6 +2946,7 @@ module Xlsxrb
         )
       )
       sparklines = DslHelpers.sparkline_entries(sparklines)
+      DslHelpers.warn_sparklines_without_data(sparklines)
       ExcelInput.check_sparklines(sparklines) if @strict_excel_mode
       # An entry that is neither a Hash nor an Elements::Sparkline names the cell of the sparkline,
       # as it does in the sparkline groups of Elements::Worksheet.
@@ -3084,21 +3088,21 @@ module Xlsxrb
 
       validated = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, opts), DslHelpers::PAGE_SETUP_ENUMS)
       @current_page_setup.merge!(validated)
+      ExcelInput.check_page_setup(validated) if @strict_excel_mode
       @current_sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@current_sheet_properties.key?(:fit_to_page)
       @current_settings.called(:page_setup)
       nil
     end
-      ExcelInput.check_page_setup(validated) if @strict_excel_mode
 
     def _sheet_page_setup=(opts)
       sheet if @current_sheet.nil?
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
       @current_page_setup = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, h), DslHelpers::PAGE_SETUP_ENUMS)
+      ExcelInput.check_page_setup(@current_page_setup) if @strict_excel_mode
       @current_settings.assigned(:page_setup, opts)
       nil
     end
 
-      ExcelInput.check_page_setup(@current_page_setup) if @strict_excel_mode
     def _sheet_header_footer(**opts)
       sheet if @current_sheet.nil?
       return Elements::HeaderFooter.new(**@current_header_footer) if opts.empty?
@@ -3358,29 +3362,31 @@ module Xlsxrb
 
     def _sheet_row_break(row_index)
       sheet if @current_sheet.nil?
+      DslHelpers.warn_break_outside(:row_break, row_index, MAX_ROW)
       @current_row_breaks << { id: row_index, max: 16_383, manual: true }
+      ExcelInput.check_breaks("row", @current_row_breaks.size) if @strict_excel_mode
       nil
     end
 
     def _sheet_column_break(col)
       col_index = Elements::Cell._column_index(col)
-      ExcelInput.check_breaks("row", @current_row_breaks.size) if @strict_excel_mode
       sheet if @current_sheet.nil?
+      DslHelpers.warn_break_outside(:column_break, col_index, MAX_COLUMN)
       @current_col_breaks << { id: col_index, max: 1_048_575, manual: true }
+      ExcelInput.check_breaks("column", @current_col_breaks.size) if @strict_excel_mode
       nil
     end
 
     def _sheet_protected_range(name, sqref, password: nil, **opts)
       sheet if @current_sheet.nil?
       entry = { name: name.to_s, sqref: DslHelpers.sqref!(sqref, context: "protected_range") }
-      ExcelInput.check_breaks("column", @current_col_breaks.size) if @strict_excel_mode
+      ExcelInput.check_protected_range(name.to_s, @current_protected_ranges) if @strict_excel_mode
       entry[:password] = password if password
       entry.merge!(opts) unless opts.empty?
       @current_protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
       nil
     end
 
-      ExcelInput.check_protected_range(name.to_s, @current_protected_ranges) if @strict_excel_mode
     def _sheet_cell_watch(ref)
       sheet if @current_sheet.nil?
       @current_cell_watches << DslHelpers.cell_ref!(ref, context: "cell_watch")
@@ -3389,7 +3395,9 @@ module Xlsxrb
 
     def _sheet_ignored_error(sqref, **opts)
       sheet if @current_sheet.nil?
-      @current_ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: DslHelpers.sqref!(sqref, context: "ignored_error")))
+      sqref = DslHelpers.sqref!(sqref, context: "ignored_error")
+      @current_ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref))
+      DslHelpers.warn_no_ignored_error(sqref, opts)
       nil
     end
 

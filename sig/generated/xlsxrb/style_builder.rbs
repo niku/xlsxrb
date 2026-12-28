@@ -842,5 +842,9 @@ module Xlsxrb
 
     # : (String name, StyleBuilder builder) -> void
     def record: (String name, StyleBuilder builder) -> void
+
+    # Returns the latest definition of the name, or nil.
+    # : (String name) -> StyleBuilder?
+    def last: (String name) -> StyleBuilder?
   end
 end

@@ -1864,8 +1864,12 @@ module Xlsxrb
 
       case list = opts.delete(:list)
       when Array
+        warn_list_items(list)
+        warn_unwritten_value("list: of a data validation is not written next to formula1:; give one of them") if opts[:formula1]
         opts[:type] ||= :list
         opts[:formula1] ||= %("#{list.join(",")}")
+      when nil then nil
+      else warn_unwritten_value("list: of a data validation takes an Array of the items, and #{list.inspect} is not written")
       end
 
       opts.slice(:formula1, :formula2).each do |key, formula|
@@ -1883,6 +1887,113 @@ module Xlsxrb
       validate_enum_fields!(opts, DATA_VALIDATION_ENUMS)
       opts = validate_strict_keywords(Elements::DataValidation, opts)
       sqrefs.map { |ref| opts.merge(sqref: ref) }
+    end
+
+    # Warns about an item of a data validation list that Excel takes for more than one: a file holds
+    # the items as one text with a comma between them.
+    #
+    # @api private
+    #: (Array[untyped] list) -> void
+    def self.warn_list_items(list)
+      item = list.find { |text| text.to_s.include?(",") } or return
+      warn_unwritten_value("The item #{item.inspect} of a data validation list has a comma, at which Excel splits it into more items; " \
+                           "write the items to cells and give their range as formula1:")
+    end
+
+    # Warns about a value that a caller gives and that is not written as given, which 0.4.0 rejects (ADR 0053).
+    #
+    # @api private
+    #: (String problem) -> void
+    def self.warn_unwritten_value(problem)
+      Deprecation.warn("#{problem}. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
+    end
+
+    # Warns about a page break that is outside a worksheet, where it breaks nothing.
+    #
+    # @param method [Symbol] :row_break or :column_break.
+    # @param index [Object] The index given.
+    # @param limit [Integer] The number of rows or columns of a sheet.
+    # @api private
+    #: (Symbol method, untyped index, Integer limit) -> void
+    def self.warn_break_outside(method, index, limit)
+      warn_unwritten_value("#{method}(#{index}) is outside a worksheet and gives no page break") if index.is_a?(Integer) && !index.between?(0, limit - 1)
+    end
+
+    # Warns about a comment without a text.
+    #
+    # @api private
+    #: (String what, untyped text) -> void
+    def self.warn_missing_text(what, text)
+      warn_unwritten_value("#{what} has no text and is written empty") if text.nil?
+    end
+
+    # Warns about an ignored error that names no error.
+    #
+    # @api private
+    #: (String sqref, Hash[Symbol, untyped] flags) -> void
+    def self.warn_no_ignored_error(sqref, flags)
+      warn_unwritten_value("ignored_error on #{sqref} names no error to ignore, such as number_stored_as_text: true") if flags.values.none?
+    end
+
+    # Warns about a sparkline without the range of its data, which draws nothing.
+    #
+    # @param sparklines [Object] What {sparkline_entries} returns.
+    # @api private
+    #: (untyped sparklines) -> void
+    def self.warn_sparklines_without_data(sparklines)
+      Array(sparklines).each do |entry|
+        cell, data = case entry
+                     when Hash then [entry[:sqref] || entry[:location_ref] || entry[:location], entry[:formula] || entry[:data_ref] || entry[:f] || entry[:data]]
+                     when Elements::Sparkline then [entry.sqref, entry.formula]
+                     else [entry, nil]
+                     end
+        warn_unwritten_value("The sparkline on #{cell} has no data range; give it as formula:") if data.to_s.empty?
+      end
+    end
+
+    # Adds +link+ to +links+, the Hashes that hyperlink keeps for a sheet. A second link of a cell
+    # replaces the first with a warning; 0.4.0 rejects it (ADR 0053).
+    #
+    # @param links [Array<Hash>] The links of the sheet.
+    # @param cells [Hash{String => Boolean}] The cells that have a link.
+    # @param link [Hash] The link, with its cell under +cell:+.
+    # @api private
+    #: (Array[Hash[Symbol, untyped]] links, Hash[String, bool] cells, Hash[Symbol, untyped] link) -> void
+    def self.add_hyperlink(links, cells, link)
+      cell = link.fetch(:cell)
+      if cells[cell]
+        warn_unwritten_value("A second hyperlink on #{cell} replaces the first")
+        links.reject! { |other| other[:cell] == cell }
+      end
+      cells[cell] = true
+      links << link
+    end
+
+    # Warns that a style replaces +held+, the one of the same name with another format. 0.4.0
+    # rejects it (ADR 0053). The same format again is the same style, so that code that sets up
+    # each sheet can give it each time.
+    #
+    # @api private
+    #: (String name, StyleBuilder? held, StyleBuilder given) -> void
+    def self.warn_replaced_style(name, held, given)
+      return if held.nil? || held.same_format?(given)
+
+      warn_unwritten_value("A second style named #{name.inspect} with another format replaces the first for what is written after it; give it a name of its own")
+    end
+
+    # Adds +property+ to the custom properties of a workbook. A second one of a name replaces the
+    # first with a warning; 0.4.0 rejects it (ADR 0053).
+    #
+    # @api private
+    #: (Array[Elements::CustomProperty] properties, Elements::CustomProperty property) -> void
+    def self.add_custom_property(properties, property)
+      index = properties.index { |other| other.name == property.name }
+      if index
+        warn_unwritten_value("A second custom property named #{property.name.inspect} replaces the first")
+        properties[index] = property
+      else
+        properties << property
+      end
     end
 
     TARGET_KEYS = %i[sqref columns rows except_rows].freeze
