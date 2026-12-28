@@ -7993,6 +7993,31 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a date in ISO 8601 is read as its serial number" do
+    read = lambda do |texts, date1904: false|
+      file = Xlsxrb.write do |w|
+        w.workbook_properties(date1904: date1904)
+        w.sheet("S") { |s| s.row(texts, cell_styles: [{ number_format: "yyyy-mm-dd hh:mm" }] * texts.size) }
+      end
+      file = rewrite_entry(file, "xl/worksheets/sheet1.xml") do |xml|
+        index = -1
+        xml.gsub(%r{ t="s"><v>\d+</v>}) { %( t="d"><v>#{texts[index += 1]}</v>) }
+      end
+      cells = Xlsxrb.load(StringIO.new(file)).sheet(0).rows[0].cells
+      values = nil
+      Xlsxrb.read(StringIO.new(file)) { |s| values = s.each_row.map(&:values)[0] }
+      assert_equal(cells.map(&:value), values)
+      cells
+    end
+    # The numbers are those that Excel shows for these cells.
+    assert_equal([45_351, 45_351.43090277778, 45_351.43090277778, 45_351.43090856481, 45_351.430555555555, 0.4309027777777778, 32],
+                 read.call(%w[2024-02-29 2024-02-29T10:20:30 2024-02-29T10:20:30Z 2024-02-29T10:20:30.500 2024-02-29T10:20 10:20:30 1900-02-01]).map(&:value))
+    assert_equal([43_889, 43_889.5], read.call(%w[2024-02-29 2024-02-29T12:00:00], date1904: true).map(&:value))
+    assert_equal([Time.utc(2024, 2, 29, 10, 20, 30)] * 2, [false, true].map { |date1904| read.call(["2024-02-29T10:20:30"], date1904: date1904)[0].typed_value })
+    texts = %w[2024-02-29T10:20:30+09:00 1850-01-01 45351 2024-13-01 2024-02-29T25:00 2024-02-29T 2024-02-2910:20 T10:20]
+    assert_equal(texts, read.call(texts).map(&:value))
+  end
+
   test "a cell keeps its shared formula when the cell that gives the range changes" do
     shared = ->(text, **options) { Xlsxrb.formula(text, type: :shared, shared_index: 0, cached_value: 1, **options) }
     book = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| [shared.call("A1*2", ref: "B1:B3"), shared.call("A2*2"), shared.call("A3*2")].each { |formula| s.row([1, formula]) } } }))

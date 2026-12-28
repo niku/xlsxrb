@@ -1935,7 +1935,7 @@ module Xlsxrb
       raw_rows = if max_cells
                    counter = cell_counter || [0]
                    rows_acc = []
-                   Ooxml::WorksheetParser.each_row(sheet_xml, shared_strings: shared_strings, styles: styles) do |rr|
+                   Ooxml::WorksheetParser.each_row(sheet_xml, shared_strings: shared_strings, styles: styles, date1904: date1904) do |rr|
                      cell_count = rr.is_a?(Hash) ? rr[:cells].size : rr.cells.size
                      counter[0] += cell_count
                      raise Xlsxrb::ResourceLimitError, "Resource limit exceeded: cell count exceeds max_cells (#{max_cells})" if counter[0] > max_cells
@@ -1944,7 +1944,7 @@ module Xlsxrb
                    end
                    rows_acc
                  else
-                   Ooxml::WorksheetParser.parse(sheet_xml, shared_strings: shared_strings, styles: styles)
+                   Ooxml::WorksheetParser.parse(sheet_xml, shared_strings: shared_strings, styles: styles, date1904: date1904)
                  end
       meta = parse_worksheet_metadata(
         metadata_xml,

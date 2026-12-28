@@ -21,11 +21,11 @@ module Xlsxrb
       # Parses all rows from a worksheet XML string.
       # Returns an Array of raw row hashes:
       #   { index:, cells: [{ ref:, type:, style_index:, value:, formula: }], attrs:, unmapped: }
-      def self.parse(xml_string, shared_strings: [], styles: nil)
+      def self.parse(xml_string, shared_strings: [], styles: nil, date1904: false)
         return [] if xml_string.nil? || xml_string.empty?
 
         rows = []
-        each_row(xml_string, shared_strings: shared_strings, styles: styles) { |row| rows << row }
+        each_row(xml_string, shared_strings: shared_strings, styles: styles, date1904: date1904) { |row| rows << row }
         rows
       end
 
@@ -573,8 +573,9 @@ module Xlsxrb
 
       # Resolves a cell value from its type attribute and parsed XML content (<v> or <is>).
       # Consolidates parsing across fast-scan direct, row values, events, and listener paths.
-      #: (String? type, String? raw_value, String? is_xml, Array[String | Elements::RichText | untyped] shared_strings) -> untyped
-      def self.resolve_cell_value(type, raw_value, is_xml, shared_strings)
+      # A date in ISO 8601 becomes its serial number when +date1904+ says which date system is used.
+      #: (String? type, String? raw_value, String? is_xml, Array[String | Elements::RichText | untyped] shared_strings, ?bool? date1904) -> untyped
+      def self.resolve_cell_value(type, raw_value, is_xml, shared_strings, date1904 = nil)
         # The other types decode the references of their text themselves.
         raw_value = normalize_text(raw_value) if raw_value&.include?("&#") && (type.nil? || %w[s b n].include?(type))
         case type
@@ -601,7 +602,10 @@ module Xlsxrb
             Elements::VALID_ERROR_CODES.include?(code) ? Elements::CellError.new(code: code) : code
           end
         when "d"
-          raw_value && normalize_text(raw_value)
+          return unless raw_value
+
+          text = normalize_text(raw_value)
+          (iso_date_serial(text, date1904) unless date1904.nil?) || text
         when "n"
           raw_value ? numeric_cell_value(raw_value) : nil
         else
@@ -619,6 +623,27 @@ module Xlsxrb
           end
         end
       end
+
+      ISO_DATE_RE = /\A(?:(\d{4})-(\d{2})-(\d{2})(?:T(?=\d)|\z))?(?:(\d{2}):(\d{2})(?::(\d{2}(?:\.\d{1,17})?))?Z?)?\z/
+      private_constant :ISO_DATE_RE
+
+      # Returns the serial number of a date, a time, or both in ISO 8601, as Excel reads a cell with the
+      # type "d". Returns nil for another text and for a date outside of the date system.
+      #: (String text, bool date1904) -> (Integer | Float)?
+      def self.iso_date_serial(text, date1904)
+        year, month, day, hour, minute, second = ISO_DATE_RE.match(text.strip)&.captures
+        return unless year || hour
+
+        days = year ? Utils.date_to_serial(Date.new(year.to_i, month.to_i, day.to_i), date1904: date1904) : 0
+        return days unless hour
+        return unless hour.to_i < 24 && minute.to_i < 60 && second.to_f < 60
+
+        days + (((hour.to_i * 3600) + (minute.to_i * 60) + second.to_f) / 86_400)
+      rescue ArgumentError
+        nil
+      end
+
+      private_class_method :iso_date_serial
 
       def self.resolve_fast_value(raw, type, shared_strings)
         resolve_cell_value(type, raw, nil, shared_strings)
@@ -1462,7 +1487,7 @@ module Xlsxrb
           v = utf8!(strip_ws(v)) if v
           f = utf8!(strip_ws(f)) if f
 
-          val = resolve_cell_value(t, v, is, shared_strings).freeze
+          val = resolve_cell_value(t, v, is, shared_strings, date1904).freeze
 
           # A shared string cell stores an index into the shared strings, which says nothing
           # to a caller, so its raw value is the text, as it is for an inline string.
@@ -1499,7 +1524,7 @@ module Xlsxrb
           v = utf8!(strip_ws(v)) if v
           f = utf8!(strip_ws(f)) if f
 
-          val = resolve_cell_value(t, v, is, shared_strings).freeze
+          val = resolve_cell_value(t, v, is, shared_strings, date1904).freeze
 
           # A shared string cell stores an index into the shared strings, which says nothing
           # to a caller, so its raw value is the text, as it is for an inline string.
@@ -1557,7 +1582,7 @@ module Xlsxrb
           col_idx = c_idx + 1
           v = v.strip if v
 
-          val = resolve_cell_value(t, v, is, shared_strings)
+          val = resolve_cell_value(t, v, is, shared_strings, date1904)
 
           val = cast_serial(val, s_val.to_i, styles, date1904) if type_cast && s_val && styles && val.is_a?(Numeric)
           row_values[c_idx] = val.freeze
@@ -1575,7 +1600,7 @@ module Xlsxrb
           col_idx = c_idx + 1
           v = v.strip if v
 
-          val = resolve_cell_value(t, v, is, shared_strings)
+          val = resolve_cell_value(t, v, is, shared_strings, date1904)
 
           val = cast_serial(val, s.to_i, styles, date1904) if type_cast && s && styles && val.is_a?(Numeric)
           row_values[c_idx] = val.freeze

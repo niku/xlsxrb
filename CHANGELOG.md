@@ -239,6 +239,7 @@
 - - The deprecated `color:` of a `:data_bar` rule is written in a stream as in a build. A stream wrote the value as given, so that `color: :red` made a file that is not valid.
 - - Worksheets and shared strings whose XML is spelled unlike that of Excel are read. Attributes in single quotes, line breaks and spaces inside a tag, comments, CDATA sections, attributes of `<v>`, and numbers written as character references gave wrong columns, other values, or no cells, without an error.
 - - A cell keeps its shared formula when the cell that gives the range is removed, moved, or gets another formula. The file had the index of a formula that is not there any more, so that the formulas of the other cells were lost, and a changed formula of one of them was not written.
+- - Cells that hold a date in ISO 8601 (`t="d"`, as in files saved as Strict Open XML) are read as the serial number of the date, as Excel reads them. They were read as text, which `typed_value` did not make a date and which was written as text.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

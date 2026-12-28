@@ -19,7 +19,7 @@ module Xlsxrb
       # Parses all rows from a worksheet XML string.
       # Returns an Array of raw row hashes:
       #   { index:, cells: [{ ref:, type:, style_index:, value:, formula: }], attrs:, unmapped: }
-      def self.parse: (untyped xml_string, ?shared_strings: untyped, ?styles: untyped) -> untyped
+      def self.parse: (untyped xml_string, ?shared_strings: untyped, ?styles: untyped, ?date1904: untyped) -> untyped
 
       # Streaming parse: yields one raw row hash at a time.
       def self.each_row: (untyped xml_source, ?shared_strings: untyped, ?part_name: untyped, ?styles: untyped, ?date1904: untyped, ?trim_empty_rows: untyped, ?pad_empty_rows: untyped, ?pad_empty_cells: untyped, ?type_cast: untyped) ?{ (?) -> untyped } -> untyped
@@ -66,8 +66,16 @@ module Xlsxrb
 
       # Resolves a cell value from its type attribute and parsed XML content (<v> or <is>).
       # Consolidates parsing across fast-scan direct, row values, events, and listener paths.
-      # : (String? type, String? raw_value, String? is_xml, Array[String | Elements::RichText | untyped] shared_strings) -> untyped
-      def self.resolve_cell_value: (String? type, String? raw_value, String? is_xml, Array[String | Elements::RichText | untyped] shared_strings) -> untyped
+      # A date in ISO 8601 becomes its serial number when +date1904+ says which date system is used.
+      # : (String? type, String? raw_value, String? is_xml, Array[String | Elements::RichText | untyped] shared_strings, ?bool? date1904) -> untyped
+      def self.resolve_cell_value: (String? type, String? raw_value, String? is_xml, Array[String | Elements::RichText | untyped] shared_strings, ?bool? date1904) -> untyped
+
+      ISO_DATE_RE: ::Regexp
+
+      # Returns the serial number of a date, a time, or both in ISO 8601, as Excel reads a cell with the
+      # type "d". Returns nil for another text and for a date outside of the date system.
+      # : (String text, bool date1904) -> (Integer | Float)?
+      def self.iso_date_serial: (String text, bool date1904) -> (Integer | Float)?
 
       def self.resolve_fast_value: (untyped raw, untyped type, untyped shared_strings) -> untyped
 
