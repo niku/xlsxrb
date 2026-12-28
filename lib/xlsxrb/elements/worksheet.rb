@@ -240,7 +240,11 @@ module Xlsxrb
           [ref, hl_obj]
         end
         @range_links = DslHelpers.range_links(@hyperlinks)
-        @comments = self.class.elements_of(Comment, comments)
+        @comments = self.class.elements_of(Comment, comments).map do |comment|
+          # A builder takes "a2" and "$A$2" as well, and a cell looks its comment up by the reference in capitals.
+          ref = comment.ref.is_a?(String) ? comment.ref.delete("$").upcase : comment.ref
+          ref == comment.ref ? comment : comment.with(ref: ref)
+        end.freeze
         @images = self.class.with_elements(:images, Image, images)
         @styles = styles
         @date1904 = date1904 ? true : false

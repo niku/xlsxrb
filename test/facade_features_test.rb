@@ -9254,6 +9254,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["http://e/3", "http://e/1", "http://e/1", "http://e/2", "http://e/2", nil, nil], found)
   end
 
+  test "a comment that a sheet is given is on the cell whatever the case of the reference" do
+    workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1, 2]) } }
+    sheet = workbook[0].with(comments: [{ ref: "a2", text: "x" }, { ref: "$B$1", text: "y" }])
+    assert_equal([%w[A2 B1], "y"], [sheet.comments.map(&:ref), sheet["B1"].comment.text])
+    assert_equal(%w[A2 B1], Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook.with(sheets: [sheet]))))[0].comments.map(&:ref).sort)
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

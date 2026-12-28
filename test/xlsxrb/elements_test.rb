@@ -10732,7 +10732,7 @@ class ElementsTest < Test::Unit::TestCase
     other = types::Comment.new(ref: "b2", text: "three")
     threads = [{ ref: "c3", text: "one" }, { ref: "C3", text: "two" }, { text: "nowhere" }, { ref: "d4", text: "three" }].map { |thread| types::ThreadedComment.new(**thread) }
     sheet = types::Worksheet.new(name: "S", comments: [first, types::Comment.new(text: "nowhere"), last, other], threaded_comments: threads)
-    assert_equal({ "A1" => last, "B2" => other }, sheet.comments_by_ref)
+    assert_equal({ "A1" => last, "B2" => other.with(ref: "B2") }, sheet.comments_by_ref)
     assert_equal({ "C3" => threads.values_at(0, 1), "D4" => [threads[3]] }, sheet.threaded_comments_by_ref)
   end
 
