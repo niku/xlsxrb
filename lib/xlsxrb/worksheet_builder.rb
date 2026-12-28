@@ -135,15 +135,16 @@ module Xlsxrb
     # @param row_style [Integer, Symbol, String, Hash, nil] Row style format or index.
     # @param height [Float, Integer, nil] The row height in points (0 to 409.5).
     # @param hidden [Boolean] Whether the row is hidden.
-    # @param custom_height [Boolean] Whether custom row height is enforced.
+    # @param custom_height [Boolean, nil] Whether the height is kept when the cells change; false lets the spreadsheet fit it to them. If nil,
+    #   a given height is kept.
     # @param outline_level [Integer, nil] Grouping/outline hierarchy level.
     # @param collapsed [Boolean] Whether the row is collapsed.
     # @return [void]
     # @raise [ArgumentError] If +values+ cannot be read as the cells of a row, as +nil+ cannot,
     #   or if limits are exceeded when strict_excel_mode is enabled.
     # @api public
-    #: (Array[untyped] | Hash[untyped, untyped] values, ?cell_styles: untyped, ?row_style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil) -> void
-    def row(values, cell_styles: nil, row_style: nil, height: nil, hidden: false, custom_height: false, collapsed: false, outline_level: nil)
+    #: (Array[untyped] | Hash[untyped, untyped] values, ?cell_styles: untyped, ?row_style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool?, ?collapsed: bool, ?outline_level: Integer | nil) -> void
+    def row(values, cell_styles: nil, row_style: nil, height: nil, hidden: false, custom_height: nil, collapsed: false, outline_level: nil)
       check_open!
       DslHelpers.check_row_values!(values, DslHelpers::BUILT_ROW_READERS) unless values.is_a?(Array) || values.is_a?(Hash)
       # Most rows give none of these options, so the check is skipped for them.
@@ -274,7 +275,7 @@ module Xlsxrb
       cell_styles = cell_styles.dup if style_lookup && !styles_copied && !cell_styles.frozen?
       # The height is kept as the Float that a file gives for it, as the width of a column is.
       @rows << PendingRow.new(row_index, values, cell_styles, max_len, height&.to_f, hidden,
-                              custom_height || !height.nil?, collapsed, outline_level, row_style, @style_log.clock)
+                              custom_height.nil? ? !height.nil? : custom_height, collapsed, outline_level, row_style, @style_log.clock)
       nil
     end
 
@@ -326,8 +327,8 @@ module Xlsxrb
     # @return [void]
     # @raise [ArgumentError] If width exceeds 256 in strict mode, or if both +column_style:+ and +style:+ are given.
     # @api public
-    #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
-    def column(index, width: nil, hidden: false, custom_width: false, outline_level: nil, collapsed: false, style: nil, best_fit: false, column_style: nil)
+    #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
+    def column(index, width: nil, hidden: false, custom_width: nil, outline_level: nil, collapsed: false, style: nil, best_fit: false, column_style: nil)
       check_open!
       style = DslHelpers.column_style(column_style, style, "column")
       style = given_style(:column_style, style, "column") unless style.nil?
@@ -344,7 +345,7 @@ module Xlsxrb
         prev = @columns[position]
         if prev&.index == idx
           new_width = norm_width.nil? ? prev.width : norm_width
-          new_custom_width = (custom_width || !width.nil?) || prev.custom_width?
+          new_custom_width = custom_width.nil? ? !width.nil? || prev.custom_width? : custom_width
           new_hidden = hidden || prev.hidden?
           new_outline = outline_level.nil? ? prev.outline_level : outline_level
           new_style = style.nil? ? prev.style_index : style
@@ -372,7 +373,7 @@ module Xlsxrb
             index: idx,
             width: norm_width,
             hidden: hidden,
-            custom_width: custom_width || !width.nil?,
+            custom_width: custom_width,
             outline_level: outline_level,
             style_index: style,
             best_fit: best_fit ? true : false,

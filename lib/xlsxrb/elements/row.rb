@@ -45,20 +45,25 @@ module Xlsxrb
       # @param cells [Array<Elements::Cell>] Cells in this row.
       # @param height [Float, Integer, nil] Row height in points.
       # @param hidden [Boolean] Whether the row is hidden.
-      # @param custom_height [Boolean] Whether custom height is set.
+      # @param custom_height [Boolean, nil] Whether the height was set, and not fitted to the cells by the spreadsheet. If nil, it was where
+      #   there is a height.
       # @param collapsed [Boolean] Whether the row is collapsed.
       # @param outline_level [Integer, nil] Grouping/outline level.
       # @param style_index [Integer, nil] Default row style index.
       # @param unmapped_data [Hash] Additional metadata.
       # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
-      #: (index: Integer, ?cells: Array[Elements::Cell], ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: (Integer | Symbol | String | Hash[Symbol, untyped] | nil), ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?) -> void
-      def initialize(index:, cells: EMPTY_CELLS, height: nil, hidden: false, custom_height: false, collapsed: false,
+      #: (index: Integer, ?cells: Array[Elements::Cell], ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool?, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: (Integer | Symbol | String | Hash[Symbol, untyped] | nil), ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?) -> void
+      def initialize(index:, cells: EMPTY_CELLS, height: nil, hidden: false, custom_height: nil, collapsed: false,
                      outline_level: nil, style_index: nil, unmapped_data: EMPTY_HASH, errors: nil)
         @index = index
         @cells = cells.freeze
         @height = height
         @hidden = hidden ? true : false
-        @custom_height = custom_height ? true : false
+        @custom_height = if custom_height.nil?
+                           !height.nil?
+                         else
+                           (custom_height ? true : false)
+                         end
         @collapsed = collapsed ? true : false
         @outline_level = outline_level
         @style_index = style_index
@@ -69,7 +74,7 @@ module Xlsxrb
       end
 
       # Returns a new Row with specified attributes replaced.
-      # A new index or new cells are validated again unless +errors:+ is given.
+      # A new index or new cells are validated again unless +errors:+ is given. A new height counts as set.
       # The cells of the row move with it to a new index. What refers to them, such as a formula, a merged
       # range, or a comment, does not.
       #
@@ -80,6 +85,7 @@ module Xlsxrb
       def with(**changes)
         style_index = changes[:style_index]
         Elements.warn_style_index(self.class, style_index) if Elements.deprecated_style_index?(style_index)
+        changes[:custom_height] = nil if changes.key?(:height) && !changes.key?(:custom_height)
         return super if !changes.key?(:index) && !changes.key?(:cells)
 
         index = changes[:index]

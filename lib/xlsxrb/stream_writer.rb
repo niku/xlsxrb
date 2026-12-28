@@ -601,14 +601,15 @@ module Xlsxrb
       # @param row_style [Integer, Symbol, String, Hash, nil] Row style format or index.
       # @param height [Float, Integer, nil] The row height in points (0 - 409.5).
       # @param hidden [Boolean] Whether the row is hidden.
-      # @param custom_height [Boolean] Whether to flag as custom height.
+      # @param custom_height [Boolean, nil] Whether the height is kept when the cells change; false lets the spreadsheet fit it to them. If nil,
+      #   a given height is kept.
       # @param outline_level [Integer, nil] Grouping/outline level (0 - 7).
       # @param collapsed [Boolean] Whether the row is collapsed.
       # @return [void]
       # @raise [ArgumentError] If +values+ cannot be read as the cells of a row, as +nil+ cannot.
       # @api public
-      #: (Array[untyped] | Hash[untyped, untyped] values, ?cell_styles: untyped, ?row_style: untyped, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil) -> void
-      def row(values, cell_styles: nil, row_style: nil, height: nil, hidden: false, custom_height: false, collapsed: false, outline_level: nil)
+      #: (Array[untyped] | Hash[untyped, untyped] values, ?cell_styles: untyped, ?row_style: untyped, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool?, ?collapsed: bool, ?outline_level: Integer | nil) -> void
+      def row(values, cell_styles: nil, row_style: nil, height: nil, hidden: false, custom_height: nil, collapsed: false, outline_level: nil)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
         @writer.__send__(:_sheet_row, values, cell_styles, row_style, height, hidden, custom_height, collapsed, outline_level)
@@ -651,7 +652,7 @@ module Xlsxrb
       # @param index [Integer, String, Symbol, Range, Array] 0-based column index, letter ("A", :A), range, or array.
       # @param width [Float, Integer, nil] Column width in characters.
       # @param hidden [Boolean] Whether the column is hidden.
-      # @param custom_width [Boolean] Whether to flag as custom width.
+      # @param custom_width [Boolean, nil] Whether the width was set, and not left to the spreadsheet. If nil, it was where there is a width.
       # @param outline_level [Integer, nil] Grouping/outline level (0 - 7).
       # @param collapsed [Boolean] Whether the outline group is collapsed.
       # @param column_style [Integer, Symbol, String, Hash, nil] The style of the column: the name of a style, a Hash of a style, or the index of a cell format.
@@ -660,7 +661,7 @@ module Xlsxrb
       # @return [void]
       # @raise [ArgumentError] If both +column_style:+ and +style:+ are given.
       # @api public
-      #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
+      #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
       def column(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2505,8 +2506,8 @@ module Xlsxrb
     end
 
     # rubocop:disable Style/OptionalBooleanParameter
-    #: (Array[untyped] | Hash[untyped, untyped] values, ?untyped cell_styles, ?untyped row_style, ?(Float | Integer | nil) height, ?bool hidden, ?bool custom_height, ?bool collapsed, ?(Integer | nil) outline_level) -> void
-    def _sheet_row(values, cell_styles = nil, row_style = nil, height = nil, hidden = false, custom_height = false, collapsed = false, outline_level = nil)
+    #: (Array[untyped] | Hash[untyped, untyped] values, ?untyped cell_styles, ?untyped row_style, ?(Float | Integer | nil) height, ?bool hidden, ?bool? custom_height, ?bool collapsed, ?(Integer | nil) outline_level) -> void
+    def _sheet_row(values, cell_styles = nil, row_style = nil, height = nil, hidden = false, custom_height = nil, collapsed = false, outline_level = nil)
       DslHelpers.check_row_values!(values, DslHelpers::STREAMED_ROW_READERS) unless values.is_a?(Array) || values.is_a?(Hash)
       sheet if @current_sheet.nil?
 
@@ -2575,7 +2576,7 @@ module Xlsxrb
         attrs = {}
         attrs[:height] = height if height
         attrs[:hidden] = true if effective_hidden
-        attrs[:custom_height] = custom_height || !height.nil?
+        attrs[:custom_height] = custom_height.nil? ? !height.nil? : custom_height
         attrs[:collapsed] = true if effective_collapsed
         attrs[:outline_level] = effective_outline if effective_outline
         attrs[:style_index] = row_style_id if row_style_id
@@ -2594,7 +2595,7 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_column(index, width: nil, hidden: false, custom_width: false, outline_level: nil, collapsed: false, style: nil, best_fit: false, column_style: nil)
+    def _sheet_column(index, width: nil, hidden: false, custom_width: nil, outline_level: nil, collapsed: false, style: nil, best_fit: false, column_style: nil)
       style = DslHelpers.column_style(column_style, style, "column")
       DslHelpers.check_style_value(:column_style, style, "column") unless style.nil?
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
@@ -2632,7 +2633,7 @@ module Xlsxrb
         existing = nil unless existing && existing[:index] == idx
         if existing
           existing[:width] = width.to_f unless width.nil?
-          existing[:custom_width] = true if custom_width || !width.nil?
+          existing[:custom_width] = custom_width.nil? || custom_width unless custom_width.nil? && width.nil?
           existing[:hidden] = hidden if hidden
           existing[:outline_level] = outline_level unless outline_level.nil?
           existing[:collapsed] = true if collapsed
@@ -2642,7 +2643,7 @@ module Xlsxrb
             @current_row_writer&.set_column_style(idx, style_id)
           end
         else
-          entry = { index: idx, width: width&.to_f, hidden: hidden, custom_width: custom_width || !width.nil?, outline_level: outline_level }
+          entry = { index: idx, width: width&.to_f, hidden: hidden, custom_width: custom_width.nil? ? !width.nil? : custom_width, outline_level: outline_level }
           entry[:collapsed] = true if collapsed
           entry[:best_fit] = true if best_fit
           if style_id

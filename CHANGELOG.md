@@ -207,6 +207,7 @@
 - `print_titles` takes a range as a spreadsheet shows it (`rows: "$1:$2"`) and a single row as text (`rows: "1"`), which made files that Excel does not open. `Worksheet#with(print_titles: ...)` takes numbers and Ranges, as the builders do. A text that is no range of rows or columns of a sheet, such as `rows: "0:1"`, warns, makes `Workbook#valid?` false, and will raise `ArgumentError` in 0.4.0.
 - `SheetProperties#with(page_setup_properties: { fit_to_page: false })`, and the same with `outline_properties:`, replaces what the object holds; the old value was written until now.
 - `sheet_view(top_left_cell:)` and `sheet_properties(sync_ref:)` take a reference in every form that the other methods take (`"$B$2"`, `:b2`). One that is no cell of a sheet warns and will raise `ArgumentError` in 0.4.0; Excel ignores such a `top_left_cell:` and does not open a file with such a `sync_ref:`.
+- A row height and a column width that the file does not mark as set stay so when a workbook is loaded and written. They were marked as set, after which Excel no longer fits the row to its cells. `row(..., height: 16, custom_height: false)` and `column(..., width: 9, custom_width: false)` are written as given, and a `Row` or `Column` made with a height or a width alone counts it as set, as the builders do.
 
 ## [0.3.6] - 2026-12-28
 

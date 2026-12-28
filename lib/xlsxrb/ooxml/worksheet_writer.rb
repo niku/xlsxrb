@@ -332,7 +332,7 @@ module Xlsxrb
         buf << '<row r="' << row_num_str << '"'
         buf << ' s="' << attrs[:style_index].to_s << '" customFormat="1"' if attrs[:style_index].is_a?(Integer)
         if attrs[:height]
-          buf << ' ht="' << escape_xml(attrs[:height]) << '" customHeight="1"'
+          buf << ' ht="' << escape_xml(attrs[:height]) << (attrs[:custom_height] == false ? '"' : '" customHeight="1"')
         elsif attrs[:custom_height]
           buf << ' customHeight="1"'
         end
@@ -711,7 +711,7 @@ module Xlsxrb
         buf << ' s="' << row_style_id.to_s << '" customFormat="1"' if row_style_id.is_a?(Integer)
         if attrs
           if attrs[:height]
-            buf << ' ht="' << escape_xml(attrs[:height]) << '" customHeight="1"'
+            buf << ' ht="' << escape_xml(attrs[:height]) << (attrs[:custom_height] == false ? '"' : '" customHeight="1"')
           elsif attrs[:custom_height]
             buf << ' customHeight="1"'
           end
@@ -1733,7 +1733,7 @@ module Xlsxrb
             style_id = col.style_index
             width = col.width || (style_id ? default_width : nil)
             hidden = col.hidden?
-            custom_width = col.custom_width? || !width.nil?
+            custom_width = col.custom_width? || col.width.nil?
             outline_level = col.outline_level
             collapsed = col.collapsed? || col.unmapped_data[:collapsed]
             best_fit = col.best_fit? || col.unmapped_data[:best_fit]
@@ -1743,7 +1743,7 @@ module Xlsxrb
             style_id = col[:style_index] || col[:style]
             width = col[:width] || (style_id ? default_width : nil)
             hidden = col[:hidden]
-            custom_width = col[:custom_width] || !width.nil?
+            custom_width = col[:custom_width] || col[:custom_width].nil? || col[:width].nil?
             outline_level = col[:outline_level]
             collapsed = col[:collapsed]
             best_fit = col[:best_fit]

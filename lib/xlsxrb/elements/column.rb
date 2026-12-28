@@ -41,7 +41,7 @@ module Xlsxrb
       # @param index [Integer] 0-based column index.
       # @param width [Float, Integer, nil] Column width in characters.
       # @param hidden [Boolean] Whether the column is hidden.
-      # @param custom_width [Boolean] Whether custom width flag is set.
+      # @param custom_width [Boolean, nil] Whether the width was set, and not left to the spreadsheet. If nil, it was where there is a width.
       # @param outline_level [Integer, nil] Grouping/outline level.
       # @param style_index [Integer, String, Symbol, Hash, nil] Optional style identifier or inline style.
       # @param unmapped_data [Hash] Additional metadata.
@@ -49,14 +49,18 @@ module Xlsxrb
       # @param best_fit [Boolean] Whether the column automatically fits content.
       # @param collapsed [Boolean] Whether the column is collapsed.
       # @param end_index [Integer, nil] Optional 0-based inclusive ending column index for column ranges (`<col min max>`).
-      #: (index: Integer, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?style_index: (Integer | String | Symbol | Hash[Symbol, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?best_fit: bool, ?collapsed: bool, ?end_index: Integer?) -> void
-      def initialize(index:, width: nil, hidden: false, custom_width: false, outline_level: nil,
+      #: (index: Integer, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?style_index: (Integer | String | Symbol | Hash[Symbol, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?best_fit: bool, ?collapsed: bool, ?end_index: Integer?) -> void
+      def initialize(index:, width: nil, hidden: false, custom_width: nil, outline_level: nil,
                      style_index: nil, unmapped_data: EMPTY_HASH, errors: nil, best_fit: false, collapsed: false,
                      end_index: nil)
         @index = index
         @width = width
         @hidden = hidden ? true : false
-        @custom_width = custom_width ? true : false
+        @custom_width = if custom_width.nil?
+                          !width.nil?
+                        else
+                          (custom_width ? true : false)
+                        end
         @outline_level = outline_level
         @style_index = style_index
         Elements.warn_style_index(self.class, style_index) if Elements.deprecated_style_index?(style_index) && !Deprecation.called_from_library?
@@ -69,7 +73,7 @@ module Xlsxrb
       end
 
       # Returns a new Column with specified attributes replaced.
-      # A new index is validated again unless +errors:+ is given.
+      # A new index is validated again unless +errors:+ is given. A new width counts as set.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Elements::Column]
@@ -78,6 +82,7 @@ module Xlsxrb
       def with(**changes)
         style_index = changes[:style_index]
         Elements.warn_style_index(self.class, style_index) if Elements.deprecated_style_index?(style_index)
+        changes[:custom_width] = nil if changes.key?(:width) && !changes.key?(:custom_width)
         return super unless changes.key?(:index)
 
         super(errors: nil, **changes)

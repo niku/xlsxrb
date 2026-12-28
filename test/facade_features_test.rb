@@ -1583,6 +1583,56 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([1, 0], [changed.call("A0").size, changed.call("A1:B2").size])
   end
 
+  # Excel fits a row to its cells again only where the file does not say that its height was set.
+  test "a height or a width that was not set stays so in a workbook that is read and written" do
+    file = Xlsxrb.write(Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.column("A", width: 20)
+        s.row([1], height: 30)
+        s.row([2], height: 40)
+      end
+    end)
+    unset = rewrite_entry(file, "xl/worksheets/sheet1.xml") { |xml| xml.sub(' customWidth="1"', "").sub('ht="30.0" customHeight="1"', 'ht="30.0"') }
+    workbook = Xlsxrb.load(StringIO.new(unset))
+    sizes = lambda do |changed|
+      xml = read_part(Xlsxrb.write(changed), "xl/worksheets/sheet1.xml")
+      xml.scan(/<(?:row|col) [^>]*>/).map { |tag| [tag[/(?:ht|width)="([^"]*)"/, 1], tag.include?(" custom")] }
+    end
+    assert_equal([["20.0", false], ["30.0", false], ["40.0", true]], sizes.call(workbook))
+
+    sheet = workbook.sheet(0)
+    first, second = sheet.rows.to_a
+    changed = sheet.with(columns: [sheet.columns[0].with(width: 25.0)], rows: [first.with(height: 35.0), second.with(custom_height: false)])
+    assert_equal([["25.0", true], ["35.0", true], ["40.0", false]], sizes.call(workbook.with(sheets: [changed])))
+    assert_equal([false, false], [first.with(height: nil), sheet.columns[0].with(width: nil)].map { |part| part.to_h.values_at(:custom_height, :custom_width).any? })
+  end
+
+  test "custom_height: and custom_width: say whether a given height or width is kept" do
+    build = lambda do |w|
+      w.sheet("S") do |s|
+        s.column("A", width: 20)
+        s.column("B", width: 20, custom_width: false)
+        s.column("C", width: 20)
+        s.column("C", custom_width: false)
+        s.column("D", width: 20, custom_width: false)
+        s.column("D", width: 21)
+        s.column("E", width: 20)
+        s.column("E", hidden: true)
+        s.row([1], height: 30)
+        s.row([2], height: 30, custom_height: false)
+        s.row([3], custom_height: true)
+        s.row([4], hidden: true)
+      end
+    end
+    [Xlsxrb.write(Xlsxrb.build(&build)), Xlsxrb.write(&build)].each do |file|
+      xml = read_part(file, "xl/worksheets/sheet1.xml")
+      assert_equal([true, false, false, true, true], xml.scan(/<col [^>]*>/).map { |tag| tag.include?('customWidth="1"') })
+      assert_equal([true, false, true, false], xml.scan(/<row [^>]*>/).map { |tag| tag.include?('customHeight="1"') })
+    end
+    kept = ->(**given) { [Xlsxrb::Elements::Row.new(index: 0, **given.transform_keys(size: :height, custom: :custom_height)).custom_height?, Xlsxrb::Elements::Column.new(index: 0, **given.transform_keys(size: :width, custom: :custom_width)).custom_width?] }
+    { {} => false, { size: 20 } => true, { size: 20, custom: false } => false, { size: 20, custom: nil } => true, { custom: true } => true }.each { |given, set| assert_equal([set, set], kept.call(**given), given.inspect) }
+  end
+
   test "print titles take the forms in which a spreadsheet shows a range of rows or columns" do
     formulas = lambda do |titles|
       build = lambda do |w|
