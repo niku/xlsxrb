@@ -1573,6 +1573,9 @@ module Xlsxrb
 
         def end_element(_uri, local_name, qname)
           name = element_name(local_name, qname)
+          @ext_lst_depth -= 1 if name == "extLst"
+          return if @ext_lst_depth.positive?
+
           case name
           when "calculatedColumnFormula"
             if @current_column

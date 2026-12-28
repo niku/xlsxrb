@@ -9016,6 +9016,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["Tax_Rate", "_xlnm.Print_Area", nil], ["tax_rate", :print_area, "tax"].map { |name| workbook.defined_name(name)&.name })
   end
 
+  test "a table whose columns have extensions is read with all of them" do
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.table("A1:B2", name: "T", columns: %w[a b], style: "TableStyleMedium2") } }
+    file = rewrite_entry(bytes, "xl/tables/table1.xml") { |xml| xml.sub(%r{(<tableColumn id="1"[^>]*?)/?>(</tableColumn>)?}, '\\1><extLst><ext uri="x"/></extLst></tableColumn>') }
+    assert_include(zip_entry(file, "xl/tables/table1.xml"), "<extLst>")
+    assert_equal(Xlsxrb.load(StringIO.new(bytes))[0].tables, Xlsxrb.load(StringIO.new(file))[0].tables)
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
