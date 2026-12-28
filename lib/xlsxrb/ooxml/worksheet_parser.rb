@@ -123,7 +123,7 @@ module Xlsxrb
         return [] if xml_string.nil? || xml_string.empty?
         return [] unless xml_string.include?("hyperlink")
 
-        xml = xml_string.b
+        xml = PlainMarkup.of(xml_string).b
         hpos_term = xml.index("hyperlinks")
         return [] unless hpos_term
 
@@ -183,7 +183,7 @@ module Xlsxrb
       #   rather than unbounded or backtracking regular expressions.
 
       def self.fast_scan_events(xml_src, shared_strings, part_name, &block)
-        xml = xml_src.b # force ASCII-8BIT for O(1) byte indexing
+        xml = PlainMarkup.of(xml_src).b # force ASCII-8BIT for O(1) byte indexing
 
         sd_term = xml.index("sheetData")
         return unless sd_term
@@ -575,6 +575,8 @@ module Xlsxrb
       # Consolidates parsing across fast-scan direct, row values, events, and listener paths.
       #: (String? type, String? raw_value, String? is_xml, Array[String | Elements::RichText | untyped] shared_strings) -> untyped
       def self.resolve_cell_value(type, raw_value, is_xml, shared_strings)
+        # The other types decode the references of their text themselves.
+        raw_value = normalize_text(raw_value) if raw_value&.include?("&#") && (type.nil? || %w[s b n].include?(type))
         case type
         when "s"
           raw_value ? shared_string_at(shared_strings, raw_value) : nil
@@ -746,7 +748,7 @@ module Xlsxrb
       # rubocop:disable Style/OptionalBooleanParameter
       def self.fast_scan_rows_direct(xml_src, shared_strings, _part_name, styles = nil, date1904 = false, pad_empty_cells = false, type_cast = false, &block)
         # rubocop:enable Style/OptionalBooleanParameter
-        xml = xml_src.b # force ASCII-8BIT for O(1) byte indexing
+        xml = PlainMarkup.of(xml_src).b # force ASCII-8BIT for O(1) byte indexing
 
         sd_term = xml.index("sheetData")
         return unless sd_term
@@ -908,11 +910,13 @@ module Xlsxrb
         sd_end_scan_from = 0
         row_end_scan_from = 0
 
+        markup = PlainMarkup.new
+
         push_chunk = lambda do |chunk|
           return if in_sheet_data == :closed
           return if chunk.nil? || chunk.empty?
 
-          buffer << (chunk.encoding == Encoding::BINARY ? chunk : chunk.b)
+          buffer << markup.push(chunk)
 
           unless in_sheet_data
             sd_term = buffer.index("sheetData")
@@ -1151,8 +1155,8 @@ module Xlsxrb
       # Captures r, s, and t directly when they appear in the order Excel and xlsxrb write them
       # (groups 1 to 3). Any other attribute set or order falls back to capturing the raw
       # attribute string (group 4, or group 9 for a self-closing cell) for ATTR_* lookups.
-      CELL_FAST_RE = %r{<(?:[a-zA-Z0-9_]+:)?c(?:\s+r="([A-Za-z0-9]+)"(?:\s+s="(\d+)")?(?:\s+t="([a-zA-Z]+)")?\s*|\b([^>]*(?<!/)))>\s*(?:<(?:[a-zA-Z0-9_]+:)?f(?:\s+([^>]*?))?(?:/>|>([^<]*)</(?:[a-zA-Z0-9_]+:)?f>)\s*)?(?:<(?:[a-zA-Z0-9_]+:)?v>([^<]*)</(?:[a-zA-Z0-9_]+:)?v>\s*)?(?:<(?:[a-zA-Z0-9_]+:)?is\s*((?=/)|>.*?(?=</(?:[a-zA-Z0-9_]+:)?is>))(?:/>|</(?:[a-zA-Z0-9_]+:)?is>)\s*)?.*?</(?:[a-zA-Z0-9_]+:)?c>|<(?:[a-zA-Z0-9_]+:)?c\b([^>]*)/?>}m
-      CELL_GENERIC_RE = %r{<(?:[a-zA-Z0-9_]+:)?c\b([^>]*?)(?:>\s*(?:<(?:[a-zA-Z0-9_]+:)?f(?:\s+([^>]*?))?(?:/>|>([^<]*)</(?:[a-zA-Z0-9_]+:)?f>)\s*)?(?:<(?:[a-zA-Z0-9_]+:)?v>([^<]*)</(?:[a-zA-Z0-9_]+:)?v>\s*)?(?:<(?:[a-zA-Z0-9_]+:)?is\s*((?=/)|>.*?(?=</(?:[a-zA-Z0-9_]+:)?is>))(?:/>|</(?:[a-zA-Z0-9_]+:)?is>)\s*)?.*?</(?:[a-zA-Z0-9_]+:)?c>|/>)}m
+      CELL_FAST_RE = %r{<(?:[a-zA-Z0-9_]+:)?c(?:\s+r="([A-Za-z0-9]+)"(?:\s+s="(\d+)")?(?:\s+t="([a-zA-Z]+)")?\s*|\b([^>]*(?<!/)))>\s*(?:<(?:[a-zA-Z0-9_]+:)?f(?:\s+([^>]*?))?(?:/>|>([^<]*)</(?:[a-zA-Z0-9_]+:)?f>)\s*)?(?:<(?:[a-zA-Z0-9_]+:)?v(?:\s[^>]*+)?>([^<]*)</(?:[a-zA-Z0-9_]+:)?v>\s*)?(?:<(?:[a-zA-Z0-9_]+:)?is\s*((?=/)|>.*?(?=</(?:[a-zA-Z0-9_]+:)?is>))(?:/>|</(?:[a-zA-Z0-9_]+:)?is>)\s*)?.*?</(?:[a-zA-Z0-9_]+:)?c>|<(?:[a-zA-Z0-9_]+:)?c\b([^>]*)/?>}m
+      CELL_GENERIC_RE = %r{<(?:[a-zA-Z0-9_]+:)?c\b([^>]*?)(?:>\s*(?:<(?:[a-zA-Z0-9_]+:)?f(?:\s+([^>]*?))?(?:/>|>([^<]*)</(?:[a-zA-Z0-9_]+:)?f>)\s*)?(?:<(?:[a-zA-Z0-9_]+:)?v(?:\s[^>]*+)?>([^<]*)</(?:[a-zA-Z0-9_]+:)?v>\s*)?(?:<(?:[a-zA-Z0-9_]+:)?is\s*((?=/)|>.*?(?=</(?:[a-zA-Z0-9_]+:)?is>))(?:/>|</(?:[a-zA-Z0-9_]+:)?is>)\s*)?.*?</(?:[a-zA-Z0-9_]+:)?c>|/>)}m
       ATTR_R = /\br="([A-Za-z0-9]+)"/
       ATTR_T = /\bt="([a-zA-Z]+)"/
       ATTR_S = /\bs="(\d+)"/

@@ -27,9 +27,6 @@ module Xlsxrb
 
         # : (String? uri, String local_name, String qname) -> void
         def end_element: (String? uri, String local_name, String qname) -> void
-
-        # : (String content) -> void
-        def cdata: (String content) -> void
       end
 
       # Returns a SAX2 parser whose listeners receive attribute values with XML entities
@@ -106,6 +103,7 @@ module Xlsxrb
         # : (*untyped args) -> untyped
         def notationdecl: (*untyped args) -> untyped
 
+        # The text of a CDATA section is text of its element as any other.
         # : (*untyped args) -> untyped
         def cdata: (*untyped args) -> untyped
 

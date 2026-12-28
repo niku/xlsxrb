@@ -7956,6 +7956,43 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["group_rows with a block groups the rows written in it, and 0..1 is ignored."], sheet_notes { |s| s.group_rows(0..1) { |group| group.row(["x"]) } })
   end
 
+  test "a sheet is read the same however its XML is spelled" do
+    file = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row(["a > b & c", 1.5, true, Xlsxrb.formula('IF(A1 = "x>y",1,2)', cached_value: 2)], height: 30)
+        s.row([nil, "it's", nil, Xlsxrb.rich_text({ text: "b", font: { bold: true } }, { text: " 日本" })], cell_styles: { 1 => { number_format: "0.00" } })
+        s.merge("A3:B3")
+        s.hyperlink("A1", "https://example.com/?a=1&b=2", tooltip: "a > b")
+      end
+    end
+    content = lambda do |bytes|
+      loaded = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
+      streamed = nil
+      Xlsxrb.read(StringIO.new(bytes)) { |s| streamed = [s.each_row.map { |r| [r.index, r.height, r.cells.map { |c| [c.ref, c.value, c.formula_expression, c.style_index] }] }, s.hyperlinks, s.merged_cells] }
+      [loaded.rows, loaded.hyperlinks, loaded.merged_cells, streamed]
+    end
+    tag = %r{<(?![?!/])[^<>]*?>}
+    spellings = {
+      quotes: ->(xml) { xml.gsub(tag) { |t| t.gsub(/"([^"']*)"/, "'\\1'") } },
+      spaces: ->(xml) { xml.gsub(tag) { |t| t.gsub(/([\w:]+)=("[^"]*")/, "\\1 = \\2") } },
+      lines: ->(xml) { xml.gsub(tag) { |t| t.gsub(/ (?=[\w:]+="[^"]*")/, "\n\t") } },
+      open_ends: ->(xml) { xml.gsub(tag) { |t| t.sub(%r{\s*(/?)>\z}, " \\1>") } },
+      close_ends: ->(xml) { xml.gsub(%r{</([\w:]+)>}, "</\\1 >") },
+      comments: ->(xml) { xml.gsub(/(<(?:v|f|t(?: [^>]*)?)>)/, "\\1<!--n-->").gsub(/(<(?:row|c|si|sheetData|mergeCell|hyperlink)\b)/, '<!-- <row r="9"><c r="Z9"><v>7</v></c></row> -->\1') },
+      sections: ->(xml) { xml.gsub(/(<(?:v|f|t(?: [^>]*)?)>)([^<]*)</) { "#{::Regexp.last_match(1)}<![CDATA[#{Xlsxrb::Ooxml::XmlBuilder.unescape(::Regexp.last_match(2))}]]><" } },
+      references: ->(xml) { xml.gsub(%r{(?<=>)([^<>&]+)(?=</(?:v|t|f)>)}) { |text| text.each_char.map { |c| "&#x#{c.ord.to_s(16)};" }.join } },
+      value_attributes: ->(xml) { xml.gsub("<v>", '<v xml:space="preserve">') }
+    }
+    expected = content.call(file)
+    assert_equal("a > b & c", expected[0][0][0].value)
+    spellings.each do |name, spelled|
+      %w[xl/worksheets/sheet1.xml xl/sharedStrings.xml].each do |part|
+        changed = rewrite_entry(file, part) { |xml| spelled.call(xml.dup.force_encoding(Encoding::UTF_8)) }
+        assert_equal(expected, content.call(changed), "#{name} in #{part}")
+      end
+    end
+  end
+
   test "the color of a data bar is the same in a build and in a stream" do
     { "FF0000" => 'rgb="FFFF0000"', red: 'rgb="FFFF0000"', { theme: 1 } => 'theme="1"' }.each do |color, written|
       files = built_and_streamed("xl/worksheets/sheet1.xml") { |s| s.conditional_format("A1:A2", type: :data_bar, color: color) }

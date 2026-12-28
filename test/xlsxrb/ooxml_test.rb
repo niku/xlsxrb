@@ -869,37 +869,20 @@ class OoxmlTest < Test::Unit::TestCase
       end
     end
 
-    cdata_listener_class = Class.new do
-      attr_reader :cdata_chunks
-
-      def initialize
-        @cdata_chunks = []
-      end
-
-      def start_element(_uri, _localname, _qname, _attrs); end
-      def characters(_text); end
-      def end_element(_uri, _localname, _qname); end
-
-      def cdata(content)
-        @cdata_chunks << content
-      end
-    end
-
     xml = %(<root><item label="A &amp; B">hello<![CDATA[raw & <data>]]></item></root>)
     l1 = listener_class.new("item")
     l2 = listener_class.new("root")
-    l3 = cdata_listener_class.new
 
-    Xlsxrb::Ooxml::XmlParser.parse_listeners(xml, [l1, l2, l3])
+    Xlsxrb::Ooxml::XmlParser.parse_listeners(xml, [l1, l2])
 
     expected_shared = [
       [:start, "root", {}],
       [:start, "item", { "label" => "A & B" }],
-      [:chars, "hello"]
+      [:chars, "hello"],
+      [:chars, "raw & <data>"]
     ]
     assert_equal(expected_shared + [[:end, "item"]], l1.events)
     assert_equal(expected_shared + [[:end, "root"]], l2.events)
-    assert_equal(["raw & <data>"], l3.cdata_chunks)
 
     assert_nothing_raised do
       Xlsxrb::Ooxml::XmlParser.parse_listeners(xml, [])
@@ -2170,5 +2153,27 @@ class WorksheetParserCellScanTest < Test::Unit::TestCase
     end
     rows = cells.flat_map { |cell| ["#{cell}<c r=\"AC1\"><v>3</v></c>", "<c r=\"A1\" t=\"s\"><v>1</v></c>#{cell}", "<c><v>1</v></c>#{cell}"] }
     assert_equal([], rows.reject { |row| read.call(" #{row}") == read.call(row) })
+  end
+
+  test "plain markup of a part does not depend on where the part is cut" do
+    xml = <<~XML.b
+      <?xml version='1.0'?>
+      <s a='1"' b = "x > y" c="'"><!-- <r a='1'> -- ><c/> --><r\n\tz="é"\t/><t ><![CDATA[a]] > <b> & 'c' é]]></t >a = 'b' > c\r\n<v x="1"/><!----><![CDATA[]]></s>
+    XML
+    plain = %(<?xml version='1.0'?>\n<s a="1&quot;" b="x &gt; y" c="'"><r z="é"/><t>a]] &gt; &lt;b&gt; &amp; 'c' é</t>a = 'b' > c\r\n<v x="1"/></s>\n).b
+    markup = Xlsxrb::Ooxml::PlainMarkup
+    assert_equal(plain, markup.of(xml))
+    cut = lambda do |chunks|
+      rewriter = markup.new
+      chunks.map { |chunk| rewriter.push(chunk) }.join + rewriter.finish
+    end
+    assert_equal([], (0..xml.bytesize).reject { |at| cut.call([xml.byteslice(0, at), xml.byteslice(at..)]) == plain })
+    assert_equal(plain, cut.call(xml.each_char.to_a))
+
+    usual = %(<?xml version='1.0'?>\r\n<s a="b"><t>it's = 1 > 0</t></s>)
+    assert_same(usual, markup.of(usual))
+    assert_raise_message("Malformed XML: a comment is not closed") { markup.of("<a><!-- b") }
+    assert_raise_message("Malformed XML: a CDATA section is not closed") { markup.of("<a><![CDATA[ b") }
+    assert_raise_message("Malformed XML: a tag exceeds 1048576 bytes") { markup.new.push("<a #{"b" * 1_048_576}") }
   end
 end

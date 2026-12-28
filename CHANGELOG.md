@@ -236,6 +236,7 @@
 - - Workbooks with many defined names, sheets, or styles are written in a time that grows with their number, not with its square. 2,000 defined names took 17 seconds and take 0.1 seconds.
 - - The name and the columns of a table, the fields of a pivot table, and the items in `list:` of a data validation can be given in another encoding than UTF-8, as other texts can. They raised `Encoding::CompatibilityError`, or the field was not found.
 - - The deprecated `color:` of a `:data_bar` rule is written in a stream as in a build. A stream wrote the value as given, so that `color: :red` made a file that is not valid.
+- - Worksheets and shared strings whose XML is spelled unlike that of Excel are read. Attributes in single quotes, line breaks and spaces inside a tag, comments, CDATA sections, attributes of `<v>`, and numbers written as character references gave wrong columns, other values, or no cells, without an error.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

@@ -98,11 +98,6 @@ module Xlsxrb
         def end_element(uri, local_name, qname)
           @listeners.each { |listener| listener.end_element(uri, local_name, qname) }
         end
-
-        #: (String content) -> void
-        def cdata(content)
-          @listeners.each { |listener| listener.cdata(content) if listener.respond_to?(:cdata) }
-        end
       end
 
       # Returns a SAX2 parser whose listeners receive attribute values with XML entities
@@ -201,8 +196,9 @@ module Xlsxrb
         def entitydecl(*args) = @listener.entitydecl(*args)
         #: (*untyped args) -> untyped
         def notationdecl(*args) = @listener.notationdecl(*args)
+        # The text of a CDATA section is text of its element as any other.
         #: (*untyped args) -> untyped
-        def cdata(*args) = @listener.cdata(*args)
+        def cdata(*args) = @listener.characters(*args)
         #: (*untyped args) -> untyped
         def xmldecl(*args) = @listener.xmldecl(*args)
         #: (*untyped args) -> untyped

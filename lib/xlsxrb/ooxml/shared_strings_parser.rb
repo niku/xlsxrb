@@ -4,6 +4,7 @@
 
 require_relative "xml_parser"
 require_relative "xml_builder"
+require_relative "plain_markup"
 
 module Xlsxrb
   module Ooxml
@@ -46,7 +47,7 @@ module Xlsxrb
       end
 
       def self.fast_scan(xml_src)
-        xml = xml_src.b
+        xml = PlainMarkup.of(xml_src).b
         sst_term = xml.index("sst")
         return unless sst_term
 
