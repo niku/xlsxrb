@@ -9146,6 +9146,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "texts of other encodings are held in UTF-8 where they are given" do
+    sjis = "日本".encode("Shift_JIS")
+    rich = Xlsxrb.rich_text(["合計", { bold: true }], [sjis, {}])
+    assert_equal("合計日本", rich.to_s)
+    workbook = Xlsxrb.build do |w|
+      w.core_properties(title: sjis)
+      w.sheet("S") { |s| s.row([rich]) }
+    end
+    assert_equal("日本", workbook.core_properties.title)
+    assert_equal(workbook.core_properties.title, Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook))).core_properties.title)
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

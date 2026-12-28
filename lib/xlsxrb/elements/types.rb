@@ -1006,7 +1006,7 @@ module Xlsxrb
       # @raise [ArgumentError] If +font+ is none of these, or the Hash has an unknown key.
       #: (?text: String, ?font: (Elements::Font | Hash[Symbol, untyped])?) -> void
       def initialize(text: "", font: nil)
-        @text = text
+        @text = text.is_a?(String) ? DslHelpers.own_text(text) : text
         @font = normalize_run_font(font)
         freeze
       end
