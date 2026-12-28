@@ -366,17 +366,17 @@ module Xlsxrb
       #   wb.defined_name("SalesTotal")
       #   wb.defined_name("Print_Area", sheet: "Sheet1")
       #
-      # @param name [String] The defined name.
+      # @param name [String, Symbol] The defined name.
       # @param sheet [String, Symbol, Integer, nil] Optional sheet name or 0-based index.
       # @return [Elements::DefinedName, nil]
       # @api public
-      #: (String name, ?sheet: (String | Symbol | Integer)?) -> Elements::DefinedName?
+      #: (String | Symbol name, ?sheet: (String | Symbol | Integer)?) -> Elements::DefinedName?
       def defined_name(name, sheet: nil)
         sheet_idx = case sheet
                     when Integer then sheet
                     when String, Symbol then find_index { |candidate| candidate.name == sheet.to_s }
                     end
-        named = defined_names.select { |defined| defined.name == name }
+        named = defined_names.select { |defined| defined.name == name.to_s }
         named.find { |defined| defined.local_sheet_id == sheet_idx } || (named.first unless sheet_idx)
       end
 

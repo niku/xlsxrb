@@ -7470,7 +7470,7 @@
     "Xlsxrb::Elements::Row#padded": {
       "kind": "method",
       "signatures": [
-        "(?max_column: Integer?) -> Elements::Row"
+        "(?max_column: (Integer | String | Symbol)?) -> Elements::Row"
       ],
       "deprecated": false
     },
@@ -9444,7 +9444,7 @@
     "Xlsxrb::Elements::Workbook#defined_name": {
       "kind": "method",
       "signatures": [
-        "(String name, ?sheet: (String | Symbol | Integer)?) -> Elements::DefinedName?"
+        "(String | Symbol name, ?sheet: (String | Symbol | Integer)?) -> Elements::DefinedName?"
       ],
       "deprecated": false
     },

@@ -120,17 +120,19 @@ module Xlsxrb
         end
       end
 
-      # Returns a new Row with missing cells padded up to max_column (or maximum cell column index if nil).
+      # Returns a new Row with an empty cell in each column that has none, up to the last cell or to
+      # max_column, whichever is later.
       #
-      # @param max_column [Integer, nil] Maximum 0-based column index to pad up to.
+      # @param max_column [Integer, String, Symbol, nil] 0-based index or letter of the column to pad up to.
       # @return [Elements::Row]
       # @api public
-      #: (?max_column: Integer?) -> Elements::Row
+      #: (?max_column: (Integer | String | Symbol)?) -> Elements::Row
       def padded(max_column: nil)
         return self if cells.empty?
 
-        max_c = max_column || (cells.map(&:column_index).max || 0)
-        return self if max_column.nil? && cells.size == max_c + 1
+        max_column = Cell._column_index(max_column) if max_column.is_a?(String) || max_column.is_a?(Symbol)
+        max_c = [max_column || 0, *cells.map(&:column_index)].max.to_i
+        return self if cells.size == max_c + 1
 
         is_d1904 = cells.first ? cells.first.date1904? : false
         cell_map = {}

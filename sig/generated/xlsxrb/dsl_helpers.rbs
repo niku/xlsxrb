@@ -921,6 +921,29 @@ module Xlsxrb
     # : (untyped ref) -> String?
     def self.relative_reference: (untyped ref) -> String?
 
+    # Returns the reference of the cell that a reader of a sheet is asked about, "A1" for "$a$1" and
+    # for row 0 and column "A". What names no cell finds nothing, with a warning.
+    #
+    # @param method [Symbol] The method that is asked.
+    # @param ref_or_row [String, Symbol, Integer] The reference, or the 0-based index of a row with a column.
+    # @param column [Integer, String, Symbol, nil]
+    # @param ranges [Boolean] Whether a range is taken as well.
+    # @api private
+    # : (Symbol method, untyped ref_or_row, untyped column, ?ranges: bool) -> String
+    def self.lookup_reference: (Symbol method, untyped ref_or_row, untyped column, ?ranges: bool) -> String
+
+    # Returns the links of +links+ that are on a range, by that range.
+    #
+    # @api private
+    # : (Hash[String, untyped] links) -> Hash[String, untyped]
+    def self.range_links: (Hash[String, untyped] links) -> Hash[String, untyped]
+
+    # Returns the first link of +range_links+ whose range holds the cell +ref+, or nil.
+    #
+    # @api private
+    # : (Hash[String, untyped] range_links, String ref) -> untyped
+    def self.covering_link: (Hash[String, untyped] range_links, String ref) -> untyped
+
     # Column letters with the marker of an absolute reference before them.
     ABSOLUTE_COLUMN: ::Regexp
 

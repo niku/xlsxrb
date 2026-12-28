@@ -237,6 +237,7 @@ module Xlsxrb
                    end
           [ref, hl_obj]
         end
+        @range_links = DslHelpers.range_links(@hyperlinks)
         @comments = self.class.elements_of(Comment, comments)
         @images = images || []
         @styles = styles
@@ -605,12 +606,7 @@ module Xlsxrb
       # @api public
       #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Array[Elements::Image]
       def images_at(ref_or_row, col = nil)
-        ref = if col
-                c_idx = Cell._column_index(col)
-                "#{Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
-              else
-                ref_or_row.to_s.upcase
-              end
+        ref = DslHelpers.lookup_reference(:images_at, ref_or_row, col)
         images.select { |img| img.ref == ref }
       end
 
@@ -666,7 +662,8 @@ module Xlsxrb
         @hyperlinks
       end
 
-      # Returns hyperlink metadata for the given cell reference, or nil.
+      # Returns the hyperlink of the given cell, or nil. A link on a range is that of each cell in it, and its
+      # range gives it too.
       #
       # @param ref_or_row [String, Symbol, Integer] Cell reference (e.g. "A1") or 0-based row index.
       # @param col [Integer, String, Symbol, nil] Optional 0-based column index or column letter/Symbol.
@@ -674,13 +671,8 @@ module Xlsxrb
       # @api public
       #: (String | Symbol | Integer | nil ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Hyperlink?
       def hyperlink(ref_or_row, col = nil)
-        ref = if col
-                c_idx = Cell._column_index(col)
-                "#{Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
-              else
-                ref_or_row.to_s.upcase
-              end
-        @hyperlinks[ref]
+        ref = DslHelpers.lookup_reference(:hyperlink, ref_or_row, col, ranges: true)
+        @hyperlinks[ref] || DslHelpers.covering_link(@range_links, ref)
       end
 
       # Returns comment metadata for the given cell reference, or nil.
@@ -691,12 +683,7 @@ module Xlsxrb
       # @api public
       #: (String | Symbol | Integer | nil ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Comment?
       def comment(ref_or_row, col = nil)
-        ref = if col
-                c_idx = Cell._column_index(col)
-                "#{Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
-              else
-                ref_or_row.to_s.upcase
-              end
+        ref = DslHelpers.lookup_reference(:comment, ref_or_row, col)
         comments_by_ref[ref]
       end
 
@@ -714,12 +701,7 @@ module Xlsxrb
       # @api public
       #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::ThreadedComment?
       def threaded_comment(ref_or_row, col = nil)
-        ref = if col
-                c_idx = Cell._column_index(col)
-                "#{Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
-              else
-                ref_or_row.to_s.upcase
-              end
+        ref = DslHelpers.lookup_reference(:threaded_comment, ref_or_row, col)
         threaded_comments_by_ref[ref]&.first
       end
 
@@ -731,12 +713,7 @@ module Xlsxrb
       # @api public
       #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Array[Elements::ThreadedComment]
       def threaded_comments_at(ref_or_row, col = nil)
-        ref = if col
-                c_idx = Cell._column_index(col)
-                "#{Cell._column_letter(c_idx)}#{ref_or_row.to_i + 1}"
-              else
-                ref_or_row.to_s.upcase
-              end
+        ref = DslHelpers.lookup_reference(:threaded_comments_at, ref_or_row, col)
         threaded_comments_by_ref[ref] || EMPTY_ARRAY
       end
 

@@ -3991,6 +3991,67 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["https://example.com/", "5"], [built.sheets[0].hyperlinks["A1"].url, built.sheets[0].hyperlinks["A1"].display])
   end
 
+  test "a comment, a link, and an image are found by each form of the reference of their cell" do
+    file = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row([1, 2, 3])
+        s.hyperlink("B2:C3", "https://example.com/range")
+        s.hyperlink("C3", "https://example.com/cell")
+        s.comment("A1", "t")
+        s.threaded_comment("C1", "q")
+        s.image(MINIMAL_PNG, extension: "png", from_column: 0, from_row: 0)
+      end
+    end
+    loaded = Xlsxrb.load(StringIO.new(file)).sheet(0)
+    Xlsxrb.read(StringIO.new(file)) do |streamed|
+      [loaded, streamed].each do |sheet|
+        warnings = capture_warnings do
+          [["A1"], ["$a$1"], [:A1], [0, 0], [0, "A"]].each do |place|
+            assert_equal(["t", 1], [sheet.comment(*place).text, sheet.images_at(*place).size], place.inspect)
+          end
+          [["C1"], ["$C$1"], [0, 2]].each { |place| assert_equal(%w[q q], [sheet.threaded_comment(*place).text, sheet.threaded_comments_at(*place)[0].text]) }
+          urls = [["B2"], ["$C$2"], [2, 1], ["B2:C3"], ["$b$2:$c$3"], ["C3"], ["A2"], ["D2"], ["B1"], ["B4"], ["B2:B3"]].map { |place| sheet.hyperlink(*place) }.map { |link| link.url[/\w+\z/] if link }
+          assert_equal((["range"] * 5) + ["cell"] + ([nil] * 5), urls)
+        end
+        assert_equal("", warnings)
+      end
+    end
+  end
+
+  test "asking a sheet about what is no cell warns" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }
+    loaded = Xlsxrb.load(StringIO.new(file)).sheet(0)
+    Xlsxrb.read(StringIO.new(file)) do |streamed|
+      [loaded, streamed].each do |sheet|
+        %i[comment hyperlink threaded_comment threaded_comments_at images_at].each do |name|
+          kind = name == :hyperlink ? "a cell or a range" : "a cell"
+          [nil, "", 0, "A", "S!A1", "A1:", "A1:B2:C3", ("A1:B2" unless name == :hyperlink)].uniq.each do |place|
+            assert_match("DEPRECATION] #{name} takes the reference of #{kind}, got #{place.inspect}. It will raise ArgumentError in version 0.4.0.", capture_warnings { assert_empty([sheet.public_send(name, place)].flatten.compact) })
+          end
+          [-1, nil, "0"].each do |row|
+            assert_match("DEPRECATION] #{name} takes the index of a row from 0 with a column, got #{row.inspect}. It", capture_warnings { sheet.public_send(name, row, 0) })
+          end
+        end
+      end
+    end
+  end
+
+  test "a row is padded without losing a cell" do
+    row = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1, nil, 3]) } }.sheet(0).rows[0]
+    assert_equal([[1, nil, 3]] * 5, [nil, 0, 2, "A", :c].map { |last| row.padded(max_column: last).cells.map(&:value) })
+    assert_equal([[1, nil, 3, nil, nil]] * 3, [4, "E", :e].map { |last| row.padded(max_column: last).cells.map(&:value) })
+  end
+
+  test "a defined name is found by a Symbol" do
+    workbook = Xlsxrb.build do |w|
+      w.sheet("S") { |s| s.row([1]) }
+      w.defined_name("Total", "S!$A$1")
+    end
+    assert_equal(["Total"] * 2, ["Total", :Total].map { |name| workbook.defined_name(name).name })
+  end
+
   test "a flag that a block sets to nil is false with a warning where that is not the default" do
     nils = {
       ["TableBuilder", :auto_filter] => ->(s, &b) { s.table("A1:B2", columns: %w[a b], &b) },

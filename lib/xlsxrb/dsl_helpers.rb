@@ -1678,6 +1678,50 @@ module Xlsxrb
       end
     end
 
+    # Returns the reference of the cell that a reader of a sheet is asked about, "A1" for "$a$1" and
+    # for row 0 and column "A". What names no cell finds nothing, with a warning.
+    #
+    # @param method [Symbol] The method that is asked.
+    # @param ref_or_row [String, Symbol, Integer] The reference, or the 0-based index of a row with a column.
+    # @param column [Integer, String, Symbol, nil]
+    # @param ranges [Boolean] Whether a range is taken as well.
+    # @api private
+    #: (Symbol method, untyped ref_or_row, untyped column, ?ranges: bool) -> String
+    def self.lookup_reference(method, ref_or_row, column, ranges: false)
+      if column
+        warn_unwritten_value("#{method} takes the index of a row from 0 with a column, got #{ref_or_row.inspect}") unless ref_or_row.is_a?(Integer) && !ref_or_row.negative?
+        return "#{Elements::Cell._column_letter(Elements::Cell._column_index(column))}#{ref_or_row.to_s.to_i + 1}"
+      end
+
+      parts = ref_or_row.to_s.upcase.split(":", -1).map { |part| relative_reference(part) }
+      known = parts.size.between?(1, ranges ? 2 : 1) && parts.all? { |part| Elements::Cell._parse_ref(part) }
+      warn_unwritten_value("#{method} takes the reference of a cell#{" or a range" if ranges}, got #{ref_or_row.inspect}") unless known
+      parts.join(":")
+    end
+
+    # Returns the links of +links+ that are on a range, by that range.
+    #
+    # @api private
+    #: (Hash[String, untyped] links) -> Hash[String, untyped]
+    def self.range_links(links)
+      links.select { |ref, _| ref.include?(":") }.freeze
+    end
+
+    # Returns the first link of +range_links+ whose range holds the cell +ref+, or nil.
+    #
+    # @api private
+    #: (Hash[String, untyped] range_links, String ref) -> untyped
+    def self.covering_link(range_links, ref)
+      row, column = Elements::Cell._parse_ref(ref) unless range_links.empty?
+      return unless row && column
+
+      range_links.each do |range, link|
+        first, last = range.split(":").map { |part| Elements::Cell._parse_ref(part) }
+        return link if first && last && row.between?(first[0], last[0]) && column.between?(first[1], last[1])
+      end
+      nil
+    end
+
     # Column letters with the marker of an absolute reference before them.
     ABSOLUTE_COLUMN = /\A\$([A-Za-z]+)\z/
     private_constant :ABSOLUTE_COLUMN
