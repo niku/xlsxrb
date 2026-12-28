@@ -3238,7 +3238,72 @@ module Xlsxrb
       pivot_data_fields: { subtotal: :data_consolidate_function }.freeze,
       conditional_format: { color_scale: CFVO_ENUMS, data_bar: CFVO_ENUMS, icon_set: CFVO_ENUMS }.freeze
     }.freeze
-    private_constant :CFVO_ENUMS, :RENAMED_VALUE_ENUMS
+    # The attributes of value objects that hold an enumeration value, by the name of their class, for {enum_problems}.
+    OBJECT_ENUMS = {
+      WorkbookProperties: { update_links: :update_links }.freeze,
+      PageSetup: PAGE_SETUP_ENUMS,
+      SheetView: SHEET_VIEW_ENUMS,
+      FreezePane: PANE_ENUMS,
+      SplitPane: PANE_ENUMS,
+      Selection: { pane: :pane }.freeze,
+      PhoneticProperties: { type: :phonetic_type, alignment: :phonetic_alignment }.freeze,
+      SortState: { sort_method: :sort_method }.freeze,
+      SortCondition: { sort_by: :sort_by, icon_set: :cf_icon_set }.freeze,
+      FilterColumn: {
+        custom_filters: { operator: :filter_operator }.freeze, dynamic_filter: { type: :dynamic_filter_type }.freeze,
+        icon_filter: { icon_set: :cf_icon_set }.freeze, calendar_type: :calendar_type, date_group_items: { date_time_grouping: :date_time_grouping }.freeze
+      }.freeze,
+      DataValidation: DATA_VALIDATION_ENUMS,
+      ConditionalFormat: {
+        **CONDITIONAL_FORMAT_ENUMS, color_scale: CFVO_ENUMS, data_bar: CFVO_ENUMS, icon_set: { **CFVO_ENUMS, icon_set: :cf_icon_set }.freeze
+      }.freeze,
+      TableColumn: { totals_row_function: :totals_row_function }.freeze,
+      SparklineGroup: SPARKLINE_GROUP_ENUMS,
+      Chart: CHART_OPTION_ENUMS,
+      ChartLegend: CHART_LEGEND_ENUMS,
+      ChartLayout: CHART_LAYOUT_ENUMS,
+      Shape: { preset: :shape_preset, edit_as: :edit_as, **SHAPE_LINE_ENUMS }.freeze,
+      Image: { edit_as: :edit_as }.freeze,
+      PivotDataField: { subtotal: :data_consolidate_function, show_data_as: :show_data_as }.freeze,
+      HeaderFooterImage: { position: :header_footer_position }.freeze,
+      Font: { underline: :underline, scheme: :font_scheme, vertical_align: :vertical_align_run }.freeze,
+      GradientFill: { type: :gradient_type }.freeze,
+      Fill: { pattern_type: :pattern_type }.freeze,
+      BorderSide: { style: :border_style }.freeze,
+      Alignment: { horizontal: :horizontal_alignment, vertical: :vertical_alignment }.freeze
+    }.freeze
+    private_constant :CFVO_ENUMS, :RENAMED_VALUE_ENUMS, :OBJECT_ENUMS
+
+    # Returns one message for each enumeration value in a value object, or in those that it or a
+    # list holds, that is neither a Symbol nor the OOXML text of its enumeration. Such a value
+    # is written as it is, and Excel does not open the file.
+    #
+    # @param item [Object]
+    # @return [Array<String>]
+    # @api private
+    #: (untyped item) -> Array[String]
+    def self.enum_problems(item)
+      return item.flat_map { |entry| enum_problems(entry) } if item.is_a?(Array)
+      return enum_problems(item.values) if item.is_a?(Hash)
+      return [] unless item.is_a?(Elements::ValueObject)
+
+      problems = [] #: Array[String]
+      begin
+        each_nested_enum(item.to_h, OBJECT_ENUMS[item.class.name.to_s.delete_prefix("Xlsxrb::Elements::").to_sym]) do |category, value, name, holder|
+          # nil and false stand for a value that is not given, and true for the default of an underline.
+          next if [nil, false, true].include?(value)
+
+          validate_nested_enums!({ name => Elements::Enums.from_xml(category, value) }, { name => category }, holder)
+        rescue ArgumentError => e
+          problems << e.message
+        end
+      rescue ArgumentError => e # an option that a chart does not have
+        problems << e.message
+      end
+      # The Hash of a value object holds its parts as Hashes, so they are taken from the attributes.
+      parts = item.class.const_get(:VALUE_IVARS).each_value.map { |ivar| item.instance_variable_get(ivar) }
+      (problems + enum_problems(parts)).uniq
+    end
 
     # Warns for each enumeration value in +value+ that 0.4.0 renames, as
     # {Elements::Enums.warn_renamed} describes, and returns +value+. +part+ names what +value+ is:

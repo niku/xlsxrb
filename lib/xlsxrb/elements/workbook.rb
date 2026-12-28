@@ -57,7 +57,19 @@ module Xlsxrb
       MERGE_RANGE_PATTERN = /\A[A-Za-z]{1,3}\d+(:[A-Za-z]{1,3}\d+)?\z/
       # The worksheet readers that return a value object with declared attribute types.
       SHEET_SETTINGS = %i[page_setup page_margins header_footer print_options sheet_view sheet_format sheet_properties].freeze
-      private_constant :SHEET_SETTINGS
+      # The parts of a sheet that hold enumeration values, each with the name for messages.
+      SHEET_PARTS = {
+        page_setup: "page_setup", sheet_view: "sheet_view", freeze_pane: "freeze_pane", split_pane: "split_pane", selections: "selection",
+        phonetic_properties: "phonetic_properties", sort_state: "sort_state", filter_columns: "filter_column", data_validations: "data_validation",
+        conditional_formats: "conditional_format", tables: "table", sparkline_groups: "sparkline_group", charts: "chart", shapes: "shape",
+        images: "image", pivot_tables: "pivot_table", header_footer_images: "header_footer_image", comments: "comment"
+      }.freeze
+      # The entries of the styles that hold enumeration values, each with the name for messages.
+      STYLE_PARTS = {
+        fonts: "font", fills: "fill", borders: "border", cell_formats: "cell_format", cell_style_formats: "cell_style_format",
+        differential_formats: "differential_format"
+      }.freeze
+      private_constant :SHEET_SETTINGS, :SHEET_PARTS, :STYLE_PARTS
       private_constant :STALE_UNMAPPED_KEYS, :VALID_SHEET_STATES, :MERGE_RANGE_PATTERN
 
       # @param sheets [Array<Elements::Worksheet>] Worksheets in the workbook.
@@ -159,7 +171,7 @@ module Xlsxrb
         return explicit unless explicit.nil?
 
         self.class.validate(@sheets, workbook_view: @workbook_view, defined_names: @defined_names, workbook_protection: @workbook_protection,
-                                     custom_properties: @custom_properties, styles: @styles).freeze
+                                     custom_properties: @custom_properties, styles: @styles, workbook_properties: @workbook_properties).freeze
       end
 
       # Returns whether the workbook is valid according to ECMA-376 and Microsoft Excel limits.
@@ -454,8 +466,8 @@ module Xlsxrb
       # @param custom_properties [Hash<String, Elements::CustomProperty>, nil]
       # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?) -> Array[Elements::ValidationError]
-      def self.validate(sheets, workbook_view: nil, defined_names: nil, workbook_protection: nil, custom_properties: nil, styles: nil)
+      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?) -> Array[Elements::ValidationError]
+      def self.validate(sheets, workbook_view: nil, defined_names: nil, workbook_protection: nil, custom_properties: nil, styles: nil, workbook_properties: nil)
         return [error("sheets must be an Array (got #{sheets.class})")] unless sheets.is_a?(Array)
         return [error("workbook must have at least one sheet")] if sheets.empty?
 
@@ -471,6 +483,8 @@ module Xlsxrb
         validate_workbook_protection_into(workbook_protection, errs) if workbook_protection
         validate_custom_property_names_into(custom_properties, errs) if custom_properties
         ExcelInput.problems { ExcelInput.check_book(sheets, defined_names || [], styles) }.each { |problem| errs << error(problem) }
+        DslHelpers.enum_problems(workbook_properties).each { |problem| errs << error("workbook_properties: #{problem}") }
+        validate_style_values_into(styles, errs) if styles
         styled = [styles ? styles.cell_formats.size : 0, 1].max
         sheets.each_with_index { |sheet, idx| validate_sheet_into(sheet, idx, errs, styled) }
         errs
@@ -622,6 +636,9 @@ module Xlsxrb
             next unless (record = sheet.public_send(name))
 
             AttributeTypes.errors(record.class, record.to_h).each { |err| errs << error("#{name}: #{err}", **at) }
+          end
+          SHEET_PARTS.each do |name, label|
+            DslHelpers.enum_problems(sheet.public_send(name)).each { |problem| errs << error("#{label}: #{problem}", **at) }
           end
         end
 
@@ -804,6 +821,14 @@ module Xlsxrb
           errs << error("the cells of a row must be in the order of their columns, one for each, and this one is after column #{pair[0]}", **at, column_index: pair[1]) if pair
         end
 
+        # Reports the enumeration values of fonts, fills, borders, and alignments that no style has.
+        #: (Elements::Styles styles, Array[Elements::ValidationError] errs) -> void
+        def validate_style_values_into(styles, errs)
+          STYLE_PARTS.each do |name, label|
+            DslHelpers.enum_problems(styles.public_send(name)).each { |problem| errs << error("#{label}: #{problem}") }
+          end
+        end
+
         # Reports an index of a style that the workbook does not have.
         #: (untyped index, Integer styled, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
         def validate_style_index_into(index, styled, at, errs)
@@ -816,6 +841,7 @@ module Xlsxrb
           cell_errors = cell.errors.empty? ? Cell.validate(cell.row_index, cell.column_index, cell.value) : cell.errors
           cell_errors.each { |err| errs << err.with(**at) }
           validate_style_index_into(cell.style_index, styled, at, errs)
+          DslHelpers.enum_problems(cell.value).each { |problem| errs << error(problem, **at) } if cell.value.is_a?(RichText)
           formula = cell.formula || cell.value
           case formula
           when Formula

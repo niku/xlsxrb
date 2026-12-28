@@ -1701,6 +1701,19 @@ module Xlsxrb
     # {warn_renamed_values}.
     RENAMED_VALUE_ENUMS: untyped
 
+    # The attributes of value objects that hold an enumeration value, by the name of their class, for {enum_problems}.
+    OBJECT_ENUMS: untyped
+
+    # Returns one message for each enumeration value in a value object, or in those that it or a
+    # list holds, that is neither a Symbol nor the OOXML text of its enumeration. Such a value
+    # is written as it is, and Excel does not open the file.
+    #
+    # @param item [Object]
+    # @return [Array<String>]
+    # @api private
+    # : (untyped item) -> Array[String]
+    def self.enum_problems: (untyped item) -> Array[String]
+
     # Warns for each enumeration value in +value+ that 0.4.0 renames, as
     # {Elements::Enums.warn_renamed} describes, and returns +value+. +part+ names what +value+ is:
     # the options of a +:chart+ or of a +:conditional_format+, the +:table_columns+ of a table, or

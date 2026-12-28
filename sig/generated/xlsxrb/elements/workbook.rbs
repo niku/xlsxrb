@@ -61,6 +61,12 @@ module Xlsxrb
       # The worksheet readers that return a value object with declared attribute types.
       SHEET_SETTINGS: untyped
 
+      # The parts of a sheet that hold enumeration values, each with the name for messages.
+      SHEET_PARTS: untyped
+
+      # The entries of the styles that hold enumeration values, each with the name for messages.
+      STYLE_PARTS: untyped
+
       # @param sheets [Array<Elements::Worksheet>] Worksheets in the workbook.
       # @param shared_strings [Array<String, Elements::RichText>] Shared strings table.
       # @param styles [Elements::Styles, Hash, nil] Styles definition.
@@ -341,8 +347,8 @@ module Xlsxrb
       # @param custom_properties [Hash<String, Elements::CustomProperty>, nil]
       # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?) -> Array[Elements::ValidationError]
-      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?) -> Array[Elements::ValidationError]
+      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?) -> Array[Elements::ValidationError]
+      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?) -> Array[Elements::ValidationError]
 
       # Returns an error with +message+ found at +at+, the location keywords of {ValidationError}.
       # : (String message, **untyped at) -> Elements::ValidationError
@@ -400,6 +406,10 @@ module Xlsxrb
       # before it. Excel does not open a file with either.
       # : (untyped index, Array[Elements::Cell] cells, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
       private def self.validate_cell_places_into: (untyped index, Array[Elements::Cell] cells, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+
+      # Reports the enumeration values of fonts, fills, borders, and alignments that no style has.
+      # : (Elements::Styles styles, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_style_values_into: (Elements::Styles styles, Array[Elements::ValidationError] errs) -> void
 
       # Reports an index of a style that the workbook does not have.
       # : (untyped index, Integer styled, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void

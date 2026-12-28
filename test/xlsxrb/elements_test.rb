@@ -3940,6 +3940,51 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([nil], [165, nil, *other_ids].map { |id| styles.number_format_code(id) }.uniq)
   end
 
+  test "Workbook#errors reports enumeration values that OOXML does not have" do
+    elements = Xlsxrb::Elements
+    book = Xlsxrb.build do |w|
+      w.style(:bold, bold: true)
+      w.sheet("S") { |s| s.row(["a"], row_style: :bold) }
+    end
+    sheet = book.sheet(0)
+    styles = book.styles
+    assert_equal([], book.errors)
+    messages = ->(changed) { changed.errors.map(&:message).grep(/Invalid|unknown/).map { |message| message[/\A.*?(?= \(expected|;|\z)/] } }
+    {
+      { page_setup: elements::PageSetup.new(orientation: :foo) } => "page_setup: Invalid orientation: :foo",
+      { sheet_view: elements::SheetView.new(view: "foo") } => "sheet_view: Invalid view: \"foo\"",
+      { freeze_pane: elements::FreezePane.new(row: 1, state: :foo) } => "freeze_pane: Invalid state: :foo",
+      { data_validations: [elements::DataValidation.new(sqref: "A1", type: :foo, formula1: "1")] } => "data_validation: Invalid type: :foo",
+      { conditional_formats: [elements::ConditionalFormat.new(sqref: "A1", type: :cell_is, operator: :foo, formulas: ["1"])] } =>
+        "conditional_format: Invalid operator: :foo",
+      { auto_filter: "A1:A3", filter_columns: { 0 => elements::FilterColumn.new(custom_filters: [{ operator: :foo, val: "1" }]) } } =>
+        "filter_column: Invalid operator: :foo",
+      { tables: [elements::Table.new(ref: "A1:A3", name: "tab_a", columns: [elements::TableColumn.new(name: "a", totals_row_function: :foo)])] } =>
+        "table: Invalid totals_row_function: :foo",
+      { sparkline_groups: [elements::SparklineGroup.new(type: :foo, sparklines: [{ formula: "S!A1:A2", sqref: "B1" }])] } =>
+        "sparkline_group: Invalid type: :foo",
+      { charts: [elements::Chart.new(type: :line, grouping: :foo)] } => "chart: Invalid grouping: :foo",
+      { shapes: [elements::Shape.new(preset: :foo)] } => "shape: Invalid preset: :foo",
+      { images: [elements::Image.new(filename: "a.png", data: "x", edit_as: :foo)] } => "image: Invalid edit_as: :foo",
+      { rows: [sheet.rows[0].with(cells: [sheet.rows[0].cells[0].with(value: elements::RichText.new(runs: [{ text: "a", font: { underline: :foo } }]))])] } =>
+        "Invalid underline: :foo"
+    }.each do |change, message|
+      assert_equal([message], messages.call(book.with(sheets: [sheet.with(**change)])))
+    end
+    {
+      { fonts: [elements::Font.new(underline: :foo)] } => "font: Invalid underline: :foo",
+      { fills: [elements::Fill.new(pattern_type: :foo)] } => "fill: Invalid pattern_type: :foo",
+      { borders: [elements::Border.new(top: { style: :foo })] } => "border: Invalid style: :foo",
+      { cell_xfs: styles.cell_formats.map { |format| format.with(alignment: { horizontal: :foo }) } } => "cell_format: Invalid horizontal: :foo",
+      { dxfs: [{ font: { underline: :foo } }] } => "differential_format: Invalid underline: :foo"
+    }.each do |change, message|
+      assert_equal([message], messages.call(book.with(styles: styles.with(**change))).uniq)
+    end
+    assert_equal(["workbook_properties: Invalid update_links: :foo"], messages.call(book.with(workbook_properties: { update_links: :foo })))
+    assert_equal([], messages.call(book.with(sheets: [sheet.with(page_setup: { orientation: "landscape" })])))
+    assert_equal([], messages.call(book.with(styles: styles.with(fonts: [elements::Font.new(underline: true)]))))
+  end
+
   test "Workbook#errors reports custom properties whose names differ only by letter case" do
     workbook = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")], custom_properties: { "Owner" => { value: 1 }, "OWNER" => { value: 2 }, "Due" => { value: 3 } })
     clashes = workbook.errors.select { |error| error.message.include?("letter case") }
