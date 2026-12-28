@@ -1053,7 +1053,8 @@ module Xlsxrb
     # Returns +formula+ without the "=" that starts a formula typed into a cell. A file holds the
     # formula of a conditional format, a data validation, a defined name, or a table column
     # without it, as it holds the formula of a cell. One "=" is removed. A Date or a Time is
-    # returned as {date_formula} writes it, and a value of another kind as it is.
+    # returned as {date_formula} writes it, a number and a flag as a formula has them, and a value
+    # of another kind as it is.
     #
     # @api private
     # @param formula [Object]

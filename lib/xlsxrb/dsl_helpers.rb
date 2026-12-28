@@ -1873,7 +1873,8 @@ module Xlsxrb
     # Returns +formula+ without the "=" that starts a formula typed into a cell. A file holds the
     # formula of a conditional format, a data validation, a defined name, or a table column
     # without it, as it holds the formula of a cell. One "=" is removed. A Date or a Time is
-    # returned as {date_formula} writes it, and a value of another kind as it is.
+    # returned as {date_formula} writes it, a number and a flag as a formula has them, and a value
+    # of another kind as it is.
     #
     # @api private
     # @param formula [Object]
@@ -1882,6 +1883,8 @@ module Xlsxrb
     def self.formula_text(formula)
       case formula
       when String then Ooxml::Utils.utf8_text(formula).delete_prefix("=")
+      when true, false then formula.to_s.upcase
+      when Numeric then formula.to_s
       else date?(formula) ? date_formula(formula) : formula
       end
     end
@@ -1891,7 +1894,8 @@ module Xlsxrb
     # @api private
     #: (untyped formula) -> String
     def self.formula_string(formula)
-      formula_text(date?(formula) ? formula : formula.to_s)
+      text = formula_text(formula)
+      text.is_a?(String) ? text : formula_text(formula.to_s)
     end
 
     # Tells whether +value+ is a Date or a Time, or claims to be a Time as ActiveSupport::TimeWithZone does.
@@ -5024,6 +5028,7 @@ module Xlsxrb
       opts = rename_keywords(opts.except(*TARGET_KEYS), CONDITIONAL_FORMAT_FILL_KEYWORDS, "conditional_format")
 
       check_option_types(:conditional_format, opts)
+      opts[:text] = opts[:text].to_s if opts[:text]
       type = opts[:type] || infer_conditional_format_type(opts)
       opts[:type] = type if type
       validate_enum_fields!(opts, CONDITIONAL_FORMAT_ENUMS)

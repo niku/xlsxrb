@@ -1704,7 +1704,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(formula, expand.call(formula))
   end
 
-  test "formula_text removes one leading = from a String and returns another value as it is" do
+  test "formula_text removes one leading = from a String and writes a number and a flag as a formula has them" do
     text = ->(formula) { Xlsxrb::DslHelpers.formula_text(formula) }
     assert_equal("A1>5", text.call("=A1>5"))
     assert_equal("=A1", text.call("==A1"))
@@ -1716,7 +1716,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("A1", text.call(given))
     assert_equal("=A1", given)
     assert_nil(text.call(nil))
-    assert_equal(5, text.call(5))
+    assert_equal(["5", "1.5", "TRUE", "FALSE"], [5, 1.5, true, false].map(&text))
     assert_equal(:"=A1", text.call(:"=A1"))
   end
 
@@ -1755,7 +1755,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(["DATE(2024,1,31)+TIME(9,30,0)"] * 2, dv.call(:date, time))
     assert_equal(["TIME(9,30,0)"] * 2, dv.call(:time, time))
     assert_equal(["DATE(2024,1,31)"] * 2, dv.call(:time, date))
-    assert_equal(["0.5", 5], ["0.5", 5].map { |value| dv.call(:time, value).first })
+    assert_equal(%w[0.5 5], ["0.5", 5].map { |value| dv.call(:time, value).first })
     hourly = Struct.new(:hour).new(5)
     assert_same(hourly, dv.call(:time, hourly).first)
 
@@ -1777,7 +1777,7 @@ class DslHelpersTest < Test::Unit::TestCase
     dv = ->(**opts) { helpers.normalize_data_validation("A1", **opts).first }
     assert_equal({ type: :whole, formula1: "1", formula2: "=10", sqref: "A1" }, dv.call(type: :whole, formula1: "=1", formula2: "==10"))
     assert_equal({ type: :custom, formula1: "ISNUMBER(A1)", sqref: "A1" }, dv.call(type: :custom, formula1: "=ISNUMBER(A1)"))
-    assert_equal({ type: :whole, formula1: 1, formula2: nil, sqref: "A1" }, dv.call(type: :whole, formula1: 1, formula2: nil))
+    assert_equal({ type: :whole, formula1: "1", formula2: nil, sqref: "A1" }, dv.call(type: :whole, formula1: 1, formula2: nil))
     assert_equal({ type: :list, formula1: '"=a,b"', sqref: "A1" }, dv.call(list: %w[=a b]))
     assert_equal({ type: :list, formula1: "$A$1:$A$3", sqref: "A1" }, dv.call(list: %w[a b], formula1: "=$A$1:$A$3"))
     # The other options keep a leading =.

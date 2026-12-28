@@ -229,7 +229,7 @@ module Xlsxrb
         @keywords = keywords
         @description = description
         @last_modified_by = last_modified_by
-        @revision = revision
+        @revision = revision&.to_s
         @created = self.class.parse_timestamp(created, name: :created)
         @modified = self.class.parse_timestamp(modified, name: :modified)
         @category = category
@@ -4259,6 +4259,7 @@ module Xlsxrb
         @id = id
         @name = name
         @type = type
+        text = text.to_s if text.is_a?(Numeric)
         @text = DslHelpers.shape_text(given, opts, text)
         @preset = Enums.from_xml(:shape_preset, preset)
         @width = width

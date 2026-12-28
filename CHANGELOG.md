@@ -88,6 +88,7 @@
 - The locks of a shape that are off (`locks_text: false`, `no_group: false`, `no_rotation: false`) are kept when a loaded workbook is written. The text of a shape read with `fLocksText="0"` was written as locked.
 - A cell of a built workbook holds the style that its row or column has as a number (`column_style: 0`), as the cell read back does. It held none when the workbook had no other styles.
 - `table` and `protected_range` check the range given as `ref:` or `sqref:` next to the first argument and raise `ArgumentError` for one that is none. They wrote it as it was, which gave a file that Excel does not open.
+- A number given as `formula1:` or `formula2:` of `data_validation`, as `text:` of `conditional_format` or `shape`, or as `revision:` of `core_properties` is held as the String that the file has, as in a loaded workbook. `true` and `false` in a formula are written as `TRUE` and `FALSE`.
 
 ## [0.3.6] - 2026-12-28
 

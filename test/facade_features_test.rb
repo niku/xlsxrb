@@ -5246,6 +5246,24 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal({ column: [0, nil], row: [0, 0], group: [nil, 0], none: [nil, nil] }, indexes)
   end
 
+  test "a number or a flag given for a text or a formula is held as the text of the file" do
+    definition = lambda do |w|
+      w.core_properties(revision: 3)
+      w.sheet("S") do |s|
+        s.data_validation("A1", type: :decimal, operator: :between, formula1: 1, formula2: 2.5)
+        s.data_validation("A2", type: :custom, formula1: true)
+        s.conditional_format("A3", type: :contains_text, text: 5, bold: true)
+        s.shape(text: 12)
+      end
+    end
+    built = Xlsxrb.build(&definition)
+    [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))), Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition)))].each do |book|
+      sheet = book.sheet(0)
+      assert_equal([["1", "2.5"], ["TRUE", nil]], sheet.data_validations.map { |rule| [rule.formula1, rule.formula2] })
+      assert_equal(%w[5 12 3], [sheet.conditional_formats[0].text, sheet.shapes[0].text, book.core_properties.revision])
+    end
+  end
+
   test "the locks of a shape that are off are written, and stay off in a loaded workbook" do
     bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(text: "x", locks_text: false, no_group: false, no_rotation: false) } }
     2.times do
