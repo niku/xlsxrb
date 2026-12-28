@@ -235,17 +235,23 @@ module Xlsxrb
         # : (XmlBuilder xml, Array[untyped] values) -> void
         def write_shared_items_xml(xml, values)
           numbers = values.grep(Numeric)
+          dates = values.grep(Date) + values.grep(Time)
           # A boolean counts as a text here, as in the files that Excel writes.
-          texts = values.any? { |v| !v.nil? && !v.is_a?(Numeric) }
+          texts = values.any? { |v| !v.nil? && !v.is_a?(Numeric) && !dates.include?(v) }
+          stamps = dates.map { |date| date.strftime("%Y-%m-%dT%H:%M:%S") }
           attrs = {
             containsSemiMixedTypes: texts || values.include?(nil) ? nil : 0,
+            containsNonDate: dates.empty? || dates.size < values.compact.size ? nil : 0,
+            containsDate: dates.empty? ? nil : 1,
             containsString: texts ? nil : 0,
             containsBlank: values.include?(nil) ? 1 : nil,
-            containsMixedTypes: texts && !numbers.empty? ? 1 : nil,
+            containsMixedTypes: [texts, !numbers.empty?, !dates.empty?].count(true) > 1 ? 1 : nil,
             containsNumber: numbers.empty? ? nil : 1,
             containsInteger: !numbers.empty? && numbers.all? { |n| n.is_a?(Integer) || n == n.to_i } ? 1 : nil,
             minValue: numbers.empty? ? nil : numbers.min,
             maxValue: numbers.empty? ? nil : numbers.max,
+            minDate: stamps.min,
+            maxDate: stamps.max,
             count: values.size
           }
           xml.tag("sharedItems", attrs) do
@@ -254,6 +260,7 @@ module Xlsxrb
               when nil then xml.empty_tag("m")
               when true, false then xml.empty_tag("b", { v: value ? 1 : 0 })
               when Numeric then xml.empty_tag("n", { v: value })
+              when Date, Time then xml.empty_tag("d", { v: value.strftime("%Y-%m-%dT%H:%M:%S") })
               else xml.empty_tag("s", { v: value.to_s })
               end
             end

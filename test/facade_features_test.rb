@@ -8416,6 +8416,31 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal({ size: 1400, italic: true, color: "FF0000", name: "Arial" }, chart.to_h[:title_font])
   end
 
+  test "dates among the items of a pivot table are written and read as dates" do
+    date = Date.new(2026, 1, 2)
+    time = Time.utc(2026, 1, 5, 3, 4, 5)
+    file = lambda do |items|
+      workbook = Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          [%w[Day Qty], [date, 1]].each { |row| s.row(row) }
+          s.pivot_table("A1:B2", destination: "F1", row_fields: ["Day"], data_fields: ["Qty"], items: { 0 => items })
+        end
+      end
+      Xlsxrb.write(workbook)
+    end
+    part = "xl/pivotCache/pivotCacheDefinition1.xml"
+    shared = ->(bytes) { zip_entry(bytes, part)[%r{<sharedItems.*?</sharedItems>}] }
+    bytes = file.call([date, time])
+    assert_equal('<sharedItems containsSemiMixedTypes="0" containsNonDate="0" containsDate="1" containsString="0" minDate="2026-01-02T00:00:00" maxDate="2026-01-05T03:04:05" count="2">' \
+                 '<d v="2026-01-02T00:00:00"/><d v="2026-01-05T03:04:05"/></sharedItems>', shared.call(bytes))
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    assert_equal([date, time], loaded[0].pivot_tables[0].to_h[:cache][:fields][0][:shared_items])
+    assert_equal(shared.call(bytes), shared.call(Xlsxrb.write(loaded)))
+    assert_include(shared.call(file.call([date, "x", nil, 1])), 'containsDate="1" containsBlank="1" containsMixedTypes="1" containsNumber="1" containsInteger="1" minValue="1" maxValue="1" ')
+    odd = rewrite_entry(bytes, part) { |xml| xml.sub('<d v="2026-01-02T00:00:00"/>', '<d v="2026-02-30T00:00:00"/>') }
+    assert_equal(["2026-02-30T00:00:00", time], Xlsxrb.load(StringIO.new(odd))[0].pivot_tables[0].to_h[:cache][:fields][0][:shared_items])
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

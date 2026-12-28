@@ -6051,7 +6051,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(5, items.size)
     assert_equal("Hello", items[0])
     assert_equal(42.0, items[1])
-    assert_equal("2024-01-15T00:00:00", items[2])
+    assert_equal(Date.new(2024, 1, 15), items[2])
     assert_nil(items[3])
     assert_equal("#N/A", items[4])
   end

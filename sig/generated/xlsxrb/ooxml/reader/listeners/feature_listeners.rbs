@@ -407,6 +407,9 @@ module Xlsxrb
 
         private
 
+        # Returns the Date or the Time of an item, as a cell with it has, or the text if it is none.
+        def shared_date: (untyped text) -> untyped
+
         def element_name: (untyped local_name, untyped qname) -> untyped
       end
 

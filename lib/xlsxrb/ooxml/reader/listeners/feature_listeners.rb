@@ -1887,7 +1887,9 @@ module Xlsxrb
             @current_field[:formula] = attributes["formula"] if attributes["formula"]
           when "sharedItems"
             @current_shared_items = [] if @current_field
-          when "s", "d", "e"
+          when "d"
+            @current_shared_items << shared_date(attributes["v"]) if @current_shared_items && attributes["v"]
+          when "s", "e"
             @current_shared_items << Utils.read_line_breaks(attributes["v"]) if @current_shared_items && attributes["v"]
           when "n"
             @current_shared_items << attributes["v"]&.to_f if @current_shared_items && attributes["v"]
@@ -1919,6 +1921,14 @@ module Xlsxrb
         end
 
         private
+
+        # Returns the Date or the Time of an item, as a cell with it has, or the text if it is none.
+        def shared_date(text)
+          numbers = text.match(/\A(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d):(\d\d))?/)&.captures&.map(&:to_i)
+          return text unless numbers && Date.valid_date?(*numbers.first(3)) && numbers[3] < 24 && numbers[4] < 60 && numbers[5] < 60
+
+          numbers.last(3).all?(&:zero?) ? Date.new(*numbers.first(3)) : Time.utc(*numbers).freeze
+        end
 
         def element_name(local_name, qname)
           if local_name.nil? || local_name.empty?
