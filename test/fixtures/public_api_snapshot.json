@@ -12036,7 +12036,7 @@
     "Xlsxrb::StyleBuilder#alignment=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]"
+        "((Hash[Symbol, untyped] | Elements::Alignment)? opts) -> (Hash[Symbol, untyped] | Elements::Alignment)?"
       ],
       "deprecated": false
     },
@@ -12058,14 +12058,14 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::Border",
-        "(?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void"
+        "(?all: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?left: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?right: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?top: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?bottom: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?diagonal: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?start: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?end: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?vertical: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?horizontal: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?outline: bool?) -> void"
       ],
       "deprecated": false
     },
     "Xlsxrb::StyleBuilder#border=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::Border opts) -> (Hash[Symbol, untyped] | Elements::Border)"
+        "((Hash[Symbol, untyped] | Elements::Border)? opts) -> (Hash[Symbol, untyped] | Elements::Border)?"
       ],
       "deprecated": false
     },
@@ -12307,7 +12307,7 @@
     "Xlsxrb::StyleBuilder#font=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]"
+        "((Hash[Symbol, untyped] | Elements::Font)? opts) -> (Hash[Symbol, untyped] | Elements::Font)?"
       ],
       "deprecated": false
     },
@@ -12469,7 +12469,7 @@
     "Xlsxrb::StyleBuilder#protection=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]"
+        "((Hash[Symbol, untyped] | Elements::CellProtection)? opts) -> (Hash[Symbol, untyped] | Elements::CellProtection)?"
       ],
       "deprecated": false
     },

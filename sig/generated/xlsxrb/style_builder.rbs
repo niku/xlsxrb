@@ -130,11 +130,11 @@ module Xlsxrb
             | (**untyped) -> void
 
     # Sets font options.
-    # @param opts [Hash]
-    # @return [Hash]
+    # @param opts [Hash, Elements::Font, nil]
+    # @return [Hash, Elements::Font, nil]
     # @api public
-    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def font=: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    # : ((Hash[Symbol, untyped] | Elements::Font)? opts) -> (Hash[Symbol, untyped] | Elements::Font)?
+    def font=: ((Hash[Symbol, untyped] | Elements::Font)? opts) -> (Hash[Symbol, untyped] | Elements::Font)?
 
     # Sets the font to bold.
     # @param value [Boolean]
@@ -406,34 +406,34 @@ module Xlsxrb
 
     # Configures multiple border properties, or returns the border when called without arguments.
     #
-    # @param all [Hash, nil] Border options for all sides.
-    # @param left [Hash, nil] Options for left border.
-    # @param right [Hash, nil] Options for right border.
-    # @param top [Hash, nil] Options for top border.
-    # @param bottom [Hash, nil] Options for bottom border.
-    # @param diagonal [Hash, nil] Options for diagonal border.
-    # @param start [Hash, nil] Options for logical start border (`<start>`).
-    # @param end [Hash, nil] Options for logical end border (`<end>`).
-    # @param vertical [Hash, nil] Options for inner vertical border (`<vertical>`).
-    # @param horizontal [Hash, nil] Options for inner horizontal border (`<horizontal>`).
+    # @param all [Symbol, Integer, Hash, Elements::BorderSide, nil] Style or options for all sides.
+    # @param left [Symbol, Integer, Hash, Elements::BorderSide, nil] Style or options for left border.
+    # @param right [Symbol, Integer, Hash, Elements::BorderSide, nil] Style or options for right border.
+    # @param top [Symbol, Integer, Hash, Elements::BorderSide, nil] Style or options for top border.
+    # @param bottom [Symbol, Integer, Hash, Elements::BorderSide, nil] Style or options for bottom border.
+    # @param diagonal [Symbol, Integer, Hash, Elements::BorderSide, nil] Style or options for diagonal border.
+    # @param start [Symbol, Integer, Hash, Elements::BorderSide, nil] Style or options for logical start border (`<start>`).
+    # @param end [Symbol, Integer, Hash, Elements::BorderSide, nil] Style or options for logical end border (`<end>`).
+    # @param vertical [Symbol, Integer, Hash, Elements::BorderSide, nil] Style or options for inner vertical border (`<vertical>`).
+    # @param horizontal [Symbol, Integer, Hash, Elements::BorderSide, nil] Style or options for inner horizontal border (`<horizontal>`).
     # @param outline [Boolean, nil] Whether border applies to the outer outline (`outline` attribute).
     # @return [Elements::Border, void]
     # @api public
     # : () -> Elements::Border
-    # : (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
+    # : (?all: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?left: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?right: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?top: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?bottom: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?diagonal: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?start: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?end: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?vertical: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?horizontal: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?outline: bool?) -> void
     def border: () -> Elements::Border
-              | (?all: Hash[Symbol, untyped]?, ?left: Hash[Symbol, untyped]?, ?right: Hash[Symbol, untyped]?, ?top: Hash[Symbol, untyped]?, ?bottom: Hash[Symbol, untyped]?, ?diagonal: Hash[Symbol, untyped]?, ?start: Hash[Symbol, untyped]?, ?end: Hash[Symbol, untyped]?, ?vertical: Hash[Symbol, untyped]?, ?horizontal: Hash[Symbol, untyped]?, ?outline: bool?) -> void
+              | (?all: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?left: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?right: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?top: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?bottom: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?diagonal: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?start: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?end: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?vertical: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?horizontal: (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide)?, ?outline: bool?) -> void
 
     # Sets border options.
     #
     # Takes what {#border} returns, and the Hash of it, as well. They hold the directions of the
     # diagonal line as +diagonal_up:+ and +diagonal_down:+ beside +diagonal:+.
     #
-    # @param opts [Hash, Elements::Border]
-    # @return [Hash, Elements::Border]
+    # @param opts [Hash, Elements::Border, nil]
+    # @return [Hash, Elements::Border, nil]
     # @api public
-    # : ((Hash[Symbol, untyped] | Elements::Border) opts) -> (Hash[Symbol, untyped] | Elements::Border)
-    def border=: (Hash[Symbol, untyped] | Elements::Border opts) -> (Hash[Symbol, untyped] | Elements::Border)
+    # : ((Hash[Symbol, untyped] | Elements::Border)? opts) -> (Hash[Symbol, untyped] | Elements::Border)?
+    def border=: ((Hash[Symbol, untyped] | Elements::Border)? opts) -> (Hash[Symbol, untyped] | Elements::Border)?
 
     # Sets all outer borders (left, right, top, bottom) from a style value, option hash, or nil to clear.
     # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
@@ -594,11 +594,11 @@ module Xlsxrb
 
     # Sets alignment options.
     #
-    # @param opts [Hash]
-    # @return [Hash]
+    # @param opts [Hash, Elements::Alignment, nil]
+    # @return [Hash, Elements::Alignment, nil]
     # @api public
-    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def alignment=: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    # : ((Hash[Symbol, untyped] | Elements::Alignment)? opts) -> (Hash[Symbol, untyped] | Elements::Alignment)?
+    def alignment=: ((Hash[Symbol, untyped] | Elements::Alignment)? opts) -> (Hash[Symbol, untyped] | Elements::Alignment)?
 
     # Gets horizontal alignment.
     # @return [Symbol, nil]
@@ -693,11 +693,11 @@ module Xlsxrb
 
     # Sets protection options.
     #
-    # @param opts [Hash]
-    # @return [Hash]
+    # @param opts [Hash, Elements::CellProtection, nil]
+    # @return [Hash, Elements::CellProtection, nil]
     # @api public
-    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def protection=: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    # : ((Hash[Symbol, untyped] | Elements::CellProtection)? opts) -> (Hash[Symbol, untyped] | Elements::CellProtection)?
+    def protection=: ((Hash[Symbol, untyped] | Elements::CellProtection)? opts) -> (Hash[Symbol, untyped] | Elements::CellProtection)?
 
     # Sets whether the cell is locked.
     #
