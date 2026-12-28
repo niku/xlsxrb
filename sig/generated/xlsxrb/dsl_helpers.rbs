@@ -820,11 +820,11 @@ module Xlsxrb
 
     # Returns the candidate closest to +word+ (by DidYouMean), or nil.
     #
-    # @param word [String, Symbol]
+    # @param word [Object] What was given for the name, usually a String or a Symbol.
     # @param candidates [Array<String, Symbol>]
     # @return [String, nil]
-    # : (String | Symbol word, Array[String | Symbol] candidates) -> String?
-    def self.closest_name: (String | Symbol word, Array[String | Symbol] candidates) -> String?
+    # : (untyped word, Array[String | Symbol] candidates) -> String?
+    def self.closest_name: (untyped word, Array[String | Symbol] candidates) -> String?
 
     # Raises ArgumentError when +name+ is a style name that has not been defined.
     # Integers (style indexes), Hashes (inline styles), nil, and DEFAULT_STYLE_NAMES pass.

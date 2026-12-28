@@ -2047,6 +2047,8 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "a key that is no name of a keyword is rejected as an unknown one" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     assert_raise(ArgumentError.new("unknown keyword: 0 for font")) { Xlsxrb::DslHelpers.validate_allowed_keywords({ 0 => 1 }, allowed: %i[color], context: "font") }
     assert_raise(ArgumentError.new("unknown keyword: 0 for Xlsxrb::Elements::SheetView")) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sheet_view = { 0 => 1 } } } }
     assert_raise(ArgumentError.new("unknown keyword: 0 for pivot_table data_fields")) { Xlsxrb::DslHelpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [{ field: 1, 0 => 1 }]) }

@@ -1418,10 +1418,10 @@ module Xlsxrb
 
     # Returns the candidate closest to +word+ (by DidYouMean), or nil.
     #
-    # @param word [String, Symbol]
+    # @param word [Object] What was given for the name, usually a String or a Symbol.
     # @param candidates [Array<String, Symbol>]
     # @return [String, nil]
-    #: (String | Symbol word, Array[String | Symbol] candidates) -> String?
+    #: (untyped word, Array[String | Symbol] candidates) -> String?
     def self.closest_name(word, candidates)
       return unless defined?(DidYouMean::SpellChecker)
 

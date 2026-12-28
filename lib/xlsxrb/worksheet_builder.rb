@@ -771,7 +771,7 @@ module Xlsxrb
     #
     # @param source_ref [String, Symbol] Source data range (e.g. "DataSheet!A1:D100").
     # @param row_fields [Array<Integer, String>] Field names or indices for row headers.
-    # @param data_fields [Array<Hash>] Data aggregation fields.
+    # @param data_fields [Array<String, Integer, Hash>] Data aggregation fields: field names or indices, or a Hash with +field:+ and the options of each.
     # @param column_fields [Array<String, Integer>, nil] Field names or indices for columns.
     # @param ref [String, Symbol, nil] Deprecated; rejected in 0.4.0. Use +destination:+.
     # @param name [String, nil] Pivot table name.
@@ -780,7 +780,7 @@ module Xlsxrb
     # @option opts [String] :destination Cell of the top-left corner of the pivot table (default: "E1").
     # @return [void]
     # @api public
-    #: (String | Symbol source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
+    #: (String | Symbol source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Integer | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
     def pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
       check_open!
       entry = DslHelpers.normalize_pivot_table_options(

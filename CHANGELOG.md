@@ -13,6 +13,7 @@
 - `bubble_3d:` of a bubble chart is written in each of its series. It was written next to the series, where the schema has it too, and Excel did not open the file, whether it was `true` or `false`. Other charts no longer write it. A chart that Excel saved with 3D bubbles keeps them when it is loaded; `bubble_3d` is the setting of its first series.
 - A pivot table whose `items:` mix numbers with texts or booleans, or are booleans, opens in Excel. The file did not say that such a field has more than one type (`containsMixedTypes`), or said that a field of booleans has no texts, and Excel did not open it.
 - `row_fields:` or `data_fields:` of `pivot_table` that is not a list, such as `row_fields: "Region"`, and a key that is neither a Symbol nor a String in the options of `pivot_table`, `page_setup=`, `sheet_view=`, and the other setters that take a Hash raise `ArgumentError` with the keyword. They raised `NoMethodError` from inside the library.
+- The signature of `WorksheetBuilder#pivot_table` has the 0-based index of a column among the values of `data_fields:`, which the method takes, as for `row_fields:` and `column_fields:`.
 
 ## [0.3.6] - 2026-12-28
 
