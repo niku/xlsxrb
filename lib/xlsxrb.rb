@@ -1169,6 +1169,9 @@ module Xlsxrb
   #     writer.sheet("Sheet1") { |s| s.row(["Hello", "World"]) }
   #   end
   #
+  # @example The body of a web response, or another Enumerator
+  #   Enumerator.new { |body| Xlsxrb.write(body, workbook) }
+  #
   # @example The size of the file written to a target
   #   size = Xlsxrb.write("output.xlsx", workbook)
   #   size == File.size("output.xlsx") # => true
@@ -1618,11 +1621,28 @@ module Xlsxrb
       limit
     end
 
+    # Gives the block variable of an Enumerator, such as the body of a web response, the method that a
+    # workbook is written with. Each part is a String of its own, since the writer uses its buffer again.
+    class YielderTarget # :nodoc:
+      #: (Enumerator::Yielder yielder) -> void
+      def initialize(yielder)
+        @yielder = yielder
+      end
+
+      #: (String bytes) -> Integer
+      def write(bytes)
+        @yielder << bytes.dup
+        bytes.bytesize
+      end
+    end
+    private_constant :YielderTarget
+
     #: (untyped target) -> untyped
     def normalize_write_target(target)
       raise ArgumentError, "target is required" if target.nil?
 
       normalized = defined?(Pathname) && target.is_a?(Pathname) ? target.to_s : target
+      return YielderTarget.new(normalized) if normalized.is_a?(Enumerator::Yielder)
       raise ArgumentError, "target must be a file path or writable IO" unless normalized.is_a?(String) || normalized.respond_to?(:write)
 
       normalized

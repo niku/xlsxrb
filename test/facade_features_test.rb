@@ -8675,6 +8675,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a workbook is written to the block variable of an Enumerator" do
+    rows = 2000.times.map { |i| ["row #{i}"] }
+    build = ->(w) { w.sheet("S") { |s| rows.each { |row| s.row(row) } } }
+    [->(body) { Xlsxrb.write(body, &build) }, ->(body) { Xlsxrb.write(body, Xlsxrb.build(&build)) }].each do |write|
+      size = nil
+      parts = Enumerator.new { |body| size = write.call(body) }.to_a
+      assert_equal(rows, Xlsxrb.load(StringIO.new(parts.join.b))[0].rows.map(&:values))
+      assert_equal(size, parts.sum(&:bytesize))
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

@@ -658,6 +658,9 @@ module Xlsxrb
   #     writer.sheet("Sheet1") { |s| s.row(["Hello", "World"]) }
   #   end
   #
+  # @example The body of a web response, or another Enumerator
+  #   Enumerator.new { |body| Xlsxrb.write(body, workbook) }
+  #
   # @example The size of the file written to a target
   #   size = Xlsxrb.write("output.xlsx", workbook)
   #   size == File.size("output.xlsx") # => true
