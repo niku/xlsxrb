@@ -38,6 +38,29 @@ module Xlsxrb
       # : (String?) -> Array[Hash[Symbol, untyped]]
       def self.parse_hyperlinks: (String?) -> Array[Hash[Symbol, untyped]]
 
+      # The start of a name with the prefix of a namespace, or without one.
+      PREFIX: ::Regexp
+
+      # The markup is found by whole tags, as an attribute may hold the same words.
+      HYPERLINKS_START: ::Regexp
+
+      HYPERLINKS_END: ::Regexp
+
+      HYPERLINK_TAG: ::Regexp
+
+      SHEET_DATA_START: ::Regexp
+
+      SHEET_ROOT: ::Regexp
+
+      # Returns the prefix of the element that holds the rows and where its start tag ends, or nil
+      # for a sheet that has no rows.
+      # : (String xml) -> [String, Integer]?
+      def self.sheet_data_start: (String xml) -> [ String, Integer ]?
+
+      NOT_CLOSED: ::String
+
+      NO_WORKSHEET: ::String
+
       def self.fast_scan_events: (untyped xml_src, untyped shared_strings, untyped part_name) ?{ (?) -> untyped } -> untyped
 
       def self.extract_row_attrs: (untyped row_tag) -> untyped

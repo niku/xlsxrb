@@ -791,7 +791,8 @@ module Xlsxrb
   # : (Ooxml::ZipReader zip_reader, Array[Hash[Symbol, untyped]] entries, String wb_dir) -> Hash[Symbol, untyped]?
   private def self.read_theme: (Ooxml::ZipReader zip_reader, Array[Hash[Symbol, untyped]] entries, String wb_dir) -> Hash[Symbol, untyped]?
 
-  private def self.resolve_sheet_entry: (untyped zip_reader, untyped target_path, untyped wb_dir, untyped index) -> untyped
+  # : (Ooxml::ZipReader zip_reader, String wb_dir, Integer index) -> String?
+  private def self.numbered_sheet_part: (Ooxml::ZipReader zip_reader, String wb_dir, Integer index) -> String?
 
   private def self.resolve_part_entry: (untyped zip_reader, untyped rels, untyped rel_type_sub, untyped fallback_name, untyped wb_dir) -> untyped
 

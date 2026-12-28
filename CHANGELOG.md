@@ -251,6 +251,8 @@
 - Writing and reading workbooks no longer fails now and then with `Zlib::BufError` or `ZipError` in a process that receives signals, such as those for the end of child processes that other threads started.
 - A picture that is shown more than once is written to the file once, and read once from a file that has it once, as Excel does. A logo of 200 KB on 50 sheets made a file of 10 MB, also when a small file from Excel was loaded and written, and counted 50 times toward `max_total_uncompressed_size:`.
 - `formula1:` and `formula2:` of `data_validation` given as a Symbol and a number given as `text:` of `shape` are held as a String, and a sparkline group without `type:` has the type `:line`, in a built workbook as in a loaded one.
+- A sheet whose code name contains "sheetData" is no longer read as empty, which lost its rows when the workbook was written, and a hyperlink whose tooltip contains "/hyperlinks" no longer hides the links after it.
+- `Xlsxrb.load` and `Xlsxrb.read` raise `ParseError` for a sheet that is cut off, has a row that is not closed, or has no worksheet in its part, and for a sheet whose part is not in the file. They returned the sheet without some or all of its rows, left the sheet out, or gave it the cells of another sheet.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

@@ -1320,7 +1320,7 @@ module Xlsxrb
     DIMENSION_SCAN_LIMIT = 1024 * 1024
     private_constant :DIMENSION_SCAN_LIMIT
 
-    DIMENSION_RE = /<(?:[a-zA-Z0-9_]+:)?dimension\b[^>]*\bref=["']([^"']+)["']/
+    DIMENSION_RE = /<(?:[a-zA-Z0-9_.-]+:)?dimension\b[^>]*\bref=["']([^"']+)["']/
     private_constant :DIMENSION_RE
 
     # Returns the ref of the <dimension> element in +xml+, or nil. Text that is not valid

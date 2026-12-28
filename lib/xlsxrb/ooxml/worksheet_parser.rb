@@ -23,7 +23,7 @@ module Xlsxrb
       # Returns an Array of raw row hashes:
       #   { index:, cells: [{ ref:, type:, style_index:, value:, formula: }], attrs:, unmapped: }
       def self.parse(xml_string, shared_strings: [], styles: nil, date1904: false)
-        return [] if xml_string.nil? || xml_string.empty?
+        return [] if xml_string.nil?
 
         rows = []
         each_row(xml_string, shared_strings: shared_strings, styles: styles, date1904: date1904) { |row| rows << row }
@@ -33,7 +33,8 @@ module Xlsxrb
       # Streaming parse: yields one raw row hash at a time.
       def self.each_row(xml_source, shared_strings: [], part_name: "xl/worksheets/sheet1.xml", styles: nil, date1904: false, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, type_cast: false, &block)
         return enum_for(:each_row, xml_source, shared_strings: shared_strings, part_name: part_name, styles: styles, date1904: date1904, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells, type_cast: type_cast) unless block
-        return if xml_source.nil? || (xml_source.respond_to?(:empty?) && xml_source.empty?)
+        return if xml_source.nil?
+        raise ParseError, NO_WORKSHEET if xml_source.respond_to?(:empty?) && xml_source.empty?
 
         row_consumer = if trim_empty_rows
                          pending_empty = []
@@ -122,41 +123,17 @@ module Xlsxrb
       #: (String?) -> Array[Hash[Symbol, untyped]]
       def self.parse_hyperlinks(xml_string)
         return [] if xml_string.nil? || xml_string.empty?
-        return [] unless xml_string.include?("hyperlink")
+        return [] unless xml_string.include?("hyperlinks")
 
         xml = PlainMarkup.of(xml_string).b
-        hpos_term = xml.index("hyperlinks")
-        return [] unless hpos_term
+        section_start = xml.byteindex(HYPERLINKS_START)
+        return [] unless section_start
 
-        hpos = xml.rindex("<", hpos_term)
-        return [] unless hpos
-
-        h_end_term = xml.index("/hyperlinks", hpos)
-        h_end = h_end_term ? xml.index(">", h_end_term) : xml.size
-        h_end ||= xml.size
-
+        section_end = xml.byteindex(HYPERLINKS_END, section_start) || xml.bytesize
         links = []
-        pos = hpos
-        while pos < h_end
-          hl_start_term = xml.index("hyperlink", pos)
-          break unless hl_start_term && hl_start_term < h_end
-
-          hl_start = xml.rindex("<", hl_start_term)
-          break unless hl_start && hl_start < h_end
-
-          hl_tag_end = xml.index(">", hl_start + 1)
-          break unless hl_tag_end
-
-          # "hyperlink" in text or a comment rather than in a tag: the tag found before it has
-          # already ended. Continue after the word, so that the position always advances.
-          if hl_tag_end < hl_start_term
-            pos = hl_start_term + 9
-            next
-          end
-
-          hl_tag = xml.byteslice(hl_start, hl_tag_end - hl_start)
+        xml.byteslice(section_start, section_end - section_start).to_s.scan(HYPERLINK_TAG) do |hl_tag|
           ref = tag_attr(hl_tag, ' ref="')
-          rid = tag_attr(hl_tag, ' r:id="') || tag_attr(hl_tag, ' id="') || hl_tag[/(?:[a-zA-Z0-9_]+:)?id="([^"]+)"/, 1]
+          rid = tag_attr(hl_tag, ' r:id="') || tag_attr(hl_tag, ' id="') || hl_tag[/(?:[a-zA-Z0-9_.-]+:)?id="([^"]+)"/, 1]
           display = decoded_attr(hl_tag, ' display="')
           tooltip = decoded_attr(hl_tag, ' tooltip="')
           location = decoded_attr(hl_tag, ' location="')
@@ -169,10 +146,40 @@ module Xlsxrb
             entry[:location] = location if location
             links << entry
           end
-          pos = hl_tag_end + 1
         end
         links
       end
+
+      # The start of a name with the prefix of a namespace, or without one.
+      PREFIX = %r{(?:[^\s<>"'/=:]{1,255}:)?}n
+      # The markup is found by whole tags, as an attribute may hold the same words.
+      HYPERLINKS_START = %r{<#{PREFIX}hyperlinks(?=[\s/>])}n
+      HYPERLINKS_END = %r{</#{PREFIX}hyperlinks\s*+>}n
+      HYPERLINK_TAG = /<#{PREFIX}hyperlink\s[^<>"]*+(?:"[^"<]*+"[^<>"]*+)*+/n
+      SHEET_DATA_START = %r{<(#{PREFIX})sheetData(?=[\s/>])}n
+      SHEET_ROOT = %r{<#{PREFIX}(?:worksheet|chartsheet|dialogsheet|macrosheet)(?=[\s/>])}n
+      private_constant :PREFIX, :HYPERLINKS_START, :HYPERLINKS_END, :HYPERLINK_TAG, :SHEET_DATA_START, :SHEET_ROOT
+
+      # Returns the prefix of the element that holds the rows and where its start tag ends, or nil
+      # for a sheet that has no rows.
+      #: (String xml) -> [String, Integer]?
+      def self.sheet_data_start(xml)
+        found = xml.byteindex(SHEET_DATA_START)
+        unless found
+          raise ParseError, NO_WORKSHEET unless SHEET_ROOT.match?(xml)
+
+          return nil
+        end
+        prefix = ::Regexp.last_match(1).to_s
+        tag_end = xml.byteindex(">", found) or raise ParseError, NOT_CLOSED
+
+        [prefix, tag_end] unless xml.getbyte(tag_end - 1) == 47 # <sheetData/>
+      end
+      private_class_method :sheet_data_start
+
+      NOT_CLOSED = "Malformed XML: the rows of a sheet are not closed"
+      NO_WORKSHEET = "Malformed XML: the part of a sheet has no worksheet"
+      private_constant :NOT_CLOSED, :NO_WORKSHEET
 
       # ---- Fast string-scanning event parser (byte-level) ----
       #
@@ -186,29 +193,19 @@ module Xlsxrb
       def self.fast_scan_events(xml_src, shared_strings, part_name, &block)
         xml = PlainMarkup.of(xml_src).b # force ASCII-8BIT for O(1) byte indexing
 
-        sd_term = xml.index("sheetData")
-        return unless sd_term
-
-        sd_start = xml.rindex("<", sd_term)
-        return unless sd_start
-
-        prefix = xml.byteslice(sd_start + 1, sd_term - (sd_start + 1))
-
-        sd_open_end = xml.index(">", sd_start)
-        return unless sd_open_end
-
-        return if xml.getbyte(sd_open_end - 1) == 47 # self-closing <sheetData/>
+        prefix, sd_open_end = sheet_data_start(xml)
+        return unless prefix && sd_open_end
 
         sd_end_tag = "</#{prefix}sheetData>"
         sd_end = xml.index(sd_end_tag, sd_open_end)
-        return unless sd_end
+        raise ParseError, NOT_CLOSED unless sd_end
 
         row_start_pattern = "<#{prefix}row"
         row_start_len = row_start_pattern.bytesize
         row_end_tag = "</#{prefix}row>"
-        row_end_len = row_end_tag.bytesize
 
         pos = sd_open_end + 1
+        previous_end = 0
         last_row_index = -1
         shared_masters = {}
 
@@ -221,9 +218,10 @@ module Xlsxrb
             pos = row_start + row_start_len
             next
           end
+          raise ParseError, NOT_CLOSED if row_start < previous_end
 
           tag_end = xml.index(">", row_start + row_start_len)
-          break unless tag_end
+          raise ParseError, NOT_CLOSED unless tag_end
 
           is_self_closing = xml.getbyte(tag_end - 1) == 47
 
@@ -253,7 +251,7 @@ module Xlsxrb
           end
 
           row_end = xml.index(row_end_tag, tag_end + 1)
-          break unless row_end
+          raise ParseError, NOT_CLOSED unless row_end && row_end < sd_end
 
           fast_scan_cells_events(xml, tag_end + 1, row_end, shared_strings, row_source, prefix, shared_masters, &block)
 
@@ -263,7 +261,9 @@ module Xlsxrb
                        source: row_source
                      ))
 
-          pos = row_end + row_end_len
+          # The search for the next row goes through this one, to find a row that starts in it.
+          pos = tag_end + 1
+          previous_end = row_end
         end
       end
 
@@ -788,28 +788,19 @@ module Xlsxrb
         # rubocop:enable Style/OptionalBooleanParameter
         xml = PlainMarkup.of(xml_src).b # force ASCII-8BIT for O(1) byte indexing
 
-        sd_term = xml.index("sheetData")
-        return unless sd_term
-
-        sd_start = xml.rindex("<", sd_term)
-        return unless sd_start
-
-        prefix = xml.byteslice(sd_start + 1, sd_term - (sd_start + 1))
-
-        sd_open_end = xml.index(">", sd_start)
-        return unless sd_open_end
-        return if xml.getbyte(sd_open_end - 1) == 47 # self-closing <sheetData/>
+        prefix, sd_open_end = sheet_data_start(xml)
+        return unless prefix && sd_open_end
 
         sd_end_tag = "</#{prefix}sheetData>"
         sd_end = xml.index(sd_end_tag, sd_open_end)
-        return unless sd_end
+        raise ParseError, NOT_CLOSED unless sd_end
 
         row_start_pattern = "<#{prefix}row"
         row_start_len = row_start_pattern.bytesize
         row_end_tag = "</#{prefix}row>"
-        row_end_len = row_end_tag.bytesize
 
         pos = sd_open_end + 1
+        previous_end = 0
         last_row_index = -1
         shared_formulas = xml.include?('t="shared"') || xml.include?("t='shared'") ? {} : nil
 
@@ -822,9 +813,10 @@ module Xlsxrb
             pos = row_start + row_start_len
             next
           end
+          raise ParseError, NOT_CLOSED if row_start < previous_end
 
           tag_end = xml.index(">", row_start + row_start_len)
-          break unless tag_end
+          raise ParseError, NOT_CLOSED unless tag_end
 
           is_self_closing = xml.getbyte(tag_end - 1) == 47
 
@@ -890,7 +882,7 @@ module Xlsxrb
           end
 
           row_end = xml.index(row_end_tag, tag_end + 1)
-          break unless row_end
+          raise ParseError, NOT_CLOSED unless row_end && row_end < sd_end
 
           if shared_formulas
             shared_pos = xml.byteindex("shared", tag_end + 1)
@@ -918,7 +910,9 @@ module Xlsxrb
           )
           block.call(row_obj)
 
-          pos = row_end + row_end_len
+          # The search for the next row goes through this one, to find a row that starts in it.
+          pos = tag_end + 1
+          previous_end = row_end
         end
       end
 
@@ -934,6 +928,7 @@ module Xlsxrb
         buffer = +""
         buffer.force_encoding(Encoding::BINARY)
         in_sheet_data = false
+        root_found = false
         prefix = ""
         row_start_pattern = "<row"
         row_start_len = 4
@@ -957,20 +952,16 @@ module Xlsxrb
           buffer << markup.push(chunk)
 
           unless in_sheet_data
-            sd_term = buffer.index("sheetData")
-            if sd_term.nil?
-              buffer.slice!(0...(buffer.bytesize - 32)) if buffer.bytesize > 64
+            # Every tag in the buffer is whole, so what is before the rows is not needed again.
+            sd_start = buffer.byteindex(SHEET_DATA_START)
+            unless sd_start
+              root_found ||= SHEET_ROOT.match?(buffer)
+              buffer.clear
               return
             end
 
-            sd_start = buffer.rindex("<", sd_term)
-            if sd_start.nil?
-              buffer.slice!(0...sd_term)
-              return
-            end
-
-            sd_open_end = buffer.index(">", sd_term)
-            return if sd_open_end.nil?
+            prefix = ::Regexp.last_match(1).to_s
+            sd_open_end = buffer.byteindex(">", sd_start) or raise ParseError, NOT_CLOSED
 
             if buffer.getbyte(sd_open_end - 1) == 47
               in_sheet_data = :closed
@@ -978,7 +969,6 @@ module Xlsxrb
               return
             end
 
-            prefix = buffer.byteslice(sd_start + 1, sd_term - (sd_start + 1))
             row_start_pattern = "<#{prefix}row"
             row_start_len = row_start_pattern.bytesize
             row_end_tag = "</#{prefix}row>"
@@ -994,8 +984,11 @@ module Xlsxrb
           sd_end_pos = buffer.index(sd_end_tag, sd_end_scan_from)
           sd_end_scan_from = sd_end_pos || [buffer.bytesize - sd_end_tag.bytesize, 0].max
 
+          next_row = nil #: Integer?
+
           loop do
-            row_start = buffer.index(row_start_pattern, pos)
+            row_start = next_row || buffer.index(row_start_pattern, pos)
+            next_row = nil
 
             if sd_end_pos && (row_start.nil? || sd_end_pos < row_start)
               in_sheet_data = :closed
@@ -1040,6 +1033,8 @@ module Xlsxrb
                 row_end_scan_from = [buffer.bytesize - row_end_len - last_consumed_pos, 0].max
                 break
               end
+              next_row = buffer.index(row_start_pattern, tag_end + 1)
+              raise ParseError, NOT_CLOSED if next_row && next_row < row_end && TAG_DELIM_BYTES.include?(buffer.getbyte(next_row + row_start_len))
             end
 
             row_index = nil
@@ -1168,6 +1163,8 @@ module Xlsxrb
             raise ArgumentError, "Unsupported stream source: #{source.class}"
           end
         end
+        raise ParseError, NOT_CLOSED if in_sheet_data == true
+        raise ParseError, NO_WORKSHEET unless in_sheet_data || root_found
       end
 
       private_class_method :scan_rows_stream
@@ -1193,8 +1190,8 @@ module Xlsxrb
       # Captures r, s, and t directly when they appear in the order Excel and xlsxrb write them
       # (groups 1 to 3). Any other attribute set or order falls back to capturing the raw
       # attribute string (group 4, or group 9 for a self-closing cell) for ATTR_* lookups.
-      CELL_FAST_RE = %r{<(?:[a-zA-Z0-9_]+:)?c(?:\s+r="([A-Za-z0-9]+)"(?:\s+s="(\d+)")?(?:\s+t="([a-zA-Z]+)")?\s*|\b([^>]*(?<!/)))>\s*(?:<(?:[a-zA-Z0-9_]+:)?f(?:\s+([^>]*?))?(?:/>|>([^<]*)</(?:[a-zA-Z0-9_]+:)?f>)\s*)?(?:<(?:[a-zA-Z0-9_]+:)?v(?:\s[^>]*+)?>([^<]*)</(?:[a-zA-Z0-9_]+:)?v>\s*)?(?:<(?:[a-zA-Z0-9_]+:)?is\s*((?=/)|>.*?(?=</(?:[a-zA-Z0-9_]+:)?is>))(?:/>|</(?:[a-zA-Z0-9_]+:)?is>)\s*)?.*?</(?:[a-zA-Z0-9_]+:)?c>|<(?:[a-zA-Z0-9_]+:)?c\b([^>]*)/?>}m
-      CELL_GENERIC_RE = %r{<(?:[a-zA-Z0-9_]+:)?c\b([^>]*?)(?:>\s*(?:<(?:[a-zA-Z0-9_]+:)?f(?:\s+([^>]*?))?(?:/>|>([^<]*)</(?:[a-zA-Z0-9_]+:)?f>)\s*)?(?:<(?:[a-zA-Z0-9_]+:)?v(?:\s[^>]*+)?>([^<]*)</(?:[a-zA-Z0-9_]+:)?v>\s*)?(?:<(?:[a-zA-Z0-9_]+:)?is\s*((?=/)|>.*?(?=</(?:[a-zA-Z0-9_]+:)?is>))(?:/>|</(?:[a-zA-Z0-9_]+:)?is>)\s*)?.*?</(?:[a-zA-Z0-9_]+:)?c>|/>)}m
+      CELL_FAST_RE = %r{<(?:[a-zA-Z0-9_.-]+:)?c(?:\s+r="([A-Za-z0-9]+)"(?:\s+s="(\d+)")?(?:\s+t="([a-zA-Z]+)")?\s*|\b([^>]*(?<!/)))>\s*(?:<(?:[a-zA-Z0-9_.-]+:)?f(?:\s+([^>]*?))?(?:/>|>([^<]*)</(?:[a-zA-Z0-9_.-]+:)?f>)\s*)?(?:<(?:[a-zA-Z0-9_.-]+:)?v(?:\s[^>]*+)?>([^<]*)</(?:[a-zA-Z0-9_.-]+:)?v>\s*)?(?:<(?:[a-zA-Z0-9_.-]+:)?is\s*((?=/)|>.*?(?=</(?:[a-zA-Z0-9_.-]+:)?is>))(?:/>|</(?:[a-zA-Z0-9_.-]+:)?is>)\s*)?.*?</(?:[a-zA-Z0-9_.-]+:)?c>|<(?:[a-zA-Z0-9_.-]+:)?c\b([^>]*)/?>}m
+      CELL_GENERIC_RE = %r{<(?:[a-zA-Z0-9_.-]+:)?c\b([^>]*?)(?:>\s*(?:<(?:[a-zA-Z0-9_.-]+:)?f(?:\s+([^>]*?))?(?:/>|>([^<]*)</(?:[a-zA-Z0-9_.-]+:)?f>)\s*)?(?:<(?:[a-zA-Z0-9_.-]+:)?v(?:\s[^>]*+)?>([^<]*)</(?:[a-zA-Z0-9_.-]+:)?v>\s*)?(?:<(?:[a-zA-Z0-9_.-]+:)?is\s*((?=/)|>.*?(?=</(?:[a-zA-Z0-9_.-]+:)?is>))(?:/>|</(?:[a-zA-Z0-9_.-]+:)?is>)\s*)?.*?</(?:[a-zA-Z0-9_.-]+:)?c>|/>)}m
       ATTR_R = /\br="([A-Za-z0-9]+)"/
       ATTR_T = /\bt="([a-zA-Z]+)"/
       ATTR_S = /\bs="(\d+)"/
@@ -1206,10 +1203,10 @@ module Xlsxrb
       PLAIN_DECIMAL_RE = /\A-?\d{1,17}\.\d{1,17}\z/
       private_constant :PLAIN_CELL_TYPES, :PLAIN_DECIMAL_RE
 
-      CELL_CLOSE_RE = %r{</(?:[a-zA-Z0-9_]+:)?c>}
-      UNCLOSED_CELL_RE = %r{<(?:[a-zA-Z0-9_]+:)?c(?:\s[^>]*)?(?<!/)>}
-      INLINE_STRING_OPEN_RE = %r{<(?:[a-zA-Z0-9_]+:)?is(?:\s[^>]*)?(?<!/)>}
-      INLINE_STRING_CLOSE_RE = %r{</(?:[a-zA-Z0-9_]+:)?is>}
+      CELL_CLOSE_RE = %r{</(?:[a-zA-Z0-9_.-]+:)?c>}
+      UNCLOSED_CELL_RE = %r{<(?:[a-zA-Z0-9_.-]+:)?c(?:\s[^>]*)?(?<!/)>}
+      INLINE_STRING_OPEN_RE = %r{<(?:[a-zA-Z0-9_.-]+:)?is(?:\s[^>]*)?(?<!/)>}
+      INLINE_STRING_CLOSE_RE = %r{</(?:[a-zA-Z0-9_.-]+:)?is>}
       private_constant :CELL_CLOSE_RE, :UNCLOSED_CELL_RE, :INLINE_STRING_OPEN_RE, :INLINE_STRING_CLOSE_RE
 
       # Raises ParseError for a row whose last <c> or <is> start tag has no end tag.

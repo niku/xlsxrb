@@ -352,9 +352,12 @@ class DosProtectionTest < Test::Unit::TestCase
       "a comment before the rows" => "<!--#{"x" * (16 * megabyte)}-->"
     }.each do |label, markup|
       bytes = workbook_bytes(sheet: sheet_xml(%(#{markup}<row r="5"><c r="A5"><v>1</v></c></row>)))
-      rows = within(15, label) { first_stream_sheet(bytes) { |sheet| sheet.each_row.map(&:values) } }
-
-      assert_equal(label == "a row without an end tag" ? 1 : [[1]], label == "a row without an end tag" ? rows.size : rows, label)
+      read = -> { first_stream_sheet(bytes) { |sheet| sheet.each_row.map(&:values) } }
+      if label == "a row without an end tag"
+        within(15, label) { assert_raise(Xlsxrb::ParseError) { read.call } }
+      else
+        assert_equal([[1]], within(15, label) { read.call }, label)
+      end
     end
   end
 

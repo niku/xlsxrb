@@ -7330,6 +7330,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "options of the types they take give no warning" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+
     definition = lambda do |w|
       w.default_font(:Arial, 12, bold: true, color: "FF0000", family: 2, charset: 128)
       w.core_properties(title: "T", revision: 2)
@@ -8048,6 +8050,82 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["Allowed", :line], [built.data_validations[0].formula1, built.sparkline_groups[0].type])
     assert_equal([loaded.data_validations, loaded.sparkline_groups], [built.data_validations, built.sparkline_groups])
     assert_equal(%w[5 5], [built, loaded].map { |sheet| sheet.shapes[0].text })
+  end
+
+  test "the rows of a sheet are found when its attributes hold the names of elements" do
+    write = lambda do |w|
+      w.sheet("S", code_name: "sheetData") do |s|
+        s.row([1, 2])
+        s.row(%w[a b])
+        s.hyperlink("A2", "https://example.com/hyperlinks", tooltip: "/hyperlinks", display: "a>b")
+        s.hyperlink("B2", "https://example.com/hyperlink", tooltip: "<hyperlink")
+      end
+    end
+    plain = Xlsxrb.write(&write)
+    prefixed = rewrite_entry(plain, "xl/worksheets/sheet1.xml") { |xml| xml.gsub(%r{<(/?)(?=\w)}, '<\\1x-y:').sub("xmlns=", "xmlns:x-y=") }
+    unescaped = rewrite_entry(plain, "xl/worksheets/sheet1.xml") { |xml| xml.sub("a&gt;b", "a>b") }
+    [plain, prefixed, unescaped].each do |bytes|
+      sheet = Xlsxrb.load(StringIO.new(bytes)).sheet("S")
+      rows = []
+      links = nil
+      Xlsxrb.read(StringIO.new(bytes)) do |stream_sheet|
+        stream_sheet.each_row { |row| rows << row.values }
+        links = stream_sheet.hyperlinks
+      end
+      assert_equal([[[1, 2], %w[a b]]] * 2, [sheet.rows.map(&:values), rows])
+      assert_equal([["/hyperlinks", "<hyperlink"]] * 2, [sheet.hyperlinks, links].map { |found| found.values.map(&:tooltip) })
+    end
+  end
+
+  test "a sheet that is cut off or damaged is reported" do
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| 5.times { |i| s.row([i, "t"]) } } }
+    damage = {
+      "cut off in a row" => ->(xml) { xml.sub(/<row r="3".*/m, '<row r="3"><c r="A3">') },
+      "cut off in a tag" => ->(xml) { xml.sub(/<row r="3".*/m, '<row r="3"') },
+      "cut off after a row" => ->(xml) { xml.sub(/<row r="3".*/m, "") },
+      "a row that is not closed" => ->(xml) { xml.sub("</row>", "") },
+      "the last row is not closed" => ->(xml) { xml.sub("</row></sheetData>", "</sheetData>") },
+      "no XML" => ->(_xml) { "garbage" },
+      "nothing" => ->(_xml) { "" },
+      "another root" => ->(_xml) { "<styleSheet/>" }
+    }
+    damage.each do |label, change|
+      damaged = rewrite_entry(bytes, "xl/worksheets/sheet1.xml", &change)
+      assert_raise(Xlsxrb::ParseError, label) { Xlsxrb.load(StringIO.new(damaged)) }
+      assert_raise(Xlsxrb::ParseError, label) { Xlsxrb.read(StringIO.new(damaged)) { |sheet| sheet.each_row { |row| row } } }
+    end
+    empty = rewrite_entry(bytes, "xl/worksheets/sheet1.xml") { |xml| xml.sub(%r{<sheetData>.*</sheetData>}m, "") }
+    assert_equal([], Xlsxrb.load(StringIO.new(empty)).sheet("S").rows)
+    Xlsxrb.read(StringIO.new(empty)) { |sheet| assert_equal([], sheet.each_row.to_a) }
+  end
+
+  test "a sheet whose part is not in the file is reported, and never has the cells of another sheet" do
+    bytes = Xlsxrb.write { |w| %w[A B C].each { |name| w.sheet(name) { |s| s.row([name]) } } }
+    rels = "xl/_rels/workbook.xml.rels"
+    values = lambda do |file|
+      streamed = {}
+      Xlsxrb.read(StringIO.new(file)) { |sheet| streamed[sheet.name] = sheet.each_row.map(&:values) }
+      [Xlsxrb.load(StringIO.new(file)).sheets.to_h { |sheet| [sheet.name, sheet.rows.map(&:values)] }, streamed]
+    end
+    without = lambda do |name|
+      parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)
+      io = StringIO.new("".b)
+      zip = Xlsxrb::Ooxml::ZipWriter.new(io)
+      parts.each { |part, data| zip.add_entry(part, data) unless part == name }
+      zip.close
+      io.string
+    end
+    {
+      "the part is missing" => [without.call("xl/worksheets/sheet2.xml"), "B"],
+      "another part is named" => [rewrite_entry(bytes, rels) { |xml| xml.sub("sheet2.xml", "sheet9.xml").sub("sheet3.xml", "sheet2.xml") }, "B"],
+      "its number is that of another sheet" => [rewrite_entry(bytes, rels) { |xml| xml.sub(/<Relationship [^>]*sheet2.xml[^>]*>/, "").sub("sheet3.xml", "sheet2.xml") }, "B"]
+    }.each do |label, (file, name)|
+      message = "The file has no part for the sheet #{name.inspect}"
+      assert_raise_message(message, label) { Xlsxrb.load(StringIO.new(file)) }
+      assert_raise_message(message, label) { Xlsxrb.read(StringIO.new(file), &:name) }
+    end
+    unnamed = rewrite_entry(bytes, rels) { |xml| xml.gsub(/<Relationship [^>]*sheet2.xml[^>]*>/, "") }
+    assert_equal([{ "A" => [["A"]], "B" => [["B"]], "C" => [["C"]] }] * 2, values.call(unnamed))
   end
 
   test "signals that arrive while a workbook is written or read do no harm" do

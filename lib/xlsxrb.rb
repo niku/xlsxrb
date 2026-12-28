@@ -1728,9 +1728,14 @@ module Xlsxrb
     #: (Ooxml::ZipReader zip_reader, Array[Hash[Symbol, untyped]] sheets, Hash[String, String] rels, Hash[String, String] rel_types, String wb_dir) -> [Array[Array[untyped]], Array[Hash[Symbol, untyped]]]
     def find_worksheets(zip_reader, sheets, rels, rel_types, wb_dir)
       others, worksheets = sheets.each_with_index.partition { |sheet, _| non_worksheet_relationship?(rel_types[sheet[:r_id]], rels[sheet[:r_id]]) }
-      found = worksheets.each_with_index.filter_map do |(sheet, position), index|
-        path = resolve_sheet_entry(zip_reader, rels[sheet[:r_id]], wb_dir, index)
-        [sheet, path, position] if path
+      named = worksheets.filter_map { |sheet, _| resolve_part_path(zip_reader, rels[sheet[:r_id]], wb_dir) }
+      found = worksheets.each_with_index.map do |(sheet, position), index|
+        target = rels[sheet[:r_id]]
+        # A sheet that no relationship names has the part with its number, unless that is the part of another sheet.
+        path = target ? resolve_part_path(zip_reader, target, wb_dir) : numbered_sheet_part(zip_reader, wb_dir, index)
+        raise ParseError, "The file has no part for the sheet #{sheet[:name].inspect}" if path.nil? || (target.nil? && named.include?(path))
+
+        [sheet, path, position]
       end
       [found, others.map { |sheet, _| sheet.merge(target: rels[sheet[:r_id]], type: rel_types[sheet[:r_id]]) }]
     end
@@ -1812,10 +1817,8 @@ module Xlsxrb
       { xml: zip_reader.read_entry(path).b.gsub(STRICT_NAMESPACE, LINK_NAMESPACES), images: images }
     end
 
-    def resolve_sheet_entry(zip_reader, target_path, wb_dir, index)
-      resolved = resolve_part_path(zip_reader, target_path, wb_dir)
-      return resolved if resolved
-
+    #: (Ooxml::ZipReader zip_reader, String wb_dir, Integer index) -> String?
+    def numbered_sheet_part(zip_reader, wb_dir, index)
       fallbacks = [
         wb_dir == "." ? "worksheets/sheet#{index + 1}.xml" : "#{wb_dir}/worksheets/sheet#{index + 1}.xml",
         wb_dir == "." ? "sheet#{index + 1}.xml" : "#{wb_dir}/sheet#{index + 1}.xml",
@@ -1883,8 +1886,8 @@ module Xlsxrb
 
     #: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calc_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?type_cast: bool, ?max_cells: Integer?, ?cell_counter: untyped) -> Elements::Worksheet
     def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selections: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil, type_cast: false, max_cells: nil, cell_counter: nil)
-      sheet_dimension = dimension || sheet_xml&.slice(/<(?:[a-zA-Z0-9_]+:)?dimension\b[^>]*\bref=["']([^"']+)["']/, 1)
-      if sheet_xml.nil? || sheet_xml.empty?
+      sheet_dimension = dimension || sheet_xml&.slice(/<(?:[a-zA-Z0-9_.-]+:)?dimension\b[^>]*\bref=["']([^"']+)["']/, 1)
+      if sheet_xml.nil?
         return Elements::Worksheet.new(
           name: name, state: state, styles: styles, images: images || [], date1904: date1904,
           dimension: sheet_dimension, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells,
@@ -2058,7 +2061,7 @@ module Xlsxrb
 
         prefix = xml.byteslice(sd_start + 1, sd_term - (sd_start + 1))
         delim = xml.getbyte(sd_term + 9)
-        unless (prefix.empty? || prefix.match?(/\A[a-zA-Z0-9_]+:\z/)) && SHEET_DATA_DELIMS.include?(delim)
+        unless (prefix.empty? || prefix.match?(/\A[a-zA-Z0-9_.-]+:\z/)) && SHEET_DATA_DELIMS.include?(delim)
           pos = sd_term + 9
           next
         end
@@ -2573,7 +2576,7 @@ module Xlsxrb
       return nil unless sheet_xml && zip_reader && entry_name
       return nil unless Ooxml::Utils.element?(sheet_xml, "picture")
 
-      m = sheet_xml.match(/<(?:[a-zA-Z0-9_]+:)?picture\b[^>]*\br:id=["']([^"']+)["']/)
+      m = sheet_xml.match(/<(?:[a-zA-Z0-9_.-]+:)?picture\b[^>]*\br:id=["']([^"']+)["']/)
       return nil unless m
 
       picture_rid = m[1]
@@ -2962,7 +2965,7 @@ module Xlsxrb
       return [] unless sheet_xml && zip_reader && entry_name
       return [] unless sheet_xml.include?("legacyDrawingHF")
 
-      m = sheet_xml.match(/<(?:[a-zA-Z0-9_]+:)?legacyDrawingHF\b[^>]*\br:id=["']([^"']+)["']/)
+      m = sheet_xml.match(/<(?:[a-zA-Z0-9_.-]+:)?legacyDrawingHF\b[^>]*\br:id=["']([^"']+)["']/)
       return [] unless m
 
       hf_rid = m[1]
