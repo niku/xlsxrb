@@ -5641,8 +5641,9 @@ module Xlsxrb
         @rgb = self.class.normalize_rgb(rgb)
         raise ArgumentError, "invalid color indexed value: #{indexed.inspect} (expected non-negative Integer)" unless self.class.valid_index?(indexed)
         raise ArgumentError, "invalid color theme value: #{theme.inspect} (expected non-negative Integer)" unless self.class.valid_index?(theme)
-        # A Range of Floats covers no NaN, no infinity, and nothing that is not Numeric.
-        raise ArgumentError, "invalid color tint value: #{tint.inspect} (expected Numeric in -1.0..1.0)" unless tint.nil? || (-1.0..1.0).cover?(tint)
+        # A Range of Integers covers a Float inside it, and no NaN, no infinity, and nothing that is not
+        # Numeric. A Range of Floats raises for NaN from Ruby 4.1.
+        raise ArgumentError, "invalid color tint value: #{tint.inspect} (expected Numeric in -1.0..1.0)" unless tint.nil? || (-1..1).cover?(tint)
         raise ArgumentError, "invalid color auto value: #{auto.inspect} (expected true, false, or nil)" unless [nil, true, false].include?(auto)
 
         @indexed = indexed

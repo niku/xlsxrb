@@ -2790,7 +2790,8 @@ module Xlsxrb
     #: (untyped value, Array[untyped] spec, Array[untyped] path, String context) -> Integer
     def self.drawing_number(value, spec, path, context)
       range, unit, turn = spec
-      valid = case value when Integer, Float then range.cover?(value) end
+      # From Ruby 4.1 a Range of Floats raises for NaN, which number? leaves out.
+      valid = Elements::AttributeTypes.number?(value) && range.cover?(value)
       raise ArgumentError, "Invalid #{drawing_subject(path, context)}: #{value.inspect} (expected a number from #{range.begin} to #{range.end}, in #{unit})" unless valid
 
       Elements::DrawingUnits.to_ooxml(value, unit, turn)

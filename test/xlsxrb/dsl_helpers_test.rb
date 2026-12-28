@@ -5881,6 +5881,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       { glow: 5 } => "Invalid shape effects: { glow: } 5 (expected a Hash)",
       { blur: { radius: 12_700 } } => "Invalid shape effects: { blur: { radius: } }: 12700 (expected a number from 0 to 1584, in points)",
       { reflection: { skew_y: 90 } } => "Invalid shape effects: { reflection: { skew_y: } }: 90 (expected a number from -89.9999 to 89.9999, in degrees)",
+      { reflection: { skew_x: Float::NAN } } => "Invalid shape effects: { reflection: { skew_x: } }: NaN (expected a number from -89.9999 to 89.9999, in degrees)",
       { reflection: { skew_x: -90 } } => "Invalid shape effects: { reflection: { skew_x: } }: -90 (expected a number from -89.9999 to 89.9999, in degrees)",
       { reflection: { start_alpha: 101 } } => "Invalid shape effects: { reflection: { start_alpha: } }: 101 (expected a number from 0 to 100, in percent)",
       { reflection: { end_alpha: -1 } } => "Invalid shape effects: { reflection: { end_alpha: } }: -1 (expected a number from 0 to 100, in percent)",

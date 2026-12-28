@@ -37,6 +37,7 @@
 - A stream writes the last of two hyperlinks on one cell and of two custom properties of one name, as `Xlsxrb.build` does. It wrote both, and Excel did not open the file with two properties of a name.
 - `Xlsxrb.load` keeps the links to other workbooks, and `Xlsxrb.write` writes them. Excel did not open a file written from a loaded workbook with a formula such as `[1]Sheet1!A1`, in a cell, a defined name, or a rule, as the link that the number stands for was missing.
 - `values:` and `categories:` of a chart series given as an Array of numbers raise `ArgumentError` where they are given, and the message names the form they take, a range of cells. They raised `NoMethodError` when the file was written.
+- - `Elements::Color.new(tint: Float::NAN)` and a NaN given as `skew_x:` or `skew_y:` of a shadow or a reflection raise the same `ArgumentError` on Ruby 4.1 as on earlier versions. On Ruby 4.1 a `Range` of Floats raises an error of its own for NaN.
 
 ## [0.3.5] - 2026-12-27
 
