@@ -8009,6 +8009,33 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a sheet of another workbook warns when its styles or dates mean something else" do
+    deprecations = ->(&block) { capture_warnings(&block).lines.map { |line| line.chomp.sub(/\A.*?(?=The sheet)/, "") } }
+    load_book = ->(book) { Xlsxrb.load(StringIO.new(Xlsxrb.write(book))) }
+    date = Date.new(2024, 1, 2)
+    one = load_book.call(Xlsxrb.build { |b| b.sheet("One") { |s| s.row([date, 5], cell_styles: { 1 => { bold: true } }) } })
+    two = load_book.call(Xlsxrb.build { |b| b.sheet("Two") { |s| s.row([0.25, date], cell_styles: { 0 => { number_format: "0%" } }) } })
+    plain = load_book.call(Xlsxrb.build { |b| b.sheet("Plain") { |s| s.row([1]) } })
+    old = load_book.call(Xlsxrb.build do |b|
+      b.workbook_properties(date1904: true)
+      b.sheet("Old") { |s| s.row([date, 5], cell_styles: { 1 => { bold: true } }) }
+    end)
+
+    message = 'The sheet "Two" given to Elements::Workbook#with has the style indexes of another workbook, which are other styles in this one. It will raise ArgumentError in version 0.4.0.'
+    assert_equal([message], deprecations.call { one.with(sheets: [one.sheet(0), two.sheet(0)]) })
+    message = 'The sheet "Old" given to Elements::Workbook#with has dates of the 1904 date system, which are other dates in this workbook. It will raise ArgumentError in version 0.4.0.'
+    assert_equal([message], deprecations.call { one.with(sheets: [one.sheet(0), old.sheet(0)]) })
+
+    unchanged = deprecations.call do
+      one.with(sheets: [one.sheet(0), plain.sheet(0)])
+      one.with(sheets: [two.sheet(0).with(styles: one.styles)])
+      one.with(sheets: [one.sheet(0).with(name: "New", rows: [])])
+      restyled = one.with(styles: one.styles.with(number_formats: { 164 => "yyyy" }))
+      restyled.with(sheets: [restyled.sheet(0).with(name: "Other")])
+    end
+    assert_equal([], unchanged)
+  end
+
   test "a filter button stays hidden in a column without criteria" do
     file = Xlsxrb.write do |w|
       w.sheet("S") do |s|

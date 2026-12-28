@@ -338,6 +338,12 @@ module Xlsxrb
       # print areas and print titles are those of the new sheets. +defined_names:+ and
       # +workbook_view:+ given beside +sheets:+ are taken as they are.
       #
+      # The style indexes of cells, rows, and columns are those of {#styles}, and the serial numbers of
+      # dates count from the first day of the date system of the workbook. A sheet of a workbook
+      # with other styles or the other date system is not converted: it warns, and will raise
+      # ArgumentError in version 0.4.0. Give the sheet the style indexes of this workbook and then its
+      # styles with {Elements::Worksheet#with}, or build it from the values of its rows.
+      #
       # @param changes [Hash]
       # @return [Elements::Workbook]
       # @api public
@@ -439,6 +445,15 @@ module Xlsxrb
       # Builds a custom property from a Hash with Symbol or String keys.
       # : (untyped name, Hash[untyped, untyped] entry) -> Elements::CustomProperty
       def custom_property: (untyped name, Hash[untyped, untyped] entry) -> Elements::CustomProperty
+
+      # Warns about each of +new_sheets+ whose cells look different in this workbook, as they come from
+      # one with other styles or the other date system.
+      # : (Array[Elements::Worksheet] new_sheets) -> void
+      def warn_foreign_sheets: (Array[Elements::Worksheet] new_sheets) -> void
+
+      # Returns whether a sheet uses styles that are neither those of the workbook nor of a sheet in it.
+      # : (Elements::Worksheet sheet) -> bool
+      def foreign_styles?: (Elements::Worksheet sheet) -> bool
 
       # Returns the index of each sheet of the workbook among +new_sheets+, or nil for one that is gone.
       # : (Array[untyped] new_sheets) -> Array[Integer?]
