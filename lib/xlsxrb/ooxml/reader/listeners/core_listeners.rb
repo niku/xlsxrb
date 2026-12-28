@@ -339,9 +339,9 @@ module Xlsxrb
           attrs[:collapsed] = true if %w[1 true].include?(attributes["collapsed"])
           s = attributes["s"]
           attrs[:style] = s.to_i if s
-          attrs[:thick_top] = true if attributes["thickTop"] == "1"
-          attrs[:thick_bot] = true if attributes["thickBot"] == "1"
-          attrs[:ph] = true if attributes["ph"] == "1"
+          attrs[:thick_top] = true if Utils.true_text?(attributes["thickTop"])
+          attrs[:thick_bot] = true if Utils.true_text?(attributes["thickBot"])
+          attrs[:ph] = true if Utils.true_text?(attributes["ph"])
           attrs[:spans] = attributes["spans"] if attributes["spans"]
           @row_attributes[row_num] = attrs unless attrs.empty?
         end
@@ -732,14 +732,14 @@ module Xlsxrb
           (min_val..max_val).each do |i|
             @raw_columns[i] = width if width
             attrs = {}
-            attrs[:hidden] = true if attributes["hidden"] == "1"
-            attrs[:best_fit] = true if attributes["bestFit"] == "1"
+            attrs[:hidden] = true if Utils.true_text?(attributes["hidden"])
+            attrs[:best_fit] = true if Utils.true_text?(attributes["bestFit"])
             ol = attributes["outlineLevel"]
             attrs[:outline_level] = ol.to_i if ol && ol != "0"
-            attrs[:collapsed] = true if attributes["collapsed"] == "1"
+            attrs[:collapsed] = true if Utils.true_text?(attributes["collapsed"])
             s = attributes["style"]
             attrs[:style] = s.to_i if s && s != "0"
-            attrs[:phonetic] = true if attributes["phonetic"] == "1"
+            attrs[:phonetic] = true if Utils.true_text?(attributes["phonetic"])
             @raw_column_attrs[i] = attrs unless attrs.empty?
           end
         end

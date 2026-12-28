@@ -147,8 +147,8 @@ module Xlsxrb
             @current_image = nil
             @inside_pic = false
           when "twoCellAnchor", "oneCellAnchor"
-            @images.last[:locks_with_sheet] = @anchor_locks_with_sheet == "1" if @anchor_locks_with_sheet && !@images.empty?
-            @images.last[:prints_with_sheet] = @anchor_prints_with_sheet == "1" if @anchor_prints_with_sheet && !@images.empty?
+            @images.last[:locks_with_sheet] = Utils.true_text?(@anchor_locks_with_sheet) if @anchor_locks_with_sheet && !@images.empty?
+            @images.last[:prints_with_sheet] = Utils.true_text?(@anchor_prints_with_sheet) if @anchor_prints_with_sheet && !@images.empty?
             @images.last[:published] = true if @anchor_published && !@images.empty?
             @inside_anchor = false
             @anchor_from = {}
@@ -281,8 +281,8 @@ module Xlsxrb
             @current_chart = nil
             @inside_graphic_frame = false
           when "twoCellAnchor", "oneCellAnchor"
-            @charts.last[:locks_with_sheet] = @anchor_locks_with_sheet == "1" if @anchor_locks_with_sheet && !@charts.empty?
-            @charts.last[:prints_with_sheet] = @anchor_prints_with_sheet == "1" if @anchor_prints_with_sheet && !@charts.empty?
+            @charts.last[:locks_with_sheet] = Utils.true_text?(@anchor_locks_with_sheet) if @anchor_locks_with_sheet && !@charts.empty?
+            @charts.last[:prints_with_sheet] = Utils.true_text?(@anchor_prints_with_sheet) if @anchor_prints_with_sheet && !@charts.empty?
             @charts.last[:published] = true if @anchor_published && !@charts.empty?
             @inside_anchor = false
             @anchor_edit_as = nil
@@ -914,8 +914,8 @@ module Xlsxrb
             @inside_sp_pr = false
             @inside_tx_body = false
           when "twoCellAnchor", "oneCellAnchor"
-            @shapes.last[:locks_with_sheet] = @anchor_locks_with_sheet == "1" if @anchor_locks_with_sheet && !@shapes.empty?
-            @shapes.last[:prints_with_sheet] = @anchor_prints_with_sheet == "1" if @anchor_prints_with_sheet && !@shapes.empty?
+            @shapes.last[:locks_with_sheet] = Utils.true_text?(@anchor_locks_with_sheet) if @anchor_locks_with_sheet && !@shapes.empty?
+            @shapes.last[:prints_with_sheet] = Utils.true_text?(@anchor_prints_with_sheet) if @anchor_prints_with_sheet && !@shapes.empty?
             @shapes.last[:published] = true if @anchor_published && !@shapes.empty?
             @inside_anchor = false
             @anchor_from = {}
@@ -1635,9 +1635,9 @@ module Xlsxrb
           when "barDir"
             @bar_dir = attributes["val"] if attributes["val"]
           when "varyColors"
-            @vary_colors = attributes["val"] == "1" if attributes["val"]
+            @vary_colors = !Utils.false_text?(attributes["val"])
           when "autoTitleDeleted"
-            @auto_title_deleted = attributes["val"] == "1" if attributes["val"]
+            @auto_title_deleted = !Utils.false_text?(attributes["val"])
           when "view3D"
             @inside_view_3d = true
             @view_3d = {}
@@ -1650,7 +1650,7 @@ module Xlsxrb
           when "depthPercent"
             @view_3d[:depth_percent] = attributes["val"].to_i if @inside_view_3d && attributes["val"]
           when "rAngAx"
-            @view_3d[:r_ang_ax] = attributes["val"] == "1" if @inside_view_3d && attributes["val"]
+            @view_3d[:r_ang_ax] = !Utils.false_text?(attributes["val"]) if @inside_view_3d
           when "perspective"
             @view_3d[:perspective] = attributes["val"].to_i if @inside_view_3d && attributes["val"]
           when "floor"
@@ -1680,15 +1680,15 @@ module Xlsxrb
             end
           when "bubble3D"
             if @inside_dpt && @current_dpt && attributes["val"]
-              @current_dpt[:bubble_3d] = attributes["val"] == "1"
+              @current_dpt[:bubble_3d] = !Utils.false_text?(attributes["val"])
             elsif attributes["val"] && @bubble_3d.nil?
               # Each series has its own; the chart holds the one of the first.
-              @bubble_3d = attributes["val"] == "1"
+              @bubble_3d = !Utils.false_text?(attributes["val"])
             end
           when "bubbleScale"
             @bubble_scale = attributes["val"]&.to_i if attributes["val"]
           when "showNegBubbles"
-            @show_neg_bubbles = attributes["val"] == "1" if attributes["val"]
+            @show_neg_bubbles = !Utils.false_text?(attributes["val"])
           when "sizeRepresents"
             @size_represents = attributes["val"] if attributes["val"]
           when "firstSliceAng"
@@ -1697,15 +1697,15 @@ module Xlsxrb
             @hole_size = attributes["val"]&.to_i if attributes["val"]
           when "smooth"
             if @inside_ser && @current_ser && attributes["val"]
-              @current_ser[:smooth] = attributes["val"] == "1"
+              @current_ser[:smooth] = !Utils.false_text?(attributes["val"])
             elsif attributes["val"]
-              @smooth = attributes["val"] == "1"
+              @smooth = !Utils.false_text?(attributes["val"])
             end
           when "invertIfNegative"
             if @inside_dpt && @current_dpt && attributes["val"]
-              @current_dpt[:invert_if_negative] = attributes["val"] == "1"
+              @current_dpt[:invert_if_negative] = !Utils.false_text?(attributes["val"])
             elsif @inside_ser && @current_ser && attributes["val"]
-              @current_ser[:invert_if_negative] = attributes["val"] == "1"
+              @current_ser[:invert_if_negative] = !Utils.false_text?(attributes["val"])
             end
           when "explosion"
             if @inside_dpt && @current_dpt && attributes["val"]
@@ -1720,7 +1720,7 @@ module Xlsxrb
             elsif @inside_dpt
               @inside_dpt_marker = true
             elsif attributes["val"] && !@inside_ser
-              @marker = attributes["val"] == "1"
+              @marker = !Utils.false_text?(attributes["val"])
             elsif @inside_ser
               @inside_ser_marker = true
             end
@@ -1774,7 +1774,7 @@ module Xlsxrb
           when "downBars"
             @inside_down_bars = true if @inside_up_down_bars
           when "wireframe"
-            @wireframe = attributes["val"] == "1" if attributes["val"]
+            @wireframe = !Utils.false_text?(attributes["val"])
           when "bandFmts"
             @inside_band_fmts = true
             @band_fmts = []
@@ -1820,9 +1820,9 @@ module Xlsxrb
           when "intercept"
             @current_trendline[:intercept] = attributes["val"].to_f if @inside_trendline && @current_trendline && attributes["val"]
           when "dispRSqr"
-            @current_trendline[:disp_r_sqr] = attributes["val"] == "1" if @inside_trendline && @current_trendline && attributes["val"]
+            @current_trendline[:disp_r_sqr] = !Utils.false_text?(attributes["val"]) if @inside_trendline && @current_trendline
           when "dispEq"
-            @current_trendline[:disp_eq] = attributes["val"] == "1" if @inside_trendline && @current_trendline && attributes["val"]
+            @current_trendline[:disp_eq] = !Utils.false_text?(attributes["val"]) if @inside_trendline && @current_trendline
           when "trendlineLbl"
             @inside_trendline_lbl = true if @inside_trendline
           when "errBars"
@@ -1837,7 +1837,7 @@ module Xlsxrb
           when "errValType"
             @current_err_bars[:val_type] = attributes["val"] if @inside_err_bars && @current_err_bars && attributes["val"]
           when "noEndCap"
-            @current_err_bars[:no_end_cap] = attributes["val"] == "1" if @inside_err_bars && @current_err_bars && attributes["val"]
+            @current_err_bars[:no_end_cap] = !Utils.false_text?(attributes["val"]) if @inside_err_bars && @current_err_bars
           when "plus"
             @inside_err_bars_plus = true if @inside_err_bars
           when "minus"
@@ -2180,21 +2180,21 @@ module Xlsxrb
             if @inside_ax_title
               if @inside_cat_ax
                 @cat_axis_title_font ||= {}
-                @cat_axis_title_font[:bold] = true if attributes["b"] == "1"
-                @cat_axis_title_font[:italic] = true if attributes["i"] == "1"
+                @cat_axis_title_font[:bold] = true if Utils.true_text?(attributes["b"])
+                @cat_axis_title_font[:italic] = true if Utils.true_text?(attributes["i"])
                 @cat_axis_title_font[:size] = attributes["sz"].to_i if attributes["sz"]
               elsif @inside_val_ax
                 font = axis_part(:title_font)
-                font[:bold] = true if attributes["b"] == "1"
-                font[:italic] = true if attributes["i"] == "1"
+                font[:bold] = true if Utils.true_text?(attributes["b"])
+                font[:italic] = true if Utils.true_text?(attributes["i"])
                 font[:size] = attributes["sz"].to_i if attributes["sz"]
               end
               @inside_ax_title_rpr = true
             elsif @inside_title && @title_depth == 1
               @inside_title_rpr = true
               @title_font ||= {}
-              @title_font[:bold] = true if attributes["b"] == "1"
-              @title_font[:italic] = true if attributes["i"] == "1"
+              @title_font[:bold] = true if Utils.true_text?(attributes["b"])
+              @title_font[:italic] = true if Utils.true_text?(attributes["i"])
               @title_font[:size] = attributes["sz"].to_i if attributes["sz"]
             end
           when "latin"
@@ -2259,29 +2259,29 @@ module Xlsxrb
             end
           when "delete"
             if @inside_dlbl && @current_dlbl && attributes["val"]
-              @current_dlbl[:delete] = attributes["val"] == "1"
+              @current_dlbl[:delete] = !Utils.false_text?(attributes["val"])
             elsif @inside_dlbls
-              @dlbl_target[:delete] = true unless attributes["val"] == "0"
+              @dlbl_target[:delete] = true unless Utils.false_text?(attributes["val"])
             elsif @inside_legend_entry && @current_legend_entry && attributes["val"]
-              @current_legend_entry[:delete] = attributes["val"] == "1"
+              @current_legend_entry[:delete] = !Utils.false_text?(attributes["val"])
             elsif attributes["val"]
               if @inside_cat_ax
-                @cat_axis_delete = attributes["val"] == "1"
+                @cat_axis_delete = !Utils.false_text?(attributes["val"])
               elsif @inside_val_ax
                 if @is_secondary_val_ax
-                  @sec_val_axis_delete = attributes["val"] == "1"
+                  @sec_val_axis_delete = !Utils.false_text?(attributes["val"])
                 else
-                  @val_axis_delete = attributes["val"] == "1"
+                  @val_axis_delete = !Utils.false_text?(attributes["val"])
                 end
               elsif @inside_ser_ax
-                @ser_axis_delete = attributes["val"] == "1"
+                @ser_axis_delete = !Utils.false_text?(attributes["val"])
               end
             end
           when "overlay"
             if @inside_legend && attributes["val"]
-              @legend[:overlay] = attributes["val"] == "1"
+              @legend[:overlay] = !Utils.false_text?(attributes["val"])
             elsif @inside_title && @title_depth == 1 && !@inside_ax_title && attributes["val"]
-              @title_overlay = attributes["val"] == "1"
+              @title_overlay = !Utils.false_text?(attributes["val"])
             end
           when "dLbls"
             if @inside_ser || @chart_type
@@ -2299,33 +2299,33 @@ module Xlsxrb
             @inside_ser_tx = true if @inside_ser && !@inside_dlbl && !@inside_trendline_lbl
           when "showVal"
             if @inside_dlbl && @current_dlbl
-              @current_dlbl[:show_val] = attributes["val"] == "1"
+              @current_dlbl[:show_val] = !Utils.false_text?(attributes["val"])
             elsif @inside_dlbls
-              @dlbl_target[:show_val] = attributes["val"] == "1"
+              @dlbl_target[:show_val] = !Utils.false_text?(attributes["val"])
             end
           when "showCatName"
             if @inside_dlbl && @current_dlbl
-              @current_dlbl[:show_cat_name] = attributes["val"] == "1"
+              @current_dlbl[:show_cat_name] = !Utils.false_text?(attributes["val"])
             elsif @inside_dlbls
-              @dlbl_target[:show_cat_name] = attributes["val"] == "1"
+              @dlbl_target[:show_cat_name] = !Utils.false_text?(attributes["val"])
             end
           when "showSerName"
             if @inside_dlbl && @current_dlbl
-              @current_dlbl[:show_ser_name] = attributes["val"] == "1"
+              @current_dlbl[:show_ser_name] = !Utils.false_text?(attributes["val"])
             elsif @inside_dlbls
-              @dlbl_target[:show_ser_name] = attributes["val"] == "1"
+              @dlbl_target[:show_ser_name] = !Utils.false_text?(attributes["val"])
             end
           when "showPercent"
             if @inside_dlbl && @current_dlbl
-              @current_dlbl[:show_percent] = attributes["val"] == "1"
+              @current_dlbl[:show_percent] = !Utils.false_text?(attributes["val"])
             elsif @inside_dlbls
-              @dlbl_target[:show_percent] = attributes["val"] == "1"
+              @dlbl_target[:show_percent] = !Utils.false_text?(attributes["val"])
             end
           when "showLegendKey"
             if @inside_dlbl && @current_dlbl
-              @current_dlbl[:show_legend_key] = attributes["val"] == "1"
+              @current_dlbl[:show_legend_key] = !Utils.false_text?(attributes["val"])
             elsif @inside_dlbls
-              @dlbl_target[:show_legend_key] = attributes["val"] == "1"
+              @dlbl_target[:show_legend_key] = !Utils.false_text?(attributes["val"])
             end
           when "dLblPos"
             if @inside_dlbl && @current_dlbl && attributes["val"]
@@ -2335,9 +2335,9 @@ module Xlsxrb
             end
           when "showBubbleSize"
             if @inside_dlbl && @current_dlbl
-              @current_dlbl[:show_bubble_size] = attributes["val"] == "1"
+              @current_dlbl[:show_bubble_size] = !Utils.false_text?(attributes["val"])
             elsif @inside_dlbls
-              @dlbl_target[:show_bubble_size] = attributes["val"] == "1"
+              @dlbl_target[:show_bubble_size] = !Utils.false_text?(attributes["val"])
             end
           when "separator"
             if @inside_dlbls
@@ -2345,7 +2345,7 @@ module Xlsxrb
               @text_buffer = +""
             end
           when "showLeaderLines"
-            @dlbl_target[:show_leader_lines] = attributes["val"] == "1" if @inside_dlbls && attributes["val"]
+            @dlbl_target[:show_leader_lines] = !Utils.false_text?(attributes["val"]) if @inside_dlbls
           when "leaderLines"
             @inside_leader_lines = true if @inside_dlbls
           when "catAx", "dateAx"
@@ -2411,15 +2411,15 @@ module Xlsxrb
           when "numFmt"
             if @inside_trendline_lbl && @current_trendline && attributes["formatCode"]
               nf = { format_code: attributes["formatCode"] }
-              nf[:source_linked] = attributes["sourceLinked"] == "1" if attributes["sourceLinked"]
+              nf[:source_linked] = Utils.true_text?(attributes["sourceLinked"]) if attributes["sourceLinked"]
               (@current_trendline[:label] ||= {})[:num_fmt] = nf
             elsif @inside_disp_units_lbl && attributes["formatCode"]
               nf = { format_code: attributes["formatCode"] }
-              nf[:source_linked] = attributes["sourceLinked"] == "1" if attributes["sourceLinked"]
+              nf[:source_linked] = Utils.true_text?(attributes["sourceLinked"]) if attributes["sourceLinked"]
               axis_disp_units_label[:num_fmt] = nf
             elsif (@inside_cat_ax || @inside_val_ax) && attributes["formatCode"]
               nf = { format_code: attributes["formatCode"] }
-              nf[:source_linked] = attributes["sourceLinked"] == "1" if attributes["sourceLinked"]
+              nf[:source_linked] = Utils.true_text?(attributes["sourceLinked"]) if attributes["sourceLinked"]
               if @inside_cat_ax
                 @cat_axis_num_fmt = nf
               elsif @inside_val_ax
@@ -2431,11 +2431,11 @@ module Xlsxrb
               end
             elsif @inside_dlbl && @current_dlbl && attributes["formatCode"]
               nf = { format_code: attributes["formatCode"] }
-              nf[:source_linked] = attributes["sourceLinked"] == "1" if attributes["sourceLinked"]
+              nf[:source_linked] = Utils.true_text?(attributes["sourceLinked"]) if attributes["sourceLinked"]
               @current_dlbl[:num_fmt] = nf
             elsif @inside_dlbls && !@inside_dlbl && attributes["formatCode"]
               nf = { format_code: attributes["formatCode"] }
-              nf[:source_linked] = attributes["sourceLinked"] == "1" if attributes["sourceLinked"]
+              nf[:source_linked] = Utils.true_text?(attributes["sourceLinked"]) if attributes["sourceLinked"]
               @dlbl_target[:num_fmt] = nf
             end
           when "majorTickMark"
@@ -2507,13 +2507,13 @@ module Xlsxrb
               end
             end
           when "auto"
-            @cat_axis_auto = attributes["val"] == "1" if attributes["val"] && @inside_cat_ax
+            @cat_axis_auto = !Utils.false_text?(attributes["val"]) if @inside_cat_ax
           when "lblAlgn"
             @cat_axis_lbl_algn = attributes["val"] if attributes["val"] && @inside_cat_ax
           when "lblOffset"
             @cat_axis_lbl_offset = attributes["val"]&.to_i if attributes["val"] && @inside_cat_ax
           when "noMultiLvlLbl"
-            @cat_axis_no_multi_lvl_lbl = attributes["val"] == "1" if attributes["val"] && @inside_cat_ax
+            @cat_axis_no_multi_lvl_lbl = !Utils.false_text?(attributes["val"]) if @inside_cat_ax
           when "axPos"
             if attributes["val"]
               if @inside_cat_ax
@@ -2594,8 +2594,8 @@ module Xlsxrb
               @inside_axis_def_rpr = true
               font = {}
               font[:size] = attributes["sz"].to_i / 100.0 if attributes["sz"]
-              font[:bold] = true if attributes["b"] == "1"
-              font[:italic] = true if attributes["i"] == "1"
+              font[:bold] = true if Utils.true_text?(attributes["b"])
+              font[:italic] = true if Utils.true_text?(attributes["i"])
               if @inside_disp_units_lbl
                 @disp_units_lbl_font = (@disp_units_lbl_font || {}).merge(font)
               elsif @inside_cat_ax
@@ -2661,41 +2661,41 @@ module Xlsxrb
               end
             end
           when "plotVisOnly"
-            @plot_vis_only = attributes["val"] == "1" if attributes["val"]
+            @plot_vis_only = !Utils.false_text?(attributes["val"])
           when "dispBlanksAs"
             @disp_blanks_as = attributes["val"] if attributes["val"]
           when "style"
             @style = attributes["val"]&.to_i if attributes["val"]
           when "roundedCorners"
-            @rounded_corners = attributes["val"] == "1" if attributes["val"]
+            @rounded_corners = !Utils.false_text?(attributes["val"])
           when "protection"
             unless @inside_chart
               @inside_protection = true
               @protection = {}
             end
           when "chartObject"
-            @protection[:chart_object] = attributes["val"] == "1" if @inside_protection && attributes["val"]
+            @protection[:chart_object] = !Utils.false_text?(attributes["val"]) if @inside_protection
           when "data"
-            @protection[:data] = attributes["val"] == "1" if @inside_protection && attributes["val"]
+            @protection[:data] = !Utils.false_text?(attributes["val"]) if @inside_protection
           when "formatting"
-            @protection[:formatting] = attributes["val"] == "1" if @inside_protection && attributes["val"]
+            @protection[:formatting] = !Utils.false_text?(attributes["val"]) if @inside_protection
           when "selection"
-            @protection[:selection] = attributes["val"] == "1" if @inside_protection && attributes["val"]
+            @protection[:selection] = !Utils.false_text?(attributes["val"]) if @inside_protection
           when "userInterface"
-            @protection[:user_interface] = attributes["val"] == "1" if @inside_protection && attributes["val"]
+            @protection[:user_interface] = !Utils.false_text?(attributes["val"]) if @inside_protection
           when "showDLblsOverMax"
-            @show_d_lbls_over_max = attributes["val"] == "1" if attributes["val"]
+            @show_d_lbls_over_max = !Utils.false_text?(attributes["val"])
           when "dTable"
             @inside_d_table = true
             @data_table = {}
           when "showHorzBorder"
-            @data_table[:show_horz_border] = attributes["val"] == "1" if @inside_d_table && @data_table && attributes["val"]
+            @data_table[:show_horz_border] = !Utils.false_text?(attributes["val"]) if @inside_d_table && @data_table
           when "showVertBorder"
-            @data_table[:show_vert_border] = attributes["val"] == "1" if @inside_d_table && @data_table && attributes["val"]
+            @data_table[:show_vert_border] = !Utils.false_text?(attributes["val"]) if @inside_d_table && @data_table
           when "showOutline"
-            @data_table[:show_outline] = attributes["val"] == "1" if @inside_d_table && @data_table && attributes["val"]
+            @data_table[:show_outline] = !Utils.false_text?(attributes["val"]) if @inside_d_table && @data_table
           when "showKeys"
-            @data_table[:show_keys] = attributes["val"] == "1" if @inside_d_table && @data_table && attributes["val"]
+            @data_table[:show_keys] = !Utils.false_text?(attributes["val"]) if @inside_d_table && @data_table
           when "printSettings"
             unless @inside_chart
               @inside_print_settings = true

@@ -92,6 +92,14 @@ module Xlsxrb
       # Algorithm per ECMA-376 Part 4 §2.4.2.24.
       def self.hash_password: (untyped password, ?algorithm: untyped, ?salt: untyped, ?spin_count: untyped) -> untyped
 
+      # Returns whether the text of a flag in a file is true, which a file writes as "1" or "true".
+      # : (String? text) -> bool
+      def self.true_text?: (String? text) -> bool
+
+      # Returns whether the text of a flag in a file is false, which a file writes as "0" or "false".
+      # : (String? text) -> bool
+      def self.false_text?: (String? text) -> bool
+
       # Converts a boolean to "1" or "0" for OOXML schema compliance.
       # Returns non-boolean values as-is.
       # : (untyped value) -> untyped

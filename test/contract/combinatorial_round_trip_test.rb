@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "tempfile"
 require_relative "../support/combinatorial_matrix"
 require_relative "../support/xsd_validator"
 require_relative "../support/excel_rules"
@@ -98,6 +99,41 @@ class CombinatorialRoundTripTest < Test::Unit::TestCase
         rule_violations = ExcelRules.check(bytes)
         assert_empty(rule_violations, "Case ##{idx} (#{label}, features=#{features.inspect}) violated ExcelRules: #{rule_violations.join("; ")}")
       end
+    end
+  end
+
+  # xsd:boolean takes "true" and "false" as well as "1" and "0", and an element of a chart that is a
+  # flag is true without a value. Other libraries write them so.
+  def test_flags_written_as_words_are_read_as_flags_written_as_digits
+    schemas = %w[sml dml-chart dml-main dml-spreadsheetDrawing].map { |name| File.read(File.expand_path("../fixtures/xsd/#{name}.xsd", __dir__)) }
+    types = schemas.flat_map { |schema| schema.scan(/<xsd:attribute name="(\w+)" type="([\w:]+)"/) }.uniq.group_by(&:first)
+    attributes = types.filter_map { |name, pairs| name if pairs == [[name, "xsd:boolean"]] }.join("|")
+    elements = schemas.flat_map { |schema| schema.scan(/<xsd:element name="(\w+)" type="CT_Boolean"/) }.uniq.join("|")
+    bytes = Matrix.build_workbook_bytes(Matrix::FEATURE_NAMES - [:encryption])[:bytes]
+    words = { "1" => "true", "0" => "false" }
+    changed = 0
+    { "true" => ' val="true"', "no value" => "" }.each do |label, flag|
+      rewritten = with_rewritten_parts(bytes) do |xml|
+        xml = xml.gsub(/ (#{attributes})="([01])"/) { (changed += 1) && " #{::Regexp.last_match(1)}=\"#{words[::Regexp.last_match(2)]}\"" }
+        xml.gsub(/<c:(#{elements}) val="([01])"/) { (changed += 1) && (::Regexp.last_match(2) == "1" ? "<c:#{::Regexp.last_match(1)}#{flag}" : "<c:#{::Regexp.last_match(1)} val=\"false\"") }
+      end
+      expected, actual = [bytes, rewritten].map { |file| Xlsxrb.load(StringIO.new(file)) }
+      assert_equal(expected.sheets, actual.sheets, label)
+      assert_equal([expected.styles, expected.workbook_view, expected.workbook_protection], [actual.styles, actual.workbook_view, actual.workbook_protection], label)
+    end
+    assert_operator(changed, :>, 60)
+  end
+
+  private
+
+  # Returns the file +bytes+ with the text of each XML part replaced by the result of the block.
+  def with_rewritten_parts(bytes)
+    parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)
+    Tempfile.create(["rewritten", ".xlsx"]) do |file|
+      generator = Xlsxrb::Ooxml::ZipGenerator.new(file.path)
+      parts.each { |name, content| generator.add_entry(name, name.end_with?(".xml") ? yield(content) : content) }
+      generator.generate
+      File.binread(file.path)
     end
   end
 end

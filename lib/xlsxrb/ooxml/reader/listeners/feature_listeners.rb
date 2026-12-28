@@ -33,10 +33,10 @@ module Xlsxrb
             @ref = attributes["ref"]
           when "filterColumn"
             @current_col_id = attributes["colId"]&.to_i
-            @fc_hidden_button = attributes["hiddenButton"] == "1"
-            @fc_show_button = attributes["showButton"] == "0" ? false : nil
+            @fc_hidden_button = Utils.true_text?(attributes["hiddenButton"])
+            @fc_show_button = Utils.false_text?(attributes["showButton"]) ? false : nil
           when "filters"
-            @filter_blank = attributes["blank"] == "1"
+            @filter_blank = Utils.true_text?(attributes["blank"])
             @filter_calendar_type = attributes["calendarType"]
             @filter_values = []
             @date_group_items = []
@@ -54,7 +54,7 @@ module Xlsxrb
             @date_group_items << dg
           when "customFilters"
             @inside_custom_filters = true
-            @custom_filters_and = attributes["and"] == "1"
+            @custom_filters_and = Utils.true_text?(attributes["and"])
             @custom_filters_list = []
           when "customFilter"
             @custom_filters_list << { operator: attributes["operator"], val: attributes["val"] } if @inside_custom_filters
@@ -78,7 +78,7 @@ module Xlsxrb
             @current_filter = t10
           when "colorFilter"
             cf = { type: :color_filter, dxf_id: attributes["dxfId"]&.to_i }
-            cf[:cell_color] = false if attributes["cellColor"] == "0"
+            cf[:cell_color] = false if Utils.false_text?(attributes["cellColor"])
             @current_filter = cf
           when "iconFilter"
             icf = { type: :icon_filter, icon_set: attributes["iconSet"] }
@@ -145,15 +145,15 @@ module Xlsxrb
           when "sortState"
             @inside_sort_state = true
             ss = { ref: attributes["ref"], sort_conditions: [] }
-            ss[:column_sort] = true if attributes["columnSort"] == "1"
-            ss[:case_sensitive] = true if attributes["caseSensitive"] == "1"
+            ss[:column_sort] = true if Utils.true_text?(attributes["columnSort"])
+            ss[:case_sensitive] = true if Utils.true_text?(attributes["caseSensitive"])
             ss[:sort_method] = attributes["sortMethod"] if attributes["sortMethod"]
             @sort_state = ss
           when "sortCondition"
             return unless @inside_sort_state
 
             sc = { ref: attributes["ref"] }
-            sc[:descending] = true if attributes["descending"] == "1"
+            sc[:descending] = true if Utils.true_text?(attributes["descending"])
             sc[:sort_by] = attributes["sortBy"] if attributes["sortBy"]
             sc[:custom_list] = attributes["customList"] if attributes["customList"]
             dxf = attributes["dxfId"]
@@ -703,7 +703,7 @@ module Xlsxrb
 
           ie = { sqref: attributes["sqref"] }
           IGNORED_ERROR_BOOL_ATTRS.each do |xml_attr, sym|
-            ie[sym] = true if attributes[xml_attr] == "1"
+            ie[sym] = true if Utils.true_text?(attributes[xml_attr])
           end
           @errors << ie
         end
@@ -912,7 +912,7 @@ module Xlsxrb
             rtl = attributes["rightToLeft"]
             @view[:right_to_left] = %w[1 true].include?(rtl) unless rtl.nil?
             ts = attributes["tabSelected"]
-            @view[:tab_selected] = true if ts == "1"
+            @view[:tab_selected] = true if Utils.true_text?(ts)
             srr = attributes["showRuler"]
             @view[:show_ruler] = %w[1 true].include?(srr) unless srr.nil?
             soss = attributes["showOutlineSymbols"]
@@ -1086,14 +1086,14 @@ module Xlsxrb
             @current_dv[:type] = attributes["type"] if attributes["type"]
             @current_dv[:operator] = attributes["operator"] if attributes["operator"]
             @current_dv[:error_style] = attributes["errorStyle"] if attributes["errorStyle"]
-            @current_dv[:allow_blank] = true if attributes["allowBlank"] == "1"
-            @current_dv[:show_input_message] = true if attributes["showInputMessage"] == "1"
-            @current_dv[:show_error_message] = true if attributes["showErrorMessage"] == "1"
+            @current_dv[:allow_blank] = true if Utils.true_text?(attributes["allowBlank"])
+            @current_dv[:show_input_message] = true if Utils.true_text?(attributes["showInputMessage"])
+            @current_dv[:show_error_message] = true if Utils.true_text?(attributes["showErrorMessage"])
             @current_dv[:error_title] = attributes["errorTitle"] if attributes["errorTitle"]
             @current_dv[:error] = attributes["error"] if attributes["error"]
             @current_dv[:prompt_title] = attributes["promptTitle"] if attributes["promptTitle"]
             @current_dv[:prompt] = attributes["prompt"] if attributes["prompt"]
-            @current_dv[:hide_drop_down] = true if attributes["showDropDown"] == "1"
+            @current_dv[:hide_drop_down] = true if Utils.true_text?(attributes["showDropDown"])
             @current_dv[:ime_mode] = attributes["imeMode"] if attributes["imeMode"]
           when "formula1"
             @inside_formula1 = true
@@ -1169,19 +1169,19 @@ module Xlsxrb
           case name
           when "conditionalFormatting"
             @current_sqref = attributes["sqref"]
-            @current_pivot = attributes["pivot"] == "1"
+            @current_pivot = Utils.true_text?(attributes["pivot"])
           when "cfRule"
             @current_rule = { sqref: @current_sqref, type: attributes["type"] }
             @current_rule[:pivot] = true if @current_pivot
             @current_rule[:priority] = attributes["priority"].to_i if attributes["priority"]
             @current_rule[:operator] = attributes["operator"] if attributes["operator"]
             @current_rule[:dxf_id] = attributes["dxfId"].to_i if attributes["dxfId"]
-            @current_rule[:stop_if_true] = true if attributes["stopIfTrue"] == "1"
-            @current_rule[:above_average] = false if attributes["aboveAverage"] == "0"
-            @current_rule[:equal_average] = true if attributes["equalAverage"] == "1"
+            @current_rule[:stop_if_true] = true if Utils.true_text?(attributes["stopIfTrue"])
+            @current_rule[:above_average] = false if Utils.false_text?(attributes["aboveAverage"])
+            @current_rule[:equal_average] = true if Utils.true_text?(attributes["equalAverage"])
             @current_rule[:rank] = attributes["rank"].to_i if attributes["rank"]
-            @current_rule[:percent] = true if attributes["percent"] == "1"
-            @current_rule[:bottom] = true if attributes["bottom"] == "1"
+            @current_rule[:percent] = true if Utils.true_text?(attributes["percent"])
+            @current_rule[:bottom] = true if Utils.true_text?(attributes["bottom"])
             @current_rule[:text] = attributes["text"] if attributes["text"]
             @current_rule[:time_period] = attributes["timePeriod"] if attributes["timePeriod"]
             sd = attributes["stdDev"]
@@ -1322,12 +1322,12 @@ module Xlsxrb
           name = element_name(local_name, qname)
           case name
           when "printOptions"
-            @print_options[:grid_lines] = true if attributes["gridLines"] == "1"
-            @print_options[:headings] = true if attributes["headings"] == "1"
-            @print_options[:horizontal_centered] = true if attributes["horizontalCentered"] == "1"
-            @print_options[:vertical_centered] = true if attributes["verticalCentered"] == "1"
+            @print_options[:grid_lines] = true if Utils.true_text?(attributes["gridLines"])
+            @print_options[:headings] = true if Utils.true_text?(attributes["headings"])
+            @print_options[:horizontal_centered] = true if Utils.true_text?(attributes["horizontalCentered"])
+            @print_options[:vertical_centered] = true if Utils.true_text?(attributes["verticalCentered"])
             gls = attributes["gridLinesSet"]
-            @print_options[:grid_lines_set] = gls != "0" if gls
+            @print_options[:grid_lines_set] = !Utils.false_text?(gls) if gls
           when "pageMargins"
             m = {}
             %w[left right top bottom header footer].each do |k|
@@ -1487,10 +1487,10 @@ module Xlsxrb
             @table[:totals_row_count] ||= 0 if @table[:totals_row_shown]
             hrc = attributes["headerRowCount"]
             @table[:header_row_count] = hrc.to_i if hrc
-            @table[:published] = true if attributes["published"] == "1"
+            @table[:published] = true if Utils.true_text?(attributes["published"])
             @table[:comment] = attributes["comment"] if attributes["comment"]
-            @table[:insert_row] = true if attributes["insertRow"] == "1"
-            @table[:insert_row_shift] = true if attributes["insertRowShift"] == "1"
+            @table[:insert_row] = true if Utils.true_text?(attributes["insertRow"])
+            @table[:insert_row_shift] = true if Utils.true_text?(attributes["insertRowShift"])
             hrd = attributes["headerRowDxfId"]
             @table[:header_row_dxf_id] = hrd.to_i if hrd
             dd = attributes["dataDxfId"]
@@ -1541,13 +1541,13 @@ module Xlsxrb
               si = {}
               si[:name] = attributes["name"] if attributes["name"]
               sfc = attributes["showFirstColumn"]
-              si[:show_first_column] = sfc == "1" unless sfc.nil?
+              si[:show_first_column] = Utils.true_text?(sfc) unless sfc.nil?
               slc = attributes["showLastColumn"]
-              si[:show_last_column] = slc == "1" unless slc.nil?
+              si[:show_last_column] = Utils.true_text?(slc) unless slc.nil?
               srs = attributes["showRowStripes"]
-              si[:show_row_stripes] = srs == "1" unless srs.nil?
+              si[:show_row_stripes] = Utils.true_text?(srs) unless srs.nil?
               scs = attributes["showColumnStripes"]
-              si[:show_column_stripes] = scs == "1" unless scs.nil?
+              si[:show_column_stripes] = Utils.true_text?(scs) unless scs.nil?
               @table[:style] = si
             end
           end
@@ -1656,32 +1656,32 @@ module Xlsxrb
               cache_id: attributes["cacheId"]&.to_i
             }
             @pivot_table[:data_caption] = attributes["dataCaption"] if attributes["dataCaption"]
-            @pivot_table[:data_on_rows] = attributes["dataOnRows"] == "1" if attributes["dataOnRows"]
-            @pivot_table[:row_grand_totals] = attributes["rowGrandTotals"] != "0" if attributes["rowGrandTotals"]
+            @pivot_table[:data_on_rows] = Utils.true_text?(attributes["dataOnRows"]) if attributes["dataOnRows"]
+            @pivot_table[:row_grand_totals] = !Utils.false_text?(attributes["rowGrandTotals"]) if attributes["rowGrandTotals"]
             if attributes["colGrandTotals"]
-              cgt = attributes["colGrandTotals"] != "0"
+              cgt = !Utils.false_text?(attributes["colGrandTotals"])
               @pivot_table[:column_grand_totals] = cgt
               @pivot_table[:col_grand_totals] = cgt
             end
-            @pivot_table[:compact] = attributes["compact"] != "0" if attributes["compact"]
-            @pivot_table[:outline] = attributes["outline"] != "0" if attributes["outline"]
-            @pivot_table[:outline_data] = attributes["outlineData"] == "1" if attributes["outlineData"]
-            @pivot_table[:compact_data] = attributes["compactData"] != "0" if attributes["compactData"]
-            @pivot_table[:show_headers] = attributes["showHeaders"] != "0" if attributes["showHeaders"]
-            @pivot_table[:show_multiple_label] = attributes["showMultipleLabel"] != "0" if attributes["showMultipleLabel"]
-            @pivot_table[:show_data_drop_down] = attributes["showDataDropDown"] != "0" if attributes["showDataDropDown"]
+            @pivot_table[:compact] = !Utils.false_text?(attributes["compact"]) if attributes["compact"]
+            @pivot_table[:outline] = !Utils.false_text?(attributes["outline"]) if attributes["outline"]
+            @pivot_table[:outline_data] = Utils.true_text?(attributes["outlineData"]) if attributes["outlineData"]
+            @pivot_table[:compact_data] = !Utils.false_text?(attributes["compactData"]) if attributes["compactData"]
+            @pivot_table[:show_headers] = !Utils.false_text?(attributes["showHeaders"]) if attributes["showHeaders"]
+            @pivot_table[:show_multiple_label] = !Utils.false_text?(attributes["showMultipleLabel"]) if attributes["showMultipleLabel"]
+            @pivot_table[:show_data_drop_down] = !Utils.false_text?(attributes["showDataDropDown"]) if attributes["showDataDropDown"]
             @pivot_table[:grand_total_caption] = attributes["grandTotalCaption"] if attributes["grandTotalCaption"]
             @pivot_table[:error_caption] = attributes["errorCaption"] if attributes["errorCaption"]
-            @pivot_table[:show_error] = attributes["showError"] == "1" if attributes["showError"]
+            @pivot_table[:show_error] = Utils.true_text?(attributes["showError"]) if attributes["showError"]
             @pivot_table[:missing_caption] = attributes["missingCaption"] if attributes["missingCaption"]
-            @pivot_table[:show_missing] = attributes["showMissing"] != "0" if attributes["showMissing"]
+            @pivot_table[:show_missing] = !Utils.false_text?(attributes["showMissing"]) if attributes["showMissing"]
             @pivot_table[:tag] = attributes["tag"] if attributes["tag"]
             @pivot_table[:indent] = attributes["indent"]&.to_i if attributes["indent"]
-            @pivot_table[:published] = attributes["published"] == "1" if attributes["published"]
-            @pivot_table[:edit_data] = attributes["editData"] == "1" if attributes["editData"]
-            @pivot_table[:disable_field_list] = attributes["disableFieldList"] == "1" if attributes["disableFieldList"]
-            @pivot_table[:visual_totals] = attributes["visualTotals"] != "0" if attributes["visualTotals"]
-            @pivot_table[:print_drill] = attributes["printDrill"] == "1" if attributes["printDrill"]
+            @pivot_table[:published] = Utils.true_text?(attributes["published"]) if attributes["published"]
+            @pivot_table[:edit_data] = Utils.true_text?(attributes["editData"]) if attributes["editData"]
+            @pivot_table[:disable_field_list] = Utils.true_text?(attributes["disableFieldList"]) if attributes["disableFieldList"]
+            @pivot_table[:visual_totals] = !Utils.false_text?(attributes["visualTotals"]) if attributes["visualTotals"]
+            @pivot_table[:print_drill] = Utils.true_text?(attributes["printDrill"]) if attributes["printDrill"]
             @pivot_table[:created_version] = attributes["createdVersion"]&.to_i if attributes["createdVersion"]
             @pivot_table[:updated_version] = attributes["updatedVersion"]&.to_i if attributes["updatedVersion"]
             @pivot_table[:min_refreshable_version] = attributes["minRefreshableVersion"]&.to_i if attributes["minRefreshableVersion"]
@@ -1693,23 +1693,23 @@ module Xlsxrb
               @pivot_table[key] = %w[1 true].include?(attributes[attr])
             end
             mff = attributes["multipleFieldFilters"]
-            @pivot_table[:multiple_field_filters] = mff != "0" unless mff.nil?
+            @pivot_table[:multiple_field_filters] = !Utils.false_text?(mff) unless mff.nil?
             sdr = attributes["showDrill"]
-            @pivot_table[:show_drill] = sdr != "0" unless sdr.nil?
+            @pivot_table[:show_drill] = !Utils.false_text?(sdr) unless sdr.nil?
             sdt = attributes["showDataTips"]
-            @pivot_table[:show_data_tips] = sdt != "0" unless sdt.nil?
+            @pivot_table[:show_data_tips] = !Utils.false_text?(sdt) unless sdt.nil?
             edr = attributes["enableDrill"]
-            @pivot_table[:enable_drill] = edr != "0" unless edr.nil?
+            @pivot_table[:enable_drill] = !Utils.false_text?(edr) unless edr.nil?
             smpt = attributes["showMemberPropertyTips"]
-            @pivot_table[:show_member_property_tips] = smpt != "0" unless smpt.nil?
+            @pivot_table[:show_member_property_tips] = !Utils.false_text?(smpt) unless smpt.nil?
             ipt = attributes["itemPrintTitles"]
-            @pivot_table[:item_print_titles] = ipt == "1" unless ipt.nil?
+            @pivot_table[:item_print_titles] = Utils.true_text?(ipt) unless ipt.nil?
             fpt = attributes["fieldPrintTitles"]
-            @pivot_table[:field_print_titles] = fpt == "1" unless fpt.nil?
+            @pivot_table[:field_print_titles] = Utils.true_text?(fpt) unless fpt.nil?
             pf = attributes["preserveFormatting"]
-            @pivot_table[:preserve_formatting] = pf != "0" unless pf.nil?
+            @pivot_table[:preserve_formatting] = !Utils.false_text?(pf) unless pf.nil?
             potd = attributes["pageOverThenDown"]
-            @pivot_table[:page_over_then_down] = potd == "1" unless potd.nil?
+            @pivot_table[:page_over_then_down] = Utils.true_text?(potd) unless potd.nil?
             pw = attributes["pageWrap"]
             @pivot_table[:page_wrap] = pw.to_i if pw
           when "location"
@@ -1727,19 +1727,19 @@ module Xlsxrb
             @inside_pivot_field = true
             @current_field = {}
             @current_field[:axis] = attributes["axis"] if attributes["axis"]
-            @current_field[:data_field] = true if attributes["dataField"] == "1"
+            @current_field[:data_field] = true if Utils.true_text?(attributes["dataField"])
             @current_field[:name] = attributes["name"] if attributes["name"]
-            @current_field[:show_all] = attributes["showAll"] != "0" if attributes["showAll"]
-            @current_field[:compact] = attributes["compact"] != "0" if attributes["compact"]
-            @current_field[:outline] = attributes["outline"] != "0" if attributes["outline"]
-            @current_field[:subtotal_top] = attributes["subtotalTop"] != "0" if attributes["subtotalTop"]
+            @current_field[:show_all] = !Utils.false_text?(attributes["showAll"]) if attributes["showAll"]
+            @current_field[:compact] = !Utils.false_text?(attributes["compact"]) if attributes["compact"]
+            @current_field[:outline] = !Utils.false_text?(attributes["outline"]) if attributes["outline"]
+            @current_field[:subtotal_top] = !Utils.false_text?(attributes["subtotalTop"]) if attributes["subtotalTop"]
             @current_field[:num_fmt_id] = attributes["numFmtId"]&.to_i if attributes["numFmtId"]
             @current_field[:sort_type] = attributes["sortType"] if attributes["sortType"]
             ds = attributes["defaultSubtotal"]
-            @current_field[:default_subtotal] = ds != "0" unless ds.nil?
-            @current_field[:insert_blank_row] = true if attributes["insertBlankRow"] == "1"
-            @current_field[:insert_page_break] = true if attributes["insertPageBreak"] == "1"
-            @current_field[:include_new_items_in_filter] = true if attributes["includeNewItemsInFilter"] == "1"
+            @current_field[:default_subtotal] = !Utils.false_text?(ds) unless ds.nil?
+            @current_field[:insert_blank_row] = true if Utils.true_text?(attributes["insertBlankRow"])
+            @current_field[:insert_page_break] = true if Utils.true_text?(attributes["insertPageBreak"])
+            @current_field[:include_new_items_in_filter] = true if Utils.true_text?(attributes["includeNewItemsInFilter"])
             @current_items = []
           when "items"
             @inside_items = true if @inside_pivot_field
@@ -1777,23 +1777,23 @@ module Xlsxrb
               psi = {}
               psi[:name] = attributes["name"] if attributes["name"]
               srh = attributes["showRowHeaders"]
-              psi[:show_row_headers] = srh == "1" unless srh.nil?
+              psi[:show_row_headers] = Utils.true_text?(srh) unless srh.nil?
               sch = attributes["showColHeaders"]
               unless sch.nil?
-                val = sch == "1"
+                val = Utils.true_text?(sch)
                 psi[:show_column_headers] = val
                 psi[:show_col_headers] = val
               end
               srs = attributes["showRowStripes"]
-              psi[:show_row_stripes] = srs == "1" unless srs.nil?
+              psi[:show_row_stripes] = Utils.true_text?(srs) unless srs.nil?
               scs = attributes["showColStripes"]
               unless scs.nil?
-                val = scs == "1"
+                val = Utils.true_text?(scs)
                 psi[:show_column_stripes] = val
                 psi[:show_col_stripes] = val
               end
               slc = attributes["showLastColumn"]
-              psi[:show_last_column] = slc == "1" unless slc.nil?
+              psi[:show_last_column] = Utils.true_text?(slc) unless slc.nil?
               @pivot_table[:pivot_table_style] = psi
             end
           end
@@ -1855,15 +1855,15 @@ module Xlsxrb
           case name
           when "pivotCacheDefinition"
             sd = attributes["saveData"]
-            @cache_definition[:save_data] = sd != "0" unless sd.nil?
+            @cache_definition[:save_data] = !Utils.false_text?(sd) unless sd.nil?
             er = attributes["enableRefresh"]
-            @cache_definition[:enable_refresh] = er != "0" unless er.nil?
+            @cache_definition[:enable_refresh] = !Utils.false_text?(er) unless er.nil?
             @cache_definition[:refreshed_by] = attributes["refreshedBy"] if attributes["refreshedBy"]
             @cache_definition[:refreshed_version] = attributes["refreshedVersion"]&.to_i if attributes["refreshedVersion"]
             @cache_definition[:created_version] = attributes["createdVersion"]&.to_i if attributes["createdVersion"]
             @cache_definition[:record_count] = attributes["recordCount"]&.to_i if attributes["recordCount"]
             om = attributes["optimizeMemory"]
-            @cache_definition[:optimize_memory] = om == "1" unless om.nil?
+            @cache_definition[:optimize_memory] = Utils.true_text?(om) unless om.nil?
           when "cacheSource"
             @cache_definition[:source_type] = attributes["type"] if attributes["type"]
           when "worksheetSource"
@@ -1883,7 +1883,7 @@ module Xlsxrb
           when "n"
             @current_shared_items << attributes["v"]&.to_f if @current_shared_items && attributes["v"]
           when "b"
-            @current_shared_items << (attributes["v"] == "1") if @current_shared_items
+            @current_shared_items << Utils.true_text?(attributes["v"]) if @current_shared_items
           when "m"
             @current_shared_items << nil if @current_shared_items
           end
@@ -1943,7 +1943,7 @@ module Xlsxrb
           when "n"
             @current_record << attributes["v"]&.to_f if @current_record && attributes["v"]
           when "b"
-            @current_record << (attributes["v"] == "1") if @current_record
+            @current_record << Utils.true_text?(attributes["v"]) if @current_record
           when "m"
             @current_record << nil if @current_record
           end

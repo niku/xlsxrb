@@ -324,7 +324,7 @@ module Xlsxrb
 
         def truthy_val?(attributes)
           val = attributes["val"]
-          val.nil? || (val != "0" && val.downcase != "false")
+          val.nil? || (!Utils.false_text?(val) && val.downcase != "false")
         end
 
         def parse_color(attributes)

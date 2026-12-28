@@ -203,6 +203,14 @@ module Xlsxrb
           }
         end
 
+        # Returns whether the text of a flag in a file is true, which a file writes as "1" or "true".
+        #: (String? text) -> bool
+        def true_text?(text) = %w[1 true].include?(text)
+
+        # Returns whether the text of a flag in a file is false, which a file writes as "0" or "false".
+        #: (String? text) -> bool
+        def false_text?(text) = %w[0 false].include?(text)
+
         # Converts a boolean to "1" or "0" for OOXML schema compliance.
         # Returns non-boolean values as-is.
         #: (untyped value) -> untyped

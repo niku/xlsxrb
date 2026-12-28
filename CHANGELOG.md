@@ -78,6 +78,7 @@
 - A `chart`, an `image`, or a `shape` that gives only where it starts, such as `chart(from_row: 20)`, ends after its start. A chart ended at row 15, before its start, and did not show, and an image or a shape raised `ArgumentError`. An end that is not given is as before for a start before it, and is otherwise 10 columns and 15 rows after the start for a chart, 5 and 10 for an image, and 5 and 5 for a shape.
 - A table without a style, which Excel shows as "None", is written without one after it is loaded. It was written with `TableStyleMedium2`. `style_info: false` makes such a table; it was not looked at.
 - A table without `name:` has the name that it is written with, such as "Table1", in the workbook that `Xlsxrb.build` returns. It was `nil` there, and "Table1" after loading.
+- A flag that a file writes as `true` or `false` is read as one written as `1` or `0`, and a flag of a chart without a value, such as `<c:smooth/>`, is read as true. Most flags of tables, pivot tables, conditional formats, data validations, sheet views, charts, and drawings were read only from the digits. The schema allows all of these forms, and Excel reads them.
 
 ## [0.3.6] - 2026-12-28
 
