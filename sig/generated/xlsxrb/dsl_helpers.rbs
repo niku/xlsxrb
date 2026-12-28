@@ -732,6 +732,13 @@ module Xlsxrb
     # : (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> Hash[Symbol, Float | Integer]
     def self.normalize_page_margins: (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> Hash[Symbol, Float | Integer]
 
+    # Returns the range that a keyword gives in place of +range+, the first argument of +context+, or
+    # +range+ when the keyword is not given. Two ranges that differ warn.
+    #
+    # @api private
+    # : (String range, untyped given, String context) { (untyped) -> String } -> String
+    def self.second_range: (String range, untyped given, String context) { (untyped) -> String } -> String
+
     # Normalizes table options hash.
     #
     # @param ref [String]

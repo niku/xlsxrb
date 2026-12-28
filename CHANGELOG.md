@@ -33,6 +33,7 @@
 - A `conditional_format` in a stream with a `font:`, `fill:`, or `dxf:` that holds an unknown option or, in `dxf:`, a color that is none warns, and will raise `ArgumentError` in version 0.4.0, as `Xlsxrb.build` does. The stream left them out.
 - An unknown option in the Hash of `style_info:` of a `table` warns, and will be rejected in version 0.4.0. A stream left it out without a word, and `Xlsxrb.build` raised `ArgumentError` for it when the workbook was built.
 - `sheet_view` warns for a `workbook_view_id:` other than 0 and for a `zoom_scale_normal:`, `zoom_scale_page_layout_view:`, or `zoom_scale_sheet_layout_view:` of 1 to 9, which are not written. They will raise `ArgumentError` in version 0.4.0.
+- `table` and `protected_range` warn when the keyword `ref:` or `sqref:` gives another range than the first argument. It will raise `ArgumentError` in version 0.4.0.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -85,6 +86,7 @@
 - A sheet whose panes were split and then frozen in Excel is read with a `freeze_pane`, whose `state` is `:frozen_split`, and is written back so. It was read as a `split_pane` at a few twentieths of a point, and lost its frozen rows when it was written. A `split_pane` keeps the fraction of its distances.
 - The locks of a shape that are off (`locks_text: false`, `no_group: false`, `no_rotation: false`) are kept when a loaded workbook is written. The text of a shape read with `fLocksText="0"` was written as locked.
 - A cell of a built workbook holds the style that its row or column has as a number (`column_style: 0`), as the cell read back does. It held none when the workbook had no other styles.
+- `table` and `protected_range` check the range given as `ref:` or `sqref:` next to the first argument and raise `ArgumentError` for one that is none. They wrote it as it was, which gave a file that Excel does not open.
 
 ## [0.3.6] - 2026-12-28
 

@@ -1261,6 +1261,19 @@ module Xlsxrb
       Elements::AttributeTypes.check!(Elements::PageMargins, margins)
     end
 
+    # Returns the range that a keyword gives in place of +range+, the first argument of +context+, or
+    # +range+ when the keyword is not given. Two ranges that differ warn.
+    #
+    # @api private
+    #: (String range, untyped given, String context) { (untyped) -> String } -> String
+    def self.second_range(range, given, context)
+      return range if given.nil?
+
+      given = yield(given)
+      warn_unwritten_value("#{context} is given the range #{range} and the range #{given}") unless given == range
+      given
+    end
+
     # Normalizes table options hash.
     #
     # @param ref [String]
@@ -1273,7 +1286,8 @@ module Xlsxrb
     # @raise [ArgumentError] If +style_info:+ is a style name and +style:+ is given too.
     #: (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options(ref, columns:, name: nil, display_name: nil, style: nil, **opts)
-      ref = range_ref!(ref, context: "table")
+      ref = second_range(range_ref!(ref, context: "table"), opts[:ref], "table") { |given| range_ref!(given, context: "table") }
+      opts = opts.except(:ref)
       opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table").compact
       # The flag shows the row, so there is one unless its number is given.
       opts[:totals_row_count] ||= 1 if opts[:totals_row_shown]

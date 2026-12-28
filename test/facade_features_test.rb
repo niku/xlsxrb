@@ -5256,6 +5256,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a second range given as a keyword is checked, and warned for when it differs" do
+    calls = {
+      "table" => ->(s, range) { s.table("A1:B2", columns: %w[a b], ref: range) },
+      "protected_range" => ->(s, range) { s.protected_range("n", "A1:B2", sqref: range) }
+    }
+    calls.each do |method, call|
+      write = ->(range) { ->(w) { w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.row([1, 2]) || call.call(s, range) } } }
+      [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |path|
+        assert_equal([], option_warnings { path.call(write.call("$A$1:$B$2")) })
+        assert_equal(["#{method} is given the range A1:B2 and the range A1:B3. It will raise ArgumentError in version 0.4.0."],
+                     option_warnings { path.call(write.call("A1:B3")) })
+        error = assert_raise(ArgumentError) { path.call(write.call("x")) }
+        assert_equal("Invalid #{method} range: \"x\"", error.message)
+      end
+    end
+  end
+
   test "a range among the attributes of a value object stays one in to_h" do
     assert_equal({ manager: 1..2 }, Xlsxrb::Elements::AppProperties.new(manager: 1..2).to_h)
     assert_equal({ titles_of_parts: [1..2, { a: 1 }] }, Xlsxrb::Elements::AppProperties.new(titles_of_parts: [1..2, Struct.new(:a).new(1)]).to_h)

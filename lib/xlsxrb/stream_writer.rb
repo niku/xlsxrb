@@ -3385,10 +3385,13 @@ module Xlsxrb
 
     def _sheet_protected_range(name, sqref, password: nil, **opts)
       sheet if @current_sheet.nil?
-      entry = { name: name.to_s, sqref: DslHelpers.sqref!(sqref, context: "protected_range") }
+      sqref = DslHelpers.second_range(DslHelpers.sqref!(sqref, context: "protected_range"), opts[:sqref], "protected_range") do |given|
+        DslHelpers.sqref!(given, context: "protected_range")
+      end
+      entry = { name: name.to_s, sqref: sqref }
       ExcelInput.check_protected_range(name.to_s, @current_protected_ranges) if @strict_excel_mode
       entry[:password] = password if password
-      entry.merge!(opts) unless opts.empty?
+      entry.merge!(opts.except(:sqref))
       @current_protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
       nil
     end
