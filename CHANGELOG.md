@@ -33,6 +33,7 @@
 - `sparkline_group` and `Elements::SparklineGroup` have `min_axis_type`, `max_axis_type`, `display_x_axis`, `display_hidden`, and `right_to_left`, which reading a file lost. A builder sets the type `:custom` for `manual_min:` and `manual_max:` and shows the axis that `color_axis:` colors; Excel ignored these three without them.
 - `header_footer_image` and `Elements::HeaderFooterImage` have `width` and `height` in points, which are read from a file. Without them an image fits into 72 by 36 points with its proportions; it was stretched to that size, also when a file with another size was read and written.
 - `Xlsxrb.write` takes the block variable of an `Enumerator`, such as the body of a web response.
+- `Elements::Workbook#defined_name` takes `scope:`, as `defined_name` of a builder does, and finds the names that Excel defines without their prefix, such as `"Print_Area"` for `"_xlnm.Print_Area"`, as its documentation showed.
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.

@@ -391,19 +391,23 @@ module Xlsxrb
       #
       # @example
       #   wb.defined_name("SalesTotal")
-      #   wb.defined_name("Print_Area", sheet: "Sheet1")
+      #   wb.defined_name("Print_Area", scope: "Sheet1")
       #
-      # @param name [String, Symbol] The defined name.
-      # @param sheet [String, Symbol, Integer, nil] Optional sheet name or 0-based index.
+      # @param name [String, Symbol] The defined name. One that Excel defines, such as Print_Area, is found
+      #   without the prefix `_xlnm.` that a file gives it.
+      # @param scope [String, Symbol, Integer, nil] Optional name or 0-based index of the sheet that the name is
+      #   local to, or :workbook, as `defined_name` of a builder takes it.
+      # @param sheet [String, Symbol, Integer, nil] Another name of `scope`.
       # @return [Elements::DefinedName, nil]
       # @api public
-      #: (String | Symbol name, ?sheet: (String | Symbol | Integer)?) -> Elements::DefinedName?
-      def defined_name(name, sheet: nil)
+      #: (String | Symbol name, ?sheet: (String | Symbol | Integer)?, ?scope: (String | Symbol | Integer)?) -> Elements::DefinedName?
+      def defined_name(name, sheet: nil, scope: nil)
+        sheet = scope unless scope.nil? || scope == :workbook
         sheet_idx = case sheet
                     when Integer then sheet
                     when String, Symbol then find_index { |candidate| candidate.name == sheet.to_s }
                     end
-        named = defined_names.select { |defined| defined.name == name.to_s }
+        named = [name.to_s, "_xlnm.#{name}"].lazy.map { |text| defined_names.select { |defined| defined.name == text } }.find(&:any?) || EMPTY_ARRAY
         named.find { |defined| defined.local_sheet_id == sheet_idx } || (named.first unless sheet_idx)
       end
 

@@ -8700,6 +8700,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "defined_name of a workbook takes scope: and finds the names of Excel without their prefix" do
+    workbook = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.print_area = "A1:B2"
+      end
+      w.defined_name("Total", "S!A1")
+      w.defined_name("Total", "S!B1", scope: "S")
+    end
+    [workbook, Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))].each do |book|
+      area = book.defined_name("_xlnm.Print_Area", sheet: "S")
+      assert_not_nil(area)
+      assert_equal([area, area, area], [book.defined_name("Print_Area"), book.defined_name(:Print_Area, scope: "S"), book.defined_name("Print_Area", sheet: 0)])
+      assert_equal(["S!A1", "S!A1", "S!B1", "S!B1"], [{}, { scope: :workbook }, { scope: :S }, { scope: 0 }].map { |options| book.defined_name("Total", **options).value.delete("$'") })
+      assert_nil(book.defined_name("Print_Titles"))
+      assert_nil(book.defined_name("Total", scope: "None")&.local_sheet_id)
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
