@@ -875,8 +875,8 @@ module Xlsxrb
         workbook_properties: @workbook_properties,
         workbook_view: wb_view,
         calc_properties: @calc_properties,
-        core_properties: @core_properties.reject { |_name, value| value == "" },
-        app_properties: @app_properties.reject { |name, value| %i[heading_pairs titles_of_parts].include?(name) && [false, {}, []].include?(value) },
+        core_properties: DslHelpers.written_core_properties(@core_properties),
+        app_properties: DslHelpers.written_app_properties(@app_properties),
         custom_properties: @custom_properties,
         workbook_protection: @workbook_protection
       )
@@ -906,18 +906,11 @@ module Xlsxrb
       sheet.with(**updates)
     end
 
-    # The options of a shape that say no more than their absence when they are off or empty.
-    SHAPE_OPTIONS_OFF = %i[
-      hidden published macro textlink adjust_values text_font text_end_para_rpr
-    ].freeze
-    private_constant :SHAPE_OPTIONS_OFF
-
     # A shape without the options that are off or empty, which a loaded shape does not have.
     #: (Elements::Shape shape) -> Elements::Shape
     def written_shape(shape)
       held = shape.to_h
-      written = held.reject { |name, value| SHAPE_OPTIONS_OFF.include?(name) && [false, "", {}, []].include?(value) }
-      %i[f_locks_text no_grp no_rot].each { |name| written[name] = false if written[name].eql?(0) }
+      written = DslHelpers.written_shape(held)
       written == held ? shape : Elements::Shape.new(**written)
     end
 

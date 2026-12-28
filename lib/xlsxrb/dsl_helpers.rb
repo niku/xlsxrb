@@ -1932,6 +1932,38 @@ module Xlsxrb
       part.with(**unwritten.transform_values { nil })
     end
 
+    # The options of a shape that say no more than their absence when they are off or empty.
+    SHAPE_OPTIONS_OFF = %i[
+      hidden published macro textlink adjust_values text_font text_end_para_rpr
+    ].freeze
+    private_constant :SHAPE_OPTIONS_OFF
+
+    # Returns the options of a shape without the ones that are off or empty, which a loaded shape does not have.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
+    def self.written_shape(shape)
+      written = shape.reject { |name, value| SHAPE_OPTIONS_OFF.include?(name) && [false, "", {}, []].include?(value) }
+      %i[f_locks_text no_grp no_rot].each { |name| written[name] = false if written[name].eql?(0) }
+      written
+    end
+
+    # Returns the core properties of a workbook without empty texts, which a loaded workbook does not have.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] properties) -> Hash[Symbol, untyped]
+    def self.written_core_properties(properties)
+      properties.reject { |_name, value| value == "" }
+    end
+
+    # Returns the properties of the application without empty lists.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] properties) -> Hash[Symbol, untyped]
+    def self.written_app_properties(properties)
+      properties.reject { |name, value| %i[heading_pairs titles_of_parts].include?(name) && [false, {}, []].include?(value) }
+    end
+
     # Returns a frozen copy of the options of a style, whose nested Hashes are copies, too.
     #
     # @api private
@@ -5948,6 +5980,8 @@ module Xlsxrb
     #: (Symbol group, Hash[Symbol, untyped] options) -> untyped
     def self.conditional_format_style(group, options)
       problem = rule_format_problem({ dxf: { group => options } })
+      # A line of a border is also given by its number, which only the options of a style are read with.
+      problem ||= "a numbered line" if group == :border && options.values.any? { |side| side.is_a?(Hash) && side[:style].is_a?(Integer) }
       taken = StyleBuilder::NESTED_OPTION_KEYS.fetch(group)
       return StyleBuilder.new.tap { |style| style.border = options }.border if problem && group == :border && (options.keys - taken).empty?
 
@@ -7739,7 +7773,7 @@ module Xlsxrb
     def self.check_pivot_table_shapes!(options)
       PIVOT_TABLE_SHAPES.each do |key, (kinds, held, form)|
         value = options[key]
-        next if value.nil? || (kinds.any? { |kind| value.is_a?(kind) } && (value.is_a?(Hash) ? value.values : value).all? { |item| item.nil? || item.is_a?(held) })
+        next if value.nil? || (kinds.any? { |kind| value.is_a?(kind) } && (value.is_a?(Hash) ? value.values : value).all? { |item| (item.nil? && key != :fields) || item.is_a?(held) })
 
         raise ArgumentError, "pivot_table #{key}: takes #{form}, got #{value.inspect}"
       end
@@ -7833,7 +7867,7 @@ module Xlsxrb
       check_pivot_table_shapes!({ **opts, items: items })
       reject_value("pivot_table field_names", "an Array of names", field_names) unless field_names.nil? || field_names.is_a?(Array)
       opts[:pivot_table_style] = normalize_pivot_table_style(opts.fetch(:pivot_table_style)) if opts.key?(:pivot_table_style)
-      source_ref = pivot_source_ref!(source_ref)
+      source_ref = second_range(pivot_source_ref!(source_ref), opts.delete(:source_ref), "pivot_table") { |given| pivot_source_ref!(given) }
       field_names ||= pivot_header_names(source_ref, &header) if header
       targets = { ref: ref, **opts.slice(:dest_ref, :destination) }.compact.to_h { |key, range| [key, range_ref!(range, context: "pivot_table #{key}")] }
       ref = targets.delete(:ref)

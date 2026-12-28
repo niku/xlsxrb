@@ -2429,14 +2429,16 @@ module Xlsxrb
       wb_view[:active_sheet_index] = @active_sheet unless @active_sheet.nil?
       wb_view[:first_sheet_index] = @first_sheet unless @first_sheet.nil?
 
+      core_properties = DslHelpers.written_core_properties(@core_properties)
+      app_properties = DslHelpers.written_app_properties(@app_properties)
       wb_writer = Ooxml::WorkbookWriter.new(
         sheets: @sheets,
         shared_strings: @sst,
         shared_strings_index: @sst_index,
         styles: styles_definition,
         defined_names: resolved_names.empty? ? nil : resolved_names,
-        core_properties: @core_properties.empty? ? nil : @core_properties,
-        app_properties: @app_properties.empty? ? nil : @app_properties,
+        core_properties: core_properties.empty? ? nil : core_properties,
+        app_properties: app_properties.empty? ? nil : app_properties,
         custom_properties: @custom_properties.empty? ? nil : @custom_properties,
         workbook_protection: @workbook_protection,
         workbook_properties: @workbook_properties,
@@ -3258,7 +3260,7 @@ module Xlsxrb
       )
       DslHelpers.validate_shape_parts!(shape_data)
       DslHelpers.validate_shape_line_options!(shape_data)
-      @current_shapes << DslHelpers.held_shape(shape_data, "shape")
+      @current_shapes << DslHelpers.written_shape(DslHelpers.held_shape(shape_data, "shape"))
       nil
     end
 

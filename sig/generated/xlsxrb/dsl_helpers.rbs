@@ -1058,6 +1058,27 @@ module Xlsxrb
     # : (untyped part, ?Array[Symbol] names) -> untyped
     def self.without_defaults: (untyped part, ?Array[Symbol] names) -> untyped
 
+    # The options of a shape that say no more than their absence when they are off or empty.
+    SHAPE_OPTIONS_OFF: untyped
+
+    # Returns the options of a shape without the ones that are off or empty, which a loaded shape does not have.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
+    def self.written_shape: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
+
+    # Returns the core properties of a workbook without empty texts, which a loaded workbook does not have.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] properties) -> Hash[Symbol, untyped]
+    def self.written_core_properties: (Hash[Symbol, untyped] properties) -> Hash[Symbol, untyped]
+
+    # Returns the properties of the application without empty lists.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] properties) -> Hash[Symbol, untyped]
+    def self.written_app_properties: (Hash[Symbol, untyped] properties) -> Hash[Symbol, untyped]
+
     # Returns a frozen copy of the options of a style, whose nested Hashes are copies, too.
     #
     # @api private

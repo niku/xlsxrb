@@ -6676,4 +6676,37 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { Xlsxrb.build(default_font: "", strict_excel_mode: false) { |w| w.sheet("S") } })
     assert_equal(font.scan("is empty").size, capture_warnings { Xlsxrb.write(default_font: "") { |w| w.sheet("S") } }.scan("is empty").size)
   end
+
+  test "an empty text or list gives the same file in a build and in a stream" do
+    write = lambda do |w|
+      w.core_properties(category: "", title: "T")
+      w.app_properties(heading_pairs: [], titles_of_parts: [])
+      w.sheet("S") do |s|
+        s.row([1])
+        s.shape(text: "a", macro: "", text_link: "", font: {}, published: false)
+      end
+    end
+    files = [Xlsxrb.write(Xlsxrb.build(&write)), Xlsxrb.write(&write)]
+    core, drawing = ["docProps/core.xml", "xl/drawings/drawing1.xml"].map { |part| files.map { |file| read_part(file, part) } }
+    assert_equal([1, 1], core.map { |xml| xml.scan(/<cp:|<dc:/).size - 1 })
+    assert_equal(drawing[0], drawing[1])
+    assert_not_match(/macro=|textlink=|fPublished=/, drawing[1])
+    assert_equal([nil, nil], files.map { |file| Xlsxrb::Ooxml::ZipReader.open(StringIO.new(file), &:read_all)["docProps/app.xml"] })
+  end
+
+  test "a line of the border of a conditional format is given by its number as in a style" do
+    border = ->(sides) { Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :expression, formulas: ["TRUE"], dxf: { border: sides }) } }.styles.differential_formats.first.border }
+    assert_equal(%i[thin double], border.call({ left: { style: 1 }, top: { style: 6 } }).then { |held| [held.left.style, held.top.style] })
+    assert_equal(border.call({ left: :thin }), border.call({ left: { style: 1 } }))
+  end
+
+  test "source_ref: of a pivot table is checked like the argument" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    pivot = ->(options) { sheet_notes(before_rows: false) { |s| s.pivot_table("A1:B3", row_fields: [0], data_fields: [1], **options) } }
+    assert_equal([], pivot.call({ source_ref: :"A1:B3" }))
+    assert_equal(["pivot_table is given the range A1:B3 and the range A1:B2."], pivot.call({ source_ref: "A1:B2" }))
+    assert_equal("Invalid pivot_table source_ref: 1", pivot.call({ source_ref: 1 }))
+    assert_match(/\Apivot_table fields: takes an Array of Hashes/, pivot.call({ fields: [nil] }))
+  end
 end

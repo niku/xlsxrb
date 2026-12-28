@@ -155,6 +155,9 @@
 - A number format that Excel does not open warns also in a build when it is given to `style` of a sheet or in an inline style of a cell, a row, or a column.
 - Giving many columns to `column` takes linear time: 16,384 columns took 4 seconds.
 - Setters of options, such as `core_properties=` and `page_margins=`, raise `ArgumentError` with what they take when they are given something else. They raised `NoMethodError` or `TypeError`.
+- An empty core property, an empty list of the application properties, and an empty `macro:`, `text_link:`, or `font:` of a shape are left out in a stream as they are in a build.
+- `dxf: { border: { left: { style: 1 } } }` of a conditional format writes the line that the number stands for. It wrote the number, which is no value of the file format.
+- `source_ref:` given to `pivot_table` next to its first argument is checked like it, and warns when the two differ. A value of another kind raised `NoMethodError` when the file was written.
 
 ## [0.3.6] - 2026-12-28
 

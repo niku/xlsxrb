@@ -420,9 +420,6 @@ module Xlsxrb
     # : (Elements::Worksheet sheet) -> Elements::Worksheet
     def with_written_settings: (Elements::Worksheet sheet) -> Elements::Worksheet
 
-    # The options of a shape that say no more than their absence when they are off or empty.
-    SHAPE_OPTIONS_OFF: untyped
-
     # A shape without the options that are off or empty, which a loaded shape does not have.
     # : (Elements::Shape shape) -> Elements::Shape
     def written_shape: (Elements::Shape shape) -> Elements::Shape
