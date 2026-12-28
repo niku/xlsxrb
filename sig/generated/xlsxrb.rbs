@@ -878,14 +878,20 @@ module Xlsxrb
   # : (String? sheet_xml, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?relationships: Array[Hash[Symbol, untyped]]?) -> Array[Elements::HeaderFooterImage]
   private def self.resolve_header_footer_images: (String? sheet_xml, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?relationships: Array[Hash[Symbol, untyped]]?) -> Array[Elements::HeaderFooterImage]
 
-  # : (Array[untyped]? defined_names, String? sheet_name, Integer? sheet_index) -> String?
-  private def self.extract_sheet_print_area: (Array[untyped]? defined_names, String? sheet_name, Integer? sheet_index) -> String?
+  # : (Hash[untyped, [Integer, String?]] places, String? sheet_name, Integer? sheet_index) -> String?
+  private def self.extract_sheet_print_area: (Hash[untyped, [ Integer, String? ]] places, String? sheet_name, Integer? sheet_index) -> String?
 
-  # : (Array[untyped]? defined_names, String? sheet_name, Integer? sheet_index) -> Elements::PrintTitles?
-  private def self.extract_sheet_print_titles: (Array[untyped]? defined_names, String? sheet_name, Integer? sheet_index) -> Elements::PrintTitles?
+  # : (Hash[untyped, [Integer, String?]] places, String? sheet_name, Integer? sheet_index) -> Elements::PrintTitles?
+  private def self.extract_sheet_print_titles: (Hash[untyped, [ Integer, String? ]] places, String? sheet_name, Integer? sheet_index) -> Elements::PrintTitles?
 
-  # : (untyped defined_name, String? sheet_name, Integer? sheet_index) -> bool
-  private def self.match_sheet_defined_name?: (untyped defined_name, String? sheet_name, Integer? sheet_index) -> bool
+  # Returns the text of the first name in +places+, as {print_name_places} returned them, that belongs to a sheet.
+  # : (Hash[untyped, [Integer, String?]] places, String? sheet_name, Integer? sheet_index) -> String?
+  private def self.names_of_sheet: (Hash[untyped, [ Integer, String? ]] places, String? sheet_name, Integer? sheet_index) -> String?
+
+  # Returns the places and the texts of the defined names +name+ by the index and by the name of the sheet that
+  # each belongs to. Names without an index belong to the sheet that their text refers to.
+  # : (Array[untyped]? defined_names, String name) -> Hash[untyped, [Integer, String?]]
+  private def self.print_name_places: (Array[untyped]? defined_names, String name) -> Hash[untyped, [ Integer, String? ]]
 
   # Builds the rows of a sheet, and attaches the hyperlinks and the comments to their cells.
   # : (Array[untyped] raw_rows, Hash[String, untyped]? hyperlinks, (Array[untyped] | Hash[String, untyped]) comments, (Array[untyped] | Hash[String, untyped]) threaded_comments, untyped styles, date1904: bool, type_cast: bool) -> Array[Elements::Row]

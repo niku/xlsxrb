@@ -141,6 +141,8 @@ module Xlsxrb
       def write_complex_cell: (untyped buf, untyped col_ref, untyped row_num_str, untyped value, untyped style_id, untyped sst, untyped sst_index) -> untyped
 
       # Returns the index of a text in the shared strings, adding it when it is not there yet.
+      # Every cell of a sheet can have the same long text, and a Hash reads a text to its end for each
+      # lookup, so a long one is known by the object it is after the first time.
       def shared_string_index: (untyped value, untyped sst_index, untyped sst) -> untyped
 
       # Returns the text of a whole number of a cell.

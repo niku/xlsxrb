@@ -432,8 +432,8 @@ module Xlsxrb
       # : (untyped index, Integer styled, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
       private def self.validate_style_index_into: (untyped index, Integer styled, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
-      # : (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled, Hash[untyped, bool] shared) -> void
-      private def self.validate_cell_into: (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled, Hash[untyped, bool] shared) -> void
+      # : (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled, Hash[untyped, bool] shared, Hash[Elements::RichText, Array[String]] rich_texts) -> void
+      private def self.validate_cell_into: (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled, Hash[untyped, bool] shared, Hash[Elements::RichText, Array[String]] rich_texts) -> void
 
       private
 

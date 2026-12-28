@@ -689,10 +689,7 @@ module Xlsxrb
               raise ArgumentError, "Invalid cell value type or value: #{value.class} for value #{value.inspect}" unless value.is_a?(Xlsxrb::Elements::RichText)
 
               if sst_index
-                idx = (sst_index[value] ||= begin
-                  sst << value
-                  sst.size - 1
-                end)
+                idx = shared_string_index(value, sst_index, sst)
                 idx_str = idx < 65_536 ? INTEGER_STRINGS[idx] : idx.to_s
                 buf << "<c r=\"#{col_ref}#{row_num_str}\" t=\"s\"><v>#{idx_str}</v></c>"
               elsif value.is_a?(Xlsxrb::Elements::RichText)
@@ -1058,8 +1055,16 @@ module Xlsxrb
       end
 
       # Returns the index of a text in the shared strings, adding it when it is not there yet.
+      # Every cell of a sheet can have the same long text, and a Hash reads a text to its end for each
+      # lookup, so a long one is known by the object it is after the first time.
       def shared_string_index(value, sst_index, sst)
-        sst_index[value] || (sst && (sst_index[value] = sst.push(value).size - 1))
+        long_texts = (@long_texts ||= {}.compare_by_identity) unless value.is_a?(String) && value.bytesize < 1024
+        known = long_texts[value] if long_texts
+        return known if known
+
+        index = sst_index[value] || (sst && (sst_index[value] = sst.push(value).size - 1))
+        long_texts[value] = index if long_texts && index
+        index
       end
 
       # Returns the text of a whole number of a cell.

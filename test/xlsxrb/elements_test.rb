@@ -7253,6 +7253,9 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Cell._parse_ref reads column letters in either case and a row without a leading zero" do
     parse = Xlsxrb::Elements::Cell.method(:_parse_ref)
+    # No text of more than 32 characters is a reference.
+    assert_equal([[0, 0], nil], [parse.call("A1"), parse.call("A1#{"0" * 31}")])
+    assert_equal([(10**30) - 1, 0], parse.call("A1#{"0" * 30}"))
     assert_equal([[0, 0], [0, 25], [0, 25], [9, 26], [11, 27], [1_048_575, 16_383]], %w[A1 Z1 z1 aA10 Ab12 XFD1048576].map(&parse))
     # The bytes just outside A-Z and a-z are not letters.
     ["", "A", "1", "A0", "A01", "A1B", "A-1", "A 1", "@1", "[1", "`1", "{1", "\u00C01", "A\uFF11"].each do |ref|
@@ -7645,6 +7648,8 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Cell._column_index reads letters and indexes given as Integers, Strings, or Symbols" do
     read = ->(column) { Xlsxrb::Elements::Cell._column_index(column) }
+    assert_equal([0, 26**32], [read.call("A"), read.call("A" * 32).then { |index| (index * 25) + 26 }])
+    assert_raise(ArgumentError) { read.call("A" * 33) }
     { 0 => 0, 5 => 5, "010" => 10, "5": 5, "A" => 0, "aB" => 27, xfd: 16_383 }.each { |column, index| assert_equal(index, read.call(column), column.inspect) }
     { -1 => -1, "-2" => -2 }.each { |column, index| assert_raise(ArgumentError.new("Column index must be >= 0, got #{index}")) { read.call(column) } }
     ["", "A1", "1A", "A\n", "5\n", :-, nil, 1.0].each { |column| assert_raise(ArgumentError.new("Invalid column letter: #{column.inspect}")) { read.call(column) } }

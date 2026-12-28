@@ -826,7 +826,7 @@ module Xlsxrb
           index = letter
         when String, Symbol
           text = letter.to_s
-          return calculate_column_index(text.upcase) if text.match?(/\A[a-zA-Z]+\z/)
+          return calculate_column_index(text.upcase) if text.match?(/\A[a-zA-Z]{1,32}\z/)
 
           index = text.to_i if text.match?(/\A-?\d+\z/)
         end
@@ -878,12 +878,19 @@ module Xlsxrb
       end
       private_class_method :_slice_endpoint
 
+      # The length up to which a text is read as a cell reference. "XFD1048576" is the last one of a sheet.
+      MAX_REF_LENGTH = 32
+      private_constant :MAX_REF_LENGTH
+
       # @api private
       def self._parse_ref(ref)
         return nil unless ref
 
         bytes = ref.b
         len = bytes.bytesize
+        # Reading the number of a text of any length takes time proportional to the square of its length.
+        return nil if len > MAX_REF_LENGTH
+
         col = 0
         i = 0
         while i < len

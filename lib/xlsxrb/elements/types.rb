@@ -1083,6 +1083,8 @@ module Xlsxrb
           else raise ArgumentError, "a run must be an Elements::RichTextRun or a Hash (got #{run.inspect})"
           end
         end
+        # A file can use one long text in every cell, so the text is put together once.
+        @text = @runs.join.freeze
         freeze
       end
 
@@ -1131,11 +1133,11 @@ module Xlsxrb
 
       # Returns concatenated plain text of all runs.
       #
-      # @return [String]
+      # @return [String] The text, which is frozen.
       # @api public
       #: () -> String
       def to_s
-        runs.join
+        @text
       end
 
       # Returns the runs, each as the Hash {Elements::RichTextRun#to_h} returns.

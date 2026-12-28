@@ -833,6 +833,8 @@ module Xlsxrb
           when Array
             last = -1
             shared = {} #: Hash[untyped, bool]
+            # A file can use one long rich text in every cell, so each text is checked once.
+            rich_texts = {}.compare_by_identity #: Hash[Elements::RichText, Array[String]]
             rows.each do |row|
               at_row = at.merge(row_index: row.index)
               if row.index.is_a?(Integer)
@@ -847,7 +849,7 @@ module Xlsxrb
               case cells = row.cells
               when Array
                 validate_cell_places_into(row.index, cells, at_row, errs)
-                cells.each { |cell| validate_cell_into(cell, at_row.merge(column_index: cell.column_index), errs, styled, shared) }
+                cells.each { |cell| validate_cell_into(cell, at_row.merge(column_index: cell.column_index), errs, styled, shared, rich_texts) }
               end
             end
           end
@@ -881,13 +883,14 @@ module Xlsxrb
           errs << error("style_index #{index} is not in the styles of the workbook (0..#{styled - 1})", **at) if index.is_a?(Integer) && !index.between?(0, styled - 1)
         end
 
-        #: (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled, Hash[untyped, bool] shared) -> void
-        def validate_cell_into(cell, at, errs, styled, shared)
+        #: (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled, Hash[untyped, bool] shared, Hash[Elements::RichText, Array[String]] rich_texts) -> void
+        def validate_cell_into(cell, at, errs, styled, shared, rich_texts)
           # Cells read from a file are created without validation.
           cell_errors = cell.errors.empty? ? Cell.validate(cell.row_index, cell.column_index, cell.value) : cell.errors
           cell_errors.each { |err| errs << err.with(**at) }
           validate_style_index_into(cell.style_index, styled, at, errs)
-          DslHelpers.enum_problems(cell.value).each { |problem| errs << error(problem, **at) } if cell.value.is_a?(RichText)
+          value = cell.value
+          (rich_texts[value] ||= DslHelpers.enum_problems(value)).each { |problem| errs << error(problem, **at) } if value.is_a?(RichText)
           formula = cell.formula || cell.value
           case formula
           when Formula

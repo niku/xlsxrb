@@ -1018,6 +1018,7 @@ module Xlsxrb
       wb_parsed = number_worksheets(wb_parsed, worksheets)
       is_date1904 = wb_parsed[:date1904]
       defined_names = wb_parsed[:defined_names]
+      print_areas, print_titles = %w[_xlnm.Print_Area _xlnm.Print_Titles].map { |name| print_name_places(defined_names, name) }
 
       persons_loaded = false
       persons_map_cache = nil
@@ -1032,8 +1033,8 @@ module Xlsxrb
       sheets = worksheets.each_with_index.map do |(sheet_info, sheet_path), current_sheet_idx|
         sheet_xml = zip_reader.read_entry(sheet_path)
         sheet_name = sheet_info[:name]
-        pa = extract_sheet_print_area(defined_names, sheet_name, current_sheet_idx)
-        pt = extract_sheet_print_titles(defined_names, sheet_name, current_sheet_idx)
+        pa = extract_sheet_print_area(print_areas, sheet_name, current_sheet_idx)
+        pt = extract_sheet_print_titles(print_titles, sheet_name, current_sheet_idx)
 
         build_worksheet(
           sheet_name,
@@ -1426,10 +1427,11 @@ module Xlsxrb
                     end
 
     # Auto-generate _xlnm.Print_Area and _xlnm.Print_Titles from worksheet definitions if not already present
+    given = defined_names.to_set { |dn| [dn[:name], dn[:local_sheet_id] || dn[:local_sheet_name]] }
     workbook.sheets.each_with_index do |ws, idx|
       sheet_name = ws.name || "Sheet#{idx + 1}"
-      defined_names << { name: "_xlnm.Print_Area", value: DslHelpers.print_area_formula(sheet_name, ws.print_area), local_sheet_id: idx } if ws.respond_to?(:print_area) && ws.print_area && defined_names.none? { |dn| dn[:name] == "_xlnm.Print_Area" && (dn[:local_sheet_id] == idx || dn[:local_sheet_name] == sheet_name) }
-      next unless ws.respond_to?(:print_titles) && ws.print_titles && defined_names.none? { |dn| dn[:name] == "_xlnm.Print_Titles" && (dn[:local_sheet_id] == idx || dn[:local_sheet_name] == sheet_name) }
+      defined_names << { name: "_xlnm.Print_Area", value: DslHelpers.print_area_formula(sheet_name, ws.print_area), local_sheet_id: idx } if ws.respond_to?(:print_area) && ws.print_area && !given.include?(["_xlnm.Print_Area", idx]) && !given.include?(["_xlnm.Print_Area", sheet_name])
+      next unless ws.respond_to?(:print_titles) && ws.print_titles && !given.include?(["_xlnm.Print_Titles", idx]) && !given.include?(["_xlnm.Print_Titles", sheet_name])
 
       pt = ws.print_titles
       pt = pt.to_h if pt.is_a?(Elements::MetadataRecord)
@@ -3020,33 +3022,17 @@ module Xlsxrb
       end
     end
 
-    #: (Array[untyped]? defined_names, String? sheet_name, Integer? sheet_index) -> String?
-    def extract_sheet_print_area(defined_names, sheet_name, sheet_index)
-      return nil unless defined_names && !defined_names.empty?
-
-      dn = defined_names.find do |d|
-        d_name = d.respond_to?(:name) ? d.name : (d[:name] || d["name"])
-        d_name == "_xlnm.Print_Area" && match_sheet_defined_name?(d, sheet_name, sheet_index)
-      end
-      return nil unless dn
-
-      val = dn.respond_to?(:value) ? dn.value : (dn[:value] || dn["value"])
+    #: (Hash[untyped, [Integer, String?]] places, String? sheet_name, Integer? sheet_index) -> String?
+    def extract_sheet_print_area(places, sheet_name, sheet_index)
+      val = names_of_sheet(places, sheet_name, sheet_index)
       return nil unless val && !val.empty?
 
       DslHelpers.reference_areas(val).join(",")
     end
 
-    #: (Array[untyped]? defined_names, String? sheet_name, Integer? sheet_index) -> Elements::PrintTitles?
-    def extract_sheet_print_titles(defined_names, sheet_name, sheet_index)
-      return nil unless defined_names && !defined_names.empty?
-
-      dn = defined_names.find do |d|
-        d_name = d.respond_to?(:name) ? d.name : (d[:name] || d["name"])
-        d_name == "_xlnm.Print_Titles" && match_sheet_defined_name?(d, sheet_name, sheet_index)
-      end
-      return nil unless dn
-
-      val = dn.respond_to?(:value) ? dn.value : (dn[:value] || dn["value"])
+    #: (Hash[untyped, [Integer, String?]] places, String? sheet_name, Integer? sheet_index) -> Elements::PrintTitles?
+    def extract_sheet_print_titles(places, sheet_name, sheet_index)
+      val = names_of_sheet(places, sheet_name, sheet_index)
       return nil unless val && !val.empty?
 
       rows = nil
@@ -3064,29 +3050,28 @@ module Xlsxrb
       Elements::PrintTitles.new(rows: rows, columns: cols)
     end
 
-    #: (untyped defined_name, String? sheet_name, Integer? sheet_index) -> bool
-    def match_sheet_defined_name?(defined_name, sheet_name, sheet_index)
-      d_id = if defined_name.respond_to?(:local_sheet_id)
-               defined_name.local_sheet_id
-             else
-               defined_name[:local_sheet_id] || defined_name["local_sheet_id"]
-             end
-      d_name = if defined_name.respond_to?(:local_sheet_name)
-                 defined_name.local_sheet_name
-               else
-                 defined_name[:local_sheet_name] || defined_name["local_sheet_name"] ||
-                   (defined_name.respond_to?(:sheet) ? defined_name.sheet : defined_name[:sheet])
-               end
-      d_val = defined_name.respond_to?(:value) ? defined_name.value : (defined_name[:value] || defined_name["value"])
+    # Returns the text of the first name in +places+, as {print_name_places} returned them, that belongs to a sheet.
+    #: (Hash[untyped, [Integer, String?]] places, String? sheet_name, Integer? sheet_index) -> String?
+    def names_of_sheet(places, sheet_name, sheet_index)
+      places.values_at(sheet_index, sheet_name).compact.min_by(&:first)&.last
+    end
 
-      return true if !d_id.nil? && !sheet_index.nil? && d_id.to_i == sheet_index
-      return true if d_name && sheet_name && d_name.to_s == sheet_name.to_s
+    # Returns the places and the texts of the defined names +name+ by the index and by the name of the sheet that
+    # each belongs to. Names without an index belong to the sheet that their text refers to.
+    #: (Array[untyped]? defined_names, String name) -> Hash[untyped, [Integer, String?]]
+    def print_name_places(defined_names, name)
+      places = {} #: Hash[untyped, [Integer, String?]]
+      defined_names&.each_with_index do |entry, place|
+        entry = entry.to_h
+        next unless entry[:name] == name
 
-      if d_id.nil? && sheet_name && d_val
-        quoted = Regexp.escape(sheet_name)
-        return true if d_val =~ /\A(?:'#{quoted}'|#{quoted})!/
+        text = entry[:value]
+        index = entry[:local_sheet_id]&.to_i
+        keys = [index, entry[:local_sheet_name]]
+        keys << (text[/\A'(.+?)'!/m, 1] || text[/\A([^'!][^!]*)!/m, 1]) if index.nil? && text
+        keys.compact.each { |key| places[key] ||= [place, text] }
       end
-      false
+      places
     end
 
     # Builds the rows of a sheet, and attaches the hyperlinks and the comments to their cells.

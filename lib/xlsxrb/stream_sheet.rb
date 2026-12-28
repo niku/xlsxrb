@@ -1185,7 +1185,7 @@ module Xlsxrb
       return @print_area if defined?(@print_area_resolved) && @print_area_resolved
 
       @print_area_resolved = true
-      @print_area ||= Xlsxrb.send(:extract_sheet_print_area, @defined_names, @name, @sheet_index).freeze
+      @print_area ||= Xlsxrb.send(:extract_sheet_print_area, Xlsxrb.send(:print_name_places, @defined_names, "_xlnm.Print_Area"), @name, @sheet_index).freeze
     end
 
     # Returns print titles configuration for this worksheet, or nil if unset.
@@ -1197,7 +1197,7 @@ module Xlsxrb
       return @print_titles if defined?(@print_titles_resolved) && @print_titles_resolved
 
       @print_titles_resolved = true
-      @print_titles ||= Xlsxrb.send(:extract_sheet_print_titles, @defined_names, @name, @sheet_index)
+      @print_titles ||= Xlsxrb.send(:extract_sheet_print_titles, Xlsxrb.send(:print_name_places, @defined_names, "_xlnm.Print_Titles"), @name, @sheet_index)
     end
 
     # Returns whether the worksheet has any structural or schema validation errors.

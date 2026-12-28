@@ -520,6 +520,41 @@ class DosProtectionTest < Test::Unit::TestCase
     assert_equal('<c:ptCount val="1"/><c:pt idx="0"><c:v>1</c:v></c:pt>', written["S!$A$1:"])
   end
 
+  test "one long rich text that many cells share is read, checked, and written once" do
+    rich = Xlsxrb::Elements::RichText.new(runs: Array.new(2000) { { text: "a", font: { bold: true } } })
+    within(10, "a stream") do
+      @shared = Xlsxrb.write { |w| w.sheet("S") { |s| 4000.times { s.row([rich]) } } }
+    end
+    loaded = within(10, "load") { Xlsxrb.load(StringIO.new(@shared)) }
+    assert(within(10, "valid?") { loaded.valid? })
+    written = within(10, "write") { Xlsxrb.write(loaded) }
+    assert_equal([rich, rich.to_s], Xlsxrb.load(StringIO.new(written))[0]["A4000"].then { |cell| [cell.value, cell.raw_value] })
+  end
+
+  test "a long text in place of a cell reference is refused in no time" do
+    ["A" * 200_000, "#{"A" * 200_000}1", "A#{"1" * 200_000}"].each do |text|
+      within(1, "a reference") { assert_nil(Xlsxrb::Elements::Cell._parse_ref(text)) }
+    end
+    within(1, "a column") { assert_raise(ArgumentError) { Xlsxrb::Elements::Cell._column_index("A" * 200_000) } }
+  end
+
+  test "print areas and titles of many sheets are found in time proportional to the sheets" do
+    file = Xlsxrb.write do |w|
+      1500.times do |i|
+        w.sheet("S#{i}") do |s|
+          s.print_area = "A1:B2"
+          s.print_titles(rows: "1:1")
+          s.row([1])
+        end
+      end
+    end
+    loaded = within(10, "load") { Xlsxrb.load(StringIO.new(file)) }
+    again = within(10, "write") { Xlsxrb.write(loaded) }
+    [loaded, Xlsxrb.load(StringIO.new(again))].each do |workbook|
+      assert(workbook.sheets.all? { |sheet| sheet.print_area == "A1:B2" && sheet.print_titles.rows == "1:1" })
+    end
+  end
+
   private
 
   def within(seconds, label, &)

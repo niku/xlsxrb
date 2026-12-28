@@ -449,6 +449,9 @@ module Xlsxrb
       # : ((Integer | String | Symbol)? endpoint, Integer size) -> Integer?
       def self._slice_endpoint: ((Integer | String | Symbol)? endpoint, Integer size) -> Integer?
 
+      # The length up to which a text is read as a cell reference. "XFD1048576" is the last one of a sheet.
+      MAX_REF_LENGTH: ::Integer
+
       # @api private
       def self._parse_ref: (untyped ref) -> untyped
 

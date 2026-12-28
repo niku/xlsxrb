@@ -789,7 +789,7 @@ module Xlsxrb
 
       # Returns concatenated plain text of all runs.
       #
-      # @return [String]
+      # @return [String] The text, which is frozen.
       # @api public
       # : () -> String
       def to_s: () -> String
