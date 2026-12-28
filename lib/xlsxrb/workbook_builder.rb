@@ -726,6 +726,7 @@ module Xlsxrb
       if @strict_excel_mode
         indexes = workbook.sheets.flat_map { |ws| ExcelInput.format_indexes(rules: ws.conditional_formats, tables: ws.tables, filters: ws.filter_columns, sort_state: ws.sort_state) }
         ExcelInput.check_format_indexes(indexes, workbook.styles.differential_formats.size)
+        ExcelInput.check_style_index(@last_style_index, workbook.styles.cell_formats.size)
       end
       workbook
     end
@@ -1052,13 +1053,17 @@ module Xlsxrb
       date_variants = {}
       variant_builders = {}
       checked_style = style_key = nil
+      # The largest style index that is given, which the workbook must have.
+      last_style_index = -1
       sheets.each do |sheet|
         sheet.frame.columns.each do |col|
           DslHelpers.check_style_name!(col.style_index, all_style_builders)
+          last_style_index = [last_style_index, col.style_index].max if col.style_index.is_a?(Integer)
           use_style_version(col.style_index, sheet.column_style_clocks[col.index], versions, used_versions) unless versions.empty?
         end
         sheet.rows.each do |row|
           DslHelpers.check_style_name!(row.style, all_style_builders)
+          last_style_index = [last_style_index, row.style].max if row.style.is_a?(Integer)
           use_style_version(row.style, row.clock, versions, used_versions) unless versions.empty?
           styles = row.styles
           next if styles.nil?
@@ -1074,6 +1079,7 @@ module Xlsxrb
                   # Symbol#name looks a Symbol up without allocating a String.
                   style_key = style.is_a?(Symbol) ? style.name : style
                   DslHelpers.check_style_name!(style, all_style_builders) unless all_style_builders.key?(style_key)
+                  last_style_index = [last_style_index, style].max if style.is_a?(Integer)
                   checked_style = style
                 end
                 use_style_version(style_key, row.clock, versions, used_versions) unless versions.empty?
@@ -1085,6 +1091,7 @@ module Xlsxrb
             unless styles.equal?(checked_style)
               style_key = styles.is_a?(Symbol) ? styles.name : styles
               DslHelpers.check_style_name!(styles, all_style_builders) unless all_style_builders.key?(style_key)
+              last_style_index = [last_style_index, styles].max if styles.is_a?(Integer)
               checked_style = styles
             end
             use_style_version(style_key, row.clock, versions, used_versions) unless versions.empty?
@@ -1092,6 +1099,7 @@ module Xlsxrb
           end
         end
       end
+      @last_style_index = last_style_index
       version_builders.each { |key, builder| all_style_builders[key] ||= builder if used_versions.key?(key) }
       variant_builders.each { |name, builder| all_style_builders[name] ||= builder }
 

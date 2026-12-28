@@ -77,6 +77,8 @@ module Xlsxrb
       DslHelpers.warn_flag("shared_strings", shared_strings)
       @strict_excel_mode = strict_excel_mode
       @format_indexes = [] #: Array[[String, untyped]]
+      # The largest style index that is given, which the workbook must have.
+      @last_style_index = -1
       @shared_strings = shared_strings ? true : false
       @compression_level = compression_level || DEFAULT_COMPRESSION_LEVEL
       @io = target.is_a?(String) ? File.open(target, "wb") : target
@@ -2415,7 +2417,10 @@ module Xlsxrb
 
       raise ArgumentError, "Workbook must contain at least one visible sheet (Excel limitation)" if @strict_excel_mode && @sheets.none? { |s| (s.is_a?(Hash) ? s[:state] : s.state) == :visible }
 
-      ExcelInput.check_format_indexes(@format_indexes, @dxfs&.size || 0)
+      if @strict_excel_mode
+        ExcelInput.check_format_indexes(@format_indexes, @dxfs&.size || 0)
+        ExcelInput.check_style_index(@last_style_index, @style_writer.xf_entries.size)
+      end
       styles_definition = {
         fonts: @style_writer.fonts.dup,
         fills: @style_writer.fills.dup,
@@ -2606,6 +2611,7 @@ module Xlsxrb
       check_sheet_setting_before_rows!("column")
 
       DslHelpers.check_style_name!(style, @style_name_to_id)
+      @last_style_index = style if style.is_a?(Integer) && style > @last_style_index
       style_id = if style.is_a?(Hash)
                    inline_name = "__inline_col_#{style.hash}"
                    style(inline_name, **style) unless @style_name_to_id.key?(inline_name)
@@ -3490,6 +3496,7 @@ module Xlsxrb
 
       DslHelpers.check_style_value(key, name, "row")
       DslHelpers.check_style_name!(name, @style_name_to_id)
+      @last_style_index = name if name.is_a?(Integer) && name > @last_style_index
     end
 
     # Raises when a setting that StreamWriter writes at the start of the sheet comes after

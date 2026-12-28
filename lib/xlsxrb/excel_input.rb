@@ -225,6 +225,14 @@ module Xlsxrb
         indexes.each { |what, index| refuse("#{what} #{index},", "and the workbook has #{formats}") if index >= count }
       end
 
+      # Checks the largest style index that the cells, rows, and columns of a workbook with +count+ cell
+      # formats are given. A workbook always has the default one.
+      #: (Integer index, Integer count) -> void
+      def check_style_index(index, count)
+        last = [count - 1, 0].max
+        refuse("The style index #{index}", "is not in the styles of the workbook, 0..#{last}") if index > last
+      end
+
       # Checks the rules that a data validation gives, which differ only in their ranges.
       #: (Array[Hash[Symbol, untyped]] rules) -> void
       def check_data_validation(rules)

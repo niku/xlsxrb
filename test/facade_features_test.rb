@@ -1892,6 +1892,24 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a style index that is not in the styles of the workbook gives a warning" do
+    given = { "of a cell" => ->(s) { s.row([1], cell_styles: [5]) }, "of all cells" => ->(s) { s.row([1], cell_styles: 5) },
+              "in a Hash" => ->(s) { s.row([1], cell_styles: { "A" => 5 }) }, "of a row" => ->(s) { s.row([1], row_style: 5) },
+              "of a column" => ->(s) { s.column(0, column_style: 5) } }
+    given.each do |name, settings|
+      write = ->(w) { w.sheet("S", &settings) }
+      { "built" => ->(**options) { Xlsxrb.build(**options, &write) }, "streamed" => ->(**options) { Xlsxrb.write(**options, &write) } }.each do |form, call|
+        warnings = capture_warnings { call.call }
+        assert_equal(1, warnings.lines.size, "#{name}, #{form}")
+        assert_match(/The style index 5 is not in the styles of the workbook, 0\.\.0\. Excel does not open a file with it\./, warnings)
+        assert_empty(capture_warnings { call.call(strict_excel_mode: false) }, "#{name}, #{form}")
+      end
+    end
+    # The default format and the formats that the workbook defines are there.
+    known = ->(w) { w.sheet("S") { |s| s.row([1, 2, 3], cell_styles: [{ bold: true }, 1, 0], row_style: 1) } }
+    assert_empty(capture_warnings { Xlsxrb.build(&known) } + capture_warnings { Xlsxrb.write(&known) })
+  end
+
   test "a quote in an item of a list of a data validation is doubled" do
     write = ->(w) { w.sheet("S") { |s| s.data_validation("A1", list: ['5" pipe', 'a"b"']) } }
     [Xlsxrb.write(Xlsxrb.build(&write)), Xlsxrb.write(&write)].each do |file|
