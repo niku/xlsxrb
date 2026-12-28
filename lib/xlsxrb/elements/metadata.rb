@@ -4931,7 +4931,7 @@ module Xlsxrb
       RENAMED_ATTRIBUTES = { filename: :path }.freeze
       private_constant :RENAMED_ATTRIBUTES
 
-      value_attributes :position, :path, :extension, :data, :content_type
+      value_attributes :position, :path, :extension, :data, :content_type, :width, :height
 
       # Header/footer slot (:left_header, :center_header, :right_header, :left_footer, etc.).
       attr_reader :position #: (Symbol | String)?
@@ -4941,15 +4941,21 @@ module Xlsxrb
       attr_reader :data #: String?
       # MIME content type.
       attr_reader :content_type #: String?
+      # Width in points. nil is written with the proportions of the image, in a box of 72 by 36 points.
+      attr_reader :width #: Float?
+      # Height in points, as `width`.
+      attr_reader :height #: Float?
 
       # +filename:+ is taken in the place of +path:+.
-      #: (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
-      def initialize(position: nil, path: nil, extension: nil, data: nil, content_type: nil)
+      #: (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?width: Numeric?, ?height: Numeric?) -> void
+      def initialize(position: nil, path: nil, extension: nil, data: nil, content_type: nil, width: nil, height: nil)
         @position = Enums.from_xml(:header_footer_position, position)
         @path = path
         @extension = extension
         @data = data
         @content_type = content_type
+        @width = MetadataRecord.float(width)
+        @height = MetadataRecord.float(height)
         freeze
       end
 

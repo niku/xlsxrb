@@ -8625,6 +8625,42 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([1500.0, nil, false], [group.manual_max, group.max_axis_type, group.display_x_axis?])
   end
 
+  test "an image of a header or a footer keeps its proportions, and takes a size in points" do
+    head = "\x89PNG\r\n\x1A\n\x00\x00\x00\rIHDR".b
+    png = ->(width, height) { head + [width, height].pack("N2") }
+    styles = lambda do |data, **options|
+      sizes = ->(sheet) { [sheet.header_footer_images[0].width, sheet.header_footer_images[0].height] }
+      build = ->(w) { w.sheet("S") { |s| s.header_footer_image(data, **options) } }
+      built = Xlsxrb.build(&build)
+      files = [Xlsxrb.write(built), Xlsxrb.write(&build)]
+      loaded = files.map { |bytes| Xlsxrb.load(StringIO.new(bytes)) }
+      assert_equal([sizes.call(built[0])], loaded.map { |workbook| sizes.call(workbook[0]) }.uniq)
+      files << Xlsxrb.write(loaded[0])
+      files.map { |bytes| zip_entry(bytes, "xl/drawings/vmlDrawingHF1.vml")[/width:.*?;height:.*?;/] }.uniq
+    end
+    assert_equal(["width:36pt;height:36pt;"], styles.call(png.call(10, 10)))
+    assert_equal(["width:72pt;height:18pt;"], styles.call(png.call(400, 100)))
+    assert_equal(["width:100pt;height:25pt;"], styles.call(png.call(400, 100), width: 100))
+    assert_equal(["width:42pt;height:10.5pt;"], styles.call(png.call(400, 100), height: 10.5))
+    assert_equal(["width:30pt;height:20pt;"], styles.call(png.call(400, 100), width: 30, height: 20))
+    [0, -1, Float::NAN, "10", 1i].each { |size| assert_raise(ArgumentError) { styles.call(png.call(1, 1), width: size) } }
+
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.header_footer_image(png.call(10, 10)) } }
+    { "width:1in;height:2.54cm" => [72.0, 72.0], "HEIGHT:9pt;width:96px" => [72.0, nil], "width:0;height:0pt" => [nil, nil], "width : 25.4mm ; height:1pc" => [72.0, 12.0] }.each do |style, size|
+      file = rewrite_entry(bytes, "xl/drawings/vmlDrawingHF1.vml") { |xml| xml.sub("width:36pt;height:36pt", style) }
+      image = Xlsxrb.load(StringIO.new(file))[0].header_footer_images[0]
+      assert_equal(size, [image.width, image.height], style)
+    end
+  end
+
+  test "the size of an image in pixels is read from the formats that have it at a known place" do
+    jpeg = "\xFF\xD8\xFF\xE0\x00\x04AB\xFF\xFF\xC4\x00\x02\xFF\xC2\x00\x0B\x08\x00\x14\x00\x1E\x03".b
+    { "GIF89a\x0A\x00\x05\x00" => [10, 5], ["BM", 0, 0, 0, 40, 7, -9].pack("a2L<4l<2") => [7, 9], jpeg => [30, 20], "\x89PNG\r\n\x1A\n" => nil, "GIF89a\x0A" => nil,
+      jpeg[0, 12] => nil, "\xFF\xD8\xFF\xE0\x00\x01".b => nil, "GIF89a\x00\x00\x05\x00" => nil, "<svg/>" => nil }.each do |bytes, size|
+      size.nil? ? assert_nil(Xlsxrb::DslHelpers.image_pixels(bytes)) : assert_equal(size, Xlsxrb::DslHelpers.image_pixels(bytes))
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

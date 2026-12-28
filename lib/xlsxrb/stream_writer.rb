@@ -3235,8 +3235,8 @@ module Xlsxrb
       val
     end
 
-    def _sheet_header_footer_image(data, position: :left_header, extension: nil)
-      normalized = DslHelpers.normalize_header_footer_image(data, position: position, extension: extension)
+    def _sheet_header_footer_image(data, position: :left_header, extension: nil, width: nil, height: nil)
+      normalized = DslHelpers.normalize_header_footer_image(data, position: position, extension: extension, width: width, height: height)
       sheet if @current_sheet.nil?
       @current_header_footer_images << normalized
       nil

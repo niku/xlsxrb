@@ -7847,6 +7847,8 @@ module Xlsxrb
     private_constant :CHART_PARTS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES, :CHART_HASHES, :CHART_LISTS, :CHART_KEYWORD_NAMES,
                      :CHART_SWITCHES, :CHART_SETTINGS, :CHART_TITLES, :CHART_VALUE_TYPES, :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_SERIES_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS, :CHART_XY_TYPES, :CHART_UNIT_KEYWORDS, :CHART_CATEGORY_KEYWORDS
 
+    # The width and the height in points of the box that an image of a header or a footer fits into.
+    HEADER_IMAGE_BOX = [72, 36].freeze
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES = { "jpg" => ["jpeg"].freeze, "tiff" => ["tif"].freeze }.freeze
     PNG_MAGIC = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A].pack("C*").freeze
@@ -7866,7 +7868,7 @@ module Xlsxrb
     UTF8_BOM_MAGIC = [0xEF, 0xBB, 0xBF].pack("C*").freeze
     SVG_TAG_MAGIC = "<svg".b.freeze
     XML_DECL_MAGIC = "<?xml".b.freeze
-    private_constant :IMAGE_EXTENSION_ALIASES, :PNG_MAGIC, :JPEG_MAGIC, :GIF87_MAGIC, :GIF89_MAGIC,
+    private_constant :HEADER_IMAGE_BOX, :IMAGE_EXTENSION_ALIASES, :PNG_MAGIC, :JPEG_MAGIC, :GIF87_MAGIC, :GIF89_MAGIC,
                      :BMP_MAGIC, :RIFF_MAGIC, :WEBP_MAGIC, :TIFF_LE_MAGIC, :TIFF_BE_MAGIC,
                      :WMF_ALDUS_MAGIC, :WMF_V1_MAGIC, :WMF_V2_MAGIC, :EMF_RECORD_MAGIC,
                      :EMF_SIGNATURE_MAGIC, :UTF8_BOM_MAGIC, :SVG_TAG_MAGIC, :XML_DECL_MAGIC
@@ -7943,6 +7945,65 @@ module Xlsxrb
       [final_ext, Elements::Image::MIME_TYPES.fetch(final_ext)]
     end
 
+    # Returns the width and the height of an image in pixels, or nil for a format or a file that does
+    # not tell them at a known place.
+    #
+    # @param data [String] Raw binary image bytes.
+    # @return [Array(Integer, Integer), nil]
+    # @api private
+    #: (String data) -> Array[Integer]?
+    def self.image_pixels(data)
+      bytes = data.b
+      size = case detect_image_format(bytes)
+             when "png" then bytes.byteslice(16, 8)&.unpack("N2")
+             when "gif" then bytes.byteslice(6, 4)&.unpack("v2")
+             when "bmp" then bytes.byteslice(18, 8)&.unpack("l<2")&.map { |side| side&.abs }
+             when "jpg" then jpeg_pixels(bytes)
+             end
+      size if size && size.size == 2 && size.all? { |side| side&.positive? }
+    end
+
+    # Returns the width and the height that the frame header of a JPEG image gives, or nil. The
+    # segments before it have their length after their marker.
+    #
+    # @api private
+    #: (String bytes) -> Array[untyped]?
+    def self.jpeg_pixels(bytes)
+      place = 2
+      while bytes.getbyte(place) == 0xFF
+        marker = bytes.getbyte(place + 1).to_i
+        next place += 1 if marker == 0xFF
+
+        # 0xC4, 0xC8, and 0xCC are among the numbers of the frame headers and are none.
+        return bytes.byteslice(place + 5, 4)&.unpack("n2")&.reverse if marker.between?(0xC0, 0xCF) && (marker % 4 != 0 || marker == 0xC0)
+
+        length = bytes.byteslice(place + 2, 2)&.unpack1("n")
+        return if length.nil? || length < 2
+
+        place += 2 + length
+      end
+    end
+
+    # Returns the width and the height of an image of a header or a footer in points. One that is
+    # given sets the other by the proportions of the image, and an image without both fits into a
+    # box of 72 by 36 points.
+    #
+    # @param data [String] Raw binary image bytes.
+    # @param width [Numeric, nil] The width in points.
+    # @param height [Numeric, nil] The height in points.
+    # @return [Array(Float, Float)]
+    # @raise [ArgumentError] If a size is not a positive number.
+    # @api private
+    #: (String data, ?width: untyped, ?height: untyped) -> Array[Float]
+    def self.header_image_size(data, width: nil, height: nil)
+      { width: width, height: height }.compact.each do |name, size|
+        raise ArgumentError, "header_footer_image #{name}: must be a positive number of points, got #{size.inspect}" unless size.is_a?(Numeric) && size.real? && size.to_f.finite? && size.positive?
+      end
+      across, down = image_pixels(data) || HEADER_IMAGE_BOX
+      scale = [width&./(across.to_f), height&./(down.to_f)].compact.first || HEADER_IMAGE_BOX.zip([across, down]).map { |box, side| box.fdiv(side) }.min
+      [width || (across * scale), height || (down * scale)].map { |side| [side.to_f.round(2), 0.75].max }
+    end
+
     # Normalizes a header/footer VML image specification into a canonical Hash.
     #
     # A String +data+ is always treated as raw binary image bytes and never as a file path (ADR 0012).
@@ -7951,21 +8012,26 @@ module Xlsxrb
     # @param position [Symbol] Header/footer slot (:left_header, :center_header, :right_header,
     #   :left_footer, :center_footer, :right_footer, *_even, *_first).
     # @param extension [String, Symbol, nil] Optional expected image extension; auto-detected when nil.
+    # @param width [Numeric, nil] The width in points, as {header_image_size} takes it.
+    # @param height [Numeric, nil] The height in points.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If +data+ is empty/invalid, unrecognized, mismatches +extension+, or +position+ is invalid.
-    #: (untyped data, ?position: Symbol, ?extension: (String | Symbol)?) -> Hash[Symbol, untyped]
-    def self.normalize_header_footer_image(data, position: :left_header, extension: nil)
+    # @raise [ArgumentError] If +data+ is empty/invalid, unrecognized, mismatches +extension+, or +position+ or a size is invalid.
+    #: (untyped data, ?position: Symbol, ?extension: (String | Symbol)?, ?width: Numeric?, ?height: Numeric?) -> Hash[Symbol, untyped]
+    def self.normalize_header_footer_image(data, position: :left_header, extension: nil, width: nil, height: nil)
       bytes = read_image_bytes(data, context: "header_footer_image")
       final_ext, content_type = normalize_image_format(bytes, extension: extension, context: "header_footer_image")
 
       canonical_pos = Elements::Enums.normalize_input!(:header_footer_position, position, name: :position) ||
                       raise(ArgumentError, "Invalid header_footer_image position: #{position.inspect}")
+      width, height = header_image_size(bytes, width: width, height: height)
 
       {
         position: canonical_pos,
         extension: final_ext,
         data: bytes,
-        content_type: content_type
+        content_type: content_type,
+        width: width,
+        height: height
       }
     end
 

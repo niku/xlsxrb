@@ -309,7 +309,7 @@ module Xlsxrb
                       elsif img.is_a?(Hash) && img[:title]
                         img[:title]
                       end
-          { position: Elements::Enums.to_xml(:header_footer_position, position), data: img_data.b, ext: hf_ext, title: raw_title&.to_s }
+          { position: Elements::Enums.to_xml(:header_footer_position, position), data: img_data.b, ext: hf_ext, title: raw_title&.to_s, size: header_image_size(img, img_data) }
         end
 
         unless hf_items.empty?
@@ -505,7 +505,8 @@ module Xlsxrb
               vml_shapes << {
                 position: item[:position],
                 rel_id: rel_id,
-                title: item[:title] || "hf_image#{hf_media_idx}"
+                title: item[:title] || "hf_image#{hf_media_idx}",
+                size: item[:size]
               }
             end
             zip.add_entry("xl/drawings/vmlDrawingHF#{vml_hf_idx}.vml", build_vml_hf_drawing_xml(vml_shapes))
@@ -2189,6 +2190,12 @@ module Xlsxrb
         first_sheet
       end
 
+      def header_image_size(image, data)
+        width, height = %i[width height].map { |name| image.respond_to?(name) ? image.public_send(name) : (image[name] if image.is_a?(Hash)) }
+        width, height = DslHelpers.header_image_size(data, width: width, height: height)
+        "width:#{width.to_s.delete_suffix(".0")}pt;height:#{height.to_s.delete_suffix(".0")}pt"
+      end
+
       def build_vml_hf_drawing_xml(shapes)
         XmlBuilder.build do |xml|
           xml.tag(
@@ -2242,7 +2249,7 @@ module Xlsxrb
                   id: Elements::Enums.to_xml(:header_footer_position, shape[:position]),
                   "o:spid": "_x0000_s#{1025 + idx}",
                   type: "#_x0000_t75",
-                  style: "position:absolute;margin-left:0;margin-top:0;width:72pt;height:36pt;z-index:#{idx + 1}"
+                  style: "position:absolute;margin-left:0;margin-top:0;#{shape[:size]};z-index:#{idx + 1}"
                 }
               ) do
                 xml.empty_tag("v:imagedata", { "o:relid": shape[:rel_id], "o:title": shape[:title] })

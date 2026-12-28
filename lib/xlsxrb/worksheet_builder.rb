@@ -1556,12 +1556,15 @@ module Xlsxrb
     # @param position [Symbol] Target header/footer slot (`:left_header`, `:center_header`,
     #   `:right_header`, `:left_footer`, `:center_footer`, `:right_footer`, `*_even`, `*_first`).
     # @param extension [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
+    # @param width [Numeric, nil] The width in points. With one of the sizes the other keeps the proportions of
+    #   the image, and without both the image fits into 72 by 36 points.
+    # @param height [Numeric, nil] The height in points.
     # @return [void]
     # @api public
-    #: (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void
-    def header_footer_image(data, position: :left_header, extension: nil)
+    #: (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?, ?width: Numeric?, ?height: Numeric?) -> void
+    def header_footer_image(data, position: :left_header, extension: nil, width: nil, height: nil)
       check_open!
-      @header_footer_images << DslHelpers.normalize_header_footer_image(data, position: position, extension: extension)
+      @header_footer_images << DslHelpers.normalize_header_footer_image(data, position: position, extension: extension, width: width, height: height)
       nil
     end
 

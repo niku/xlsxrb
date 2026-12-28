@@ -3017,7 +3017,9 @@ module Xlsxrb
           path: media_path,
           extension: ext,
           data: img_data,
-          content_type: content_type
+          content_type: content_type,
+          width: shape[:width],
+          height: shape[:height]
         )
       end
     end

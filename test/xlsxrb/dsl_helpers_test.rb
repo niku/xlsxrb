@@ -2746,7 +2746,7 @@ class DslHelpersTest < Test::Unit::TestCase
 
     png = "\x89PNG\r\n\x1A\n".b
     normalize = ->(data, **opts) { Xlsxrb::DslHelpers.normalize_header_footer_image(data, **opts) }
-    assert_equal({ position: :left_header, extension: "png", data: png, content_type: "image/png" }, normalize.call(png))
+    assert_equal({ position: :left_header, extension: "png", data: png, content_type: "image/png", width: 72.0, height: 36.0 }, normalize.call(png))
     assert_equal(:right_footer, normalize.call(png, position: :right_footer)[:position])
     assert_raise(ArgumentError.new("Invalid header_footer_image position: nil")) { normalize.call(png, position: nil) }
     error = assert_raise(ArgumentError) { normalize.call(png, position: "LH") }

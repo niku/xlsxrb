@@ -3403,9 +3403,15 @@ module Xlsxrb
       # MIME content type.
       attr_reader content_type: String?
 
+      # Width in points. nil is written with the proportions of the image, in a box of 72 by 36 points.
+      attr_reader width: Float?
+
+      # Height in points, as `width`.
+      attr_reader height: Float?
+
       # +filename:+ is taken in the place of +path:+.
-      # : (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
-      def initialize: (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      # : (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?width: Numeric?, ?height: Numeric?) -> void
+      def initialize: (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?width: Numeric?, ?height: Numeric?) -> void
 
       # Returns the name of the image file, without its directory in the archive (e.g. "image1.png").
       #

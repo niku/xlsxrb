@@ -1629,7 +1629,7 @@ module Xlsxrb
 
     def _sheet_background_image=: (untyped val) -> untyped
 
-    def _sheet_header_footer_image: (untyped data, ?position: untyped, ?extension: untyped) -> untyped
+    def _sheet_header_footer_image: (untyped data, ?position: untyped, ?extension: untyped, ?width: untyped, ?height: untyped) -> untyped
 
     def _sheet_shape: (?preset: untyped, ?text: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, **untyped opts) -> untyped
 

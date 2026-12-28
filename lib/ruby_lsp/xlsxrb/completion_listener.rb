@@ -199,7 +199,7 @@ module RubyLsp
         },
         {
           label: "header_footer_image",
-          detail: "(data, position: :left_header, extension: nil) -> void",
+          detail: "(data, position: :left_header, extension: nil, width: nil, height: nil) -> void",
           documentation: "Embeds a header/footer image (`legacyDrawingHF`) rendered where `&G` appears in `header_footer`."
         },
         {

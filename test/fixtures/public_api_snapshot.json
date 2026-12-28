@@ -6279,6 +6279,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::HeaderFooterImage#height": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::HeaderFooterImage#path": {
       "kind": "method",
       "signatures": [
@@ -6290,6 +6297,13 @@
       "kind": "attr_reader",
       "signatures": [
         "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::HeaderFooterImage#width": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
       ],
       "deprecated": false
     },
@@ -13646,7 +13660,7 @@
     "Xlsxrb::WorksheetBuilder#header_footer_image": {
       "kind": "method",
       "signatures": [
-        "(String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void"
+        "(String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?, ?width: Numeric?, ?height: Numeric?) -> void"
       ],
       "deprecated": false
     },

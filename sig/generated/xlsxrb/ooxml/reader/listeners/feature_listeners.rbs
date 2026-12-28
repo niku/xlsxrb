@@ -524,6 +524,9 @@ module Xlsxrb
       class VmlHeaderFooterListener
         include REXML::SAX2Listener
 
+        # How many points each unit of a VML style is.
+        POINTS: untyped
+
         # @return [Array<Hash[Symbol, untyped]>]
         attr_reader shapes: Array[Hash[Symbol, untyped]]
 
@@ -537,6 +540,10 @@ module Xlsxrb
         def end_element: (untyped _uri, String? local_name, String? qname) -> void
 
         private
+
+        # Returns the width and the height of a VML style in points.
+        # : (String style) -> Hash[Symbol, Float]
+        def style_size: (String style) -> Hash[Symbol, Float]
 
         # : (String? local_name, String? qname) -> String
         def element_name: (String? local_name, String? qname) -> String

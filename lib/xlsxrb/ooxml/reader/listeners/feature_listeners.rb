@@ -2265,6 +2265,10 @@ module Xlsxrb
       class VmlHeaderFooterListener
         include REXML::SAX2Listener
 
+        # How many points each unit of a VML style is.
+        POINTS = { "pt" => 1.0, "px" => 0.75, "in" => 72.0, "pc" => 12.0, "cm" => 72 / 2.54, "mm" => 72 / 25.4 }.freeze
+        private_constant :POINTS
+
         # @return [Array<Hash[Symbol, untyped]>]
         attr_reader :shapes #: Array[Hash[Symbol, untyped]]
 
@@ -2279,9 +2283,7 @@ module Xlsxrb
           name = element_name(local_name, qname)
           case name
           when "shape"
-            @current_shape = {
-              id: attributes["id"]
-            }
+            @current_shape = { id: attributes["id"], **style_size(attributes["style"].to_s) }
           when "imagedata"
             if @current_shape
               rel_id = attributes["o:relid"] || attributes["relid"] || attributes["r:id"] ||
@@ -2306,6 +2308,17 @@ module Xlsxrb
         end
 
         private
+
+        # Returns the width and the height of a VML style in points.
+        #: (String style) -> Hash[Symbol, Float]
+        def style_size(style)
+          sizes = style.split(";").filter_map do |part|
+            name, text = part.split(":", 2).map(&:strip)
+            number, unit = text&.match(/\A(\d{1,9}(?:\.\d{1,9})?|\.\d{1,9})(#{POINTS.keys.join("|")})\z/o)&.captures
+            [name.to_sym, (number.to_f * POINTS.fetch(unit)).round(2)] if number && %w[width height].include?(name)
+          end
+          sizes.to_h.select { |_, points| points.positive? }
+        end
 
         #: (String? local_name, String? qname) -> String
         def element_name(local_name, qname)

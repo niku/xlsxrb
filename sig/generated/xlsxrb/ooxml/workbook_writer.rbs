@@ -216,6 +216,8 @@ module Xlsxrb
 
       def resolve_first_sheet_index: () -> untyped
 
+      def header_image_size: (untyped image, untyped data) -> untyped
+
       def build_vml_hf_drawing_xml: (untyped shapes) -> untyped
     end
   end
