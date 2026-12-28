@@ -5329,7 +5329,7 @@ module Xlsxrb
         parts: { **chart_text, protection: :protection, print_settings: :print_settings }, line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
       ),
       series: chart_part_spec.call(
-        %i[name categories values cat_ref val_ref cat_ref_type bubble_size_ref type chart_type order smooth shape invert_if_negative explosion axis secondary_axis cat_cache val_cache],
+        %i[name categories values cat_ref val_ref cat_ref_type bubble_size_ref type chart_type grouping order smooth shape invert_if_negative explosion axis secondary_axis cat_cache val_cache],
         parts: {
           line: :series_line, fill: :series_fill, marker: :marker,
           data_points: :data_point, data_labels: :data_labels, trendline: :trendline, trendlines: :trendline,

@@ -1114,6 +1114,12 @@ module Xlsxrb
       class ChartTypeListener
         include REXML::SAX2Listener
 
+        GROUPING_DEFAULTS = {
+          "barChart" => "clustered", "bar3DChart" => "clustered", "lineChart" => "standard", "line3DChart" => "standard",
+          "areaChart" => "standard", "area3DChart" => "standard"
+        }.freeze
+        private_constant :GROUPING_DEFAULTS
+
         MANUAL_LAYOUT_KEYS = {
           "layoutTarget" => :target, "xMode" => :x_mode, "yMode" => :y_mode, "wMode" => :w_mode, "hMode" => :h_mode,
           "x" => :x, "y" => :y, "w" => :w, "h" => :h
@@ -1304,6 +1310,7 @@ module Xlsxrb
           @cat_axis_title = nil
           @val_axis_title = nil
           @grouping = nil
+          @group_grouping = nil
           @bar_dir = nil
           @vary_colors = nil
           @plot_vis_only = nil
@@ -1587,6 +1594,7 @@ module Xlsxrb
             @chart_types << name
             @current_chart_type = name
             @current_chart_series = []
+            @group_grouping = nil
           end
 
           case name
@@ -1602,7 +1610,8 @@ module Xlsxrb
               @current_chart_series.each { |s| s[:secondary_axis] = true }
             end
           when "grouping"
-            @grouping = attributes["val"] if attributes["val"]
+            @group_grouping = attributes["val"]
+            @grouping ||= attributes["val"]
           when "barDir"
             @bar_dir = attributes["val"] if attributes["val"]
           when "varyColors"
@@ -3402,6 +3411,7 @@ module Xlsxrb
 
           return unless CHART_TYPES.include?(name)
 
+          assign_group_grouping(name)
           @current_chart_type = nil
           @current_chart_series = nil
         end
@@ -3427,6 +3437,16 @@ module Xlsxrb
           units = instance_variable_get(val_axis_variable(:disp_units))
           units = assign_val_axis(:disp_units, units.is_a?(String) ? { built_in_unit: units } : {}) unless units.is_a?(Hash)
           units[:label] ||= {}
+        end
+
+        # The grouping of the chart is that of its first group. The series of a group with another
+        # one hold their own, such as the lines over the stacked columns of a combination chart.
+        def assign_group_grouping(type)
+          default = GROUPING_DEFAULTS[type]
+          grouping = @group_grouping || default
+          return if grouping == (@grouping || default)
+
+          @current_chart_series&.each { |series| series[:grouping] = grouping }
         end
 
         # Gives a layout to the innermost part it is in. The parts of a chart nest: the label of a

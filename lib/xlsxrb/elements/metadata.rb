@@ -4071,6 +4071,7 @@ module Xlsxrb
       SERIES_ENUMS = {
         type: :chart_type,
         chart_type: :chart_type,
+        grouping: :chart_grouping,
         shape: :chart_bar_shape,
         marker_symbol: :chart_marker_style,
         marker: { symbol: :chart_marker_style }.freeze,

@@ -225,7 +225,7 @@ module Xlsxrb
         refuse("The order #{order} of a chart series", "is the one of another series, where a series without order: has its index") if order
         flat = types.empty? ? DslHelpers.chart_series_type({}, chart[:type]) : (types - SURFACES).first
         refuse("band_formats: of a chart", "is given for a series of type #{flat.inspect}") if chart[:band_fmts] && flat && !SURFACES.include?(flat)
-        series.zip(types) { |item, type| check_label_positions(item[:data_labels] || chart[:data_labels], type, chart[:grouping]) }
+        series.zip(types) { |item, type| check_label_positions(item[:data_labels] || chart[:data_labels], type, item[:grouping] || chart[:grouping]) }
       end
 
       # Checks which fields a pivot table names and how often, the names of its data fields, its

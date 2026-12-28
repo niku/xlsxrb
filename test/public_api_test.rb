@@ -3299,6 +3299,40 @@ class PublicApiTest < Test::Unit::TestCase
     assert_include(Xlsxrb::Ooxml::Writer.new.send(:generate_chart_xml, chart.to_h), layout)
   end
 
+  test "a loaded combination chart keeps the grouping of each of its groups" do
+    values = { values: "S!$A$1:$A$3" }
+    build = lambda do |**options|
+      Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| 3.times { |i| s.row([i]) } && s.chart(:combo, **options) } })
+    end
+    chart_xml = ->(file) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(file)) { |zip| zip.read_entry("xl/charts/chart1.xml") } }
+    groupings = ->(file) { chart_xml.call(file).scan(%r{<c:(\w+Chart)>|<c:grouping val="(\w+)"/>}).flatten.compact }
+
+    clustered = build.call(series: [{ **values, type: :bar }, { **values, type: :line }])
+    assert_equal(%w[barChart clustered lineChart standard], groupings.call(clustered))
+    loaded = Xlsxrb.load(StringIO.new(clustered))
+    chart = loaded.sheet("S").charts.first
+    assert_equal([:clustered, nil, :standard], [chart.grouping, *chart.series.map { |series| series[:grouping] }])
+    assert_equal(chart_xml.call(clustered), chart_xml.call(Xlsxrb.write(loaded)))
+
+    # Excel writes stacked columns under a line that is not stacked, on the same axes.
+    stacked = build.call(grouping: :stacked, series: [{ **values, type: :bar }, { **values, type: :line }, { **values, type: :area }, { **values, type: :scatter }])
+    edited = StringIO.new("".b)
+    Xlsxrb::Ooxml::ZipReader.open(StringIO.new(stacked)) do |zip|
+      Xlsxrb::Ooxml::ZipWriter.open(edited) do |out|
+        zip.entry_names.each do |name|
+          part = zip.read_entry(name)
+          part = part.sub('<c:lineChart><c:grouping val="stacked"/>', '<c:lineChart><c:grouping val="standard"/>').sub('<c:areaChart><c:grouping val="stacked"/>', "<c:areaChart>") if name == "xl/charts/chart1.xml"
+          out.add_binary_entry(name, part.b)
+        end
+      end
+    end
+    loaded = Xlsxrb.load(StringIO.new(edited.string))
+    chart = loaded.sheet("S").charts.first
+    assert_equal([:stacked, nil, :standard, :standard, nil], [chart.grouping, *chart.series.map { |series| series[:grouping] }])
+    assert_equal(%w[barChart stacked lineChart standard areaChart standard scatterChart], groupings.call(Xlsxrb.write(loaded)))
+    assert_empty(capture_output { build.call(**chart.to_h.slice(:grouping), series: chart.series.map { |series| series.slice(:values, :type, :grouping) }) }.last)
+  end
+
   test "load and read find the settings of a worksheet whose elements have a namespace prefix" do
     png = ["89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c6300010000050001"].pack("H*")
     bytes = Xlsxrb.write(Xlsxrb.build do |w|

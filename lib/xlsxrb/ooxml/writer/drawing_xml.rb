@@ -1354,14 +1354,15 @@ module Xlsxrb
           g_type = grp[:type]
           g_val_ax = grp[:val_ax_id]
           g_no_axes = NO_AXIS_CHARTS.include?(g_type)
+          grouping = grp[:series].filter_map { |ser, _| ser[:grouping] }.first || chart[:grouping]
 
           xml.tag("c:#{g_type}") do
             xml.empty_tag("c:ofPieType", { val: Elements::Enums.to_xml(:chart_of_pie_type, chart[:of_pie_type]) || "pie" }) if g_type == "ofPieChart"
             if %w[barChart bar3DChart].include?(g_type)
               xml.empty_tag("c:barDir", { val: Elements::Enums.to_xml(:chart_bar_direction, chart[:bar_dir]) || "col" })
-              xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, chart[:grouping]) || "clustered" })
+              xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, grouping) || "clustered" })
             elsif GROUPING_CHARTS.include?(g_type)
-              xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, chart[:grouping]) || "standard" })
+              xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, grouping) || "standard" })
             end
             xml.empty_tag("c:scatterStyle", { val: Elements::Enums.to_xml(:chart_scatter_style, chart[:scatter_style]) || "lineMarker" }) if g_type == "scatterChart"
             xml.empty_tag("c:radarStyle", { val: Elements::Enums.to_xml(:chart_radar_style, chart[:radar_style]) || "standard" }) if g_type == "radarChart"

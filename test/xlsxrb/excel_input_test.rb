@@ -426,6 +426,8 @@ class ExcelInputTest < Test::Unit::TestCase
       assert_equal([], chart_problems(type: :line, grouping: grouping, data_labels: { position: :top }))
     end
     assert_equal([], chart_problems(type: :bar, grouping: :clustered, data_labels: { position: :out_end }))
+    out_end = { data_labels: { position: :out_end }, series: [{ values: "S!$A$1", grouping: :clustered }] }
+    assert_equal([], chart_problems(type: :bar, grouping: :stacked, **out_end))
     values = { values: "S!$A$1" }
     own = { **values, data_labels: { labels: [{ index: 0, position: :top }] } }
     assert_equal(message.call(:top, :pie, slices), chart_problems(type: :pie, series: [own]))

@@ -18,6 +18,7 @@
 - `Xlsxrb.load` and `Xlsxrb.read` find the settings of a worksheet whose elements have a namespace prefix (`<x:worksheet>`), as the Open XML SDK writes it. The merged cells, data validations, and conditional formats of `load`, and the columns, panes, filters, protection, page setup, breaks, and the other settings of both, were empty.
 - `Xlsxrb.load` and `Xlsxrb.read` keep every setting of the secondary value axis of a chart: orientation, `delete`, crossing, tick marks, tick labels, logarithmic base, display units, font, fill, line, and the style of its title. Some were left out, and the rest replaced those of the primary value axis.
 - The `layout` of a chart title and of an axis title is kept when a loaded workbook is written. It was lost, and the layouts of axis titles, data labels, and trendline labels also moved the plot area.
+- The groups of a combination chart keep their `grouping` when a loaded workbook is written, such as stacked columns under a line that is not stacked. All of them got that of the last group. `Elements::Chart#grouping` is now that of the first group, and a series of a group with another one holds it under `grouping:`.
 
 ## [0.3.6] - 2026-12-28
 
