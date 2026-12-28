@@ -737,6 +737,10 @@ module Xlsxrb
       # to the one that is new, unless +sheet_properties:+ is given.
       # New hyperlinks, comments, or threaded comments are given to the cells too, unless +rows:+ is given.
       #
+      # An object or a Hash is written as it is given, without what the builder method of the same name
+      # adds: a data validation refuses other values only with +show_error_message: true+, and a
+      # +default_row_height+ of +sheet_format+ is used only with +custom_height: true+.
+      #
       # @param changes [Hash]
       # @return [Worksheet]
       # @raise [ArgumentError] If a key is not an attribute of the worksheet.

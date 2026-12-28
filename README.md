@@ -144,7 +144,7 @@ puts sheet.page_setup.orientation
 puts sheet.hyperlinks["B2"].url
 ```
 
-`Xlsxrb.write(workbook)` writes a new file from this model. A part of the loaded file that the model does not hold is not in the new file, and there is no warning for it: macros (`vbaProject.bin`), chart sheets, charts of the types that Excel 2016 added, connectors and groups of drawings, data connections, slicers, controls and embedded objects, custom XML, custom views, pictures in cells and linked data types (cells have their text), furigana, and printer settings. The theme, with its colors and fonts, the calculation and window settings, and the links that formulas have to other workbooks are kept. Keep the original file when it may hold any of these parts.
+`Xlsxrb.write(workbook)` writes a new file from this model. A part of the loaded file that the model does not hold is not in the new file, and there is no warning for it: macros (`vbaProject.bin`), chart sheets, charts of the types that Excel 2016 added, connectors and groups of drawings, data connections, slicers, controls and embedded objects, custom XML, custom views, pictures in cells and linked data types (cells have their text), furigana, printer settings, the alternative text of tables, the date axis of sparklines, and the parts of conditional formats and data validations that Excel keeps outside the ones of the first file format, such as icon sets of three stars and rules that refer to another sheet. The theme, with its colors and fonts, the calculation and window settings, and the links that formulas have to other workbooks are kept. Keep the original file when it may hold any of these parts.
 
 ### In-Memory Build (Document Creation)
 
