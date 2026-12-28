@@ -5999,6 +5999,23 @@ module Xlsxrb
       stacked ? chart.merge(overlap: 100) : chart
     end
 
+    # Returns the overlap that a new grouping gives a chart: the one of {stacked_chart} for bars that
+    # are stacked, and none in the place of that one for bars that no longer are.
+    #
+    # @param changes [Hash{Symbol => Object}] The keywords given to with.
+    # @param held [Hash{Symbol => Object}] What the chart holds.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    #: (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.regrouped_chart(changes, held)
+      return {} if changes[:grouping].nil? || changes.key?(:overlap)
+
+      before, after = [held, { **held, **changes }].map { |chart| stacked_chart({ **chart, overlap: nil })[:overlap] }
+      return {} if before == after || ![nil, 100].include?(held[:overlap])
+
+      { overlap: after }
+    end
+
     # Warns for each number and flag of a chart that is given as a value of another type, and for
     # a part that takes a Hash and is given as something that is not written.
     #

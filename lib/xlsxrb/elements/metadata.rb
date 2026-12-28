@@ -4212,14 +4212,15 @@ module Xlsxrb
       end
 
       # Returns a copy with the given attributes replaced. A size takes the place of the end of the
-      # chart.
+      # chart, and bars that a new +grouping:+ stacks get the overlap that puts them on each other.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Chart]
       # @api public
       #: (**untyped changes) -> self
       def with(**changes)
-        super(**DslHelpers.resized_drawing(changes, to_h), **changes)
+        held = to_h
+        super(**DslHelpers.resized_drawing(changes, held), **DslHelpers.regrouped_chart(changes, held), **changes)
       end
 
       # Which enum category each chart option holds, by key. A nested Hash describes the option

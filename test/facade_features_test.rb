@@ -8575,6 +8575,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(warnings, "height_emu: 5 is not written for a drawing that ends at a cell; give width_emu: too")
   end
 
+  test "a new grouping of a chart sets the overlap that stacked bars need" do
+    workbook = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1, 2])
+        [nil, :stacked].each { |grouping| s.chart(:column, grouping: grouping, series: [{ values: "A1:A1" }, { values: "B1:B1" }]) }
+        s.chart(:line, series: [{ values: "A1:A1" }])
+      end
+    end
+    columns, stacked, line = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))[0].charts
+    assert_equal([nil, 100], [columns.overlap, columns.with(grouping: :stacked).overlap])
+    assert_equal(5, columns.with(grouping: :stacked, overlap: 5).overlap)
+    assert_equal(20, columns.with(overlap: 20).with(grouping: :stacked).overlap)
+    assert_equal([100, nil, 100], [stacked.overlap, stacked.with(grouping: :clustered).overlap, stacked.with(grouping: :percent_stacked).overlap])
+    assert_equal(100, stacked.with(title: "T").overlap)
+    assert_nil(line.with(grouping: :stacked).overlap)
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
