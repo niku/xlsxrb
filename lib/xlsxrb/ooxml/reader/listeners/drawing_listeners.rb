@@ -2263,27 +2263,14 @@ module Xlsxrb
           when "t"
             @inside_t = true
             @text_buffer = +""
-          when "rPr"
-            if @inside_ax_title
-              if @inside_cat_ax
-                @cat_axis_title_font ||= {}
-                @cat_axis_title_font[:bold] = true if Utils.true_text?(attributes["b"])
-                @cat_axis_title_font[:italic] = true if Utils.true_text?(attributes["i"])
-                @cat_axis_title_font[:size] = attributes["sz"].to_i if attributes["sz"]
-              elsif @inside_val_ax
-                font = axis_part(:title_font)
-                font[:bold] = true if Utils.true_text?(attributes["b"])
-                font[:italic] = true if Utils.true_text?(attributes["i"])
-                font[:size] = attributes["sz"].to_i if attributes["sz"]
-              end
-              @inside_ax_title_rpr = true
-            elsif @inside_title && @title_depth == 1
-              @inside_title_rpr = true
-              @title_font ||= {}
-              @title_font[:bold] = true if Utils.true_text?(attributes["b"])
-              @title_font[:italic] = true if Utils.true_text?(attributes["i"])
-              @title_font[:size] = attributes["sz"].to_i if attributes["sz"]
+          when "p", "br"
+            # A paragraph after another one, and a break in one, start a line of the text.
+            if @inside_dlbl_tx then @current_dlbl[:text] << "\n" if @current_dlbl&.key?(:text)
+            elsif @inside_trendline_lbl_tx then @current_trendline[:label][:text] << "\n" if @current_trendline&.dig(:label, :text)
+            elsif title_text then add_title_text("\n")
             end
+          when "rPr"
+            read_title_font(attributes)
           when "latin"
             if @inside_axis_def_rpr && attributes["typeface"]
               if @inside_disp_units_lbl
@@ -2652,7 +2639,9 @@ module Xlsxrb
           when "dispUnitsLbl"
             @inside_disp_units_lbl = true if @inside_disp_units
           when "txPr"
-            if @inside_cat_ax || @inside_val_ax || @inside_legend || @inside_legend_entry || @inside_d_table || @inside_dlbls || @inside_trendline_lbl || @inside_disp_units_lbl
+            # The text properties of a title belong to it, and not to the axis it is in.
+            if in_title? then nil
+            elsif @inside_cat_ax || @inside_val_ax || @inside_legend || @inside_legend_entry || @inside_d_table || @inside_dlbls || @inside_trendline_lbl || @inside_disp_units_lbl
               @inside_axis_tx_pr = true
             elsif !@inside_chart
               @inside_chart_space_tx_pr = true
@@ -2677,7 +2666,9 @@ module Xlsxrb
               end
             end
           when "defRPr"
-            if @inside_axis_tx_pr
+            if in_title?
+              read_title_font(attributes)
+            elsif @inside_axis_tx_pr
               @inside_axis_def_rpr = true
               font = {}
               font[:size] = attributes["sz"].to_i / 100.0 if attributes["sz"]
@@ -2853,18 +2844,8 @@ module Xlsxrb
               @current_dlbl[:text] = (@current_dlbl[:text] || +"") << @text_buffer
             elsif @inside_trendline_lbl_tx && @current_trendline
               (@current_trendline[:label] ||= {})[:text] = (@current_trendline.dig(:label, :text) || +"") << @text_buffer
-            elsif @inside_ax_title
-              if @inside_cat_ax
-                @cat_axis_title = @text_buffer.dup
-              elsif @inside_val_ax
-                if @is_secondary_val_ax
-                  @sec_val_axis_title = @text_buffer.dup
-                else
-                  @val_axis_title = @text_buffer.dup
-                end
-              end
-            elsif @inside_title && @title_depth == 1
-              @title = @text_buffer.dup
+            else
+              add_title_text(@text_buffer)
             end
             @inside_t = false
           when "f"
@@ -2881,14 +2862,18 @@ module Xlsxrb
                 @current_ser[:values] = @text_buffer.dup
               elsif @inside_bubble_size
                 @current_ser[:bubble_size_ref] = @text_buffer.dup
-              else
+              elsif @inside_ser_tx
                 @current_ser[:name] = @text_buffer.dup
               end
             end
             @inside_f = false
           when "v"
             if @inside_cache_v
-              keep_cached_value(@current_cache_idx, @text_buffer.dup)
+              # A title or a data label that is linked to cells has their text here.
+              if @inside_dlbl_tx then @current_dlbl[:text] = [@current_dlbl[:text], @text_buffer.dup].compact.join(" ") if @current_dlbl
+              elsif in_title? then add_title_text(title_text ? " #{@text_buffer}" : @text_buffer)
+              else keep_cached_value(@current_cache_idx, @text_buffer.dup)
+              end
               @inside_cache_v = false
             elsif @inside_ser_name
               @current_ser[:name] = @text_buffer.dup
@@ -3498,6 +3483,46 @@ module Xlsxrb
 
         def assign_axis(name, value)
           instance_variable_set(axis_variable(name), value)
+        end
+
+        # Whether the title of the chart or of an axis is being read.
+        def in_title?
+          @inside_ax_title || (@inside_title && @title_depth == 1)
+        end
+
+        # Returns the text that was read so far of the title being read, or nil.
+        def title_text
+          return @title unless @inside_ax_title
+
+          @inside_cat_ax ? @cat_axis_title : instance_variable_get(axis_variable(:title))
+        end
+
+        # Adds text to the title being read. Excel cuts a title into runs where its format changes.
+        def add_title_text(text)
+          return unless in_title?
+
+          text = "#{title_text}#{text}"
+          if !@inside_ax_title then @title = text
+          elsif @inside_cat_ax then @cat_axis_title = text
+          else assign_axis(:title, text)
+          end
+        end
+
+        # Reads the font of the title being read, which is that of its first text: from the paragraph
+        # (a:defRPr), where Excel writes it, and from the run (a:rPr), which comes after it.
+        def read_title_font(attributes)
+          return if !in_title? || title_text
+
+          font = if !@inside_ax_title then @title_font ||= {}
+                 elsif @inside_cat_ax then @cat_axis_title_font ||= {}
+                 else axis_part(:title_font)
+                 end
+          { "b" => :bold, "i" => :italic }.each do |attribute, key|
+            font[key] = true if Utils.true_text?(attributes[attribute])
+            font.delete(key) if Utils.false_text?(attributes[attribute])
+          end
+          font[:size] = attributes["sz"].to_i if attributes["sz"]
+          @inside_ax_title ? @inside_ax_title_rpr = true : @inside_title_rpr = true
         end
 
         # Returns the Hash that holds a part of the axis being read, such as its font.

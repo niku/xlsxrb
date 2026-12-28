@@ -278,6 +278,7 @@
 - `Formula#expression` has no `=` before the formula. One given with it was kept with it in a built workbook, and had none after loading the file.
 - Formulas that call a function, charts, pivot tables, sparklines, shapes with a fill, line, font, or effect, and headers and footers are written and read in a `Ractor`. They raised `Ractor::IsolationError`.
 - The theme colors of a chart are read with their transforms, such as the light gray of the gridlines and texts of a chart that Excel made. They became the plain color, which is black, when the workbook was written.
+- The title of a chart, of an axis, and the text of a data label are read with all of their text: of a title in several runs, lines, or paragraphs, only the last run was read, and writing the workbook lost the rest. A title that is linked to a cell is read with the text of the cell, and was lost. Its font is read from the paragraph too, where Excel writes it. A linked data label no longer replaces the name of its series.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

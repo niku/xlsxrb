@@ -8379,6 +8379,43 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a title of a chart is read with all of its text, its font, and the text of the cells it is linked to" do
+    built = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row(["a", 1])
+        s.chart(type: :line, title: "TITLE", category_axis: { title: "CATEGORY" }, value_axis: { title: "VALUE" },
+                series: [{ name: "N", values: "B1:B1", data_labels: { show_value: true, labels: [{ index: 0, text: "LABEL", show_value: true }] } }])
+      end
+    end
+    run = ->(text, attributes = "") { "<a:r><a:rPr#{attributes}/><a:t>#{text}</a:t></a:r>" }
+    rich = ->(paragraphs) { "<c:tx><c:rich><a:bodyPr/><a:lstStyle/>#{paragraphs}</c:rich></c:tx>" }
+    linked = '<c:tx><c:strRef><c:f>S!$A$1:$B$1</c:f><c:strCache><c:ptCount val="2"/><c:pt idx="0"><c:v>a</c:v></c:pt><c:pt idx="1"><c:v>1</c:v></c:pt></c:strCache></c:strRef></c:tx>'
+    font = '<a:pPr><a:defRPr sz="1400" b="1"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill><a:latin typeface="Arial"/></a:defRPr></a:pPr>'
+    read = lambda do |replaced|
+      bytes = rewrite_entry(built, "xl/charts/chart1.xml") do |xml|
+        xml = xml.dup.force_encoding(Encoding::UTF_8)
+        replaced.each { |text, tx| xml = xml.sub(%r{<c:tx><c:rich>(?:(?!</c:rich>).)*#{text}.*?</c:tx>}m) { tx } }
+        xml
+      end
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      [loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))].map { |workbook| workbook[0].charts[0] }
+    end
+
+    whole = rich.call("<a:p>#{font}#{run.call("Sales ")}#{run.call("2026", ' sz="900" b="0"')}</a:p><a:p>#{run.call("in")}<a:br/>#{run.call("EUR")}</a:p>")
+    read.call("TITLE" => whole, "CATEGORY" => whole, "VALUE" => whole, "LABEL" => whole).each do |chart|
+      text = "Sales 2026\nin\nEUR"
+      assert_equal([text] * 4, [chart.title, chart.category_axis[:title], chart.value_axis[:title], chart.series[0][:data_labels][:labels][0][:text]])
+      assert_equal([{ size: 1400, bold: true, color: "FF0000", name: "Arial" }] * 3, chart.to_h.values_at(:title_font, :cat_axis_title_font, :val_axis_title_font))
+    end
+    read.call("TITLE" => linked, "CATEGORY" => linked, "VALUE" => linked, "LABEL" => linked).each do |chart|
+      assert_equal(["a 1"] * 4, [chart.title, chart.category_axis[:title], chart.value_axis[:title], chart.series[0][:data_labels][:labels][0][:text]])
+      assert_equal("N", chart.series[0][:name])
+    end
+    # The run after the paragraph font can take a part of it away.
+    chart, = read.call("TITLE" => rich.call("<a:p>#{font}#{run.call("x", ' b="0" i="1"')}</a:p>"))
+    assert_equal({ size: 1400, italic: true, color: "FF0000", name: "Arial" }, chart.to_h[:title_font])
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

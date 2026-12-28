@@ -555,6 +555,19 @@ module Xlsxrb
 
         def assign_axis: (untyped name, untyped value) -> untyped
 
+        # Whether the title of the chart or of an axis is being read.
+        def in_title?: () -> untyped
+
+        # Returns the text that was read so far of the title being read, or nil.
+        def title_text: () -> untyped
+
+        # Adds text to the title being read. Excel cuts a title into runs where its format changes.
+        def add_title_text: (untyped text) -> untyped
+
+        # Reads the font of the title being read, which is that of its first text: from the paragraph
+        # (a:defRPr), where Excel writes it, and from the run (a:rPr), which comes after it.
+        def read_title_font: (untyped attributes) -> untyped
+
         # Returns the Hash that holds a part of the axis being read, such as its font.
         def axis_part: (untyped name) -> untyped
 
