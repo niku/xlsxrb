@@ -65,6 +65,7 @@ module Xlsxrb
         orientation: enum_map(%w[default portrait landscape]),
         page_order: enum_map(%w[downThenOver overThenDown]),
         cell_comments: enum_map(%w[none asDisplayed atEnd]),
+        cell_errors: enum_map(%w[displayed blank dash NA]),
         pane_state: enum_map(%w[split frozen frozenSplit]),
         pane: enum_map(%w[bottomRight topRight bottomLeft topLeft]),
         sheet_view_type: enum_map(%w[normal pageBreakPreview pageLayout]),

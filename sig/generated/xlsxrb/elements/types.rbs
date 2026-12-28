@@ -300,6 +300,9 @@ module Xlsxrb
 
       NAMES: Hash[Symbol, String]
 
+      # The text of ST_PositiveUniversalMeasure.
+      LENGTH: ::Regexp
+
       # The text of xsd:base64Binary, without the spaces that it may have.
       BASE64: ::Regexp
 

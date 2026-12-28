@@ -8960,9 +8960,10 @@ class ElementsTest < Test::Unit::TestCase
     {
       elements::PageSetup => [
         { paper_size: 9, scale: 10, fit_to_width: 0, fit_to_height: 1, first_page_number: 1, use_first_page_number: true, black_and_white: false,
-          draft: false, use_printer_defaults: true, copies: 1, id: "rId1", horizontal_dpi: 600, vertical_dpi: 600, orientation: :bogus },
+          draft: false, use_printer_defaults: true, copies: 1, id: "rId1", horizontal_dpi: 600, vertical_dpi: 600, orientation: :bogus,
+          paper_width: "210mm", paper_height: "11.5in" },
         { paper_size: :a4, scale: 401, fit_to_width: -1, fit_to_height: 1.5, first_page_number: "1", use_first_page_number: 1, black_and_white: "no",
-          draft: 0, use_printer_defaults: :yes, copies: "x", id: 1, horizontal_dpi: 0.5, vertical_dpi: -600 }
+          draft: 0, use_printer_defaults: :yes, copies: "x", id: 1, horizontal_dpi: 0.5, vertical_dpi: -600, paper_width: "210", paper_height: 297 }
       ],
       elements::PageMargins => [
         { left: 0, right: 0.7, top: 0.75, bottom: 1, header: 0.3, footer: 0.0 },
@@ -10970,6 +10971,7 @@ class ElementsEnumsXsdTest < Test::Unit::TestCase
       orientation: [sml, "ST_Orientation"],
       page_order: [sml, "ST_PageOrder"],
       cell_comments: [sml, "ST_CellComments"],
+      cell_errors: [sml, "ST_PrintError"],
       pane_state: [sml, "ST_PaneState"],
       pane: [sml, "ST_Pane"],
       sheet_view_type: [sml, "ST_SheetViewType"],

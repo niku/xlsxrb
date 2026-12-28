@@ -547,7 +547,7 @@ module Xlsxrb
         :paper_size, :orientation, :scale, :fit_to_width, :fit_to_height,
         :first_page_number, :use_first_page_number, :black_and_white, :draft,
         :cell_comments, :use_printer_defaults, :copies, :id,
-        :page_order, :horizontal_dpi, :vertical_dpi
+        :page_order, :horizontal_dpi, :vertical_dpi, :cell_errors, :paper_width, :paper_height
       )
 
       ATTRIBUTE_TYPES = {
@@ -556,7 +556,8 @@ module Xlsxrb
         first_page_number: AttributeTypes::UNSIGNED_INT, use_first_page_number: :boolean,
         black_and_white: :boolean, draft: :boolean, use_printer_defaults: :boolean,
         copies: AttributeTypes::UNSIGNED_INT, id: :string,
-        horizontal_dpi: AttributeTypes::UNSIGNED_INT, vertical_dpi: AttributeTypes::UNSIGNED_INT
+        horizontal_dpi: AttributeTypes::UNSIGNED_INT, vertical_dpi: AttributeTypes::UNSIGNED_INT,
+        paper_width: :length, paper_height: :length
       }.freeze # :nodoc:
 
       # Paper size code (e.g. 9 for A4, 1 for Letter).
@@ -583,9 +584,15 @@ module Xlsxrb
       attr_reader :horizontal_dpi #: Integer?
       # Vertical print resolution in DPI.
       attr_reader :vertical_dpi #: Integer?
+      # How cells with an error are printed (:displayed, :blank, :dash, or :na for "#N/A").
+      attr_reader :cell_errors #: (Symbol | String)?
+      # Width of a paper that has no paper size code, with its unit (e.g. "210mm").
+      attr_reader :paper_width #: String?
+      # Height of a paper that has no paper size code, with its unit (e.g. "297mm").
+      attr_reader :paper_height #: String?
 
-      #: (?paper_size: Integer?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
-      def initialize(paper_size: nil, orientation: nil, scale: nil, fit_to_width: nil, fit_to_height: nil, first_page_number: nil, use_first_page_number: nil, black_and_white: nil, draft: nil, cell_comments: nil, use_printer_defaults: nil, copies: nil, id: nil, page_order: nil, horizontal_dpi: nil, vertical_dpi: nil)
+      #: (?paper_size: Integer?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?, ?cell_errors: (Symbol | String)?, ?paper_width: String?, ?paper_height: String?) -> void
+      def initialize(paper_size: nil, orientation: nil, scale: nil, fit_to_width: nil, fit_to_height: nil, first_page_number: nil, use_first_page_number: nil, black_and_white: nil, draft: nil, cell_comments: nil, use_printer_defaults: nil, copies: nil, id: nil, page_order: nil, horizontal_dpi: nil, vertical_dpi: nil, cell_errors: nil, paper_width: nil, paper_height: nil)
         @paper_size = paper_size
         @orientation = Enums.from_xml(:orientation, orientation)
         @scale = scale
@@ -602,6 +609,9 @@ module Xlsxrb
         @page_order = Enums.from_xml(:page_order, page_order)
         @horizontal_dpi = horizontal_dpi
         @vertical_dpi = vertical_dpi
+        @cell_errors = Enums.from_xml(:cell_errors, cell_errors)
+        @paper_width = paper_width
+        @paper_height = paper_height
         freeze
       end
 
@@ -3447,7 +3457,7 @@ module Xlsxrb
     class ProtectedRange
       include MetadataRecord
 
-      value_attributes :name, :sqref, :security_descriptor, :legacy_password_hash, :algorithm_name, :hash_value, :salt_value, :spin_count
+      value_attributes :name, :sqref, :security_descriptor, :legacy_password_hash, :algorithm_name, :hash_value, :salt_value, :spin_count, :security_descriptors
 
       # Protected range title.
       attr_reader :name #: String?
@@ -3466,8 +3476,17 @@ module Xlsxrb
       # Password hash iteration spin count.
       attr_reader :spin_count #: Integer?
 
-      #: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
-      def initialize(name: nil, sqref: nil, security_descriptor: nil, legacy_password_hash: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil)
+      # Returns the security descriptors that a file holds as elements of the range, beside {#security_descriptor}.
+      #
+      # @return [Array<String>]
+      # @api public
+      #: () -> Array[String]
+      def security_descriptors
+        @security_descriptors || EMPTY_ARRAY
+      end
+
+      #: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?security_descriptors: Array[String]?) -> void
+      def initialize(name: nil, sqref: nil, security_descriptor: nil, legacy_password_hash: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil, security_descriptors: nil)
         MetadataRecord.check_password_hash!(:legacy_password_hash, legacy_password_hash)
 
         @name = name
@@ -3478,6 +3497,7 @@ module Xlsxrb
         @hash_value = hash_value
         @salt_value = salt_value
         @spin_count = spin_count
+        @security_descriptors = security_descriptors.is_a?(Array) ? security_descriptors.map { |text| -text.to_s }.freeze : security_descriptors
         freeze
       end
     end

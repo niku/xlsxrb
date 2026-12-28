@@ -3547,7 +3547,7 @@ module Xlsxrb
             copies: sheet_ps[:copies],
             paperHeight: sheet_ps[:paper_height],
             paperWidth: sheet_ps[:paper_width],
-            errors: sheet_ps[:errors],
+            errors: Elements::Enums.to_xml(:cell_errors, sheet_ps[:cell_errors]),
             usePrinterDefaults: (0 if sheet_ps[:use_printer_defaults] == false)
           }.compact
           xml.empty_tag("pageSetup", ps_attrs) unless ps_attrs.empty?

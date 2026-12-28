@@ -3635,7 +3635,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_page_setup(:copies, 3)
     writer.set_page_setup(:paper_height, "297mm")
     writer.set_page_setup(:paper_width, "210mm")
-    writer.set_page_setup(:errors, "blank")
+    writer.set_page_setup(:cell_errors, "blank")
     writer.set_page_setup(:use_printer_defaults, false)
     writer.set_cell("A1", "ps")
 

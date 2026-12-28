@@ -1377,7 +1377,7 @@ module Xlsxrb
             pw = attributes["paperWidth"]
             @page_setup[:paper_width] = pw if pw
             err = attributes["errors"]
-            @page_setup[:errors] = err if err
+            @page_setup[:cell_errors] = err if err
             upd = attributes["usePrinterDefaults"]
             @page_setup[:use_printer_defaults] = %w[1 true].include?(upd) unless upd.nil?
           when "headerFooter"

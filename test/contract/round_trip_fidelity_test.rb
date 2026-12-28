@@ -471,6 +471,8 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       { use_first_page_number: true, first_page_number: 3 } => 'firstPageNumber="3" useFirstPageNumber="1"',
       { use_first_page_number: false } => nil,
       { copies: 2 } => 'copies="2"',
+      { cell_errors: :dash } => 'errors="dash"',
+      { cell_errors: :na, paper_width: "100mm", paper_height: "3.5in" } => 'errors="NA" paperWidth="100mm" paperHeight="3.5in"',
       { use_printer_defaults: false } => 'usePrinterDefaults="0"',
       { use_printer_defaults: true } => nil
     }.each do |options, expected|
@@ -485,10 +487,32 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal(expected ? ["<pageSetup #{expected}/>"] : [], sheet_xml(bytes).scan(/<pageSetup[^>]*>/), options.inspect)
         page_setup = Xlsxrb.load(StringIO.new(bytes)).sheet(0).page_setup
         expected_attributes = Xlsxrb::Elements::PageSetup.new(**options)
-        assert_equal(%i[cell_comments use_first_page_number? first_page_number copies use_printer_defaults?].map { |name| expected_attributes.public_send(name) },
-                     %i[cell_comments use_first_page_number? first_page_number copies use_printer_defaults?].map { |name| page_setup.public_send(name) }, options.inspect)
+        assert_equal(%i[cell_comments use_first_page_number? first_page_number copies use_printer_defaults? cell_errors paper_width paper_height].map { |name| expected_attributes.public_send(name) },
+                     %i[cell_comments use_first_page_number? first_page_number copies use_printer_defaults? cell_errors paper_width paper_height].map { |name| page_setup.public_send(name) }, options.inspect)
       end
     end
+  end
+
+  def test_page_setup_checks_the_values_of_cell_errors_and_paper_lengths
+    { { cell_errors: :hidden } => /Invalid cell_errors: :hidden/, { paper_width: "wide" } => /Invalid paper_width: "wide" \(expected a length with its unit/,
+      { paper_height: 297 } => /Invalid paper_height: 297/ }.each do |options, message|
+      error = assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.page_setup(**options) } } }
+      assert_match(message, error.message)
+      error = assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.page_setup(**options) } } }
+      assert_match(message, error.message)
+    end
+  end
+
+  def test_the_security_descriptors_of_a_protected_range_are_kept
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| s.protected_range("Data", "A1:B2") } }
+    file = with_sheet_xml(file) do |xml|
+      xml.sub(%r{(<protectedRange [^>]*)/>}, '\1><securityDescriptor>O:WDG:WD</securityDescriptor><securityDescriptor>D:&amp;</securityDescriptor></protectedRange>')
+    end
+    loaded = Xlsxrb.load(StringIO.new(file))
+
+    assert_equal(["O:WDG:WD", "D:&"], loaded.sheet(0).protected_ranges.first.security_descriptors)
+    assert_include(sheet_xml(Xlsxrb.write(loaded)), "<securityDescriptor>O:WDG:WD</securityDescriptor><securityDescriptor>D:&amp;</securityDescriptor>")
+    assert_equal([], Xlsxrb::Elements::ProtectedRange.new(name: "Data", sqref: "A1").security_descriptors)
   end
 
   def test_sheet_properties_attributes_are_written_in_build_and_stream_and_load_back

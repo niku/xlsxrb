@@ -1098,7 +1098,7 @@ module Xlsxrb
           attrs[:saltValue] = pr[:salt_value].to_s if pr[:salt_value]
           attrs[:spinCount] = pr[:spin_count].to_s if pr[:spin_count]
           attrs[:securityDescriptor] = pr[:security_descriptor].to_s if pr[:security_descriptor]
-          sds = pr[:security_descriptors] || []
+          sds = Array(pr[:security_descriptors])
           if sds.empty?
             @builder.empty_tag("protectedRange", attrs)
           else
@@ -1505,6 +1505,9 @@ module Xlsxrb
         attrs[:horizontalDpi] = opts[:horizontal_dpi].to_s if opts[:horizontal_dpi].to_i.positive?
         attrs[:verticalDpi] = opts[:vertical_dpi].to_s if opts[:vertical_dpi].to_i.positive?
         attrs[:copies] = opts[:copies].to_s if opts[:copies]
+        attrs[:errors] = Elements::Enums.to_xml(:cell_errors, opts[:cell_errors]) if opts[:cell_errors]
+        attrs[:paperWidth] = opts[:paper_width].to_s if opts[:paper_width]
+        attrs[:paperHeight] = opts[:paper_height].to_s if opts[:paper_height]
         attrs[:usePrinterDefaults] = "0" if opts[:use_printer_defaults] == false
         @builder.empty_tag("pageSetup", attrs) unless attrs.empty?
       end

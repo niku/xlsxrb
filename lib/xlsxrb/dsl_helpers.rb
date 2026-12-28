@@ -2874,7 +2874,8 @@ module Xlsxrb
     PAGE_SETUP_ENUMS = {
       orientation: :orientation,
       page_order: :page_order,
-      cell_comments: :cell_comments
+      cell_comments: :cell_comments,
+      cell_errors: :cell_errors
     }.freeze
     SHEET_VIEW_ENUMS = {
       view: :sheet_view_type

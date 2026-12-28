@@ -4878,7 +4878,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_page_setup(:copies, 3)
     writer.set_page_setup(:paper_height, "297mm")
     writer.set_page_setup(:paper_width, "210mm")
-    writer.set_page_setup(:errors, "blank")
+    writer.set_page_setup(:cell_errors, "blank")
     writer.set_page_setup(:use_printer_defaults, false)
     writer.set_cell("A1", "ps")
     writer.write(xlsx_path)
@@ -4888,7 +4888,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(3, ps[:copies])
     assert_equal("297mm", ps[:paper_height])
     assert_equal("210mm", ps[:paper_width])
-    assert_equal("blank", ps[:errors])
+    assert_equal("blank", ps[:cell_errors])
     assert_equal(false, ps[:use_printer_defaults])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)

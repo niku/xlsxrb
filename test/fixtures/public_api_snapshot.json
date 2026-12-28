@@ -6853,6 +6853,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::PageSetup#cell_errors": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PageSetup#copies": {
       "kind": "attr_reader",
       "signatures": [
@@ -6916,10 +6923,24 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::PageSetup#paper_height": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PageSetup#paper_size": {
       "kind": "attr_reader",
       "signatures": [
         "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PageSetup#paper_width": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
       ],
       "deprecated": false
     },
@@ -7235,6 +7256,13 @@
       "kind": "attr_reader",
       "signatures": [
         "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ProtectedRange#security_descriptors": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]"
       ],
       "deprecated": false
     },

@@ -415,8 +415,17 @@ module Xlsxrb
       # Vertical print resolution in DPI.
       attr_reader vertical_dpi: Integer?
 
-      # : (?paper_size: Integer?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
-      def initialize: (?paper_size: Integer?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?) -> void
+      # How cells with an error are printed (:displayed, :blank, :dash, or :na for "#N/A").
+      attr_reader cell_errors: (Symbol | String)?
+
+      # Width of a paper that has no paper size code, with its unit (e.g. "210mm").
+      attr_reader paper_width: String?
+
+      # Height of a paper that has no paper size code, with its unit (e.g. "297mm").
+      attr_reader paper_height: String?
+
+      # : (?paper_size: Integer?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?, ?cell_errors: (Symbol | String)?, ?paper_width: String?, ?paper_height: String?) -> void
+      def initialize: (?paper_size: Integer?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?, ?cell_errors: (Symbol | String)?, ?paper_width: String?, ?paper_height: String?) -> void
 
       # Returns whether black and white print mode is enabled.
       # @return [Boolean]
@@ -2389,8 +2398,15 @@ module Xlsxrb
       # Password hash iteration spin count.
       attr_reader spin_count: Integer?
 
-      # : (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
-      def initialize: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
+      # Returns the security descriptors that a file holds as elements of the range, beside {#security_descriptor}.
+      #
+      # @return [Array<String>]
+      # @api public
+      # : () -> Array[String]
+      def security_descriptors: () -> Array[String]
+
+      # : (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?security_descriptors: Array[String]?) -> void
+      def initialize: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?security_descriptors: Array[String]?) -> void
     end
 
     # Ignored error rule (<ignoredError>).
