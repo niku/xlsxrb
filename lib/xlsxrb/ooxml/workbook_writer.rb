@@ -166,7 +166,8 @@ module Xlsxrb
               table_start_rid: info[:table_start_rid],
               legacy_drawing_rid: info[:vml_rid],
               legacy_drawing_hf_rid: info[:vml_hf_rid],
-              sparkline_groups: sheet[:sparkline_groups]
+              sparkline_groups: sheet[:sparkline_groups],
+              what_if: sheet[:what_if]
             )
             zip.finish_entry
           end
@@ -1716,7 +1717,7 @@ module Xlsxrb
                               sheet_format: nil, tables: nil, table_start_rid: nil,
                               legacy_drawing_rid: nil, legacy_drawing_hf_rid: nil,
                               sparkline_groups: nil, phonetic_pr: nil,
-                              sheet_calc_pr: nil)
+                              sheet_calc_pr: nil, what_if: nil)
         date1904 = @workbook_properties&.[](:date1904) ? true : false
         ws = WorksheetWriter.new(io, date1904: date1904)
         ws.start(
@@ -1777,7 +1778,8 @@ module Xlsxrb
           legacy_drawing_hf_rid: legacy_drawing_hf_rid,
           sparkline_groups: sparkline_groups,
           phonetic_pr: phonetic_pr,
-          sheet_calc_pr: sheet_calc_pr
+          sheet_calc_pr: sheet_calc_pr,
+          what_if: what_if
         )
         @dynamic_formulas = true if ws.dynamic_formulas?
       end

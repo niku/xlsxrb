@@ -741,7 +741,8 @@ module Xlsxrb
             @result[:link] = true if %w[1 true].include?(attributes["link"])
             @result[:data_refs] = []
           when "dataRef"
-            if @result
+            # A range in another workbook is named by a relationship, which a new file does not have.
+            if @result && !attributes["r:id"]
               ref = {}
               ref[:ref] = attributes["ref"] if attributes["ref"]
               ref[:name] = attributes["name"] if attributes["name"]

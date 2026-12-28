@@ -148,6 +148,11 @@ module Xlsxrb
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
     "http://purl.oclc.org/ooxml/officeDocument/relationships/officeDocument"
   ].freeze
+  # The settings of a What-If Analysis and of a consolidation, which Worksheet#unmapped_data keeps, with the
+  # element that holds them and what reads it.
+  WHAT_IF_LISTENERS = {
+    scenarios: ["scenarios", Ooxml::Reader::ScenariosListener].freeze, data_consolidate: ["dataConsolidate", Ooxml::Reader::DataConsolidateListener].freeze
+  }.freeze
   NON_WORKSHEET_REL_SUFFIXES = %w[
     /chartsheet
     /dialogsheet
@@ -163,7 +168,7 @@ module Xlsxrb
     xl/dialogsheets/
     xl/macrosheets/
   ].freeze
-  private_constant :OMITTED_TARGET, :OMITTED_OPTION, :VALID_SHEET_STATES, :OFFICE_DOC_REL_TYPES, :NON_WORKSHEET_REL_SUFFIXES, :NON_WORKSHEET_TARGET_PREFIXES
+  private_constant :OMITTED_TARGET, :OMITTED_OPTION, :VALID_SHEET_STATES, :OFFICE_DOC_REL_TYPES, :WHAT_IF_LISTENERS, :NON_WORKSHEET_REL_SUFFIXES, :NON_WORKSHEET_TARGET_PREFIXES
 
   # Raised when ZIP decompression or entry resolution fails.
   #
@@ -1419,6 +1424,8 @@ module Xlsxrb
       if ws.respond_to?(:column_breaks) && ws.column_breaks && !ws.column_breaks.empty?
         sd[:column_breaks] = ws.column_breaks.map { |c| c.respond_to?(:to_h) ? c.to_h : c }
       end
+      what_if = ws.unmapped_data.slice(*WHAT_IF_LISTENERS.keys) if ws.respond_to?(:unmapped_data)
+      sd[:what_if] = what_if if what_if&.any?
       sd[:background_image] = ws.background_image if ws.respond_to?(:background_image) && ws.background_image
       if ws.respond_to?(:images) && ws.images && !ws.images.empty?
         sd[:images] = ws.images.map do |img|
@@ -1988,6 +1995,7 @@ module Xlsxrb
         pad_empty_cells: pad_empty_cells,
         merged_cells: meta[:merged_cells],
         auto_filter: meta[:auto_filter],
+        unmapped_data: meta[:unmapped_data],
         tables: sheet_tables,
         pivot_tables: sheet_pivot_tables,
         shapes: sheet_shapes,
@@ -2145,6 +2153,11 @@ module Xlsxrb
                       l
                     end
 
+      what_if = WHAT_IF_LISTENERS.filter_map do |key, (element, listener)|
+        [key, listener.new] if Ooxml::Utils.element?(metadata_xml, element)
+      end
+      listeners.concat(what_if.map(&:last))
+
       Ooxml::XmlParser.parse_listeners(metadata_xml, listeners)
 
       sheet_columns = columns || (col_listener ? col_listener.columns : []).map do |rc|
@@ -2178,6 +2191,7 @@ module Xlsxrb
       end
 
       {
+        unmapped_data: Elements.frozen_value(what_if.to_h { |key, listener| [key, listener.result] }.compact),
         columns: sheet_columns,
         cfs: cf_listener ? cf_listener.rules : [],
         dvs: dv_listener ? dv_listener.validations : [],

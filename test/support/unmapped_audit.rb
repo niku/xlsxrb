@@ -78,7 +78,7 @@ module Xlsxrb
         selection page_setup page_margins header_footer print_options
         sheet_protection sheet_view sheet_properties sheet_format row_breaks
         column_breaks protected_ranges cell_watches ignored_errors
-        phonetic_properties sheet_calc_properties background_image
+        phonetic_properties sheet_calc_properties background_image scenarios data_consolidate
         threaded_comments outline_properties filter_columns sort_state
         header_footer_images auto_filter print_area print_titles merged_cells
       ].freeze

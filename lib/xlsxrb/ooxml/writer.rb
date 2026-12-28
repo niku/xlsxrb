@@ -2620,7 +2620,7 @@ module Xlsxrb
             xml.empty_tag("sheetCalcPr", { fullCalcOnLoad: 1 }) if sheet_props[:full_calc_on_load]
             write_sheet_protection_xml(xml, sheet_prot) if sheet_prot
             write_protected_ranges_xml(xml, prot_ranges) unless prot_ranges.empty?
-            write_scenarios_xml(xml, sheet_scenarios) if sheet_scenarios
+            WorksheetWriter.write_scenarios(xml, sheet_scenarios) if sheet_scenarios
 
             if sheet_auto_filter
               if sheet_filter_cols.empty?
@@ -2670,7 +2670,7 @@ module Xlsxrb
               end
             end
 
-            write_data_consolidate_xml(xml, data_consol) if data_consol
+            WorksheetWriter.write_data_consolidate(xml, data_consol) if data_consol
 
             unless sheet_merge_cells.empty?
               xml.tag("mergeCells", { count: sheet_merge_cells.size }) do
@@ -3398,68 +3398,6 @@ module Xlsxrb
             else
               xml.tag("protectedRange", attrs) do
                 sds.each { |sd| xml.text_tag("securityDescriptor", sd || "") }
-              end
-            end
-          end
-        end
-      end
-
-      # : (XmlBuilder xml, untyped sheet_scenarios) -> void
-      def write_scenarios_xml(xml, sheet_scenarios)
-        xml.tag(
-          "scenarios",
-          {
-            current: sheet_scenarios[:current],
-            show: sheet_scenarios[:show],
-            sqref: sheet_scenarios[:sqref]
-          }
-        ) do
-          (sheet_scenarios[:scenarios] || []).each do |sc|
-            xml.tag(
-              "scenario",
-              {
-                name: sc[:name] || "",
-                locked: (1 if sc[:locked]),
-                hidden: (1 if sc[:hidden]),
-                count: (sc[:input_cells].size if sc[:input_cells]&.any?),
-                user: sc[:user],
-                comment: sc[:comment]
-              }
-            ) do
-              (sc[:input_cells] || []).each do |ic|
-                xml.empty_tag(
-                  "inputCells",
-                  {
-                    r: ic[:r] || "",
-                    val: ic[:val].to_s,
-                    deleted: (1 if ic[:deleted]),
-                    undone: (1 if ic[:undone]),
-                    numFmtId: ic[:num_fmt_id]
-                  }
-                )
-              end
-            end
-          end
-        end
-      end
-
-      # : (XmlBuilder xml, untyped data_consol) -> void
-      def write_data_consolidate_xml(xml, data_consol)
-        attrs = {
-          function: (data_consol[:function] if data_consol[:function] && data_consol[:function] != "sum"),
-          startLabels: (1 if data_consol[:start_labels]),
-          leftLabels: (1 if data_consol[:left_labels]),
-          topLabels: (1 if data_consol[:top_labels]),
-          link: (1 if data_consol[:link])
-        }
-        refs = data_consol[:data_refs] || []
-        if refs.empty?
-          xml.empty_tag("dataConsolidate", attrs)
-        else
-          xml.tag("dataConsolidate", attrs) do
-            xml.tag("dataRefs", { count: refs.size }) do
-              refs.each do |r|
-                xml.empty_tag("dataRef", { ref: r[:ref], name: r[:name], sheet: r[:sheet] })
               end
             end
           end

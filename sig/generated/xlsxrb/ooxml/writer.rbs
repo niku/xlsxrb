@@ -808,12 +808,6 @@ module Xlsxrb
       # : (XmlBuilder xml, untyped prot_ranges) -> void
       def write_protected_ranges_xml: (untyped xml, untyped prot_ranges) -> untyped
 
-      # : (XmlBuilder xml, untyped sheet_scenarios) -> void
-      def write_scenarios_xml: (untyped xml, untyped sheet_scenarios) -> untyped
-
-      # : (XmlBuilder xml, untyped data_consol) -> void
-      def write_data_consolidate_xml: (untyped xml, untyped data_consol) -> untyped
-
       # : (XmlBuilder xml, untyped sheet_dv, ::Hash[untyped, untyped] dv_options) -> void
       def write_data_validations_xml: (untyped xml, untyped sheet_dv, untyped dv_options) -> untyped
 

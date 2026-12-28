@@ -133,6 +133,72 @@ module Xlsxrb
         builder.close_tag("filterColumn")
       end
 
+      # Writes the scenarios of the What-If Analysis of a sheet.
+      # @api private
+      #: (XmlBuilder xml, Hash[Symbol, untyped] sheet_scenarios) -> void
+      def self.write_scenarios(xml, sheet_scenarios)
+        xml.tag(
+          "scenarios",
+          {
+            current: sheet_scenarios[:current],
+            show: sheet_scenarios[:show],
+            sqref: sheet_scenarios[:sqref]
+          }
+        ) do
+          (sheet_scenarios[:scenarios] || []).each do |sc|
+            xml.tag(
+              "scenario",
+              {
+                name: sc[:name] || "",
+                locked: (1 if sc[:locked]),
+                hidden: (1 if sc[:hidden]),
+                count: (sc[:input_cells].size if sc[:input_cells]&.any?),
+                user: sc[:user],
+                comment: sc[:comment]
+              }
+            ) do
+              (sc[:input_cells] || []).each do |ic|
+                xml.empty_tag(
+                  "inputCells",
+                  {
+                    r: ic[:r] || "",
+                    val: ic[:val].to_s,
+                    deleted: (1 if ic[:deleted]),
+                    undone: (1 if ic[:undone]),
+                    numFmtId: ic[:num_fmt_id]
+                  }
+                )
+              end
+            end
+          end
+        end
+      end
+
+      # Writes the settings of the last consolidation of data into a sheet.
+      # @api private
+      #: (XmlBuilder xml, Hash[Symbol, untyped] data_consol) -> void
+      def self.write_data_consolidate(xml, data_consol)
+        attrs = {
+          function: (data_consol[:function] if data_consol[:function] && data_consol[:function] != "sum"),
+          startLabels: (1 if data_consol[:start_labels]),
+          leftLabels: (1 if data_consol[:left_labels]),
+          topLabels: (1 if data_consol[:top_labels]),
+          link: (1 if data_consol[:link])
+        }
+        refs = data_consol[:data_refs] || []
+        if refs.empty?
+          xml.empty_tag("dataConsolidate", attrs)
+        else
+          xml.tag("dataConsolidate", attrs) do
+            xml.tag("dataRefs", { count: refs.size }) do
+              refs.each do |r|
+                xml.empty_tag("dataRef", { ref: r[:ref], name: r[:name], sheet: r[:sheet] })
+              end
+            end
+          end
+        end
+      end
+
       # Writes the sort state of a sheet or a table.
       # @api private
       #: (XmlBuilder builder, Hash[Symbol, untyped] sort_state) -> void
@@ -678,7 +744,7 @@ module Xlsxrb
                  hyperlinks: nil, print_options: nil, page_margins: nil,
                  page_setup: nil, header_footer: nil, row_breaks: nil,
                  col_breaks: nil, column_breaks: nil, cell_watches: nil, ignored_errors: nil, tables: nil, table_start_rid: nil,
-                 legacy_drawing_rid: nil, legacy_drawing_hf_rid: nil, sparkline_groups: nil, phonetic_pr: nil, sheet_calc_pr: nil)
+                 legacy_drawing_rid: nil, legacy_drawing_hf_rid: nil, sparkline_groups: nil, phonetic_pr: nil, sheet_calc_pr: nil, what_if: nil)
         return if @finished
 
         start unless @started
@@ -701,7 +767,10 @@ module Xlsxrb
         write_sheet_calc_pr(sheet_calc_pr) if sheet_calc_pr
         write_sheet_protection(sheet_protection) if sheet_protection
         write_protected_ranges(protected_ranges) if protected_ranges && !protected_ranges.empty?
+        scenarios, consolidation = what_if.to_h.values_at(:scenarios, :data_consolidate)
+        WorksheetWriter.write_scenarios(@builder, scenarios) if scenarios
         write_auto_filter(auto_filter, filter_columns, sort_state) if auto_filter || sort_state
+        WorksheetWriter.write_data_consolidate(@builder, consolidation) if consolidation
         write_merge_cells(merge_cells) if merge_cells && !merge_cells.empty?
         write_phonetic_pr(phonetic_pr) if phonetic_pr
         write_conditional_formatting(conditional_formats) if conditional_formats && !conditional_formats.empty?

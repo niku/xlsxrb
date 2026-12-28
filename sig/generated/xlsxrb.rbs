@@ -97,6 +97,10 @@ module Xlsxrb
 
   OFFICE_DOC_REL_TYPES: untyped
 
+  # The settings of a What-If Analysis and of a consolidation, which Worksheet#unmapped_data keeps, with the
+  # element that holds them and what reads it.
+  WHAT_IF_LISTENERS: untyped
+
   NON_WORKSHEET_REL_SUFFIXES: untyped
 
   NON_WORKSHEET_TARGET_PREFIXES: untyped

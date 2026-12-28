@@ -823,6 +823,32 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     )
   end
 
+  def test_the_scenarios_and_the_consolidation_of_a_loaded_sheet_are_written
+    scenarios = '<scenarios current="1" show="0" sqref="A1"><scenario name="Low &amp; slow" locked="1" count="2" user="u" comment="c"><inputCells r="A1" val="1"/>' \
+                '<inputCells r="A2" val="x" deleted="1" undone="1" numFmtId="2"/></scenario><scenario name="High" hidden="1" count="1"><inputCells r="A1" val="9"/></scenario></scenarios>'
+    consolidation = '<dataConsolidate function="average" startLabels="1" leftLabels="1" topLabels="1" link="1"><dataRefs count="1"><dataRef ref="A1:B2" name="n" sheet="S"/></dataRefs></dataConsolidate>'
+    source = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.auto_filter = "A1:B2"
+        s.merge("D1:E1")
+        s.row([1, 2])
+        s.protected_range("p", "A1")
+      end
+    end
+    file = with_sheet_xml(source) do |xml|
+      xml.sub("<autoFilter", "#{scenarios}<autoFilter").sub("<mergeCells", "#{consolidation.sub("</dataRefs>", '<dataRef r:id="rId9" ref="A1"/></dataRefs>')}<mergeCells")
+    end
+    loaded = Xlsxrb.load(StringIO.new(file))
+    streamed = Xlsxrb.read(StringIO.new(file)) { |sheet| break sheet.load }
+    [loaded, loaded.with(sheets: [loaded.sheet(0).with(name: "T")]), loaded.with(sheets: [streamed])].each do |workbook|
+      written = sheet_xml(Xlsxrb.write(workbook))
+      assert_include(written, "</protectedRanges>#{scenarios}<autoFilter")
+      assert_include(written, "#{consolidation}<mergeCells")
+    end
+    assert_true(loaded.sheet(0).unmapped_data.frozen?)
+    assert_equal({}, Xlsxrb.load(StringIO.new(source)).sheet(0).unmapped_data)
+  end
+
   private
 
   def assert_filter_shorthand_written_alike(shorthand, expected)
