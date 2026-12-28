@@ -276,6 +276,7 @@
 - A formula without a cached value is written to be calculated when the file is opened, also when it comes from a loaded workbook or from `Elements::Formula.new`, as one from `Xlsxrb.formula` is. The 0 that stands in the file for the missing result was shown as the result by programs that do not calculate every file they open.
 - `row` with a record as a Hash, such as `{ name: "x" }`, raises ArgumentError with the reason. The keys are read as columns, so a word of six letters or more ended the program with NoMemoryError.
 - `Formula#expression` has no `=` before the formula. One given with it was kept with it in a built workbook, and had none after loading the file.
+- Formulas that call a function, charts, pivot tables, sparklines, shapes with a fill, line, font, or effect, and headers and footers are written and read in a `Ractor`. They raised `Ractor::IsolationError`.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

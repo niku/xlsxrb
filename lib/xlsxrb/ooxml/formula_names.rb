@@ -14,7 +14,7 @@ module Xlsxrb
     module FormulaNames
       # The functions that take the prefix "_xlfn.". Excel stores ECMA.CEILING, ISO.CEILING,
       # NETWORKDAYS.INTL, and WORKDAY.INTL without one.
-      PREFIXED = %w[
+      PREFIXED = Ractor.make_shareable(%w[
         ACOT ACOTH AGGREGATE ARABIC ARRAYTOTEXT BASE BETA.DIST BETA.INV BINOM.DIST BINOM.DIST.RANGE
         BINOM.INV BITAND BITLSHIFT BITOR BITRSHIFT BITXOR BYCOL BYROW CEILING.MATH CEILING.PRECISE
         CHISQ.DIST CHISQ.DIST.RT CHISQ.INV CHISQ.INV.RT CHISQ.TEST CHOOSECOLS CHOOSEROWS COMBINA CONCAT
@@ -31,7 +31,7 @@ module Xlsxrb
         T.DIST.2T T.DIST.RT T.INV T.INV.2T T.TEST TAKE TEXTAFTER TEXTBEFORE TEXTJOIN TEXTSPLIT TOCOL TOROW
         TRIMRANGE UNICHAR UNICODE UNIQUE VALUETOTEXT VAR.P VAR.S VSTACK WEBSERVICE WEIBULL.DIST WRAPCOLS
         WRAPROWS XLOOKUP XMATCH XOR Z.TEST
-      ].to_h { |name| [name, "_xlfn.#{name}"] }.merge("FILTER" => "_xlfn._xlws.FILTER", "SORT" => "_xlfn._xlws.SORT").freeze
+      ].to_h { |name| [name, "_xlfn.#{name}"] }.merge("FILTER" => "_xlfn._xlws.FILTER", "SORT" => "_xlfn._xlws.SORT"))
       private_constant :PREFIXED
 
       # The functions that take a function, and those that are often given to them by name alone.

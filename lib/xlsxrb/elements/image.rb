@@ -30,7 +30,7 @@ module Xlsxrb
 
       # The keywords that 0.4.0 holds in place of the ones an image holds today, each with the
       # attributes it gives.
-      REPLACING_KEYWORDS = { line: %i[line_color line_width], source_rect: %i[src_rect], alpha_modulation: %i[alpha_mod_fix] }.freeze
+      REPLACING_KEYWORDS = Ractor.make_shareable({ line: %i[line_color line_width], source_rect: %i[src_rect], alpha_modulation: %i[alpha_mod_fix] })
       private_constant :REPLACING_KEYWORDS
 
       value_attributes(

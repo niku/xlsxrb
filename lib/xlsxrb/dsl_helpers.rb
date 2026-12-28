@@ -739,7 +739,7 @@ module Xlsxrb
     # The names of the parts of a sparkline that 0.4.0 rejects, and the ones that replace them.
     SPARKLINE_KEYWORDS = { data_ref: :formula, f: :formula, data: :formula, location_ref: :sqref, location: :sqref }.freeze
     # The parts of a sparkline, and what is close to them.
-    SPARKLINE_PARTS = { sqref: %i[cell ref], formula: %i[range source values] }.freeze
+    SPARKLINE_PARTS = Ractor.make_shareable({ sqref: %i[cell ref], formula: %i[range source values] })
     private_constant :SPARKLINE_KEYWORDS, :SPARKLINE_PARTS
 
     # Returns the +sparklines:+ of a sparkline group with the parts of each under the names of
@@ -4315,38 +4315,38 @@ module Xlsxrb
     # for a key of a Hash the shape holds, nil for a part whose keys the holder holds itself),
     # the kind of the value as {shape_value} takes it, what that kind needs, and true for a key
     # that has to be given.
-    SHAPE_OUTER_SHADOW = {
-      blur_radius: [:blur_rad, :number, SHAPE_LENGTH], distance: [:dist, :number, SHAPE_LENGTH], direction: [:dir, :number, TURN],
-      alignment: %i[algn enum rect_alignment], rotate_with_shape: %i[rot_with_shape bool], color: [nil, :shape_effect_color, nil, true]
-    }.freeze
-    SHAPE_INNER_SHADOW = SHAPE_OUTER_SHADOW.slice(:blur_radius, :distance, :direction, :color).freeze
-    SHAPE_GLOW = { radius: [:rad, :number, SHAPE_LENGTH], color: [nil, :shape_effect_color, nil, true] }.freeze
-    SHAPE_SOFT_EDGE = { radius: [:rad, :number, SHAPE_LENGTH, true] }.freeze
-    SHAPE_REFLECTION = {
-      blur_radius: [:blur_rad, :number, SHAPE_LENGTH], start_alpha: [:st_a, :number, FIXED_PERCENT], end_alpha: [:end_a, :number, FIXED_PERCENT],
-      distance: [:dist, :number, SHAPE_LENGTH], direction: [:dir, :number, TURN], fade_direction: [:fade_dir, :number, TURN],
-      scale_x: [:sx, :number, ANY_PERCENT], scale_y: [:sy, :number, ANY_PERCENT], skew_x: [:kx, :number, SHAPE_SKEW], skew_y: [:ky, :number, SHAPE_SKEW],
-      alignment: %i[algn enum rect_alignment], rotate_with_shape: %i[rot_with_shape bool]
-    }.freeze
-    SHAPE_BLUR = { radius: [:rad, :number, SHAPE_LENGTH], grow: %i[grow bool] }.freeze
-    SHAPE_EFFECTS = {
-      outer_shadow: [:outer_shadow, :part, SHAPE_OUTER_SHADOW], inner_shadow: [:inner_shadow, :part, SHAPE_INNER_SHADOW],
-      glow: [:glow, :part, SHAPE_GLOW], soft_edge: [:soft_edge, :part, SHAPE_SOFT_EDGE],
-      reflection: [:reflection, :part, SHAPE_REFLECTION], blur: [:blur, :part, SHAPE_BLUR]
-    }.freeze
+    SHAPE_OUTER_SHADOW = Ractor.make_shareable({
+                                                 blur_radius: [:blur_rad, :number, SHAPE_LENGTH], distance: [:dist, :number, SHAPE_LENGTH], direction: [:dir, :number, TURN],
+                                                 alignment: %i[algn enum rect_alignment], rotate_with_shape: %i[rot_with_shape bool], color: [nil, :shape_effect_color, nil, true]
+                                               })
+    SHAPE_INNER_SHADOW = Ractor.make_shareable(SHAPE_OUTER_SHADOW.slice(:blur_radius, :distance, :direction, :color))
+    SHAPE_GLOW = Ractor.make_shareable({ radius: [:rad, :number, SHAPE_LENGTH], color: [nil, :shape_effect_color, nil, true] })
+    SHAPE_SOFT_EDGE = Ractor.make_shareable({ radius: [:rad, :number, SHAPE_LENGTH, true] })
+    SHAPE_REFLECTION = Ractor.make_shareable({
+                                               blur_radius: [:blur_rad, :number, SHAPE_LENGTH], start_alpha: [:st_a, :number, FIXED_PERCENT], end_alpha: [:end_a, :number, FIXED_PERCENT],
+                                               distance: [:dist, :number, SHAPE_LENGTH], direction: [:dir, :number, TURN], fade_direction: [:fade_dir, :number, TURN],
+                                               scale_x: [:sx, :number, ANY_PERCENT], scale_y: [:sy, :number, ANY_PERCENT], skew_x: [:kx, :number, SHAPE_SKEW], skew_y: [:ky, :number, SHAPE_SKEW],
+                                               alignment: %i[algn enum rect_alignment], rotate_with_shape: %i[rot_with_shape bool]
+                                             })
+    SHAPE_BLUR = Ractor.make_shareable({ radius: [:rad, :number, SHAPE_LENGTH], grow: %i[grow bool] })
+    SHAPE_EFFECTS = Ractor.make_shareable({
+                                            outer_shadow: [:outer_shadow, :part, SHAPE_OUTER_SHADOW], inner_shadow: [:inner_shadow, :part, SHAPE_INNER_SHADOW],
+                                            glow: [:glow, :part, SHAPE_GLOW], soft_edge: [:soft_edge, :part, SHAPE_SOFT_EDGE],
+                                            reflection: [:reflection, :part, SHAPE_REFLECTION], blur: [:blur, :part, SHAPE_BLUR]
+                                          })
     # The keys of +font:+ of a shape, of a paragraph, and of a run. The size, the spacing, and
     # the kerning are in points, which the shape holds in hundredths of a point.
-    SHAPE_FONT = {
-      bold: %i[bold flag], italic: %i[italic flag], size: [:size, :text_points, (1..409)],
-      underline: %i[underline enum text_underline], strike: %i[strike enum text_strike], baseline: [:baseline, :number, ANY_PERCENT],
-      spacing: [:spacing, :text_points, (-4000..4000)], kerning: [:kern, :text_points, (0..4000)], capitals: %i[cap enum text_capitals],
-      language: %i[lang string], alternative_language: %i[alt_lang string], no_proof: %i[no_proof flag],
-      normalize_height: %i[normalize_h flag], kumimoji: %i[kumimoji flag], dirty: %i[dirty flag], smart_tag_clean: %i[smt_clean flag],
-      error: %i[err flag], bookmark: %i[bmk string], color: %i[color shape_held_color], highlight: %i[highlight shape_held_color],
-      name: %i[name string], east_asian_font: %i[ea_font string], complex_script_font: %i[cs_font string], symbol_font: %i[sym_font string],
-      underline_line_follows_text: %i[u_ln_tx mark], underline_fill_follows_text: %i[u_fill_tx mark],
-      line: [nil, :shape_font_line], effects: [nil, :part, SHAPE_EFFECTS]
-    }.freeze
+    SHAPE_FONT = Ractor.make_shareable({
+                                         bold: %i[bold flag], italic: %i[italic flag], size: [:size, :text_points, (1..409)],
+                                         underline: %i[underline enum text_underline], strike: %i[strike enum text_strike], baseline: [:baseline, :number, ANY_PERCENT],
+                                         spacing: [:spacing, :text_points, (-4000..4000)], kerning: [:kern, :text_points, (0..4000)], capitals: %i[cap enum text_capitals],
+                                         language: %i[lang string], alternative_language: %i[alt_lang string], no_proof: %i[no_proof flag],
+                                         normalize_height: %i[normalize_h flag], kumimoji: %i[kumimoji flag], dirty: %i[dirty flag], smart_tag_clean: %i[smt_clean flag],
+                                         error: %i[err flag], bookmark: %i[bmk string], color: %i[color shape_held_color], highlight: %i[highlight shape_held_color],
+                                         name: %i[name string], east_asian_font: %i[ea_font string], complex_script_font: %i[cs_font string], symbol_font: %i[sym_font string],
+                                         underline_line_follows_text: %i[u_ln_tx mark], underline_fill_follows_text: %i[u_fill_tx mark],
+                                         line: [nil, :shape_font_line], effects: [nil, :part, SHAPE_EFFECTS]
+                                       })
     # The keys of the line of a font that a shape can hold, under the keys it holds them.
     SHAPE_FONT_LINE_NAMES = { width: :line_width, dash: :line_dash, cap: :line_cap, join: :line_join, miter_limit: :line_miter_limit }.freeze
     # The numbers of +paragraph:+ that {drawing_number} takes: a position, which the schema takes
@@ -4356,68 +4356,68 @@ module Xlsxrb
     SHAPE_TEXT_INDENT = [(-4032..4032), :points].freeze
     SHAPE_SPACING_PERCENT = [(0..13_200), :percent].freeze
     # The keys of +spacing:+, +tab_stops:+, and +bullet:+ of a paragraph, and of +paragraph:+.
-    SHAPE_SPACING = {
-      line: [:line, :text_points, (0..1584)], line_percent: [:line_pct, :number, SHAPE_SPACING_PERCENT],
-      before: [:before, :text_points, (0..1584)], before_percent: [:before_pct, :number, SHAPE_SPACING_PERCENT],
-      after: [:after, :text_points, (0..1584)], after_percent: [:after_pct, :number, SHAPE_SPACING_PERCENT]
-    }.freeze
-    SHAPE_TAB_STOP = { position: [:pos, :number, SHAPE_COORDINATE, true], alignment: %i[align enum text_tab_alignment] }.freeze
-    SHAPE_BULLET = {
-      type: [:type, :enum, :text_bullet_type, true], character: %i[char string], auto_type: %i[auto_type enum text_autonumber_scheme],
-      start_at: [:start_at, :integer, (1..32_767)], color: %i[color shape_held_color], size: [:size_pts, :text_points, (1..4000)],
-      size_percent: [:size_pct, :number, [(25..400), :percent]], font_name: %i[font string]
-    }.freeze
+    SHAPE_SPACING = Ractor.make_shareable({
+                                            line: [:line, :text_points, (0..1584)], line_percent: [:line_pct, :number, SHAPE_SPACING_PERCENT],
+                                            before: [:before, :text_points, (0..1584)], before_percent: [:before_pct, :number, SHAPE_SPACING_PERCENT],
+                                            after: [:after, :text_points, (0..1584)], after_percent: [:after_pct, :number, SHAPE_SPACING_PERCENT]
+                                          })
+    SHAPE_TAB_STOP = Ractor.make_shareable({ position: [:pos, :number, SHAPE_COORDINATE, true], alignment: %i[align enum text_tab_alignment] })
+    SHAPE_BULLET = Ractor.make_shareable({
+                                           type: [:type, :enum, :text_bullet_type, true], character: %i[char string], auto_type: %i[auto_type enum text_autonumber_scheme],
+                                           start_at: [:start_at, :integer, (1..32_767)], color: %i[color shape_held_color], size: [:size_pts, :text_points, (1..4000)],
+                                           size_percent: [:size_pct, :number, [(25..400), :percent]], font_name: %i[font string]
+                                         })
     # The key a bullet of each type has to have and no other type may have, and the words for it.
     SHAPE_BULLET_NEEDS = { "char" => :char, "auto" => :auto_type }.freeze
     SHAPE_BULLET_PAIRS = { char: "character: with type: :character", auto_type: "auto_type: with type: :auto_number" }.freeze
-    SHAPE_PARAGRAPH = {
-      alignment: %i[align enum text_alignment], font_alignment: %i[font_align enum text_font_alignment],
-      default_tab_size: [:def_tab_sz, :number, SHAPE_COORDINATE], margin_left: [%i[indent left], :number, SHAPE_TEXT_MARGIN],
-      margin_right: [%i[indent right], :number, SHAPE_TEXT_MARGIN], indent: [%i[indent indent], :number, SHAPE_TEXT_INDENT],
-      spacing: %i[spacing shape_spacing], rtl: %i[rtl flag], east_asian_line_break: %i[ea_ln_brk flag], latin_line_break: %i[latin_ln_brk flag],
-      hanging_punctuation: %i[hanging_punct flag], tab_stops: [:tab_stops, :list, SHAPE_TAB_STOP], bullet: %i[bullet shape_bullet],
-      level: [:level, :integer, (0..8)], default_font: [:def_rpr, :part, SHAPE_FONT]
-    }.freeze
+    SHAPE_PARAGRAPH = Ractor.make_shareable({
+                                              alignment: %i[align enum text_alignment], font_alignment: %i[font_align enum text_font_alignment],
+                                              default_tab_size: [:def_tab_sz, :number, SHAPE_COORDINATE], margin_left: [%i[indent left], :number, SHAPE_TEXT_MARGIN],
+                                              margin_right: [%i[indent right], :number, SHAPE_TEXT_MARGIN], indent: [%i[indent indent], :number, SHAPE_TEXT_INDENT],
+                                              spacing: %i[spacing shape_spacing], rtl: %i[rtl flag], east_asian_line_break: %i[ea_ln_brk flag], latin_line_break: %i[latin_ln_brk flag],
+                                              hanging_punctuation: %i[hanging_punct flag], tab_stops: [:tab_stops, :list, SHAPE_TAB_STOP], bullet: %i[bullet shape_bullet],
+                                              level: [:level, :integer, (0..8)], default_font: [:def_rpr, :part, SHAPE_FONT]
+                                            })
     # The keys of +insets:+, +warp:+, and +autofit:+ of a text body, and of +text_body:+, which a
     # shape holds as keywords of its own.
-    SHAPE_INSETS = {
-      left: [:left, :number, SHAPE_COORDINATE], top: [:top, :number, SHAPE_COORDINATE],
-      right: [:right, :number, SHAPE_COORDINATE], bottom: [:bottom, :number, SHAPE_COORDINATE]
-    }.freeze
-    SHAPE_WARP = { preset: [:preset, :enum, :text_warp_preset, true] }.freeze
-    SHAPE_AUTOFIT = {
-      type: [:type, :enum, :text_autofit_type, true], font_scale: [:font_scale, :number, [(1..100), :percent]],
-      line_spacing_reduction: [:ln_spc_reduction, :number, SHAPE_SPACING_PERCENT]
-    }.freeze
-    SHAPE_TEXT_BODY = {
-      rotation: [:text_rot, :number, ANY_DEGREES], wrap: %i[text_wrap enum text_wrap], anchor: %i[text_anchor enum text_anchor],
-      anchor_center: %i[text_anchor_ctr flag], vertical_overflow: %i[text_vert_overflow enum text_vertical_overflow],
-      horizontal_overflow: %i[text_horz_overflow enum text_horizontal_overflow], spacing_first_last_paragraph: %i[text_spc_first_last_para flag],
-      column_count: [:text_num_col, :integer, (1..16)], column_spacing: [:text_spc_col, :number, [(0..169_093), :points]],
-      rtl_columns: %i[text_rtl_col flag], from_word_art: %i[text_from_word_art flag], upright: %i[text_upright flag],
-      compatible_line_spacing: %i[text_compat_ln_spc flag], force_anti_alias: %i[text_force_aa flag], vertical: %i[text_vertical enum text_direction],
-      insets: [:text_insets, :part, SHAPE_INSETS], warp: [:text_warp, :part, SHAPE_WARP], autofit: %i[autofit shape_autofit]
-    }.freeze
+    SHAPE_INSETS = Ractor.make_shareable({
+                                           left: [:left, :number, SHAPE_COORDINATE], top: [:top, :number, SHAPE_COORDINATE],
+                                           right: [:right, :number, SHAPE_COORDINATE], bottom: [:bottom, :number, SHAPE_COORDINATE]
+                                         })
+    SHAPE_WARP = Ractor.make_shareable({ preset: [:preset, :enum, :text_warp_preset, true] })
+    SHAPE_AUTOFIT = Ractor.make_shareable({
+                                            type: [:type, :enum, :text_autofit_type, true], font_scale: [:font_scale, :number, [(1..100), :percent]],
+                                            line_spacing_reduction: [:ln_spc_reduction, :number, SHAPE_SPACING_PERCENT]
+                                          })
+    SHAPE_TEXT_BODY = Ractor.make_shareable({
+                                              rotation: [:text_rot, :number, ANY_DEGREES], wrap: %i[text_wrap enum text_wrap], anchor: %i[text_anchor enum text_anchor],
+                                              anchor_center: %i[text_anchor_ctr flag], vertical_overflow: %i[text_vert_overflow enum text_vertical_overflow],
+                                              horizontal_overflow: %i[text_horz_overflow enum text_horizontal_overflow], spacing_first_last_paragraph: %i[text_spc_first_last_para flag],
+                                              column_count: [:text_num_col, :integer, (1..16)], column_spacing: [:text_spc_col, :number, [(0..169_093), :points]],
+                                              rtl_columns: %i[text_rtl_col flag], from_word_art: %i[text_from_word_art flag], upright: %i[text_upright flag],
+                                              compatible_line_spacing: %i[text_compat_ln_spc flag], force_anti_alias: %i[text_force_aa flag], vertical: %i[text_vertical enum text_direction],
+                                              insets: [:text_insets, :part, SHAPE_INSETS], warp: [:text_warp, :part, SHAPE_WARP], autofit: %i[autofit shape_autofit]
+                                            })
     # The keys of a run and of an entry of +paragraphs:+. An entry holds the keys of its
     # +paragraph:+ as keys of its own.
-    SHAPE_RUN = { text: [:text, :string, nil, true], font: [:font, :part, SHAPE_FONT] }.freeze
-    SHAPE_PARAGRAPHS = {
-      text: %i[text string], runs: [:runs, :list, SHAPE_RUN], font: [:font, :part, SHAPE_FONT], paragraph: [nil, :part, SHAPE_PARAGRAPH],
-      end_paragraph_font: [:end_para_rpr, :part, SHAPE_FONT]
-    }.freeze
+    SHAPE_RUN = Ractor.make_shareable({ text: [:text, :string, nil, true], font: [:font, :part, SHAPE_FONT] })
+    SHAPE_PARAGRAPHS = Ractor.make_shareable({
+                                               text: %i[text string], runs: [:runs, :list, SHAPE_RUN], font: [:font, :part, SHAPE_FONT], paragraph: [nil, :part, SHAPE_PARAGRAPH],
+                                               end_paragraph_font: [:end_para_rpr, :part, SHAPE_FONT]
+                                             })
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
-    SHAPE_PARTS = {
-      effects: [nil, :part, SHAPE_EFFECTS], font: [:text_font, :part, SHAPE_FONT], end_paragraph_font: [:text_end_para_rpr, :part, SHAPE_FONT],
-      text_body: [nil, :part, SHAPE_TEXT_BODY], paragraphs: %i[text_paragraphs shape_paragraphs],
-      text_link: %i[textlink string], locks_text: %i[f_locks_text flag], no_group: %i[no_grp flag], no_rotation: %i[no_rot flag]
-    }.freeze
+    SHAPE_PARTS = Ractor.make_shareable({
+                                          effects: [nil, :part, SHAPE_EFFECTS], font: [:text_font, :part, SHAPE_FONT], end_paragraph_font: [:text_end_para_rpr, :part, SHAPE_FONT],
+                                          text_body: [nil, :part, SHAPE_TEXT_BODY], paragraphs: %i[text_paragraphs shape_paragraphs],
+                                          text_link: %i[textlink string], locks_text: %i[f_locks_text flag], no_group: %i[no_grp flag], no_rotation: %i[no_rot flag]
+                                        })
     # The parts of +effects:+, which a shape can hold without a key: the writer writes such an effect.
-    SHAPE_EFFECT_PARTS = SHAPE_EFFECTS.values.map { |field| field.fetch(2) }.freeze
+    SHAPE_EFFECT_PARTS = Ractor.make_shareable(SHAPE_EFFECTS.values.map { |field| field.fetch(2) })
     # The keys of a bullet that the writer writes for each type, and the types of autofit.
     SHAPE_BULLET_KEYS = { "none" => %i[type].freeze, "char" => %i[type char].freeze, "auto" => %i[type auto_type start_at].freeze }.freeze
     SHAPE_AUTOFIT_KEYS = { "none" => %i[type].freeze, "shape" => %i[type].freeze, "normal" => %i[type font_scale ln_spc_reduction].freeze }.freeze
     # The keys of an entry of +adjust_values:+ that gives its formula as +formula:+.
-    SHAPE_ADJUST_VALUE = { name: [:name, :string, nil, true], formula: [:fmla, :string, nil, true] }.freeze
+    SHAPE_ADJUST_VALUE = Ractor.make_shareable({ name: [:name, :string, nil, true], formula: [:fmla, :string, nil, true] })
     private_constant :SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
                      :SHAPE_TEXT_KEYWORDS, :SHAPE_FONT, :SHAPE_FONT_LINE_NAMES, :SHAPE_COORDINATE, :SHAPE_TEXT_MARGIN, :SHAPE_TEXT_INDENT,
                      :SHAPE_SPACING_PERCENT, :SHAPE_SPACING, :SHAPE_TAB_STOP, :SHAPE_BULLET, :SHAPE_BULLET_NEEDS, :SHAPE_BULLET_PAIRS, :SHAPE_PARAGRAPH,
@@ -5398,7 +5398,7 @@ module Xlsxrb
     end
 
     # The texts of a header or footer that Excel shows only with a flag, by the flag.
-    HEADER_FOOTER_FLAGS = { different_first: %i[first_header first_footer], different_odd_even: %i[even_header even_footer] }.freeze
+    HEADER_FOOTER_FLAGS = Ractor.make_shareable({ different_first: %i[first_header first_footer], different_odd_even: %i[even_header even_footer] })
     private_constant :HEADER_FOOTER_FLAGS
 
     # Warns for the texts of the first page and of even pages that are given without the flag they need.
@@ -7349,7 +7349,7 @@ module Xlsxrb
     end.freeze
     # The chart keywords that give the line or the fill of a part outside its Hash: the keys that
     # lead to the Hash of the part, +:line+ or +:fill+, and the keyword.
-    CHART_FLAT_DRAWING = chart_flat_drawing.each(&:freeze).freeze
+    CHART_FLAT_DRAWING = Ractor.make_shareable(chart_flat_drawing.each(&:freeze))
     private_constant :CHART_AXIS_PREFIXES, :CHART_NESTED_NAMES, :CHART_FLAT_KEYWORDS, :CHART_DRAWING_NAMES, :CHART_AREA_PREFIXES,
                      :CHART_EMU_WIDTHS, :CHART_FLAT_DRAWING
     CHART_TRENDLINE_KEYWORDS = {
@@ -7520,84 +7520,84 @@ module Xlsxrb
     # +marker+, which +ChartBuilder::SeriesBuilder+ stores. An unknown keyword of a legend, of its
     # layout, or of one of its entries raises where {validate_chart_legend!} checks it. The
     # +line:+ and the +fill:+ of a series are parts for the long names of their keys only.
-    CHART_PARTS = {
-      chart: chart_part_spec.call(
-        nil,
-        parts: {
-          series: :series, category_axis: :category_axis, value_axis: :value_axis, secondary_value_axis: :value_axis, secondary_axis: :value_axis,
-          series_axis: :series_axis, title: :title, legend: :legend, plot_area: :plot_area, plot_area_layout: :layout, chart_space: :chart_space,
-          data_labels: :data_labels, data_table: :data_table, floor: :wall, side_wall: :wall, back_wall: :wall,
-          drop_lines: :rule, hi_low_lines: :rule, ser_lines: :rule, up_down_bars: :up_down_bars,
-          pivot_fmts: :pivot_format, band_fmts: :band_format, view_3d: :view_3d, view3d: :view_3d, protection: :protection, print_settings: :print_settings
-        }
-      ),
-      category_axis: chart_part_spec.call(
-        [*chart_axis, :rotation, :auto, :lbl_algn, :lbl_offset, :tick_lbl_skip, :tick_mark_skip, :no_multi_lvl_lbl, :type, :base_time_unit, :major_time_unit, :minor_time_unit],
-        parts: chart_axis_parts.except(:disp_units), **chart_axis_drawing
-      ),
-      value_axis: chart_value_axis,
-      series_axis: chart_part_spec.call(
-        %i[orientation delete position pos major_tick_mark minor_tick_mark tick_lbl_pos tick_lbl_skip tick_mark_skip], line: chart_no_line, fill: chart_no_fill
-      ),
-      title: chart_part_spec.call([:text, :rotation, :overlay, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
-      axis_title: chart_part_spec.call([:text, :rotation, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
-      title_layout: chart_part_spec.call(%i[x_mode y_mode w_mode h_mode x y w h]),
-      layout: chart_part_spec.call(%i[target x_mode y_mode w_mode h_mode x y w h]),
-      legend: chart_part_spec.call(nil, parts: { **chart_text, entries: :legend_entry }, **chart_boxed),
-      legend_entry: chart_part_spec.call(nil, parts: chart_text),
-      font: chart_part_spec.call(%i[name size bold italic color]),
-      plot_area: chart_part_spec.call([:fill, *chart_box], parts: { layout: :layout }, line: chart_emu_line, fill: chart_color_fill, old: chart_area_fill),
-      chart_space: chart_part_spec.call(
-        [:fill, :rounded_corners, :style, *chart_box],
-        parts: { **chart_text, protection: :protection, print_settings: :print_settings }, line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
-      ),
-      series: chart_part_spec.call(
-        %i[name categories values cat_ref val_ref cat_ref_type bubble_size_ref type chart_type grouping order smooth shape invert_if_negative explosion axis secondary_axis cat_cache val_cache name_cache bubble_size_cache],
-        parts: {
-          line: :series_line, fill: :series_fill, marker: :marker,
-          data_points: :data_point, data_labels: :data_labels, trendline: :trendline, trendlines: :trendline,
-          error_bars: :error_bars, error_bars_list: :error_bars
-        },
-        line: chart_line.call(chart_series_line_names, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
-      ),
-      series_line: chart_long_keys.call(chart_series_line_names.invert),
-      series_fill: chart_long_keys.call({ fill_color: :color, no_fill: :none }),
-      data_point: chart_part_spec.call(
-        %i[idx invert_if_negative bubble_3d explosion], parts: { marker: :marker },
-                                                        line: chart_line.call(chart_line_names, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
-      ),
-      marker: chart_part_spec.call(
-        %i[symbol size], line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
-      ),
-      data_labels: chart_part_spec.call(
-        [:num_fmt, :show_leader_lines, *chart_flags, *chart_box], parts: { **chart_text, labels: :data_label, leader_lines: :rule }, **chart_boxed
-      ),
-      data_label: chart_part_spec.call([:idx, :delete, :text, :num_fmt, *chart_flags, *chart_box], parts: { **chart_text, layout: :label_layout }, **chart_boxed),
-      label_layout: chart_part_spec.call(%i[x_mode y_mode x y]),
-      trendline: chart_part_spec.call(
-        [:name, :type, :order, :period, :forward, :backward, :intercept, :disp_r_sqr, :disp_eq, *chart_rule], parts: { label: :trendline_label }, **chart_ruled
-      ),
-      trendline_label: chart_part_spec.call([:text, :num_fmt, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
-      error_bars: chart_part_spec.call(
-        [:direction, :bar_type, :val_type, :no_end_cap, :plus, :minus, :val, *chart_box], **chart_boxed
-      ),
-      data_table: chart_part_spec.call([:show_horz_border, :show_vert_border, :show_outline, :show_keys, *chart_box], parts: chart_text, **chart_boxed),
-      wall: chart_part_spec.call(chart_box, line: chart_emu_line, fill: chart_color_fill),
-      rule: chart_part_spec.call(chart_rule, **chart_ruled),
-      up_down_bars: chart_part_spec.call([:gap_width], parts: { up_bars: :bar, down_bars: :bar }),
-      bar: chart_part_spec.call(chart_box, **chart_boxed),
-      pivot_format: chart_part_spec.call([:idx, *chart_box], parts: { marker: :pivot_marker }, **chart_boxed),
-      pivot_marker: chart_part_spec.call(%i[symbol size], line: chart_no_line, fill: chart_no_fill),
-      band_format: chart_part_spec.call([:idx, *chart_box], **chart_boxed),
-      display_units: chart_part_spec.call(%i[built_in_unit cust_unit], parts: { label: :display_units_label }),
-      display_units_label: chart_part_spec.call(chart_box, parts: chart_text, **chart_boxed),
-      view_3d: chart_part_spec.call(%i[rot_x h_percent rot_y depth_percent r_ang_ax perspective]),
-      protection: chart_part_spec.call(%i[chart_object data formatting selection user_interface]),
-      print_settings: chart_part_spec.call([], parts: { header_footer: :print_header_footer, page_margins: :print_margins, page_setup: :print_setup }),
-      print_header_footer: chart_part_spec.call(%i[odd_header odd_footer even_header even_footer first_header first_footer]),
-      print_margins: chart_part_spec.call(%i[l r t b header footer]),
-      print_setup: chart_part_spec.call(%i[paper_size first_page_number orientation horizontal_dpi vertical_dpi copies])
-    }.freeze
+    CHART_PARTS = Ractor.make_shareable({
+                                          chart: chart_part_spec.call(
+                                            nil,
+                                            parts: {
+                                              series: :series, category_axis: :category_axis, value_axis: :value_axis, secondary_value_axis: :value_axis, secondary_axis: :value_axis,
+                                              series_axis: :series_axis, title: :title, legend: :legend, plot_area: :plot_area, plot_area_layout: :layout, chart_space: :chart_space,
+                                              data_labels: :data_labels, data_table: :data_table, floor: :wall, side_wall: :wall, back_wall: :wall,
+                                              drop_lines: :rule, hi_low_lines: :rule, ser_lines: :rule, up_down_bars: :up_down_bars,
+                                              pivot_fmts: :pivot_format, band_fmts: :band_format, view_3d: :view_3d, view3d: :view_3d, protection: :protection, print_settings: :print_settings
+                                            }
+                                          ),
+                                          category_axis: chart_part_spec.call(
+                                            [*chart_axis, :rotation, :auto, :lbl_algn, :lbl_offset, :tick_lbl_skip, :tick_mark_skip, :no_multi_lvl_lbl, :type, :base_time_unit, :major_time_unit, :minor_time_unit],
+                                            parts: chart_axis_parts.except(:disp_units), **chart_axis_drawing
+                                          ),
+                                          value_axis: chart_value_axis,
+                                          series_axis: chart_part_spec.call(
+                                            %i[orientation delete position pos major_tick_mark minor_tick_mark tick_lbl_pos tick_lbl_skip tick_mark_skip], line: chart_no_line, fill: chart_no_fill
+                                          ),
+                                          title: chart_part_spec.call([:text, :rotation, :overlay, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
+                                          axis_title: chart_part_spec.call([:text, :rotation, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
+                                          title_layout: chart_part_spec.call(%i[x_mode y_mode w_mode h_mode x y w h]),
+                                          layout: chart_part_spec.call(%i[target x_mode y_mode w_mode h_mode x y w h]),
+                                          legend: chart_part_spec.call(nil, parts: { **chart_text, entries: :legend_entry }, **chart_boxed),
+                                          legend_entry: chart_part_spec.call(nil, parts: chart_text),
+                                          font: chart_part_spec.call(%i[name size bold italic color]),
+                                          plot_area: chart_part_spec.call([:fill, *chart_box], parts: { layout: :layout }, line: chart_emu_line, fill: chart_color_fill, old: chart_area_fill),
+                                          chart_space: chart_part_spec.call(
+                                            [:fill, :rounded_corners, :style, *chart_box],
+                                            parts: { **chart_text, protection: :protection, print_settings: :print_settings }, line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
+                                          ),
+                                          series: chart_part_spec.call(
+                                            %i[name categories values cat_ref val_ref cat_ref_type bubble_size_ref type chart_type grouping order smooth shape invert_if_negative explosion axis secondary_axis cat_cache val_cache name_cache bubble_size_cache],
+                                            parts: {
+                                              line: :series_line, fill: :series_fill, marker: :marker,
+                                              data_points: :data_point, data_labels: :data_labels, trendline: :trendline, trendlines: :trendline,
+                                              error_bars: :error_bars, error_bars_list: :error_bars
+                                            },
+                                            line: chart_line.call(chart_series_line_names, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
+                                          ),
+                                          series_line: chart_long_keys.call(chart_series_line_names.invert),
+                                          series_fill: chart_long_keys.call({ fill_color: :color, no_fill: :none }),
+                                          data_point: chart_part_spec.call(
+                                            %i[idx invert_if_negative bubble_3d explosion], parts: { marker: :marker },
+                                                                                            line: chart_line.call(chart_line_names, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
+                                          ),
+                                          marker: chart_part_spec.call(
+                                            %i[symbol size], line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
+                                          ),
+                                          data_labels: chart_part_spec.call(
+                                            [:num_fmt, :show_leader_lines, *chart_flags, *chart_box], parts: { **chart_text, labels: :data_label, leader_lines: :rule }, **chart_boxed
+                                          ),
+                                          data_label: chart_part_spec.call([:idx, :delete, :text, :num_fmt, *chart_flags, *chart_box], parts: { **chart_text, layout: :label_layout }, **chart_boxed),
+                                          label_layout: chart_part_spec.call(%i[x_mode y_mode x y]),
+                                          trendline: chart_part_spec.call(
+                                            [:name, :type, :order, :period, :forward, :backward, :intercept, :disp_r_sqr, :disp_eq, *chart_rule], parts: { label: :trendline_label }, **chart_ruled
+                                          ),
+                                          trendline_label: chart_part_spec.call([:text, :num_fmt, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
+                                          error_bars: chart_part_spec.call(
+                                            [:direction, :bar_type, :val_type, :no_end_cap, :plus, :minus, :val, *chart_box], **chart_boxed
+                                          ),
+                                          data_table: chart_part_spec.call([:show_horz_border, :show_vert_border, :show_outline, :show_keys, *chart_box], parts: chart_text, **chart_boxed),
+                                          wall: chart_part_spec.call(chart_box, line: chart_emu_line, fill: chart_color_fill),
+                                          rule: chart_part_spec.call(chart_rule, **chart_ruled),
+                                          up_down_bars: chart_part_spec.call([:gap_width], parts: { up_bars: :bar, down_bars: :bar }),
+                                          bar: chart_part_spec.call(chart_box, **chart_boxed),
+                                          pivot_format: chart_part_spec.call([:idx, *chart_box], parts: { marker: :pivot_marker }, **chart_boxed),
+                                          pivot_marker: chart_part_spec.call(%i[symbol size], line: chart_no_line, fill: chart_no_fill),
+                                          band_format: chart_part_spec.call([:idx, *chart_box], **chart_boxed),
+                                          display_units: chart_part_spec.call(%i[built_in_unit cust_unit], parts: { label: :display_units_label }),
+                                          display_units_label: chart_part_spec.call(chart_box, parts: chart_text, **chart_boxed),
+                                          view_3d: chart_part_spec.call(%i[rot_x h_percent rot_y depth_percent r_ang_ax perspective]),
+                                          protection: chart_part_spec.call(%i[chart_object data formatting selection user_interface]),
+                                          print_settings: chart_part_spec.call([], parts: { header_footer: :print_header_footer, page_margins: :print_margins, page_setup: :print_setup }),
+                                          print_header_footer: chart_part_spec.call(%i[odd_header odd_footer even_header even_footer first_header first_footer]),
+                                          print_margins: chart_part_spec.call(%i[l r t b header footer]),
+                                          print_setup: chart_part_spec.call(%i[paper_size first_page_number orientation horizontal_dpi vertical_dpi copies])
+                                        })
     # The kinds of chart parts that are written from their keywords only.
     CHART_HASHES = %i[
       series data_point data_labels data_label label_layout trendline trendline_label error_bars data_table wall bar
@@ -8445,10 +8445,10 @@ module Xlsxrb
     end
 
     # The options of a pivot table that hold others: what each is, what it holds, and both for a message.
-    PIVOT_TABLE_SHAPES = {
-      items: [[Hash], Array, "a Hash of an Array for each field"], field_attrs: [[Hash, Array], Hash, "a Hash of a Hash for each field"],
-      fields: [[Array], Hash, "an Array of Hashes"], cache: [[Hash], Object, "a Hash"]
-    }.freeze
+    PIVOT_TABLE_SHAPES = Ractor.make_shareable({
+                                                 items: [[Hash], Array, "a Hash of an Array for each field"], field_attrs: [[Hash, Array], Hash, "a Hash of a Hash for each field"],
+                                                 fields: [[Array], Hash, "an Array of Hashes"], cache: [[Hash], Object, "a Hash"]
+                                               })
     # The types of the numbers and the flags of a pivot table, of its data fields, and of its
     # style, as {Elements::AttributeTypes} takes them.
     pivot_typed = ->(type, *names) { names.to_h { |name| [name, type] }.freeze }

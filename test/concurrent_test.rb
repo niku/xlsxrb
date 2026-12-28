@@ -87,12 +87,14 @@ class ConcurrentTest < Test::Unit::TestCase
 
     visited = Set.new
     unshareable = []
+    # Module#constants leaves out private constants, and const_get reads them.
+    names = Dir[File.expand_path("../lib/**/*.rb", __dir__)].flat_map { |file| File.read(file, encoding: Encoding::UTF_8).scan(/^\s*([A-Z]\w*)\s*=[^=~]/).flatten }.uniq
 
     scan_constants = lambda do |mod|
       return if visited.include?(mod)
 
       visited.add(mod)
-      mod.constants(false).each do |c|
+      (mod.constants(false) | names.map(&:to_sym).select { |name| mod.const_defined?(name, false) }).each do |c|
         val = mod.const_get(c)
         unshareable << "#{mod}::#{c} (#{val.class})" unless Ractor.shareable?(val)
 
@@ -102,6 +104,32 @@ class ConcurrentTest < Test::Unit::TestCase
 
     scan_constants.call(Xlsxrb)
     assert_empty unshareable, "Found non-shareable constants in Xlsxrb namespace: #{unshareable.join(", ")}"
+  end
+
+  def test_drawings_formulas_and_pivot_tables_are_written_and_read_in_a_ractor
+    omit "Ractors are not supported in this Ruby version" unless defined?(Ractor)
+    omit "RBS::Test runtime hooks are incompatible with Ractor isolation" if defined?(RBS::Test)
+    omit_ractor_spawning_before_ruby4
+
+    result = Ractor.new do
+      block = proc do |w|
+        w.sheet("S") do |s|
+          s.header_footer(odd_header: "a", first_header: "b")
+          s.row(%w[Name Amount])
+          s.row(["x", 1])
+          s.row(["y", Xlsxrb.formula("XLOOKUP(1,B1:B2,B1:B2)", cached_value: 1)])
+          s.chart(type: :bar, series: [{ categories: "A2:A3", values: "B2:B3" }], legend: { position: :right, line: { color: "FF0000" } })
+          s.pivot_table("A1:B3", destination: "F1", row_fields: ["Name"], data_fields: ["Amount"])
+          s.sparkline_group(sparklines: [{ sqref: "C2", formula: "B2:B3" }])
+          s.shape(preset: :rect, text: "t", fill: { color: "FF0000" }, line: { color: "00FF00" }, font: { bold: true }, effects: { glow: { radius: 5, color: "FF0000" } })
+        end
+      end
+      [Xlsxrb.write(&block), Xlsxrb.write(Xlsxrb.build(&block))].map do |bytes|
+        sheet = Xlsxrb.load(StringIO.new(bytes))[0]
+        [sheet.charts.size, sheet.pivot_tables.size, sheet.sparkline_groups.size, sheet.shapes.size, sheet["B3"].formula_expression]
+      end
+    end.value
+    assert_equal([[1, 1, 1, 1, "_xlfn.XLOOKUP(1,B1:B2,B1:B2)"]] * 2, result)
   end
 
   def test_full_pipeline_ractor_parallelism

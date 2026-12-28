@@ -3713,7 +3713,7 @@ module Xlsxrb
 
       # The keywords that 0.4.0 holds in place of the ones a layout holds today, each with the
       # attribute it gives.
-      REPLACING_KEYWORDS = { width: :w, height: :h, width_mode: :w_mode, height_mode: :h_mode }.freeze
+      REPLACING_KEYWORDS = Ractor.make_shareable({ width: :w, height: :h, width_mode: :w_mode, height_mode: :h_mode })
       private_constant :REPLACING_KEYWORDS
 
       value_attributes :target, :x_mode, :y_mode, :w_mode, :h_mode, :x, :y, :w, :h, extra_keywords: REPLACING_KEYWORDS.keys
@@ -3941,7 +3941,7 @@ module Xlsxrb
 
       # The keywords that 0.4.0 holds in place of the ones a legend holds today, each with the
       # attributes it gives.
-      REPLACING_KEYWORDS = { line: %i[line_color line_width line_dash no_line], fill: %i[fill_color no_fill] }.freeze
+      REPLACING_KEYWORDS = Ractor.make_shareable({ line: %i[line_color line_width line_dash no_line], fill: %i[fill_color no_fill] })
       private_constant :REPLACING_KEYWORDS
 
       value_attributes :position, :overlay, :entries, :layout, :fill_color, :no_fill, :line_color, :line_width, :line_dash, :no_line, :font,
