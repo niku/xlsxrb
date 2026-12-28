@@ -155,7 +155,7 @@ module Xlsxrb
   # +size+, +name+, +color+, +family+, +charset+, +scheme+, +vertical_align+, +outline+, +shadow+, +condense+, +extend+).
   # +superscript: true+ and +subscript: true+ are also taken, as +style+ takes them, and set +vertical_align+.
   #
-  # @param runs [Array<Hash, String, Array, Elements::RichTextRun, Object>] Optional array of rich text run items.
+  # @param runs [Array<Hash, String, Array, Elements::RichTextRun, Elements::RichText, Object>] The runs, or one Array of them.
   # @param text [String, nil] Plain text string (convenience parameter).
   # @param base_font [Hash, Object, nil] Base font properties to merge into all runs.
   # @param font_props [Hash] Inline font styling options (e.g. bold: true, color: "FF0000").
@@ -166,6 +166,11 @@ module Xlsxrb
   # @api public
   # : (*(Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped) runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
   def self.rich_text: (*Hash[Symbol, untyped] | Elements::RichTextRun | String | Array[untyped] | untyped runs, ?text: String?, ?base_font: untyped, **untyped font_props) -> Elements::RichText
+
+  # Returns the items of rich_text that an argument stands for: the runs of an Array of runs or of
+  # another rich text. An Array that starts with a text is one run, with its font.
+  # : (untyped item) -> Array[untyped]
+  def self.rich_text_items: (untyped item) -> Array[untyped]
 
   # Creates an {Elements::Formula} object for use in cell values.
   #

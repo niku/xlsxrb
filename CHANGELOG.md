@@ -25,6 +25,7 @@
 - `defined_name` takes `comment:`, the text that Excel shows for the name in its Name Manager. One of more than 255 characters, with which Excel does not open the file, warns.
 - `Xlsxrb.formula(..., dynamic: true)` writes a formula whose results spill into as many cells as they need, as `UNIQUE`, `SORT`, and `FILTER` do when they are entered in Excel. Without it Excel shows only the first result. `Formula#dynamic?` tells whether a formula that was read spills.
 - `table` takes `comment:`, the comment that the Name Manager of Excel shows, `filter_columns:` and `sort_state:` with the criteria and the order of its rows, the formats of its parts by index, such as `data_differential_format_id:`, and `header_row_cell_style:`, `data_cell_style:`, and `totals_row_cell_style:`. `Elements::Table` has the same attributes.
+- `Xlsxrb.rich_text` takes one Array of runs, as `Elements::RichText#runs` returns it, and another rich text as its runs. An Array was written to the cell as the text of the Ruby object.
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.
@@ -80,6 +81,7 @@
 - Values of a workbook that were written as they are warn and will raise `ArgumentError` in 0.4.0: a font without a name, a default font whose name is longer than 31 characters, and a custom property without a name, with which Excel does not open the file, `tab_ratio=` and `show_sheet_tabs=` with a value that `workbook_view` refuses, and a custom property for an object that is no text, number, flag, or date.
 - A cell with a number larger than `Float::MAX` warns, since Excel does not open a file with it. It will raise `ArgumentError` in 0.4.0.
 - - `Elements::Shape.new` and `#with` warn for `width:`, `height:`, `left:`, `top:`, and `type:`, which are not written to a file. 0.4.0 rejects them; use `width_emu:`, `height_emu:`, `from_column:`, and `from_row:`.
+- A run of `Xlsxrb.rich_text` given as an Array warns if its second entry is no font or if it has more than two entries, which are not written. It will raise `ArgumentError` in 0.4.0.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.

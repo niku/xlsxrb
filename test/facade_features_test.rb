@@ -1376,6 +1376,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "rich_text takes its runs as one Array and another rich text as its runs" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    bold = { text: "b", font: { bold: true } }
+    text = Xlsxrb.rich_text("a", bold)
+    [Xlsxrb.rich_text(["a", bold].map { |run| run.is_a?(Hash) ? run : { text: run } }), Xlsxrb.rich_text([["a"], ["b", { bold: true }]]), Xlsxrb.rich_text(text), Xlsxrb.rich_text(text.runs)].each do |same|
+      assert_equal(text, same)
+    end
+    assert_equal("abab", Xlsxrb.rich_text(text, [bold, text.runs[0]].reverse).map(&:text).join)
+    assert_equal([], Xlsxrb.rich_text([]).runs)
+    pair = nil
+    note = 'rich_text run: takes a text, and a font as the second entry of an Array, got ["a", "b"]. It will raise ArgumentError in version 0.4.0.'
+    assert_include(capture_warnings { pair = Xlsxrb.rich_text(%w[a b]) }, note)
+    assert_equal(["a"], pair.map(&:text))
+    assert_include(capture_warnings { Xlsxrb.rich_text(["a", { bold: true }, "b"]) }, "rich_text run: takes a text")
+    assert_equal("", capture_warnings { Xlsxrb.rich_text(["a", nil], ["b", { bold: true }], ["c", Xlsxrb::Elements::Font.new(bold: true)]) })
+  end
+
   test "a defined name has a comment" do
     definition = lambda do |w|
       w.defined_name("Rate", "=0.1", comment: "A \"rate\" < 1")
@@ -4204,7 +4221,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "a rule without a type has the one that its options tell" do
     part = "xl/worksheets/sheet1.xml"
     { color_scale: { color_scale: { colors: %w[FF0000 00FF00] } }, data_bar: { data_bar: { color: "FF0000" } }, icon_set: { icon_set: { icon_style: :three_arrows } },
-      cell_is: { operator: :equal, formulas: "1" }, expression: { formulas: "A2>1", fill: { color: "FFFF00" } } }.each do |type, options|
+      cell_is: { operator: :equal, formulas: "1" }, expression: { formulas: "A2>1", fill: { foreground_color: "FFFF00" } } }.each do |type, options|
       expected = built_and_streamed(part) { |s| s.conditional_format("A2", type: type, **options) }
       assert_equal([[], []], expected.map(&:last), type)
       assert_equal(expected, built_and_streamed(part) { |s| s.conditional_format("A2", **options) }, type)

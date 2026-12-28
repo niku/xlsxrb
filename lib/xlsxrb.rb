@@ -213,7 +213,7 @@ module Xlsxrb
   # +size+, +name+, +color+, +family+, +charset+, +scheme+, +vertical_align+, +outline+, +shadow+, +condense+, +extend+).
   # +superscript: true+ and +subscript: true+ are also taken, as +style+ takes them, and set +vertical_align+.
   #
-  # @param runs [Array<Hash, String, Array, Elements::RichTextRun, Object>] Optional array of rich text run items.
+  # @param runs [Array<Hash, String, Array, Elements::RichTextRun, Elements::RichText, Object>] The runs, or one Array of them.
   # @param text [String, nil] Plain text string (convenience parameter).
   # @param base_font [Hash, Object, nil] Base font properties to merge into all runs.
   # @param font_props [Hash] Inline font styling options (e.g. bold: true, color: "FF0000").
@@ -248,7 +248,7 @@ module Xlsxrb
       normalized_runs = []
       pending_font = nil
 
-      runs.each do |item|
+      runs.flat_map { |item| rich_text_items(item) }.each do |item|
         if item.respond_to?(:to_font_hash)
           pending_font = item.to_font_hash
         elsif item.is_a?(Hash) && !item.key?(:text)
@@ -272,7 +272,9 @@ module Xlsxrb
           pending_font = nil
         elsif item.is_a?(Array)
           t = item[0].to_s
-          f = item[1] || pending_font
+          given = item[1]
+          DslHelpers.warn_value("rich_text run", "a text, and a font as the second entry of an Array", item) unless item.size <= 2 && (given.nil? || given.respond_to?(:to_font_hash) || given.respond_to?(:to_h))
+          f = given || pending_font
           f = f.to_font_hash if f.respond_to?(:to_font_hash)
           f = f.to_h if f.respond_to?(:to_h) && !f.is_a?(Hash)
           DslHelpers.validate_font_fill_enums!(f) if f.is_a?(Hash)
@@ -295,6 +297,20 @@ module Xlsxrb
     end
     Elements::RichText.new(runs: runs)
   end
+
+  # Returns the items of rich_text that an argument stands for: the runs of an Array of runs or of
+  # another rich text. An Array that starts with a text is one run, with its font.
+  #: (untyped item) -> Array[untyped]
+  def self.rich_text_items(item)
+    return item.runs if item.is_a?(Elements::RichText)
+    return [item] unless item.is_a?(Array)
+
+    case item.first
+    when Hash, Array, Elements::RichTextRun then item
+    else item.empty? ? item : [item]
+    end
+  end
+  private_class_method :rich_text_items
 
   # Creates an {Elements::Formula} object for use in cell values.
   #
