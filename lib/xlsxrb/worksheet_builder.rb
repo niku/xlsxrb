@@ -788,6 +788,7 @@ module Xlsxrb
         ref: ref, name: name, field_names: field_names, items: items, **opts
       )
       DslHelpers.warn_renamed_values(:pivot_data_fields, data_fields)
+      ExcelInput.check_pivot_table(entry) if @strict_excel_mode
       @pivot_tables ||= []
       @pivot_tables << entry
     end

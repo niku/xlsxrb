@@ -430,4 +430,34 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_refused("chart gap_width: 501 is not in 0..500") { |s, _w| chart.call(s) }
     assert_refused { |s, _w| s.chart(type: :column, gap_width: 500, series: [{ values: "S!$A$1:$A$2" }]) }
   end
+
+  test "check_pivot_table finds the fields, names, and items that Excel does not take" do
+    problems = lambda do |source = "S!A1:C4", **options|
+      entry = Xlsxrb::DslHelpers.normalize_pivot_table_options(source, row_fields: [0], data_fields: [{ field: 2 }], **options)
+      capture_warnings { Xlsxrb::ExcelInput.check_pivot_table(entry) }.scan(/DEPRECATION\] (.*)/).flatten.map { |message| message.delete_suffix(ENDING) }
+    end
+    unknown = ->(field, count = 3) { ["The field #{field} of a pivot table is none of its source, which has #{count}, counted from 0"] }
+    twice = ->(field) { ["The field #{field} of a pivot table is given twice in row_fields: and column_fields:"] }
+    items = ->(problem) { ["The items of the field 1 of a pivot table have #{problem}"] }
+    {
+      { row_fields: [3] } => unknown.call(3), { column_fields: [-1] } => unknown.call(-1), { data_fields: [{ field: 3 }] } => unknown.call(3), { data_fields: [{ field: -2 }] } => unknown.call(-2),
+      { field_names: %w[a b], data_fields: [{ field: 2 }] } => unknown.call(2, 2), { column_fields: [0] } => twice.call(0), { row_fields: [1, 0, 1] } => twice.call(1),
+      { row_fields: [0, -2], column_fields: [-2] } => twice.call(-2), { data_fields: [1, 2, { field: 2 }] } => ['The data field "Sum of Field3" of a pivot table has the name of another one'],
+      { items: { 1 => %w[a b B] } } => items.call('"b" twice'), { items: { 1 => [1, 1.0] } } => items.call("1 twice"), { items: { 1 => [nil, "x", nil] } } => items.call("nil twice"),
+      { items: { 0 => [1], 1 => ["x", "a" * 256] } } => items.call("a text of 256 characters, more than 255"),
+      { first_header_row: 2 } => ["first_header_row: 2 of a pivot table is after first_data_row: 1"], { first_data_row: 0 } => ["first_header_row: 1 of a pivot table is after first_data_row: 0"]
+    }.each { |options, expected| assert_equal(expected, problems.call(**options), options.inspect) }
+    [
+      {}, { row_fields: [0, 1], column_fields: [2] }, { row_fields: [], data_fields: [] }, { column_fields: [-2] }, { data_fields: [1, 2] }, { data_fields: [{ field: 0 }] },
+      { data_fields: [{ field: 2, name: "x" }, { field: 1, name: "X" }] }, { items: { 1 => [1, "1", true, "TRUE", nil, false], 0 => nil } }, { items: { 1 => ["a" * 255, "\u{1F600}" * 127] } },
+      { first_header_row: 3, first_data_row: 3 }, { first_header_row: 0 }, { first_data_row: 20 }
+    ].each { |options| assert_equal([], problems.call(**options), options.inspect) }
+    assert_equal(items.call("a text of 256 characters, more than 255"), problems.call(items: { 1 => ["\u{1F600}" * 128] }))
+    without_warnings { assert_equal([], problems.call(first_header_row: "x")) }
+  end
+
+  test "a pivot table is checked where it is given, and not without strict_excel_mode" do
+    assert_refused("The field 5 of a pivot table is none of its source, which has 2, counted from 0") { |s, _w| s.pivot_table("S!A1:B2", row_fields: [5], data_fields: [1]) }
+    assert_refused { |s, _w| s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1]) }
+  end
 end

@@ -21,9 +21,10 @@ module Xlsxrb
     MAX_TAB_RATIO = 1000
     MAX_BREAKS = 1024
     MAX_PAGES = 32_767
+    MAX_ITEM = 255
     # The first characters and the others that the name of a protected range does not have.
     NOT_A_RANGE_NAME = /\A[0-9.?]|[\x00-\x7F&&[^A-Za-z0-9_.\\? ]]/
-    private_constant :LIMITS, :SHORT_FORMULA, :MAX_TAB_RATIO, :MAX_BREAKS, :MAX_PAGES, :NOT_A_RANGE_NAME
+    private_constant :LIMITS, :SHORT_FORMULA, :MAX_TAB_RATIO, :MAX_BREAKS, :MAX_PAGES, :MAX_ITEM, :NOT_A_RANGE_NAME
 
     # The numbers of each kind of chart part with which Excel opens a file, under the names that
     # DslHelpers::CHART_PARTS has.
@@ -227,6 +228,19 @@ module Xlsxrb
         series.zip(types) { |item, type| check_label_positions(item[:data_labels] || chart[:data_labels], type, chart[:grouping]) }
       end
 
+      # Checks which fields a pivot table names and how often, the names of its data fields, its
+      # items, and where its data begins.
+      #: (Hash[Symbol, untyped] pivot) -> void
+      def check_pivot_table(pivot)
+        check_pivot_fields(pivot)
+        names = pivot[:data_fields].map { |field| field[:name] }
+        name = names.find { |given| names.count(given) > 1 }
+        refuse("The data field #{shown(name)} of a pivot table", "has the name of another one") if name
+        pivot[:items]&.each { |field, items| check_pivot_items(field, items) }
+        header, data = pivot.values_at(:first_header_row, :first_data_row).map { |row| row || 1 }
+        refuse("first_header_row: #{header} of a pivot table", "is after first_data_row: #{data}") if header.is_a?(Integer) && data.is_a?(Integer) && header > data
+      end
+
       #: (StyleBuilder style) -> void
       def check_style(style)
         code = style.number_format
@@ -323,6 +337,34 @@ module Xlsxrb
       end
 
       private
+
+      #: (Hash[Symbol, untyped] pivot) -> void
+      def check_pivot_fields(pivot)
+        data = pivot[:data_fields].map { |field| field[:field] }
+        axes = [*pivot[:row_fields], *pivot[:column_fields]]
+        count = DslHelpers.pivot_field_count(pivot[:source_ref], pivot[:field_names], axes + data)
+        unknown = (axes - [DslHelpers::PIVOT_VALUES_FIELD] + data).grep_v(0...count).first
+        refuse("The field #{unknown} of a pivot table", "is none of its source, which has #{count}, counted from 0") if unknown
+        twice = axes.find { |field| axes.count(field) > 1 }
+        refuse("The field #{twice} of a pivot table", "is given twice in row_fields: and column_fields:") if twice
+      end
+
+      # Excel compares the texts of the items without regard to case.
+      #: (Integer field, Array[untyped]? items) -> void
+      def check_pivot_items(field, items)
+        what = "The items of the field #{field} of a pivot table"
+        keys = [*items].map do |item|
+          case item
+          when Numeric then item.to_f
+          when String then Ooxml::Utils.utf8_text(item).downcase
+          else item
+          end
+        end
+        twice = keys.index { |key| keys.count(key) > 1 }
+        refuse(what, "have #{items[twice].inspect} twice") if twice
+        length = keys.grep(String).map { |text| Ooxml::Utils.utf16_length(text) }.max.to_i
+        refuse(what, "have a text of #{length} characters, more than #{MAX_ITEM}") if length > MAX_ITEM
+      end
 
       #: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
       def check_chart_numbers(kind, part, context)

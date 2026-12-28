@@ -20,6 +20,8 @@ module Xlsxrb
 
     MAX_PAGES: ::Integer
 
+    MAX_ITEM: ::Integer
+
     # The first characters and the others that the name of a protected range does not have.
     NOT_A_RANGE_NAME: ::Regexp
 
@@ -145,6 +147,11 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] chart) -> void
     def self.check_chart_series: (Hash[Symbol, untyped] chart) -> void
 
+    # Checks which fields a pivot table names and how often, the names of its data fields, its
+    # items, and where its data begins.
+    # : (Hash[Symbol, untyped] pivot) -> void
+    def self.check_pivot_table: (Hash[Symbol, untyped] pivot) -> void
+
     # : (StyleBuilder style) -> void
     def self.check_style: (StyleBuilder style) -> void
 
@@ -178,6 +185,13 @@ module Xlsxrb
     # Returns what is wrong with a number format code, or nil.
     # : (untyped code) -> String?
     def self.number_format_problem: (untyped code) -> String?
+
+    # : (Hash[Symbol, untyped] pivot) -> void
+    private def self.check_pivot_fields: (Hash[Symbol, untyped] pivot) -> void
+
+    # Excel compares the texts of the items without regard to case.
+    # : (Integer field, Array[untyped]? items) -> void
+    private def self.check_pivot_items: (Integer field, Array[untyped]? items) -> void
 
     # : (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
     private def self.check_chart_numbers: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
