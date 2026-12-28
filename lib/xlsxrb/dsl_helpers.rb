@@ -6872,6 +6872,8 @@ module Xlsxrb
       return dxf unless dxf.is_a?(Hash)
 
       dxf.to_h do |group, part|
+        # Excel takes a number from 164 on for a code of its own, and lets several formats have one number.
+        next [group, { number_format_id: 164, **part.compact }] if %i[number_format num_fmt].include?(group) && part.is_a?(Hash) && !part[:num_fmt_id]
         next [group, part] unless STYLE_GROUPS.include?(group)
 
         held = option_group!(group, part || nil)

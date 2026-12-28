@@ -1554,7 +1554,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal(format, helpers.normalize_conditional_format("A1", dxf: format).first[:dxf]) }
     assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ font: font }, helpers.normalize_conditional_format("A1") { |rule| rule.dxf = { font: font } }.first[:dxf]) }
     # No other keyword takes a border, a number format, an alignment, or a protection, so a format with one of them is quiet.
-    others = { border: { left: { style: :thin } }, number_format: { format_code: "0.00" }, alignment: { horizontal: :center }, protection: { locked: false } }
+    others = { border: { left: { style: :thin } }, number_format: { number_format_id: 164, format_code: "0.00" }, alignment: { horizontal: :center }, protection: { locked: false } }
     quiet = capture_warnings do
       others.each { |part, value| assert_equal({ font: font, part => value }, cf.call(dxf: { font: font, part => value })[:dxf]) }
       assert_equal({ border: {} }, cf.call(dxf: { "border" => {} })[:dxf])

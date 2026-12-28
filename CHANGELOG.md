@@ -329,6 +329,7 @@
 - The comments given to a sheet with `with` take a reference in small letters or with `$`, as `comment` of a builder and links do. `errors` was empty, and writing the workbook raised `ArgumentError`.
 - `sheet` without a name takes the next number that is free. It raised `ArgumentError` for "Sheet2" when a sheet had the name already.
 - A table without a `name:` gets a name that no other table and no defined name has. It got `Table2` next to one given that name, and Excel does not open such a file.
+- A stream writes the number of a `number_format:` in `dxf:` of a `conditional_format`. It wrote an empty one, with which Excel does not open the file. The number can be left out in both `Xlsxrb.build` and a stream.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

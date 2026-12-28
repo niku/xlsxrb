@@ -1244,7 +1244,7 @@ module Xlsxrb
                 nf = d[:number_format] || d[:num_fmt]
                 if nf
                   nf_h = nf.is_a?(Elements::MetadataRecord) ? nf.to_h : nf
-                  b.empty_tag("numFmt", { numFmtId: nf_h[:num_fmt_id].to_s, formatCode: nf_h[:format_code].to_s })
+                  b.empty_tag("numFmt", { numFmtId: (nf_h[:number_format_id] || nf_h[:num_fmt_id]).to_s, formatCode: nf_h[:format_code].to_s })
                 end
                 write_dxf_fill(b, d[:fill]) if d[:fill]
                 write_dxf_alignment(b, d[:alignment]) if d[:alignment]

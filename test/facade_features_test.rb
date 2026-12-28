@@ -9301,6 +9301,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([*names, "Table6"], Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))[0].tables.map(&:name))
   end
 
+  test "the number format of a conditional format is written with a number" do
+    { { number_format_id: 170, format_code: "0.0%" } => "170", { format_code: "0.0%" } => "164", { num_fmt_id: 165, format_code: "0.0%" } => "165" }.each do |format, number|
+      define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :expression, formulas: "TRUE", dxf: { number_format: format }) } }
+      files = nil
+      capture_warnings { files = [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)] }
+      files.each { |bytes| assert_include(zip_entry(bytes, "xl/styles.xml"), %(<dxf><numFmt numFmtId="#{number}" formatCode="0.0%"/></dxf>), format.inspect) }
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
