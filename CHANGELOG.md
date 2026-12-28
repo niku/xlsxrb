@@ -244,6 +244,7 @@
 - - A Date or a Time put into a cell with `Cell#with(value:)` is written with a date format when the style of the cell has no number format, as in a built workbook. Excel showed it as a number, such as 45293.
 - - The text that a formula gives is read with its white space at the start and the end, and as an empty text where the file has none. The spaces were dropped, and `<v/>` was read as nil and written back as 0.
 - - A filter column without criteria is read with `hidden_button` and `show_button`, in a sheet and in a table. The button was shown again after loading and writing the workbook.
+- - Cells with the built-in number formats 27 to 36 and 50 to 58, which Chinese, Japanese, and Korean Excel uses for dates and times, are read as dates: `Cell#typed_value` returns a Date or a Time. `Cell#number_format` is that of the formats 14, 20, and 21, as each language shows another one. The number of the format is written back as it was.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

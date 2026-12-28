@@ -193,7 +193,7 @@ class UtilsTest < Test::Unit::TestCase
   # --- Constants and Format Definitions ---
 
   test "format constants and builtin tables are complete and frozen" do
-    assert_equal([14, 15, 16, 17, 18, 19, 20, 21, 22], Xlsxrb::Ooxml::Utils::BUILTIN_DATE_FMT_IDS)
+    assert_equal([*14..22, *27..36, *50..58], Xlsxrb::Ooxml::Utils::BUILTIN_DATE_FMT_IDS)
     assert(Xlsxrb::Ooxml::Utils::BUILTIN_DATE_FMT_IDS.frozen?)
 
     assert_equal("yyyy\\-mm\\-dd", Xlsxrb::Ooxml::Utils::DEFAULT_DATE_FORMAT)

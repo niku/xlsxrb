@@ -33,6 +33,12 @@ module Xlsxrb
       MAX_SERIAL_1900 = 2_958_465
       MAX_SERIAL_1904 = 2_957_003
 
+      # The formats that Chinese, Japanese, and Korean Excel has for dates and times under these numbers.
+      # Each language shows another one, such as the year of an era, so they are read here as the
+      # formats 14, 20, and 21, which other languages use in their place.
+      EAST_ASIAN_DATE_FMT_CODES = { **[*27..36, *50..58].to_h { |id| [id, "mm-dd-yy"] }, 32 => "h:mm", 33 => "h:mm:ss" }.freeze
+      private_constant :EAST_ASIAN_DATE_FMT_CODES
+
       # Built-in number format codes defined by SpreadsheetML.
       BUILTIN_NUM_FMT_CODES = {
         0 => "General",
@@ -54,6 +60,7 @@ module Xlsxrb
         20 => "h:mm",
         21 => "h:mm:ss",
         22 => "m/d/yy h:mm",
+        **EAST_ASIAN_DATE_FMT_CODES,
         37 => "#,##0 ;(#,##0)",
         38 => "#,##0 ;[Red](#,##0)",
         39 => "#,##0.00;(#,##0.00)",
@@ -66,7 +73,7 @@ module Xlsxrb
       }.freeze
 
       # Built-in numFmtIds that represent date/time formats.
-      BUILTIN_DATE_FMT_IDS = [14, 15, 16, 17, 18, 19, 20, 21, 22].freeze
+      BUILTIN_DATE_FMT_IDS = [14, 15, 16, 17, 18, 19, 20, 21, 22, *EAST_ASIAN_DATE_FMT_CODES.keys].freeze
 
       # Default date format code used by Writer for Date cells.
       DEFAULT_DATE_FORMAT = "yyyy\\-mm\\-dd"

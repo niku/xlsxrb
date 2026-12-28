@@ -7993,6 +7993,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the built-in date formats of East Asian Excel are date formats" do
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([45_351, 45_351.5, 1], cell_styles: [{ number_format: "0.0" }, { number_format: "0.00" }]) } }
+    ids = { [31, 32] => [Date.new(2024, 2, 29), "mm-dd-yy", Time.utc(2024, 2, 29, 12), "h:mm"], [58, 33] => [Date.new(2024, 2, 29), "mm-dd-yy", Time.utc(2024, 2, 29, 12), "h:mm:ss"] }
+    ids.each do |(first, second), expected|
+      bytes = rewrite_entry(file, "xl/styles.xml") { |xml| xml.gsub(/numFmtId="(164|165)"(?= fontId)/) { %(numFmtId="#{::Regexp.last_match(1) == "164" ? first : second}") } }
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      cells = loaded.sheet("S").rows.first.cells
+      assert_equal(expected, cells.first(2).flat_map { |cell| [cell.typed_value, cell.number_format] })
+      assert_true(cells.first(2).all?(&:date_format?))
+      assert_false(cells.last.date_format?)
+      # The number of the format is kept, as each language shows another one.
+      written = zip_entry(Xlsxrb.write(loaded), "xl/styles.xml")
+      assert_equal([first, second], written[%r{<cellXfs.*</cellXfs>}m].scan(/numFmtId="(\d+)"/).flatten.map(&:to_i).last(2))
+    end
+  end
+
   test "a filter button stays hidden in a column without criteria" do
     file = Xlsxrb.write do |w|
       w.sheet("S") do |s|

@@ -32,6 +32,11 @@ module Xlsxrb
 
       MAX_SERIAL_1904: ::Integer
 
+      # The formats that Chinese, Japanese, and Korean Excel has for dates and times under these numbers.
+      # Each language shows another one, such as the year of an era, so they are read here as the
+      # formats 14, 20, and 21, which other languages use in their place.
+      EAST_ASIAN_DATE_FMT_CODES: untyped
+
       # Built-in number format codes defined by SpreadsheetML.
       BUILTIN_NUM_FMT_CODES: untyped
 
