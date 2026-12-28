@@ -128,6 +128,7 @@
 - `conditional_format` without `type:` takes the type that `color_scale:`, `data_bar:`, `icon_set:`, or `formulas:` (with `operator:` for a comparison) tells, as it does for `rank:`, `text:`, and the like. It wrote a rule without a type, and Excel did not open the file.
 - `table` takes its range as `ref:` alone. It raised `ArgumentError` that the range is missing.
 - `comment`, `hyperlink`, `threaded_comment`, `threaded_comments_at`, and `images_at` of a read sheet find a cell by an absolute reference such as `"$A$1"`, as `sheet["$A$1"]` does. `Row#padded` keeps the cells after `max_column:`; it dropped them.
+- `Xlsxrb.sanitize_sheet_name` takes text in any encoding and replaces bytes that are no text; it raised an encoding error. `Xlsxrb.cell_error` and `Xlsxrb.truncate_cell_text` raise `ArgumentError` for a value of another type, not `NoMethodError`.
 
 ## [0.3.6] - 2026-12-28
 

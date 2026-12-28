@@ -443,7 +443,7 @@ module Xlsxrb
       na: "#N/A",
       getting_data: "#GETTING_DATA"
     }
-    resolved_code = error_map[code.to_sym] || code_str
+    resolved_code = error_map[code_str.to_sym] || code_str
     Elements::CellError.new(code: resolved_code)
   end
 

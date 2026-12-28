@@ -3177,7 +3177,7 @@ module Xlsxrb
     def self.sheet_name: (untyped name) -> String?
 
     # Sanitizes a worksheet name to ensure it conforms to Excel constraints within 31 characters.
-    # Replaces forbidden characters (\ / ? * [ ] : and control characters),
+    # Replaces forbidden characters (\ / ? * [ ] : and control characters) and bytes that are no text,
     # replaces leading/trailing apostrophes, and replaces reserved 'History' with 'History_'.
     #
     # @param name [Object] Desired worksheet name.

@@ -4052,6 +4052,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["Total"] * 2, ["Total", :Total].map { |name| workbook.defined_name(name).name })
   end
 
+  test "a sheet name is made of text in any encoding" do
+    names = ["a:b".encode("UTF-16LE"), "\u65E5/\u672C".encode("Shift_JIS"), "\u65E5".b, "a\xFFb"]
+    assert_equal(%w[a_b 日_本 日 a_b], names.map { |name| Xlsxrb.sanitize_sheet_name(name) })
+    assert_equal("ab", Xlsxrb.sanitize_sheet_name("a\xFFb", replace_char: ""))
+  end
+
+  test "a cell error and a cell text of another type raise ArgumentError" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    [nil, 0, true].each do |value|
+      assert_match("invalid error code: #{value.to_s.inspect} ", assert_raise(ArgumentError) { Xlsxrb.cell_error(value) }.message)
+      assert_raise(ArgumentError.new("truncate_cell_text takes a String, got #{value.inspect}")) { Xlsxrb.truncate_cell_text(value) }
+    end
+  end
+
   test "a flag that a block sets to nil is false with a warning where that is not the default" do
     nils = {
       ["TableBuilder", :auto_filter] => ->(s, &b) { s.table("A1:B2", columns: %w[a b], &b) },

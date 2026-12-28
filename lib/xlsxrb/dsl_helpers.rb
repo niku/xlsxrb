@@ -5820,6 +5820,8 @@ module Xlsxrb
     # @return [String]
     #: (String text) -> String
     def self.truncate_cell_text(text)
+      raise ArgumentError, "truncate_cell_text takes a String, got #{text.inspect}" unless text.is_a?(String)
+
       return text if text.bytesize <= MAX_CELL_TEXT_LENGTH
 
       units = text.encode(Encoding::UTF_16LE).byteslice(0, MAX_CELL_TEXT_LENGTH * 2) #: String
@@ -5844,7 +5846,7 @@ module Xlsxrb
     end
 
     # Sanitizes a worksheet name to ensure it conforms to Excel constraints within 31 characters.
-    # Replaces forbidden characters (\ / ? * [ ] : and control characters),
+    # Replaces forbidden characters (\ / ? * [ ] : and control characters) and bytes that are no text,
     # replaces leading/trailing apostrophes, and replaces reserved 'History' with 'History_'.
     #
     # @param name [Object] Desired worksheet name.
@@ -5861,7 +5863,7 @@ module Xlsxrb
                       Ooxml::Utils.utf16_length(replace_char) <= 1
       raise ArgumentError, "Invalid replace_char #{replace_char.inspect} in Xlsxrb.sanitize_sheet_name; pass a single character that a sheet name can hold, or \"\"" unless valid_replace
 
-      raw = name.to_s.strip
+      raw = Ooxml::Utils.utf8_text(name.to_s).scrub(replace_char).strip
       str = raw.gsub(FORBIDDEN_SHEET_CHARS, replace_char)
       str = str.sub(/\A'+/) { replace_char * Regexp.last_match(0).length }
 
