@@ -1230,6 +1230,7 @@ module Xlsxrb
           @current_chart_series = []
           @chart_axis_ids = []
           @chart_groups = []
+          @group_data_labels = {}
           @horizontal_value_axis_ids = []
           @value_axis_ids = []
           @horizontal_axis_read = false
@@ -1613,6 +1614,7 @@ module Xlsxrb
             @current_chart_type = name
             @current_chart_series = []
             @chart_axis_ids = []
+            @group_data_labels = {}
             @group_grouping = nil
           end
 
@@ -1920,12 +1922,7 @@ module Xlsxrb
               @current_dlbl[:line_width] = attributes["w"].to_i / 12_700.0 if attributes["w"]
             elsif @inside_dlbls_sp_pr
               @inside_dlbls_ln = true
-              if attributes["w"]
-                lw = attributes["w"].to_i / 12_700.0
-                dl_target = @dlbl_target || @data_labels
-                dl_target[:line_width] = lw
-                @data_labels[:line_width] = lw if dl_target != @data_labels
-              end
+              @dlbl_target[:line_width] = attributes["w"].to_i / 12_700.0 if attributes["w"]
             elsif @inside_trendline_lbl_sp_pr
               @inside_trendline_lbl_ln = true
               (@current_trendline[:label] ||= {})[:line_width] = attributes["w"].to_i / 12_700.0 if @current_trendline && attributes["w"]
@@ -1937,14 +1934,7 @@ module Xlsxrb
               @current_err_bars[:line_width] = attributes["w"].to_i / 12_700.0 if @current_err_bars && attributes["w"]
             elsif @inside_leader_lines_sp_pr
               @inside_leader_lines_ln = true
-              if attributes["w"] && @inside_dlbls
-                ll = (@dlbl_target[:leader_lines] ||= {})
-                ll[:line_width] = attributes["w"].to_i / 12_700.0
-                if @dlbl_target != @data_labels
-                  ll2 = (@data_labels[:leader_lines] ||= {})
-                  ll2[:line_width] = attributes["w"].to_i / 12_700.0
-                end
-              end
+              (@dlbl_target[:leader_lines] ||= {})[:line_width] = attributes["w"].to_i / 12_700.0 if attributes["w"] && @inside_dlbls
             elsif @inside_ser && @inside_ser_sp_pr
               @inside_ser_ln = true
               @current_ser[:line_width] = attributes["w"].to_i / 12_700.0 if @current_ser && attributes["w"]
@@ -2118,7 +2108,7 @@ module Xlsxrb
             elsif @inside_dlbl_sp_pr && @current_dlbl
               @current_dlbl[:no_fill] = true
             elsif @inside_dlbls_sp_pr
-              assign_data_labels(:no_fill, true)
+              @dlbl_target[:no_fill] = true
             elsif @inside_trendline_lbl_sp_pr && @current_trendline
               (@current_trendline[:label] ||= {})[:no_fill] = true
             elsif @inside_err_bars_sp_pr && @current_err_bars
@@ -2266,6 +2256,8 @@ module Xlsxrb
           when "delete"
             if @inside_dlbl && @current_dlbl && attributes["val"]
               @current_dlbl[:delete] = attributes["val"] == "1"
+            elsif @inside_dlbls
+              @dlbl_target[:delete] = true unless attributes["val"] == "0"
             elsif @inside_legend_entry && @current_legend_entry && attributes["val"]
               @current_legend_entry[:delete] = attributes["val"] == "1"
             elsif attributes["val"]
@@ -2290,11 +2282,7 @@ module Xlsxrb
           when "dLbls"
             if @inside_ser || @chart_type
               @inside_dlbls = true
-              @dlbl_target = if @inside_ser && @current_ser
-                               (@current_ser[:data_labels] ||= {})
-                             else
-                               @data_labels
-                             end
+              @dlbl_target = @inside_ser && @current_ser ? (@current_ser[:data_labels] ||= {}) : @group_data_labels
             end
           when "dLbl"
             if @inside_dlbls
@@ -2309,49 +2297,42 @@ module Xlsxrb
               @current_dlbl[:show_val] = attributes["val"] == "1"
             elsif @inside_dlbls
               @dlbl_target[:show_val] = attributes["val"] == "1"
-              @data_labels[:show_val] = attributes["val"] == "1" if @dlbl_target != @data_labels
             end
           when "showCatName"
             if @inside_dlbl && @current_dlbl
               @current_dlbl[:show_cat_name] = attributes["val"] == "1"
             elsif @inside_dlbls
               @dlbl_target[:show_cat_name] = attributes["val"] == "1"
-              @data_labels[:show_cat_name] = attributes["val"] == "1" if @dlbl_target != @data_labels
             end
           when "showSerName"
             if @inside_dlbl && @current_dlbl
               @current_dlbl[:show_ser_name] = attributes["val"] == "1"
             elsif @inside_dlbls
               @dlbl_target[:show_ser_name] = attributes["val"] == "1"
-              @data_labels[:show_ser_name] = attributes["val"] == "1" if @dlbl_target != @data_labels
             end
           when "showPercent"
             if @inside_dlbl && @current_dlbl
               @current_dlbl[:show_percent] = attributes["val"] == "1"
             elsif @inside_dlbls
               @dlbl_target[:show_percent] = attributes["val"] == "1"
-              @data_labels[:show_percent] = attributes["val"] == "1" if @dlbl_target != @data_labels
             end
           when "showLegendKey"
             if @inside_dlbl && @current_dlbl
               @current_dlbl[:show_legend_key] = attributes["val"] == "1"
             elsif @inside_dlbls
               @dlbl_target[:show_legend_key] = attributes["val"] == "1"
-              @data_labels[:show_legend_key] = attributes["val"] == "1" if @dlbl_target != @data_labels
             end
           when "dLblPos"
             if @inside_dlbl && @current_dlbl && attributes["val"]
               @current_dlbl[:position] = attributes["val"]
             elsif @inside_dlbls && attributes["val"]
               @dlbl_target[:position] = attributes["val"]
-              @data_labels[:position] = attributes["val"] if @dlbl_target != @data_labels
             end
           when "showBubbleSize"
             if @inside_dlbl && @current_dlbl
               @current_dlbl[:show_bubble_size] = attributes["val"] == "1"
             elsif @inside_dlbls
               @dlbl_target[:show_bubble_size] = attributes["val"] == "1"
-              @data_labels[:show_bubble_size] = attributes["val"] == "1" if @dlbl_target != @data_labels
             end
           when "separator"
             if @inside_dlbls
@@ -2359,10 +2340,7 @@ module Xlsxrb
               @text_buffer = +""
             end
           when "showLeaderLines"
-            if @inside_dlbls && attributes["val"]
-              @dlbl_target[:show_leader_lines] = attributes["val"] == "1"
-              @data_labels[:show_leader_lines] = attributes["val"] == "1" if @dlbl_target != @data_labels
-            end
+            @dlbl_target[:show_leader_lines] = attributes["val"] == "1" if @inside_dlbls && attributes["val"]
           when "leaderLines"
             @inside_leader_lines = true if @inside_dlbls
           when "catAx", "dateAx"
@@ -2454,7 +2432,6 @@ module Xlsxrb
               nf = { format_code: attributes["formatCode"] }
               nf[:source_linked] = attributes["sourceLinked"] == "1" if attributes["sourceLinked"]
               @dlbl_target[:num_fmt] = nf
-              @data_labels[:num_fmt] = nf if @dlbl_target != @data_labels
             end
           when "majorTickMark"
             if attributes["val"]
@@ -3125,6 +3102,7 @@ module Xlsxrb
           when "plotArea"
             @inside_plot_area = false
             assign_secondary_axis
+            assign_group_data_labels
           when "title"
             @title_depth -= 1
             @inside_title = false if @title_depth.zero?
@@ -3148,11 +3126,7 @@ module Xlsxrb
             @inside_axis_tx_pr = false
             @inside_axis_def_rpr = false
           when "dLbls"
-            if @dlbls_font
-              dl_target = @dlbl_target || @data_labels
-              dl_target[:font] = @dlbls_font
-              @data_labels[:font] = @dlbls_font if dl_target != @data_labels
-            end
+            @dlbl_target[:font] = @dlbls_font if @dlbls_font
             @inside_dlbls = false
             @dlbl_target = nil
             @inside_dlbls_sp_pr = false
@@ -3166,10 +3140,7 @@ module Xlsxrb
             @inside_axis_tx_pr = false
             @inside_axis_def_rpr = false
           when "dLbl"
-            if @inside_dlbl && @current_dlbl && @dlbl_target
-              (@dlbl_target[:labels] ||= []) << @current_dlbl
-              (@data_labels[:labels] ||= []) << @current_dlbl if @dlbl_target != @data_labels
-            end
+            (@dlbl_target[:labels] ||= []) << @current_dlbl if @inside_dlbl && @current_dlbl && @dlbl_target
             @current_dlbl = nil
             @inside_dlbl = false
             @inside_dlbl_tx = false
@@ -3184,7 +3155,6 @@ module Xlsxrb
                 @current_dlbl[:separator] = @text_buffer.dup
               elsif @dlbl_target
                 @dlbl_target[:separator] = @text_buffer.dup
-                @data_labels[:separator] = @text_buffer.dup if @dlbl_target != @data_labels
               end
               @inside_separator = false
             end
@@ -3348,7 +3318,7 @@ module Xlsxrb
           return unless CHART_TYPES.include?(name)
 
           assign_group_grouping(name)
-          @chart_groups << { series: @current_chart_series, axis_ids: @chart_axis_ids }
+          @chart_groups << { series: @current_chart_series, axis_ids: @chart_axis_ids, data_labels: @group_data_labels }
           @horizontal_value_axis_ids << @chart_axis_ids.first if XY_CHARTS.include?(name)
           @current_chart_type = nil
           @current_chart_series = nil
@@ -3386,6 +3356,24 @@ module Xlsxrb
             next unless group.fetch(:axis_ids).intersect?(secondary)
 
             group.fetch(:series).each { |series| series[:secondary_axis] = true }
+          end
+        end
+
+        # Gives the chart the data labels that hold for all its series, and leaves the others to the
+        # series that has them. A group has labels for its series without own ones, and a series can
+        # say that it has none where its group has some.
+        def assign_group_data_labels
+          held = @chart_groups.flat_map { |group| group.fetch(:series).map { |series| [series, series[:data_labels] || group.fetch(:data_labels)] } }
+          labels = held.map(&:last)
+          own = @chart_groups.first&.fetch(:data_labels) if @chart_groups.size < 2
+          own = labels.first if (own.nil? || own.empty?) && labels.uniq.size == 1
+          @data_labels = own || {} if labels.none? { |item| item.key?(:delete) }
+          held.each do |series, item|
+            if item.key?(:delete)
+              series.delete(:data_labels)
+            elsif @data_labels.empty? && !item.empty?
+              series[:data_labels] ||= item.dup
+            end
           end
         end
 
@@ -3456,12 +3444,7 @@ module Xlsxrb
             @ser_lines = {} if @ser_lines == true
             @ser_lines[name] = value
           elsif @inside_leader_lines_ln && @inside_dlbls
-            ll = (@dlbl_target[:leader_lines] ||= {})
-            ll[name] = value
-            if @dlbl_target != @data_labels
-              ll2 = (@data_labels[:leader_lines] ||= {})
-              ll2[name] = value
-            end
+            (@dlbl_target[:leader_lines] ||= {})[name] = value
           elsif @inside_legend_sp_pr && @inside_legend_ln
             @legend[name] = value
           elsif @inside_d_table_sp_pr && @inside_d_table_ln
@@ -3469,7 +3452,7 @@ module Xlsxrb
           elsif @inside_dlbl_sp_pr && @inside_dlbl_ln && @current_dlbl
             @current_dlbl[name] = value
           elsif @inside_dlbls_sp_pr && @inside_dlbls_ln
-            assign_data_labels(name, value)
+            @dlbl_target[name] = value
           elsif @inside_dpt && @inside_dpt_ln && @current_dpt
             @current_dpt[name] = value
           elsif @inside_up_down_bar_sp_pr && @inside_up_down_bar_ln
@@ -3502,12 +3485,6 @@ module Xlsxrb
             return
           end
           name
-        end
-
-        # Sets a value of the data labels being read, which those of the chart hold too.
-        def assign_data_labels(key, value)
-          (@dlbl_target || @data_labels)[key] = value
-          @data_labels[key] = value
         end
 
         # Gives a layout to the innermost part it is in. The parts of a chart nest: the label of a
@@ -3597,24 +3574,15 @@ module Xlsxrb
           elsif @inside_marker_sp_pr && @inside_marker_solid_fill && @current_ser
             @current_ser[:marker_fill] = color_value
           elsif @inside_leader_lines_sp_pr && @inside_leader_lines_ln && @inside_leader_lines_solid_fill
-            ll = (@dlbl_target[:leader_lines] ||= {})
-            ll[:line_color] = color_value
-            if @dlbl_target != @data_labels
-              ll2 = (@data_labels[:leader_lines] ||= {})
-              ll2[:line_color] = color_value
-            end
+            (@dlbl_target[:leader_lines] ||= {})[:line_color] = color_value
           elsif @inside_dlbl_sp_pr && @inside_dlbl_ln && @inside_dlbl_solid_fill && @current_dlbl
             @current_dlbl[:line_color] = color_value
           elsif @inside_dlbl_sp_pr && @inside_dlbl_solid_fill && @current_dlbl
             @current_dlbl[:fill_color] = color_value
           elsif @inside_dlbls_sp_pr && @inside_dlbls_ln && @inside_dlbls_solid_fill
-            dl_target = @dlbl_target || @data_labels
-            dl_target[:line_color] = color_value
-            @data_labels[:line_color] = color_value if dl_target != @data_labels
+            @dlbl_target[:line_color] = color_value
           elsif @inside_dlbls_sp_pr && @inside_dlbls_solid_fill
-            dl_target = @dlbl_target || @data_labels
-            dl_target[:fill_color] = color_value
-            @data_labels[:fill_color] = color_value if dl_target != @data_labels
+            @dlbl_target[:fill_color] = color_value
           elsif @inside_trendline_lbl_sp_pr && @inside_trendline_lbl_ln && @inside_trendline_lbl_solid_fill && @current_trendline
             (@current_trendline[:label] ||= {})[:line_color] = color_value
           elsif @inside_trendline_lbl_sp_pr && @inside_trendline_lbl_solid_fill && @current_trendline

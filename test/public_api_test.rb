@@ -3374,6 +3374,48 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(%i[mid_cat thousands], [options[:cat_axis_cross_between], options.dig(:cat_axis_disp_units, :built_in_unit)])
   end
 
+  test "a loaded chart keeps the data labels of a series, of a group of series, and of the chart apart" do
+    shown = '<c:dLbls><c:dLblPos val="t"/><c:showVal val="1"/></c:dLbls>'
+    hidden = '<c:dLbls><c:showVal val="0"/></c:dLbls>'
+    none = '<c:dLbls><c:delete val="1"/></c:dLbls>'
+    one = '<c:dLbls><c:dLbl><c:idx val="1"/><c:showVal val="1"/></c:dLbl><c:showVal val="0"/></c:dLbls>'
+    series = ->(index, labels) { "<c:ser><c:idx val=\"#{index}\"/><c:order val=\"#{index}\"/>#{labels}<c:val><c:numRef><c:f>S!$A$1:$A$3</c:f></c:numRef></c:val></c:ser>" }
+    group = ->(type, first, own, common) { "<c:#{type}>#{own.each_with_index.map { |labels, index| series.call(first + index, labels) }.join}#{common}<c:axId val=\"1\"/><c:axId val=\"2\"/></c:#{type}>" }
+    axes = "#{chart_axis("catAx", 1, 2, "b")}#{chart_axis("valAx", 2, 1, "l")}"
+    held = { shown => { position: :top, show_val: true }, hidden => { show_val: false }, one => { labels: [{ idx: 1, show_val: true }], show_val: false } }
+    # The labels of the series and of each group, those the chart has, those each series holds, and
+    # those each series is written with.
+    [
+      [[["", shown], ""], nil, [nil, shown], [nil, shown]],
+      [[["", one], hidden], hidden, [nil, one], [hidden, one]],
+      [[[shown, shown], ""], shown, [shown, shown], [shown, shown]],
+      [[["", ""], shown], shown, [nil, nil], [shown, shown]],
+      [[["", none], shown], nil, [shown, nil], [shown, nil]],
+      [[[shown, none], ""], nil, [shown, nil], [shown, nil]],
+      [[["", shown], none], nil, [nil, shown], [nil, shown]],
+      [[["", ""], ""], nil, [nil, nil], [nil, nil]],
+      [[[""], hidden], [[""], shown], nil, [hidden, shown], [hidden, shown]],
+      [[[""], hidden], [[one], ""], nil, [hidden, one], [hidden, one]],
+      [[[""], hidden], [["", hidden], hidden], hidden, [nil, nil, hidden], [hidden, hidden, hidden]],
+      [[[""], ""], [["", shown], ""], nil, [nil, nil, shown], [nil, nil, shown]]
+    ].each do |*groups, chart_labels, series_labels, written|
+      first = 0
+      plot = groups.zip(%w[lineChart barChart]).map do |(own, common), type|
+        group.call(type, first, own, common).tap { first += own.size }
+      end
+      bytes = workbook_with_chart("<c:plotArea>#{plot.join}#{axes}</c:plotArea>")
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      read = nil
+      Xlsxrb.read(StringIO.new(bytes)) { |sheet| read = sheet.charts.first }
+      [loaded.sheet("S").charts.first, read].each do |chart|
+        assert_equal(held[chart_labels], chart.to_h[:data_labels], groups.inspect)
+        assert_equal(held.values_at(*series_labels), chart.series.map { |item| item[:data_labels] }, groups.inspect)
+      end
+      parts = chart_part(Xlsxrb.write(loaded)).scan(%r{<c:ser>.*?</c:ser>}).map { |text| text[%r{<c:dLbls>.*</c:dLbls>}] }
+      assert_equal(written, parts, groups.inspect)
+    end
+  end
+
   test "a loaded chart keeps the layout of each of its parts apart" do
     place = ->(x) { { x_mode: :edge, y_mode: :edge, x: x, y: 0.2, width: 0.5, height: 0.4 } }
     bytes = Xlsxrb.write(Xlsxrb.build do |w|
