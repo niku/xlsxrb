@@ -2892,27 +2892,12 @@ module Xlsxrb
                        to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
       cell = DslHelpers.cell_ref!(cell, context: "comment")
       DslHelpers.check_option_types(:comment, { author: author, visible: visible })
-      if [from_column, from_column_offset, from_row, from_row_offset, to_column, to_column_offset, to_row, to_row_offset].any? { |v| !v.nil? }
-        DslHelpers.validate_drawing_anchor!(
-          from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row,
-          from_column_offset: from_column_offset, from_row_offset: from_row_offset,
-          to_column_offset: to_column_offset, to_row_offset: to_row_offset,
-          context: "comment"
-        )
-      end
+      box = DslHelpers.comment_box(
+        cell, { from_column: from_column, from_column_offset: from_column_offset, from_row: from_row, from_row_offset: from_row_offset,
+                to_column: to_column, to_column_offset: to_column_offset, to_row: to_row, to_row_offset: to_row_offset }
+      )
       cm = Elements::Comment.new(
-        ref: cell,
-        text: text.is_a?(Elements::RichText) ? text : text.to_s,
-        author: author.to_s,
-        visible: visible ? true : false,
-        from_column: from_column,
-        from_column_offset: from_column_offset,
-        from_row: from_row,
-        from_row_offset: from_row_offset,
-        to_column: to_column,
-        to_column_offset: to_column_offset,
-        to_row: to_row,
-        to_row_offset: to_row_offset
+        ref: cell, text: text.is_a?(Elements::RichText) ? text : text.to_s, author: author.to_s, visible: visible ? true : false, **box
       )
       sheet if @current_sheet.nil?
       DslHelpers.warn_missing_text("The comment on #{cell}", text)

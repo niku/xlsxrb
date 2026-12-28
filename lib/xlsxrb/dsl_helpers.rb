@@ -258,6 +258,41 @@ module Xlsxrb
       start.is_a?(Integer) && start >= size ? [start + size, limit - 1].min : size
     end
 
+    # Returns the box of the comment on +cell+ with what is not given, or an empty Hash for a comment
+    # that gives nothing of it. A start that is not given is the one of the box that Excel draws, and
+    # so is an end, which moves with the start.
+    #
+    # @param cell [String] The cell, as {cell_ref!} returns it.
+    # @param box [Hash{Symbol => Object}] The eight keywords of the box.
+    # @return [Hash{Symbol => Integer}]
+    # @raise [ArgumentError] If a value is no Integer of a sheet, or the end is before the start.
+    # @api private
+    #: (String cell, Hash[Symbol, untyped] box) -> Hash[Symbol, untyped]
+    def self.comment_box(cell, box)
+      box = box.compact
+      return {} if box.empty?
+
+      row, column = Elements::Cell._parse_ref(cell)
+      default = Elements::Comment.default_anchor(column, row)
+      starts = { from_column: default[0], from_column_offset: default[1], from_row: default[2], from_row_offset: default[3], **box }
+      starts[:from_column_offset] = 0 if box[:from_column] && !box[:from_column_offset]
+      starts[:from_row_offset] = 0 if box[:from_row] && !box[:from_row_offset]
+      box = {
+        to_column: comment_end(starts[:from_column], default[4] - default[0], MAX_COLUMN), to_column_offset: box[:to_column] ? 0 : default[5],
+        to_row: comment_end(starts[:from_row], default[6] - default[2], MAX_ROW), to_row_offset: box[:to_row] ? 0 : default[7], **starts
+      }
+      validate_drawing_anchor!(**box, context: "comment")
+      box
+    end
+
+    # Returns the end of a box of +size+ columns or rows from +start+, of which a sheet has +limit+.
+    #
+    # @api private
+    #: (untyped start, Integer size, Integer limit) -> untyped
+    def self.comment_end(start, size, limit)
+      start.is_a?(Integer) ? [start + size, limit - 1].min : start
+    end
+
     # Validates two-cell drawing anchor coordinates and optional EMU offsets.
     #
     # @raise [ArgumentError] If coordinates are negative, non-Integer, or inverted (from > to).

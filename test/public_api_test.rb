@@ -8247,7 +8247,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.background_image = { data: png, extension: "jpg" } } } }
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.background_image = { data: png, ext: "png" } } } }
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.image(png, ext: "png") } } }
-      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.comment("A1", "bad", from_column: 1) } } }
+      assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.comment("A1", "bad", from_column: "1") } } }
       assert_raise(ArgumentError) { runner.call { |wb| wb.sheet("S") { |s| s.table("A1:A1", columns: %w[A]) { |t| t.header_row_count = -1 } } } }
     end
 
