@@ -2876,7 +2876,7 @@ module Xlsxrb
               tableType: tbl[:table_type]
             }
           ) do
-            xml.empty_tag("autoFilter", { ref: tbl[:ref] || "" }) unless tbl[:auto_filter] == false
+            xml.empty_tag("autoFilter", { ref: DslHelpers.table_filter_ref(tbl[:ref] || "", tbl[:totals_row_count]) }) unless tbl[:auto_filter] == false
             xml.tag("tableColumns", { count: tbl[:columns].size }) do
               tbl[:columns].each_with_index do |col, i|
                 col = col.to_h if col.is_a?(Elements::MetadataRecord)

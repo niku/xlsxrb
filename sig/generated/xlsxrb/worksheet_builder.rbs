@@ -1076,7 +1076,7 @@ module Xlsxrb
     def close: () -> void
 
     # : () -> void
-    def check_table_headers: () -> void
+    def check_table_cells: () -> void
 
     # Returns the state of the sheet as it is now, for the workbook to build its rows from.
     #

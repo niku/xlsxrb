@@ -1240,6 +1240,16 @@ module Xlsxrb
       }.compact.merge(opts.to_h { |key, value| [key, key == :totals_row_count ? value.to_i : value] })
     end
 
+    # Returns the range of the filter of a table on +ref+: the range of the table without its totals
+    # rows, which a filter would hide and sort with the data.
+    #
+    # @api private
+    #: (String ref, untyped totals_row_count) -> String
+    def self.table_filter_ref(ref, totals_row_count)
+      totals = totals_row_count.to_i
+      totals.positive? ? ref.sub(/\d+\z/) { |last| (last.to_i - totals).to_s } : ref
+    end
+
     # Warns for the keywords of a table that +style_info:+ replaces: the style name as +style:+ and
     # the four flags of the style next to it. A table calls this where the caller gives its keywords,
     # so that what a builder has stored does not warn again.

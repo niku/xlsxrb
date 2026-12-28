@@ -3573,6 +3573,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the filter of a table leaves out its totals row" do
+    define = lambda do |w|
+      w.sheet("S") do |s|
+        [%w[N], [1], [2], [nil]].each { |row| s.row(row) }
+        s.table("A1:A4", columns: ["N"], totals_row_count: 1)
+      end
+    end
+    built = Xlsxrb.build(&define)
+    assert_equal({ ref: "A1:A3" }, built.sheet(0).tables.first.auto_filter)
+    [Xlsxrb.write(built), Xlsxrb.write(&define)].each do |bytes|
+      assert_equal([["A1:A4", "A1:A3"]], zip_entry(bytes, "xl/tables/table1.xml").scan(/ ref="([^"]+)".*<autoFilter ref="([^"]+)"/))
+      assert_equal({ ref: "A1:A3" }, Xlsxrb.load(StringIO.new(bytes)).sheet(0).tables.first.auto_filter)
+    end
+  end
+
   test "a 3-D chart shows the series axis that it is given, and keeps it when it is loaded and written" do
     axis = lambda do |bytes|
       zip_entry(bytes, "xl/charts/chart1.xml").then { |xml| [xml[%r{<c:serAx>.*?<c:delete val="(\d)"/>.*</c:serAx>}, 1], xml[/3DChart>.*3DChart>/].scan("<c:axId ").size] }
@@ -4789,8 +4804,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
             end
           end
           message = "#{method} #{option}: takes #{form}, got #{given.inspect}. It will raise ArgumentError in version 0.4.0."
-          assert_equal([message], option_warnings { Xlsxrb.build(&definition) }, "build #{method} #{option}")
-          assert_equal([message], option_warnings { Xlsxrb.write(&definition) }, "stream #{method} #{option}")
+          warned = [-> { Xlsxrb.build(&definition) }, -> { Xlsxrb.write(&definition) }].map { |write| option_warnings(&write).grep_v(/\AThe table on/) }
+          assert_equal([[message]] * 2, warned, "#{method} #{option}")
         end
       end
     end

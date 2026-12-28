@@ -83,6 +83,9 @@ module Xlsxrb
 
     DATE_LETTER: ::Regexp
 
+    # The numbers of the functions of a totals row in the formula that Excel gives them.
+    TOTALS_FUNCTIONS: untyped
+
     # Warns that Excel does not open a file with +what+ because of +problem+, unless that is nil.
     # : (String what, String? problem) -> void
     def self.refuse: (String what, String? problem) -> void
@@ -169,9 +172,15 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] table) { (Integer) -> untyped } -> void
     def self.check_table_header: (Hash[Symbol, untyped] table) { (Integer) -> untyped } -> void
 
-    # The index of the header row of a table, or nil.
-    # : (Hash[Symbol, untyped] table) -> Integer?
-    def self.header_row: (Hash[Symbol, untyped] table) -> Integer?
+    # Checks that the totals cells of a table hold what its columns give for them. The block is the
+    # one of {check_table_header}, and the first problem is the one told. A label and a function are not shown by Excel unless the cell
+    # holds them.
+    # : (Hash[Symbol, untyped] table) { (Integer) -> untyped } -> void
+    def self.check_table_totals: (Hash[Symbol, untyped] table) { (Integer) -> untyped } -> void
+
+    # The indexes of the rows of a table whose cells are checked: its header row and its totals row.
+    # : (Hash[Symbol, untyped] table) -> Array[Integer]
+    def self.checked_rows: (Hash[Symbol, untyped] table) -> Array[Integer]
 
     # Returns what is wrong with the length of +text+, or nil.
     # : (Symbol kind, untyped text) -> String?
@@ -215,6 +224,21 @@ module Xlsxrb
 
     # : (Hash[Symbol, untyped] table) -> Integer
     private def self.header_rows: (Hash[Symbol, untyped] table) -> Integer
+
+    # Returns what a column gives for its totals cell when +value+ is not that, or nil. Excel takes
+    # any formula for a column with a formula, a value or the formula of the function for one with a
+    # function, and only a text or nothing for one with neither.
+    # : (Hash[Symbol, untyped] column, untyped value, String data) -> String?
+    private def self.totals_cell_problem: (Hash[Symbol, untyped] column, untyped value, String data) -> String?
+
+    # Tells whether a totals cell with +value+ shows a total that Excel takes for the function with
+    # +number+ of the cells +data+. The cells can be given by the name of the column, too. Excel
+    # compares the text of the formula, and does not take $B$2:$B$3 for B2:B3.
+    # : (untyped value, Integer number, String data) -> bool
+    private def self.totals_value?: (untyped value, Integer number, String data) -> bool
+
+    # : (untyped value) -> bool
+    private def self.text?: (untyped value) -> bool
 
     # Tells whether a header cell with +value+ is the one of the column +name+. Excel compares them
     # without regard to case, and only the text of a cell counts: not a number that looks the same.

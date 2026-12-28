@@ -826,7 +826,7 @@ module Xlsxrb
           updates = {} #: Hash[Symbol, untyped]
           updates[:id] = tbl.id || table_id
           updates[:display_name] = tbl.display_name || tbl.name if tbl.display_name.nil? && tbl.name
-          updates[:auto_filter] = { ref: tbl.ref } if tbl.auto_filter.nil? && tbl.header_row_shown? && tbl.ref
+          updates[:auto_filter] = { ref: DslHelpers.table_filter_ref(tbl.ref, tbl.totals_row_count) } if tbl.auto_filter.nil? && tbl.header_row_shown? && tbl.ref
           updates[:style_info] = written_table_style_info(tbl)
           tbl.with(**updates)
         end

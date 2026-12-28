@@ -88,6 +88,10 @@ module Xlsxrb
     private_constant :LITERAL, :NOT_A_CODE, :NOT_DATE, :DATE_LETTER
     private_constant :DOUBTFUL, :TOKEN, :WORD, :APART, :BOOK_NUMBER, :CELL_ALONE, :CLOSING, :NOT_CLOSED, :PREFIX, :BINARY
 
+    # The numbers of the functions of a totals row in the formula that Excel gives them.
+    TOTALS_FUNCTIONS = { "average" => 101, "countNums" => 102, "count" => 103, "max" => 104, "min" => 105, "stdDev" => 107, "sum" => 109, "var" => 110 }.freeze
+    private_constant :TOTALS_FUNCTIONS
+
     class << self
       # Warns that Excel does not open a file with +what+ because of +problem+, unless that is nil.
       #: (String what, String? problem) -> void
@@ -287,10 +291,34 @@ module Xlsxrb
         end
       end
 
-      # The index of the header row of a table, or nil.
-      #: (Hash[Symbol, untyped] table) -> Integer?
-      def header_row(table)
-        DslHelpers.parse_merge_bounds(table[:ref])&.first unless header_rows(table).zero?
+      # Checks that the totals cells of a table hold what its columns give for them. The block is the
+      # one of {check_table_header}, and the first problem is the one told. A label and a function are not shown by Excel unless the cell
+      # holds them.
+      #: (Hash[Symbol, untyped] table) { (Integer) -> untyped } -> void
+      def check_table_totals(table)
+        bounds = DslHelpers.parse_merge_bounds(table[:ref])
+        return unless bounds && table[:totals_row_count].to_i.positive?
+
+        first, left, row, = bounds
+        values = yield(row) or return
+        table[:columns].each_with_index do |column, index|
+          letter = Elements::Cell._column_letter(left + index)
+          column = { name: column } unless column.is_a?(Hash)
+          value = values[left + index]
+          wanted = totals_cell_problem(column, value, "#{letter}#{first + header_rows(table) + 1}:#{letter}#{row}") or next
+          what = "The table on #{table[:ref]}"
+          problem = "has #{wanted}, but the totals cell #{letter}#{row + 1} #{value.nil? ? "is empty" : "holds #{shown_value(value)}"}"
+          return refuse(what, problem) if !value.nil? || column[:totals_row_formula]
+
+          return DslHelpers.warn_unwritten_value("#{what} #{problem}, and Excel shows no total")
+        end
+      end
+
+      # The indexes of the rows of a table whose cells are checked: its header row and its totals row.
+      #: (Hash[Symbol, untyped] table) -> Array[Integer]
+      def checked_rows(table)
+        first, _, last = DslHelpers.parse_merge_bounds(table[:ref])
+        [(first unless header_rows(table).zero?), (last if table[:totals_row_count].to_i.positive?)].compact
       end
 
       # Returns what is wrong with the length of +text+, or nil.
@@ -427,6 +455,40 @@ module Xlsxrb
       #: (Hash[Symbol, untyped] table) -> Integer
       def header_rows(table)
         table[:header_row_count]&.to_i || 1
+      end
+
+      # Returns what a column gives for its totals cell when +value+ is not that, or nil. Excel takes
+      # any formula for a column with a formula, a value or the formula of the function for one with a
+      # function, and only a text or nothing for one with neither.
+      #: (Hash[Symbol, untyped] column, untyped value, String data) -> String?
+      def totals_cell_problem(column, value, data)
+        name = column[:name].to_s.inspect
+        function = Elements::Enums.to_xml(:totals_row_function, column[:totals_row_function])
+        if column[:totals_row_formula]
+          "totals_row_formula: for the column #{name}" unless value.is_a?(Elements::Formula)
+        elsif (number = TOTALS_FUNCTIONS[function])
+          "totals_row_function: #{column[:totals_row_function].inspect} for the column #{name}, whose formula is SUBTOTAL(#{number},#{data})" unless totals_value?(value, number, data)
+        elsif column[:totals_row_label]
+          "totals_row_label: #{shown(column[:totals_row_label])} for the column #{name}" unless text?(value) && Ooxml::Utils.utf8_text(value.to_s) == Ooxml::Utils.utf8_text(column[:totals_row_label].to_s)
+        else
+          "no totals_row_function:, totals_row_formula:, or totals_row_label: for the column #{name}" unless value.nil? || text?(value)
+        end
+      end
+
+      # Tells whether a totals cell with +value+ shows a total that Excel takes for the function with
+      # +number+ of the cells +data+. The cells can be given by the name of the column, too. Excel
+      # compares the text of the formula, and does not take $B$2:$B$3 for B2:B3.
+      #: (untyped value, Integer number, String data) -> bool
+      def totals_value?(value, number, data)
+        return !value.nil? unless value.is_a?(Elements::Formula)
+
+        given = value.expression.to_s[/\A=?SUBTOTAL\(#{number},(.+)\)\z/i, 1]
+        !given.nil? && (given.include?("[") || given.casecmp?(data))
+      end
+
+      #: (untyped value) -> bool
+      def text?(value)
+        value.is_a?(String) || value.is_a?(Symbol) || value.is_a?(Elements::RichText)
       end
 
       # Tells whether a header cell with +value+ is the one of the column +name+. Excel compares them

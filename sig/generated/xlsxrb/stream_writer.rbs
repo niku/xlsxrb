@@ -1726,11 +1726,11 @@ module Xlsxrb
     # : (untyped names, untyped sheets) -> untyped
     def resolve_defined_names: (untyped names, untyped sheets) -> untyped
 
-    # Checks the header cells of the tables. A table is often given after its rows, which the stream
-    # has written by then, so the first ones are held for this; a header further down is checked
-    # when its table is given before it.
+    # Checks the header cells and the totals cells of the tables. A table is often given after its
+    # rows, which the stream has written by then, so the first ones and the last one are held for this;
+    # a row between them is checked when its table is given before it.
     # : () -> void
-    def check_table_headers: () -> void
+    def check_table_cells: () -> void
 
     # : () -> (nil | untyped)
     def flush_current_sheet: () -> (nil | untyped)

@@ -713,6 +713,13 @@ module Xlsxrb
     # : (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options: (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
 
+    # Returns the range of the filter of a table on +ref+: the range of the table without its totals
+    # rows, which a filter would hide and sort with the data.
+    #
+    # @api private
+    # : (String ref, untyped totals_row_count) -> String
+    def self.table_filter_ref: (String ref, untyped totals_row_count) -> String
+
     # Warns for the keywords of a table that +style_info:+ replaces: the style name as +style:+ and
     # the four flags of the style next to it. A table calls this where the caller gives its keywords,
     # so that what a builder has stored does not warn again.

@@ -2108,21 +2108,23 @@ module Xlsxrb
     # @api private
     #: () -> void
     def close
-      check_table_headers if @strict_excel_mode && !@closed
+      check_table_cells if @strict_excel_mode && !@closed
       @closed = true
       nil
     end
 
     #: () -> void
-    def check_table_headers
+    def check_table_cells
       @tables.each do |table|
-        ExcelInput.check_table_header(table) do |row_index|
+        values = lambda do |row_index|
           row = @rows.bsearch { |pending| pending.index >= row_index }
           row&.index == row_index ? row.values : []
         end
+        ExcelInput.check_table_header(table, &values)
+        ExcelInput.check_table_totals(table, &values)
       end
     end
-    private :check_table_headers
+    private :check_table_cells
 
     # Returns the state of the sheet as it is now, for the workbook to build its rows from.
     #

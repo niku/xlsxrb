@@ -1718,7 +1718,7 @@ module Xlsxrb
         if af.is_a?(Hash) && af[:ref]
           b.empty_tag("autoFilter", { ref: af[:ref] })
         elsif af != false && !(tbl[:id] && af.nil?) && hrc != 0
-          b.empty_tag("autoFilter", { ref: tbl[:ref] })
+          b.empty_tag("autoFilter", { ref: DslHelpers.table_filter_ref(tbl[:ref], tbl[:totals_row_count]) })
         end
 
         # Table columns

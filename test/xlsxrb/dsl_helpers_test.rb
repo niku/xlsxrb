@@ -718,6 +718,10 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nil(formula.call("\u{1F600}" * 128))
   end
 
+  test "table_filter_ref leaves out the totals rows" do
+    assert_equal(%w[A1:B20 A1:B20 A1:B19 A1:B18], [nil, 0, 1, 2].map { |totals| Xlsxrb::DslHelpers.table_filter_ref("A1:B20", totals) })
+  end
+
   test "check_option_types warns for a value of another type and raises for one that cannot be written" do
     check = ->(method, options) { capture_warnings { assert_same(options, Xlsxrb::DslHelpers.check_option_types(method, options)) }[/DEPRECATION\] (.*)/, 1] }
     ending = "It will raise ArgumentError in version 0.4.0."

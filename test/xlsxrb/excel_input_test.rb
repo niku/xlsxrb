@@ -243,6 +243,58 @@ class ExcelInputTest < Test::Unit::TestCase
     %w[.a ?a 0a 9a].each { |name| assert_include(check.call(name), "has a name with #{name[0].inspect}#{ENDING}") }
   end
 
+  test "a build and a stream warn about totals cells that do not hold what the columns of a table give" do
+    formula = ->(text) { Xlsxrb.formula(text) }
+    table = lambda do |column, cell, **options|
+      lambda do |s, _w|
+        s << %w[Name Price] << ["a", 1] << ["b", 2] << [nil, cell]
+        s.table("A1:B4", columns: ["Name", { name: "Price", **column }], totals_row_count: 1, **options)
+      end
+    end
+    sum = { totals_row_function: :sum }
+    label = { totals_row_label: "Total" }
+    custom = { totals_row_formula: "SUM(B2:B3)*2" }
+    [
+      [{}, nil], [{}, "x"], [{}, Xlsxrb.rich_text("x")], [sum, formula.call("SUBTOTAL(109,B2:B3)")], [sum, formula.call("=subtotal(109,b2:b3)")],
+      [sum, formula.call("SUBTOTAL(109,Table1[Price])")], [{ totals_row_function: :average }, formula.call("SUBTOTAL(101,B2:B3)")], [sum, 3], [sum, "x"], [sum, false], [label, "Total"], [{ **sum, **label }, "Total"],
+      [custom, formula.call("SUM(B2:B3)*2")], [custom, formula.call("1+1")], [{ totals_row_function: :none }, "x"]
+    ].each { |column, cell| assert_refused(&table.call(column, cell)) }
+    neither = 'no totals_row_function:, totals_row_formula:, or totals_row_label: for the column "Price"'
+    of_sum = 'totals_row_function: :sum for the column "Price", whose formula is SUBTOTAL(109,B2:B3)'
+    {
+      [{}, 3] => [neither, "3 (Integer)"], [{}, true] => [neither, "true (TrueClass)"], [{ totals_row_function: :none }, 3] => [neither, "3 (Integer)"],
+      [label, "total"] => ['totals_row_label: "Total" for the column "Price"', '"total"'], [{ totals_row_label: "6" }, 6] => ['totals_row_label: "6" for the column "Price"', "6 (Integer)"],
+      [custom, 3] => ['totals_row_formula: for the column "Price"', "3 (Integer)"]
+    }.each { |(column, cell), (gives, held)| assert_refused("The table on A1:B4 has #{gives}, but the totals cell B4 holds #{held}", &table.call(column, cell)) }
+    ["SUM(B2:B3)", "SUBTOTAL(9,B2:B3)", "SUBTOTAL(109,$B$2:$B$3)", "SUBTOTAL(109, B2:B3)", "SUBTOTAL(109,S!B2:B3)", "SUBTOTAL(109,B2:B2)", "SUBTOTAL(109,B2:B3)+1"].each do |text|
+      assert_refused("The table on A1:B4 has #{of_sum}, but the totals cell B4 holds #{text} (Xlsxrb::Elements::Formula)", &table.call(sum, formula.call(text)))
+    end
+    assert_refused('The table on A1:B4 has totals_row_formula: for the column "Price", but the totals cell B4 is empty', &table.call(custom, nil))
+    { sum => of_sum, label => 'totals_row_label: "Total" for the column "Price"' }.each do |column, gives|
+      message = "[Xlsxrb DEPRECATION] The table on A1:B4 has #{gives}, but the totals cell B4 is empty, and Excel shows no total. It will raise ArgumentError in version 0.4.0."
+      define = ->(w) { w.sheet("S") { |s| table.call(column, nil).call(s, w) } }
+      [-> { Xlsxrb.build(&define) }, -> { Xlsxrb.write(StringIO.new, &define) }].each { |write| assert_equal([message], capture_warnings(&write).lines(chomp: true).map { |line| line[/\[Xlsxrb.*/] }) }
+    end
+  end
+
+  test "a stream checks the totals row of a table given before its rows, and the last row for one given after them" do
+    write = lambda do |given_first|
+      capture_warnings do
+        Xlsxrb.write(StringIO.new) do |w|
+          w.sheet("S") do |s|
+            table = -> { s.table("A1:A41", columns: ["N"], totals_row_count: 1) }
+            table.call if given_first
+            s << ["N"]
+            40.times { |index| s << [index] }
+            s << ["below"] if given_first
+            table.call unless given_first
+          end
+        end
+      end
+    end
+    [true, false].each { |given_first| assert_include(write.call(given_first), 'for the column "N", but the totals cell A41 holds 39 (Integer)') }
+  end
+
   test "a build and a stream warn about a table that does not fit its cells" do
     table = ->(s, ref = "A1:B2", **options) { s.table(ref, columns: %w[Name Price], **options) }
     assert_refused('The table on A1:B2 has a column "Price", but its header cell B1 holds "Cost"') { |s, _w| (s << %w[name Cost] << [1, 2]) && table.call(s) }
@@ -261,7 +313,7 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_refused { |s, _w| (s << ["a\nb"] << [1]) && s.table("A1:A2", columns: ["a_x000a_b"]) }
     assert_refused("The table on C3:D3 has no row for data") { |s, _w| (s << [] << [] << [nil, nil, "Name", "Price"]) && table.call(s, "C3:D3") }
     assert_refused("The table on A1:B1 has no row for data") { |s, _w| (s << %w[Name Price]) && table.call(s, "A1:B1") }
-    assert_refused("The table on A1:B2 has no row for data") { |s, _w| (s << %w[Name Price] << [1, 2]) && table.call(s, totals_row_count: 1) }
+    assert_refused("The table on A1:B2 has no row for data") { |s, _w| (s << %w[Name Price] << %w[a b]) && table.call(s, totals_row_count: 1) }
     assert_refused { |s, _w| s.row([1, 2]) || table.call(s, "A1:B1", header_row_count: 0) }
     assert_refused do |s, _w|
       s << ["NAME", Xlsxrb.rich_text("Price"), nil, Xlsxrb.formula('"Name"'), "Price"]

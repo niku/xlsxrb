@@ -104,8 +104,10 @@ module Xlsxrb
       @current_data_validations = []
       @current_conditional_formats = []
       @current_tables = []
-      @current_header_rows = {}
+      @current_checked_rows = {}
       @current_held_rows = {}
+      @current_last_index = nil
+      @current_last_values = nil
       @seen_table_names = {}
       @seen_table_display_names = {}
       @current_pivot_tables = []
@@ -2072,8 +2074,10 @@ module Xlsxrb
       @current_data_validations = []
       @current_conditional_formats = []
       @current_tables = []
-      @current_header_rows = {}
+      @current_checked_rows = {}
       @current_held_rows = {}
+      @current_last_index = nil
+      @current_last_values = nil
       @current_pivot_tables = []
       @current_sparkline_groups = []
       @current_comments = []
@@ -2514,7 +2518,9 @@ module Xlsxrb
       if @strict_excel_mode
         raise ArgumentError, "Row contains #{values.length} columns, exceeding Excel limit of 16_384 columns" if values.length > 16_384
 
-        @current_held_rows[row_index] = values.dup if @current_held_rows.size < HELD_ROWS || @current_header_rows.key?(row_index)
+        @current_held_rows[row_index] = values.dup if @current_held_rows.size < HELD_ROWS || @current_checked_rows.key?(row_index)
+        @current_last_index = row_index
+        @current_last_values = values
       end
 
       row_style_id = if row_style.is_a?(Hash)
@@ -2878,7 +2884,7 @@ module Xlsxrb
       end
       if @strict_excel_mode
         ExcelInput.check_table(tbl, @current_auto_filter)
-        ExcelInput.header_row(tbl)&.then { |row| @current_header_rows[row] = true }
+        ExcelInput.checked_rows(tbl).each { |row| @current_checked_rows[row] = true }
       end
       @current_tables << tbl
       nil
@@ -3718,13 +3724,19 @@ module Xlsxrb
       end
     end
 
-    # Checks the header cells of the tables. A table is often given after its rows, which the stream
-    # has written by then, so the first ones are held for this; a header further down is checked
-    # when its table is given before it.
+    # Checks the header cells and the totals cells of the tables. A table is often given after its
+    # rows, which the stream has written by then, so the first ones and the last one are held for this;
+    # a row between them is checked when its table is given before it.
     #: () -> void
-    def check_table_headers
+    def check_table_cells
+      values = lambda do |row|
+        next [] if row >= @current_row_index
+
+        @current_held_rows[row] || (@current_last_values if row == @current_last_index)
+      end
       @current_tables.each do |table|
-        ExcelInput.check_table_header(table) { |row| @current_held_rows[row] || ([] if row >= @current_row_index) }
+        ExcelInput.check_table_header(table, &values)
+        ExcelInput.check_table_totals(table, &values)
       end
     end
 
@@ -3732,7 +3744,7 @@ module Xlsxrb
     def flush_current_sheet
       return unless @current_sheet
 
-      check_table_headers if @strict_excel_mode
+      check_table_cells if @strict_excel_mode
       # Normalize conditional formatting rules and record dxfs in @dxfs
       unless @current_conditional_formats.empty?
         @dxfs ||= []
