@@ -8280,6 +8280,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new('hyperlinks must be a Hash with cell references as keys, or an Array of links (got "A1")')) { sheet.with(hyperlinks: "A1") }
   end
 
+  test "expand_formula takes the references that parse_ref takes, and whole numbers of rows and columns" do
+    [["B2", "B3"], %i[B2 B3], ["$B$2", "b3"]].each { |from, to| assert_equal("A3*2", Xlsxrb.expand_formula("A2*2", from_ref: from, to_ref: to)) }
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    [["B2", nil], [nil, "B2"], %w[B B2], ["B2", [1, 1]], [0, 1]].each do |from, to|
+      assert_raise(ArgumentError.new("invalid from_ref/to_ref: #{from.inspect}, #{to.inspect}")) { Xlsxrb.expand_formula("A2", from_ref: from, to_ref: to) }
+    end
+    [[1.0, 0], [0, "1"]].each do |row, column|
+      assert_raise(ArgumentError.new("row_delta and column_delta must be Integers (got #{row.inspect}, #{column.inspect})")) { Xlsxrb.expand_formula("A2", row_delta: row, column_delta: column) }
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

@@ -773,21 +773,20 @@ module Xlsxrb
   #   Xlsxrb.expand_formula("$A$1+A2", row_delta: 2, column_delta: 0) #=> "$A$1+A4"
   #
   # @param formula [String] Formula expression to expand.
-  # @param from_ref [String, nil] Master cell reference (e.g. "B2").
-  # @param to_ref [String, nil] Target cell reference (e.g. "B3").
+  # @param from_ref [String, Symbol, nil] Master cell reference (e.g. "B2").
+  # @param to_ref [String, Symbol, nil] Target cell reference (e.g. "B3").
   # @param row_delta [Integer, nil] Row shift amount (positive = down, negative = up).
   # @param column_delta [Integer, nil] Column shift amount (positive = right, negative = left).
   # @return [String] Expanded formula expression.
-  # @raise [ArgumentError] If +formula+ is not a String or if +from_ref+/+to_ref+ are invalid.
+  # @raise [ArgumentError] If +formula+ is not a String, if +from_ref+/+to_ref+ are invalid, or if a delta is not an Integer.
   # @api public
-  #: (String formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String
+  #: (String formula, ?from_ref: (String | Symbol)?, ?to_ref: (String | Symbol)?, ?row_delta: Integer?, ?column_delta: Integer?) -> String
   def self.expand_formula(formula, from_ref: nil, to_ref: nil, row_delta: nil, column_delta: nil)
     raise ArgumentError, "formula must be a String, got #{formula.class}" unless formula.is_a?(String)
     return formula if formula.empty?
 
     if !from_ref.nil? || !to_ref.nil?
-      f_coords = from_ref.is_a?(String) ? Elements::Cell._parse_ref(from_ref) : nil
-      t_coords = to_ref.is_a?(String) ? Elements::Cell._parse_ref(to_ref) : nil
+      f_coords, t_coords = [from_ref, to_ref].map { |ref| Elements::Cell._parse_ref(DslHelpers.relative_reference(ref)) }
       raise ArgumentError, "invalid from_ref/to_ref: #{from_ref.inspect}, #{to_ref.inspect}" unless f_coords && t_coords
 
       rd = t_coords[0] - f_coords[0]
@@ -795,6 +794,7 @@ module Xlsxrb
     else
       rd = row_delta || 0
       cd = column_delta || 0
+      raise ArgumentError, "row_delta and column_delta must be Integers (got #{rd.inspect}, #{cd.inspect})" unless rd.is_a?(Integer) && cd.is_a?(Integer)
     end
 
     return formula if rd.zero? && cd.zero?

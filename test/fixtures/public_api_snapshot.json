@@ -581,7 +581,7 @@
     "Xlsxrb.expand_formula": {
       "kind": "method",
       "signatures": [
-        "(String formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String"
+        "(String formula, ?from_ref: (String | Symbol)?, ?to_ref: (String | Symbol)?, ?row_delta: Integer?, ?column_delta: Integer?) -> String"
       ],
       "deprecated": false
     },
