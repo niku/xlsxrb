@@ -406,6 +406,35 @@ module Xlsxrb
     # : () -> Elements::Workbook
     def build: () -> Elements::Workbook
 
+    # The attributes of a sheet that are written without the values that a file means without them.
+    WRITTEN_SETTINGS: untyped
+
+    # The options of a rule that are written without a default value. bold: false is no default: it
+    # makes the text of a bold cell regular.
+    WRITTEN_RULE_OPTIONS: untyped
+
+    # The flags of a data validation, which are off when the file leaves them out.
+    VALIDATION_FLAGS: untyped
+
+    # The sheet with its settings as a loaded sheet reports them (ADR 0010).
+    # : (Elements::Worksheet sheet) -> Elements::Worksheet
+    def with_written_settings: (Elements::Worksheet sheet) -> Elements::Worksheet
+
+    # The options of a shape that say no more than their absence when they are off or empty.
+    SHAPE_OPTIONS_OFF: untyped
+
+    # A shape without the options that are off or empty, which a loaded shape does not have.
+    # : (Elements::Shape shape) -> Elements::Shape
+    def written_shape: (Elements::Shape shape) -> Elements::Shape
+
+    # A protection says whether it is on, so that flag stays; one that is off and says no more is none.
+    # : (Elements::SheetProtection protection) -> Elements::SheetProtection?
+    def written_protection: (Elements::SheetProtection protection) -> Elements::SheetProtection?
+
+    # A loaded sheet has these flags one by one and in the Hashes that leave in 0.4.0.
+    # : (Elements::SheetProperties properties) -> Elements::SheetProperties
+    def written_sheet_properties: (Elements::SheetProperties properties) -> Elements::SheetProperties
+
     # The style of a table as the writer writes it and a loaded table reports it: the default style
     # name when none is given, and row stripes unless they are turned off. false is a table without a style.
     # : (Elements::Table table) -> Elements::TableStyleInfo?

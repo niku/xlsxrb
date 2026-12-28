@@ -1061,7 +1061,8 @@ module Xlsxrb
         attrs[:hashValue] = opts[:hash_value] if opts[:hash_value]
         attrs[:saltValue] = opts[:salt_value] if opts[:salt_value]
         attrs[:spinCount] = opts[:spin_count].to_s if opts[:spin_count]
-        @builder.empty_tag("sheetProtection", attrs)
+        # A protection that is off and says no more is none.
+        @builder.empty_tag("sheetProtection", attrs) unless attrs.empty?
       end
 
       def write_protected_ranges(ranges)

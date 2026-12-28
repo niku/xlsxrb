@@ -2515,16 +2515,16 @@ module Xlsxrb
         @links = !(hyperlinks.empty? && comments.empty? && threaded_comments.empty?)
       end
 
-      # Returns the worksheet with +rows+, or with the rows' named cells by default.
-      # +number_formats+ holds the number format of each style index, for those cells,
-      # and +date1904+ selects the date system of their serial numbers.
-      #: (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?, ?number_formats: Array[String?]) -> Elements::Worksheet
       # Returns whether a row or a column has a style, which its cells without one take.
       #: () -> bool
       def inherited_styles?
         @frame.columns.any?(&:style_index) || @rows.any?(&:style)
       end
 
+      # Returns the worksheet with +rows+, or with the rows' named cells by default.
+      # +number_formats+ holds the number format of each style index, for those cells,
+      # and +date1904+ selects the date system of their serial numbers.
+      #: (?Array[Elements::Row]? rows, ?Array[Elements::Column]? columns, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?images: Array[Elements::Image]?, ?number_formats: Array[String?]) -> Elements::Worksheet
       def worksheet(rows = nil, columns = nil, styles: nil, date1904: false, images: nil, number_formats: Elements::EMPTY_ARRAY)
         rows ||= @rows.map { |row| row.to_row(attach_links(row.named_cells(number_formats, date1904)), row.style) }
         changes = { rows: rows, columns: columns || @frame.columns, errors: nil, date1904: date1904 }

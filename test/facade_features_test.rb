@@ -2776,10 +2776,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     # A bar that is not of a data bar rule is held as it was given.
     built = Xlsxrb.build { |w| w.sheet("Rules") { |s| s.conditional_format("A1:A5", data_bar: { show_value: false }) } }
     assert_equal([{ show_value: false }], built.sheets[0].conditional_formats.map(&:data_bar))
-    # So is a bar that is false, which the signature of the rule does not allow.
+    # A bar that is false, which the signature of the rule does not allow, is the bar of the file.
     unless defined?(RBS::Test)
       built = Xlsxrb.build { |w| w.sheet("Rules") { |s| s.conditional_format("B1:B5", type: :data_bar, data_bar: false) } }
-      assert_equal([false], built.sheets[0].conditional_formats.map(&:data_bar))
+      assert_equal([{ cfvo: ends, color: blue }], built.sheets[0].conditional_formats.map(&:data_bar))
     end
     # A color given beside the Hash stays beside it.
     built = without_warnings { Xlsxrb.build { |w| w.sheet("Rules") { |s| s.conditional_format("A1:A5", type: :data_bar, color: "00FF00", data_bar: { show_value: false }) } } }
@@ -5228,6 +5228,46 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
       assert_include(zip_entry(bytes, "xl/worksheets/sheet1.xml"), '<outlinePr applyStyles="1"/>')
+    end
+  end
+
+  test "a built sheet holds its settings without the values that a file leaves out" do
+    definition = lambda do |w|
+      w.core_properties(title: "", creator: "me")
+      w.sheet("S", code_name: "") do |s|
+        s.print_options(grid_lines: false, headings: true)
+        s.page_setup(orientation: :landscape, draft: false, use_first_page_number: false, horizontal_dpi: 0, fit_to_width: 1)
+        s.header_footer(odd_header: "", odd_footer: "f", different_first: false, scale_with_doc: true)
+        s.sheet_format(zero_height: false, thick_top: true)
+        s.sheet_view(zoom_scale_normal: 0, workbook_view_id: 0, zoom_scale: 90)
+        s.sheet_protection(allow_sort: true, allow_format_cells: false, allow_objects: true)
+        s.outline_properties(summary_below: false, summary_right: true)
+        s.row(%w[a b])
+        s.row([1, 2])
+        s.table("A1:B2", columns: %w[a b], header_row_count: 1, totals_row_count: 0, auto_filter: true)
+        s.data_validation("C1", type: :whole, operator: :equal, formula1: 1, allow_blank: false)
+        s.conditional_format("C2", type: :above_average, above_average: true, stop_if_true: false, bold: false)
+        s.shape(text: "x", hidden: false, macro: "", title: "", no_group: false, locks_text: false)
+      end
+    end
+    built = Xlsxrb.build(&definition)
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+    assert_equal(loaded.core_properties, built.core_properties)
+    parts = %i[print_options page_setup header_footer sheet_format sheet_view sheet_protection sheet_properties tables data_validations conditional_formats shapes]
+    parts.each { |part| assert_equal(loaded.sheet(0).public_send(part), built.sheet(0).public_send(part), part.to_s) }
+    assert_equal({ summary_below: false, summary_right: true }, built.sheet(0).sheet_properties.to_h[:outline_properties])
+    assert_nil(built.sheet(0).print_options.to_h[:grid_lines])
+    assert_false(built.styles.dxfs[0].font.to_h[:bold], "a rule may make the text of a cell regular")
+  end
+
+  test "a built sheet has no protection when it is off and says no more" do
+    { { sheet: false } => nil, { sheet: false, allow_sort: true } => false, { allow_sort: true } => true, { sheet: true } => true }.each do |options, on|
+      definition = ->(w) { w.sheet("S") { |s| s.sheet_protection(**options) } }
+      built = Xlsxrb.build(&definition)
+      loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+      assert_equal(loaded.sheet(0).sheet_protection, Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition))).sheet(0).sheet_protection)
+      assert_equal([on, on], [built, loaded].map { |book| book.sheet(0).sheet_protection&.sheet? }, options.inspect)
+      assert_equal(loaded.sheet(0).sheet_protection, built.sheet(0).sheet_protection)
     end
   end
 

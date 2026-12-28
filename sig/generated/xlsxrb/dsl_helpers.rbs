@@ -885,6 +885,13 @@ module Xlsxrb
     # : (Symbol key, untyped style, String context) -> void
     def self.check_style_value: (Symbol key, untyped style, String context) -> void
 
+    # Returns +part+ without the attributes among +names+ that a file leaves out: the flags with the value they have
+    # without the attribute, and empty texts, lists, and Hashes. A loaded part has nil for them.
+    #
+    # @api private
+    # : (untyped part, ?Array[Symbol] names) -> untyped
+    def self.without_defaults: (untyped part, ?Array[Symbol] names) -> untyped
+
     # Returns a frozen copy of the options of a style, whose nested Hashes are copies, too.
     #
     # @api private
@@ -1153,6 +1160,9 @@ module Xlsxrb
     # @api private
     # : (Array[untyped] list) -> void
     def self.warn_list_items: (Array[untyped] list) -> void
+
+    # The numbers of a sheet view that are not written when they are 0.
+    VIEW_NUMBERS_WITHOUT_ZERO: untyped
 
     # Returns the attributes of a sheet view, and warns for the ones that are not written.
     #

@@ -1560,6 +1560,23 @@ module Xlsxrb
       warn_value("#{context} #{key}", form, style)
     end
 
+    # Returns +part+ without the attributes among +names+ that a file leaves out: the flags with the value they have
+    # without the attribute, and empty texts, lists, and Hashes. A loaded part has nil for them.
+    #
+    # @api private
+    #: (untyped part, ?Array[Symbol] names) -> untyped
+    def self.without_defaults(part, names = part.to_h.keys)
+      unwritten = part.to_h.slice(*names).select do |name, value|
+        case value
+        when true, false
+          predicate = :"#{name}?"
+          part.respond_to?(predicate) ? part.with(name => nil).public_send(predicate) == value : !value
+        when String, Hash, Array then value.empty?
+        end
+      end
+      part.with(**unwritten.transform_values { nil })
+    end
+
     # Returns a frozen copy of the options of a style, whose nested Hashes are copies, too.
     #
     # @api private
@@ -2100,6 +2117,10 @@ module Xlsxrb
                            "write the items to cells and give their range as formula1:")
     end
 
+    # The numbers of a sheet view that are not written when they are 0.
+    VIEW_NUMBERS_WITHOUT_ZERO = %i[workbook_view_id zoom_scale_normal zoom_scale_page_layout_view zoom_scale_sheet_layout_view].freeze
+    private_constant :VIEW_NUMBERS_WITHOUT_ZERO
+
     # Returns the attributes of a sheet view, and warns for the ones that are not written.
     #
     # @param options [Hash{Symbol => Object}] The options of the view.
@@ -2114,7 +2135,8 @@ module Xlsxrb
         zoom = view[key]
         warn_unwritten_value("sheet_view #{key}: #{zoom} is not written; a zoom is 10 to 400, or 0 for none") if zoom&.between?(1, 9)
       end
-      view
+      # A view that is read has nil for what is 0 in each of these.
+      view.reject { |key, value| value.eql?(0) && VIEW_NUMBERS_WITHOUT_ZERO.include?(key) }
     end
 
     # Warns about a value that a caller gives and that is not written as given, which 0.4.0 rejects (ADR 0053).
@@ -2174,7 +2196,7 @@ module Xlsxrb
     def self.page_setup_attributes(opts)
       given = validate_enum_fields!(validate_strict_keywords(Elements::PageSetup, opts.respond_to?(:to_h) ? opts.to_h : (opts || {})), PAGE_SETUP_ENUMS)
       warn_unwritten_keyword(:id, nil, "page_setup") if given[:id] && !opts.is_a?(Elements::PageSetup)
-      given
+      given.reject { |key, value| value.eql?(0) && %i[horizontal_dpi vertical_dpi].include?(key) }
     end
 
     # Warns about a sparkline without the range of its data, which draws nothing.

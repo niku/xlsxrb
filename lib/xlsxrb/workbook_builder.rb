@@ -828,12 +828,17 @@ module Xlsxrb
           # The name that the writer gives a table without one.
           updates[:name] = tbl.name || "Table#{table_id}"
           updates[:display_name] = tbl.display_name || updates[:name]
-          updates[:auto_filter] = { ref: DslHelpers.table_filter_ref(tbl.ref, tbl.totals_row_count) } if tbl.auto_filter.nil? && tbl.header_row_shown? && tbl.ref
+          filter_ref = DslHelpers.table_filter_ref(tbl.ref, tbl.totals_row_count) if tbl.ref
+          updates[:auto_filter] = ({ ref: filter_ref } if filter_ref && tbl.header_row_shown? && tbl.auto_filter != false) unless tbl.auto_filter.is_a?(Hash)
+          updates[:header_row_count] = nil if tbl.header_row_count == 1
+          updates[:totals_row_count] = nil if tbl.totals_row_count.eql?(0)
           updates[:style_info] = written_table_style_info(tbl)
           tbl.with(**updates)
         end
         ws.with(tables: norm_tables)
       end
+
+      final_sheets = final_sheets.map { |ws| with_written_settings(ws) }
 
       # Extract inline conditional-format DXFs into workbook styles and populate defaults.
       final_sheets, styles_definition = normalize_conditional_formats(final_sheets, styles_definition)
@@ -852,11 +857,68 @@ module Xlsxrb
         workbook_properties: @workbook_properties,
         workbook_view: wb_view,
         calc_properties: @calc_properties,
-        core_properties: @core_properties,
-        app_properties: @app_properties,
+        core_properties: @core_properties.reject { |_name, value| value == "" },
+        app_properties: @app_properties.reject { |name, value| %i[heading_pairs titles_of_parts].include?(name) && [false, {}, []].include?(value) },
         custom_properties: @custom_properties,
         workbook_protection: @workbook_protection
       )
+    end
+
+    # The attributes of a sheet that are written without the values that a file means without them.
+    WRITTEN_SETTINGS = %i[page_setup print_options header_footer sheet_format].freeze
+    # The options of a rule that are written without a default value. bold: false is no default: it
+    # makes the text of a bold cell regular.
+    WRITTEN_RULE_OPTIONS = %i[stop_if_true equal_average percent bottom pivot formulas color_scale data_bar].freeze
+    # The flags of a data validation, which are off when the file leaves them out.
+    VALIDATION_FLAGS = %i[allow_blank show_input_message show_error_message hide_drop_down].freeze
+    private_constant :WRITTEN_SETTINGS, :WRITTEN_RULE_OPTIONS, :VALIDATION_FLAGS
+
+    # The sheet with its settings as a loaded sheet reports them (ADR 0010).
+    #: (Elements::Worksheet sheet) -> Elements::Worksheet
+    def with_written_settings(sheet)
+      updates = WRITTEN_SETTINGS.to_h { |name| [name, sheet.public_send(name)&.then { |part| DslHelpers.without_defaults(part) }] }
+      updates[:data_validations] = sheet.data_validations.map { |rule| DslHelpers.without_defaults(rule, VALIDATION_FLAGS) }
+      updates[:conditional_formats] = sheet.conditional_formats.map do |rule|
+        rule = DslHelpers.without_defaults(rule, WRITTEN_RULE_OPTIONS)
+        rule.to_h[:above_average] ? rule.with(above_average: nil) : rule
+      end
+      updates[:shapes] = sheet.shapes.map { |shape| written_shape(shape) }
+      updates[:sheet_protection] = written_protection(sheet.sheet_protection) if sheet.sheet_protection
+      updates[:sheet_properties] = written_sheet_properties(sheet.sheet_properties) if sheet.sheet_properties
+      sheet.with(**updates)
+    end
+
+    # The options of a shape that say no more than their absence when they are off or empty.
+    SHAPE_OPTIONS_OFF = %i[
+      hidden published macro textlink adjust_values text_font text_end_para_rpr
+    ].freeze
+    private_constant :SHAPE_OPTIONS_OFF
+
+    # A shape without the options that are off or empty, which a loaded shape does not have.
+    #: (Elements::Shape shape) -> Elements::Shape
+    def written_shape(shape)
+      held = shape.to_h
+      written = held.reject { |name, value| SHAPE_OPTIONS_OFF.include?(name) && [false, "", {}, []].include?(value) }
+      %i[f_locks_text no_grp no_rot].each { |name| written[name] = false if written[name].eql?(0) }
+      written == held ? shape : Elements::Shape.new(**written)
+    end
+
+    # A protection says whether it is on, so that flag stays; one that is off and says no more is none.
+    #: (Elements::SheetProtection protection) -> Elements::SheetProtection?
+    def written_protection(protection)
+      flags = protection.to_h.select { |_name, value| [true, false].include?(value) }.keys
+      held = DslHelpers.without_defaults(protection, flags).with(sheet: protection.sheet?)
+      held unless held.to_h.compact == { sheet: false }
+    end
+
+    # A loaded sheet has these flags one by one and in the Hashes that leave in 0.4.0.
+    #: (Elements::SheetProperties properties) -> Elements::SheetProperties
+    def written_sheet_properties(properties)
+      flags = properties.to_h.compact
+      outline = flags.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS)
+      page = flags.slice(:fit_to_page, :auto_page_breaks)
+      flags.delete_if { |_name, value| value == "" }
+      Elements::SheetProperties.new(**flags, outline_properties: (outline unless outline.empty?), page_setup_properties: (page unless page.empty?))
     end
 
     # The style of a table as the writer writes it and a loaded table reports it: the default style
