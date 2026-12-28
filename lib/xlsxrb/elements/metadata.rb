@@ -221,7 +221,7 @@ module Xlsxrb
         end
       end
 
-      #: (?title: String?, ?subject: String?, ?creator: String?, ?keywords: String?, ?description: String?, ?last_modified_by: String?, ?revision: String?, ?created: (Time | Date | String)?, ?modified: (Time | Date | String)?, ?category: String?, ?content_status: String?, ?language: String?) -> void
+      #: (?title: String?, ?subject: String?, ?creator: String?, ?keywords: String?, ?description: String?, ?last_modified_by: String?, ?revision: (String | Integer)?, ?created: (Time | Date | String)?, ?modified: (Time | Date | String)?, ?category: String?, ?content_status: String?, ?language: String?) -> void
       def initialize(title: nil, subject: nil, creator: nil, keywords: nil, description: nil, last_modified_by: nil, revision: nil, created: nil, modified: nil, category: nil, content_status: nil, language: nil)
         @title = title
         @subject = subject

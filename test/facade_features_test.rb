@@ -8034,6 +8034,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], loaded.errors)
   end
 
+  test "a formula given as a Symbol, a number as a text, and a sparkline without a type are held as a file has them" do
+    write = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.data_validation("A1", type: :custom, formula1: :Allowed)
+        s.sparkline_group(sparklines: [{ formula: "A1:A1", sqref: "B1" }])
+        s.shape(text: 5)
+      end
+    end
+    built = Xlsxrb.build(&write).sheet("S")
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(&write))).sheet("S")
+    assert_equal(["Allowed", :line], [built.data_validations[0].formula1, built.sparkline_groups[0].type])
+    assert_equal([loaded.data_validations, loaded.sparkline_groups], [built.data_validations, built.sparkline_groups])
+    assert_equal(%w[5 5], [built, loaded].map { |sheet| sheet.shapes[0].text })
+  end
+
   test "signals that arrive while a workbook is written or read do no harm" do
     omit "Windows has no signal USR1" if Gem.win_platform?
 

@@ -906,7 +906,7 @@ module Xlsxrb
       DslHelpers.warn_sparklines_without_data(sparklines)
       ExcelInput.check_sparklines(sparklines) if @strict_excel_mode
       group = { sparklines: sparklines }
-      group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type, name: :type) unless type.nil?
+      group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type || :line, name: :type)
       group.merge!(validated)
       @sparkline_groups << group
       nil

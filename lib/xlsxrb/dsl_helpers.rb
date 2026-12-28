@@ -2514,7 +2514,7 @@ module Xlsxrb
     #: (untyped formula) -> untyped
     def self.formula_text(formula)
       case formula
-      when String then Ooxml::Utils.utf8_text(formula).delete_prefix("=")
+      when String, Symbol then Ooxml::Utils.utf8_text(formula.to_s).delete_prefix("=")
       when true, false then formula.to_s.upcase
       when Numeric then formula.to_s
       else date?(formula) ? date_formula(formula) : formula
@@ -4467,7 +4467,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
     def self.held_shape(opts, context)
       held = check_option_types(:shape, held_shape_keywords(opts, context))
-      held.merge(text: shape_text(opts, held, held.fetch(:text)))
+      held.merge(text: shape_text(opts, held, held.fetch(:text))&.to_s)
     end
 
     # Returns the text a shape holds: +text+, or an empty text when +opts+ gives a nested

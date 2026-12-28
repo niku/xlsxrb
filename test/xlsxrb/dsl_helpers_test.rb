@@ -1716,7 +1716,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(formula, expand.call(formula))
   end
 
-  test "formula_text removes one leading = from a String and writes a number and a flag as a formula has them" do
+  test "formula_text removes one leading = from a String or a Symbol and writes a number and a flag as a formula has them" do
     text = ->(formula) { Xlsxrb::DslHelpers.formula_text(formula) }
     assert_equal("A1>5", text.call("=A1>5"))
     assert_equal("=A1", text.call("==A1"))
@@ -1729,7 +1729,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("=A1", given)
     assert_nil(text.call(nil))
     assert_equal(["5", "1.5", "TRUE", "FALSE"], [5, 1.5, true, false].map(&text))
-    assert_equal(:"=A1", text.call(:"=A1"))
+    assert_equal("A1", text.call(:"=A1"))
   end
 
   test "formula_text and formula_string write a date and a time as the functions that give them" do

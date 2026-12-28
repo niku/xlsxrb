@@ -1698,7 +1698,8 @@ module Xlsxrb
         groups.each do |group|
           group = group.to_h if group.is_a?(Elements::MetadataRecord)
           sg_attrs = {}
-          sg_attrs[:type] = Elements::Enums.to_xml(:sparkline_type, group[:type]) if group[:type]
+          type = Elements::Enums.to_xml(:sparkline_type, group[:type]) if group[:type]
+          sg_attrs[:type] = type unless type == "line" # The type without the attribute.
           disp_empty = group[:display_empty_cells_as] || group[:display_empty]
           sg_attrs[:displayEmptyCellsAs] = Elements::Enums.to_xml(:display_empty_cells_as, disp_empty) if disp_empty
           sg_attrs[:markers] = "1" if group[:markers]
