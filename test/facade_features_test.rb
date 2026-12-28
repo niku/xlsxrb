@@ -1750,6 +1750,39 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     }.each { |changes, warning| assert_match(warning, capture_warnings { scale.with(**changes) }) }
   end
 
+  test "a style option that is nil, false, or empty sets nothing" do
+    options_of = ->(style) { %i[font fill border alignment protection].map { |group| style.public_send(group).to_h } }
+    plain = options_of.call(Xlsxrb::StyleBuilder.new)
+    applied = ->(**options) { options_of.call(Xlsxrb::StyleBuilder.new.tap { |style| style.__send__(:apply_options_internal!, **options) }) }
+    [nil, false, {}, { pattern_type: nil }, { foreground_color: nil }].each do |value|
+      assert_equal(plain, applied.call(fill: value), value.inspect)
+      assert_equal(plain, applied.call(fill_pattern: value), value.inspect)
+    end
+    solid = applied.call(fill: { foreground_color: "FF0000" })
+    assert_equal(solid, applied.call(fill_pattern: { foreground_color: "FF0000" }))
+    assert_not_equal(plain, solid)
+
+    %i[font fill border alignment protection border_all border_left border_top border_diagonal].each do |name|
+      [nil, false].each do |value|
+        style = Xlsxrb::StyleBuilder.new
+        style.public_send(:"#{name}=", value)
+        assert_equal(plain, options_of.call(style), "#{name} = #{value.inspect}")
+      end
+    end
+    sides = Xlsxrb::StyleBuilder.new
+    sides.border_all = :thin
+    sides.border_top = false
+    assert_equal(%i[left right bottom], sides.border.to_h.keys)
+    sides.border_all = false
+    assert_equal({}, sides.border.to_h)
+    assert_raise_message(/\AInvalid font: 1 /) { Xlsxrb::StyleBuilder.new.font = 1 }
+
+    [nil, false, {}].each do |value|
+      results = built_and_streamed("xl/styles.xml") { |s| s.conditional_format("A1", formulas: ["A1>0"], font: value, fill: value) }
+      results.each { |result| assert_not_include(result.first, "<dxf>") }
+    end
+  end
+
   test "print titles take the forms in which a spreadsheet shows a range of rows or columns" do
     formulas = lambda do |titles|
       build = lambda do |w|

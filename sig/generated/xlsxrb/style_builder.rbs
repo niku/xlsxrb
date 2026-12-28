@@ -785,6 +785,11 @@ module Xlsxrb
     # : (untyped pattern_type, untyped fg_color, untyped bg_color) -> nil
     def assign_fill_pattern: (untyped pattern_type, untyped fg_color, untyped bg_color) -> nil
 
+    # Sets the pattern and the colors that a Hash of fill options gives, which is a solid fill for
+    # colors alone. A Hash without any of them sets nothing.
+    # : (Hash[Symbol, untyped] options) -> nil
+    def assign_fill_options: (Hash[Symbol, untyped] options) -> nil
+
     # Returns +opts+ with the colors of fill: and fill_pattern: under the names the 0.3 series
     # stores, and warns for a color given under the name that 0.4.0 rejects.
     # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]

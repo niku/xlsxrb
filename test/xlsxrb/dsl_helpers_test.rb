@@ -1602,9 +1602,10 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/\AInvalid type: "num" /, error.message)
   end
 
-  test "option_group! returns a Hash, nil, and what converts to a Hash and raises for another value" do
+  test "option_group! returns a Hash, nil, and what converts to a Hash, takes false as nil, and raises for another value" do
     [nil, {}, { bold: true }, Xlsxrb::Elements::Font.new(bold: true)].each { |value| assert_same(value, Xlsxrb::DslHelpers.option_group!(:font, value)) }
-    [[:border, :thin, "{ top: :thin }, or border_all: :thin"], [:protection, false, "{ locked: false }, or locked: false"], [:dxf, "x", "{ border: { top: { style: :thin } } }"]].each do |group, value, form|
+    assert_nil(Xlsxrb::DslHelpers.option_group!(:font, false))
+    [[:border, :thin, "{ top: :thin }, or border_all: :thin"], [:protection, true, "{ locked: false }, or locked: false"], [:dxf, "x", "{ border: { top: { style: :thin } } }"]].each do |group, value, form|
       assert_raise(ArgumentError.new("Invalid #{group}: #{value.inspect} (expected a Hash such as #{form})")) { Xlsxrb::DslHelpers.option_group!(group, value) }
     end
   end

@@ -5990,14 +5990,15 @@ module Xlsxrb
     }.freeze
     private_constant :OPTION_GROUP_FORMS
 
-    # Returns +value+, a group of style options, when it is a Hash or nil. A group that was read,
-    # such as an {Elements::Font}, converts to a Hash.
+    # Returns +value+, a group of style options, when it is a Hash, or nil for nil and false. A group
+    # that was read, such as an {Elements::Font}, converts to a Hash.
     #
     # @api private
     # @raise [ArgumentError] If it is a value of another kind.
     #: (Symbol group, untyped value) -> untyped
     def self.option_group!(group, value)
-      return value if value.nil? || value.respond_to?(:to_hash)
+      return value if value.respond_to?(:to_hash)
+      return if [nil, false].include?(value)
 
       raise ArgumentError, "Invalid #{group}: #{value.inspect} (expected a Hash such as #{OPTION_GROUP_FORMS.fetch(group)})"
     end
@@ -6153,7 +6154,7 @@ module Xlsxrb
         opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", changes: CONDITIONAL_FORMAT_KEYWORDS)
       end
       # A format is made for each of them that is held.
-      opts = opts.reject { |key, value| value.nil? && (key == :fill_color || DXF_FONT_KEYS.key?(key)) }
+      opts = opts.reject { |key, value| (value.nil? && (key == :fill_color || DXF_FONT_KEYS.key?(key))) || (value == false && %i[font fill].include?(key)) }
       sqrefs = target_sqrefs(sqref, opts, "conditional format")
       { font: opts[:font], fill: opts[:fill], dxf: opts[:dxf] || nil }.each { |group, value| option_group!(group, value) }
       opts = opts.merge(opts.slice(:font, :fill, :dxf).transform_values { |part| symbol_format_keys(part) })

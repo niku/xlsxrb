@@ -448,19 +448,18 @@ module Xlsxrb
       end
 
       if opts.key?(:fill)
-        fill_opts = opts[:fill] || {}
-        assign_fill_pattern(fill_opts[:pattern_type] || :solid, fill_opts[:fg_color], fill_opts[:bg_color])
+        assign_fill_options(opts[:fill] || {})
       else
         self.fill_color = opts[:fill_color] if opts.key?(:fill_color)
         if opts.key?(:fill_pattern)
           pattern = opts[:fill_pattern]
           case pattern
-          when nil
+          when nil, false
             nil
           when Symbol
             assign_fill_pattern(pattern, opts[:fill_color], nil)
           when Hash
-            assign_fill_pattern(pattern[:pattern_type] || :solid, pattern[:fg_color], pattern[:bg_color])
+            assign_fill_options(pattern)
           else
             raise ArgumentError, "fill_pattern must be a Symbol or Hash, got #{pattern.class}"
           end
@@ -963,8 +962,7 @@ module Xlsxrb
           aliases: { pattern: :pattern_type, color: :foreground_color },
           changes: changes
         )
-        pattern, fg_color, bg_color = validated.values_at(:pattern_type, :fg_color, :bg_color)
-        assign_fill_pattern(pattern || :solid, fg_color, bg_color) unless pattern.nil? && fg_color.nil? && bg_color.nil?
+        assign_fill_options(validated)
       else
         DslHelpers.option_group!(:fill, props || nil) unless props.is_a?(Symbol)
         assign_fill_pattern(props, nil, nil) unless props.nil?
@@ -1075,7 +1073,7 @@ module Xlsxrb
     # @api public
     #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
     def border_all=(value)
-      if value.nil?
+      if [nil, false].include?(value)
         %i[left right top bottom].each { |side| @border_props.delete(side) }
       else
         entry, = normalize_border_entry(value, context: "StyleBuilder#border_all=")
@@ -1161,7 +1159,7 @@ module Xlsxrb
     # @api public
     #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
     def border_diagonal=(value)
-      if value.nil?
+      if [nil, false].include?(value)
         @border_props.delete(:diagonal)
         @border_props.delete(:diagonal_up)
         @border_props.delete(:diagonal_down)
@@ -1556,6 +1554,14 @@ module Xlsxrb
       nil
     end
 
+    # Sets the pattern and the colors that a Hash of fill options gives, which is a solid fill for
+    # colors alone. A Hash without any of them sets nothing.
+    #: (Hash[Symbol, untyped] options) -> nil
+    def assign_fill_options(options)
+      pattern, fg_color, bg_color = options.values_at(:pattern_type, :fg_color, :bg_color)
+      assign_fill_pattern(pattern || :solid, fg_color, bg_color) unless pattern.nil? && fg_color.nil? && bg_color.nil?
+    end
+
     # Returns +opts+ with the colors of fill: and fill_pattern: under the names the 0.3 series
     # stores, and warns for a color given under the name that 0.4.0 rejects.
     #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
@@ -1656,7 +1662,7 @@ module Xlsxrb
 
     #: (Symbol side, (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
     def assign_border_side(side, value)
-      if value.nil?
+      if [nil, false].include?(value)
         @border_props.delete(side)
         return nil
       end
