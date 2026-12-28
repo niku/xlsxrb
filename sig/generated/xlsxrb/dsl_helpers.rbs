@@ -1102,6 +1102,32 @@ module Xlsxrb
     # : (untyped part, ?Array[Symbol] names) -> untyped
     def self.without_defaults: (untyped part, ?Array[Symbol] names) -> untyped
 
+    CUSTOM_GEOMETRY_ELEMENTS: untyped
+
+    CUSTOM_GEOMETRY_ATTRIBUTES: untyped
+
+    # Returns the outline of a freeform shape as a shape holds it under +custom_geometry+: a Hash of
+    # the +name+, the +attributes+, and the +children+ of the element a:custGeom, with what the
+    # file format has in each element only, or nil for a value that is no such outline.
+    #
+    # @api private
+    # : (untyped element, ?Array[String] allowed) -> Hash[Symbol, untyped]?
+    def self.custom_geometry: (untyped element, ?Array[String] allowed) -> Hash[Symbol, untyped]?
+
+    # @raise [ArgumentError] If +geometry+ is neither nil nor an outline that {custom_geometry} returns.
+    # @api private
+    # : (untyped geometry) -> void
+    def self.custom_geometry!: (untyped geometry) -> void
+
+    # Returns the preset of a shape that a builder is given, or nil for one with the outline of a
+    # freeform shape, which is written where the default preset is.
+    #
+    # @raise [ArgumentError] If the preset is not one of the file format, or +custom_geometry:+ is not
+    #   the outline of a shape that was read.
+    # @api private
+    # : (untyped preset, untyped geometry) -> Symbol?
+    def self.shape_preset: (untyped preset, untyped geometry) -> Symbol?
+
     # The options of a shape that say no more than their absence when they are off or empty.
     SHAPE_OPTIONS_OFF: untyped
 

@@ -425,17 +425,7 @@ module Xlsxrb
               xml.tag("xdr:spPr") do
                 # The anchor gives the place and the extent of a shape, so its rotation has no a:off and no a:ext.
                 xml.empty_tag("a:xfrm", { rot: shape[:rotation].to_i }) if shape[:rotation]
-                xml.tag("a:prstGeom", { prst: Elements::Enums.to_xml(:shape_preset, shape[:preset]) || "" }) do
-                  if (shape[:adjust_values] || []).any?
-                    xml.tag("a:avLst") do
-                      shape[:adjust_values].each do |gd|
-                        xml.empty_tag("a:gd", { name: gd[:name] || "", fmla: gd[:fmla] || "" })
-                      end
-                    end
-                  else
-                    xml.empty_tag("a:avLst")
-                  end
-                end
+                write_shape_geometry_xml(xml, shape)
                 write_shape_fill_xml(xml, shape)
                 write_shape_line_xml(xml, shape)
                 write_effect_lst_xml(xml, shape)
@@ -444,6 +434,34 @@ module Xlsxrb
             end
             write_client_data_xml(xml, shape)
           end
+        end
+
+        # Writes the preset of a shape, a rectangle if it has none, or the outline of a freeform shape.
+        # : (XmlBuilder xml, untyped shape) -> void
+        def write_shape_geometry_xml(xml, shape)
+          geometry = DslHelpers.custom_geometry(shape[:custom_geometry]) unless shape[:preset]
+          return write_geometry_element_xml(xml, geometry) if geometry
+
+          xml.tag("a:prstGeom", { prst: Elements::Enums.to_xml(:shape_preset, shape[:preset]) || "rect" }) do
+            if (shape[:adjust_values] || []).any?
+              xml.tag("a:avLst") do
+                shape[:adjust_values].each do |gd|
+                  xml.empty_tag("a:gd", { name: gd[:name] || "", fmla: gd[:fmla] || "" })
+                end
+              end
+            else
+              xml.empty_tag("a:avLst")
+            end
+          end
+        end
+
+        # : (XmlBuilder xml, Hash[Symbol, untyped] element) -> void
+        def write_geometry_element_xml(xml, element)
+          children = element.fetch(:children)
+          name = "a:#{element.fetch(:name)}"
+          return xml.empty_tag(name, element.fetch(:attributes)) if children.empty?
+
+          xml.tag(name, element.fetch(:attributes)) { children.each { |child| write_geometry_element_xml(xml, child) } }
         end
 
         # : (XmlBuilder xml, untyped shape) -> void

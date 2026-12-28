@@ -51,6 +51,13 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped part) -> void
         def write_shape_anchor_xml: (untyped xml, untyped part) -> untyped
 
+        # Writes the preset of a shape, a rectangle if it has none, or the outline of a freeform shape.
+        # : (XmlBuilder xml, untyped shape) -> void
+        def write_shape_geometry_xml: (untyped xml, untyped shape) -> untyped
+
+        # : (XmlBuilder xml, Hash[Symbol, untyped] element) -> void
+        def write_geometry_element_xml: (untyped xml, untyped element) -> untyped
+
         # : (XmlBuilder xml, untyped shape) -> void
         def write_shape_fill_xml: (untyped xml, untyped shape) -> untyped
 

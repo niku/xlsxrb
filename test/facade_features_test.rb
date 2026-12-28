@@ -1818,6 +1818,49 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("FF0000", scaled.sheet(0).with(sheet_properties: { tab_color: "FF0000" }).with(page_setup: { fit_to_width: 1 }).sheet_properties.tab_color.rgb[-6..])
   end
 
+  CUSTOM_GEOMETRY = '<a:custGeom><a:avLst><a:gd name="adj" fmla="val 50"/></a:avLst><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/>' \
+                    '<a:pathLst><a:path w="100" h="100"><a:moveTo><a:pt x="0" y="0"/></a:moveTo><a:lnTo><a:pt x="100" y="50"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>'
+  private_constant :CUSTOM_GEOMETRY
+
+  test "the outline of a freeform shape is kept" do
+    drawing = "xl/drawings/drawing1.xml"
+    built = Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(text: "x", fill: { color: "FF0000" }) } })
+    book = Xlsxrb.load(StringIO.new(rewrite_entry(built, drawing) { |xml| xml.sub(%r{<a:prstGeom.*?</a:prstGeom>}m, CUSTOM_GEOMETRY) }))
+    shape = book.sheet(0).shapes.first
+    assert_nil(shape.preset)
+    assert_equal([], book.errors)
+    assert_true(Ractor.shareable?(book))
+    written = ->(new_shape) { read_part(Xlsxrb.write(book.with(sheets: [book.sheet(0).with(shapes: [new_shape])])), drawing) }
+    assert_include(written.call(shape), "<xdr:spPr>#{CUSTOM_GEOMETRY}<a:solidFill>")
+    assert_include(written.call(shape.with(text: "y")), CUSTOM_GEOMETRY)
+    changed = written.call(shape.with(preset: :ellipse))
+    assert_equal([true, false], ['<a:prstGeom prst="ellipse">', "custGeom"].map { |text| changed.include?(text) })
+    assert_include(written.call(shape.with(custom_geometry: nil)), '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>')
+
+    options = shape.to_h.except(:id, :fill_color)
+    outputs = built_and_streamed(drawing) { |s| s.shape(**options) }
+    outputs.each { |xml, warnings| assert_equal([true, []], [xml.include?(CUSTOM_GEOMETRY), warnings]) }
+    outputs = built_and_streamed(drawing) { |s| s.shape(**options, preset: :ellipse) }
+    outputs.each do |xml, warnings|
+      assert_include(xml, '<a:prstGeom prst="ellipse">')
+      assert_equal(1, warnings.grep(/keyword :custom_geometry for shape with preset: is not written to the file/).size)
+    end
+  end
+
+  test "a shape takes only an outline that was read" do
+    part = ->(name, attributes = {}, children = []) { { name: name, attributes: attributes, children: children } }
+    [5, {}, part["path"], part["custGeom", nil], part["custGeom", {}, nil]].each do |value|
+      message = "Invalid shape custom_geometry: #{value.inspect} (expected the one of a shape that was read)"
+      assert_raise(ArgumentError.new(message)) { Xlsxrb::Elements::Shape.new(custom_geometry: value) }
+      assert_raise(ArgumentError.new(message)) { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(custom_geometry: value) } } }
+    end
+    # Names that the file format does not have are not written.
+    geometry = part["custGeom", { "x><b" => "1" }, [part["b/><c"], part["rect", { "l" => "\"<", "t" => 1 }], 5]]
+    shape = Xlsxrb::Elements::Shape.new(custom_geometry: geometry)
+    xml = read_part(Xlsxrb.write(Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", shapes: [shape])])), "xl/drawings/drawing1.xml")
+    assert_include(xml, '<xdr:spPr><a:custGeom><a:rect l="&quot;&lt;"/></a:custGeom></xdr:spPr>')
+  end
+
   test "print titles take the forms in which a spreadsheet shows a range of rows or columns" do
     formulas = lambda do |titles|
       build = lambda do |w|

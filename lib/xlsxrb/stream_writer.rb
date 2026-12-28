@@ -3229,9 +3229,8 @@ module Xlsxrb
     end
 
     def _sheet_shape(preset: :rect, text: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, **opts)
-      preset = Elements::Enums.normalize_input!(:shape_preset, preset, name: :preset) ||
-               raise(ArgumentError, "Invalid preset: nil (expected a canonical Symbol)")
       opts = opts.empty? ? {} : DslHelpers.shape_keywords(opts)
+      preset = DslHelpers.shape_preset(preset, opts[:custom_geometry])
       sheet if @current_sheet.nil?
       shape_data = {
         preset: preset, text: text,

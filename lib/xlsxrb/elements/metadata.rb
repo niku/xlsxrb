@@ -4410,6 +4410,9 @@ module Xlsxrb
         given = (options || {}).merge(extra)
         opts = DslHelpers.held_shape_keywords(given, "Elements::Shape")
         opts = opts.merge(edit_as: Enums.from_xml(:edit_as, opts[:edit_as])) if opts[:edit_as]
+        # A new preset takes the place of the outline that was read.
+        opts = opts.except(:custom_geometry) if preset
+        DslHelpers.custom_geometry!(opts[:custom_geometry])
         @id = id
         @name = name
         @type = type

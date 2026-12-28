@@ -80,6 +80,13 @@ module Xlsxrb
 
         private
 
+        # Keeps an element of the outline of a freeform shape.
+        # : (String name, Hash[String, String] attributes) -> void
+        def start_geometry: (String name, Hash[String, String] attributes) -> void
+
+        # : () -> void
+        def end_geometry: () -> void
+
         def assign_shape_color: (untyped color_value) -> untyped
 
         def finalize_paragraph_runs: (untyped para) -> untyped

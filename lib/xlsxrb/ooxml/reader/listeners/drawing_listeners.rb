@@ -403,10 +403,13 @@ module Xlsxrb
           @paragraphs_for_shape = nil
           @inside_r = false
           @current_run = nil
+          @geometry = [] #: Array[Hash[Symbol, untyped]]
         end
 
         def start_element(_uri, local_name, qname, attributes)
           name = element_name(local_name, qname)
+          return start_geometry(name, attributes) if @geometry.any? || (name == "custGeom" && @inside_sp_pr)
+
           case name
           when "twoCellAnchor", "oneCellAnchor"
             @inside_anchor = true
@@ -951,6 +954,8 @@ module Xlsxrb
 
         def end_element(_uri, local_name, qname)
           name = element_name(local_name, qname)
+          return end_geometry if @geometry.any?
+
           case name
           when "sp"
             if @current_shape && !@current_shape.empty?
@@ -1081,6 +1086,20 @@ module Xlsxrb
         end
 
         private
+
+        # Keeps an element of the outline of a freeform shape.
+        #: (String name, Hash[String, String] attributes) -> void
+        def start_geometry(name, attributes)
+          node = { name: name, attributes: attributes.to_h, children: [] }
+          @geometry.last&.fetch(:children)&.push(node)
+          @geometry << node
+        end
+
+        #: () -> void
+        def end_geometry
+          node = @geometry.pop
+          @current_shape[:custom_geometry] = DslHelpers.custom_geometry(node) if @geometry.empty?
+        end
 
         def assign_shape_color(color_value)
           if @inside_rpr_ln && @current_text_font && @inside_solid_fill

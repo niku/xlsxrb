@@ -2019,6 +2019,65 @@ module Xlsxrb
       part.with(**unwritten.transform_values { nil })
     end
 
+    # The elements of the outline of a freeform shape (a:custGeom), each with the elements it can hold.
+    guides = %w[gd].freeze
+    point = %w[pt].freeze
+    CUSTOM_GEOMETRY_ELEMENTS = {
+      "custGeom" => %w[avLst gdLst ahLst cxnLst rect pathLst].freeze, "avLst" => guides, "gdLst" => guides,
+      "ahLst" => %w[ahXY ahPolar].freeze, "ahXY" => %w[pos].freeze, "ahPolar" => %w[pos].freeze, "cxnLst" => %w[cxn].freeze, "cxn" => %w[pos].freeze,
+      "pathLst" => %w[path].freeze, "path" => %w[close moveTo lnTo arcTo quadBezTo cubicBezTo].freeze,
+      "moveTo" => point, "lnTo" => point, "quadBezTo" => point, "cubicBezTo" => point
+    }.freeze
+    CUSTOM_GEOMETRY_ATTRIBUTES = %w[
+      name fmla gdRefX minX maxX gdRefY minY maxY gdRefR minR maxR gdRefAng minAng maxAng
+      x y ang l t r b w h fill stroke extrusionOk wR hR stAng swAng
+    ].freeze
+    private_constant :CUSTOM_GEOMETRY_ELEMENTS, :CUSTOM_GEOMETRY_ATTRIBUTES
+
+    # Returns the outline of a freeform shape as a shape holds it under +custom_geometry+: a Hash of
+    # the +name+, the +attributes+, and the +children+ of the element a:custGeom, with what the
+    # file format has in each element only, or nil for a value that is no such outline.
+    #
+    # @api private
+    #: (untyped element, ?Array[String] allowed) -> Hash[Symbol, untyped]?
+    def self.custom_geometry(element, allowed = ["custGeom"])
+      name, attributes, children = element.values_at(:name, :attributes, :children) if element.is_a?(Hash)
+      return unless allowed.include?(name) && attributes.is_a?(Hash) && children.is_a?(Array)
+
+      inner = CUSTOM_GEOMETRY_ELEMENTS.fetch(name, [])
+      {
+        name: name, attributes: attributes.select { |key, value| CUSTOM_GEOMETRY_ATTRIBUTES.include?(key) && value.is_a?(String) }.freeze,
+        children: children.filter_map { |child| custom_geometry(child, inner) }.freeze
+      }.freeze
+    end
+
+    # @raise [ArgumentError] If +geometry+ is neither nil nor an outline that {custom_geometry} returns.
+    # @api private
+    #: (untyped geometry) -> void
+    def self.custom_geometry!(geometry)
+      return if geometry.nil? || custom_geometry(geometry)
+
+      raise ArgumentError, "Invalid shape custom_geometry: #{geometry.inspect} (expected the one of a shape that was read)"
+    end
+
+    # Returns the preset of a shape that a builder is given, or nil for one with the outline of a
+    # freeform shape, which is written where the default preset is.
+    #
+    # @raise [ArgumentError] If the preset is not one of the file format, or +custom_geometry:+ is not
+    #   the outline of a shape that was read.
+    # @api private
+    #: (untyped preset, untyped geometry) -> Symbol?
+    def self.shape_preset(preset, geometry)
+      preset = Elements::Enums.normalize_input!(:shape_preset, preset, name: :preset) || raise(ArgumentError, "Invalid preset: nil (expected a canonical Symbol)")
+      return preset if geometry.nil?
+
+      custom_geometry!(geometry)
+      return if preset == :rect
+
+      warn_unwritten_keyword(:custom_geometry, nil, "shape with preset:")
+      preset
+    end
+
     # The options of a shape that say no more than their absence when they are off or empty.
     SHAPE_OPTIONS_OFF = %i[
       hidden published macro textlink adjust_values text_font text_end_para_rpr
@@ -6941,7 +7000,7 @@ module Xlsxrb
       text_force_aa text_warp text_vertical text_insets text_rot adjust_values text_font
       text_end_para_rpr text_def_rpr text_align text_font_align text_def_tab_sz text_indent
       text_anchor_ctr text_spacing text_rtl text_ea_ln_brk text_latin_ln_brk text_hanging_punct
-      text_tab_stops text_bullet text_level text_paragraphs autofit
+      text_tab_stops text_bullet text_level text_paragraphs autofit custom_geometry
       outer_shadow inner_shadow glow soft_edge reflection blur
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
