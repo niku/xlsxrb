@@ -49,7 +49,7 @@ module Xlsxrb
       attr_reader :filename #: String
       # MIME content type (e.g. "image/png").
       attr_reader :content_type #: String
-      # Raw binary image data, or nil.
+      # Raw binary image data, or nil for a picture of a loaded workbook that is only linked to its file.
       attr_reader :data #: String?
       # 0-based starting column index.
       attr_reader :from_column #: Integer
@@ -272,6 +272,8 @@ module Xlsxrb
       def with(**changes)
         cleared = REPLACING_KEYWORDS.slice(*changes.keys).values.flatten.to_h { |name| [name, nil] }
         cleared[:content_type] = nil if changes.key?(:filename)
+        # The link of a picture is to the file of its old data.
+        cleared[:unmapped_data] = unmapped_data.except(:link) if changes.key?(:data) && changes[:data] != data
         written = self.class.content_type_of(changes.fetch(:filename, filename))
         DslHelpers.warn_unwritten_value("The content_type given to Elements::Image#with is not written; the extension of filename: gives it, and #{written.inspect} is written") if ![nil, content_type, written].include?(changes[:content_type]) && !Deprecation.called_from_library?
         super(**cleared, **changes)

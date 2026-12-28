@@ -82,7 +82,7 @@ module Xlsxrb
   private_constant :PRINT_PAGE_TAG_RE
 
   KNOWN_RAW_IMAGE_KEYS = %i[
-    embed_rid id name from_column from_col from_colOff from_col_off from_row from_rowOff from_row_off
+    embed_rid link_rid id name from_column from_col from_colOff from_col_off from_row from_rowOff from_row_off
     to_column to_col to_colOff to_col_off to_row to_rowOff to_row_off cx cy
     description title hidden macro no_change_aspect no_crop line_color line_width rotation
     src_rect alpha_mod_fix edit_as locks_with_sheet prints_with_sheet published
@@ -2505,6 +2505,9 @@ module Xlsxrb
         name = raw_img[:name]
 
         remaining = raw_img.except(*KNOWN_RAW_IMAGE_KEYS)
+        # A picture that is linked to its file, or to an address, names it with or without a copy of the picture.
+        link = drawing_rels[raw_img[:link_rid]]
+        remaining[:link] = link if link
         Elements::Image.new(
           filename: filename || "image.png",
           name: name,

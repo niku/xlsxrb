@@ -367,12 +367,21 @@ module Xlsxrb
             [sheet, *chart_source_sheets(sheet, sheet_charts)].each { |source| add_chart_source_cells(chart_writer, source) }
 
             sheet_images.each do |img|
-              # One media file per image: a sheet can hold several.
-              media_idx += 1
-              media_name = "image#{media_idx}.#{media_extension(img[:extension] || img[:ext])}"
-              zip.add_binary_entry("xl/media/#{media_name}", img[:file_data])
-              drawing_rels_data << { type: :image, target: "../media/#{media_name}" }
-              drawing_parts << { kind: :pic, img: img, rid_index: drawing_rels_data.size }
+              part = { kind: :pic, img: img, id: drawing_parts.size + 2 }
+              # One media file per image: a sheet can hold several. A picture of a loaded workbook has
+              # no data when the file has a link to it only.
+              if img[:file_data]
+                media_idx += 1
+                media_name = "image#{media_idx}.#{media_extension(img[:extension] || img[:ext])}"
+                zip.add_binary_entry("xl/media/#{media_name}", img[:file_data])
+                drawing_rels_data << { type: :image, target: "../media/#{media_name}" }
+                part[:rid_index] = drawing_rels_data.size
+              end
+              if img[:link]
+                drawing_rels_data << { type: :image, target: img[:link], external: true }
+                part[:link_index] = drawing_rels_data.size
+              end
+              drawing_parts << part
             end
 
             sheet_charts.each do |chart_options|
@@ -385,7 +394,7 @@ module Xlsxrb
               chart_path = "xl/charts/chart#{chart_idx}.xml"
               zip.add_entry(chart_path, chart_writer.send(:generate_chart_xml, chart))
               drawing_rels_data << { type: :chart, target: "../charts/chart#{chart_idx}.xml" }
-              drawing_parts << { kind: :chart, chart: chart, rid_index: drawing_rels_data.size }
+              drawing_parts << { kind: :chart, chart: chart, id: drawing_parts.size + 2, rid_index: drawing_rels_data.size }
             end
 
             shape_id_base = drawing_parts.size + 2

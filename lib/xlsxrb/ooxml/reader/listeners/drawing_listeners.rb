@@ -101,6 +101,8 @@ module Xlsxrb
           when "blip"
             rid = attributes["r:embed"] || attributes["embed"] || attributes.find { |k, _| k.end_with?(":embed") }&.last
             @current_image[:embed_rid] = rid if @inside_pic && @current_image && rid
+            link = attributes.find { |k, _| k[/[^:]*\z/] == "link" }&.last
+            @current_image[:link_rid] = link if @inside_pic && @current_image && link && !link.empty?
           when "alphaModFix"
             @current_image[:alpha_mod_fix] = attributes["amt"].to_i if @inside_pic && @current_image && attributes["amt"]
           when "srcRect"

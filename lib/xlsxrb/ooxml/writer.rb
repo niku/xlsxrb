@@ -2143,7 +2143,7 @@ module Xlsxrb
               media_path = "xl/media/image#{@media_count}.#{img[:ext]}"
               entries[media_path] = img[:file_data]
               drawing_rels_data << { type: :image, target: "../media/image#{@media_count}.#{img[:ext]}" }
-              drawing_parts << { kind: :pic, img: img, rid_index: drawing_rels_data.size }
+              drawing_parts << { kind: :pic, img: img, id: drawing_parts.size + 2, rid_index: drawing_rels_data.size }
             end
 
             sheet_charts.each do |chart|
@@ -2151,7 +2151,7 @@ module Xlsxrb
               chart_path = "xl/charts/chart#{@chart_count}.xml"
               entries[chart_path] = generate_chart_xml(chart)
               drawing_rels_data << { type: :chart, target: "../charts/chart#{@chart_count}.xml" }
-              drawing_parts << { kind: :chart, chart: chart, rid_index: drawing_rels_data.size }
+              drawing_parts << { kind: :chart, chart: chart, id: drawing_parts.size + 2, rid_index: drawing_rels_data.size }
             end
 
             shape_id_base = drawing_parts.size + 2

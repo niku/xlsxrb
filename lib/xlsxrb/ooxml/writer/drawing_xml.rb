@@ -34,7 +34,7 @@ module Xlsxrb
                            when :image then "#{DOC_REL_NS}/image"
                            when :chart then "#{DOC_REL_NS}/chart"
                            end
-                xml.empty_tag("Relationship", { Id: "rId#{i + 1}", Type: rel_type || "", Target: rel[:target] || "" })
+                xml.empty_tag("Relationship", { Id: "rId#{i + 1}", Type: rel_type || "", Target: rel[:target] || "", TargetMode: ("External" if rel[:external]) })
               end
             end
           end
@@ -290,14 +290,14 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped part) -> void
         def write_pic_anchor_xml(xml, part)
           img = part[:img]
-          rid = "rId#{part[:rid_index]}"
+          sources = { "r:embed": part[:rid_index], "r:link": part[:link_index] }.compact.transform_values { |index| "rId#{index}" }
           write_drawing_anchor_xml(xml, :image, img, edit_as: "oneCell") do
             xml.tag("xdr:pic", { macro: img[:macro], fPublished: (1 if img[:published]) }) do
               xml.tag("xdr:nvPicPr") do
                 xml.empty_tag(
                   "xdr:cNvPr",
                   {
-                    id: part[:rid_index] + 1,
+                    id: part[:id],
                     name: img[:name] || "",
                     descr: img[:description],
                     title: img[:title],
@@ -316,11 +316,11 @@ module Xlsxrb
               end
               xml.tag("xdr:blipFill") do
                 if img[:alpha_mod_fix]
-                  xml.tag("a:blip", { "r:embed": rid }) do
+                  xml.tag("a:blip", sources) do
                     xml.empty_tag("a:alphaModFix", { amt: img[:alpha_mod_fix] })
                   end
                 else
-                  xml.empty_tag("a:blip", { "r:embed": rid })
+                  xml.empty_tag("a:blip", sources)
                 end
                 if (sr = img[:src_rect])
                   xml.empty_tag("a:srcRect", { t: sr[:top], b: sr[:bottom], l: sr[:left], r: sr[:right] })
@@ -364,7 +364,7 @@ module Xlsxrb
                 xml.empty_tag(
                   "xdr:cNvPr",
                   {
-                    id: part[:rid_index] + 1,
+                    id: part[:id],
                     name: chart_frame_name,
                     descr: chart[:description],
                     title: chart[:frame_title],

@@ -39,7 +39,7 @@ module Xlsxrb
       # MIME content type (e.g. "image/png").
       attr_reader content_type: String
 
-      # Raw binary image data, or nil.
+      # Raw binary image data, or nil for a picture of a loaded workbook that is only linked to its file.
       attr_reader data: String?
 
       # 0-based starting column index.

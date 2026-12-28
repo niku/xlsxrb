@@ -651,7 +651,7 @@ module Xlsxrb
           end
           sheet.tables.each { |table| errs << error("table #{table.name.inspect} has no ref", **at) if table.ref.nil? }
           sheet.comments.each { |comment| errs << error("a comment has no ref", **at) if comment.ref.nil? }
-          sheet.images.each { |image| errs << error("an image has no data", **at) unless image.data.is_a?(String) }
+          sheet.images.each { |image| errs << error("an image has no data", **at) unless image.data.is_a?(String) || (image.data.nil? && image.unmapped_data[:link]) }
           sheet.hyperlinks.each_value { |link| DslHelpers.option_type_problems(:hyperlink, link.to_h).each { |problem| errs << error(problem, **at) } }
           sheet.charts.each { |chart| DslHelpers.chart_type_problems(chart).each { |problem| errs << error(problem, **at) } }
         end

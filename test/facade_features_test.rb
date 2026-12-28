@@ -1847,6 +1847,36 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a picture that is linked to its file is kept with and without its data" do
+    drawing = "xl/drawings/drawing1.xml"
+    rels = "xl/drawings/_rels/drawing1.xml.rels"
+    built = Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| 2.times { |n| s.image(MINIMAL_PNG, from_column: n) } } })
+    linked = rewrite_entry(built, rels) { |xml| xml.sub("</Relationships>", '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="file:///pictures/a.png" TargetMode="External"/></Relationships>') }
+    load = ->(source) { Xlsxrb.load(StringIO.new(rewrite_entry(linked, drawing) { |xml| xml.sub('<a:blip r:embed="rId1"/>', source) })) }
+    link = 'Target="file:///pictures/a.png" TargetMode="External"'
+    parts = ->(book) { (bytes = Xlsxrb.write(book)) && [drawing, rels].map { |name| read_part(bytes, name) } }
+    blips = ->(xml) { [xml.scan(/<a:blip[^>]*>/), xml.scan(/<xdr:cNvPr id="(\d+)"/).flatten] }
+
+    book = load.call('<a:blip r:link="rId9"/>')
+    assert_equal([[], nil, 0], [book.errors, book.images[0].data, book.images[0].bytesize])
+    xml, relations = parts.call(book)
+    assert_equal([['<a:blip r:link="rId1"/>', '<a:blip r:embed="rId2"/>'], %w[2 3]], blips.call(xml))
+    assert_match(%r{Id="rId1"[^>]* #{Regexp.escape(link)}/><Relationship Id="rId2"[^>]* Target="../media/image1.png"/>}, relations)
+
+    book = load.call('<a:blip r:embed="rId1" r:link="rId9"/>')
+    xml, relations = parts.call(book)
+    assert_equal([['<a:blip r:embed="rId1" r:link="rId2"/>', '<a:blip r:embed="rId3"/>'], %w[2 3]], blips.call(xml))
+    assert_include(relations, link)
+    # New data is no copy of the file that the link names.
+    changed = ->(**changes) { parts.call(book.with(sheets: [book.sheet(0).with(images: [book.images[0].with(**changes)])])).last.include?(link) }
+    assert_equal([true, true, false], [changed.call(name: "x"), changed.call(data: MINIMAL_PNG), changed.call(data: "GIF89a")])
+
+    # A picture without a source is an empty frame in Excel, and stays one.
+    book = load.call("<a:blip/>")
+    assert_equal(["an image has no data"], book.errors.map(&:message))
+    assert_equal([["<a:blip/>", '<a:blip r:embed="rId1"/>'], %w[2 3]], blips.call(parts.call(book).first))
+  end
+
   test "a shape takes only an outline that was read" do
     part = ->(name, attributes = {}, children = []) { { name: name, attributes: attributes, children: children } }
     [5, {}, part["path"], part["custGeom", nil], part["custGeom", {}, nil]].each do |value|
