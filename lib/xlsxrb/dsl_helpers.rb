@@ -2082,6 +2082,23 @@ module Xlsxrb
                            "write the items to cells and give their range as formula1:")
     end
 
+    # Returns the attributes of a sheet view, and warns for the ones that are not written.
+    #
+    # @param options [Hash{Symbol => Object}] The options of the view.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If an option is unknown or has a value of another type.
+    # @api private
+    #: (Hash[untyped, untyped] options) -> Hash[Symbol, untyped]
+    def self.sheet_view_attributes(options)
+      view = validate_enum_fields!(validate_strict_keywords(Elements::SheetView, options), SHEET_VIEW_ENUMS)
+      warn_unwritten_value("sheet_view workbook_view_id: #{view[:workbook_view_id]} is not written; a workbook has one view, 0") if view[:workbook_view_id]&.positive?
+      %i[zoom_scale_normal zoom_scale_page_layout_view zoom_scale_sheet_layout_view].each do |key|
+        zoom = view[key]
+        warn_unwritten_value("sheet_view #{key}: #{zoom} is not written; a zoom is 10 to 400, or 0 for none") if zoom&.between?(1, 9)
+      end
+      view
+    end
+
     # Warns about a value that a caller gives and that is not written as given, which 0.4.0 rejects (ADR 0053).
     #
     # @api private

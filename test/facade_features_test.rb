@@ -3619,6 +3619,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "sheet_view warns for a view and a zoom that are not written" do
+    messages = { workbook_view_id: 1, zoom_scale_normal: 9, zoom_scale_page_layout_view: 1, zoom_scale_sheet_layout_view: 5 }.to_h do |key, value|
+      problem = key == :workbook_view_id ? "a workbook has one view, 0" : "a zoom is 10 to 400, or 0 for none"
+      [{ key => value }, "sheet_view #{key}: #{value} is not written; #{problem}. It will raise ArgumentError in version 0.4.0."]
+    end
+    messages.merge!({ workbook_view_id: 0, zoom_scale_normal: 0, zoom_scale_page_layout_view: 10 } => nil, { zoom_scale: 10 } => nil)
+    messages.each do |options, message|
+      [->(s) { s.sheet_view(**options) }, ->(s) { s.sheet_view = options }].each do |set|
+        [->(definition) { Xlsxrb.build(&definition) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
+          warnings = capture_warnings { write.call(->(w) { w.sheet("S") { |s| set.call(s) } }) }
+          assert_equal([message].compact, warnings.scan(/DEPRECATION\] (.*)/).flatten, options.inspect)
+        end
+      end
+    end
+  end
+
   test "the edit_as of a loaded shape is the Symbol that a shape takes" do
     bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(edit_as: :one_cell) } }
     shape = Xlsxrb.load(StringIO.new(bytes)).sheet("S").shapes[0]

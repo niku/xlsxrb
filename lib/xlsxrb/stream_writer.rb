@@ -3334,7 +3334,7 @@ module Xlsxrb
       check_sheet_setting_before_rows!("sheet_view") unless opts.empty?
       return Elements::SheetView.new(**@current_sheet_view) if opts.empty?
 
-      @current_sheet_view.merge!(DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, opts), DslHelpers::SHEET_VIEW_ENUMS))
+      @current_sheet_view.merge!(DslHelpers.sheet_view_attributes(opts))
       @current_settings.called(:sheet_view)
       nil
     end
@@ -3343,7 +3343,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("sheet_view=")
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @current_sheet_view = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, h), DslHelpers::SHEET_VIEW_ENUMS)
+      @current_sheet_view = DslHelpers.sheet_view_attributes(h)
       @current_settings.assigned(:sheet_view, opts)
       nil
     end

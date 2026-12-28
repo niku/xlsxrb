@@ -32,6 +32,7 @@
 - The hash and the salt of a protection (`hash_value:`, `salt_value:`) that are not Base64, a `rank:` of a conditional format below 0, and the entries of `heading_pairs:` and `titles_of_parts:` in `app_properties` that are of another kind warn and will raise `ArgumentError` in version 0.4.0. The file held them as they were.
 - A `conditional_format` in a stream with a `font:`, `fill:`, or `dxf:` that holds an unknown option or, in `dxf:`, a color that is none warns, and will raise `ArgumentError` in version 0.4.0, as `Xlsxrb.build` does. The stream left them out.
 - An unknown option in the Hash of `style_info:` of a `table` warns, and will be rejected in version 0.4.0. A stream left it out without a word, and `Xlsxrb.build` raised `ArgumentError` for it when the workbook was built.
+- `sheet_view` warns for a `workbook_view_id:` other than 0 and for a `zoom_scale_normal:`, `zoom_scale_page_layout_view:`, or `zoom_scale_sheet_layout_view:` of 1 to 9, which are not written. They will raise `ArgumentError` in version 0.4.0.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.

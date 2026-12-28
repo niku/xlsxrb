@@ -1146,6 +1146,15 @@ module Xlsxrb
     # : (Array[untyped] list) -> void
     def self.warn_list_items: (Array[untyped] list) -> void
 
+    # Returns the attributes of a sheet view, and warns for the ones that are not written.
+    #
+    # @param options [Hash{Symbol => Object}] The options of the view.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If an option is unknown or has a value of another type.
+    # @api private
+    # : (Hash[untyped, untyped] options) -> Hash[Symbol, untyped]
+    def self.sheet_view_attributes: (Hash[untyped, untyped] options) -> Hash[Symbol, untyped]
+
     # Warns about a value that a caller gives and that is not written as given, which 0.4.0 rejects (ADR 0053).
     #
     # @api private

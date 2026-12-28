@@ -1687,7 +1687,7 @@ module Xlsxrb
       return Elements::SheetView.new(**@sheet_view) if opts.empty?
 
       check_open!
-      @sheet_view.merge!(DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, opts), DslHelpers::SHEET_VIEW_ENUMS))
+      @sheet_view.merge!(DslHelpers.sheet_view_attributes(opts))
       @settings.called(:sheet_view)
       nil
     end
@@ -1701,7 +1701,7 @@ module Xlsxrb
     def sheet_view=(opts)
       check_open!
       h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @sheet_view = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::SheetView, h), DslHelpers::SHEET_VIEW_ENUMS)
+      @sheet_view = DslHelpers.sheet_view_attributes(h)
       @settings.assigned(:sheet_view, opts)
       nil
     end
