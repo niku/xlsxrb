@@ -965,14 +965,8 @@ module Xlsxrb
 
     #: (rows: String?, columns: String?, sheet: String) -> void
     def register_print_titles(rows:, columns:, sheet:)
-      c = DslHelpers.normalize_print_titles_columns(columns)
-      r = DslHelpers.normalize_print_titles_rows(rows)
-      quoted_sheet = DslHelpers.quote_sheet_name(sheet)
-      parts = [] #: Array[String]
-      parts << "#{quoted_sheet}!$#{c.sub(":", ":$")}" if c
-      parts << "#{quoted_sheet}!$#{r.sub(":", ":$")}" if r
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet }
-      defined_name("_xlnm.Print_Titles", parts.join(","), scope: sheet)
+      defined_name("_xlnm.Print_Titles", DslHelpers.print_titles_formula(sheet, rows, columns), scope: sheet)
       nil
     end
 

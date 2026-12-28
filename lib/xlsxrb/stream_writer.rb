@@ -3643,12 +3643,9 @@ module Xlsxrb
       r ||= prev[:rows] if prev
       c ||= prev[:columns] if prev
       @current_print_titles = { rows: r, columns: c }.compact
-      quoted_sheet = DslHelpers.quote_sheet_name(sheet)
-      parts = [] #: Array[String]
-      parts << "#{quoted_sheet}!$#{c.sub(":", ":$")}" if c
-      parts << "#{quoted_sheet}!$#{r.sub(":", ":$")}" if r
+      ExcelInput.check_print_titles(r, c)
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet }
-      defined_name("_xlnm.Print_Titles", parts.join(","), scope: sheet)
+      defined_name("_xlnm.Print_Titles", DslHelpers.print_titles_formula(sheet, r, c), scope: sheet)
       @current_settings.called(:print_titles)
       nil
     end

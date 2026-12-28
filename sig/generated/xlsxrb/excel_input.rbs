@@ -99,6 +99,11 @@ module Xlsxrb
     # The numbers of the functions of a totals row in the formula that Excel gives them.
     TOTALS_FUNCTIONS: untyped
 
+    # A range of rows and a range of columns, as print titles take them.
+    ROW_RUN: ::Regexp
+
+    COLUMN_RUN: ::Regexp
+
     # Where {problems} keeps what it collects, for each fiber.
     PROBLEMS: ::Symbol
 
@@ -188,6 +193,10 @@ module Xlsxrb
 
     # : (String name) -> void
     def self.check_sheet_name: (String name) -> void
+
+    # Checks that the print titles of a sheet are ranges of its rows and columns.
+    # : (String? rows, String? columns) -> void
+    def self.check_print_titles: (String? rows, String? columns) -> void
 
     # Checks the number of copies and pages of a page setup.
     # : (Hash[Symbol, untyped] page_setup) -> void

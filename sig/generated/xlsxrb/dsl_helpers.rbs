@@ -1368,7 +1368,8 @@ module Xlsxrb
     def self.this_row_references: (untyped formula, String table_name) -> untyped
 
     # Normalizes print titles repeating row specification to an Excel range string (e.g. "1:2").
-    # Accepts 0-based Integer, 0-based Range, or 1-based Excel range string.
+    # Accepts 0-based Integer, 0-based Range, or 1-based Excel range string, also of one row and with
+    # the markers of an absolute reference ("1", "$1:$2").
     #
     # @param rows [Integer, Range, String, nil]
     # @return [String, nil]
@@ -1382,6 +1383,23 @@ module Xlsxrb
     # @return [String, nil]
     # : (untyped columns) -> String?
     def self.normalize_print_titles_columns: (untyped columns) -> String?
+
+    # Returns a range of rows or columns that is given as text, without the markers of an absolute
+    # reference and with both of its ends.
+    #
+    # @api private
+    # : (untyped text) -> String
+    def self.printed_run: (untyped text) -> String
+
+    # Returns the formula of the defined name that holds the print titles of a sheet.
+    #
+    # @param sheet_name [String]
+    # @param rows [String, nil] Range of rows, e.g. "1:2".
+    # @param columns [String, nil] Range of columns, e.g. "A:B".
+    # @return [String] Empty for a sheet without print titles.
+    # @api private
+    # : (String sheet_name, String? rows, String? columns) -> String
+    def self.print_titles_formula: (String sheet_name, String? rows, String? columns) -> String
 
     # Normalizes data validation arguments (sqref, coordinate targeting, list arrays, input/error message inference).
     #

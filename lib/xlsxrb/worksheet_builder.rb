@@ -1342,6 +1342,7 @@ module Xlsxrb
       check_open!
       norm_rows = rows.nil? ? @print_titles&.rows : DslHelpers.normalize_print_titles_rows(rows)
       norm_cols = columns.nil? ? @print_titles&.columns : DslHelpers.normalize_print_titles_columns(columns)
+      ExcelInput.check_print_titles(norm_rows, norm_cols)
       @print_titles = Elements::PrintTitles.new(rows: norm_rows, columns: norm_cols)
       @settings.called(:print_titles)
       nil

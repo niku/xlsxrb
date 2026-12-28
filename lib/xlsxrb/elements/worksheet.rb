@@ -246,7 +246,9 @@ module Xlsxrb
         @print_area = print_area
         @print_titles = case print_titles
                         when nil, PrintTitles then print_titles
-                        else PrintTitles.new(rows: print_titles[:rows], columns: print_titles[:columns] || print_titles[:cols])
+                        else
+                          PrintTitles.new(rows: DslHelpers.normalize_print_titles_rows(print_titles[:rows]),
+                                          columns: DslHelpers.normalize_print_titles_columns(print_titles[:columns] || print_titles[:cols]))
                         end
         @sparkline_groups = (sparkline_groups || []).map do |sg|
           case sg

@@ -1550,6 +1550,49 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_empty(capture_warnings { [table.with(id: 1, name: "Costs"), pivot.with(page_fields: [0], name: "Q")] })
   end
 
+  test "print titles take the forms in which a spreadsheet shows a range of rows or columns" do
+    formulas = lambda do |titles|
+      build = lambda do |w|
+        w.sheet("My Sheet") do |s|
+          s.print_titles(**titles)
+          s.row([1])
+        end
+      end
+      built = Xlsxrb.build(&build)
+      plain = Xlsxrb.build { |w| w.sheet("My Sheet") { |s| s.row([1]) } }
+      changed = plain.with(sheets: [plain.sheet(0).with(print_titles: titles)])
+      files = [Xlsxrb.write(built), Xlsxrb.write(&build), Xlsxrb.write(changed)]
+      files.map { |file| read_part(file, "xl/workbook.xml")[/<definedName name="_xlnm.Print_Titles"[^>]*>([^<]*)</, 1].gsub("&apos;", "'") }.uniq
+    end
+    { "$1:$2" => "$1:$2", "3" => "$3:$3", 0..1 => "$1:$2", 4 => "$5:$5" }.each { |rows, run| assert_equal(["'My Sheet'!#{run}"], formulas.call({ rows: rows }), rows.inspect) }
+    { "$A:$B" => "$A:$B", "c" => "$C:$C", :D => "$D:$D", 0..1 => "$A:$B" }.each { |columns, run| assert_equal(["'My Sheet'!#{run}"], formulas.call({ columns: columns }), columns.inspect) }
+    assert_equal(["'My Sheet'!$A:$A,'My Sheet'!$1:$1"], formulas.call({ rows: "1", columns: "A" }))
+  end
+
+  test "print titles that are no range of rows or columns warn, and a workbook with them is not valid" do
+    warnings = lambda do |titles|
+      build = lambda do |w|
+        w.sheet("S") do |s|
+          s.print_titles(**titles)
+          s.row([1])
+        end
+      end
+      [capture_warnings { Xlsxrb.build(&build) }, capture_warnings { Xlsxrb.write(&build) }]
+    end
+    ["1:1x", "0:1", "1:2:3", "zz", "1:1048577", "A1:B2"].each do |rows|
+      warnings.call({ rows: rows }).each { |text| assert_match(/print_titles rows: .* is no range of rows of a sheet, such as "1:2"/, text, rows) }
+    end
+    ["A:XFE", "1:2", "A:B:C", "A1:B1"].each do |columns|
+      warnings.call({ columns: columns }).each { |text| assert_match(/print_titles columns: .* is no range of columns of a sheet, such as "A:B"/, text, columns) }
+    end
+    [{ rows: "1:1048576" }, { rows: "2:1" }, { columns: "A:XFD" }].each { |titles| assert_equal(["", ""], warnings.call(titles)) }
+
+    workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
+    changed = workbook.with(sheets: [workbook.sheet(0).with(print_titles: { rows: "0:1", columns: "A:B" })])
+    assert_match(/print_titles rows: "0:1" is no range of rows/, changed.errors.join)
+    assert_equal(1, changed.errors.size)
+  end
+
   # Excel shows the theme color of a color that has an RGB value too.
   test "a color given another way takes away the old one" do
     color = Xlsxrb::Elements::Color.new(theme: 4, tint: 0.5)

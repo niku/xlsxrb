@@ -2486,7 +2486,8 @@ module Xlsxrb
     end
 
     # Normalizes print titles repeating row specification to an Excel range string (e.g. "1:2").
-    # Accepts 0-based Integer, 0-based Range, or 1-based Excel range string.
+    # Accepts 0-based Integer, 0-based Range, or 1-based Excel range string, also of one row and with
+    # the markers of an absolute reference ("1", "$1:$2").
     #
     # @param rows [Integer, Range, String, nil]
     # @return [String, nil]
@@ -2501,7 +2502,7 @@ module Xlsxrb
         run = row_run(rows, "print_titles rows")
         "#{run.begin + 1}:#{run.end + 1}"
       else
-        rows.to_s
+        printed_run(rows)
       end
     end
 
@@ -2522,9 +2523,31 @@ module Xlsxrb
         run = column_run(columns)
         "#{Elements::Cell._column_letter(run.begin)}:#{Elements::Cell._column_letter(run.end)}"
       else
-        s = columns.to_s
-        s.include?(":") ? s : "#{s}:#{s}"
+        printed_run(columns).upcase
       end
+    end
+
+    # Returns a range of rows or columns that is given as text, without the markers of an absolute
+    # reference and with both of its ends.
+    #
+    # @api private
+    #: (untyped text) -> String
+    def self.printed_run(text)
+      text = text.to_s.delete("$ ")
+      text.include?(":") ? text : "#{text}:#{text}"
+    end
+
+    # Returns the formula of the defined name that holds the print titles of a sheet.
+    #
+    # @param sheet_name [String]
+    # @param rows [String, nil] Range of rows, e.g. "1:2".
+    # @param columns [String, nil] Range of columns, e.g. "A:B".
+    # @return [String] Empty for a sheet without print titles.
+    # @api private
+    #: (String sheet_name, String? rows, String? columns) -> String
+    def self.print_titles_formula(sheet_name, rows, columns)
+      quoted = quote_sheet_name(sheet_name)
+      [normalize_print_titles_columns(columns), normalize_print_titles_rows(rows)].compact.map { |run| "#{quoted}!$#{run.sub(":", ":$")}" }.join(",")
     end
 
     # Normalizes data validation arguments (sqref, coordinate targeting, list arrays, input/error message inference).

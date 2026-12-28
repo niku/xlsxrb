@@ -3086,7 +3086,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::DslHelpers.normalize_print_titles_columns(nil))
     assert_equal("B:B", Xlsxrb::DslHelpers.normalize_print_titles_columns(1))
     assert_equal("B:B", Xlsxrb::DslHelpers.normalize_print_titles_columns("B"))
-    assert_equal("$A:$C", Xlsxrb::DslHelpers.normalize_print_titles_columns("$A:$C"))
+    assert_equal("A:C", Xlsxrb::DslHelpers.normalize_print_titles_columns("$a:$C"))
+    assert_equal(%w[1:2 3:3], ["$1:$2", " 3"].map { |rows| Xlsxrb::DslHelpers.normalize_print_titles_rows(rows) })
 
     named = Class.new do
       def to_s = "D"

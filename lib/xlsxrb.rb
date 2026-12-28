@@ -1483,17 +1483,13 @@ module Xlsxrb
     # Auto-generate _xlnm.Print_Area and _xlnm.Print_Titles from worksheet definitions if not already present
     workbook.sheets.each_with_index do |ws, idx|
       sheet_name = ws.name || "Sheet#{idx + 1}"
-      quoted_sheet = DslHelpers.quote_sheet_name(sheet_name)
       defined_names << { name: "_xlnm.Print_Area", value: DslHelpers.print_area_formula(sheet_name, ws.print_area), local_sheet_id: idx } if ws.respond_to?(:print_area) && ws.print_area && defined_names.none? { |dn| dn[:name] == "_xlnm.Print_Area" && (dn[:local_sheet_id] == idx || dn[:local_sheet_name] == sheet_name) }
       next unless ws.respond_to?(:print_titles) && ws.print_titles && defined_names.none? { |dn| dn[:name] == "_xlnm.Print_Titles" && (dn[:local_sheet_id] == idx || dn[:local_sheet_name] == sheet_name) }
 
       pt = ws.print_titles
       pt = pt.to_h if pt.is_a?(Elements::MetadataRecord)
-      parts = []
-      col_val = pt[:columns]
-      parts << "#{quoted_sheet}!$#{col_val.sub(":", ":$")}" if col_val
-      parts << "#{quoted_sheet}!$#{pt[:rows].sub(":", ":$")}" if pt[:rows]
-      defined_names << { name: "_xlnm.Print_Titles", value: parts.join(","), local_sheet_id: idx } unless parts.empty?
+      formula = DslHelpers.print_titles_formula(sheet_name, pt[:rows], pt[:columns])
+      defined_names << { name: "_xlnm.Print_Titles", value: formula, local_sheet_id: idx } unless formula.empty?
     end
     defined_names = nil if defined_names.empty?
     external_links = workbook.unmapped_data[:external_links]

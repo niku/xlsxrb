@@ -1113,10 +1113,7 @@ module Xlsxrb
         raise ArgumentError, "unknown sheet: #{sheet_name}" unless @sheets.key?(sheet_name)
         raise ArgumentError, "at least one of rows: or cols: must be specified" unless rows || cols
 
-        parts = []
-        parts << "'#{sheet_name}'!$#{cols.sub(":", ":$")}" if cols
-        parts << "'#{sheet_name}'!$#{rows.sub(":", ":$")}" if rows
-        value = parts.join(",")
+        value = DslHelpers.print_titles_formula(sheet_name, rows, cols)
 
         idx = @sheet_order.index(sheet_name)
         @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_id] == idx }

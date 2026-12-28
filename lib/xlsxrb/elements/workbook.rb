@@ -900,12 +900,8 @@ module Xlsxrb
           dns.reject! { |dn| matches_sheet_print_dn?(dn, "_xlnm.Print_Titles", idx, old_name, new_name) }
           next unless new_ws.print_titles
 
-          pt = new_ws.print_titles
-          quoted = DslHelpers.quote_sheet_name(new_name)
-          parts = [] #: Array[String]
-          parts << "#{quoted}!$#{pt.columns.sub(":", ":$")}" if pt.columns
-          parts << "#{quoted}!$#{pt.rows.sub(":", ":$")}" if pt.rows
-          dns << Elements::DefinedName.new(name: "_xlnm.Print_Titles", value: parts.join(","), local_sheet_id: idx) unless parts.empty?
+          formula = DslHelpers.print_titles_formula(new_name, new_ws.print_titles.rows, new_ws.print_titles.columns)
+          dns << Elements::DefinedName.new(name: "_xlnm.Print_Titles", value: formula, local_sheet_id: idx) unless formula.empty?
         end
 
         return nil if dns.nil? || dns == defined_names

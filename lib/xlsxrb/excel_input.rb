@@ -101,6 +101,11 @@ module Xlsxrb
     TOTALS_FUNCTIONS = { "average" => 101, "countNums" => 102, "count" => 103, "max" => 104, "min" => 105, "stdDev" => 107, "sum" => 109, "var" => 110 }.freeze
     private_constant :TOTALS_FUNCTIONS
 
+    # A range of rows and a range of columns, as print titles take them.
+    ROW_RUN = /\A[1-9]\d{0,6}:[1-9]\d{0,6}\z/
+    COLUMN_RUN = /\A[A-Z]{1,3}:[A-Z]{1,3}\z/
+    private_constant :ROW_RUN, :COLUMN_RUN
+
     # Where {problems} keeps what it collects, for each fiber.
     PROBLEMS = :xlsxrb_excel_problems
     private_constant :PROBLEMS
@@ -323,6 +328,15 @@ module Xlsxrb
       #: (String name) -> void
       def check_sheet_name(name)
         refuse("The sheet name \"\"", "is empty") if name.empty?
+      end
+
+      # Checks that the print titles of a sheet are ranges of its rows and columns.
+      #: (String? rows, String? columns) -> void
+      def check_print_titles(rows, columns)
+        outside = [] #: Array[String]
+        outside << "print_titles rows: #{shown(rows)} is no range of rows of a sheet, such as \"1:2\"" unless rows.nil? || (rows.match?(ROW_RUN) && rows.split(":").all? { |row| row.to_i <= MAX_ROW })
+        outside << "print_titles columns: #{shown(columns)} is no range of columns of a sheet, such as \"A:B\"" unless columns.nil? || (columns.match?(COLUMN_RUN) && columns.split(":").all? { |column| Elements::Cell._column_index(column) < MAX_COLUMN })
+        outside.each { |problem| collecting? ? refuse("The", problem) : DslHelpers.warn_unwritten_value(problem) }
       end
 
       # Checks the number of copies and pages of a page setup.
@@ -584,6 +598,7 @@ module Xlsxrb
       def check_sheet_settings(sheet)
         check_header_footer(sheet.header_footer.to_h)
         check_page_setup(sheet.page_setup.to_h)
+        check_print_titles(sheet.print_titles&.rows, sheet.print_titles&.columns)
         check_freeze_pane({ row: 0, column: 0, **sheet.freeze_pane.to_h.select { |_, count| count.is_a?(Integer) } })
         check_length("The code_name of a sheet", :code_name, sheet.sheet_properties&.code_name)
         { "row" => sheet.row_breaks, "column" => sheet.column_breaks }.each { |kind, breaks| check_breaks(kind, [breaks.size, MAX_BREAKS + 1].min) }
