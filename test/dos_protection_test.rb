@@ -191,6 +191,33 @@ class DosProtectionTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb.read(StringIO.new(bytes), max_cells: -1) { |_s| nil } }
   end
 
+  test "Xlsxrb.load counts rows without cells and the text of shared formulas toward its limits" do
+    rewrite = lambda do |sheet_data|
+      parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }), &:read_all)
+      io = StringIO.new("".b)
+      writer = Xlsxrb::Ooxml::ZipWriter.new(io)
+      parts.each { |name, content| writer.add_entry(name, name == "xl/worksheets/sheet1.xml" ? content.sub(%r{<sheetData>.*</sheetData>}m, "<sheetData>#{sheet_data}</sheetData>") : content) }
+      writer.close
+      io.string
+    end
+    rows = rewrite.call("<row/>" * 9)
+    assert_equal(9, Xlsxrb.load(StringIO.new(rows), max_cells: 9).sheet(0).rows.size)
+    assert_raise_message("Resource limit exceeded: cell count exceeds max_cells (8)") { Xlsxrb.load(StringIO.new(rows), max_cells: 8) }
+
+    text = "A1#{"+1" * 4000}"
+    members = (2..101).map { |row| %(<row r="#{row}"><c r="B#{row}"><f t="shared" si="0"/><v>1</v></c></row>) }.join
+    shared = rewrite.call(%(<row r="1"><c r="B1"><f t="shared" ref="B1:B101" si="0">#{text}</f><v>1</v></c></row>#{members}))
+    assert_operator shared.bytesize, :<, 10_000
+    limit = 100 * text.bytesize
+    [nil, 1000].each do |max_cells|
+      assert_equal(101, Xlsxrb.load(StringIO.new(shared), max_cells: max_cells, max_total_uncompressed_size: limit + 100_000).sheet(0).rows.size)
+      assert_equal(101, Xlsxrb.load(StringIO.new(shared), max_cells: max_cells, max_total_uncompressed_size: nil).sheet(0).rows.size)
+      assert_raise_message("ZIP bomb detected: Total uncompressed size exceeds #{limit} bytes") do
+        Xlsxrb.load(StringIO.new(shared), max_cells: max_cells, max_total_uncompressed_size: limit)
+      end
+    end
+  end
+
   test "max_cells counts raw XML cells rather than synthetic pad_empty_cells placeholders" do
     bytes = Xlsxrb.write do |w|
       w.sheet("S") do |s|

@@ -4,6 +4,7 @@
 
 require "stringio"
 require_relative "xml_builder"
+require_relative "formula_template"
 
 module Xlsxrb
   module Ooxml
@@ -234,7 +235,7 @@ module Xlsxrb
         @time_like_style_resolver = nil
         @strict_excel_mode = false
         @shared_formulas = {} #: Hash[untyped, bool]
-        @shared_masters = {} #: Hash[Integer, [Elements::Formula, String, Array[Integer]]]
+        @shared_masters = {} #: Hash[Integer, [FormulaTemplate, Integer, Integer, Array[Integer]]]
         @dynamic_formulas = false
       end
 
@@ -903,16 +904,15 @@ module Xlsxrb
         return formula unless formula.type&.to_sym == :shared && !formula.expression.empty?
 
         row, column = Elements::Cell._parse_ref(ref)
-        master, master_ref, bounds = @shared_masters[formula.shared_index]
+        master, master_row, master_column, bounds = @shared_masters[formula.shared_index]
         bounds = DslHelpers.parse_merge_bounds(formula.ref) if formula.ref
         return formula if formula.ref && !bounds # The checks of the sheet report a ref that is no range.
 
         if bounds && row.between?(bounds[0], bounds[2]) && column.between?(bounds[1], bounds[3])
           if !formula.ref
-            text = Xlsxrb.expand_formula(master.expression.delete_prefix("="), from_ref: master_ref, to_ref: ref)
-            return formula if text == formula.expression.delete_prefix("=")
+            return formula if master.shift(row - master_row, column - master_column) == formula.expression.delete_prefix("=")
           elsif !master
-            @shared_masters[formula.shared_index] = [formula, ref, bounds]
+            @shared_masters[formula.shared_index] = [FormulaTemplate.new(formula.expression.delete_prefix("=")), row, column, bounds]
             return formula
           end
         end

@@ -1,0 +1,48 @@
+# Generated from lib/xlsxrb/ooxml/formula_template.rb with RBS::Inline
+
+module Xlsxrb
+  module Ooxml
+    # A formula cut at its relative references, which gives the text that the formula has in other
+    # cells. The cells of a shared formula need one for each of them, so the formula is cut once.
+    #
+    # @api private
+    class FormulaTemplate
+      # What a formula has that looks like a reference: text and quoted sheet names, the columns of a
+      # table in brackets, where an apostrophe escapes the next character, a range of whole columns or
+      # rows, and the reference of a cell. A name such as Tax.A1 has letters, digits, or a period around
+      # what would be a reference.
+      TOKEN_RE: ::Regexp
+
+      ROWS: ::Integer
+
+      COLUMNS: ::Integer
+
+      @formula: String
+
+      @parts: Array[String | Integer | [ Integer, String ]]
+
+      # : (String formula) -> void
+      def initialize: (String formula) -> void
+
+      # Returns the formula with its relative references moved. One that leaves the worksheet comes back
+      # in on the other side, as Excel reads a shared formula.
+      # : (Integer row_delta, Integer column_delta) -> String
+      def shift: (Integer row_delta, Integer column_delta) -> String
+
+      private
+
+      # : (String text) -> void
+      def text: (String text) -> void
+
+      # Adds the parts of a reference, or its text when a part of it is outside a worksheet.
+      # : (MatchData match) -> void
+      def reference: (MatchData match) -> void
+
+      # : (String column) -> (String | [Integer, String])?
+      def column_part: (String column) -> (String | [ Integer, String ])?
+
+      # : (String row) -> (String | Integer)?
+      def row_part: (String row) -> (String | Integer)?
+    end
+  end
+end

@@ -5,6 +5,7 @@
 require_relative "xml_parser"
 require_relative "xml_builder"
 require_relative "shared_strings_parser"
+require_relative "formula_template"
 
 module Xlsxrb
   module Ooxml
@@ -1256,10 +1257,12 @@ module Xlsxrb
         expr = raw_f ? normalize_text(utf8!(strip_ws(raw_f))) : +""
         if f_type == :shared && f_si && shared_formulas
           if !expr.empty?
-            shared_formulas[f_si] = { ref: cell_ref, expression: expr }
+            shared_formulas[f_si] = { place: cell_ref && Elements::Cell._parse_ref(cell_ref), expression: expr }
           elsif (master = shared_formulas[f_si]) && cell_ref
-            expr = if master[:ref] && Elements::Cell._parse_ref(master[:ref]) && Elements::Cell._parse_ref(cell_ref)
-                     Xlsxrb.expand_formula(master[:expression], from_ref: master[:ref], to_ref: cell_ref)
+            from_row, from_column = master[:place]
+            row, column = Elements::Cell._parse_ref(cell_ref)
+            expr = if from_row && row
+                     (master[:template] ||= FormulaTemplate.new(master[:expression])).shift(row - from_row, column - from_column)
                    else
                      master[:expression]
                    end

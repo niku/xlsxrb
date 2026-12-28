@@ -19,6 +19,7 @@ rescue LoadError
   # simplecov:enable
 end
 require_relative "xlsxrb/version"
+require_relative "xlsxrb/ooxml/formula_template"
 require_relative "xlsxrb/ooxml/zip_generator"
 require_relative "xlsxrb/ooxml/writer"
 require_relative "xlsxrb/ooxml/reader"
@@ -759,19 +760,6 @@ module Xlsxrb
     ref
   end
 
-  # What a formula has that looks like a reference: text and quoted sheet names, the columns of a
-  # table in brackets, where an apostrophe escapes the next character, a range of whole columns or rows, and the reference of a cell. A name such as
-  # Tax.A1 has letters, digits, or a period around what would be a reference.
-  FORMULA_TOKEN_RE = /
-    (?<kept>"(?:[^"]|"")*"|'(?:[^']|'')*'|\[(?>'.|[^\[\]']|\[(?>'.|[^\[\]'])*\])*+\])|
-    (?<![[:word:].\\$])(?:
-      (?<col_from>\$?[A-Za-z]{1,3}):(?<col_to>\$?[A-Za-z]{1,3})|
-      (?<row_from>\$?\d{1,7}):(?<row_to>\$?\d{1,7})|
-      (?<col>\$?[A-Za-z]{1,3})(?<row>\$?\d+)
-    )(?![[:word:].(!])
-  /x
-  private_constant :FORMULA_TOKEN_RE
-
   # Expands a formula by shifting relative references from a master cell to a target cell or by offset amounts,
   # as Excel reads a formula that cells share. References to whole columns and rows, such as A:A and 1:3, move
   # too. A reference that leaves the worksheet comes back in on the other side: the column after XFD is A.
@@ -811,35 +799,8 @@ module Xlsxrb
 
     return formula if rd.zero? && cd.zero?
 
-    formula.gsub(FORMULA_TOKEN_RE) do |match|
-      m = Regexp.last_match
-      if m[:kept]
-        match
-      elsif m[:col_from]
-        _shifted_reference(match, [m[:col_from], m[:col_to]], [], rd, cd, ":")
-      elsif m[:row_from]
-        _shifted_reference(match, [], [m[:row_from], m[:row_to]], rd, cd, ":")
-      else
-        _shifted_reference(match, [m[:col]], [m[:row]], rd, cd, "")
-      end
-    end
+    Ooxml::FormulaTemplate.new(formula).shift(rd, cd)
   end
-
-  # Returns the reference +match+ of the given columns and rows, joined with +separator+, after the
-  # relative ones have moved, or +match+ when one of them is outside a worksheet. A reference that
-  # leaves the worksheet comes back in on the other side, as Excel reads a shared formula.
-  # @api private
-  #: (String match, Array[String] columns, Array[String] rows, Integer row_delta, Integer column_delta, String separator) -> String
-  def self._shifted_reference(match, columns, rows, row_delta, column_delta, separator)
-    column_indices = columns.map { |column| Elements::Cell._column_index(column.delete("$")) }
-    row_numbers = rows.map { |row| row.delete("$").to_i }
-    return match unless column_indices.all? { |index| index && index <= 16_383 } && row_numbers.all? { |number| number.between?(1, 1_048_576) }
-
-    moved = columns.zip(column_indices).map { |column, index| column.start_with?("$") || column_delta.zero? ? column : Elements::Cell._column_letter((index + column_delta) % 16_384) }
-    moved.concat(rows.zip(row_numbers).map { |row, number| row.start_with?("$") ? row : (((number - 1 + row_delta) % 1_048_576) + 1).to_s })
-    moved.join(separator)
-  end
-  private_class_method :_shifted_reference
 
   # Sanitizes a worksheet name to ensure it conforms to Excel constraints within 31 characters.
   # Replaces forbidden characters (\ / ? * [ ] : and control characters),
@@ -1008,9 +969,10 @@ module Xlsxrb
   # @param pad_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
   # @param pad_empty_cells [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
   # @param max_uncompressed_size [Integer, nil] Maximum uncompressed file size threshold in bytes for zip bomb protection.
-  # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries.
-  #   Defaults to 1 GiB; +nil+ turns the limit off.
+  # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries,
+  #   with the text that shared formulas get in their cells. Defaults to 1 GiB; +nil+ turns the limit off.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
+  #   A row without cells counts as one cell.
   #   Defaults to {DEFAULT_MAX_CELLS} (10,000,000); +nil+ turns the limit off.
   # @param type_cast [Boolean] Deprecated and removed in 0.4.0; call {Elements::Cell#typed_value}, or pass +type_cast: true+ to {Elements::Row#values} or {Elements::Worksheet#each_row_values}.
   # @return [Elements::Workbook] The fully loaded in-memory workbook.
@@ -1875,6 +1837,11 @@ module Xlsxrb
       fallbacks.find { |f| zip_reader.entry?(f) }
     end
 
+    #: (Elements::Formula? formula) -> Integer
+    def expanded_formula_size(formula)
+      formula && formula.type == :shared && formula.ref.nil? ? formula.expression.bytesize : 0
+    end
+
     #: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calc_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?type_cast: bool, ?max_cells: Integer?, ?cell_counter: untyped) -> Elements::Worksheet
     def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selections: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil, type_cast: false, max_cells: nil, cell_counter: nil)
       sheet_dimension = dimension || sheet_xml&.slice(/<(?:[a-zA-Z0-9_]+:)?dimension\b[^>]*\bref=["']([^"']+)["']/, 1)
@@ -1932,14 +1899,17 @@ module Xlsxrb
       sheet_shapes = shapes || drawing_bundle[:shapes]
       sheet_charts = charts || drawing_bundle[:charts]
 
-      raw_rows = if max_cells
+      # The text of a shared formula is in the file once and in the workbook once for each of its cells.
+      shared_formulas = zip_reader && sheet_xml.to_s.include?("shared")
+      raw_rows = if max_cells || shared_formulas
                    counter = cell_counter || [0]
                    rows_acc = []
                    Ooxml::WorksheetParser.each_row(sheet_xml, shared_strings: shared_strings, styles: styles, date1904: date1904) do |rr|
-                     cell_count = rr.is_a?(Hash) ? rr[:cells].size : rr.cells.size
-                     counter[0] += cell_count
-                     raise Xlsxrb::ResourceLimitError, "Resource limit exceeded: cell count exceeds max_cells (#{max_cells})" if counter[0] > max_cells
+                     # A row takes memory without cells too.
+                     counter[0] += [rr.cells.size, 1].max
+                     raise Xlsxrb::ResourceLimitError, "Resource limit exceeded: cell count exceeds max_cells (#{max_cells})" if max_cells && counter[0] > max_cells
 
+                     zip_reader.count_expanded(rr.cells.sum { |cell| expanded_formula_size(cell.formula) }) if shared_formulas
                      rows_acc << rr
                    end
                    rows_acc

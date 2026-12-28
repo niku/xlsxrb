@@ -90,6 +90,11 @@ module Xlsxrb
       # : () -> Hash[String, String?]
       def read_all: () -> Hash[String, String?]
 
+      # Counts data that the entries give when they are read, such as the text of shared formulas,
+      # toward the limit across the entries.
+      # : (Integer bytes) -> void
+      def count_expanded: (Integer bytes) -> void
+
       XML_PART_SUFFIXES: untyped
 
       # Returns raw bytes for a single entry, or nil if not found.

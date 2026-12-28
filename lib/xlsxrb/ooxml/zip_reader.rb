@@ -318,6 +318,13 @@ module Xlsxrb
         result
       end
 
+      # Counts data that the entries give when they are read, such as the text of shared formulas,
+      # toward the limit across the entries.
+      #: (Integer bytes) -> void
+      def count_expanded(bytes)
+        track_total_uncompressed!(bytes)
+      end
+
       XML_PART_SUFFIXES = %w[.xml .rels .vml].freeze
       private_constant :XML_PART_SUFFIXES
 

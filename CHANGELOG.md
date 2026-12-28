@@ -33,6 +33,7 @@
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.
 - - A text with bytes that are no characters raises `ArgumentError` with the text, as a cell does. The message was "invalid byte sequence in UTF-8", and `Xlsxrb.formula` raised `Encoding::CompatibilityError`.
+- - Reading a sheet with 200,000 cells of a shared formula takes 30% less time.
 
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.
@@ -243,6 +244,7 @@
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
+- - `Xlsxrb.load` counts the text that shared formulas get in their cells toward `max_total_uncompressed_size:`, and a row without cells as one cell toward `max_cells:`. A file of 500 KB with one long shared formula took a minute and as much memory as its cells asked for, and one of 28 KB with a million empty rows took 640 MB.
 
 ## [0.3.6] - 2026-12-28
 
