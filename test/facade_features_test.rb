@@ -1593,6 +1593,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(1, changed.errors.size)
   end
 
+  test "a Hash of page setup or outline properties given to with replaces what the sheet properties hold" do
+    properties = Xlsxrb::Elements::SheetProperties.new(fit_to_page: true, summary_below: false, summary_right: false)
+    changed = without_warnings { properties.with(page_setup_properties: { fit_to_page: false }, outline_properties: { summary_below: true }) }
+    assert_equal([false, true, false], [changed.fit_to_page?, changed.summary_below?, changed.summary_right?])
+    assert_equal([true, false], without_warnings { properties.with(page_setup_properties: nil).then { |same| [same.fit_to_page?, same.summary_below?] } })
+    assert_true(without_warnings { properties.with(page_setup_properties: { fit_to_page: false }, fit_to_page: true) }.fit_to_page?)
+  end
+
   # Excel shows the theme color of a color that has an RGB value too.
   test "a color given another way takes away the old one" do
     color = Xlsxrb::Elements::Color.new(theme: 4, tint: 0.5)

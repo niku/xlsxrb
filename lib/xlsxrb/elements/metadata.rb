@@ -1220,7 +1220,9 @@ module Xlsxrb
       #: (**untyped changes) -> self
       def with(**changes)
         self.class.warn_nested_keywords(changes, "Elements::SheetProperties")
-        super
+        # What a nested Hash gives replaces the attribute that the object holds.
+        given = NESTED_KEYWORDS.keys.filter_map { |keyword| changes[keyword] }.grep(Hash).reduce({}, :merge)
+        super(**given.slice(*ATTRIBUTE_TYPES.keys), **changes)
       end
 
       # Returns the Hash of page setup properties the sheet properties were made with, or nil.
