@@ -185,6 +185,7 @@
 - Write the cells of a what-if data table (`Formula` of the type `:data_table`) with their range and input cells, and `always_calculate_array` and `assign_to_name` of a formula. They were left out, so that a data table of a loaded file lost its formula.
 - Read the document properties of a file that keeps them in other parts than `docProps/core.xml`, `app.xml`, and `custom.xml`, as files written with the Open XML SDK can. `Xlsxrb.load` returned a workbook without them.
 - Keep the comment, the formats, the filter criteria, and the sort state of a table when a file is loaded and written. A filtered table lost its criteria while its rows stayed hidden.
+- Write the `tint:` of a color that is given by `rgb:`, `indexed:`, or `auto:`, and keep it when a file is loaded. Only a theme color kept its tint in fonts, fills, borders, and rich text. A data bar also takes a color with `indexed:`, `auto:`, or `tint:` given as a Hash.
 
 ## [0.3.6] - 2026-12-28
 

@@ -252,6 +252,35 @@ module Xlsxrb
           n if n.between?(10, 400)
         end
 
+        # Returns the attributes of the element that holds +color+, in the order of the schema. A tint
+        # changes a color of each kind, not only one of the theme.
+        #: (Elements::Color | Hash[Symbol, untyped] color) -> Hash[Symbol, String]
+        def color_attributes(color)
+          held = color.to_h
+          {
+            auto: ("1" if held[:auto]), indexed: held[:indexed]&.to_s, rgb: held[:rgb]&.to_s&.delete_prefix("#"),
+            theme: held[:theme]&.to_s, tint: held[:tint]&.to_s
+          }.compact
+        end
+
+        # Returns the color that the attributes of an element hold, or nil if they hold none that is valid.
+        #: (Hash[String, String] attributes) -> Elements::Color?
+        def read_color(attributes)
+          rgb, theme, indexed = attributes.values_at("rgb", "theme", "indexed")
+          tint = attributes["tint"]&.to_f
+          if rgb
+            Elements::Color.new(rgb: rgb, tint: tint)
+          elsif theme
+            Elements::Color.new(theme: theme.to_i, tint: tint)
+          elsif indexed
+            Elements::Color.new(indexed: indexed.to_i, tint: tint)
+          elsif true_text?(attributes["auto"])
+            Elements::Color.new(auto: true, tint: tint)
+          end
+        rescue ArgumentError
+          nil
+        end
+
         # Converts an attribute name to camelCase (or PascalCase) for OOXML attributes.
         #: (String | Symbol attr_name, ?capitalize_first: bool) -> String
         def camelize(attr_name, capitalize_first: false)

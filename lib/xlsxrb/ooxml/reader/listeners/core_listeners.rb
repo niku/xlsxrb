@@ -65,7 +65,7 @@ module Xlsxrb
           when "color"
             if @inside_rpr
               if attributes["rgb"]
-                @current_font[:color] = attributes["rgb"]
+                @current_font[:color] = attributes["tint"] ? { rgb: attributes["rgb"], tint: attributes["tint"].to_f } : attributes["rgb"]
               elsif attributes["theme"]
                 @current_font[:color] = { theme: attributes["theme"].to_i, tint: attributes["tint"]&.to_f }
               elsif attributes["indexed"]
@@ -237,7 +237,7 @@ module Xlsxrb
           when "color"
             if @inside_is_rpr
               if attributes["rgb"]
-                @is_current_font[:color] = attributes["rgb"]
+                @is_current_font[:color] = attributes["tint"] ? { rgb: attributes["rgb"], tint: attributes["tint"].to_f } : attributes["rgb"]
               elsif attributes["theme"]
                 @is_current_font[:color] = { theme: attributes["theme"].to_i, tint: attributes["tint"]&.to_f }
               elsif attributes["indexed"]

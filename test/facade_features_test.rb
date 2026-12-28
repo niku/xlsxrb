@@ -1345,6 +1345,37 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the tint of a color of each kind is written, and load keeps it" do
+    parts = ["xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/sharedStrings.xml"]
+    colors = ->(file) { parts.to_h { |part| [part, read_part(file, part).scan(/<(?:\w+:)?\w*[cC]olor\w* [^>]*>/).sort] } }
+    { { rgb: "FF8800" } => 'rgb="FFFF8800" tint="-0.25"', { theme: 4 } => 'theme="4" tint="-0.25"', { indexed: 10 } => 'indexed="10" tint="-0.25"', { auto: true } => 'auto="1" tint="-0.25"' }.each do |color, xml|
+      color = { **color, tint: -0.25 }
+      definition = lambda do |w|
+        w.style(:tinted) do |style|
+          style.font_color = color
+          style.fill = { pattern_type: :solid, foreground_color: color, background_color: color }
+          style.border = { top: { style: :thin, color: color } }
+        end
+        w.sheet("S", tab_color: color) do |s|
+          s.row([1, Xlsxrb.rich_text({ text: "r", font: { color: color } })], cell_styles: [:tinted])
+          s.conditional_format("A1", type: :expression, formulas: "TRUE", font: { color: color }, fill: { background_color: color })
+          s.conditional_format("A2", type: :color_scale, color_scale: { colors: [color, color] })
+          s.conditional_format("A3", type: :data_bar, data_bar: { color: color })
+          s.sparkline_group(type: :line, sparklines: [{ formula: "S!A1:B1", sqref: "D1" }], color_series: color)
+        end
+      end
+      files = [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)]
+      files += files.map { |file| Xlsxrb.write(Xlsxrb.load(StringIO.new(file))) }
+      files.each do |file|
+        found = colors.call(file)
+        assert_equal({ "xl/styles.xml" => 6, "xl/worksheets/sheet1.xml" => 5, "xl/sharedStrings.xml" => 1 }, found.transform_values { |tags| tags.count { |tag| tag.include?(xml) } }, "#{color} #{found}")
+      end
+      held = Xlsxrb::Elements::Color.new(**color)
+      assert_equal(held, Xlsxrb.load(StringIO.new(files[1])).sheet(0).sheet_properties.tab_color)
+      Xlsxrb.read(StringIO.new(files[0])) { |sheet| assert_equal(held, sheet.sheet_properties.tab_color) }
+    end
+  end
+
   test "a defined name has a comment" do
     definition = lambda do |w|
       w.defined_name("Rate", "=0.1", comment: "A \"rate\" < 1")

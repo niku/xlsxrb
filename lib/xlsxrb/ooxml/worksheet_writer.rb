@@ -1032,21 +1032,8 @@ module Xlsxrb
 
       def build_tab_color_attrs(props)
         tc = props[:tab_color]
-        if tc.is_a?(Elements::Color)
-          attrs = {}
-          attrs[:auto] = "1" if tc.auto?
-          attrs[:indexed] = tc.indexed.to_s if tc.indexed
-          attrs[:rgb] = tc.rgb if tc.rgb
-          attrs[:theme] = tc.theme.to_s if tc.theme
-          attrs[:tint] = tc.tint.to_s if tc.tint
-          attrs.empty? ? nil : attrs
-        elsif tc.is_a?(Hash)
-          attrs = {}
-          attrs[:auto] = "1" if tc[:auto]
-          attrs[:indexed] = tc[:indexed].to_s if tc[:indexed]
-          attrs[:rgb] = tc[:rgb].to_s.delete_prefix("#") if tc[:rgb]
-          attrs[:theme] = tc[:theme].to_s if tc[:theme]
-          attrs[:tint] = tc[:tint].to_s if tc[:tint]
+        if tc.is_a?(Elements::Color) || tc.is_a?(Hash)
+          attrs = Utils.color_attributes(tc)
           attrs.empty? ? nil : attrs
         elsif tc.is_a?(String) || tc.is_a?(Symbol)
           { rgb: tab_color_rgb(tc) }
@@ -1295,25 +1282,7 @@ module Xlsxrb
                   b.empty_tag("cfvo", cfvo_attrs)
                 end
                 colors.each do |c|
-                  if c.is_a?(Elements::Color)
-                    c_attrs = {}
-                    c_attrs[:auto] = "1" if c.auto?
-                    c_attrs[:indexed] = c.indexed.to_s if c.indexed
-                    c_attrs[:rgb] = c.rgb if c.rgb
-                    c_attrs[:theme] = c.theme.to_s if c.theme
-                    c_attrs[:tint] = c.tint.to_s if c.tint
-                    b.empty_tag("color", c_attrs)
-                  elsif c.is_a?(Hash)
-                    c_attrs = {}
-                    c_attrs[:auto] = "1" if c[:auto]
-                    c_attrs[:indexed] = c[:indexed].to_s if c[:indexed]
-                    c_attrs[:rgb] = c[:rgb] if c[:rgb]
-                    c_attrs[:theme] = c[:theme].to_s if c[:theme]
-                    c_attrs[:tint] = c[:tint].to_s if c[:tint]
-                    b.empty_tag("color", c_attrs)
-                  else
-                    b.empty_tag("color", { rgb: c.to_s })
-                  end
+                  b.empty_tag("color", c.is_a?(Elements::Color) || c.is_a?(Hash) ? Utils.color_attributes(c) : { rgb: c.to_s })
                 end
               end
               @builder.close_tag("cfRule")
@@ -1337,22 +1306,7 @@ module Xlsxrb
                   cfvo_attrs[:gte] = "0" if cfvo[:gte] == false
                   b.empty_tag("cfvo", cfvo_attrs)
                 end
-                if db_color.is_a?(Elements::Color)
-                  c_attrs = {}
-                  c_attrs[:auto] = "1" if db_color.auto?
-                  c_attrs[:indexed] = db_color.indexed.to_s if db_color.indexed
-                  c_attrs[:rgb] = db_color.rgb if db_color.rgb
-                  c_attrs[:theme] = db_color.theme.to_s if db_color.theme
-                  c_attrs[:tint] = db_color.tint.to_s if db_color.tint
-                  b.empty_tag("color", c_attrs)
-                elsif db_color.is_a?(Hash)
-                  c_attrs = {}
-                  c_attrs[:rgb] = db_color[:rgb] if db_color[:rgb]
-                  c_attrs[:theme] = db_color[:theme].to_s if db_color[:theme]
-                  b.empty_tag("color", c_attrs)
-                else
-                  b.empty_tag("color", { rgb: db_color.to_s })
-                end
+                b.empty_tag("color", db_color.is_a?(Elements::Color) || db_color.is_a?(Hash) ? Utils.color_attributes(db_color) : { rgb: db_color.to_s })
               end
               @builder.close_tag("cfRule")
             when :icon_set
@@ -1694,23 +1648,7 @@ module Xlsxrb
       end
 
       def write_sparkline_color(tag, color)
-        attrs = {}
-        if color.is_a?(Elements::Color)
-          attrs[:auto] = "1" if color.auto?
-          attrs[:indexed] = color.indexed.to_s if color.indexed
-          attrs[:rgb] = color.rgb if color.rgb
-          attrs[:theme] = color.theme.to_s if color.theme
-          attrs[:tint] = color.tint.to_s if color.tint
-        elsif color.is_a?(String) || color.is_a?(Symbol)
-          resolved = Xlsxrb::StyleBuilder.resolve_color(color)
-          attrs[:rgb] = resolved
-        else
-          attrs[:auto] = "1" if color[:auto]
-          attrs[:indexed] = color[:indexed].to_s if color[:indexed]
-          attrs[:rgb] = color[:rgb] if color[:rgb]
-          attrs[:theme] = color[:theme].to_s if color[:theme]
-          attrs[:tint] = color[:tint].to_s if color[:tint]
-        end
+        attrs = color.is_a?(String) || color.is_a?(Symbol) ? { rgb: Xlsxrb::StyleBuilder.resolve_color(color) } : Utils.color_attributes(color)
         @builder.empty_tag(tag, attrs)
       end
 
@@ -1879,16 +1817,9 @@ module Xlsxrb
             end
             buf << '<sz val="' << escape_xml(font[:size]) << '"/>' if font[:size]
             if (color = font[:color])
-              if color.rgb
-                buf << '<color rgb="' << escape_xml(color.rgb) << '"/>'
-              elsif color.theme
-                tint_attr = color.tint ? %( tint="#{escape_xml(color.tint)}") : ""
-                buf << '<color theme="' << escape_xml(color.theme) << '"' << tint_attr << "/>"
-              elsif color.indexed
-                buf << '<color indexed="' << escape_xml(color.indexed) << '"/>'
-              elsif color.auto?
-                buf << '<color auto="1"/>'
-              end
+              buf << "<color"
+              Utils.color_attributes(color).each { |name, value| buf << " " << name.name << '="' << escape_xml(value) << '"' }
+              buf << "/>"
             end
             buf << '<rFont val="' << escape_xml(font[:name]) << '"/>' if font[:name]
             buf << '<family val="' << escape_xml(font[:family]) << '"/>' if font[:family]

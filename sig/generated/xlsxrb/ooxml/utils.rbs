@@ -125,6 +125,15 @@ module Xlsxrb
       # : (untyped value) -> Integer?
       def self.valid_zoom_scale: (untyped value) -> Integer?
 
+      # Returns the attributes of the element that holds +color+, in the order of the schema. A tint
+      # changes a color of each kind, not only one of the theme.
+      # : (Elements::Color | Hash[Symbol, untyped] color) -> Hash[Symbol, String]
+      def self.color_attributes: (Elements::Color | Hash[Symbol, untyped] color) -> Hash[Symbol, String]
+
+      # Returns the color that the attributes of an element hold, or nil if they hold none that is valid.
+      # : (Hash[String, String] attributes) -> Elements::Color?
+      def self.read_color: (Hash[String, String] attributes) -> Elements::Color?
+
       # Converts an attribute name to camelCase (or PascalCase) for OOXML attributes.
       # : (String | Symbol attr_name, ?capitalize_first: bool) -> String
       def self.camelize: (String | Symbol attr_name, ?capitalize_first: bool) -> String

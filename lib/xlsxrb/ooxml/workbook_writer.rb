@@ -1582,31 +1582,13 @@ module Xlsxrb
 
         case spec
         when Elements::Color
-          if spec.auto?
-            { auto: "1" }
-          elsif spec.rgb
-            { rgb: spec.rgb }
-          elsif spec.theme
-            attrs = { theme: spec.theme.to_s }
-            attrs[:tint] = spec.tint.to_s if spec.tint
-            attrs
-          elsif spec.indexed
-            { indexed: spec.indexed.to_s }
-          end
+          attrs = Utils.color_attributes(spec)
+          attrs unless attrs.empty?
         when Hash
-          if spec[:auto]
-            { auto: "1" }
-          elsif spec[:rgb] || (spec[:color] && !spec[:color].is_a?(Hash))
-            raw_rgb = spec[:rgb] || spec[:color]
-            fmt = format_rgb_hex(raw_rgb)
-            fmt ? { rgb: fmt } : nil
-          elsif spec[:theme]
-            attrs = { theme: spec[:theme].to_s }
-            attrs[:tint] = spec[:tint].to_s if spec[:tint]
-            attrs
-          elsif spec[:indexed]
-            { indexed: spec[:indexed].to_s }
-          end
+          # The color of a font or a border side can be a hex text beside its attributes.
+          raw_rgb = spec[:rgb] || (spec[:color] unless spec[:color].is_a?(Hash))
+          attrs = Utils.color_attributes({ **spec.slice(:auto, :indexed, :theme, :tint), rgb: (format_rgb_hex(raw_rgb) if raw_rgb) })
+          attrs unless attrs.empty?
         when String, Symbol
           fmt = format_rgb_hex(spec)
           fmt ? { rgb: fmt } : nil

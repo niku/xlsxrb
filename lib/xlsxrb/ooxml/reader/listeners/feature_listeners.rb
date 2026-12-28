@@ -1236,16 +1236,8 @@ module Xlsxrb
             cfvo[:gte] = %w[1 true].include?(gte) unless gte.nil?
             append_cfvo(cfvo)
           when "color"
-            if attributes["rgb"]
-              append_cf_color(Elements::Color.new(rgb: attributes["rgb"]))
-            elsif attributes["theme"]
-              tint = attributes["tint"]&.to_f
-              append_cf_color(Elements::Color.new(theme: attributes["theme"].to_i, tint: tint))
-            elsif attributes["indexed"]
-              append_cf_color(Elements::Color.new(indexed: attributes["indexed"].to_i))
-            elsif %w[1 true].include?(attributes["auto"])
-              append_cf_color(Elements::Color.new(auto: true))
-            end
+            color = Utils.read_color(attributes)
+            append_cf_color(color) if color
           end
         end
 
@@ -2239,20 +2231,7 @@ module Xlsxrb
 
         #: (Hash[String, String] attributes) -> (Elements::Color | nil)
         def parse_color(attributes)
-          if attributes["rgb"]
-            Elements::Color.new(rgb: attributes["rgb"])
-          elsif attributes["theme"] || attributes["tint"]
-            Elements::Color.new(
-              theme: attributes["theme"]&.to_i,
-              tint: attributes["tint"]&.to_f
-            )
-          elsif attributes["indexed"]
-            Elements::Color.new(indexed: attributes["indexed"].to_i)
-          elsif %w[1 true].include?(attributes["auto"])
-            Elements::Color.new(auto: true)
-          end
-        rescue ArgumentError
-          nil
+          Utils.read_color(attributes)
         end
 
         #: (String? local_name, String? qname) -> String

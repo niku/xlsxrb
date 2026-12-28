@@ -5891,13 +5891,14 @@ module Xlsxrb
         tint = folded.delete(:tab_color_tint)
         indexed = folded.delete(:tab_color_indexed)
         auto = folded.delete(:tab_color_auto)
-        folded[:tab_color] ||= if theme
-                                 new(theme: theme, tint: tint)
-                               elsif indexed
-                                 new(indexed: indexed)
-                               elsif auto
-                                 new(auto: true)
-                               end
+        given = folded[:tab_color]
+        folded[:tab_color] = if given.nil?
+                               new(theme: theme, indexed: (indexed unless theme), auto: (true if auto && !theme && !indexed), tint: tint) if theme || indexed || auto
+                             elsif tint && !given.is_a?(Color)
+                               new(rgb: given, tint: tint)
+                             else
+                               given
+                             end
         folded
       end
     end
