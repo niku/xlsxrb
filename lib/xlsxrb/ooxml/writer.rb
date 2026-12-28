@@ -603,7 +603,10 @@ module Xlsxrb
         end
 
         font = @fonts[0] ? @fonts[0].dup : { name: "Calibri", sz: 11, size: 11 }
-        font[:name] = (name || opts[:name]).to_s if name || opts[:name]
+        name = (name || opts[:name])&.to_s
+        # They tell of the name before, and Excel shows the font of a scheme in place of the name.
+        font = font.except(:family, :charset, :scheme) unless [nil, font[:name]].include?(name)
+        font[:name] = name if name
         sz_val = size || opts[:size] || opts[:sz]
         if sz_val
           font[:sz] = sz_val

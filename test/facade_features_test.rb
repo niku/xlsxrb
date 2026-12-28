@@ -1503,6 +1503,30 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [{ family: 15 }, { charset: 256 }].each { |options| assert_raises(ArgumentError) { written.call(font: options) } }
   end
 
+  test "default_font takes a font that was read, and a new name alone" do
+    font = Xlsxrb::Elements::Font.new(name: "Calibri", size: 12, family: 2, charset: 128, scheme: :minor)
+    whole = '<font><sz val="12"/><name val="Calibri"/><family val="2"/><charset val="128"/><scheme val="minor"/></font>'
+    renamed = '<font><sz val="12"/><name val="Arial"/></font>'
+    {
+      ->(w) { w.default_font(font) } => whole,
+      ->(w) { w.default_font(font, bold: true) } => whole.sub("<font>", "<font><b/>"),
+      ->(w) { [w.default_font(font), w.default_font("Calibri")] } => whole,
+      ->(w) { [w.default_font(font), w.default_font("Arial")] } => renamed,
+      ->(w) { [w.default_font(font), w.default_font(name: "Arial")] } => renamed,
+      ->(w) { [w.default_font(font), w.default_font("Arial", scheme: :major)] } => renamed.sub("</font>", '<scheme val="major"/></font>')
+    }.each do |call, expected|
+      write = lambda do |w|
+        call.call(w)
+        w.sheet("S")
+      end
+      files = [Xlsxrb.write(Xlsxrb.build(&write)), Xlsxrb.write(&write)]
+      assert_equal([expected] * 2, files.map { |file| read_part(file, "xl/styles.xml")[%r{<font>.*?</font>}] })
+    end
+    write = ->(w) { [w.default_font("Arial"), w.sheet("S")] }
+    files = [Xlsxrb.write(Xlsxrb.build(default_font: font, &write)), Xlsxrb.write(default_font: font, &write)]
+    assert_equal([renamed] * 2, files.map { |file| read_part(file, "xl/styles.xml")[%r{<font>.*?</font>}] })
+  end
+
   # Excel shows the font that the theme has for a scheme in place of the name.
   test "a new name of a font takes away what tells of the old one" do
     font = Xlsxrb::Elements::Font.new(name: "Calibri", size: 11, family: 2, charset: 128, scheme: :minor)

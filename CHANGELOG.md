@@ -28,6 +28,7 @@
 - `Xlsxrb.rich_text` takes one Array of runs, as `Elements::RichText#runs` returns it, and another rich text as its runs. An Array was written to the cell as the text of the Ruby object.
 - A style takes a gradient under `fill:` in every form, as `conditional_format` and `fill=` do: `style(:g, fill: { gradient: { ... } })`, `cell_styles: { 0 => { fill: { gradient: { ... } } } }`, and `fill(gradient: { ... })` in the block. A gradient of the type `:path` takes `left:`, `right:`, `top:`, and `bottom:`, and `fill=` and `fill_gradient:` take one that was read; they raised `ArgumentError`.
 - `font:` of a style takes `family:`, `charset:`, and `scheme:`, which almost every font of a file that Excel saved has. `style(:x, font: font)` with such a font raised `ArgumentError`.
+- `default_font` takes a font that was read, as `default_font:` does. It wrote the text of the Ruby object as the name. A new name given later takes away the family, the charset, and the scheme of the one before.
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.

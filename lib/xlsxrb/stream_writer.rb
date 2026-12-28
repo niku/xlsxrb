@@ -488,15 +488,17 @@ module Xlsxrb
     end
 
     # Sets or configures the workbook-wide default font.
+    # A name other than the one so far takes away its family, charset, and scheme.
     #
-    # @param name [String, Hash, nil] Font name or font options Hash.
+    # @param name [String, Hash, Elements::Font, nil] Font name, font options Hash, or a font that was read.
     # @param size [Float, Integer, nil] Font size in points.
     # @param opts [Hash] Additional font options (e.g. `bold:`, `italic:`, `family:`, `charset:`, `color:`).
     # @return [void]
     # @api public
-    #: (?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void
+    #: (?String | Hash[Symbol, untyped] | Elements::Font | nil name, ?Float | Integer | nil size, **untyped opts) -> void
     def default_font(name = nil, size = nil, **opts)
       check_open!
+      name = name.to_h if name.is_a?(Elements::Font)
       font_opts = name.is_a?(Hash) ? name.merge(opts) : opts
       DslHelpers.default_font_options(font_opts, name: (name unless name.is_a?(Hash)), size: size)
       ExcelInput.check_font_name(name.nil? || name.is_a?(Hash) ? font_opts[:name] : name) if @strict_excel_mode

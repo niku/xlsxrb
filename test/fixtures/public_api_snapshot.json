@@ -11478,7 +11478,7 @@
     "Xlsxrb::StreamWriter#default_font": {
       "kind": "method",
       "signatures": [
-        "(?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void"
+        "(?String | Hash[Symbol, untyped] | Elements::Font | nil name, ?Float | Integer | nil size, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -13229,7 +13229,7 @@
     "Xlsxrb::WorkbookBuilder#default_font": {
       "kind": "method",
       "signatures": [
-        "(?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void"
+        "(?String | Hash[Symbol, untyped] | Elements::Font | nil name, ?Float | Integer | nil size, **untyped opts) -> void"
       ],
       "deprecated": false
     },

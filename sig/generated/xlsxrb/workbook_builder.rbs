@@ -27,13 +27,15 @@ module Xlsxrb
 
     # Sets or configures the workbook-wide default font.
     #
-    # @param name [String, Hash, nil] Font name or font options Hash.
+    # A name other than the one so far takes away its family, charset, and scheme.
+    #
+    # @param name [String, Hash, Elements::Font, nil] Font name, font options Hash, or a font that was read.
     # @param size [Float, Integer, nil] Font size in points.
     # @param opts [Hash] Additional font options (e.g. `bold:`, `italic:`, `family:`, `charset:`, `color:`).
     # @return [void]
     # @api public
-    # : (?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void
-    def default_font: (?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void
+    # : (?String | Hash[Symbol, untyped] | Elements::Font | nil name, ?Float | Integer | nil size, **untyped opts) -> void
+    def default_font: (?String | Hash[Symbol, untyped] | Elements::Font | nil name, ?Float | Integer | nil size, **untyped opts) -> void
 
     # @return [Hash{String => StyleBuilder}]
     # @api private
