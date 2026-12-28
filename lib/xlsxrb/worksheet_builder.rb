@@ -1194,6 +1194,7 @@ module Xlsxrb
       check_open!
       @page_setup = DslHelpers.page_setup_attributes(opts)
       ExcelInput.check_page_setup(@page_setup) if @strict_excel_mode
+      @sheet_properties[:fit_to_page] = true if (@page_setup[:fit_to_width] || @page_setup[:fit_to_height]) && !@sheet_properties.key?(:fit_to_page)
       @settings.assigned(:page_setup, opts)
       nil
     end

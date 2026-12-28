@@ -3105,6 +3105,10 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       @current_page_setup = DslHelpers.page_setup_attributes(opts)
       ExcelInput.check_page_setup(@current_page_setup) if @strict_excel_mode
+      if (@current_page_setup[:fit_to_width] || @current_page_setup[:fit_to_height]) && !@current_sheet_properties.key?(:fit_to_page)
+        DslHelpers.warn_unwritten_value("fit_to_width: and fit_to_height: of page_setup= after the first row of a sheet have no effect; give them before it") if @current_row_index.positive?
+        @current_sheet_properties[:fit_to_page] = true
+      end
       @current_settings.assigned(:page_setup, opts)
       nil
     end

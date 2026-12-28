@@ -8890,6 +8890,24 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], workbook.with(sheets: [sheet.with(freeze_pane: { row: 1, column: 0 }, name: "é".encode("ISO-8859-1"))]).errors)
   end
 
+  test "a page setup that is assigned scales the sheet to the pages it gives" do
+    fits = lambda do |setup, **options|
+      define = ->(w) { w.sheet("S") { |s| (options.each { |name, value| s.public_send(:"#{name}=", value) } && (s.page_setup = setup)) || s.row([1]) } }
+      [-> { Xlsxrb.write(Xlsxrb.build(&define)) }, -> { Xlsxrb.write(&define) }].map do |write|
+        bytes = nil
+        assert_equal("", capture_warnings { bytes = write.call })
+        zip_entry(bytes, "xl/worksheets/sheet1.xml").include?('fitToPage="1"')
+      end
+    end
+    { { fit_to_width: 1, fit_to_height: 0 } => true, Xlsxrb::Elements::PageSetup.new(fit_to_height: 2) => true, { scale: 50 } => false, nil => false }.each do |setup, expected|
+      assert_equal([expected] * 2, fits.call(setup))
+    end
+    assert_equal([false] * 2, fits.call({ fit_to_width: 1 }, fit_to_page: false))
+    late = ->(w) { w.sheet("S") { |s| s.row([1]) || (s.page_setup = { fit_to_width: 1 }) } }
+    assert_include(capture_warnings { Xlsxrb.write(&late) }, "page_setup= after the first row of a sheet have no effect")
+    assert_equal("", capture_warnings { Xlsxrb.build(&late) })
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
