@@ -168,6 +168,18 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.sort_state_options: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
+    # Returns the sort state that a call of sort_state gives, or nil if the call gives nothing and
+    # so reads the sort state.
+    #
+    # @param ref [String, Symbol, nil] The first argument.
+    # @param sort_conditions [Array<Hash>, nil] The second argument.
+    # @param opts [Hash] The keywords.
+    # @return [Hash{Symbol => Object}, nil]
+    # @raise [ArgumentError] If a keyword, a reference, or a sort method is invalid.
+    # @api private
+    # : (untyped ref, untyped sort_conditions, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]?
+    def self.given_sort_state: (untyped ref, untyped sort_conditions, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]?
+
     # The keywords of +image+ that 0.4.0 rejects, each with what replaces it, as {rename_keywords}
     # takes them.
     IMAGE_KEYWORDS: untyped

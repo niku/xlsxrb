@@ -2685,7 +2685,7 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(elements::OutlineProperties.new(summary_below: false), sheet.outline_properties)
       workbook = elements::Workbook.new(sheets: [sheet], workbook_view: elements::WorkbookView.new(tab_ratio: 500))
       assert_equal([], workbook.errors)
-      assert_equal({ sort_conditions: [{ ref: "A1", descending: true }] }, Xlsxrb::DslHelpers.sort_state_options({ sort_conditions: [elements::SortCondition.new(ref: "A1", descending: true)] }))
+      assert_equal({ ref: "A1", sort_conditions: [{ ref: "A1", descending: true }] }, Xlsxrb::DslHelpers.sort_state_options({ ref: "A1", sort_conditions: [elements::SortCondition.new(ref: "A1", descending: true)] }))
     end
     assert_equal("", quiet)
   end

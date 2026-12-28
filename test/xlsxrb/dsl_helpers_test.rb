@@ -732,6 +732,22 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { format.call({}, { default_row_height: "1" }) }
   end
 
+  test "given_sort_state returns what a call gives, and nil for a call that reads" do
+    state = ->(*given, **opts) { Xlsxrb::DslHelpers.given_sort_state(given[0], given[1], opts) }
+    assert_equal([nil, nil], [state.call, state.call(nil, nil, case_sensitive: false, sort_method: nil)])
+    assert_equal({ ref: "A1:B3" }, state.call("a1:b3", nil, case_sensitive: false))
+    assert_equal({ ref: "A1:B3", conditions: [{ ref: "A1:A3" }], case_sensitive: true, sort_method: :stroke }, state.call(nil, nil, ref: "A1:B3", conditions: [{ ref: "A1:A3" }], case_sensitive: true, sort_method: :stroke))
+    assert_equal({ ref: "A1:B3", sort_conditions: [{ ref: "A1:A3" }] }, state.call("A1:B3", [{ ref: "A1:A3" }]))
+    warnings = ->(&call) { capture_warnings(&call).scan(/DEPRECATION\] (.*)/).flatten }
+    assert_equal([], warnings.call { state.call("A1:B3", nil, ref: "A1:B3") })
+    assert_equal(["sort_state is given the range A1:B3 and ref: A1:B9. It will raise ArgumentError in version 0.4.0."], warnings.call { assert_equal({ ref: "A1:B9" }, state.call("A1:B3", nil, ref: "A1:B9")) })
+    none = ["sort_state has no ref:, the range that is sorted, and Excel does not open a file without it. It will raise ArgumentError in version 0.4.0."]
+    assert_equal(none, warnings.call { assert_equal({ sort_conditions: [{ ref: "A1:A3" }] }, state.call(nil, [{ ref: "A1:A3" }])) })
+    assert_equal(none, warnings.call { assert_equal({ case_sensitive: true }, state.call(nil, nil, case_sensitive: true)) })
+    assert_raise(ArgumentError) { state.call("A1:B3", nil, sort_method: :zzz) }
+    assert_raise(ArgumentError) { state.call(nil, nil, zzz: nil) }
+  end
+
   test "chart_cell_value returns the serial of a date and the value of a formula" do
     value = ->(given, date1904 = nil) { Xlsxrb::DslHelpers.chart_cell_value(given, date1904: date1904) }
     formula = ->(cached) { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: cached) }
@@ -1854,8 +1870,8 @@ class DslHelpersTest < Test::Unit::TestCase
 
     # Conditions of a sort state, under either keyword of the conditions.
     %i[sort_conditions conditions].each do |key|
-      assert_equal("", capture_warnings { assert_equal({ key => [{ ref: "A1", dxf_id: 0 }] }, helpers.sort_state_options({ key => [{ ref: "A1", differential_format_id: 0 }] })) })
-      warnings = capture_warnings { assert_equal({ key => [{ ref: "A1", dxf_id: 0 }] }, helpers.sort_state_options({ key => [{ ref: "A1", dxf_id: 0 }] })) }
+      assert_equal("", capture_warnings { assert_equal({ ref: "A1", key => [{ ref: "A1", dxf_id: 0 }] }, helpers.sort_state_options({ ref: "A1", key => [{ ref: "A1", differential_format_id: 0 }] })) })
+      warnings = capture_warnings { assert_equal({ ref: "A1", key => [{ ref: "A1", dxf_id: 0 }] }, helpers.sort_state_options({ ref: "A1", key => [{ ref: "A1", dxf_id: 0 }] })) }
       assert_include(warnings, "[Xlsxrb DEPRECATION] #{rejected.call(:dxf_id, :differential_format_id, "sort_state conditions")}\n")
       assert_raise(ArgumentError.new("sort_state conditions takes :differential_format_id or :dxf_id, not both")) { without_warnings { helpers.sort_state_options({ key => [{ differential_format_id: 0, dxf_id: 0 }] }) } }
     end

@@ -640,20 +640,11 @@ module Xlsxrb
     #: () -> Elements::SortState?
     #: (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
     def sort_state(ref = nil, sort_conditions = nil, case_sensitive: false, sort_method: nil, **opts)
-      if ref.nil? && sort_conditions.nil?
-        DslHelpers.sort_state_keywords(opts) unless opts.empty?
-        return @sort_state ? Elements::SortState.new(**@sort_state) : nil
-      end
+      options = DslHelpers.given_sort_state(ref, sort_conditions, { case_sensitive: case_sensitive, sort_method: sort_method, **opts })
+      return (Elements::SortState.new(**@sort_state) if @sort_state) if options.nil?
 
       check_open!
-
-      DslHelpers.check_option_types(:sort_state, { case_sensitive: case_sensitive })
-      validated = DslHelpers.sort_state_keywords(opts)
-      entry = { ref: ref, sort_conditions: sort_conditions }
-      entry[:case_sensitive] = true if case_sensitive
-      entry[:sort_method] = Elements::Enums.normalize_input!(:sort_method, sort_method, name: :sort_method) if sort_method
-      DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
-      @sort_state = DslHelpers.sort_state_options(entry.merge(validated))
+      @sort_state = options
       @settings.called(:sort_state)
       nil
     end

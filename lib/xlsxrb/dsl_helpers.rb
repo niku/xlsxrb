@@ -282,8 +282,30 @@ module Xlsxrb
 
         options[key] = conditions.map { |condition| condition.to_h.select { |_name, value| value } }
       end
-      options[:ref] = range_ref!(options[:ref], context: "sort_state") unless options[:ref].nil?
+      if options[:ref].nil?
+        warn_unwritten_value("sort_state has no ref:, the range that is sorted, and Excel does not open a file without it")
+      else
+        options[:ref] = range_ref!(options[:ref], context: "sort_state")
+      end
       options
+    end
+
+    # Returns the sort state that a call of sort_state gives, or nil if the call gives nothing and
+    # so reads the sort state.
+    #
+    # @param ref [String, Symbol, nil] The first argument.
+    # @param sort_conditions [Array<Hash>, nil] The second argument.
+    # @param opts [Hash] The keywords.
+    # @return [Hash{Symbol => Object}, nil]
+    # @raise [ArgumentError] If a keyword, a reference, or a sort method is invalid.
+    # @api private
+    #: (untyped ref, untyped sort_conditions, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]?
+    def self.given_sort_state(ref, sort_conditions, opts)
+      opts = validate_enum_fields!(sort_state_keywords(opts).compact, { sort_method: :sort_method })
+      return if [ref, sort_conditions, *opts.values].none?
+
+      warn_unwritten_value("sort_state is given the range #{ref} and ref: #{opts.fetch(:ref)}") if ref && opts.fetch(:ref, ref) != ref
+      sort_state_options({ ref: ref, sort_conditions: sort_conditions }.compact.merge(opts))
     end
 
     # The keywords of +image+ that 0.4.0 rejects, each with what replaces it, as {rename_keywords}

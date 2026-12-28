@@ -2785,18 +2785,10 @@ module Xlsxrb
 
     def _sheet_sort_state(ref = nil, sort_conditions = nil, case_sensitive: false, sort_method: nil, **opts)
       sheet if @current_sheet.nil?
-      if ref.nil? && sort_conditions.nil?
-        DslHelpers.sort_state_keywords(opts) unless opts.empty?
-        return @current_sort_state ? Elements::SortState.new(**@current_sort_state) : nil
-      end
+      options = DslHelpers.given_sort_state(ref, sort_conditions, { case_sensitive: case_sensitive, sort_method: sort_method, **opts })
+      return (Elements::SortState.new(**@current_sort_state) if @current_sort_state) if options.nil?
 
-      DslHelpers.check_option_types(:sort_state, { case_sensitive: case_sensitive })
-      validated = DslHelpers.sort_state_keywords(opts)
-      entry = { ref: ref, sort_conditions: sort_conditions }
-      entry[:case_sensitive] = true if case_sensitive
-      entry[:sort_method] = Elements::Enums.normalize_input!(:sort_method, sort_method, name: :sort_method) if sort_method
-      DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
-      @current_sort_state = DslHelpers.sort_state_options(entry.merge(validated))
+      @current_sort_state = options
       @current_settings.called(:sort_state)
       nil
     end

@@ -3609,6 +3609,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "sort_state takes its range as ref:, too" do
+    states = [->(s) { s.sort_state(ref: "A1:B2", conditions: [{ ref: "A1:A2", descending: true }]) }, ->(s) { s.sort_state("A1:B2", [{ ref: "A1:A2", descending: true }]) }]
+    xml = states.flat_map do |state|
+      block = lambda do |w|
+        w.sheet("S") do |s|
+          [[1, 2], [3, 4]].each { |values| s.row(values) }
+          assert_nil(state.call(s))
+          assert_equal("A1:B2", s.sort_state.ref)
+        end
+      end
+      [Xlsxrb.write(Xlsxrb.build(&block)), Xlsxrb.write(&block)].map { |bytes| zip_entry(bytes, "xl/worksheets/sheet1.xml")[%r{<sortState.*</sortState>}] }
+    end
+    assert_equal(['<sortState ref="A1:B2"><sortCondition ref="A1:A2" descending="1"/></sortState>'], xml.uniq)
+  end
+
   test "the cached values of a chart hold only the numbers of its cells" do
     values = ["head", 1, 1.5, "5", true, Xlsxrb.formula("1+1", cached_value: 2), Xlsxrb.formula('"a"', cached_value: "a"), Xlsxrb.rich_text("r"), Xlsxrb::Elements::CellError.new(code: "#N/A"), nil, Date.new(2024, 1, 1)]
     numbers = [%w[1 1], ["2", "1.5"], %w[5 2], %w[10 45292]]
