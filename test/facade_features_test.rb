@@ -8828,6 +8828,31 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(*written)
   end
 
+  test "a print area of whole columns or rows, or of a formula, is read, renamed, and given" do
+    area = ->(book) { book.defined_name("Print_Area")&.value }
+    { "$A:$C" => ["A:C", "$A:$C"], "$2:$10" => ["2:10", "$2:$10"], "$A$1:$B$2,S!$D:$D" => ["A1:B2,D:D", "$A$1:$B$2,'R'!$D:$D"] }.each do |value, (text, renamed)|
+      bytes = Xlsxrb.write do |w|
+        w.sheet("S") { |s| s.row([1]) }
+        w.defined_name("_xlnm.Print_Area", "S!#{value}", scope: "S")
+      end
+      workbook = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal([text, []], [workbook[0].print_area, workbook.errors.map(&:message)])
+      Xlsxrb.read(StringIO.new(bytes)) { |sheet| assert_equal(text, sheet.print_area) }
+      assert_equal("'R'!#{renamed}", area.call(workbook.with(sheets: [workbook[0].with(name: "R")])))
+      given = [Xlsxrb.build { |w| w.sheet("R") { |s| s.print_area = text } }, Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("R") { |s| s.print_area = text } }))]
+      assert_equal(["'R'!#{renamed}"] * 2, given.map(&area))
+    end
+    formula = "OFFSET(S!$A$1,0,0,COUNTA(S!$A:$A),3)"
+    bytes = Xlsxrb.write do |w|
+      w.sheet("S") { |s| s.row([1]) }
+      w.defined_name("_xlnm.Print_Area", formula, scope: "S")
+    end
+    workbook = Xlsxrb.load(StringIO.new(bytes))
+    assert_equal([formula, []], [workbook[0].print_area, workbook.errors.map(&:message)])
+    assert_equal(formula, area.call(workbook.with(sheets: [workbook[0].with(name: "R")])))
+    %w[A:XFE 0:5 1:1048577 A:1].each { |text| assert_raise(ArgumentError, text) { Xlsxrb.build { |w| w.sheet("R") { |s| s.print_area = text } } } }
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

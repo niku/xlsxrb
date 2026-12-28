@@ -3058,7 +3058,7 @@ module Xlsxrb
       val = names_of_sheet(places, sheet_name, sheet_index)
       return nil unless val && !val.empty?
 
-      DslHelpers.reference_areas(val).join(",")
+      DslHelpers.print_area_text(val)
     end
 
     #: (Hash[untyped, [Integer, String?]] places, String? sheet_name, Integer? sheet_index) -> Elements::PrintTitles?

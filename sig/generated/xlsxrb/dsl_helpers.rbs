@@ -57,6 +57,19 @@ module Xlsxrb
     # : (untyped range) -> String
     def self.print_area!: (untyped range) -> String
 
+    # Returns a range of whole columns or rows as "A:C" or "1:5", or nil if +text+ is none of a sheet.
+    #
+    # @api private
+    # : (untyped text) -> String?
+    def self.canonical_run: (untyped text) -> String?
+
+    # Returns the text of a print area for the value of its defined name: its areas without the name of
+    # the sheet, or a value that is no list of areas, such as a formula that computes one, as it is.
+    #
+    # @api private
+    # : (String formula) -> String
+    def self.print_area_text: (String formula) -> String
+
     # Returns +ref+ as "A1", or nil unless it is a cell of a sheet.
     #
     # @api private
@@ -1353,7 +1366,8 @@ module Xlsxrb
     def self.unquoted_sheet_name: (String name) -> String
 
     # Returns the formula of the defined name that holds the print area +range+ of a sheet: each of
-    # its comma-separated areas in absolute form after the name of the sheet, as Excel requires.
+    # its comma-separated areas in absolute form after the name of the sheet, as Excel requires. A
+    # formula in place of the areas is the value itself.
     #
     # @param sheet_name [String]
     # @param range [String] One or more A1 ranges, as {validate_print_area!} takes them.

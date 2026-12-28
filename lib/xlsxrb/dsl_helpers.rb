@@ -80,7 +80,30 @@ module Xlsxrb
       areas = case range when String, Symbol then range.to_s.split(",", -1) end
       raise ArgumentError, "Invalid print_area range: #{range.inspect}" if areas.nil? || areas.empty?
 
-      areas.map { |area| range_ref!(area.strip, context: "print_area") }.join(",")
+      areas.map { |area| canonical_run(area) || range_ref!(area.strip, context: "print_area") }.join(",")
+    end
+
+    # Returns a range of whole columns or rows as "A:C" or "1:5", or nil if +text+ is none of a sheet.
+    #
+    # @api private
+    #: (untyped text) -> String?
+    def self.canonical_run(text)
+      first, last = text.to_s.delete("$ ").upcase.match(/\A([A-Z]{1,3}|[1-9]\d{0,6}):([A-Z]{1,3}|[1-9]\d{0,6})\z/)&.captures
+      return unless first && last
+
+      numbers = [first, last].map { |edge| edge.to_i.positive? }
+      inside = [first, last].all? { |edge| edge.to_i.positive? ? edge.to_i <= 1_048_576 : Elements::Cell._column_index(edge) < 16_384 }
+      "#{first}:#{last}" if numbers.uniq.size == 1 && inside
+    end
+
+    # Returns the text of a print area for the value of its defined name: its areas without the name of
+    # the sheet, or a value that is no list of areas, such as a formula that computes one, as it is.
+    #
+    # @api private
+    #: (String formula) -> String
+    def self.print_area_text(formula)
+      areas = reference_areas(formula)
+      areas.all? { |area| canonical_run(area) || canonical_range(area) } ? areas.join(",") : formula
     end
 
     # Returns +ref+ as "A1", or nil unless it is a cell of a sheet.
@@ -207,11 +230,12 @@ module Xlsxrb
       raise ArgumentError, "Invalid #{context} range: #{range.inspect}" unless range.is_a?(String)
 
       raise ArgumentError, "Invalid #{context} range: #{range.inspect}" if range.empty? || range.end_with?(",")
+      return range if range.include?("(") # A formula that a file has for its print area.
 
       # String#split returns its receiver when it is given a block.
       range.split(",") do |segment|
         cleaned = segment.strip.delete("$")
-        validate_cell_range!(cleaned, context: context)
+        validate_cell_range!(cleaned, context: context) unless canonical_run(cleaned)
       end
     end
 
@@ -2477,7 +2501,8 @@ module Xlsxrb
     end
 
     # Returns the formula of the defined name that holds the print area +range+ of a sheet: each of
-    # its comma-separated areas in absolute form after the name of the sheet, as Excel requires.
+    # its comma-separated areas in absolute form after the name of the sheet, as Excel requires. A
+    # formula in place of the areas is the value itself.
     #
     # @param sheet_name [String]
     # @param range [String] One or more A1 ranges, as {validate_print_area!} takes them.
@@ -2485,8 +2510,10 @@ module Xlsxrb
     # @api private
     #: (String sheet_name, String range) -> String
     def self.print_area_formula(sheet_name, range)
+      return range if range.include?("(")
+
       quoted = quote_sheet_name(sheet_name)
-      range.split(",").map { |area| "#{quoted}!#{absolute_range(area.strip)}" }.join(",")
+      range.split(",").map { |area| "#{quoted}!#{canonical_run(area)&.gsub(/(?<=\A|:)/, "$") || absolute_range(area.strip)}" }.join(",")
     end
 
     # One area of a reference to several, which a comma ends unless it is in a quoted sheet name.
