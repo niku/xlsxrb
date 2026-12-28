@@ -8471,6 +8471,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { pivot.call({ show_data_as: :difference, base_field: "None" }) }
   end
 
+  test "lines over clustered columns are written, and a line chart with the grouping of columns warns" do
+    mixed = [{ values: "A1:A2" }, { type: :line, values: "A1:A2" }]
+    built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:column, grouping: :clustered, series: mixed) }.each do |xml, warnings|
+      assert_equal(%w[clustered standard], xml.scan(/<c:grouping val="(\w+)"/).flatten)
+      assert_equal([], warnings)
+    end
+    built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type: :area, grouping: :clustered, series: [{ values: "A1:A2" }]) }.each do |xml, warnings|
+      assert_include(xml, '<c:grouping val="standard"/>')
+      assert_equal(["chart grouping: :clustered is not written for type :area; it is that of bars and columns."], warnings)
+    end
+    mixed[1][:grouping] = :clustered
+    built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:column, series: mixed) }.map(&:last).each do |warnings|
+      assert_equal(["chart series grouping: :clustered is not written for type :line; it is that of bars and columns."], warnings)
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

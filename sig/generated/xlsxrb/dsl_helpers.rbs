@@ -3210,6 +3210,13 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] chart) -> void
     def self.warn_unused_chart_keywords: (Hash[Symbol, untyped] chart) -> void
 
+    # Warns for the grouping of columns that is given to a chart or a series of another type. Excel
+    # opens no file with it.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] chart, Array[untyped] types) -> void
+    def self.warn_clustered_lines: (Hash[Symbol, untyped] chart, Array[untyped] types) -> void
+
     # Returns +chart+ and +series+ without the options that the file has no place for in series of
     # +type+. A chart of more than one type has each of its options where the type takes it.
     #
@@ -3304,6 +3311,9 @@ module Xlsxrb
     # @api private
     # : (untyped key) -> String
     def self.chart_value_name: (untyped key) -> String
+
+    # The types whose series stand beside each other.
+    CLUSTERED_TYPES: untyped
 
     # The keywords of a series that name the cells of its data.
     CHART_REFERENCES: untyped

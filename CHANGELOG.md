@@ -281,6 +281,7 @@
 - The title of a chart, of an axis, and the text of a data label are read with all of their text: of a title in several runs, lines, or paragraphs, only the last run was read, and writing the workbook lost the rest. A title that is linked to a cell is read with the text of the cell, and was lost. Its font is read from the paragraph too, where Excel writes it. A linked data label no longer replaces the name of its series.
 - Dates among the `items:` of a pivot table are written as dates, and the dates of a pivot table that was read are `Date` and `Time` objects. They were texts, which Excel shows as items beside the dates of the source.
 - `base_field:` of a pivot table data field takes the name of the field, as `field:` does. The name was written as it is, and Excel did not open the file. A data field shown in relation to a field or an item that the pivot table does not have warns, as Excel does not open it either.
+- Lines and areas drawn over columns with `grouping: :clustered` are written with the standard grouping. Excel did not open the file. A chart with that grouping and no bars or columns warns.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

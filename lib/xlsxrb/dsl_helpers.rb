@@ -5925,6 +5925,7 @@ module Xlsxrb
     def self.warn_unused_chart_keywords(chart)
       series = chart[:series] || []
       types = chart_series_types(chart)
+      warn_clustered_lines(chart, types)
       CHART_TYPE_KEYWORDS.each do |key, uses|
         warn_unwritten_keyword(chart_part_name(key), nil, "chart with series of type #{types.uniq.map(&:inspect).join(", ")}") unless chart[key].nil? || types.intersect?(uses)
       end
@@ -5945,6 +5946,18 @@ module Xlsxrb
 
         CHART_CATEGORY_KEYWORDS.each { |key| warn_unwritten_keyword(chart_part_name(key), nil, "#{context} with series of type #{types.uniq.map(&:inspect).join(", ")}") unless part[key].nil? }
       end
+    end
+
+    # Warns for the grouping of columns that is given to a chart or a series of another type. Excel
+    # opens no file with it.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] chart, Array[untyped] types) -> void
+    def self.warn_clustered_lines(chart, types)
+      others = types.reject { |type| CLUSTERED_TYPES.include?(type) }
+      given = chart[:grouping] == :clustered && others.size == types.size ? { "chart" => others[0] } : {}
+      (chart[:series] || []).zip(types) { |item, type| given["chart series"] ||= type if item[:grouping] == :clustered && others.include?(type) }
+      given.each { |what, type| warn_unwritten_value("#{what} grouping: :clustered is not written for type #{type.inspect}; it is that of bars and columns") }
     end
 
     # Returns +chart+ and +series+ without the options that the file has no place for in series of
@@ -6103,6 +6116,10 @@ module Xlsxrb
     def self.chart_value_name(key)
       chart_part_name(key).to_s.sub("marker_", "marker ")
     end
+
+    # The types whose series stand beside each other.
+    CLUSTERED_TYPES = %i[bar column bar3d].freeze
+    private_constant :CLUSTERED_TYPES
 
     # The keywords of a series that name the cells of its data.
     CHART_REFERENCES = %i[categories values bubble_size_ref cat_ref val_ref].freeze

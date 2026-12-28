@@ -1416,6 +1416,8 @@ module Xlsxrb
               xml.empty_tag("c:barDir", { val: Elements::Enums.to_xml(:chart_bar_direction, chart[:bar_dir]) || "col" })
               xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, grouping) || "clustered" })
             elsif GROUPING_CHARTS.include?(g_type)
+              # Lines over clustered columns stand on their own, and the schema has no clustered ones.
+              grouping = nil if grouping.to_s == "clustered"
               xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, grouping) || "standard" })
             end
             xml.empty_tag("c:scatterStyle", { val: Elements::Enums.to_xml(:chart_scatter_style, chart[:scatter_style]) || "lineMarker" }) if g_type == "scatterChart"
