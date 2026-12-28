@@ -5939,9 +5939,17 @@ module Xlsxrb
     # @api private
     #: (Symbol key, untyped fields) -> void
     def self.check_pivot_field_list!(key, fields)
-      return if fields.is_a?(Enumerable) && !fields.is_a?(Hash)
+      return if pivot_field_list?(fields)
 
       raise ArgumentError, "pivot_table #{key}: takes an Array of fields, got #{fields.inspect}"
+    end
+
+    # Whether +fields+ is a list, as the fields of a pivot table are given.
+    #
+    # @api private
+    #: (untyped fields) -> bool
+    def self.pivot_field_list?(fields)
+      fields.is_a?(Enumerable) && !fields.is_a?(Hash)
     end
 
     # Returns the data fields of a pivot table with the keywords that 0.4.0 renames under the names in
@@ -6091,7 +6099,9 @@ module Xlsxrb
       # The cell a pivot table is read back at is its +ref+, so destination: is held there too.
       target_ref = ref || opts[:destination] || "E1"
       data_fields = rename_pivot_data_fields(data_fields).map { |field| resolve_pivot_data_field(field, field_names) }
-      row_fields, column_fields = [row_fields, [*(column_fields || opts[:col_fields])]].map { |fields| fields.map { |field| resolve_pivot_field(field, field_names) } }
+      column_fields ||= opts[:col_fields]
+      warn_value("pivot_table column_fields", "an Array of fields", column_fields) unless column_fields.nil? || pivot_field_list?(column_fields)
+      row_fields, column_fields = [row_fields, [*column_fields]].map { |fields| fields.map { |field| resolve_pivot_field(field, field_names) } }
       row_fields, column_fields = pivot_axes(row_fields, column_fields, data_fields.size, opts[:data_on_rows])
       pivot_table = {
         source_ref: source_ref, row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,

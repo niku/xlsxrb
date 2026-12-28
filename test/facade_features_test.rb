@@ -3431,6 +3431,33 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "pivot_table warns for column_fields that are not a list, and takes the one field as before" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    build = ->(io, &block) { Xlsxrb.write(io, Xlsxrb.build(&block)) }
+    stream = ->(io, &block) { Xlsxrb.write(io, &block) }
+    [build, stream].each do |write|
+      parts = [["Q"], "Q", 1, nil, [], Set["Q"]].to_h do |columns|
+        io = StringIO.new("".b)
+        warnings = capture_warnings do
+          write.call(io) do |w|
+            w.sheet("S") do |s|
+              [%w[R Q V], ["a", "q", 1]].each { |row| s.row(row) }
+              s.pivot_table("S!A1:C2", field_names: %w[R Q V], row_fields: ["R"], column_fields: columns, data_fields: ["V"], destination: "E1")
+            end
+          end
+        end
+        [columns, [warnings.scan(/DEPRECATION\] (.*)\n/).flatten, zip_entry(io.string, "xl/pivotTables/pivotTable1.xml")]]
+      end
+      message = ->(columns) { "pivot_table column_fields: takes an Array of fields, got #{columns}. It will raise ArgumentError in version 0.4.0." }
+      assert_equal([[], [message.call('"Q"')], [message.call("1")], [], [], []], parts.values.map(&:first))
+      listed, one, index, none, empty, set = parts.values.map(&:last)
+      assert_equal([listed] * 3, [one, index, set])
+      assert_equal(none, empty)
+      assert_not_equal(listed, none)
+    end
+  end
+
   def one_sheet_with_chart
     lambda do |w|
       w.sheet("S") do |s|

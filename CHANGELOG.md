@@ -15,6 +15,7 @@
 - `Cell#to_date` and `Cell#to_time` for text without a full date, such as `"12"`, `"mar"`, or `"10:30"`: they fill in the rest from today, and will return nil in 0.4.0. `Cell#to_time` for text without a time zone, such as `"2026-01-02 10:00"`, is deprecated as well: it is read in the local time zone, and will be read as UTC in 0.4.0, as numbers and dates are. `Date.parse(cell.to_s)` and `Time.parse(cell.to_s)` keep the present results.
 - `Worksheet#[]` with a column and a row that is not an Integer, such as `sheet["A", 0]`, `sheet[nil, 0]`, or `sheet[0..1, 0]`: it returns nil, and will raise `ArgumentError` in 0.4.0, as `row[nil]` and `sheet["foo"]` do.
 - `header_footer` with `first_header:` or `first_footer:` but without `different_first: true`, and with `even_header:` or `even_footer:` but without `different_odd_even: true`: Excel does not show the text. It will raise `ArgumentError` in 0.4.0. A flag that is given as `false` does not warn.
+- `column_fields:` of `pivot_table` that is not a list, such as `column_fields: "Quarter"`: it is taken as a list of one, and will raise `ArgumentError` in 0.4.0, as `row_fields:` and `data_fields:` do.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.

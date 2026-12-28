@@ -3202,6 +3202,12 @@ module Xlsxrb
     # : (Symbol key, untyped fields) -> void
     def self.check_pivot_field_list!: (Symbol key, untyped fields) -> void
 
+    # Whether +fields+ is a list, as the fields of a pivot table are given.
+    #
+    # @api private
+    # : (untyped fields) -> bool
+    def self.pivot_field_list?: (untyped fields) -> bool
+
     # Returns the data fields of a pivot table with the keywords that 0.4.0 renames under the names in
     # use, and warns for each one given under the name that 0.4.0 rejects. The DSL takes its data
     # fields through this; the writer resolves the fields a workbook holds without it.
