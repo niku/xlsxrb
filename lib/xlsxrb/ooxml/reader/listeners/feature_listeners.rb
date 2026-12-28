@@ -1107,6 +1107,9 @@ module Xlsxrb
             @current_dv[:error] = Utils.read_line_breaks(attributes["error"]) if attributes["error"]
             @current_dv[:prompt_title] = Utils.read_line_breaks(attributes["promptTitle"]) if attributes["promptTitle"]
             @current_dv[:prompt] = Utils.read_line_breaks(attributes["prompt"]) if attributes["prompt"]
+            # A text that is not shown is told from one of a rule made without the flag, which is.
+            @current_dv[:show_input_message] ||= false if @current_dv[:prompt] || @current_dv[:prompt_title]
+            @current_dv[:show_error_message] ||= false if @current_dv[:error] || @current_dv[:error_title]
             @current_dv[:hide_drop_down] = true if Utils.true_text?(attributes["showDropDown"])
             @current_dv[:ime_mode] = attributes["imeMode"] if attributes["imeMode"]
           when "formula1"

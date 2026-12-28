@@ -331,6 +331,7 @@
 - A table without a `name:` gets a name that no other table and no defined name has. It got `Table2` next to one given that name, and Excel does not open such a file.
 - A stream writes the number of a `number_format:` in `dxf:` of a `conditional_format`. It wrote an empty one, with which Excel does not open the file. The number can be left out in both `Xlsxrb.build` and a stream.
 - `font:`, `fill:`, `bold:`, and the other keywords for the look of a `conditional_format` are written together with `dxf:`, which takes a border and the other parts. They were left out in silence next to it. Next to `differential_format_id:`, which names a whole format, they and `dxf:` warn, and will raise `ArgumentError` in 0.4.0.
+- `show_error_message: false` and `show_input_message: false` of a `data_validation` with an `error:` or a `prompt:` are kept by `Xlsxrb.build`, and by `load` and `write`. A sheet that took every value refused some after it was read and written.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

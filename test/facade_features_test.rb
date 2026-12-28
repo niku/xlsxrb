@@ -9333,6 +9333,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(2, warnings.scan("font: and dxf: of a conditional format is not written next to differential_format_id:").size)
   end
 
+  test "a validation that only holds a text for an error refuses nothing after it is read and written" do
+    texts = { error: "no", prompt: "why", show_error_message: false, show_input_message: false }
+    define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.data_validation("A1", type: :whole, operator: :between, formula1: 1, formula2: 9, **texts) } }
+    built = Xlsxrb.build(&define)
+    files = [Xlsxrb.write(built), Xlsxrb.write(&define)]
+    files << Xlsxrb.write(Xlsxrb.load(StringIO.new(files[1])))
+    files.each { |bytes| assert_not_match(/show(Error|Input)Message/, zip_entry(bytes, "xl/worksheets/sheet1.xml")) }
+    assert_equal([built[0].data_validations] * 3, files.map { |bytes| Xlsxrb.load(StringIO.new(bytes))[0].data_validations })
+    assert_equal([false, false], built[0].data_validations[0].then { |rule| [rule.show_error_message?, rule.show_input_message?] })
+    made = built.with(sheets: [built[0].with(data_validations: [Xlsxrb::Elements::DataValidation.new(sqref: "A1", type: :whole, operator: :equal, formula1: "1", error: "no")])])
+    assert_include(zip_entry(Xlsxrb.write(made), "xl/worksheets/sheet1.xml"), 'showErrorMessage="1"')
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

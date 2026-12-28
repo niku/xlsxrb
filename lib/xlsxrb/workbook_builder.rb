@@ -899,7 +899,11 @@ module Xlsxrb
     #: (Elements::Worksheet sheet) -> Elements::Worksheet
     def with_written_settings(sheet)
       updates = WRITTEN_SETTINGS.to_h { |name| [name, sheet.public_send(name)&.then { |part| DslHelpers.without_defaults(part) }] }
-      updates[:data_validations] = sheet.data_validations.map { |rule| DslHelpers.without_defaults(rule, VALIDATION_FLAGS) }
+      updates[:data_validations] = sheet.data_validations.map do |rule|
+        # A text that is not to be shown needs its flag, as a rule without the flag shows its texts.
+        kept = [(:show_input_message if rule.prompt || rule.prompt_title), (:show_error_message if rule.error || rule.error_title)]
+        DslHelpers.without_defaults(rule, VALIDATION_FLAGS - kept)
+      end
       updates[:conditional_formats] = sheet.conditional_formats.map do |rule|
         rule = DslHelpers.without_defaults(rule, WRITTEN_RULE_OPTIONS)
         rule.to_h[:above_average] ? rule.with(above_average: nil) : rule
