@@ -1250,6 +1250,34 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "document properties are read from the parts that the package names" do
+    file = Xlsxrb.write do |w|
+      w.core_properties(title: "Core")
+      w.app_properties(company: "App")
+      w.custom_property("Custom", 5)
+      w.sheet("S") { |s| s.row([1]) }
+    end
+    parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(file), &:read_all)
+    names = { "docProps/core.xml" => "package/services/metadata/core-properties/1.psmdcp", "docProps/app.xml" => "props/a.xml", "docProps/custom.xml" => "props/c.xml" }
+    rels = names.inject(parts["_rels/.rels"].dup.force_encoding(Encoding::UTF_8)) { |xml, (from, to)| xml.sub(from, "/#{to}") }
+    pack = lambda do |entries|
+      io = StringIO.new("".b)
+      Xlsxrb::Ooxml::ZipWriter.open(io) { |zip| entries.each { |name, data| zip.add_binary_entry(name, data.b) } }
+      Xlsxrb.load(StringIO.new(io.string))
+    end
+    moved = parts.transform_keys { |name| names.fetch(name, name) }
+    strict = rels.gsub("officeDocument/2006/relationships/extended-properties", "officeDocument/relationships/extendedProperties")
+                 .gsub("officeDocument/2006/relationships/custom-properties", "officeDocument/relationships/customProperties")
+    # Without a relationship to them the parts are read under the names that Excel gives them.
+    unnamed = parts["_rels/.rels"].gsub(/<Relationship [^>]*docProps[^>]*>/, "")
+    [parts, { **moved, "_rels/.rels" => rels }, { **moved, "_rels/.rels" => strict }, { **parts, "_rels/.rels" => unnamed }].each do |entries|
+      workbook = pack.call(entries)
+      assert_equal(["Core", "App", 5], [workbook.core_properties.title, workbook.app_properties.company, workbook.custom_properties["Custom"].value])
+    end
+    empty = pack.call(parts.reject { |name, _| name.start_with?("docProps") })
+    assert_equal([nil, nil, {}], [empty.core_properties.title, empty.app_properties.company, empty.custom_properties])
+  end
+
   test "a defined name has a comment" do
     definition = lambda do |w|
       w.defined_name("Rate", "=0.1", comment: "A \"rate\" < 1")

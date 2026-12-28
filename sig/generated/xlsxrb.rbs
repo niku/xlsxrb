@@ -758,6 +758,11 @@ module Xlsxrb
 
   private def self.resolve_workbook_entry: (untyped zip_reader) -> untyped
 
+  # Returns the document properties of a kind. The relationships of the package name their part, which some
+  # programs give another name than Excel does.
+  # : (Ooxml::ZipReader zip_reader, Array[Hash[Symbol, untyped]] entries, String kind, untyped listener) -> untyped
+  private def self.read_properties: (Ooxml::ZipReader zip_reader, Array[Hash[Symbol, untyped]] entries, String kind, untyped listener) -> untyped
+
   private def self.parse_workbook_relationships: (untyped rels_xml) -> untyped
 
   private def self.non_worksheet_relationship?: (untyped rel_type, untyped target_path) -> untyped

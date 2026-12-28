@@ -182,6 +182,7 @@
 - Write a page break as it was read: one that Excel placed itself became a manual break, and the mark of a break that a pivot table causes was left out.
 - Keep a formula that spills when a file is loaded and written. It became an array formula with a fixed range.
 - Write the cells of a what-if data table (`Formula` of the type `:data_table`) with their range and input cells, and `always_calculate_array` and `assign_to_name` of a formula. They were left out, so that a data table of a loaded file lost its formula.
+- Read the document properties of a file that keeps them in other parts than `docProps/core.xml`, `app.xml`, and `custom.xml`, as files written with the Open XML SDK can. `Xlsxrb.load` returned a workbook without them.
 
 ## [0.3.6] - 2026-12-28
 

@@ -1125,29 +1125,11 @@ module Xlsxrb
 
       wb_prot = wb_parsed[:workbook_protection]
 
-      core_props = {}
-      core_xml = zip_reader.read_entry("docProps/core.xml")
-      if core_xml && !core_xml.empty?
-        c_listener = Ooxml::Reader::CorePropertiesListener.new
-        Ooxml::XmlParser.parse(core_xml, c_listener)
-        core_props = c_listener.properties unless c_listener.properties.empty?
-      end
-
-      app_props = {}
-      app_xml = zip_reader.read_entry("docProps/app.xml")
-      if app_xml && !app_xml.empty?
-        a_listener = Ooxml::Reader::AppPropertiesListener.new
-        Ooxml::XmlParser.parse(app_xml, a_listener)
-        app_props = a_listener.properties unless a_listener.properties.empty?
-      end
-
-      custom_props = {}
-      custom_xml = zip_reader.read_entry("docProps/custom.xml")
-      if custom_xml && !custom_xml.empty?
-        cu_listener = Ooxml::Reader::CustomPropertiesListener.new
-        Ooxml::XmlParser.parse(custom_xml, cu_listener)
-        custom_props = cu_listener.properties unless cu_listener.properties.empty?
-      end
+      root_rels = zip_reader.read_entry("_rels/.rels")
+      root_entries = root_rels ? Ooxml::RelationshipsParser.parse_entries(root_rels) : []
+      core_props = read_properties(zip_reader, root_entries, "core", Ooxml::Reader::CorePropertiesListener.new)
+      app_props = read_properties(zip_reader, root_entries, "extended", Ooxml::Reader::AppPropertiesListener.new)
+      custom_props = read_properties(zip_reader, root_entries, "custom", Ooxml::Reader::CustomPropertiesListener.new)
 
       Elements::Workbook.new(
         sheets: sheets,
@@ -1742,6 +1724,21 @@ module Xlsxrb
 
       # A ZIP archive without a workbook part, such as an OpenDocument spreadsheet (.ods) renamed to .xlsx.
       raise ParseError, "not an XLSX workbook: the ZIP archive has no workbook part (xl/workbook.xml)"
+    end
+
+    # The name that Excel gives the part of each kind of document properties.
+    PROPERTY_PARTS = { "core" => "docProps/core.xml", "extended" => "docProps/app.xml", "custom" => "docProps/custom.xml" }.freeze
+    private_constant :PROPERTY_PARTS
+
+    # Returns the document properties of a kind. The relationships of the package name their part, which some
+    # programs give another name than Excel does.
+    #: (Ooxml::ZipReader zip_reader, Array[Hash[Symbol, untyped]] entries, String kind, untyped listener) -> untyped
+    def read_properties(zip_reader, entries, kind, listener)
+      # The type ends with "core-properties", or in a Strict file with "extendedProperties".
+      named = entries.find { |entry| entry[:type].to_s.match?(%r{/#{kind}-?properties\z}i) }
+      xml = [named && named[:target].to_s.delete_prefix("/"), PROPERTY_PARTS.fetch(kind)].compact.lazy.map { |name| zip_reader.read_entry(name) }.find { |text| text && !text.empty? }
+      Ooxml::XmlParser.parse(xml, listener) if xml
+      listener.properties
     end
 
     def parse_workbook_relationships(rels_xml)
