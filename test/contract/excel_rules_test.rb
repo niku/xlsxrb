@@ -351,10 +351,11 @@ class ExcelRulesTest < Test::Unit::TestCase
       end
       loaded = Xlsxrb.load(StringIO.new(built)).sheets.first.charts.first.to_h
       assert_equal([nil, nil], loaded[:series].map { |series| series[:secondary_axis] })
-      # The axis, the axis and its use, and an axis that every chart has.
+      # The axis, the axis and its use, an axis that every chart has, and the use alone.
       assert_equal([:chart_axes], check.call(%r{<c:serAx>.*</c:serAx>}))
       assert_equal([:chart_axes], check.call(%r{<c:serAx>.*</c:serAx>|<c:axId val="3"/>}))
       assert_equal([:chart_axes], check.call(%r{<c:valAx>.*</c:valAx>}))
+      assert_equal([:chart_axes], check.call(%r{<c:axId val="1"/>(?=<c:axId val="2"/>)}))
     end
   end
 

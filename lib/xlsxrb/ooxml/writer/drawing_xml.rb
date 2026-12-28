@@ -1265,14 +1265,11 @@ module Xlsxrb
             write_layout_xml(xml, chart[:plot_area_layout], emit_empty: true)
             all_series = chart[:series] || []
 
-            has_secondary = !chart[:sec_val_axis_title].nil? ||
-                            !chart[:secondary_value_axis].nil? ||
-                            all_series.any? { |s| s[:secondary_axis] || s[:axis] == :secondary || s[:axis] == "secondary" }
-
             groups = group_chart_series(all_series, chart_type)
             groups.each { |grp| write_chart_group_xml(xml, grp, chart) }
 
-            write_chart_axes_xml(xml, chart, groups, has_secondary) if groups.any? { |g| !NO_AXIS_CHARTS.include?(g[:type]) }
+            with_axes = groups.reject { |group| NO_AXIS_CHARTS.include?(group[:type]) }
+            write_chart_axes_xml(xml, chart, with_axes) unless with_axes.empty?
             write_chart_data_table_xml(xml, chart[:data_table]) if chart[:data_table]
 
             if chart[:plot_area_fill] || chart[:plot_area_no_fill] || chart[:plot_area_line_color] || chart[:plot_area_line_dash] || chart[:plot_area_no_line]
@@ -1700,16 +1697,20 @@ module Xlsxrb
           end
         end
 
-        # : (XmlBuilder xml, untyped chart, ::Array[untyped] groups, bool has_secondary) -> void
-        def write_chart_axes_xml(xml, chart, groups, has_secondary)
+        # Writes the axes that the groups name, and no other: Excel does not open a file with an axis
+        # that no group uses.
+        # : (XmlBuilder xml, untyped chart, ::Array[untyped] groups) -> void
+        def write_chart_axes_xml(xml, chart, groups)
           secondary, primary = groups.partition { |group| group[:cat_ax_id] == 4 }
+          value_axes = groups.map { |group| group[:val_ax_id] }.uniq
+          cross_ax_id = value_axes.min
           if value_axis_across?(primary, chart)
-            write_val_ax_xml(xml, ax_id: 1, prefix: :cat_axis, chart: chart, default_pos: "b", cross_ax_id: 2)
+            write_val_ax_xml(xml, ax_id: 1, prefix: :cat_axis, chart: chart, default_pos: "b", cross_ax_id: cross_ax_id)
           else
-            write_cat_ax_xml(xml, chart)
+            write_cat_ax_xml(xml, chart, cross_ax_id)
           end
-          write_val_ax_xml(xml, ax_id: 2, prefix: :val_axis, chart: chart, default_pos: "l")
-          write_val_ax_xml(xml, ax_id: 3, prefix: :sec_val_axis, chart: chart, default_pos: "r", default_crosses: "max", cross_ax_id: secondary.empty? ? 1 : 4) if has_secondary
+          write_val_ax_xml(xml, ax_id: 2, prefix: :val_axis, chart: chart, default_pos: "l") if value_axes.include?(2)
+          write_val_ax_xml(xml, ax_id: 3, prefix: :sec_val_axis, chart: chart, default_pos: "r", default_crosses: "max", cross_ax_id: secondary.empty? ? 1 : 4) if value_axes.include?(3)
           write_secondary_horizontal_axis_xml(xml, secondary, chart) unless secondary.empty?
 
           return unless groups.any? { |g| THREE_AXIS_CHARTS.include?(g[:type]) }
@@ -1749,8 +1750,8 @@ module Xlsxrb
         end
 
         # Writes the category or date axis of a chart.
-        # : (XmlBuilder xml, untyped chart) -> void
-        def write_cat_ax_xml(xml, chart)
+        # : (XmlBuilder xml, untyped chart, ::Integer cross_ax_id) -> void
+        def write_cat_ax_xml(xml, chart, cross_ax_id)
           el_name = chart[:cat_axis_type] == :date ? "c:dateAx" : "c:catAx"
           xml.tag(el_name) do
             xml.empty_tag("c:axId", { val: 1 })
@@ -1790,7 +1791,7 @@ module Xlsxrb
               end
             end
             write_axis_txpr(xml, chart[:cat_axis_label_rotation], chart[:cat_axis_font])
-            xml.empty_tag("c:crossAx", { val: 2 })
+            xml.empty_tag("c:crossAx", { val: cross_ax_id })
             xml.empty_tag("c:crosses", { val: Elements::Enums.to_xml(:chart_axis_crosses, chart[:cat_axis_crosses]) }) if chart[:cat_axis_crosses]
             xml.empty_tag("c:crossesAt", { val: chart[:cat_axis_crosses_at] }) if !chart[:cat_axis_crosses] && chart[:cat_axis_crosses_at]
             xml.empty_tag("c:auto", { val: chart[:cat_axis_auto] ? 1 : 0 }) unless chart[:cat_axis_auto].nil?

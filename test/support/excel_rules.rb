@@ -527,7 +527,7 @@ module ExcelRules
     end
   end
 
-  # Every axis a chart uses is in the plot area under an id of its own, and a surface or contour chart has a series axis:
+  # Every axis a chart uses is in the plot area under an id of its own, every axis there is used, and a surface or contour chart has a series axis:
   # Excel does not open a workbook that breaks this.
   def chart_axes(parts, docs)
     parts.keys.grep(%r{\Axl/charts/chart\d+\.xml\z}).flat_map do |part|
@@ -536,7 +536,10 @@ module ExcelRules
 
       axes, others = plot.elements.to_a.partition { |node| node.name.end_with?("Ax") }
       defined = axes.map { |axis| [axis.name, axis.elements.to_a.find { |node| node.name == "axId" }.attributes["val"]] }
-      others.select { |node| node.name.end_with?("Chart") }.flat_map do |chart|
+      charts = others.select { |node| node.name.end_with?("Chart") }
+      used_in_part = charts.flat_map { |chart| chart.elements.to_a.select { |node| node.name == "axId" }.map { |node| node.attributes["val"] } }
+      unused = (defined.map(&:last) - used_in_part).map { |id| Violation.new(:chart_axes, part, "no chart uses the axis #{id}") }
+      unused + charts.flat_map do |chart|
         used = chart.elements.to_a.select { |node| node.name == "axId" }.map { |node| node.attributes["val"] }
         missing = (used - defined.map(&:last)).map { |id| Violation.new(:chart_axes, part, "#{chart.name} uses the axis #{id}, which is not in the chart") }
         missing += defined.map(&:last).tally.select { |_, count| count > 1 }.keys.map { |id| Violation.new(:chart_axes, part, "more than one axis has the id #{id}") }

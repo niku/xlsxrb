@@ -3594,7 +3594,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       chart.view_3d(**options[:view_3d])
       chart.data_table(**options[:data_table])
       chart.series(**options[:series].first)
-      chart.series(categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1") do |series|
+      chart.series(categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true) do |series|
         series.data_labels(**options[:series].first[:data_labels])
         series.trendline = options[:series].first[:trendlines].first
       end

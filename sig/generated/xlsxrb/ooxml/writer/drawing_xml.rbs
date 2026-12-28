@@ -212,8 +212,10 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped udb) -> void
         def write_up_down_bars_xml: (untyped xml, untyped udb) -> untyped
 
-        # : (XmlBuilder xml, untyped chart, ::Array[untyped] groups, bool has_secondary) -> void
-        def write_chart_axes_xml: (untyped xml, untyped chart, untyped groups, untyped has_secondary) -> untyped
+        # Writes the axes that the groups name, and no other: Excel does not open a file with an axis
+        # that no group uses.
+        # : (XmlBuilder xml, untyped chart, ::Array[untyped] groups) -> void
+        def write_chart_axes_xml: (untyped xml, untyped chart, untyped groups) -> untyped
 
         # Returns whether the horizontal axis of the groups is a value axis.
         # : (::Array[untyped] groups, untyped chart) -> bool
@@ -225,8 +227,8 @@ module Xlsxrb
         def write_secondary_horizontal_axis_xml: (untyped xml, untyped groups, untyped chart) -> untyped
 
         # Writes the category or date axis of a chart.
-        # : (XmlBuilder xml, untyped chart) -> void
-        def write_cat_ax_xml: (untyped xml, untyped chart) -> untyped
+        # : (XmlBuilder xml, untyped chart, ::Integer cross_ax_id) -> void
+        def write_cat_ax_xml: (untyped xml, untyped chart, untyped cross_ax_id) -> untyped
 
         # : (XmlBuilder xml, untyped data_table) -> void
         def write_chart_data_table_xml: (untyped xml, untyped data_table) -> untyped

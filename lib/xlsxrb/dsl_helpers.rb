@@ -4317,8 +4317,8 @@ module Xlsxrb
     end
 
     # Warns for each keyword of a chart that its type, or another keyword, leaves nothing to write
-    # for: the axes of a pie chart, a series axis without a surface, units of days without a date
-    # axis, the labels of categories on the axis of a scatter chart, which has numbers. What Excel ignores in a file is written, and not a part of this.
+    # for: the axes of a pie chart, a series axis without a surface, a value axis that no series
+    # is drawn on, units of days without a date axis, the labels of categories on the axis of a scatter chart, which has numbers. What Excel ignores in a file is written, and not a part of this.
     #
     # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
     # @return [void]
@@ -4331,6 +4331,8 @@ module Xlsxrb
         warn_unwritten_keyword(key, nil, "chart with series of type #{types.uniq.map(&:inspect).join(", ")}") unless chart[key].nil? || types.intersect?(uses)
       end
       series.zip(types) { |item, type| warn_unwritten_keyword(:secondary_axis, nil, "chart series of type #{type.inspect}") if item[:secondary_axis] && CHART_SLICES.include?(type) }
+      with_axes = (series.empty? ? [{}] : series).zip(types).reject { |_, type| CHART_SLICES.include?(type) }.map(&:first)
+      warn_unused_value_axis(chart, with_axes) unless with_axes.empty?
       each_chart_part(:chart, chart, "chart") do |kind, part, context|
         warn_unwritten_keyword(:crosses_at, nil, "#{context} with crosses:") if part[:crosses] && part[:crosses_at]
         next if !kind.equal?(:category_axis) || part[:type].equal?(:date)
@@ -4341,6 +4343,15 @@ module Xlsxrb
 
         CHART_CATEGORY_KEYWORDS.each { |key| warn_unwritten_keyword(chart_part_name(key), nil, "#{context} with series of type #{types.uniq.map(&:inspect).join(", ")}") unless part[key].nil? }
       end
+    end
+
+    # Warns for the value axis of a chart that none of its series with axes, at least one, is drawn on.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] chart, Array[Hash[Symbol, untyped]] series) -> void
+    def self.warn_unused_value_axis(chart, series)
+      warn_unwritten_keyword(:secondary_value_axis, nil, "chart without a series with secondary_axis: true") if chart[:secondary_value_axis] && series.none? { |item| item[:secondary_axis] }
+      warn_unwritten_keyword(:value_axis, nil, "chart whose series all have secondary_axis: true") if chart[:value_axis] && series.all? { |item| item[:secondary_axis] }
     end
 
     # Returns what the keyword +key+ of a chart part takes when +value+ is not that, or nil.

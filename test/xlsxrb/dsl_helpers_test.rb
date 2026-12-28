@@ -6755,6 +6755,22 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal(["secondary_axis for chart series of type :pie"], unused.call(:combo, series: [{ **second, type: :line }, { **second, type: :pie }, { secondary_axis: false, type: :pie }]))
   end
 
+  test "warn_unused_chart_keywords warns for a value axis that no series is drawn on" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    unused = ->(**options) { deprecations { helpers.warn_unused_chart_keywords({ type: :line, **options }) }.map { |message| message[/\Akeyword :(.*) is not written/, 1] } }
+    second = { secondary_axis: true }
+    axes = { value_axis: { min: 1 }, secondary_value_axis: { min: 1 } }
+    no_second = ["secondary_value_axis for chart without a series with secondary_axis: true"]
+    [nil, [], [{}], [{}, { secondary_axis: false }], [{}, { **second, type: :pie }]].each { |series| assert_equal(no_second, unused.call(series: series, **axes).grep_v(/type :pie/)) }
+    assert_equal(["value_axis for chart whose series all have secondary_axis: true"], unused.call(series: [second], **axes))
+    assert_equal(["value_axis for chart whose series all have secondary_axis: true"], unused.call(series: [second, { type: :pie }, second], **axes))
+    assert_equal([], unused.call(series: [{}, second], **axes))
+    [nil, false].each { |axis| assert_equal([], unused.call(series: [{}], value_axis: axis, secondary_value_axis: axis) + unused.call(series: [second], value_axis: axis, secondary_value_axis: axis)) }
+    assert_equal([], unused.call(series: [{ type: :doughnut }, {}]))
+    assert_equal(%w[value_axis secondary_value_axis].map { |key| "#{key} for chart with series of type :pie" }.sort, unused.call(series: [{ type: :pie }], **axes).sort)
+  end
+
   test "warn_unused_chart_keywords warns for the keywords of an axis that another one leaves out" do
     omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
 
@@ -6775,7 +6791,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal([], unused.call(series: [{ type: :scatter }, {}], category_axis: labels))
     assert_equal([], unused.call(category_axis: labels))
     both = { crosses: :max, crosses_at: 5 }
-    assert_equal(%w[value_axis secondary_value_axis category_axis].map { |axis| "crosses_at for chart #{axis} with crosses:" }, unused.call(value_axis: both, secondary_value_axis: both, category_axis: both))
+    assert_equal(%w[value_axis secondary_value_axis category_axis].map { |axis| "crosses_at for chart #{axis} with crosses:" }, unused.call(value_axis: both, secondary_value_axis: both, category_axis: both, series: [{}, { secondary_axis: true }]))
     [{ crosses: :max }, { crosses_at: 5 }, { crosses: nil, crosses_at: 5 }, { crosses: :max, crosses_at: nil }].each { |axis| assert_equal([], unused.call(value_axis: axis, category_axis: axis)) }
   end
 

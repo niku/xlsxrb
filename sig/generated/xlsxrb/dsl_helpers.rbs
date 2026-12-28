@@ -2423,14 +2423,20 @@ module Xlsxrb
     def self.warn_chart_values: (Hash[Symbol, untyped] chart) -> void
 
     # Warns for each keyword of a chart that its type, or another keyword, leaves nothing to write
-    # for: the axes of a pie chart, a series axis without a surface, units of days without a date
-    # axis, the labels of categories on the axis of a scatter chart, which has numbers. What Excel ignores in a file is written, and not a part of this.
+    # for: the axes of a pie chart, a series axis without a surface, a value axis that no series
+    # is drawn on, units of days without a date axis, the labels of categories on the axis of a scatter chart, which has numbers. What Excel ignores in a file is written, and not a part of this.
     #
     # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
     # @return [void]
     # @api private
     # : (Hash[Symbol, untyped] chart) -> void
     def self.warn_unused_chart_keywords: (Hash[Symbol, untyped] chart) -> void
+
+    # Warns for the value axis of a chart that none of its series with axes, at least one, is drawn on.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] chart, Array[Hash[Symbol, untyped]] series) -> void
+    def self.warn_unused_value_axis: (Hash[Symbol, untyped] chart, Array[Hash[Symbol, untyped]] series) -> void
 
     # Returns what the keyword +key+ of a chart part takes when +value+ is not that, or nil.
     #

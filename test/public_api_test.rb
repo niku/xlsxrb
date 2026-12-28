@@ -3342,6 +3342,44 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "a chart has only the value axes that its series are drawn on" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    data = { categories: "S!$A$1:$A$3", values: "S!$A$1:$A$3" }
+    second = { **data, secondary_axis: true }
+    axes = { value_axis: { title: "Left" }, secondary_value_axis: { title: "Right" } }
+    left = [%w[catAx 1 2], %w[valAx 2 1]]
+    right = [%w[catAx 1 3], %w[valAx 3 1]]
+    [
+      [:line, [data], left, "Left", /secondary_value_axis for chart without a series with secondary_axis: true/],
+      [:line, [second, second], right, "Right", /value_axis for chart whose series all have secondary_axis: true/],
+      [:scatter, [second], [%w[valAx 1 3], %w[valAx 3 1]], "Right", /value_axis for chart whose series all have secondary_axis: true/],
+      [:combo, [{ **data, type: :pie }, { **second, type: :line }], right, "Right", /value_axis for chart whose series all have secondary_axis: true/]
+    ].each do |type, series, written_axes, title, warning|
+      definition = lambda do |w|
+        w.sheet("S") do |s|
+          3.times { |i| s.row([i]) }
+          s.chart(type, series: series, **axes)
+        end
+      end
+      bytes = nil
+      warnings = capture_warnings { bytes = [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)] }
+      assert_equal(2, warnings.lines.size)
+      warnings.each_line { |line| assert_match(warning, line) }
+      parts = bytes.map { |data_of_file| chart_part(data_of_file) }
+      # A stream has no cells to keep a copy of in the series, which come first.
+      assert_equal(*parts.map { |part| part[%r{</c:\w+Chart><c:\w+Ax>.*}] })
+      assert_equal(written_axes, parts.first.scan(%r{<c:(\w+Ax)><c:axId val="(\d)"/>.*?<c:crossAx val="(\d)"/>}))
+      loaded = Xlsxrb.load(StringIO.new(bytes.first))
+      assert_equal(title, loaded.sheet("S").charts.first.value_axis[:title])
+      assert_nil(loaded.sheet("S").charts.first.secondary_value_axis)
+      again = chart_part(Xlsxrb.write(loaded))
+      assert_equal(%w[1 2], again.scan(%r{<c:\w+Ax><c:axId val="(\d)"/>}).flatten)
+      assert_equal(parts.first[/<c:axPos val="[lr]"/], again[/<c:axPos val="[lr]"/])
+      assert_equal(parts.first.scan('<c:crosses val="max"/>'), again.scan('<c:crosses val="max"/>'))
+    end
+  end
+
   test "a loaded chart whose value axis has the id 3 has no secondary axis" do
     axes = "#{chart_axis("catAx", 1, 3, "b")}#{chart_axis("valAx", 3, 1, "l", chart_axis_title("V"))}"
     chart = Xlsxrb.load(StringIO.new(workbook_with_chart("<c:plotArea>#{chart_group("barChart", "", "A", [1, 3])}#{axes}</c:plotArea>"))).sheet("S").charts.first
