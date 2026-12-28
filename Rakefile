@@ -1327,8 +1327,14 @@ namespace :mutant do
         shard: 2,
         subjects: [
           "Xlsxrb::NumberFormatter._format_type_for",
-          "Xlsxrb::NumberFormatter.split_sections",
-          "Xlsxrb::NumberFormatter.elapsed_time_format?"
+          "Xlsxrb::NumberFormatter.date_section?",
+          "Xlsxrb::NumberFormatter.format_text",
+          "Xlsxrb::NumberFormatter.format_number",
+          "Xlsxrb::NumberFormatter.digits_text",
+          "Xlsxrb::NumberFormatter.ratio_text",
+          "Xlsxrb::NumberFormatter.serial_number",
+          "Xlsxrb::NumberFormatter.format_date",
+          "Xlsxrb::NumberFormatter.padded"
         ]
       }
     ]

@@ -21,14 +21,54 @@ module Xlsxrb
     # cost of formatting grows with the code, for every cell that uses it.
     MAX_FORMAT_CODE_LENGTH = 1024
 
-    # Stands for a literal "%" while a date format code is converted to a strftime pattern.
-    LITERAL_PERCENT = "\x01"
-    # Stands for quoted or backslash-escaped literal text during date/elapsed format parsing.
-    LITERAL_PLACEHOLDER = "\x02"
-    private_constant :LITERAL_PERCENT, :LITERAL_PLACEHOLDER
+    # How many parsed format codes a fiber keeps.
+    MAX_PARSED_CODES = 100
+    private_constant :MAX_PARSED_CODES
+
+    # What a format code is made of: quoted text, a character after a backslash, "_" (a space as wide as
+    # the next character), or "*" (the next character fills the column), brackets, the names of
+    # date parts, and single characters.
+    TOKEN_RE = %r{"[^"]*"?|[\\_*].|\[[^\]]*\]|general|am/pm|a/p|e[+-]|y+|m+|d+|h+|s+|g+|e+|a{3,}|.}im
+    # A section applies to the numbers that a condition such as [>=100] names.
+    CONDITION_RE = /\A\[(<=|>=|<>|<|>|=)(-?\d+(?:\.\d+)?)\]\z/
+    ELAPSED_RE = /\A\[(h+|m+|s+)\]\z/i
+    GENERAL_RE = /\A\s*(?:general\s*)?\z/i
+    CURRENCY_RE = /\A\[\$([^\]-]+)/
+    OPERATORS = { "<=" => :<=, ">=" => :>=, "<>" => :!=, "<" => :<, ">" => :>, "=" => :== }.freeze
+    # A section of a format code: its elements, each a kind and its text, and its condition.
+    Section = Struct.new(:elements, :operator, :limit)
+    # The eras of the Japanese calendar, the latest first: the first day as digits (yyyymmdd), the names, and the year before the first.
+    ERAS = [
+      [20_190_501, "R", "令", "令和", 2018],
+      [19_890_108, "H", "平", "平成", 1988],
+      [19_261_225, "S", "昭", "昭和", 1925],
+      [19_120_730, "T", "大", "大正", 1911],
+      [18_680_125, "M", "明", "明治", 1867]
+    ].map(&:freeze).freeze
+    JAPANESE_WEEKDAYS = %w[日 月 火 水 木 金 土].freeze
+    DAY_SECONDS = 86_400
+    private_constant :TOKEN_RE, :CONDITION_RE, :ELAPSED_RE, :GENERAL_RE, :CURRENCY_RE, :OPERATORS, :Section, :ERAS, :JAPANESE_WEEKDAYS, :DAY_SECONDS
 
     class << self
-      # Formats a cell value according to an Excel format code string.
+      # Formats a cell value according to an Excel format code string, as the text that Excel shows in a
+      # cell. The result has no spaces at its ends, which a format code uses to align a column, and
+      # no color: +[Red]+ and the like are left out.
+      #
+      # It differs from Excel in these:
+      #
+      # - An Integer keeps all its digits, and so does a whole number in the General format, where Excel
+      #   keeps 15 digits, and changes to an exponent from 12 digits in the General format.
+      # - The names of months and weekdays are English (+mmm+, +ddd+), or Japanese (+aaa+, and the eras
+      #   of +ggge+), whatever locale the format code names.
+      # - The days of January and February 1900 are those of the calendar, and not of Excel, which has
+      #   a February 29 in that year.
+      # - A value that Excel fills the cell with "#" for, such as a negative date, is shown in the General
+      #   format.
+      #
+      # @example
+      #   Xlsxrb::NumberFormatter.format(-1234.5, "#,##0.00;[Red](#,##0.00)") #=> "(1,234.50)"
+      #   Xlsxrb::NumberFormatter.format(1_234_567, '0.0,,"M"')              #=> "1.2M"
+      #   Xlsxrb::NumberFormatter.format(45_292, "d-mmm-yy")                 #=> "1-Jan-24"
       #
       # @param value [Object, nil] The cell's raw or typed value.
       # @param format_code [String, nil] Excel format code pattern.
@@ -43,36 +83,23 @@ module Xlsxrb
         # Infinity and NaN, from values such as 1e999, have no date or digits to format.
         return value.to_s if value.is_a?(Float) && !value.finite?
 
-        code = format_code.to_s.strip
-        return default_format(value) if code.empty? || code.casecmp("general").zero? || code.length > MAX_FORMAT_CODE_LENGTH
+        code = format_code.to_s
+        return default_format(value) if code.length > MAX_FORMAT_CODE_LENGTH || code.match?(GENERAL_RE)
 
-        return format_datetime_or_elapsed(value, code, date1904: date1904) if value.is_a?(Date) || value.is_a?(DateTime) || value.is_a?(Time)
+        sections, text_section = parsed_code(code)
+        dated = value.is_a?(Date) || value.is_a?(Time)
+        return format_text(value.to_s, text_section) unless dated || value.is_a?(Numeric)
 
-        if value.is_a?(Numeric) && date_format?(code)
-          return value.negative? ? default_format(value) : format_elapsed_time(value.to_f, code) if elapsed_time_format?(code)
+        number = dated ? serial_number(value, date1904) : value
+        section, unsigned = pick_section(sections, number || 1)
+        return default_format(value) unless section
 
-          dt = begin
-            if value.is_a?(Float) && (value % 1).positive?
-              Ooxml::Utils.serial_to_datetime(value, date1904: date1904)
-            else
-              Ooxml::Utils.serial_to_date(value.to_i, date1904: date1904)
-            end
-          rescue ArgumentError, RangeError
-            # A serial number outside the dates Excel supports.
-            nil
-          end
-          return dt ? format_datetime(dt, code) : default_format(value)
-        end
-
-        return format_number(value, code) if value.is_a?(Numeric)
-
-        if code.include?("@")
-          sections = split_sections(code)
-          pattern = sections[3] || sections[0]
-          pattern.gsub("@", value.to_s)
-        else
-          value.to_s
-        end
+        text = if date_section?(section.elements)
+                 format_date(value, number, section.elements, date1904)
+               else
+                 number ? format_number(number, section.elements, unsigned) : value.to_s
+               end
+        text.strip.encode(Encoding::UTF_8)
       end
 
       # The format code of a style index, from an {Elements::Styles} or a parsed styles Hash.
@@ -216,232 +243,446 @@ module Xlsxrb
 
       private
 
+      # The General format, whose numbers have up to 11 characters without the sign.
       def default_format(value)
-        if value.is_a?(Float) && value.finite?
-          value == value.to_i ? value.to_i.to_s : value.to_s
-        else
-          value.to_s
+        return value.to_s if value.is_a?(Integer) || !value.is_a?(Numeric)
+
+        value = value.to_f
+        number = value.abs
+        return value.to_i.to_s if number < 1e16 && value == value.to_i
+
+        digits = if number.round >= 100_000_000_000 || (number < 0.0001 && number.round(9) != number)
+                   Kernel.format("%.5E", number).sub(/\.?0+E/, "E")
+                 else
+                   Kernel.format("%.*f", [10 - number.to_i.to_s.size, 0].max, number).sub(/(\.\d*?)0+\z/, "\\1").delete_suffix(".")
+                 end
+        value.negative? ? "-#{digits}" : digits
+      end
+
+      # Returns the sections of a format code for numbers, and the one for text or nil. A workbook has few
+      # format codes for many cells, so each fiber keeps those it has parsed, up to MAX_PARSED_CODES.
+      def parsed_code(code)
+        parsed = Thread.current[:xlsxrb_parsed_format_codes] ||= {}
+        parsed.fetch(code) do
+          sections = parse_sections(code)
+          text_section = sections.pop if sections.size > 3 || sections.last.elements.any? { |kind, _| kind.equal?(:value) }
+          parsed.clear if parsed.size >= MAX_PARSED_CODES
+          parsed[code] = [sections, text_section]
         end
       end
 
-      def split_sections(code)
-        sections = []
-        current = String.new(encoding: code.encoding)
-        in_quotes = false
-        code.each_char do |ch|
-          if ch == "\""
-            in_quotes = !in_quotes
-            current << ch
-          elsif ch == ";" && !in_quotes
-            sections << current
-            current = String.new(encoding: code.encoding)
-          else
-            current << ch
+      # Returns the sections of a format code, up to the four that Excel reads.
+      def parse_sections(code)
+        sections = [Section.new([])]
+        code.scan(TOKEN_RE) do |token|
+          if token == ";"
+            break if sections.size == 4
+
+            sections << Section.new([])
+          elsif (condition = CONDITION_RE.match(token))
+            sections.last.operator = OPERATORS[condition[1]]
+            sections.last.limit = condition[2].to_r
+          elsif (element = parse_element(token))
+            sections.last.elements << element
           end
         end
-        sections << current
+        sections
       end
 
-      def format_number(value, code)
-        sections = split_sections(code)
-        if sections.size == 1
-          pattern = sections[0]
-          is_negative = value.negative?
-          num = value.abs
-        elsif sections.size >= 2
-          if value.negative?
-            pattern = sections[1]
-            is_negative = false
-            num = value.abs
-          elsif value.zero? && sections.size >= 3
-            pattern = sections[2]
-            is_negative = false
-            num = 0
-          else
-            pattern = sections[0]
-            is_negative = false
-            num = value
+      # Returns the kind and the text of an element, or nil for what is not shown, such as a color.
+      def parse_element(token)
+        case token[0]
+        when "\"" then [:text, token.delete("\"")]
+        when "\\" then [:text, token[1] || token]
+        when "_" then [:space, " "]
+        when "*" then nil
+        when "[" then parse_brackets(token)
+        when "0", "#", "?" then [:digit, token]
+        when "." then [:point, token]
+        when "," then [:comma, token]
+        when "%" then [:percent, token]
+        when "/" then [:slash, token]
+        when "@" then [:value, token]
+        else [parse_letters(token), token]
+        end
+      end
+
+      def parse_brackets(token)
+        if ELAPSED_RE.match?(token)
+          [:elapsed, token[1..-2]]
+        elsif (currency = CURRENCY_RE.match(token))
+          [:text, currency[1]]
+        elsif token == "["
+          [:text, token]
+        end
+      end
+
+      def parse_letters(token)
+        case token
+        when /\Ageneral\z/i then :general
+        when /\Ae[+-]\z/i then :exponent
+        when /\A[ymdhs]/i, %r{\Aa(?:aa|m?/)}i then :date
+        when /\A[ge]/i then :era
+        else :text
+        end
+      end
+
+      # Whether the elements show a date or a time. The letters of an era are text next to digits.
+      def date_section?(elements)
+        kinds = elements.map(&:first)
+        kinds.intersect?(%i[date elapsed]) || (kinds.include?(:era) && !kinds.include?(:digit))
+      end
+
+      def format_text(text, section)
+        return text unless section
+
+        section.elements.map { |kind, shown| kind.equal?(:value) ? text : (shown unless kind.equal?(:space)) }.join
+      end
+
+      # Returns the section that applies to +number+, or nothing, and whether the section stands for negative
+      # numbers, so that it shows the sign itself.
+      def pick_section(sections, number)
+        return if sections.empty?
+
+        rules = section_rules(sections)
+        index = rules.index { |operator, limit| operator.nil? || number.public_send(operator, limit) }
+        return unless index
+
+        operator, limit = rules[index]
+        [sections[index], operator ? negative_only?(operator, limit) : negative_rest?(rules.first, index)]
+      end
+
+      # Returns the condition of each section: its own, or the one that its position stands for. The last one,
+      # which has none, is the third section, if there is one.
+      def section_rules(sections)
+        first, second = sections
+        return [[first.operator, first.limit]] if sections.size == 1
+
+        implied = sections.size == 2 && !second.operator ? :>= : :>
+        rules = [first.operator ? [first.operator, first.limit] : [implied, 0]]
+        rules << (second.operator || sections.size == 2 ? [second.operator, second.limit] : [:<, 0])
+        rules << [nil, nil]
+      end
+
+      def negative_only?(operator, limit)
+        case operator
+        when :< then limit <= 0
+        when :<=, :== then limit.negative?
+        else false
+        end
+      end
+
+      # Whether a second section without a condition takes what the first one leaves of the negative numbers.
+      def negative_rest?(rule, index)
+        operator, limit = rule
+        index == 1 && !%i[== !=].include?(operator) && limit <= 0
+      end
+
+      def format_number(value, elements, unsigned)
+        number = exact_number(value)
+        body, shown = if elements.any? { |kind, _| kind.equal?(:general) }
+                        [general_text(value.abs, elements), number]
+                      else
+                        digits_text(number, elements)
+                      end
+        value.negative? && !unsigned && !shown.zero? ? "-#{body}" : body
+      end
+
+      # Returns the number without its sign as Excel holds it, with 15 digits, in decimal: 1.005 is less
+      # than that as a Float, and would round down. An Integer keeps its digits.
+      def exact_number(value)
+        value.is_a?(Float) ? Kernel.format("%.14e", value.abs).to_r : value.abs.to_r
+      end
+
+      def general_text(value, elements)
+        elements.map { |kind, text| kind.equal?(:general) ? default_format(value) : text }.join
+      end
+
+      # Returns the text of the elements for +number+, and the number as it is shown, after rounding.
+      def digits_text(number, elements)
+        elements, scale, thousands = scale_elements(elements)
+        number *= scale
+        slash = fraction_index(elements)
+        return fraction_text(number, elements, slash, thousands) if slash
+
+        exponent = elements.index { |kind, _| kind.equal?(:exponent) }
+        return exponent_text(number, elements, exponent, thousands) if exponent
+
+        decimal_text(number, elements, thousands)
+      end
+
+      # Returns the elements without their commas, what the percent signs and the commas after the last
+      # digit multiply the number by, and whether a comma between digits asks for separators.
+      def scale_elements(elements)
+        scale = 100r**elements.count { |kind, _| kind.equal?(:percent) }
+        thousands = false
+        kept = elements.each_with_index.filter_map do |element, index|
+          next element unless element.first.equal?(:comma)
+
+          if elements.first(index).any? { |kind, _| kind.equal?(:digit) }
+            following = elements.drop(index + 1).find { |kind, _| %i[digit point].include?(kind) }
+            following&.first.equal?(:digit) ? thousands = true : scale /= 1000
           end
+          nil
         end
-
-        return (is_negative ? "-#{num}" : num.to_s) if pattern == "@"
-
-        format_single_number(num, pattern, is_negative)
+        [kept, scale, thousands]
       end
 
-      def format_single_number(num, pattern, is_neg)
-        clean = pattern.strip
-        prefix = ""
-        suffix = ""
-
-        if clean =~ /\A\\-/ || clean =~ /\A-/
-          prefix = "-"
-          clean = clean.sub(/\A\\-/, "").sub(/\A-/, "")
-        end
-
-        clean = clean.gsub(/_[-_()€$]/, "").gsub(/\* */, "").gsub("\\ ", "").gsub(/"[^"]*"/, "").strip if clean.include?("_-") || clean.include?("*-") || clean.include?("* ")
-
-        case clean
-        when /\A(\[Red\])?\((.*)\)\z/
-          prefix = "#{::Regexp.last_match(1)}("
-          suffix = ")"
-          clean = ::Regexp.last_match(2)
-        when /\A"([^"]+)"(.*)\z/, /\A\[\$([^\]-]+)[^\]]*\]\s*(.*)\z/, /\A([$€£¥])(.*)\z/
-          prefix = ::Regexp.last_match(1)
-          clean = ::Regexp.last_match(2)
-        end
-
-        if clean =~ /0\.0+E\+00/i
-          dec = clean[/0\.(0+)E/i, 1].size
-          formatted = Kernel.format("%.#{dec}E", num)
-          return "#{prefix}#{formatted}#{suffix}"
-        elsif clean =~ /##0\.0+E\+0/i
-          dec = clean[/##0\.(0+)E/i, 1].size
-          formatted = Kernel.format("%.#{dec}E", num)
-          return "#{prefix}#{formatted}#{suffix}"
-        end
-
-        if clean.end_with?("%")
-          clean = clean.sub(/%+\z/, "")
-          suffix = "%#{suffix}"
-          num = num.to_f * 100
-        end
-
-        if clean =~ /\A(0+)\z/
-          zeros = ::Regexp.last_match(1).size
-          formatted = Kernel.format("%0#{zeros}d", num.round)
-          return "#{"-" if is_neg}#{prefix}#{formatted}#{suffix}"
-        end
-
-        decimals = 0
-        decimals = ::Regexp.last_match(1).size if clean =~ /\.(0+)/
-
-        has_commas = clean.include?(",")
-
-        str = Kernel.format("%.#{decimals}f", num)
-        if has_commas
-          parts = str.split(".")
-          parts[0] = parts[0].reverse.gsub(/(\d{3})(?=\d)/, "\\1,").reverse
-          str = parts.join(".")
-        end
-
-        "#{"-" if is_neg}#{prefix}#{str}#{suffix}"
+      def decimal_text(number, elements, thousands)
+        point = elements.index { |kind, _| kind.equal?(:point) } || elements.size
+        decimals = elements.drop(point).filter_map { |kind, text| text if kind.equal?(:digit) }
+        shown = elements.any? { |kind, _| kind.equal?(:digit) } ? number.round(decimals.size) : number
+        whole, rest = shown.divmod(1)
+        whole = whole.zero? ? "" : whole.to_s
+        before = elements.first(point)
+        # Without a place for them, the digits of the whole number come before the point.
+        before += [[:digit, "#"]] if point < elements.size && before.none? { |kind, _| kind.equal?(:digit) }
+        [whole_text(whole, before, thousands) + decimals_text((rest * (10**decimals.size)).to_i.to_s.rjust(decimals.size, "0"), elements.drop(point), decimals), shown]
       end
 
-      def format_datetime_or_elapsed(value, format_code, date1904: false)
-        if elapsed_time_format?(format_code)
-          serial = if value.is_a?(DateTime) || value.is_a?(Time)
-                     Ooxml::Utils.datetime_to_serial(value, date1904: date1904)
-                   else
-                     Ooxml::Utils.date_to_serial(value, date1904: date1904)
-                   end
-          return format_elapsed_time(serial.to_f, format_code)
-        end
+      # Puts the digits of a whole number, from the last one, in the places that the elements have for them.
+      # The first place takes all that are left.
+      def whole_text(digits, elements, thousands)
+        places = elements.count { |kind, _| kind.equal?(:digit) }
+        digits = digits.rjust(places, "\0")
+        left = digits.size
+        elements.each_with_object(+"") do |(kind, text), shown|
+          next shown << text unless kind.equal?(:digit)
 
-        format_datetime(value, format_code)
+          while left >= places
+            left -= 1
+            shown << place_text(digits[-left - 1], text, thousands ? left : 0)
+          end
+          places -= 1
+        end
+      end
+
+      # Returns a digit, or what the place +text+ shows without one, and the separator after it. +left+ is how
+      # many places there are to its right in a number with separators, and 0 in one without.
+      def place_text(digit, text, left)
+        shown = digit == "\0" ? { "0" => "0", "?" => " " }.fetch(text, "") : digit
+        return shown if left.zero? || (left % 3).positive? || shown.empty?
+
+        shown + (shown == " " ? " " : ",")
+      end
+
+      # Puts the decimals in their places. Zeros at the end show only in the places of a "0".
+      def decimals_text(digits, elements, places)
+        last = places.each_index.select { |index| places[index] == "0" || digits[index] != "0" }.last || -1
+        position = -1
+        elements.map do |kind, text|
+          next text unless kind.equal?(:digit)
+
+          position += 1
+          next digits[position] if position <= last
+
+          text == "?" ? " " : ""
+        end.join
+      end
+
+      def exponent_text(number, elements, index, thousands)
+        mantissa = elements.first(index)
+        point = mantissa.index { |kind, _| kind.equal?(:point) } || index
+        places = mantissa.first(point).count { |kind, _| kind.equal?(:digit) }
+        decimals = mantissa.drop(point).count { |kind, _| kind.equal?(:digit) }
+        exponent = number.zero? ? 0 : power_of_ten(number, places, decimals)
+        shown = number / (10r**exponent)
+        # Excel fills the places before the point of zero.
+        mantissa = mantissa.first(point).map { |kind, text| [kind, kind.equal?(:digit) ? "0" : text] } + mantissa.drop(point) if number.zero?
+        sign = exponent.negative? ? "-" : elements[index].last[1].delete("-")
+        text = decimal_text(shown, mantissa, thousands).first + elements[index].last[0] + sign
+        [text + whole_text(exponent.zero? ? "" : exponent.abs.to_s, elements.drop(index + 1), false), number]
+      end
+
+      # Returns the exponent that leaves up to +places+ digits before the point: a multiple of +places+.
+      def power_of_ten(number, places, decimals)
+        exponent = number.numerator.to_s.size - number.denominator.to_s.size
+        exponent -= 1 if number < 10r**exponent
+        step = [places, 1].max
+        exponent -= exponent % step
+        exponent += 1 if places.zero?
+        rounded = (number / (10r**exponent)).round(decimals)
+        rounded >= 10**places ? exponent + step : exponent
+      end
+
+      # Returns the index of the slash of a fraction, which is between the places of two numbers.
+      def fraction_index(elements)
+        elements.each_index.find do |index|
+          elements[index].first.equal?(:slash) && index.positive? && elements[index - 1].first.equal?(:digit) && elements[index + 1]&.last&.match?(/\A[0-9#?]\z/)
+        end
+      end
+
+      def fraction_text(number, elements, slash, thousands)
+        numerator = elements.first(slash).reverse.take_while { |kind, _| kind.equal?(:digit) }.reverse
+        denominator = elements.drop(slash + 1).take_while { |_, text| text.match?(/\A[0-9#?]\z/) }
+        before = elements.first(slash - numerator.size)
+        after = elements.drop(slash + 1 + denominator.size).map(&:last).join
+        over, under = nearest_fraction(number, denominator.map(&:last).join)
+        shown = Rational(over, under)
+        whole_places = before.rindex { |kind, _| kind.equal?(:digit) }
+        return [whole_text("", before, false) + ratio_text(over, under, numerator, denominator) + after, shown] unless whole_places
+
+        whole, over = over.divmod(under)
+        lead = before.first(whole_places + 1)
+        between = before.drop(whole_places + 1).map(&:last).join
+        if over.zero?
+          blank = " " * (between.size + numerator.size + 1 + denominator.size)
+          return [whole_text(whole.to_s, lead, thousands) + blank + after, shown]
+        end
+        [whole_text(whole.zero? ? "" : whole.to_s, lead, thousands) + between + ratio_text(over, under, numerator, denominator) + after, shown]
+      end
+
+      def ratio_text(over, under, numerator, denominator)
+        under = under.to_s
+        padding = denominator.drop(under.size).map(&:last)
+        under = under.rjust(under.size + padding.count("0"), "0") + (" " * padding.count("?"))
+        "#{whole_text(over.to_s, numerator, false)}/#{under}"
+      end
+
+      # Returns the numerator and the denominator of the fraction that Excel shows for +number+: over
+      # the number that the format code has, or the last convergent of the continued fraction, in
+      # floating point, whose denominator fits in the places.
+      def nearest_fraction(number, places)
+        return [(number * places.to_i).round, places.to_i] if places.match?(/[1-9]/)
+
+        limit = 10**places.size
+        rest = number.to_f
+        over = 1
+        under = previous_over = 0
+        previous_under = 1
+        loop do
+          part = rest.floor
+          following = (part * under) + previous_under
+          break if following >= limit
+
+          over, previous_over = [(part * over) + previous_over, over]
+          previous_under = under
+          under = following
+          break if rest - part < 1e-9
+
+          rest = 1 / (rest - part)
+        end
+        [over, under]
+      end
+
+      # Returns the serial number of a date or a time, or nil for one that Excel has none for.
+      def serial_number(value, date1904)
+        value.respond_to?(:hour) ? Ooxml::Utils.datetime_to_serial(value, date1904: date1904) : Ooxml::Utils.date_to_serial(value, date1904: date1904)
       rescue ArgumentError, RangeError
-        format_datetime(value, format_code)
+        nil
       end
 
-      def format_datetime(datetime, format_code)
-        strftime_pattern = excel_to_strftime(format_code)
-        datetime.strftime(strftime_pattern)
-      rescue StandardError
-        datetime.strftime("%Y-%m-%d %H:%M:%S")
+      def format_date(value, serial, elements, date1904)
+        scale = 10**fraction_digits(elements)
+        date, units, days = split_date(value, serial, scale, date1904)
+        return default_format(value) unless date
+
+        seconds, fraction = units.divmod(scale)
+        clock = { "h" => seconds / 3600, "m" => seconds / 60 % 60, "s" => seconds % 60 }
+        date_text(elements, date, clock, (days * DAY_SECONDS) + seconds, Kernel.format("%0*d", scale.to_s.size - 1, fraction))
       end
 
-      def extract_date_literals(format_code)
-        raw = (split_sections(format_code).first || format_code).delete(LITERAL_PERCENT + LITERAL_PLACEHOLDER)
-        literals = []
-        code = raw.gsub(/"([^"]*)"|\\(.)/) do
-          literals << (Regexp.last_match(1) || Regexp.last_match(2))
-          LITERAL_PLACEHOLDER
-        end
-        code.gsub!(/\[(?!(?:h+|m+|s+)\])[^\]]*\]/i, "")
-        [code, literals]
+      # Returns how many decimals the seconds have, up to the three that Excel shows.
+      def fraction_digits(elements)
+        after_point = elements.drop_while { |kind, _| !kind.equal?(:point) }.drop(1)
+        [after_point.take_while { |element| element == [:digit, "0"] }.size, 3].min
       end
 
-      def elapsed_time_format?(format_code)
-        extract_date_literals(format_code).first.match?(/\[(?:h+|m+|s+)\]/i)
-      end
-
-      def format_elapsed_time(serial, format_code)
-        code, literals = extract_date_literals(format_code)
-        frac_match = code.match(/\.0+(?!\d)/)
-        frac_digits = frac_match ? (frac_match[0].length - 1).clamp(0, 3) : 0
-        scale = 10**frac_digits
-        total_scaled = (serial * 86_400.0 * scale).round
-        whole_seconds, frac_part = total_scaled.divmod(scale)
-
-        case code
-        when /\[h+\]/i
-          total_hours, rem_after_hours = whole_seconds.divmod(3_600)
-          rem_minutes, rem_seconds = rem_after_hours.divmod(60)
-          code.gsub!(/\[h+\]/i) { |tok| Kernel.format("%0#{tok.length - 2}d", total_hours) }
-          code.gsub!(/mm/i) { Kernel.format("%02d", rem_minutes) }
-          code.gsub!(/m/i) { rem_minutes.to_s }
-          code.gsub!(/ss/i) { Kernel.format("%02d", rem_seconds) }
-          code.gsub!(/s/i) { rem_seconds.to_s }
-        when /\[m+\]/i
-          total_minutes, rem_seconds = whole_seconds.divmod(60)
-          code.gsub!(/\[m+\]/i) { |tok| Kernel.format("%0#{tok.length - 2}d", total_minutes) }
-          code.gsub!(/ss/i) { Kernel.format("%02d", rem_seconds) }
-          code.gsub!(/s/i) { rem_seconds.to_s }
-        when /\[s+\]/i
-          code.gsub!(/\[s+\]/i) { |tok| Kernel.format("%0#{tok.length - 2}d", whole_seconds) }
-        end
-
-        code.sub!(/\.0+/, ".#{Kernel.format("%0#{frac_digits}d", frac_part)}") if frac_digits.positive?
-        code.gsub!(LITERAL_PLACEHOLDER) { literals.shift.to_s }
-        code
-      end
-
-      def excel_to_strftime(format_code)
-        # A "%" in the format code is literal text. Left as is, it would be read by strftime
-        # as a directive, and "%999999d" asks for a field of 999,999 characters.
-        code, literals = extract_date_literals(format_code)
-        code.gsub!("%", LITERAL_PERCENT)
-
-        code.gsub!(%r{am/pm}i, "%p")
-        code.gsub!(%r{a/p}i, "%p")
-
-        code.gsub!(/(h+[:\s#{LITERAL_PLACEHOLDER}]+)(mm)/i, "\\1%M")
-        code.gsub!(/(h+[:\s#{LITERAL_PLACEHOLDER}]+)(m)(?!%)/i, "\\1%-M")
-        code.gsub!(/(mm)([:\s#{LITERAL_PLACEHOLDER}]*s+)/i, "%M\\2")
-        code.gsub!(/(?<!%)(m)([:\s#{LITERAL_PLACEHOLDER}]*s+)/i, "%-M\\2")
-
-        code.gsub!(/ss/i, "%S")
-        code.gsub!(/(?<!%)(?<!%-)s/i, "%-S")
-
-        code.gsub!("000", "%3N")
-        code.gsub!("00", "%2N")
-        code.gsub!("0", "%1N")
-
-        code.gsub!(/mmmm/i, "%B")
-        code.gsub!(/mmm/i, "%^b")
-        code.gsub!(/mm/i, "%m")
-        code.gsub!(/(?<!%)(?<!%-)(?<![a-zA-Z])m(?![a-zA-Z])/i, "%-m")
-
-        if code.include?("%p")
-          code.gsub!(/hh/i, "%I")
-          code.gsub!(/(?<!%)h/i, "%-l")
+      # Returns the date of a value, the time of day in seconds times +scale+, rounded as Excel does, and the
+      # days of the serial number. It is nil for a number that is outside the dates of Excel.
+      def split_date(value, serial, scale, date1904)
+        if value.is_a?(Numeric)
+          days, units = (value * DAY_SECONDS * scale).round.divmod(DAY_SECONDS * scale)
+          [Ooxml::Utils.serial_to_date(days, date1904: date1904), units, days]
+        elsif value.respond_to?(:hour)
+          fraction = value.is_a?(Time) ? value.subsec : value.sec_fraction
+          days, units = (((value.hour * 3600) + (value.min * 60) + value.sec + fraction) * scale).round.divmod(DAY_SECONDS * scale)
+          [value.to_date + days, units, serial.to_i + days]
         else
-          code.gsub!(/hh/i, "%H")
-          code.gsub!(/(?<!%)h/i, "%-k")
+          [value, 0, serial.to_i]
         end
+      rescue ArgumentError, RangeError
+        nil
+      end
 
-        code.gsub!(/dddd/i, "%A")
-        code.gsub!(/ddd/i, "%^a")
-        code.gsub!(/dd/i, "%d")
-        code.gsub!(/(?<!%)d/i, "%-d")
+      def date_text(elements, date, clock, elapsed, fraction)
+        half_day = elements.any? { |_, text| text.match?(%r{\Aa(?:m/pm|/p)\z}i) }
+        minutes = minute_indices(elements)
+        after_point = false
+        elements.each_with_index.map do |(kind, text), index|
+          digit = after_point && kind.equal?(:digit) && text == "0"
+          after_point = kind.equal?(:point) || digit
+          next fraction.slice!(0) || "0" if digit
 
-        code.gsub!(/yyyy/i, "%Y")
-        code.gsub!(/yy/i, "%y")
+          case kind
+          when :elapsed then padded(elapsed / { "h" => 3600, "m" => 60, "s" => 1 }.fetch(text[0].downcase), text)
+          when :era, :exponent then era_text(date, text)
+          when :date then minutes.include?(index) ? padded(clock["m"], text) : date_part(date, clock, text, half_day)
+          else text
+          end
+        end.join
+      end
 
-        code.gsub!(LITERAL_PLACEHOLDER) { literals.shift.to_s.gsub("%", "%%") }
-        code.gsub!(LITERAL_PERCENT, "%%")
+      # Returns the indices of the "m" and "mm" that are minutes: the first after an hour, or after seconds without
+      # minutes, and the one before seconds.
+      def minute_indices(elements)
+        parts = elements.each_index.select { |index| %i[date elapsed].include?(elements[index].first) }
+        waiting = found = false
+        parts.each_with_index.filter_map do |index, position|
+          case elements[index].last
+          when /\Ah/i then waiting = true
+          when /\As/i then waiting ||= !found
+          when /\Amm?\z/i
+            following = parts[position + 1]
+            next unless elements[index].first.equal?(:date) && (waiting || (following && elements[following].last.match?(/\As/i)))
 
-        code
+            waiting = false
+            found = true
+            next index
+          end
+          nil
+        end
+      end
+
+      def padded(number, text)
+        number.to_s.rjust(text.size, "0")
+      end
+
+      def date_part(date, clock, text, half_day)
+        case text[0].downcase
+        when "y" then text.size > 2 ? padded(date.year, "yyyy") : padded(date.year % 100, "yy")
+        when "m" then name_part(date.month, text, Date::ABBR_MONTHNAMES[date.month], Date::MONTHNAMES[date.month])
+        when "d" then name_part(date.day, text, Date::ABBR_DAYNAMES[date.wday], Date::DAYNAMES[date.wday])
+        when "h" then padded(half_day ? ((clock["h"] - 1) % 12) + 1 : clock["h"], text[0, 2])
+        when "s" then padded(clock["s"], text[0, 2])
+        else day_part(date, clock, text)
+        end
+      end
+
+      def name_part(number, text, short, long)
+        case text.size
+        when 1, 2 then padded(number, text)
+        when 3 then short
+        when 5 then text.start_with?("m", "M") ? long[0] : long
+        else long
+        end
+      end
+
+      # Returns the half of the day, as AM/PM and A/P are written, or the weekday in Japanese.
+      def day_part(date, clock, text)
+        if text.include?("/")
+          text.split("/")[clock["h"] / 12]
+        else
+          JAPANESE_WEEKDAYS[date.wday] + (text.size > 3 ? "曜日" : "")
+        end
+      end
+
+      def era_text(date, text)
+        day = (date.year * 10_000) + (date.month * 100) + date.day
+        era = ERAS.find { |first, *| day >= first } || ERAS.last
+        return era[[text.size, 3].min] if text.match?(/\Ag/i)
+
+        padded(date.year - era.last, text[/e+/i]) + text.delete("Ee")
       end
     end
   end

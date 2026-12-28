@@ -14,13 +14,63 @@ module Xlsxrb
     # cost of formatting grows with the code, for every cell that uses it.
     MAX_FORMAT_CODE_LENGTH: ::Integer
 
-    # Stands for a literal "%" while a date format code is converted to a strftime pattern.
-    LITERAL_PERCENT: ::String
+    # How many parsed format codes a fiber keeps.
+    MAX_PARSED_CODES: ::Integer
 
-    # Stands for quoted or backslash-escaped literal text during date/elapsed format parsing.
-    LITERAL_PLACEHOLDER: ::String
+    # What a format code is made of: quoted text, a character after a backslash, "_" (a space as wide as
+    # the next character), or "*" (the next character fills the column), brackets, the names of
+    # date parts, and single characters.
+    TOKEN_RE: ::Regexp
 
-    # Formats a cell value according to an Excel format code string.
+    # A section applies to the numbers that a condition such as [>=100] names.
+    CONDITION_RE: ::Regexp
+
+    ELAPSED_RE: ::Regexp
+
+    GENERAL_RE: ::Regexp
+
+    CURRENCY_RE: ::Regexp
+
+    OPERATORS: untyped
+
+    # A section of a format code: its elements, each a kind and its text, and its condition.
+    class Section < Struct[untyped]
+      attr_accessor elements(): untyped
+
+      attr_accessor operator(): untyped
+
+      attr_accessor limit(): untyped
+
+      def self.new: (?untyped elements, ?untyped operator, ?untyped limit) -> instance
+                  | (?elements: untyped, ?operator: untyped, ?limit: untyped) -> instance
+    end
+
+    # The eras of the Japanese calendar, the latest first: the first day as digits (yyyymmdd), the names, and the year before the first.
+    ERAS: untyped
+
+    JAPANESE_WEEKDAYS: untyped
+
+    DAY_SECONDS: ::Integer
+
+    # Formats a cell value according to an Excel format code string, as the text that Excel shows in a
+    # cell. The result has no spaces at its ends, which a format code uses to align a column, and
+    # no color: +[Red]+ and the like are left out.
+    #
+    # It differs from Excel in these:
+    #
+    # - An Integer keeps all its digits, and so does a whole number in the General format, where Excel
+    #   keeps 15 digits, and changes to an exponent from 12 digits in the General format.
+    # - The names of months and weekdays are English (+mmm+, +ddd+), or Japanese (+aaa+, and the eras
+    #   of +ggge+), whatever locale the format code names.
+    # - The days of January and February 1900 are those of the calendar, and not of Excel, which has
+    #   a February 29 in that year.
+    # - A value that Excel fills the cell with "#" for, such as a negative date, is shown in the General
+    #   format.
+    #
+    # @example
+    #   Xlsxrb::NumberFormatter.format(-1234.5, "#,##0.00;[Red](#,##0.00)") #=> "(1,234.50)"
+    #   Xlsxrb::NumberFormatter.format(1_234_567, '0.0,,"M"')              #=> "1.2M"
+    #   Xlsxrb::NumberFormatter.format(45_292, "d-mmm-yy")                 #=> "1-Jan-24"
     #
     # @param value [Object, nil] The cell's raw or typed value.
     # @param format_code [String, nil] Excel format code pattern.
@@ -85,24 +135,113 @@ module Xlsxrb
     # : (Integer? style_index, untyped styles) -> Symbol?
     def self._format_type_for: (Integer? style_index, untyped styles) -> Symbol?
 
+    # The General format, whose numbers have up to 11 characters without the sign.
     private def self.default_format: (untyped value) -> untyped
 
-    private def self.split_sections: (untyped code) -> untyped
+    # Returns the sections of a format code for numbers, and the one for text or nil. A workbook has few
+    # format codes for many cells, so each fiber keeps those it has parsed, up to MAX_PARSED_CODES.
+    private def self.parsed_code: (untyped code) -> untyped
 
-    private def self.format_number: (untyped value, untyped code) -> untyped
+    # Returns the sections of a format code, up to the four that Excel reads.
+    private def self.parse_sections: (untyped code) -> untyped
 
-    private def self.format_single_number: (untyped num, untyped pattern, untyped is_neg) -> untyped
+    # Returns the kind and the text of an element, or nil for what is not shown, such as a color.
+    private def self.parse_element: (untyped token) -> untyped
 
-    private def self.format_datetime_or_elapsed: (untyped value, untyped format_code, ?date1904: untyped) -> untyped
+    private def self.parse_brackets: (untyped token) -> untyped
 
-    private def self.format_datetime: (untyped datetime, untyped format_code) -> untyped
+    private def self.parse_letters: (untyped token) -> untyped
 
-    private def self.extract_date_literals: (untyped format_code) -> untyped
+    # Whether the elements show a date or a time. The letters of an era are text next to digits.
+    private def self.date_section?: (untyped elements) -> untyped
 
-    private def self.elapsed_time_format?: (untyped format_code) -> untyped
+    private def self.format_text: (untyped text, untyped section) -> untyped
 
-    private def self.format_elapsed_time: (untyped serial, untyped format_code) -> untyped
+    # Returns the section that applies to +number+, or nothing, and whether the section stands for negative
+    # numbers, so that it shows the sign itself.
+    private def self.pick_section: (untyped sections, untyped number) -> untyped
 
-    private def self.excel_to_strftime: (untyped format_code) -> untyped
+    # Returns the condition of each section: its own, or the one that its position stands for. The last one,
+    # which has none, is the third section, if there is one.
+    private def self.section_rules: (untyped sections) -> untyped
+
+    private def self.negative_only?: (untyped operator, untyped limit) -> untyped
+
+    # Whether a second section without a condition takes what the first one leaves of the negative numbers.
+    private def self.negative_rest?: (untyped rule, untyped index) -> untyped
+
+    private def self.format_number: (untyped value, untyped elements, untyped unsigned) -> untyped
+
+    # Returns the number without its sign as Excel holds it, with 15 digits, in decimal: 1.005 is less
+    # than that as a Float, and would round down. An Integer keeps its digits.
+    private def self.exact_number: (untyped value) -> untyped
+
+    private def self.general_text: (untyped value, untyped elements) -> untyped
+
+    # Returns the text of the elements for +number+, and the number as it is shown, after rounding.
+    private def self.digits_text: (untyped number, untyped elements) -> untyped
+
+    # Returns the elements without their commas, what the percent signs and the commas after the last
+    # digit multiply the number by, and whether a comma between digits asks for separators.
+    private def self.scale_elements: (untyped elements) -> untyped
+
+    private def self.decimal_text: (untyped number, untyped elements, untyped thousands) -> untyped
+
+    # Puts the digits of a whole number, from the last one, in the places that the elements have for them.
+    # The first place takes all that are left.
+    private def self.whole_text: (untyped digits, untyped elements, untyped thousands) -> untyped
+
+    # Returns a digit, or what the place +text+ shows without one, and the separator after it. +left+ is how
+    # many places there are to its right in a number with separators, and 0 in one without.
+    private def self.place_text: (untyped digit, untyped text, untyped left) -> untyped
+
+    # Puts the decimals in their places. Zeros at the end show only in the places of a "0".
+    private def self.decimals_text: (untyped digits, untyped elements, untyped places) -> untyped
+
+    private def self.exponent_text: (untyped number, untyped elements, untyped index, untyped thousands) -> untyped
+
+    # Returns the exponent that leaves up to +places+ digits before the point: a multiple of +places+.
+    private def self.power_of_ten: (untyped number, untyped places, untyped decimals) -> untyped
+
+    # Returns the index of the slash of a fraction, which is between the places of two numbers.
+    private def self.fraction_index: (untyped elements) -> untyped
+
+    private def self.fraction_text: (untyped number, untyped elements, untyped slash, untyped thousands) -> untyped
+
+    private def self.ratio_text: (untyped over, untyped under, untyped numerator, untyped denominator) -> untyped
+
+    # Returns the numerator and the denominator of the fraction that Excel shows for +number+: over
+    # the number that the format code has, or the last convergent of the continued fraction, in
+    # floating point, whose denominator fits in the places.
+    private def self.nearest_fraction: (untyped number, untyped places) -> untyped
+
+    # Returns the serial number of a date or a time, or nil for one that Excel has none for.
+    private def self.serial_number: (untyped value, untyped date1904) -> untyped
+
+    private def self.format_date: (untyped value, untyped serial, untyped elements, untyped date1904) -> untyped
+
+    # Returns how many decimals the seconds have, up to the three that Excel shows.
+    private def self.fraction_digits: (untyped elements) -> untyped
+
+    # Returns the date of a value, the time of day in seconds times +scale+, rounded as Excel does, and the
+    # days of the serial number. It is nil for a number that is outside the dates of Excel.
+    private def self.split_date: (untyped value, untyped serial, untyped scale, untyped date1904) -> untyped
+
+    private def self.date_text: (untyped elements, untyped date, untyped clock, untyped elapsed, untyped fraction) -> untyped
+
+    # Returns the indices of the "m" and "mm" that are minutes: the first after an hour, or after seconds without
+    # minutes, and the one before seconds.
+    private def self.minute_indices: (untyped elements) -> untyped
+
+    private def self.padded: (untyped number, untyped text) -> untyped
+
+    private def self.date_part: (untyped date, untyped clock, untyped text, untyped half_day) -> untyped
+
+    private def self.name_part: (untyped number, untyped text, untyped short, untyped long) -> untyped
+
+    # Returns the half of the day, as AM/PM and A/P are written, or the weekday in Japanese.
+    private def self.day_part: (untyped date, untyped clock, untyped text) -> untyped
+
+    private def self.era_text: (untyped date, untyped text) -> untyped
   end
 end
