@@ -171,6 +171,7 @@
 - Numeric character references in attributes, such as `&#10;` in the description that Excel gives an image, are read as their characters. They were read as text, and written back as `&amp;#10;`.
 - - `image(data, width_emu:, height_emu:)` without `to_column:` and `to_row:` draws the image in the given size. Excel ignored it and drew the image over 5 columns and 10 rows. `edit_as:` other than `:one_cell` and an end offset, which such a drawing cannot hold, warn; 0.4.0 raises `ArgumentError`.
 - Images, charts, and shapes that a file anchors to one cell with a size, as openpyxl and Google Sheets write them, keep their place and size when a loaded workbook is written. They were written with an end at A1, before their start, and Excel did not open such a file or drew them in another size.
+- - `Xlsxrb.load` keeps the theme of a workbook, and `Xlsxrb.write` writes it. The colors and the fonts that a file takes from its theme changed to those of the theme Excel uses for a file without one.
 
 ## [0.3.6] - 2026-12-28
 

@@ -1121,6 +1121,52 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], Xlsxrb.send(:read_external_links, zip, {}, [], "xl"))
   end
 
+  test "load keeps the theme of a workbook, and write writes it with its pictures" do
+    drawing = "http://purl.oclc.org/ooxml/drawingml/main"
+    relations = "http://purl.oclc.org/ooxml/officeDocument/relationships"
+    xml = "<a:theme xmlns:a=\"#{drawing}\" name=\"Thème\"><a:blip xmlns:r=\"#{relations}\" r:embed=\"rId4\"/></a:theme>"
+    picture = { id: "rId4", extension: "jpeg", data: "\xFF\xD8a".b }
+    logo = { id: "rId5", extension: "png", data: MINIMAL_PNG }
+    built = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.image(MINIMAL_PNG)
+        s.threaded_comment("A1", "hi")
+      end
+    end
+    file = Xlsxrb.write(built.with(unmapped_data: { theme: { xml: xml.b, images: [picture, logo] } }))
+    loaded = Xlsxrb.load(StringIO.new(file))
+    kept = xml.gsub(drawing, "http://schemas.openxmlformats.org/drawingml/2006/main").gsub(relations, "http://schemas.openxmlformats.org/officeDocument/2006/relationships")
+    assert_equal({ xml: kept.b, images: [picture, logo] }, loaded.unmapped_data[:theme])
+
+    again = Xlsxrb.write(loaded.with(defined_names: []))
+    assert_equal(kept.b, read_part(again, "xl/theme/theme1.xml").b)
+    assert_equal([picture[:data], MINIMAL_PNG], %w[image1.jpeg image2.png].map { |name| read_part(again, "xl/theme/media/#{name}").b })
+    types = read_part(again, "[Content_Types].xml")
+    assert_equal([%w[png image/png], %w[jpeg image/jpeg]], types.scan(/<Default Extension="(png|jpeg)" ContentType="(.*?)"/))
+    assert_match(%r{PartName="/xl/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme\+xml"}, types)
+    relationships = Xlsxrb::Ooxml::RelationshipsParser.parse_entries(read_part(again, "xl/_rels/workbook.xml.rels"))
+    assert_equal(relationships.map { |entry| entry[:id] }.uniq.size, relationships.size)
+    assert_equal(["theme/theme1.xml"], relationships.filter_map { |entry| entry[:target] if entry[:type].end_with?("/theme") })
+  end
+
+  test "a theme is kept without the pictures that are not in the file" do
+    type = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    relations = [["image", "../media/a.png"], ["image", "/xl/media/b.PNG"], ["image", "gone.png"], ["image", "../media/c"], ["other", "../media/a.png"], ["image", "https://example.com/a.png"]]
+    rels = relations.each_with_index.map { |(kind, target), i| "<Relationship Id=\"r#{i}\" Type=\"#{type}/#{kind}\" Target=\"#{target}\"/>" }
+    io = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(io) do |zip|
+      { "xl/theme/t.xml" => "<t/>", "xl/theme/_rels/t.xml.rels" => "<Relationships>#{rels.join}</Relationships>", "xl/media/a.png" => "A", "xl/media/b.PNG" => "B", "xl/media/c" => "C", "xl/theme/u.xml" => "<u/>" }
+        .each { |name, text| zip.add_entry(name, text) }
+    end
+    zip = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(io.string))
+    read = ->(*entries) { Xlsxrb.send(:read_theme, zip, entries, "xl") }
+    assert_equal({ xml: "<t/>", images: [{ id: "r0", extension: "png", data: "A" }, { id: "r1", extension: "png", data: "B" }] }, read.call({ type: nil }, { type: "#{type}/theme", target: "theme/t.xml" }))
+    assert_equal({ xml: "<u/>", images: [] }, read.call({ type: "#{type}/theme", target: "/xl/theme/u.xml" }))
+    assert_nil(read.call({ type: "#{type}/theme", target: "theme/none.xml" }))
+    assert_nil(read.call({ type: "#{type}/styles", target: "theme/t.xml" }))
+  end
+
   test "a build and a stream warn about what is given and not written" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

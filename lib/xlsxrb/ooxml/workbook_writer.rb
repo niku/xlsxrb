@@ -33,13 +33,13 @@ module Xlsxrb
       def self.write(target, sheets:, shared_strings: [], shared_strings_index: nil, styles: nil,
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
-                     workbook_view: nil, calc_properties: nil, external_links: nil,
+                     workbook_view: nil, calc_properties: nil, external_links: nil, theme: nil,
                      compression_level: DEFAULT_COMPRESSION_LEVEL)
         writer = new(sheets: sheets, shared_strings: shared_strings, shared_strings_index: shared_strings_index, styles: styles,
                      defined_names: defined_names, core_properties: core_properties,
                      app_properties: app_properties, custom_properties: custom_properties,
                      workbook_protection: workbook_protection, workbook_properties: workbook_properties,
-                     workbook_view: workbook_view, calc_properties: calc_properties, external_links: external_links,
+                     workbook_view: workbook_view, calc_properties: calc_properties, external_links: external_links, theme: theme,
                      compression_level: compression_level)
         writer.write_to(target)
       end
@@ -75,7 +75,7 @@ module Xlsxrb
       def initialize(sheets:, shared_strings: [], shared_strings_index: nil, styles: nil,
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
-                     workbook_view: nil, calc_properties: nil, external_links: nil,
+                     workbook_view: nil, calc_properties: nil, external_links: nil, theme: nil,
                      compression_level: DEFAULT_COMPRESSION_LEVEL)
         @sheets = sheets
         @shared_strings = shared_strings || []
@@ -91,6 +91,7 @@ module Xlsxrb
         @workbook_view = workbook_view.is_a?(Elements::MetadataRecord) ? workbook_view.to_h : (workbook_view || {})
         @calc_properties = calc_properties.is_a?(Elements::MetadataRecord) ? calc_properties.to_h : (calc_properties || {})
         @external_links = external_links || [] # The links to other workbooks that Xlsxrb.load kept.
+        @theme = theme # The theme that Xlsxrb.load kept.
         @compression_level = compression_level || DEFAULT_COMPRESSION_LEVEL
         @drawing_count = 0
         @chart_count = 0
@@ -521,10 +522,25 @@ module Xlsxrb
           zip.add_entry("xl/externalLinks/_rels/externalLink#{idx + 1}.xml.rels", build_external_link_rels(link[:relationships]))
         end
 
+        write_theme(zip) if @theme
+
         # Document properties
         zip.add_entry("docProps/core.xml", build_core_properties_xml) unless @core_properties.empty?
         zip.add_entry("docProps/app.xml", build_app_properties_xml) unless @app_properties.empty?
         zip.add_entry("docProps/custom.xml", build_custom_properties_xml) unless @custom_properties.empty?
+      end
+
+      #: (untyped zip) -> void
+      def write_theme(zip)
+        zip.add_binary_entry("xl/theme/theme1.xml", @theme[:xml])
+        return if @theme[:images].empty?
+
+        rels = @theme[:images].each_with_index.map do |image, idx|
+          target = "media/image#{idx + 1}.#{media_extension(image[:extension])}"
+          zip.add_binary_entry("xl/theme/#{target}", image[:data])
+          { id: image[:id], type: "#{DOC_REL}/image", target: target }
+        end
+        zip.add_entry("xl/theme/_rels/theme1.xml.rels", build_sheet_rels_from_list(rels))
       end
 
       def write_package_parts(zip)
@@ -695,6 +711,12 @@ module Xlsxrb
           end
         end
 
+        if @theme
+          b.empty_tag("Override", { PartName: "/xl/theme/theme1.xml", ContentType: "application/vnd.openxmlformats-officedocument.theme+xml" })
+          (@theme[:images].map { |image| image[:extension] }.uniq - image_exts.keys).each do |ext|
+            b.empty_tag("Default", { Extension: ext, ContentType: media_content_type(ext) })
+          end
+        end
         @external_links.each_index do |idx|
           b.empty_tag("Override", { PartName: "/xl/externalLinks/externalLink#{idx + 1}.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.externalLink+xml" })
         end
@@ -928,6 +950,7 @@ module Xlsxrb
           rid += 1
           b.empty_tag("Relationship", { Id: "rId#{rid}", Type: "#{DOC_REL}/externalLink", Target: "externalLinks/externalLink#{idx + 1}.xml" })
         end
+        b.empty_tag("Relationship", { Id: "rId#{rid + 1}", Type: "#{DOC_REL}/theme", Target: "theme/theme1.xml" }) if @theme
 
         b.close_tag("Relationships")
         io.string

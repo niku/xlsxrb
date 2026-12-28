@@ -978,7 +978,7 @@ module Xlsxrb
   # The workbook does not hold every part of the file: macros, chart sheets,
   # data connections, slicers, controls and embedded objects, custom XML, and printer settings are
   # left out without a warning, and are not in a file that {Xlsxrb.write} makes from the workbook.
-  # The links that formulas have to other workbooks are kept, in {Elements::Workbook#unmapped_data}.
+  # The theme and the links that formulas have to other workbooks are kept, in {Elements::Workbook#unmapped_data}.
   #
   # @example
   #   wb = Xlsxrb.load("report.xlsx")
@@ -1093,6 +1093,8 @@ module Xlsxrb
       wb_unmapped[:non_worksheet_sheets] = non_worksheet_sheets unless non_worksheet_sheets.empty?
       external_links = read_external_links(zip_reader, rels, wb_parsed[:external_references], wb_dir)
       wb_unmapped[:external_links] = external_links unless external_links.empty?
+      theme = read_theme(zip_reader, wb_rels[:entries], wb_dir)
+      wb_unmapped[:theme] = theme if theme
 
       wb_props = {}
       # The date system is reported when the file states it, false as well as true.
@@ -1481,6 +1483,7 @@ module Xlsxrb
     end
     defined_names = nil if defined_names.empty?
     external_links = workbook.unmapped_data[:external_links]
+    theme = workbook.unmapped_data[:theme]
 
     if password
       buf = StringIO.new
@@ -1500,6 +1503,7 @@ module Xlsxrb
         workbook_view: wb_view,
         calc_properties: wb_calc,
         external_links: external_links,
+        theme: theme,
         compression_level: compression_level
       )
       encrypted_bytes = Ooxml::Crypto.encrypt(buf.string.b, password, mode: write_encryption_mode(encryption_mode))
@@ -1526,6 +1530,7 @@ module Xlsxrb
           workbook_view: wb_view,
           calc_properties: wb_calc,
           external_links: external_links,
+          theme: theme,
           compression_level: compression_level
         )
       end
@@ -1545,6 +1550,7 @@ module Xlsxrb
         workbook_view: wb_view,
         calc_properties: wb_calc,
         external_links: external_links,
+        theme: theme,
         compression_level: compression_level
       )
     end
@@ -1755,10 +1761,11 @@ module Xlsxrb
       candidates.find { |c| zip_reader.entry?(c) }
     end
 
-    # The namespaces of a Strict file in a link to another workbook, and the ones that a file of this library has.
+    # The namespaces of a Strict file in a part that is kept as it is, and the ones that a file of this library has.
     LINK_NAMESPACES = {
       "http://purl.oclc.org/ooxml/spreadsheetml/main" => "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
-      "http://purl.oclc.org/ooxml/officeDocument/relationships" => "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+      "http://purl.oclc.org/ooxml/officeDocument/relationships" => "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+      "http://purl.oclc.org/ooxml/drawingml/main" => "http://schemas.openxmlformats.org/drawingml/2006/main"
     }.freeze
     STRICT_NAMESPACE = Regexp.union(LINK_NAMESPACES.keys)
     private_constant :LINK_NAMESPACES, :STRICT_NAMESPACE
@@ -1776,6 +1783,24 @@ module Xlsxrb
           relationships: relationships.map { |entry| { **entry, type: entry[:type].to_s.gsub(STRICT_NAMESPACE, LINK_NAMESPACES) } }
         }
       end
+    end
+
+    # Returns the theme of a workbook, which the numbers of its theme colors and the fonts of its theme refer to:
+    # the bytes of the part, and the pictures it fills with, each with the id of its relationship. Returns nil for
+    # a workbook without one.
+    #: (Ooxml::ZipReader zip_reader, Array[Hash[Symbol, untyped]] entries, String wb_dir) -> Hash[Symbol, untyped]?
+    def read_theme(zip_reader, entries, wb_dir)
+      entry = entries.find { |item| item[:type].to_s.end_with?("/theme") } or return
+      path = resolve_part_path(zip_reader, entry[:target], wb_dir) or return
+      dir = File.dirname(path)
+      images = Ooxml::RelationshipsParser.parse_entries(zip_reader.read_entry("#{dir}/_rels/#{File.basename(path)}.rels")).filter_map do |item|
+        next unless item[:type].to_s.end_with?("/image")
+
+        target = resolve_relative_path(dir, item[:target].to_s)
+        extension = File.extname(target).delete_prefix(".").downcase
+        { id: item[:id], extension: extension, data: zip_reader.read_entry(target).b } if extension.match?(/\A[a-z0-9]+\z/) && zip_reader.entry?(target)
+      end
+      { xml: zip_reader.read_entry(path).b.gsub(STRICT_NAMESPACE, LINK_NAMESPACES), images: images }
     end
 
     def resolve_sheet_entry(zip_reader, target_path, wb_dir, index)
