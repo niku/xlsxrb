@@ -613,6 +613,7 @@ class NumberFormatterTest < Test::Unit::TestCase
 
   test "eras and names are shown in a Ractor" do
     omit "RBS::Test runtime hooks are incompatible with Ractor isolation" if defined?(RBS::Test)
+    omit "Ractor#value is new in Ruby 4.0" unless Ractor.method_defined?(:value)
 
     shown = Ractor.new { Xlsxrb::NumberFormatter.format(45_292, 'ggge"年"m"月"d"日"(aaa) mmm ddd') }.value
     assert_equal("令和6年1月1日(月) Jan Mon", shown)
