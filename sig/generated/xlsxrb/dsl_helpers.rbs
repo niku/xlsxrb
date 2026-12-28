@@ -1106,17 +1106,17 @@ module Xlsxrb
     # : (Symbol method, untyped ref_or_row, untyped column, ?ranges: bool) -> String
     def self.lookup_reference: (Symbol method, untyped ref_or_row, untyped column, ?ranges: bool) -> String
 
-    # Returns the links of +links+ that are on a range, by that range.
+    # Returns the links of +links+ that are on a range, each after the rows and the columns of the range.
     #
     # @api private
-    # : (Hash[String, untyped] links) -> Hash[String, untyped]
-    def self.range_links: (Hash[String, untyped] links) -> Hash[String, untyped]
+    # : (Hash[String, untyped] links) -> Array[Array[untyped]]
+    def self.range_links: (Hash[String, untyped] links) -> Array[Array[untyped]]
 
     # Returns the first link of +range_links+ whose range holds the cell +ref+, or nil.
     #
     # @api private
-    # : (Hash[String, untyped] range_links, String ref) -> untyped
-    def self.covering_link: (Hash[String, untyped] range_links, String ref) -> untyped
+    # : (Array[Array[untyped]] range_links, String ref) -> untyped
+    def self.covering_link: (Array[Array[untyped]] range_links, String ref) -> untyped
 
     # Column letters with the marker of an absolute reference before them.
     ABSOLUTE_COLUMN: ::Regexp

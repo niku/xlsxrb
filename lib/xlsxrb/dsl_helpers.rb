@@ -2029,26 +2029,28 @@ module Xlsxrb
       parts.join(":")
     end
 
-    # Returns the links of +links+ that are on a range, by that range.
+    # Returns the links of +links+ that are on a range, each after the rows and the columns of the range.
     #
     # @api private
-    #: (Hash[String, untyped] links) -> Hash[String, untyped]
+    #: (Hash[String, untyped] links) -> Array[Array[untyped]]
     def self.range_links(links)
-      links.select { |ref, _| ref.include?(":") }.freeze
+      links.filter_map do |ref, link|
+        next unless ref.include?(":")
+
+        first, last = ref.split(":").map { |part| Elements::Cell._parse_ref(part) }
+        [first[0], last[0], first[1], last[1], link].freeze if first && last
+      end.freeze
     end
 
     # Returns the first link of +range_links+ whose range holds the cell +ref+, or nil.
     #
     # @api private
-    #: (Hash[String, untyped] range_links, String ref) -> untyped
+    #: (Array[Array[untyped]] range_links, String ref) -> untyped
     def self.covering_link(range_links, ref)
       row, column = Elements::Cell._parse_ref(ref) unless range_links.empty?
       return unless row && column
 
-      range_links.each do |range, link|
-        first, last = range.split(":").map { |part| Elements::Cell._parse_ref(part) }
-        return link if first && last && row.between?(first[0], last[0]) && column.between?(first[1], last[1])
-      end
+      range_links.each { |top, bottom, left, right, link| return link if row.between?(top, bottom) && column.between?(left, right) }
       nil
     end
 

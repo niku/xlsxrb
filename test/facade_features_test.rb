@@ -9247,6 +9247,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_not_equal(cells[0], cells[0].with(value: 5))
   end
 
+  test "the link of a range is found for each cell in it" do
+    links = { "B2:C3" => "http://e/1", "C3:D9" => "http://e/2", "A1" => "http://e/3", "bad:range" => "http://e/4" }
+    sheet = Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: links)
+    found = %w[A1 B2 C3 D3 D9 E9 A2].map { |ref| sheet.hyperlink(ref)&.url }
+    assert_equal(["http://e/3", "http://e/1", "http://e/1", "http://e/2", "http://e/2", nil, nil], found)
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
