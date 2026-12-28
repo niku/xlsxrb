@@ -4875,7 +4875,7 @@ class ElementsTest < Test::Unit::TestCase
 
     # Sheet state, merge range format, column errors/width bounds, row errors/height bounds, and child cells
     bad_col_neg = Xlsxrb::Elements::Column.new(index: 0, width: -0.1)
-    bad_col_over = Xlsxrb::Elements::Column.new(index: 20_000, width: 256)
+    bad_col_over = Xlsxrb::Elements::Column.new(index: 20_000, width: 257)
     ok_cols = [
       Xlsxrb::Elements::Column.new(index: 1, width: 0),
       Xlsxrb::Elements::Column.new(index: 2, width: 255)
@@ -4904,7 +4904,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(errs.any? { |e| e.include?("invalid merge range format: \"not-a-range\"") })
     assert_true(errs.any? { |e| e.include?("column 0: width -0.1") })
     assert_true(errs.any? { |e| e.include?("column 20000: index must be < 16384") })
-    assert_true(errs.any? { |e| e.include?("column 20000: width 256") })
+    assert_true(errs.any? { |e| e.include?("column 20000: width 257") })
     assert_true(errs.any? { |e| e.include?("row 0: height -1") })
     assert_true(errs.any? { |e| e.include?("row 1: height 410") })
     assert_true(errs.any? { |e| e.include?("row -1: index must be a non-negative Integer") })
@@ -7199,10 +7199,10 @@ class ElementsTest < Test::Unit::TestCase
     end
     column = ->(width) { errors.call(columns: [elements::Column.new(index: 2, width: width, errors: [])]) }
     row = ->(height) { errors.call(rows: [elements::Row.new(index: 3, height: height, errors: [])]) }
-    [nil, 0, 0.5, 255].each { |width| assert_equal([], column.call(width)) }
-    [-1, 255.5, "9"].each { |width| assert_equal(["column 2: width #{width.inspect} must be between 0 and 255 characters"], column.call(width)) }
-    [nil, 0, 0.5, 409].each { |height| assert_equal([], row.call(height)) }
-    [-1, 409.5, "9"].each { |height| assert_equal(["row 3: height #{height.inspect} must be between 0 and 409 points"], row.call(height)) }
+    [nil, 0, 0.5, 255.7109375, 256].each { |width| assert_equal([], column.call(width)) }
+    [-1, 256.5, "9"].each { |width| assert_equal(["column 2: width #{width.inspect} must be between 0 and 256 characters"], column.call(width)) }
+    [nil, 0, 0.5, 409.5].each { |height| assert_equal([], row.call(height)) }
+    [-1, 409.6, "9"].each { |height| assert_equal(["row 3: height #{height.inspect} must be between 0 and 409.5 points"], row.call(height)) }
     column_level = ->(level) { errors.call(columns: [elements::Column.new(index: 2, outline_level: level, errors: [])]) }
     row_level = ->(level) { errors.call(rows: [elements::Row.new(index: 3, outline_level: level, errors: [])]) }
     [nil, 0, 7].each { |level| assert_equal([[], []], [column_level.call(level), row_level.call(level)]) }
@@ -10144,7 +10144,7 @@ class ElementsTest < Test::Unit::TestCase
       name: "a/b", state: :bogus,
       merged_cells: [5, nil, "bad", "B2:A1", "D1:E2", "E2:F3", Class.new(String).new("H1:I2")],
       images: [Xlsxrb::Elements::Image.new(filename: "a.png", from_row: -1)],
-      columns: [Xlsxrb::Elements::Column.new(index: 0, width: 256)],
+      columns: [Xlsxrb::Elements::Column.new(index: 0, width: 257)],
       rows: [Xlsxrb::Elements::Row.new(index: 0, height: 410)]
     )
     assert_equal(
@@ -10157,8 +10157,8 @@ class ElementsTest < Test::Unit::TestCase
         'invalid merge range bounds: "B2:A1"',
         'overlapping merged cell ranges: "D1:E2" and "E2:F3"',
         "Invalid image from_row: -1 (expected non-negative Integer)",
-        "column 0: width 256 must be between 0 and 255 characters",
-        "row 0: height 410 must be between 0 and 409 points"
+        "column 0: width 257 must be between 0 and 256 characters",
+        "row 0: height 410 must be between 0 and 409.5 points"
       ].map { |message| "Sheet \"a/b\" (index 1): #{message}" },
       Xlsxrb::Elements::Workbook.validate([Xlsxrb::Elements::Worksheet.new(name: "S"), sheet]).map(&:to_s)
     )

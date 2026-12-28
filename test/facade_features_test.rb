@@ -1396,6 +1396,37 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], sheet_notes(&rule.call(dxf: { number_format: format })))
   end
 
+  # Excel saves these for a column of its largest width, 255, and a row of its largest height.
+  test "the largest column width and row height of Excel are taken" do
+    write = lambda do |w|
+      w.sheet("S") do |s|
+        s.column(0, width: 255.7109375)
+        s.row([1], height: 409.5)
+      end
+    end
+    [Xlsxrb.write(Xlsxrb.build(&write)), Xlsxrb.write(&write)].each do |file|
+      workbook = Xlsxrb.load(StringIO.new(file))
+      sheet = workbook.sheet(0)
+      assert_equal([[255.7109375], [409.5], []], [sheet.columns.map(&:width), sheet.rows.map(&:height), workbook.errors])
+    end
+    { "Column width 256.1 must be between 0 and 256 characters (Excel limitation)" => ->(s) { s.column(0, width: 256.1) },
+      "Row height 409.6 must be between 0 and 409.5 points (Excel limitation)" => ->(s) { s.row([1], height: 409.6) } }.each do |message, call|
+      [-> { Xlsxrb.build { |w| w.sheet("S", &call) } }, -> { Xlsxrb.write { |w| w.sheet("S", &call) } }].each do |run|
+        assert_equal(message, assert_raises(ArgumentError, &run).message)
+      end
+    end
+  end
+
+  test "a page scale of 0 in a file is no scale" do
+    file = Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| s.page_setup(orientation: :landscape, scale: 50) } })
+    zero = rewrite_entry(file, "xl/worksheets/sheet1.xml") { |xml| xml.sub('scale="50"', 'scale="0"') }
+    scales = [file, zero].map do |bytes|
+      workbook = Xlsxrb.load(StringIO.new(bytes))
+      [workbook.sheet(0).page_setup.scale, workbook.errors, read_part(Xlsxrb.write(workbook), "xl/worksheets/sheet1.xml")[/<pageSetup[^>]*>/]]
+    end
+    assert_equal([[50, [], '<pageSetup orientation="landscape" scale="50"/>'], [nil, [], '<pageSetup orientation="landscape"/>']], scales)
+  end
+
   # Excel shows a thread only if a comment of the cell has the author "tc=" with the id of the thread.
   test "a thread has the comment by which Excel finds it" do
     ids = Array.new(2) { |index| "{00000000-0000-0000-0000-00000000000#{index}}" }

@@ -657,13 +657,13 @@ class PbtTest < Test::Unit::TestCase
       end
     end
 
-    # 2. Invalid row heights (integers and floats outside 0..409)
+    # 2. Invalid row heights (integers and floats outside 0..409.5)
     Pbt.assert(num_runs: 40) do
       invalid_height_arb = Pbt.one_of(
         Pbt.integer(min: -10_000, max: -1),
         Pbt.integer(min: 410, max: 10_000),
         Pbt.float(min: -1000.0, max: -0.01),
-        Pbt.float(min: 409.01, max: 10_000.0)
+        Pbt.float(min: 409.51, max: 10_000.0)
       )
       Pbt.property(invalid_height_arb) do |bad_height|
         assert_raise(ArgumentError) do
@@ -672,13 +672,13 @@ class PbtTest < Test::Unit::TestCase
       end
     end
 
-    # 3. Invalid column widths (integers and floats outside 0..255)
+    # 3. Invalid column widths (integers and floats outside 0..256)
     Pbt.assert(num_runs: 40) do
       invalid_width_arb = Pbt.one_of(
         Pbt.integer(min: -10_000, max: -1),
-        Pbt.integer(min: 256, max: 10_000),
+        Pbt.integer(min: 257, max: 10_000),
         Pbt.float(min: -1000.0, max: -0.01),
-        Pbt.float(min: 255.01, max: 10_000.0)
+        Pbt.float(min: 256.01, max: 10_000.0)
       )
       Pbt.property(invalid_width_arb) do |bad_width|
         assert_raise(ArgumentError) do
@@ -738,22 +738,22 @@ class PbtTest < Test::Unit::TestCase
       end
     end
 
-    # 2. Valid row heights (0..409)
+    # 2. Valid row heights (0..409.5)
     Pbt.assert(num_runs: 40) do
       valid_height_arb = Pbt.one_of(
         Pbt.integer(min: 0, max: 409),
-        Pbt.float(min: 0.0, max: 409.0)
+        Pbt.float(min: 0.0, max: 409.5)
       )
       Pbt.property(valid_height_arb) do |good_height|
         Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet("S1") { |s| s.row [1], height: good_height } }
       end
     end
 
-    # 3. Valid column widths (0..255)
+    # 3. Valid column widths (0..256)
     Pbt.assert(num_runs: 40) do
       valid_width_arb = Pbt.one_of(
         Pbt.integer(min: 0, max: 255),
-        Pbt.float(min: 0.0, max: 255.0)
+        Pbt.float(min: 0.0, max: 256.0)
       )
       Pbt.property(valid_width_arb) do |good_width|
         Xlsxrb.build(strict_excel_mode: true) { |w| w.sheet("S1") { |s| s.column 0, width: good_width } }

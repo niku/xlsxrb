@@ -320,7 +320,7 @@ module Xlsxrb
       # @param values [Array, Hash] The cell values (e.g. `[1, 2, 3]` or `{ A: 1, C: 3 }`).
       # @param cell_styles [String, Symbol, Array, Hash, nil] Style names or hashes to apply to cells.
       # @param row_style [Integer, Symbol, String, Hash, nil] Row style format or index.
-      # @param height [Float, Integer, nil] The row height in points (0 - 409).
+      # @param height [Float, Integer, nil] The row height in points (0 - 409.5).
       # @param hidden [Boolean] Whether the row is hidden.
       # @param custom_height [Boolean] Whether to flag as custom height.
       # @param outline_level [Integer, nil] Grouping/outline level (0 - 7).

@@ -2143,7 +2143,7 @@ module Xlsxrb
       return unless strict_excel_mode
 
       raise ArgumentError, "Row index #{row_index} exceeds Excel limit of 1,048,576 rows" if row_index >= 1_048_576
-      raise ArgumentError, "Row height #{height} must be between 0 and 409 points (Excel limitation)" if height && (height.negative? || height > 409)
+      raise ArgumentError, "Row height #{height} must be between 0 and 409.5 points (Excel limitation)" if height && (height.negative? || height > 409.5)
     end
 
     # Compresses a sorted or unsorted collection of integers and/or ranges into minimal disjoint [start, finish] runs.

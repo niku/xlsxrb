@@ -133,7 +133,7 @@ module Xlsxrb
     # @param values [Array<Object>, Hash{String, Integer => Object}] The cell values.
     # @param cell_styles [String, Symbol, Array<String | Symbol>, Hash, nil] Style names or inline styles to apply to each cell.
     # @param row_style [Integer, Symbol, String, Hash, nil] Row style format or index.
-    # @param height [Float, Integer, nil] The row height in points (0 to 409).
+    # @param height [Float, Integer, nil] The row height in points (0 to 409.5).
     # @param hidden [Boolean] Whether the row is hidden.
     # @param custom_height [Boolean] Whether custom row height is enforced.
     # @param outline_level [Integer, nil] Grouping/outline hierarchy level.
@@ -324,7 +324,7 @@ module Xlsxrb
     # @param column_style [Integer, Symbol, String, Hash, nil] The style of the column: the name of a style, a Hash of a style, or the index of a cell format.
     # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
     # @return [void]
-    # @raise [ArgumentError] If width exceeds 255 in strict mode, or if both +column_style:+ and +style:+ are given.
+    # @raise [ArgumentError] If width exceeds 256 in strict mode, or if both +column_style:+ and +style:+ are given.
     # @api public
     #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
     def column(index, width: nil, hidden: false, custom_width: false, outline_level: nil, collapsed: false, style: nil, best_fit: false, column_style: nil)
@@ -333,7 +333,7 @@ module Xlsxrb
       style = given_style(:column_style, style, "column") unless style.nil?
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
       DslHelpers.warn_unwritten_value("column custom_width: true is not written without width:") if custom_width && width.nil?
-      raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
+      raise ArgumentError, "Column width #{width} must be between 0 and 256 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 256)
 
       indexes = DslHelpers.normalize_column_indices(index)
       ExcelInput.check_columns(indexes) if @strict_excel_mode

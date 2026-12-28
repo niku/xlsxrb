@@ -4662,13 +4662,14 @@ class DslHelpersValidateRowBoundsTest < Test::Unit::TestCase
     err = assert_raises(ArgumentError) do
       Xlsxrb::DslHelpers.validate_row_bounds!(0, -0.1, strict_excel_mode: true)
     end
-    assert_equal("Row height -0.1 must be between 0 and 409 points (Excel limitation)", err.message)
+    assert_equal("Row height -0.1 must be between 0 and 409.5 points (Excel limitation)", err.message)
 
-    # Row height exceeds 409
+    # The largest height of Excel, and one above it
+    assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(0, 409.5, strict_excel_mode: true))
     err = assert_raises(ArgumentError) do
-      Xlsxrb::DslHelpers.validate_row_bounds!(0, 409.1, strict_excel_mode: true)
+      Xlsxrb::DslHelpers.validate_row_bounds!(0, 409.6, strict_excel_mode: true)
     end
-    assert_equal("Row height 409.1 must be between 0 and 409 points (Excel limitation)", err.message)
+    assert_equal("Row height 409.6 must be between 0 and 409.5 points (Excel limitation)", err.message)
 
     # Lenient mode bypasses all checks
     assert_nil(Xlsxrb::DslHelpers.validate_row_bounds!(2_000_000, 1000, strict_excel_mode: false))

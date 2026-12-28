@@ -892,10 +892,10 @@ module Xlsxrb
     # location, because the cell is the place.
     #
     # @example
-    #   error = Xlsxrb::Elements::ValidationError.new(message: "height 500 must be between 0 and 409 points", sheet_index: 0, sheet_name: "Data", row_index: 4)
-    #   error.message   #=> "height 500 must be between 0 and 409 points"
+    #   error = Xlsxrb::Elements::ValidationError.new(message: "height 500 must be between 0 and 409.5 points", sheet_index: 0, sheet_name: "Data", row_index: 4)
+    #   error.message   #=> "height 500 must be between 0 and 409.5 points"
     #   error.row_index #=> 4
-    #   error.to_s      #=> "Sheet \"Data\" (index 0): row 4: height 500 must be between 0 and 409 points"
+    #   error.to_s      #=> "Sheet \"Data\" (index 0): row 4: height 500 must be between 0 and 409.5 points"
     #
     # @api public
     class ValidationError

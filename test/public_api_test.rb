@@ -454,8 +454,8 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(1, tall.errors.size)
     error = tall.errors.first
     assert_instance_of(Xlsxrb::Elements::ValidationError, error)
-    assert_equal(["height 500.5 must be between 0 and 409 points", 1, "More", 0, nil], [error.message, error.sheet_index, error.sheet_name, error.row_index, error.column_index])
-    text = 'Sheet "More" (index 1): row 0: height 500.5 must be between 0 and 409 points'
+    assert_equal(["height 500.5 must be between 0 and 409.5 points", 1, "More", 0, nil], [error.message, error.sheet_index, error.sheet_name, error.row_index, error.column_index])
+    text = 'Sheet "More" (index 1): row 0: height 500.5 must be between 0 and 409.5 points'
     assert_equal([text, "<#{text}>", text], [error.to_s, "<#{error}>", tall.errors.join("\n")])
     assert_equal({ 1 => [error] }, tall.errors.group_by(&:sheet_index))
     assert_equal(500.5, tall.sheets[error.sheet_index].rows.find { |row| row.index == error.row_index }.height)

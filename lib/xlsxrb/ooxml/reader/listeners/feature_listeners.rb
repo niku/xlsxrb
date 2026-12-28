@@ -1346,7 +1346,8 @@ module Xlsxrb
             ps = attributes["paperSize"]
             @page_setup[:paper_size] = ps.to_i if ps
             sc = attributes["scale"]
-            @page_setup[:scale] = sc.to_i if sc
+            # Some files have 0 in place of no scale.
+            @page_setup[:scale] = sc.to_i if sc.to_i != 0
             ftw = attributes["fitToWidth"]
             @page_setup[:fit_to_width] = ftw.to_i if ftw
             fth = attributes["fitToHeight"]

@@ -20,7 +20,7 @@
 - A pivot table takes the names of its fields from the header cells of its source when `field_names:` is left out, so `row_fields:` and `data_fields:` can name them, too. Excel reads the names again when it opens the file, and showed a pivot table without `field_names:` empty. A stream knows the header when it is one of the first 16 rows of its sheet, or comes after the pivot table on the same sheet.
 - Ranges of rows and columns can be open at an end: `column(2.., hidden: true)` reaches the last column of a sheet, and `print_titles(rows: ..1)` starts at the first row. A range without an end did not return, or raised `NoMethodError`. An Array of columns can hold ranges, as in `column([0..2, "F"], width: 5)`.
 - `Xlsxrb.format_value` and `Cell#formatted_value` take the number of a built-in format, as a style does: `Xlsxrb.format_value(0.5, 10)` is `"50.00%"`. Another value that is no format code warns.
-- - `chart` and `shape` take `width_emu:` and `height_emu:`, a size in English Metric Units in place of `to_column:` and `to_row:`, as `image` does. `Elements::Chart` and `Elements::Shape` have both as attributes.
+- `chart` and `shape` take `width_emu:` and `height_emu:`, a size in English Metric Units in place of `to_column:` and `to_row:`, as `image` does. `Elements::Chart` and `Elements::Shape` have both as attributes.
 - `page_setup` takes `cell_errors:` (`:displayed`, `:blank`, `:dash`, or `:na`), which is how cells with an error are printed, and `paper_width:` and `paper_height:`, lengths with a unit such as `"210mm"` for a paper without a size code.
 - `defined_name` takes `comment:`, the text that Excel shows for the name in its Name Manager. One of more than 255 characters, with which Excel does not open the file, warns.
 - `Xlsxrb.formula(..., dynamic: true)` writes a formula whose results spill into as many cells as they need, as `UNIQUE`, `SORT`, and `FILTER` do when they are entered in Excel. Without it Excel shows only the first result. `Formula#dynamic?` tells whether a formula that was read spills.
@@ -196,6 +196,7 @@
 - Load a workbook with comments that Excel saved. Excel gives every comment a `shapeId`, for which `Xlsxrb.load` raised `ArgumentError` since 0.3.0. A `guid` and a `commentPr` of a comment raised too.
 - Read one version of a drawing object that Excel writes in two versions (`mc:AlternateContent`): the new one if it can be read, otherwise the replacement for older versions. Both were read, so the object appeared twice. A chart of a type that Excel 2016 added, such as a waterfall, was read as a chart without a type; its replacement is read now, a text box that says that the chart is not available.
 - Show threaded comments in Excel. Excel ignores a thread without a comment on the same cell that names it, which `threaded_comment` did not write. Files get this comment now. `comments` of a sheet that was read does not list it, also in a file that Excel saved, as `threaded_comments` has the thread.
+- Take what Excel saves at its limits: a column width up to 256, as Excel saves 255.7109375 for its largest width, 255, and a row height up to 409.5. `column`, `row`, and `Workbook#errors` refused them. A page scale of 0 in a file is read as no scale and no longer makes `errors` tell of it.
 
 ## [0.3.6] - 2026-12-28
 

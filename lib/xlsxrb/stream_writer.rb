@@ -597,7 +597,7 @@ module Xlsxrb
       # @param values [Array, Hash] The cell values (e.g. `[1, 2, 3]` or `{ A: 1, C: 3 }`).
       # @param cell_styles [String, Symbol, Array, Hash, nil] Style names or hashes to apply to cells.
       # @param row_style [Integer, Symbol, String, Hash, nil] Row style format or index.
-      # @param height [Float, Integer, nil] The row height in points (0 - 409).
+      # @param height [Float, Integer, nil] The row height in points (0 - 409.5).
       # @param hidden [Boolean] Whether the row is hidden.
       # @param custom_height [Boolean] Whether to flag as custom height.
       # @param outline_level [Integer, nil] Grouping/outline level (0 - 7).
@@ -2597,7 +2597,7 @@ module Xlsxrb
       DslHelpers.check_style_value(:column_style, style, "column") unless style.nil?
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
       DslHelpers.warn_unwritten_value("column custom_width: true is not written without width:") if custom_width && width.nil?
-      raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
+      raise ArgumentError, "Column width #{width} must be between 0 and 256 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 256)
 
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("column")

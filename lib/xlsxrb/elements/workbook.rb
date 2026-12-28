@@ -748,8 +748,9 @@ module Xlsxrb
           columns.each do |col|
             at_column = at.merge(column_index: col.index)
             col.errors.each { |err| errs << err.with(**at_column) }
+            # A column that Excel shows with its largest width, 255, has a part of a character for its margins as well.
             w = col.width
-            errs << error("width #{w.inspect} must be between 0 and 255 characters", **at_column) unless w.nil? || (0..255).cover?(w)
+            errs << error("width #{w.inspect} must be between 0 and 256 characters", **at_column) unless w.nil? || (0..256).cover?(w)
             validate_outline_level_into(col.outline_level, at_column, errs)
             validate_style_index_into(col.style_index, styled, at_column, errs)
           end
@@ -777,7 +778,7 @@ module Xlsxrb
               end
               row.errors.each { |err| errs << err.with(**at_row) }
               height = row.height
-              errs << error("height #{height.inspect} must be between 0 and 409 points", **at_row) unless height.nil? || (0..409).cover?(height)
+              errs << error("height #{height.inspect} must be between 0 and 409.5 points", **at_row) unless height.nil? || (0..409.5).cover?(height)
               validate_outline_level_into(row.outline_level, at_row, errs)
               validate_style_index_into(row.style_index, styled, at_row, errs)
               case cells = row.cells
