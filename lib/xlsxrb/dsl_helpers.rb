@@ -1278,14 +1278,21 @@ module Xlsxrb
       # The flag shows the row, so there is one unless its number is given.
       opts[:totals_row_count] ||= 1 if opts[:totals_row_shown]
       check_option_types(:table, { name: name, display_name: display_name, **opts })
-      TABLE_UNWRITTEN_KEYS.each { |key| warn_unwritten_keyword(key, nil, "table") if opts.key?(key) && !opts[key].nil? }
+      TABLE_UNWRITTEN_KEYS.each { |key| warn_unwritten_keyword(key, nil, "table") if opts.key?(key) }
+      # The number of a table is that of its part. One that is kept says that the table was read from a file.
+      opts.delete(:id)
       filter = opts[:auto_filter]
       warn_value("table auto_filter", "true, false, or a Hash of ref:", filter) unless [nil, true, false].include?(filter) || (filter.is_a?(Hash) && filter[:ref])
+      # false is a table without a style.
+      opts[:style_info] = style if style == false
+      style ||= nil
       { style: style, style_info: opts[:style_info] }.each do |key, given|
         next if !given || [String, Symbol, Hash, Elements::TableStyleInfo].any? { |kind| given.is_a?(kind) }
 
         reject_value("table #{key}", "the name of a table style, or a Hash of name: and the flags of the style", given)
       end
+      style = written_options(style, Elements::TableStyleInfo, "table style")
+      opts[:style_info] = written_options(opts[:style_info], Elements::TableStyleInfo, "table style_info") if opts[:style_info]
       case (style_name = opts[:style_info])
       when String, Symbol
         raise ArgumentError, "table takes :style_info or :style, not both" if style
@@ -1302,6 +1309,20 @@ module Xlsxrb
         display_name: display_name&.to_s,
         style: style
       }.compact.merge(opts.to_h { |key, value| [key, key == :totals_row_count ? value.to_i : value] })
+    end
+
+    # Returns the options of a part given as a Hash with Symbol keys and without the ones that +klass+
+    # does not have, which it warns for, and another value as it is.
+    #
+    # @api private
+    #: (untyped options, Class klass, String context) -> untyped
+    def self.written_options(options, klass, context)
+      return options unless options.is_a?(Hash)
+
+      options = symbol_keys(options)
+      unknown = options.keys - klass.const_get(:ALLOWED_KEYWORDS)
+      unknown.each { |key| warn_unwritten_keyword(key, nil, context) }
+      options.except(*unknown)
     end
 
     # Returns what a chart keeps of a cell with +value+: the serial number of a date, the value that is

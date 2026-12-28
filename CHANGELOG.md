@@ -31,6 +31,7 @@
 - `sort_state` without the range that is sorted, or with a range and another one as `ref:`, warns and will raise `ArgumentError` in version 0.4.0. Excel does not open a file with a sort state without a range.
 - The hash and the salt of a protection (`hash_value:`, `salt_value:`) that are not Base64, a `rank:` of a conditional format below 0, and the entries of `heading_pairs:` and `titles_of_parts:` in `app_properties` that are of another kind warn and will raise `ArgumentError` in version 0.4.0. The file held them as they were.
 - A `conditional_format` in a stream with a `font:`, `fill:`, or `dxf:` that holds an unknown option or, in `dxf:`, a color that is none warns, and will raise `ArgumentError` in version 0.4.0, as `Xlsxrb.build` does. The stream left them out.
+- An unknown option in the Hash of `style_info:` of a `table` warns, and will be rejected in version 0.4.0. A stream left it out without a word, and `Xlsxrb.build` raised `ArgumentError` for it when the workbook was built.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -75,6 +76,7 @@
 - `default_font(scheme: nil)` writes a file that Excel opens, and an empty `heading_pairs:` or `titles_of_parts:` in `app_properties` is left out. A stream with only `nil` in `app_properties` or `core_properties` writes no part for them, as a built workbook does.
 - A mistake in the format of a `conditional_format`, or in the options of a `row_style:` or a `column_style:` given as a Hash, raises `ArgumentError` at that call. A built workbook raised it at its end, without the line of the mistake. `font:`, `fill:`, and `dxf:` take String keys, as the options of a style do, and a change of such a Hash after the call no longer changes the row or the column.
 - A `chart`, an `image`, or a `shape` that gives only where it starts, such as `chart(from_row: 20)`, ends after its start. A chart ended at row 15, before its start, and did not show, and an image or a shape raised `ArgumentError`. An end that is not given is as before for a start before it, and is otherwise 10 columns and 15 rows after the start for a chart, 5 and 10 for an image, and 5 and 5 for a shape.
+- A table without a style, which Excel shows as "None", is written without one after it is loaded. It was written with `TableStyleMedium2`. `style_info: false` makes such a table; it was not looked at.
 
 ## [0.3.6] - 2026-12-28
 

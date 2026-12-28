@@ -203,7 +203,7 @@ class DslHelpersTest < Test::Unit::TestCase
     # A style that is not a name is kept as it is given, with a style name next to it too.
     info = Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleLight1")
     [{ name: "TableStyleLight1" }, info, nil].each do |given|
-      assert_same(given, normalize.call(style_info: given, show_row_stripes: false)[:style_info])
+      assert_equal(given, normalize.call(style_info: given, show_row_stripes: false)[:style_info])
       assert_equal({ style: "TableStyleDark1", style_info: given }.compact, normalize.call(style: "TableStyleDark1", style_info: given))
     end
     assert_equal({ style_info: { name: "TableStyleLight1" } }, normalize.call(style: nil, style_info: "TableStyleLight1"))
@@ -1802,7 +1802,7 @@ class DslHelpersTest < Test::Unit::TestCase
     column = ->(spec) { helpers.normalize_table_options("A1:B2", columns: spec)[:columns] }
     assert_equal({ ref: "A1:B2", columns: ["a"] }, helpers.normalize_table_options("A1:B2", columns: :a))
     assert_equal(
-      { ref: "A1:B2", columns: [], name: "n", display_name: "d", style: { name: :s }, id: 3 },
+      { ref: "A1:B2", columns: [], name: "n", display_name: "d", style: { name: :s } },
       helpers.normalize_table_options("A1:B2", columns: [], name: :n, display_name: :d, style: { name: :s }, "id" => 3)
     )
     given = { "name" => nil, formula: :"1+1", totals_row_formula: :"SUM(1)" }

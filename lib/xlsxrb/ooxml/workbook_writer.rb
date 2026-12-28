@@ -1766,7 +1766,9 @@ module Xlsxrb
         # - style: "TableStyleMedium9"
         # - style: { name:, show_* }
         # and also show_* values at the table root for Facade compatibility.
+        # A table of a workbook has its id, and is written with the style it has, which can be none.
         raw_style = tbl[:style] || tbl[:style_info]
+        unstyled = tbl[:style_info] == false || (tbl[:id] && raw_style.nil?)
         raw_style = raw_style.to_h if raw_style.respond_to?(:to_h)
         style = if raw_style.is_a?(Hash)
                   raw_style
@@ -1776,7 +1778,7 @@ module Xlsxrb
                   {}
                 end
 
-        style_attrs = { name: style[:name] || DEFAULT_TABLE_STYLE_NAME }
+        style_attrs = { name: style[:name] || (DEFAULT_TABLE_STYLE_NAME unless tbl[:id]) }.compact #: Hash[Symbol, String]
 
         show_first_column = style.key?(:show_first_column) ? style[:show_first_column] : tbl[:show_first_column]
         show_last_column = style.key?(:show_last_column) ? style[:show_last_column] : tbl[:show_last_column]
@@ -1793,7 +1795,7 @@ module Xlsxrb
         style_attrs[:showLastColumn] = show_last_column ? "1" : "0" unless show_last_column.nil?
         style_attrs[:showRowStripes] = show_row_stripes ? "1" : "0"
         style_attrs[:showColumnStripes] = show_column_stripes ? "1" : "0" unless show_column_stripes.nil?
-        b.empty_tag("tableStyleInfo", style_attrs)
+        b.empty_tag("tableStyleInfo", style_attrs) unless unstyled
 
         b.close_tag("table")
         io.string

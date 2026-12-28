@@ -727,8 +727,8 @@ module Xlsxrb
     # @param display_name [String, nil] Table display name.
     # @param style [String, nil] Deprecated; rejected in 0.4.0. Use +style_info:+.
     # @param opts [Hash] Additional table properties.
-    # @option opts [String, Hash, Elements::TableStyleInfo] :style_info The style of the table: the name of a table style
-    #   (e.g. "TableStyleMedium2"), or a Hash of the name and the flags of the style
+    # @option opts [String, Hash, Elements::TableStyleInfo, false] :style_info The style of the table: the name of a table style
+    #   (e.g. "TableStyleMedium2"), a Hash of the name and the flags of the style, or false for a table without a style
     #   (e.g. +{ name: "TableStyleMedium2", show_row_stripes: false, show_first_column: true }+).
     # @yield [table_builder] Optional configuration block.
     # @return [void]

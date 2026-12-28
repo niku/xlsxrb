@@ -3609,6 +3609,44 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a table is written without a style, as it is read" do
+    style = ->(bytes) { zip_entry(bytes, "xl/tables/table1.xml")[/<tableStyleInfo[^>]*>/] }
+    [{ style_info: false }, { style: false }].each do |options|
+      definition = ->(w) { w.sheet("S") { |s| s.row(["a"]) || s.row([1]) || s.table("A1:A2", columns: ["a"], name: "T", **options) } }
+      built = Xlsxrb.build(&definition)
+      [Xlsxrb.write(built), Xlsxrb.write(&definition)].each do |bytes|
+        assert_nil(style.call(bytes))
+        loaded = Xlsxrb.load(StringIO.new(bytes))
+        assert_nil(loaded.sheet("S").tables[0].style_info)
+        assert_equal(built.sheet("S").tables, loaded.sheet("S").tables)
+        # It took the default style when it was written again.
+        assert_nil(style.call(Xlsxrb.write(loaded)))
+      end
+    end
+    # A style can have flags and no name.
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row(["a"]) || s.row([1]) || s.table("A1:A2", columns: ["a"]) } }
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    sheet = loaded.sheet("S")
+    unnamed = loaded.with(sheets: [sheet.with(tables: [sheet.tables[0].with(style_info: { show_row_stripes: false })])])
+    assert_equal('<tableStyleInfo showRowStripes="0"/>', style.call(Xlsxrb.write(unnamed)))
+  end
+
+  test "an unknown option in the style of a table warns, and the id of a table leaves its filter as it is" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
+      { { style_info: { zz: 1, "name" => "TableStyleLight1" } } => "keyword :zz for table style_info is not written to the file. It will be rejected in version 0.4.0.",
+        { style: { zz: 1, name: "TableStyleLight1" } } => "keyword :zz for table style is not written to the file. It will be rejected in version 0.4.0.",
+        { id: 5, style_info: "TableStyleLight1" } => "keyword :id for table is not written to the file. It will be rejected in version 0.4.0." }.each do |options, message|
+        bytes = nil
+        warnings = capture_warnings { bytes = write.call(->(w) { w.sheet("S") { |s| s.row(["a"]) || s.row([1]) || s.table("A1:A2", columns: ["a"], **options) } }) }
+        assert_equal([message], warnings.scan(/DEPRECATION\] (.*)/).flatten.grep(/not written/), options.inspect)
+        xml = zip_entry(bytes, "xl/tables/table1.xml")
+        assert_include(xml, '<tableStyleInfo name="TableStyleLight1" showRowStripes="1"/>')
+        assert_include(xml, '<autoFilter ref="A1:A2"/>')
+      end
+    end
+  end
+
   test "a drawing that gives only its start ends after it" do
     calls = {
       chart: ->(s, **place) { s.chart(type: :line, series: [{ values: "S!$A$1:$A$2" }], **place) },

@@ -407,9 +407,9 @@ module Xlsxrb
     def build: () -> Elements::Workbook
 
     # The style of a table as the writer writes it and a loaded table reports it: the default style
-    # name when none is given, and row stripes unless they are turned off.
-    # : (Elements::Table table) -> Elements::TableStyleInfo
-    def written_table_style_info: (Elements::Table table) -> Elements::TableStyleInfo
+    # name when none is given, and row stripes unless they are turned off. false is a table without a style.
+    # : (Elements::Table table) -> Elements::TableStyleInfo?
+    def written_table_style_info: (Elements::Table table) -> Elements::TableStyleInfo?
 
     # The extension the image is written with.
     # : (untyped image) -> String

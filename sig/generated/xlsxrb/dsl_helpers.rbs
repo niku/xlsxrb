@@ -745,6 +745,13 @@ module Xlsxrb
     # : (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options: (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
 
+    # Returns the options of a part given as a Hash with Symbol keys and without the ones that +klass+
+    # does not have, which it warns for, and another value as it is.
+    #
+    # @api private
+    # : (untyped options, Class klass, String context) -> untyped
+    def self.written_options: (untyped options, Class klass, String context) -> untyped
+
     # Returns what a chart keeps of a cell with +value+: the serial number of a date, the value that is
     # given with a formula, and another value as it is.
     #
