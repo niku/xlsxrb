@@ -795,6 +795,12 @@ module Xlsxrb
 
   private def self.resolve_part_entry: (untyped zip_reader, untyped rels, untyped rel_type_sub, untyped fallback_name, untyped wb_dir) -> untyped
 
+  # Returns +workbook+ with a style that shows a date for each Date or Time in a cell whose style has
+  # no number format, as a built workbook has it. A file holds the serial number of a date, which only
+  # the number format tells from another number.
+  # : (Elements::Workbook workbook) -> Elements::Workbook
+  private def self.with_date_formats: (Elements::Workbook workbook) -> Elements::Workbook
+
   # : (Elements::Formula? formula) -> Integer
   private def self.expanded_formula_size: (Elements::Formula? formula) -> Integer
 

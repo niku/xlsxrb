@@ -7993,6 +7993,35 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a date put into a cell of a loaded workbook is shown as a date" do
+    date = Date.new(2024, 1, 2)
+    time = Time.utc(2024, 1, 2, 3, 4, 5)
+    built = Xlsxrb.build do |builder|
+      builder.sheet("S") { |s| s.row([1, 2, 3, 4, Xlsxrb.formula("TODAY()", cached_value: 5), 6, 7], cell_styles: { 1 => { bold: true }, 2 => { number_format: "0.0" }, 6 => { number_format: "d mmm" } }) }
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+    sheet = loaded.sheet("S")
+    row = sheet.rows.first
+    values = [date, date, date, time, date, 6, date]
+    cells = row.cells.zip(values).map { |cell, value| cell.with(value: value) }
+    changed = loaded.with(sheets: [sheet.with(rows: [row.with(cells: cells)])])
+    file = capture_warnings { @written = Xlsxrb.load(StringIO.new(Xlsxrb.write(changed))) }
+
+    assert_equal("", file)
+    result = @written.sheet("S").rows.first.cells
+    serial = 45_293
+    assert_equal([date, date, serial, time, date, 6, date], result.map(&:typed_value))
+    assert_equal(["yyyy-mm-dd", "yyyy-mm-dd", "0.0", "yyyy-mm-dd hh:mm:ss", "yyyy-mm-dd", nil, "d mmm"], result.map { |cell| cell.number_format unless cell.number_format == "General" })
+    bold = result.map { |cell| @written.styles.font(@written.styles.cell_format(cell.style_index || 0).font_id).bold? }
+    assert_equal([false, true, false, false, false, false, false], bold)
+    assert_equal(result[0].style_index, result[4].style_index)
+    assert_equal([], @written.errors)
+
+    cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: date)
+    made = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [cell])])])
+    assert_equal(date, Xlsxrb.load(StringIO.new(Xlsxrb.write(made))).sheet(0)["A1"].typed_value)
+  end
+
   test "a date in ISO 8601 is read as its serial number" do
     read = lambda do |texts, date1904: false|
       file = Xlsxrb.write do |w|

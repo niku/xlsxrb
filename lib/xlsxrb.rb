@@ -1280,6 +1280,7 @@ module Xlsxrb
     workbook = workbook_or_nil
     raise ArgumentError, "workbook must be an Elements::Workbook" unless workbook.is_a?(Elements::Workbook)
 
+    workbook = with_date_formats(workbook)
     DslHelpers.warn_flag("shared_strings", shared_strings)
     if shared_strings
       sst = []
@@ -1835,6 +1836,42 @@ module Xlsxrb
         fallback_name
       ]
       fallbacks.find { |f| zip_reader.entry?(f) }
+    end
+
+    # Returns +workbook+ with a style that shows a date for each Date or Time in a cell whose style has
+    # no number format, as a built workbook has it. A file holds the serial number of a date, which only
+    # the number format tells from another number.
+    #: (Elements::Workbook workbook) -> Elements::Workbook
+    def with_date_formats(workbook)
+      dates = ->(rows) { rows.any? { |row| row.cells.any? { |cell| Date === cell.value || Time === cell.value } } } # rubocop:disable Style/CaseEquality
+      return workbook unless workbook.sheets.any? { |sheet| dates.call(sheet.rows) }
+
+      codes = workbook.styles.number_formats.dup
+      formats = workbook.styles.cell_formats.dup
+      formats << Elements::CellFormat.new if formats.empty?
+      dated = Hash.new do |styles, (index, code)|
+        id = codes.key(code) || ([163, *codes.keys].max + 1)
+        codes[id] = code
+        formats << (formats.at(index) || formats.fetch(0)).with(num_fmt_id: id, apply_number_format: true)
+        styles[[index, code]] = formats.size - 1
+      end
+      sheets = workbook.sheets.map do |sheet|
+        rows = sheet.rows.map do |row|
+          next row unless dates.call([row])
+
+          row.with(cells: row.cells.map do |cell|
+            code = case cell.value
+                   when Time, DateTime then DslHelpers::TIME_NUMBER_FORMAT
+                   when Date then DslHelpers::DATE_NUMBER_FORMAT
+                   end
+            next cell unless code && [nil, "General"].include?(workbook.styles.number_format(cell.style_index || 0))
+
+            cell.with(style_index: dated[[cell.style_index || 0, code]], number_format: code)
+          end)
+        end
+        sheet.with(rows: rows)
+      end
+      workbook.with(sheets: sheets, styles: workbook.styles.with(num_fmts: codes, cell_xfs: formats))
     end
 
     #: (Elements::Formula? formula) -> Integer
