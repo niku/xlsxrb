@@ -4017,7 +4017,6 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(c0, ws[:a1])
       assert_equal(c0, ws[0, 0])
       assert_equal(c1, ws[0, "B"])
-      assert_nil(ws["0", 0]) unless defined?(RBS::Test)
       assert_nil(ws["Z99"])
       assert_nil(ws[1, 0])
 
@@ -4039,10 +4038,23 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal("Column index must be >= 0, got -1", assert_raises(ArgumentError) { ws[0, "-1"] }.message)
       assert_equal("Column index must be >= 0, got -1", assert_raises(ArgumentError) { ws[-1, "-1"] }.message)
       assert_equal("Invalid column letter: 0..1", assert_raises(ArgumentError) { ws[0, 0..1] }.message) unless defined?(RBS::Test)
-      # A row that is not an Integer is not counted from the end.
-      assert_nil(ws["0", -1]) unless defined?(RBS::Test)
     end
     assert_equal("", quiet)
+  end
+
+  test "CoordinateAccess#[] warns for a row that is not an Integer beside a column" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "Hello")
+    ws = Xlsxrb::Elements::Worksheet.new(name: "Coords", rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [cell])])
+    [["A", 0, nil], [:A1, "A", nil], ["0", 0, nil], ["0", -1, nil], [nil, 0, nil], [0..1, 0, nil], [0.0, 0, cell]].each do |row, column, found|
+      result = nil
+      warnings = capture_stderr_elements { result = ws[row, column] }
+      assert_equal(found, result, row.inspect)
+      message = "Worksheet#[] takes an Integer row index with a column, got #{row.inspect}. Another row will raise ArgumentError in version 0.4.0."
+      assert_match(/\A#{Regexp.escape(__FILE__)}:\d+: warning: \[Xlsxrb DEPRECATION\] #{Regexp.escape(message)}\n\z/, warnings)
+    end
+    assert_equal("", capture_stderr_elements { [ws[0, 0], ws[-1, "A"], ws[7, 0], ws["A1"], ws["A1", nil]] })
   end
 
   test "CoordinateAccess#[] ignores the markers of an absolute reference, as Xlsxrb.parse_ref does" do

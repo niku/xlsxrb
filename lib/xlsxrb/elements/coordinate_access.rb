@@ -69,6 +69,8 @@ module Xlsxrb
       #
       # @param ref_or_row [String, Symbol, Integer] Cell reference (e.g. "A1" or :A1) or 0-based row index.
       #   The markers of an absolute reference are ignored: "$A$1" is the cell that "A1" is.
+      #   A row that is given with a column is an Integer. Anything else, for which no row is found, is
+      #   deprecated and will raise ArgumentError in version 0.4.0.
       # @param col [Integer, String, Symbol, nil] 0-based column index or column letter, given with a row index.
       # @return [Elements::Cell, nil] The cell, or nil if the sheet holds no cell there.
       #   A negative index counts from the end, as a negative index of Array#[] does. A negative row index
@@ -82,6 +84,7 @@ module Xlsxrb
       #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Cell?
       def [](ref_or_row, col = nil)
         if col
+          Deprecation.warn("Worksheet#[] takes an Integer row index with a column, got #{ref_or_row.inspect}. Another row will raise ArgumentError in version 0.4.0.") unless ref_or_row.instance_of?(Integer)
           row = _row_from(ref_or_row)
           return nil unless row
 
