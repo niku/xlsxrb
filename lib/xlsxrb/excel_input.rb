@@ -266,19 +266,22 @@ module Xlsxrb
         header_footer.each { |key, text| check_length("The #{key} of a sheet", :header_footer, text) if text.is_a?(String) }
       end
 
-      # Checks the text of a comment, and that its cell has no other one. +cells+ holds the cells
-      # that have one.
-      #: (String cell, untyped text, Hash[String, bool] cells) -> void
-      def check_comment(cell, text, cells)
-        check_length("The comment on #{cell}", :comment, text)
-        refuse("A second comment on #{cell}", "is not possible") if cells[cell]
-        cells[cell] = true
+      # Checks the text of a comment, and that its cell has no other one and no thread. +cells+ holds
+      # what each cell has: the author of its comment, and +true+ for a thread.
+      #: (Elements::Comment comment, Hash[String, Array[untyped]] cells) -> void
+      def check_comment(comment, cells)
+        cell = comment.ref.to_s
+        held = (cells[cell] ||= [])
+        check_length("The comment on #{cell}", :comment, comment.text)
+        refuse("A second comment on #{cell}", "is not possible") if (held - [true]).any?
+        warn_hidden_thread(cell, "a comment") if held.include?(true) && !thread_author?(comment.author)
+        held << comment.author.to_s
       end
 
       # Checks the text and the ids of a threaded comment. +threads+ holds, by its id, whether each comment before
-      # it starts a thread, which a reply needs.
-      #: (Hash[Symbol, untyped] comment, Hash[String, bool] threads) -> void
-      def check_threaded_comment(comment, threads)
+      # it starts a thread, which a reply needs. +cells+ is that of {check_comment}.
+      #: (Hash[Symbol, untyped] comment, Hash[String, bool] threads, Hash[String, Array[untyped]] cells) -> void
+      def check_threaded_comment(comment, threads, cells)
         what = "The threaded comment on #{comment[:ref]}"
         check_length(what, :comment, comment[:text])
         id, parent_id = comment.values_at(:id, :parent_id)
@@ -286,6 +289,24 @@ module Xlsxrb
         refuse(what, "has the id of another comment, #{id}") if threads.key?(id)
         refuse(what, "answers #{parent_id}, which is no comment before it that starts a thread") if parent_id&.match?(DslHelpers::GUID) && !threads[parent_id]
         threads[id] = parent_id.nil?
+        return if parent_id
+
+        held = (cells[comment[:ref]] ||= [])
+        other = held.include?(true) ? "another thread" : "a comment"
+        warn_hidden_thread(comment[:ref], other) unless held.all? { |author| thread_author?(author) }
+        held << true
+      end
+
+      # Whether +author+ is the one of a comment that stands for a thread, by which Excel finds the thread.
+      #: (untyped author) -> bool
+      def thread_author?(author)
+        author.to_s.start_with?("tc=")
+      end
+
+      # Excel opens such a file, so {problems} does not tell of it.
+      #: (String cell, String other) -> void
+      def warn_hidden_thread(cell, other)
+        DslHelpers.warn_unwritten_value("The threaded comment on #{cell} is not shown by Excel, as the cell has #{other}") unless collecting?
       end
 
       #: (untyped ratio) -> void
@@ -553,10 +574,10 @@ module Xlsxrb
 
       #: (Elements::Worksheet sheet) -> void
       def check_sheet_comments(sheet)
-        commented = {} #: Hash[String, bool]
-        sheet.comments.each { |comment| check_comment(comment.ref.to_s, comment.text, commented) }
+        commented = {} #: Hash[String, Array[untyped]]
+        sheet.comments.each { |comment| check_comment(comment, commented) }
         threads = {} #: Hash[String, bool]
-        sheet.threaded_comments.each { |comment| check_threaded_comment(comment.to_h.merge(id: comment.id.to_s), threads) if comment.id }
+        sheet.threaded_comments.each { |comment| check_threaded_comment(comment.to_h.merge(id: comment.id.to_s), threads, commented) if comment.id }
       end
 
       #: (Elements::Worksheet sheet) -> void

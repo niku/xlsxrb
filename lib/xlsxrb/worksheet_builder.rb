@@ -46,7 +46,7 @@ module Xlsxrb
       @conditional_formats = []
       @tables = []
       @comments = []
-      @commented_cells = {} #: Hash[String, bool]
+      @commented_cells = {} #: Hash[String, Array[untyped]]
       @threads = {} #: Hash[String, bool]
       @linked_cells = {} #: Hash[String, bool]
       @shared_formulas = {} #: Hash[untyped, bool]
@@ -845,7 +845,7 @@ module Xlsxrb
         cell, text, { author: author, visible: visible, from_column: from_column, from_column_offset: from_column_offset, from_row: from_row, from_row_offset: from_row_offset,
                       to_column: to_column, to_column_offset: to_column_offset, to_row: to_row, to_row_offset: to_row_offset }
       )
-      ExcelInput.check_comment(cell, cm.text, @commented_cells) if @strict_excel_mode
+      ExcelInput.check_comment(cm, @commented_cells) if @strict_excel_mode
       @comments << cm
       nil
     end
@@ -874,7 +874,7 @@ module Xlsxrb
         ref_str, text, { author: author, created: DslHelpers.threaded_comment_created(created, created_at), id: id, parent_id: parent_id, resolved: resolved,
                          author_id: author_id, provider_id: provider_id }
       )
-      ExcelInput.check_threaded_comment(entry, @threads) if @strict_excel_mode
+      ExcelInput.check_threaded_comment(entry, @threads, @commented_cells) if @strict_excel_mode
       @threaded_comments << entry
       nil
     end

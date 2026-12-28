@@ -182,6 +182,16 @@ module Xlsxrb
 
       def write_worksheet_xml: (untyped io, untyped sheet, ?drawing_rid: untyped, ?picture_rid: untyped, ?sheet_protection: untyped, ?protected_ranges: untyped, ?auto_filter: untyped, ?filter_columns: untyped, ?sort_state: untyped, ?merge_cells: untyped, ?conditional_formats: untyped, ?data_validations: untyped, ?hyperlinks: untyped, ?print_options: untyped, ?page_margins: untyped, ?page_setup: untyped, ?header_footer: untyped, ?row_breaks: untyped, ?col_breaks: untyped, ?column_breaks: untyped, ?cell_watches: untyped, ?ignored_errors: untyped, ?freeze_pane: untyped, ?split_pane: untyped, ?selection: untyped, ?sheet_view: untyped, ?sheet_properties: untyped, ?sheet_format: untyped, ?tables: untyped, ?table_start_rid: untyped, ?legacy_drawing_rid: untyped, ?legacy_drawing_hf_rid: untyped, ?sparkline_groups: untyped, ?phonetic_pr: untyped, ?sheet_calc_pr: untyped, ?what_if: untyped) -> untyped
 
+      # What the comment of a thread says to applications that do not know threads, and how much it holds.
+      THREAD_COMMENT: ::String
+
+      THREAD_COMMENT_LENGTH: ::Integer
+
+      # Adds a comment for the thread of each cell, whose author names the thread. Excel shows no thread
+      # without it. A cell has one comment, so a thread on a cell that has another one gets none.
+      # : (Hash[Symbol, untyped] sheet) -> void
+      def add_thread_comments: (Hash[Symbol, untyped] sheet) -> void
+
       # The attributes of a table that hold a comment, a format, or a style.
       TABLE_FORMAT_ATTRIBUTES: untyped
 

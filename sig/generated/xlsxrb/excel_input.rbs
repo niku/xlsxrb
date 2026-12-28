@@ -162,15 +162,23 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] header_footer) -> void
     def self.check_header_footer: (Hash[Symbol, untyped] header_footer) -> void
 
-    # Checks the text of a comment, and that its cell has no other one. +cells+ holds the cells
-    # that have one.
-    # : (String cell, untyped text, Hash[String, bool] cells) -> void
-    def self.check_comment: (String cell, untyped text, Hash[String, bool] cells) -> void
+    # Checks the text of a comment, and that its cell has no other one and no thread. +cells+ holds
+    # what each cell has: the author of its comment, and +true+ for a thread.
+    # : (Elements::Comment comment, Hash[String, Array[untyped]] cells) -> void
+    def self.check_comment: (Elements::Comment comment, Hash[String, Array[untyped]] cells) -> void
 
     # Checks the text and the ids of a threaded comment. +threads+ holds, by its id, whether each comment before
-    # it starts a thread, which a reply needs.
-    # : (Hash[Symbol, untyped] comment, Hash[String, bool] threads) -> void
-    def self.check_threaded_comment: (Hash[Symbol, untyped] comment, Hash[String, bool] threads) -> void
+    # it starts a thread, which a reply needs. +cells+ is that of {check_comment}.
+    # : (Hash[Symbol, untyped] comment, Hash[String, bool] threads, Hash[String, Array[untyped]] cells) -> void
+    def self.check_threaded_comment: (Hash[Symbol, untyped] comment, Hash[String, bool] threads, Hash[String, Array[untyped]] cells) -> void
+
+    # Whether +author+ is the one of a comment that stands for a thread, by which Excel finds the thread.
+    # : (untyped author) -> bool
+    def self.thread_author?: (untyped author) -> bool
+
+    # Excel opens such a file, so {problems} does not tell of it.
+    # : (String cell, String other) -> void
+    def self.warn_hidden_thread: (String cell, String other) -> void
 
     # : (untyped ratio) -> void
     def self.check_tab_ratio: (untyped ratio) -> void

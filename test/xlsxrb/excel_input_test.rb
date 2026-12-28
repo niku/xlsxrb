@@ -174,7 +174,7 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_refused("A second comment on A1 is not possible") do |s, _w|
       s.comment("A1", "a")
       s.comment("A1", "b")
-      s.threaded_comment("A1", "c")
+      s.threaded_comment("A2", "c")
     end
   end
 

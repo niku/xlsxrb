@@ -179,6 +179,7 @@ module Xlsxrb
       end
 
       def prepare_sheet_auxiliary(sheet, idx)
+        add_thread_comments(sheet) if sheet[:threaded_comments]&.any?
         sheet_images = sheet[:images] || []
         sheet_charts = sheet[:charts] || []
         sheet_shapes = sheet[:shapes] || []
@@ -1788,6 +1789,36 @@ module Xlsxrb
           what_if: what_if
         )
         @dynamic_formulas = true if ws.dynamic_formulas?
+      end
+
+      # What the comment of a thread says to applications that do not know threads, and how much it holds.
+      THREAD_COMMENT = "[Threaded comment]\n\nThis application shows a thread of comments as this comment. A change to it is not a change to the thread.\n\n"
+      THREAD_COMMENT_LENGTH = 16_000
+      private_constant :THREAD_COMMENT, :THREAD_COMMENT_LENGTH
+
+      # Adds a comment for the thread of each cell, whose author names the thread. Excel shows no thread
+      # without it. A cell has one comment, so a thread on a cell that has another one gets none.
+      #: (Hash[Symbol, untyped] sheet) -> void
+      def add_thread_comments(sheet)
+        guids = Writer.new
+        threads = sheet[:threaded_comments].map do |comment|
+          comment = comment.to_h
+          parent_id = guids.send(:format_guid, comment[:parent_id]) if comment[:parent_id]
+          comment.merge(id: guids.send(:format_guid, comment[:id]), parent_id: parent_id)
+        end
+        comments = [*sheet[:comments]]
+        commented = comments.to_h { |comment| [comment.to_h.values_at(:ref, :cell).find(&:itself).to_s.upcase, true] }
+        replies = threads.group_by { |comment| comment[:parent_id] }
+        replies.fetch(nil, []).each do |comment|
+          ref = (comment[:ref] || comment[:cell]).to_s.upcase
+          next if commented[ref]
+
+          commented[ref] = true
+          texts = [comment, *replies[comment[:id]]].map.with_index { |entry, index| "#{index.zero? ? "Comment" : "Reply"}:\n    #{entry[:text]}" }
+          comments << { ref: ref, author: "tc=#{comment[:id]}", text: (THREAD_COMMENT + texts.join("\n"))[0, THREAD_COMMENT_LENGTH] }
+        end
+        sheet[:comments] = comments
+        sheet[:threaded_comments] = threads
       end
 
       # The attributes of a table that hold a comment, a format, or a style.

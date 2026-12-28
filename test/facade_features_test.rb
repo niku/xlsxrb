@@ -1396,6 +1396,56 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], sheet_notes(&rule.call(dxf: { number_format: format })))
   end
 
+  # Excel shows a thread only if a comment of the cell has the author "tc=" with the id of the thread.
+  test "a thread has the comment by which Excel finds it" do
+    ids = Array.new(2) { |index| "{00000000-0000-0000-0000-00000000000#{index}}" }
+    threads = lambda do |s|
+      s.threaded_comment("B2", "why?", author: "a", id: ids[0])
+      s.threaded_comment("B2", "because", author: "b", id: ids[1], parent_id: ids[0])
+      s.comment("A1", "note", author: "c")
+    end
+    built_and_streamed("xl/comments1.xml", &threads).map(&:first).each do |xml|
+      assert_equal(["c", "tc=#{ids[0]}"], xml.scan(%r{<author>(.*?)</author>}).flatten)
+      assert_equal([%w[A1 0], %w[B2 1]], xml.scan(/<comment ref="(.*?)" authorId="(.*?)"/))
+      assert_match(/\[Threaded comment\].*Comment:\n    why\?\nReply:\n    because</m, xml)
+    end
+    write = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        threads.call(s)
+      end
+    end
+    file = Xlsxrb.write(Xlsxrb.build(&write))
+    # The comment is not one of the user, so a loaded sheet does not have it, as the built one.
+    loaded = Xlsxrb.load(StringIO.new(file))
+    assert_equal([%w[A1], ids], [loaded.sheet(0).comments.map(&:ref), loaded.sheet(0).threaded_comments.map(&:id)])
+    assert_equal([%w[A1], ids], Xlsxrb.read(StringIO.new(file)) { |sheet| break [sheet.comments.map(&:ref), sheet.threaded_comments.map(&:id)] })
+    assert_equal(read_part(file, "xl/comments1.xml"), read_part(Xlsxrb.write(loaded), "xl/comments1.xml"))
+
+    # A comment that names a thread that the sheet does not have is a comment.
+    alone = built_and_streamed("xl/comments1.xml") { |s| s.comment("A1", "x", author: "tc=#{ids[0]}") }
+    assert_equal(1, alone[0][0].scan("<comment ").size)
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| s.comment("A1", "x", author: "tc=#{ids[0]}") } }
+    assert_equal(["x"], Xlsxrb.load(StringIO.new(file)).sheet(0).comments.map(&:text))
+  end
+
+  test "a thread on a cell that has a comment or another thread warns as Excel does not show it" do
+    id = "{00000000-0000-0000-0000-000000000001}"
+    note = ->(other) { ["The threaded comment on A1 is not shown by Excel, as the cell has #{other}."] }
+    comment = ->(s, **opts) { s.comment("A1", "c", **opts) }
+    thread = ->(s, **opts) { s.threaded_comment("A1", "t", **opts) }
+    calls = {
+      [comment, thread] => note.call("a comment"), [thread, comment] => note.call("a comment"), [thread, thread] => note.call("another thread"),
+      [->(s) { comment.call(s, author: "tc=#{id}") }, ->(s) { thread.call(s, id: id) }] => [], [->(s) { thread.call(s, id: id) }, ->(s) { comment.call(s, author: "tc=#{id}") }] => [],
+      [->(s) { thread.call(s, id: id) }, ->(s) { thread.call(s, parent_id: id) }] => []
+    }
+    calls.each { |(first, second), notes| assert_equal(notes, sheet_notes { |s| [first, second].each { |call| call.call(s) } }) }
+    both = without_warnings { built_and_streamed("xl/comments1.xml") { |s| [thread, comment].each { |call| call.call(s) } } }
+    both.map(&:first).each { |xml| assert_equal(["Author"], xml.scan(%r{<author>(.*?)</author>}).flatten) }
+    workbook = without_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| [comment, thread].each { |call| call.call(s) } } } }
+    assert_equal([], workbook.errors)
+  end
+
   test "the format of a rule has a gradient fill" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     gradient = { degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1, color: "00FF00" }] }
@@ -6530,7 +6580,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       [{ parent_id: "x" }] => ['threaded_comment parent_id: takes the GUID of the comment that it answers, got "x". It will raise ArgumentError in version 0.4.0.']
     }.each do |comments, expected|
       definition = ->(w) { w.sheet("S") { |s| comments.each { |comment| s.threaded_comment("A1", "t", **comment) } } }
-      assert_equal([expected, expected], [option_warnings { Xlsxrb.build(&definition) }, option_warnings { Xlsxrb.write(&definition) }], comments.inspect)
+      warnings = [-> { Xlsxrb.build(&definition) }, -> { Xlsxrb.write(&definition) }].map { |call| option_warnings(&call).grep_v(/another thread/) }
+      assert_equal([expected, expected], warnings, comments.inspect)
     end
     loose = ->(w) { w.sheet("S") { |s| s.threaded_comment("A1", "t", id: "x") } }
     assert_equal([[], []], [option_warnings { Xlsxrb.build(strict_excel_mode: false, &loose) }, option_warnings { Xlsxrb.write(strict_excel_mode: false, &loose) }])

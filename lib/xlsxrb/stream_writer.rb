@@ -2911,7 +2911,7 @@ module Xlsxrb
                       to_column: to_column, to_column_offset: to_column_offset, to_row: to_row, to_row_offset: to_row_offset }
       )
       sheet if @current_sheet.nil?
-      ExcelInput.check_comment(cell, cm.text, @current_commented_cells) if @strict_excel_mode
+      ExcelInput.check_comment(cm, @current_commented_cells) if @strict_excel_mode
       @current_comments << cm
       nil
     end
@@ -2923,7 +2923,7 @@ module Xlsxrb
         ref_str, text, { author: author, created: DslHelpers.threaded_comment_created(created, created_at), id: id, parent_id: parent_id, resolved: resolved,
                          author_id: author_id, provider_id: provider_id }
       )
-      ExcelInput.check_threaded_comment(entry, @current_threads) if @strict_excel_mode
+      ExcelInput.check_threaded_comment(entry, @current_threads, @current_commented_cells) if @strict_excel_mode
       @current_threaded_comments << entry
       nil
     end

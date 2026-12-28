@@ -2301,7 +2301,7 @@ module Xlsxrb
       c_listener = Ooxml::Reader::CommentsListener.new
       c_parser.listen(c_listener)
       c_parser.parse
-      comments = c_listener.comments
+      comments = without_thread_comments(c_listener.comments, zip_reader, rels, base_dir)
       notes = vml_notes(zip_reader, rels, base_dir)
       unless notes.empty?
         comments.each do |c|
@@ -2317,6 +2317,18 @@ module Xlsxrb
       end
       # Elements::Comment has no attributes for these. Excel writes a shapeId to every comment.
       comments.map { |comment| comment.except(:shape_id, :guid, :comment_pr) }
+    end
+
+    # Returns the comments without the ones that stand for a thread, which the writer adds to a thread:
+    # Worksheet#threaded_comments has these threads.
+    #: (Array[Hash[Symbol, untyped]] comments, Ooxml::ZipReader zip_reader, Array[Hash[Symbol, untyped]] relationships, String base_dir) -> Array[Hash[Symbol, untyped]]
+    def without_thread_comments(comments, zip_reader, relationships, base_dir)
+      return comments unless comments.any? { |comment| comment[:author].to_s.start_with?("tc=") }
+
+      rel = relationships.find { |entry| entry[:type]&.end_with?("/threadedComment") }
+      threads = rel && zip_reader.read_entry(resolve_relative_path(base_dir, rel[:target]))
+      ids = threads.to_s.scan(/\sid="([^"]*)"/).to_h { |(id)| ["tc=#{id}".upcase, true] }
+      comments.reject { |comment| ids[comment[:author].to_s.upcase] }
     end
 
     # Reads the comment notes of the sheet's legacy VML drawing, keyed by cell reference:
