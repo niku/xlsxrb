@@ -8184,6 +8184,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a text cell without a formula keeps the spaces around its text" do
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| s.row(["a"]) } }
+    file = rewrite_entry(file, "xl/worksheets/sheet1.xml") do |xml|
+      xml.sub(%r{<c r="A1".*</c>}, '<c r="A1" t="str"><v> 001 </v></c><c r="B1" t="str"><v xml:space="preserve">  </v></c><c r="C1" t="str"><v></v></c><c r="D1" t="str"/><c r="E1"><v> 5 </v></c>')
+    end
+    values = [" 001 ", "  ", "", nil, 5]
+    assert_equal(values, Xlsxrb.load(StringIO.new(file))[0].rows[0].cells.map(&:value))
+    Xlsxrb.read(StringIO.new(file)) do |sheet|
+      sheet.each_row do |row|
+        assert_equal(values, row.values)
+        assert_equal(values, row.cells.map(&:value))
+      end
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

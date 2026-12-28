@@ -572,12 +572,11 @@ module Xlsxrb
         str.valid_encoding? ? str : str.scrub
       end
 
-      # Returns the text of the <v> of a cell. White space around it is part of the text that a formula
-      # gives (the type "str"), and is dropped for the other cells. Such a formula without a <v> gives an
-      # empty text.
+      # Returns the text of the <v> of a cell. White space around it is part of a text (the type "str"),
+      # and is dropped for the other cells. A formula of that type without a <v> gives an empty text.
       #: (String? text, String? type, String? formula) -> String?
       def self.cell_text(text, type, formula)
-        return utf8!(text) || +"" if formula && type == "str"
+        return utf8!(text) || (+"" if formula) if type == "str"
 
         utf8!(strip_ws(text)) if text
       end

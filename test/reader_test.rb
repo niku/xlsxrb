@@ -11581,9 +11581,7 @@ class ReaderTest < Test::Unit::TestCase
               </v>
             </c>
             <c r="C1" t="str">
-              <v>
-                Hello World
-              </v>
+              <v>Hello World</v>
             </c>
           </row>
         </sheetData>
