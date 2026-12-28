@@ -1391,6 +1391,16 @@ module Xlsxrb
     # : (untyped formula, untyped type) -> untyped
     def self.condition_formula: (untyped formula, untyped type) -> untyped
 
+    # A date or a time of day as people write them, which is a subtraction, a division, or a range of
+    # rows in a formula.
+    DATE_TEXT: ::Regexp
+
+    # Warns for a date or a time given as text to a rule that compares cells with a formula.
+    #
+    # @api private
+    # : (untyped formula, String where) -> void
+    def self.warn_date_text: (untyped formula, String where) -> void
+
     # Returns {formula_text} of +formula+ as a String, whatever is given.
     #
     # @api private

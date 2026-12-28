@@ -59,7 +59,7 @@ module Xlsxrb
     SURFACES: untyped
 
     # What most formulas with a mistake have and few without: an operator without a value on one
-    # of its sides, or a "$" that no reference follows.
+    # of its sides, a "$" that no reference follows, a range of rows, or a word that starts with a digit.
     DOUBTFUL: ::Regexp
 
     # A String, a quoted sheet name, the brackets of a structured reference, a comparison,
@@ -70,6 +70,12 @@ module Xlsxrb
 
     # The parts of a formula that can hold a text like the one of a cell.
     APART: ::Regexp
+
+    # Numbers with colons between them, which are a range of rows, and not a time.
+    ROWS: ::Regexp
+
+    # A word that starts with a digit and is no number. One before a "!" is the name of a sheet.
+    NOT_A_NUMBER: ::Regexp
 
     # A reference to another workbook by its number among the links of a file, as in [1]Sheet1!A1.
     # A column of a table can be named 1 too, but no "!" ends the word after it.
@@ -364,6 +370,10 @@ module Xlsxrb
 
     # : (Hash[Symbol, untyped]? labels, Symbol type, Symbol? grouping) -> void
     private def self.check_label_positions: (Hash[Symbol, untyped]? labels, Symbol type, Symbol? grouping) -> void
+
+    # Returns what is wrong with a text like "9:00" or "10kg" in a formula, or nil.
+    # : (String text) -> String?
+    private def self.number_problem: (String text) -> String?
 
     # The links that the numbers stand for are in the file a formula was read from, and not in a new one.
     # : (String text) -> String?

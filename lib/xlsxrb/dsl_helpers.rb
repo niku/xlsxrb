@@ -2542,6 +2542,21 @@ module Xlsxrb
       type == :time && date?(formula) && formula.respond_to?(:hour) ? time_formula(formula) : formula_text(formula)
     end
 
+    # A date or a time of day as people write them, which is a subtraction, a division, or a range of
+    # rows in a formula.
+    DATE_TEXT = %r{\A(?:\d{4}([-/])\d{1,2}\1\d{1,2}|\d{1,2}([-/])\d{1,2}\2\d{4}|(?!00?:)\d{1,2}:(?!00)\d{2})\z}
+    private_constant :DATE_TEXT
+
+    # Warns for a date or a time given as text to a rule that compares cells with a formula.
+    #
+    # @api private
+    #: (untyped formula, String where) -> void
+    def self.warn_date_text(formula, where)
+      return unless formula.is_a?(String) && formula.match?(DATE_TEXT)
+
+      warn_unwritten_value("#{formula.inspect} in #{where} is no date or time but #{formula.include?(":") ? "a range of rows" : "a calculation"}; give a Date or a Time")
+    end
+
     # Returns {formula_text} of +formula+ as a String, whatever is given.
     #
     # @api private
@@ -2728,6 +2743,7 @@ module Xlsxrb
 
       check_option_types(:data_validation, opts)
       opts.slice(:formula1, :formula2).each do |key, formula|
+        warn_date_text(formula, "#{key}: of a data validation")
         opts[key] = condition_formula(formula, opts[:type])
       end
 
@@ -6430,6 +6446,7 @@ module Xlsxrb
       formulas = opts.delete(:formulas) { formula }
       # Array() takes a Time apart.
       formulas = [formulas] if date?(formulas)
+      Array(formulas).each { |text| warn_date_text(text, "formulas: of a conditional format") }
       opts[:formulas] = Array(formulas).map { |text| formula_string(text) } unless formulas.nil?
       format_id = opts.delete(:format_id)
       opts[:dxf_id] ||= format_id if format_id

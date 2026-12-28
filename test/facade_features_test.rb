@@ -2231,8 +2231,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
     changed = workbook.with(sheets: [workbook.sheet(0).with(print_titles: { rows: "0:1", columns: "A:B" })])
-    assert_match(/print_titles rows: "0:1" is no range of rows/, changed.errors.join)
-    assert_equal(1, changed.errors.size)
+    assert_equal(1, changed.errors.map(&:message).grep(/print_titles rows: "0:1" is no range of rows/).size)
   end
 
   test "a Hash of page setup or outline properties given to with replaces what the sheet properties hold" do
@@ -8318,6 +8317,28 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     sheet = Xlsxrb.build { |w| w.sheet("S") { |s| s.row({ "A" => 1, xfd: 2 }) } }[0]
     assert_equal(%w[A1 XFD1], sheet.rows[0].cells.map(&:ref))
+  end
+
+  test "a date or a time given as text to a rule warns, and a Date or a Time is compared" do
+    { "2026-01-02" => "a calculation", "2026/1/2" => "a calculation", "1/2/2026" => "a calculation", "17:30" => "a range of rows", "09:30" => "a range of rows" }.each do |text, meaning|
+      [
+        ["formula1: of a data validation", ->(s) { s.data_validation("A1", type: :date, operator: :equal, formula1: text) }],
+        ["formulas: of a conditional format", ->(s) { s.conditional_format("A1", type: :cell_is, operator: :equal, formulas: text, fill: { foreground_color: "FF0000" }) }]
+      ].each do |where, rule|
+        warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S", &rule) } }
+        assert_include(warnings, "#{text.inspect} in #{where} is no date or time but #{meaning}; give a Date or a Time. It will raise ArgumentError in version 0.4.0.")
+      end
+    end
+    warnings = capture_warnings do
+      Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          s.data_validation("A1", type: :date, operator: :between, formula1: Date.new(2026, 1, 2), formula2: "=2026-1-2+A2")
+          s.data_validation("A2", type: :time, operator: :equal, formula1: Time.new(2026, 1, 2, 17, 30, 0))
+          s.data_validation("A3", type: :whole, operator: :equal, formula1: "2026-1")
+        end
+      end
+    end
+    assert_equal("", warnings)
   end
 
   test "the rows of a sheet are found when its attributes hold the names of elements" do

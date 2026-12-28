@@ -32,6 +32,11 @@ class ExcelInputTest < Test::Unit::TestCase
       "1#" => 'has a "#" that follows neither a cell nor a name',
       "T[x]#+1" => 'has a "#" that follows neither a cell nor a name',
       '"a"#' => 'has a "#" that follows neither a cell nor a name',
+      "9:00" => "has 9:00, which is no range of rows; a time is written as TIME(9,0,0)",
+      "S!$1:1048577" => "has $1:1048577, which is no range of rows; a time is written as TIME(9,0,0)",
+      "SUM(1:2:3)" => "has 1:2:3, which is no range of rows; a time is written as TIME(9,0,0)",
+      "10kg" => "has 10kg, which is neither a number nor a name",
+      "A1+1_000" => "has 1_000, which is neither a number nor a name",
       "1#{"+1" * 4096}" => "has 8193 characters, more than 8192",
       (["CONCAT(\"a\")"] * 456).join("&") => "has 8207 characters, more than 8192"
     }.each { |formula, problem| assert_equal(problem, Xlsxrb::ExcelInput.formula_problem(formula), formula[0, 40]) }
@@ -39,7 +44,7 @@ class ExcelInputTest < Test::Unit::TestCase
 
   test "formula_problem has nothing to say about a formula that Excel reads" do
     [
-      "SUM(A1:B10)", "=1+1", "SUM({1;2})", 'LEN("a;b")', "A2 A3", "foo bar", "IF(TRUE,,2)", "1++2", "5%", '"a""b"', "#REF!+1", '"("', "'S'!A2",
+      "SUM(A1:B10)", "=1+1", "SUM({1;2})", 'LEN("a;b")', "A2 A3", "foo bar", "IF(TRUE,,2)", "1++2", "5%", "$1:1048576", "17:30", "1E5+1.5e-3+1E+5", "A1+1.", "'9:00'!A1", '"9:00 10kg"', "T[9:00]", "x1y", "ATAN2(1,2)", '"a""b"', "#REF!+1", '"("', "'S'!A2",
       "1+\n1", "@A2", "SUM(1,)", "SUM('a;b'!A1)", "NOW()", "A2>-1", "2*-1", "A1>=10", "SUM($2:$3)", "SUM(A:A)", "T[[#This Row],[a]]", "",
       "SUM(A1#)", "OFFSET(A1,0,0)#", "S!#REF!", "{1,#N/A}", "A1 #REF!", '"1#"', "T[#All]", "T[@a]",
       %("#{"a" * 256}"), %("#{'""' * 200}"), "1#{"+1" * 4095}", (["CONCAT(\"a\")"] * 455).join("&")

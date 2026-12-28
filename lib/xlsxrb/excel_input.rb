@@ -71,14 +71,18 @@ module Xlsxrb
     private_constant :CHART_RANGES, :FONT_SIZES, :TITLE_FONT_SIZES, :ROTATIONS, :TITLES, :INDEXED, :LABEL_POSITIONS, :STACKED, :SURFACES
 
     # What most formulas with a mistake have and few without: an operator without a value on one
-    # of its sides, or a "$" that no reference follows.
-    DOUBTFUL = %r{[-+*/^&:]\s*+(?:[),*/^&=<>:]|\z)|[=<>]\s*+(?:[),*/^&:]|\z)|<>[=<>]|=[=<>]|>[<>]|(?:\A|[(,])\s*+[*/^&=<>:]|\$(?![A-Za-z0-9])}
+    # of its sides, a "$" that no reference follows, a range of rows, or a word that starts with a digit.
+    DOUBTFUL = %r{[0-9]:[$]?[0-9]|(?<![\p{L}\p{N}_.\\$])[0-9][0-9.]*+[\p{L}_]|[-+*/^&:]\s*+(?:[),*/^&=<>:]|\z)|[=<>]\s*+(?:[),*/^&:]|\z)|<>[=<>]|=[=<>]|>[<>]|(?:\A|[(,])\s*+[*/^&=<>:]|\$(?![A-Za-z0-9])}
     # A String, a quoted sheet name, the brackets of a structured reference, a comparison,
     # white space, a word, or one other character.
     TOKEN = /"(?:[^"]|"")*+"|'(?:[^']|'')*+'|\[(?:[^\[\]']|'.|\[(?:[^\[\]']|'.)*+\])*+\]|<>|<=|>=|\s++|[\p{L}\p{N}_.\\?]++|./m
     WORD = /\A[\p{L}\p{N}_.\\?]/
     # The parts of a formula that can hold a text like the one of a cell.
     APART = /"(?:[^"]|"")*+"|'(?:[^']|'')*+'|\[[^\[\]]*\]/
+    # Numbers with colons between them, which are a range of rows, and not a time.
+    ROWS = /(?<![\p{L}\p{N}_.\\:$])[$]?[0-9]++(?::[$]?[0-9]++)++(?![\p{L}\p{N}_.\\])/
+    # A word that starts with a digit and is no number. One before a "!" is the name of a sheet.
+    NOT_A_NUMBER = /(?<![\p{L}\p{N}_.\\$])[0-9](?![0-9.]*+(?:E[0-9]*+)?(?![\p{L}\p{N}_.\\]))[\p{L}\p{N}_.\\]*+(?!!)/i
     # A reference to another workbook by its number among the links of a file, as in [1]Sheet1!A1.
     # A column of a table can be named 1 too, but no "!" ends the word after it.
     BOOK_NUMBER = %r{(?<![\p{L}\p{N}_.\\\]])\[[1-9][0-9]*\][^\s\[\]'"(),;{}+\-*/^&=<>!]*+!|'\[[1-9][0-9]*\](?:[^']|'')*+'!}
@@ -97,7 +101,7 @@ module Xlsxrb
     NOT_DATE = /E[+-]|[hms]\.0+/i
     DATE_LETTER = /[dmyhsgeb]/i
     private_constant :LITERAL, :NOT_A_CODE, :NOT_DATE, :DATE_LETTER
-    private_constant :DOUBTFUL, :TOKEN, :WORD, :APART, :BOOK_NUMBER, :CELL_ALONE, :STRAY_HASH, :CLOSING, :NOT_CLOSED, :PREFIX, :BINARY
+    private_constant :DOUBTFUL, :TOKEN, :WORD, :APART, :BOOK_NUMBER, :CELL_ALONE, :STRAY_HASH, :ROWS, :NOT_A_NUMBER, :CLOSING, :NOT_CLOSED, :PREFIX, :BINARY
 
     # The numbers of the functions of a totals row in the formula that Excel gives them.
     TOTALS_FUNCTIONS = { "average" => 101, "countNums" => 102, "count" => 103, "max" => 104, "min" => 105, "stdDev" => 107, "sum" => 109, "var" => 110 }.freeze
@@ -668,7 +672,7 @@ module Xlsxrb
         return "is empty" if place == :name && text.strip.empty?
 
         written = Ooxml::FormulaNames.to_file(text)
-        length_problem(:formula, written) || Scan.new(text, place).problem || book_problem(text) ||
+        length_problem(:formula, written) || Scan.new(text, place).problem || book_problem(text) || number_problem(text) ||
           ("has a \"#\" that follows neither a cell nor a name" if written.gsub(APART, "'").match?(STRAY_HASH)) ||
           ("names a cell without its sheet" if place == :name && text.gsub(APART, "'").match?(CELL_ALONE))
       end
@@ -808,6 +812,20 @@ module Xlsxrb
 
           refuse("The position #{position.inspect} of a data label", "is none of a chart of type #{type.inspect}, which has #{places.empty? ? "none" : places.map(&:inspect).join(", ")}")
         end
+      end
+
+      # Returns what is wrong with a text like "9:00" or "10kg" in a formula, or nil.
+      #: (String text) -> String?
+      def number_problem(text)
+        plain = text.gsub(APART, "'")
+        rows = plain.scan(ROWS).find do |range|
+          ends = range.delete("$").split(":").map(&:to_i)
+          ends.size != 2 || ends.any? { |row| !row.between?(1, 1_048_576) }
+        end
+        return "has #{rows}, which is no range of rows; a time is written as TIME(9,0,0)" if rows
+
+        word = plain[NOT_A_NUMBER]
+        "has #{word}, which is neither a number nor a name" if word
       end
 
       # The links that the numbers stand for are in the file a formula was read from, and not in a new one.
