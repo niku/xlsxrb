@@ -145,8 +145,8 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped rotation, untyped font) -> void
         def write_axis_txpr: (untyped xml, untyped rotation, untyped font) -> untyped
 
-        # : (XmlBuilder xml, ax_id: ::Integer, prefix: ::Symbol, chart: untyped, ?default_pos: ::String, ?default_crosses: ::String?) -> void
-        def write_val_ax_xml: (untyped xml, ax_id: untyped, prefix: untyped, chart: untyped, ?default_pos: untyped, ?default_crosses: untyped) -> untyped
+        # : (XmlBuilder xml, ax_id: ::Integer, prefix: ::Symbol, chart: untyped, ?default_pos: ::String, ?default_crosses: ::String?, ?cross_ax_id: ::Integer) -> void
+        def write_val_ax_xml: (untyped xml, ax_id: untyped, prefix: untyped, chart: untyped, ?default_pos: untyped, ?default_crosses: untyped, ?cross_ax_id: untyped) -> untyped
 
         # : (XmlBuilder xml, untyped disp_units) -> void
         def write_disp_units_xml: (untyped xml, untyped disp_units) -> untyped
@@ -209,6 +209,10 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped chart, ::Array[untyped] groups, bool has_secondary) -> void
         def write_chart_axes_xml: (untyped xml, untyped chart, untyped groups, untyped has_secondary) -> untyped
+
+        # Writes the category or date axis of a chart.
+        # : (XmlBuilder xml, untyped chart) -> void
+        def write_cat_ax_xml: (untyped xml, untyped chart) -> untyped
 
         # : (XmlBuilder xml, untyped data_table) -> void
         def write_chart_data_table_xml: (untyped xml, untyped data_table) -> untyped

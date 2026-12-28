@@ -4317,7 +4317,7 @@ module Xlsxrb
 
     # Warns for each keyword of a chart that its type, or another keyword, leaves nothing to write
     # for: the axes of a pie chart, a series axis without a surface, units of days without a date
-    # axis. What Excel ignores in a file is written, and not a part of this.
+    # axis, the labels of categories on the axis of a scatter chart, which has numbers. What Excel ignores in a file is written, and not a part of this.
     #
     # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
     # @return [void]
@@ -4325,7 +4325,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] chart) -> void
     def self.warn_unused_chart_keywords(chart)
       series = chart[:series] || []
-      types = (series.empty? ? [{}] : series).map { |item| chart_series_type(item, chart[:type]) }
+      types = chart_series_types(chart)
       CHART_TYPE_KEYWORDS.each do |key, uses|
         warn_unwritten_keyword(key, nil, "chart with series of type #{types.uniq.map(&:inspect).join(", ")}") unless chart[key].nil? || types.intersect?(uses)
       end
@@ -4334,7 +4334,11 @@ module Xlsxrb
         warn_unwritten_keyword(:crosses_at, nil, "#{context} with crosses:") if part[:crosses] && part[:crosses_at]
         next if !kind.equal?(:category_axis) || part[:type].equal?(:date)
 
-        CHART_DATE_KEYWORDS.each { |key| warn_unwritten_keyword(key, nil, "#{context} without type: :date") if part[key] }
+        xy = chart_of_points?(chart)
+        (xy ? CHART_DATE_KEYWORDS - CHART_UNIT_KEYWORDS : CHART_DATE_KEYWORDS).each { |key| warn_unwritten_keyword(key, nil, "#{context} without type: :date") if part[key] }
+        next unless xy
+
+        CHART_CATEGORY_KEYWORDS.each { |key| warn_unwritten_keyword(chart_part_name(key), nil, "#{context} with series of type #{types.uniq.map(&:inspect).join(", ")}") unless part[key].nil? }
       end
     end
 
@@ -4374,6 +4378,24 @@ module Xlsxrb
       combo = chart_type.equal?(:combo)
       type = series[:type] || (series[:chart_type] if combo) || (chart_type unless combo) || :bar
       type.equal?(:column) ? :bar : type
+    end
+
+    # Returns the type of each series of a chart, or of the one series that a chart without any stands for.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] chart) -> Array[untyped]
+    def self.chart_series_types(chart)
+      series = chart[:series] || []
+      (series.empty? ? [{}] : series).map { |item| chart_series_type(item, chart[:type]) }
+    end
+
+    # Whether every series of a chart is of points with two numbers, so that the horizontal axis is
+    # a value axis.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] chart) -> bool
+    def self.chart_of_points?(chart)
+      chart_series_types(chart).all? { |type| CHART_XY_TYPES.include?(type) }
     end
 
     # Warns that +what+ takes +form+ and was given +value+, which is written as it is or not at all.
@@ -5442,6 +5464,11 @@ module Xlsxrb
       series_axis: %i[surface surface3d].freeze, bubble_3d: %i[bubble].freeze
     }.freeze
     CHART_DATE_KEYWORDS = %i[base_time_unit major_time_unit minor_time_unit major_unit minor_unit].freeze
+    # The types whose horizontal axis is a value axis, the keywords of an axis that it takes and a
+    # category axis does not, and those of a category axis that it does not take.
+    CHART_XY_TYPES = %i[scatter bubble].freeze
+    CHART_UNIT_KEYWORDS = %i[major_unit minor_unit].freeze
+    CHART_CATEGORY_KEYWORDS = %i[auto lbl_algn lbl_offset tick_lbl_skip tick_mark_skip no_multi_lvl_lbl].freeze
     # The keywords that take a list of parts: +:only+ a list, or +:or_one+ one part too.
     CHART_LISTS = {
       series: :or_one, trendlines: :or_one, error_bars: :or_one,
@@ -5453,7 +5480,7 @@ module Xlsxrb
     end
     CHART_KEYWORD_NAMES = chart_renames.call(CHART_KEYWORDS).freeze
     private_constant :CHART_PARTS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES, :CHART_HASHES, :CHART_LISTS, :CHART_KEYWORD_NAMES,
-                     :CHART_SWITCHES, :CHART_SETTINGS, :CHART_VALUE_TYPES, :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS
+                     :CHART_SWITCHES, :CHART_SETTINGS, :CHART_VALUE_TYPES, :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS, :CHART_XY_TYPES, :CHART_UNIT_KEYWORDS, :CHART_CATEGORY_KEYWORDS
 
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES = { "jpg" => ["jpeg"].freeze, "tiff" => ["tif"].freeze }.freeze

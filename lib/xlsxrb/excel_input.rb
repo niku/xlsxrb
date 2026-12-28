@@ -38,7 +38,7 @@ module Xlsxrb
       chart: {
         gap_width: (0..500), gap_depth: (0..500), overlap: (-100..100), first_slice_angle: (0..360), hole_size: (0..90), bubble_scale: (0..300), style: (1..48)
       }.freeze,
-      category_axis: category, date_axis: { **category, **units }.freeze, value_axis: { log_base: log_base, **units }.freeze,
+      category_axis: category, axis_with_units: { **category, **units }.freeze, value_axis: { log_base: log_base, **units }.freeze,
       series_axis: category.slice(:tick_lbl_skip, :tick_mark_skip).freeze,
       series: { marker_size: marker }.freeze, data_point: { marker_size: marker }.freeze, pivot_marker: { size: marker }.freeze,
       trendline: { order: (2..6), period: (2..255) }.freeze,
@@ -207,8 +207,10 @@ module Xlsxrb
       # A value of another type than the one of its keyword is left to {DslHelpers.warn_chart_values}.
       #: (Hash[Symbol, untyped] chart) -> void
       def check_chart(chart)
+        points = DslHelpers.chart_of_points?(chart)
         DslHelpers.each_chart_part(:chart, chart, "chart") do |kind, part, context|
-          check_chart_numbers(kind, part, context)
+          units = kind.equal?(:category_axis) && (points || part[:type].equal?(:date))
+          check_chart_numbers(kind, units ? :axis_with_units : kind, part, context)
           check_chart_fonts(kind, part, context)
           refuse(context, "has an entry without index:") if INDEXED.include?(kind) && part[:idx].nil?
           check_log_axis(part, context) if part[:log_base]
@@ -362,9 +364,8 @@ module Xlsxrb
         refuse(what, "have a text of #{length} characters, more than #{MAX_ITEM}") if length > MAX_ITEM
       end
 
-      #: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
-      def check_chart_numbers(kind, part, context)
-        limits = part[:type].equal?(:date) ? :date_axis : kind
+      #: (Symbol kind, Symbol limits, Hash[Symbol, untyped] part, String context) -> void
+      def check_chart_numbers(kind, limits, part, context)
         CHART_RANGES.fetch(limits, {}).each do |key, range|
           number = part[key]
           next if number.nil? || range.cover?(number) || DslHelpers.chart_value_form(kind, key, number)

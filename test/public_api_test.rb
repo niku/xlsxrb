@@ -3341,6 +3341,39 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "the horizontal axis of a scatter or bubble chart is written as a value axis" do
+    tags = lambda do |type, **options|
+      definition = ->(w) { w.sheet("S") { |s| 3.times { |i| s.row([i, i * 2]) } && s.chart(type, **options) } }
+      [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].map { |bytes| chart_part(bytes) }
+    end
+    values = { categories: "S!$A$1:$A$3", values: "S!$B$1:$B$3" }
+    axis = { min: 0, max: 60, major_unit: 20, minor_unit: 5, number_format: "0.0", title: { text: "X" } }
+    %i[scatter bubble].each do |type|
+      tags.call(type, series: [values], category_axis: axis).each do |xml|
+        horizontal, vertical = xml.scan(%r{<c:valAx>.*?</c:valAx>}m)
+        assert_not_include(xml, "<c:catAx>")
+        assert_include(horizontal, '<c:axId val="1"/><c:scaling><c:orientation val="minMax"/><c:max val="60"/><c:min val="0"/></c:scaling><c:delete val="0"/><c:axPos val="b"/>')
+        assert_match(%r{formatCode="0.0" sourceLinked="0"/><c:crossAx val="2"/><c:majorUnit val="20"/><c:minorUnit val="5"/></c:valAx>\z}, horizontal)
+        assert_include(vertical, '<c:axId val="2"/>')
+        assert_include(vertical, '<c:crossAx val="1"/>')
+      end
+    end
+    tags.call(:combo, series: [{ **values, type: :scatter }, { **values, type: :line }]).each { |xml| assert_equal(["catAx"], xml.scan(/<c:(catAx|dateAx)>/).flatten) }
+    tags.call(:scatter, series: [values], category_axis: { type: :date }).each { |xml| assert_equal(["dateAx"], xml.scan(/<c:(catAx|dateAx)>/).flatten) }
+  end
+
+  test "a loaded scatter chart is written back with the settings of its horizontal axis" do
+    settings = '<c:crosses val="autoZero"/><c:crossBetween val="midCat"/><c:majorUnit val="2.0"/><c:minorUnit val="1.0"/><c:dispUnits><c:builtInUnit val="thousands"/>' \
+               '<c:dispUnitsLbl><c:spPr><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></c:spPr></c:dispUnitsLbl></c:dispUnits>'
+    axes = [chart_axis("valAx", 504, 505, "b"), chart_axis("valAx", 505, 504, "l")].map { |axis| axis.sub("</c:valAx>", "#{settings}</c:valAx>") }.join
+    bytes = workbook_with_chart("<c:plotArea>#{chart_group("scatterChart", "", "A", [504, 505])}#{axes}</c:plotArea>")
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    written = chart_part(Xlsxrb.write(loaded))
+    assert_equal([[%w[1 2], settings], [%w[2 1], settings]], written.scan(%r{<c:valAx><c:axId val="(\d)"/>.*?<c:crossAx val="(\d)"/>(.*?)</c:valAx>}).map { |id, crossing, rest| [[id, crossing], rest] })
+    options = loaded.sheet("S").charts.first.to_h
+    assert_equal(%i[mid_cat thousands], [options[:cat_axis_cross_between], options.dig(:cat_axis_disp_units, :built_in_unit)])
+  end
+
   test "a loaded chart keeps the layout of each of its parts apart" do
     place = ->(x) { { x_mode: :edge, y_mode: :edge, x: x, y: 0.2, width: 0.5, height: 0.4 } }
     bytes = Xlsxrb.write(Xlsxrb.build do |w|

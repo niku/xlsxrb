@@ -329,6 +329,9 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_equal(["chart value_axis major_unit: -0.5 is less than 0"], chart_problems(value_axis: { major_unit: -0.5 }))
     assert_equal(["chart category_axis tick_label_skip: 0 is less than 1"], chart_problems(category_axis: { tick_label_skip: 0 }))
     assert_equal(["chart category_axis major_unit: -1 is less than 0"], chart_problems(category_axis: { type: :date, major_unit: -1 }))
+    points = [{ values: "S!$A$1:$A$3", type: :scatter }]
+    assert_equal(["chart category_axis minor_unit: -1 is less than 0"], chart_problems(series: points, category_axis: { minor_unit: -1 }))
+    assert_equal(["chart value_axis log_base: 1 is not in 2..1000"], chart_problems(series: points, value_axis: { log_base: 1 }))
     assert_equal([], chart_problems(category_axis: { major_unit: -1 }))
     assert_equal([], chart_problems(category_axis: { type: :category, major_unit: -1 }))
   end

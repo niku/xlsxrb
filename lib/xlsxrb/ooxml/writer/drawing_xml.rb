@@ -1106,8 +1106,8 @@ module Xlsxrb
           end
         end
 
-        # : (XmlBuilder xml, ax_id: ::Integer, prefix: ::Symbol, chart: untyped, ?default_pos: ::String, ?default_crosses: ::String?) -> void
-        def write_val_ax_xml(xml, ax_id:, prefix:, chart:, default_pos: "l", default_crosses: nil)
+        # : (XmlBuilder xml, ax_id: ::Integer, prefix: ::Symbol, chart: untyped, ?default_pos: ::String, ?default_crosses: ::String?, ?cross_ax_id: ::Integer) -> void
+        def write_val_ax_xml(xml, ax_id:, prefix:, chart:, default_pos: "l", default_crosses: nil, cross_ax_id: 1)
           del_key = :"#{prefix}_delete"
           orient_key = :"#{prefix}_orientation"
           log_key = :"#{prefix}_log_base"
@@ -1171,7 +1171,7 @@ module Xlsxrb
               end
             end
             write_axis_txpr(xml, chart[rotation_key], chart[font_key])
-            xml.empty_tag("c:crossAx", { val: 1 })
+            xml.empty_tag("c:crossAx", { val: cross_ax_id })
             crosses_val = Elements::Enums.to_xml(:chart_axis_crosses, chart[crosses_key])
             crosses_val ||= default_crosses unless chart[crosses_at_key]
             xml.empty_tag("c:crosses", { val: crosses_val }) if crosses_val
@@ -1429,7 +1429,7 @@ module Xlsxrb
             err_bars_list = ser[:error_bars_list] || (ser[:error_bars] ? [ser[:error_bars]] : [])
             err_bars_list.each { |eb| write_error_bars_xml(xml, eb) }
 
-            uses_xy = %w[scatterChart bubbleChart].include?(g_type)
+            uses_xy = XY_CHARTS.include?(g_type)
             cat_tag = uses_xy ? "xVal" : "cat"
             val_tag = uses_xy ? "yVal" : "val"
             cat_ref = ser[:categories] || ser[:cat_ref]
@@ -1697,8 +1697,34 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped chart, ::Array[untyped] groups, bool has_secondary) -> void
         def write_chart_axes_xml(xml, chart, groups, has_secondary)
-          cat_ax_tag = chart[:cat_axis_type] == :date ? "cat_date" : "cat_ax"
-          el_name = cat_ax_tag == "cat_date" ? "c:dateAx" : "c:catAx"
+          if chart[:cat_axis_type] != :date && groups.all? { |group| XY_CHARTS.include?(group[:type]) }
+            write_val_ax_xml(xml, ax_id: 1, prefix: :cat_axis, chart: chart, default_pos: "b", cross_ax_id: 2)
+          else
+            write_cat_ax_xml(xml, chart)
+          end
+          write_val_ax_xml(xml, ax_id: 2, prefix: :val_axis, chart: chart, default_pos: "l")
+          write_val_ax_xml(xml, ax_id: 3, prefix: :sec_val_axis, chart: chart, default_pos: "r", default_crosses: "max") if has_secondary
+
+          return unless groups.any? { |g| THREE_AXIS_CHARTS.include?(g[:type]) }
+
+          xml.tag("c:serAx") do
+            xml.empty_tag("c:axId", { val: 3 })
+            xml.tag("c:scaling") { xml.empty_tag("c:orientation", { val: Elements::Enums.to_xml(:chart_axis_orientation, chart[:ser_axis_orientation]) || "minMax" }) }
+            xml.empty_tag("c:delete", { val: chart[:ser_axis_delete] ? 1 : 0 })
+            xml.empty_tag("c:axPos", { val: Elements::Enums.to_xml(:chart_axis_position, chart[:ser_axis_pos]) || "b" })
+            xml.empty_tag("c:majorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:ser_axis_major_tick_mark]) }) if chart[:ser_axis_major_tick_mark]
+            xml.empty_tag("c:minorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:ser_axis_minor_tick_mark]) }) if chart[:ser_axis_minor_tick_mark]
+            xml.empty_tag("c:tickLblPos", { val: Elements::Enums.to_xml(:chart_tick_label_position, chart[:ser_axis_tick_lbl_pos]) }) if chart[:ser_axis_tick_lbl_pos]
+            xml.empty_tag("c:crossAx", { val: 2 })
+            xml.empty_tag("c:tickLblSkip", { val: chart[:ser_axis_tick_lbl_skip] }) if chart[:ser_axis_tick_lbl_skip]
+            xml.empty_tag("c:tickMarkSkip", { val: chart[:ser_axis_tick_mark_skip] }) if chart[:ser_axis_tick_mark_skip]
+          end
+        end
+
+        # Writes the category or date axis of a chart.
+        # : (XmlBuilder xml, untyped chart) -> void
+        def write_cat_ax_xml(xml, chart)
+          el_name = chart[:cat_axis_type] == :date ? "c:dateAx" : "c:catAx"
           xml.tag(el_name) do
             xml.empty_tag("c:axId", { val: 1 })
             xml.tag("c:scaling") do
@@ -1752,24 +1778,6 @@ module Xlsxrb
               xml.empty_tag("c:minorUnit", { val: chart[:cat_axis_minor_unit] }) if chart[:cat_axis_minor_unit]
               xml.empty_tag("c:minorTimeUnit", { val: Elements::Enums.to_xml(:chart_time_unit, chart[:cat_axis_minor_time_unit]) }) if chart[:cat_axis_minor_time_unit]
             end
-          end
-
-          write_val_ax_xml(xml, ax_id: 2, prefix: :val_axis, chart: chart, default_pos: "l")
-          write_val_ax_xml(xml, ax_id: 3, prefix: :sec_val_axis, chart: chart, default_pos: "r", default_crosses: "max") if has_secondary
-
-          return unless groups.any? { |g| THREE_AXIS_CHARTS.include?(g[:type]) }
-
-          xml.tag("c:serAx") do
-            xml.empty_tag("c:axId", { val: 3 })
-            xml.tag("c:scaling") { xml.empty_tag("c:orientation", { val: Elements::Enums.to_xml(:chart_axis_orientation, chart[:ser_axis_orientation]) || "minMax" }) }
-            xml.empty_tag("c:delete", { val: chart[:ser_axis_delete] ? 1 : 0 })
-            xml.empty_tag("c:axPos", { val: Elements::Enums.to_xml(:chart_axis_position, chart[:ser_axis_pos]) || "b" })
-            xml.empty_tag("c:majorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:ser_axis_major_tick_mark]) }) if chart[:ser_axis_major_tick_mark]
-            xml.empty_tag("c:minorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:ser_axis_minor_tick_mark]) }) if chart[:ser_axis_minor_tick_mark]
-            xml.empty_tag("c:tickLblPos", { val: Elements::Enums.to_xml(:chart_tick_label_position, chart[:ser_axis_tick_lbl_pos]) }) if chart[:ser_axis_tick_lbl_pos]
-            xml.empty_tag("c:crossAx", { val: 2 })
-            xml.empty_tag("c:tickLblSkip", { val: chart[:ser_axis_tick_lbl_skip] }) if chart[:ser_axis_tick_lbl_skip]
-            xml.empty_tag("c:tickMarkSkip", { val: chart[:ser_axis_tick_mark_skip] }) if chart[:ser_axis_tick_mark_skip]
           end
         end
 

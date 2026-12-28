@@ -193,8 +193,8 @@ module Xlsxrb
     # : (Integer field, Array[untyped]? items) -> void
     private def self.check_pivot_items: (Integer field, Array[untyped]? items) -> void
 
-    # : (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
-    private def self.check_chart_numbers: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
+    # : (Symbol kind, Symbol limits, Hash[Symbol, untyped] part, String context) -> void
+    private def self.check_chart_numbers: (Symbol kind, Symbol limits, Hash[Symbol, untyped] part, String context) -> void
 
     # The text of a title has its rotation and the size of its font in the units of the file until 0.4.0.
     # : (Symbol kind, Hash[Symbol, untyped] part, String context) -> void

@@ -2261,6 +2261,9 @@ module Xlsxrb
       VALUELESS_COLOR_TRANSFORMS = %w[comp inv gray gamma invGamma].freeze
 
       NO_AXIS_CHARTS = %w[pieChart doughnutChart pie3DChart ofPieChart].freeze
+      # The charts of points with two numbers. Their horizontal axis is a value axis too: Excel does
+      # not scale a category axis, and ignores its limits.
+      XY_CHARTS = %w[scatterChart bubbleChart].freeze
       # The charts that have a series axis. The schema lets a contour chart (surfaceChart) go without
       # it, and Excel does not open such a file.
       THREE_AXIS_CHARTS = %w[surfaceChart surface3DChart].freeze

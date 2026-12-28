@@ -2423,7 +2423,7 @@ module Xlsxrb
 
     # Warns for each keyword of a chart that its type, or another keyword, leaves nothing to write
     # for: the axes of a pie chart, a series axis without a surface, units of days without a date
-    # axis. What Excel ignores in a file is written, and not a part of this.
+    # axis, the labels of categories on the axis of a scatter chart, which has numbers. What Excel ignores in a file is written, and not a part of this.
     #
     # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
     # @return [void]
@@ -2450,6 +2450,19 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] series, untyped chart_type) -> untyped
     def self.chart_series_type: (Hash[Symbol, untyped] series, untyped chart_type) -> untyped
+
+    # Returns the type of each series of a chart, or of the one series that a chart without any stands for.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] chart) -> Array[untyped]
+    def self.chart_series_types: (Hash[Symbol, untyped] chart) -> Array[untyped]
+
+    # Whether every series of a chart is of points with two numbers, so that the horizontal axis is
+    # a value axis.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] chart) -> bool
+    def self.chart_of_points?: (Hash[Symbol, untyped] chart) -> bool
 
     # Warns that +what+ takes +form+ and was given +value+, which is written as it is or not at all.
     #
@@ -2899,6 +2912,14 @@ module Xlsxrb
     CHART_TYPE_KEYWORDS: untyped
 
     CHART_DATE_KEYWORDS: untyped
+
+    # The types whose horizontal axis is a value axis, the keywords of an axis that it takes and a
+    # category axis does not, and those of a category axis that it does not take.
+    CHART_XY_TYPES: untyped
+
+    CHART_UNIT_KEYWORDS: untyped
+
+    CHART_CATEGORY_KEYWORDS: untyped
 
     # The keywords that take a list of parts: +:only+ a list, or +:or_one+ one part too.
     CHART_LISTS: untyped

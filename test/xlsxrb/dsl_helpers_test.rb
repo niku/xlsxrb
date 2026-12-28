@@ -6761,6 +6761,17 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     [{}, { type: :category }].each { |type| assert_equal(units.keys.map { |key| "#{key} for chart category_axis without type: :date" }, unused.call(category_axis: { **units, **type })) }
     assert_equal([], unused.call(category_axis: { **units, type: :date }, value_axis: { major_unit: 1, minor_unit: 1 }, title: { type: :line }))
     assert_equal([], unused.call(category_axis: { major_unit: nil }))
+    labels = { auto: false, lbl_algn: :center, lbl_offset: 10, tick_lbl_skip: 2, tick_mark_skip: 2, no_multi_lvl_lbl: true }
+    names = %w[auto label_alignment label_offset tick_label_skip tick_mark_skip no_multi_level_labels]
+    days = units.keys.first(3).map { |key| "#{key} for chart category_axis without type: :date" }
+    %i[scatter bubble].each do |type|
+      assert_equal(days + names.map { |name| "#{name} for chart category_axis with series of type #{type.inspect}" }, unused.call(type: type, category_axis: { **units, **labels }))
+    end
+    both = [{ type: :scatter }, { type: :bubble }, { type: :scatter }]
+    assert_equal(["auto for chart category_axis with series of type :scatter, :bubble"], unused.call(type: :combo, series: both, category_axis: { auto: true, lbl_offset: nil }))
+    assert_equal([], unused.call(type: :scatter, category_axis: { **units, **labels, type: :date }))
+    assert_equal([], unused.call(series: [{ type: :scatter }, {}], category_axis: labels))
+    assert_equal([], unused.call(category_axis: labels))
     both = { crosses: :max, crosses_at: 5 }
     assert_equal(%w[value_axis secondary_value_axis category_axis].map { |axis| "crosses_at for chart #{axis} with crosses:" }, unused.call(value_axis: both, secondary_value_axis: both, category_axis: both))
     [{ crosses: :max }, { crosses_at: 5 }, { crosses: nil, crosses_at: 5 }, { crosses: :max, crosses_at: nil }].each { |axis| assert_equal([], unused.call(value_axis: axis, category_axis: axis)) }

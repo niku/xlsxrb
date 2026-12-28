@@ -24,6 +24,7 @@
 - The groups of a combination chart keep their `grouping` when a loaded workbook is written, such as stacked columns under a line that is not stacked. All of them got that of the last group. `Elements::Chart#grouping` is now that of the first group, and a series of a group with another one holds it under `grouping:`.
 - A loaded chart keeps its `pivot_formats:`, an `up_down_bars: true` without styles (it was an empty Hash), and a `fill: { none: true }` or a line with only a `dash` on the data labels of a series. A line without fill on data labels is no longer read as a box without fill.
 - A loaded chart has the axes of the file: the secondary axis that Excel writes along with a second category axis is found, and its series have `secondary_axis: true`; the second category axis, which is hidden, no longer hides the first one; and the horizontal axis of a scatter or bubble chart is in `category_axis`, not in `value_axis` with the vertical one in `secondary_value_axis`. Writing such a workbook back drew another chart.
+- The horizontal axis of a scatter or bubble chart is written as a value axis (`c:valAx`). It was a category axis, whose `min:` and `max:` Excel ignores in such a chart. `category_axis:` of these charts now takes `major_unit:` and `minor_unit:`, and warns for the keywords that only categories have: `auto:`, `label_alignment:`, `label_offset:`, `tick_label_skip:`, `tick_mark_skip:`, and `no_multi_level_labels:`, which are rejected in 0.4.0.
 
 ## [0.3.6] - 2026-12-28
 
