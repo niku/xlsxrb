@@ -2766,6 +2766,7 @@ module Xlsxrb
       DslHelpers.warn_chart_line_tokens(options)
       DslHelpers.warn_renamed_values(:chart, options)
       options = DslHelpers.chart_of_sheet(DslHelpers.held_chart_keywords(options), @current_sheet)
+      DslHelpers.warn_chart_references(options)
       DslHelpers.warn_chart_values(options)
       DslHelpers.warn_unused_chart_keywords(options)
       options = DslHelpers.stacked_chart(options)

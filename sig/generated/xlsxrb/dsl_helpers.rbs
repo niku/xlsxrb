@@ -1583,7 +1583,7 @@ module Xlsxrb
 
     # Returns the reference +cells+ to the data of a chart or a sparkline with the sheet it is on: cells
     # without a sheet are those of the sheet +name+. Excel shows no data for a reference without a sheet.
-    # Everything else, such as a name, is returned as it is.
+    # Everything else, such as a name, is returned as it is, without the "=" of a formula.
     #
     # @api private
     # : (untyped cells, String? name) -> untyped
@@ -3139,6 +3139,24 @@ module Xlsxrb
     # @api private
     # : (Symbol kind, untyped value, String context) { (Symbol, Hash[Symbol, untyped], String) -> void } -> void
     def self.each_chart_part: (Symbol kind, untyped value, String context) { (Symbol, Hash[Symbol, untyped], String) -> void } -> void
+
+    # A reference to cells with their sheet, as the data of a chart needs it.
+    CHART_SHEET: ::Regexp
+
+    CHART_CELLS: ::Regexp
+
+    # What Excel takes for the data of a series: ranges, a name with the sheet or the workbook in front
+    # of it, or the values themselves.
+    CHART_DATA: ::Regexp
+
+    # Warns for the data of a series that does not name cells. Excel opens the chart without the series,
+    # or without its categories, and says nothing.
+    #
+    # @param chart [Hash{Symbol => Object}] A chart as {chart_of_sheet} returns it.
+    # @return [void]
+    # @api private
+    # : (Hash[Symbol, untyped] chart) -> void
+    def self.warn_chart_references: (Hash[Symbol, untyped] chart) -> void
 
     # Returns the keywords of a chart with the overlap that puts the bars of a stacked chart on each
     # other, unless the caller gives one. Excel draws them next to each other without it, and writes it

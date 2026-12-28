@@ -8106,6 +8106,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], overlap.call(:combo, series: [{ type: :column, values: "A1:A2" }, { type: :line, values: "B1:B2", grouping: :stacked }]))
   end
 
+  test "data of a chart that names no cells warns, because Excel leaves it out" do
+    warned = lambda do |**series|
+      built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:line, series: [series]) }.map { |_, warnings| warnings.grep(/names no cells/).size }
+    end
+    ["A1:A3", "=A1:A3", "S!A1", "s!$a$1:$a$3", "S!A:A", "S!1:1", "S!R1C1:R3C1", "'My Sheet'!A1:A3", "'It''s'!A1", "2026!A1", "日本!A1", "S!A1:A2,S!B1:B2",
+     "(S!A1:A2, S!B1:B2)", "S!data", "{1,2,3}", "[1]S!A1:A3", "'[a b.xlsx]S'!A1", "=S!A1:A3", :"S!A1"].each do |cells|
+      assert_equal([0, 0], warned.call(values: cells), cells)
+    end
+    ["", "hello", "My Sheet!A1:A3", "a-b!A1:A3", "S!A1:S!A3", "Tbl[x]", "OFFSET(S!A1,0,0,3,1)", "S!A1:A3 S!A2:B2", "(S!A1:A2,data)", "S!A1;S!B1", "S!#REF!"].each do |cells|
+      assert_equal([1, 1], warned.call(values: cells), cells)
+      assert_equal([1, 1], warned.call(values: "A1:A3", categories: cells), cells)
+    end
+    file, = built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:line, series: [{ values: "=S!A1:A3" }]) }[0]
+    assert_include(file, "<c:f>S!A1:A3</c:f>")
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

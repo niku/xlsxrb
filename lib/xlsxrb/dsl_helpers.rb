@@ -2902,7 +2902,7 @@ module Xlsxrb
 
     # Returns the reference +cells+ to the data of a chart or a sparkline with the sheet it is on: cells
     # without a sheet are those of the sheet +name+. Excel shows no data for a reference without a sheet.
-    # Everything else, such as a name, is returned as it is.
+    # Everything else, such as a name, is returned as it is, without the "=" of a formula.
     #
     # @api private
     #: (untyped cells, String? name) -> untyped
@@ -2910,7 +2910,9 @@ module Xlsxrb
       return cells unless name && text?(cells)
 
       reference = cells.to_s.delete_prefix("=")
-      canonical_range(reference) || reference.match?(WHOLE_LINES) ? "#{quote_sheet_name(name)}!#{reference}" : cells
+      return "#{quote_sheet_name(name)}!#{reference}" if canonical_range(reference) || reference.match?(WHOLE_LINES)
+
+      cells.start_with?("=") ? reference : cells
     end
 
     # Returns the sparklines that {sparkline_entries} returned with the sheet of their data, as {cells_of_sheet} does.
@@ -5818,6 +5820,33 @@ module Xlsxrb
       yield kind, value, context
       parts = CHART_PARTS.fetch(kind).fetch(:parts)
       value.each { |key, item| each_chart_part(parts.fetch(key), item, "#{context} #{chart_part_name(key)}", &) if parts.key?(key) }
+    end
+
+    # A reference to cells with their sheet, as the data of a chart needs it.
+    CHART_SHEET = %r{(?:'(?:[^']|'')+'|[^\s'!(),;:*?{}+\-=<>&^/"%]+)!}
+    CHART_CELLS = /\$?[A-Za-z]{1,3}\$?\d{1,7}(?::\$?[A-Za-z]{1,3}\$?\d{1,7})?|\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}|\$?\d{1,7}:\$?\d{1,7}|[Rr]\d+[Cc]\d+(?::[Rr]\d+[Cc]\d+)?/
+    # What Excel takes for the data of a series: ranges, a name with the sheet or the workbook in front
+    # of it, or the values themselves.
+    CHART_DATA = /\A\s*(?:\(?\s*#{CHART_SHEET}(?:#{CHART_CELLS})(?:\s*,\s*#{CHART_SHEET}(?:#{CHART_CELLS}))*\s*\)?|#{CHART_SHEET}[\p{L}_\\][\p{L}\p{N}_.\\?]*|\{.*\})\s*\z/m
+    private_constant :CHART_SHEET, :CHART_CELLS, :CHART_DATA
+
+    # Warns for the data of a series that does not name cells. Excel opens the chart without the series,
+    # or without its categories, and says nothing.
+    #
+    # @param chart [Hash{Symbol => Object}] A chart as {chart_of_sheet} returns it.
+    # @return [void]
+    # @api private
+    #: (Hash[Symbol, untyped] chart) -> void
+    def self.warn_chart_references(chart)
+      chart[:series]&.each do |item|
+        CHART_REFERENCES.each do |key|
+          cells = item[key]
+          next if cells.nil? || cells.to_s.match?(CHART_DATA)
+
+          warn_unwritten_value("chart series #{chart_part_name(key)} #{cells.inspect} names no cells, and Excel leaves the data out; " \
+                               "give a range, such as \"Sheet1!A1:A3\" or \"'My Sheet'!A1:A3\"")
+        end
+      end
     end
 
     # Returns the keywords of a chart with the overlap that puts the bars of a stacked chart on each
