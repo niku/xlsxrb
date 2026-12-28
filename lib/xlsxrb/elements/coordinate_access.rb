@@ -50,7 +50,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::Cell]
       def cells
-        _cells_hash.values.sort_by { |c| [c.row_index, c.column_index] }.freeze
+        rows.flat_map(&:cells).uniq { |c| [c.row_index, c.column_index] }.sort_by { |c| [c.row_index, c.column_index] }.freeze
       end
 
       # Access a cell by Excel-style reference (e.g. "A1") or 0-based coordinate indices (row, col).
@@ -93,10 +93,10 @@ module Xlsxrb
         elsif ref_or_row.instance_of?(Integer)
           raise ArgumentError, "Worksheet#[] takes a cell reference or a row and a column; use row_at(#{ref_or_row}) for a row"
         else
-          key = DslHelpers.relative_reference(ref_or_row.to_s.upcase)
-          raise ArgumentError, "Invalid cell reference #{ref_or_row.inspect} in Worksheet#[]" unless Cell._parse_ref(key)
+          place = Cell._parse_ref(DslHelpers.relative_reference(ref_or_row.to_s))
+          raise ArgumentError, "Invalid cell reference #{ref_or_row.inspect} in Worksheet#[]" unless place
 
-          _cells_hash[key]
+          row_at(place.fetch(0))&.cell_at(place.fetch(1))
         end
       end
 
@@ -107,7 +107,11 @@ module Xlsxrb
       # @api public
       #: (Integer index) -> Elements::Row?
       def row_at(index)
-        rows.find { |r| r.index == index }
+        # Rows are searched one after another only when they are out of order, as in a damaged file.
+        return rows.find { |r| r.index == index } unless @rows_in_order && index.instance_of?(Integer)
+
+        row = rows.bsearch { |r| r.index >= index }
+        row if row && row.index == index
       end
 
       # Returns the first row in the sheet, or nil.
@@ -203,19 +207,6 @@ module Xlsxrb
 
         index += last_row&.index.to_i + 1
         row_at(index) unless index.negative?
-      end
-
-      # Returns a Hash mapping Excel cell references (e.g. "A1") to Cell objects.
-      #: () -> Hash[String, Elements::Cell]
-      def _cells_hash
-        h = {}
-        rows.each do |r|
-          r.cells.each do |c|
-            ref = "#{Cell._column_letter(c.column_index)}#{c.row_index + 1}"
-            h[ref] = c
-          end
-        end
-        h
       end
     end
   end

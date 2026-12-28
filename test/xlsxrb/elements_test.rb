@@ -118,6 +118,36 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::WorkbookView
   # --- Cell ---
 
+  test "Worksheet finds a row and a cell without looking at the others, and the first of two at one place" do
+    elements = Xlsxrb::Elements
+    looked_at = 0
+    counted = Class.new(elements::Row) do
+      define_method(:index) do
+        looked_at += 1
+        super()
+      end
+    end
+    make = lambda do |type, index, *values|
+      type.new(index: index, cells: values.map { |column, value| elements::Cell.new(row_index: index, column_index: column, value: value) })
+    end
+    ordered = elements::Worksheet.new(name: "S", rows: Array.new(1000) { |i| make.call(counted, i * 2, [1, i]) })
+    looked_at = 0
+    assert_equal([7, 7, nil, nil], [ordered["B15"].value, ordered.row_at(14).cells[0].value, ordered["B16"], ordered.row_at(5000)])
+    assert_operator(looked_at, :<, 100)
+
+    rows = [make.call(elements::Row, 4, [2, "c"], [0, "a"]), make.call(elements::Row, 1, [1, "first"], [1, "second"]), make.call(elements::Row, 4, [0, "other"], [3, "d"])]
+    [rows, rows.rotate, [rows[1], rows[0], rows[2]]].each do |given|
+      sheet = elements::Worksheet.new(name: "S", rows: given)
+      first = given.find { |row| row.index == 4 }
+      assert_equal([rows[1], first, first], [sheet.row_at(1), sheet.row_at(4), sheet.row_at(4.0)])
+      assert_equal([nil] * 4, [sheet.row_at(0), sheet.row_at(2), sheet.row_at(5), sheet.row_at(nil)])
+      assert_equal(["first", first.cell_at(0).value], [sheet["$b$2"].value, sheet["A5"].value])
+      assert_equal(["first", first.cell_at(0).value, "c", "d"], sheet.cells.map(&:value))
+    end
+    padded = without_warnings { elements::Worksheet.new(name: "S", rows: [make.call(elements::Row, 0, [2, "c"])], pad_empty_cells: true) }
+    assert_equal(["c"], padded.cells.map(&:value))
+  end
+
   test "cell creates a valid cell" do
     cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "hello")
     assert(cell.valid?)

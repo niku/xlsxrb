@@ -210,6 +210,8 @@ module Xlsxrb
       def initialize(name:, rows: nil, columns: nil, charts: nil, data_validations: nil, unmapped_data: nil, errors: nil, conditional_formats: nil, state: nil, hyperlinks: nil, comments: nil, images: nil, styles: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, print_area: nil, print_titles: nil, sparkline_groups: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, selections: nil, sheet_calc_properties: nil, sheet_calculation_properties: nil, background_image: nil, threaded_comments: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil)
         @name = name
         @rows = (rows || []).freeze
+        previous = -1
+        @rows_in_order = @rows.all? { |row| row.is_a?(Row) && row.index.is_a?(Integer) && row.index > previous && (previous = row.index) } #: bool
         @columns = columns || []
         @charts = self.class.elements_of(Chart, charts)
         @conditional_formats = (conditional_formats || []).map do |c|

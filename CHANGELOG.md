@@ -34,6 +34,7 @@
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.
 - A text with bytes that are no characters raises `ArgumentError` with the text, as a cell does. The message was "invalid byte sequence in UTF-8", and `Xlsxrb.formula` raised `Encoding::CompatibilityError`.
 - Reading a sheet with 200,000 cells of a shared formula takes 30% less time.
+- `Worksheet#[]`, `#formatted_value`, and `#row_at` find a cell or a row without going through the whole sheet. `sheet["A1"]` collected every cell of the sheet on each call, so reading a sheet cell by cell took time proportional to the square of its size.
 
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.

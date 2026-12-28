@@ -132,10 +132,6 @@ module Xlsxrb
       # Returns the row at +index+. A negative Integer counts from one past the last row index that has a row.
       # : (untyped index) -> Elements::Row?
       def _row_from: (untyped index) -> Elements::Row?
-
-      # Returns a Hash mapping Excel cell references (e.g. "A1") to Cell objects.
-      # : () -> Hash[String, Elements::Cell]
-      def _cells_hash: () -> Hash[String, Elements::Cell]
     end
   end
 end
