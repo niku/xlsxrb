@@ -874,6 +874,13 @@ module Xlsxrb
     # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.hash_password_option: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
 
+    # Returns the +value+ of a protection of a sheet, a range, or a workbook that a loaded object is given.
+    # A Hash with a +password:+ holds the hash of it, and protects what the password is for.
+    #
+    # @api private
+    # : (untyped klass, untyped value) -> untyped
+    def self.hashed_protection: (untyped klass, untyped value) -> untyped
+
     # Normalizes protection options and unconditionally hashes a plain-text +password+ with SHA-512.
     # Legacy 16-bit XOR hashes must be passed explicitly via +legacy_password_hash+.
     #

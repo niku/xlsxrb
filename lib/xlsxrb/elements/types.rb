@@ -187,7 +187,9 @@ module Xlsxrb
         return unless kwargs[member].nil?
 
         message = "unknown keyword: #{key.inspect} for #{klass}"
-        if member
+        if member && key.to_s.end_with?("password")
+          "#{message}; give the password in a Hash to with or to a builder, which hash it, or use #{member.inspect} for a hash"
+        elsif member
           "#{message}; use #{member.inspect}"
         elsif (suggestion = DslHelpers.closest_name(key, klass.const_get(:ALLOWED_KEYWORDS)))
           "#{message}; did you mean #{suggestion.to_sym.inspect}?"

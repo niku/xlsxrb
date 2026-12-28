@@ -878,7 +878,7 @@ module Xlsxrb
         else
           raise ArgumentError, "expected a #{klass} or a Hash of its attributes (got #{value.inspect})" unless value.nil? || value.respond_to?(:to_hash)
 
-          klass.new(**value)
+          klass.new(**DslHelpers.hashed_protection(klass, value))
         end
       end
 

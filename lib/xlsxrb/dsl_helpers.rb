@@ -1562,6 +1562,21 @@ module Xlsxrb
       normalized.merge(Ooxml::Utils.hash_password(password))
     end
 
+    # Returns the +value+ of a protection of a sheet, a range, or a workbook that a loaded object is given.
+    # A Hash with a +password:+ holds the hash of it, and protects what the password is for.
+    #
+    # @api private
+    #: (untyped klass, untyped value) -> untyped
+    def self.hashed_protection(klass, value)
+      return value if !value.is_a?(Hash) || symbol_keys(value)[:password].nil? || symbol_keys(value).values_at(*PREHASHED_PASSWORD_KEYS).any?
+
+      if klass == Elements::SheetProtection then { sheet: true, **hash_password_option(value) }
+      elsif klass == Elements::WorkbookProtection then normalize_workbook_protection(value)
+      elsif klass == Elements::ProtectedRange then hash_password_option(value)
+      else value
+      end
+    end
+
     # Normalizes protection options and unconditionally hashes a plain-text +password+ with SHA-512.
     # Legacy 16-bit XOR hashes must be passed explicitly via +legacy_password_hash+.
     #

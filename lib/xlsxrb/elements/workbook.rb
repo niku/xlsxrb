@@ -960,7 +960,7 @@ module Xlsxrb
       def record(klass, value)
         case value
         when klass then value
-        else klass.new(**value)
+        else klass.new(**DslHelpers.hashed_protection(klass, value))
         end
       end
 

@@ -8853,6 +8853,26 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     %w[A:XFE 0:5 1:1048577 A:1].each { |text| assert_raise(ArgumentError, text) { Xlsxrb.build { |w| w.sheet("R") { |s| s.print_area = text } } } }
   end
 
+  test "a password that a loaded sheet or workbook is given is hashed" do
+    workbook = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }))
+    ranges = [{ name: "R", sqref: "A1", password: "secret" }]
+    sheet = workbook[0].with(sheet_protection: { password: "secret", "allow_sort" => true }, protected_ranges: ranges)
+    changed = workbook.with(sheets: [sheet], workbook_protection: { password: "secret", lock_structure: true })
+    assert_equal([], changed.errors)
+    bytes = Xlsxrb.write(changed)
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    [loaded[0].sheet_protection, loaded[0].protected_ranges[0], loaded.workbook_protection].each do |protection|
+      assert_equal(["SHA-512", nil], [protection.algorithm_name, protection.legacy_password_hash])
+    end
+    assert_equal([true, true], [loaded[0].sheet_protection.sheet?, loaded[0].sheet_protection.allow_sort?])
+    assert_equal([true, false], [loaded.workbook_protection.lock_structure?, bytes.include?("secret")])
+    assert_equal("83AF", workbook[0].with(sheet_protection: { sheet: true, legacy_password_hash: "83AF" }).sheet_protection.legacy_password_hash)
+    return if defined?(RBS::Test)
+
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::SheetProtection.new(password: "secret") }
+    assert_include(error.message, "give the password in a Hash to with or to a builder, which hash it")
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
