@@ -130,12 +130,22 @@ module Xlsxrb
       # @return [Boolean]
       def ==: (untyped other) -> untyped
 
-      alias eql? ==
+      # Compares as Hash keys are compared: 1 and 1.0 are equal values, and different keys.
+      #
+      # @param other [Object]
+      # @return [Boolean]
+      def eql?: (untyped other) -> untyped
 
       # Computes hash code based on all cell attributes.
       #
       # @return [Integer]
       def hash: () -> untyped
+
+      # The attributes that make two cells the same key.
+      #
+      # @api private
+      # : () -> Array[untyped]
+      def compared_attributes: () -> Array[untyped]
 
       # Support array pattern matching on cell attributes.
       #

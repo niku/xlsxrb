@@ -8219,6 +8219,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([[1, "a"], [2, "b"], [7, "c"]], table.columns.map { |column| [column.id, column.name] })
   end
 
+  test "a cell, a sheet, and styles that are the same Hash key have the same hash" do
+    parts = lambda do |number|
+      workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1], height: 9) } }
+      cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: number)
+      styles = Xlsxrb::Elements::Styles.new(fonts: [{ size: number }])
+      [cell, workbook[0].with(rows: [workbook[0].rows[0].with(cells: [cell])]), styles]
+    end
+    parts.call(1).zip(parts.call(1.0), parts.call(1)).each do |one, other, same|
+      assert_equal([true, false], [one == other, one.eql?(other)], one.class)
+      assert_equal([true, true, true], [one == same, one.eql?(same), one.hash == same.hash], one.class)
+      assert_equal([false, false], [one == 1, one.eql?(1)])
+      assert_equal(2, { one => 1, other => 2, same => 3 }.size)
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

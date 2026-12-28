@@ -840,7 +840,15 @@ module Xlsxrb
         else false
         end
       end
-      alias eql? ==
+
+      # Compares the same attributes as {#==} as Hash keys are compared: 1 and 1.0 are different keys.
+      #: (untyped other) -> bool
+      def eql?(other)
+        case other
+        when Worksheet then EQUALITY_ATTRIBUTES.all? { |name| public_send(name).eql?(other.public_send(name)) }
+        else false
+        end
+      end
 
       # Computes hash code based on worksheet attributes.
       #

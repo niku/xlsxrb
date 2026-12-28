@@ -259,14 +259,30 @@ module Xlsxrb
           @format_code == other.number_format &&
           threaded_comments == other.threaded_comments
       end
-      alias eql? ==
+
+      # Compares as Hash keys are compared: 1 and 1.0 are equal values, and different keys.
+      #
+      # @param other [Object]
+      # @return [Boolean]
+      def eql?(other)
+        other.is_a?(Cell) && compared_attributes.eql?(other.compared_attributes)
+      end
 
       # Computes hash code based on all cell attributes.
       #
       # @return [Integer]
       def hash
-        [row_index, column_index, value, formula, @style, style_index, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments].hash
+        compared_attributes.hash
       end
+
+      # The attributes that make two cells the same key.
+      #
+      # @api private
+      #: () -> Array[untyped]
+      def compared_attributes
+        [row_index, column_index, value, formula, @style, style_index, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments]
+      end
+      protected :compared_attributes
 
       # Support array pattern matching on cell attributes.
       #

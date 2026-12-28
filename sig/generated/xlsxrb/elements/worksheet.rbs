@@ -592,7 +592,9 @@ module Xlsxrb
       # : (untyped other) -> bool
       def ==: (untyped other) -> bool
 
-      alias eql? ==
+      # Compares the same attributes as {#==} as Hash keys are compared: 1 and 1.0 are different keys.
+      # : (untyped other) -> bool
+      def eql?: (untyped other) -> bool
 
       # Computes hash code based on worksheet attributes.
       #

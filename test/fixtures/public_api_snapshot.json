@@ -2535,9 +2535,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Cell#eql?": {
-      "kind": "alias",
+      "kind": "method",
       "signatures": [
-        "=="
+        "(untyped other) -> untyped"
       ],
       "deprecated": false
     },
@@ -8861,9 +8861,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Styles#eql?": {
-      "kind": "alias",
+      "kind": "method",
       "signatures": [
-        "=="
+        "(untyped other) -> bool"
       ],
       "deprecated": false
     },
@@ -10147,9 +10147,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Worksheet#eql?": {
-      "kind": "alias",
+      "kind": "method",
       "signatures": [
-        "=="
+        "(untyped other) -> bool"
       ],
       "deprecated": false
     },

@@ -429,7 +429,16 @@ module Xlsxrb
       def ==(other)
         other.is_a?(Styles) && @data == other.data
       end
-      alias eql? ==
+
+      # Compares as Hash keys are compared: 1 and 1.0 are different keys.
+      #
+      # @param other [Object]
+      # @return [Boolean]
+      # @api public
+      #: (untyped other) -> bool
+      def eql?(other)
+        other.is_a?(Styles) && @data.eql?(other.data)
+      end
 
       # Computes hash code based on underlying data.
       #
