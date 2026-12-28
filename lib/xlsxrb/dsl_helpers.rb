@@ -2122,7 +2122,7 @@ module Xlsxrb
     #: (untyped values, Array[Symbol] readers) -> void
     def self.check_row_values!(values, readers)
       if readers.all? { |reader| values.respond_to?(reader) }
-        return unless values.is_a?(String)
+        return unless values.is_a?(String) || values.is_a?(Symbol)
 
         Deprecation.warn("row(#{values.inspect}) in a stream writes each character to a cell of its own; pass row([#{values.inspect}]) to write the text. " \
                          "It will raise ArgumentError in version 0.4.0, as in Xlsxrb.build.", uplevel: nil)

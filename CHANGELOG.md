@@ -113,6 +113,7 @@
 - A block that is given to `Xlsxrb.load` or to `Elements::Workbook#sheet` warns, and will raise `ArgumentError` in 0.4.0. It is not called.
 - `Workbook#with(workbook_properties: ...)` that changes `date1904` of a workbook with dates in its cells warns, as the dates move by 1,462 days. It will raise `ArgumentError` in 0.4.0.
 - `rows:` without `columns:` of `defined_name`, `conditional_format`, and `data_validation` means the cells of column A, and will mean whole rows in 0.4.0, as `columns:` alone means whole columns. Give `columns: 0` for column A.
+- `row(:total)` in a stream warns, as `row("total")` does: it writes each character to a cell of its own.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.

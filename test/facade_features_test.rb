@@ -9000,6 +9000,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a Symbol given to row of a stream warns, as a String does" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    bytes = nil
+    warnings = capture_warnings { bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row(:ab) } } }
+    assert_include(warnings, "row(:ab) in a stream writes each character to a cell of its own")
+    assert_equal([%w[a b]], Xlsxrb.load(StringIO.new(bytes))[0].rows.map(&:values))
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
