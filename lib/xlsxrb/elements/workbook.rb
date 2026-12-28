@@ -407,7 +407,7 @@ module Xlsxrb
                     when Integer then sheet
                     when String, Symbol then find_index { |candidate| candidate.name == sheet.to_s }
                     end
-        named = [name.to_s, "_xlnm.#{name}"].lazy.map { |text| defined_names.select { |defined| defined.name == text } }.find(&:any?) || EMPTY_ARRAY
+        named = [name.to_s, "_xlnm.#{name}"].lazy.map { |text| defined_names.select { |defined| defined.name.to_s.casecmp?(text) } }.find(&:any?) || EMPTY_ARRAY
         named.find { |defined| defined.local_sheet_id == sheet_idx } || (named.first unless sheet_idx)
       end
 

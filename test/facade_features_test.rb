@@ -9008,6 +9008,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([%w[a b]], Xlsxrb.load(StringIO.new(bytes))[0].rows.map(&:values))
   end
 
+  test "defined_name of a workbook finds a name whatever its case, as Excel does" do
+    workbook = Xlsxrb.build do |w|
+      w.sheet("S") { |s| s.print_area = "A1:B2" }
+      w.defined_name("Tax_Rate", "S!$A$1")
+    end
+    assert_equal(["Tax_Rate", "_xlnm.Print_Area", nil], ["tax_rate", :print_area, "tax"].map { |name| workbook.defined_name(name)&.name })
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
