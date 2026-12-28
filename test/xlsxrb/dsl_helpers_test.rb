@@ -1432,18 +1432,32 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ font: {}, fill: {} }, keywords.call({ font: {}, fill: {} }))
   end
 
+  test "a data validation shows an error for other values unless it has no type or is told not to" do
+    shown = ->(**opts) { Xlsxrb::DslHelpers.normalize_data_validation("A1", **opts).first[:show_error_message] }
+    rule = { type: :whole, formula1: "1", formula2: "9" }
+    assert_equal([true, true, true, true], [shown.call(**rule), shown.call(**rule, show_error_message: nil), shown.call(**rule, show_error_message: true), shown.call(list: %w[a])])
+    assert_equal([false, nil, nil], [shown.call(**rule, show_error_message: false), shown.call(prompt: "a"), shown.call(type: :none, prompt: "a")])
+    assert_equal([true, true], [shown.call(error: "a"), shown.call(error_title: "a")])
+    asked = lambda do |**opts, &block|
+      builder = Xlsxrb::DataValidationBuilder.new("A1", **opts)
+      block&.call(builder)
+      builder.show_error_message?
+    end
+    assert_equal([true, false, false, true], [asked.call(**rule), asked.call(prompt: "a"), asked.call(**rule) { |b| b.show_error_message = false }, asked.call { |b| b.error = "a" }])
+  end
+
   test "normalize_data_validation fills in list, message, and target options" do
     dv = ->(*args, **opts) { Xlsxrb::DslHelpers.normalize_data_validation(*args, **opts) }
-    assert_equal([{ type: :list, formula1: '"a,b"', sqref: "A1" }], dv.call("A1", list: %w[a b]))
-    assert_equal([{ type: :custom, formula1: "X", sqref: "B2" }], dv.call("A1", sqref: "B2", list: %w[a b], type: :custom, formula1: "X"))
-    assert_equal([{ type: :whole, sqref: "A1" }], dv.call("A1", type: :whole, list: nil, columns: 3, rows: 1, except_rows: 2))
+    assert_equal([{ type: :list, formula1: '"a,b"', show_error_message: true, sqref: "A1" }], dv.call("A1", list: %w[a b]))
+    assert_equal([{ type: :custom, formula1: "X", show_error_message: true, sqref: "B2" }], dv.call("A1", sqref: "B2", list: %w[a b], type: :custom, formula1: "X"))
+    assert_equal([{ type: :whole, show_error_message: true, sqref: "A1" }], dv.call("A1", type: :whole, list: nil, columns: 3, rows: 1, except_rows: 2))
     %i[prompt prompt_title].each do |key|
       assert_equal([{ key => "a\nb\nc\nd", show_input_message: true, sqref: "A1" }], dv.call("A1", key => "a\r\nb\rc\nd"))
       assert_equal([{ key => "a", show_input_message: false, sqref: "A1" }], dv.call("A1", key => "a", show_input_message: false))
     end
     %i[error error_title].each do |key|
       assert_equal([{ key => "a\nb\nc\nd", show_error_message: true, sqref: "A1" }], dv.call("A1", key => "a\r\nb\rc\nd"))
-      assert_equal([{ key => "a", show_error_message: nil, sqref: "A1" }], dv.call("A1", key => "a", show_error_message: nil))
+      assert_equal([{ key => "a", show_error_message: true, sqref: "A1" }], dv.call("A1", key => "a", show_error_message: nil))
     end
     assert_equal([{ prompt: nil, error: nil, sqref: "A1" }], dv.call("A1", prompt: nil, error: nil))
     assert_equal([{ prompt: "5", show_input_message: true, sqref: "A1" }], dv.call("A1", prompt: :"5"))
@@ -1786,14 +1800,14 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([{ type: :formula, val: "MIN(A1:A9)" }, { type: :num, val: "5" }], scale[:color_scale][:cfvo])
     assert_equal([{ type: :formula, val: "A1" }, { type: :max }], helpers.normalize_cfvo_list!([{ type: :formula, val: :"=A1" }, { type: :max, val: nil }], "cfvo"))
 
-    dv = ->(**opts) { helpers.normalize_data_validation("A1", **opts).first }
+    dv = ->(**opts) { helpers.normalize_data_validation("A1", **opts).first.except(:show_error_message) }
     assert_equal({ type: :whole, formula1: "1", formula2: "=10", sqref: "A1" }, dv.call(type: :whole, formula1: "=1", formula2: "==10"))
     assert_equal({ type: :custom, formula1: "ISNUMBER(A1)", sqref: "A1" }, dv.call(type: :custom, formula1: "=ISNUMBER(A1)"))
     assert_equal({ type: :whole, formula1: "1", formula2: nil, sqref: "A1" }, dv.call(type: :whole, formula1: 1, formula2: nil))
     assert_equal({ type: :list, formula1: '"=a,b"', sqref: "A1" }, dv.call(list: %w[=a b]))
     assert_equal({ type: :list, formula1: "$A$1:$A$3", sqref: "A1" }, dv.call(list: %w[a b], formula1: "=$A$1:$A$3"))
     # The other options keep a leading =.
-    assert_equal({ show_error_message: true, show_input_message: true, prompt: "=p", error: "=e", formula1: "1", sqref: "A1" }, dv.call(prompt: "=p", error: "=e", formula1: "=1"))
+    assert_equal({ show_input_message: true, prompt: "=p", error: "=e", formula1: "1", sqref: "A1" }, dv.call(prompt: "=p", error: "=e", formula1: "=1"))
 
     column = ->(spec) { helpers.normalize_table_options("A1:B2", columns: [spec])[:columns].first }
     assert_equal({ name: "c", calculated_column_formula: "[@a]*2" }, column.call({ name: "c", formula: "=[@a]*2" }))
@@ -2054,7 +2068,7 @@ class DslHelpersTest < Test::Unit::TestCase
     warned = ->(&block) { capture_warnings(&block).lines.map { |line| line.strip.sub(/\A.*?\[Xlsxrb DEPRECATION\] /, "") } }
 
     comma = ->(item) { "The item #{item} of a data validation list has a comma, at which Excel splits it into more items; write the items to cells and give their range as formula1:#{ending}" }
-    dv = ->(**opts) { helpers.normalize_data_validation("A1", **opts).first }
+    dv = ->(**opts) { helpers.normalize_data_validation("A1", **opts).first.except(:show_error_message) }
     assert_equal([comma.call('"a,b"')], warned.call { assert_equal('"x,a,b,c,d"', dv.call(list: ["x", "a,b", "c,d"])[:formula1]) })
     assert_equal([comma.call(':"a,b"')], warned.call { dv.call(list: [1, :"a,b"]) })
     assert_equal(["list: of a data validation is not written next to formula1:; give one of them#{ending}"],
@@ -2756,7 +2770,7 @@ class DslHelpersTest < Test::Unit::TestCase
       rule.formula1 = "1"
     end
     assert_equal([["A1", :whole, "1"]], validations.map { |rule| rule.values_at(:sqref, :type, :formula1) })
-    assert_equal([{ type: :whole, sqref: "A2:A10 C2:C10" }], helpers.normalize_data_validation(type: :whole, **located))
+    assert_equal([{ type: :whole, show_error_message: true, sqref: "A2:A10 C2:C10" }], helpers.normalize_data_validation(type: :whole, **located))
     assert_equal([{ prompt_title: nil, error_title: nil, sqref: "A1" }], helpers.normalize_data_validation("A1", prompt_title: nil, error_title: nil))
   end
 

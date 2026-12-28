@@ -256,6 +256,7 @@
 - `Xlsxrb.load` and `Xlsxrb.read` raise `ParseError` for a sheet that is cut off, has a row that is not closed, or has no worksheet in its part, and for a sheet whose part is not in the file. They returned the sheet without some or all of its rows, left the sheet out, or gave it the cells of another sheet.
 - `row` leaves nothing behind when it raises for one of its values, and the next row takes its place. In a stream, the row stayed in the file without its end, so a caller that rescued the error and went on wrote a file that Excel cannot open; in a build, its row number was used up.
 - A cell keeps the text it was given when the caller fills the same String again, for example with `buffer.replace` in a loop. The cells written before got the text of the last one.
+- `data_validation` with a type or a list keeps other values out of the cell, as a rule made in Excel does. Without `error:` or `error_title:`, Excel accepted every value. `show_error_message: false` gives the former file.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

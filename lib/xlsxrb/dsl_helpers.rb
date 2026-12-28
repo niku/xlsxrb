@@ -2723,14 +2723,27 @@ module Xlsxrb
       opts = opts.to_h { |key, value| [key, DV_MESSAGE_KEYS.include?(key) && value ? value.to_s.gsub(/\r\n|\r|_x000a_/i, "\n") : value] }
 
       # Show the messages that are given unless the caller says otherwise.
-      opts = { show_input_message: true, **opts } if opts[:prompt] || opts[:prompt_title]
-      opts = { show_error_message: true, **opts } if opts[:error] || opts[:error_title]
+      opts = { **opts, show_input_message: true } if opts[:show_input_message].nil? && (opts[:prompt] || opts[:prompt_title])
+      opts = { **opts, show_error_message: true } if opts[:show_error_message].nil? && refuses_values?(opts)
 
       validate_enum_fields!(opts, DATA_VALIDATION_ENUMS)
       opts = validate_strict_keywords(Elements::DataValidation, opts)
       rules = sqrefs.map { |ref| opts.merge(sqref: ref) }
       warn_incomplete_rule("data validation on #{sqrefs[0]}", missing_in_data_validation(opts))
       rules
+    end
+
+    # Whether a data validation shows an error for a value that it does not allow, when the caller does
+    # not say so with show_error_message:. Excel accepts every value without it, and its own dialog
+    # sets it for a new rule. A rule without a type allows every value.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] rule) -> bool
+    def self.refuses_values?(rule)
+      given = rule[:show_error_message]
+      return given ? true : false unless given.nil?
+
+      ![nil, :none].include?(rule[:type]) || [rule[:list], rule[:error], rule[:error_title]].any?
     end
 
     # Returns what a data validation lacks, or nil. One without type: and formula1: shows a message.

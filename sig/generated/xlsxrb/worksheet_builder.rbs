@@ -270,6 +270,7 @@ module Xlsxrb
     #
     # @param sqref [String, Symbol, nil] Target cell or range reference (e.g. "B2:B100").
     # @param opts [Hash] Validation configuration (e.g. type: :list, formula1: '"Option1,Option2"', or coordinate options `columns:`, `rows:`, `except_rows:`, `list:`).
+    #   Excel refuses a value that the rule does not allow; +show_error_message: false+ lets every value in.
     # @yield [data_validation_builder] Optional configuration block.
     # @return [void]
     # @api public
@@ -1780,7 +1781,9 @@ module Xlsxrb
     # : (bool val) -> bool
     def show_input_message=: (bool val) -> bool
 
-    # Returns whether the error alert dialog is shown on invalid input.
+    # Returns whether the error alert dialog is shown on invalid input, which keeps the value out of the
+    # cell unless +error_style+ is +:warning+ or +:information+. It is shown for a rule with a type, a list,
+    # or an error message, unless it is set to false.
     #
     # @return [Boolean]
     # @api public

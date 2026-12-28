@@ -1481,6 +1481,14 @@ module Xlsxrb
     # : (?(String | Symbol)? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_data_validation: (?(String | Symbol)? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
 
+    # Whether a data validation shows an error for a value that it does not allow, when the caller does
+    # not say so with show_error_message:. Excel accepts every value without it, and its own dialog
+    # sets it for a new rule. A rule without a type allows every value.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] rule) -> bool
+    def self.refuses_values?: (Hash[Symbol, untyped] rule) -> bool
+
     # Returns what a data validation lacks, or nil. One without type: and formula1: shows a message.
     #
     # @api private

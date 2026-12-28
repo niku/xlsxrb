@@ -9636,7 +9636,7 @@ class WriterTest < Test::Unit::TestCase
     end
 
     sheet_xml = read_xml_from_xlsx(io.string.b, "xl/worksheets/sheet1.xml")
-    assert_include(sheet_xml, '<dataValidation sqref="A2" type="list">')
+    assert_include(sheet_xml, '<dataValidation sqref="A2" type="list" showErrorMessage="1">')
     assert_include(sheet_xml, "<formula1>&quot;Yes,No&quot;</formula1>")
   end
 
