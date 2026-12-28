@@ -282,6 +282,7 @@
 - Dates among the `items:` of a pivot table are written as dates, and the dates of a pivot table that was read are `Date` and `Time` objects. They were texts, which Excel shows as items beside the dates of the source.
 - `base_field:` of a pivot table data field takes the name of the field, as `field:` does. The name was written as it is, and Excel did not open the file. A data field shown in relation to a field or an item that the pivot table does not have warns, as Excel does not open it either.
 - Lines and areas drawn over columns with `grouping: :clustered` are written with the standard grouping. Excel did not open the file. A chart with that grouping and no bars or columns warns.
+- Cells given as `plus:` and `minus:` of `error_bars:` get the sheet of the chart and may start with an equals sign, as those of `values:`, and the type is `:custom` when none is given. The name of a chart series that starts with an equals sign, such as `"=B1"`, is a cell of the sheet of the chart. Error bars whose amounts Excel does not show warn.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

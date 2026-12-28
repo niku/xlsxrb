@@ -2964,7 +2964,47 @@ module Xlsxrb
       series = options[:series]
       return options unless series.is_a?(Array)
 
-      options.merge(series: series.map { |entry| entry.to_h { |key, value| [key, CHART_REFERENCES.include?(key) ? cells_of_sheet(value, name) : value] } })
+      options.merge(series: series.map { |entry| entry.to_h { |key, value| [key, series_reference(key, value, name)] } })
+    end
+
+    # Returns the value of a keyword of a chart series with the sheet of the cells that it names. The
+    # name of a series is a text, and names a cell when it is given as a formula, such as "=B1".
+    #
+    # @api private
+    #: (Symbol key, untyped value, String? name) -> untyped
+    def self.series_reference(key, value, name)
+      case key
+      when *CHART_REFERENCES then cells_of_sheet(value, name)
+      when :name then named_cell(value, name) || value
+      when :error_bars then error_bar_references(value, name)
+      when :error_bars_list then value.is_a?(Array) ? value.map { |bars| error_bar_references(bars, name) } : value
+      else value
+      end
+    end
+
+    # Returns the reference to the cell that the name of a series gives as a formula, or nil for a text.
+    #
+    # @api private
+    #: (untyped value, String? name) -> String?
+    def self.named_cell(value, name)
+      return unless text?(value) && value.start_with?("=") && !value.to_s.include?("!")
+
+      cell = cells_of_sheet(value, name)
+      cell if cell.to_s.include?("!")
+    end
+
+    # Returns error bars with the sheet of their amounts. Amounts that are given as cells are read by
+    # Excel for the type :custom alone, which is the type of such error bars when none is given.
+    #
+    # @api private
+    #: (untyped bars, String? name) -> untyped
+    def self.error_bar_references(bars, name)
+      return bars unless bars.is_a?(Hash)
+
+      amounts = bars.slice(:plus, :minus).compact.transform_values { |cells| cells_of_sheet(cells, name) }
+      return bars if amounts.empty?
+
+      { **bars, **amounts, val_type: bars[:val_type] || :custom }
     end
 
     # Returns the link that hyperlink is given as it keeps it for a sheet, and warns for a value of
@@ -5877,6 +5917,21 @@ module Xlsxrb
           warn_unwritten_value("chart series #{chart_part_name(key)} #{cells.inspect} names no cells, and Excel leaves the data out; " \
                                "give a range, such as \"Sheet1!A1:A3\" or \"'My Sheet'!A1:A3\"")
         end
+        [item[:error_bars], *item[:error_bars_list]].grep(Hash) { |bars| warn_error_bar_amounts(bars) }
+      end
+    end
+
+    # Warns for error bars whose amounts Excel does not show.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] bars) -> void
+    def self.warn_error_bar_amounts(bars)
+      custom = bars[:val_type].to_s.match?(/\Acust(?:om)?\z/)
+      amounts = bars.slice(:plus, :minus).compact
+      warn_unwritten_value("error_bars: of value_type: :custom has no amounts; give plus: or minus:") if custom && amounts.empty?
+      amounts.each do |key, cells|
+        warn_unwritten_value("error_bars #{key}: #{cells.inspect} is not used by value_type: #{bars[:val_type].inspect}; it takes value_type: :custom") unless custom
+        warn_unwritten_value("error_bars #{key}: #{cells.inspect} names no cells; give a range, such as \"Sheet1!A1:A3\", or one amount as value:") unless cells.to_s.match?(CHART_DATA)
       end
     end
 

@@ -8487,6 +8487,28 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the amounts of error bars and the name of a series given as a formula are cells of the sheet" do
+    series = [
+      { name: "=B1", values: "A1:A2", error_bars: { plus: "=B1:B2", minus: "Other!B1:B2" } },
+      { name: "= text", values: "A1:A2", error_bars: [{ value_type: :custom, minus: "B1:B2" }, { value: 1 }] }
+    ]
+    built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type: :line, series: series) }.each do |xml, warnings|
+      sheet = xml[%r{<c:val><c:numRef><c:f>(.*?)!A1:A2</c:f>}, 1]
+      assert_equal(["#{sheet}!B1"], xml.scan(%r{<c:tx><c:strRef><c:f>(.*?)</c:f>}).flatten)
+      assert_equal(["#{sheet}!B1:B2", "Other!B1:B2", "#{sheet}!B1:B2"], xml.scan(%r{<c:(?:plus|minus)><c:numRef><c:f>(.*?)</c:f>}).flatten)
+      assert_equal(%w[cust cust fixedVal], xml.scan(/<c:errValType val="(\w+)"/).flatten)
+      assert_equal([], warnings)
+    end
+    [[{ value_type: :custom }, "error_bars: of value_type: :custom has no amounts; give plus: or minus:"],
+     [{ value_type: :percentage, value: 5, plus: "B1:B2" }, "is not used by value_type: :percentage; it takes value_type: :custom"],
+     [{ plus: "hello world" }, 'error_bars plus: "hello world" names no cells; give a range, such as "Sheet1!A1:A3", or one amount as value:']].each do |bars, message|
+      built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type: :line, series: [{ values: "A1:A2", error_bars: bars }]) }.map(&:last).each do |warnings|
+        assert_equal(1, warnings.size)
+        assert_include(warnings[0], message)
+      end
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

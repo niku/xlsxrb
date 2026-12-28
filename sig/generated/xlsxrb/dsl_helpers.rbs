@@ -1619,6 +1619,26 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options, String? name) -> Hash[Symbol, untyped]
     def self.chart_of_sheet: (Hash[Symbol, untyped] options, String? name) -> Hash[Symbol, untyped]
 
+    # Returns the value of a keyword of a chart series with the sheet of the cells that it names. The
+    # name of a series is a text, and names a cell when it is given as a formula, such as "=B1".
+    #
+    # @api private
+    # : (Symbol key, untyped value, String? name) -> untyped
+    def self.series_reference: (Symbol key, untyped value, String? name) -> untyped
+
+    # Returns the reference to the cell that the name of a series gives as a formula, or nil for a text.
+    #
+    # @api private
+    # : (untyped value, String? name) -> String?
+    def self.named_cell: (untyped value, String? name) -> String?
+
+    # Returns error bars with the sheet of their amounts. Amounts that are given as cells are read by
+    # Excel for the type :custom alone, which is the type of such error bars when none is given.
+    #
+    # @api private
+    # : (untyped bars, String? name) -> untyped
+    def self.error_bar_references: (untyped bars, String? name) -> untyped
+
     # Returns the link that hyperlink is given as it keeps it for a sheet, and warns for a value of
     # a type that the link does not take. A link that is a value object gives the options as well.
     #
@@ -3180,6 +3200,12 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] chart) -> void
     def self.warn_chart_references: (Hash[Symbol, untyped] chart) -> void
+
+    # Warns for error bars whose amounts Excel does not show.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] bars) -> void
+    def self.warn_error_bar_amounts: (Hash[Symbol, untyped] bars) -> void
 
     # Returns the keywords of a chart with the overlap that puts the bars of a stacked chart on each
     # other, unless the caller gives one. Excel draws them next to each other without it, and writes it
