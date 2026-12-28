@@ -1847,6 +1847,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "errors names what is in the list of sheets and is no sheet" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    book = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
+    changed = book.with(sheets: [book.sheet(0), nil, 5, 6])
+    assert_equal([nil, 5, 6], changed.sheets.drop(1))
+    assert_equal(["sheets must hold Worksheet objects only (got NilClass, Integer)"], changed.errors.map(&:message))
+    assert_equal([true, book], [changed.with(sheets: book.sheets).valid?, changed.with(sheets: book.sheets)])
+  end
+
   test "a drawing keeps its system and named colors" do
     built = Xlsxrb.write(Xlsxrb.build do |w|
       w.sheet("S") do |s|

@@ -457,10 +457,11 @@ module Xlsxrb
         return self if changes.empty?
 
         changes = RenamedAttributes.held(self.class, changes)
-        case sheets = changes[:sheets]
-        when Array
-          places = sheet_places(sheets)
-          changes = { defined_names: placed_defined_names(sheets, places), workbook_view: placed_view(places), **changes }
+        new_sheets = changes[:sheets]
+        # Entries that are no worksheets are held as they are, and reported by errors.
+        if [sheets, new_sheets].all? { |list| list.is_a?(Array) && list.all?(Worksheet) }
+          places = sheet_places(new_sheets)
+          changes = { defined_names: placed_defined_names(new_sheets, places), workbook_view: placed_view(places), **changes }
         end
 
         # Metadata kept from the file does not outlive the attribute it was read into.
@@ -479,6 +480,9 @@ module Xlsxrb
       def self.validate(sheets, workbook_view: nil, defined_names: nil, workbook_protection: nil, custom_properties: nil, styles: nil, workbook_properties: nil)
         return [error("sheets must be an Array (got #{sheets.class})")] unless sheets.is_a?(Array)
         return [error("workbook must have at least one sheet")] if sheets.empty?
+
+        others = sheets.grep_v(Worksheet)
+        return [error("sheets must hold Worksheet objects only (got #{others.map(&:class).uniq.join(", ")})")] unless others.empty?
 
         errs = [] #: Array[Elements::ValidationError]
         errs << error("workbook must have at least one visible sheet") if sheets.none? { |s| s.state == :visible }

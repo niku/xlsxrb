@@ -223,6 +223,7 @@
 - - `Xlsxrb.load` no longer raises for a threaded comment without a time or a person, a tab color that is no color, and a relationship without a target.
 - - Images, charts, and shapes of a sheet no longer share a number in the drawing when a loaded workbook with shapes is written after an image, a chart, or a shape was added.
 - - Read the system colors and named colors of shapes, pictures, and charts, as their RRGGBB value. They were dropped, so the fill or line was missing after a loaded workbook was written.
+- - `Workbook#errors` and `#valid?` report objects among the sheets that are no `Elements::Worksheet`. They raised `NoMethodError`.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
