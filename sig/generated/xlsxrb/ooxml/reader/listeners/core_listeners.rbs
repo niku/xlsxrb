@@ -2,9 +2,22 @@
 
 module Xlsxrb
   module Ooxml
+    # The listeners of the shared strings and of the cells, and what they share with the one of the comments.
     class Reader
       # The on/off properties of a rich text run (CT_RPrElt): the element and the key of the font.
       RUN_FONT_FLAGS: untyped
+
+      # Sets in +font+, the keywords of {Elements::Font}, what the element +name+ of the properties of a
+      # text run says. Cells and comments have the same runs.
+      # @api private
+      # : (Hash[Symbol, untyped] font, String name, Hash[String, String] attributes) -> void
+      def self.read_run_font: (Hash[Symbol, untyped] font, String name, Hash[String, String] attributes) -> void
+
+      # Returns the text of a <t> element of a cell or a comment, whose entities the parser has decoded.
+      # A line break is one line feed, as in the text of a cell that Xlsxrb.load returns.
+      # @api private
+      # : (String text) -> String
+      def self.rich_text_part: (String text) -> String
 
       # SAX2 listener for parsing shared string table (xl/sharedStrings.xml).
       class SharedStringsListener

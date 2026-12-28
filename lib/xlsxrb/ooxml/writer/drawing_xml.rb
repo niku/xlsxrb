@@ -97,7 +97,7 @@ module Xlsxrb
           XmlBuilder.build(declaration: :plain) do |xml|
             xml.tag("comments", { xmlns: SSML_NS, "xmlns:xdr": (XDR_NS if has_comment_pr) }) do
               xml.tag("authors") do
-                authors.each { |a| xml.text_tag("author", a || "") }
+                authors.each { |a| xml.tag("author") { xml.xstring_text(a) } }
               end
               xml.tag("commentList") do
                 sheet_comments.each do |c|
@@ -107,8 +107,7 @@ module Xlsxrb
                       if c[:text].is_a?(Xlsxrb::Elements::RichText)
                         write_rich_text_xml(xml, c[:text])
                       else
-                        text = (c[:text] || "").to_s
-                        xml.tag("r") { xml.text_tag("t", text, XmlBuilder.space_attrs(text)) }
+                        xml.tag("r") { xml.xstring_tag("t", c[:text]) }
                       end
                     end
                     write_comment_pr_xml(xml, c[:comment_pr]) if c[:comment_pr]

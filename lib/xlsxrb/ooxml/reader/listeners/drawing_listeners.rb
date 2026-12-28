@@ -3720,6 +3720,7 @@ module Xlsxrb
           @inside_r = false
           @inside_rpr = false
           @inside_t = false
+          @inside_rph = false
           @inside_comment_pr = false
           @inside_cp_anchor = false
           @cp_anchor_side = nil
@@ -3763,44 +3764,11 @@ module Xlsxrb
             end
           when "rPr"
             @inside_rpr = true if @inside_r
-          when "b"
-            @current_font[:bold] = true if @inside_rpr
-          when "i"
-            @current_font[:italic] = true if @inside_rpr
-          when "strike"
-            @current_font[:strike] = true if @inside_rpr
-          when "u"
-            if @inside_rpr
-              val = attributes["val"]
-              @current_font[:underline] = val || true
-            end
-          when "vertAlign"
-            @current_font[:vert_align] = attributes["val"] if @inside_rpr && attributes["val"]
-          when "sz"
-            if @inside_rpr
-              sz_val = attributes["val"]&.to_f
-              @current_font[:sz] = sz_val
-              @current_font[:size] = sz_val
-            end
-          when "color"
-            if @inside_rpr
-              if attributes["rgb"]
-                @current_font[:color] = attributes["rgb"]
-              elsif attributes["theme"]
-                @current_font[:theme] = attributes["theme"].to_i
-                @current_font[:tint] = attributes["tint"].to_f if attributes["tint"]
-              elsif attributes["indexed"]
-                @current_font[:indexed] = attributes["indexed"].to_i
-              end
-            end
-          when "rFont"
-            @current_font[:name] = attributes["val"] if @inside_rpr
-          when "family"
-            @current_font[:family] = attributes["val"]&.to_i if @inside_rpr
-          when "scheme"
-            @current_font[:scheme] = attributes["val"] if @inside_rpr
+          when "rPh"
+            # The furigana of the text.
+            @inside_rph = true
           when "t"
-            if @inside_text
+            if @inside_text && !@inside_rph
               @inside_t = true
               @text_buffer = +"" if @inside_r
             end
@@ -3837,6 +3805,8 @@ module Xlsxrb
               @cp_marker_tag = name
               @cp_marker_buf = +""
             end
+          else
+            Reader.read_run_font(@current_font, name, attributes) if @inside_rpr
           end
         end
 
@@ -3851,7 +3821,7 @@ module Xlsxrb
           when "authors"
             @inside_authors = false
           when "author"
-            @authors << @text_buffer.dup if @inside_authors
+            @authors << XmlBuilder.decode_xstring(@text_buffer) if @inside_authors
             @inside_author = false
           when "comment"
             if @current_comment
@@ -3867,7 +3837,7 @@ module Xlsxrb
               if @has_runs && @runs.any? { |r| r[:font] }
                 @current_comment[:text] = Xlsxrb::Elements::RichText.new(runs: @runs)
               else
-                plain = @has_runs ? @runs.map { |r| r[:text] }.join : @text_buffer.dup
+                plain = @has_runs ? @runs.map { |r| r[:text] }.join : Reader.rich_text_part(@text_buffer)
                 @current_comment[:text] = plain
               end
             end
@@ -3876,9 +3846,11 @@ module Xlsxrb
             @inside_t = false
           when "rPr"
             @inside_rpr = false
+          when "rPh"
+            @inside_rph = false
           when "r"
             if @inside_r
-              run = { text: @text_buffer.dup }
+              run = { text: Reader.rich_text_part(@text_buffer) }
               run[:font] = @current_font.dup unless @current_font.empty?
               @runs << run
               @inside_r = false

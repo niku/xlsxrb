@@ -389,6 +389,7 @@ module Xlsxrb
                   write_color_xml(xml, font[:color])
                   xml.empty_tag("rFont", { val: font[:name] }) if font[:name]
                   xml.empty_tag("family", { val: font[:family] }) if font[:family]
+                  xml.empty_tag("charset", { val: font[:charset] }) if font[:charset]
                   xml.empty_tag("scheme", { val: Elements::Enums.to_xml(:font_scheme, font[:scheme]) }) if font[:scheme]
                 end
               end

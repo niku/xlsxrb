@@ -7,6 +7,7 @@ require "rexml/sax2listener"
 
 module Xlsxrb
   module Ooxml
+    # The listeners of the shared strings and of the cells, and what they share with the one of the comments.
     class Reader
       # The on/off properties of a rich text run (CT_RPrElt): the element and the key of the font.
       RUN_FONT_FLAGS = {
@@ -14,6 +15,37 @@ module Xlsxrb
         "shadow" => :shadow, "condense" => :condense, "extend" => :extend
       }.freeze
       private_constant :RUN_FONT_FLAGS
+
+      # Sets in +font+, the keywords of {Elements::Font}, what the element +name+ of the properties of a
+      # text run says. Cells and comments have the same runs.
+      # @api private
+      #: (Hash[Symbol, untyped] font, String name, Hash[String, String] attributes) -> void
+      def self.read_run_font(font, name, attributes)
+        value = attributes["val"]
+        case name
+        when "u" then font[:underline] = value ? Elements::Enums.from_xml(:underline, value) : :single
+        when "vertAlign" then font[:vertical_align] = Elements::Enums.from_xml(:vertical_align_run, value) if value
+        when "sz" then font[:size] = value.to_f if value
+        when "color"
+          color = Utils.read_color(attributes)
+          font[:color] = color if color
+        when "rFont" then font[:name] = value if value
+        when "family" then font[:family] = value.to_i if value
+        when "charset" then font[:charset] = value.to_i if value
+        when "scheme" then font[:scheme] = Elements::Enums.from_xml(:font_scheme, value) if value
+        else
+          flag = RUN_FONT_FLAGS[name]
+          font[flag] = !%w[0 false].include?(value) if flag
+        end
+      end
+
+      # Returns the text of a <t> element of a cell or a comment, whose entities the parser has decoded.
+      # A line break is one line feed, as in the text of a cell that Xlsxrb.load returns.
+      # @api private
+      #: (String text) -> String
+      def self.rich_text_part(text)
+        XmlBuilder.decode_xstring(text).gsub(/\r\n?/, "\n")
+      end
 
       # SAX2 listener for parsing shared string table (xl/sharedStrings.xml).
       class SharedStringsListener
@@ -51,36 +83,11 @@ module Xlsxrb
             @current_font = {}
           when "rPr"
             @inside_rpr = true if @inside_r
-          when "b", "i", "strike", "outline", "shadow", "condense", "extend"
-            @current_font[RUN_FONT_FLAGS.fetch(name)] = !%w[0 false].include?(attributes["val"]) if @inside_rpr
-          when "u"
-            if @inside_rpr
-              val = attributes["val"]
-              @current_font[:underline] = val || true
-            end
-          when "vertAlign"
-            @current_font[:vertical_align] = attributes["val"] if @inside_rpr && attributes["val"]
-          when "sz"
-            @current_font[:size] = attributes["val"]&.to_f if @inside_rpr
-          when "color"
-            if @inside_rpr
-              if attributes["rgb"]
-                @current_font[:color] = attributes["tint"] ? { rgb: attributes["rgb"], tint: attributes["tint"].to_f } : attributes["rgb"]
-              elsif attributes["theme"]
-                @current_font[:color] = { theme: attributes["theme"].to_i, tint: attributes["tint"]&.to_f }
-              elsif attributes["indexed"]
-                @current_font[:color] = { indexed: attributes["indexed"].to_i }
-              end
-            end
-          when "rFont"
-            @current_font[:name] = attributes["val"] if @inside_rpr
-          when "family"
-            @current_font[:family] = attributes["val"]&.to_i if @inside_rpr
-          when "scheme"
-            @current_font[:scheme] = attributes["val"] if @inside_rpr
           when "t"
             @inside_t = @inside_si && !@inside_rph
             @text_buffer = +"" if @inside_r
+          else
+            Reader.read_run_font(@current_font, name, attributes) if @inside_rpr
           end
         end
 
@@ -99,9 +106,7 @@ module Xlsxrb
           when "rPr"
             @inside_rpr = false
           when "r"
-            decoded_text = XmlBuilder.unescape(@text_buffer)
-            decoded_text = decoded_text.gsub("\r\n", "\n").tr("\r", "\n") if decoded_text.include?("\r")
-            run = { text: decoded_text }
+            run = { text: Reader.rich_text_part(@text_buffer) }
             run[:font] = @current_font.dup unless @current_font.empty?
             @runs << run
             @inside_r = false
@@ -109,9 +114,7 @@ module Xlsxrb
             @strings << if @has_runs
                           Xlsxrb::Elements::RichText.new(runs: @runs)
                         else
-                          decoded_text = XmlBuilder.unescape(@text_buffer)
-                          decoded_text = decoded_text.gsub("\r\n", "\n").tr("\r", "\n") if decoded_text.include?("\r")
-                          decoded_text
+                          Reader.rich_text_part(@text_buffer)
                         end
             @inside_si = false
             @text_buffer = +""
@@ -223,33 +226,6 @@ module Xlsxrb
             end
           when "rPr"
             @inside_is_rpr = true if @inside_is_r
-          when "b", "i", "strike", "outline", "shadow", "condense", "extend"
-            @is_current_font[RUN_FONT_FLAGS.fetch(name)] = !%w[0 false].include?(attributes["val"]) if @inside_is_rpr
-          when "u"
-            if @inside_is_rpr
-              val = attributes["val"]
-              @is_current_font[:underline] = val || true
-            end
-          when "vertAlign"
-            @is_current_font[:vertical_align] = attributes["val"] if @inside_is_rpr && attributes["val"]
-          when "sz"
-            @is_current_font[:size] = attributes["val"]&.to_f if @inside_is_rpr
-          when "color"
-            if @inside_is_rpr
-              if attributes["rgb"]
-                @is_current_font[:color] = attributes["tint"] ? { rgb: attributes["rgb"], tint: attributes["tint"].to_f } : attributes["rgb"]
-              elsif attributes["theme"]
-                @is_current_font[:color] = { theme: attributes["theme"].to_i, tint: attributes["tint"]&.to_f }
-              elsif attributes["indexed"]
-                @is_current_font[:color] = { indexed: attributes["indexed"].to_i }
-              end
-            end
-          when "rFont"
-            @is_current_font[:name] = attributes["val"] if @inside_is_rpr
-          when "family"
-            @is_current_font[:family] = attributes["val"]&.to_i if @inside_is_rpr
-          when "scheme"
-            @is_current_font[:scheme] = attributes["val"] if @inside_is_rpr
           when "t"
             unless @inside_rph
               if @inside_is_r
@@ -261,6 +237,8 @@ module Xlsxrb
                 @has_inline_text = true
               end
             end
+          else
+            Reader.read_run_font(@is_current_font, name, attributes) if @inside_is_rpr
           end
         end
 

@@ -849,6 +849,47 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal({}, Xlsxrb.load(StringIO.new(source)).sheet(0).unmapped_data)
   end
 
+  def test_the_text_of_a_comment_is_read_and_written_as_the_text_of_a_cell
+    texts = ["_x0041_", "x\u0001y", "a\r\nb", " a < b & c ", "\u6F22\u5B57"]
+    texts.each do |text|
+      file = Xlsxrb.write do |w|
+        w.sheet("S") do |s|
+          s.comment("A1", text, author: text)
+          s.row([text])
+        end
+      end
+      sheet = Xlsxrb.load(StringIO.new(file)).sheet(0)
+      comment = sheet.comments.first
+      assert_equal([sheet["A1"].value] * 2, [comment.text, comment.author])
+      encoded = ->(xml) { xml[%r{<t(?: [^>]*)?>.*?</t>}m] }
+      assert_equal(encoded.call(sheet_xml(file, "xl/sharedStrings.xml")), encoded.call(sheet_xml(file, "xl/comments1.xml"))) if text != texts[2]
+    end
+  end
+
+  def test_the_runs_of_a_comment_keep_every_property_of_their_font
+    base = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.comment("A1", "c")
+        s.row([1])
+      end
+    end
+    comment = lambda do |text|
+      file = with_sheet_xml(base, "xl/comments1.xml") { |xml| xml.sub(%r{<text>.*</text>}, "<text>#{text}</text>") }
+      loaded = Xlsxrb.load(StringIO.new(file))
+      [loaded.sheet(0).comments.first.text, sheet_xml(Xlsxrb.write(loaded), "xl/comments1.xml")[%r{<text>(.*)</text>}, 1]]
+    end
+    font = '<rPr><b val="0"/><i/><strike/><outline/><shadow/><condense/><extend/><u val="double"/><vertAlign val="superscript"/><sz val="9.0"/>' \
+           '<color theme="1" tint="0.5"/><rFont val="Tahoma"/><family val="2"/><charset val="128"/><scheme val="minor"/></rPr>'
+    text, written = comment.call("<r>#{font}<t>a</t></r><r><rPr><color auto=\"1\"/><u/></rPr><t>b</t></r>")
+    assert_equal("<r>#{font}<t>a</t></r><r><rPr><u/><color auto=\"1\"/></rPr><t>b</t></r>", written)
+    assert_equal([false, true, :superscript, :double, 128], text[0].font.to_h.values_at(:bold, :italic, :vertical_align, :underline, :charset))
+    assert_equal(:single, text[1].font.underline)
+
+    furigana = '<rPh sb="0" eb="1"><t>x</t></rPh>'
+    assert_equal("a_x", comment.call("<t>a_x</t>#{furigana}")[0])
+    assert_equal(%w[b c], comment.call("<r><t>b</t></r><r><rPr><b/></rPr><t>c</t></r>#{furigana}")[0].map(&:text))
+  end
+
   private
 
   def assert_filter_shorthand_written_alike(shorthand, expected)

@@ -263,7 +263,16 @@ module Xlsxrb
         rescue RangeError
           match
         end
-        res.gsub(XSTRING_RE) do |match|
+        decode_xstring(res)
+      end
+
+      # Decodes the _xHHHH_ sequences of ISO/IEC 29500-1 ST_Xstring in a text whose entities are decoded.
+      #
+      # @param value [String]
+      # @return [String]
+      #: (String value) -> String
+      def self.decode_xstring(value)
+        value.gsub(XSTRING_RE) do |match|
           codepoint = Integer(Regexp.last_match(1), 16)
           codepoint.chr(Encoding::UTF_8)
         rescue RangeError

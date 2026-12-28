@@ -191,6 +191,7 @@
 - Write the `tint:` of a color that is given by `rgb:`, `indexed:`, or `auto:`, and keep it when a file is loaded. Only a theme color kept its tint in fonts, fills, borders, and rich text. A data bar also takes a color with `indexed:`, `auto:`, or `tint:` given as a Hash.
 - Keep the scenarios of a What-If Analysis and the settings of a consolidation of data when a file is loaded and written.
 - Write a gradient fill in the format of a conditional format, given as `fill: { gradient: }` or read from a file. The fill was written empty. An `Elements::Font` or `Elements::Fill` given as `font:` or `fill:` no longer warns about `to_hash`.
+- Load a file with superscript or subscript text or a theme color in a comment, which raised `ArgumentError`. Comments keep the other properties of their fonts too (`<b val="0"/>`, outline, shadow, charset, and the tint of a color), are read without the furigana, and take `_x0041_` and control characters as cells do.
 
 ## [0.3.6] - 2026-12-28
 

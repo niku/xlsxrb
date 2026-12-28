@@ -134,6 +134,13 @@ module Xlsxrb
       # : (untyped value) -> String
       def self.unescape: (untyped value) -> String
 
+      # Decodes the _xHHHH_ sequences of ISO/IEC 29500-1 ST_Xstring in a text whose entities are decoded.
+      #
+      # @param value [String]
+      # @return [String]
+      # : (String value) -> String
+      def self.decode_xstring: (String value) -> String
+
       private
 
       def write_attrs: (untyped attrs) -> untyped
