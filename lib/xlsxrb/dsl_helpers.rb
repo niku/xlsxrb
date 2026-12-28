@@ -1232,7 +1232,13 @@ module Xlsxrb
     # @raise [ArgumentError] If +values+ lacks one of the methods, as nil does.
     #: (untyped values, Array[Symbol] readers) -> void
     def self.check_row_values!(values, readers)
-      return if readers.all? { |reader| values.respond_to?(reader) }
+      if readers.all? { |reader| values.respond_to?(reader) }
+        return unless values.is_a?(String)
+
+        Deprecation.warn("row(#{values.inspect}) in a stream writes each character to a cell of its own; pass row([#{values.inspect}]) to write the text. " \
+                         "It will raise ArgumentError in version 0.4.0, as in Xlsxrb.build.", uplevel: nil)
+        return
+      end
 
       raise ArgumentError, "row expects an Array or a Hash of cell values, got #{values.inspect}"
     end

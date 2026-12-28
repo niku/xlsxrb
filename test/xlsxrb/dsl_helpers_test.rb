@@ -4068,7 +4068,10 @@ class DslHelpersCheckRowValuesTest < Test::Unit::TestCase
       assert_nil(helpers.check_row_values!(row, readers))
       assert_nil(helpers.check_row_values!([1], readers))
     end
-    assert_nil(helpers.check_row_values!("ab", helpers::STREAMED_ROW_READERS))
+    warning = capture_warnings { assert_nil(helpers.check_row_values!("ab", helpers::STREAMED_ROW_READERS)) }
+    assert_equal('[Xlsxrb DEPRECATION] row("ab") in a stream writes each character to a cell of its own; pass row(["ab"]) to write the text. ' \
+                 "It will raise ArgumentError in version 0.4.0, as in Xlsxrb.build.", warning.strip.sub(/\A.*?(?=\[Xlsxrb)/, ""))
+    assert_equal("", capture_warnings { helpers.check_row_values!(row, helpers::STREAMED_ROW_READERS) })
 
     # A String has two of the three readers of a built row, and a Range has one of the two of a streamed row.
     {
@@ -6399,10 +6402,6 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal([__FILE__], capture_warnings { helpers.warn_chart_part(:title, { bogus: 1 }, "chart title") }.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] })
   end
 
-  test "held_chart_keywords returns the keywords with each series as a chart holds it, and keeps both keywords of a pair" do
-    options = { type: :line, view_3d: { rot_x: 1 }, series: [{ values: "A1", trendlines: { type: :linear } }] }
-    held = { type: :line, view_3d: { rot_x: 1 }, series: [{ values: "A1", trendlines: [{ type: :linear }] }] }
-    assert_equal(held, helpers.held_chart_keywords(options))
   test "chart_series_list takes one series without an Array" do
     helpers = Xlsxrb::DslHelpers
     list = [{ values: "S!$A$1" }]
@@ -6414,6 +6413,10 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_raises(ArgumentError) { helpers.held_chart_keywords({ series: "S!$A$1" }) }
   end
 
+  test "held_chart_keywords returns the keywords with each series as a chart holds it, and keeps both keywords of a pair" do
+    options = { type: :line, view_3d: { rot_x: 1 }, series: [{ values: "A1", trendlines: { type: :linear } }] }
+    held = { type: :line, view_3d: { rot_x: 1 }, series: [{ values: "A1", trendlines: [{ type: :linear }] }] }
+    assert_equal(held, helpers.held_chart_keywords(options))
     assert_equal(held, helpers.held_chart_keywords(held))
     both = { view_3d: {}, view3d: {}, style: 1, chart_space: { style: 2 }, value_axis: { rotation: 1, label_rotation: 1 } }
     assert_equal(both, helpers.held_chart_keywords(both))
