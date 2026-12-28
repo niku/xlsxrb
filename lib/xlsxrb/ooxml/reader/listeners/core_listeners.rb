@@ -666,7 +666,7 @@ module Xlsxrb
 
         def start_element(_uri, local_name, qname, attributes)
           name = element_name(local_name, qname)
-          return unless name == "Relationship"
+          return unless name == "Relationship" && attributes["Target"]
 
           @relationships << { id: attributes["Id"], target: attributes["Target"], type: attributes["Type"] }
         end

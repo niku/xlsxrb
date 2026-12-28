@@ -1847,6 +1847,28 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a workbook is loaded without the optional and the wrong values of its parts" do
+    built = Xlsxrb.write(Xlsxrb.build do |w|
+      w.sheet("S", tab_color: "FF0000") do |s|
+        s.row(["a"])
+        s.threaded_comment("A1", "text", author: "x")
+        s.image(MINIMAL_PNG)
+      end
+    end)
+    change = ->(name, pattern, text) { Xlsxrb.load(StringIO.new(rewrite_entry(built, name) { |xml| xml.sub(pattern, text).tap { |new_xml| assert_not_equal(xml, new_xml) } })) }
+
+    # The time of a comment is optional in the file format.
+    comment = change["xl/threadedComments/threadedComment1.xml", / dT="[^"]*"/, ""].sheet(0).threaded_comments.first
+    assert_equal(["text", "x", nil], [comment.text, comment.author, comment.created_at])
+    assert_equal("text", change["xl/threadedComments/threadedComment1.xml", / personId="[^"]*"/, ""].sheet(0).threaded_comments.first.text)
+    ["", "zzz", "-1", "FF00"].each do |rgb|
+      assert_nil(change["xl/worksheets/sheet1.xml", /(<tabColor rgb=)"[^"]*"/, "\\1\"#{rgb}\""].sheet(0).sheet_properties&.tab_color)
+    end
+    # A relationship without a target names no part.
+    book = change["xl/worksheets/_rels/sheet1.xml.rels", %r{ Target="../drawings/drawing1.xml"}, ""]
+    assert_equal([[["a"]], []], [book.sheet(0).to_a.map { |row| row.cells.map(&:value) }, book.images])
+  end
+
   test "an image that moves and sizes with its cells is kept as one" do
     drawing = "xl/drawings/drawing1.xml"
     built = Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| s.image(MINIMAL_PNG) } })

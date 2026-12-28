@@ -480,7 +480,8 @@ module Xlsxrb
             @properties[:enable_format_conditions_calculation] = %w[1 true].include?(efcc) unless efcc.nil?
           when "tabColor"
             if @inside_sheet_pr
-              @properties[:tab_color] = attributes["rgb"] if attributes["rgb"]
+              # A color that is none is left out, as it is everywhere else.
+              @properties[:tab_color] = attributes["rgb"] if attributes["rgb"]&.match?(/\A(?:\h{2})?\h{6}\z/)
               @properties[:tab_color_theme] = attributes["theme"].to_i if attributes["theme"]
               @properties[:tab_color_tint] = attributes["tint"].to_f if attributes["tint"]
               @properties[:tab_color_indexed] = attributes["indexed"].to_i if attributes["indexed"]
@@ -2066,7 +2067,7 @@ module Xlsxrb
               person_id: attributes["personId"],
               author_id: attributes["personId"],
               id: attributes["id"]
-            }
+            }.compact
             @current_comment[:parent_id] = attributes["parentId"] if attributes["parentId"]
             if attributes.key?("done")
               @current_comment[:done] = %w[1 true].include?(attributes["done"])
