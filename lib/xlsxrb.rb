@@ -731,10 +731,23 @@ module Xlsxrb
     ref
   end
 
-  FORMULA_TOKEN_RE = %r{(?<str>"(?:[^"]|"")*"|'(?:[^']|'')*')|(?<ref>(?<=\b|\A|[$!:,()+\-*/^<>=& \r\n])(?<col_abs>\$?)(?<col>[A-Za-z]{1,3})(?<row_abs>\$?)(?<row>\d+)(?!\w|\(|!))}
+  # What a formula has that looks like a reference: text and quoted sheet names, the columns of a
+  # table in brackets, where an apostrophe escapes the next character, a range of whole columns or rows, and the reference of a cell. A name such as
+  # Tax.A1 has letters, digits, or a period around what would be a reference.
+  FORMULA_TOKEN_RE = /
+    (?<kept>"(?:[^"]|"")*"|'(?:[^']|'')*'|\[(?>'.|[^\[\]']|\[(?>'.|[^\[\]'])*\])*+\])|
+    (?<![[:word:].\\$])(?:
+      (?<col_from>\$?[A-Za-z]{1,3}):(?<col_to>\$?[A-Za-z]{1,3})|
+      (?<row_from>\$?\d{1,7}):(?<row_to>\$?\d{1,7})|
+      (?<col>\$?[A-Za-z]{1,3})(?<row>\$?\d+)
+    )(?![[:word:].(!])
+  /x
   private_constant :FORMULA_TOKEN_RE
 
-  # Expands a formula by shifting relative cell references from a master cell to a target cell or by offset amounts.
+  # Expands a formula by shifting relative references from a master cell to a target cell or by offset amounts,
+  # as Excel reads a formula that cells share. References to whole columns and rows, such as A:A and 1:3, move
+  # too. A reference that leaves the worksheet comes back in on the other side: the column after XFD is A.
+  # Text, sheet names, and the columns of a table, such as Table1[A1], stay as they are.
   #
   # @example Shift formula down one row
   #   Xlsxrb.expand_formula("A2*2", row_delta: 1, column_delta: 0) #=> "A3*2"
@@ -772,35 +785,33 @@ module Xlsxrb
 
     formula.gsub(FORMULA_TOKEN_RE) do |match|
       m = Regexp.last_match
-      if m[:str]
+      if m[:kept]
         match
+      elsif m[:col_from]
+        _shifted_reference(match, [m[:col_from], m[:col_to]], [], rd, cd, ":")
+      elsif m[:row_from]
+        _shifted_reference(match, [], [m[:row_from], m[:row_to]], rd, cd, ":")
       else
-        c_abs = !m[:col_abs].empty?
-        r_abs = !m[:row_abs].empty?
-        col = m[:col]
-        row = m[:row].to_i
-        col_idx = Elements::Cell._column_index(col)
-        next match if col_idx.nil? || col_idx > 16_383 || row < 1 || row > 1_048_576
-
-        new_col = if c_abs || cd.zero?
-                    col
-                  else
-                    ci = col_idx + cd
-                    ci = ci.clamp(0, 16_383)
-                    Elements::Cell._column_letter(ci)
-                  end
-
-        new_row = if r_abs || rd.zero?
-                    row
-                  else
-                    ri = row + rd
-                    ri.clamp(1, 1_048_576)
-                  end
-
-        "#{m[:col_abs]}#{new_col}#{m[:row_abs]}#{new_row}"
+        _shifted_reference(match, [m[:col]], [m[:row]], rd, cd, "")
       end
     end
   end
+
+  # Returns the reference +match+ of the given columns and rows, joined with +separator+, after the
+  # relative ones have moved, or +match+ when one of them is outside a worksheet. A reference that
+  # leaves the worksheet comes back in on the other side, as Excel reads a shared formula.
+  # @api private
+  #: (String match, Array[String] columns, Array[String] rows, Integer row_delta, Integer column_delta, String separator) -> String
+  def self._shifted_reference(match, columns, rows, row_delta, column_delta, separator)
+    column_indices = columns.map { |column| Elements::Cell._column_index(column.delete("$")) }
+    row_numbers = rows.map { |row| row.delete("$").to_i }
+    return match unless column_indices.all? { |index| index && index <= 16_383 } && row_numbers.all? { |number| number.between?(1, 1_048_576) }
+
+    moved = columns.zip(column_indices).map { |column, index| column.start_with?("$") || column_delta.zero? ? column : Elements::Cell._column_letter((index + column_delta) % 16_384) }
+    moved.concat(rows.zip(row_numbers).map { |row, number| row.start_with?("$") ? row : (((number - 1 + row_delta) % 1_048_576) + 1).to_s })
+    moved.join(separator)
+  end
+  private_class_method :_shifted_reference
 
   # Sanitizes a worksheet name to ensure it conforms to Excel constraints within 31 characters.
   # Replaces forbidden characters (\ / ? * [ ] : and control characters),

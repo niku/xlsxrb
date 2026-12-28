@@ -450,9 +450,15 @@ module Xlsxrb
   # : (Integer | [[Integer, Integer], [Integer, Integer]] top_row_or_bounds, ?Integer? left_column, ?Integer? bottom_row, ?Integer? right_column) -> String
   def self.range_to_ref: (Integer | [ [ Integer, Integer ], [ Integer, Integer ] ] top_row_or_bounds, ?Integer? left_column, ?Integer? bottom_row, ?Integer? right_column) -> String
 
+  # What a formula has that looks like a reference: text and quoted sheet names, the columns of a
+  # table in brackets, where an apostrophe escapes the next character, a range of whole columns or rows, and the reference of a cell. A name such as
+  # Tax.A1 has letters, digits, or a period around what would be a reference.
   FORMULA_TOKEN_RE: ::Regexp
 
-  # Expands a formula by shifting relative cell references from a master cell to a target cell or by offset amounts.
+  # Expands a formula by shifting relative references from a master cell to a target cell or by offset amounts,
+  # as Excel reads a formula that cells share. References to whole columns and rows, such as A:A and 1:3, move
+  # too. A reference that leaves the worksheet comes back in on the other side: the column after XFD is A.
+  # Text, sheet names, and the columns of a table, such as Table1[A1], stay as they are.
   #
   # @example Shift formula down one row
   #   Xlsxrb.expand_formula("A2*2", row_delta: 1, column_delta: 0) #=> "A3*2"
@@ -471,6 +477,13 @@ module Xlsxrb
   # @api public
   # : (String formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String
   def self.expand_formula: (String formula, ?from_ref: String?, ?to_ref: String?, ?row_delta: Integer?, ?column_delta: Integer?) -> String
+
+  # Returns the reference +match+ of the given columns and rows, joined with +separator+, after the
+  # relative ones have moved, or +match+ when one of them is outside a worksheet. A reference that
+  # leaves the worksheet comes back in on the other side, as Excel reads a shared formula.
+  # @api private
+  # : (String match, Array[String] columns, Array[String] rows, Integer row_delta, Integer column_delta, String separator) -> String
+  def self._shifted_reference: (String match, Array[String] columns, Array[String] rows, Integer row_delta, Integer column_delta, String separator) -> String
 
   # Sanitizes a worksheet name to ensure it conforms to Excel constraints within 31 characters.
   # Replaces forbidden characters (\ / ? * [ ] : and control characters),

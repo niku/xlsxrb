@@ -7407,6 +7407,47 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(["BC", 100], [Xlsxrb.column_letter(column_index), row_index + 1])
   end
 
+  test "Xlsxrb.expand_formula shifts references to whole columns and rows, and around the edge of a worksheet" do
+    {
+      "SUM(A:A)+SUM(1:1)" => "SUM(B:B)+SUM(2:2)",
+      "SUM(A:$C)+SUM($B:$C)+SUM($1:3)+SUM($1:$3)" => "SUM(B:$C)+SUM($B:$C)+SUM($1:4)+SUM($1:$3)",
+      "S1!A:A+'My A1'!1:2+Jan:Mar!A1+[1]S!B:B" => "S1!B:B+'My A1'!2:3+Jan:Mar!B2+[1]S!C:C",
+      "INDEX(b:b,MATCH(A1,A:A,0))" => "INDEX(C:C,MATCH(B2,B:B,0))",
+      "A1048576+XFD1" => "B1+A2",
+      "SUM(XFD:XFD)+SUM(1048576:1048576)" => "SUM(A:A)+SUM(1:1)",
+      "SUM(Table1[A1])+Table1[[#This Row],[B2]]+T[A1'[x]+A1" => "SUM(Table1[A1])+Table1[[#This Row],[B2]]+T[A1'[x]+B2",
+      "Tax.A1+x_A1+\\A1+\u58F2A1+A1\u58F2+A1" => "Tax.A1+x_A1+\\A1+\u58F2A1+A1\u58F2+B2",
+      "ZZZ:ZZZ+0:1+1:1048577+A0" => "ZZZ:ZZZ+0:1+1:1048577+A0",
+      "\"A:A\"&A1#&{1,2;3,4}&1.5" => "\"A:A\"&B2#&{1,2;3,4}&1.5"
+    }.each { |formula, shifted| assert_equal(shifted, Xlsxrb.expand_formula(formula, row_delta: 1, column_delta: 1)) }
+    assert_equal("XFD1048576", Xlsxrb.expand_formula("A1", row_delta: -1, column_delta: -1))
+    assert_equal("a:a+B2", Xlsxrb.expand_formula("a:a+B1", row_delta: 1))
+  end
+
+  test "a shared formula reads with its whole columns and rows moved to each cell, in load and read" do
+    bytes = Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } })
+    io = StringIO.new("".b)
+    Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) do |zip|
+      Xlsxrb::Ooxml::ZipWriter.open(io) do |out|
+        zip.entry_names.each do |name|
+          data = zip.read_entry(name)
+          data = data.sub(%r{<sheetData>.*</sheetData>}, <<~XML.delete("\n")) if name.end_with?("sheet1.xml")
+            <sheetData><row r="5"><c r="D5"><f t="shared" ref="D5:E6" si="0">SUM(A:A)+SUM(1:1)+SUM(A:$B)</f><v>1</v></c><c r="E5"><f t="shared" si="0"/><v>1</v></c></row>
+            <row r="6"><c r="D6"><f t="shared" si="0"/><v>1</v></c></row></sheetData>
+          XML
+          out.add_binary_entry(name, data.b)
+        end
+      end
+    end
+    # What Excel shows for the same file.
+    expected = { "D5" => "SUM(A:A)+SUM(1:1)+SUM(A:$B)", "E5" => "SUM(B:B)+SUM(1:1)+SUM(B:$B)", "D6" => "SUM(A:A)+SUM(2:2)+SUM(A:$B)" }
+    sheet = Xlsxrb.load(StringIO.new(io.string)).sheet("S")
+    assert_equal(expected, expected.keys.to_h { |ref| [ref, sheet[ref].formula_expression] })
+    streamed = {}
+    Xlsxrb.read(StringIO.new(io.string)) { |s| s.each { |row| row.cells.each { |cell| streamed[cell.ref] = cell.formula_expression } } }
+    assert_equal(expected, streamed)
+  end
+
   test "Xlsxrb.expand_formula shifts relative cell references by coordinates or delta" do
     # Simple shift
     assert_equal("A3*2", Xlsxrb.expand_formula("A2*2", from_ref: "B2", to_ref: "B3"))

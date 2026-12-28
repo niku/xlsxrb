@@ -33,6 +33,7 @@
 - A chart without a legend stays without one when a loaded workbook is written. It got one at the right. `legend` of a loaded chart is nil when the file has no legend, and its `to_h` has `legend: false`.
 - Excel draws the series with `secondary_axis: true` on the secondary value axis. It drew them on the primary one, because all series of the chart shared one horizontal axis; those on the secondary axis now have a hidden horizontal axis of their own, as in the files that Excel writes.
 - A chart whose series all have `secondary_axis: true`, and one with `secondary_value_axis:` but no such series, open in Excel. The file had an axis that no series used, which Excel does not open; only the axes that the series are drawn on are written now.
+- The formula of a cell that shares one with other cells has its references to whole columns and rows moved, as in Excel: `SUM(A:A)` one column to the right reads as `SUM(B:B)`, where it read as `SUM(A:A)`. `Xlsxrb.expand_formula` does the same, takes a reference that leaves the worksheet back in on the other side, as Excel does, where it stopped at the edge, and leaves the columns of a table (`Table1[A1]`) and names such as `Tax.A1` as they are.
 
 ## [0.3.6] - 2026-12-28
 

@@ -67,14 +67,14 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
   def shift_formula_ast(ast, row_delta, col_delta)
     case ast[:kind]
     when :cell_ref
-      new_col = ast[:col_abs].empty? ? (ast[:col] + col_delta).clamp(0, 16_383) : ast[:col]
-      new_row = ast[:row_abs].empty? ? (ast[:row] + row_delta).clamp(1, 1_048_576) : ast[:row]
+      new_col = ast[:col_abs].empty? ? (ast[:col] + col_delta) % 16_384 : ast[:col]
+      new_row = ast[:row_abs].empty? ? ((ast[:row] - 1 + row_delta) % 1_048_576) + 1 : ast[:row]
       ast.merge(col: new_col, row: new_row)
     when :range_ref
-      new_c1 = ast[:c1_abs].empty? ? (ast[:c1] + col_delta).clamp(0, 16_383) : ast[:c1]
-      new_r1 = ast[:r1_abs].empty? ? (ast[:r1] + row_delta).clamp(1, 1_048_576) : ast[:r1]
-      new_c2 = ast[:c2_abs].empty? ? (ast[:c2] + col_delta).clamp(0, 16_383) : ast[:c2]
-      new_r2 = ast[:r2_abs].empty? ? (ast[:r2] + row_delta).clamp(1, 1_048_576) : ast[:r2]
+      new_c1 = ast[:c1_abs].empty? ? (ast[:c1] + col_delta) % 16_384 : ast[:c1]
+      new_r1 = ast[:r1_abs].empty? ? ((ast[:r1] - 1 + row_delta) % 1_048_576) + 1 : ast[:r1]
+      new_c2 = ast[:c2_abs].empty? ? (ast[:c2] + col_delta) % 16_384 : ast[:c2]
+      new_r2 = ast[:r2_abs].empty? ? ((ast[:r2] - 1 + row_delta) % 1_048_576) + 1 : ast[:r2]
       ast.merge(c1: new_c1, r1: new_r1, c2: new_c2, r2: new_r2)
     when :str_lit
       ast
@@ -166,16 +166,16 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
         combined = Xlsxrb.expand_formula(formula, row_delta: dr1 + dr2, column_delta: dc1 + dc2)
         assert_equal(combined, step_two, "Additivity failed for formula=#{formula.inspect}")
 
-        min_expected = render_formula_ast(shift_formula_ast(ast, -100, -100))
-        assert_equal(min_expected, Xlsxrb.expand_formula(formula, row_delta: -100, column_delta: -100))
+        before_the_edge = render_formula_ast(shift_formula_ast(ast, -100, -100))
+        assert_equal(before_the_edge, Xlsxrb.expand_formula(formula, row_delta: -100, column_delta: -100))
 
-        max_expected = render_formula_ast(shift_formula_ast(ast, 2_000_000, 20_000))
-        assert_equal(max_expected, Xlsxrb.expand_formula(formula, row_delta: 2_000_000, column_delta: 20_000))
+        after_the_edge = render_formula_ast(shift_formula_ast(ast, 2_000_000, 20_000))
+        assert_equal(after_the_edge, Xlsxrb.expand_formula(formula, row_delta: 2_000_000, column_delta: 20_000))
       end
     end
   end
 
-  test "property: Xlsxrb.expand_formula full Excel grid dependent shifts and boundary clamping" do
+  test "property: Xlsxrb.expand_formula full Excel grid dependent shifts and wrapping at the edge" do
     grid_shift_arb = Pbt.tuple(
       Pbt.integer(min: 0, max: 16_383),
       Pbt.integer(min: 1, max: 1_048_576),
@@ -189,8 +189,8 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
         row_abs: Pbt.constant(row_abs),
         dr: Pbt.integer(min: 1 - row, max: 1_048_576 - row),
         dc: Pbt.integer(min: -col, max: 16_383 - col),
-        clamp_dr: Pbt.integer(min: -2_000_000, max: 2_000_000),
-        clamp_dc: Pbt.integer(min: -30_000, max: 30_000)
+        wrap_dr: Pbt.integer(min: -2_000_000, max: 2_000_000),
+        wrap_dc: Pbt.integer(min: -30_000, max: 30_000)
       )
     end
 
@@ -220,10 +220,14 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
         restored = Xlsxrb.expand_formula(shifted, row_delta: -dr, column_delta: -dc)
         assert_equal(ref, restored)
 
-        clamped_col = col_abs.empty? ? (col + tc[:clamp_dc]).clamp(0, 16_383) : col
-        clamped_row = row_abs.empty? ? (row + tc[:clamp_dr]).clamp(1, 1_048_576) : row
-        expected_clamped = "#{col_abs}#{col_index_to_letter(clamped_col)}#{row_abs}#{clamped_row}"
-        assert_equal(expected_clamped, Xlsxrb.expand_formula(ref, row_delta: tc[:clamp_dr], column_delta: tc[:clamp_dc]))
+        wrapped_col = col_abs.empty? ? (col + tc[:wrap_dc]) % 16_384 : col
+        wrapped_row = row_abs.empty? ? ((row - 1 + tc[:wrap_dr]) % 1_048_576) + 1 : row
+        wrapped = "#{col_abs}#{col_index_to_letter(wrapped_col)}#{row_abs}#{wrapped_row}"
+        assert_equal(wrapped, Xlsxrb.expand_formula(ref, row_delta: tc[:wrap_dr], column_delta: tc[:wrap_dc]))
+        column = "#{col_abs}#{col_index_to_letter(col)}"
+        moved_column = "#{col_abs}#{col_index_to_letter(wrapped_col)}"
+        assert_equal("SUM(#{moved_column}:#{moved_column},#{row_abs}#{wrapped_row}:#{row_abs}#{wrapped_row})",
+                     Xlsxrb.expand_formula("SUM(#{column}:#{column},#{row_abs}#{row}:#{row_abs}#{row})", row_delta: tc[:wrap_dr], column_delta: tc[:wrap_dc]))
       end
     end
   end
