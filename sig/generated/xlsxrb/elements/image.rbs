@@ -192,13 +192,20 @@ module Xlsxrb
 
       # Returns a new image with the given attributes replaced. +line:+, +source_rect:+, and
       # +alpha_modulation:+ replace what +line_color+ and +line_width+, +src_rect+, and
-      # +alpha_mod_fix+ hold, and nil for one of them clears it.
+      # +alpha_mod_fix+ hold, and nil for one of them clears it. The content type follows a new
+      # +filename:+, whose extension is what a file is written with.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Image]
       # @api public
       # : (**untyped changes) -> self
       def with: (**untyped changes) -> self
+
+      # Returns the content type that a file gives an image with this name.
+      #
+      # @api private
+      # : (String filename) -> String
+      def self.content_type_of: (String filename) -> String
 
       # Returns whether the image is hidden.
       #

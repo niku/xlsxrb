@@ -4118,6 +4118,27 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a number format given to a cell warns that it is not written" do
+    cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1, number_format: "0.0")
+    assert_equal("", capture_warnings { cell.with(number_format: "0.0", value: 2).with(number_format: "0.00", style_index: 3) })
+    message = "The number_format given to Elements::Cell#with is not written; give style_index: the index of a style of the workbook that has the number format. " \
+              "It will raise ArgumentError in version 0.4.0."
+    changed = nil
+    assert_deprecated(message) { changed = cell.with(number_format: "0.00") }
+    assert_equal("0.00", changed.number_format)
+  end
+
+  test "the content type of an image follows its filename, and another one warns" do
+    image = Xlsxrb::Elements::Image.new(filename: "a.png")
+    assert_equal("", capture_warnings { assert_equal(%w[image/jpeg image/png], [image.with(filename: "b.JPG"), image.with(name: "b", content_type: "image/png")].map(&:content_type)) })
+    message = 'The content_type given to Elements::Image#with is not written; the extension of filename: gives it, and "image/png" is written. ' \
+              "It will raise ArgumentError in version 0.4.0."
+    changed = nil
+    assert_deprecated(message) { changed = image.with(content_type: "image/jpeg") }
+    assert_equal(["image/jpeg", "image/jpeg"], [changed, changed.with(name: "b")].map(&:content_type))
+    assert_equal("application/octet-stream", image.with(filename: "b").content_type)
+  end
+
   test "a row that is given another index moves its cells" do
     workbook, cells = rewritten_rows { |row, other| [other.with(index: 0), row.with(index: 4)] }
     assert_equal([%w[A1 B1], %w[A5 B5]], cells.map(&:first).each_slice(2).to_a)

@@ -380,6 +380,9 @@ module Xlsxrb
 
           DslHelpers.warn_unwritten_value("The #{name} given to Elements::Cell#with is not written; give it to the worksheet with Elements::Worksheet#with(#{held}:)")
         end
+        return if !changes.key?(:number_format) || changes.key?(:style_index) || changes[:number_format] == number_format
+
+        DslHelpers.warn_unwritten_value("The number_format given to Elements::Cell#with is not written; give style_index: the index of a style of the workbook that has the number format")
       end
       private :warn_sheet_attributes
 

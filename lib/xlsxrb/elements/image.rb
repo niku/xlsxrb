@@ -155,8 +155,7 @@ module Xlsxrb
         )
         @name = name
         @filename = filename
-        ext = File.extname(filename).delete_prefix(".").downcase
-        @content_type = content_type || MIME_TYPES[ext] || "application/octet-stream"
+        @content_type = content_type || self.class.content_type_of(filename)
         @data = data&.b
         @from_column = from_column || 0
         @from_row = from_row
@@ -263,7 +262,8 @@ module Xlsxrb
 
       # Returns a new image with the given attributes replaced. +line:+, +source_rect:+, and
       # +alpha_modulation:+ replace what +line_color+ and +line_width+, +src_rect+, and
-      # +alpha_mod_fix+ hold, and nil for one of them clears it.
+      # +alpha_mod_fix+ hold, and nil for one of them clears it. The content type follows a new
+      # +filename:+, whose extension is what a file is written with.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Image]
@@ -271,7 +271,18 @@ module Xlsxrb
       #: (**untyped changes) -> self
       def with(**changes)
         cleared = REPLACING_KEYWORDS.slice(*changes.keys).values.flatten.to_h { |name| [name, nil] }
+        cleared[:content_type] = nil if changes.key?(:filename)
+        written = self.class.content_type_of(changes.fetch(:filename, filename))
+        DslHelpers.warn_unwritten_value("The content_type given to Elements::Image#with is not written; the extension of filename: gives it, and #{written.inspect} is written") if ![nil, content_type, written].include?(changes[:content_type]) && !Deprecation.called_from_library?
         super(**cleared, **changes)
+      end
+
+      # Returns the content type that a file gives an image with this name.
+      #
+      # @api private
+      #: (String filename) -> String
+      def self.content_type_of(filename)
+        MIME_TYPES.fetch(File.extname(filename).delete_prefix(".").downcase, "application/octet-stream")
       end
 
       # Returns whether the image is hidden.

@@ -63,6 +63,7 @@
 - A new `hyperlink:`, `comment:`, or `threaded_comments:` given to `Elements::Cell#with` warns and will raise `ArgumentError` in 0.4.0. The worksheet holds them, and only what `Elements::Worksheet#with` is given is written.
 - `Elements::Styles#with` and `.new` warn for an entry that is not written, such as `font:` for `fonts:`. It will raise `ArgumentError` in 0.4.0.
 - `new` and `with` of `Elements::Chart`, `Elements::Shape`, `Elements::PivotTable`, and `Elements::ConditionalFormat` warn for a keyword they do not have, such as `titel:`, and for one that is held and not written, such as `fields:` of a loaded pivot table. `Elements::Chart` also warns for values that `chart` refuses. They will be rejected in 0.4.0.
+- `Elements::Cell#with(number_format:)` without `style_index:`, and `Elements::Image#with(content_type:)` that differs from the type of the extension, warn since they are not written.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -140,6 +141,7 @@
 - The styles of tables that a stylesheet defines, its default table and PivotTable styles, its palette, its recent colors, and the `quotePrefix` and `pivotButton` of a cell format are read by `Xlsxrb.load` and written by `Xlsxrb.write(workbook)`. `Styles#table_styles`, `#colors`, `#indexed_colors`, `#recent_colors`, `CellFormat#quote_prefix?`, and `#pivot_button?` returned nothing for a loaded workbook, and a table with a style of its own lost it when the workbook was written. The `apply…` flags of a cell format are written as the file had them. One that a format of `cell_style_formats` leaves out, which applies its part, is nil in `to_h` instead of false.
 - `Elements::Styles#with` and `.new` take `number_formats:`, the name of its reader. It was ignored, and only `num_fmts:` was written.
 - `Elements::Chart#with` and `Chart.new` take the parts of a chart as `chart` takes them. A `fill:` or `line:` of the plot area or of the chart space was written as an invalid color, new names such as `show_value:`, `rotation_x:`, and `bar_direction:` were not written, and a new axis, area, or data labels given to a loaded chart had no effect. A given part now replaces what the file gave for it.
+- `Elements::Image#with(filename:)` gives the image the content type of the new extension.
 
 ## [0.3.6] - 2026-12-28
 
