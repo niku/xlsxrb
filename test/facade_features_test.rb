@@ -8983,6 +8983,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "rows: without columns: warns, as it means column A today" do
+    message = "without columns: means the cells of column A. It will mean whole rows in version 0.4.0"
+    define = lambda do |w, places|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.conditional_format(**places, type: :duplicate_values, bold: true)
+        s.data_validation(**places, type: :whole, operator: :equal, formula1: "1")
+      end
+      w.defined_name("N", sheet: "S", **places)
+    end
+    { build: ->(places) { Xlsxrb.build { |w| define.call(w, places) } }, write: ->(places) { Xlsxrb.write { |w| define.call(w, places) } } }.each do |name, call|
+      warnings = capture_warnings { call.call({ rows: 1..3 }) }
+      ["conditional format", "data validation", "defined_name"].each { |context| assert_match(/rows: of #{context}\S* #{message}/, warnings, name.to_s) }
+      assert_equal("", capture_warnings { [{ rows: 1..3, columns: 0 }, { columns: 1 }].each(&call) })
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

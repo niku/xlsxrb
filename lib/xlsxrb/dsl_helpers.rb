@@ -2617,6 +2617,7 @@ module Xlsxrb
       if range
         value = range
       elsif columns || rows
+        warn_whole_rows("defined_name") if columns.nil?
         columns ||= 0
         columns = column_run(columns.is_a?(Range) ? columns : (columns..columns))
         rows = row_run(rows.is_a?(Range) ? rows : (rows..rows), "defined_name rows") if rows
@@ -3309,6 +3310,7 @@ module Xlsxrb
       sqrefs = if sqref
                  sqref!(sqref, context: context).split.each_slice(MAX_REFS_PER_VALIDATION).map { |refs| refs.join(" ") }
                elsif opts.key?(:columns) || opts.key?(:rows)
+                 warn_whole_rows(context) if opts[:columns].nil?
                  col_runs = compress_runs(normalize_column_indices(opts[:columns] || 0))
                  covered_rows = compress_runs(row_runs(opts[:rows] || (0..), "#{context} rows"))
                  except_rows = row_runs(opts[:except_rows], "#{context} except_rows")
@@ -3319,6 +3321,14 @@ module Xlsxrb
       raise ArgumentError, "#{context} sqref or coordinates (columns/rows) must be provided" if sqrefs.empty?
 
       sqrefs
+    end
+
+    # Warns for rows that are given without columns.
+    #
+    # @api private
+    #: (String context) -> void
+    def self.warn_whole_rows(context)
+      Deprecation.warn("rows: of #{context} without columns: means the cells of column A. It will mean whole rows in version 0.4.0, as columns: alone means whole columns; give columns: 0 for column A.", uplevel: nil)
     end
 
     DATA_VALIDATION_ENUMS = {

@@ -112,6 +112,7 @@
 - A formula with a time such as `"9:00"`, a range of rows outside of a worksheet, or a word that starts with a digit such as `10kg` warns, and will raise ArgumentError in 0.4.0. Excel does not open a file with it. A date or a time given as text to a data validation or a conditional format, such as `formula1: "2026-01-01"`, warns too: the rule compared with the result of the subtraction, 2024. Give a Date or a Time.
 - A block that is given to `Xlsxrb.load` or to `Elements::Workbook#sheet` warns, and will raise `ArgumentError` in 0.4.0. It is not called.
 - `Workbook#with(workbook_properties: ...)` that changes `date1904` of a workbook with dates in its cells warns, as the dates move by 1,462 days. It will raise `ArgumentError` in 0.4.0.
+- `rows:` without `columns:` of `defined_name`, `conditional_format`, and `data_validation` means the cells of column A, and will mean whole rows in 0.4.0, as `columns:` alone means whole columns. Give `columns: 0` for column A.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
