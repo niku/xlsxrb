@@ -10288,6 +10288,40 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([["1", true], ["0", true], ["1.5", true], ["12", true], ["a", true]], [true, false, BigDecimal("1.5"), 12, :a].map { |value| raw.call(value).then { |made| [made, made.frozen?] } })
   end
 
+  test "Cell#to_date and #to_time warn for text without a full date, and #to_time for text without a time zone" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    zone = ENV.fetch("TZ", nil)
+    ENV["TZ"] = "Asia/Tokyo"
+    cell = ->(value) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: value) }
+    warned = lambda do |value, method|
+      made = nil
+      warnings = capture_stderr_elements { made = cell.call(value).public_send(method) }
+      warnings.each_line { |line| assert_match(/\A#{Regexp.escape(__FILE__)}:\d+: warning: /, line) }
+      [made, warnings.scan(/DEPRECATION\] (.*)\n/).flatten]
+    end
+    incomplete = lambda do |method, text|
+      "Cell#to_#{method} fills in what #{text.inspect} leaves out of a year, a month, and a day; use #{method.capitalize}.parse(cell.to_s) for that. It will return nil in version 0.4.0."
+    end
+    ["12", "mar", "Monday", "report 12", "5/4"].each { |text| assert_equal([Date.parse(text), [incomplete.call("date", text)]], warned.call(text, :to_date)) }
+    ["12", "10:30", "5/4", "10:30 UTC"].each { |text| assert_equal([Time.parse(text), [incomplete.call("time", text)]], warned.call(text, :to_time)) }
+    rich = Xlsxrb::Elements::RichText.new(runs: [{ text: "1" }, { text: "2" }])
+    assert_equal([Date.parse("12"), [incomplete.call("date", "12")]], warned.call(rich, :to_date))
+    ["2026-01-02", "20260102", "2 Jan 2026", "2026-002", "2026-W01-5", "2026-01-02 10:00"].each { |text| assert_equal([Date.new(2026, 1, 2), []], warned.call(text, :to_date)) }
+
+    ["2026-01-02", "2026-01-02 10:00"].each do |text|
+      message = "Cell#to_time reads #{text.inspect} in the local time zone; use Time.parse(cell.to_s) for that. It will be read as UTC in version 0.4.0."
+      assert_equal([Time.parse(text), [message]], warned.call(text, :to_time))
+    end
+    ["2026-01-02 10:00 UTC", "2026-01-02T10:00:00Z", "2026-01-02T19:00:00+09:00"].each { |text| assert_equal([Time.utc(2026, 1, 2, 10), []], warned.call(text, :to_time)) }
+    [46_024, Date.new(2026, 1, 2)].each { |value| assert_equal([Time.utc(2026, 1, 2), []], warned.call(value, :to_time)) }
+    ["no date", "", "1" * 200, nil].each { |value| assert_equal([[nil, []]] * 2, [warned.call(value, :to_date), warned.call(value, :to_time)]) }
+    ENV["TZ"] = "UTC"
+    assert_equal([Time.utc(2026, 1, 2), []], warned.call("2026-01-02", :to_time))
+  ensure
+    ENV["TZ"] = zone
+  end
+
   test "Cell converts its value to a frozen Date or Time, and returns a Date or Time the caller gave as it is" do
     cell = ->(value) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: value) }
     date = Date.new(2026, 1, 2)

@@ -659,6 +659,8 @@ module Xlsxrb
 
       # Converts the cell value (Date, Time, numeric serial date, or date string/RichText) to Date.
       # For {Elements::Formula}, converts its cached value. Out-of-range serials and unparseable values return +nil+.
+      # Text without a year, a month, and a day, such as "12" or "10:30", is deprecated: what it leaves out
+      # is that of today. Version 0.4.0 returns nil for it; +Date.parse(cell.to_s)+ goes on to fill it in.
       #
       # @return [Date, nil]
       # @api public
@@ -675,17 +677,18 @@ module Xlsxrb
             nil
           end
         when String, RichText
-          begin
-            Date.parse(val.to_s).freeze
-          rescue StandardError
-            nil
-          end
+          date = parsed_text(Date, val.to_s)
+          warn_incomplete_date("to_date", "Date", val.to_s) if date && !full_date?(Date._parse(val.to_s))
+          date
         end
       end
 
       # Converts the cell value (Time, Date, numeric serial datetime, or datetime string/RichText) to Time.
       # Plain +Date+ values are converted to UTC midnight to match numeric serial conversion.
       # For {Elements::Formula}, converts its cached value. Out-of-range serials and unparseable values return +nil+.
+      # Text without a year, a month, and a day is deprecated, as in {#to_date}. Text without a time zone is
+      # read in the local one, which is deprecated too: version 0.4.0 reads it as UTC, as it does numbers and
+      # dates. +Time.parse(cell.to_s)+ goes on to read both as they are read now.
       #
       # @return [Time, nil]
       # @api public
@@ -703,13 +706,44 @@ module Xlsxrb
             nil
           end
         when String, RichText
-          begin
-            Time.parse(val.to_s).freeze
-          rescue StandardError
-            nil
-          end
+          time = parsed_text(Time, val.to_s)
+          warn_text_time(time, val.to_s) if time
+          time
         end
       end
+
+      # Returns what +type+ (Date or Time) reads from +text+, or nil.
+      #: (untyped type, String text) -> untyped
+      def parsed_text(type, text)
+        type.parse(text).freeze
+      rescue StandardError
+        nil
+      end
+      private :parsed_text
+
+      # Whether the parts that Date._parse finds name a day: a year with a month and a day, with a day
+      # of the year, or with a week and a weekday.
+      #: (Hash[Symbol, untyped] parts) -> bool
+      def full_date?(parts)
+        [%i[year mon mday], %i[year yday], %i[cwyear cweek cwday]].any? { |names| names.all? { |name| parts.key?(name) } }
+      end
+      private :full_date?
+
+      #: (Time time, String text) -> void
+      def warn_text_time(time, text)
+        parts = Date._parse(text)
+        return warn_incomplete_date("to_time", "Time", text) unless full_date?(parts)
+        return if parts[:offset] || time.utc_offset.zero?
+
+        Deprecation.warn("Cell#to_time reads #{text.inspect} in the local time zone; use Time.parse(cell.to_s) for that. It will be read as UTC in version 0.4.0.", uplevel: nil)
+      end
+      private :warn_text_time
+
+      #: (String method, String type, String text) -> void
+      def warn_incomplete_date(method, type, text)
+        Deprecation.warn("Cell##{method} fills in what #{text.inspect} leaves out of a year, a month, and a day; use #{type}.parse(cell.to_s) for that. It will return nil in version 0.4.0.", uplevel: nil)
+      end
+      private :warn_incomplete_date
 
       # Pure calculation: converts a 0-based column index to an Excel letter.
       #
