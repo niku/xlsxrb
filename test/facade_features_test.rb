@@ -5915,7 +5915,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     {
       { type: :filters, date_group_items: 1 } => "filter_column type: :filters date_group_items: takes an Array of Hashes of date_time_grouping:, year:, month:, day:, hour:, minute:, second:, got 1",
-      { type: :custom, filters: [1] } => "filter_column type: :custom filters: takes an Array of Hashes of operator:, val:, got [1]", { val: "A" } => "unknown keyword: :val for Xlsxrb::Elements::FilterColumn"
+      { type: :custom, filters: [1] } => "filter_column type: :custom filters: takes an Array of Hashes of operator:, val:, got [1]"
     }.each do |filter, message|
       %i[build write].each { |entry| assert_raise(ArgumentError.new(message)) { Xlsxrb.public_send(entry) { |w| w.sheet("S") { |s| s.filter_column(0, filter) } } } }
     end
@@ -8749,6 +8749,26 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("right", Xlsxrb.load(StringIO.new(named)).core_properties.creator)
     only = rewrite_entry(bytes, "_rels/.rels") { |xml| xml.sub("package/2006/relationships/metadata/core-properties", "officeDocument/2006/relationships/metadata/core-properties") }
     assert_equal("right", Xlsxrb.load(StringIO.new(only)).core_properties.creator)
+  end
+
+  test "a stream warns for unknown criteria of filter_column, which it left out, and a built workbook raises" do
+    filter = lambda do |criteria|
+      lambda do |w|
+        w.sheet("S") do |s|
+          s.row(%w[N Q])
+          s.row(["a", 1])
+          s.auto_filter = "A1:B2"
+          s.filter_column(0, criteria)
+        end
+      end
+    end
+    { { type: :color, dxf_id: 0 } => "unknown filter type: :color", { values: ["1"] } => "unknown keyword: :values" }.each do |criteria, message|
+      bytes = nil
+      warnings = capture_warnings { bytes = Xlsxrb.write(&filter.call(criteria)) }
+      assert_include(warnings, "The criteria of filter_column are not written: #{message}")
+      assert_match(%r{<autoFilter ref="A1:B2"><filterColumn colId="0"(/>|></filterColumn>)}, zip_entry(bytes, "xl/worksheets/sheet1.xml"))
+      assert_include(assert_raise(ArgumentError) { Xlsxrb.build(&filter.call(criteria)) }.message, message)
+    end
   end
 
   test "the rows of a sheet are found when its attributes hold the names of elements" do

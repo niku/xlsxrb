@@ -2805,7 +2805,7 @@ module Xlsxrb
     def _sheet_filter_column(col_id, filter)
       sheet if @current_sheet.nil?
       index = Elements::Cell._column_index(col_id)
-      criteria = DslHelpers.filter_criteria(filter)
+      criteria = DslHelpers.filter_criteria(filter, streamed: true)
       ExcelInput.check_filter_column(index, criteria) if @strict_excel_mode
       DslHelpers.hold_filter_letter(@current_filter_letters, index, col_id)
       @current_filter_columns[index] = criteria

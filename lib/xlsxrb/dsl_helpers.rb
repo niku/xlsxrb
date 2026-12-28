@@ -492,14 +492,15 @@ module Xlsxrb
     # that breaks the schema.
     #
     # @param filter [Hash, Array, Elements::FilterColumn, Object] The criteria, the values that are shown, or one such value.
+    # @param streamed [Boolean] Whether a stream takes them, which wrote a filter without criteria for unknown ones in 0.3.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If the type is unknown, a key of a Hash without a type is, or a list is not one.
     # @api private
-    #: (untyped filter) -> Hash[Symbol, untyped]
-    def self.filter_criteria(filter)
+    #: (untyped filter, ?streamed: bool) -> Hash[Symbol, untyped]
+    def self.filter_criteria(filter, streamed: false)
       spec = case filter
              when Elements::FilterColumn then filter.to_spec
-             when Hash then typed_filter(symbol_keys(filter))
+             when Hash then typed_filter(symbol_keys(filter), streamed)
              when Array then filter.empty? ? {} : { type: :filters, values: filter }
              else
                warn_value("filter_column", "a Hash of criteria, an Array of values, or one value", filter) if value_form(FILTER_VALUES.fetch(:custom).fetch(:val), filter) || filter.nil?
@@ -511,9 +512,9 @@ module Xlsxrb
     # Returns the criteria with their type as a Symbol. A Hash without a type holds the attributes
     # of a {Elements::FilterColumn}.
     #
-    # @raise [ArgumentError] If the type or a key is unknown.
-    #: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
-    def self.typed_filter(spec)
+    # @raise [ArgumentError] If the type or a key is unknown, and the criteria are not +streamed+.
+    #: (Hash[Symbol, untyped] spec, bool streamed) -> Hash[Symbol, untyped]
+    def self.typed_filter(spec, streamed)
       given = spec[:type]
       return Elements::FilterColumn.from_spec(0, spec).to_spec if given.nil?
 
@@ -521,6 +522,11 @@ module Xlsxrb
       raise ArgumentError, "unknown filter type: #{given.inspect} (expected one of #{Elements::Enums.listed(FILTER_VALUES.keys)})" unless type
 
       { **spec, type: type }
+    rescue ArgumentError => e
+      raise unless streamed
+
+      warn_unwritten_value("The criteria of filter_column are not written: #{e.message}")
+      {}
     end
 
     # Returns the criteria that are written, as a worksheet holds them, with the lists as Arrays, and
