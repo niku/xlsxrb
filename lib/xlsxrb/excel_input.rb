@@ -133,6 +133,30 @@ module Xlsxrb
         end
       end
 
+      # Returns the indexes of formats that the parts of a sheet are given, each with what it is given to
+      # and its keyword. The parts are Hashes, or the value objects of them.
+      #: (rules: Array[untyped], tables: Array[untyped], filters: Hash[Integer, untyped], sort_state: untyped) -> Array[[String, untyped]]
+      def format_indexes(rules:, tables:, filters:, sort_state:)
+        given = rules.map(&:to_h).map { |rule| ["The conditional format on #{rule[:sqref]} has differential_format_id:", rule[:dxf_id]] } #: Array[[String, untyped]]
+        tables.map(&:to_h).each do |table|
+          table[:columns].grep_v(String).map(&:to_h).each do |column|
+            what = "The column #{shown(column[:name].to_s)} of the table on #{table[:ref]} has"
+            given.push(["#{what} data_differential_format_id:", column[:data_dxf_id]], ["#{what} totals_row_differential_format_id:", column[:totals_row_dxf_id]])
+          end
+        end
+        filters.each { |index, filter| given << ["The filter of column #{index} has dxf_id:", (filter.is_a?(Elements::FilterColumn) ? filter.to_spec : filter)[:dxf_id]] }
+        conditions = sort_state.to_h.values_at(:conditions, :sort_conditions).compact.first || []
+        conditions.map(&:to_h).each { |condition| given << ["The sort condition on #{condition[:ref]} has differential_format_id:", condition[:dxf_id]] }
+        given.select { |_, index| index.is_a?(Integer) }
+      end
+
+      # Checks the indexes that {format_indexes} returned in a workbook that has +count+ formats.
+      #: (Array[[String, untyped]] indexes, Integer count) -> void
+      def check_format_indexes(indexes, count)
+        formats = count.zero? ? "no such format" : "the formats 0..#{count - 1}"
+        indexes.each { |what, index| refuse("#{what} #{index},", "and the workbook has #{formats}") if index >= count }
+      end
+
       # Checks the rules that a data validation gives, which differ only in their ranges.
       #: (Array[Hash[Symbol, untyped]] rules) -> void
       def check_data_validation(rules)

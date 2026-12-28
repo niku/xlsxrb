@@ -704,6 +704,10 @@ module Xlsxrb
       workbook = build
       @closed = true
       @sheet_builders.each(&:close)
+      if @strict_excel_mode
+        indexes = workbook.sheets.flat_map { |ws| ExcelInput.format_indexes(rules: ws.conditional_formats, tables: ws.tables, filters: ws.filter_columns, sort_state: ws.sort_state) }
+        ExcelInput.check_format_indexes(indexes, workbook.styles.differential_formats.size)
+      end
       workbook
     end
 

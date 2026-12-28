@@ -74,6 +74,7 @@ module Xlsxrb
       target = target.to_s if defined?(Pathname) && target.is_a?(Pathname)
       @target = target
       @strict_excel_mode = strict_excel_mode
+      @format_indexes = [] #: Array[[String, untyped]]
       @shared_strings = shared_strings ? true : false
       @compression_level = compression_level || DEFAULT_COMPRESSION_LEVEL
       @io = target.is_a?(String) ? File.open(target, "wb") : target
@@ -2389,6 +2390,7 @@ module Xlsxrb
 
       raise ArgumentError, "Workbook must contain at least one visible sheet (Excel limitation)" if @strict_excel_mode && @sheets.none? { |s| (s.is_a?(Hash) ? s[:state] : s.state) == :visible }
 
+      ExcelInput.check_format_indexes(@format_indexes, @dxfs&.size || 0)
       styles_definition = {
         fonts: @style_writer.fonts.dup,
         fills: @style_writer.fills.dup,
@@ -3722,7 +3724,12 @@ module Xlsxrb
       return unless @current_sheet
 
       DslHelpers.warn_filter_columns(@current_filter_columns, @current_filter_letters, @current_auto_filter)
-      check_table_cells if @strict_excel_mode
+      if @strict_excel_mode
+        check_table_cells
+        @format_indexes.concat(
+          ExcelInput.format_indexes(rules: @current_conditional_formats, tables: @current_tables, filters: @current_filter_columns, sort_state: @current_sort_state)
+        )
+      end
       # Normalize conditional formatting rules and record dxfs in @dxfs
       unless @current_conditional_formats.empty?
         @dxfs ||= []

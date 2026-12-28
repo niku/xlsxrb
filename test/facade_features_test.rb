@@ -3836,6 +3836,35 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([["table style_info show_row_stripes: takes true or false, got 1. #{later}"]] * 2, outcomes.call({ columns: %w[a b], style_info: { name: "TableStyleLight1", show_row_stripes: 1 } }).map(&:last))
   end
 
+  test "an index of a differential format that the workbook does not have warns" do
+    run = lambda do |strict, formats|
+      write = lambda do |w|
+        w.sheet("S") do |s|
+          s.row(%w[a b c]) || s.row([1, 2, 3])
+          s.conditional_format("A2", type: :expression, formulas: "A2>0", differential_format_id: 1)
+          s.table("A1:B2", columns: [{ name: "a", data_differential_format_id: 1 }, { name: "b", totals_row_differential_format_id: 2 }])
+        end
+        w.sheet("T") do |s|
+          s.auto_filter = "A1:B3"
+          s.filter_column(1, { type: :color_filter, dxf_id: 1 })
+          s.sort_state("A2:B3", conditions: [{ ref: "A2:A3", sort_by: :cell_color, differential_format_id: 1 }])
+          # A later sheet adds the formats that an earlier one names.
+          formats.each { |color| s.conditional_format("C1", type: :expression, formulas: "C1>0", font: { color: color }) }
+        end
+      end
+      [-> { Xlsxrb.build(strict_excel_mode: strict, &write) }, -> { Xlsxrb.write(strict_excel_mode: strict, &write) }].map do |call|
+        capture_warnings(&call).scan(/DEPRECATION\] (.*?)\. Excel does not open a file with it/).flatten
+      end
+    end
+    named = ["The conditional format on A2 has differential_format_id: 1", 'The column "a" of the table on A1:B2 has data_differential_format_id: 1', 'The column "b" of the table on A1:B2 has totals_row_differential_format_id: 2',
+             "The filter of column 1 has dxf_id: 1", "The sort condition on A2:A3 has differential_format_id: 1"]
+    assert_equal([named.map { |text| "#{text}, and the workbook has no such format" }] * 2, run.call(true, []))
+    assert_equal([named.map { |text| "#{text}, and the workbook has the formats 0..0" }] * 2, run.call(true, %w[FF0000]))
+    assert_equal([["#{named[2]}, and the workbook has the formats 0..1"]] * 2, run.call(true, %w[FF0000 00FF00]))
+    assert_equal([[]] * 2, run.call(true, %w[FF0000 00FF00 0000FF]))
+    assert_equal([[]] * 2, run.call(false, []))
+  end
+
   test "the options of a row or a column style given as a Hash are read where they are given" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     [->(s, style) { s.row([1], row_style: style) }, ->(s, style) { s.column("A", column_style: style) }, ->(s, style) { s.group_columns("A".."B", column_style: style) }].each do |call|

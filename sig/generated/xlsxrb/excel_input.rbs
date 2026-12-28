@@ -115,6 +115,15 @@ module Xlsxrb
     # : (String what, untyped formulas, ?Symbol place) -> void
     def self.check_formulas: (String what, untyped formulas, ?Symbol place) -> void
 
+    # Returns the indexes of formats that the parts of a sheet are given, each with what it is given to
+    # and its keyword. The parts are Hashes, or the value objects of them.
+    # : (rules: Array[untyped], tables: Array[untyped], filters: Hash[Integer, untyped], sort_state: untyped) -> Array[[String, untyped]]
+    def self.format_indexes: (rules: Array[untyped], tables: Array[untyped], filters: Hash[Integer, untyped], sort_state: untyped) -> Array[[ String, untyped ]]
+
+    # Checks the indexes that {format_indexes} returned in a workbook that has +count+ formats.
+    # : (Array[[String, untyped]] indexes, Integer count) -> void
+    def self.check_format_indexes: (Array[[ String, untyped ]] indexes, Integer count) -> void
+
     # Checks the rules that a data validation gives, which differ only in their ranges.
     # : (Array[Hash[Symbol, untyped]] rules) -> void
     def self.check_data_validation: (Array[Hash[Symbol, untyped]] rules) -> void
