@@ -5185,6 +5185,19 @@ class WriterTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "the shared items of a pivot field say which kinds of values they have" do
+    attributes = lambda do |values|
+      xml = Xlsxrb::Ooxml::XmlBuilder.build(declaration: :plain) { |builder| Xlsxrb::Ooxml::Writer.new.send(:write_shared_items_xml, builder, values) }
+      xml[/<sharedItems([^>]*)>/, 1].strip
+    end
+    # Excel opened a file with each of these, and refused the ones with numbers and texts without containsMixedTypes.
+    { [1, "x"] => 'containsMixedTypes="1" containsNumber="1" containsInteger="1" minValue="1" maxValue="1" count="2"',
+      [true, 1.5] => 'containsMixedTypes="1" containsNumber="1" minValue="1.5" maxValue="1.5" count="2"',
+      ["x", nil, 1] => 'containsBlank="1" containsMixedTypes="1" containsNumber="1" containsInteger="1" minValue="1" maxValue="1" count="3"',
+      [true, false] => 'count="2"', [false] => 'count="1"', %w[x y] => 'count="2"', [nil, "x"] => 'containsBlank="1" count="2"',
+      [1, 2] => 'containsSemiMixedTypes="0" containsString="0" containsNumber="1" containsInteger="1" minValue="1" maxValue="2" count="2"' }.each { |values, expected| assert_equal(expected, attributes.call(values)) }
+  end
+
   test "3D bubbles are a setting of each bubble series, and of no other one" do
     written = lambda do |**options|
       Tempfile.create(["bubble3d", ".xlsx"]) do |file|

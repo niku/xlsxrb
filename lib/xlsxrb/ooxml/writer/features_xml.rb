@@ -239,11 +239,13 @@ module Xlsxrb
         # : (XmlBuilder xml, Array[untyped] values) -> void
         def write_shared_items_xml(xml, values)
           numbers = values.grep(Numeric)
-          strings = values.any? { |v| !v.nil? && !v.is_a?(Numeric) && v != true && v != false }
+          # A boolean counts as a text here, as in the files that Excel writes.
+          texts = values.any? { |v| !v.nil? && !v.is_a?(Numeric) }
           attrs = {
-            containsSemiMixedTypes: strings || values.include?(nil) ? nil : 0,
-            containsString: strings ? nil : 0,
+            containsSemiMixedTypes: texts || values.include?(nil) ? nil : 0,
+            containsString: texts ? nil : 0,
             containsBlank: values.include?(nil) ? 1 : nil,
+            containsMixedTypes: texts && !numbers.empty? ? 1 : nil,
             containsNumber: numbers.empty? ? nil : 1,
             containsInteger: !numbers.empty? && numbers.all? { |n| n.is_a?(Integer) || n == n.to_i } ? 1 : nil,
             minValue: numbers.empty? ? nil : numbers.min,

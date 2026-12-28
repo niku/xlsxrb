@@ -9,6 +9,7 @@
 - A pivot table with two or more `data_fields:` opens in Excel. The place of the values among the columns or the rows was not written unless it was given as `-2` in `column_fields:` or `row_fields:`, and Excel did not open the file. It now goes last among the columns, or among the rows with `data_on_rows: true`, and the built sheet holds it as the loaded one does.
 - A pivot table without `field_names:` has a field for each column of its source. It had one for each field it used, so that `pivot_table("A1:C4", row_fields: [0], data_fields: [{ field: 2 }])` wrote two fields and used the third, and Excel did not open the file.
 - `bubble_3d:` of a bubble chart is written in each of its series. It was written next to the series, where the schema has it too, and Excel did not open the file, whether it was `true` or `false`. Other charts no longer write it. A chart that Excel saved with 3D bubbles keeps them when it is loaded; `bubble_3d` is the setting of its first series.
+- A pivot table whose `items:` mix numbers with texts or booleans, or are booleans, opens in Excel. The file did not say that such a field has more than one type (`containsMixedTypes`), or said that a field of booleans has no texts, and Excel did not open it.
 
 ## [0.3.6] - 2026-12-28
 
