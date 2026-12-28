@@ -5570,6 +5570,8 @@ module Xlsxrb
       elsif opts[:rank] then :top10
       elsif !opts.values_at(:above_average, :equal_average, :std_dev).compact.empty? then :above_average
       elsif opts[:text] then TEXT_RULE_OPERATORS.key(opts[:operator]) || :contains_text
+      elsif (visual = VISUAL_RULE_TYPES.find { |key| opts[key] }) then visual
+      elsif opts[:formulas] || opts[:formula] then opts[:operator] ? :cell_is : :expression
       end
     end
 

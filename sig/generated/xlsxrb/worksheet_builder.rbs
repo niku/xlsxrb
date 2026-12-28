@@ -275,6 +275,9 @@ module Xlsxrb
     #
     # @param sqref [String, Symbol, nil] Target cell range reference (e.g. "C2:C50").
     # @param opts [Hash] Rule options (e.g. type: :cell_is, operator: :greater_than, formulas: "100").
+    # @option opts [Symbol] :type The type of the rule. Without it, the rule has the type that its other options tell:
+    #   +:color_scale+, +:data_bar+, +:icon_set+, +:time_period+, +:top10+ (+rank:+), +:above_average+, +:contains_text+
+    #   (+text:+), +:cell_is+ (+operator:+ and +formulas:+), or +:expression+ (+formulas:+).
     # @option opts [String, Numeric, Date, Time, Array<String, Numeric, Date, Time>] :formulas The formulas or operands of the
     #   rule; one needs no Array.
     # @option opts [String] :text The text of a +:contains_text+, +:not_contains_text+, +:begins_with+, or +:ends_with+ rule.

@@ -2773,9 +2773,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal([written, written], [xml.call(bytes), xml.call(Xlsxrb.write(&definition))], bar.inspect)
     end
 
-    # A bar that is not of a data bar rule is held as it was given.
-    built = Xlsxrb.build { |w| w.sheet("Rules") { |s| s.conditional_format("A1:A5", data_bar: { show_value: false }) } }
-    assert_equal([{ show_value: false }], built.sheets[0].conditional_formats.map(&:data_bar))
     # A bar that is false, which the signature of the rule does not allow, is the bar of the file.
     unless defined?(RBS::Test)
       built = Xlsxrb.build { |w| w.sheet("Rules") { |s| s.conditional_format("B1:B5", type: :data_bar, data_bar: false) } }
@@ -3905,6 +3902,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       (values.keys - [:auto_filter]).each do |key|
         assert_equal(built_and_streamed(part) { |s| call.call({}, s) }, built_and_streamed(part) { |s| call.call({}, s) { |b| b.public_send(:"#{key}=", nil) } }, key)
       end
+    end
+  end
+
+  test "a rule without a type has the one that its options tell" do
+    part = "xl/worksheets/sheet1.xml"
+    { color_scale: { color_scale: { colors: %w[FF0000 00FF00] } }, data_bar: { data_bar: { color: "FF0000" } }, icon_set: { icon_set: { icon_style: :three_arrows } },
+      cell_is: { operator: :equal, formulas: "1" }, expression: { formulas: "A2>1", fill: { color: "FFFF00" } } }.each do |type, options|
+      expected = built_and_streamed(part) { |s| s.conditional_format("A2", type: type, **options) }
+      assert_equal([[], []], expected.map(&:last), type)
+      assert_equal(expected, built_and_streamed(part) { |s| s.conditional_format("A2", **options) }, type)
     end
   end
 

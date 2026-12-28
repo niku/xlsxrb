@@ -1469,9 +1469,11 @@ class DslHelpersTest < Test::Unit::TestCase
     {
       { time_period: :today, rank: 1 } => :time_period, { rank: 1, above_average: true } => :top10,
       { above_average: false, text: "x" } => :above_average, { equal_average: false } => :above_average,
-      { text: "x" } => :contains_text, { rank: 1, type: :cell_is } => :cell_is
+      { text: "x" } => :contains_text, { rank: 1, type: :cell_is } => :cell_is,
+      { text: "x", formulas: ["1"] } => :contains_text, { formulas: ["1"] } => :expression, { formulas: ["1"], operator: :equal } => :cell_is
     }.each { |given, type| assert_equal({ **given, type: type }, cf.call(**given).slice(*given.keys, :type)) }
     assert_equal({ std_dev: 1, type: :above_average }, cf.call(standard_deviation: 1))
+    assert_equal([{ type: :expression, formulas: ["1"] }, { type: :data_bar, formulas: ["1"] }], [cf.call(formula: "1"), without_warnings { cf.call(type: :data_bar, formula: "1") }.merge(formulas: ["1"])])
     assert_equal({}, cf.call)
     assert_equal({ stop_if_true: true }, cf.call(stop_if_true: true))
     assert_equal("", capture_warnings { assert_equal([%w[1 2], %w[9], %w[9], nil], [[1, 2], 9, "=9", nil].map { |given| cf.call(formulas: given)[:formulas] }) })
@@ -1580,7 +1582,12 @@ class DslHelpersTest < Test::Unit::TestCase
       { icon_set: { icon_style: :five_arrows }, icon_style: :three_flags } => { icon_set: { icon_set: :three_flags, cfvo: %w[0 33 67].map { |val| { type: :percent, val: val } } } },
       { icon_set: { icon_style: :five_arrows, cfvo: own } } => { icon_set: { icon_set: :five_arrows, cfvo: own_out } },
       { icon_set: { "icon_style" => nil, reverse: true } } => { icon_set: { reverse: true } }
-    }.each { |given, expected| assert_equal(given.slice(:type).merge(expected), without_warnings { cf.call(**given) }, given.inspect) }
+    }.each do |given, expected|
+      # The type is that of the scale, the bar, or the icons when it is not given.
+      type = given[:type] || given.compact.keys.first
+      type = nil if given.key?(:color_scale) && given[:color_scale].nil?
+      assert_equal({ type: type, **expected }.compact, without_warnings { cf.call(**given) }, given.inspect)
+    end
     assert_equal([{ type: :num, val: 1 }, { type: nil, val: nil }, { gte: true }], own)
 
     {
@@ -1644,7 +1651,7 @@ class DslHelpersTest < Test::Unit::TestCase
     green = Xlsxrb::Elements::Color.new(rgb: "FF63BE7B")
     four = %w[0 25 50 75].map { |val| { type: :percent, val: val } }
     {
-      { color_scale: { colors: %w[F8696B 63BE7B] } } => { color_scale: { colors: [red, green], cfvo: [{ type: :min }, { type: :max }] } },
+      { color_scale: { colors: %w[F8696B 63BE7B] } } => { type: :color_scale, color_scale: { colors: [red, green], cfvo: [{ type: :min }, { type: :max }] } },
       { type: :icon_set, icon_set: { icon_style: :four_arrows } } => { type: :icon_set, icon_set: { icon_set: :four_arrows, cfvo: four } },
       { type: :data_bar, data_bar: { color: "5A8DD4" } } => { type: :data_bar, data_bar: { color: Xlsxrb::Elements::Color.new(rgb: "FF5A8DD4") } },
       { type: :data_bar } => { type: :data_bar },

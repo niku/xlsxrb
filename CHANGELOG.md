@@ -121,6 +121,7 @@
 - The block of `table`, `conditional_format`, and `data_validation` can take back what the call gave: a range that it replaces is written without the warning that it is not, `nil` for a range, a name, or the columns removes them, and `nil` for a text no longer writes an empty one. `auto_filter=` of a table takes a Hash of `ref:` as the keyword does.
 - The block of `chart` reads the options that the call gave (`chart.title`, `chart.series`), which it returned as `nil`.
 - `series=` of a chart raises `ArgumentError` for a value that is not a Hash or an Array of Hashes, as the keyword does, instead of writing a chart without the series.
+- `conditional_format` without `type:` takes the type that `color_scale:`, `data_bar:`, `icon_set:`, or `formulas:` (with `operator:` for a comparison) tells, as it does for `rank:`, `text:`, and the like. It wrote a rule without a type, and Excel did not open the file.
 
 ## [0.3.6] - 2026-12-28
 
