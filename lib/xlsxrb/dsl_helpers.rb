@@ -4709,7 +4709,50 @@ module Xlsxrb
       }
       opts.update(visual.reject { |_, value| [nil, {}].include?(value) })
 
-      sqrefs.map { |ref| opts.merge(sqref: ref) }
+      sqrefs.map { |ref| { **opts, **rule_formula(opts, ref), sqref: ref } }
+    end
+
+    # The formulas that Excel evaluates for the rules on texts, blanks, and errors. It writes them next
+    # to the type, and a rule without one matches no cell.
+    RULE_FORMULAS = {
+      contains_text: "NOT(ISERROR(SEARCH(%<text>s,%<cell>s)))",
+      not_contains_text: "ISERROR(SEARCH(%<text>s,%<cell>s))",
+      begins_with: "LEFT(%<cell>s,LEN(%<text>s))=%<text>s",
+      ends_with: "RIGHT(%<cell>s,LEN(%<text>s))=%<text>s",
+      contains_blanks: "LEN(TRIM(%<cell>s))=0",
+      not_contains_blanks: "LEN(TRIM(%<cell>s))>0",
+      contains_errors: "ISERROR(%<cell>s)",
+      not_contains_errors: "NOT(ISERROR(%<cell>s))"
+    }.freeze
+    # The operators that go with the rules on a text.
+    TEXT_RULE_OPERATORS = { contains_text: :contains_text, not_contains_text: :not_contains, begins_with: :begins_with, ends_with: :ends_with }.freeze
+    # The longest text that a formula of Excel holds.
+    MAX_FORMULA_TEXT = 255
+    private_constant :RULE_FORMULAS, :TEXT_RULE_OPERATORS, :MAX_FORMULA_TEXT
+
+    # Returns the formula, and the operator of a rule on a text, that a conditional format needs and
+    # does not give. There is none for a text that is empty or longer than a formula holds.
+    #
+    # @param rule [Hash] The rule.
+    # @param sqref [String] The ranges of the rule.
+    # @return [Hash, nil]
+    # @api private
+    #: (Hash[Symbol, untyped] rule, String sqref) -> Hash[Symbol, untyped]?
+    def self.rule_formula(rule, sqref)
+      type = rule[:type]
+      template = RULE_FORMULAS[type]
+      return if template.nil? || [*rule[:formulas]].any?
+
+      operator = TEXT_RULE_OPERATORS[type]
+      text = Ooxml::Utils.utf8_text(rule[:text].to_s)
+      return if operator && !Ooxml::Utils.utf16_length(text).between?(1, MAX_FORMULA_TEXT)
+
+      # The formula is that of the first row and the first column of all ranges, whether or not
+      # their cell is in one of them.
+      rows, columns = sqref.split.flat_map { |ref| range_corners(ref) }.transpose
+      cell = "#{Elements::Cell._column_letter(columns.min)}#{rows.min + 1}"
+      formula = format(template, cell: cell, text: "\"#{text.gsub('"', '""')}\"")
+      { operator: operator, **rule.compact.slice(:operator), formulas: [formula] }.compact
     end
 
     # Warns that dxf: of a conditional format is rejected from 0.4.0 where it holds a font, a fill,
@@ -4735,7 +4778,7 @@ module Xlsxrb
       if opts[:time_period] then :time_period
       elsif opts[:rank] then :top10
       elsif !opts.values_at(:above_average, :equal_average, :std_dev).compact.empty? then :above_average
-      elsif opts[:text] then :contains_text
+      elsif opts[:text] then TEXT_RULE_OPERATORS.key(opts[:operator]) || :contains_text
       end
     end
 

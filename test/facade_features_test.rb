@@ -2829,6 +2829,28 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(['<dxf><fill><patternFill patternType="gray125"><fgColor rgb="FFFFFF00"/></patternFill></fill></dxf>'], fills.call(fill: { pattern_type: :gray125, foreground_color: "FFFF00" }))
   end
 
+  test "a conditional format on a text needs no formula in the build API and in a stream" do
+    rules = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(["Error"])
+        s.conditional_format("A1:A5", text: "Error", fill_color: :red)
+        s.conditional_format("B1:B5") do |rule|
+          rule.type = :begins_with
+          rule.text = "A"
+          rule.bold = true
+        end
+      end
+    end
+    built = Xlsxrb.build(&rules)
+    [Xlsxrb.write(built), Xlsxrb.write(&rules)].each do |bytes|
+      xml = zip_entry(bytes, "xl/worksheets/sheet1.xml")
+      assert_include(xml, "<formula>NOT(ISERROR(SEARCH(&quot;Error&quot;,A1)))</formula>")
+      assert_include(xml, "<formula>LEFT(B1,LEN(&quot;A&quot;))=&quot;A&quot;</formula>")
+      assert_equal(%w[containsText beginsWith], xml.scan(/operator="(\w+)"/).flatten)
+      assert_equal(built.sheet(0).conditional_formats, Xlsxrb.load(StringIO.new(bytes)).sheet(0).conditional_formats)
+    end
+  end
+
   test "conditional_format with block builder and coordinate targeting in build API" do
     workbook = Xlsxrb.build do |w|
       w.sheet("Formatting") do |s|

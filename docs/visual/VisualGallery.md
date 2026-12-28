@@ -2549,7 +2549,7 @@ Xlsxrb.write("cf_contains_text.xlsx") do |wb|
     s.row(["Error"])
     s.row(["Success"])
     s.row(["Pending"])
-    s.conditional_format("A2:A4", type: :contains_text, operator: :contains_text, text: "Error", formulas: 'NOT(ISERROR(SEARCH("Error",A2)))', fill_color: :red)
+    s.conditional_format("A2:A4", type: :contains_text, text: "Error", fill_color: :red)
   end
 end
 ```
@@ -2578,7 +2578,7 @@ Xlsxrb.write("cf_begins_with.xlsx") do |wb|
     s.row(["A-100"])
     s.row(["B-200"])
     s.row(["A-300"])
-    s.conditional_format("A2:A4", type: :begins_with, operator: :begins_with, text: "A", formulas: 'LEFT(A2,1)="A"', fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :begins_with, text: "A", fill_color: "FFFFC7CE")
   end
 end
 ```
@@ -2607,7 +2607,7 @@ Xlsxrb.write("cf_ends_with.xlsx") do |wb|
     s.row(["100-Z"])
     s.row(["200-Y"])
     s.row(["300-Z"])
-    s.conditional_format("A2:A4", type: :ends_with, operator: :ends_with, text: "Z", formulas: 'RIGHT(A2,1)="Z"', fill_color: "FFFFC7CE")
+    s.conditional_format("A2:A4", type: :ends_with, text: "Z", fill_color: "FFFFC7CE")
   end
 end
 ```

@@ -686,6 +686,47 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(:contains_errors, rules_err.first[:type])
   end
 
+  test "normalize_conditional_format makes the formula of a rule on texts, blanks, or errors" do
+    rule = ->(sqref = "A2:A5", **options) { Xlsxrb::DslHelpers.normalize_conditional_format(sqref, **options)[0].slice(:type, :operator, :formulas).values }
+    {
+      contains_text: [:contains_text, 'NOT(ISERROR(SEARCH("x",A2)))'], not_contains_text: [:not_contains, 'ISERROR(SEARCH("x",A2))'],
+      begins_with: [:begins_with, 'LEFT(A2,LEN("x"))="x"'], ends_with: [:ends_with, 'RIGHT(A2,LEN("x"))="x"']
+    }.each do |type, (operator, formula)|
+      expected = [type, operator, [formula]]
+      assert_equal(expected, rule.call(type: type, text: "x"))
+      assert_equal(expected, rule.call(type: type, text: :x, operator: nil, formulas: []))
+      # The operator names the rule where there is no type:.
+      assert_equal(expected, rule.call(text: "x", operator: operator))
+      assert_equal([type], rule.call(type: type))
+      assert_equal([type], rule.call(type: type, text: ""))
+      assert_equal([type, ["TRUE"]], rule.call(type: type, text: "x", formulas: "TRUE"))
+    end
+    {
+      contains_blanks: "LEN(TRIM(A2))=0", not_contains_blanks: "LEN(TRIM(A2))>0", contains_errors: "ISERROR(A2)", not_contains_errors: "NOT(ISERROR(A2))"
+    }.each { |type, formula| assert_equal([type, [formula]], rule.call(type: type)) }
+    assert_equal([:contains_text, :between, ['NOT(ISERROR(SEARCH("x",A2)))']], rule.call(type: :contains_text, text: "x", operator: :between))
+    assert_equal(%i[cell_is equal], rule.call(type: :cell_is, operator: :equal, text: "x"))
+
+    formula = ->(text) { rule.call(type: :contains_text, text: text)[2] }
+    assert_equal(['NOT(ISERROR(SEARCH("5",A2)))'], formula.call(5))
+    assert_equal(['NOT(ISERROR(SEARCH("a""b""",A2)))'], formula.call('a"b"'))
+    assert_equal(["NOT(ISERROR(SEARCH(\"100%<cell>s\u65E5\",A2)))"], formula.call("100%<cell>s\u65E5".encode("UTF-16LE")))
+    assert_equal(["NOT(ISERROR(SEARCH(\"#{"a" * 255}\",A2)))"], formula.call("a" * 255))
+    assert_nil(formula.call("a" * 256))
+    assert_nil(formula.call("\u{1F600}" * 128))
+  end
+
+  test "the formula of a rule on texts is that of the first row and column of its ranges" do
+    cells = lambda do |sqref = nil, **options|
+      Xlsxrb::DslHelpers.normalize_conditional_format(sqref, type: :contains_errors, **options).map { |rule| rule[:formulas] }
+    end
+    assert_equal([["ISERROR(I2)"]], cells.call("K2:K6 $I$5:I9"))
+    assert_equal([["ISERROR(I2)"]], cells.call("I5:I9 K2:K6"))
+    assert_equal([["ISERROR(B3)"]], cells.call("D9:B3"))
+    assert_equal([["ISERROR(AA7)"]], cells.call(:AA7))
+    assert_equal([["ISERROR(B4)"]], cells.call(columns: "B", rows: 3..5))
+  end
+
   test "normalize_conditional_format raises when neither sqref nor coordinates provided" do
     assert_raises(ArgumentError) do
       Xlsxrb::DslHelpers.normalize_conditional_format(type: :cell_is)
@@ -1241,7 +1282,7 @@ class DslHelpersTest < Test::Unit::TestCase
       { time_period: :today, rank: 1 } => :time_period, { rank: 1, above_average: true } => :top10,
       { above_average: false, text: "x" } => :above_average, { equal_average: false } => :above_average,
       { text: "x" } => :contains_text, { rank: 1, type: :cell_is } => :cell_is
-    }.each { |given, type| assert_equal({ **given, type: type }, cf.call(**given)) }
+    }.each { |given, type| assert_equal({ **given, type: type }, cf.call(**given).slice(*given.keys, :type)) }
     assert_equal({ std_dev: 1, type: :above_average }, cf.call(standard_deviation: 1))
     assert_equal({}, cf.call)
     assert_equal({ stop_if_true: true }, cf.call(stop_if_true: true))

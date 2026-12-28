@@ -694,6 +694,9 @@ module Xlsxrb
     # @param opts [Hash] Rule options (e.g. type: :cell_is, operator: :greater_than, formulas: "100").
     # @option opts [String, Numeric, Date, Time, Array<String, Numeric, Date, Time>] :formulas The formulas or operands of the
     #   rule; one needs no Array.
+    # @option opts [String] :text The text of a +:contains_text+, +:not_contains_text+, +:begins_with+, or +:ends_with+ rule.
+    #   The formula of the rule is made from it unless +formulas:+ is given. Case is ignored, and +*+ and +?+ in the
+    #   text of the first two stand for any characters, as in Excel.
     # @option opts [Hash] :font The font of matching cells (e.g. +{ bold: true, color: "FF0000" }+).
     # @option opts [Hash] :fill The fill of matching cells (e.g. +{ pattern: :solid, foreground_color: "FFFF00" }+).
     # @option opts [Hash] :color_scale The color scale of a +:color_scale+ rule (e.g. +{ colors: %w[F8696B 63BE7B] }+).
