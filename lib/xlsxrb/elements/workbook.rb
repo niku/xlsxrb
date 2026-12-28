@@ -293,13 +293,14 @@ module Xlsxrb
         workbook_view.active_sheet_index
       end
 
-      # Returns the active worksheet in the workbook, or the first worksheet if not set.
+      # Returns the active worksheet in the workbook, or the first visible worksheet if not set.
       #
       # @return [Elements::Worksheet, nil]
       # @api public
       #: () -> Elements::Worksheet?
       def active_sheet
-        sheets.at(active_sheet_index || 0)
+        index = active_sheet_index
+        index ? sheets.at(index) : sheets.find { |sheet| sheet.state == :visible } || sheets.first
       end
 
       # Returns the 0-based index of the first sheet tab visible in the sheet tab scroll area, or nil if not set.

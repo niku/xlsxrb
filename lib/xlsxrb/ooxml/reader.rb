@@ -1107,6 +1107,7 @@ module Xlsxrb
         end
       end
 
+      # Returns the name of a sheet and its position among the sheets of every kind, which is what a defined name gives.
       def resolve_sheet_for_defined_name(sheet)
         sheets = discover_sheets
         if sheet
@@ -1115,9 +1116,9 @@ module Xlsxrb
                 else
                   sheets.index { |s| s[:name] == sheet }
                 end
-          [sheets[idx][:name], idx]
+          sheets[idx].values_at(:name, :position)
         else
-          [sheets.first[:name], 0]
+          sheets.first.values_at(:name, :position)
         end
       end
 
@@ -1210,14 +1211,14 @@ module Xlsxrb
         parser.parse
 
         ws_idx = 0
-        listener.sheets.each do |s|
+        listener.sheets.each_with_index do |s, position|
           raw_target = rid_to_target[s[:rid]]
           rel_type = rid_to_type[s[:rid]]
           next if non_worksheet_relationship?(rel_type, raw_target)
 
           target = raw_target || (wb_dir == "." ? "worksheets/sheet#{ws_idx + 1}.xml" : "#{wb_dir}/worksheets/sheet#{ws_idx + 1}.xml")
           ws_idx += 1
-          sheets << { name: s[:name], rid: s[:rid], target: target, state: s[:state] }
+          sheets << { name: s[:name], rid: s[:rid], target: target, state: s[:state], position: position }
         end
         sheets
       end

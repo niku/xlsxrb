@@ -1877,6 +1877,64 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([["<a:blip/>", '<a:blip r:embed="rId1"/>'], %w[2 3]], blips.call(parts.call(book).first))
   end
 
+  # Returns a workbook of the sheets Ch, A, B, and C, the first of which is a chart sheet unless +kind+ is another.
+  def workbook_with_chart_sheet(workbook_view, names, kind: "chartsheet")
+    bytes = Xlsxrb.write(Xlsxrb.build { |w| %w[Ch A B C].each { |name| w.sheet(name) { |s| s.row([name]) } } })
+    bytes = rewrite_entry(bytes, "xl/_rels/workbook.xml.rels") { |xml| xml.sub(%r{relationships/worksheet"( Target="worksheets/sheet1.xml")}, "relationships/#{kind}\"\\1") }
+    rewrite_entry(bytes, "xl/workbook.xml") do |xml|
+      xml.sub("<sheets>", "<bookViews><workbookView #{workbook_view}/></bookViews><sheets>").sub("</sheets>", "</sheets><definedNames>#{names}</definedNames>")
+    end
+  end
+
+  test "chart sheets do not move the names, the print areas, and the active sheet of the worksheets" do
+    names = '<definedName name="_xlnm.Print_Area" localSheetId="2">B!$A$1:$B$2</definedName><definedName name="_xlnm.Print_Titles" localSheetId="1">A!$1:$1</definedName>' \
+            '<definedName name="cells" localSheetId="0">A!$A$9</definedName><definedName name="cells" localSheetId="3">C!$A$1</definedName><definedName name="all">A!$A$2</definedName>'
+    bytes = workbook_with_chart_sheet('activeTab="2" firstSheet="1"', names)
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    [loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))].each do |book|
+      assert_equal([%w[A B C], 1, "B", 0, []], [book.sheet_names, book.active_sheet_index, book.active_sheet.name, book.workbook_view.first_sheet_index, book.errors])
+      assert_equal([nil, "A1:B2", nil], book.sheets.map(&:print_area))
+      assert_equal(["1:1", nil, nil], book.sheets.map { |sheet| sheet.print_titles&.rows })
+      assert_equal([["_xlnm.Print_Area", 1], ["_xlnm.Print_Titles", 0], ["all", nil], ["cells", 2]], book.defined_names.map { |name| [name.name, name.local_sheet_id] }.sort_by(&:first))
+    end
+    streamed = []
+    Xlsxrb.read(StringIO.new(bytes)) { |sheet| streamed << [sheet.name, sheet.print_area, sheet.print_titles&.rows] }
+    assert_equal([["A", nil, "1:1"], ["B", "A1:B2", nil], ["C", nil, nil]], streamed)
+    Tempfile.create(["chart_sheet", ".xlsx"]) do |file|
+      File.binwrite(file.path, bytes)
+      reader = Xlsxrb::Ooxml::Reader.new(file.path)
+      assert_equal(["B!$A$1:$B$2", nil, "A!$1:$1"], [reader.print_area(sheet: "B"), reader.print_area(sheet: "C"), reader.print_titles(sheet: 0)])
+    end
+
+    # Numbers that no sheet has are left for Workbook#errors when every sheet is a worksheet.
+    book = Xlsxrb.load(StringIO.new(workbook_with_chart_sheet('activeTab="0" firstSheet="0"', names)))
+    assert_equal([nil, "A", 0], [book.active_sheet_index, book.active_sheet.name, book.workbook_view.first_sheet_index])
+    book = Xlsxrb.load(StringIO.new(workbook_with_chart_sheet('activeTab="9" firstSheet="3"', '<definedName name="x" localSheetId="8">A!$A$1</definedName>')))
+    assert_equal([nil, 2, []], [book.active_sheet_index, book.workbook_view.first_sheet_index, book.defined_names])
+    book = Xlsxrb.load(StringIO.new(workbook_with_chart_sheet('activeTab="9" firstSheet="7"', '<definedName name="x" localSheetId="8">A!$A$1</definedName>', kind: "worksheet")))
+    assert_equal([9, 7, 8], [book.active_sheet_index, book.workbook_view.first_sheet_index, book.defined_names.first.local_sheet_id])
+    assert_equal(3, book.errors.size)
+  end
+
+  test "a workbook whose active sheet is hidden is written with the first visible sheet as the active one" do
+    built = Xlsxrb.write(Xlsxrb.build { |w| %w[A B C].each { |name| w.sheet(name) { |s| s.row([1]) } } })
+    book = lambda do |hidden, view|
+      Xlsxrb.load(StringIO.new(rewrite_entry(built, "xl/workbook.xml") do |xml|
+        hidden.reduce(xml.sub("<sheets>", "#{view}<sheets>")) { |text, name| text.sub(%(<sheet name="#{name}"), '\0 state="hidden"') }
+      end))
+    end
+    view = '<bookViews><workbookView activeTab="0"/></bookViews>'
+    [[%w[A], view, nil, "B"], [%w[A], "", nil, "B"], [%w[B], view, 0, "A"], [%w[A B], view, nil, "C"]].each do |hidden, xml, index, active|
+      loaded = book.call(hidden, xml)
+      assert_equal([index, active, []], [loaded.active_sheet_index, loaded.active_sheet.name, loaded.errors])
+      again = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
+      assert_equal(active, again.active_sheet.name)
+      assert_equal([active], again.sheets.select { |sheet| sheet.sheet_view&.tab_selected? }.map(&:name))
+    end
+    assert_equal("A", book.call(%w[A B C], view).active_sheet.name)
+    assert_nil(Xlsxrb::Elements::Workbook.new(sheets: []).active_sheet)
+  end
+
   test "a shape takes only an outline that was read" do
     part = ->(name, attributes = {}, children = []) { { name: name, attributes: attributes, children: children } }
     [5, {}, part["path"], part["custGeom", nil], part["custGeom", {}, nil]].each do |value|

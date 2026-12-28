@@ -275,6 +275,7 @@ module Xlsxrb
 
       def resolve_workbook_entry: () -> untyped
 
+      # Returns the name of a sheet and its position among the sheets of every kind, which is what a defined name gives.
       def resolve_sheet_for_defined_name: (untyped sheet) -> untyped
 
       def parse_workbook_metadata: () -> untyped

@@ -215,6 +215,8 @@
 - A color scale, a data bar, or an icon set given to `ConditionalFormat#with` or `.new` is read as `conditional_format` reads it. `icon_style:` in it was ignored, so that three arrows were written, and new colors or icons kept the thresholds of the old ones, which did not fit their number. A threshold without its value, a wrong number of thresholds, and a value that is no Hash warn, as do `icon_style:`, `colors:`, and `color:` beside these Hashes; all will be rejected in 0.4.0.
 - - A freeform shape of a loaded workbook, and one whose points were edited, keeps its outline. It was written with an empty preset name, and Excel did not open the file. `Elements::Shape#to_h` holds the outline as `:custom_geometry`, and `with(preset: :ellipse)` replaces it. A shape without a preset is written as a rectangle.
 - - Write a loaded workbook with a picture that is linked to its file ("Link to File" in Excel). `Xlsxrb.write` raised `NoMethodError` for a picture without a copy in the workbook, and lost the link of one with a copy.
+- - The print areas, print titles, and local defined names of a workbook with chart sheets stay on their worksheets. The numbers of the sheets in the file count the chart sheets, which `Xlsxrb.load` leaves out, so each of them went to a worksheet after its own, in `Xlsxrb.load` and `Xlsxrb.read`. `Elements::Workbook#active_sheet` was wrong in the same way.
+- `Xlsxrb.write` writes a loaded workbook whose active sheet is hidden, as openpyxl writes one whose first sheet is hidden. It raised `ArgumentError`. Such a workbook has no `active_sheet_index`, and the first visible sheet is the active one, also in `Elements::Workbook#active_sheet`.
 
 ## [0.3.6] - 2026-12-28
 

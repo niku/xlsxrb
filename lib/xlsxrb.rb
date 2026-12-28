@@ -954,21 +954,11 @@ module Xlsxrb
 
       workbook_xml = zip_reader.read_entry(workbook_path)
       wb_parsed = Ooxml::WorkbookParser.parse_with_properties(workbook_xml)
-      workbook_sheets = wb_parsed[:sheets]
       is_date1904 = wb_parsed[:date1904]
 
-      ws_idx = 0
-      workbook_sheets.each do |sheet_info|
-        r_id = sheet_info[:r_id]
-        target = rels[r_id]
-        rel_type = rel_types[r_id]
-        next if non_worksheet_relationship?(rel_type, target)
-
-        sheet_path = resolve_sheet_entry(zip_reader, target, wb_dir, ws_idx)
-        current_sheet_idx = ws_idx
-        ws_idx += 1
-        next unless sheet_path
-
+      worksheets, = find_worksheets(zip_reader, wb_parsed[:sheets], rels, rel_types, wb_dir)
+      wb_parsed = number_worksheets(wb_parsed, worksheets)
+      worksheets.each_with_index do |(sheet_info, sheet_path), current_sheet_idx|
         chunk_supplier = ->(&blk) { zip_reader.each_entry_chunk(sheet_path, &blk) }
 
         stream_sheet = StreamSheet.new(
@@ -1061,9 +1051,10 @@ module Xlsxrb
 
       workbook_xml = zip_reader.read_entry(workbook_path)
       wb_parsed = Ooxml::WorkbookParser.parse_with_properties(workbook_xml)
-      workbook_sheets = wb_parsed[:sheets]
+      worksheets, non_worksheet_sheets = find_worksheets(zip_reader, wb_parsed[:sheets], rels, rel_types, wb_dir)
+      wb_parsed = number_worksheets(wb_parsed, worksheets)
       is_date1904 = wb_parsed[:date1904]
-      defined_names = wb_parsed[:defined_names] || []
+      defined_names = wb_parsed[:defined_names]
 
       persons_loaded = false
       persons_map_cache = nil
@@ -1075,22 +1066,7 @@ module Xlsxrb
         persons_map_cache
       end
 
-      non_worksheet_sheets = []
-      ws_idx = 0
-      sheets = workbook_sheets.filter_map do |sheet_info|
-        r_id = sheet_info[:r_id]
-        target = rels[r_id]
-        rel_type = rel_types[r_id]
-        if non_worksheet_relationship?(rel_type, target)
-          non_worksheet_sheets << sheet_info.merge(target: target, type: rel_type)
-          next
-        end
-
-        sheet_path = resolve_sheet_entry(zip_reader, target, wb_dir, ws_idx)
-        current_sheet_idx = ws_idx
-        ws_idx += 1
-        next unless sheet_path
-
+      sheets = worksheets.each_with_index.map do |(sheet_info, sheet_path), current_sheet_idx|
         sheet_xml = zip_reader.read_entry(sheet_path)
         sheet_name = sheet_info[:name]
         pa = extract_sheet_print_area(defined_names, sheet_name, current_sheet_idx)
@@ -1776,6 +1752,41 @@ module Xlsxrb
       end
 
       false
+    end
+
+    # Returns the worksheets of a workbook, each with the path of its part and its position among all the
+    # sheets of the file, and the sheets of other kinds, such as chart sheets.
+    #: (Ooxml::ZipReader zip_reader, Array[Hash[Symbol, untyped]] sheets, Hash[String, String] rels, Hash[String, String] rel_types, String wb_dir) -> [Array[Array[untyped]], Array[Hash[Symbol, untyped]]]
+    def find_worksheets(zip_reader, sheets, rels, rel_types, wb_dir)
+      others, worksheets = sheets.each_with_index.partition { |sheet, _| non_worksheet_relationship?(rel_types[sheet[:r_id]], rels[sheet[:r_id]]) }
+      found = worksheets.each_with_index.filter_map do |(sheet, position), index|
+        path = resolve_sheet_entry(zip_reader, rels[sheet[:r_id]], wb_dir, index)
+        [sheet, path, position] if path
+      end
+      [found, others.map { |sheet, _| sheet.merge(target: rels[sheet[:r_id]], type: rel_types[sheet[:r_id]]) }]
+    end
+
+    # Returns the properties of a workbook with the numbers of sheets that count the worksheets only. A file
+    # counts its sheets of every kind, so a chart sheet moves the numbers of the worksheets after it. A name
+    # that is local to a sheet that is not read is left out, and so is an active sheet that is not read or
+    # is hidden, which Excel opens but {Xlsxrb.write} rejects.
+    #: (Hash[Symbol, untyped] parsed, Array[Array[untyped]] worksheets) -> Hash[Symbol, untyped]
+    def number_worksheets(parsed, worksheets)
+      active = parsed[:active_tab]
+      active = nil if parsed[:sheets].at(active || 0)&.fetch(:state, nil).then { |state| state && state != :visible }
+      positions = worksheets.map(&:last)
+      return parsed.merge(active_tab: active) if positions.size == parsed[:sheets].size
+
+      names = parsed[:defined_names].filter_map do |name|
+        position = name[:local_sheet_id]
+        index = positions.index(position)
+        next name if position.nil?
+
+        name.merge(local_sheet_id: index) if index
+      end
+      first = parsed[:first_sheet]
+      first = positions.count { |position| position < first }.clamp(0, [positions.size - 1, 0].max) if first
+      parsed.merge(defined_names: names, active_tab: positions.index(active), first_sheet: first)
     end
 
     def resolve_part_path(zip_reader, target_path, wb_dir)

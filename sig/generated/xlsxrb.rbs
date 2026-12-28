@@ -776,6 +776,18 @@ module Xlsxrb
 
   private def self.non_worksheet_relationship?: (untyped rel_type, untyped target_path) -> untyped
 
+  # Returns the worksheets of a workbook, each with the path of its part and its position among all the
+  # sheets of the file, and the sheets of other kinds, such as chart sheets.
+  # : (Ooxml::ZipReader zip_reader, Array[Hash[Symbol, untyped]] sheets, Hash[String, String] rels, Hash[String, String] rel_types, String wb_dir) -> [Array[Array[untyped]], Array[Hash[Symbol, untyped]]]
+  private def self.find_worksheets: (Ooxml::ZipReader zip_reader, Array[Hash[Symbol, untyped]] sheets, Hash[String, String] rels, Hash[String, String] rel_types, String wb_dir) -> [ Array[Array[untyped]], Array[Hash[Symbol, untyped]] ]
+
+  # Returns the properties of a workbook with the numbers of sheets that count the worksheets only. A file
+  # counts its sheets of every kind, so a chart sheet moves the numbers of the worksheets after it. A name
+  # that is local to a sheet that is not read is left out, and so is an active sheet that is not read or
+  # is hidden, which Excel opens but {Xlsxrb.write} rejects.
+  # : (Hash[Symbol, untyped] parsed, Array[Array[untyped]] worksheets) -> Hash[Symbol, untyped]
+  private def self.number_worksheets: (Hash[Symbol, untyped] parsed, Array[Array[untyped]] worksheets) -> Hash[Symbol, untyped]
+
   private def self.resolve_part_path: (untyped zip_reader, untyped target_path, untyped wb_dir) -> untyped
 
   # Returns the links to other workbooks, in the order in which formulas number them (+[1]Sheet1!A1+):

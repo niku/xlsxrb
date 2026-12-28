@@ -221,7 +221,7 @@ module Xlsxrb
       # : () -> Integer?
       def active_sheet_index: () -> Integer?
 
-      # Returns the active worksheet in the workbook, or the first worksheet if not set.
+      # Returns the active worksheet in the workbook, or the first visible worksheet if not set.
       #
       # @return [Elements::Worksheet, nil]
       # @api public
