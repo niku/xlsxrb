@@ -2315,7 +2315,8 @@ module Xlsxrb
           end
         end
       end
-      comments
+      # Elements::Comment has no attributes for these. Excel writes a shapeId to every comment.
+      comments.map { |comment| comment.except(:shape_id, :guid, :comment_pr) }
     end
 
     # Reads the comment notes of the sheet's legacy VML drawing, keyed by cell reference:

@@ -866,6 +866,29 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  # Excel gives every comment a shapeId.
+  def test_a_comment_with_the_attributes_that_excel_writes_is_loaded
+    base = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.comment("A1", "c", author: "a")
+        s.row([1])
+      end
+    end
+    properties = '<commentPr locked="1" altText="t"><anchor moveWithCells="1"><xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>' \
+                 "<xdr:to><xdr:col>2</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to></anchor></commentPr>"
+    file = with_sheet_xml(base, "xl/comments1.xml") do |xml|
+      xml.sub("<comments ", '<comments xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" ')
+         .sub('<comment ref="A1"', '<comment ref="A1" shapeId="0" guid="{00000000-0000-0000-0000-000000000001}"').sub("</text>", "</text>#{properties}")
+    end
+    workbook = Xlsxrb.load(StringIO.new(file))
+    streamed = nil
+    Xlsxrb.read(StringIO.new(file)) { |sheet| streamed = [sheet.comments.first, sheet.comment("A1"), sheet.load.comments.first] }
+    comment = Xlsxrb.load(StringIO.new(base)).sheet(0).comments.first
+    assert_equal("c", comment.text)
+    assert_equal([comment] * 6, [workbook.sheet(0).comments.first, workbook.sheet(0).comment("A1"), workbook.sheet(0)["A1"].comment, *streamed])
+    assert_equal(sheet_xml(base, "xl/comments1.xml"), sheet_xml(Xlsxrb.write(workbook), "xl/comments1.xml"))
+  end
+
   def test_the_runs_of_a_comment_keep_every_property_of_their_font
     base = Xlsxrb.write do |w|
       w.sheet("S") do |s|
