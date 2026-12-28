@@ -8214,6 +8214,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([6, other], [given.with(value: formula, formula: other).value, given.with(value: formula, formula: other).formula])
   end
 
+  test "a table takes the names of its columns, as the table of a builder does" do
+    table = Xlsxrb::Elements::Table.new(ref: "A1:C2", name: "Sales", columns: ["a", :b, { name: "c", id: 7 }])
+    assert_equal([[1, "a"], [2, "b"], [7, "c"]], table.columns.map { |column| [column.id, column.name] })
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
