@@ -68,7 +68,7 @@ module Xlsxrb
         ].freeze
       }.freeze
 
-      STRUCTURED_WORKBOOK_KEYS = %i[external_links theme
+      STRUCTURED_WORKBOOK_KEYS = %i[external_links theme workbook_attributes
                                     facade defined_names workbook_properties workbook_view calc_properties
                                     core_properties app_properties workbook_protection custom_properties].freeze
 

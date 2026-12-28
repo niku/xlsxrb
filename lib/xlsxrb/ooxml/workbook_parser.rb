@@ -9,6 +9,20 @@ module Xlsxrb
     # SAX-based parser for xl/workbook.xml.
     # Returns sheet list: [{ name:, sheet_id:, r_id: }, ...].
     class WorkbookParser
+      # The attributes that a file states and the value objects do not hold, by element. Xlsxrb.load keeps their
+      # texts, and a workbook writes them again. calcId and calcCompleted are left out: they tell Excel that the
+      # results of the formulas are up to date, which only the program that calculated them knows.
+      KEPT_ATTRIBUTES = {
+        "fileSharing" => %w[readOnlyRecommended userName reservationPassword algorithmName hashValue saltValue spinCount],
+        "workbookPr" => %w[
+          showObjects showBorderUnselectedTables promptedSolutions showInkAnnotation backupFile saveExternalLinkValues
+          hidePivotFieldList showPivotChartFilter allowRefreshQuery publishItems checkCompatibility autoCompressPictures
+        ],
+        "workbookView" => %w[visibility minimized showHorizontalScroll showVerticalScroll xWindow yWindow windowWidth windowHeight autoFilterDateGrouping],
+        "calcPr" => %w[calcMode refMode iterate iterateCount iterateDelta fullPrecision calcOnSave concurrentCalc concurrentManualCount forceFullCalc],
+        "fileRecoveryPr" => %w[autoRecover crashSave dataExtractLoad repairLoad]
+      }.transform_values { |names| names.map(&:-@).freeze }.freeze
+
       def self.parse(xml_string)
         parse_with_properties(xml_string)[:sheets]
       end
@@ -20,7 +34,7 @@ module Xlsxrb
             full_calc_on_load: nil, first_sheet: nil, show_sheet_tabs: nil,
             tab_ratio: nil, code_name: nil, filter_privacy: nil,
             default_theme_version: nil, refresh_all_connections: nil,
-            update_links: nil, workbook_protection: nil, external_references: []
+            update_links: nil, workbook_protection: nil, external_references: [], kept_attributes: {}
           }
         end
 
@@ -42,7 +56,8 @@ module Xlsxrb
           refresh_all_connections: listener.refresh_all_connections,
           update_links: listener.update_links,
           workbook_protection: listener.workbook_protection,
-          external_references: listener.external_references
+          external_references: listener.external_references,
+          kept_attributes: listener.kept_attributes
         }
       end
 
@@ -69,7 +84,7 @@ module Xlsxrb
         }.transform_values(&:freeze).freeze
         private_constant :WORKBOOK_PROTECTION_ATTRIBUTES
 
-        attr_reader :sheets, :date1904, :date1904_given, :defined_names, :active_tab, :full_calc_on_load, :first_sheet, :show_sheet_tabs, :tab_ratio, :code_name, :filter_privacy, :default_theme_version, :refresh_all_connections, :update_links, :workbook_protection, :external_references
+        attr_reader :sheets, :date1904, :date1904_given, :defined_names, :active_tab, :full_calc_on_load, :first_sheet, :show_sheet_tabs, :tab_ratio, :code_name, :filter_privacy, :default_theme_version, :refresh_all_connections, :update_links, :workbook_protection, :external_references, :kept_attributes
 
         def initialize
           @sheets = []
@@ -88,12 +103,18 @@ module Xlsxrb
           @update_links = nil
           @workbook_protection = nil
           @external_references = []
+          @kept_attributes = {}
           @in_defined_name = false
           @current_dn = nil
           @dn_text = +""
         end
 
         def start_element(_uri, localname, _qname, attrs)
+          # A file with several windows has a view for each of them. Only one is written, which is the first.
+          return if localname == "workbookView" && @kept_attributes.key?(localname)
+
+          names = KEPT_ATTRIBUTES[localname]
+          @kept_attributes[localname] ||= attrs.to_h.slice(*names) if names
           case localname
           when "sheet"
             name_attr = attrs["name"]

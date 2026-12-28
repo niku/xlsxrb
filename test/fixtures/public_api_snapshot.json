@@ -11387,7 +11387,7 @@
     "Xlsxrb::StreamWriter#defined_name": {
       "kind": "method",
       "signatures": [
-        "(String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void"
+        "(String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?comment: String?) -> void"
       ],
       "deprecated": false
     },
@@ -11655,7 +11655,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#defined_name": {
       "kind": "method",
       "signatures": [
-        "(String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?) -> void"
+        "(String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?, ?comment: String?) -> void"
       ],
       "deprecated": false
     },
@@ -13138,7 +13138,7 @@
     "Xlsxrb::WorkbookBuilder#defined_name": {
       "kind": "method",
       "signatures": [
-        "(String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void"
+        "(String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?comment: String?) -> void"
       ],
       "deprecated": false
     },
@@ -13399,7 +13399,7 @@
     "Xlsxrb::WorksheetBuilder#defined_name": {
       "kind": "method",
       "signatures": [
-        "(String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?) -> void"
+        "(String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?, ?comment: String?) -> void"
       ],
       "deprecated": false
     },

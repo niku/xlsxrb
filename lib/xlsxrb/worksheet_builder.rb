@@ -1276,10 +1276,11 @@ module Xlsxrb
     # @param range [String, Symbol, nil] Cell range reference (e.g. "A1:A10").
     # @param sheet [String, nil] Reference sheet name (defaults to current sheet).
     # @param scope [String, Symbol, nil] Scope identifier (:workbook or sheet name).
+    # @param comment [String, nil] Comment that Excel shows for the name in its Name Manager.
     # @return [void]
     # @api public
-    #: (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?) -> void
-    def defined_name(name, value = nil, hidden: false, columns: nil, rows: nil, range: nil, sheet: nil, scope: nil)
+    #: (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?, ?comment: String?) -> void
+    def defined_name(name, value = nil, hidden: false, columns: nil, rows: nil, range: nil, sheet: nil, scope: nil, comment: nil)
       check_open!
       local_sheet = DslHelpers.resolve_defined_name_scope(scope, current_sheet: @name)
       name = Ooxml::Utils.utf8_text(name.to_s) if name.is_a?(String) || name.is_a?(Symbol)
@@ -1287,11 +1288,13 @@ module Xlsxrb
         DslHelpers.validate_defined_name!(name)
         DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)
       end
-      DslHelpers.check_option_types(:defined_name, { hidden: hidden, sheet: sheet })
+      DslHelpers.check_option_types(:defined_name, { hidden: hidden, sheet: sheet, comment: comment })
       normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: sheet, columns: columns, rows: rows, range: range, default_sheet: @name)
       ExcelInput.check_formulas("the defined name #{name}", normalized_val, :name) if @strict_excel_mode
+      ExcelInput.check_length("The comment of the defined name #{name}", :name_comment, comment) if @strict_excel_mode
       entry = { name: name, value: normalized_val, hidden: hidden }
       entry[:local_sheet_name] = local_sheet if local_sheet
+      entry[:comment] = Ooxml::Utils.utf8_text(comment.to_s) if comment
       @defined_names << entry
     end
 

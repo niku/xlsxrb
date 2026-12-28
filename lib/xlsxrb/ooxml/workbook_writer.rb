@@ -33,13 +33,13 @@ module Xlsxrb
       def self.write(target, sheets:, shared_strings: [], shared_strings_index: nil, styles: nil,
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
-                     workbook_view: nil, calc_properties: nil, external_links: nil, theme: nil,
+                     workbook_view: nil, calc_properties: nil, external_links: nil, theme: nil, workbook_attributes: nil,
                      compression_level: DEFAULT_COMPRESSION_LEVEL)
         writer = new(sheets: sheets, shared_strings: shared_strings, shared_strings_index: shared_strings_index, styles: styles,
                      defined_names: defined_names, core_properties: core_properties,
                      app_properties: app_properties, custom_properties: custom_properties,
                      workbook_protection: workbook_protection, workbook_properties: workbook_properties,
-                     workbook_view: workbook_view, calc_properties: calc_properties, external_links: external_links, theme: theme,
+                     workbook_view: workbook_view, calc_properties: calc_properties, external_links: external_links, theme: theme, workbook_attributes: workbook_attributes,
                      compression_level: compression_level)
         writer.write_to(target)
       end
@@ -75,7 +75,7 @@ module Xlsxrb
       def initialize(sheets:, shared_strings: [], shared_strings_index: nil, styles: nil,
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
-                     workbook_view: nil, calc_properties: nil, external_links: nil, theme: nil,
+                     workbook_view: nil, calc_properties: nil, external_links: nil, theme: nil, workbook_attributes: nil,
                      compression_level: DEFAULT_COMPRESSION_LEVEL)
         @sheets = sheets
         @shared_strings = shared_strings || []
@@ -92,6 +92,8 @@ module Xlsxrb
         @calc_properties = calc_properties.is_a?(Elements::MetadataRecord) ? calc_properties.to_h : (calc_properties || {})
         @external_links = external_links || [] # The links to other workbooks that Xlsxrb.load kept.
         @theme = theme # The theme that Xlsxrb.load kept.
+        # The attributes of workbook.xml that Xlsxrb.load kept, by element.
+        @workbook_attributes = Hash.new { {} }.merge!(workbook_attributes || {})
         @compression_level = compression_level || DEFAULT_COMPRESSION_LEVEL
         @drawing_count = 0
         @chart_count = 0
@@ -779,8 +781,10 @@ module Xlsxrb
                      "xmlns:r": DOC_REL
                    })
 
+        b.empty_tag("fileSharing", @workbook_attributes["fileSharing"]) if @workbook_attributes.key?("fileSharing")
+
         # Workbook properties
-        if @workbook_properties && !@workbook_properties.empty?
+        if (@workbook_properties && !@workbook_properties.empty?) || @workbook_attributes.key?("workbookPr")
           attrs = {}
           attrs[:date1904] = boolean_text(@workbook_properties[:date1904]) unless @workbook_properties[:date1904].nil?
           attrs[:defaultThemeVersion] = @workbook_properties[:default_theme_version].to_s if @workbook_properties[:default_theme_version]
@@ -788,6 +792,7 @@ module Xlsxrb
           attrs[:filterPrivacy] = boolean_text(@workbook_properties[:filter_privacy]) unless @workbook_properties[:filter_privacy].nil?
           attrs[:updateLinks] = Elements::Enums.to_xml(:update_links, @workbook_properties[:update_links]) if @workbook_properties[:update_links]
           attrs[:refreshAllConnections] = boolean_text(@workbook_properties[:refresh_all_connections]) unless @workbook_properties[:refresh_all_connections].nil?
+          attrs.merge!(@workbook_attributes["workbookPr"])
           b.empty_tag("workbookPr", attrs) unless attrs.empty?
         end
 
@@ -827,13 +832,14 @@ module Xlsxrb
 
         emit_active_tab = !@workbook_view[:active_sheet_index].nil? || active_tab_idx&.positive?
 
-        has_book_views = emit_active_tab || first_sheet_idx || !show_sheet_tabs.nil? || tab_ratio
+        has_book_views = emit_active_tab || first_sheet_idx || !show_sheet_tabs.nil? || tab_ratio || @workbook_attributes.key?("workbookView")
         if has_book_views
           bv_attrs = {}
           bv_attrs[:activeTab] = active_tab_idx.to_s if emit_active_tab
           bv_attrs[:firstSheet] = first_sheet_idx.to_s if first_sheet_idx
           bv_attrs[:showSheetTabs] = show_sheet_tabs ? "1" : "0" unless show_sheet_tabs.nil?
           bv_attrs[:tabRatio] = tab_ratio.to_s if tab_ratio
+          bv_attrs.merge!(@workbook_attributes["workbookView"])
           b.open_tag("bookViews")
           b.empty_tag("workbookView", bv_attrs)
           b.close_tag("bookViews")
@@ -867,6 +873,7 @@ module Xlsxrb
           @defined_names.each do |dn|
             dn = dn.to_h if dn.is_a?(Elements::MetadataRecord)
             dn_attrs = { name: dn[:name] }
+            dn_attrs[:comment] = dn[:comment].to_s if dn[:comment]
             local_id = dn[:local_sheet_id]
             target_name = (dn[:sheet] || dn[:local_sheet_name])&.to_s
             if !local_id && target_name
@@ -882,7 +889,10 @@ module Xlsxrb
         end
 
         # Calculation properties: ask Excel to recalculate every formula when the file is opened
-        b.empty_tag("calcPr", { fullCalcOnLoad: boolean_text(@calc_properties[:full_calc_on_load]) }) unless @calc_properties[:full_calc_on_load].nil?
+        calc_attrs = {}
+        calc_attrs[:fullCalcOnLoad] = boolean_text(@calc_properties[:full_calc_on_load]) unless @calc_properties[:full_calc_on_load].nil?
+        calc_attrs.merge!(@workbook_attributes["calcPr"])
+        b.empty_tag("calcPr", calc_attrs) unless calc_attrs.empty?
 
         # Pivot caches
         if total_pivots.positive?
@@ -896,6 +906,7 @@ module Xlsxrb
           b.close_tag("pivotCaches")
         end
 
+        b.empty_tag("fileRecoveryPr", @workbook_attributes["fileRecoveryPr"]) if @workbook_attributes.key?("fileRecoveryPr")
         b.close_tag("workbook")
         io.string
       end

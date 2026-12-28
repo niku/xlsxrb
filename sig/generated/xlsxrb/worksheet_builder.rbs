@@ -598,10 +598,11 @@ module Xlsxrb
     # @param range [String, Symbol, nil] Cell range reference (e.g. "A1:A10").
     # @param sheet [String, nil] Reference sheet name (defaults to current sheet).
     # @param scope [String, Symbol, nil] Scope identifier (:workbook or sheet name).
+    # @param comment [String, nil] Comment that Excel shows for the name in its Name Manager.
     # @return [void]
     # @api public
-    # : (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?) -> void
-    def defined_name: (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?) -> void
+    # : (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?, ?comment: String?) -> void
+    def defined_name: (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?, ?comment: String?) -> void
 
     # Returns the print area for the worksheet, or nil if none.
     #

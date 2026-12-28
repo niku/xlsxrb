@@ -1150,6 +1150,52 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["theme/theme1.xml"], relationships.filter_map { |entry| entry[:target] if entry[:type].end_with?("/theme") })
   end
 
+  test "load keeps the settings of a workbook that it has no attribute for, and write writes them" do
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }
+    settings = '<fileSharing readOnlyRecommended="1" userName="A &amp; B" other="1"/><workbookPr showObjects="placeholders" backupFile="1" codeName="Book"/>' \
+               '<bookViews><workbookView xWindow="-5" windowWidth="20000" tabRatio="300" activeTab="0"/><workbookView xWindow="7" minimized="1" tabRatio="100" activeTab="3"/></bookViews>'
+    calculation = '<calcPr calcId="191029" calcMode="manual" iterate="1" iterateCount="7" fullPrecision="0" fullCalcOnLoad="1"/>'
+    file = rewrite_entry(file, "xl/workbook.xml") do |xml|
+      xml.sub(/<workbookPr[^>]*>/, "").sub("<sheets>") { "#{settings}<sheets>" }.sub("</sheets>") { "</sheets>#{calculation}<fileRecoveryPr autoRecover=\"0\"/>" }
+    end
+    loaded = Xlsxrb.load(StringIO.new(file))
+    assert_equal([300, 0, "Book", true], [loaded.workbook_view.tab_ratio, loaded.workbook_view.active_sheet_index, loaded.workbook_properties.code_name, loaded.calculation_properties.full_calculation_on_load?])
+
+    xml = read_part(Xlsxrb.write(loaded), "xl/workbook.xml")
+    ['<fileSharing readOnlyRecommended="1" userName="A &amp; B"/><workbookPr codeName="Book" showObjects="placeholders" backupFile="1"/>',
+     '<bookViews><workbookView activeTab="0" tabRatio="300" xWindow="-5" windowWidth="20000"/></bookViews>',
+     '<calcPr fullCalcOnLoad="1" calcMode="manual" iterate="1" iterateCount="7" fullPrecision="0"/><fileRecoveryPr autoRecover="0"/></workbook>'].each { |part| assert_include(xml, part) }
+    assert_equal(loaded.unmapped_data, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))).unmapped_data)
+
+    plain = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }))
+    assert_nil(plain.unmapped_data[:workbook_attributes])
+    assert_not_match(/fileSharing|workbookView|calcPr|fileRecoveryPr/, read_part(Xlsxrb.write(plain), "xl/workbook.xml"))
+  end
+
+  test "a defined name has a comment" do
+    definition = lambda do |w|
+      w.defined_name("Rate", "=0.1", comment: "A \"rate\" < 1")
+      w.sheet("S") do |s|
+        s.defined_name("First", "A1", comment: 12)
+        s.row([1])
+      end
+    end
+    built = Xlsxrb.build { |w| capture_warnings { definition.call(w) } }
+    streamed = Xlsxrb.write { |w| capture_warnings { definition.call(w) } }
+    [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))), Xlsxrb.load(StringIO.new(streamed))].each do |workbook|
+      assert_equal(["A \"rate\" < 1", "12"], workbook.defined_names.map(&:comment))
+    end
+    assert_include(read_part(streamed, "xl/workbook.xml"), 'comment="A &quot;rate&quot; &lt; 1"')
+
+    too_long = ["The comment of the defined name Rate has 256 characters, more than 255."]
+    { "é" * 255 => [], "c" * 256 => too_long }.each do |comment, notes|
+      assert_equal(notes, workbook_notes { |w| w.defined_name("Rate", "=0.1", comment: comment) })
+      assert_equal(notes, sheet_notes { |s| s.defined_name("Rate", "=0.1", comment: comment) })
+    end
+    long = built.with(defined_names: [{ name: "Rate", value: "0.1", comment: "c" * 256 }])
+    assert_match(/The comment of the defined name Rate has 256 characters/, long.errors.first.to_s)
+  end
+
   test "a theme is kept without the pictures that are not in the file" do
     type = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
     relations = [["image", "../media/a.png"], ["image", "/xl/media/b.PNG"], ["image", "gone.png"], ["image", "../media/c"], ["other", "../media/a.png"], ["image", "https://example.com/a.png"]]

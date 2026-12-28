@@ -5,6 +5,11 @@ module Xlsxrb
     # SAX-based parser for xl/workbook.xml.
     # Returns sheet list: [{ name:, sheet_id:, r_id: }, ...].
     class WorkbookParser
+      # The attributes that a file states and the value objects do not hold, by element. Xlsxrb.load keeps their
+      # texts, and a workbook writes them again. calcId and calcCompleted are left out: they tell Excel that the
+      # results of the formulas are up to date, which only the program that calculated them knows.
+      KEPT_ATTRIBUTES: untyped
+
       def self.parse: (untyped xml_string) -> untyped
 
       def self.parse_with_properties: (untyped xml_string) -> untyped
@@ -46,6 +51,8 @@ module Xlsxrb
         attr_reader workbook_protection: untyped
 
         attr_reader external_references: untyped
+
+        attr_reader kept_attributes: untyped
 
         def initialize: () -> untyped
 

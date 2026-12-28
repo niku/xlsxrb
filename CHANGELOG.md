@@ -22,6 +22,7 @@
 - `Xlsxrb.format_value` and `Cell#formatted_value` take the number of a built-in format, as a style does: `Xlsxrb.format_value(0.5, 10)` is `"50.00%"`. Another value that is no format code warns.
 - - `chart` and `shape` take `width_emu:` and `height_emu:`, a size in English Metric Units in place of `to_column:` and `to_row:`, as `image` does. `Elements::Chart` and `Elements::Shape` have both as attributes.
 - `page_setup` takes `cell_errors:` (`:displayed`, `:blank`, `:dash`, or `:na`), which is how cells with an error are printed, and `paper_width:` and `paper_height:`, lengths with a unit such as `"210mm"` for a paper without a size code.
+- `defined_name` takes `comment:`, the text that Excel shows for the name in its Name Manager. One of more than 255 characters, with which Excel does not open the file, warns.
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.
@@ -174,6 +175,8 @@
 - Images, charts, and shapes that a file anchors to one cell with a size, as openpyxl and Google Sheets write them, keep their place and size when a loaded workbook is written. They were written with an end at A1, before their start, and Excel did not open such a file or drew them in another size.
 - - `Xlsxrb.load` keeps the theme of a workbook, and `Xlsxrb.write` writes it. The colors and the fonts that a file takes from its theme changed to those of the theme Excel uses for a file without one.
 - Read a sheet whose page setup states how cell errors are printed or the size of the paper, or whose protected range has `securityDescriptor` elements; `Xlsxrb.load` raised `ArgumentError` ("unknown keyword") for such a file. They are held as `PageSetup#cell_errors`, `#paper_width`, and `#paper_height`, and as `ProtectedRange#security_descriptors`, and written again.
+- Keep the settings of a workbook that the value objects do not name when it is loaded and written: the calculation mode, iteration, and precision, the window and its scroll bars, the read-only recommendation and write reservation (`fileSharing`), and the options of `workbookPr` and `fileRecoveryPr`. They were left out of the new file, so a workbook with manual or iterative calculation was calculated differently. Of a workbook with several windows, the first is read; the values of all of them were mixed before.
+- Write the comment of a defined name. `DefinedName#comment` was read and left out of the file.
 
 ## [0.3.6] - 2026-12-28
 

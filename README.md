@@ -144,7 +144,7 @@ puts sheet.page_setup.orientation
 puts sheet.hyperlinks["B2"].url
 ```
 
-`Xlsxrb.write(workbook)` writes a new file from this model. A part of the loaded file that the model does not hold is not in the new file, and there is no warning for it: macros (`vbaProject.bin`), chart sheets, data connections, slicers, controls and embedded objects, custom XML, and printer settings. The theme, with its colors and fonts, and the links that formulas have to other workbooks are kept. Keep the original file when it may hold any of these parts.
+`Xlsxrb.write(workbook)` writes a new file from this model. A part of the loaded file that the model does not hold is not in the new file, and there is no warning for it: macros (`vbaProject.bin`), chart sheets, data connections, slicers, controls and embedded objects, custom XML, and printer settings. The theme, with its colors and fonts, the calculation and window settings, and the links that formulas have to other workbooks are kept. Keep the original file when it may hold any of these parts.
 
 ### In-Memory Build (Document Creation)
 

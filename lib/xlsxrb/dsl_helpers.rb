@@ -7792,7 +7792,7 @@ module Xlsxrb
       comment: { text: %i[text number].freeze, author: :text, visible: :boolean }.freeze,
       hyperlink: { url: :text, **option_typed.call(%i[text number].freeze, :display, :tooltip, :location) }.freeze,
       threaded_comment: { text: %i[text number].freeze, **option_typed.call(:string, :author, :author_id, :provider_id, :parent_id), resolved: :boolean }.freeze,
-      defined_name: { hidden: :boolean, sheet: :text }.freeze,
+      defined_name: { hidden: :boolean, sheet: :text, comment: %i[text number].freeze }.freeze,
       cell_style: {
         **option_typed.call(:boolean, :hidden, :custom_builtin), builtin_id: Elements::AttributeTypes::UNSIGNED_INT, i_level: Elements::AttributeTypes::OUTLINE_LEVEL
       }.freeze,

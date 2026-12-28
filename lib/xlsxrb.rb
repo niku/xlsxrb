@@ -978,7 +978,8 @@ module Xlsxrb
   # The workbook does not hold every part of the file: macros, chart sheets,
   # data connections, slicers, controls and embedded objects, custom XML, and printer settings are
   # left out without a warning, and are not in a file that {Xlsxrb.write} makes from the workbook.
-  # The theme and the links that formulas have to other workbooks are kept, in {Elements::Workbook#unmapped_data}.
+  # The theme, the settings of the workbook that have no attribute here, and the links that formulas have to
+  # other workbooks are kept, in {Elements::Workbook#unmapped_data}.
   #
   # @example
   #   wb = Xlsxrb.load("report.xlsx")
@@ -1095,6 +1096,8 @@ module Xlsxrb
       wb_unmapped[:external_links] = external_links unless external_links.empty?
       theme = read_theme(zip_reader, wb_rels[:entries], wb_dir)
       wb_unmapped[:theme] = theme if theme
+      kept_attributes = wb_parsed[:kept_attributes].reject { |_, attributes| attributes.empty? }
+      wb_unmapped[:workbook_attributes] = kept_attributes unless kept_attributes.empty?
 
       wb_props = {}
       # The date system is reported when the file states it, false as well as true.
@@ -1484,6 +1487,7 @@ module Xlsxrb
     defined_names = nil if defined_names.empty?
     external_links = workbook.unmapped_data[:external_links]
     theme = workbook.unmapped_data[:theme]
+    workbook_attributes = workbook.unmapped_data[:workbook_attributes]
 
     if password
       buf = StringIO.new
@@ -1504,6 +1508,7 @@ module Xlsxrb
         calc_properties: wb_calc,
         external_links: external_links,
         theme: theme,
+        workbook_attributes: workbook_attributes,
         compression_level: compression_level
       )
       encrypted_bytes = Ooxml::Crypto.encrypt(buf.string.b, password, mode: write_encryption_mode(encryption_mode))
@@ -1531,6 +1536,7 @@ module Xlsxrb
           calc_properties: wb_calc,
           external_links: external_links,
           theme: theme,
+          workbook_attributes: workbook_attributes,
           compression_level: compression_level
         )
       end
@@ -1551,6 +1557,7 @@ module Xlsxrb
         calc_properties: wb_calc,
         external_links: external_links,
         theme: theme,
+        workbook_attributes: workbook_attributes,
         compression_level: compression_level
       )
     end

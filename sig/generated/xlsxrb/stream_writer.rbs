@@ -732,10 +732,11 @@ module Xlsxrb
       # @param range [String, Symbol, nil] Cell range reference.
       # @param sheet [String, nil] Reference sheet name (defaults to current sheet).
       # @param scope [String, Symbol, nil] Scope identifier (:workbook or sheet name).
+      # @param comment [String, nil] Comment that Excel shows for the name in its Name Manager.
       # @return [void]
       # @api public
-      # : (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?) -> void
-      def defined_name: (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?) -> void
+      # : (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?, ?comment: String?) -> void
+      def defined_name: (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?, ?comment: String?) -> void
 
       # Configures or queries freeze panes (<pane state="frozen">).
       #
@@ -1410,10 +1411,11 @@ module Xlsxrb
     # @param columns [Integer, String, nil] Column index or letter for coordinate-based reference.
     # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference.
     # @param range [String, Symbol, nil] Cell range reference.
+    # @param comment [String, nil] Comment that Excel shows for the name in its Name Manager.
     # @return [void]
     # @api public
-    # : (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void
-    def defined_name: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void
+    # : (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?comment: String?) -> void
+    def defined_name: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?comment: String?) -> void
 
     # Returns workbook-level defined names.
     #
@@ -1669,8 +1671,8 @@ module Xlsxrb
     def _sheet_sheet_calc_properties=: (untyped spec) -> untyped
 
     # Adds a defined name. +reference+ holds what {DslHelpers.normalize_defined_name_value} takes.
-    # : (untyped name, untyped value, String? local_sheet, untyped hidden, **untyped reference) -> void
-    def add_defined_name: (untyped name, untyped value, String? local_sheet, untyped hidden, **untyped reference) -> void
+    # : (untyped name, untyped value, String? local_sheet, untyped hidden, untyped comment, **untyped reference) -> void
+    def add_defined_name: (untyped name, untyped value, String? local_sheet, untyped hidden, untyped comment, **untyped reference) -> void
 
     # Raises ArgumentError for any cell style name that has not been defined.
     # : (untyped cell_styles) -> void

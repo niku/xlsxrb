@@ -13,7 +13,7 @@ module Xlsxrb
     LIMITS = {
       formula: 8192, header_footer: 255, tooltip: 255,
       prompt: 255, prompt_title: 255, error: 255, error_title: 255, font_name: 31, comment: 32_767,
-      code_name: 31, protected_range: 255, table_column: 255, table_label: 32_767
+      code_name: 31, protected_range: 255, table_column: 255, name_comment: 255, table_label: 32_767
     }.freeze
     # Up to this many bytes a formula is within its length also with the prefixes of its functions.
     SHORT_FORMULA = 250
@@ -151,7 +151,10 @@ module Xlsxrb
       # Checks the names, the number formats, and the indexes of formats of a workbook.
       #: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Elements::Styles? styles) -> void
       def check_book(sheets, defined_names, styles)
-        defined_names.each { |defined| check_formulas("the defined name #{defined.name}", defined.value, :name) }
+        defined_names.each do |defined|
+          check_formulas("the defined name #{defined.name}", defined.value, :name)
+          check_length("The comment of the defined name #{defined.name}", :name_comment, defined.comment)
+        end
         styles&.fonts&.each { |font| check_font_name(font.name) }
         styles&.number_formats&.each_value { |code| refuse("The number format #{shown(code)}", number_format_problem(code)) }
         indexes = sheets.flat_map { |sheet| format_indexes(rules: sheet.conditional_formats, tables: sheet.tables, filters: sheet.filter_columns, sort_state: sheet.sort_state) }
