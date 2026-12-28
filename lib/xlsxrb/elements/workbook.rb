@@ -783,6 +783,13 @@ module Xlsxrb
           end
           validate_optional_ref_into(sheet.auto_filter, :range, "auto_filter", at, errs)
           validate_optional_ref_into(sheet.print_area, :print_area, "print_area", at, errs)
+          columns = sheet.filter_columns.keys
+          bounds = DslHelpers.parse_merge_bounds(sheet.auto_filter.to_s)
+          if sheet.auto_filter.nil?
+            errs << error("filter_columns are given without an auto_filter, and are not written", **at) if columns.any?
+          elsif bounds
+            columns.each { |column| errs << error("filter_columns #{column} is beside the auto_filter #{sheet.auto_filter}, and filters nothing", **at) if column.is_a?(Integer) && column > bounds[3] - bounds[1] }
+          end
           { freeze_pane: %i[row column], split_pane: %i[y_split x_split] }.each do |name, sizes|
             pane = sheet.public_send(name).to_h
             sizes.each do |size|

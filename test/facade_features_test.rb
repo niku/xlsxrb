@@ -9221,6 +9221,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(capture_warnings { assert_equal("B!$A$1", found.call("Loc", sheet: "Zed")) }, 'defined_name takes the name or the index of a sheet of the workbook as sheet:, got "Zed"')
   end
 
+  test "errors tells of filter columns that are not written or filter nothing" do
+    bytes = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.auto_filter = "A1:B2"
+        s.filter_column(1, ["x"])
+        s.row(%w[a b])
+      end
+    end
+    workbook = Xlsxrb.load(StringIO.new(bytes))
+    errors = ->(**changes) { workbook.with(sheets: [workbook[0].with(**changes)]).errors.map(&:message) }
+    assert_equal([[], []], [errors.call, errors.call(auto_filter: nil, filter_columns: {})])
+    assert_equal(["filter_columns are given without an auto_filter, and are not written"], errors.call(auto_filter: nil))
+    assert_equal(["filter_columns 1 is beside the auto_filter B1:B3, and filters nothing"], errors.call(auto_filter: "B1:B3"))
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
