@@ -5185,6 +5185,22 @@ class WriterTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "3D bubbles are a setting of each bubble series, and of no other one" do
+    written = lambda do |**options|
+      Tempfile.create(["bubble3d", ".xlsx"]) do |file|
+        writer = Xlsxrb::Ooxml::Writer.new
+        writer.set_cell("A1", 1)
+        writer.add_chart(series: [{ val_ref: "Sheet1!$A$1" }, { val_ref: "Sheet1!$A$1", bubble_size_ref: "Sheet1!$A$1" }], **options)
+        writer.write(file.path)
+        read_xml_from_xlsx(file.path, "xl/charts/chart1.xml").scan(%r{<c:bubble3D[^>]*/>(?=</c:ser>)|<c:bubble3D[^>]*>})
+      end
+    end
+    assert_equal(['<c:bubble3D val="1"/>'] * 2, written.call(type: :bubble, bubble_3d: true))
+    assert_equal(['<c:bubble3D val="0"/>'] * 2, written.call(type: :bubble, bubble_3d: false))
+    assert_equal([], written.call(type: :bubble))
+    assert_equal([], written.call(type: :column, bubble_3d: true))
+  end
+
   test "emits bubble chart properties" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
@@ -5195,8 +5211,8 @@ class WriterTest < Test::Unit::TestCase
     xlsx_path = File.join(Dir.tmpdir, "bubble_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
-    assert_match(%r{<c:bubble3D val="1"/>}, xml)
-    assert_match(%r{<c:bubbleScale val="200"/>}, xml)
+    # Excel does not open a file with bubble3D next to bubbleScale, where the schema has it too.
+    assert_match(%r{<c:bubble3D val="1"/></c:ser><c:bubbleScale val="200"/>}, xml)
     assert_match(%r{<c:showNegBubbles val="0"/>}, xml)
     assert_match(%r{<c:sizeRepresents val="w"/>}, xml)
   ensure

@@ -6985,6 +6985,21 @@ class ReaderTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
+  test "reads the 3D bubbles of a chart from its first series" do
+    read = lambda do |*values|
+      series = values.map { |value| "<c:ser><c:idx val=\"0\"/>#{"<c:bubble3D val=\"#{value}\"/>" if value}</c:ser>" }.join
+      listener = Xlsxrb::Ooxml::Reader::ChartTypeListener.new
+      parser = Xlsxrb::Ooxml::XmlParser.sax2_parser("<c:chartSpace xmlns:c=\"c\"><c:chart><c:plotArea><c:bubbleChart>#{series}</c:bubbleChart></c:plotArea></c:chart></c:chartSpace>")
+      parser.listen(listener)
+      parser.parse
+      listener.bubble_3d
+    end
+    assert_equal(true, read.call(1, 0))
+    assert_equal(false, read.call(0, 1))
+    assert_equal(true, read.call(nil, 1))
+    assert_nil(read.call(nil))
+  end
+
   test "round-trips bubble chart properties" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-roundtrip", ".xlsx"])
     xlsx_path = xlsx_tempfile.path

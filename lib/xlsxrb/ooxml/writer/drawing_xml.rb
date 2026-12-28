@@ -1394,7 +1394,6 @@ module Xlsxrb
             xml.empty_tag("c:gapDepth", { val: chart[:gap_depth] }) if chart[:gap_depth]
             xml.empty_tag("c:overlap", { val: chart[:overlap] }) if chart[:overlap]
             xml.empty_tag("c:shape", { val: Elements::Enums.to_xml(:chart_bar_shape, chart[:bar_shape]) }) if chart[:bar_shape]
-            xml.empty_tag("c:bubble3D", { val: chart[:bubble_3d] ? 1 : 0 }) unless chart[:bubble_3d].nil?
             xml.empty_tag("c:bubbleScale", { val: chart[:bubble_scale] }) if chart[:bubble_scale]
             xml.empty_tag("c:showNegBubbles", { val: chart[:show_neg_bubbles] ? 1 : 0 }) unless chart[:show_neg_bubbles].nil?
             xml.empty_tag("c:sizeRepresents", { val: Elements::Enums.to_xml(:chart_size_represents, chart[:size_represents]) }) if chart[:size_represents]
@@ -1484,6 +1483,8 @@ module Xlsxrb
                 end
               end
             end
+            # Excel does not open a file with this element of the chart itself, which the schema has too.
+            xml.empty_tag("c:bubble3D", { val: chart[:bubble_3d] ? 1 : 0 }) if g_type == "bubbleChart" && !chart[:bubble_3d].nil?
             xml.empty_tag("c:smooth", { val: ser[:smooth] ? 1 : 0 }) unless ser[:smooth].nil?
             xml.empty_tag("c:shape", { val: Elements::Enums.to_xml(:chart_bar_shape, ser[:shape]) }) if ser[:shape]
           end

@@ -1631,7 +1631,8 @@ module Xlsxrb
           when "bubble3D"
             if @inside_dpt && @current_dpt && attributes["val"]
               @current_dpt[:bubble_3d] = attributes["val"] == "1"
-            elsif attributes["val"] && !@inside_ser
+            elsif attributes["val"] && @bubble_3d.nil?
+              # Each series has its own; the chart holds the one of the first.
               @bubble_3d = attributes["val"] == "1"
             end
           when "bubbleScale"
