@@ -529,6 +529,8 @@ module Xlsxrb
         entry[:alignment] = alignment if alignment
         entry[:protection] = protection if protection
         held = @cell_style_names.index { |style| style[:name].casecmp?(name) }
+        other = held && @cell_style_names[held][:name]
+        DslHelpers.warn_unwritten_value("The cell_style #{name.inspect} replaces #{other.inspect}, as Excel has one style of a name whatever its case; give it a name of its own") if other && other != name && !name.casecmp?("Normal")
         xf_id = held ? @cell_style_names[held][:xf_id] : @cell_style_xfs.size
         @cell_style_xfs[xf_id] = entry
         cs = { name: name, xf_id: xf_id }

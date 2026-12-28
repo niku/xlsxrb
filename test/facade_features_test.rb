@@ -9158,6 +9158,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(workbook.core_properties.title, Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook))).core_properties.title)
   end
 
+  test "a named style whose name differs from another only by its case warns" do
+    define = lambda do |w|
+      w.cell_style("Good", bold: true)
+      w.cell_style("good", italic: true)
+      w.cell_style("normal", bold: true)
+      w.sheet("S") { |s| s.row([1], row_style: "good") }
+    end
+    { build: -> { Xlsxrb.build(&define) }, write: -> { Xlsxrb.write(&define) } }.each do |name, call|
+      warnings = capture_warnings { call.call }
+      assert_include(warnings, 'The cell_style "good" replaces "Good", as Excel has one style of a name whatever its case', name.to_s)
+      assert_not_include(warnings, '"normal"')
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
