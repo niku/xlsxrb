@@ -4255,6 +4255,7 @@ module Xlsxrb
       def initialize(id: nil, name: nil, type: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, options: nil, **extra)
         given = (options || {}).merge(extra)
         opts = DslHelpers.held_shape_keywords(given, "Elements::Shape")
+        opts = opts.merge(edit_as: Enums.from_xml(:edit_as, opts[:edit_as])) if opts[:edit_as]
         @id = id
         @name = name
         @type = type

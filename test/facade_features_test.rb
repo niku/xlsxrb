@@ -3609,6 +3609,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the edit_as of a loaded shape is the Symbol that a shape takes" do
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(edit_as: :one_cell) } }
+    shape = Xlsxrb.load(StringIO.new(bytes)).sheet("S").shapes[0]
+    assert_equal(:one_cell, shape.to_h[:edit_as])
+  end
+
   test "a built table has the names that it is written with" do
     [{}, { name: "T" }, { display_name: "D" }, { name: "T", display_name: "D" }].zip([%w[Table2 Table2], %w[T T], %w[Table2 D], %w[T D]]).each do |options, names|
       built = Xlsxrb.build do |w|

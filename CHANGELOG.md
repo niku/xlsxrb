@@ -79,6 +79,7 @@
 - A table without a style, which Excel shows as "None", is written without one after it is loaded. It was written with `TableStyleMedium2`. `style_info: false` makes such a table; it was not looked at.
 - A table without `name:` has the name that it is written with, such as "Table1", in the workbook that `Xlsxrb.build` returns. It was `nil` there, and "Table1" after loading.
 - A flag that a file writes as `true` or `false` is read as one written as `1` or `0`, and a flag of a chart without a value, such as `<c:smooth/>`, is read as true. Most flags of tables, pivot tables, conditional formats, data validations, sheet views, charts, and drawings were read only from the digits. The schema allows all of these forms, and Excel reads them.
+- The `edit_as:` of a loaded shape is a Symbol, such as `:one_cell`, as `shape` takes it and as a loaded image and chart have it. It was the String of the file, `"oneCell"`.
 
 ## [0.3.6] - 2026-12-28
 
