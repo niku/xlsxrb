@@ -1305,14 +1305,15 @@ module Xlsxrb
             dxf_id = if @styles.respond_to?(:differential_formats)
                        # The stylesheet of the workbook is not changed: a format it lacks is kept here and written after its own.
                        target = dxf.is_a?(Elements::DifferentialFormat) ? dxf : Elements::DifferentialFormat.new(**dxf)
-                       known = @styles.differential_formats + @added_dxfs
-                       known.index(target) || begin
+                       places = @dxf_places ||= dxf_places(@styles.differential_formats)
+                       places[target] ||= begin
                          @added_dxfs << target
-                         known.size
+                         @styles.differential_formats.size + @added_dxfs.size - 1
                        end
                      else
                        @styles[:dxfs] ||= []
-                       @styles[:dxfs].index(dxf) || begin
+                       places = @dxf_places ||= dxf_places(@styles[:dxfs])
+                       places[dxf] ||= begin
                          @styles[:dxfs] << dxf
                          @styles[:dxfs].size - 1
                        end
@@ -1321,6 +1322,12 @@ module Xlsxrb
             normalized
           end
         end
+      end
+
+      # Returns the first place of each differential format in the list.
+      #: (Array[untyped] formats) -> Hash[untyped, Integer]
+      def dxf_places(formats)
+        formats.each_with_index.with_object({}) { |(format, index), places| places[format] ||= index }
       end
 
       def extract_dxf_from_rule!(rule)

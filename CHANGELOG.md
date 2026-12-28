@@ -35,6 +35,7 @@
 - A text with bytes that are no characters raises `ArgumentError` with the text, as a cell does. The message was "invalid byte sequence in UTF-8", and `Xlsxrb.formula` raised `Encoding::CompatibilityError`.
 - Reading a sheet with 200,000 cells of a shared formula takes 30% less time.
 - `Worksheet#[]`, `#formatted_value`, and `#row_at` find a cell or a row without going through the whole sheet. `sheet["A1"]` collected every cell of the sheet on each call, so reading a sheet cell by cell took time proportional to the square of its size.
+- Thousands of conditional formats with their own colors, custom properties, protected ranges, authors of threaded comments, or sheets with a print area are written in time proportional to their number. Each one was compared with all the ones before it, so 1,000 sheets with a print area took 4 seconds.
 
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.

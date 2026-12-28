@@ -105,7 +105,9 @@ module Xlsxrb
         @comments_data = { "Sheet1" => [] }
         @threaded_comments_data = { "Sheet1" => [] }
         @threaded_comment_count = 0
-        @persons_data = []
+        @persons_data = [] #: Array[Hash[Symbol, untyped]]
+        @persons_by_id = {} #: Hash[String, Hash[Symbol, untyped]]
+        @persons_by_name = {} #: Hash[String, Array[Hash[Symbol, untyped]]]
         @pivot_tables_data = { "Sheet1" => [] }
         @extra_entries = {}
         @extra_ct_defaults = {}
@@ -1892,12 +1894,8 @@ module Xlsxrb
       def add_person(name, id: nil, user_id: nil, provider_id: nil)
         person_name = name.to_s
         person_id = id ? format_guid(id) : nil
-        existing = @persons_data.find do |p|
-          (person_id && p[:id] == person_id) ||
-            (p[:display_name] == person_name &&
-             (user_id.nil? || p[:user_id] == user_id) &&
-             (provider_id.nil? || p[:provider_id] == provider_id))
-        end
+        existing = (@persons_by_id[person_id] if person_id) ||
+                   @persons_by_name[person_name]&.find { |p| (user_id.nil? || p[:user_id] == user_id) && (provider_id.nil? || p[:provider_id] == provider_id) }
         return existing if existing
 
         person = {
@@ -1907,6 +1905,8 @@ module Xlsxrb
           provider_id: provider_id || "AD"
         }
         @persons_data << person
+        @persons_by_id[person[:id]] = person
+        (@persons_by_name[person_name] ||= []) << person
         person
       end
 

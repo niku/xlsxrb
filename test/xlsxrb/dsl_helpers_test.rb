@@ -977,9 +977,9 @@ class DslHelpersTest < Test::Unit::TestCase
     names = %W[k m K k \u00E9 \u00C9 \u0436 \u0416 a \uFF41 \u00DF SS \u3042 \u30A2 e]
     assert_equal([%w[k K], %W[\u00E9 \u00C9], %W[\u0436 \u0416]], helpers.custom_property_name_clashes(names))
     assert_equal([], helpers.custom_property_name_clashes(%w[k k m]))
-    assert_nil(helpers.check_custom_property_name!("k", %w[m k]))
-    assert_raise(ArgumentError.new('custom property name "K" differs from "k" only by letter case')) { helpers.check_custom_property_name!("K", %w[m k]) }
-    assert_raise(ArgumentError.new('custom property name "k" differs from "K" only by letter case')) { helpers.check_custom_property_name!("k", %w[K]) }
+    assert_nil(helpers.check_custom_property_name!("k", { "m" => "m", "k" => "k" }))
+    assert_raise(ArgumentError.new('custom property name "K" differs from "k" only by letter case')) { helpers.check_custom_property_name!("K", { "m" => "m", "k" => "k" }) }
+    assert_raise(ArgumentError.new('custom property name "k" differs from "K" only by letter case')) { helpers.check_custom_property_name!("k", { "k" => "K" }) }
   end
 
   test "names that Excel does not accept are rejected when built and when streamed" do
@@ -2148,11 +2148,12 @@ class DslHelpersTest < Test::Unit::TestCase
                    "A second style named \"x\" with another format replaces the first for what is written after it; give it a name of its own. #{ending}")
 
     property = ->(name, value) { Xlsxrb::Elements::CustomProperty.new(name: name, value: value) }
-    held = []
+    held = {}
     given = [property.call("a", "1"), property.call("b", "2")]
     assert_equal("", capture_warnings { given.each { |prop| helpers.add_custom_property(held, prop) } })
     assert_include(capture_warnings { helpers.add_custom_property(held, property.call("a", "3")) }, "A second custom property named \"a\" replaces the first. #{ending}")
-    assert_equal([property.call("a", "3"), given.last], held)
+    assert_equal({ "a" => property.call("a", "3"), "b" => given.last }, held)
+    assert_equal(%w[a b], held.keys)
   end
 
   test "normalize_merge_range names the range it rejects" do

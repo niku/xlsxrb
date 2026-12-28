@@ -8146,6 +8146,44 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     rows.map(&:first).each { |file| assert_equal([false, false, true, true, true, true, false], file.scan(/<row [^>]*>/).map { |row| row.include?('hidden="1"') }) }
   end
 
+  test "names and formats that repeat are found without going through the ones before" do
+    fill = lambda do |w|
+      1500.times { |i| w.custom_property("p#{i}", i) }
+      400.times do |i|
+        w.sheet("S#{i}") do |s|
+          s.print_area = "A1:B2"
+          s.row([1])
+        end
+      end
+      w.sheet("many") do |s|
+        s.row([1])
+        1500.times do |i|
+          s.conditional_format("A#{i + 1}", type: :expression, formulas: ["TRUE"], fill: { background_color: format("FF%06X", i % 1000) })
+          s.protected_range("r#{i}", "A#{i + 1}")
+          s.threaded_comment("B#{i + 1}", "text", author: "author #{i}")
+        end
+      end
+    end
+    [Xlsxrb.write(Xlsxrb.build(&fill)), Xlsxrb.write(&fill)].each do |file|
+      loaded = Xlsxrb.load(StringIO.new(file))
+      assert_equal(["A1:B2"] * 400, loaded.sheets.first(400).map(&:print_area))
+      many = loaded["many"]
+      ids = many.conditional_formats.map(&:differential_format_id)
+      assert_equal([1000, ids.first(500)], [loaded.styles.differential_formats.size, ids.last(500)])
+      assert_equal(Array.new(1500) { |i| "author #{i}" }, many.threaded_comments.map(&:author))
+      assert_equal(Array.new(1500) { |i| ["p#{i}", i] }, loaded.custom_properties.map { |name, property| [name, property.value] })
+    end
+  end
+
+  test "a protected range that is refused leaves its name free" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    built_and_streamed("xl/worksheets/sheet1.xml") do |s|
+      assert_raise(ArgumentError) { s.protected_range("a", "A1", spin_count: "x", unknown: 1) }
+      assert_equal("", capture_warnings { s.protected_range("a", "A1") })
+      assert_include(capture_warnings { s.protected_range("A", "A2") }, "has the name of another one")
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

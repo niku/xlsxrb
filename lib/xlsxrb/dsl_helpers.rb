@@ -1439,14 +1439,14 @@ module Xlsxrb
     # Raises ArgumentError if +name+ differs only by letter case from one of +names+.
     #
     # @param name [String]
-    # @param names [Array<String>] Names of the custom properties given so far.
+    # @param names [Hash{String => String}] The names of the custom properties given so far, by their lowercase form.
     # @return [void]
     # @raise [ArgumentError]
     # @api private
-    #: (String name, Array[String] names) -> void
+    #: (String name, Hash[String, String] names) -> void
     def self.check_custom_property_name!(name, names)
-      other = names.find { |given| given != name && given.downcase == name.downcase }
-      raise ArgumentError, "custom property name #{name.inspect} differs from #{other.inspect} only by letter case" if other
+      other = names[name.downcase]
+      raise ArgumentError, "custom property name #{name.inspect} differs from #{other.inspect} only by letter case" if other && other != name
     end
 
     # Normalizes merge cell range string into a canonical range reference (e.g. "A1:C3").
@@ -3072,15 +3072,18 @@ module Xlsxrb
     # first with a warning; 0.4.0 rejects it (ADR 0053).
     #
     # @api private
-    #: (Array[Elements::CustomProperty] properties, Elements::CustomProperty property) -> void
+    #: (Hash[String, Elements::CustomProperty] properties, Elements::CustomProperty property) -> void
     def self.add_custom_property(properties, property)
-      index = properties.index { |other| other.name == property.name }
-      if index
-        warn_unwritten_value("A second custom property named #{property.name.inspect} replaces the first")
-        properties[index] = property
-      else
-        properties << property
-      end
+      warn_unwritten_value("A second custom property named #{property.name.inspect} replaces the first") if properties.key?(property.name)
+      properties[property.name] = property
+    end
+
+    # Returns the places of the sheets by the form of their names in which Excel compares them.
+    #
+    # @api private
+    #: (Array[String] names) -> Hash[String, Integer]
+    def self.sheet_places(names)
+      names.each_with_index.with_object({}) { |(name, index), places| places[excel_name_key(name)] ||= index }
     end
 
     TARGET_KEYS = %i[sqref columns rows except_rows].freeze

@@ -92,16 +92,16 @@ module Xlsxrb
 
         # : (untyped sheet_comments) -> ::String
         def generate_comments_xml(sheet_comments)
-          authors = sheet_comments.map { |c| c[:author] }.uniq
+          authors = sheet_comments.map { |c| c[:author] }.uniq.each_with_index.to_h
           has_comment_pr = sheet_comments.any? { |c| c[:comment_pr] }
           XmlBuilder.build(declaration: :plain) do |xml|
             xml.tag("comments", { xmlns: SSML_NS, "xmlns:xdr": (XDR_NS if has_comment_pr) }) do
               xml.tag("authors") do
-                authors.each { |a| xml.tag("author") { xml.xstring_text(a) } }
+                authors.each_key { |a| xml.tag("author") { xml.xstring_text(a) } }
               end
               xml.tag("commentList") do
                 sheet_comments.each do |c|
-                  aid = authors.index(c[:author]) || 0
+                  aid = authors.fetch(c[:author])
                   xml.tag("comment", { ref: c[:ref] || "", authorId: aid, guid: c[:guid], shapeId: c[:shape_id] }) do
                     xml.tag("text") do
                       if c[:text].is_a?(Xlsxrb::Elements::RichText)

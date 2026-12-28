@@ -810,12 +810,12 @@ module Xlsxrb
     # Raises ArgumentError if +name+ differs only by letter case from one of +names+.
     #
     # @param name [String]
-    # @param names [Array<String>] Names of the custom properties given so far.
+    # @param names [Hash{String => String}] The names of the custom properties given so far, by their lowercase form.
     # @return [void]
     # @raise [ArgumentError]
     # @api private
-    # : (String name, Array[String] names) -> void
-    def self.check_custom_property_name!: (String name, Array[String] names) -> void
+    # : (String name, Hash[String, String] names) -> void
+    def self.check_custom_property_name!: (String name, Hash[String, String] names) -> void
 
     # Normalizes merge cell range string into a canonical range reference (e.g. "A1:C3").
     #
@@ -1673,8 +1673,14 @@ module Xlsxrb
     # first with a warning; 0.4.0 rejects it (ADR 0053).
     #
     # @api private
-    # : (Array[Elements::CustomProperty] properties, Elements::CustomProperty property) -> void
-    def self.add_custom_property: (Array[Elements::CustomProperty] properties, Elements::CustomProperty property) -> void
+    # : (Hash[String, Elements::CustomProperty] properties, Elements::CustomProperty property) -> void
+    def self.add_custom_property: (Hash[String, Elements::CustomProperty] properties, Elements::CustomProperty property) -> void
+
+    # Returns the places of the sheets by the form of their names in which Excel compares them.
+    #
+    # @api private
+    # : (Array[String] names) -> Hash[String, Integer]
+    def self.sheet_places: (Array[String] names) -> Hash[String, Integer]
 
     TARGET_KEYS: untyped
 

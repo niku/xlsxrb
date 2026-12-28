@@ -145,6 +145,7 @@ module Xlsxrb
       @current_row_breaks = []
       @current_col_breaks = []
       @current_protected_ranges = []
+      @current_protected_names = Set.new #: Set[String]
       @current_cell_watches = []
       @current_ignored_errors = []
       @current_phonetic_properties = nil
@@ -173,7 +174,8 @@ module Xlsxrb
       @settings = DslHelpers::Settings.new # The settings given for the workbook so far
       @core_properties = {}
       @app_properties = {}
-      @custom_properties = []
+      @custom_properties = {} #: Hash[String, Elements::CustomProperty]
+      @custom_property_names = {} #: Hash[String, String]
       @workbook_protection = nil
       @workbook_properties = { update_links: :never }
       @workbook_view = {}
@@ -2139,6 +2141,7 @@ module Xlsxrb
       @current_row_breaks = []
       @current_col_breaks = []
       @current_protected_ranges = []
+      @current_protected_names = Set.new #: Set[String]
       @current_cell_watches = []
       @current_ignored_errors = []
       @current_phonetic_properties = nil
@@ -2381,12 +2384,13 @@ module Xlsxrb
 
       name = DslHelpers.given_name("the name of a custom property", name)
       if @strict_excel_mode
-        DslHelpers.check_custom_property_name!(name, @custom_properties.map(&:name))
+        DslHelpers.check_custom_property_name!(name, @custom_property_names)
         ExcelInput.check_custom_property(name)
       end
       DslHelpers.warn_custom_property_value(value, type)
 
       prop = Elements::CustomProperty.new(name: name, value: value, type: type, link_target: link_target)
+      @custom_property_names[name.downcase] = name
       DslHelpers.add_custom_property(@custom_properties, prop)
     end
 
@@ -2396,20 +2400,7 @@ module Xlsxrb
     # @api public
     #: () -> Hash[String, Elements::CustomProperty]
     def custom_properties
-      @custom_properties.to_h do |cp|
-        prop = if cp.is_a?(Elements::CustomProperty)
-                 cp
-               else
-                 val = cp.key?(:value) ? cp[:value] : cp["value"]
-                 Elements::CustomProperty.new(
-                   name: (cp[:name] || cp["name"]).to_s,
-                   value: val,
-                   type: cp[:type] || cp["type"],
-                   link_target: cp[:link_target] || cp["link_target"]
-                 )
-               end
-        [prop.name.to_s, prop]
-      end.freeze
+      @custom_properties.dup.freeze
     end
 
     # Finalizes and writes all streaming sheet contents to the destination target.
@@ -2465,7 +2456,7 @@ module Xlsxrb
         defined_names: resolved_names.empty? ? nil : resolved_names,
         core_properties: core_properties.empty? ? nil : core_properties,
         app_properties: app_properties.empty? ? nil : app_properties,
-        custom_properties: @custom_properties.empty? ? nil : @custom_properties,
+        custom_properties: @custom_properties.empty? ? nil : @custom_properties.values,
         workbook_protection: @workbook_protection,
         workbook_properties: @workbook_properties,
         workbook_view: wb_view,
@@ -3374,10 +3365,11 @@ module Xlsxrb
       end
       name = DslHelpers.given_name("the name of a protected range", name)
       entry = { name: name, sqref: sqref }
-      ExcelInput.check_protected_range(name, @current_protected_ranges.to_set { |range| range[:name].downcase(:fold) }) if @strict_excel_mode
       entry[:password] = password if password
       entry.merge!(opts.except(:sqref))
-      @current_protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
+      held = DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
+      ExcelInput.check_protected_range(name, @current_protected_names) if @strict_excel_mode
+      @current_protected_ranges << held
       nil
     end
 
@@ -3693,12 +3685,11 @@ module Xlsxrb
 
     #: (untyped names, untyped sheets) -> untyped
     def resolve_defined_names(names, sheets)
-      sheet_names = sheets.map { |s| s[:name] }
+      places = DslHelpers.sheet_places(sheets.map { |s| s[:name] })
       names.map do |dn|
         resolved = dn.dup
         if dn[:local_sheet_name]
-          target_key = DslHelpers.excel_name_key(dn[:local_sheet_name].to_s)
-          idx = sheet_names.find_index { |n| DslHelpers.excel_name_key(n) == target_key }
+          idx = places[DslHelpers.excel_name_key(dn[:local_sheet_name].to_s)]
           raise ArgumentError, "Defined name #{dn[:name].inspect} references unknown scope sheet #{dn[:local_sheet_name].inspect}" if idx.nil?
 
           resolved[:local_sheet_id] = idx
@@ -3772,6 +3763,7 @@ module Xlsxrb
       # Normalize conditional formatting rules and record dxfs in @dxfs
       unless @current_conditional_formats.empty?
         @dxfs ||= []
+        @dxf_places ||= {}
         @current_conditional_formats = @current_conditional_formats.map do |rule|
           next rule if rule[:dxf_id] || rule[:format_id]
 
@@ -3779,10 +3771,10 @@ module Xlsxrb
           dxf = normalized.delete(:dxf) || DslHelpers.extract_dxf_from_rule!(normalized)
           next normalized if dxf.nil? || dxf.empty?
 
-          dxf_id = @dxfs.index(dxf)
+          dxf_id = @dxf_places[dxf]
           unless dxf_id
             @dxfs << dxf
-            dxf_id = @dxfs.size - 1
+            dxf_id = @dxf_places[dxf] = @dxfs.size - 1
           end
           normalized[:dxf_id] = dxf_id
           normalized

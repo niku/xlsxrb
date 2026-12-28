@@ -73,6 +73,7 @@ module Xlsxrb
       @row_breaks = []
       @col_breaks = []
       @protected_ranges = []
+      @protected_names = Set.new #: Set[String]
       @cell_watches = []
       @ignored_errors = []
       @phonetic_properties = nil
@@ -1791,10 +1792,11 @@ module Xlsxrb
       end
       name = DslHelpers.given_name("the name of a protected range", name)
       entry = { name: name, sqref: sqref }
-      ExcelInput.check_protected_range(name, @protected_ranges.to_set { |range| range[:name].downcase(:fold) }) if @strict_excel_mode
       entry[:password] = password if password
       entry.merge!(opts.except(:sqref))
-      @protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
+      held = DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
+      ExcelInput.check_protected_range(name, @protected_names) if @strict_excel_mode
+      @protected_ranges << held
       nil
     end
 

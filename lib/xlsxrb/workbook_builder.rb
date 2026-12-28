@@ -46,7 +46,8 @@ module Xlsxrb
       @settings = DslHelpers::Settings.new # The settings given so far
       @core_properties = {}
       @app_properties = {}
-      @custom_properties = []
+      @custom_properties = {} #: Hash[String, Elements::CustomProperty]
+      @custom_property_names = {} #: Hash[String, String]
       @workbook_protection = nil
       @workbook_properties = { update_links: :never }
       @workbook_view = {}
@@ -688,12 +689,13 @@ module Xlsxrb
 
       name = DslHelpers.given_name("the name of a custom property", name)
       if @strict_excel_mode
-        DslHelpers.check_custom_property_name!(name, @custom_properties.map(&:name))
+        DslHelpers.check_custom_property_name!(name, @custom_property_names)
         ExcelInput.check_custom_property(name)
       end
       DslHelpers.warn_custom_property_value(value, type)
 
       prop = Elements::CustomProperty.new(name: name, value: value, type: type, link_target: link_target)
+      @custom_property_names[name.downcase] = name
       DslHelpers.add_custom_property(@custom_properties, prop)
     end
 
@@ -703,20 +705,7 @@ module Xlsxrb
     # @api public
     #: () -> Hash[String, Elements::CustomProperty]
     def custom_properties
-      @custom_properties.to_h do |cp|
-        prop = if cp.is_a?(Elements::CustomProperty)
-                 cp
-               else
-                 val = cp.key?(:value) ? cp[:value] : cp["value"]
-                 Elements::CustomProperty.new(
-                   name: (cp[:name] || cp["name"]).to_s,
-                   value: val,
-                   type: cp[:type] || cp["type"],
-                   link_target: cp[:link_target] || cp["link_target"]
-                 )
-               end
-        [prop.name.to_s, prop]
-      end.freeze
+      @custom_properties.dup.freeze
     end
 
     private
@@ -889,7 +878,7 @@ module Xlsxrb
         calc_properties: @calc_properties,
         core_properties: DslHelpers.written_core_properties(@core_properties),
         app_properties: DslHelpers.written_app_properties(@app_properties),
-        custom_properties: @custom_properties,
+        custom_properties: @custom_properties.values,
         workbook_protection: @workbook_protection
       )
     end
@@ -977,12 +966,11 @@ module Xlsxrb
 
     #: (untyped names, untyped sheets) -> untyped
     def resolve_defined_names(names, sheets)
-      sheet_names = sheets.map(&:name)
+      places = DslHelpers.sheet_places(sheets.map(&:name))
       names.map do |dn|
         resolved = dn.dup
         if dn[:local_sheet_name]
-          target_key = DslHelpers.excel_name_key(dn[:local_sheet_name].to_s)
-          idx = sheet_names.find_index { |n| DslHelpers.excel_name_key(n) == target_key }
+          idx = places[DslHelpers.excel_name_key(dn[:local_sheet_name].to_s)]
           raise ArgumentError, "Defined name #{dn[:name].inspect} references unknown scope sheet #{dn[:local_sheet_name].inspect}" if idx.nil?
 
           resolved[:local_sheet_id] = idx
@@ -1336,6 +1324,7 @@ module Xlsxrb
       return [sheets, styles_def] if sheets.all? { |ws| ws.conditional_formats.empty? }
 
       dxfs = (styles_def[:dxfs] || []).map { |d| d.is_a?(Elements::DifferentialFormat) ? d : Elements::DifferentialFormat.new(**d) }
+      places = dxfs.each_with_index.with_object({}) { |(dxf, index), held| held[dxf] ||= index } #: Hash[Elements::DifferentialFormat, Integer]
       updated_sheets = sheets.map do |ws|
         next ws if ws.conditional_formats.empty?
 
@@ -1361,10 +1350,10 @@ module Xlsxrb
                 dxf_hash[:fill] = fill
               end
               dxf_obj = Elements::DifferentialFormat.new(**dxf_hash)
-              dxf_id = dxfs.index(dxf_obj)
+              dxf_id = places[dxf_obj]
               unless dxf_id
                 dxfs << dxf_obj
-                dxf_id = dxfs.size - 1
+                dxf_id = places[dxf_obj] = dxfs.size - 1
               end
             end
           end
