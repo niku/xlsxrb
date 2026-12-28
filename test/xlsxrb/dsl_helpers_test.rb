@@ -6402,6 +6402,17 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     options = { type: :line, view_3d: { rot_x: 1 }, series: [{ values: "A1", trendlines: { type: :linear } }] }
     held = { type: :line, view_3d: { rot_x: 1 }, series: [{ values: "A1", trendlines: [{ type: :linear }] }] }
     assert_equal(held, helpers.held_chart_keywords(options))
+  test "chart_series_list takes one series without an Array" do
+    helpers = Xlsxrb::DslHelpers
+    list = [{ values: "S!$A$1" }]
+    assert_equal(list, helpers.chart_series_list(list.first))
+    [list, nil, list.each].each { |value| assert_same(value, helpers.chart_series_list(value)) }
+    error = assert_raises(ArgumentError) { helpers.chart_series_list(5) }
+    assert_equal("chart series: takes a Hash, or an Array of them for more than one series, got 5", error.message)
+    assert_equal([list, list], [list, list.first].map { |series| helpers.held_chart_keywords({ type: :line, series: series })[:series] })
+    assert_raises(ArgumentError) { helpers.held_chart_keywords({ series: "S!$A$1" }) }
+  end
+
     assert_equal(held, helpers.held_chart_keywords(held))
     both = { view_3d: {}, view3d: {}, style: 1, chart_space: { style: 2 }, value_axis: { rotation: 1, label_rotation: 1 } }
     assert_equal(both, helpers.held_chart_keywords(both))

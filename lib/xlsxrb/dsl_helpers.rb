@@ -3960,7 +3960,19 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.held_chart_keywords(options)
       held = chart_part(:chart, options, "chart")
-      held.key?(:series) ? held.merge(series: held_chart_markers(held.fetch(:series), held[:type])) : held
+      held.key?(:series) ? held.merge(series: held_chart_markers(chart_series_list(held.fetch(:series)), held[:type])) : held
+    end
+
+    # Returns the value of +series:+ of a chart as a list: one series, a Hash, needs no Array.
+    #
+    # @raise [ArgumentError] If the value is neither a Hash nor a list.
+    # @api private
+    #: (untyped value) -> untyped
+    def self.chart_series_list(value)
+      return [value] if value.is_a?(Hash)
+      return value if value.nil? || value.respond_to?(:map)
+
+      raise ArgumentError, "chart series: takes a Hash, or an Array of them for more than one series, got #{value.inspect}"
     end
 
     # Returns a part of a chart as a chart holds it: a Hash, or each Hash of an Array, with the

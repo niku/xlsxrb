@@ -1028,6 +1028,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [streamed, built].each { |io| assert_equal(["Data"], Xlsxrb.load(StringIO.new(io.string)).sheet_names) }
   end
 
+  test "a chart takes one series without an Array" do
+    series = { categories: "S!$A$1:$A$2", values: "S!$B$1:$B$2" }
+    list = lambda do |given|
+      block = ->(w) { w.sheet("S") { |s| s.chart(:line, series: given) } }
+      [Xlsxrb.build(&block), Xlsxrb.load(StringIO.new(Xlsxrb.write(&block)))].map { |workbook| workbook.sheet(0).charts.map(&:series) }
+    end
+    assert_equal(list.call([series]), list.call(series))
+  end
+
   test "a date in a data validation, a conditional format, and a defined name is that date" do
     block = lambda do |w|
       w.defined_name("start", Date.new(2024, 1, 31))

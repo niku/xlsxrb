@@ -2222,6 +2222,13 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.held_chart_keywords: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
+    # Returns the value of +series:+ of a chart as a list: one series, a Hash, needs no Array.
+    #
+    # @raise [ArgumentError] If the value is neither a Hash nor a list.
+    # @api private
+    # : (untyped value) -> untyped
+    def self.chart_series_list: (untyped value) -> untyped
+
     # Returns a part of a chart as a chart holds it: a Hash, or each Hash of an Array, with the
     # parts inside it converted in the same way, and a series as {held_chart_series} returns it.
     # A value that is neither is returned as it is.

@@ -23,6 +23,7 @@
 - A table column whose name has a line break is written as Excel writes it (`_x000a_`), and is read back with the line break. Excel did not open a file that held the line break itself.
 - The RBS signatures allow what the methods already take: `nil` in the assignments that clear a setting (such as `page_setup=` and `core_properties=`), String keys in `freeze_pane=`, `split_pane=`, `selection=`, and `phonetic_properties=`, and an `Elements::Sparkline` in `sparkline_group`. Steep reported an error for these calls.
 - A Date or a Time in `formula1:` and `formula2:` of `data_validation`, `formulas:` and the thresholds of `conditional_format`, and the value of `defined_name` is written as that date (`DATE(2024,1,31)`, `DATE(2024,1,31)+TIME(9,30,0)`), and in a rule of `type: :time` a Time as its time of day. `Date.new(2024, 1, 31)` was written as `2024-01-31`, which Excel calculates as the number 1992, and a Time in `formulas:` was taken apart into ten formulas.
+- `chart(series: { ... })` takes one series without an Array, as `ChartBuilder#series=` does. A stream raised `TypeError`, and `Xlsxrb.build` held a chart whose `series` was not a list. A value that is neither a Hash nor a list raises `ArgumentError`.
 
 ## [0.3.5] - 2026-12-27
 
