@@ -1372,6 +1372,7 @@ module Xlsxrb
             formulas: formulas,
             color_scale: color_scale,
             data_bar: data_bar,
+            icon_set: cf.icon_set || (DslHelpers.normalize_icon_set(nil, :three_arrows) if cf.type == :icon_set),
             options: opts.empty? ? nil : opts
           )
         end

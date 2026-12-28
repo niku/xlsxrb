@@ -5066,6 +5066,9 @@ module Xlsxrb
       format_id = opts.delete(:format_id)
       opts[:dxf_id] ||= format_id if format_id
 
+      misplaced = misplaced_rule_keys(type, opts)
+      misplaced.each { |key| warn_unwritten_keyword(key, nil, "a conditional_format of type #{type.inspect}") }
+      opts = opts.except(*misplaced)
       colors = opts.delete(:colors)
       icon_style = opts.delete(:icon_style)
       visual = {
@@ -5078,6 +5081,23 @@ module Xlsxrb
       rules = sqrefs.map { |ref| { **opts, **rule_formula(opts, ref), sqref: ref } }
       warn_incomplete_rule("conditional format on #{sqrefs[0]}", missing_in_conditional_format(rules[0]))
       rules
+    end
+
+    # The types of the rules that draw a scale, a bar, or icons, each under the key of its Hash.
+    VISUAL_RULE_TYPES = %i[color_scale data_bar icon_set].freeze
+    private_constant :VISUAL_RULE_TYPES
+
+    # Returns the keys of the options given that a rule of +type+ is written without.
+    #
+    # @api private
+    #: (untyped type, Hash[Symbol, untyped] opts) -> Array[Symbol]
+    def self.misplaced_rule_keys(type, opts)
+      return [] unless type
+
+      keys = (VISUAL_RULE_TYPES - [type]).select { |key| opts[key] }
+      keys << :formulas if VISUAL_RULE_TYPES.include?(type) && opts.fetch(:formulas, nil)&.any?
+      keys << :above_average if type != :above_average && opts[:above_average] == false
+      keys
     end
 
     # Warns about a conditional format or a data validation that lacks what it needs to work. Excel

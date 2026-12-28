@@ -2807,6 +2807,15 @@ module Xlsxrb
     # : (?(String | Symbol)? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_conditional_format: (?(String | Symbol)? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
 
+    # The types of the rules that draw a scale, a bar, or icons, each under the key of its Hash.
+    VISUAL_RULE_TYPES: untyped
+
+    # Returns the keys of the options given that a rule of +type+ is written without.
+    #
+    # @api private
+    # : (untyped type, Hash[Symbol, untyped] opts) -> Array[Symbol]
+    def self.misplaced_rule_keys: (untyped type, Hash[Symbol, untyped] opts) -> Array[Symbol]
+
     # Warns about a conditional format or a data validation that lacks what it needs to work. Excel
     # opens a file with it, and the rule matches no cell, or every cell.
     #

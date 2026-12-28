@@ -5331,6 +5331,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "conditional_format warns for an option that a rule of its type is written without" do
+    keyword = ->(key, type) { "keyword :#{key} for a conditional_format of type #{type.inspect} is not written to the file. It will be rejected in version 0.4.0." }
+    expression = { type: :expression, formulas: ["A1>1"] }
+    {
+      { type: :color_scale, formulas: ["1"] } => [keyword.call(:formulas, :color_scale)],
+      { type: :icon_set, data_bar: { show_value: true }, color_scale: { colors: %w[FF0000 00FF00] } } => %i[color_scale data_bar].map { |key| keyword.call(key, :icon_set) },
+      { **expression, icon_set: { icon_style: :three_flags } } => [keyword.call(:icon_set, :expression)],
+      { **expression, above_average: false } => [keyword.call(:above_average, :expression)],
+      { **expression, above_average: true } => [], { type: :above_average, above_average: false } => [], { type: :data_bar, formulas: [] } => []
+    }.each do |options, expected|
+      definition = ->(w) { w.sheet("S") { |s| s.conditional_format("A1:A3", **options) } }
+      built = nil
+      assert_equal([expected, expected], [option_warnings { built = Xlsxrb.build(&definition) }, option_warnings { Xlsxrb.write(&definition) }], options.inspect)
+      assert_equal(Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheet(0).conditional_formats, built.sheet(0).conditional_formats, options.inspect)
+    end
+  end
+
   test "column warns for a custom width without a width" do
     message = "column custom_width: true is not written without width:. It will raise ArgumentError in version 0.4.0."
     { { custom_width: true } => [message], { custom_width: true, width: 12 } => [], { width: 12 } => [] }.each do |options, expected|
