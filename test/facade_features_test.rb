@@ -9033,6 +9033,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([1234.5, Date.new(2026, 1, 2)], row.cells.map(&:typed_value))
   end
 
+  test "a style beside the last column of a sheet is rejected in a stream, as build does" do
+    message = "Row contains 16385 columns, exceeding Excel limit of 16_384 columns"
+    [{ 16_384 => { bold: true } }, { "XFE" => { bold: true } }, [{ bold: true }] * 16_385].each do |styles|
+      %i[build write].each do |entry|
+        assert_raise(ArgumentError.new(message)) { Xlsxrb.public_send(entry) { |w| w.sheet("S") { |s| s.row([1], cell_styles: styles) } } }
+      end
+    end
+    assert_nothing_raised { Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1], cell_styles: { "XFD" => { bold: true } }) } } }
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
