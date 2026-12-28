@@ -8367,6 +8367,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(Xlsxrb.formula("A1"), Xlsxrb.formula("=A1"))
   end
 
+  test "a theme color of a chart is read with its transforms" do
+    built = Xlsxrb.write { |w| w.sheet("S") { |s| s.chart(type: :line, title: { text: "T", font: { color: "112233" } }, chart_space: { line: { color: "445566" } }, series: [{ values: "B1:B1", line: { color: "778899" } }]) } }
+    gray = '<a:schemeClr val="tx1"><a:lumMod val="15000"/><a:lumOff val="85000"/><a:gray/></a:schemeClr>'
+    bytes = rewrite_entry(built, "xl/charts/chart1.xml") { |xml| xml.gsub(%r{<a:srgbClr val="(?:112233|445566)"/>}, gray).sub('<a:srgbClr val="778899"/>', '<a:schemeClr val="accent1"/>') }
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    color = { scheme: "tx1", transforms: [{ type: "lumMod", val: 15_000 }, { type: "lumOff", val: 85_000 }, { type: "gray" }] }
+    [loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))].each do |workbook|
+      chart = workbook[0].charts[0]
+      assert_equal([color, color, { scheme: "accent1" }], [chart.to_h[:title_font][:color], chart.to_h[:chart_line_color], chart.series[0][:line_color]])
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

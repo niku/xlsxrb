@@ -1314,6 +1314,7 @@ module Xlsxrb
           @value_axis_ids = []
           @horizontal_axis_read = false
           @skipped_axis = nil
+          @scheme_color = nil
           @is_secondary_val_ax = false
           @secondary_value_axis = nil
           @sec_val_axis_title = nil
@@ -2213,7 +2214,11 @@ module Xlsxrb
             color = Utils.drawing_rgb(name, attributes)
             assign_chart_color(color) if color
           when "schemeClr"
-            assign_chart_color({ scheme: attributes["val"] }) if attributes["val"]
+            assign_chart_color(@scheme_color = { scheme: attributes["val"] }) if attributes["val"]
+          when "tint", "shade", "alpha", "alphaOff", "alphaMod", "hue", "hueOff", "hueMod", "sat", "satOff", "satMod", "lum", "lumOff", "lumMod",
+               "red", "redOff", "redMod", "green", "greenOff", "greenMod", "blue", "blueOff", "blueMod", "comp", "inv", "gray", "gamma", "invGamma"
+            # The part of the chart that was given the color above holds this Hash.
+            (@scheme_color[:transforms] ||= []) << { type: name, val: attributes["val"]&.to_i }.compact if @scheme_color
           when "cat", "xVal"
             @inside_cat = true if @inside_ser
           when "val", "yVal"
@@ -3131,7 +3136,8 @@ module Xlsxrb
             elsif @inside_ser
               @inside_ser_marker = false
             end
-          when "rPr"
+          when "schemeClr" then @scheme_color = nil
+          when "rPr", "defRPr"
             @inside_title_rpr = false
             @inside_ax_title_rpr = false
           when "solidFill"
