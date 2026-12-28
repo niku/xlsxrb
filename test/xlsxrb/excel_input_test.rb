@@ -277,6 +277,29 @@ class ExcelInputTest < Test::Unit::TestCase
     end
   end
 
+  test "a build and a stream warn about a table with more than one header row or totals row" do
+    table = ->(s, **options) { [%w[a b], [nil, nil], [nil, nil], [nil, nil]].each { |row| s.row(row) } && s.table("A1:B4", columns: %w[a b], **options) }
+    assert_refused("The table on A1:B4 has header_row_count: 2, more than 1") { |s, _w| table.call(s, header_row_count: 2) }
+    assert_refused("The table on A1:B4 has totals_row_count: 2, more than 1") { |s, _w| table.call(s, totals_row_count: 2) }
+    assert_refused { |s, _w| table.call(s, header_row_count: 1, totals_row_count: 1) }
+  end
+
+  test "a stream checks the totals row that was given, not what the caller has put into its Array since" do
+    warnings = capture_warnings do
+      Xlsxrb.write(StringIO.new) do |w|
+        w.sheet("S") do |s|
+          row = ["N"]
+          s << row
+          20.times { |index| s << row.replace([index]) }
+          s << row.replace(["Total"])
+          row.clear
+          s.table("A1:A22", columns: [{ name: "N", totals_row_label: "Total" }], totals_row_count: 1)
+        end
+      end
+    end
+    assert_equal("", warnings)
+  end
+
   test "a stream checks the totals row of a table given before its rows, and the last row for one given after them" do
     write = lambda do |given_first|
       capture_warnings do

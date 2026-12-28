@@ -254,11 +254,15 @@ module Xlsxrb
         check_length("The font name #{shown(style.font_name)}", :font_name, style.font_name)
       end
 
-      # Checks that a table has a row besides its header and its totals, and that the filter of its
+      # Checks that a table has one row for its header and one for its totals at most, and a row
+      # besides them, and that the filter of its
       # sheet, which a sheet has next to the ones of its tables, is apart from it.
       #: (Hash[Symbol, untyped] table, String? auto_filter) -> void
       def check_table(table, auto_filter)
         bounds = DslHelpers.parse_merge_bounds(table[:ref]) or return
+        { header_row_count: header_rows(table), totals_row_count: table[:totals_row_count].to_i }.each do |key, count|
+          refuse("The table on #{table[:ref]}", "has #{key}: #{count}, more than 1") if count > 1
+        end
         refuse("The table on #{table[:ref]}", "has no row for data") if bounds[2] - bounds[0] < header_rows(table) + table[:totals_row_count].to_i
         check_filter(table, auto_filter)
       end
@@ -292,12 +296,12 @@ module Xlsxrb
       end
 
       # Checks that the totals cells of a table hold what its columns give for them. The block is the
-      # one of {check_table_header}, and the first problem is the one told. A label and a function are not shown by Excel unless the cell
-      # holds them.
+      # one of {check_table_header}, and the first problem is the one told. Excel shows a label and
+      # the total of a function only when the cell holds them.
       #: (Hash[Symbol, untyped] table) { (Integer) -> untyped } -> void
       def check_table_totals(table)
         bounds = DslHelpers.parse_merge_bounds(table[:ref])
-        return unless bounds && table[:totals_row_count].to_i.positive?
+        return unless bounds && table[:totals_row_count].to_i == 1
 
         first, left, row, = bounds
         values = yield(row) or return

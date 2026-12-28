@@ -158,7 +158,8 @@ module Xlsxrb
     # : (StyleBuilder style) -> void
     def self.check_style: (StyleBuilder style) -> void
 
-    # Checks that a table has a row besides its header and its totals, and that the filter of its
+    # Checks that a table has one row for its header and one for its totals at most, and a row
+    # besides them, and that the filter of its
     # sheet, which a sheet has next to the ones of its tables, is apart from it.
     # : (Hash[Symbol, untyped] table, String? auto_filter) -> void
     def self.check_table: (Hash[Symbol, untyped] table, String? auto_filter) -> void
@@ -173,8 +174,8 @@ module Xlsxrb
     def self.check_table_header: (Hash[Symbol, untyped] table) { (Integer) -> untyped } -> void
 
     # Checks that the totals cells of a table hold what its columns give for them. The block is the
-    # one of {check_table_header}, and the first problem is the one told. A label and a function are not shown by Excel unless the cell
-    # holds them.
+    # one of {check_table_header}, and the first problem is the one told. Excel shows a label and
+    # the total of a function only when the cell holds them.
     # : (Hash[Symbol, untyped] table) { (Integer) -> untyped } -> void
     def self.check_table_totals: (Hash[Symbol, untyped] table) { (Integer) -> untyped } -> void
 

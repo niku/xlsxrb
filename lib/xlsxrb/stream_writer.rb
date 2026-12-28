@@ -2520,7 +2520,8 @@ module Xlsxrb
 
         @current_held_rows[row_index] = values.dup if @current_held_rows.size < HELD_ROWS || @current_checked_rows.key?(row_index)
         @current_last_index = row_index
-        @current_last_values = values
+        # A copy, because the caller may fill the same Array again for the next row.
+        @current_last_values = values.dup
       end
 
       row_style_id = if row_style.is_a?(Hash)
