@@ -1046,6 +1046,19 @@ module Xlsxrb
     # : (untyped values) -> untyped
     def self.normalize_row_values: (untyped values) -> untyped
 
+    # Warns that a Hash of columns has two keys for one column, of which only the last is written.
+    #
+    # @api private
+    # : (String what, Integer index, untyped unwritten) -> nil
+    def self.warn_repeated_column: (String what, Integer index, untyped unwritten) -> nil
+
+    # Warns that a column is given as a String of digits, which reads as the number of a column that is
+    # counted from 1 and is taken as an index that is counted from 0.
+    #
+    # @api private
+    # : (String | Symbol column, Integer index) -> nil
+    def self.warn_digit_column: (String | Symbol column, Integer index) -> nil
+
     # What row in Xlsxrb.build and in a stream reads from values that are neither an Array nor
     # a Hash. Each lists what its row calls, so that a value written today is still written.
     BUILT_ROW_READERS: untyped

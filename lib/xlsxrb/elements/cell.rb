@@ -830,6 +830,7 @@ module Xlsxrb
         raise ArgumentError, "Invalid column letter: #{letter.inspect}" unless index
         raise ArgumentError, "Column index must be >= 0, got #{index}" if index.negative?
 
+        DslHelpers.warn_digit_column(letter, index) unless letter.is_a?(Integer)
         index
       end
 

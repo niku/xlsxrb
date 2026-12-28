@@ -89,6 +89,8 @@
 - The format of `conditional_format` warns for the names that `style` and the value objects do not take: `sz:` and `vert_align:` in `font:` (use `size:` and `vertical_align:`), `pattern:`, `color:`, and `fill_color:` in `fill:` (use `pattern_type:` and `foreground_color:`), and `num_fmt:` in `dxf:` (use `number_format:`). They will be rejected in 0.4.0.
 - A thread on a cell that has a comment or another thread warns, as Excel does not show it. It will raise `ArgumentError` in 0.4.0.
 - - A style index in `cell_styles:`, `row_style:`, or `column_style:` that is not in the styles of the workbook gives a warning. Excel does not open a file with it. It raises `ArgumentError` in version 0.4.0, except with `strict_excel_mode: false`.
+- - A Hash of cell values or `cell_styles:` with two keys for one column, such as `{ "A" => 1, 0 => 2 }`, gives a warning: only the last value is written. It raises `ArgumentError` in version 0.4.0.
+- - A column given as a String or Symbol of digits, such as `row({ "1" => 5 })`, gives a warning. It is taken as an index counted from 0, so `"1"` is column B, while `Xlsxrb.column_index("1")` raises. It raises `ArgumentError` in version 0.4.0; pass the letters of the column or an Integer.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.

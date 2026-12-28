@@ -1910,6 +1910,35 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_empty(capture_warnings { Xlsxrb.build(&known) } + capture_warnings { Xlsxrb.write(&known) })
   end
 
+  test "two keys for one column of a row give a warning" do
+    calls = { [{ "A" => 1, 0 => 2 }] => /row has two keys for column A, and 1 is not written\. It will raise ArgumentError in version 0\.4\.0\./,
+              [{ "b" => :x, B: nil }] => /row has two keys for column B, and :x is not written/,
+              [[1, 2], { cell_styles: { "B" => { bold: true }, 1 => { italic: true } } }] => /cell_styles has two keys for column B, and \{bold: true\} is not written/ }
+    calls.each do |(row, options), message|
+      write = ->(w) { w.sheet("S") { |s| s.row(row, **options.to_h) } }
+      [capture_warnings { Xlsxrb.build(&write) }, capture_warnings { Xlsxrb.write(&write) }].each do |warnings|
+        assert_equal(1, warnings.lines.size)
+        assert_match(message, warnings)
+      end
+    end
+    # Nothing is lost where the first value is nil, or where a column of a range gets a style of its own.
+    write = ->(w) { w.sheet("S") { |s| s.row({ "A" => nil, 0 => 2 }, cell_styles: { 0..3 => { bold: true }, 1 => { italic: true }, "C" => nil, 2 => { bold: true } }) } }
+    assert_empty(capture_warnings { Xlsxrb.build(&write) } + capture_warnings { Xlsxrb.write(&write) })
+  end
+
+  test "a column given as digits gives a warning" do
+    given = { "row" => ->(s) { s.row({ "1" => 5 }) }, "cell_styles" => ->(s) { s.row([1, 2], cell_styles: { "1": { bold: true } }) }, "column" => ->(s) { s.column("1", width: 5) },
+              "group_columns" => ->(s) { s.group_columns("1") }, "column_break" => ->(s) { s.column_break("1") },
+              "freeze_pane" => ->(s) { s.freeze_pane(column: "1") } }
+    given.each do |name, settings|
+      write = ->(w) { w.sheet("S", &settings) }
+      [capture_warnings { Xlsxrb.build(&write) }, capture_warnings { Xlsxrb.write(&write) }].each do |warnings|
+        assert_equal(1, warnings.lines.size, "#{name}: #{warnings}")
+        assert_match(/The column :?"1" is taken as the index 1, which is column B\. It will raise ArgumentError in version 0\.4\.0; pass the letters of the column or an Integer\./, warnings, name)
+      end
+    end
+  end
+
   test "a quote in an item of a list of a data validation is doubled" do
     write = ->(w) { w.sheet("S") { |s| s.data_validation("A1", list: ['5" pipe', 'a"b"']) } }
     [Xlsxrb.write(Xlsxrb.build(&write)), Xlsxrb.write(&write)].each do |file|

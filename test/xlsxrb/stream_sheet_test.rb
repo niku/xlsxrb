@@ -199,11 +199,14 @@ class StreamSheetTest < Test::Unit::TestCase
     warnings = capture_warnings do
       [sheet, ws].each do |source|
         assert_equal({ location: "Sheet1!C3" }, source.hyperlink(1, "B").to_h)
-        assert_equal({ location: "Sheet1!C3" }, source.hyperlink(1, "1").to_h)
         assert_nil(source.hyperlink(0, 16_384))
       end
     end
     assert_equal("", warnings)
+    [sheet, ws].each do |source|
+      warnings = capture_warnings { assert_equal({ location: "Sheet1!C3" }, source.hyperlink(1, "1").to_h) }
+      assert_match(/The column "1" is taken as the index 1, which is column B/, warnings)
+    end
 
     assert_equal(2, ws.hyperlinks.size)
     assert_equal({ location: "Sheet2!A1", display: "Go to Sheet2", tooltip: "Click" }, ws.hyperlink("A1").to_h)

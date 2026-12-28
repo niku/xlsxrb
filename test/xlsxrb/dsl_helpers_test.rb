@@ -4560,6 +4560,14 @@ class DslHelpersNormalizeRowValuesTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::DslHelpers.normalize_row_values(nil))
   end
 
+  test "normalize_row_values warns about a value that a second key of its column replaces" do
+    values = nil
+    warnings = capture_warnings { values = Xlsxrb::DslHelpers.normalize_row_values({ "A" => 1, "B" => false, "C" => nil, 0 => 2, 1 => 3, 2 => 4 }) }
+    assert_equal([2, 3, 4], values)
+    assert_equal(["row has two keys for column A, and 1 is not written.", "row has two keys for column B, and false is not written."],
+                 warnings.scan(/row has .*? is not written\./))
+  end
+
   test "normalize_row_values converts column-keyed hash to sparse array" do
     assert_equal([], Xlsxrb::DslHelpers.normalize_row_values({}))
     assert_equal([10, nil, 30], Xlsxrb::DslHelpers.normalize_row_values({ "A" => 10, "C" => 30 }))
@@ -4582,6 +4590,13 @@ class DslHelpersNormalizeRowStylesTest < Test::Unit::TestCase
     assert_same(arr, Xlsxrb::DslHelpers.normalize_row_styles(arr))
     assert_nil(Xlsxrb::DslHelpers.normalize_row_styles(nil))
     assert_equal(:bold, Xlsxrb::DslHelpers.normalize_row_styles(:bold))
+  end
+
+  test "normalize_row_styles warns about a style that a second key of its column replaces" do
+    styles = nil
+    warnings = capture_warnings { styles = Xlsxrb::DslHelpers.normalize_row_styles({ 0..2 => :w, "A" => :x, "B" => nil, 0 => :y, 1 => :z, [2] => :v }) }
+    assert_equal(%i[y z v], styles)
+    assert_equal(["cell_styles has two keys for column A, and :x is not written."], warnings.scan(/cell_styles has .*? is not written\./))
   end
 
   test "normalize_row_styles accepts each kind of style in a hash" do

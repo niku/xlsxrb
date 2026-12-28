@@ -1910,9 +1910,31 @@ module Xlsxrb
 
       cells_array = []
       values.each do |k, v|
-        cells_array[Elements::Cell._column_index(k)] = v
+        index = Elements::Cell._column_index(k)
+        previous = cells_array.at(index)
+        warn_repeated_column("row", index, previous) unless previous.nil?
+        cells_array[index] = v
       end
       cells_array
+    end
+
+    # Warns that a Hash of columns has two keys for one column, of which only the last is written.
+    #
+    # @api private
+    #: (String what, Integer index, untyped unwritten) -> nil
+    def self.warn_repeated_column(what, index, unwritten)
+      Deprecation.warn("#{what} has two keys for column #{Elements::Cell._column_letter(index)}, and #{unwritten.inspect} is not written. " \
+                       "It will raise ArgumentError in version 0.4.0.", uplevel: nil)
+    end
+
+    # Warns that a column is given as a String of digits, which reads as the number of a column that is
+    # counted from 1 and is taken as an index that is counted from 0.
+    #
+    # @api private
+    #: (String | Symbol column, Integer index) -> nil
+    def self.warn_digit_column(column, index)
+      Deprecation.warn("The column #{column.inspect} is taken as the index #{index}, which is column #{Elements::Cell._column_letter(index)}. " \
+                       "It will raise ArgumentError in version 0.4.0; pass the letters of the column or an Integer.", uplevel: nil)
     end
 
     # What row in Xlsxrb.build and in a stream reads from values that are neither an Array nor
@@ -1951,12 +1973,17 @@ module Xlsxrb
       return styles unless styles.is_a?(Hash)
 
       styles_array = []
+      # The columns that have a key of their own; the style of a range can be replaced for one of its columns.
+      single = {} #: Hash[Integer, untyped]
       styles.each do |k, v|
         check_column_style!(k, v)
         if k.is_a?(Range) || k.is_a?(Array)
           normalize_column_indices(k).each { |index| styles_array[index] = v }
         else
-          styles_array[Elements::Cell._column_index(k)] = v
+          index = Elements::Cell._column_index(k)
+          previous = single[index]
+          warn_repeated_column("cell_styles", index, previous) unless previous.nil?
+          single[index] = styles_array[index] = v
         end
       end
       styles_array
