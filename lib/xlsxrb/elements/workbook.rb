@@ -543,6 +543,9 @@ module Xlsxrb
         #: (Elements::Worksheet sheet, Integer index) -> Array[Elements::ValidationError]
         def misplaced_parts(sheet, index)
           at = { sheet_index: index, sheet_name: sheet.name }
+          title = sheet.name
+          return [error("worksheet name has bytes that are no characters in UTF-8 (got #{title.inspect})", sheet_index: index)] if title.is_a?(String) && !Ooxml::Utils.utf8_text(title).valid_encoding?
+
           errs = PART_CLASSES.filter_map do |name, class_name|
             klass = Elements.const_get(class_name)
             parts = sheet.public_send(name)
@@ -771,6 +774,12 @@ module Xlsxrb
           end
           validate_optional_ref_into(sheet.auto_filter, :range, "auto_filter", at, errs)
           validate_optional_ref_into(sheet.print_area, :print_area, "print_area", at, errs)
+          { freeze_pane: %i[row column], split_pane: %i[y_split x_split] }.each do |name, sizes|
+            pane = sheet.public_send(name).to_h
+            sizes.each do |size|
+              errs << error("#{name} #{size} must be a number of 0 or more (got #{pane[size].inspect})", **at) unless pane[size].nil? || (pane[size].is_a?(Numeric) && !pane[size].negative?)
+            end
+          end
           validate_optional_ref_into(sheet.freeze_pane&.top_left_cell, :cell, "freeze_pane top_left_cell", at, errs)
           validate_optional_ref_into(sheet.split_pane&.top_left_cell, :cell, "split_pane top_left_cell", at, errs)
           sheet.selections.each do |sel|

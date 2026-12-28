@@ -582,6 +582,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, false))
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Date.today))
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Time.now))
+    assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, "\xE9".dup.force_encoding("ISO-8859-1")))
+    broken = "caf\xE9#{"a" * 60}"
+    assert_equal(["cell text has bytes that are no characters in UTF-8 (got #{broken[0, 60].inspect})"], Xlsxrb::Elements::Cell.validate(0, 0, broken).map(&:message))
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Xlsxrb::Elements::Formula.new(expression: "SUM(A1)")))
     errs_hash = Xlsxrb::Elements::Cell.validate(0, 0, { formula: "SUM(A1)" }).map(&:to_s)
     assert_equal(1, errs_hash.size)

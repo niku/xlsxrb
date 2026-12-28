@@ -968,6 +968,8 @@ module Xlsxrb
         errs = []
         if !name.is_a?(String) || name.empty?
           errs << ValidationError.new(message: "worksheet name must be a non-empty String (got #{name.inspect})")
+        elsif !Ooxml::Utils.utf8_text(name).valid_encoding?
+          errs << ValidationError.new(message: "worksheet name has bytes that are no characters in UTF-8 (got #{name.inspect})")
         else
           errs << ValidationError.new(message: "worksheet name cannot exceed 31 characters, counted in UTF-16 code units (got #{Ooxml::Utils.utf16_length(name)})") if Ooxml::Utils.utf16_length(name) > 31
           errs << ValidationError.new(message: "worksheet name cannot contain \\, /, ?, *, [, ], or :") if name.match?(FORBIDDEN_NAME_CHARS)

@@ -298,6 +298,7 @@
 - A table with an alternative text is read. The text is kept in a second element named table, which took the place of the table, so that `load` returned one without a name, a range, a style, or a filter.
 - The custom views of a sheet no longer change the sheet that is read. The filter, the page breaks, the page setup, the print options, and the header of the last view took the place of those of the sheet.
 - A print area of whole columns or rows, such as `"A:C"` or `"1:5"`, is taken by `print_area=` and `print_area`, which raised `ArgumentError`, and is written in absolute form when a loaded sheet is renamed. One that a formula computes is kept then; it was split at its commas into a name that Excel cannot read.
+- `errors` of a workbook reports a frozen or split pane with a size that is no number, and a sheet name or a cell with bytes that are no characters. It raised `ArgumentError` for the texts, and writing the pane raised `NoMethodError`.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

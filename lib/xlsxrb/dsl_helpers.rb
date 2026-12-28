@@ -1307,7 +1307,7 @@ module Xlsxrb
     # @api private
     #: (String name) -> String
     def self.excel_name_key(name)
-      expanded = decompose_canonically(name.gsub(IGNORED_CHARACTERS, ""))
+      expanded = decompose_canonically(Ooxml::Utils.utf8_text(name).gsub(IGNORED_CHARACTERS, ""))
                  .gsub(/[^\x00-\x7F]/) { |char| COMPATIBILITY_DECOMPOSITIONS.fetch(char, char) }
       # Case folding would turn the iota subscript into the letter iota, which Excel keeps apart
       # from it, so the key holds a NUL, which no name can contain, in its place.

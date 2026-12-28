@@ -8873,6 +8873,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(error.message, "give the password in a Hash to with or to a builder, which hash it")
   end
 
+  test "errors tells of panes that are no numbers and of texts with bytes that are no characters" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    workbook = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row(["a"]) } }))
+    sheet = workbook[0]
+    row = sheet.rows[0]
+    {
+      sheet.with(freeze_pane: { row: 0, column: "B" }) => 'freeze_pane column must be a number of 0 or more (got "B")',
+      sheet.with(freeze_pane: { row: -1, column: 1 }) => "freeze_pane row must be a number of 0 or more (got -1)",
+      sheet.with(split_pane: { x_split: "1" }) => 'split_pane x_split must be a number of 0 or more (got "1")',
+      sheet.with(name: "caf\xE9") => "worksheet name has bytes that are no characters in UTF-8",
+      sheet.with(rows: [row.with(cells: [row.cells[0].with(value: "caf\xE9")])]) => "cell text has bytes that are no characters in UTF-8"
+    }.each do |changed, message|
+      assert_include(workbook.with(sheets: [changed]).errors.map(&:message).join("\n"), message)
+    end
+    assert_equal([], workbook.with(sheets: [sheet.with(freeze_pane: { row: 1, column: 0 }, name: "é".encode("ISO-8859-1"))]).errors)
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
