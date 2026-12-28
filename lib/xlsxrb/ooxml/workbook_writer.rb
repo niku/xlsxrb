@@ -33,13 +33,13 @@ module Xlsxrb
       def self.write(target, sheets:, shared_strings: [], shared_strings_index: nil, styles: nil,
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
-                     workbook_view: nil, calc_properties: nil,
+                     workbook_view: nil, calc_properties: nil, external_links: nil,
                      compression_level: DEFAULT_COMPRESSION_LEVEL)
         writer = new(sheets: sheets, shared_strings: shared_strings, shared_strings_index: shared_strings_index, styles: styles,
                      defined_names: defined_names, core_properties: core_properties,
                      app_properties: app_properties, custom_properties: custom_properties,
                      workbook_protection: workbook_protection, workbook_properties: workbook_properties,
-                     workbook_view: workbook_view, calc_properties: calc_properties,
+                     workbook_view: workbook_view, calc_properties: calc_properties, external_links: external_links,
                      compression_level: compression_level)
         writer.write_to(target)
       end
@@ -75,7 +75,7 @@ module Xlsxrb
       def initialize(sheets:, shared_strings: [], shared_strings_index: nil, styles: nil,
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
-                     workbook_view: nil, calc_properties: nil,
+                     workbook_view: nil, calc_properties: nil, external_links: nil,
                      compression_level: DEFAULT_COMPRESSION_LEVEL)
         @sheets = sheets
         @shared_strings = shared_strings || []
@@ -90,6 +90,7 @@ module Xlsxrb
         @workbook_properties = workbook_properties.is_a?(Elements::MetadataRecord) ? workbook_properties.to_h : (workbook_properties || { update_links: :never })
         @workbook_view = workbook_view.is_a?(Elements::MetadataRecord) ? workbook_view.to_h : (workbook_view || {})
         @calc_properties = calc_properties.is_a?(Elements::MetadataRecord) ? calc_properties.to_h : (calc_properties || {})
+        @external_links = external_links || [] # The links to other workbooks that Xlsxrb.load kept.
         @compression_level = compression_level || DEFAULT_COMPRESSION_LEVEL
         @drawing_count = 0
         @chart_count = 0
@@ -515,6 +516,10 @@ module Xlsxrb
         zip.add_entry("xl/_rels/workbook.xml.rels", build_workbook_rels)
         zip.add_entry("xl/styles.xml", build_styles_xml)
         write_shared_strings_xml(zip) unless @shared_strings.empty?
+        @external_links.each_with_index do |link, idx|
+          zip.add_binary_entry("xl/externalLinks/externalLink#{idx + 1}.xml", link[:xml])
+          zip.add_entry("xl/externalLinks/_rels/externalLink#{idx + 1}.xml.rels", build_external_link_rels(link[:relationships]))
+        end
 
         # Document properties
         zip.add_entry("docProps/core.xml", build_core_properties_xml) unless @core_properties.empty?
@@ -587,6 +592,12 @@ module Xlsxrb
         end
         b.close_tag("Relationships")
         io.string
+      end
+
+      # A link to another workbook, by the path or the URL of the workbook, is outside the package.
+      #: (Array[Hash[Symbol, String]] relationships) -> String
+      def build_external_link_rels(relationships)
+        build_sheet_rels_from_list(relationships.map { |rel| { id: rel[:id], type: rel[:type], target: rel[:target], target_mode: "External" } })
       end
 
       def build_content_types
@@ -681,6 +692,9 @@ module Xlsxrb
           end
         end
 
+        @external_links.each_index do |idx|
+          b.empty_tag("Override", { PartName: "/xl/externalLinks/externalLink#{idx + 1}.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.externalLink+xml" })
+        end
         b.empty_tag("Override", { PartName: "/xl/persons/person.xml", ContentType: "application/vnd.ms-excel.person+xml" }) if @persons.any?
 
         b.close_tag("Types")
@@ -724,6 +738,11 @@ module Xlsxrb
         end
         b.close_tag("Relationships")
         io.string
+      end
+
+      #: () -> Integer
+      def total_pivots
+        @sheets.sum { |s| (s[:pivot_tables] || []).size }
       end
 
       def build_workbook_xml
@@ -809,6 +828,14 @@ module Xlsxrb
         end
         b.close_tag("sheets")
 
+        unless @external_links.empty?
+          # The rIds of the links are the last ones in build_workbook_rels.
+          b.open_tag("externalReferences")
+          first_rid = @sheets.size + 2 + (@shared_strings.empty? ? 0 : 1) + total_pivots + (@persons.empty? ? 0 : 1)
+          @external_links.each_index { |idx| b.empty_tag("externalReference", { "r:id": "rId#{first_rid + idx}" }) }
+          b.close_tag("externalReferences")
+        end
+
         # Defined names
         unless @defined_names.empty?
           b.open_tag("definedNames")
@@ -833,7 +860,6 @@ module Xlsxrb
         b.empty_tag("calcPr", { fullCalcOnLoad: boolean_text(@calc_properties[:full_calc_on_load]) }) unless @calc_properties[:full_calc_on_load].nil?
 
         # Pivot caches
-        total_pivots = @sheets.sum { |s| (s[:pivot_tables] || []).size }
         if total_pivots.positive?
           # rId for pivot caches starts after sheets + styles + sharedStrings
           # In build_workbook_rels: sheets(1..N), styles(N+1), sharedStrings(N+2 if present)
@@ -877,7 +903,6 @@ module Xlsxrb
         end
 
         # Pivot cache relationships
-        total_pivots = @sheets.sum { |s| (s[:pivot_tables] || []).size }
         total_pivots.times do |i|
           rid += 1
           b.empty_tag("Relationship", {
@@ -894,6 +919,11 @@ module Xlsxrb
                         Type: "http://schemas.microsoft.com/office/2017/10/relationships/person",
                         Target: "persons/person.xml"
                       })
+        end
+
+        @external_links.each_index do |idx|
+          rid += 1
+          b.empty_tag("Relationship", { Id: "rId#{rid}", Type: "#{DOC_REL}/externalLink", Target: "externalLinks/externalLink#{idx + 1}.xml" })
         end
 
         b.close_tag("Relationships")

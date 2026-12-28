@@ -1069,6 +1069,58 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "load keeps the links to other workbooks, in the order in which formulas number them" do
+    types = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    link = lambda do |sheet|
+      "<externalLink xmlns=\"#{main}\"><externalBook xmlns:r=\"#{types}\" r:id=\"rId7\"><sheetNames><sheetName val=\"#{sheet}\"/></sheetNames></externalBook></externalLink>"
+    end
+    names = %w[Prévu Two]
+    links = names.each_with_index.map do |name, index|
+      { xml: link.call(name).b, relationships: [{ id: "rId7", type: "#{types}/externalLinkPath", target: "file:///tmp/a%20b/book#{index}.xlsx?a=1&b=2" }] }
+    end
+    built = Xlsxrb.build do |w|
+      w.sheet("D") do |s|
+        s.row(%w[k v])
+        s.row(["a", 1])
+        s.threaded_comment("A1", "hi")
+        s.pivot_table("D!A1:B2", row_fields: [0], data_fields: [{ field: 1, subtotal: :sum }], field_names: %w[k v], destination: "F1")
+      end
+    end
+    formula = Xlsxrb::Elements::Formula.new(expression: "[2]Two!A1")
+    row = Xlsxrb::Elements::Row.new(index: 2, cells: [Xlsxrb::Elements::Cell.new(row_index: 2, column_index: 0, value: 42, formula: formula)])
+    sheet = built.sheet(0)
+    linked = built.with(sheets: [sheet.with(rows: sheet.rows + [row])], unmapped_data: { external_links: links })
+
+    [linked, linked.with(sheets: [Xlsxrb::Elements::Worksheet.new(name: "E")])].each do |workbook|
+      file = Xlsxrb.write(workbook)
+      loaded = Xlsxrb.load(StringIO.new(file))
+      assert_equal(links, loaded.unmapped_data[:external_links])
+
+      zip = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(file))
+      relationships = Xlsxrb::Ooxml::RelationshipsParser.parse_entries(zip.read_entry("xl/_rels/workbook.xml.rels"))
+      assert_equal(relationships.map { |entry| entry[:id] }.uniq.size, relationships.size)
+      ids = zip.read_entry("xl/workbook.xml").scan(/<externalReference r:id="(.*?)"/).flatten
+      assert_equal(["externalLinks/externalLink1.xml", "externalLinks/externalLink2.xml"], ids.map { |id| relationships.find { |entry| entry[:id] == id }[:target] })
+      assert_equal(2, zip.read_entry("[Content_Types].xml").scan("spreadsheetml.externalLink+xml").size)
+      assert_equal(1, zip.read_entry("xl/externalLinks/_rels/externalLink2.xml.rels").scan('TargetMode="External"').size)
+    end
+  end
+
+  test "load reads the links of a Strict file, and keeps none when one is not in the file" do
+    file = Xlsxrb.write(Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")], unmapped_data: { external_links: [
+                                                         { xml: '<externalLink xmlns="http://purl.oclc.org/ooxml/spreadsheetml/main"/>'.b,
+                                                           relationships: [{ id: "rId1", type: "http://purl.oclc.org/ooxml/officeDocument/relationships/externalLinkPath", target: "b.xlsx" }] }
+                                                       ] }))
+    links = Xlsxrb.load(StringIO.new(file)).unmapped_data[:external_links]
+    assert_equal([{ xml: '<externalLink xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"/>',
+                    relationships: [{ id: "rId1", type: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath", target: "b.xlsx" }] }], links)
+
+    zip = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(file))
+    assert_equal([], Xlsxrb.send(:read_external_links, zip, { "rId3" => "externalLinks/externalLink1.xml" }, %w[rId3 rId9], "xl"))
+    assert_equal([], Xlsxrb.send(:read_external_links, zip, {}, [], "xl"))
+  end
+
   test "a build and a stream warn about what is given and not written" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

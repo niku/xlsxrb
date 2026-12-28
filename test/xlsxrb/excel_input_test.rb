@@ -163,6 +163,18 @@ class ExcelInputTest < Test::Unit::TestCase
     end
   end
 
+  test "a build and a stream warn about a workbook that a formula names by a number" do
+    problem = "names another workbook by a number, for which the file has no link; name it as in [Book1.xlsx]Sheet1!A1"
+    numbered = ["[1]S!A1", "'[1]My S'!A1", "[12]!nm", "SUM([1]S!A1:A3)", "1+'[2]It''s'!A1", '"a"&[1]S!A1', "[1]S1:S3!A1", "SUM(1,[1]S!A1)"]
+    assert_refused(*numbered.map { |text| "The formula #{text.inspect} #{problem}" }) do |s, _w|
+      numbered.each { |text| s.row([Xlsxrb.formula(text)]) }
+    end
+    assert_refused("The formula \"[1]S!$A$1\" of a data validation #{problem}") { |s, _w| s.data_validation("A1", type: :list, formula1: "[1]S!$A$1") }
+    assert_refused("The formula \"[1]S!$A$1\" of the defined name nm #{problem}") { |_s, w| w.defined_name("nm", "[1]S!$A$1") }
+    named = ["[b.xlsx]S!A1", "'[b.xlsx]S'!A1", "'/tmp/[b.xlsx]S'!A1", "'https://example.com/[b.xlsx]S'!A1", "[0]!nm", '"[1]S!A1"', "SUM(T[1])", "T[1]*S!A2", "T[[#This Row],[1]]+S!A1", "[1]+S!A1"]
+    assert_refused { |s, _w| named.each { |text| s.row([Xlsxrb.formula(text)]) } }
+  end
+
   test "a build and a stream warn about a setting over the largest number of Excel" do
     assert_refused("The tab_ratio 1001 is more than 1000") do |_s, w|
       w.tab_ratio = 1001

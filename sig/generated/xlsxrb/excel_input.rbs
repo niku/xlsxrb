@@ -36,6 +36,10 @@ module Xlsxrb
     # The parts of a formula that can hold a text like the one of a cell.
     APART: ::Regexp
 
+    # A reference to another workbook by its number among the links of a file, as in [1]Sheet1!A1.
+    # A column of a table can be named 1 too, but no "!" ends the word after it.
+    BOOK_NUMBER: ::Regexp
+
     # A cell that no sheet is named for.
     CELL_ALONE: ::Regexp
 
@@ -139,6 +143,10 @@ module Xlsxrb
     # Returns what is wrong with a number format code, or nil.
     # : (untyped code) -> String?
     def self.number_format_problem: (untyped code) -> String?
+
+    # The links that the numbers stand for are in the file a formula was read from, and not in a new one.
+    # : (String text) -> String?
+    private def self.book_problem: (String text) -> String?
 
     # : (Hash[Symbol, untyped] table) -> Integer
     private def self.header_rows: (Hash[Symbol, untyped] table) -> Integer

@@ -34,6 +34,9 @@ module Xlsxrb
     WORD = /\A[\p{L}\p{N}_.\\?]/
     # The parts of a formula that can hold a text like the one of a cell.
     APART = /"(?:[^"]|"")*+"|'(?:[^']|'')*+'|\[[^\[\]]*\]/
+    # A reference to another workbook by its number among the links of a file, as in [1]Sheet1!A1.
+    # A column of a table can be named 1 too, but no "!" ends the word after it.
+    BOOK_NUMBER = %r{(?<![\p{L}\p{N}_.\\\]])\[[1-9][0-9]*\][^\s\[\]'"(),;{}+\-*/^&=<>!]*+!|'\[[1-9][0-9]*\](?:[^']|'')*+'!}
     # A cell that no sheet is named for.
     CELL_ALONE = /(?<![!:$\p{L}\p{N}_.\\])\$?[A-Za-z]{1,3}\$?[1-9][0-9]{0,6}(?![\p{L}\p{N}_.\\(!])/
     CLOSING = { "(" => ")", "{" => "}" }.freeze
@@ -47,7 +50,7 @@ module Xlsxrb
     NOT_DATE = /E[+-]|[hms]\.0+/i
     DATE_LETTER = /[dmyhsgeb]/i
     private_constant :LITERAL, :NOT_A_CODE, :NOT_DATE, :DATE_LETTER
-    private_constant :DOUBTFUL, :TOKEN, :WORD, :APART, :CELL_ALONE, :CLOSING, :NOT_CLOSED, :PREFIX, :BINARY
+    private_constant :DOUBTFUL, :TOKEN, :WORD, :APART, :BOOK_NUMBER, :CELL_ALONE, :CLOSING, :NOT_CLOSED, :PREFIX, :BINARY
 
     class << self
       # Warns that Excel does not open a file with +what+ because of +problem+, unless that is nil.
@@ -218,10 +221,10 @@ module Xlsxrb
         return unless text.is_a?(String)
 
         text = Ooxml::Utils.utf8_text(text)
-        return if place == :cell && !doubtful?(text)
+        return book_problem(text) if place == :cell && !doubtful?(text)
 
         text = text.delete_prefix("=")
-        length_problem(:formula, Ooxml::FormulaNames.to_file(text)) || Scan.new(text, place).problem ||
+        length_problem(:formula, Ooxml::FormulaNames.to_file(text)) || Scan.new(text, place).problem || book_problem(text) ||
           ("names a cell without its sheet" if place == :name && text.gsub(APART, "'").match?(CELL_ALONE))
       end
 
@@ -246,6 +249,14 @@ module Xlsxrb
       end
 
       private
+
+      # The links that the numbers stand for are in the file a formula was read from, and not in a new one.
+      #: (String text) -> String?
+      def book_problem(text)
+        return unless text.include?("[") && text.gsub(/"[^"]*+"/, "").match?(BOOK_NUMBER)
+
+        "names another workbook by a number, for which the file has no link; name it as in [Book1.xlsx]Sheet1!A1"
+      end
 
       #: (Hash[Symbol, untyped] table) -> Integer
       def header_rows(table)

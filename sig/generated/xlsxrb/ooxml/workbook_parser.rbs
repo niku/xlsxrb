@@ -45,6 +45,8 @@ module Xlsxrb
 
         attr_reader workbook_protection: untyped
 
+        attr_reader external_references: untyped
+
         def initialize: () -> untyped
 
         def start_element: (untyped _uri, untyped localname, untyped _qname, untyped attrs) -> untyped
@@ -52,6 +54,11 @@ module Xlsxrb
         def characters: (untyped text) -> untyped
 
         def end_element: (untyped _uri, untyped localname, untyped _qname) -> untyped
+
+        private
+
+        # : (Hash[String, String] attrs) -> String?
+        def relationship_id: (Hash[String, String] attrs) -> String?
       end
     end
 

@@ -739,6 +739,12 @@ module Xlsxrb
 
   private def self.resolve_part_path: (untyped zip_reader, untyped target_path, untyped wb_dir) -> untyped
 
+  # Returns the links to other workbooks, in the order in which formulas number them (+[1]Sheet1!A1+):
+  # the bytes of each part and its relationships. As a missing one would give the others another
+  # number, there are none when a part is not in the file.
+  # : (Ooxml::ZipReader zip_reader, Hash[String, String] rels, Array[String?] ids, String wb_dir) -> Array[Hash[Symbol, untyped]]
+  private def self.read_external_links: (Ooxml::ZipReader zip_reader, Hash[String, String] rels, Array[String?] ids, String wb_dir) -> Array[Hash[Symbol, untyped]]
+
   private def self.resolve_sheet_entry: (untyped zip_reader, untyped target_path, untyped wb_dir, untyped index) -> untyped
 
   private def self.resolve_part_entry: (untyped zip_reader, untyped rels, untyped rel_type_sub, untyped fallback_name, untyped wb_dir) -> untyped

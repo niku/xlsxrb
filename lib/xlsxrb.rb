@@ -1076,6 +1076,8 @@ module Xlsxrb
 
       wb_unmapped = {}
       wb_unmapped[:non_worksheet_sheets] = non_worksheet_sheets unless non_worksheet_sheets.empty?
+      external_links = read_external_links(zip_reader, rels, wb_parsed[:external_references], wb_dir)
+      wb_unmapped[:external_links] = external_links unless external_links.empty?
 
       wb_props = {}
       # The date system is reported when the file states it, false as well as true.
@@ -1462,6 +1464,7 @@ module Xlsxrb
       defined_names << { name: "_xlnm.Print_Titles", value: parts.join(","), local_sheet_id: idx } unless parts.empty?
     end
     defined_names = nil if defined_names.empty?
+    external_links = workbook.unmapped_data[:external_links]
 
     if password
       buf = StringIO.new
@@ -1480,6 +1483,7 @@ module Xlsxrb
         workbook_properties: wb_properties,
         workbook_view: wb_view,
         calc_properties: wb_calc,
+        external_links: external_links,
         compression_level: compression_level
       )
       encrypted_bytes = Ooxml::Crypto.encrypt(buf.string.b, password, mode: write_encryption_mode(encryption_mode))
@@ -1505,6 +1509,7 @@ module Xlsxrb
           workbook_properties: wb_properties,
           workbook_view: wb_view,
           calc_properties: wb_calc,
+          external_links: external_links,
           compression_level: compression_level
         )
       end
@@ -1523,6 +1528,7 @@ module Xlsxrb
         workbook_properties: wb_properties,
         workbook_view: wb_view,
         calc_properties: wb_calc,
+        external_links: external_links,
         compression_level: compression_level
       )
     end
@@ -1721,6 +1727,29 @@ module Xlsxrb
         "xl/#{clean}"
       ]
       candidates.find { |c| zip_reader.entry?(c) }
+    end
+
+    # The namespaces of a Strict file in a link to another workbook, and the ones that a file of this library has.
+    LINK_NAMESPACES = {
+      "http://purl.oclc.org/ooxml/spreadsheetml/main" => "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+      "http://purl.oclc.org/ooxml/officeDocument/relationships" => "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    }.freeze
+    STRICT_NAMESPACE = Regexp.union(LINK_NAMESPACES.keys)
+    private_constant :LINK_NAMESPACES, :STRICT_NAMESPACE
+
+    # Returns the links to other workbooks, in the order in which formulas number them (+[1]Sheet1!A1+):
+    # the bytes of each part and its relationships. As a missing one would give the others another
+    # number, there are none when a part is not in the file.
+    #: (Ooxml::ZipReader zip_reader, Hash[String, String] rels, Array[String?] ids, String wb_dir) -> Array[Hash[Symbol, untyped]]
+    def read_external_links(zip_reader, rels, ids, wb_dir)
+      ids.map do |id|
+        path = resolve_part_path(zip_reader, rels[id], wb_dir) or return []
+        relationships = Ooxml::RelationshipsParser.parse_entries(zip_reader.read_entry("#{File.dirname(path)}/_rels/#{File.basename(path)}.rels"))
+        {
+          xml: zip_reader.read_entry(path).b.gsub(STRICT_NAMESPACE, LINK_NAMESPACES),
+          relationships: relationships.map { |entry| { **entry, type: entry[:type].to_s.gsub(STRICT_NAMESPACE, LINK_NAMESPACES) } }
+        }
+      end
     end
 
     def resolve_sheet_entry(zip_reader, target_path, wb_dir, index)

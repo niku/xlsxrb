@@ -20,7 +20,7 @@ module Xlsxrb
             full_calc_on_load: nil, first_sheet: nil, show_sheet_tabs: nil,
             tab_ratio: nil, code_name: nil, filter_privacy: nil,
             default_theme_version: nil, refresh_all_connections: nil,
-            update_links: nil, workbook_protection: nil
+            update_links: nil, workbook_protection: nil, external_references: []
           }
         end
 
@@ -41,7 +41,8 @@ module Xlsxrb
           default_theme_version: listener.default_theme_version,
           refresh_all_connections: listener.refresh_all_connections,
           update_links: listener.update_links,
-          workbook_protection: listener.workbook_protection
+          workbook_protection: listener.workbook_protection,
+          external_references: listener.external_references
         }
       end
 
@@ -68,7 +69,7 @@ module Xlsxrb
         }.transform_values(&:freeze).freeze
         private_constant :WORKBOOK_PROTECTION_ATTRIBUTES
 
-        attr_reader :sheets, :date1904, :date1904_given, :defined_names, :active_tab, :full_calc_on_load, :first_sheet, :show_sheet_tabs, :tab_ratio, :code_name, :filter_privacy, :default_theme_version, :refresh_all_connections, :update_links, :workbook_protection
+        attr_reader :sheets, :date1904, :date1904_given, :defined_names, :active_tab, :full_calc_on_load, :first_sheet, :show_sheet_tabs, :tab_ratio, :code_name, :filter_privacy, :default_theme_version, :refresh_all_connections, :update_links, :workbook_protection, :external_references
 
         def initialize
           @sheets = []
@@ -86,6 +87,7 @@ module Xlsxrb
           @refresh_all_connections = nil
           @update_links = nil
           @workbook_protection = nil
+          @external_references = []
           @in_defined_name = false
           @current_dn = nil
           @dn_text = +""
@@ -105,9 +107,11 @@ module Xlsxrb
             @sheets << {
               name: name_attr,
               sheet_id: attrs["sheetId"]&.to_i,
-              r_id: attrs["r:id"] || attrs["id"] || attrs.find { |k, _| k.end_with?(":id") }&.last,
+              r_id: relationship_id(attrs),
               state: state_sym
             }
+          when "externalReference"
+            @external_references << relationship_id(attrs)
           when "workbookPr"
             d1904 = attrs["date1904"]
             unless d1904.nil?
@@ -172,6 +176,13 @@ module Xlsxrb
           @defined_names << @current_dn
           @in_defined_name = false
           @current_dn = nil
+        end
+
+        private
+
+        #: (Hash[String, String] attrs) -> String?
+        def relationship_id(attrs)
+          attrs["r:id"] || attrs["id"] || attrs.find { |k, _| k.end_with?(":id") }&.last
         end
       end
     end
