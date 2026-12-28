@@ -104,6 +104,15 @@ module Xlsxrb
       @sheet_calc_properties_loaded = false
     end
 
+    # Returns a one-line summary. The rows are not read for it.
+    #
+    # @return [String]
+    # @api public
+    #: () -> String
+    def inspect
+      "#<#{self.class} name=#{name.inspect}, state=#{state.inspect}>"
+    end
+
     # Returns whether formatted date/time serials are automatically coerced to Date/Time values.
     #
     # @return [Boolean]

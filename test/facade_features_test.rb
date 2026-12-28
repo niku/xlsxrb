@@ -8292,6 +8292,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a sheet that is read as a stream shows a short summary" do
+    file = Xlsxrb.write { |w| w.sheet("S", state: :visible) { |s| s.row(["a"]) } }
+    Xlsxrb.read(StringIO.new(file)) { |sheet| assert_equal('#<Xlsxrb::StreamSheet name="S", state=:visible>', sheet.inspect) }
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
