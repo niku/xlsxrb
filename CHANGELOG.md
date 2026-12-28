@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Deprecated
+- A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.
+
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
 

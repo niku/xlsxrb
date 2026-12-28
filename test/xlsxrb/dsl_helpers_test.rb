@@ -6633,6 +6633,92 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     end
   end
 
+  test "each_chart_part yields a chart and each Hash inside it with what leads to it" do
+    seen = []
+    chart = { title: "T", series: Class.new(Array).new([{ data_points: [{ idx: 1 }], marker: 1 }, 5]), value_axis: Class.new(Hash)[disp_units: { label: { font: {} } }], bogus: {} }
+    helpers.each_chart_part(:chart, chart, "chart") { |kind, part, context| seen << [kind, part, context] }
+    assert_equal([[:chart, chart, "chart"], [:series, chart[:series][0], "chart series"], [:data_point, { idx: 1 }, "chart series data_points"],
+                  [:value_axis, chart[:value_axis], "chart value_axis"], [:display_units, { label: { font: {} } }, "chart value_axis display_units"],
+                  [:display_units_label, { font: {} }, "chart value_axis display_units label"], [:font, {}, "chart value_axis display_units label font"]], seen)
+  end
+
+  test "value_form and warn_value say what a value should have been" do
+    assert_nil(helpers.value_form(:boolean, nil))
+    assert_nil(helpers.value_form(:boolean, false))
+    assert_equal("true or false", helpers.value_form(:boolean, 1))
+    assert_equal("an Integer in 0..5", helpers.value_form(0..5, 6))
+    assert_equal(["chart min: takes a finite number, got \"abc\". It will raise ArgumentError in version 0.4.0."], deprecations { helpers.warn_value("chart min", "a finite number", "abc") })
+  end
+
+  test "chart_value_name names a keyword of a chart part for messages" do
+    { min: "min", lbl_offset: "label_offset", marker_size: "marker size", marker: "marker" }.each { |key, name| assert_equal(name, helpers.chart_value_name(key)) }
+  end
+
+  test "chart_value_form knows the types of the values of a chart part" do
+    form = ->(kind, key, value) { helpers.chart_value_form(kind, key, value) }
+    index = "an Integer in 0..4294967295"
+    {
+      %i[chart gap_width] => [index, [0, 50], [-1, 1.5, "x", true]], %i[chart smooth] => ["true or false", [true, false], [1, "x"]],
+      %i[chart cust_split] => ["an Array of Integers of at least 0", [[], [0, 3], false], [[-1], [0, "x"], [1.5]]],
+      %i[value_axis min] => ["a finite number", [-1, 0.5], ["x", Float::NAN, true, 1r]], %i[category_axis lbl_offset] => [index, [0], [-1]],
+      %i[value_axis major_gridlines] => ["true, false, or a Hash", [true, false, {}], [0, "x"]], %i[chart up_down_bars] => ["true, false, or a Hash", [true, {}], [1]],
+      %i[chart secondary_value_axis] => ["true, false, or a Hash", [true, false, {}], [1]], %i[chart value_axis] => ["a Hash", [{}], [true, false, 1]],
+      %i[title layout] => ["a Hash", [{}], [true, [1]]], %i[chart plot_area] => ["a Hash", [{}], [1]], %i[chart title] => [nil, ["T", {}, true], []], %i[value_axis bogus] => [nil, [1], []]
+    }.each do |(kind, key), (expected, good, bad)|
+      [nil, *good].each { |value| assert_nil(form.call(kind, key, value), "#{key} #{value.inspect}") }
+      bad.each { |value| assert_equal(expected, form.call(kind, key, value), "#{key} #{value.inspect}") }
+    end
+    assert_equal(index, form.call(:data_point, :idx, "x"))
+    assert_nil(form.call(:rule, :min, "x"))
+  end
+
+  test "every typed keyword of a chart part and of a pivot table is one that is taken" do
+    types = helpers.const_get(:CHART_VALUE_TYPES)
+    parts = helpers.const_get(:CHART_PARTS)
+    old = { chart: [], series: %i[idx bubble_3d marker_size], data_point: %i[smooth secondary_axis order marker_size], data_labels: %i[delete idx], data_label: %i[show_leader_lines],
+            axis_title: %i[overlay] }
+    types.each do |kind, keys|
+      taken = parts.fetch(kind).fetch(:taken) || helpers.current_keywords(helpers::CHART_KEYS, helpers::CHART_KEYWORDS).map { |key| helpers::CHART_KEYWORDS[:renames].fetch(key, key) }
+      assert_equal([], keys.keys - taken - old.fetch(kind, []), kind.inspect) unless %i[legend legend_entry].include?(kind)
+    end
+    pivot = helpers.const_get(:PIVOT_VALUE_TYPES)
+    assert_equal([], pivot[:pivot_table].keys - helpers::PIVOT_TABLE_KEYS)
+    assert_equal([], pivot[:data_fields].keys - helpers::PIVOT_DATA_FIELD_KEYS)
+    assert_equal([], pivot[:pivot_table_style].keys - helpers.const_get(:PIVOT_TABLE_STYLE_KEYS))
+  end
+
+  test "warn_chart_values warns for each value of another type, with the keyword that 0.4.0 keeps" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    chart = { gap_width: "x", smooth: nil, plot_area: true, series: [{ order: 1, marker_size: 5.5 }], value_axis: { min: "abc", disp_units: { cust_unit: "k" } } }
+    messages = ['gap_width: takes an Integer in 0..4294967295, got "x"', "plot_area: takes a Hash, got true", "series marker size: takes an Integer in 0..4294967295, got 5.5",
+                'value_axis min: takes a finite number, got "abc"', 'value_axis display_units cust_unit: takes a finite number, got "k"']
+    assert_equal(messages.map { |message| "chart #{message}. It will raise ArgumentError in version 0.4.0." }, deprecations { helpers.warn_chart_values(chart) })
+    assert_equal([], deprecations { helpers.warn_chart_values({ gap_width: 5, title: "T" }) })
+    [->(call) { Xlsxrb.build { |w| w.sheet("S", &call) } }, ->(call) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S", &call) } }].each do |write|
+      call = ->(s) { s.chart(type: :line, value_axis: { min: "abc" }, series: [{ values: "S!$A$1:$A$2" }]) }
+      assert_equal(['chart value_axis min: takes a finite number, got "abc". It will raise ArgumentError in version 0.4.0.'], deprecations { write.call(call) })
+    end
+  end
+
+  test "warn_pivot_table_values warns for each value of another type, and for items without a field" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    warned = lambda do |**options|
+      deprecations { helpers.normalize_pivot_table_options("A1:C4", row_fields: [0], data_fields: [{ field: 2, **options.delete(:data).to_h }], **options) }
+    end
+    ending = ". It will raise ArgumentError in version 0.4.0."
+    {
+      { column_grand_totals: 1 } => ["column_grand_totals: takes true or false, got 1"], { indent: "x", created_version: 256 } => ["indent: takes an Integer in 0..4294967295, got \"x\"", "created_version: takes an Integer in 0..255, got 256"],
+      { pivot_table_style: { name: "S", show_column_stripes: 0 } } => ["pivot_table_style show_column_stripes: takes true or false, got 0"],
+      { data: { number_format_id: "x", base_field: 1.5 } } => ["data_fields number_format_id: takes an Integer in 0..4294967295, got \"x\"", "data_fields base_field: takes an Integer in -2147483648..2147483647, got 1.5"],
+      { data: { show_data_as: :bogus } } => ["data_fields show_data_as: takes one of normal, difference, percent, percentDiff, runTotal, percentOfRow, percentOfCol, percentOfTotal, index, got :bogus"],
+      { items: { 0 => [1], "a" => [1] } } => ['items: takes the 0-based index of a field for each list, got "a"']
+    }.each { |options, messages| assert_equal(messages.map { |message| "pivot_table #{message}#{ending}" }, warned.call(**options)) }
+    [{}, { items: { 0 => [1] }, column_grand_totals: false, indent: 0, created_version: 255, pivot_table_style: { name: "S" } }, { pivot_table_style: "S" },
+     { data: { show_data_as: :percentOfTotal, base_field: -1 } }, { data: { show_data_as: "index" } }].each { |options| assert_equal([], warned.call(**options)) }
+  end
+
   test "check_pivot_table_shapes! names an option that is not of the kind it has" do
     check = ->(options) { helpers.check_pivot_table_shapes!(options) }
     assert_equal(helpers.const_get(:PIVOT_TABLE_SHAPES), check.call({}))

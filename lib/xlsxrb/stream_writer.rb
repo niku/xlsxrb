@@ -2713,6 +2713,7 @@ module Xlsxrb
       DslHelpers.warn_chart_line_tokens(options)
       DslHelpers.warn_renamed_values(:chart, options)
       options = DslHelpers.held_chart_keywords(options)
+      DslHelpers.warn_chart_values(options)
 
       options = { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options)
       DslHelpers.validate_drawing_anchor!(

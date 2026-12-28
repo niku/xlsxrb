@@ -2405,6 +2405,48 @@ module Xlsxrb
     # : (Symbol key, untyped value, String context) -> void
     def self.check_chart_shape!: (Symbol key, untyped value, String context) -> void
 
+    # Yields a part of a chart and each part inside it that is a Hash: its kind, a key of
+    # CHART_PARTS, the Hash, and what leads to it for messages.
+    #
+    # @api private
+    # : (Symbol kind, untyped value, String context) { (Symbol, Hash[Symbol, untyped], String) -> void } -> void
+    def self.each_chart_part: (Symbol kind, untyped value, String context) { (Symbol, Hash[Symbol, untyped], String) -> void } -> void
+
+    # Warns for each number and flag of a chart that is given as a value of another type, and for
+    # a part that takes a Hash and is given as something that is not written.
+    #
+    # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
+    # @return [void]
+    # @api private
+    # : (Hash[Symbol, untyped] chart) -> void
+    def self.warn_chart_values: (Hash[Symbol, untyped] chart) -> void
+
+    # Returns what the keyword +key+ of a chart part takes when +value+ is not that, or nil.
+    #
+    # @api private
+    # : (Symbol kind, untyped key, untyped value) -> String?
+    def self.chart_value_form: (Symbol kind, untyped key, untyped value) -> String?
+
+    # Returns the description of +type+, one of {Elements::AttributeTypes}, when +value+ does not
+    # match it, or nil.
+    #
+    # @api private
+    # : (untyped type, untyped value) -> String?
+    def self.value_form: (untyped type, untyped value) -> String?
+
+    # Warns that +what+ takes +form+ and was given +value+, which is written as it is or not at all.
+    #
+    # @api private
+    # : (String what, String form, untyped value) -> nil
+    def self.warn_value: (String what, String form, untyped value) -> nil
+
+    # Returns the name of a keyword of a chart part for messages: the one that 0.4.0 keeps, with
+    # the keyword of the +marker:+ that a series or a data point holds as one of its own.
+    #
+    # @api private
+    # : (untyped key) -> String
+    def self.chart_value_name: (untyped key) -> String
+
     # The keywords of a series that name the cells of its data.
     CHART_REFERENCES: untyped
 
@@ -2825,6 +2867,14 @@ module Xlsxrb
     # The kinds of chart parts that are written from their keywords only.
     CHART_HASHES: untyped
 
+    # The kinds of chart parts that true turns on, and the ones whose Hash gives settings of what
+    # the chart has anyway, for which another value does nothing.
+    CHART_SWITCHES: untyped
+
+    CHART_SETTINGS: untyped
+
+    CHART_VALUE_TYPES: untyped
+
     # The keywords that take a list of parts: +:only+ a list, or +:or_one+ one part too.
     CHART_LISTS: untyped
 
@@ -3064,6 +3114,13 @@ module Xlsxrb
     # The options of a pivot table that hold others: what each is, what it holds, and both for a message.
     PIVOT_TABLE_SHAPES: untyped
 
+    PIVOT_VALUE_TYPES: untyped
+
+    # The values of +show_data_as:+ of a data field, as the file has them.
+    PIVOT_SHOW_DATA_AS: untyped
+
+    PIVOT_KEYWORD_NAMES: untyped
+
     # Raises for an option of a pivot table that is not of the kind the writer reads.
     #
     # @param options [Hash{Symbol => Object}] The options of a pivot table; nil stands for one that is not given.
@@ -3072,6 +3129,21 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] options) -> void
     def self.check_pivot_table_shapes!: (Hash[Symbol, untyped] options) -> void
+
+    # Warns for each number and flag of a pivot table that is given as a value of another type, for
+    # a +show_data_as:+ that the file format does not have, and for items that belong to no field.
+    #
+    # @param pivot_table [Hash{Symbol => Object}] A pivot table as {normalize_pivot_table_options} returns it.
+    # @return [void]
+    # @api private
+    # : (Hash[Symbol, untyped] pivot_table) -> void
+    def self.warn_pivot_table_values: (Hash[Symbol, untyped] pivot_table) -> void
+
+    # Warns for each value of a pivot table, or of a part of it, that is not of the type PIVOT_VALUE_TYPES gives.
+    #
+    # @api private
+    # : (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
+    def self.warn_pivot_part_values: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
 
     # Normalizes the +pivot_table_style:+ option of a pivot table to the Hash the writer reads.
     #

@@ -4285,6 +4285,80 @@ module Xlsxrb
       raise ArgumentError, "#{context}: takes #{expected}, got #{value.inspect}"
     end
 
+    # Yields a part of a chart and each part inside it that is a Hash: its kind, a key of
+    # CHART_PARTS, the Hash, and what leads to it for messages.
+    #
+    # @api private
+    #: (Symbol kind, untyped value, String context) { (Symbol, Hash[Symbol, untyped], String) -> void } -> void
+    def self.each_chart_part(kind, value, context, &)
+      return value.each { |item| each_chart_part(kind, item, context, &) } if value.is_a?(Array)
+      return unless value.is_a?(Hash)
+
+      yield kind, value, context
+      parts = CHART_PARTS.fetch(kind).fetch(:parts)
+      value.each { |key, item| each_chart_part(parts.fetch(key), item, "#{context} #{chart_part_name(key)}", &) if parts.key?(key) }
+    end
+
+    # Warns for each number and flag of a chart that is given as a value of another type, and for
+    # a part that takes a Hash and is given as something that is not written.
+    #
+    # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
+    # @return [void]
+    # @api private
+    #: (Hash[Symbol, untyped] chart) -> void
+    def self.warn_chart_values(chart)
+      each_chart_part(:chart, chart, "chart") do |kind, part, context|
+        part.each do |key, value|
+          form = chart_value_form(kind, key, value)
+          warn_value("#{context} #{chart_value_name(key)}", form, value) if form
+        end
+      end
+    end
+
+    # Returns what the keyword +key+ of a chart part takes when +value+ is not that, or nil.
+    #
+    # @api private
+    #: (Symbol kind, untyped key, untyped value) -> String?
+    def self.chart_value_form(kind, key, value)
+      return if value.nil?
+
+      type = CHART_VALUE_TYPES.fetch(kind, {})[key]
+      return value_form(type, value) if type
+      return ("an Array of Integers of at least 0" unless value.all? { |index| Elements::AttributeTypes.match?(0.., index) }) if key.equal?(:cust_split) && value
+
+      part = CHART_PARTS.fetch(kind).fetch(:parts)[key]
+      return if value.is_a?(Hash)
+      return ("true, false, or a Hash" unless Elements::AttributeTypes.match?(:boolean, value)) if CHART_SWITCHES.include?(part) || key.equal?(:secondary_value_axis)
+
+      "a Hash" if CHART_SETTINGS.include?(part)
+    end
+
+    # Returns the description of +type+, one of {Elements::AttributeTypes}, when +value+ does not
+    # match it, or nil.
+    #
+    # @api private
+    #: (untyped type, untyped value) -> String?
+    def self.value_form(type, value)
+      Elements::AttributeTypes.describe(type) unless value.nil? || Elements::AttributeTypes.match?(type, value)
+    end
+
+    # Warns that +what+ takes +form+ and was given +value+, which is written as it is or not at all.
+    #
+    # @api private
+    #: (String what, String form, untyped value) -> nil
+    def self.warn_value(what, form, value)
+      Deprecation.warn("#{what}: takes #{form}, got #{value.inspect}. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
+    end
+
+    # Returns the name of a keyword of a chart part for messages: the one that 0.4.0 keeps, with
+    # the keyword of the +marker:+ that a series or a data point holds as one of its own.
+    #
+    # @api private
+    #: (untyped key) -> String
+    def self.chart_value_name(key)
+      chart_part_name(key).to_s.sub("marker_", "marker ")
+    end
+
     # The keywords of a series that name the cells of its data.
     CHART_REFERENCES = %i[categories values bubble_size_ref cat_ref val_ref].freeze
     private_constant :CHART_REFERENCES
@@ -5268,6 +5342,58 @@ module Xlsxrb
       pivot_format pivot_marker band_format display_units_label view_3d protection font
       print_settings print_header_footer print_margins print_setup
     ].freeze
+    # The kinds of chart parts that true turns on, and the ones whose Hash gives settings of what
+    # the chart has anyway, for which another value does nothing.
+    CHART_SWITCHES = %i[rule up_down_bars].freeze
+    CHART_SETTINGS = %i[category_axis value_axis series_axis plot_area layout title_layout chart_space].freeze
+    # The types of the numbers and the flags of each kind of chart part, as {Elements::AttributeTypes}
+    # takes them: the types of the schema. {ExcelInput} knows the ranges that Excel opens.
+    # A rotation is a number here, as 0.4.0 takes it in degrees.
+    chart_index = Elements::AttributeTypes::UNSIGNED_INT
+    chart_integer = (-2_147_483_648..2_147_483_647)
+    chart_typed = ->(type, *names) { names.to_h { |name| [name, type] } }
+    chart_axis_types = {
+      **chart_typed.call(:number, :min, :max, :crosses_at, :log_base, :major_unit, :minor_unit, :label_rotation, :rotation),
+      **chart_typed.call(:boolean, :delete, :auto, :no_multi_lvl_lbl),
+      **chart_typed.call(chart_index, :lbl_offset, :tick_lbl_skip, :tick_mark_skip)
+    }.freeze
+    chart_box_types = chart_typed.call(:number, :x, :y, :w, :h).freeze
+    chart_title_types = { rotation: :number, overlay: :boolean }.freeze
+    chart_label_types = chart_typed.call(
+      :boolean, :show_legend_key, :show_val, :show_cat_name, :show_ser_name, :show_percent, :show_bubble_size, :show_leader_lines, :delete
+    ).merge(idx: chart_index).freeze
+    chart_point_types = {
+      **chart_typed.call(:boolean, :smooth, :invert_if_negative, :bubble_3d, :secondary_axis),
+      **chart_typed.call(chart_index, :order, :idx, :explosion, :marker_size)
+    }.freeze
+    CHART_VALUE_TYPES = {
+      chart: {
+        **chart_typed.call(
+          :boolean, :smooth, :marker, :bubble_3d, :show_neg_bubbles, :wireframe, :vary_colors, :rounded_corners, :plot_visible_only,
+          :show_d_lbls_over_max, :auto_title_deleted, :frame_hidden, :frame_no_grp, :published, :locks_with_sheet, :prints_with_sheet
+        ),
+        **chart_typed.call(chart_index, :gap_width, :gap_depth, :first_slice_angle, :hole_size, :second_pie_size, :bubble_scale, :style),
+        overlap: chart_integer, split_pos: :number
+      },
+      category_axis: chart_axis_types, value_axis: chart_axis_types.except(:auto, :no_multi_lvl_lbl, :lbl_offset, :tick_lbl_skip, :tick_mark_skip),
+      series_axis: chart_axis_types.slice(:delete, :tick_lbl_skip, :tick_mark_skip),
+      title: chart_title_types, axis_title: chart_title_types, legend: chart_title_types, legend_entry: chart_label_types,
+      title_layout: chart_box_types, layout: chart_box_types, label_layout: chart_box_types.slice(:x, :y).freeze,
+      font: { size: :number, bold: :boolean, italic: :boolean },
+      series: chart_point_types, data_point: chart_point_types, data_labels: chart_label_types, data_label: chart_label_types,
+      trendline: {
+        **chart_typed.call(chart_index, :order, :period), **chart_typed.call(:number, :forward, :backward, :intercept),
+        **chart_typed.call(:boolean, :disp_r_sqr, :disp_eq)
+      },
+      error_bars: { no_end_cap: :boolean, val: :number },
+      data_table: chart_typed.call(:boolean, :show_horz_border, :show_vert_border, :show_outline, :show_keys),
+      up_down_bars: { gap_width: chart_index }, pivot_format: { idx: chart_index }, pivot_marker: { size: chart_index }, band_format: { idx: chart_index },
+      display_units: { cust_unit: :number },
+      view_3d: { rot_x: chart_integer, **chart_typed.call(chart_index, :rot_y, :h_percent, :depth_percent, :perspective), r_ang_ax: :boolean },
+      protection: chart_typed.call(:boolean, :chart_object, :data, :formatting, :selection, :user_interface),
+      print_margins: chart_typed.call(:number, :l, :r, :t, :b, :header, :footer),
+      print_setup: chart_typed.call(chart_index, :paper_size, :first_page_number, :horizontal_dpi, :vertical_dpi, :copies)
+    }.each_value(&:freeze).freeze
     # The keywords that take a list of parts: +:only+ a list, or +:or_one+ one part too.
     CHART_LISTS = {
       series: :or_one, trendlines: :or_one, error_bars: :or_one,
@@ -5278,7 +5404,8 @@ module Xlsxrb
       changes.fetch(:nested, {}).values.reduce(changes.fetch(:renames, {}).invert) { |names, nested| names.merge(chart_renames.call(nested)) }
     end
     CHART_KEYWORD_NAMES = chart_renames.call(CHART_KEYWORDS).freeze
-    private_constant :CHART_PARTS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES, :CHART_HASHES, :CHART_LISTS, :CHART_KEYWORD_NAMES
+    private_constant :CHART_PARTS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES, :CHART_HASHES, :CHART_LISTS, :CHART_KEYWORD_NAMES,
+                     :CHART_SWITCHES, :CHART_SETTINGS, :CHART_VALUE_TYPES
 
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES = { "jpg" => ["jpeg"].freeze, "tiff" => ["tif"].freeze }.freeze
@@ -5683,7 +5810,30 @@ module Xlsxrb
       items: [[Hash], Array, "a Hash of an Array for each field"], field_attrs: [[Hash, Array], Hash, "a Hash of a Hash for each field"],
       fields: [[Array], Hash, "an Array of Hashes"], cache: [[Hash], Object, "a Hash"]
     }.freeze
-    private_constant :PIVOT_TABLE_SHAPES
+    # The types of the numbers and the flags of a pivot table, of its data fields, and of its
+    # style, as {Elements::AttributeTypes} takes them.
+    pivot_typed = ->(type, *names) { names.to_h { |name| [name, type] }.freeze }
+    PIVOT_VALUE_TYPES = {
+      pivot_table: {
+        **pivot_typed.call(
+          :boolean, :data_on_rows, :row_grand_totals, :col_grand_totals, :compact, :compact_data, :outline, :outline_data, :show_headers, :show_error, :show_missing,
+          :show_multiple_label, :show_data_drop_down, :show_drill, :show_data_tips, :show_member_property_tips, :published, :edit_data, :disable_field_list,
+          :visual_totals, :print_drill, :enable_drill, :multiple_field_filters, :item_print_titles, :field_print_titles, :preserve_formatting, :page_over_then_down,
+          :apply_number_formats, :apply_border_formats, :apply_font_formats, :apply_pattern_formats, :apply_alignment_formats, :apply_width_height_formats,
+          :cache_save_data, :cache_enable_refresh, :cache_optimize_memory
+        ),
+        **pivot_typed.call(
+          Elements::AttributeTypes::UNSIGNED_INT, :indent, :page_wrap, :first_header_row, :first_data_row, :first_data_col, :row_page_count, :col_page_count, :cache_record_count
+        ),
+        **pivot_typed.call(0..255, :created_version, :updated_version, :min_refreshable_version, :cache_refreshed_version, :cache_created_version)
+      }.freeze,
+      data_fields: { **pivot_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :num_fmt_id, :base_item), base_field: (-2_147_483_648..2_147_483_647) }.freeze,
+      pivot_table_style: pivot_typed.call(:boolean, :show_row_headers, :show_col_headers, :show_row_stripes, :show_col_stripes, :show_last_column)
+    }.freeze
+    # The values of +show_data_as:+ of a data field, as the file has them.
+    PIVOT_SHOW_DATA_AS = %w[normal difference percent percentDiff runTotal percentOfRow percentOfCol percentOfTotal index].freeze
+    PIVOT_KEYWORD_NAMES = [PIVOT_TABLE_KEYWORDS, PIVOT_TABLE_STYLE_KEYWORDS, PIVOT_DATA_FIELD_KEYWORDS].reduce({}) { |names, changes| names.merge(changes.fetch(:renames).invert) }.freeze
+    private_constant :PIVOT_TABLE_SHAPES, :PIVOT_VALUE_TYPES, :PIVOT_SHOW_DATA_AS, :PIVOT_KEYWORD_NAMES
 
     # Raises for an option of a pivot table that is not of the kind the writer reads.
     #
@@ -5698,6 +5848,36 @@ module Xlsxrb
         next if value.nil? || (kinds.any? { |kind| value.is_a?(kind) } && (value.is_a?(Hash) ? value.values : value).all? { |item| item.nil? || item.is_a?(held) })
 
         raise ArgumentError, "pivot_table #{key}: takes #{form}, got #{value.inspect}"
+      end
+    end
+
+    # Warns for each number and flag of a pivot table that is given as a value of another type, for
+    # a +show_data_as:+ that the file format does not have, and for items that belong to no field.
+    #
+    # @param pivot_table [Hash{Symbol => Object}] A pivot table as {normalize_pivot_table_options} returns it.
+    # @return [void]
+    # @api private
+    #: (Hash[Symbol, untyped] pivot_table) -> void
+    def self.warn_pivot_table_values(pivot_table)
+      warn_pivot_part_values(:pivot_table, pivot_table, "pivot_table")
+      warn_pivot_part_values(:pivot_table_style, pivot_table[:pivot_table_style] || {}, "pivot_table pivot_table_style")
+      pivot_table[:data_fields].each do |field|
+        warn_pivot_part_values(:data_fields, field, "pivot_table data_fields")
+        shown = field[:show_data_as]
+        warn_value("pivot_table data_fields show_data_as", "one of #{PIVOT_SHOW_DATA_AS.join(", ")}", shown) unless shown.nil? || PIVOT_SHOW_DATA_AS.include?(shown.to_s)
+      end
+      field = pivot_table[:items]&.keys&.find { |key| !key.is_a?(Integer) }
+      warn_value("pivot_table items", "the 0-based index of a field for each list", field) if field
+    end
+
+    # Warns for each value of a pivot table, or of a part of it, that is not of the type PIVOT_VALUE_TYPES gives.
+    #
+    # @api private
+    #: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
+    def self.warn_pivot_part_values(kind, part, context)
+      PIVOT_VALUE_TYPES.fetch(kind).each do |key, type|
+        form = value_form(type, part[key])
+        warn_value("#{context} #{PIVOT_KEYWORD_NAMES.fetch(key, key)}", form, part[key]) if form
       end
     end
 
@@ -5741,13 +5921,15 @@ module Xlsxrb
       opts.update(targets)
       # The cell a pivot table is read back at is its +ref+, so destination: is held there too.
       target_ref = ref || opts[:destination] || "E1"
-      {
+      pivot_table = {
         source_ref: source_ref,
         row_fields: row_fields.map { |field| resolve_pivot_field(field, field_names) },
         data_fields: rename_pivot_data_fields(data_fields).map { |field| resolve_pivot_data_field(field, field_names) },
         column_fields: [*(column_fields || opts[:col_fields])].map { |field| resolve_pivot_field(field, field_names) },
         ref: target_ref, destination: opts[:dest_ref] || target_ref, name: name, field_names: field_names, items: items
       }.merge(opts)
+      warn_pivot_table_values(pivot_table)
+      pivot_table
     end
   end
 end
