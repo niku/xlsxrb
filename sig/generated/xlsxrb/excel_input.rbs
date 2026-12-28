@@ -99,9 +99,26 @@ module Xlsxrb
     # The numbers of the functions of a totals row in the formula that Excel gives them.
     TOTALS_FUNCTIONS: untyped
 
+    # Where {problems} keeps what it collects, for each fiber.
+    PROBLEMS: ::Symbol
+
     # Warns that Excel does not open a file with +what+ because of +problem+, unless that is nil.
+    # In the block of {problems} it is told there instead.
     # : (String what, String? problem) -> void
     def self.refuse: (String what, String? problem) -> void
+
+    # Returns what the checks that the block calls find, for a workbook that is asked whether it is valid.
+    # : () { () -> void } -> Array[String]
+    def self.problems: () { () -> void } -> Array[String]
+
+    # Checks what a sheet of a workbook holds besides its cells, as a builder checks what it is given.
+    # Its charts and pivot tables are not checked: a sheet that was read holds them in another form.
+    # : (Elements::Worksheet sheet) -> void
+    def self.check_sheet: (Elements::Worksheet sheet) -> void
+
+    # Checks the names, the number formats, and the indexes of formats of a workbook.
+    # : (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Elements::Styles? styles) -> void
+    def self.check_book: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Elements::Styles? styles) -> void
 
     # : (String what, Symbol kind, untyped text) -> void
     def self.check_length: (String what, Symbol kind, untyped text) -> void
@@ -224,6 +241,20 @@ module Xlsxrb
     # The indexes of the rows of a table whose cells are checked: its header row and its totals row.
     # : (Hash[Symbol, untyped] table) -> Array[Integer]
     def self.checked_rows: (Hash[Symbol, untyped] table) -> Array[Integer]
+
+    # Whether {problems} collects what the checks find. The workbook validation tells of references that
+    # are no cells by itself.
+    # : () -> bool
+    def self.collecting?: () -> bool
+
+    # : (Elements::Worksheet sheet) -> void
+    def self.check_sheet_comments: (Elements::Worksheet sheet) -> void
+
+    # : (Elements::Worksheet sheet) -> void
+    def self.check_sheet_settings: (Elements::Worksheet sheet) -> void
+
+    # : (Elements::Worksheet sheet) -> void
+    def self.check_sheet_tables: (Elements::Worksheet sheet) -> void
 
     # Returns what is wrong with the length of +text+, or nil.
     # : (Symbol kind, untyped text) -> String?

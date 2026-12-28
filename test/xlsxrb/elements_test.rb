@@ -4943,17 +4943,17 @@ class ElementsTest < Test::Unit::TestCase
       protected_ranges: [{ name: "Edit", sqref: "A1:B2", legacy_password_hash: "83AF" }, { name: "Open", sqref: "C1" }],
       hyperlinks: { "A1:B1" => "https://example.com" },
       tables: [
-        { name: "Sales", ref: "A1:B3", columns: %w[a b] }, { name: "Costs", ref: "D1:E3", columns: %w[c d] },
+        { name: "Sales", ref: "A1:B3", columns: %w[a b], header_row_count: 0 }, { name: "Costs", ref: "D1:E3", columns: %w[c d], header_row_count: 0 },
         { name: "NoRef", columns: [] }, { name: "NoColumns", ref: "K1:L2", columns: [] }
       ],
       merged_cells: ["G1:H1"],
-      auto_filter: "A1:B3",
+      auto_filter: "A11:B13",
       print_area: "A1:H9",
       freeze_pane: { top_left_cell: "A2", row: 1 },
       split_pane: { top_left_cell: "B2", x_split: 100 },
       selection: { active_cell: "C3", sqref: "C3:D4" },
       comments: [{ ref: "E5", text: "note" }],
-      sort_state: { ref: "A1:B3", conditions: [{ ref: "A2:A3" }] },
+      sort_state: { ref: "A11:B13", conditions: [{ ref: "A12:A13" }] },
       data_validations: [{ sqref: "F1:F9", type: :whole }],
       conditional_formats: [{ sqref: "G2:G9", type: :expression, formulas: ["TRUE"] }],
       ignored_errors: [{ sqref: "H2:H9", number_stored_as_text: true }],
@@ -4968,7 +4968,7 @@ class ElementsTest < Test::Unit::TestCase
       sheet_protection: { legacy_password_hash: "XYZ1" },
       protected_ranges: [{ name: "Open", sqref: "C1" }, { name: "Edit", sqref: "A0", legacy_password_hash: "12345" }],
       hyperlinks: { "ZZZZ1" => "https://example.com" },
-      tables: [{ name: "Sales", ref: "A1:B2", columns: %w[a b c] }, { name: "Costs", ref: "B2:C3", columns: %w[a a] }],
+      tables: [{ name: "Sales", ref: "A1:B2", columns: %w[a b c], header_row_count: 0 }, { name: "Costs", ref: "B2:C3", columns: %w[a a], header_row_count: 0 }],
       merged_cells: ["B1:C1"],
       auto_filter: "A1:",
       print_area: "1A",
@@ -5013,7 +5013,7 @@ class ElementsTest < Test::Unit::TestCase
 
     bad_table = Xlsxrb::Elements::Worksheet.new(name: "Table", tables: [{ name: "Sales", ref: "A0", columns: [] }])
     assert_equal(['Sheet "Table" (index 0): Invalid table range: "A0"'], Xlsxrb::Elements::Workbook.validate([bad_table]).map(&:to_s))
-    taken = Xlsxrb::Elements::Worksheet.new(name: "Table", tables: [{ name: "Sales", ref: "A1:A2", columns: ["a"] }])
+    taken = Xlsxrb::Elements::Worksheet.new(name: "Table", tables: [{ name: "Sales", ref: "A1:A2", columns: ["a"], header_row_count: 0 }])
     names = [Xlsxrb::Elements::DefinedName.new(name: "SALES", value: "1")]
     assert_equal(Xlsxrb::DslHelpers.table_defined_name_collisions(taken.tables, names), Xlsxrb::Elements::Workbook.validate([taken], defined_names: names).map(&:to_s))
     assert_equal(1, Xlsxrb::Elements::Workbook.validate([taken], defined_names: names).map(&:to_s).size)
@@ -5028,18 +5028,18 @@ class ElementsTest < Test::Unit::TestCase
     first = Xlsxrb::Elements::Worksheet.new(
       name: "One",
       tables: [
-        { ref: "E1:E2", columns: %w[e] },
-        { name: "Sales", display_name: "SalesView", ref: "A1:A2", columns: %w[a] },
-        { name: "B1", display_name: "C1", ref: "C1:C2", columns: %w[c] }
+        { ref: "E1:E2", columns: %w[e], header_row_count: 0 },
+        { name: "Sales", display_name: "SalesView", ref: "A1:A2", columns: %w[a], header_row_count: 0 },
+        { name: "B1", display_name: "C1", ref: "C1:C2", columns: %w[c], header_row_count: 0 }
       ]
     )
     second = Xlsxrb::Elements::Worksheet.new(
       name: "Two",
       tables: [
-        { name: "SALES", display_name: "salesview", ref: "A1:A2", columns: %w[a] },
-        { name: "Costs", display_name: "CostsView", ref: "C1:C2", columns: %w[c] },
-        { name: Class.new(String).new("sales"), display_name: Class.new(String).new("SALESVIEW"), ref: "E1:E2", columns: %w[e] },
-        { name: :Sales, display_name: :SalesView, ref: "G1:G2", columns: %w[g] }
+        { name: "SALES", display_name: "salesview", ref: "A1:A2", columns: %w[a], header_row_count: 0 },
+        { name: "Costs", display_name: "CostsView", ref: "C1:C2", columns: %w[c], header_row_count: 0 },
+        { name: Class.new(String).new("sales"), display_name: Class.new(String).new("SALESVIEW"), ref: "E1:E2", columns: %w[e], header_row_count: 0 },
+        { name: :Sales, display_name: :SalesView, ref: "G1:G2", columns: %w[g], header_row_count: 0 }
       ]
     )
     assert_equal(
@@ -5108,7 +5108,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Workbook.validate reports table and defined names that Excel treats as the same name" do
-    table = ->(name, display_name, ref) { Xlsxrb::Elements::Table.new(name: name, display_name: display_name, ref: ref, columns: [Xlsxrb::Elements::TableColumn.new(name: "h")]) }
+    table = ->(name, display_name, ref) { Xlsxrb::Elements::Table.new(name: name, display_name: display_name, ref: ref, header_row_count: 0, columns: [Xlsxrb::Elements::TableColumn.new(name: "h")]) }
     sheet = Xlsxrb::Elements::Worksheet.new(name: "S", tables: [table.call("Sales\u30A2", "Stra\u00DFe", "A1:A2"), table.call("sales\u3042", "\uFF33TRASSE", "C1:C2"), table.call("Sales\u30AC", "Stra\u00DF\u00E9", "E1:E2")])
     names = %W[Tax\u30A2 TAX\u3042 Tax\u30AC].map { |n| Xlsxrb::Elements::DefinedName.new(name: n, value: "1") }
     assert_equal(
@@ -7262,7 +7262,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(workbook.errors.frozen?)
 
     # A problem of the workbook as a whole has no place.
-    table = { name: "Rate", display_name: "Rate", ref: "A1:A2", columns: %w[a] }
+    table = { name: "Rate", display_name: "Rate", ref: "A1:A2", columns: %w[a], header_row_count: 0 }
     whole = elements::Workbook.validate(
       [elements::Worksheet.new(name: "S", tables: [table])],
       defined_names: [elements::DefinedName.new(name: "Rate", value: "1")], workbook_view: elements::WorkbookView.new(tab_ratio: 1001)

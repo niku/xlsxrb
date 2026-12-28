@@ -159,7 +159,7 @@ module Xlsxrb
         return explicit unless explicit.nil?
 
         self.class.validate(@sheets, workbook_view: @workbook_view, defined_names: @defined_names, workbook_protection: @workbook_protection,
-                                     custom_properties: @custom_properties).freeze
+                                     custom_properties: @custom_properties, styles: @styles).freeze
       end
 
       # Returns whether the workbook is valid according to ECMA-376 and Microsoft Excel limits.
@@ -454,8 +454,8 @@ module Xlsxrb
       # @param custom_properties [Hash<String, Elements::CustomProperty>, nil]
       # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?) -> Array[Elements::ValidationError]
-      def self.validate(sheets, workbook_view: nil, defined_names: nil, workbook_protection: nil, custom_properties: nil)
+      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?) -> Array[Elements::ValidationError]
+      def self.validate(sheets, workbook_view: nil, defined_names: nil, workbook_protection: nil, custom_properties: nil, styles: nil)
         return [error("sheets must be an Array (got #{sheets.class})")] unless sheets.is_a?(Array)
         return [error("workbook must have at least one sheet")] if sheets.empty?
 
@@ -470,7 +470,9 @@ module Xlsxrb
         validate_workbook_view_into(sheets, workbook_view, errs) if workbook_view
         validate_workbook_protection_into(workbook_protection, errs) if workbook_protection
         validate_custom_property_names_into(custom_properties, errs) if custom_properties
-        sheets.each_with_index { |sheet, idx| validate_sheet_into(sheet, idx, errs) }
+        ExcelInput.problems { ExcelInput.check_book(sheets, defined_names || [], styles) }.each { |problem| errs << error(problem) }
+        styled = [styles ? styles.cell_formats.size : 0, 1].max
+        sheets.each_with_index { |sheet, idx| validate_sheet_into(sheet, idx, errs, styled) }
         errs
       end
 
@@ -583,8 +585,8 @@ module Xlsxrb
           end
         end
 
-        #: (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs) -> void
-        def validate_sheet_into(sheet, idx, errs)
+        #: (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs, Integer styled) -> void
+        def validate_sheet_into(sheet, idx, errs, styled)
           at = { sheet_index: idx, sheet_name: sheet.name }
           sheet.errors.each { |err| errs << err.with(**at) }
           errs << error("invalid sheet state #{sheet.state.inspect} — allowed states are :visible, :hidden, :very_hidden", **at) unless VALID_SHEET_STATES.include?(sheet.state)
@@ -608,8 +610,9 @@ module Xlsxrb
           validate_sheet_settings_into(sheet, at, errs)
           validate_sheet_refs_into(sheet, at, errs, merge_index: merge_index)
           validate_sheet_drawing_anchors_into(sheet, at, errs)
-          validate_sheet_columns_into(sheet.columns, at, errs)
-          validate_sheet_rows_into(sheet.rows, at, errs)
+          validate_sheet_columns_into(sheet.columns, at, errs, styled)
+          validate_sheet_rows_into(sheet.rows, at, errs, styled)
+          ExcelInput.problems { ExcelInput.check_sheet(sheet) }.each { |problem| errs << error(problem, **at) }
         end
 
         # Reports the sheet settings whose values do not match their declared types; see {AttributeTypes}.
@@ -740,14 +743,15 @@ module Xlsxrb
           end
         end
 
-        #: (Array[Elements::Column] columns, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
-        def validate_sheet_columns_into(columns, at, errs)
+        #: (Array[Elements::Column] columns, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled) -> void
+        def validate_sheet_columns_into(columns, at, errs, styled)
           columns.each do |col|
             at_column = at.merge(column_index: col.index)
             col.errors.each { |err| errs << err.with(**at_column) }
             w = col.width
             errs << error("width #{w.inspect} must be between 0 and 255 characters", **at_column) unless w.nil? || (0..255).cover?(w)
             validate_outline_level_into(col.outline_level, at_column, errs)
+            validate_style_index_into(col.style_index, styled, at_column, errs)
           end
         end
 
@@ -759,11 +763,12 @@ module Xlsxrb
           errs << error("outline_level #{level.inspect} must be an Integer between 0 and 7", **at)
         end
 
-        #: (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
-        def validate_sheet_rows_into(rows, at, errs)
+        #: (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled) -> void
+        def validate_sheet_rows_into(rows, at, errs, styled)
           case rows
           when Array
             last = -1
+            shared = {} #: Hash[untyped, bool]
             rows.each do |row|
               at_row = at.merge(row_index: row.index)
               if row.index.is_a?(Integer)
@@ -774,10 +779,11 @@ module Xlsxrb
               height = row.height
               errs << error("height #{height.inspect} must be between 0 and 409 points", **at_row) unless height.nil? || (0..409).cover?(height)
               validate_outline_level_into(row.outline_level, at_row, errs)
+              validate_style_index_into(row.style_index, styled, at_row, errs)
               case cells = row.cells
               when Array
                 validate_cell_places_into(row.index, cells, at_row, errs)
-                cells.each { |cell| validate_cell_into(cell, at_row.merge(column_index: cell.column_index), errs) }
+                cells.each { |cell| validate_cell_into(cell, at_row.merge(column_index: cell.column_index), errs, styled, shared) }
               end
             end
           end
@@ -797,14 +803,22 @@ module Xlsxrb
           errs << error("the cells of a row must be in the order of their columns, one for each, and this one is after column #{pair[0]}", **at, column_index: pair[1]) if pair
         end
 
-        #: (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
-        def validate_cell_into(cell, at, errs)
+        # Reports an index of a style that the workbook does not have.
+        #: (untyped index, Integer styled, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+        def validate_style_index_into(index, styled, at, errs)
+          errs << error("style_index #{index} is not in the styles of the workbook (0..#{styled - 1})", **at) if index.is_a?(Integer) && !index.between?(0, styled - 1)
+        end
+
+        #: (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled, Hash[untyped, bool] shared) -> void
+        def validate_cell_into(cell, at, errs, styled, shared)
           # Cells read from a file are created without validation.
           cell_errors = cell.errors.empty? ? Cell.validate(cell.row_index, cell.column_index, cell.value) : cell.errors
           cell_errors.each { |err| errs << err.with(**at) }
+          validate_style_index_into(cell.style_index, styled, at, errs)
           formula = cell.formula || cell.value
           case formula
           when Formula
+            ExcelInput.problems { ExcelInput.check_formula(formula, shared) }.each { |problem| errs << error(problem, **at) }
             validate_optional_ref_into(formula.ref, :range, "formula ref", at, errs)
             validate_optional_ref_into(formula.data_table_ref1, :cell, "formula data_table_ref1", at, errs)
             validate_optional_ref_into(formula.data_table_ref2, :cell, "formula data_table_ref2", at, errs)

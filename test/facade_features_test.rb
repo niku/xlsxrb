@@ -4140,6 +4140,57 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a workbook is not valid with what a builder refuses for a sheet" do
+    build = lambda do |&more|
+      Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          s.row(%w[a b])
+          s.row([1, Xlsxrb.formula("A2*2", cached_value: 2)])
+          s.table("A1:B2", columns: %w[a b])
+          s.comment("D1", "note")
+          s.hyperlink("D2", "https://example.com/")
+        end
+        more&.call(w)
+      end
+    end
+    workbook = build.call
+    sheet = workbook.sheet(0)
+    header, data = sheet.rows
+    table = "The table on A1:B2 has a column \"a\", but its header cell A1"
+    style = "style_index 99 is not in the styles of the workbook (0..0)"
+    held = data.cells[0]
+    group = Xlsxrb::Elements::SparklineGroup.new(sparklines: [])
+    {
+      { comments: sheet.comments * 2 } => ": A second comment on D1 is not possible",
+      { rows: [data] } => ": #{table} is empty",
+      { rows: [header.with(cells: [header.cells[0].with(value: 7), header.cells[1]]), data] } => ": #{table} holds 7 (Integer)",
+      { rows: [header.with(cells: [header.cells[0].with(value: "new"), header.cells[1]]), data] } => ": #{table} holds \"new\"",
+      { rows: [header, data.with(cells: [held.with(style_index: 99)])] } => ", row 1, column 0: #{style}",
+      { rows: [header, data.with(style_index: 99)] } => ", row 1: #{style}",
+      { columns: [Xlsxrb::Elements::Column.new(index: 3, style_index: 99)] } => ", column 3: #{style}",
+      { rows: [header, data.with(cells: [held.with(value: Xlsxrb.formula("SUM("))])] } => ", row 1, column 0: The formula \"SUM(\" has a \"(\" that is not closed",
+      { hyperlinks: { "D2" => sheet.hyperlinks["D2"].with(tooltip: "t" * 300) } } => ": The tooltip of the link on D2 has 300 characters, more than 255",
+      { sparkline_groups: [group] } => ": A sparkline_group has no sparklines",
+      { auto_filter: "A1:B2" } => ": The auto_filter on A1:B2 is on the table on A1:B2, which has its own filter"
+    }.each do |change, message|
+      changed = workbook.with(sheets: [sheet.with(**change)])
+      assert_equal(["Sheet \"S\" (index 0)#{message}".sub("), ", "): ")], changed.errors.map(&:to_s), message)
+    end
+    assert_equal([], workbook.errors)
+  end
+
+  test "a workbook is not valid with a name, a number format, or an index of a format that a builder refuses" do
+    workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :expression, formulas: ["A1>1"], font: { bold: true }) } }
+    sheet = workbook.sheet(0)
+    rule = sheet.conditional_formats[0]
+    {
+      workbook.with(defined_names: [Xlsxrb::Elements::DefinedName.new(name: "n", value: "SUM(")]) => "The formula \"SUM(\" of the defined name n has a \"(\" that is not closed",
+      workbook.with(styles: workbook.styles.with(num_fmts: { 164 => "0;0;0;0;0" })) => "The number format \"0;0;0;0;0\" has 5 sections, more than 4",
+      workbook.with(sheets: [sheet.with(conditional_formats: [rule.with(differential_format_id: 4)])]) => "The conditional format on A1 has differential_format_id: 4, and the workbook has the formats 0..0"
+    }.each { |changed, message| assert_equal([message], changed.errors.map(&:to_s)) }
+    assert_equal([], workbook.errors)
+  end
+
   test "a sheet name is made of text in any encoding" do
     names = ["a:b".encode("UTF-16LE"), "\u65E5/\u672C".encode("Shift_JIS"), "\u65E5".b, "a\xFFb"]
     assert_equal(%w[a_b 日_本 日 a_b], names.map { |name| Xlsxrb.sanitize_sheet_name(name) })

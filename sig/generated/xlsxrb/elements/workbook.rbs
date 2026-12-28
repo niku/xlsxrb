@@ -341,8 +341,8 @@ module Xlsxrb
       # @param custom_properties [Hash<String, Elements::CustomProperty>, nil]
       # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?) -> Array[Elements::ValidationError]
-      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?) -> Array[Elements::ValidationError]
+      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?) -> Array[Elements::ValidationError]
+      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?) -> Array[Elements::ValidationError]
 
       # Returns an error with +message+ found at +at+, the location keywords of {ValidationError}.
       # : (String message, **untyped at) -> Elements::ValidationError
@@ -367,8 +367,8 @@ module Xlsxrb
       # : (Hash[String, Elements::CustomProperty] custom_properties, Array[Elements::ValidationError] errs) -> void
       private def self.validate_custom_property_names_into: (Hash[String, Elements::CustomProperty] custom_properties, Array[Elements::ValidationError] errs) -> void
 
-      # : (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs) -> void
-      private def self.validate_sheet_into: (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs) -> void
+      # : (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs, Integer styled) -> void
+      private def self.validate_sheet_into: (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs, Integer styled) -> void
 
       # Reports the sheet settings whose values do not match their declared types; see {AttributeTypes}.
       # : (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
@@ -386,23 +386,27 @@ module Xlsxrb
       # : (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
       private def self.validate_sheet_drawing_anchors_into: (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
-      # : (Array[Elements::Column] columns, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
-      private def self.validate_sheet_columns_into: (Array[Elements::Column] columns, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      # : (Array[Elements::Column] columns, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled) -> void
+      private def self.validate_sheet_columns_into: (Array[Elements::Column] columns, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled) -> void
 
       # Reports an outline level of a row or column that is not an Integer from 0 to 7.
       # : (untyped level, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
       private def self.validate_outline_level_into: (untyped level, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
-      # : (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
-      private def self.validate_sheet_rows_into: (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      # : (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled) -> void
+      private def self.validate_sheet_rows_into: (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled) -> void
 
       # Reports the first cell of a row that names another row, and the first that is not after the one
       # before it. Excel does not open a file with either.
       # : (untyped index, Array[Elements::Cell] cells, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
       private def self.validate_cell_places_into: (untyped index, Array[Elements::Cell] cells, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
-      # : (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
-      private def self.validate_cell_into: (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      # Reports an index of a style that the workbook does not have.
+      # : (untyped index, Integer styled, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_style_index_into: (untyped index, Integer styled, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+
+      # : (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled, Hash[untyped, bool] shared) -> void
+      private def self.validate_cell_into: (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled, Hash[untyped, bool] shared) -> void
 
       private
 

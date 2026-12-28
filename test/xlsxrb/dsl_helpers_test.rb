@@ -4057,6 +4057,7 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     wb_adj = Xlsxrb.build do |w|
       w.sheet("S") do |s|
+        s.row(%w[a b c d])
         s.table("A1:B3", name: "LeftTable", columns: %w[a b])
         s.table("C1:D3", name: "RightTable", columns: %w[c d])
       end

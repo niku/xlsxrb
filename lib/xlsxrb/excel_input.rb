@@ -101,14 +101,60 @@ module Xlsxrb
     TOTALS_FUNCTIONS = { "average" => 101, "countNums" => 102, "count" => 103, "max" => 104, "min" => 105, "stdDev" => 107, "sum" => 109, "var" => 110 }.freeze
     private_constant :TOTALS_FUNCTIONS
 
+    # Where {problems} keeps what it collects, for each fiber.
+    PROBLEMS = :xlsxrb_excel_problems
+    private_constant :PROBLEMS
+
     class << self
       # Warns that Excel does not open a file with +what+ because of +problem+, unless that is nil.
+      # In the block of {problems} it is told there instead.
       #: (String what, String? problem) -> void
       def refuse(what, problem)
         return unless problem
 
+        found = Thread.current[PROBLEMS]
+        return found << "#{what} #{problem}" if found
+
         Deprecation.warn("#{what} #{problem}. Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, " \
                          "except with strict_excel_mode: false.", uplevel: nil)
+      end
+
+      # Returns what the checks that the block calls find, for a workbook that is asked whether it is valid.
+      #: () { () -> void } -> Array[String]
+      def problems
+        held = Thread.current[PROBLEMS]
+        found = [] #: Array[String]
+        Thread.current[PROBLEMS] = found
+        yield
+        found
+      ensure
+        Thread.current[PROBLEMS] = held
+      end
+
+      # Checks what a sheet of a workbook holds besides its cells, as a builder checks what it is given.
+      # Its charts and pivot tables are not checked: a sheet that was read holds them in another form.
+      #: (Elements::Worksheet sheet) -> void
+      def check_sheet(sheet)
+        sheet.data_validations.each { |rule| check_data_validation([rule.to_h]) }
+        sheet.conditional_formats.each { |rule| check_conditional_format([rule.to_h]) }
+        sheet.sparkline_groups.each { |group| check_sparklines(group.to_h[:sparklines]) }
+        sheet.hyperlinks.each { |ref, link| check_length("The tooltip of the link on #{ref}", :tooltip, link.tooltip) if link.is_a?(Elements::Hyperlink) }
+        check_sheet_comments(sheet)
+        check_sheet_settings(sheet)
+        check_sheet_tables(sheet)
+        sheet.filter_columns.each { |index, filter| check_filter_column(index, filter.to_spec) }
+        sort_state = sheet.sort_state.to_h
+        conditions = sort_state[:conditions] || []
+        check_sort_state(sort_state, sheet.auto_filter) if conditions.all? { |condition| DslHelpers.parse_merge_bounds(condition[:ref]) }
+      end
+
+      # Checks the names, the number formats, and the indexes of formats of a workbook.
+      #: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Elements::Styles? styles) -> void
+      def check_book(sheets, defined_names, styles)
+        defined_names.each { |defined| check_formulas("the defined name #{defined.name}", defined.value, :name) }
+        styles&.number_formats&.each_value { |code| refuse("The number format #{shown(code)}", number_format_problem(code)) }
+        indexes = sheets.flat_map { |sheet| format_indexes(rules: sheet.conditional_formats, tables: sheet.tables, filters: sheet.filter_columns, sort_state: sheet.sort_state) }
+        check_format_indexes(indexes, styles ? styles.differential_formats.size : 0)
       end
 
       #: (String what, Symbol kind, untyped text) -> void
@@ -180,7 +226,7 @@ module Xlsxrb
         refuse("A sparkline_group", "has no sparklines") if [*sparklines].empty?
         Array(sparklines).each do |sparkline|
           cell, formula = sparkline.to_h.values_at(:sqref, :formula)
-          refuse("The sparkline on #{cell.inspect}", "is not on a cell") unless cell.nil? || cell.split.all? { |ref| DslHelpers.canonical_range(ref) }
+          refuse("The sparkline on #{cell.inspect}", "is not on a cell") unless cell.nil? || collecting? || cell.split.all? { |ref| DslHelpers.canonical_range(ref) }
           check_formulas("a sparkline", formula, :name)
           refuse("The sparkline on #{cell}", "has the formula #{formula.inspect}, which is not the cells of one row or one column, such as \"Sheet1!A1:E1\"") unless data_line?(formula.to_s) || formula_problem(formula, :name)
         end
@@ -420,7 +466,7 @@ module Xlsxrb
           problem = "has #{wanted}, but the totals cell #{letter}#{row + 1} #{value.nil? ? "is empty" : "holds #{shown_value(value)}"}"
           return refuse(what, problem) if !value.nil? || column[:totals_row_formula]
 
-          return DslHelpers.warn_unwritten_value("#{what} #{problem}, and Excel shows no total")
+          return collecting? ? nil : DslHelpers.warn_unwritten_value("#{what} #{problem}, and Excel shows no total")
         end
       end
 
@@ -429,6 +475,53 @@ module Xlsxrb
       def checked_rows(table)
         first, _, last = DslHelpers.parse_merge_bounds(table[:ref])
         [(first unless header_rows(table).zero?), (last if table[:totals_row_count].to_i.positive?)].compact
+      end
+
+      # Whether {problems} collects what the checks find. The workbook validation tells of references that
+      # are no cells by itself.
+      #: () -> bool
+      def collecting?
+        !Thread.current[PROBLEMS].nil?
+      end
+
+      #: (Elements::Worksheet sheet) -> void
+      def check_sheet_comments(sheet)
+        commented = {} #: Hash[String, bool]
+        sheet.comments.each { |comment| check_comment(comment.ref.to_s, comment.text, commented) }
+        threads = {} #: Hash[String, bool]
+        sheet.threaded_comments.each { |comment| check_threaded_comment(comment.to_h.merge(id: comment.id.to_s), threads) if comment.id }
+      end
+
+      #: (Elements::Worksheet sheet) -> void
+      def check_sheet_settings(sheet)
+        check_header_footer(sheet.header_footer.to_h)
+        check_page_setup(sheet.page_setup.to_h)
+        check_freeze_pane({ row: 0, column: 0, **sheet.freeze_pane.to_h.select { |_, count| count.is_a?(Integer) } })
+        check_length("The code_name of a sheet", :code_name, sheet.sheet_properties&.code_name)
+        { "row" => sheet.row_breaks, "column" => sheet.column_breaks }.each { |kind, breaks| check_breaks(kind, [breaks.size, MAX_BREAKS + 1].min) }
+        ranges = [] #: Array[Hash[Symbol, untyped]]
+        sheet.protected_ranges.each do |range|
+          check_protected_range(range.name.to_s, ranges)
+          ranges << { name: range.name.to_s }
+        end
+      end
+
+      #: (Elements::Worksheet sheet) -> void
+      def check_sheet_tables(sheet)
+        return if sheet.tables.empty?
+
+        rows = Array(sheet.rows).grep(Elements::Row).to_h { |row| [row.index, row] }
+        sheet.tables.each do |held|
+          table = held.to_h
+          table = table.merge(columns: (table[:columns] || []).map { |column| column.is_a?(String) ? column : column.to_h })
+          check_table(table, sheet.auto_filter)
+          values = lambda do |index|
+            cells = rows[index]&.cells || []
+            cells.to_h { |cell| [cell.column_index, cell.formula || cell.value] }
+          end
+          check_table_header(table, &values)
+          check_table_totals(table, &values)
+        end
       end
 
       # Returns what is wrong with the length of +text+, or nil.

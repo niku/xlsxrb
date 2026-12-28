@@ -134,6 +134,7 @@
 - `max_uncompressed_size:` of `Xlsxrb.load` and `Xlsxrb.read` raises `ArgumentError` for what is not a positive Integer, as the other limits do, instead of failing on a comparison.
 - A new value of a cell with a formula, as in `cell.with(value: 9)`, is written as the result of the formula; the file kept the old one without a word. `cell.with(value: 9, formula: nil)` replaces the formula. `raw_value` no longer keeps the text of the old value.
 - `Elements::Row#with(index:)` moves the cells of the row with it. They kept the old row, which Excel does not open. `Elements::Workbook#valid?` is false for a cell in another row, for rows or cells out of order, and for two cells in one place, none of which Excel opens; it was true.
+- `Elements::Workbook#valid?` and `#errors` find what Excel does not open and a builder refuses, also in a workbook that was read and changed: a second comment on a cell, a table whose header cells do not hold the names of its columns, a `style_index` that the styles do not have, a formula or a number format that Excel does not read, and the limits of data validations, conditional formats, sparklines, filters, sort states, tables, protected ranges, page setups, and texts. They reported such a workbook as valid. The contents of charts and pivot tables are still not checked there.
 
 ## [0.3.6] - 2026-12-28
 
