@@ -911,8 +911,9 @@ module Xlsxrb
       end
 
       # Returns the formula to write in the cell +ref+. A cell of a shared formula has only the index of
-      # the formula in the file, and its text follows from the cell that gives the range. Where that
-      # cell is gone, or gives another text, the cell gets a formula of its own. So does a cell outside
+      # the formula in the file, and its text follows from the cell that gives the range, also when the
+      # text of that cell is given again. Where that cell is gone, or the cell has another text, the
+      # cell gets a formula of its own. So does a cell outside
       # of its own range, or with an index that is given before: Excel does not open a file with these.
       #: (Elements::Formula formula, String ref) -> Elements::Formula
       def placed_formula(formula, ref)
@@ -925,7 +926,8 @@ module Xlsxrb
 
         if bounds && row.between?(bounds[0], bounds[2]) && column.between?(bounds[1], bounds[3])
           if !formula.ref
-            return formula if master.shift(row - master_row, column - master_column) == formula.expression.delete_prefix("=")
+            text = formula.expression.delete_prefix("=")
+            return formula if [master.shift(row - master_row, column - master_column), master.shift(0, 0)].include?(text)
           elsif !master
             @shared_masters[formula.shared_index] = [FormulaTemplate.new(formula.expression.delete_prefix("=")), row, column, bounds]
             return formula

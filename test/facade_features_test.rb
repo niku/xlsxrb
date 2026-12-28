@@ -8729,6 +8729,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { [Xlsxrb.load(StringIO.new(bytes)), workbook.sheet("S"), workbook[0]] })
   end
 
+  test "the cells of a shared formula may repeat the text of the first one" do
+    build = lambda do |w|
+      w.sheet("S") { |s| 3.times { |i| s.row([i + 1, Xlsxrb.shared_formula("=A1*2", shared_index: 0, ref: (i.zero? ? "B1:B3" : nil))]) } }
+    end
+    [Xlsxrb.write(&build), Xlsxrb.write(Xlsxrb.build(&build))].each do |bytes|
+      assert_equal(["A1*2", "A2*2", "A3*2"], Xlsxrb.load(StringIO.new(bytes))[0].rows.map { |row| row.cells[1].formula.expression })
+      assert_equal(3, zip_entry(bytes, "xl/worksheets/sheet1.xml").scan('t="shared"').size)
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
