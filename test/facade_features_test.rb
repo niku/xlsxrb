@@ -3488,6 +3488,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     rejected.each { |name, form| assert_match(/grouping/, assert_raises(ArgumentError, name) { Xlsxrb.build(&one_sheet_with_chart(&form)) }.message) }
   end
 
+  test "read gives a threaded comment as load does, whether or not it is resolved" do
+    io = StringIO.new("".b)
+    Xlsxrb.write(io) do |w|
+      w.sheet("S") do |s|
+        s.threaded_comment("A1", "open")
+        s.threaded_comment("A2", "closed", resolved: true)
+      end
+    end
+    bytes = io.string
+    loaded = Xlsxrb.load(StringIO.new(bytes)).sheets.first.threaded_comments
+    read = Xlsxrb.read(StringIO.new(bytes)) { |sheet| break sheet.threaded_comments }
+    assert_equal(loaded.map(&:to_h), read.map(&:to_h))
+    assert_equal([false, true], read.map(&:resolved?))
+    assert_equal([false, true], read.map { |comment| comment.to_h.key?(:resolved) })
+  end
+
   def one_sheet_with_chart
     lambda do |w|
       w.sheet("S") do |s|
