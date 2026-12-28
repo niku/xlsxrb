@@ -9059,6 +9059,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a rich text that is longer than a cell of Excel takes warns and is reported" do
+    text = ->(size) { Xlsxrb.rich_text("a" * 10, { text: "b" * (size - 10), font: { bold: true } }) }
+    message = "The rich text of the cell B1 has 32768 characters, more than 32767"
+    [nil, { bold: true }].each do |style|
+      define = ->(size) { ->(w) { w.sheet("S") { |s| s.row([1, text.call(size)], row_style: style) } } }
+      { build: ->(size) { Xlsxrb.build(&define.call(size)) }, write: ->(size) { Xlsxrb.write(&define.call(size)) } }.each do |name, call|
+        assert_include(capture_warnings { call.call(32_768) }, message, name.to_s)
+        assert_equal("", capture_warnings { call.call(32_767) }, name.to_s)
+      end
+    end
+    workbook = nil
+    capture_warnings { workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1, text.call(32_768)]) } } }
+    assert_include(workbook.errors.map(&:message).join, message)
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

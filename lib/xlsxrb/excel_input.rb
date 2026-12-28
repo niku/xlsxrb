@@ -13,7 +13,7 @@ module Xlsxrb
     LIMITS = {
       formula: 8192, header_footer: 255, tooltip: 255,
       prompt: 255, prompt_title: 255, error: 255, error_title: 255, font_name: 31, comment: 32_767,
-      code_name: 31, protected_range: 255, table_column: 255, name_comment: 255, table_comment: 255, table_label: 32_767
+      code_name: 31, protected_range: 255, table_column: 255, name_comment: 255, table_comment: 255, table_label: 32_767, rich_text: 32_767
     }.freeze
     # Up to this many bytes a formula is within its length also with the prefixes of its functions.
     SHORT_FORMULA = 250
@@ -179,6 +179,11 @@ module Xlsxrb
       #: (String what, Symbol kind, untyped text) -> void
       def check_length(what, kind, text)
         refuse(what, length_problem(kind, text)) unless text.nil?
+      end
+
+      #: (Elements::RichText text, String cell) -> void
+      def check_rich_text(text, cell)
+        check_length("The rich text of the cell #{cell}", :rich_text, text.to_s)
       end
 
       # Checks that a number of a cell is not larger than a Float, which Excel holds all numbers as.

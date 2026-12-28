@@ -259,6 +259,7 @@ module Xlsxrb
         DslHelpers.check_cell_text_length!(val) if @strict_excel_mode && val.is_a?(String) && val.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 
         ExcelInput.check_formula(val, @shared_formulas, [row_index, col_index]) if @strict_excel_mode && val.is_a?(Elements::Formula)
+        ExcelInput.check_rich_text(val, "#{Elements::Cell._column_letter(col_index)}#{row_index + 1}") if @strict_excel_mode && val.is_a?(Elements::RichText)
 
         if style_lookup
           style_name = col_index < cell_styles.size ? cell_styles[col_index] : nil

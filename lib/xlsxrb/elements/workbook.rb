@@ -953,6 +953,7 @@ module Xlsxrb
           validate_style_index_into(cell.style_index, styled, at, errs)
           value = cell.value
           (rich_texts[value] ||= DslHelpers.enum_problems(value)).each { |problem| errs << error(problem, **at) } if value.is_a?(RichText)
+          ExcelInput.problems { ExcelInput.check_rich_text(value, cell.ref.to_s) }.each { |problem| errs << error(problem, **at) } if value.is_a?(RichText)
           formula = cell.formula || cell.value
           case formula
           when Formula

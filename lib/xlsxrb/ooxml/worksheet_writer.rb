@@ -686,6 +686,7 @@ module Xlsxrb
             else
               raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.is_a?(Xlsxrb::Elements::RichText)
 
+              ExcelInput.check_rich_text(value, "#{col_ref}#{row_num_str}") if @strict_excel_mode
               if sst_index
                 idx = shared_string_index(value, sst_index, sst)
                 idx_str = idx < 65_536 ? INTEGER_STRINGS[idx] : idx.to_s
@@ -985,6 +986,7 @@ module Xlsxrb
           formula_si = value.shared_index
           type, xml_val = resolve_formula_cached_value(value.cached_value)
         when Xlsxrb::Elements::RichText
+          ExcelInput.check_rich_text(value, "#{col_ref}#{row_num_str}") if @strict_excel_mode
           if sst_index
             idx = sst_index[value]
             unless idx

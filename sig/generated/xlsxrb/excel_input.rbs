@@ -143,6 +143,9 @@ module Xlsxrb
     # : (String what, Symbol kind, untyped text) -> void
     def self.check_length: (String what, Symbol kind, untyped text) -> void
 
+    # : (Elements::RichText text, String cell) -> void
+    def self.check_rich_text: (Elements::RichText text, String cell) -> void
+
     # Checks that a number of a cell is not larger than a Float, which Excel holds all numbers as.
     # : (Integer | Float | BigDecimal number) -> void
     def self.check_number: (Integer | Float | BigDecimal number) -> void
