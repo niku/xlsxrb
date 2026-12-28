@@ -8009,6 +8009,31 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a picture that sheets share is in the file once and read once" do
+    png = "\x89PNG\r\n\x1A\n".b + [13].pack("N") + "IHDR".b + [1, 1, 8, 2, 0, 0, 0].pack("NNCCCCC") + Random.new(1).bytes(50_000)
+    write = lambda do |w|
+      5.times do |i|
+        w.sheet("S#{i}") do |s|
+          s.row([i])
+          s.image(png, from_column: 1, from_row: 1)
+          s.image("#{png}#{i / 3}".b, from_column: 5, from_row: 1)
+        end
+      end
+    end
+    media = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all).keys.grep(%r{\Axl/media/}) }
+    names = %w[xl/media/image1.png xl/media/image2.png xl/media/image3.png]
+    built = Xlsxrb.write(Xlsxrb.build(&write))
+    streamed = Xlsxrb.write(&write)
+    assert_equal([names, names], [media.call(built), media.call(streamed)])
+
+    # The limit counts the picture once; ten copies are more than it.
+    loaded = Xlsxrb.load(StringIO.new(built), max_total_uncompressed_size: 200_000)
+    data = loaded.sheets.map { |sheet| sheet.images.map(&:data) }
+    assert_equal(Array.new(5) { |i| [png, "#{png}#{i / 3}".b] }, data)
+    assert_equal(names, media.call(Xlsxrb.write(loaded)))
+    assert_equal([], loaded.errors)
+  end
+
   test "signals that arrive while a workbook is written or read do no harm" do
     omit "Windows has no signal USR1" if Gem.win_platform?
 

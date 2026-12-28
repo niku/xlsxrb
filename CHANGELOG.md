@@ -249,6 +249,7 @@
 - - `Elements::Worksheet#with` with new `hyperlinks:`, `comments:`, or `threaded_comments:` gives them to the cells too, whose `hyperlink`, `comment`, and `threaded_comments` were still the old ones. The hyperlinks are also taken as an Array, as the comments are; the links of one were written without their place. A value of another type raises `ArgumentError` with what is expected instead of a `TypeError` or `NoMethodError`.
 - - `Xlsxrb.load` and `Xlsxrb.read` take pipes, such as `$stdin` and the output of `IO.popen`, which raised `Errno::ESPIPE`, and encrypted files from any stream that is read once. An `.xls` file raises `ZipError` with a message that says so, and not `EncryptedFileError` for a missing password.
 - - Writing and reading workbooks no longer fails now and then with `Zlib::BufError` or `ZipError` in a process that receives signals, such as those for the end of child processes that other threads started.
+- - A picture that is shown more than once is written to the file once, and read once from a file that has it once, as Excel does. A logo of 200 KB on 50 sheets made a file of 10 MB, also when a small file from Excel was loaded and written, and counted 50 times toward `max_total_uncompressed_size:`.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

@@ -1950,8 +1950,9 @@ class PublicApiTest < Test::Unit::TestCase
     assert_include(cache, '<sharedItems count="2"><s v="a"/><b v="1"/></sharedItems>')
   end
 
-  test "each image on a sheet gets its own media file" do
+  test "each picture on a sheet gets its own media file" do
     png = File.binread(File.join(__dir__, "../docs/assets/lsp_autocompletion.png"))
+    others = [png, "#{png}2".b, "#{png}3".b]
     check = lambda do |data|
       entries = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_all
       assert_equal(%w[xl/media/image1.png xl/media/image2.png xl/media/image3.png], entries.keys.grep(%r{\Axl/media/}).sort)
@@ -1962,12 +1963,12 @@ class PublicApiTest < Test::Unit::TestCase
     add_images = lambda do |w|
       w.sheet("A") do |s|
         s.row([1])
-        s.image(png, extension: "png", from_row: 0)
-        s.image(png, extension: "png", from_row: 5)
+        s.image(others[0], extension: "png", from_row: 0)
+        s.image(others[1], extension: "png", from_row: 5)
       end
       w.sheet("B") do |s|
         s.row([1])
-        s.image(png, extension: "png", from_row: 0)
+        s.image(others[2], extension: "png", from_row: 0)
       end
     end
     check.call(Xlsxrb.write(Xlsxrb.build(&add_images)))

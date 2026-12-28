@@ -319,6 +319,15 @@ module Xlsxrb
         result
       end
 
+      # Returns the bytes of a picture, which the sheets that show it share while one of them holds it.
+      #: (String name) -> String?
+      def read_shared_entry(name)
+        entry = catalog[name]
+        return read_entry(name) unless entry
+
+        (@shared_data ||= ObjectSpace::WeakMap.new)[entry] ||= read_entry(name).freeze
+      end
+
       # Counts data that the entries give when they are read, such as the text of shared formulas,
       # toward the limit across the entries.
       #: (Integer bytes) -> void

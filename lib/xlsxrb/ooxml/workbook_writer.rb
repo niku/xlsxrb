@@ -337,7 +337,8 @@ module Xlsxrb
       def write_auxiliary_parts(zip)
         drawing_idx = 0
         chart_idx = 0
-        media_idx = 0
+        # The name of each picture, which is in the file once however often it is shown.
+        media_names = {} #: Hash[[String, String], String]
         hf_media_idx = 0
         comment_idx = 0
         tc_idx = 0
@@ -368,12 +369,12 @@ module Xlsxrb
 
             sheet_images.each do |img|
               part = { kind: :pic, img: img }
-              # One media file per image: a sheet can hold several. A picture of a loaded workbook has
-              # no data when the file has a link to it only.
+              # A picture of a loaded workbook has no data when the file has a link to it only.
               if img[:file_data]
-                media_idx += 1
-                media_name = "image#{media_idx}.#{media_extension(img[:extension] || img[:ext])}"
-                zip.add_binary_entry("xl/media/#{media_name}", img[:file_data])
+                extension = media_extension(img[:extension] || img[:ext])
+                media_name = media_names[[extension, img[:file_data]]] ||= "image#{media_names.size + 1}.#{extension}".tap do |name|
+                  zip.add_binary_entry("xl/media/#{name}", img[:file_data])
+                end
                 drawing_rels_data << { type: :image, target: "../media/#{media_name}" }
                 part[:rid_index] = drawing_rels_data.size
               end

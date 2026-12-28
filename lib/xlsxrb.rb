@@ -2517,7 +2517,7 @@ module Xlsxrb
         if media_target
           media_path = resolve_relative_path(drawing_dir, media_target)
           filename = File.basename(media_path)
-          img_data = zip_reader.read_entry(media_path)
+          img_data = zip_reader.read_shared_entry(media_path)
         end
 
         from_col = raw_img[:from_column] || raw_img[:from_col] || 0
@@ -3000,7 +3000,7 @@ module Xlsxrb
         next unless media_target
 
         media_path = resolve_relative_path(vml_dir, media_target)
-        img_data = zip_reader.read_entry(media_path)
+        img_data = zip_reader.read_shared_entry(media_path)
         next unless img_data
 
         img_data = img_data.b

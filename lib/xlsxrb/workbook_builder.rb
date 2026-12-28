@@ -802,17 +802,16 @@ module Xlsxrb
         DslHelpers.check_table_defined_name_collisions!(all_tables, dns)
       end
 
-      # Renumber embedded image filenames sequentially across the entire workbook.
-      media_idx = 0
+      # Name the pictures as they are named in the file, which has each picture once.
+      media_names = {} #: Hash[[String, String?], String]
       final_sheets = processed_sheets.map do |ws|
         if ws.images.empty?
           ws
         else
           renumbered = ws.images.map do |img|
-            media_idx += 1
             ext = File.extname(img.filename).delete_prefix(".").downcase
             ext = "png" if ext.empty?
-            target_name = "image#{media_idx}.#{ext}"
+            target_name = media_names[[ext, img.data]] ||= "image#{media_names.size + 1}.#{ext}"
             img.filename == target_name ? img : img.with(filename: target_name)
           end
           ws.with(images: renumbered)

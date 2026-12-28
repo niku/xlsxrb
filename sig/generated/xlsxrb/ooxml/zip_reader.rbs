@@ -90,6 +90,10 @@ module Xlsxrb
       # : () -> Hash[String, String?]
       def read_all: () -> Hash[String, String?]
 
+      # Returns the bytes of a picture, which the sheets that show it share while one of them holds it.
+      # : (String name) -> String?
+      def read_shared_entry: (String name) -> String?
+
       # Counts data that the entries give when they are read, such as the text of shared formulas,
       # toward the limit across the entries.
       # : (Integer bytes) -> void
