@@ -111,10 +111,11 @@ module Xlsxrb
     #: (String | Symbol name, **untyped opts) ?{ (StyleBuilder) -> void } -> nil
     def style(name, **opts)
       check_open!
-      style_name = name.to_s
+      style_name = DslHelpers.given_name("the name of a style", name)
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
+      ExcelInput.check_style(style_builder) if @strict_excel_mode
       DslHelpers.warn_replaced_style(style_name, @style_log.last(style_name), style_builder)
       @styles[style_name] = style_builder
       @style_log.record(style_name, style_builder)
@@ -325,12 +326,14 @@ module Xlsxrb
       DslHelpers.warn_unwritten_value("column custom_width: true is not written without width:") if custom_width && width.nil?
       raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
 
-      DslHelpers.normalize_column_indices(index).each do |idx|
+      indexes = DslHelpers.normalize_column_indices(index)
+      ExcelInput.check_columns(indexes) if @strict_excel_mode
+      indexes.each do |idx|
         @column_style_clocks[idx] = @style_log.clock unless style.nil?
         norm_width = width&.to_f
-        existing_idx = @columns.find_index { |c| c.index == idx }
-        if existing_idx
-          prev = @columns[existing_idx]
+        position = @columns.bsearch_index { |column| column.index >= idx } || @columns.size
+        prev = @columns[position]
+        if prev&.index == idx
           new_width = norm_width.nil? ? prev.width : norm_width
           new_custom_width = (custom_width || !width.nil?) || prev.custom_width?
           new_hidden = hidden || prev.hidden?
@@ -341,7 +344,7 @@ module Xlsxrb
           new_best_fit = best_fit || prev.best_fit? || (prev.unmapped_data&.[](:best_fit) ? true : false)
           unmapped[:collapsed] = true if new_collapsed
           unmapped[:best_fit] = true if new_best_fit
-          @columns[existing_idx] = Elements::Column.new(
+          @columns[position] = Elements::Column.new(
             index: idx,
             width: new_width,
             hidden: new_hidden,
@@ -356,7 +359,7 @@ module Xlsxrb
           unmapped = {}
           unmapped[:collapsed] = true if collapsed
           unmapped[:best_fit] = true if best_fit
-          @columns << Elements::Column.new(
+          added = Elements::Column.new(
             index: idx,
             width: norm_width,
             hidden: hidden,
@@ -367,9 +370,9 @@ module Xlsxrb
             collapsed: collapsed ? true : false,
             unmapped_data: unmapped
           )
+          @columns.insert(position, added)
         end
       end
-      @columns.sort_by!(&:index)
       nil
     end
 
@@ -429,6 +432,7 @@ module Xlsxrb
       check_open!
       Elements::AttributeTypes.check!(Elements::Row, { outline_level: level, collapsed: collapsed, hidden: hidden })
       if block_given?
+        DslHelpers.warn_unwritten_value("group_rows with a block groups the rows written in it, and #{rows.inspect} is ignored") unless rows.nil?
         prev_level = @current_row_outline_level
         prev_collapsed = @current_row_collapsed
         prev_hidden = @current_row_hidden
@@ -444,14 +448,17 @@ module Xlsxrb
         end
       elsif rows
         row_indices = case rows
-                      when Range then rows.to_a
-                      when Array then rows
+                      when Range
+                        raise ArgumentError, "group_rows takes a range with an end, got #{rows.inspect}" if rows.end.nil?
+
+                        DslHelpers.row_run(rows, "group_rows").to_a
+                      when Array then DslHelpers.row_runs(rows, "group_rows").flat_map { |run| [*run] }
                       else [rows.to_i]
                       end
         row_indices.each do |idx|
-          existing_row = @rows.find { |r| r.index == idx }
-          if existing_row
-            existing_idx = @rows.index(existing_row)
+          existing_idx = @rows.bsearch_index { |row| row.index >= idx }
+          existing_row = @rows[existing_idx] if existing_idx
+          if existing_idx && existing_row&.index == idx
             @rows[existing_idx] = existing_row.with_outline(
               hidden: hidden || existing_row.hidden,
               collapsed: collapsed || existing_row.collapsed,
@@ -1171,6 +1178,7 @@ module Xlsxrb
     #: (bool? enabled) -> bool?
     def fit_to_page=(enabled)
       check_open!
+      DslHelpers.warn_flag("fit_to_page=", enabled) unless enabled.nil?
       val = enabled ? true : false
       @sheet_properties[:fit_to_page] = val
       if val
@@ -1271,7 +1279,7 @@ module Xlsxrb
     def defined_name(name, value = nil, hidden: false, columns: nil, rows: nil, range: nil, sheet: nil, scope: nil)
       check_open!
       local_sheet = DslHelpers.resolve_defined_name_scope(scope, current_sheet: @name)
-      name = Ooxml::Utils.utf8_text(name) if name.is_a?(String)
+      name = Ooxml::Utils.utf8_text(name.to_s) if name.is_a?(String) || name.is_a?(Symbol)
       if @strict_excel_mode
         DslHelpers.validate_defined_name!(name)
         DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)
@@ -1753,8 +1761,9 @@ module Xlsxrb
       sqref = DslHelpers.second_range(DslHelpers.sqref!(sqref, context: "protected_range"), opts[:sqref], "protected_range") do |given|
         DslHelpers.sqref!(given, context: "protected_range")
       end
-      entry = { name: name.to_s, sqref: sqref }
-      ExcelInput.check_protected_range(name.to_s, @protected_ranges) if @strict_excel_mode
+      name = DslHelpers.given_name("the name of a protected range", name)
+      entry = { name: name, sqref: sqref }
+      ExcelInput.check_protected_range(name, @protected_ranges) if @strict_excel_mode
       entry[:password] = password if password
       entry.merge!(opts.except(:sqref))
       @protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
@@ -2254,6 +2263,7 @@ module Xlsxrb
         options = DslHelpers.frozen_options(style)
         builder = StyleBuilder.new("__inline_#{options.hash}")
         builder.__send__(:apply_options_internal!, **options)
+        ExcelInput.check_style(builder) if @strict_excel_mode
         held = @inline_styles[options] = [options, builder]
       end
       held[0]

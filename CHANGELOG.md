@@ -18,6 +18,7 @@
 - `comment` takes a comment made with `Xlsxrb.comment` or read from a workbook, and `threaded_comment` one read from a workbook, with their options: `sheet.comments.each { |comment| s.comment(comment.ref, comment) }`. `comment` took the text of one only, and wrote another author. `hyperlink` is documented to take a `URI`.
 - `hyperlink` of a read sheet finds the link of a range for each cell in it, `defined_name` of a workbook takes a Symbol, and `max_column:` of `Row#padded` takes a column letter.
 - A pivot table takes the names of its fields from the header cells of its source when `field_names:` is left out, so `row_fields:` and `data_fields:` can name them, too. Excel reads the names again when it opens the file, and showed a pivot table without `field_names:` empty. A stream knows the header when it is one of the first 16 rows of its sheet, or comes after the pivot table on the same sheet.
+- Ranges of rows and columns can be open at an end: `column(2.., hidden: true)` reaches the last column of a sheet, and `print_titles(rows: ..1)` starts at the first row. A range without an end did not return, or raised `NoMethodError`. An Array of columns can hold ranges, as in `column([0..2, "F"], width: 5)`.
 
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.
@@ -66,6 +67,7 @@
 - `new` and `with` of `Elements::Chart`, `Elements::Shape`, `Elements::PivotTable`, and `Elements::ConditionalFormat` warn for a keyword they do not have, such as `titel:`, and for one that is held and not written, such as `fields:` of a loaded pivot table. `Elements::Chart` also warns for values that `chart` refuses. They will be rejected in 0.4.0.
 - `Elements::Cell#with(number_format:)` without `style_index:`, and `Elements::Image#with(content_type:)` that differs from the type of the extension, warn since they are not written.
 - A pivot table with an empty or repeated name in `field_names:`, with which Excel does not open the file, and one whose field names are not known or are not those of its source, which Excel shows empty, warn and will raise `ArgumentError` in 0.4.0.
+- Values that were written as they are, or ignored, warn and will raise `ArgumentError` in 0.4.0: a column beyond the last one of a sheet and an empty defined name, with which Excel does not open the file, a `row_break` that is no index, a name of a style or a protected range that is neither a String nor a Symbol, a defined name for an Array, a Range, or `nil`, `fit_to_page=` with neither `true` nor `false`, an empty range of columns, an entry of `rows:` that is no row, and rows given to `group_rows` next to a block.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -149,6 +151,8 @@
 - `Elements::Table#with` lets the display name follow a new `name:` when both were the same, and the range of the filter follow a new range or totals row, without which Excel does not open the file, and takes the names of columns as Strings. Formulas that name the table are not changed.
 - `Elements::PivotTable#with` writes `column_grand_totals:` and `first_data_column:`, and takes the name of a style as `pivot_table_style:` and names or indexes of fields as `data_fields:`, as `pivot_table` does.
 - Formulas given to `new` and `with` of `Elements::DataValidation`, `ConditionalFormat`, `DefinedName`, `Sparkline`, and `TableColumn` are held as the builders hold them: without a leading `=`, and with a date as `DATE(2026,1,2)`, which was written as `2026-01-02`, a subtraction.
+- A number format that Excel does not open warns also in a build when it is given to `style` of a sheet or in an inline style of a cell, a row, or a column.
+- Giving many columns to `column` takes linear time: 16,384 columns took 4 seconds.
 
 ## [0.3.6] - 2026-12-28
 

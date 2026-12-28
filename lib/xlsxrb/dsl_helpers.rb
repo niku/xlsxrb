@@ -538,7 +538,7 @@ module Xlsxrb
       opts = validate_enum_fields!(sort_state_keywords(opts).compact, { sort_method: :sort_method })
       return if [ref, sort_conditions, *opts.values].none?
 
-      warn_unwritten_value("sort_state is given the range #{ref} and ref: #{opts.fetch(:ref)}") if ref && opts.fetch(:ref, ref) != ref
+      warn_unwritten_value("sort_state is given the range #{ref} and ref: #{opts.fetch(:ref)}") if ref && opts[:ref] && opts[:ref] != ref
       sort_state_options({ ref: ref, sort_conditions: sort_conditions }.compact.merge(opts))
     end
 
@@ -1468,11 +1468,62 @@ module Xlsxrb
     #: (untyped index) -> Array[Integer]
     def self.normalize_column_indices(index)
       case index
-      when Range, Array
-        index.map { |i| Elements::Cell._column_index(i) }
+      when Range
+        run = column_run(index)
+        warn_unwritten_value("The range #{index.inspect} of columns is empty, and nothing is written for it") if run.none?
+        run.to_a
+      when Array then index.flat_map { |entry| normalize_column_indices(entry) }
       else
         [Elements::Cell._column_index(index)]
       end
+    end
+
+    # Returns the columns of a Range given by indexes or letters as a Range of 0-based indexes. One
+    # without a beginning starts at the first column, and one without an end stops at the last one of a sheet.
+    #
+    # @raise [ArgumentError] If an end is no column.
+    # @api private
+    #: (untyped range) -> Range[Integer]
+    def self.column_run(range)
+      index_range(range, MAX_COLUMN) { |column| Elements::Cell._column_index(column) }
+    end
+
+    # Returns the rows of a Range of 0-based indexes, as {column_run} does the columns.
+    #
+    # @param range [Range]
+    # @param context [String] What takes the rows.
+    # @raise [ArgumentError] If an end is not the index of a row.
+    # @api private
+    #: (untyped range, String context) -> Range[Integer]
+    def self.row_run(range, context)
+      index_range(range, MAX_ROW) do |row|
+        reject_value(context, "the 0-based index of a row, or a Range of them", range) unless Elements::AttributeTypes.match?(0..MAX_ROW, row)
+        row
+      end
+    end
+
+    # @api private
+    #: (untyped range, Integer limit) { (untyped) -> Integer } -> Range[Integer]
+    def self.index_range(range, limit)
+      first = range.begin.nil? ? 0 : yield(range.begin)
+      open = range.end.nil? || (range.end.is_a?(Float) && range.end.infinite?)
+      last = open ? limit - 1 : yield(range.end)
+      last -= 1 if range.exclude_end? && !open
+      raise ArgumentError, "#{limit == MAX_ROW ? "Row index #{last} is out of range: rows" : "Column index #{last} is out of range: columns"} are 0-based and must be between 0 and #{limit - 1}" if last >= limit
+
+      first..last
+    end
+
+    # Returns +rows+ of a rule, the 0-based index of a row, a Range of them, or an Array of both, with
+    # the ends of each Range, and warns for what is neither.
+    #
+    # @api private
+    #: (untyped rows, String context) -> Array[Integer | Range[Integer]]
+    def self.row_runs(rows, context)
+      entries = case rows when Array then rows else [rows].compact end
+      others = entries.reject { |row| row.is_a?(Range) || row.is_a?(Integer) }
+      others.each { |row| warn_unwritten_value("#{context} takes the 0-based index of a row, a Range of them, or an Array of both, and #{row.inspect} is left out") }
+      (entries - others).map { |row| row.is_a?(Range) ? row_run(row, context) : row }
     end
 
     # Normalizes page margins, given in inches, into a compact hash.
@@ -1816,7 +1867,7 @@ module Xlsxrb
       styles.each do |k, v|
         check_column_style!(k, v)
         if k.is_a?(Range) || k.is_a?(Array)
-          k.each { |idx| styles_array[Elements::Cell._column_index(idx)] = v }
+          normalize_column_indices(k).each { |index| styles_array[index] = v }
         else
           styles_array[Elements::Cell._column_index(k)] = v
         end
@@ -2178,18 +2229,17 @@ module Xlsxrb
       if range
         value = range
       elsif columns || rows
-        column_run = index_run(columns || 0) { |column| Elements::Cell._column_index(column) }
+        columns ||= 0
+        columns = column_run(columns.is_a?(Range) ? columns : (columns..columns))
+        rows = row_run(rows.is_a?(Range) ? rows : (rows..rows), "defined_name rows") if rows
         value = if rows
-                  row_run = index_run(rows) do |row|
-                    reject_value("defined_name rows", "the 0-based index of a row, or a Range of them", rows) unless Elements::AttributeTypes.match?(0..MAX_ROW, row)
-                    row
-                  end
-                  area_ref(column_run, row_run)
+                  area_ref([columns.begin, columns.end], [rows.begin, rows.end])
                 else
-                  column_run.map { |column| Elements::Cell._column_letter(column) }.join(":")
+                  "#{Elements::Cell._column_letter(columns.begin)}:#{Elements::Cell._column_letter(columns.end)}"
                 end
       end
 
+      warn_value("the value of a defined name", "a formula, a number, true, false, or a date", value) unless formula_value?(value)
       str = formula_string(value)
       absolute = format_absolute_reference(str)
       warn_unwritten_value("defined_name sheet: #{sheet.inspect} is not written, because #{str} is not a range of cells without a sheet") if sheet && !absolute
@@ -2234,6 +2284,18 @@ module Xlsxrb
     def self.formula_string(formula)
       text = formula_text(formula)
       text.is_a?(String) ? text : formula_text(formula.to_s)
+    end
+
+    # Tells whether {formula_text} makes a formula of +value+.
+    #
+    # @api private
+    #: (untyped value) -> bool
+    def self.formula_value?(value)
+      case value
+      when String, Symbol, Integer, true, false then true
+      when Numeric then value.to_f.finite?
+      else date?(value)
+      end
     end
 
     # Tells whether +value+ is a Date or a Time, or claims to be a Time as ActiveSupport::TimeWithZone does.
@@ -2304,21 +2366,6 @@ module Xlsxrb
       end
     end
 
-    # Returns the first and last index of +spec+, a Range or a single value whose index the block gives.
-    #
-    # @api private
-    #: (untyped spec) { (untyped) -> Integer } -> [Integer, Integer]
-    def self.index_run(spec)
-      case spec
-      when Range
-        last = yield(spec.end)
-        [yield(spec.begin), spec.exclude_end? ? last - 1 : last]
-      else
-        index = yield(spec)
-        [index, index]
-      end
-    end
-
     # Normalizes print titles repeating row specification to an Excel range string (e.g. "1:2").
     # Accepts 0-based Integer, 0-based Range, or 1-based Excel range string.
     #
@@ -2332,9 +2379,8 @@ module Xlsxrb
       when Integer
         "#{rows + 1}:#{rows + 1}"
       when Range
-        r1 = rows.begin
-        r2 = rows.exclude_end? ? rows.end - 1 : rows.end
-        "#{r1 + 1}:#{r2 + 1}"
+        run = row_run(rows, "print_titles rows")
+        "#{run.begin + 1}:#{run.end + 1}"
       else
         rows.to_s
       end
@@ -2354,10 +2400,8 @@ module Xlsxrb
         letter = Elements::Cell._column_letter(Elements::Cell._column_index(columns))
         "#{letter}:#{letter}"
       when Range
-        c1 = Elements::Cell._column_letter(Elements::Cell._column_index(columns.begin))
-        c2_val = columns.exclude_end? ? Elements::Cell._column_index(columns.end) - 1 : Elements::Cell._column_index(columns.end)
-        c2 = Elements::Cell._column_letter(c2_val)
-        "#{c1}:#{c2}"
+        run = column_run(columns)
+        "#{Elements::Cell._column_letter(run.begin)}:#{Elements::Cell._column_letter(run.end)}"
       else
         s = columns.to_s
         s.include?(":") ? s : "#{s}:#{s}"
@@ -2468,7 +2512,7 @@ module Xlsxrb
       Deprecation.warn("#{problem}. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
     end
 
-    # Warns about a page break that is outside a worksheet, where it breaks nothing.
+    # Warns about a page break whose place is no index, or is outside a worksheet, where it breaks nothing.
     #
     # @param method [Symbol] :row_break or :column_break.
     # @param index [Object] The index given.
@@ -2476,7 +2520,9 @@ module Xlsxrb
     # @api private
     #: (Symbol method, untyped index, Integer limit) -> void
     def self.warn_break_outside(method, index, limit)
-      warn_unwritten_value("#{method}(#{index}) is outside a worksheet and gives no page break") if index.is_a?(Integer) && !index.between?(0, limit - 1)
+      return warn_value(method.name, "a 0-based index", index) unless index.is_a?(Integer)
+
+      warn_unwritten_value("#{method}(#{index}) is outside a worksheet and gives no page break") unless index.between?(0, limit - 1)
     end
 
     # Warns about a comment without a text.
@@ -2605,6 +2651,18 @@ module Xlsxrb
       links << link
     end
 
+    # Returns the name of a style, a protected range, or a defined name as a String, and warns for
+    # one that is neither a String nor a Symbol.
+    #
+    # @api private
+    #: (String what, untyped name) -> String
+    def self.given_name(what, name)
+      return name if name.is_a?(String)
+
+      warn_value(what, "a String or a Symbol", name) unless name.is_a?(Symbol)
+      name.to_s
+    end
+
     # Warns that a style replaces +held+, the one of the same name with another format. 0.4.0
     # rejects it (ADR 0053). The same format again is the same style, so that code that sets up
     # each sheet can give it each time.
@@ -2657,8 +2715,9 @@ module Xlsxrb
                  sqref!(sqref, context: context).split.each_slice(MAX_REFS_PER_VALIDATION).map { |refs| refs.join(" ") }
                elsif opts.key?(:columns) || opts.key?(:rows)
                  col_runs = compress_runs(normalize_column_indices(opts[:columns] || 0))
-                 row_runs = compress_runs(opts[:rows] || (0...MAX_ROW))
-                 chunked_sqrefs(col_runs, row_runs.flat_map { |first, last| complement_runs(opts[:except_rows], first, last) })
+                 covered_rows = compress_runs(row_runs(opts[:rows] || (0..), "#{context} rows"))
+                 except_rows = row_runs(opts[:except_rows], "#{context} except_rows")
+                 chunked_sqrefs(col_runs, covered_rows.flat_map { |first, last| complement_runs(except_rows, first, last) })
                else
                  []
                end

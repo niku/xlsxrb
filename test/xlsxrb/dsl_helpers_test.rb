@@ -2061,7 +2061,10 @@ class DslHelpersTest < Test::Unit::TestCase
     [[:row_break, -1], [:row_break, 5], [:column_break, 6]].each do |name, index|
       assert_equal([outside.call("#{name}(#{index})")], warned.call { helpers.warn_break_outside(name, index, 5) })
     end
-    assert_equal([], warned.call { [0, 4, "9", nil, 9.0].each { |index| helpers.warn_break_outside(:row_break, index, 5) } })
+    assert_equal([], warned.call { [0, 4].each { |index| helpers.warn_break_outside(:row_break, index, 5) } })
+    ["9", nil, 9.0].each do |index|
+      assert_equal(["row_break: takes a 0-based index, got #{index.inspect}. It will raise ArgumentError in version 0.4.0."], warned.call { helpers.warn_break_outside(:row_break, index, 5) })
+    end
 
     assert_equal(["The comment on A1 has no text and is written empty#{ending}"], warned.call { helpers.warn_missing_text("The comment on A1", nil) })
     assert_equal([], warned.call { ["", "a", false].each { |text| helpers.warn_missing_text("x", text) } })

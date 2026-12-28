@@ -98,7 +98,7 @@ module Xlsxrb
     #: (String | Symbol name, **untyped opts) ?{ (StyleBuilder) -> void } -> nil
     def style(name, **opts)
       check_open!
-      style_name = name.to_s
+      style_name = DslHelpers.given_name("the name of a style", name)
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
@@ -133,7 +133,7 @@ module Xlsxrb
       check_open!
       i_level = DslHelpers.rename_keywords({ outline_level: outline_level, i_level: i_level }.compact, DslHelpers::CELL_STYLE_KEYWORDS, "cell_style")[:i_level]
       DslHelpers.check_option_types(:cell_style, { builtin_id: builtin_id, i_level: i_level, hidden: hidden, custom_builtin: custom_builtin })
-      style_name = name.to_s
+      style_name = DslHelpers.given_name("the name of a style", name)
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
@@ -530,7 +530,7 @@ module Xlsxrb
       check_open!
       DslHelpers.check_option_types(:defined_name, { hidden: hidden, sheet: sheet })
       local_sheet = DslHelpers.resolve_defined_name_scope(scope)
-      name = Ooxml::Utils.utf8_text(name) if name.is_a?(String)
+      name = Ooxml::Utils.utf8_text(name.to_s) if name.is_a?(String) || name.is_a?(Symbol)
       if @strict_excel_mode
         DslHelpers.validate_defined_name!(name)
         DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)

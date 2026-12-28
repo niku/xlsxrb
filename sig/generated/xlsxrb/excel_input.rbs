@@ -181,6 +181,10 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] page_setup) -> void
     def self.check_page_setup: (Hash[Symbol, untyped] page_setup) -> void
 
+    # Checks that a sheet has the columns that are given a width, a style, or a group.
+    # : (Array[Integer] indexes) -> void
+    def self.check_columns: (Array[Integer] indexes) -> void
+
     # Checks the number of page breaks of a sheet after one is added, and reports the first over the limit.
     # : (String kind, Integer count) -> void
     def self.check_breaks: (String kind, Integer count) -> void

@@ -823,6 +823,34 @@ module Xlsxrb
     # : (untyped index) -> Array[Integer]
     def self.normalize_column_indices: (untyped index) -> Array[Integer]
 
+    # Returns the columns of a Range given by indexes or letters as a Range of 0-based indexes. One
+    # without a beginning starts at the first column, and one without an end stops at the last one of a sheet.
+    #
+    # @raise [ArgumentError] If an end is no column.
+    # @api private
+    # : (untyped range) -> Range[Integer]
+    def self.column_run: (untyped range) -> Range[Integer]
+
+    # Returns the rows of a Range of 0-based indexes, as {column_run} does the columns.
+    #
+    # @param range [Range]
+    # @param context [String] What takes the rows.
+    # @raise [ArgumentError] If an end is not the index of a row.
+    # @api private
+    # : (untyped range, String context) -> Range[Integer]
+    def self.row_run: (untyped range, String context) -> Range[Integer]
+
+    # @api private
+    # : (untyped range, Integer limit) { (untyped) -> Integer } -> Range[Integer]
+    def self.index_range: (untyped range, Integer limit) { (untyped) -> Integer } -> Range[Integer]
+
+    # Returns +rows+ of a rule, the 0-based index of a row, a Range of them, or an Array of both, with
+    # the ends of each Range, and warns for what is neither.
+    #
+    # @api private
+    # : (untyped rows, String context) -> Array[Integer | Range[Integer]]
+    def self.row_runs: (untyped rows, String context) -> Array[Integer | Range[Integer]]
+
     # Normalizes page margins, given in inches, into a compact hash.
     #
     # @param left [Float, Integer, nil]
@@ -1226,6 +1254,12 @@ module Xlsxrb
     # : (untyped formula) -> String
     def self.formula_string: (untyped formula) -> String
 
+    # Tells whether {formula_text} makes a formula of +value+.
+    #
+    # @api private
+    # : (untyped value) -> bool
+    def self.formula_value?: (untyped value) -> bool
+
     # Tells whether +value+ is a Date or a Time, or claims to be a Time as ActiveSupport::TimeWithZone does.
     #
     # @api private
@@ -1267,12 +1301,6 @@ module Xlsxrb
     # @return [Object]
     # : (untyped formula, String table_name) -> untyped
     def self.this_row_references: (untyped formula, String table_name) -> untyped
-
-    # Returns the first and last index of +spec+, a Range or a single value whose index the block gives.
-    #
-    # @api private
-    # : (untyped spec) { (untyped) -> Integer } -> [Integer, Integer]
-    def self.index_run: (untyped spec) { (untyped) -> Integer } -> [ Integer, Integer ]
 
     # Normalizes print titles repeating row specification to an Excel range string (e.g. "1:2").
     # Accepts 0-based Integer, 0-based Range, or 1-based Excel range string.
@@ -1330,7 +1358,7 @@ module Xlsxrb
     # : (String problem) -> void
     def self.warn_unwritten_value: (String problem) -> void
 
-    # Warns about a page break that is outside a worksheet, where it breaks nothing.
+    # Warns about a page break whose place is no index, or is outside a worksheet, where it breaks nothing.
     #
     # @param method [Symbol] :row_break or :column_break.
     # @param index [Object] The index given.
@@ -1407,6 +1435,13 @@ module Xlsxrb
     # @api private
     # : (Array[Hash[Symbol, untyped]] links, Hash[String, bool] cells, Hash[Symbol, untyped] link) -> void
     def self.add_hyperlink: (Array[Hash[Symbol, untyped]] links, Hash[String, bool] cells, Hash[Symbol, untyped] link) -> void
+
+    # Returns the name of a style, a protected range, or a defined name as a String, and warns for
+    # one that is neither a String nor a Symbol.
+    #
+    # @api private
+    # : (String what, untyped name) -> String
+    def self.given_name: (String what, untyped name) -> String
 
     # Warns that a style replaces +held+, the one of the same name with another format. 0.4.0
     # rejects it (ADR 0053). The same format again is the same style, so that code that sets up

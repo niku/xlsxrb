@@ -417,7 +417,7 @@ module Xlsxrb
     #: (String | Symbol name, **untyped opts) ?{ (StyleBuilder) -> void } -> nil
     def style(name, **opts)
       check_open!
-      style_name = name.to_s
+      style_name = DslHelpers.given_name("the name of a style", name)
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
@@ -457,7 +457,7 @@ module Xlsxrb
       check_open!
       i_level = DslHelpers.rename_keywords({ outline_level: outline_level, i_level: i_level }.compact, DslHelpers::CELL_STYLE_KEYWORDS, "cell_style")[:i_level]
       DslHelpers.check_option_types(:cell_style, { builtin_id: builtin_id, i_level: i_level, hidden: hidden, custom_builtin: custom_builtin })
-      style_name = name.to_s
+      style_name = DslHelpers.given_name("the name of a style", name)
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
@@ -2596,13 +2596,17 @@ module Xlsxrb
                    elsif style.is_a?(String) || style.is_a?(Symbol)
                      style.to_s
                    end
-      DslHelpers.normalize_column_indices(index).each do |idx|
+      indexes = DslHelpers.normalize_column_indices(index)
+      ExcelInput.check_columns(indexes) if @strict_excel_mode
+      indexes.each do |idx|
         if style_name
           @current_column_style_names[idx] = style_name
         elsif style
           @current_column_style_names.delete(idx)
         end
-        existing = @current_columns.find { |c| c[:index] == idx }
+        position = @current_columns.bsearch_index { |column| column[:index] >= idx } || @current_columns.size
+        existing = @current_columns[position]
+        existing = nil unless existing && existing[:index] == idx
         if existing
           existing[:width] = width.to_f unless width.nil?
           existing[:custom_width] = true if custom_width || !width.nil?
@@ -2622,10 +2626,9 @@ module Xlsxrb
             entry[:style] = style_id
             @current_row_writer&.set_column_style(idx, style_id)
           end
-          @current_columns << entry
+          @current_columns.insert(position, entry)
         end
       end
-      @current_columns.sort_by! { |c| c[:index] }
       nil
     end
 
@@ -2660,12 +2663,12 @@ module Xlsxrb
 
     #: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil
     def _sheet_group_rows(rows = nil, level: 1, collapsed: false, hidden: false)
-      _ = rows
       Elements::AttributeTypes.check!(Elements::Row, { outline_level: level, collapsed: collapsed, hidden: hidden })
       unless block_given?
         raise ArgumentError, "group_rows needs a block on a stream writer: rows are grouped as they are written. " \
                              "Write the rows of the group inside the block."
       end
+      DslHelpers.warn_unwritten_value("group_rows with a block groups the rows written in it, and #{rows.inspect} is ignored") unless rows.nil?
 
       prev_level = @current_row_outline_level
       prev_collapsed = @current_row_collapsed
@@ -3352,8 +3355,9 @@ module Xlsxrb
       sqref = DslHelpers.second_range(DslHelpers.sqref!(sqref, context: "protected_range"), opts[:sqref], "protected_range") do |given|
         DslHelpers.sqref!(given, context: "protected_range")
       end
-      entry = { name: name.to_s, sqref: sqref }
-      ExcelInput.check_protected_range(name.to_s, @current_protected_ranges) if @strict_excel_mode
+      name = DslHelpers.given_name("the name of a protected range", name)
+      entry = { name: name, sqref: sqref }
+      ExcelInput.check_protected_range(name, @current_protected_ranges) if @strict_excel_mode
       entry[:password] = password if password
       entry.merge!(opts.except(:sqref))
       @current_protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
@@ -3426,6 +3430,7 @@ module Xlsxrb
     def _sheet_fit_to_page=(enabled)
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("fit_to_page=")
+      DslHelpers.warn_flag("fit_to_page=", enabled) unless enabled.nil?
       val = enabled ? true : false
       @current_sheet_properties[:fit_to_page] = val
       if val
@@ -3458,7 +3463,7 @@ module Xlsxrb
     def add_defined_name(name, value, local_sheet, hidden, **reference)
       check_open!
       DslHelpers.check_option_types(:defined_name, { hidden: hidden, sheet: reference[:sheet] })
-      name = Ooxml::Utils.utf8_text(name) if name.is_a?(String)
+      name = Ooxml::Utils.utf8_text(name.to_s) if name.is_a?(String) || name.is_a?(Symbol)
       if @strict_excel_mode
         DslHelpers.validate_defined_name!(name)
         DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)

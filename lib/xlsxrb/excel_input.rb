@@ -297,6 +297,13 @@ module Xlsxrb
         end
       end
 
+      # Checks that a sheet has the columns that are given a width, a style, or a group.
+      #: (Array[Integer] indexes) -> void
+      def check_columns(indexes)
+        outside = indexes.find { |index| index >= MAX_COLUMN }
+        refuse("The column #{outside}", "is outside a sheet, whose last one is #{MAX_COLUMN - 1}, counted from 0") if outside
+      end
+
       # Checks the number of page breaks of a sheet after one is added, and reports the first over the limit.
       #: (String kind, Integer count) -> void
       def check_breaks(kind, count)
@@ -558,6 +565,8 @@ module Xlsxrb
         return book_problem(text) if place == :cell && !doubtful?(text)
 
         text = text.delete_prefix("=")
+        return "is empty" if place == :name && text.strip.empty?
+
         length_problem(:formula, Ooxml::FormulaNames.to_file(text)) || Scan.new(text, place).problem || book_problem(text) ||
           ("names a cell without its sheet" if place == :name && text.gsub(APART, "'").match?(CELL_ALONE))
       end

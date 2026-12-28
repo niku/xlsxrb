@@ -6535,4 +6535,87 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("TIME(9,30,0)", elements::DataValidation.new(type: :time, formula1: time).formula1)
     assert_equal("TIME(9,30,0)", elements::DataValidation.new(type: :time).with(formula1: time).formula1)
   end
+
+  # Returns the warnings of a call on a sheet in a build and in a stream, which are the same, or the message of its error.
+  def sheet_notes(before_rows: true, &block)
+    write = lambda do |w|
+      w.sheet("S") do |s|
+        block.call(s) if before_rows
+        [%w[a b], [1, 2], [3, 4]].each { |row| s.row(row) }
+        block.call(s) unless before_rows
+      end
+    end
+    notes = [-> { Xlsxrb.build(&write) }, -> { Xlsxrb.write(&write) }].map do |call|
+      message = nil
+      warnings = capture_warnings do
+        call.call
+      rescue ArgumentError => e
+        message = e.message
+      end
+      message || warnings.scan(/DEPRECATION\] (.*?) (?:It will|Excel does)/).flatten
+    end
+    assert_equal(notes[0], notes[1])
+    notes[0]
+  end
+
+  test "a range of rows or columns without an end stops at the last one, and one beyond it raises" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    columns = ->(range) { Xlsxrb.build { |w| w.sheet("S") { |s| s.column(range, width: 5) } }.sheet(0).columns.map(&:index).minmax }
+    assert_equal([[2, 16_383], [0, 2], [0, 1], [2, 16_383], [1, 16_383]], [2.., ..2, ...2, 2..Float::INFINITY, ("B"..)].map(&columns))
+    assert_equal([0, 1, 2, 5], Xlsxrb.build { |w| w.sheet("S") { |s| s.column([0..2, "F"], width: 5) } }.sheet(0).columns.map(&:index))
+    assert_equal("Column index 16384 is out of range: columns are 0-based and must be between 0 and 16383", sheet_notes { |s| s.column(0..16_384, width: 5) })
+    assert_equal(["The range 3..1 of columns is empty, and nothing is written for it."], sheet_notes { |s| s.group_columns(3..1) })
+    assert_equal(["The column 16384 is outside a sheet, whose last one is 16383, counted from 0."], sheet_notes { |s| s.column(16_384, width: 5) })
+
+    book = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.defined_name("Rows", rows: 1..)
+        s.defined_name("Columns", columns: ..2)
+        s.print_titles(rows: ..1, columns: "B"..)
+        s.data_validation(columns: 1.., rows: 2.., type: :whole, operator: :equal, formula1: 1)
+      end
+    end
+    assert_equal(["'S'!$A$2:$A$1048576", "'S'!$A:$C"], book.defined_names.first(2).map(&:value))
+    assert_equal(["1:2", "B:XFD"], book.sheet(0).print_titles.then { |titles| [titles.rows, titles.columns] })
+    assert_equal("B3:XFD1048576", book.sheet(0).data_validations.first.sqref)
+    assert_equal(['data validation rows takes the 0-based index of a row, a Range of them, or an Array of both, and "3" is left out.'],
+                 sheet_notes { |s| s.data_validation(columns: 0, rows: [1, "3"], type: :whole, operator: :equal, formula1: 1) })
+  end
+
+  test "group_rows takes a range with an end, and with a block the rows of the block" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    grouped = lambda do |rows|
+      Xlsxrb.build { |w| w.sheet("S") { |s| 4.times { |i| s.row([i]) } && s.group_rows(rows) } }.sheet(0).rows.select(&:outline_level).map(&:index)
+    end
+    assert_equal([[1, 2], [0, 1], [0, 2, 3], [3]], [1..2, ..1, [0, 2..3], 3].map(&grouped))
+    assert_raise_message("group_rows takes a range with an end, got 1..") { grouped.call(1..) }
+    assert_equal(["group_rows with a block groups the rows written in it, and 0..1 is ignored."], sheet_notes { |s| s.group_rows(0..1) { |group| group.row(["x"]) } })
+  end
+
+  test "a value of another kind given to a break, a name, or a flag of a sheet warns" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    {
+      "row_break: takes a 0-based index, got \"x\"." => ->(s) { s.row_break("x") },
+      "row_break(1048576) is outside a worksheet and gives no page break." => ->(s) { s.row_break(1_048_576) },
+      "the name of a style: takes a String or a Symbol, got nil." => ->(s) { s.style(nil, bold: true) },
+      "the name of a protected range: takes a String or a Symbol, got true." => ->(s) { s.protected_range(true, "A1") },
+      "fit_to_page=: takes true or false, got \"no\"." => ->(s) { s.fit_to_page = "no" },
+      "the value of a defined name: takes a formula, a number, true, false, or a date, got 0..1." => ->(s) { s.defined_name("N", 0..1) }
+    }.each { |note, call| assert_equal(note, Array(sheet_notes(&call)).first) }
+    assert_equal(["The formula \" \" of the defined name N is empty."], sheet_notes { |s| s.defined_name("N", " ") })
+    assert_equal([[], []], [sheet_notes { |s| s.defined_name(:N, 1) }, sheet_notes { |s| s.fit_to_page = nil }])
+    assert_match(/sort_state ref|Invalid/, sheet_notes(before_rows: false) { |s| s.sort_state(Float::NAN, [{ ref: "A2:A3" }]) }.to_s)
+  end
+
+  test "a number format that Excel does not open warns wherever a style is given" do
+    options = { number_format: "0;0;0;0;0" }
+    problem = 'The number format "0;0;0;0;0" has 5 sections, more than 4.'
+    assert_equal([problem], sheet_notes { |s| s.style(:a, **options) })
+    assert_equal([problem], sheet_notes { |s| s.column(0, column_style: options) })
+    assert_equal([problem], sheet_notes { |s| s.row([1], cell_styles: [options]) })
+    assert_equal([problem], sheet_notes { |s| s.row([1], row_style: options) })
+  end
 end
