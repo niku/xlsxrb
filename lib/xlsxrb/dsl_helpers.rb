@@ -308,6 +308,17 @@ module Xlsxrb
       end
     end
 
+    # Returns the +error+ that a value of a row raised, with the cell in its message unless it is there.
+    #
+    # @api private
+    #: (ArgumentError error, Integer? row_index, Integer? column_index) -> ArgumentError
+    def self.error_in_cell(error, row_index, column_index)
+      message = error.message
+      return error if row_index.nil? || column_index.nil? || message.include?("cell ") || !message.start_with?("Cell text", "Date ")
+
+      ArgumentError.new("#{message} (cell #{Elements::Cell._column_letter(column_index)}#{row_index + 1})")
+    end
+
     # Returns the error for +value+, which a cell cannot hold, with what to give in its place.
     #
     # @param value [Object]
@@ -319,6 +330,7 @@ module Xlsxrb
       problem = case value
                 when Hash then "Hash cell values are not supported; pass Xlsxrb.formula(...) or Elements::Formula.new(...) for formulas"
                 when Array then "Array cell values are not supported; pass Xlsxrb.rich_text(...) or Elements::RichText.new(...) for rich text"
+                when Elements::Cell then "An Elements::Cell is no value of a cell; give its value, as cell.value or row.values"
                 when Float, BigDecimal then "Non-finite #{value.class} #{value} is not supported in XLSX"
                 else
                   shown = value.inspect

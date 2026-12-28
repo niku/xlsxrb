@@ -846,6 +846,7 @@ class PublicApiTest < Test::Unit::TestCase
     [1r / 3, Complex(1, 2), :a, cell].each do |value|
       shown = value.inspect.then { |text| text.length > 100 ? "#{text[0, 100]}..." : text }
       message = "Invalid cell value type or value: #{value.class} for value #{shown}; give its text, such as value.to_s, or a number (cell A1)"
+      message = "An Elements::Cell is no value of a cell; give its value, as cell.value or row.values (cell A1)" if value.is_a?(Xlsxrb::Elements::Cell)
       modes.each do |mode, run|
         assert_raise(ArgumentError.new(message), "#{mode} #{value.class}") { run.call { |w| w.sheet("S") { |s| s.row([value]) } } }
         assert_raise(ArgumentError.new(message), "#{mode} styled #{value.class}") do

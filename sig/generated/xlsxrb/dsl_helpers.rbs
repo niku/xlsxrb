@@ -190,6 +190,12 @@ module Xlsxrb
     # : (Symbol kind, Hash[Symbol, untyped] options) -> void
     def self.warn_unplaced_end: (Symbol kind, Hash[Symbol, untyped] options) -> void
 
+    # Returns the +error+ that a value of a row raised, with the cell in its message unless it is there.
+    #
+    # @api private
+    # : (ArgumentError error, Integer? row_index, Integer? column_index) -> ArgumentError
+    def self.error_in_cell: (ArgumentError error, Integer? row_index, Integer? column_index) -> ArgumentError
+
     # Returns the error for +value+, which a cell cannot hold, with what to give in its place.
     #
     # @param value [Object]

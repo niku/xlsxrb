@@ -999,7 +999,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
 
     # A date without a serial number in the date system of the workbook stops the build.
     error = assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.row([Date.new(1899, 12, 30)]) } } }
-    assert_equal("Date is before the 1900 date system epoch (1899-12-31)", error.message)
+    assert_equal("Date is before the 1900 date system epoch (1899-12-31) (cell A1)", error.message)
   end
 
   def test_adr_0037_structured_attributes_of_elements_are_value_objects

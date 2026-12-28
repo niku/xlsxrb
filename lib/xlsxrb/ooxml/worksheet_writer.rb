@@ -743,6 +743,9 @@ module Xlsxrb
 
         @io.write(buf)
         buf.clear
+      rescue ArgumentError => e
+        # The index is that of the next column already.
+        raise DslHelpers.error_in_cell(e, row_index, col_index&.pred)
       ensure
         drop_row(row_place, known_formulas) if row_place
       end
@@ -888,6 +891,8 @@ module Xlsxrb
             write_complex_cell(buf, col_ref, row_num_str, value, style_id, sst, sst_index)
           end
         end
+      rescue ArgumentError => e
+        raise DslHelpers.error_in_cell(e, row_num_str.to_i - 1, col_index&.pred)
       end
 
       # The style id of each column style, indexed by column, resolved once instead of

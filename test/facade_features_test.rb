@@ -9074,6 +9074,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(workbook.errors.map(&:message).join, message)
   end
 
+  test "an error about a text or a date names its cell, and one about a cell says what to give" do
+    cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1)
+    { cell => "An Elements::Cell is no value of a cell; give its value, as cell.value or row.values", "a" * 32_768 => "Cell text length 32768", "caf\xE9" => 'Cell text "caf\xE9"', Date.new(1800, 1, 1) => "Date is before", Time.utc(10_001, 1, 1) => "Date exceeds" }.each do |value, message|
+      [{}, { row_style: { bold: true } }].each do |options|
+        %i[build write].each do |entry|
+          error = assert_raise(ArgumentError) { Xlsxrb.public_send(entry) { |w| w.sheet("S") { |s| s.row([1]) || s.row([1, 2, value, 3], **options) } } }
+          assert_match(/\A#{Regexp.escape(message)}.* \(cell C2\)\z/, error.message, entry.to_s)
+        end
+      end
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
@@ -9593,10 +9605,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "a text or a date that no file holds is refused where it is given" do
     row = ->(value) { sheet_notes { |s| s.row([value]) } }
-    assert_equal('Cell text "a\\xFFb" has bytes that are no characters in UTF-8', row.call("a\xffb"))
-    assert_equal('Cell text "a\\xFF" has bytes that are no characters in UTF-8', row.call("a\xff".b))
-    [Date.new(10_000, 1, 1), Time.utc(10_000, 1, 1)].each { |day| assert_equal("Date exceeds the maximum supported date (9999-12-31)", row.call(day)) }
-    [Date.new(1899, 12, 30), DateTime.new(1800, 1, 1)].each { |day| assert_equal("Date is before the 1900 date system epoch (1899-12-31)", row.call(day)) }
+    assert_equal('Cell text "a\\xFFb" has bytes that are no characters in UTF-8 (cell A1)', row.call("a\xffb"))
+    assert_equal('Cell text "a\\xFF" has bytes that are no characters in UTF-8 (cell A1)', row.call("a\xff".b))
+    [Date.new(10_000, 1, 1), Time.utc(10_000, 1, 1)].each { |day| assert_equal("Date exceeds the maximum supported date (9999-12-31) (cell A1)", row.call(day)) }
+    [Date.new(1899, 12, 30), DateTime.new(1800, 1, 1)].each { |day| assert_equal("Date is before the 1900 date system epoch (1899-12-31) (cell A1)", row.call(day)) }
     assert_equal([], row.call(Date.new(1899, 12, 31)))
     assert_equal([], row.call(Date.new(9999, 12, 31)))
   end

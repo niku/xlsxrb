@@ -235,7 +235,7 @@ class WriterTest < Test::Unit::TestCase
           write.call(too_long, false)
         end
         error = assert_raise(ArgumentError) { write.call(too_long, true) }
-        assert_equal("Cell text length 32768 exceeds Excel limit of 32,767 characters, counted in UTF-16 code units as Excel does", error.message)
+        assert_equal("Cell text length 32768 exceeds Excel limit of 32,767 characters, counted in UTF-16 code units as Excel does (cell A1)", error.message)
       end
     end
     assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.row([too_long]) } } }

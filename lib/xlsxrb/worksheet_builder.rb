@@ -288,6 +288,8 @@ module Xlsxrb
       @next_row_index += 1
       known_formulas = nil
       nil
+    rescue ArgumentError => e
+      raise DslHelpers.error_in_cell(e, row_index, col_index)
     ensure
       ExcelInput.forget_formulas(@shared_formulas, known_formulas) if known_formulas
     end
