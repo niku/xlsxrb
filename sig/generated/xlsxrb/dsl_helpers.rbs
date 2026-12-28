@@ -3825,6 +3825,12 @@ module Xlsxrb
     # : (untyped name) -> String?
     def self.sheet_name: (untyped name) -> String?
 
+    # Returns "Sheet" and the first number from +number+ on with which the name is not in +keys+.
+    #
+    # @api private
+    # : (Integer number, untyped keys) -> String
+    def self.free_sheet_name: (Integer number, untyped keys) -> String
+
     # Sanitizes a worksheet name to ensure it conforms to Excel constraints within 31 characters.
     # Replaces forbidden characters (\ / ? * [ ] : and control characters) and bytes that are no text,
     # replaces leading/trailing apostrophes, and replaces reserved 'History' with 'History_'.

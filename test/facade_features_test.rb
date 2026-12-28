@@ -9261,6 +9261,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(%w[A2 B1], Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook.with(sheets: [sheet]))))[0].comments.map(&:ref).sort)
   end
 
+  test "a sheet without a name gets the next one that is free" do
+    define = lambda do |w|
+      w.sheet("sheet2")
+      w.sheet
+      w.sheet
+    end
+    [Xlsxrb.build(&define), Xlsxrb.load(StringIO.new(Xlsxrb.write(&define)))].each { |workbook| assert_equal(%w[sheet2 Sheet3 Sheet4], workbook.map(&:name)) }
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
