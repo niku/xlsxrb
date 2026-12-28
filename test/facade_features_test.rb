@@ -8009,6 +8009,45 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "new comments and hyperlinks of a worksheet are those that its cells show" do
+    book = Xlsxrb.load(StringIO.new(Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        3.times { |i| s.row([i, "t"]) }
+        s.comment("A1", "hi", author: "Me")
+        s.hyperlink("B1", "https://example.com/")
+        s.threaded_comment("B2", "thread", author: "Me")
+      end
+    end))
+    sheet = book.sheet("S")
+    comment = Xlsxrb::Elements::Comment.new(ref: "A2", text: "new", author: "Me")
+    links = [Xlsxrb::Elements::Hyperlink.new(ref: "A3", url: "https://example.org/"), { ref: "B3", url: "https://example.net/" }]
+    changed = sheet.with(comments: [comment], hyperlinks: links, threaded_comments: [])
+
+    shown = ->(ws) { ws.rows.flat_map(&:cells).filter_map { |cell| [cell.ref, cell.comment&.text, cell.hyperlink&.url, cell.threaded_comments.size] if cell.comment || cell.hyperlink || cell.threaded_comments.any? } }
+    assert_equal([["A1", "hi", nil, 0], ["B1", nil, "https://example.com/", 0], ["B2", nil, nil, 1]], shown.call(sheet))
+    expected = [["A2", "new", nil, 0], ["A3", nil, "https://example.org/", 0], ["B3", nil, "https://example.net/", 0]]
+    assert_equal(expected, shown.call(changed))
+    written = Xlsxrb.load(StringIO.new(Xlsxrb.write(book.with(sheets: [changed])))).sheet("S")
+    assert_equal(expected, shown.call(written))
+    assert_equal(changed.rows, written.rows)
+    assert_equal(changed.hyperlinks.keys, %w[A3 B3])
+
+    assert_same(sheet.rows, sheet.with(comments: sheet.comments, hyperlinks: sheet.hyperlinks).rows)
+    assert_equal([sheet.dimension, sheet.selections], [changed.dimension, changed.selections])
+  end
+
+  test "a worksheet names what it takes for a value of another type" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    sheet = Xlsxrb.build { |b| b.sheet("S") { |s| s.row([1]) } }.sheet("S")
+    {
+      { comments: ["x"] } => 'expected a Xlsxrb::Elements::Comment or a Hash of its attributes (got "x")',
+      { comments: 1 } => "expected an Array of Xlsxrb::Elements::Comment objects or Hashes (got 1)",
+      { hyperlinks: [1] } => "expected a Xlsxrb::Elements::Hyperlink or a Hash of its attributes (got 1)",
+      { page_setup: 3 } => "expected a Xlsxrb::Elements::PageSetup or a Hash of its attributes (got 3)"
+    }.each { |changes, message| assert_raise_message(message) { sheet.with(**changes) } }
+  end
+
   test "a sheet of another workbook warns when its styles or dates mean something else" do
     deprecations = ->(&block) { capture_warnings(&block).lines.map { |line| line.chomp.sub(/\A.*?(?=The sheet)/, "") } }
     load_book = ->(book) { Xlsxrb.load(StringIO.new(Xlsxrb.write(book))) }

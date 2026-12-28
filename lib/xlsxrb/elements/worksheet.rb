@@ -169,7 +169,7 @@ module Xlsxrb
       # @param unmapped_data [Hash] Additional metadata for round-tripping.
       # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
       # @param state [Symbol] Sheet visibility state (:visible, :hidden, or :very_hidden).
-      # @param hyperlinks [Hash{String => Hash}] Hyperlink mappings by cell reference.
+      # @param hyperlinks [Hash{String => Hash}, Array<Elements::Hyperlink>] Hyperlinks by cell reference, or a list of them.
       # @param comments [Array<Hash>] Comments and notes in the sheet.
       # @param images [Array<Elements::Image>] Embedded images in the sheet.
       # @param styles [Hash, nil] Optional parsed styles hash.
@@ -206,7 +206,7 @@ module Xlsxrb
       #   giving both raises ArgumentError.
       # @param background_image [Hash, nil] Worksheet background image specification.
       # @param threaded_comments [Array<Hash>] Threaded comments in the sheet.
-      #: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[untyped]?, ?images: Array[Elements::Image]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?selections: Array[untyped]?, ?sheet_calc_properties: untyped, ?sheet_calculation_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
+      #: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: (Hash[String, untyped] | Array[untyped])?, ?comments: Array[untyped]?, ?images: Array[Elements::Image]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?selections: Array[untyped]?, ?sheet_calc_properties: untyped, ?sheet_calculation_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
       def initialize(name:, rows: nil, columns: nil, charts: nil, data_validations: nil, unmapped_data: nil, errors: nil, conditional_formats: nil, state: nil, hyperlinks: nil, comments: nil, images: nil, styles: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, print_area: nil, print_titles: nil, sparkline_groups: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, selections: nil, sheet_calc_properties: nil, sheet_calculation_properties: nil, background_image: nil, threaded_comments: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil)
         @name = name
         @rows = (rows || []).freeze
@@ -223,6 +223,8 @@ module Xlsxrb
         computed_errors = errors ? ValidationError.list(errors) : self.class.validate(@name, @rows)
         @errors = computed_errors.freeze
         @state = Enums.from_xml(:sheet_state, state || :visible)
+        # Links are also taken as a list, as comments are, since each can hold its place.
+        hyperlinks = hyperlinks.map { |link| link.is_a?(Array) ? link : [self.class.element(Hyperlink, link).ref, link] } if hyperlinks.is_a?(Array)
         @hyperlinks = hyperlinks.to_h do |ref, hl|
           ref = ref.to_s
           hl_obj = case hl
@@ -733,6 +735,7 @@ module Xlsxrb
       # A new name or new rows are validated again unless +errors:+ is given.
       # A page setup with a new number of pages or a new scale sets +fit_to_page+ of the sheet properties
       # to the one that is new, unless +sheet_properties:+ is given.
+      # New hyperlinks, comments, or threaded comments are given to the cells too, unless +rows:+ is given.
       #
       # @param changes [Hash]
       # @return [Worksheet]
@@ -750,8 +753,31 @@ module Xlsxrb
         current.delete(:selection) if current.key?(:selections) || changes.key?(:selections)
         current[:errors] = nil if changes.key?(:name) || changes.key?(:rows)
         # A key that is not an attribute reaches the constructor, which raises ArgumentError for it.
-        self.class.new(**current, **scaled_by_page_setup(changes))
+        sheet = self.class.new(**current, **scaled_by_page_setup(changes))
+        !changes.key?(:rows) && CELL_ATTRIBUTES.any? { |name| changes.key?(name) } ? sheet.send(:with_linked_cells) : sheet
       end
+
+      # What a worksheet holds that its cells show too.
+      CELL_ATTRIBUTES = %i[hyperlinks comments threaded_comments].freeze
+      private_constant :CELL_ATTRIBUTES
+
+      # Returns the worksheet with cells that show its hyperlinks and comments, as those of a file do.
+      #: () -> Elements::Worksheet
+      def with_linked_cells
+        changed = false
+        linked = rows.map do |row|
+          cells = row.cells.map do |cell|
+            shown = { hyperlink: hyperlinks[cell.ref], comment: comments_by_ref[cell.ref], threaded_comments: threaded_comments_by_ref[cell.ref] || EMPTY_ARRAY }
+            shown.all? { |name, value| cell.public_send(name) == value } ? cell : cell.with(**shown)
+          end
+          next row if cells.zip(row.cells).all? { |new_cell, cell| new_cell.equal?(cell) }
+
+          changed = true
+          row.with(cells: cells)
+        end
+        changed ? self.class.new(**to_h.except(:selection), selections: selections, unmapped_data: unmapped_data, errors: errors, rows: linked) : self
+      end
+      private :with_linked_cells
 
       # Returns +changes+ with the sheet properties that make Excel use the scaling of a new page
       # setup. It uses the number of pages with +fit_to_page+ and the scale without it, and a new
@@ -836,7 +862,10 @@ module Xlsxrb
       def self.element(klass, value)
         case value
         when klass then value
-        else klass.new(**value)
+        else
+          raise ArgumentError, "expected a #{klass} or a Hash of its attributes (got #{value.inspect})" unless value.nil? || value.respond_to?(:to_hash)
+
+          klass.new(**value)
         end
       end
 
@@ -859,6 +888,8 @@ module Xlsxrb
       # @api private
       #: (untyped klass, Array[untyped]? values) -> Array[untyped]
       def self.elements_of(klass, values)
+        raise ArgumentError, "expected an Array of #{klass} objects or Hashes (got #{values.inspect})" unless values.nil? || values.respond_to?(:to_ary)
+
         (values || []).map { |value| element(klass, value) }.freeze
       end
 
