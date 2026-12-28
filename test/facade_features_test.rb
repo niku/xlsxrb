@@ -4081,6 +4081,43 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  # Returns a workbook that was read, with one sheet of two rows, and the cells of the file it is
+  # written to after its rows are changed: the reference, the formula, and the value of each.
+  def rewritten_rows
+    file = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row([1, Xlsxrb.formula("A1*2", cached_value: 2)])
+        s.row([3, "x"])
+      end
+    end
+    workbook = Xlsxrb.load(StringIO.new(file))
+    changed = workbook.with(sheets: [workbook.sheet(0).with(rows: yield(*workbook.sheet(0).rows))])
+    xml = read_part(Xlsxrb.write(changed), "xl/worksheets/sheet1.xml")
+    [changed, xml.scan(%r{<c r="(\w+)"[^>]*>(?:<f>([^<]*)</f>)?<v>([^<]*)</v>})]
+  end
+
+  test "a new value of a cell with a formula is written as its result" do
+    _, cells = rewritten_rows { |row, _| [row.with(cells: [row.cells[0], row.cells[1].with(value: 9)])] }
+    assert_equal([["A1", nil, "1"], ["B1", "A1*2", "9"]], cells)
+    _, cells = rewritten_rows { |row, _| [row.with(cells: [row.cells[1].with(value: 9, formula: nil)])] }
+    assert_equal([["B1", nil, "9"]], cells)
+    given = Xlsxrb.formula("A1*3", cached_value: 4)
+    _, cells = rewritten_rows { |row, _| [row.with(cells: [row.cells[1].with(value: 9, formula: given)])] }
+    assert_equal([["B1", "A1*3", "4"]], cells)
+    assert_equal(["1", "1", nil, "5"], rewritten_rows { |row, _| [row] }[0].sheet(0).rows[0].cells[0].then { |cell| [cell, cell.with(value: 1), cell.with(value: 2), cell.with(value: 2, raw_value: "5")].map(&:raw_value) })
+  end
+
+  test "a link or a comment given to a cell warns that it is not written" do
+    cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1, hyperlink: "https://example.com/")
+    assert_equal("", capture_warnings { cell.with(value: 2, hyperlink: cell.hyperlink, comment: nil, threaded_comments: []) })
+    { hyperlink: ["https://example.com/b", :hyperlinks], comment: [Xlsxrb.comment("t"), :comments], threaded_comments: [[{ text: "t" }], :threaded_comments] }.each do |name, (value, held)|
+      changed = nil
+      assert_equal(["The #{name} given to Elements::Cell#with is not written; give it to the worksheet with Elements::Worksheet#with(#{held}:)."],
+                   capture_warnings { changed = cell.with(name => value) }.scan(/DEPRECATION\] (.*?) It will raise ArgumentError in version 0.4.0/).flatten)
+      assert_not_equal(cell.public_send(name), changed.public_send(name))
+    end
+  end
+
   test "a sheet name is made of text in any encoding" do
     names = ["a:b".encode("UTF-16LE"), "\u65E5/\u672C".encode("Shift_JIS"), "\u65E5".b, "a\xFFb"]
     assert_equal(%w[a_b 日_本 日 a_b], names.map { |name| Xlsxrb.sanitize_sheet_name(name) })

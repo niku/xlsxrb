@@ -322,6 +322,14 @@ module Xlsxrb
 
       # Returns a new Cell with specified attribute overrides.
       # A new row index, column index, or value is validated again unless +errors:+ is given.
+      # A new value of a cell with a formula is the result that the formula has until the next calculation;
+      # give +formula: nil+ with it to replace the formula.
+      # The hyperlink, the comment, and the threaded comments of a cell are held by its worksheet, which is
+      # what is written: give new ones to {Elements::Worksheet#with}. One given here warns, and will raise
+      # ArgumentError in version 0.4.0.
+      #
+      # @example Replace a formula by a value
+      #   cell.with(value: 10, formula: nil)
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Elements::Cell]
@@ -334,7 +342,14 @@ module Xlsxrb
 
         changes.each_key { |key| raise ArgumentError, "unknown keyword: #{key.inspect}" unless WITH_KEYWORDS.include?(key) }
 
+        warn_sheet_attributes(changes) unless Deprecation.called_from_library?
+
         revalidate = changes.key?(:row_index) || changes.key?(:column_index) || changes.key?(:value)
+        if changes.key?(:value)
+          new_value = changes[:value]
+          changes[:formula] = @formula.with(cached_value: new_value) if !changes.key?(:formula) && @formula.is_a?(Formula) && !@formula.cached_value.nil?
+          changes[:raw_value] = nil unless changes.key?(:raw_value) || new_value.eql?(value)
+        end
         self.class.new(
           row_index: changes.fetch(:row_index, row_index),
           column_index: changes.fetch(:column_index, column_index),
@@ -352,6 +367,21 @@ module Xlsxrb
           threaded_comments: changes.fetch(:threaded_comments, threaded_comments)
         )
       end
+
+      # The attributes of a cell that its worksheet holds, by the attribute of the worksheet.
+      SHEET_ATTRIBUTES = { hyperlink: :hyperlinks, comment: :comments, threaded_comments: :threaded_comments }.freeze
+      private_constant :SHEET_ATTRIBUTES
+
+      # Warns for each new value of an attribute that the worksheet holds.
+      #: (Hash[Symbol, untyped] changes) -> void
+      def warn_sheet_attributes(changes)
+        SHEET_ATTRIBUTES.each do |name, held|
+          next if !changes.key?(name) || changes[name] == public_send(name)
+
+          DslHelpers.warn_unwritten_value("The #{name} given to Elements::Cell#with is not written; give it to the worksheet with Elements::Worksheet#with(#{held}:)")
+        end
+      end
+      private :warn_sheet_attributes
 
       # Returns whether the cell is valid according to OOXML specifications.
       #

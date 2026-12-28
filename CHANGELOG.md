@@ -60,6 +60,7 @@
 - A text of `comment` or `threaded_comment` and a `url`, `display:`, `tooltip:`, or `location:` of `hyperlink` of another type, such as `true` or an Array, warns and will raise `ArgumentError` in 0.4.0. So does a keyword that differs from what the link or the comment given holds, which is not written.
 - Asking a read sheet for the comment, link, threaded comments, or images of what is not a cell, such as `"S!A1"` or the row -1, warns and will raise `ArgumentError` in 0.4.0, as `sheet["S!A1"]` does. It returned nothing, or what is on another cell.
 - A `strict_excel_mode:` or `shared_strings:` that is neither true nor false warns and will raise `ArgumentError` in 0.4.0; `nil` turns off what is on by default. So does `max_uncompressed_size: false`, which is the default limit and not no limit.
+- A new `hyperlink:`, `comment:`, or `threaded_comments:` given to `Elements::Cell#with` warns and will raise `ArgumentError` in 0.4.0. The worksheet holds them, and only what `Elements::Worksheet#with` is given is written.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -131,6 +132,7 @@
 - `comment`, `hyperlink`, `threaded_comment`, `threaded_comments_at`, and `images_at` of a read sheet find a cell by an absolute reference such as `"$A$1"`, as `sheet["$A$1"]` does. `Row#padded` keeps the cells after `max_column:`; it dropped them.
 - `Xlsxrb.sanitize_sheet_name` takes text in any encoding and replaces bytes that are no text; it raised an encoding error. `Xlsxrb.cell_error` and `Xlsxrb.truncate_cell_text` raise `ArgumentError` for a value of another type, not `NoMethodError`.
 - `max_uncompressed_size:` of `Xlsxrb.load` and `Xlsxrb.read` raises `ArgumentError` for what is not a positive Integer, as the other limits do, instead of failing on a comparison.
+- A new value of a cell with a formula, as in `cell.with(value: 9)`, is written as the result of the formula; the file kept the old one without a word. `cell.with(value: 9, formula: nil)` replaces the formula. `raw_value` no longer keeps the text of the old value.
 
 ## [0.3.6] - 2026-12-28
 

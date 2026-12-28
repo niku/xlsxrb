@@ -211,7 +211,7 @@ module Xlsxrb
       elsif @type_cast
         Ooxml::WorksheetParser.fast_scan_cells_direct(@xml, @from, @to, @shared_strings, @index, @prefix, @styles, @date1904, @shared_formulas) do |c|
           tv = c.typed_value
-          block.call(tv.equal?(c.value) ? c : c.with(value: tv))
+          block.call(tv.equal?(c.value) ? c : c.with(value: tv, formula: c.formula, raw_value: c.raw_value))
         end
       else
         Ooxml::WorksheetParser.fast_scan_cells_direct(@xml, @from, @to, @shared_strings, @index, @prefix, @styles, @date1904, @shared_formulas, &block)
@@ -256,7 +256,7 @@ module Xlsxrb
         if @type_cast
           arr.map! do |c|
             tv = c.typed_value
-            tv.equal?(c.value) ? c : c.with(value: tv)
+            tv.equal?(c.value) ? c : c.with(value: tv, formula: c.formula, raw_value: c.raw_value)
           end
         end
         arr.freeze

@@ -5627,7 +5627,9 @@ class ElementsTest < Test::Unit::TestCase
       date1904: false, threaded_comments: []
     }
     changes.each do |key, value|
-      assert_equal(full.to_h.merge(key => value), without_warnings { full.with(key => value) }.to_h, key.inspect)
+      # The text of a value goes with it.
+      expected = key == :value ? full.to_h.merge(raw_value: nil) : full.to_h
+      assert_equal(expected.merge(key => value), without_warnings { full.with(key => value) }.to_h, key.inspect)
     end
     assert_equal({ v: 2 }, full.with(unmapped_data: { v: 2 }).unmapped_data)
     assert_equal(["f"], full.with(errors: ["f"]).errors.map(&:to_s))
