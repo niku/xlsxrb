@@ -3609,6 +3609,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a built table has the names that it is written with" do
+    [{}, { name: "T" }, { display_name: "D" }, { name: "T", display_name: "D" }].zip([%w[Table2 Table2], %w[T T], %w[Table2 D], %w[T D]]).each do |options, names|
+      built = Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          s.row(%w[a b])
+          s.row([1, 2])
+          s.table("A1:A2", columns: ["a"])
+          s.table("B1:B2", columns: ["b"], **options)
+        end
+      end
+      assert_equal(names, built.sheet("S").tables[1].then { |table| [table.name, table.display_name] })
+      assert_equal(built.sheet("S").tables, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheet("S").tables)
+    end
+  end
+
   test "a table is written without a style, as it is read" do
     style = ->(bytes) { zip_entry(bytes, "xl/tables/table1.xml")[/<tableStyleInfo[^>]*>/] }
     [{ style_info: false }, { style: false }].each do |options|
