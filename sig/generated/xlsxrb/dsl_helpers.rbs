@@ -1435,6 +1435,19 @@ module Xlsxrb
     # : (Hash[untyped, untyped] options) -> Hash[Symbol, untyped]
     def self.sheet_view_attributes: (Hash[untyped, untyped] options) -> Hash[Symbol, untyped]
 
+    # Returns +options+ with a reference that is given as a Symbol as text.
+    #
+    # @api private
+    # : (Hash[untyped, untyped] options, Symbol key) -> Hash[untyped, untyped]
+    def self.reference_text: (Hash[untyped, untyped] options, Symbol key) -> Hash[untyped, untyped]
+
+    # Replaces a reference among +options+ by its canonical form, which the block returns, or warns where that is nil.
+    # An empty text means none.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] options, Symbol key, String method, String kind) { (untyped) -> String? } -> void
+    def self.canonical_option!: (Hash[Symbol, untyped] options, Symbol key, String method, String kind) { (untyped) -> String? } -> void
+
     # Warns about a value that a caller gives and that is not written as given, which 0.4.0 rejects (ADR 0053).
     #
     # @api private

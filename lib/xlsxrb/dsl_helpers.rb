@@ -2636,14 +2636,39 @@ module Xlsxrb
     # @api private
     #: (Hash[untyped, untyped] options) -> Hash[Symbol, untyped]
     def self.sheet_view_attributes(options)
-      view = validate_enum_fields!(validate_strict_keywords(Elements::SheetView, options), SHEET_VIEW_ENUMS)
+      view = validate_enum_fields!(validate_strict_keywords(Elements::SheetView, reference_text(options, :top_left_cell)), SHEET_VIEW_ENUMS)
       warn_unwritten_value("sheet_view workbook_view_id: #{view[:workbook_view_id]} is not written; a workbook has one view, 0") if view[:workbook_view_id]&.positive?
       %i[zoom_scale_normal zoom_scale_page_layout_view zoom_scale_sheet_layout_view].each do |key|
         zoom = view[key]
         warn_unwritten_value("sheet_view #{key}: #{zoom} is not written; a zoom is 10 to 400, or 0 for none") if zoom&.between?(1, 9)
       end
+      canonical_option!(view, :top_left_cell, "sheet_view", "cell") { |ref| canonical_cell(ref) }
       # A view that is read has nil for what is 0 in each of these.
       view.reject { |key, value| value.eql?(0) && VIEW_NUMBERS_WITHOUT_ZERO.include?(key) }
+    end
+
+    # Returns +options+ with a reference that is given as a Symbol as text.
+    #
+    # @api private
+    #: (Hash[untyped, untyped] options, Symbol key) -> Hash[untyped, untyped]
+    def self.reference_text(options, key)
+      ref = options[key]
+      ref.is_a?(Symbol) ? options.merge(key => ref.to_s) : options
+    end
+
+    # Replaces a reference among +options+ by its canonical form, which the block returns, or warns where that is nil.
+    # An empty text means none.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] options, Symbol key, String method, String kind) { (untyped) -> String? } -> void
+    def self.canonical_option!(options, key, method, kind)
+      ref = options[key]
+      return if ref.nil?
+      return options.delete(key) if ref.to_s.empty?
+
+      canonical = yield(ref)
+      warn_unwritten_value("#{method} #{key}: #{ref.inspect} is no #{kind} of a sheet") unless canonical
+      options[key] = canonical if canonical
     end
 
     # Warns about a value that a caller gives and that is not written as given, which 0.4.0 rejects (ADR 0053).
@@ -6456,12 +6481,13 @@ module Xlsxrb
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_sheet_properties_options(opts)
       Elements::SheetProperties.warn_nested_keywords(opts, "sheet_properties")
-      validated = Elements::AttributeTypes.check!(Elements::SheetProperties, Elements::StrictKeywords.normalize(Elements::SheetProperties, opts))
+      validated = Elements::AttributeTypes.check!(Elements::SheetProperties, Elements::StrictKeywords.normalize(Elements::SheetProperties, reference_text(opts, :sync_ref)))
       SHEET_PROPERTY_PARTS.each_key do |key|
         part = validated[key]
         reject_value("sheet_properties #{key}", "a Hash", part) unless !part || part.is_a?(Hash) || part.is_a?(Elements::MetadataRecord)
         part.each_key { |name| warn_unwritten_keyword(name, nil, "#{key}: of sheet_properties") unless SHEET_PROPERTY_PARTS.fetch(key).include?(name.to_sym) } if part.is_a?(Hash)
       end
+      canonical_option!(validated, :sync_ref, "sheet_properties", "cell or range") { |ref| canonical_range(ref) }
       normalize_colors(validated, %i[tab_color])
     end
 

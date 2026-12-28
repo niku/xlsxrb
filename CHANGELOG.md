@@ -206,6 +206,7 @@
 - What `with` changes in a value object is written, or it warns. The flags of a pivot table's style (`pivot.with(show_row_stripes: true)`) are written, the format of a background image and of an image in a header or footer follows a new `filename:`, as that of a drawn image does, and a changed `id:` of a table, `page_fields:` of a pivot table, and `content_type:` of such an image warn, since none of them is written.
 - `print_titles` takes a range as a spreadsheet shows it (`rows: "$1:$2"`) and a single row as text (`rows: "1"`), which made files that Excel does not open. `Worksheet#with(print_titles: ...)` takes numbers and Ranges, as the builders do. A text that is no range of rows or columns of a sheet, such as `rows: "0:1"`, warns, makes `Workbook#valid?` false, and will raise `ArgumentError` in 0.4.0.
 - `SheetProperties#with(page_setup_properties: { fit_to_page: false })`, and the same with `outline_properties:`, replaces what the object holds; the old value was written until now.
+- `sheet_view(top_left_cell:)` and `sheet_properties(sync_ref:)` take a reference in every form that the other methods take (`"$B$2"`, `:b2`). One that is no cell of a sheet warns and will raise `ArgumentError` in 0.4.0; Excel ignores such a `top_left_cell:` and does not open a file with such a `sync_ref:`.
 
 ## [0.3.6] - 2026-12-28
 

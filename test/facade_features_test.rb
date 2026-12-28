@@ -1550,6 +1550,39 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_empty(capture_warnings { [table.with(id: 1, name: "Costs"), pivot.with(page_fields: [0], name: "Q")] })
   end
 
+  test "the first cell of a view and the synchronized range are read as other references are" do
+    forms = lambda do |view, properties|
+      build = lambda do |w|
+        w.sheet("S") do |s|
+          s.sheet_view(top_left_cell: view)
+          s.sheet_properties(sync_ref: properties)
+          s.row([1])
+        end
+      end
+      files = [Xlsxrb.write(Xlsxrb.build(&build)), Xlsxrb.write(&build)]
+      files.map { |file| read_part(file, "xl/worksheets/sheet1.xml").then { |xml| [xml[/topLeftCell="([^"]*)"/, 1], xml[/syncRef="([^"]*)"/, 1]] } }.uniq
+    end
+    warnings = capture_warnings do
+      assert_equal([%w[B2 A1:C3]], forms.call("$b$2", "$A$1:c3"))
+      assert_equal([%w[B2 D4]], forms.call(:B2, :d4))
+      assert_equal([[nil, nil]], forms.call("", ""))
+    end
+    assert_equal("", warnings)
+    %w[A0 XFE1 zz].each do |ref|
+      warned = capture_warnings do
+        Xlsxrb.build { |w| w.sheet("S") { |s| [s.sheet_view(top_left_cell: ref), s.sheet_properties(sync_ref: ref)] } }
+      end
+      assert_match(/sheet_view top_left_cell: "#{ref}" is no cell of a sheet/, warned)
+      assert_match(/sheet_properties sync_ref: "#{ref}" is no cell or range of a sheet/, warned)
+      streamed = capture_warnings { Xlsxrb.write { |w| w.sheet("S") { |s| [s.sheet_view(top_left_cell: ref), s.sheet_properties(sync_ref: ref)] } } }
+      assert_equal(2, streamed.scan("is no cell").size)
+    end
+
+    workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
+    changed = ->(ref) { workbook.with(sheets: [workbook.sheet(0).with(sheet_properties: { sync_ref: ref })]).errors }
+    assert_equal([1, 0], [changed.call("A0").size, changed.call("A1:B2").size])
+  end
+
   test "print titles take the forms in which a spreadsheet shows a range of rows or columns" do
     formulas = lambda do |titles|
       build = lambda do |w|

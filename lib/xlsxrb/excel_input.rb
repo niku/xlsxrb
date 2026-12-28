@@ -601,6 +601,8 @@ module Xlsxrb
         check_print_titles(sheet.print_titles&.rows, sheet.print_titles&.columns)
         check_freeze_pane({ row: 0, column: 0, **sheet.freeze_pane.to_h.select { |_, count| count.is_a?(Integer) } })
         check_length("The code_name of a sheet", :code_name, sheet.sheet_properties&.code_name)
+        sync_ref = sheet.sheet_properties&.sync_ref.to_s
+        refuse("The sync_ref #{shown(sync_ref)}", "is no cell or range of a sheet") unless sync_ref.empty? || DslHelpers.canonical_range(sync_ref)
         { "row" => sheet.row_breaks, "column" => sheet.column_breaks }.each { |kind, breaks| check_breaks(kind, [breaks.size, MAX_BREAKS + 1].min) }
         ranges = [] #: Array[Hash[Symbol, untyped]]
         sheet.protected_ranges.each do |range|
