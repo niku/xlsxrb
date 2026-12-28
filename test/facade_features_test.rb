@@ -3609,6 +3609,63 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a mistake in the format of a conditional format is reported where it is given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    rule = { type: :cell_is, operator: :equal, formulas: ["1"] }
+    outcome = lambda do |write, options|
+      raised = nil
+      warnings = capture_warnings { write.call(->(w) { w.sheet("S") { |s| s.row([1]) || (raised = call_error { s.conditional_format("A1", **rule, **options) }) } }) }
+      [raised, warnings.scan(/DEPRECATION\] (.*)/).flatten.grep(/\Aconditional_format:/)]
+    end
+    build = ->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }
+    stream = ->(definition) { Xlsxrb.write(&definition) }
+    # A color of the font or the fill, and a number format of another kind, had an error at the end in both.
+    { { font_color: "zz" } => 'invalid color rgb: "zz"', { fill_color: "zz" } => 'invalid color rgb: "zz"', { font: { color: "zz" } } => 'invalid color rgb: "zz"', { fill: { foreground_color: "zz" } } => 'invalid color rgb: "zz"',
+      { dxf: { number_format: "0.0" } } => 'conditional_format dxf number_format: takes a Hash of number_format_id: and format_code:, got "0.0"' }.each do |options, message|
+      assert_equal([[message, []]] * 2, [build, stream].map { |write| outcome.call(write, options) }, options.inspect)
+    end
+    # A stream left the others out without a word, so it warns in the 0.3 series.
+    { { font: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::Font", { fill: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::Fill", { dxf: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::DifferentialFormat",
+      { dxf: { border: { "zz" => 1 } } } => "unknown keyword: :zz for Xlsxrb::Elements::Border", { dxf: { font: { color: "zz" }, border: {} } } => 'invalid color rgb: "zz"' }.each do |options, message|
+      assert_equal([message, []], outcome.call(build, options), options.inspect)
+      assert_equal([nil, ["conditional_format: #{message}. It will raise ArgumentError in version 0.4.0."]], outcome.call(stream, options), options.inspect)
+    end
+    { { font: { "bold" => true } } => "<font><b/></font>", { dxf: { "border" => { "top" => { "style" => :thin } } } } => '<border><top style="thin"/></border>' }.each do |options, xml|
+      [build, stream].each { |write| assert_include(zip_entry(write.call(->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", **rule, **options) } }), "xl/styles.xml"), xml) }
+    end
+  end
+
+  test "the options of a row or a column style given as a Hash are read where they are given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    [->(s, style) { s.row([1], row_style: style) }, ->(s, style) { s.column("A", column_style: style) }, ->(s, style) { s.group_columns("A".."B", column_style: style) }].each do |call|
+      [->(definition) { Xlsxrb.build(&definition) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
+        write.call(->(w) { w.sheet("S") { |s| assert_include(call_error { call.call(s, { zz: 1 }) }, "Unknown style option :zz") } })
+      end
+    end
+    # The caller can change the Hash after the call.
+    style = { font: { bold: true } }
+    book = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.column("A", column_style: style)
+        s.row([1], row_style: style)
+        style[:font][:italic] = true
+        s.row([2], row_style: style)
+      end
+    end
+    xml = zip_entry(Xlsxrb.write(book), "xl/worksheets/sheet1.xml")
+    column, *rows = [xml[/<col [^>]*style="(\d+)"/, 1], *xml.scan(/<c r="A\d" s="(\d+)"/).flatten]
+    fonts = zip_entry(Xlsxrb.write(book), "xl/styles.xml")[%r{<cellXfs.*</cellXfs>}].scan(/<xf [^>]*fontId="(\d+)"/).flatten.map { |id| book.styles.fonts[Integer(id)] }
+    assert_equal([[true, false], [true, false], [true, true]], [column, *rows].map { |index| fonts[Integer(index)].then { |font| [font.bold?, font.italic?] } })
+  end
+
+  # Returns the message of the ArgumentError that the block raises, or nil.
+  def call_error
+    yield
+    nil
+  rescue ArgumentError => e
+    e.message
+  end
+
   test "a value that the schema of a file does not take warns, and nothing given writes nothing" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     error = "It will raise ArgumentError in version 0.4.0."

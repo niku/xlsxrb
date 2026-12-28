@@ -119,10 +119,11 @@ module Xlsxrb
     end
 
     # Tells whether the method that asks was called from this library, for a public method
-    # that warns only when it is called from outside.
-    #: () -> bool
-    def self.called_from_library?
-      location = caller_locations(2, 1)&.first
+    # that warns only when it is called from outside. A method that several modules define and that
+    # reaches this one through super gives its name as +through+.
+    #: (?through: String?) -> bool
+    def self.called_from_library?(through: nil)
+      location = through ? caller_locations(2, 8)&.find { |caller| caller.base_label != through } : caller_locations(2, 1)&.first
       location ? library_location?(location) : false
     end
 

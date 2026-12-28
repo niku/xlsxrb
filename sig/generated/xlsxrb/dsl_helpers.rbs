@@ -851,6 +851,12 @@ module Xlsxrb
     # : (Symbol key, untyped style, String context) -> void
     def self.check_style_value: (Symbol key, untyped style, String context) -> void
 
+    # Returns a frozen copy of the options of a style, whose nested Hashes are copies, too.
+    #
+    # @api private
+    # : (Hash[untyped, untyped] options) -> Hash[untyped, untyped]
+    def self.frozen_options: (Hash[untyped, untyped] options) -> Hash[untyped, untyped]
+
     # Tells whether +style+ is the name of a style, the index of a cell format, or a Hash of options.
     #
     # @api private
@@ -2677,6 +2683,23 @@ module Xlsxrb
     # @raise [ArgumentError] If it is a value of another kind.
     # : (Symbol group, untyped value) -> untyped
     def self.option_group!: (Symbol group, untyped value) -> untyped
+
+    # Returns a font, a fill, or a differential format given as a Hash with Symbol keys, those of its
+    # own parts included, and another value as it is.
+    #
+    # @api private
+    # : (untyped part) -> untyped
+    def self.symbol_format_keys: (untyped part) -> untyped
+
+    # Returns what is wrong with the format of a conditional format, such as an option that a font
+    # does not have, or nil.
+    #
+    # @param rule [Hash] A rule that {normalize_conditional_format} returned; it is not changed.
+    # @return [String, nil]
+    # @raise [ArgumentError] If a color of +font:+ or +fill:+ is no color, or the number format is no Hash.
+    # @api private
+    # : (Hash[Symbol, untyped] rule) -> String?
+    def self.rule_format_problem: (Hash[Symbol, untyped] rule) -> String?
 
     # Extracts a differential format (dxf) hash from a conditional formatting rule hash.
     # Mutates the rule hash by deleting extracted font and fill keys.

@@ -33,6 +33,7 @@ module Xlsxrb
       @columns = []
       @charts = []
       @styles = {} # { style_name => StyleBuilder }
+      @inline_styles = {} # { options of a row or a column style given as a Hash => [the same options, StyleBuilder] }
       @style_index_map = {} # { style_name => xf_index } (populated at build time)
       @hyperlinks = []
       @auto_filter = nil
@@ -155,7 +156,7 @@ module Xlsxrb
 
       values = DslHelpers.normalize_row_values(values)
       cell_styles = DslHelpers.normalize_row_styles(cell_styles)
-      DslHelpers.check_style_value(:row_style, row_style, "row") unless row_style.nil?
+      row_style = given_style(:row_style, row_style, "row") unless row_style.nil?
       DslHelpers.check_style_value(:cell_styles, cell_styles, "row") unless cell_styles.nil? || cell_styles.is_a?(Array)
       # The row is kept as given until the workbook resolves its styles, so it must not
       # change with the caller's arrays. Each array is copied once, when first needed.
@@ -315,7 +316,7 @@ module Xlsxrb
     def column(index, width: nil, hidden: false, custom_width: false, outline_level: nil, collapsed: false, style: nil, best_fit: false, column_style: nil)
       check_open!
       style = DslHelpers.column_style(column_style, style, "column")
-      DslHelpers.check_style_value(:column_style, style, "column") unless style.nil?
+      style = given_style(:column_style, style, "column") unless style.nil?
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
       raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
 
@@ -710,6 +711,9 @@ module Xlsxrb
     def conditional_format(sqref = nil, **opts, &)
       check_open!
       normalized_list = DslHelpers.conditional_format_rules(sqref, opts, &)
+      problem = DslHelpers.rule_format_problem(normalized_list[0])
+      raise ArgumentError, problem if problem
+
       ExcelInput.check_conditional_format(normalized_list) if @strict_excel_mode
       @conditional_formats.concat(normalized_list)
       nil
@@ -2226,7 +2230,7 @@ module Xlsxrb
         header_footer_images: @header_footer_images,
         pivot_tables: @pivot_tables
       )
-      Snapshot.new(frame, @rows, hl_hash, cm_hash, tc_hash, @column_style_clocks.dup)
+      Snapshot.new(frame, @rows, hl_hash, cm_hash, tc_hash, @column_style_clocks.dup, @inline_styles)
     end
 
     # Internal: returns styles for later processing by WorkbookBuilder
@@ -2235,6 +2239,23 @@ module Xlsxrb
     attr_reader :styles #: Hash[String, StyleBuilder]
 
     private
+
+    # Returns the style of a row or a column as it is kept. The options of a Hash are read here, so
+    # that a mistake raises where it is made, and are copied, so that the caller can change the Hash.
+    #: (Symbol key, untyped style, String context) -> untyped
+    def given_style(key, style, context)
+      DslHelpers.check_style_value(key, style, context)
+      return style unless style.is_a?(Hash)
+
+      held = @inline_styles[style]
+      unless held
+        options = DslHelpers.frozen_options(style)
+        builder = StyleBuilder.new("__inline_#{options.hash}")
+        builder.__send__(:apply_options_internal!, **options)
+        held = @inline_styles[options] = [options, builder]
+      end
+      held[0]
+    end
 
     # The table with the stripe and column flags given next to its style name moved into the style,
     # where the table element holds them. A style that is not a name is left as it is.
@@ -2477,12 +2498,15 @@ module Xlsxrb
       attr_reader :rows #: Array[PendingRow]
       # The style log clock when each column's style was set.
       attr_reader :column_style_clocks #: Hash[Integer, Integer]
+      # The styles that rows and columns were given as a Hash: { options => [options, StyleBuilder] }.
+      attr_reader :inline_styles #: Hash[untyped, untyped]
 
-      #: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks) -> void
-      def initialize(frame, rows, hyperlinks, comments, threaded_comments, column_style_clocks)
+      #: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks, Hash[untyped, untyped] inline_styles) -> void
+      def initialize(frame, rows, hyperlinks, comments, threaded_comments, column_style_clocks, inline_styles)
         @frame = frame
         @rows = rows
         @column_style_clocks = column_style_clocks
+        @inline_styles = inline_styles
         @hyperlinks = hyperlinks
         @comments = comments
         @threaded_comments = threaded_comments

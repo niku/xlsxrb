@@ -275,7 +275,7 @@ module Xlsxrb
       module With
         #: (**untyped changes) -> self
         def with(**changes)
-          DeprecatedKeywords.warn(self.class, changes)
+          DeprecatedKeywords.warn(self.class, changes) unless Deprecation.called_from_library?(through: "with")
           super
         end
       end

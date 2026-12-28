@@ -71,9 +71,10 @@ module Xlsxrb
     def self.warn: (String message, ?uplevel: Integer?) -> nil
 
     # Tells whether the method that asks was called from this library, for a public method
-    # that warns only when it is called from outside.
-    # : () -> bool
-    def self.called_from_library?: () -> bool
+    # that warns only when it is called from outside. A method that several modules define and that
+    # reaches this one through super gives its name as +through+.
+    # : (?through: String?) -> bool
+    def self.called_from_library?: (?through: String?) -> bool
 
     # Code evaluated from a String has no absolute path, so its path is the one it was evaluated with.
     # : (Thread::Backtrace::Location location) -> bool

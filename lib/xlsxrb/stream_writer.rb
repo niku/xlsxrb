@@ -2818,6 +2818,8 @@ module Xlsxrb
     def _sheet_conditional_format(sqref = nil, **opts, &)
       sheet if @current_sheet.nil?
       normalized_list = DslHelpers.conditional_format_rules(sqref, opts, &)
+      problem = DslHelpers.rule_format_problem(normalized_list[0])
+      DslHelpers.warn_unwritten_value("conditional_format: #{problem}") if problem
       ExcelInput.check_conditional_format(normalized_list) if @strict_excel_mode
       @current_conditional_formats.concat(normalized_list)
       nil

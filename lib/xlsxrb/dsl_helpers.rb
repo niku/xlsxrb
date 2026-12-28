@@ -1497,6 +1497,14 @@ module Xlsxrb
       warn_value("#{context} #{key}", form, style)
     end
 
+    # Returns a frozen copy of the options of a style, whose nested Hashes are copies, too.
+    #
+    # @api private
+    #: (Hash[untyped, untyped] options) -> Hash[untyped, untyped]
+    def self.frozen_options(options)
+      options.transform_values { |value| value.instance_of?(Hash) ? frozen_options(value) : value }.freeze
+    end
+
     # Tells whether +style+ is the name of a style, the index of a cell format, or a Hash of options.
     #
     # @api private
@@ -4796,6 +4804,45 @@ module Xlsxrb
       raise ArgumentError, "Invalid #{group}: #{value.inspect} (expected a Hash such as #{OPTION_GROUP_FORMS.fetch(group)})"
     end
 
+    # Returns a font, a fill, or a differential format given as a Hash with Symbol keys, those of its
+    # own parts included, and another value as it is.
+    #
+    # @api private
+    #: (untyped part) -> untyped
+    def self.symbol_format_keys(part)
+      case part
+      when Hash then symbol_keys(part).transform_values { |value| symbol_format_keys(value) }
+      else part
+      end
+    end
+
+    # Returns what is wrong with the format of a conditional format, such as an option that a font
+    # does not have, or nil.
+    #
+    # @param rule [Hash] A rule that {normalize_conditional_format} returned; it is not changed.
+    # @return [String, nil]
+    # @raise [ArgumentError] If a color of +font:+ or +fill:+ is no color, or the number format is no Hash.
+    # @api private
+    #: (Hash[Symbol, untyped] rule) -> String?
+    def self.rule_format_problem(rule)
+      flat = extract_dxf_from_rule!(rule.dup)
+      return if rule[:dxf_id]
+
+      dxf = rule[:dxf] || flat
+      return unless dxf.is_a?(Hash)
+
+      case number_format = dxf.values_at(:number_format, :num_fmt).find(&:itself)
+      when nil, Hash, Elements::NumberFormat then nil
+      else reject_value("conditional_format dxf number_format", "a Hash of number_format_id: and format_code:", number_format)
+      end
+      begin
+        Elements::DifferentialFormat.new(**dxf_keywords(dxf))
+        nil
+      rescue ArgumentError => e
+        e.message
+      end
+    end
+
     # Extracts a differential format (dxf) hash from a conditional formatting rule hash.
     # Mutates the rule hash by deleting extracted font and fill keys.
     #
@@ -4892,6 +4939,7 @@ module Xlsxrb
       end
       sqrefs = target_sqrefs(sqref, opts, "conditional format")
       { font: opts[:font], fill: opts[:fill], dxf: opts[:dxf] || nil }.each { |group, value| option_group!(group, value) }
+      opts = opts.merge(opts.slice(:font, :fill, :dxf).transform_values { |part| symbol_format_keys(part) })
       warn_dxf_of_font_and_fill(opts[:dxf])
       opts = rename_keywords(opts.except(*TARGET_KEYS), CONDITIONAL_FORMAT_FILL_KEYWORDS, "conditional_format")
 

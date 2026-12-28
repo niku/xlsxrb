@@ -922,6 +922,7 @@ module Xlsxrb
       end
 
       # Also collect inline styles from columns and rows
+      inline_styles = sheets.map(&:inline_styles).inject({}, :merge) #: Hash[untyped, untyped]
       sheets.each do |sheet|
         sheet.frame.columns.each do |col|
           raw_col_style = col.style_index
@@ -930,9 +931,7 @@ module Xlsxrb
           inline_name = "__inline_col_#{raw_col_style.hash}"
           next if all_style_builders.key?(inline_name)
 
-          sb = StyleBuilder.new(inline_name)
-          sb.__send__(:apply_options_internal!, **raw_col_style)
-          all_style_builders[inline_name] = sb
+          all_style_builders[inline_name] = inline_styles.fetch(raw_col_style)[1]
         end
 
         sheet.rows.each do |row|
@@ -942,9 +941,7 @@ module Xlsxrb
           inline_name = "__inline_row_#{raw_row_style.hash}"
           next if all_style_builders.key?(inline_name)
 
-          sb = StyleBuilder.new(inline_name)
-          sb.__send__(:apply_options_internal!, **raw_row_style)
-          all_style_builders[inline_name] = sb
+          all_style_builders[inline_name] = inline_styles.fetch(raw_row_style)[1]
         end
       end
 

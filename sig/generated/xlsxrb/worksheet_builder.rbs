@@ -1092,6 +1092,11 @@ module Xlsxrb
 
     private
 
+    # Returns the style of a row or a column as it is kept. The options of a Hash are read here, so
+    # that a mistake raises where it is made, and are copied, so that the caller can change the Hash.
+    # : (Symbol key, untyped style, String context) -> untyped
+    def given_style: (Symbol key, untyped style, String context) -> untyped
+
     # The table with the stripe and column flags given next to its style name moved into the style,
     # where the table element holds them. A style that is not a name is left as it is.
     # : (Hash[Symbol, untyped] table) -> Hash[Symbol, untyped]
@@ -1219,8 +1224,11 @@ module Xlsxrb
       # The style log clock when each column's style was set.
       attr_reader column_style_clocks: Hash[Integer, Integer]
 
-      # : (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks) -> void
-      def initialize: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks) -> void
+      # The styles that rows and columns were given as a Hash: { options => [options, StyleBuilder] }.
+      attr_reader inline_styles: Hash[untyped, untyped]
+
+      # : (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks, Hash[untyped, untyped] inline_styles) -> void
+      def initialize: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks, Hash[untyped, untyped] inline_styles) -> void
 
       # Returns the worksheet with +rows+, or with the rows' named cells by default.
       # +number_formats+ holds the number format of each style index, for those cells,
