@@ -258,6 +258,9 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped legend) -> void
         def write_chart_legend_xml: (untyped xml, untyped legend) -> untyped
 
+        # The margins of a printed chart, all of which the file needs, with what Excel writes for them.
+        PRINT_MARGINS: Hash[Symbol, Float]
+
         # : (XmlBuilder xml, untyped print_settings) -> void
         def write_chart_print_settings_xml: (untyped xml, untyped print_settings) -> untyped
 

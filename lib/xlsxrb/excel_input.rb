@@ -231,6 +231,7 @@ module Xlsxrb
           check_chart_fonts(kind, part, context)
           refuse(context, "has an entry without index:") if INDEXED.include?(kind) && part[:idx].nil?
           check_log_axis(part, context) if part[:log_base]
+          refuse(context, "has built_in_unit: and cust_unit:, which are two units") if kind.equal?(:display_units) && part[:built_in_unit] && part[:cust_unit]
         end
         check_chart_series(chart)
       end
@@ -422,7 +423,8 @@ module Xlsxrb
       # The text of a title has its rotation and the size of its font in the units of the file until 0.4.0.
       #: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
       def check_chart_fonts(kind, part, context)
-        size = part.dig(:font, :size)
+        font = part[:font]
+        size = font[:size] if font.is_a?(Hash)
         if TITLES.include?(kind)
           check_stored("#{context} font size", size, TITLE_FONT_SIZES, "hundredths of a point")
         elsif size.is_a?(Numeric) && !FONT_SIZES.cover?(size)

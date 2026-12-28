@@ -4589,6 +4589,9 @@ module Xlsxrb
       return unless value.is_a?(Hash)
 
       value.each { |key, font| reject_value("#{context} #{key}", "a Hash", font) if key.end_with?("_font") && font && !font.is_a?(Hash) }
+      check_chart_units!(value, context)
+      size = value[:font][:size] if value[:font].is_a?(Hash) && !CHART_TITLES.include?(kind)
+      reject_value("#{context} font size", "a number", size) unless size.nil? || Elements::AttributeTypes.match?(:number, size)
       split = value[:cust_split]
       raise ArgumentError, "#{context} custom_split: takes an Array of the indexes of data points, got #{split.inspect}" if split && !split.is_a?(Array)
 
@@ -4599,6 +4602,17 @@ module Xlsxrb
         check_chart_shape!(key, item, inner) if CHART_HASHES.include?(part)
         check_chart_shapes!(part, item, inner)
       end
+    end
+
+    # Raises for display units of an axis that are no name and no Hash.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] axis, String context) -> void
+    def self.check_chart_units!(axis, context)
+      units = axis[:disp_units]
+      return if !units || units.is_a?(Hash) || Elements::AttributeTypes.match?(:text, units)
+
+      reject_value("#{context} #{chart_value_name(:disp_units)}", "a Symbol or a Hash", units)
     end
 
     # Raises unless +value+, a part of a chart given as +key+, is a Hash, or an Array of Hashes
@@ -4672,6 +4686,7 @@ module Xlsxrb
       warn_unused_value_axis(chart, with_axes) unless with_axes.empty?
       each_chart_part(:chart, chart, "chart") do |kind, part, context|
         warn_unwritten_keyword(:crosses_at, nil, "#{context} with crosses:") if part[:crosses] && part[:crosses_at]
+        warn_unwritten_value("#{context} has no built_in_unit: and no cust_unit:, and is not written to the file") if kind.equal?(:display_units) && !part[:built_in_unit] && !part[:cust_unit]
         next if !kind.equal?(:category_axis) || part[:type].equal?(:date)
 
         xy = chart_of_points?(chart)
@@ -4714,8 +4729,13 @@ module Xlsxrb
       return value_form(type, value) if type
       return ("an Array of Integers of at least 0" unless value.all? { |index| Elements::AttributeTypes.match?(0.., index) }) if key.equal?(:cust_split) && value
 
-      part = CHART_PARTS.fetch(kind).fetch(:parts)[key]
+      spec = CHART_PARTS.fetch(kind)
+      part = spec.fetch(:parts)[key]
       return if value.is_a?(Hash)
+      return ("a String or a Hash" unless value.is_a?(String)) if key.equal?(:num_fmt)
+      return ("a String, a Symbol, or a Hash" unless Elements::AttributeTypes.match?(:text, value)) if CHART_TITLES.include?(part) && value
+      return "a Hash" if key.equal?(:fill) && spec.fetch(:fill) && [*spec.fetch(:old).keys, *spec.fetch(:hashes).keys].none?(:fill)
+      return (":date" unless value.equal?(:date)) if kind.equal?(:category_axis) && key.equal?(:type)
       return ("true, false, or a Hash" unless Elements::AttributeTypes.match?(:boolean, value)) if CHART_SWITCHES.include?(part) || key.equal?(:secondary_value_axis)
 
       "a Hash" if CHART_SETTINGS.include?(part)
@@ -5844,7 +5864,7 @@ module Xlsxrb
         display_units: :disp_units
       }.freeze,
       deprecated: { rotation: :label_rotation }.freeze,
-      nested: { disp_units: { nested: { label: CHART_NUMBER_FORMAT_KEYWORDS }.freeze }.freeze, title: CHART_TITLE_KEYWORDS }.freeze
+      nested: { title: CHART_TITLE_KEYWORDS }.freeze
     }.freeze
     # The chart keywords that give one option of the title or of an axis outside the Hash of the title
     # or of the axis (+cat_axis_num_fmt+, +title_font+), each with the nested form that replaces it.
@@ -6087,7 +6107,7 @@ module Xlsxrb
       pivot_marker: chart_part_spec.call(%i[symbol size], line: chart_no_line, fill: chart_no_fill),
       band_format: chart_part_spec.call([:idx, *chart_box], **chart_boxed),
       display_units: chart_part_spec.call(%i[built_in_unit cust_unit], parts: { label: :display_units_label }),
-      display_units_label: chart_part_spec.call([:num_fmt, *chart_box], parts: chart_text, **chart_boxed),
+      display_units_label: chart_part_spec.call(chart_box, parts: chart_text, **chart_boxed),
       view_3d: chart_part_spec.call(%i[rot_x h_percent rot_y depth_percent r_ang_ax perspective]),
       protection: chart_part_spec.call(%i[chart_object data formatting selection user_interface]),
       print_settings: chart_part_spec.call([], parts: { header_footer: :print_header_footer, page_margins: :print_margins, page_setup: :print_setup }),
@@ -6104,6 +6124,7 @@ module Xlsxrb
     # The kinds of chart parts that true turns on, and the ones whose Hash gives settings of what
     # the chart has anyway, for which another value does nothing.
     CHART_SWITCHES = %i[rule up_down_bars].freeze
+    CHART_TITLES = %i[title axis_title].freeze
     CHART_SETTINGS = %i[category_axis value_axis series_axis plot_area layout title_layout chart_space].freeze
     # The types of the numbers and the flags of each kind of chart part, as {Elements::AttributeTypes}
     # takes them: the types of the schema. {ExcelInput} knows the ranges that Excel opens.
@@ -6117,39 +6138,41 @@ module Xlsxrb
       **chart_typed.call(chart_index, :lbl_offset, :tick_lbl_skip, :tick_mark_skip)
     }.freeze
     chart_box_types = chart_typed.call(:number, :x, :y, :w, :h).freeze
-    chart_title_types = { rotation: :number, overlay: :boolean }.freeze
+    chart_title_types = { rotation: :number, overlay: :boolean, text: :text }.freeze
     chart_label_types = chart_typed.call(
       :boolean, :show_legend_key, :show_val, :show_cat_name, :show_ser_name, :show_percent, :show_bubble_size, :show_leader_lines, :delete
-    ).merge(idx: chart_index).freeze
+    ).merge(idx: chart_index, text: :text, separator: :text).freeze
     chart_point_types = {
       **chart_typed.call(:boolean, :smooth, :invert_if_negative, :bubble_3d, :secondary_axis),
       **chart_typed.call(chart_index, :order, :idx, :explosion, :marker_size)
     }.freeze
     CHART_VALUE_TYPES = {
       chart: {
-        **chart_typed.call(
-          :boolean, :smooth, :marker, :bubble_3d, :show_neg_bubbles, :wireframe, :vary_colors, :rounded_corners, :plot_visible_only,
-          :show_d_lbls_over_max, :auto_title_deleted, :frame_hidden, :frame_no_grp, :published, :locks_with_sheet, :prints_with_sheet
-        ),
-        **chart_typed.call(chart_index, :gap_width, :gap_depth, :first_slice_angle, :hole_size, :second_pie_size, :bubble_scale, :style),
-        overlap: chart_integer, split_pos: :number
+                                                                                      **chart_typed.call(
+                                                                                        :boolean, :smooth, :marker, :bubble_3d, :show_neg_bubbles, :wireframe, :vary_colors, :rounded_corners, :plot_visible_only, :plot_vis_only,
+                                                                                        :show_d_lbls_over_max, :auto_title_deleted, :frame_hidden, :frame_no_grp, :published, :locks_with_sheet, :prints_with_sheet
+                                                                                      ),
+                                                                                      **chart_typed.call(chart_index, :gap_width, :gap_depth, :first_slice_angle, :hole_size, :second_pie_size, :bubble_scale, :style),
+        **chart_typed.call(:string, :name, :description, :frame_title, :frame_macro), overlap: chart_integer, split_pos: :number
       },
       category_axis: chart_axis_types, value_axis: chart_axis_types.except(:auto, :no_multi_lvl_lbl, :lbl_offset, :tick_lbl_skip, :tick_mark_skip),
       series_axis: chart_axis_types.slice(:delete, :tick_lbl_skip, :tick_mark_skip),
       title: chart_title_types, axis_title: chart_title_types, legend: chart_title_types, legend_entry: chart_label_types,
       title_layout: chart_box_types, layout: chart_box_types, label_layout: chart_box_types.slice(:x, :y).freeze,
-      font: { size: :number, bold: :boolean, italic: :boolean },
+      font: { name: :text, size: :number, bold: :boolean, italic: :boolean },
       series: chart_point_types, data_point: chart_point_types, data_labels: chart_label_types, data_label: chart_label_types,
       trendline: {
-        **chart_typed.call(chart_index, :order, :period), **chart_typed.call(:number, :forward, :backward, :intercept),
-        **chart_typed.call(:boolean, :disp_r_sqr, :disp_eq)
+                                                             **chart_typed.call(chart_index, :order, :period), **chart_typed.call(:number, :forward, :backward, :intercept),
+        **chart_typed.call(:boolean, :disp_r_sqr, :disp_eq), name: :text
       },
-      error_bars: { no_end_cap: :boolean, val: :number },
+      trendline_label: { text: :text },
+      error_bars: { no_end_cap: :boolean, val: :number, plus: :text, minus: :text },
       data_table: chart_typed.call(:boolean, :show_horz_border, :show_vert_border, :show_outline, :show_keys),
-      up_down_bars: { gap_width: chart_index }, pivot_format: { idx: chart_index }, pivot_marker: { size: chart_index }, band_format: { idx: chart_index },
+      up_down_bars: { gap_width: (0..500) }, pivot_format: { idx: chart_index }, pivot_marker: { size: chart_index }, band_format: { idx: chart_index },
       display_units: { cust_unit: :number },
       view_3d: { rot_x: chart_integer, **chart_typed.call(chart_index, :rot_y, :h_percent, :depth_percent, :perspective), r_ang_ax: :boolean },
       protection: chart_typed.call(:boolean, :chart_object, :data, :formatting, :selection, :user_interface),
+      print_header_footer: chart_typed.call(:string, :odd_header, :odd_footer, :even_header, :even_footer, :first_header, :first_footer),
       print_margins: chart_typed.call(:number, :l, :r, :t, :b, :header, :footer),
       print_setup: chart_typed.call(chart_index, :paper_size, :first_page_number, :horizontal_dpi, :vertical_dpi, :copies)
     }.each_value(&:freeze).freeze
@@ -6196,7 +6219,7 @@ module Xlsxrb
     end
     CHART_KEYWORD_NAMES = chart_renames.call(CHART_KEYWORDS).freeze
     private_constant :CHART_PARTS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES, :CHART_HASHES, :CHART_LISTS, :CHART_KEYWORD_NAMES,
-                     :CHART_SWITCHES, :CHART_SETTINGS, :CHART_VALUE_TYPES, :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_SERIES_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS, :CHART_XY_TYPES, :CHART_UNIT_KEYWORDS, :CHART_CATEGORY_KEYWORDS
+                     :CHART_SWITCHES, :CHART_SETTINGS, :CHART_TITLES, :CHART_VALUE_TYPES, :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_SERIES_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS, :CHART_XY_TYPES, :CHART_UNIT_KEYWORDS, :CHART_CATEGORY_KEYWORDS
 
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES = { "jpg" => ["jpeg"].freeze, "tiff" => ["tif"].freeze }.freeze

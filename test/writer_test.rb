@@ -5927,7 +5927,7 @@ class WriterTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
-  test "emits dispUnitsLbl with numFmt" do
+  test "emits dispUnitsLbl without the numFmt that it has no place for" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
@@ -5937,7 +5937,7 @@ class WriterTest < Test::Unit::TestCase
     xlsx_path = File.join(Dir.tmpdir, "disp_units_lbl_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
-    assert_match(%r{<c:dispUnits><c:builtInUnit val="thousands"/><c:dispUnitsLbl><c:numFmt formatCode="#,##0" sourceLinked="0"/></c:dispUnitsLbl></c:dispUnits>}m, xml)
+    assert_match(%r{<c:dispUnits><c:builtInUnit val="thousands"/><c:dispUnitsLbl></c:dispUnitsLbl></c:dispUnits>}m, xml)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

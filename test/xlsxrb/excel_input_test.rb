@@ -428,7 +428,7 @@ class ExcelInputTest < Test::Unit::TestCase
   end
 
   test "check_chart knows the units of the fonts and the rotations" do
-    [1, 4000, 10.5, "x"].each { |size| assert_equal([], chart_problems(legend: { font: { size: size } })) }
+    [1, 4000, 10.5].each { |size| assert_equal([], chart_problems(legend: { font: { size: size } })) }
     { 0.5 => 0.5, 4001 => 4001 }.each { |size, shown| assert_equal(["chart legend font size: #{shown} is not in 1..4000"], chart_problems(legend: { font: { size: size } })) }
     stored = lambda do |what, number, range, unit, now|
       ["#{what}: #{number} is not an Integer in #{range}, and Excel does not open a file with it. It is in #{unit} until version 0.4.0, which takes #{now}."]

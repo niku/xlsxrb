@@ -1197,18 +1197,14 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped disp_units) -> void
         def write_disp_units_xml(xml, disp_units)
+          return if disp_units.is_a?(Hash) && !disp_units[:built_in_unit] && !disp_units[:cust_unit]
+
           xml.tag("c:dispUnits") do
             if disp_units.is_a?(Hash)
               xml.empty_tag("c:builtInUnit", { val: Elements::Enums.to_xml(:chart_built_in_unit, disp_units[:built_in_unit]) }) if disp_units[:built_in_unit]
               xml.empty_tag("c:custUnit", { val: disp_units[:cust_unit] }) if disp_units[:cust_unit]
               if (dul = disp_units[:label])
                 xml.tag("c:dispUnitsLbl") do
-                  if dul[:num_fmt]
-                    nf = dul[:num_fmt]
-                    nf_src = nf.is_a?(Hash) ? nf : { format_code: nf }
-                    nf_linked = nf_src[:source_linked] ? 1 : 0
-                    xml.empty_tag("c:numFmt", { formatCode: nf_src[:format_code] || "", sourceLinked: nf_linked })
-                  end
                   write_simple_sp_pr_from_hash(xml, dul)
                   write_axis_txpr(xml, nil, dul[:font]) if dul[:font]
                 end
@@ -1890,6 +1886,10 @@ module Xlsxrb
           end
         end
 
+        # The margins of a printed chart, all of which the file needs, with what Excel writes for them.
+        PRINT_MARGINS = { b: 0.75, l: 0.7, r: 0.7, t: 0.75, header: 0.3, footer: 0.3 }.freeze #: Hash[Symbol, Float]
+        private_constant :PRINT_MARGINS
+
         # : (XmlBuilder xml, untyped print_settings) -> void
         def write_chart_print_settings_xml(xml, print_settings)
           xml.tag("c:printSettings") do
@@ -1904,11 +1904,7 @@ module Xlsxrb
               end
             end
             if (pm = print_settings[:page_margins])
-              pm_attrs = %w[b l r t header footer].each_with_object({}) do |a, h|
-                val = pm[a.to_sym]
-                h[a] = val if val
-              end
-              xml.empty_tag("c:pageMargins", pm_attrs)
+              xml.empty_tag("c:pageMargins", PRINT_MARGINS.to_h { |side, margin| [side, pm[side] || margin] })
             end
             if (psu = print_settings[:page_setup])
               xml.empty_tag(

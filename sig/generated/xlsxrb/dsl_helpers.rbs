@@ -2559,6 +2559,12 @@ module Xlsxrb
     # : (Symbol kind, untyped value, String context) -> void
     def self.check_chart_shapes!: (Symbol kind, untyped value, String context) -> void
 
+    # Raises for display units of an axis that are no name and no Hash.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] axis, String context) -> void
+    def self.check_chart_units!: (Hash[Symbol, untyped] axis, String context) -> void
+
     # Raises unless +value+, a part of a chart given as +key+, is a Hash, or an Array of Hashes
     # for a keyword that takes a list. nil stands for a part that is not given, and so does false
     # except for the lists that the writer goes through as they are.
@@ -3231,6 +3237,8 @@ module Xlsxrb
     # The kinds of chart parts that true turns on, and the ones whose Hash gives settings of what
     # the chart has anyway, for which another value does nothing.
     CHART_SWITCHES: untyped
+
+    CHART_TITLES: untyped
 
     CHART_SETTINGS: untyped
 

@@ -38,6 +38,7 @@
 - `column` warns for `custom_width: true` without `width:`, which is not written. It will raise `ArgumentError` in version 0.4.0.
 - `conditional_format` warns for an option that a rule of its type is written without: `formulas:` of a color scale, a data bar, or an icon set; `color_scale:`, `data_bar:`, or `icon_set:` of a rule of another type; and `above_average: false` of a rule that is not on the average. They will be rejected in version 0.4.0.
 - `threaded_comment` warns for an `id:` that is no GUID or that another comment of the sheet has, and for a `parent_id:` that is not the id of an earlier comment that starts a thread, because Excel does not open a file with them; and for a `created:` that is no time. They will raise `ArgumentError` in version 0.4.0.
+- A chart warns for a value of another kind in its texts (`name:`, `description:`, `frame_title:`, `frame_macro:`, the texts and names of its parts, `separator:`, `number_format:`, the headers and footers of a printed chart), for a `fill:` that is no Hash where a color alone is not written, for a `type:` of the category axis other than `:date`, and for a `gap_width:` of `up_down_bars:` over 500; and for `display_units:` without a unit, with two units, or with a `number_format:` in their label, which the file has no place for. They will raise `ArgumentError` in version 0.4.0.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -95,6 +96,8 @@
 - A built workbook holds the settings of its sheets, tables, rules, and shapes as the workbook read back from its file does: `nil` for a flag that the file leaves out because it has its default value, for an empty text, and for an empty list. The predicates, such as `grid_lines?`, return what they returned.
 - `threaded_comment` takes a `Date` or a `DateTime` as `created:`. It wrote the time of the call for them. A built comment holds `id:` and `parent_id:` in the form of the file, in braces and capital letters.
 - Excel opens a file with a comment on one of the last cells of a sheet, such as `XFD1` or `A1048576`. The box of the comment ended outside the sheet.
+- `page_margins:` in the `print_settings:` of a chart writes the margins that are not given as Excel does. The file lacked what the schema requires.
+- A `font:` that is `false` in a part of a chart means no font. It raised `TypeError`. A font size that is no number, and `display_units:` that are neither a name nor a Hash, raise `ArgumentError` with what they take. They raised an error from inside the library, or wrote a file that breaks the schema.
 
 ## [0.3.6] - 2026-12-28
 

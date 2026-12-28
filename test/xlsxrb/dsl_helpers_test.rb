@@ -6957,7 +6957,11 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       %i[value_axis min] => ["a finite number", [-1, 0.5], ["x", Float::NAN, true, 1r]], %i[category_axis lbl_offset] => [index, [0], [-1]],
       %i[value_axis major_gridlines] => ["true, false, or a Hash", [true, false, {}], [0, "x"]], %i[chart up_down_bars] => ["true, false, or a Hash", [true, {}], [1]],
       %i[chart secondary_value_axis] => ["true, false, or a Hash", [true, false, {}], [1]], %i[chart value_axis] => ["a Hash", [{}, Class.new(Hash).new], [true, false, 1]],
-      %i[title layout] => ["a Hash", [{}], [true, [1]]], %i[chart plot_area] => ["a Hash", [{}], [1]], %i[chart title] => [nil, ["T", {}, true], []], %i[value_axis bogus] => [nil, [1], []]
+      %i[title layout] => ["a Hash", [{}], [true, [1]]], %i[chart plot_area] => ["a Hash", [{}], [1]], %i[chart title] => ["a String, a Symbol, or a Hash", ["T", :t, {}, false], [true, 1, []]],
+      %i[category_axis title] => ["a String, a Symbol, or a Hash", ["T", false], [1]], %i[value_axis num_fmt] => ["a String or a Hash", ["0", {}], [1, :x, false]],
+      %i[category_axis type] => [":date", [:date], ["date", true]], %i[value_axis type] => [nil, [1], []], %i[wall fill] => ["a Hash", [{}], ["FF0000", true, false]],
+      %i[plot_area fill] => [nil, ["FF0000"], []], %i[series fill] => [nil, ["FF0000"], []], %i[rule fill] => [nil, ["FF0000"], []], %i[up_down_bars gap_width] => ["an Integer in 0..500", [0, 500], [501]],
+      %i[value_axis bogus] => [nil, [1], []]
     }.each do |(kind, key), (expected, good, bad)|
       [nil, *good].each { |value| assert_nil(form.call(kind, key, value), "#{key} #{value.inspect}") }
       bad.each { |value| assert_equal(expected, form.call(kind, key, value), "#{key} #{value.inspect}") }
@@ -6969,7 +6973,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   test "every typed keyword of a chart part and of a pivot table is one that is taken" do
     types = helpers.const_get(:CHART_VALUE_TYPES)
     parts = helpers.const_get(:CHART_PARTS)
-    old = { chart: [], series: %i[idx bubble_3d marker_size], data_point: %i[smooth secondary_axis order marker_size], data_labels: %i[delete idx], data_label: %i[show_leader_lines],
+    old = { chart: %i[plot_vis_only], series: %i[idx bubble_3d marker_size], data_point: %i[smooth secondary_axis order marker_size], data_labels: %i[delete idx text], data_label: %i[show_leader_lines],
             axis_title: %i[overlay] }
     types.each do |kind, keys|
       taken = parts.fetch(kind).fetch(:taken) || helpers.current_keywords(helpers::CHART_KEYS, helpers::CHART_KEYWORDS).map { |key| helpers::CHART_KEYWORDS[:renames].fetch(key, key) }

@@ -3404,7 +3404,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       show_data_labels_over_max: true, frame_no_group: true,
       data_labels: { **labels, labels: [{ index: 0, **labels }] },
       category_axis: { number_format: "0", tick_label_position: :low, tick_label_skip: 2, label_alignment: :left, label_offset: 50, no_multi_level_labels: true },
-      value_axis: { number_format: "0.0", tick_label_position: :high, display_units: { built_in_unit: :thousands, label: { number_format: "0" } } },
+      value_axis: { number_format: "0.0", tick_label_position: :high, display_units: { built_in_unit: :thousands, label: { font: { bold: true } } } },
       secondary_value_axis: { number_format: "0.00", tick_label_position: :none, display_units: :millions },
       series_axis: { tick_label_position: :next_to, tick_label_skip: 3 },
       view_3d: { rotation_x: 10, rotation_y: 20, height_percent: 80, right_angle_axes: true },
@@ -4211,7 +4211,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
      "keyword :num_fmt for ChartBuilder#data_labels labels is deprecated; use :number_format.",
      "keyword :lbl_offset for ChartBuilder#category_axis is deprecated; use :label_offset.",
      "keyword :disp_units for ChartBuilder#value_axis= is deprecated; use :display_units.",
-     "keyword :num_fmt for ChartBuilder#value_axis= disp_units label is deprecated; use :number_format.",
      "keyword :tick_lbl_pos for ChartBuilder#secondary_value_axis is deprecated; use :tick_label_position.",
      "keyword :tick_lbl_skip for ChartBuilder#series_axis= is deprecated; use :tick_label_skip.",
      "keyword :r_ang_ax for ChartBuilder#view_3d is deprecated; use :right_angle_axes.",
@@ -5411,6 +5410,43 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       definition = ->(w) { w.sheet("S") { |s| s.comment("B2", "t", **box) } }
       assert_raise(ArgumentError.new(message)) { Xlsxrb.build(&definition) }
       assert_raise(ArgumentError.new(message)) { Xlsxrb.write(&definition) }
+    end
+  end
+
+  test "a value that a part of a chart cannot hold warns or raises" do
+    series = { values: "S!$A$1:$A$2" }
+    label = "ab"
+    warned = ->(what, form, given) { "chart #{what} takes #{form}, got #{given.inspect}. It will raise ArgumentError in version 0.4.0." }
+    text = "a String or a Symbol"
+    title = "a String, a Symbol, or a Hash"
+    {
+      { title: 2024 } => warned.call("title:", title, 2024), { title: { text: 1 } } => warned.call("title text:", text, 1), { value_axis: { title: [1] } } => warned.call("value_axis title:", title, [1]),
+      { value_axis: { number_format: 1 } } => warned.call("value_axis number_format:", "a String or a Hash", 1), { category_axis: { type: "date" } } => warned.call("category_axis type:", ":date", "date"),
+      { title: { text: label, fill: "FF0000" } } => warned.call("title fill:", "a Hash", "FF0000"), { name: 1 } => warned.call("name:", "a String", 1), { description: :x } => warned.call("description:", "a String", :x),
+      { data_labels: { show_value: true, separator: 1 } } => warned.call("data_labels separator:", text, 1),
+      { series: [{ **series, trendlines: { type: :linear, name: 1 } }] } => warned.call("series trendlines name:", text, 1),
+      { print_settings: { header_footer: { odd_header: 1 } } } => warned.call("print_settings header_footer odd_header:", "a String", 1),
+      { type: :line, up_down_bars: { gap_width: 501 } } => warned.call("up_down_bars gap_width:", "an Integer in 0..500", 501),
+      { value_axis: { display_units: { label: { font: { bold: true } } } } } => "chart value_axis display_units has no built_in_unit: and no cust_unit:, and is not written to the file. It will raise ArgumentError in version 0.4.0.",
+      { value_axis: { display_units: { built_in_unit: :thousands, label: { number_format: "0" } } } } => "keyword :number_format for chart value_axis display_units label is not written to the file. It will be rejected in version 0.4.0.",
+      { value_axis: { display_units: { built_in_unit: :thousands, cust_unit: 5 } } } =>
+        "chart value_axis display_units has built_in_unit: and cust_unit:, which are two units. Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, except with strict_excel_mode: false.",
+      { legend: { font: false } } => nil, { title: :Sales } => nil, { title: false } => nil
+    }.each do |options, message|
+      definition = ->(w) { w.sheet("S") { |s| s.chart(type: :column, series: [series], **options) } }
+      assert_equal([[*message]] * 2, [option_warnings { Xlsxrb.build(&definition) }, option_warnings { Xlsxrb.write(&definition) }], options.inspect)
+    end
+    { { legend: { font: { size: "x" } } } => 'chart legend font size: takes a number, got "x"', { value_axis: { display_units: [] } } => "chart value_axis display_units: takes a Symbol or a Hash, got []" }.each do |options, message|
+      definition = ->(w) { w.sheet("S") { |s| s.chart(type: :column, series: [series], **options) } }
+      assert_raise(ArgumentError.new(message)) { Xlsxrb.build(&definition) }
+      assert_raise(ArgumentError.new(message)) { Xlsxrb.write(&definition) }
+    end
+  end
+
+  test "the margins of a printed chart that are not given are the ones of Excel" do
+    { { l: 0.5 } => 'b="0.75" l="0.5" r="0.7" t="0.75" header="0.3" footer="0.3"', { b: 1, footer: 0 } => 'b="1" l="0.7" r="0.7" t="0.75" header="0.3" footer="0"' }.each do |margins, written|
+      definition = ->(w) { w.sheet("S") { |s| s.chart(type: :column, series: [{ values: "S!$A$1" }], print_settings: { page_margins: margins }) } }
+      [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each { |bytes| assert_include(zip_entry(bytes, "xl/charts/chart1.xml"), "<c:pageMargins #{written}/>") }
     end
   end
 
