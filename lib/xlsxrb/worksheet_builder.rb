@@ -746,7 +746,7 @@ module Xlsxrb
     # @yield [table_builder] Optional configuration block.
     # @return [void]
     # @api public
-    #: (?(String | Symbol)? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void
+    #: (?(String | Symbol)? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> void
     def table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
       check_open!
       DslHelpers.warn_table_style_keywords(style, opts)
@@ -836,7 +836,7 @@ module Xlsxrb
     # @param to_row_offset [Integer, nil] Ending row offset in pixels.
     # @return [void]
     # @api public
-    #: (String | Symbol cell, String | Symbol | Numeric | Elements::RichText | Elements::Comment text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    #: (String | Symbol cell, String | Symbol | Numeric | Elements::RichText | Elements::Comment text, ?author: String | Symbol, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
     def comment(cell, text, author: "Author", visible: false,
                 from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
                 to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
@@ -992,7 +992,7 @@ module Xlsxrb
     # @return [Elements::SplitPane, nil, void]
     # @api public
     #: () -> Elements::SplitPane?
-    #: (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void
+    #: (?x_split: Numeric?, ?y_split: Numeric?, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void
     def split_pane(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil)
       if x_split.nil? && y_split.nil? && top_left_cell.nil? && active_pane.nil?
         return @split_pane ? Elements::SplitPane.new(**@split_pane) : nil
@@ -2568,7 +2568,7 @@ module Xlsxrb
     # @param style [String, nil] Built-in table style name (e.g. "TableStyleMedium2").
     # @param opts [Hash] Additional table properties.
     # @api public
-    #: (?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void
+    #: (?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) -> void
     def initialize(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
       @options = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_KEYS, context: "TableBuilder")
       @options[:ref] = ref if ref
@@ -2596,7 +2596,7 @@ module Xlsxrb
     # @param val [String] Cell range reference (e.g. "A1:D10").
     # @return [String]
     # @api public
-    #: (String | Symbol val) -> (String | Symbol)
+    #: ((String | Symbol)? val) -> (String | Symbol)?
     def ref=(val)
       @options[:ref] = val.is_a?(Symbol) ? val.to_s : val
     end
@@ -2681,7 +2681,7 @@ module Xlsxrb
     # @param val [String] Table name identifier.
     # @return [String]
     # @api public
-    #: (String val) -> String
+    #: (String? val) -> String?
     def name=(val)
       @options[:name] = val.is_a?(Symbol) ? val.to_s : val
     end
@@ -2700,7 +2700,7 @@ module Xlsxrb
     # @param val [String] Table display name.
     # @return [String]
     # @api public
-    #: (String val) -> String
+    #: (String? val) -> String?
     def display_name=(val)
       @options[:display_name] = val.is_a?(Symbol) ? val.to_s : val
     end
@@ -2994,7 +2994,7 @@ module Xlsxrb
     # @param val [String] Target cell or range reference.
     # @return [String]
     # @api public
-    #: (String | Symbol val) -> (String | Symbol)
+    #: ((String | Symbol)? val) -> (String | Symbol)?
     def sqref=(val)
       @options[:sqref] = val.is_a?(Symbol) ? val.to_s : val
     end
@@ -3388,7 +3388,7 @@ module Xlsxrb
     # @param val [String] Target cell or range reference.
     # @return [String]
     # @api public
-    #: (String | Symbol val) -> (String | Symbol)
+    #: ((String | Symbol)? val) -> (String | Symbol)?
     def sqref=(val)
       @options[:sqref] = val.is_a?(Symbol) ? val.to_s : val
     end

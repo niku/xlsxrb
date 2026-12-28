@@ -1626,7 +1626,7 @@ module Xlsxrb
     # @param opts [Hash]
     # @return [Hash]
     # @raise [ArgumentError] If +style_info:+ is a style name and +style:+ is given too.
-    #: (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
+    #: (String | Symbol ref, columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options(ref, columns:, name: nil, display_name: nil, style: nil, **opts)
       ref = second_range(range_ref!(ref, context: "table"), opts[:ref], "table") { |given| range_ref!(given, context: "table") }
       opts = opts.except(:ref)
@@ -2400,7 +2400,7 @@ module Xlsxrb
     # @param rows [Integer, Range, nil]
     # @param range [String, nil]
     # @return [String]
-    #: (?untyped value, ?sheet: untyped, ?columns: untyped, ?rows: untyped, ?range: untyped) -> String
+    #: (?untyped value, ?sheet: untyped, ?columns: untyped, ?rows: untyped, ?range: untyped, ?default_sheet: untyped) -> String
     def self.normalize_defined_name_value(value = nil, sheet: nil, columns: nil, rows: nil, range: nil, default_sheet: nil)
       given = { "the value" => value, "range:" => range, "columns: or rows:" => columns || rows }.compact
       warn_unwritten_value("defined_name takes one of #{given.keys.join(" and ")}, not both") if given.size > 1
@@ -5061,9 +5061,9 @@ module Xlsxrb
     #
     # @param value [Object] The value of +series:+, converted by {chart_part_drawing}; a value
     #   that is neither a Hash nor an Array of Hashes is returned as it is.
-    # @param chart_type [Symbol, nil] The type of the chart.
+    # @param chart_type [Symbol, String, nil] The type of the chart.
     # @api private
-    #: (untyped value, Symbol? chart_type) -> untyped
+    #: (untyped value, (Symbol | String)? chart_type) -> untyped
     def self.held_chart_markers(value, chart_type)
       return value.map { |series| held_chart_markers(series, chart_type) } if value.is_a?(Array)
       return value unless value.is_a?(Hash)

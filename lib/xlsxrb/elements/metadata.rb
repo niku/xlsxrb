@@ -1979,7 +1979,7 @@ module Xlsxrb
 
       # +mru:+ is also taken as +recent:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
       #
-      #: (?indexed: Array[String]?, ?mru: Array[Hash[Symbol, untyped]]?) -> void
+      #: (?indexed: Array[String]?, ?mru: Array[Color | Hash[Symbol, untyped]]?) -> void
       def initialize(indexed: nil, mru: nil)
         @indexed = indexed
         @mru = mru
@@ -1988,9 +1988,9 @@ module Xlsxrb
 
       # Returns the most recently used colors (<mruColors>), or nil.
       #
-      # @return [Array<Hash{Symbol => Object}>, nil]
+      # @return [Array<Elements::Color, Hash{Symbol => Object}>, nil]
       # @api public
-      #: () -> Array[Hash[Symbol, untyped]]?
+      #: () -> Array[Color | Hash[Symbol, untyped]]?
       def recent
         @mru
       end
@@ -2000,7 +2000,7 @@ module Xlsxrb
       # @return [Array<Hash{Symbol => Object}>, nil]
       # @deprecated Removed in 0.4.0. Use {#recent}.
       # @api public
-      #: () -> Array[Hash[Symbol, untyped]]?
+      #: () -> Array[Color | Hash[Symbol, untyped]]?
       def mru
         Deprecation.warn("Elements::ColorPalette#mru is deprecated and will be removed in 0.4.0; use recent.")
         @mru
@@ -3253,7 +3253,7 @@ module Xlsxrb
       # Named cell style of the totals row.
       attr_reader :totals_row_cell_style #: String?
 
-      #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, ?filter_columns: Hash[Integer, Elements::FilterColumn | Hash[Symbol, untyped] | Array[untyped]]?, ?sort_state: (Elements::SortState | Hash[Symbol, untyped])?, ?comment: String?, ?header_row_differential_format_id: Integer?, ?data_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_border_differential_format_id: Integer?, ?table_border_differential_format_id: Integer?, ?totals_row_border_differential_format_id: Integer?, ?header_row_cell_style: String?, ?data_cell_style: String?, ?totals_row_cell_style: String?, **untyped) -> void
+      #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped] | bool)?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, ?filter_columns: Hash[Integer, Elements::FilterColumn | Hash[Symbol, untyped] | Array[untyped]]?, ?sort_state: (Elements::SortState | Hash[Symbol, untyped])?, ?comment: String?, ?header_row_differential_format_id: Integer?, ?data_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_border_differential_format_id: Integer?, ?table_border_differential_format_id: Integer?, ?totals_row_border_differential_format_id: Integer?, ?header_row_cell_style: String?, ?data_cell_style: String?, ?totals_row_cell_style: String?, **untyped) -> void
       def initialize(id: nil, name: nil, display_name: nil, ref: nil, totals_row_count: nil, header_row_count: nil, columns: nil, style_info: nil, auto_filter: nil, totals_row_shown: nil, header_row_shown: nil,
                      filter_columns: nil, sort_state: nil, comment: nil, header_row_differential_format_id: nil, data_differential_format_id: nil, totals_row_differential_format_id: nil,
                      header_row_border_differential_format_id: nil, table_border_differential_format_id: nil, totals_row_border_differential_format_id: nil,
@@ -5240,7 +5240,7 @@ module Xlsxrb
       value_attributes :style, :color
 
       # Line style (`:thin`, `:medium`, `:dashed`, `:double`, etc.), or nil.
-      attr_reader :style #: (Symbol | String)?
+      attr_reader :style #: (Symbol | String | Integer)?
       # Line color, or nil.
       attr_reader :color #: Elements::Color?
 
@@ -5263,7 +5263,7 @@ module Xlsxrb
 
       # @param style [Symbol, String, nil] Line style; an OOXML name such as "mediumDashed" becomes its Symbol.
       # @param color [Elements::Color, String, Symbol, Hash, nil] Line color in any form {Elements::Color.normalize} takes.
-      #: (?style: (Symbol | String)?, ?color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?) -> void
+      #: (?style: (Symbol | String | Integer)?, ?color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?) -> void
       def initialize(style: nil, color: nil)
         @style = Enums.from_xml(:border_style, style)
         @color = Color.normalize(color)

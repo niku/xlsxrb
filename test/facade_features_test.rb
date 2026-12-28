@@ -1279,6 +1279,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a table has a comment, formats, criteria of its filter, and a sort state when built, streamed, and loaded" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     formats = %i[header_row data totals_row header_row_border table_border totals_row_border].to_h { |part| [:"#{part}_differential_format_id", 0] }
     styles = { header_row_cell_style: "Heading 1", data_cell_style: "Normal", totals_row_cell_style: "Total" }
     options = {
@@ -1317,6 +1318,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a table warns for a comment, a format, a filter, or a sort state that Excel does not open or that is not written" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     {
       { comment: "x" * 255 } => nil,
       { comment: "x" * 256 } => "The comment of the table on A1:B3",
@@ -1377,6 +1379,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "the names that a style does not take for a font and a fill warn in the format of a rule" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     font = { sz: [12, :size], vert_align: %i[superscript vertical_align] }
     fill = { pattern: %i[solid pattern_type], color: ["FF0000", :foreground_color], fill_color: ["FF0000", :foreground_color] }
     rule = ->(**format) { ->(s) { s.conditional_format("A1", type: :expression, formulas: "TRUE", **format) } }
@@ -1461,6 +1464,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a thread on a cell that has a comment or another thread warns as Excel does not show it" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     id = "{00000000-0000-0000-0000-000000000001}"
     note = ->(other) { ["The threaded comment on A1 is not shown by Excel, as the cell has #{other}."] }
     comment = ->(s, **opts) { s.comment("A1", "c", **opts) }
@@ -1635,6 +1639,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   # A loaded chart holds its parts under the names of the 0.3 series, some of them twice.
   test "a changed part of a loaded chart is written under each name that gives it" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     line = { color: "FF0000", width: 1 }
     axis = { number_format: "0", tick_label_position: :low, line: line }
     workbook = Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build do |w|
@@ -1708,6 +1713,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a new color scale, data bar, or icon set of a rule is read as conditional_format reads it" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     workbook = Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build do |w|
       w.sheet("S") do |s|
         s.row([1])
@@ -1751,6 +1757,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a style option that is nil, false, or empty sets nothing" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     options_of = ->(style) { %i[font fill border alignment protection].map { |group| style.public_send(group).to_h } }
     plain = options_of.call(Xlsxrb::StyleBuilder.new)
     applied = ->(**options) { options_of.call(Xlsxrb::StyleBuilder.new.tap { |style| style.__send__(:apply_options_internal!, **options) }) }
@@ -1784,6 +1791,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "category_ref_type of a series warns for a value that is not written" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     series = { categories: "S!$A$1:$B$1", values: "S!$A$2:$B$2" }
     { nil => "strRef", :str => "strRef", :num => "numRef", :number => "strRef", false => "strRef" }.each do |type, tag|
       results = built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type: :line, series: [{ **series, category_ref_type: type }]) }
@@ -2174,6 +2182,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a style takes a gradient in every form of its fill" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     stops = [{ position: 0, color: "FF0000" }, { position: 1, color: "00FF00" }]
     path = { type: :path, left: 0.5, right: 0.5, top: 0.25, bottom: 0.25, stops: stops }
     held = Xlsxrb::Elements::Fill.new(gradient: path)
@@ -2247,6 +2256,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a defined name has a comment" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     definition = lambda do |w|
       w.defined_name("Rate", "=0.1", comment: "A \"rate\" < 1")
       w.sheet("S") do |s|
@@ -2630,6 +2640,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "the name of a table column takes the line break of its header cell and gives it back" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     definition = lambda do |w|
       w.sheet("S") do |s|
         s << %W[Unit\nprice Total] << [1, 2]
@@ -3844,6 +3855,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a formula that a file holds with a leading = is read as the file holds it" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     sheet = Xlsxrb::Elements::Worksheet.new(
       name: "S",
       conditional_formats: [{ sqref: "A1:A5", type: :expression, priority: 1, formulas: ["=A1>5"] }],
@@ -4843,6 +4855,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a table is written without a style, as it is read" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     style = ->(bytes) { zip_entry(bytes, "xl/tables/table1.xml")[/<tableStyleInfo[^>]*>/] }
     [{ style_info: false }, { style: false }].each do |options|
       definition = ->(w) { w.sheet("S") { |s| s.row(["a"]) || s.row([1]) || s.table("A1:A2", columns: ["a"], name: "T", **options) } }
@@ -5050,6 +5063,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a value set in the block of a rule or a table is checked as the one of the keyword is" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     sheet = "xl/worksheets/sheet1.xml"
     table = "xl/tables/table1.xml"
     rule = { type: :top10, rank: 3 }
@@ -5072,6 +5086,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a rule without a type has the one that its options tell" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     part = "xl/worksheets/sheet1.xml"
     { color_scale: { color_scale: { colors: %w[FF0000 00FF00] } }, data_bar: { data_bar: { color: "FF0000" } }, icon_set: { icon_set: { icon_style: :three_arrows } },
       cell_is: { operator: :equal, formulas: "1" }, expression: { formulas: "A2>1", fill: { foreground_color: "FFFF00" } } }.each do |type, options|
@@ -5082,6 +5097,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a table takes its range as ref: alone" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     options = { columns: %w[a b], name: "T" }
     expected = built_and_streamed("xl/tables/table1.xml") { |s| s.table("A1:B2", **options) }
     assert_equal([[], []], expected.map(&:last))
@@ -5108,6 +5124,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a comment, a threaded comment, and a link that were read give their options" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     note = Xlsxrb.comment("t", author: "B", visible: true)
     id = "{11111111-2222-3333-4444-555555555555}"
     first = written_notes do |s|
@@ -5435,6 +5452,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a flag that a block sets to nil is false with a warning where that is not the default" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     nils = {
       ["TableBuilder", :auto_filter] => ->(s, &b) { s.table("A1:B2", columns: %w[a b], &b) },
       ["TableBuilder", :header_row_shown] => ->(s, &b) { s.table("A1:B2", columns: %w[a b], &b) },
@@ -5469,6 +5487,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a block replaces the range and the names that a rule and a table are given" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     sheet = nil
     warnings = capture_warnings do
       sheet = Xlsxrb.build do |w|
@@ -5561,6 +5580,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "the block of a chart reads the keywords, and what it gives for one of them warns" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     series = { values: "S!$A$2:$B$2" }
     read = nil
     given = { title: "T", series: [series], legend: false }
@@ -6377,6 +6397,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "chart warns for a keyword of a font and of the print settings that is not written, in build and stream" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     font = { name: "Arial", size: 900, bold: true, italic: true, color: "FF0000" }
     charts = lambda do |extra|
       a_font = { font: { **font, **extra } }
@@ -6592,6 +6613,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "legend: false writes a chart without a legend, and a chart without legend: has one" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     charts = {
       false => [->(s) { s.chart(:line, legend: false) }, ->(s) { s.chart(:line) { |chart| chart.legend = false } }],
       true => [->(s) { s.chart(:line) }, ->(s) { s.chart(:line, legend: nil) }, ->(s) { s.chart(:line, legend: {}) }, ->(s) { s.chart(:line) { |chart| chart.legend = nil } }]
@@ -7264,6 +7286,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a number or a flag given for a text or a formula is held as the text of the file" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     definition = lambda do |w|
       w.core_properties(revision: 3)
       w.sheet("S") do |s|
@@ -7292,6 +7315,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a second range given as a keyword is checked, and warned for when it differs" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     calls = {
       "table" => ->(s, range) { s.table("A1:B2", columns: %w[a b], ref: range) },
       "protected_range" => ->(s, range) { s.protected_range("n", "A1:B2", sqref: range) }
@@ -7309,6 +7333,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "conditional_format warns for an option that a rule of its type is written without" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     keyword = ->(key, type) { "keyword :#{key} for a conditional_format of type #{type.inspect} is not written to the file. It will be rejected in version 0.4.0." }
     expression = { type: :expression, formulas: ["A1>1"] }
     {
@@ -7393,6 +7418,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a value that a part of a chart cannot hold warns or raises" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     series = { values: "S!$A$1:$A$2" }
     label = "ab"
     warned = ->(what, form, given) { "chart #{what} takes #{form}, got #{given.inspect}. It will raise ArgumentError in version 0.4.0." }
@@ -7438,6 +7464,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a range among the attributes of a value object stays one in to_h" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     assert_equal({ manager: 1..2 }, Xlsxrb::Elements::AppProperties.new(manager: 1..2).to_h)
     assert_equal({ titles_of_parts: [1..2, { a: 1 }] }, Xlsxrb::Elements::AppProperties.new(titles_of_parts: [1..2, Struct.new(:a).new(1)]).to_h)
   end
@@ -7591,6 +7618,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a pivot table whose fields Excel would show empty warns, and one with a table as its source names only the table" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     options = { row_fields: [0], data_fields: [1], destination: "F2" }
     written = lambda do |header, reference = "A1:C2", **more|
       pivot_names do |w|
@@ -7778,6 +7806,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a number format that Excel does not open warns wherever a style is given" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     options = { number_format: "0;0;0;0;0" }
     problem = 'The number format "0;0;0;0;0" has 5 sections, more than 4.'
     assert_equal([problem], sheet_notes { |s| s.style(:a, **options) })
@@ -7862,6 +7891,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a line of the border of a conditional format is given by its number as in a style" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     border = ->(sides) { Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :expression, formulas: ["TRUE"], dxf: { border: sides }) } }.styles.differential_formats.first.border }
     assert_equal(%i[thin double], border.call({ left: { style: 1 }, top: { style: 6 } }).then { |held| [held.left.style, held.top.style] })
     assert_equal(border.call({ left: :thin }), border.call({ left: { style: 1 } }))

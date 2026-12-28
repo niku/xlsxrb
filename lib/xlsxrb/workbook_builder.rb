@@ -62,7 +62,7 @@ module Xlsxrb
     # @param opts [Hash] Additional font options (e.g. `bold:`, `italic:`, `family:`, `charset:`, `color:`).
     # @return [void]
     # @api public
-    #: (?String | Hash[Symbol, untyped] | Elements::Font | nil name, ?Float | Integer | nil size, **untyped opts) -> void
+    #: (?String | Symbol | Hash[Symbol, untyped] | Elements::Font | nil name, ?Float | Integer | nil size, **untyped opts) -> void
     def default_font(name = nil, size = nil, **opts)
       check_open!
       existing = case @default_font

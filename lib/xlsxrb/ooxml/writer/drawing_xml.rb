@@ -866,7 +866,7 @@ module Xlsxrb
 
         # Writes the anchor of a drawing around what the block writes: a one-cell anchor for a
         # drawing with a size and without an end, and a two-cell anchor for any other.
-        # : (XmlBuilder xml, ::Symbol kind, untyped drawing, ?edit_as: ::String?) { () -> void } -> void
+        #: (XmlBuilder xml, Symbol kind, untyped drawing, ?edit_as: String?) { () -> void } -> void
         def write_drawing_anchor_xml(xml, kind, drawing, edit_as: nil)
           place = DslHelpers.placed_drawing(kind, ANCHOR_KEYS.to_h { |key, name| [key, drawing[key] || drawing[name]] })
           from = [place[:from_column], place[:from_row]]

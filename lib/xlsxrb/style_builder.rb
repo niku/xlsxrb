@@ -564,7 +564,7 @@ module Xlsxrb
     # @param opts [Hash, Elements::Font, nil]
     # @return [Hash, Elements::Font, nil]
     # @api public
-    #: ((Hash[Symbol, untyped] | Elements::Font)? opts) -> (Hash[Symbol, untyped] | Elements::Font)?
+    #: ((Hash[Symbol, untyped] | Elements::Font | bool)? opts) -> (Hash[Symbol, untyped] | Elements::Font | bool)?
     def font=(opts)
       font(**DslHelpers.option_group!(:font, opts).to_h)
       opts
@@ -704,7 +704,7 @@ module Xlsxrb
     # @param name [String]
     # @return [String]
     # @api public
-    #: (String name) -> String
+    #: (String? name) -> String?
     def font_name=(name)
       typed(:font_name, name)
       # They tell of the name before, and Excel shows the font of a scheme in place of the name.
@@ -1055,7 +1055,7 @@ module Xlsxrb
     # @param opts [Hash, Elements::Border, nil]
     # @return [Hash, Elements::Border, nil]
     # @api public
-    #: ((Hash[Symbol, untyped] | Elements::Border)? opts) -> (Hash[Symbol, untyped] | Elements::Border)?
+    #: ((Hash[Symbol, untyped] | Elements::Border | bool)? opts) -> (Hash[Symbol, untyped] | Elements::Border | bool)?
     def border=(opts)
       props = DslHelpers.option_group!(:border, opts).to_h
       directions = { up: props[:diagonal_up], down: props[:diagonal_down] }.compact
@@ -1071,7 +1071,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil)
     def border_all=(value)
       if [nil, false].include?(value)
         %i[left right top bottom].each { |side| @border_props.delete(side) }
@@ -1089,7 +1089,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil)
     def border_left=(value)
       assign_border_side(:left, value)
     end
@@ -1106,7 +1106,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil)
     def border_right=(value)
       assign_border_side(:right, value)
     end
@@ -1123,7 +1123,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil)
     def border_top=(value)
       assign_border_side(:top, value)
     end
@@ -1140,7 +1140,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil)
     def border_bottom=(value)
       assign_border_side(:bottom, value)
     end
@@ -1157,7 +1157,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, option hash, or nil.
     # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil)
     def border_diagonal=(value)
       if [nil, false].include?(value)
         @border_props.delete(:diagonal)
@@ -1184,7 +1184,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil)
     def border_start=(value)
       assign_border_side(:start, value)
     end
@@ -1201,7 +1201,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil)
     def border_end=(value)
       assign_border_side(:end, value)
     end
@@ -1218,7 +1218,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil)
     def border_vertical=(value)
       assign_border_side(:vertical, value)
     end
@@ -1235,7 +1235,7 @@ module Xlsxrb
     # @param value [String, Symbol, Integer, Hash, Elements::BorderSide, nil] Border style, +{ style:, color: }+ hash, or nil.
     # @return [String, Symbol, Integer, Hash, Elements::BorderSide, nil]
     # @api public
-    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    #: ((Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil)
     def border_horizontal=(value)
       assign_border_side(:horizontal, value)
     end
@@ -1304,7 +1304,7 @@ module Xlsxrb
     # @param opts [Hash, Elements::Alignment, nil]
     # @return [Hash, Elements::Alignment, nil]
     # @api public
-    #: ((Hash[Symbol, untyped] | Elements::Alignment)? opts) -> (Hash[Symbol, untyped] | Elements::Alignment)?
+    #: ((Hash[Symbol, untyped] | Elements::Alignment | bool)? opts) -> (Hash[Symbol, untyped] | Elements::Alignment | bool)?
     def alignment=(opts)
       alignment(**DslHelpers.option_group!(:alignment, opts).to_h)
       opts
@@ -1440,7 +1440,7 @@ module Xlsxrb
     # @param opts [Hash, Elements::CellProtection, nil]
     # @return [Hash, Elements::CellProtection, nil]
     # @api public
-    #: ((Hash[Symbol, untyped] | Elements::CellProtection)? opts) -> (Hash[Symbol, untyped] | Elements::CellProtection)?
+    #: ((Hash[Symbol, untyped] | Elements::CellProtection | bool)? opts) -> (Hash[Symbol, untyped] | Elements::CellProtection | bool)?
     def protection=(opts)
       protection(**DslHelpers.option_group!(:protection, opts).to_h)
       opts
@@ -1660,7 +1660,7 @@ module Xlsxrb
       props && Elements::BorderSide.new(**props)
     end
 
-    #: (Symbol side, (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | nil)
+    #: (Symbol side, (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil) value) -> (Symbol | Integer | Hash[Symbol, untyped] | Elements::BorderSide | bool | nil)
     def assign_border_side(side, value)
       if [nil, false].include?(value)
         @border_props.delete(side)

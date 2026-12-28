@@ -495,7 +495,7 @@ module Xlsxrb
     # @param opts [Hash] Additional font options (e.g. `bold:`, `italic:`, `family:`, `charset:`, `color:`).
     # @return [void]
     # @api public
-    #: (?String | Hash[Symbol, untyped] | Elements::Font | nil name, ?Float | Integer | nil size, **untyped opts) -> void
+    #: (?String | Symbol | Hash[Symbol, untyped] | Elements::Font | nil name, ?Float | Integer | nil size, **untyped opts) -> void
     def default_font(name = nil, size = nil, **opts)
       check_open!
       name = name.to_h if name.is_a?(Elements::Font)
@@ -947,7 +947,7 @@ module Xlsxrb
       # @yield [table_builder] Optional configuration block.
       # @return [void]
       # @api public
-      #: (?(String | Symbol)? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void
+      #: (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> void
       def table(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -973,7 +973,7 @@ module Xlsxrb
       # @param to_row_offset [Integer, nil] Ending row offset in pixels.
       # @return [void]
       # @api public
-      #: (String | Symbol cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+      #: (String | Symbol cell, String | Symbol | Numeric | Elements::RichText | Elements::Comment text, ?author: String | Symbol, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
       def comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -995,7 +995,7 @@ module Xlsxrb
       # @param provider_id [String, nil] Optional provider ID.
       # @return [void]
       # @api public
-      #: (String | Symbol cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+      #: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
       def threaded_comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1243,7 +1243,7 @@ module Xlsxrb
       # @return [Elements::SplitPane, nil, void]
       # @api public
       #: () -> Elements::SplitPane?
-      #: (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void
+      #: (?x_split: Numeric?, ?y_split: Numeric?, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void
       def split_pane(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2846,7 +2846,7 @@ module Xlsxrb
       nil
     end
 
-    #: (?(String | Symbol)? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> nil
+    #: (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> nil
     def _sheet_table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
       sheet if @current_sheet.nil?
       DslHelpers.warn_table_style_keywords(style, opts)

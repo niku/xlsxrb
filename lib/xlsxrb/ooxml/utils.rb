@@ -264,7 +264,7 @@ module Xlsxrb
         end
 
         # Returns the color that the attributes of an element hold, or nil if they hold none that is valid.
-        #: (Hash[String, String] attributes) -> Elements::Color?
+        #: (Hash[String, String?] attributes) -> Elements::Color?
         def read_color(attributes)
           rgb, theme, indexed = attributes.values_at("rgb", "theme", "indexed")
           tint = attributes["tint"]&.to_f

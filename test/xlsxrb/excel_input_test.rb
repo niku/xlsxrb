@@ -264,6 +264,7 @@ class ExcelInputTest < Test::Unit::TestCase
   end
 
   test "a build and a stream warn about totals cells that do not hold what the columns of a table give" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     formula = ->(text) { Xlsxrb.formula(text) }
     table = lambda do |column, cell, **options|
       lambda do |s, _w|

@@ -639,6 +639,7 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "normalize_conditional_format infers type and validates time_period and style enums" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     # Time period inference and canonical symbol preservation
     rules_tp = Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", time_period: :last7_days)
     assert_equal(:time_period, rules_tp.first[:type])
@@ -767,6 +768,7 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "chart_cell_value returns the serial of a date and the value of a formula" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     value = ->(given, date1904 = nil) { Xlsxrb::DslHelpers.chart_cell_value(given, date1904: date1904) }
     formula = ->(cached) { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: cached) }
     assert_equal([1, "a", true, 45_292, 45_292.5, 45_292.5, 43_830, 43_830.5], [value.call(1), value.call("a"), value.call(true), value.call(Date.new(2024, 1, 1)), value.call(Time.utc(2024, 1, 1, 12)), value.call(DateTime.new(2024, 1, 1, 12)), value.call(Date.new(2024, 1, 1), true), value.call(Time.utc(2024, 1, 1, 12), true)])
@@ -835,6 +837,7 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "the row of a freeze pane and the splits of a split pane are numbers" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     helpers = Xlsxrb::DslHelpers
     ["1", 1.0, true].each { |row| assert_raise(ArgumentError.new("freeze_pane row: takes a number of rows, an Integer, got #{row.inspect}")) { helpers.freeze_pane_attributes(row: row) } }
     assert_equal([0, 0], [nil, false].map { |row| helpers.freeze_pane_attributes(row: row, column: 1)[:row] })
@@ -1465,6 +1468,7 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "normalize_conditional_format infers the type and converts formulas and dxf ids" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     cf = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
     {
       { time_period: :today, rank: 1 } => :time_period, { rank: 1, above_average: true } => :top10,

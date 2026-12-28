@@ -917,8 +917,8 @@ module Xlsxrb
     # @param opts [Hash]
     # @return [Hash]
     # @raise [ArgumentError] If +style_info:+ is a style name and +style:+ is given too.
-    # : (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
-    def self.normalize_table_options: (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
+    # : (String | Symbol ref, columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) -> Hash[Symbol, untyped]
+    def self.normalize_table_options: (String | Symbol ref, columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) -> Hash[Symbol, untyped]
 
     # Replaces the criteria of the filter of a table and its sort state by what a table holds of them,
     # taken as filter_column and sort_state take them for a sheet.
@@ -1317,8 +1317,8 @@ module Xlsxrb
     # @param rows [Integer, Range, nil]
     # @param range [String, nil]
     # @return [String]
-    # : (?untyped value, ?sheet: untyped, ?columns: untyped, ?rows: untyped, ?range: untyped) -> String
-    def self.normalize_defined_name_value: (?untyped value, ?sheet: untyped, ?columns: untyped, ?rows: untyped, ?range: untyped) -> String
+    # : (?untyped value, ?sheet: untyped, ?columns: untyped, ?rows: untyped, ?range: untyped, ?default_sheet: untyped) -> String
+    def self.normalize_defined_name_value: (?untyped value, ?sheet: untyped, ?columns: untyped, ?rows: untyped, ?range: untyped, ?default_sheet: untyped) -> String
 
     # Returns +formula+ without the "=" that starts a formula typed into a cell. A file holds the
     # formula of a conditional format, a data validation, a defined name, or a table column
@@ -2767,10 +2767,10 @@ module Xlsxrb
     #
     # @param value [Object] The value of +series:+, converted by {chart_part_drawing}; a value
     #   that is neither a Hash nor an Array of Hashes is returned as it is.
-    # @param chart_type [Symbol, nil] The type of the chart.
+    # @param chart_type [Symbol, String, nil] The type of the chart.
     # @api private
-    # : (untyped value, Symbol? chart_type) -> untyped
-    def self.held_chart_markers: (untyped value, Symbol? chart_type) -> untyped
+    # : (untyped value, (Symbol | String)? chart_type) -> untyped
+    def self.held_chart_markers: (untyped value, (Symbol | String)? chart_type) -> untyped
 
     # Returns +part+, a series or a data point of a chart, with its +marker:+ as the flat
     # keywords the 0.3 series stores (+marker_symbol+, +marker_fill+, +marker_line_color+, ...).

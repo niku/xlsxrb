@@ -533,6 +533,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
   # Rule 8: a value that is behind is taken under the Symbol it gets and under the one it has, and
   # the one it has warns. Until the release that renames it, a workbook holds the one it has.
   def test_adr_0040_a_value_that_is_behind_is_taken_under_both_symbols_and_the_old_one_warns
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     definition = lambda do |v|
       lambda do |w|
         w.sheet("S") do |s|

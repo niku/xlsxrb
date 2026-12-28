@@ -131,8 +131,8 @@ module Xlsxrb
       def self.color_attributes: (Elements::Color | Hash[Symbol, untyped] color) -> Hash[Symbol, String]
 
       # Returns the color that the attributes of an element hold, or nil if they hold none that is valid.
-      # : (Hash[String, String] attributes) -> Elements::Color?
-      def self.read_color: (Hash[String, String] attributes) -> Elements::Color?
+      # : (Hash[String, String?] attributes) -> Elements::Color?
+      def self.read_color: (Hash[String, String?] attributes) -> Elements::Color?
 
       # Returns the RRGGBB text of a color of a drawing: of a:srgbClr as it is, of a:sysClr the color that
       # the system had when the file was saved, and of a:prstClr the one of the name, which is a CSS name

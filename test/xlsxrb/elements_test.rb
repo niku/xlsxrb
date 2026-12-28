@@ -4019,6 +4019,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Workbook#errors reports options of another type than the builders take" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     book = Xlsxrb.build do |w|
       w.sheet("S") do |s|
         s.row(["a", 1])
@@ -4527,6 +4528,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "all MetadataRecord classes are frozen non-Data value objects supporting ValueObject and to_h contracts" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     bool_attrs = %i[blank custom_filters_and hide_drop_down totals_row_shown pt no_line].freeze
     float_attrs = %i[header footer tab_color_tint tint manual_max manual_min line_weight x_split y_split default_row_height default_column_width base_column_width width height].freeze
     int_attrs = %i[
@@ -8057,6 +8059,7 @@ class ElementsTest < Test::Unit::TestCase
   }.freeze
 
   test "Chart, Shape, PivotTable, and ConditionalFormat warn for reading options, which leaves in 0.4.0, at the line that reads it" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     # Under RBS runtime checks the caller of a method is the wrapper, so the line is compared without them.
     place = ->(warnings) { defined?(RBS::Test) ? nil : warnings[/\A(.*?): warning: /, 1] }
     attribute = ->(klass) { klass.equal?(Xlsxrb::Elements::ConditionalFormat) ? :sqref : :name }
@@ -9053,6 +9056,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "to_h of a value object keeps what is Enumerable and is no Hash" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     record = Struct.new(:a)
     held = {
       { a: 1 } => { a: 1 }, record.new(1) => { a: 1 }, (1..2) => (1..2), Xlsxrb::Elements::Font.new(bold: true) => { bold: true },

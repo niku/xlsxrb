@@ -1025,6 +1025,7 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "the DSL takes an index into the styles under a name that spells out the words before _id, and the shortened names warn" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     # Excel does not open a file with an index of a format that is not there.
     sheet = { part: "xl/worksheets/sheet1.xml", strict: false }
     rule = { type: :cell_is, operator: :greater_than, formulas: "1" }
@@ -1123,6 +1124,7 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "sparkline_group warns for max, min and display_empty, and a table column for data_formula" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     write = ->(mode, definition) { mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition) }
     entry = ->(bytes, name) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry(name).force_encoding(Encoding::UTF_8) } }
     # Under RBS runtime checks a caller in the library is the wrapper of the checks, which is not at the place of the call,
@@ -1162,6 +1164,7 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "table takes its style as style_info, a name or a Hash, and style and the flags next to it warn" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     define = ->(keywords, &block) { ->(w) { w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.table("A1:B2", name: "T", columns: %w[a b], **keywords, &block) } } }
     place = define.source_location.join(":")
     warned = ->(keyword, replacement) { "#{place}: warning: [Xlsxrb DEPRECATION] keyword :#{keyword} for table is deprecated; use #{replacement}. It will be rejected in version 0.4.0.\n" }
@@ -1273,6 +1276,7 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "conditional_format warns for a keyword or a method that another one replaces, and writes what it wrote" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     rules = lambda do |mode, &define|
       definition = ->(w) { w.sheet("S") { |s| define.call(s) || s.row([1]) } }
       bytes = mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition)
@@ -8170,6 +8174,7 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "header_footer_image, comment anchor, and TableBuilder header/totals options roundtrip via build and stream" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     png = [
       0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
       0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
@@ -8537,6 +8542,7 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "TableBuilder, DataValidationBuilder, and ConditionalFormatBuilder accessors and dxf font roundtrip" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     populate = lambda do |wb|
       wb.sheet("SubBuilders") do |s|
         assert_equal("SubBuilders", s.name)
