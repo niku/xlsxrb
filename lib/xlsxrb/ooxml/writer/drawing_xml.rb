@@ -442,7 +442,7 @@ module Xlsxrb
                 # The anchor gives the place and the extent of a shape, so its rotation has no a:off and no a:ext.
                 xml.empty_tag("a:xfrm", { rot: shape[:rotation].to_i }) if shape[:rotation]
                 xml.tag("a:prstGeom", { prst: Elements::Enums.to_xml(:shape_preset, shape[:preset]) || "" }) do
-                  if shape[:adjust_values]&.any?
+                  if (shape[:adjust_values] || []).any?
                     xml.tag("a:avLst") do
                       shape[:adjust_values].each do |gd|
                         xml.empty_tag("a:gd", { name: gd[:name] || "", fmla: gd[:fmla] || "" })

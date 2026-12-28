@@ -758,6 +758,32 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_include(warnings, "default_font: takes a name, a Hash, or a font, got 5. It will raise ArgumentError in version 0.4.0.")
   end
 
+  test "check_sheet_index! and workbook_view_keywords take a sheet by its index or its name" do
+    helpers = Xlsxrb::DslHelpers
+    [nil, 0, 3, "S", :S].each { |sheet| assert_nil(helpers.check_sheet_index!("x", sheet)) }
+    [-1, 1.0, true, false, [0]].each do |sheet|
+      assert_raise(ArgumentError.new("x y: takes the 0-based index of a sheet, or its name, got #{sheet.inspect}")) { helpers.check_sheet_index!("x y", sheet) }
+      %i[active_sheet_index first_sheet_index].each do |key|
+        assert_raise(ArgumentError.new("workbook_view #{key}: takes the 0-based index of a sheet, or its name, got #{sheet.inspect}")) { helpers.workbook_view_keywords({ key => sheet }) }
+      end
+    end
+    given = { active_sheet_index: "S", first_sheet_index: 1, tab_ratio: 500 }
+    assert_equal(given, helpers.workbook_view_keywords(given.transform_keys(&:to_s)))
+    assert_raise(ArgumentError) { helpers.workbook_view_keywords({ bogus: 1 }) }
+  end
+
+  test "the row of a freeze pane and the splits of a split pane are numbers" do
+    helpers = Xlsxrb::DslHelpers
+    ["1", 1.0, true].each { |row| assert_raise(ArgumentError.new("freeze_pane row: takes a number of rows, an Integer, got #{row.inspect}")) { helpers.freeze_pane_attributes(row: row) } }
+    assert_equal([0, 0], [nil, false].map { |row| helpers.freeze_pane_attributes(row: row, column: 1)[:row] })
+    %i[x_split y_split].each do |key|
+      ["9", true].each { |split| assert_raise(ArgumentError.new("split_pane #{key}: takes a number of at least 0.0, got #{split.inspect}")) { helpers.split_pane_attributes(key => split) } }
+      warnings = capture_warnings { assert_equal(-1, helpers.split_pane_attributes(key => -1)[key]) }
+      assert_equal(["split_pane #{key}: takes a number of at least 0.0, got -1. It will raise ArgumentError in version 0.4.0."], warnings.scan(/DEPRECATION\] (.*)/).flatten)
+      assert_equal("", capture_warnings { assert_equal([1.5, 0], [1.5, nil].map { |split| helpers.split_pane_attributes(key => split)[key] }) })
+    end
+  end
+
   test "a conditional format without what its type needs warns" do
     problems = lambda do |sqref = "A2:A5", **options|
       warnings = capture_warnings { Xlsxrb::DslHelpers.normalize_conditional_format(sqref, **options) }
@@ -1916,11 +1942,14 @@ class DslHelpersTest < Test::Unit::TestCase
     end
 
     sparkline = Xlsxrb::Elements::Sparkline
-    entries = [{ sqref: "$a$1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "b2", formula: "f"), sparkline.new(formula: "f"), "$c$3", :d4, "zz", { location_ref: "e5" }, { location_ref: "zz" }, 5]
-    assert_equal([{ sqref: "A1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "B2", formula: "f"), sparkline.new(formula: "f"), "C3", "D4", "zz", { location_ref: "E5" }, { location_ref: "zz" }, 5],
+    entries = [{ sqref: "$a$1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "b2", formula: "f"), sparkline.new(formula: "f"), "$c$3", :d4, "zz", { location_ref: "e5" }, { location_ref: "zz" }]
+    assert_equal([{ sqref: "A1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "B2", formula: "f"), sparkline.new(formula: "f"), "C3", "D4", "zz", { location_ref: "E5" }, { location_ref: "zz" }],
                  helpers.sparkline_entries(entries))
     assert_equal("$a$1", entries.first[:sqref])
-    [nil, "A1", { sqref: "zz" }].each { |value| assert_same(value, helpers.sparkline_entries(value)) }
+    assert_nil(helpers.sparkline_entries(nil))
+    ["A1", { sqref: "zz" }, [5], [{ sqref: "A1" }, nil]].each do |value|
+      assert_raise(ArgumentError.new("sparkline_group sparklines: takes an Array of Hashes of formula: and sqref:, got #{value.inspect}")) { helpers.sparkline_entries(value) }
+    end
     assert_raise(ArgumentError.new('Invalid sparkline_group range: "zz"')) { helpers.sparkline_entries([{ sqref: "zz" }]) }
 
     assert_equal({ ref: "A1:B2", sort_conditions: [{ ref: "A1:A2", descending: true }] },
@@ -6724,6 +6753,9 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     [list, nil, list.each].each { |value| assert_same(value, helpers.chart_series_list(value)) }
     error = assert_raises(ArgumentError) { helpers.chart_series_list(5) }
     assert_equal("chart series: takes a Hash, or an Array of them for more than one series, got 5", error.message)
+    [1..2, [list.first, nil], { values: 1 }.each].each do |value|
+      assert_raise(ArgumentError.new("chart series: takes a Hash, or an Array of them for more than one series, got #{value.inspect}")) { helpers.chart_series_list(value) }
+    end
     assert_equal([list, list], [list, list.first].map { |series| helpers.held_chart_keywords({ type: :line, series: series })[:series] })
     assert_raises(ArgumentError) { helpers.held_chart_keywords({ series: "S!$A$1" }) }
   end

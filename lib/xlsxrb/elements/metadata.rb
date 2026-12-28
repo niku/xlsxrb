@@ -3211,7 +3211,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def header_row_shown?
-        header_row_count.nil? || header_row_count.positive?
+        header_row_count.nil? || header_row_count.to_i.positive?
       end
 
       # Returns the table style name.

@@ -165,6 +165,7 @@ module Xlsxrb
     #: ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
     def active_sheet=(value)
       check_open!
+      DslHelpers.check_sheet_index!("active_sheet=", value)
       @active_sheet = Elements.frozen_value(value)
       if value.is_a?(Integer)
         @workbook_view[:active_sheet_index] = value
@@ -188,6 +189,7 @@ module Xlsxrb
     #: ((String | Symbol | Integer)? value) -> (String | Symbol | Integer | nil)
     def first_sheet=(value)
       check_open!
+      DslHelpers.check_sheet_index!("first_sheet=", value)
       @first_sheet = Elements.frozen_value(value)
       if value.is_a?(Integer)
         @workbook_view[:first_sheet_index] = value
@@ -316,7 +318,7 @@ module Xlsxrb
       return Elements::WorkbookView.new(**@workbook_view) if opts.empty?
 
       check_open!
-      validated = DslHelpers.validate_strict_keywords(Elements::WorkbookView, opts)
+      validated = DslHelpers.workbook_view_keywords(opts)
       @workbook_view.merge!(validated)
       @active_sheet = validated[:active_sheet_index] if validated.key?(:active_sheet_index)
       @first_sheet = validated[:first_sheet_index] if validated.key?(:first_sheet_index)
@@ -333,7 +335,7 @@ module Xlsxrb
     def workbook_view=(view)
       check_open!
       h = view.respond_to?(:to_h) ? view.to_h : (view || {})
-      validated = DslHelpers.validate_strict_keywords(Elements::WorkbookView, h)
+      validated = DslHelpers.workbook_view_keywords(h)
       @workbook_view = validated
       @active_sheet = @workbook_view[:active_sheet_index]
       @first_sheet = @workbook_view[:first_sheet_index]

@@ -1627,6 +1627,10 @@ module Xlsxrb
     # for a shape that has text, and those of the paragraph it makes of text:.
     SHAPE_EFFECT_FORMS: untyped
 
+    SHAPE_FILL_FORMS: untyped
+
+    SHAPE_LINE_END_FORMS: untyped
+
     SHAPE_TEXT_BODY_FORMS: untyped
 
     SHAPE_PARAGRAPH_FORMS: untyped
@@ -2496,6 +2500,13 @@ module Xlsxrb
     # : (String what, String form, untyped value) -> nil
     def self.warn_value: (String what, String form, untyped value) -> nil
 
+    # Raises because +what+ takes +form+ and was given +value+, which cannot be written.
+    #
+    # @raise [ArgumentError]
+    # @api private
+    # : (String what, String form, untyped value) -> bot
+    def self.reject_value: (String what, String form, untyped value) -> bot
+
     # Returns the name of a keyword of a chart part for messages: the one that 0.4.0 keeps, with
     # the keyword of the +marker:+ that a series or a data point holds as one of its own.
     #
@@ -2836,6 +2847,9 @@ module Xlsxrb
 
     OUTLINE_PROPERTY_KEYS: untyped
 
+    # The deprecated keywords of sheet_properties that hold others, and what each holds.
+    SHEET_PROPERTY_PARTS: untyped
+
     SORT_STATE_KEYS: untyped
 
     # The keyword of sort_state that 0.4.0 rejects because conditions: takes the same value.
@@ -3144,6 +3158,22 @@ module Xlsxrb
     # @api private
     # : (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
     def self.validate_renamed_keywords: (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
+
+    # Returns the keywords of +workbook_view+, whose sheets are given by their 0-based indexes or by their names.
+    #
+    # @param opts [Hash] Keywords of workbook_view, or the Hash given to workbook_view=.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
+    # @api private
+    # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.workbook_view_keywords: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+
+    # Raises unless +sheet+ names a sheet: its 0-based index, its name, or nil for none.
+    #
+    # @raise [ArgumentError]
+    # @api private
+    # : (String what, untyped sheet) -> void
+    def self.check_sheet_index!: (String what, untyped sheet) -> void
 
     # Returns the attributes in +spec+, a Hash or a value object given to a writer such as
     # +freeze_pane=+, with Symbol keys and checked against the attributes of +klass+.

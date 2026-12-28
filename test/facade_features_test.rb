@@ -4648,6 +4648,46 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a value that no file can be written with raises ArgumentError where it is given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    row = "defined_name rows: takes the 0-based index of a row, or a Range of them, got "
+    chart = { type: :column, series: [{ values: "S!$B$1:$B$2" }] }
+    sheet = "the 0-based index of a sheet, or its name, got "
+    of_sheet = {
+      [:freeze_pane, { row: "1" }] => 'freeze_pane row: takes a number of rows, an Integer, got "1"', [:freeze_pane, { row: 1.5 }] => "freeze_pane row: takes a number of rows, an Integer, got 1.5",
+      [:split_pane, { x_split: "9" }] => 'split_pane x_split: takes a number of at least 0.0, got "9"', [:split_pane, { y_split: true }] => "split_pane y_split: takes a number of at least 0.0, got true",
+      [:sheet_properties, { outline_properties: 1 }] => "sheet_properties outline_properties: takes a Hash, got 1", [:sheet_properties, { page_setup_properties: [1] }] => "sheet_properties page_setup_properties: takes a Hash, got [1]",
+      [:sparkline_group, { sparklines: 5 }] => "sparkline_group sparklines: takes an Array of Hashes of formula: and sqref:, got 5",
+      [:table, "A1:B2", { columns: %w[a b], style_info: [1] }] => "table style_info: takes the name of a table style, or a Hash of name: and the flags of the style, got [1]",
+      [:pivot_table, "A1:B2", { row_fields: ["a"], data_fields: ["b"], field_names: 5 }] => "pivot_table field_names: takes an Array of names, got 5",
+      [:chart, { **chart, title_font: 5 }] => "chart title_font: takes a Hash, got 5", [:chart, { **chart, cat_axis_font: "Arial" }] => 'chart cat_axis_font: takes a Hash, got "Arial"',
+      [:chart, { **chart, series: 1..2 }] => "chart series: takes a Hash, or an Array of them for more than one series, got 1..2",
+      [:shape, { adjust_values: [1] }] => "Invalid shape adjust_values: [1] (expected an Array of Hashes: { name:, formula: })", [:shape, { line_custom_dash: 5 }] => "Invalid shape line_custom_dash: 5 (expected an Array of Hashes: { d:, sp: })",
+      [:shape, { gradient_fill: 5 }] => "Invalid shape gradient_fill: 5", [:shape, { pattern_fill: true }] => "Invalid shape pattern_fill: true", [:shape, { head_end: :arrow }] => "Invalid shape head_end: :arrow"
+    }
+    of_workbook = {
+      [:defined_name, "N", { rows: "1" }] => %(#{row}"1"), [:defined_name, "N", { rows: -1 }] => "#{row}-1", [:defined_name, "N", { rows: 0..1.5 }] => "#{row}0..1.5",
+      [:workbook_view, { active_sheet_index: -1 }] => "workbook_view active_sheet_index: takes #{sheet}-1", [:workbook_view, { first_sheet_index: true }] => "workbook_view first_sheet_index: takes #{sheet}true",
+      [:active_sheet=, 1.5] => "active_sheet=: takes #{sheet}1.5", [:first_sheet=, [1]] => "first_sheet=: takes #{sheet}[1]",
+      [:app_properties, { heading_pairs: 5 }] => "app_properties heading_pairs: takes an Array of the name and the number of each kind of parts, got 5", [:app_properties, { titles_of_parts: "S" }] => 'app_properties titles_of_parts: takes an Array of names, got "S"'
+    }
+    others = lambda do |target, calls|
+      calls.filter_map do |call, message|
+        options = call.last.is_a?(Hash) ? call.last : {}
+        raised = nil
+        capture_warnings { raised = assert_raise(ArgumentError, call.inspect) { target.public_send(*(options.empty? ? call : call[..-2]), **options) }.message }
+        [call, raised] unless raised.start_with?(message)
+      end
+    end
+    check = lambda do |w|
+      w.sheet("S") { |s| assert_equal([], others.call(s, of_sheet)) }
+      assert_equal([], others.call(w, of_workbook))
+    end
+    Xlsxrb.build(&check)
+    Xlsxrb.write(StringIO.new, &check)
+  end
+
   test "an option given as a value of another type warns with what the option takes" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

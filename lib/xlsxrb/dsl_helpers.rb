@@ -427,7 +427,10 @@ module Xlsxrb
     # @api private
     #: (untyped sparklines) -> untyped
     def self.sparkline_entries(sparklines)
-      return sparklines unless sparklines.is_a?(Array)
+      return if sparklines.nil?
+
+      kinds = [Hash, String, Symbol, Elements::Sparkline]
+      reject_value("sparkline_group sparklines", "an Array of Hashes of formula: and sqref:", sparklines) unless sparklines.is_a?(Array) && sparklines.all? { |entry| kinds.any? { |kind| entry.is_a?(kind) } }
 
       entries = sparklines.map do |entry|
         case entry
@@ -1214,6 +1217,11 @@ module Xlsxrb
       ref = range_ref!(ref, context: "table")
       opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table")
       check_option_types(:table, { name: name, display_name: display_name, **opts })
+      { style: style, style_info: opts[:style_info] }.each do |key, given|
+        next if !given || [String, Symbol, Hash, Elements::TableStyleInfo].any? { |kind| given.is_a?(kind) }
+
+        reject_value("table #{key}", "the name of a table style, or a Hash of name: and the flags of the style", given)
+      end
       case (style_name = opts[:style_info])
       when String, Symbol
         raise ArgumentError, "table takes :style_info or :style, not both" if style
@@ -1683,7 +1691,11 @@ module Xlsxrb
       elsif columns || rows
         column_run = index_run(columns || 0) { |column| Elements::Cell._column_index(column) }
         value = if rows
-                  area_ref(column_run, index_run(rows) { |row| row })
+                  row_run = index_run(rows) do |row|
+                    reject_value("defined_name rows", "the 0-based index of a row, or a Range of them", rows) unless Elements::AttributeTypes.match?(0..MAX_ROW, row)
+                    row
+                  end
+                  area_ref(column_run, row_run)
                 else
                   column_run.map { |column| Elements::Cell._column_letter(column) }.join(":")
                 end
@@ -2977,6 +2989,11 @@ module Xlsxrb
       reflection: "{ blur_rad:, st_a:, end_a:, dist:, dir:, fade_dir:, sx:, sy:, kx:, ky:, algn:, rot_with_shape: }",
       blur: "{ rad:, grow: }"
     }.freeze
+    SHAPE_FILL_FORMS = {
+      gradient_fill: "{ stops: [{ pos:, color: }], angle:, scaled:, path:, flip:, rot_with_shape:, tile_rect: }",
+      pattern_fill: "{ preset:, fg_color:, bg_color: }"
+    }.freeze
+    SHAPE_LINE_END_FORMS = { head_end: "{ type:, w:, len: }", tail_end: "{ type:, w:, len: }" }.freeze
     SHAPE_TEXT_BODY_FORMS = {
       text_insets: "{ left:, top:, right:, bottom: }",
       text_warp: "{ preset: }"
@@ -2989,7 +3006,7 @@ module Xlsxrb
       text_spacing: "{ line:, line_pct:, before:, before_pct:, after:, after_pct: }",
       text_bullet: "{ type:, char:, auto_type:, start_at:, color:, size_pts:, size_pct:, font: }"
     }.freeze
-    private_constant :SHAPE_FONT_FORM, :SHAPE_EFFECT_FORMS, :SHAPE_TEXT_BODY_FORMS, :SHAPE_PARAGRAPH_FORMS
+    private_constant :SHAPE_FILL_FORMS, :SHAPE_LINE_END_FORMS, :SHAPE_FONT_FORM, :SHAPE_EFFECT_FORMS, :SHAPE_TEXT_BODY_FORMS, :SHAPE_PARAGRAPH_FORMS
 
     # Raises for a shape keyword that the drawing writer reads as a Hash, or as an Array of
     # Hashes, and that holds a value of another kind, which the writer cannot read.
@@ -3005,7 +3022,10 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
     def self.validate_shape_parts!(shape)
-      forms = SHAPE_EFFECT_FORMS
+      forms = shape[:no_line] ? SHAPE_EFFECT_FORMS : SHAPE_EFFECT_FORMS.merge(SHAPE_LINE_END_FORMS)
+      forms = forms.merge(SHAPE_FILL_FORMS) unless shape[:no_fill] || shape[:fill_color]
+      validate_shape_list!(shape, :adjust_values, "{ name:, formula: }")
+      validate_shape_list!(shape, :line_custom_dash, "{ d:, sp: }") unless shape[:no_line]
       forms = forms.merge(SHAPE_TEXT_BODY_FORMS) if shape[:text] || shape[:text_paragraphs]
       if shape[:text_paragraphs]
         validate_shape_list!(shape, :text_paragraphs, "{ text:, font:, align:, indent:, spacing:, bullet:, ... }")
@@ -4260,9 +4280,9 @@ module Xlsxrb
     #: (untyped value) -> untyped
     def self.chart_series_list(value)
       return [value] if value.is_a?(Hash)
-      return value if value.nil? || value.respond_to?(:map)
+      return value if value.nil? || (value.is_a?(Enumerable) && value.all?(Hash))
 
-      raise ArgumentError, "chart series: takes a Hash, or an Array of them for more than one series, got #{value.inspect}"
+      reject_value("chart series", "a Hash, or an Array of them for more than one series", value)
     end
 
     # Returns a part of a chart as a chart holds it: a Hash, or each Hash of an Array, with the
@@ -4301,6 +4321,7 @@ module Xlsxrb
       value.each { |item| check_chart_shapes!(kind, item, context) } if value.is_a?(Array)
       return unless value.is_a?(Hash)
 
+      value.each { |key, font| reject_value("#{context} #{key}", "a Hash", font) if key.end_with?("_font") && font && !font.is_a?(Hash) }
       split = value[:cust_split]
       raise ArgumentError, "#{context} custom_split: takes an Array of the indexes of data points, got #{split.inspect}" if split && !split.is_a?(Array)
 
@@ -4462,6 +4483,15 @@ module Xlsxrb
     #: (String what, String form, untyped value) -> nil
     def self.warn_value(what, form, value)
       Deprecation.warn("#{what}: takes #{form}, got #{value.inspect}. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
+    end
+
+    # Raises because +what+ takes +form+ and was given +value+, which cannot be written.
+    #
+    # @raise [ArgumentError]
+    # @api private
+    #: (String what, String form, untyped value) -> bot
+    def self.reject_value(what, form, value)
+      raise ArgumentError, "#{what}: takes #{form}, got #{value.inspect}"
     end
 
     # Returns the name of a keyword of a chart part for messages: the one that 0.4.0 keeps, with
@@ -5114,10 +5144,17 @@ module Xlsxrb
     def self.normalize_sheet_properties_options(opts)
       Elements::SheetProperties.warn_nested_keywords(opts, "sheet_properties")
       validated = Elements::AttributeTypes.check!(Elements::SheetProperties, Elements::StrictKeywords.normalize(Elements::SheetProperties, opts))
+      SHEET_PROPERTY_PARTS.each_key do |key|
+        part = validated[key]
+        reject_value("sheet_properties #{key}", "a Hash", part) unless !part || part.is_a?(Hash) || part.is_a?(Elements::MetadataRecord)
+      end
       normalize_colors(validated, %i[tab_color])
     end
 
     OUTLINE_PROPERTY_KEYS = %i[summary_below summary_right show_outline_symbols apply_styles].freeze
+    # The deprecated keywords of sheet_properties that hold others, and what each holds.
+    SHEET_PROPERTY_PARTS = { outline_properties: OUTLINE_PROPERTY_KEYS, page_setup_properties: %i[fit_to_page auto_page_breaks].freeze }.freeze
+    private_constant :SHEET_PROPERTY_PARTS
     SORT_STATE_KEYS = %i[ref sort_conditions conditions column_sort case_sensitive sort_method].freeze
     # The keyword of sort_state that 0.4.0 rejects because conditions: takes the same value.
     SORT_STATE_KEYWORDS = { deprecated: { sort_conditions: :conditions }.freeze }.freeze
@@ -5882,6 +5919,30 @@ module Xlsxrb
       validate_strict_keywords(klass, rename_keywords(symbol_keys(spec), { renames: klass.const_get(:RENAMED_ATTRIBUTES) }, context))
     end
 
+    # Returns the keywords of +workbook_view+, whose sheets are given by their 0-based indexes or by their names.
+    #
+    # @param opts [Hash] Keywords of workbook_view, or the Hash given to workbook_view=.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
+    # @api private
+    #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    def self.workbook_view_keywords(opts)
+      opts = validate_strict_keywords(Elements::WorkbookView, opts)
+      opts.slice(:active_sheet_index, :first_sheet_index).each { |key, sheet| check_sheet_index!("workbook_view #{key}", sheet) }
+      opts
+    end
+
+    # Raises unless +sheet+ names a sheet: its 0-based index, its name, or nil for none.
+    #
+    # @raise [ArgumentError]
+    # @api private
+    #: (String what, untyped sheet) -> void
+    def self.check_sheet_index!(what, sheet)
+      return if sheet.nil? || Elements::AttributeTypes.match?([0.., :text], sheet)
+
+      reject_value(what, "the 0-based index of a sheet, or its name", sheet)
+    end
+
     # Returns the attributes in +spec+, a Hash or a value object given to a writer such as
     # +freeze_pane=+, with Symbol keys and checked against the attributes of +klass+.
     #
@@ -5908,6 +5969,7 @@ module Xlsxrb
     def self.freeze_pane_attributes(row: nil, column: nil, top_left_cell: nil, active_pane: nil)
       top_left_cell = cell_ref!(top_left_cell, context: "freeze_pane top_left_cell") unless top_left_cell.nil?
       row ||= 0
+      reject_value("freeze_pane row", "a number of rows, an Integer", row) unless row.instance_of?(Integer)
       warn_unwritten_value("row: #{row} of a freeze_pane freezes no row") if row.negative?
       column = column ? Elements::Cell._column_index(column) : 0
       default_pane = if column.positive? && row.positive?
@@ -5933,6 +5995,11 @@ module Xlsxrb
     #: (?x_split: Numeric?, ?y_split: Numeric?, ?top_left_cell: (String | Symbol)?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> Hash[Symbol, untyped]
     def self.split_pane_attributes(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil, state: nil)
       top_left_cell = cell_ref!(top_left_cell, context: "split_pane top_left_cell") unless top_left_cell.nil?
+      { x_split: x_split || 0, y_split: y_split || 0 }.each do |key, split|
+        form = value_form(Elements::AttributeTypes::NON_NEGATIVE, split) or next
+        reject_value("split_pane #{key}", form, split) unless split.is_a?(Numeric)
+        warn_value("split_pane #{key}", form, split)
+      end
       entry = {
         x_split: x_split || 0,
         y_split: y_split || 0,
@@ -6071,6 +6138,10 @@ module Xlsxrb
       opts.each do |k, v|
         sym = k.to_sym
         mapped[sym == :application ? :app_name : sym] = v
+      end
+      { heading_pairs: "an Array of the name and the number of each kind of parts", titles_of_parts: "an Array of names" }.each do |key, form|
+        list = mapped[key]
+        reject_value("app_properties #{key}", form, list) unless !list || list.is_a?(Array) || (key == :heading_pairs && list.is_a?(Hash))
       end
       check_option_types(:app_properties, Elements::StrictKeywords.normalize(Elements::AppProperties, mapped))
     end
@@ -6288,7 +6359,7 @@ module Xlsxrb
         form = value_form(type, value) or next
         name = "#{method} #{OPTION_NAMES.fetch(key, key)}"
         writable = WRITABLE_OPTION_TYPES.dig(method, key)
-        raise ArgumentError, "#{name}: takes #{form}, got #{value.inspect}" if writable && !Elements::AttributeTypes.match?(writable, value)
+        reject_value(name, form, value) if writable && !Elements::AttributeTypes.match?(writable, value)
 
         warn_value(name, form, value)
       end
@@ -6424,6 +6495,7 @@ module Xlsxrb
       check_pivot_field_list!(:row_fields, row_fields)
       check_pivot_field_list!(:data_fields, data_fields)
       check_pivot_table_shapes!({ **opts, items: items })
+      reject_value("pivot_table field_names", "an Array of names", field_names) unless field_names.nil? || field_names.is_a?(Array)
       opts[:pivot_table_style] = normalize_pivot_table_style(opts.fetch(:pivot_table_style)) if opts.key?(:pivot_table_style)
       source_ref = pivot_source_ref!(source_ref)
       targets = { ref: ref, **opts.slice(:dest_ref, :destination) }.compact.to_h { |key, range| [key, range_ref!(range, context: "pivot_table #{key}")] }
