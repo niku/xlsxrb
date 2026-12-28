@@ -8310,6 +8310,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(zip_entry(Xlsxrb.write(loaded), "xl/worksheets/sheet1.xml"), '<c r="B1"><f ca="1">A1*2</f><v>0</v></c>')
   end
 
+  test "a record given as a row says that the keys are columns" do
+    message = ->(key) { "the keys of a row given as a Hash are columns, such as \"A\" or 0, and #{key.inspect} is none; give the values of a record as an Array" }
+    { { name: "x" } => :name, { "description" => 1, "price" => 2 } => "description", { "A" => 1, XFE: 2 } => :XFE }.each do |record, key|
+      assert_raise(ArgumentError.new(message.call(key))) { Xlsxrb.build { |w| w.sheet("S") { |s| s.row(record) } } }
+      assert_raise(ArgumentError.new(message.call(key))) { Xlsxrb.write { |w| w.sheet("S") { |s| s.row(record) } } }
+    end
+    sheet = Xlsxrb.build { |w| w.sheet("S") { |s| s.row({ "A" => 1, xfd: 2 }) } }[0]
+    assert_equal(%w[A1 XFD1], sheet.rows[0].cells.map(&:ref))
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

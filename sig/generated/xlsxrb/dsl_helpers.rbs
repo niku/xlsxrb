@@ -1078,6 +1078,13 @@ module Xlsxrb
     # : (untyped values) -> untyped
     def self.normalize_row_values: (untyped values) -> untyped
 
+    # Returns the 0-based index of the column that a key of a row given as a Hash names. A word such as
+    # :name would be one of the columns after millions of others, for which there is no memory.
+    #
+    # @api private
+    # : (untyped key) -> Integer
+    def self.hash_column: (untyped key) -> Integer
+
     # Warns that a Hash of columns has two keys for one column, of which only the last is written.
     #
     # @api private

@@ -1958,12 +1958,24 @@ module Xlsxrb
 
       cells_array = []
       values.each do |k, v|
-        index = Elements::Cell._column_index(k)
+        index = hash_column(k)
         previous = cells_array.at(index)
         warn_repeated_column("row", index, previous) unless previous.nil?
         cells_array[index] = v
       end
       cells_array
+    end
+
+    # Returns the 0-based index of the column that a key of a row given as a Hash names. A word such as
+    # :name would be one of the columns after millions of others, for which there is no memory.
+    #
+    # @api private
+    #: (untyped key) -> Integer
+    def self.hash_column(key)
+      index = Elements::Cell._column_index(key)
+      return index if index < MAX_COLUMN || key.is_a?(Integer)
+
+      raise ArgumentError, "the keys of a row given as a Hash are columns, such as \"A\" or 0, and #{key.inspect} is none; give the values of a record as an Array"
     end
 
     # Warns that a Hash of columns has two keys for one column, of which only the last is written.

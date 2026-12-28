@@ -272,6 +272,7 @@
 - The Ruby LSP add-on shows the parameters that the methods take. It showed `auto_filter(range)`, `comment(..., anchor:)`, and `sparkline_group(range:, ...)`, which raise ArgumentError, and defaults the methods do not have.
 - `Xlsxrb.expand_formula` takes `"$B$2"` and Symbols for `from_ref:` and `to_ref:`, as `Xlsxrb.parse_ref` does, and raises ArgumentError for a `row_delta:` or `column_delta:` that is not an Integer. A Float gave a formula like `"A3.0"`.
 - A formula without a cached value is written to be calculated when the file is opened, also when it comes from a loaded workbook or from `Elements::Formula.new`, as one from `Xlsxrb.formula` is. The 0 that stands in the file for the missing result was shown as the result by programs that do not calculate every file they open.
+- `row` with a record as a Hash, such as `{ name: "x" }`, raises ArgumentError with the reason. The keys are read as columns, so a word of six letters or more ended the program with NoMemoryError.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
