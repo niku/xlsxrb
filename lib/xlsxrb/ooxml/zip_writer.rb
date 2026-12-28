@@ -2,6 +2,7 @@
 
 # rbs_inline: enabled
 
+require "fcntl"
 require "zlib"
 
 module Xlsxrb
@@ -126,7 +127,7 @@ module Xlsxrb
 
         if @entry_seekable && !zip64
           # Patch the local header if seekable
-          patch_local_header { write_local_header(@entry_path, final_crc, @entry_compressed_size, @entry_uncompressed_size, gp_flag: @entry_gp_flag, count_bytes: false) }
+          patch_local_header(local_header(@entry_path, final_crc, @entry_compressed_size, @entry_uncompressed_size, gp_flag: @entry_gp_flag))
         else
           # Unseekable output always ends a streamed entry with an 8-byte data descriptor.
           # On seekable output, an entry that outgrew 32-bit sizes falls back to one too,
@@ -134,7 +135,7 @@ module Xlsxrb
           write_data_descriptor(final_crc, @entry_compressed_size, @entry_uncompressed_size, zip64: zip64)
           if @entry_seekable
             @entry_gp_flag |= DATA_DESCRIPTOR_FLAG
-            patch_local_header { write_local_header(@entry_path, 0, 0, 0, gp_flag: @entry_gp_flag, count_bytes: false, version: VERSION_ZIP64) }
+            patch_local_header(local_header(@entry_path, 0, 0, 0, gp_flag: @entry_gp_flag, version: VERSION_ZIP64))
           end
         end
 
@@ -209,10 +210,20 @@ module Xlsxrb
 
         begin
           @io.tell
-          true
+          !append_only?
         rescue SystemCallError, IOError
           false
         end
+      end
+
+      # Returns whether every write to the output goes to its end, as to a file opened with "a".
+      #: () -> bool
+      def append_only?
+        return false unless @io.respond_to?(:fcntl)
+
+        @io.fcntl(Fcntl::F_GETFL).anybits?(File::APPEND)
+      rescue NotImplementedError
+        false
       end
 
       #: (Integer value) -> bool
@@ -220,12 +231,19 @@ module Xlsxrb
         value >= @zip64_limit
       end
 
-      #: () { () -> void } -> void
-      def patch_local_header
-        current_pos = @io.is_a?(StringIO) ? @io.pos : @io.tell
-        @io.seek(@entry_offset)
-        yield
-        @io.seek(current_pos)
+      # Replaces the local header of the current entry. The archive can start anywhere in the output, so
+      # the place of the header is counted back from the current position.
+      #: (String header) -> void
+      def patch_local_header(header)
+        io = @io
+        current_pos = io.tell
+        entry_pos = current_pos - (@bytes_written - @entry_offset)
+        # A StringIO opened with "a" writes to its end wherever it is, so its bytes are set directly.
+        return header.each_byte.with_index { |byte, index| io.string.setbyte(entry_pos + index, byte) } if io.is_a?(StringIO)
+
+        io.seek(entry_pos)
+        io.write(header)
+        io.seek(current_pos)
       end
 
       # Data descriptor: signature + crc32 + compressed size + uncompressed size.
@@ -276,7 +294,12 @@ module Xlsxrb
         end
       end
 
-      def write_local_header(path, crc, compressed_size, uncompressed_size, gp_flag: 0, count_bytes: true, method: 8, version: VERSION_DEFAULT)
+      def write_local_header(path, crc, compressed_size, uncompressed_size, gp_flag: 0, method: 8, version: VERSION_DEFAULT)
+        write_bytes(local_header(path, crc, compressed_size, uncompressed_size, gp_flag: gp_flag, method: method, version: version))
+      end
+
+      #: (String path, Integer crc, Integer compressed_size, Integer uncompressed_size, ?gp_flag: Integer, ?method: Integer, ?version: Integer) -> String
+      def local_header(path, crc, compressed_size, uncompressed_size, gp_flag: 0, method: 8, version: VERSION_DEFAULT)
         name_bytes = path.encode("UTF-8").b
         extra = "".b
         if zip64?(compressed_size) || zip64?(uncompressed_size)
@@ -298,16 +321,7 @@ module Xlsxrb
           name_bytes.bytesize,
           extra.bytesize     # extra field length
         ].pack("VvvvvvVVVvv")
-
-        if count_bytes
-          write_bytes(header)
-          write_bytes(name_bytes)
-          write_bytes(extra)
-        else
-          @io.write(header)
-          @io.write(name_bytes)
-          @io.write(extra)
-        end
+        header << name_bytes << extra
       end
 
       def write_central_directory

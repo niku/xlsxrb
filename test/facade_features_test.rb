@@ -1855,6 +1855,43 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a workbook is written from the position of the output on" do
+    book = Xlsxrb.build { |w| w.sheet("S") { |s| s.row(["hello"]) } }
+    forms = [->(io, **options) { Xlsxrb.write(io, book, **options) }, ->(io, **options) { Xlsxrb.write(io, **options) { |w| w.sheet("S") { |s| s.row(["hello"]) } } }]
+    values = ->(bytes, **options) { Xlsxrb.load(StringIO.new(bytes), **options).sheet(0).rows.map(&:values) }
+    forms.each do |write|
+      [{}, { password: "pw" }].each do |options|
+        ["w+", "a+"].each do |mode|
+          Tempfile.create("written") do |tempfile|
+            File.binwrite(tempfile.path, mode == "a+" ? "HEAD" : "")
+            File.open(tempfile.path, "#{mode}b") do |io|
+              io.write("HEAD") if mode == "w+"
+              size = write.call(io, **options)
+              io.write("TAIL")
+              io.flush
+              bytes = File.binread(tempfile.path)
+              assert_equal(["HEAD", "TAIL", size + 8], [bytes[0, 4], bytes[-4..], bytes.bytesize], mode)
+              assert_equal([["hello"]], values.call(bytes[4..-5], **options), mode)
+            end
+          end
+          io = StringIO.new(+"HEAD", mode)
+          io.write("HEAD") if mode == "w+"
+          write.call(io, **options)
+          assert_equal(["HEAD", [["hello"]]], [io.string.byteslice(0, 4), values.call(io.string.byteslice(4..), **options)], "StringIO #{mode}")
+        end
+      end
+    end
+    # A file opened with "a" is empty here, so its first position is 0 as in one opened with "w".
+    Tempfile.create("written") do |tempfile|
+      File.open(tempfile.path, "ab") { |io| forms[1].call(io) }
+      assert_equal([["hello"]], values.call(File.binread(tempfile.path)))
+      tempfile.binmode
+      forms[1].call(tempfile)
+      tempfile.flush
+      assert_equal([["hello"]], values.call(File.binread(tempfile.path)))
+    end
+  end
+
   test "errors names what is in the list of sheets and is no sheet" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

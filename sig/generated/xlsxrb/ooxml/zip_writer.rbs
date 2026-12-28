@@ -67,11 +67,17 @@ module Xlsxrb
 
       def determine_seekable: () -> untyped
 
+      # Returns whether every write to the output goes to its end, as to a file opened with "a".
+      # : () -> bool
+      def append_only?: () -> bool
+
       # : (Integer value) -> bool
       def zip64?: (Integer value) -> bool
 
-      # : () { () -> void } -> void
-      def patch_local_header: () { () -> void } -> void
+      # Replaces the local header of the current entry. The archive can start anywhere in the output, so
+      # the place of the header is counted back from the current position.
+      # : (String header) -> void
+      def patch_local_header: (String header) -> void
 
       # Data descriptor: signature + crc32 + compressed size + uncompressed size.
       # ZIP64 entries store both sizes as 8-byte values (APPNOTE 4.3.9.1).
@@ -86,7 +92,10 @@ module Xlsxrb
 
       def deflate: (untyped content) -> untyped
 
-      def write_local_header: (untyped path, untyped crc, untyped compressed_size, untyped uncompressed_size, ?gp_flag: untyped, ?count_bytes: untyped, ?method: untyped, ?version: untyped) -> untyped
+      def write_local_header: (untyped path, untyped crc, untyped compressed_size, untyped uncompressed_size, ?gp_flag: untyped, ?method: untyped, ?version: untyped) -> untyped
+
+      # : (String path, Integer crc, Integer compressed_size, Integer uncompressed_size, ?gp_flag: Integer, ?method: Integer, ?version: Integer) -> String
+      def local_header: (String path, Integer crc, Integer compressed_size, Integer uncompressed_size, ?gp_flag: Integer, ?method: Integer, ?version: Integer) -> String
 
       def write_central_directory: () -> untyped
 
