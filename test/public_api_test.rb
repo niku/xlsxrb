@@ -3416,6 +3416,28 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "a loaded chart has a legend when the file has one" do
+    plot = "<c:plotArea>#{chart_group("barChart", "", "A", [1, 2])}#{chart_axis("catAx", 1, 2, "b")}#{chart_axis("valAx", 2, 1, "l")}</c:plotArea>"
+    font = '<c:txPr><a:bodyPr/><a:p><a:pPr><a:defRPr sz="900"/></a:pPr></a:p></c:txPr>'
+    {
+      "" => [nil, false, nil],
+      "<c:legend/>" => [nil, {}, '<c:legend><c:legendPos val="r"/></c:legend>'],
+      '<c:legend><c:legendPos val="t"/></c:legend>' => [:top, { position: :top }, '<c:legend><c:legendPos val="t"/></c:legend>'],
+      "<c:legend>#{font}</c:legend>" => [nil, { font: { size: 9.0 } }, %r{\A<c:legend><c:legendPos val="r"/>.*sz="900"}]
+    }.each do |legend, (position, held, written)|
+      bytes = workbook_with_chart("#{plot}#{legend}")
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      read = nil
+      Xlsxrb.read(StringIO.new(bytes)) { |sheet| read = sheet.charts.first }
+      [loaded.sheet("S").charts.first, read].each do |chart|
+        assert_equal(held, chart.to_h[:legend], legend)
+        assert_equal([held == false, position], [chart.legend.nil?, chart.legend&.position], legend)
+      end
+      part = chart_part(Xlsxrb.write(loaded))[%r{<c:legend>.*</c:legend>}]
+      written.is_a?(Regexp) ? assert_match(written, part) : assert_equal(written, part, legend)
+    end
+  end
+
   test "a loaded chart keeps the layout of each of its parts apart" do
     place = ->(x) { { x_mode: :edge, y_mode: :edge, x: x, y: 0.2, width: 0.5, height: 0.4 } }
     bytes = Xlsxrb.write(Xlsxrb.build do |w|

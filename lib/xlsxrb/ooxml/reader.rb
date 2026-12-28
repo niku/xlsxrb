@@ -757,11 +757,8 @@ module Xlsxrb
           chart[:title_line_dash] = cl.title_line_dash if cl.title_line_dash
           chart[:title_no_line] = cl.title_no_line if cl.title_no_line
           chart[:series] = cl.series unless cl.series.empty?
-          chart[:legend] = cl.legend unless cl.legend.empty?
-          if cl.legend_font
-            chart[:legend] ||= {}
-            chart[:legend][:font] = cl.legend_font
-          end
+          chart[:legend] = cl.legend || false
+          chart[:legend][:font] = cl.legend_font if cl.legend && cl.legend_font
           chart[:data_labels] = cl.data_labels unless cl.data_labels.empty?
           chart[:cat_axis_title] = cl.cat_axis_title if cl.cat_axis_title
           chart[:val_axis_title] = cl.val_axis_title if cl.val_axis_title

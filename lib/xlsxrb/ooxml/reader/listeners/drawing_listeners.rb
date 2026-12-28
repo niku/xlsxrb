@@ -1315,7 +1315,7 @@ module Xlsxrb
           @inside_ps_first_header = false
           @inside_ps_first_footer = false
           @series = []
-          @legend = {}
+          @legend = nil
           @data_labels = {}
           @cat_axis_title = nil
           @val_axis_title = nil
@@ -2228,6 +2228,7 @@ module Xlsxrb
             end
           when "legend"
             @inside_legend = true
+            @legend = {}
           when "legendPos"
             @legend[:position] = attributes["val"] if @inside_legend && attributes["val"]
           when "manualLayout"
