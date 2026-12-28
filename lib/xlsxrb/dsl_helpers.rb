@@ -5038,7 +5038,10 @@ module Xlsxrb
     def self.normalize_image_format(data, extension: nil, context: "image")
       bytes = read_image_bytes(data, context: context)
       detected = detect_image_format(bytes)
-      raise ArgumentError, "Unrecognized #{context} data: bytes do not match a supported image format (PNG, JPEG, GIF, BMP, WebP, TIFF, EMF, WMF, SVG)" if detected.nil?
+      if detected.nil?
+        raise ArgumentError, "Unrecognized #{context} data: bytes do not match a supported image format (PNG, JPEG, GIF, BMP, WebP, TIFF, EMF, WMF, SVG). " \
+                             "A String is the bytes of the image, not a path; pass a Pathname or File.binread(path) to read a file"
+      end
 
       final_ext = if extension.nil?
                     detected

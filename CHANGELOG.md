@@ -4,6 +4,9 @@
 - `selections` of a sheet, in `Xlsxrb.build`, a stream, `Xlsxrb.load`, and `Xlsxrb.read`: the selection of each pane as an Array of `Elements::Selection`, which is empty when the sheet has none. `Elements::Worksheet.new` and `with` take `selections:`.
 - `Elements::Shape#locks_text?`, `#no_group?`, and `#no_rotation?`, and `Elements::FilterColumn#blank?` and `#custom_filters_and?`. They are `true` or `false`, with the default of the file format where nothing is set, as the predicates of the other elements are ([ADR 0030](docs/adr/0030-ecma376-default-values-for-boolean-predicates.md)).
 
+### Changed
+- The error for image data of an unknown format says that a String is the bytes of the image and not a path, and how to read a file: pass a `Pathname` or `File.binread(path)`.
+
 ### Deprecated
 - From version 0.4.0, a formula is read with the function names that Excel shows: `cell.formula.expression` will be `XLOOKUP(1,A:A,B:B)` where it is `_xlfn.XLOOKUP(1,A:A,B:B)` now. No warning is given when a formula is read. Code that compares formulas with a prefixed name has to compare them with the plain one then ([ADR 0049](docs/adr/0049-formulas-have-the-function-names-excel-shows.md)).
 - Reading `selection` of a sheet warns; use `selections`, which is always an Array. It was one `Elements::Selection` or an Array of them, depending on the sheet, and is removed in 0.4.0. Writing with `selection("B2")` and `selection = { active_cell: "B2" }` stays.

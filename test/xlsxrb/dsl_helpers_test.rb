@@ -2822,7 +2822,8 @@ class DslHelpersTest < Test::Unit::TestCase
     err_empty = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format("") }
     assert_equal("image data must be a non-empty binary String, Pathname, or readable IO", err_empty.message)
     err_unknown = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format("logo.png", context: "logo") }
-    assert_equal("Unrecognized logo data: bytes do not match a supported image format (PNG, JPEG, GIF, BMP, WebP, TIFF, EMF, WMF, SVG)", err_unknown.message)
+    assert_equal("Unrecognized logo data: bytes do not match a supported image format (PNG, JPEG, GIF, BMP, WebP, TIFF, EMF, WMF, SVG). " \
+                 "A String is the bytes of the image, not a path; pass a Pathname or File.binread(path) to read a file", err_unknown.message)
     err_ext = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format(png, extension: "xyz") }
     assert_equal('Invalid image extension: "xyz"', err_ext.message)
     err_mismatch = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_image_format(png, extension: "jpg") }
