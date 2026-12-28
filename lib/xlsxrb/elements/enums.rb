@@ -177,6 +177,10 @@ module Xlsxrb
           combo: "comboChart"
         }.freeze,
         chart_grouping: enum_map(%w[percentStacked clustered standard stacked]),
+        show_data_as: {
+          normal: "normal", difference: "difference", percent: "percent", percent_difference: "percentDiff", run_total: "runTotal",
+          percent_of_row: "percentOfRow", percent_of_column: "percentOfCol", percent_of_total: "percentOfTotal", index: "index"
+        }.freeze,
         chart_legend_position: { bottom: "b", top_right: "tr", left: "l", right: "r", top: "t" }.freeze,
         chart_bar_direction: { bar: "bar", column: "col" }.freeze,
         chart_axis_position: { bottom: "b", left: "l", right: "r", top: "t" }.freeze,

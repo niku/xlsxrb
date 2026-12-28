@@ -3228,9 +3228,6 @@ module Xlsxrb
 
     PIVOT_VALUE_TYPES: untyped
 
-    # The values of +show_data_as:+ of a data field, as the file has them.
-    PIVOT_SHOW_DATA_AS: untyped
-
     PIVOT_KEYWORD_NAMES: untyped
 
     # Raises for an option of a pivot table that is not of the kind the writer reads.
@@ -3243,13 +3240,21 @@ module Xlsxrb
     def self.check_pivot_table_shapes!: (Hash[Symbol, untyped] options) -> void
 
     # Warns for each number and flag of a pivot table that is given as a value of another type, for
-    # a +show_data_as:+ that the file format does not have, and for items that belong to no field.
+    # a +show_data_as:+ that is not the Symbol of a value the file format has, and for items that
+    # belong to no field.
     #
     # @param pivot_table [Hash{Symbol => Object}] A pivot table as {normalize_pivot_table_options} returns it.
     # @return [void]
     # @api private
     # : (Hash[Symbol, untyped] pivot_table) -> void
     def self.warn_pivot_table_values: (Hash[Symbol, untyped] pivot_table) -> void
+
+    # Warns for a +show_data_as:+ of a data field that 0.4.0 rejects: an OOXML token given in place
+    # of the canonical Symbol, and a value that the file format does not have.
+    #
+    # @api private
+    # : (untyped shown) -> void
+    def self.warn_show_data_as: (untyped shown) -> void
 
     # Warns for each value of a pivot table, or of a part of it, that is not of the type PIVOT_VALUE_TYPES gives.
     #

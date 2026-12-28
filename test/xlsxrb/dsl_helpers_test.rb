@@ -6806,12 +6806,15 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       { column_grand_totals: 1 } => ["column_grand_totals: takes true or false, got 1"], { indent: "x", created_version: 256 } => ["indent: takes an Integer in 0..4294967295, got \"x\"", "created_version: takes an Integer in 0..255, got 256"],
       { pivot_table_style: { name: "S", show_column_stripes: 0 } } => ["pivot_table_style show_column_stripes: takes true or false, got 0"],
       { data: { number_format_id: "x", base_field: 1.5 } } => ["data_fields number_format_id: takes an Integer in 0..4294967295, got \"x\"", "data_fields base_field: takes an Integer in -2147483648..2147483647, got 1.5"],
-      { data: { show_data_as: :bogus } } => ["data_fields show_data_as: takes one of normal, difference, percent, percentDiff, runTotal, percentOfRow, percentOfCol, percentOfTotal, index, got :bogus"],
+      { data: { show_data_as: :bogus } } => ["data_fields show_data_as: takes one of :normal, :difference, :percent, :percent_difference, :run_total, :percent_of_row, :percent_of_column, :percent_of_total, :index, got :bogus"],
       { items: { 0 => [1], "a" => [1] } } => ['items: takes the 0-based index of a field for each list, got "a"']
     }.each { |options, messages| assert_equal(messages.map { |message| "pivot_table #{message}#{ending}" }, warned.call(**options)) }
     { cache_id: 3, sheet: "S" }.each { |key, value| assert_equal(["keyword :#{key} for pivot_table is not written to the file. It will be rejected in version 0.4.0."], warned.call(key => value)) }
     [{}, { cache_id: nil, sheet: nil }, { items: { 0 => [1] }, column_grand_totals: false, indent: 0, created_version: 255, pivot_table_style: { name: "S" } }, { pivot_table_style: "S" },
-     { data: { show_data_as: :percentOfTotal, base_field: -1 } }, { data: { show_data_as: "index" } }].each { |options| assert_equal([], warned.call(**options)) }
+     { data: { show_data_as: :percent_of_total, base_field: -1 } }, { data: { show_data_as: :index } }].each { |options| assert_equal([], warned.call(**options)) }
+    { "percentOfTotal" => :percent_of_total, percentDiff: :percent_difference, "index" => :index }.each do |token, symbol|
+      assert_equal(["pivot_table data_fields show_data_as: #{token.inspect} is deprecated; use #{symbol.inspect}. It will be rejected in version 0.4.0."], warned.call(data: { show_data_as: token }))
+    end
   end
 
   test "pivot_axes gives two or more data fields a place among the columns or the rows" do

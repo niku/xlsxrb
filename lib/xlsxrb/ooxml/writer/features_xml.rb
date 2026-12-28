@@ -143,7 +143,7 @@ module Xlsxrb
                                     name: df[:name] || "",
                                     fld: (df[:field].nil? ? df[:fld] : df[:field]) || "",
                                     subtotal: Elements::Enums.to_xml(:data_consolidate_function, df[:subtotal] || :sum),
-                                    showDataAs: df[:show_data_as],
+                                    showDataAs: Elements::Enums.to_xml(:show_data_as, df[:show_data_as]),
                                     baseField: df[:base_field],
                                     baseItem: df[:base_item],
                                     numFmtId: df[:num_fmt_id]

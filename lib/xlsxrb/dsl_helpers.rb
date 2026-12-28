@@ -6004,10 +6004,8 @@ module Xlsxrb
       data_fields: { **pivot_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :num_fmt_id, :base_item), base_field: (-2_147_483_648..2_147_483_647) }.freeze,
       pivot_table_style: pivot_typed.call(:boolean, :show_row_headers, :show_col_headers, :show_row_stripes, :show_col_stripes, :show_last_column)
     }.freeze
-    # The values of +show_data_as:+ of a data field, as the file has them.
-    PIVOT_SHOW_DATA_AS = %w[normal difference percent percentDiff runTotal percentOfRow percentOfCol percentOfTotal index].freeze
     PIVOT_KEYWORD_NAMES = [PIVOT_TABLE_KEYWORDS, PIVOT_TABLE_STYLE_KEYWORDS, PIVOT_DATA_FIELD_KEYWORDS].reduce({}) { |names, changes| names.merge(changes.fetch(:renames).invert) }.freeze
-    private_constant :PIVOT_TABLE_SHAPES, :PIVOT_VALUE_TYPES, :PIVOT_SHOW_DATA_AS, :PIVOT_KEYWORD_NAMES
+    private_constant :PIVOT_TABLE_SHAPES, :PIVOT_VALUE_TYPES, :PIVOT_KEYWORD_NAMES
 
     # Raises for an option of a pivot table that is not of the kind the writer reads.
     #
@@ -6026,7 +6024,8 @@ module Xlsxrb
     end
 
     # Warns for each number and flag of a pivot table that is given as a value of another type, for
-    # a +show_data_as:+ that the file format does not have, and for items that belong to no field.
+    # a +show_data_as:+ that is not the Symbol of a value the file format has, and for items that
+    # belong to no field.
     #
     # @param pivot_table [Hash{Symbol => Object}] A pivot table as {normalize_pivot_table_options} returns it.
     # @return [void]
@@ -6037,12 +6036,29 @@ module Xlsxrb
       warn_pivot_part_values(:pivot_table_style, pivot_table[:pivot_table_style] || {}, "pivot_table pivot_table_style")
       pivot_table.fetch(:data_fields).each do |field|
         warn_pivot_part_values(:data_fields, field, "pivot_table data_fields")
-        shown = field[:show_data_as]
-        warn_value("pivot_table data_fields show_data_as", "one of #{PIVOT_SHOW_DATA_AS.join(", ")}", shown) unless shown.nil? || PIVOT_SHOW_DATA_AS.include?(shown.to_s)
+        warn_show_data_as(field[:show_data_as])
       end
       %i[cache_id sheet].each { |key| warn_unwritten_keyword(key, nil, "pivot_table") if pivot_table[key] }
       field, = pivot_table.fetch(:items)&.keys&.grep_v(Integer)
       warn_value("pivot_table items", "the 0-based index of a field for each list", field) if field
+    end
+
+    # Warns for a +show_data_as:+ of a data field that 0.4.0 rejects: an OOXML token given in place
+    # of the canonical Symbol, and a value that the file format does not have.
+    #
+    # @api private
+    #: (untyped shown) -> void
+    def self.warn_show_data_as(shown)
+      return if shown.nil?
+
+      option = "pivot_table data_fields show_data_as"
+      symbols = Elements::Enums.symbols_for(:show_data_as)
+      canonical = Elements::Enums.from_xml(:show_data_as, shown)
+      if !symbols.include?(canonical)
+        warn_value(option, "one of #{symbols.map(&:inspect).join(", ")}", shown)
+      elsif !canonical.equal?(shown)
+        Deprecation.warn("#{option}: #{shown.inspect} is deprecated; use #{canonical.inspect}. It will be rejected in version 0.4.0.", uplevel: nil)
+      end
     end
 
     # Warns for each value of a pivot table, or of a part of it, that is not of the type PIVOT_VALUE_TYPES gives.

@@ -3094,7 +3094,8 @@ module Xlsxrb
       # How the field is summarized (`:sum`, `:count`, `:average`, etc.), or nil.
       attr_reader subtotal: (Symbol | String)?
 
-      # How the value is shown (`showDataAs`), or nil.
+      # How the value is shown (`showDataAs`), or nil: the Symbol that was given, and the value of the
+      # file for a workbook that was read ("percentOfTotal"), which 0.4.0 reads as its Symbol.
       attr_reader show_data_as: (String | Symbol)?
 
       # 0-based index of the base field of a calculation (`baseField`), or nil.
@@ -3106,7 +3107,7 @@ module Xlsxrb
       # @param name [String, nil] Name shown for the data field.
       # @param field [Integer, nil] 0-based index of the field of the source.
       # @param subtotal [Symbol, String, nil] How the field is summarized; an OOXML name such as "countNums" becomes its Symbol.
-      # @param show_data_as [String, Symbol, nil] How the value is shown.
+      # @param show_data_as [Symbol, String, nil] How the value is shown (`:percent_of_total`, `:run_total`, etc.).
       # @param base_field [Integer, nil] 0-based index of the base field of a calculation.
       # @param base_item [Integer, nil] Index of the base item of a calculation.
       # @param num_fmt_id [Integer, nil] Number format id of the values.

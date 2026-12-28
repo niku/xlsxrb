@@ -3504,6 +3504,36 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([false, true], read.map { |comment| comment.to_h.key?(:resolved) })
   end
 
+  test "show_data_as of a pivot table takes a Symbol for each value of the file format, and a token as before" do
+    symbols = {
+      normal: "normal", difference: "difference", percent: "percent", percent_difference: "percentDiff", run_total: "runTotal",
+      percent_of_row: "percentOfRow", percent_of_column: "percentOfCol", percent_of_total: "percentOfTotal", index: "index"
+    }
+    written = lambda do |form, value|
+      sheets = lambda do |w|
+        w.sheet("S") do |s|
+          [%w[R V], ["a", 1]].each { |row| s.row(row) }
+          s.pivot_table("S!A1:B2", field_names: %w[R V], row_fields: ["R"], data_fields: [{ field: "V", show_data_as: value }], destination: "D1")
+        end
+      end
+      io = StringIO.new("".b)
+      form == :build ? Xlsxrb.write(io, Xlsxrb.build(&sheets)) : Xlsxrb.write(io, &sheets)
+      io.string
+    end
+    shown = ->(bytes) { zip_entry(bytes, "xl/pivotTables/pivotTable1.xml")[/showDataAs="(\w+)"/, 1] }
+    %i[build stream].each do |form|
+      symbols.each do |symbol, token|
+        bytes = nil
+        assert_equal("", capture_warnings { bytes = written.call(form, symbol) })
+        assert_equal(token, shown.call(bytes))
+        again = nil
+        assert_equal("", capture_warnings { again = Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes))) })
+        assert_equal(token, shown.call(again))
+      end
+      capture_warnings { assert_equal("runTotal", shown.call(written.call(form, "runTotal"))) }
+    end
+  end
+
   def one_sheet_with_chart
     lambda do |w|
       w.sheet("S") do |s|
