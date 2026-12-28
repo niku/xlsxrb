@@ -1795,6 +1795,29 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a page setup given to Worksheet#with sets the scaling that Excel uses" do
+    page_setup = Xlsxrb::Elements::PageSetup
+    scaled = Xlsxrb.build { |w| w.sheet("S") { |s| s.page_setup(scale: 50) } }
+    fitted = Xlsxrb.build { |w| w.sheet("S") { |s| s.page_setup(fit_to_width: 1) } }
+    [scaled, fitted].flat_map { |book| [book, Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))] }.each do |book|
+      sheet = book.sheet(0)
+      before = sheet.fit_to_page?
+      after = ->(**changes) { sheet.with(**changes).fit_to_page? }
+      assert_true(after.call(page_setup: sheet.page_setup.with(fit_to_width: 2)))
+      assert_true(after.call(page_setup: sheet.page_setup.with(fit_to_height: 0)))
+      assert_true(after.call(page_setup: { scale: 80, fit_to_height: 3 }))
+      assert_false(after.call(page_setup: sheet.page_setup.with(scale: 70)))
+      assert_equal(before, after.call(page_setup: sheet.page_setup.with(orientation: :landscape)))
+      assert_equal(before, after.call(page_setup: nil))
+      assert_equal(before, after.call(page_setup: page_setup.new(scale: 70, fit_to_width: 3), sheet_properties: sheet.sheet_properties))
+      assert_same(sheet.sheet_properties, sheet.with(page_setup: sheet.page_setup).sheet_properties)
+    end
+    bare = Xlsxrb::Elements::Worksheet.new(name: "S")
+    assert_true(bare.with(page_setup: { fit_to_width: 1 }).fit_to_page?)
+    assert_false(bare.with(page_setup: { scale: 50 }).fit_to_page?)
+    assert_equal("FF0000", scaled.sheet(0).with(sheet_properties: { tab_color: "FF0000" }).with(page_setup: { fit_to_width: 1 }).sheet_properties.tab_color.rgb[-6..])
+  end
+
   test "print titles take the forms in which a spreadsheet shows a range of rows or columns" do
     formulas = lambda do |titles|
       build = lambda do |w|

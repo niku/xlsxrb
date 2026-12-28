@@ -731,6 +731,8 @@ module Xlsxrb
 
       # Returns a new Worksheet with attributes replaced (Data-like behavior).
       # A new name or new rows are validated again unless +errors:+ is given.
+      # A page setup with a new number of pages or a new scale sets +fit_to_page+ of the sheet properties
+      # to the one that is new, unless +sheet_properties:+ is given.
       #
       # @param changes [Hash]
       # @return [Worksheet]
@@ -748,8 +750,24 @@ module Xlsxrb
         current.delete(:selection) if current.key?(:selections) || changes.key?(:selections)
         current[:errors] = nil if changes.key?(:name) || changes.key?(:rows)
         # A key that is not an attribute reaches the constructor, which raises ArgumentError for it.
-        self.class.new(**current, **changes)
+        self.class.new(**current, **scaled_by_page_setup(changes))
       end
+
+      # Returns +changes+ with the sheet properties that make Excel use the scaling of a new page
+      # setup. It uses the number of pages with +fit_to_page+ and the scale without it, and a new
+      # value for one of them had no effect where the sheet uses the other.
+      #: (Hash[Symbol, untyped] changes) -> Hash[Symbol, untyped]
+      def scaled_by_page_setup(changes)
+        return changes if changes[:page_setup].nil? || changes.key?(:sheet_properties)
+
+        setup = self.class.element(PageSetup, changes[:page_setup])
+        changed = %i[fit_to_width fit_to_height scale].reject { |name| [nil, page_setup&.public_send(name)].include?(setup.public_send(name)) }
+        fit = changed.intersect?(%i[fit_to_width fit_to_height])
+        return changes if changed.empty? || fit == fit_to_page?
+
+        { **changes, page_setup: setup, sheet_properties: sheet_properties.with(fit_to_page: fit) }
+      end
+      private :scaled_by_page_setup
 
       # The name that version 0.4.0 gives the calculation properties, with the attribute that holds them.
       RENAMED_ATTRIBUTES = { sheet_calculation_properties: :sheet_calc_properties }.freeze
