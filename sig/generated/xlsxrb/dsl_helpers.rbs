@@ -2455,6 +2455,13 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] chart) -> void
     def self.warn_unused_chart_keywords: (Hash[Symbol, untyped] chart) -> void
 
+    # Returns +chart+ and +series+ without the options that the file has no place for in series of
+    # +type+. A chart of more than one type has each of its options where the type takes it.
+    #
+    # @api private
+    # : (Symbol type, Hash[Symbol, untyped] chart, Hash[Symbol, untyped] series) -> [Hash[Symbol, untyped], Hash[Symbol, untyped]]
+    def self.chart_options_of_type: (Symbol type, Hash[Symbol, untyped] chart, Hash[Symbol, untyped] series) -> [ Hash[Symbol, untyped], Hash[Symbol, untyped] ]
+
     # Warns for the value axis of a chart that none of its series with axes, at least one, is drawn on.
     #
     # @api private
@@ -3035,11 +3042,13 @@ module Xlsxrb
 
     CHART_VALUE_TYPES: untyped
 
-    # The types without axes, the keywords that a chart has in the file for a series of these types
-    # only, and the keywords of a date axis only. A column chart counts as a bar chart.
+    # The types without axes, the keywords that a chart and a series have in the file for a series of
+    # these types only, and the keywords of a date axis only. A column chart counts as a bar chart.
     CHART_SLICES: untyped
 
     CHART_TYPE_KEYWORDS: untyped
+
+    CHART_SERIES_TYPE_KEYWORDS: untyped
 
     CHART_DATE_KEYWORDS: untyped
 

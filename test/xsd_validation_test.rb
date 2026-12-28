@@ -341,6 +341,42 @@ class XsdValidationTest < Test::Unit::TestCase
   end
 
   # Combo chart with primary and secondary value axes validation
+  def test_every_chart_type_has_only_the_options_of_its_type
+    tmp = Tempfile.new(["xsd_chart_options", ".xlsx"])
+    options = {
+      grouping: :stacked, bar_direction: :bar, vary_colors: true, wireframe: true, band_formats: [{ index: 0 }], gap_width: 50, gap_depth: 60, overlap: 10,
+      bar_shape: :cone, bubble_3d: true, bubble_scale: 50, show_negative_bubbles: true, size_represents: :area, of_pie_type: :bar, split_type: :pos, split_position: 1,
+      custom_split: [1], second_pie_size: 70, first_slice_angle: 30, hole_size: 40, series_lines: true, drop_lines: true, high_low_lines: true, up_down_bars: true,
+      marker: true, smooth: true, scatter_style: :line, radar_style: :filled, data_labels: { show_value: true }
+    }
+    series = {
+      categories: "S!$A$2:$A$4", values: "S!$B$2:$B$4", marker: { symbol: :circle }, data_points: [{ index: 0, fill: { color: "FF0000" } }], trendlines: [{ type: :linear }],
+      error_bars: { bar_type: :both, value_type: :fixed_value, value: 1 }, smooth: true, invert_if_negative: true, shape: :box, explosion: 5, bubble_size_ref: "S!$B$2:$B$4"
+    }
+    types = Xlsxrb::Ooxml::Writer::CHART_TYPE_MAP.keys - %i[combo]
+    define = lambda do |w|
+      w.sheet("S") do |s|
+        [%w[C V], ["A", 1], ["B", 2], ["C", 3]].each { |row| s.row(row) }
+        types.each { |type| s.chart(type, series: [series] * 3, **options) }
+        s.chart(:combo, series: [{ **series, type: :column }, { **series, type: :line }], **options)
+      end
+    end
+    parts = {
+      "c:dropLines" => %i[line area line3d area3d stock combo], "c:wireframe" => %i[surface surface3d], "c:firstSliceAng" => %i[pie doughnut], "c:overlap" => %i[bar column combo],
+      "c:gapDepth" => %i[bar3d line3d area3d], "c:bubbleScale" => %i[bubble], "c:custSplit" => %i[of_pie], "c:upDownBars" => %i[line stock combo],
+      "c:trendline" => %i[bar line area scatter bar3d line3d area3d stock bubble combo column], "c:explosion" => %i[pie doughnut pie3d of_pie], "c:bubbleSize" => %i[bubble]
+    }
+    [-> { Xlsxrb.write(tmp.path, Xlsxrb.build(strict_excel_mode: false, &define)) }, -> { Xlsxrb.write(tmp.path, strict_excel_mode: false, &define) }].each do |write|
+      assert_match(/keyword :hole_size for chart with series of type :bar is not written.*keyword :smooth for chart series of type :bar is not written/m, capture_warnings(&write))
+      validate_xlsx_file(tmp.path)
+      charts = Xlsxrb::Ooxml::ZipReader.open(tmp.path) { |zip| [*types, :combo].each_with_index.to_h { |type, index| [type, zip.read_entry("xl/charts/chart#{index + 1}.xml")] } }
+      parts.each { |tag, having| assert_equal(having.sort, charts.select { |_type, xml| xml.include?("<#{tag}") }.keys.sort, tag) }
+      assert_equal([1, 2], ["c:dropLines", "c:trendline"].map { |tag| charts.fetch(:combo).scan(%r{<#{tag}[>/]}).size })
+    end
+  ensure
+    tmp&.close!
+  end
+
   def test_combo_chart_with_secondary_axis_xsd_validation
     tmp = Tempfile.new(["xsd_combo_chart", ".xlsx"])
     begin

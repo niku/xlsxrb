@@ -3573,6 +3573,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a 3-D chart shows the series axis that it is given, and keeps it when it is loaded and written" do
+    axis = lambda do |bytes|
+      zip_entry(bytes, "xl/charts/chart1.xml").then { |xml| [xml[%r{<c:serAx>.*?<c:delete val="(\d)"/>.*</c:serAx>}, 1], xml[/3DChart>.*3DChart>/].scan("<c:axId ").size] }
+    end
+    {
+      [:line3d, {}] => ["1", 3], [:line3d, { series_axis: {} }] => ["0", 3], [:line3d, { series_axis: { delete: true } }] => ["1", 3], [:bar3d, {}] => [nil, 2],
+      [:bar3d, { grouping: :standard, series_axis: { tick_label_position: :low } }] => ["0", 3], [:area3d, { series_axis: {} }] => ["0", 3]
+    }.each do |(type, options), expected|
+      define = one_sheet_with_chart { |s| s.chart(type, series: [{ values: "S!$B$1:$C$1" }], **options) }
+      warnings = capture_warnings do
+        [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each do |bytes|
+          assert_equal(expected, axis.call(bytes), [type, options].inspect)
+          assert_equal(expected, axis.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))), [type, options].inspect)
+        end
+      end
+      assert_equal("", warnings)
+    end
+  end
+
   def one_sheet_with_chart
     lambda do |w|
       w.sheet("S") do |s|
@@ -3605,8 +3624,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       built = Xlsxrb.build(strict_excel_mode: false, &definition.call(new_names))
       written = [Xlsxrb.write(built), Xlsxrb.write(strict_excel_mode: false, &definition.call(new_names))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
     end
-    assert_equal(["series_axis for chart with series of type :bar"] * 2, unused.scan(/DEPRECATION\] keyword :(.*) is not written/).flatten)
-    assert_equal(2, unused.lines.size)
+    keywords = %w[series_axis band_formats show_negative_bubbles split_position custom_split high_low_lines]
+    assert_equal(keywords.map { |keyword| "#{keyword} for chart with series of type :bar" } * 2, unused.scan(/DEPRECATION\] keyword :(.*) is not written/).flatten)
+    assert_equal(keywords.size * 2, unused.lines.size)
     warnings = capture_warnings do
       built_from_old = Xlsxrb.build(&definition.call(old_names))
       assert_equal(built_from_old.sheet(0).charts.first.to_h, built.sheet(0).charts.first.to_h)

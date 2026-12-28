@@ -4395,9 +4395,12 @@ module Xlsxrb
       series = chart[:series] || []
       types = chart_series_types(chart)
       CHART_TYPE_KEYWORDS.each do |key, uses|
-        warn_unwritten_keyword(key, nil, "chart with series of type #{types.uniq.map(&:inspect).join(", ")}") unless chart[key].nil? || types.intersect?(uses)
+        warn_unwritten_keyword(chart_part_name(key), nil, "chart with series of type #{types.uniq.map(&:inspect).join(", ")}") unless chart[key].nil? || types.intersect?(uses)
       end
-      series.zip(types) { |item, type| warn_unwritten_keyword(:secondary_axis, nil, "chart series of type #{type.inspect}") if item[:secondary_axis] && CHART_SLICES.include?(type) }
+      series.zip(types) do |item, type|
+        unused = CHART_SERIES_TYPE_KEYWORDS.filter_map { |key, uses| (key[/\A(?:marker(?=_)|error_bars)/] || chart_part_name(key)).to_sym if item[key] && !uses.include?(type) }
+        unused.uniq.each { |key| warn_unwritten_keyword(key, nil, "chart series of type #{type.inspect}") }
+      end
       with_axes = (series.empty? ? [{}] : series).zip(types).reject { |_, type| CHART_SLICES.include?(type) }.map(&:first)
       warn_unused_value_axis(chart, with_axes) unless with_axes.empty?
       each_chart_part(:chart, chart, "chart") do |kind, part, context|
@@ -4410,6 +4413,18 @@ module Xlsxrb
 
         CHART_CATEGORY_KEYWORDS.each { |key| warn_unwritten_keyword(chart_part_name(key), nil, "#{context} with series of type #{types.uniq.map(&:inspect).join(", ")}") unless part[key].nil? }
       end
+    end
+
+    # Returns +chart+ and +series+ without the options that the file has no place for in series of
+    # +type+. A chart of more than one type has each of its options where the type takes it.
+    #
+    # @api private
+    #: (Symbol type, Hash[Symbol, untyped] chart, Hash[Symbol, untyped] series) -> [Hash[Symbol, untyped], Hash[Symbol, untyped]]
+    def self.chart_options_of_type(type, chart, series)
+      [
+        chart.select { |key, _value| CHART_TYPE_KEYWORDS.fetch(key, [type]).include?(type) },
+        series.select { |key, _value| CHART_SERIES_TYPE_KEYWORDS.fetch(key, [type]).include?(type) }
+      ]
     end
 
     # Warns for the value axis of a chart that none of its series with axes, at least one, is drawn on.
@@ -5740,13 +5755,31 @@ module Xlsxrb
       print_margins: chart_typed.call(:number, :l, :r, :t, :b, :header, :footer),
       print_setup: chart_typed.call(chart_index, :paper_size, :first_page_number, :horizontal_dpi, :vertical_dpi, :copies)
     }.each_value(&:freeze).freeze
-    # The types without axes, the keywords that a chart has in the file for a series of these types
-    # only, and the keywords of a date axis only. A column chart counts as a bar chart.
+    # The types without axes, the keywords that a chart and a series have in the file for a series of
+    # these types only, and the keywords of a date axis only. A column chart counts as a bar chart.
     CHART_SLICES = %i[pie pie3d doughnut of_pie].freeze
+    chart_surfaces = %i[surface surface3d].freeze
     chart_with_axes = %i[bar line area scatter radar bar3d line3d area3d surface surface3d stock bubble].freeze
     CHART_TYPE_KEYWORDS = {
       category_axis: chart_with_axes, value_axis: chart_with_axes, secondary_value_axis: chart_with_axes,
-      series_axis: %i[surface surface3d].freeze, bubble_3d: %i[bubble].freeze
+      series_axis: [*chart_surfaces, :bar3d, :line3d, :area3d].freeze, **chart_typed.call(chart_surfaces, :wireframe, :band_fmts),
+      **chart_typed.call(%i[bubble].freeze, :bubble_3d, :bubble_scale, :show_neg_bubbles, :size_represents),
+      **chart_typed.call(%i[of_pie].freeze, :of_pie_type, :split_type, :split_pos, :cust_split, :second_pie_size),
+      **chart_typed.call(%i[line stock].freeze, :hi_low_lines, :up_down_bars), **chart_typed.call(%i[line].freeze, :marker, :smooth),
+      grouping: %i[bar line area bar3d line3d area3d].freeze, vary_colors: (chart_with_axes - chart_surfaces - %i[stock]).concat(CHART_SLICES).freeze,
+      data_labels: (chart_with_axes - chart_surfaces).concat(CHART_SLICES).freeze, drop_lines: %i[line line3d stock area area3d].freeze,
+      bar_dir: %i[bar bar3d].freeze, gap_width: %i[bar bar3d of_pie].freeze, gap_depth: %i[bar3d line3d area3d].freeze, overlap: %i[bar].freeze,
+      ser_lines: %i[bar of_pie].freeze, bar_shape: %i[bar3d].freeze, scatter_style: %i[scatter].freeze, radar_style: %i[radar].freeze,
+      first_slice_ang: %i[pie doughnut].freeze, hole_size: %i[doughnut].freeze
+    }.freeze
+    chart_lines = %i[line line3d stock].freeze
+    chart_with_trends = %i[bar line area scatter bar3d line3d area3d stock bubble].freeze
+    CHART_SERIES_TYPE_KEYWORDS = {
+      secondary_axis: chart_with_axes, data_labels: CHART_TYPE_KEYWORDS.fetch(:data_labels), data_points: CHART_TYPE_KEYWORDS.fetch(:data_labels),
+      **chart_typed.call(chart_with_trends, :trendline, :trendlines, :error_bars, :error_bars_list),
+      **chart_typed.call([*chart_lines, :scatter, :radar].freeze, *CHART_MARKER_NAMES.values),
+      smooth: [*chart_lines, :scatter].freeze, invert_if_negative: %i[bar bar3d bubble].freeze, shape: %i[bar bar3d].freeze,
+      explosion: CHART_SLICES, bubble_size_ref: %i[bubble].freeze
     }.freeze
     CHART_DATE_KEYWORDS = %i[base_time_unit major_time_unit minor_time_unit major_unit minor_unit].freeze
     # The types whose horizontal axis is a value axis, the keywords of an axis that it takes and a
@@ -5765,7 +5798,7 @@ module Xlsxrb
     end
     CHART_KEYWORD_NAMES = chart_renames.call(CHART_KEYWORDS).freeze
     private_constant :CHART_PARTS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES, :CHART_HASHES, :CHART_LISTS, :CHART_KEYWORD_NAMES,
-                     :CHART_SWITCHES, :CHART_SETTINGS, :CHART_VALUE_TYPES, :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS, :CHART_XY_TYPES, :CHART_UNIT_KEYWORDS, :CHART_CATEGORY_KEYWORDS
+                     :CHART_SWITCHES, :CHART_SETTINGS, :CHART_VALUE_TYPES, :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_SERIES_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS, :CHART_XY_TYPES, :CHART_UNIT_KEYWORDS, :CHART_CATEGORY_KEYWORDS
 
     # Extensions accepted for a detected format besides its own name.
     IMAGE_EXTENSION_ALIASES = { "jpg" => ["jpeg"].freeze, "tiff" => ["tif"].freeze }.freeze

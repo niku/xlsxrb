@@ -6938,14 +6938,21 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       deprecations { helpers.warn_unused_chart_keywords({ type: type, series: [{ values: "S!A1" }], **options }) }.map { |message| message[/\Akeyword :(.*) is not written to the file\. It will be rejected in version 0\.4\.0\.\z/, 1] }
     end
     all = { category_axis: {}, value_axis: { min: 1 }, secondary_value_axis: false, series_axis: {}, bubble_3d: false }
-    dropped = { %i[pie pie3d doughnut of_pie] => all.keys, %i[surface surface3d] => [:bubble_3d], %i[bubble] => [:series_axis],
-                %i[column bar line area scatter radar stock bar3d line3d area3d combo] => %i[series_axis bubble_3d] }
+    dropped = { %i[pie pie3d doughnut of_pie] => all.keys, %i[surface surface3d] => [:bubble_3d], %i[bubble] => [:series_axis], %i[bar3d line3d area3d] => [:bubble_3d],
+                %i[column bar line area scatter radar stock combo] => %i[series_axis bubble_3d] }
     dropped.each do |types, keys|
       types.each do |type|
         shown = { column: :bar, combo: :bar }.fetch(type, type)
         assert_equal(keys.map { |key| "#{key} for chart with series of type #{shown.inspect}" }, unused.call(type, **all))
       end
     end
+    line_only = { hi_low_lines: true, drop_lines: true, marker: true }
+    assert_equal([], unused.call(:line, **line_only))
+    assert_equal(["high_low_lines for chart with series of type :area", "marker for chart with series of type :area"], unused.call(:area, **line_only).sort)
+    assert_equal([], unused.call(:combo, series: [{ type: :column }, { type: :line }], overlap: 5, **line_only))
+    marked = { marker_symbol: :circle, marker_size: 5, smooth: true, trendline: {}, error_bars_list: nil, invert_if_negative: false }
+    assert_equal([], unused.call(:scatter, series: [marked]))
+    assert_equal(%w[error_bars marker smooth].map { |key| "#{key} for chart series of type :pie" }, unused.call(:pie, series: [{ **marked, trendline: nil, error_bars_list: [{}] }]).sort)
     assert_equal([], unused.call(:pie, value_axis: nil, title: "T"))
     assert_equal([], unused.call(:pie, value_axis: {}, series: [{}, { type: :line }]))
     assert_equal(["value_axis for chart with series of type :doughnut"], unused.call(:doughnut, value_axis: {}, series: []))
@@ -6954,6 +6961,13 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_nothing_raised { helpers.warn_unused_chart_keywords({ value_axis: {} }) }
     second = { secondary_axis: true }
     assert_equal(["secondary_axis for chart series of type :pie"], unused.call(:combo, series: [{ **second, type: :line }, { **second, type: :pie }, { secondary_axis: false, type: :pie }]))
+  end
+
+  test "chart_options_of_type keeps the options that a series of the type takes" do
+    chart = { title: "T", overlap: 5, drop_lines: nil, marker: false }
+    series = { values: "S!A1", smooth: false, shape: :box }
+    assert_equal([{ title: "T", overlap: 5 }, { values: "S!A1", shape: :box }], helpers.chart_options_of_type(:bar, chart, series))
+    assert_equal([{ title: "T", drop_lines: nil, marker: false }, { values: "S!A1", smooth: false }], helpers.chart_options_of_type(:line, chart, series))
   end
 
   test "warn_unused_chart_keywords warns for a value axis that no series is drawn on" do

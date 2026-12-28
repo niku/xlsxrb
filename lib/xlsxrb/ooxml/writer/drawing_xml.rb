@@ -1352,7 +1352,9 @@ module Xlsxrb
           g_type = grp[:type]
           g_val_ax = grp[:val_ax_id]
           g_no_axes = NO_AXIS_CHARTS.include?(g_type)
+          type = CHART_TYPE_MAP.key(g_type)
           grouping = grp[:series].filter_map { |ser, _| ser[:grouping] }.first || chart[:grouping]
+          chart, = DslHelpers.chart_options_of_type(type, chart, {})
 
           xml.tag("c:#{g_type}") do
             xml.empty_tag("c:ofPieType", { val: Elements::Enums.to_xml(:chart_of_pie_type, chart[:of_pie_type]) || "pie" }) if g_type == "ofPieChart"
@@ -1379,6 +1381,7 @@ module Xlsxrb
               end
             end
             xml.empty_tag("c:secondPieSize", { val: chart[:second_pie_size] }) if chart[:second_pie_size]
+            write_line_sp_tag(xml, "c:dropLines", chart[:drop_lines]) if chart[:drop_lines]
             xml.empty_tag("c:gapDepth", { val: chart[:gap_depth] }) if chart[:gap_depth]
             xml.empty_tag("c:overlap", { val: chart[:overlap] }) if chart[:overlap]
             xml.empty_tag("c:shape", { val: Elements::Enums.to_xml(:chart_bar_shape, chart[:bar_shape]) }) if chart[:bar_shape]
@@ -1391,7 +1394,6 @@ module Xlsxrb
             xml.empty_tag("c:firstSliceAng", { val: first_slice_ang }) if first_slice_ang
             xml.empty_tag("c:holeSize", { val: hole_size }) if hole_size
             write_line_sp_tag(xml, "c:serLines", chart[:ser_lines]) if chart[:ser_lines]
-            write_line_sp_tag(xml, "c:dropLines", chart[:drop_lines]) if chart[:drop_lines]
             write_line_sp_tag(xml, "c:hiLowLines", chart[:hi_low_lines]) if chart[:hi_low_lines]
             write_up_down_bars_xml(xml, chart[:up_down_bars]) if chart[:up_down_bars]
             xml.empty_tag("c:marker", { val: chart[:marker] ? 1 : 0 }) unless chart[:marker].nil?
@@ -1399,7 +1401,7 @@ module Xlsxrb
             unless g_no_axes
               xml.empty_tag("c:axId", { val: grp[:cat_ax_id] })
               xml.empty_tag("c:axId", { val: g_val_ax })
-              xml.empty_tag("c:axId", { val: 3 }) if THREE_AXIS_CHARTS.include?(g_type)
+              xml.empty_tag("c:axId", { val: 3 }) if series_axis?(g_type, chart)
             end
           end
         end
@@ -1435,6 +1437,7 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped ser, ::Integer idx, ::String g_type, untyped chart) -> void
         def write_chart_series_xml(xml, ser, idx, g_type, chart)
+          _, ser = DslHelpers.chart_options_of_type(CHART_TYPE_MAP.key(g_type), {}, ser)
           ser_order = ser[:order] || idx
           xml.tag("c:ser") do
             xml.empty_tag("c:idx", { val: idx })
@@ -1735,12 +1738,15 @@ module Xlsxrb
           write_val_ax_xml(xml, ax_id: 3, prefix: :sec_val_axis, chart: chart, default_pos: "r", default_crosses: "max", cross_ax_id: secondary.empty? ? 1 : 4) if value_axes.include?(3)
           write_secondary_horizontal_axis_xml(xml, secondary, chart) unless secondary.empty?
 
-          return unless groups.any? { |g| THREE_AXIS_CHARTS.include?(g[:type]) }
+          with_series = groups.select { |group| series_axis?(group[:type], chart) }
+          return if with_series.empty?
 
+          # The axis that only the schema asks for is hidden.
+          hidden = chart.fetch(:ser_axis_delete) { !chart[:series_axis] && with_series.all? { |group| group[:type] == "line3DChart" } }
           xml.tag("c:serAx") do
             xml.empty_tag("c:axId", { val: 3 })
             xml.tag("c:scaling") { xml.empty_tag("c:orientation", { val: Elements::Enums.to_xml(:chart_axis_orientation, chart[:ser_axis_orientation]) || "minMax" }) }
-            xml.empty_tag("c:delete", { val: chart[:ser_axis_delete] ? 1 : 0 })
+            xml.empty_tag("c:delete", { val: hidden ? 1 : 0 })
             xml.empty_tag("c:axPos", { val: Elements::Enums.to_xml(:chart_axis_position, chart[:ser_axis_pos]) || "b" })
             xml.empty_tag("c:majorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:ser_axis_major_tick_mark]) }) if chart[:ser_axis_major_tick_mark]
             xml.empty_tag("c:minorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:ser_axis_minor_tick_mark]) }) if chart[:ser_axis_minor_tick_mark]
@@ -1749,6 +1755,13 @@ module Xlsxrb
             xml.empty_tag("c:tickLblSkip", { val: chart[:ser_axis_tick_lbl_skip] }) if chart[:ser_axis_tick_lbl_skip]
             xml.empty_tag("c:tickMarkSkip", { val: chart[:ser_axis_tick_mark_skip] }) if chart[:ser_axis_tick_mark_skip]
           end
+        end
+
+        # Returns whether a group of the type has a series axis: the schema asks for one, or the
+        # type can have one and the chart gives its settings.
+        # : (::String type, untyped chart) -> bool
+        def series_axis?(type, chart)
+          THREE_AXIS_CHARTS.include?(type) || (DEPTH_AXIS_CHARTS.include?(type) && chart.any? { |key, value| value && key.start_with?("ser_axis_", "series_axis") })
         end
 
         # Returns whether the horizontal axis of the groups is a value axis.

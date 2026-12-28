@@ -2269,9 +2269,11 @@ module Xlsxrb
       # The charts of points with two numbers. Their horizontal axis is a value axis too: Excel does
       # not scale a category axis, and ignores its limits.
       XY_CHARTS = %w[scatterChart bubbleChart].freeze
-      # The charts that have a series axis. The schema lets a contour chart (surfaceChart) go without
-      # it, and Excel does not open such a file.
-      THREE_AXIS_CHARTS = %w[surfaceChart surface3DChart].freeze
+      # The charts that always have a series axis. The schema lets a contour chart (surfaceChart) go
+      # without it, and Excel does not open such a file.
+      THREE_AXIS_CHARTS = %w[surfaceChart surface3DChart line3DChart].freeze
+      # The charts that can have a series axis, which shows the series one behind the other.
+      DEPTH_AXIS_CHARTS = %w[bar3DChart area3DChart].freeze
       # The names of a series that refer to a cell, whether or not the workbook has the sheet they name: a
       # cell or a range with its sheet, a list of them in parentheses, and what Excel leaves of a reference
       # it lost.

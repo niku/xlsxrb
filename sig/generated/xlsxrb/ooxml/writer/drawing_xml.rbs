@@ -227,6 +227,11 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped chart, ::Array[untyped] groups) -> void
         def write_chart_axes_xml: (untyped xml, untyped chart, untyped groups) -> untyped
 
+        # Returns whether a group of the type has a series axis: the schema asks for one, or the
+        # type can have one and the chart gives its settings.
+        # : (::String type, untyped chart) -> bool
+        def series_axis?: (untyped type, untyped chart) -> untyped
+
         # Returns whether the horizontal axis of the groups is a value axis.
         # : (::Array[untyped] groups, untyped chart) -> bool
         def value_axis_across?: (untyped groups, untyped chart) -> untyped
