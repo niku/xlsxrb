@@ -458,9 +458,8 @@ class StreamRowTest < Test::Unit::TestCase
     assert_equal([4, nil, nil, 1, nil, nil], [-1, -2, -3, -4, -5, -16_384].map { |index| sparse_row[index]&.value })
     assert_equal([3, 2, 1, nil], [-1, -2, -3, -4].map { |index| dense_row[index]&.value })
     assert_nil(Xlsxrb::StreamRow.new(index: 0, xml_bytes: "".b, from: 0, to: 0, shared_strings: [])[-1])
-    # The ends of a range are not counted from the end.
-    { (-1..2) => "-1..2", (0..-1) => "0..-1" }.each do |range, shown|
-      assert_equal("Negative column index in Row#[] range: #{shown}", assert_raises(ArgumentError) { sparse_row[range] }.message)
+    { (-2..) => [nil, 4], (0..-1) => [1, nil, nil, 4], (..-4) => [1], (-1..2) => [], (-9..0) => [1] }.each do |range, values|
+      assert_equal(values, sparse_row[range].map { |cell| cell&.value }, range.inspect)
     end
   end
 

@@ -153,7 +153,8 @@ module Xlsxrb
     #   relative to one past the column index of the last cell of the row, so that +row[-1]+ is
     #   the last cell and +row[-2]+ is the cell of the column before it, or nil if the row has none
     #   there. An index that reaches before the first column returns nil.
-    # @raise [ArgumentError] If an end of a range is negative.
+    #   A negative end of a range counts from the end in the same way: +row[-2..]+ covers the last two
+    #   columns. A range is always given as an Array: one that begins before the first column begins at it.
     # @api public
     # : (Integer | String | Symbol col_index_or_range) -> Elements::Cell?
     # : (Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell?]

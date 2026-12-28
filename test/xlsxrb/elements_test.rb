@@ -4174,8 +4174,6 @@ class ElementsTest < Test::Unit::TestCase
     with_invalid = Xlsxrb::Elements::Row.new(index: 0, cells: [invalid, c0, c1])
     assert_equal([c1, c0, nil, nil], [-1, -2, -3, -4].map { |index| with_invalid[index] })
     assert_nil(Xlsxrb::Elements::Row.new(index: 0, cells: [invalid])[-1])
-    # The ends of a range are not counted from the end.
-    assert_equal("Negative column index in Row#[] range: -2..1", assert_raises(ArgumentError) { sparse_row[-2..1] }.message)
 
     assert_raise(ArgumentError) { Xlsxrb.parse_ref("not_a_ref") }
     assert_raise(ArgumentError) { Xlsxrb.parse_ref(nil) } unless defined?(RBS::Test)
@@ -5684,7 +5682,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ sqref: "A1", prompt: "x" }, Xlsxrb::Elements::DataValidation.new(sqref: "A1").with(prompt: "x").to_h)
   end
 
-  test "Row#[] with a Range gives one entry for each column it covers, nil where the row has no cell, and rejects negative indexes" do
+  test "Row#[] with a Range gives one entry for each column it covers, nil where the row has no cell, and counts negative ends from the end" do
     row = Xlsxrb::Elements::Row.new(index: 0, cells: [3, 0, 2].map { |c| Xlsxrb::Elements::Cell.new(row_index: 0, column_index: c, value: c) })
     warnings = capture_warnings do
       {
@@ -5693,7 +5691,12 @@ class ElementsTest < Test::Unit::TestCase
         (2..5) => [2, 3, nil, nil], (5..6) => [nil, nil],
         # A range without a beginning starts at the first column, and one without an end stops at the last cell.
         (..2) => [0, nil, 2], (...2) => [0, nil], (2..) => [2, 3], (1...) => [nil, 2, 3], (4..) => [], (nil..nil) => [0, nil, 2, 3],
-        ("A".."C") => [0, nil, 2], ("a"..."c") => [0, nil], (:B..:D) => [nil, 2, 3], ("C"..) => [2, 3], (.."B") => [0, nil]
+        ("A".."C") => [0, nil, 2], ("a"..."c") => [0, nil], (:B..:D) => [nil, 2, 3], ("C"..) => [2, 3], (.."B") => [0, nil],
+        # A negative end counts from one past the last cell, which is column 3 here.
+        (-2..) => [2, 3], (-1..) => [3], (0..-1) => [0, nil, 2, 3], (0...-1) => [0, nil, 2], (..-2) => [0, nil, 2], (1..-2) => [nil, 2], (-3..-2) => [nil, 2],
+        (-2...-1) => [2], (-2..5) => [2, 3, nil, nil], (-1..2) => [], (-1..-2) => [],
+        # What lies before the first column is left out.
+        (-4..) => [0, nil, 2, 3], (-6..) => [0, nil, 2, 3], (-6..1) => [0, nil], (-1_000_000_000_000..-3) => [0, nil], (0..-5) => [], (-9..-5) => [], (0...-4) => []
       }.each do |range, values|
         selected = row[range]
         assert_equal(values, selected.map { |cell| cell&.value }, range.inspect)
@@ -5702,7 +5705,7 @@ class ElementsTest < Test::Unit::TestCase
       end
 
       empty = Xlsxrb::Elements::Row.new(index: 0, cells: [])
-      assert_equal([[], [], [nil, nil]], [empty[0..], empty[nil..], empty[0..1]])
+      assert_equal([[], [], [nil, nil], [], [], [nil]], [empty[0..], empty[nil..], empty[0..1], empty[-2..], empty[0..-2], empty[-1..0]])
       # Where a row holds two cells for a column, the first one is the cell of that column, as for cell_at.
       first, second = [1, 2].map { |value| Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: value) }
       doubled = Xlsxrb::Elements::Row.new(index: 0, cells: [first, second])
@@ -5710,11 +5713,6 @@ class ElementsTest < Test::Unit::TestCase
       assert_same(first, doubled[0..1].last)
     end
     assert_equal("", warnings)
-
-    { (-1..2) => "-1..2", (0..-1) => "0..-1", (-1..) => "-1..", (..-1) => "..-1", (-2...-1) => "-2...-1" }.each do |range, shown|
-      error = assert_raises(ArgumentError, shown) { row[range] }
-      assert_equal("Negative column index in Row#[] range: #{shown}", error.message)
-    end
   end
 
   test "Border holds each side as a BorderSide, made from a Hash of its keywords, and rejects anything else" do

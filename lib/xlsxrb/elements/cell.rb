@@ -801,23 +801,22 @@ module Xlsxrb
 
       # Returns the cells of the columns that +range+ covers (Integer, String letter, or Symbol endpoints),
       # one entry for each column in column order, with nil for a column that has no cell.
-      # A range without an end stops at the last column that has a cell.
+      # A range without an end stops at the last column that has a cell. A negative end of the range counts
+      # from one past that column; what lies before the first column is left out.
       #
       # @api private
       #: (Array[Elements::Cell] cells, (Range[Integer?] | Range[String?] | Range[Symbol?]) range) -> Array[Elements::Cell?]
       def self._slice_row_cells(cells, range)
-        first = _slice_endpoint(range.begin) || 0
-        last = _slice_endpoint(range.end)
-        raise ArgumentError, "Negative column index in Row#[] range: #{range}" if first.negative? || last&.negative?
-
-        last = if last.nil? then cells.map(&:column_index).max
+        size = cells.map { |cell| cell.column_index + 1 }.max.to_i
+        first = _slice_endpoint(range.begin, size).to_i
+        last = _slice_endpoint(range.end, size)
+        last = if last.nil? then size - 1
                elsif range.exclude_end? then last - 1
                else last
                end
         # The first cell of a column is the one that cell_at returns.
         by_column = cells.reverse_each.to_h { |cell| [cell.column_index, cell] }
-        columns = last ? (first..last) : []
-        columns.map { |column| by_column[column] }.freeze
+        ([first, 0].max..last).map { |column| by_column[column] }.freeze
       end
 
       # Returns the cell of +cells+ at the negative column +index+, which counts from one past the last
@@ -831,10 +830,11 @@ module Xlsxrb
         cells.find { |cell| cell.column_index == column } unless column.negative?
       end
 
-      #: ((Integer | String | Symbol)? endpoint) -> Integer?
-      def self._slice_endpoint(endpoint)
+      #: ((Integer | String | Symbol)? endpoint, Integer size) -> Integer?
+      def self._slice_endpoint(endpoint, size)
         case endpoint
-        when nil, Integer then endpoint
+        when nil then nil
+        when Integer then endpoint.negative? ? endpoint + size : endpoint
         else _column_index(endpoint)
         end
       end

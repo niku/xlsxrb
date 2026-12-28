@@ -94,6 +94,7 @@ module Xlsxrb
       #   row[:A..:C]     #=> [Cell, nil, Cell]
       #   row["B"..]      #=> [nil, Cell] (up to the last cell of the row)
       #   row[-1]         #=> The last cell of the row
+      #   row[-2..]       #=> [nil, Cell] (the last two columns)
       #
       # @param col_index_or_range [Integer, String, Symbol, Range<Integer>, Range<String>, Range<Symbol>] Column index, column letter/Symbol, or column range.
       # @return [Elements::Cell, Array<Elements::Cell, nil>, nil] The cell of a column, or nil if the row has none there.
@@ -103,7 +104,8 @@ module Xlsxrb
       #   relative to one past the column index of the last cell of the row, so that +row[-1]+ is
       #   the last cell and +row[-2]+ is the cell of the column before it, or nil if the row has none
       #   there. An index that reaches before the first column returns nil.
-      # @raise [ArgumentError] If an end of a range is negative.
+      #   A negative end of a range counts from the end in the same way: +row[-2..]+ covers the last two
+      #   columns. A range is always given as an Array: one that begins before the first column begins at it.
       # @api public
       #: (Integer | String | Symbol col_index_or_range) -> Elements::Cell?
       #: (Range[Integer?] | Range[String?] | Range[Symbol?] col_index_or_range) -> Array[Elements::Cell?]

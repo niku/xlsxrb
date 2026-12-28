@@ -412,7 +412,8 @@ module Xlsxrb
 
       # Returns the cells of the columns that +range+ covers (Integer, String letter, or Symbol endpoints),
       # one entry for each column in column order, with nil for a column that has no cell.
-      # A range without an end stops at the last column that has a cell.
+      # A range without an end stops at the last column that has a cell. A negative end of the range counts
+      # from one past that column; what lies before the first column is left out.
       #
       # @api private
       # : (Array[Elements::Cell] cells, (Range[Integer?] | Range[String?] | Range[Symbol?]) range) -> Array[Elements::Cell?]
@@ -426,8 +427,8 @@ module Xlsxrb
       # : (Array[Elements::Cell] cells, Integer index) -> Elements::Cell?
       def self._cell_from_end: (Array[Elements::Cell] cells, Integer index) -> Elements::Cell?
 
-      # : ((Integer | String | Symbol)? endpoint) -> Integer?
-      def self._slice_endpoint: ((Integer | String | Symbol)? endpoint) -> Integer?
+      # : ((Integer | String | Symbol)? endpoint, Integer size) -> Integer?
+      def self._slice_endpoint: ((Integer | String | Symbol)? endpoint, Integer size) -> Integer?
 
       # @api private
       def self._parse_ref: (untyped ref) -> untyped
