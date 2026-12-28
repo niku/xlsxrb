@@ -8698,6 +8698,10 @@ module Xlsxrb
         **option_typed.call(:boolean, :bold, :italic, :strike), **option_typed.call(1.0..409.0, :size, :sz),
         name: :text, family: (0..14), charset: (0..255)
       }.freeze,
+      rich_text: {
+        **option_typed.call(:boolean, :bold, :italic, :strike, :outline, :shadow, :condense, :extend),
+        size: (1.0..409.0), name: :text, family: (0..14), charset: (0..255)
+      }.freeze,
       ignored_error: option_typed.call(
         :boolean, :eval_error, :two_digit_text_year, :number_stored_as_text, :formula, :formula_range, :unlocked_formula, :empty_cell_reference,
         :list_data_validation, :calculated_column

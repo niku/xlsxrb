@@ -9114,6 +9114,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(Xlsxrb.build { |w| w.sheet("S") }.with(sheets: [sheet]).errors.map(&:message).join, "A sheet with 65531 hyperlinks")
   end
 
+  test "a font of a rich text with a value of another type warns" do
+    { size: "abc", bold: "no", family: "x" }.each do |name, value|
+      [["a", { name => value }], { text: "a", font: { name => value } }].each do |run|
+        assert_include(capture_warnings { Xlsxrb.rich_text(run) }, "rich_text #{name}: takes ", name.to_s)
+      end
+    end
+    assert_equal("", capture_warnings { Xlsxrb.rich_text(["a", { size: 11.5, bold: true, color: "FF0000", underline: :double, superscript: true }]) })
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

@@ -1591,7 +1591,11 @@ module Xlsxrb
     # Makes a run of Xlsxrb.rich_text, whose font options are those of DslHelpers.run_font_options.
     #: (String text, untyped font) -> Elements::RichTextRun
     def rich_text_run(text, font)
-      Elements::RichTextRun.new(text: text, font: font.is_a?(Hash) ? DslHelpers.run_font_options(font) : font)
+      if font.is_a?(Hash)
+        font = DslHelpers.run_font_options(font)
+        DslHelpers.check_option_types(:rich_text, font)
+      end
+      Elements::RichTextRun.new(text: text, font: font)
     end
 
     # Warns when type_cast: was given to an entry point, where it is deprecated (ADR 0036).
