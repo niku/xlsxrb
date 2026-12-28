@@ -368,9 +368,11 @@ module Xlsxrb
       NON_NEGATIVE = (0.0..) #: Range[Float]
 
       NAMES = {
-        boolean: "true or false", string: "a String", text: "a String or a Symbol", number: "a finite number",
+        boolean: "true or false", string: "a String", base64: "a String in Base64", text: "a String or a Symbol", number: "a finite number",
         formula: "a formula, a number, a date, or true or false"
       }.freeze #: Hash[Symbol, String]
+      # The text of xsd:base64Binary, without the spaces that it may have.
+      BASE64 = %r{\A(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\z}
 
       # Returns one message for each value in +attributes+ that does not match the type declared for its name.
       #
@@ -409,6 +411,7 @@ module Xlsxrb
         when Array then type.any? { |alternative| match?(alternative, value) }
         when :boolean then [true, false].include?(value)
         when :string then value.is_a?(String)
+        when :base64 then value.is_a?(String) && value.match?(BASE64)
         when :text then value.is_a?(String) || value.instance_of?(Symbol)
         when :formula then formula?(value)
         when :number then number?(value)

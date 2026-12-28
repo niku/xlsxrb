@@ -788,7 +788,7 @@ module Xlsxrb
               unless @app_properties[:scale_crop].nil?
                 xml.text_tag("ScaleCrop", @app_properties[:scale_crop] ? "true" : "false")
               end
-              if @app_properties[:heading_pairs]
+              if @app_properties[:heading_pairs] && !@app_properties[:heading_pairs].empty?
                 hp = @app_properties[:heading_pairs]
                 xml.tag("HeadingPairs") do
                   xml.tag("vt:vector", { size: hp.size * 2, baseType: "variant" }) do
@@ -799,7 +799,7 @@ module Xlsxrb
                   end
                 end
               end
-              if @app_properties[:titles_of_parts]
+              if @app_properties[:titles_of_parts] && !@app_properties[:titles_of_parts].empty?
                 tp = @app_properties[:titles_of_parts]
                 xml.tag("TitlesOfParts") do
                   xml.tag("vt:vector", { size: tp.size, baseType: "lpstr" }) do

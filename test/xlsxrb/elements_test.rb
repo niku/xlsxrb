@@ -8887,6 +8887,7 @@ class ElementsTest < Test::Unit::TestCase
       boolean: [[true, false], [nil, 0, 1, "true", :true]], # rubocop:disable Lint/BooleanSymbol
       string: [["", "a", string_subclass.new("a")], [nil, :a, 1]],
       text: [["", "a", string_subclass.new("a"), :a], [nil, 1, true, []]],
+      base64: [["", "YWJj", "YWI=", "YQ==", "+/09", "YWJjYQ=="], [nil, 1, :YWJj, "a", "YQ", "YWI", "YQ===", "YWJj\n", "\nYWJj", "YW j", "YWJj=", "====", "YWJ-"]],
       formula: [["", "=A1", :a, 1, -1.5, 1r, BigDecimal("1.5"), Date.new(2024, 1, 2), Time.new(2024, 1, 2), true, false], [nil, [], {}, 1..2, Float::NAN]],
       number: [[0, -1, 2**70, 0.5, -0.5], [nil, "1", Float::NAN, Float::INFINITY, -Float::INFINITY, 1r, Complex(1, 0)]],
       (10..400) => [[10, 400], [9, 401, 10.0, "10", nil]],

@@ -4945,7 +4945,7 @@ module Xlsxrb
         operator = rule[:operator]
         needed = RANGE_OPERATORS.include?(operator) ? 2 : 1
         "has the operator #{operator.inspect}, which needs #{needed} in formulas:, and has #{count}" if operator && count < needed
-      when :top10 then "is of type :top10 and has no rank: of 1 or more" if rule[:rank].nil? || (..0).cover?(rule.fetch(:rank))
+      when :top10 then "is of type :top10 and has no rank: of 1 or more" if [nil, 0].include?(rule[:rank])
       when :color_scale, :data_bar, :icon_set then mismatched_cfvo(type, rule[type] || {})
       when :expression then "is of type :expression and has no formulas:" if count.zero?
       when :time_period then "is of type :time_period and has no time_period:" if count.zero? && !rule[:time_period]
@@ -6324,8 +6324,17 @@ module Xlsxrb
       { heading_pairs: "an Array of the name and the number of each kind of parts", titles_of_parts: "an Array of names" }.each do |key, form|
         list = mapped[key]
         reject_value("app_properties #{key}", form, list) unless !list || list.is_a?(Array) || (key == :heading_pairs && list.is_a?(Hash))
+        warn_value("app_properties #{key}", form, list) if list && !list.to_a.all? { |entry| key == :heading_pairs ? heading_pair?(entry) : Elements::AttributeTypes.match?(:text, entry) }
       end
       check_option_types(:app_properties, Elements::StrictKeywords.normalize(Elements::AppProperties, mapped))
+    end
+
+    # Returns whether +entry+ is the name of a kind of parts and their number.
+    #
+    # @api private
+    #: (untyped entry) -> bool
+    def self.heading_pair?(entry)
+      entry.is_a?(Array) && entry.size == 2 && Elements::AttributeTypes.match?(:text, entry[0]) && Elements::AttributeTypes.match?(Elements::AttributeTypes::UNSIGNED_INT, entry[1])
     end
 
     # Resolves a pivot table field given as a 0-based index or as a name in +field_names+.
@@ -6450,7 +6459,7 @@ module Xlsxrb
     option_typed = ->(type, *names) { names.to_h { |name| [name, type] }.freeze }
     option_integer = (-2_147_483_648..2_147_483_647)
     option_hash = {
-      **option_typed.call(:string, :algorithm_name, :hash_value, :salt_value), spin_count: Elements::AttributeTypes::UNSIGNED_INT
+      algorithm_name: :string, **option_typed.call(:base64, :hash_value, :salt_value), spin_count: Elements::AttributeTypes::UNSIGNED_INT
     }.freeze
     option_drawing = {
       **option_typed.call(:string, :name, :title, :description, :macro),
@@ -6460,8 +6469,8 @@ module Xlsxrb
     OPTION_TYPES = {
       conditional_format: {
         **option_typed.call(:boolean, :bold, :italic, :stop_if_true, :above_average, :equal_average, :percent, :bottom, :pivot),
-        font_name: :string, font_size: (1.0..409.0), text: %i[text number].freeze, dxf_id: Elements::AttributeTypes::UNSIGNED_INT,
-        **option_typed.call(option_integer, :priority, :std_dev, :rank)
+        font_name: :string, font_size: (1.0..409.0), text: %i[text number].freeze, **option_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :dxf_id, :rank),
+        **option_typed.call(option_integer, :priority, :std_dev)
       }.freeze,
       data_validation: {
         **option_typed.call(:boolean, :allow_blank, :show_input_message, :show_error_message, :hide_drop_down),

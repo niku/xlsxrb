@@ -3361,6 +3361,12 @@ module Xlsxrb
     # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_app_properties: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
 
+    # Returns whether +entry+ is the name of a kind of parts and their number.
+    #
+    # @api private
+    # : (untyped entry) -> bool
+    def self.heading_pair?: (untyped entry) -> bool
+
     # Resolves a pivot table field given as a 0-based index or as a name in +field_names+.
     #
     # @param field [Integer, String, Symbol] 0-based field index or field name.

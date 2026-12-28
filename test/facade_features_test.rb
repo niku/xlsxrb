@@ -3609,6 +3609,50 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a value that the schema of a file does not take warns, and nothing given writes nothing" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    error = "It will raise ArgumentError in version 0.4.0."
+    base64 = ->(name) { "#{name}: takes a String in Base64, got \"x!\". #{error}" }
+    pairs = ->(list) { "app_properties heading_pairs: takes an Array of the name and the number of each kind of parts, got #{list.inspect}. #{error}" }
+    hash = { algorithm_name: "SHA-512", hash_value: "x!", salt_value: "x!", spin_count: 1 }
+    {
+      ->(_, s) { s.conditional_format("A1:A2", type: :cell_is, operator: :equal, formulas: ["1"], rank: -1, bold: true) } => ["conditional_format rank: takes an Integer in 0..4294967295, got -1. #{error}"],
+      ->(_, s) { s.conditional_format("A1:A2", type: :top10, rank: -1, bold: true) } => ["conditional_format rank: takes an Integer in 0..4294967295, got -1. #{error}"],
+      ->(_, s) { s.sheet_protection(**hash) } => [base64.call("sheet_protection hash_value"), base64.call("sheet_protection salt_value")],
+      ->(_, s) { s.protected_range("p", "A1:A2", **hash) } => [base64.call("protected_range hash_value"), base64.call("protected_range salt_value")],
+      ->(w, _) { w.workbook_protection(**hash) } => [base64.call("workbook_protection hash_value"), base64.call("workbook_protection salt_value")],
+      ->(w, _) { w.app_properties(heading_pairs: ["x"]) } => [pairs.call(["x"])],
+      ->(w, _) { w.app_properties(titles_of_parts: [nil]) } => ["app_properties titles_of_parts: takes an Array of names, got [nil]. #{error}"],
+      ->(w, _) { w.app_properties(heading_pairs: { "Worksheets" => 1 }, titles_of_parts: ["S", :T]) } => []
+    }.each do |call, expected|
+      block = ->(w) { w.sheet("S") { |s| s.row([1]) || call.call(w, s) } }
+      [-> { Xlsxrb.write(Xlsxrb.build(&block)) }, -> { Xlsxrb.write(&block) }].each do |write|
+        assert_equal(expected, capture_warnings(&write).scan(/DEPRECATION\] (.*)/).flatten)
+      end
+    end
+
+    plain = ->(w) { w.sheet("S") { |s| s.row([1]) } }
+    none = lambda do |w|
+      w.default_font(scheme: nil)
+      w.app_properties(company: nil, heading_pairs: nil)
+      w.core_properties(title: nil)
+      plain.call(w)
+    end
+    empty = lambda do |w|
+      w.app_properties(company: "C", heading_pairs: [], titles_of_parts: [])
+      plain.call(w)
+    end
+    company = lambda do |w|
+      w.app_properties(company: "C")
+      plain.call(w)
+    end
+    parts = ->(block, stream) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(stream ? Xlsxrb.write(&block) : Xlsxrb.write(Xlsxrb.build(&block))), &:read_all) }
+    [false, true].each do |stream|
+      assert_equal(parts.call(plain, stream), parts.call(none, stream))
+      assert_equal(parts.call(company, stream), parts.call(empty, stream))
+    end
+  end
+
   test "sort_state takes its range as ref:, too" do
     states = [->(s) { s.sort_state(ref: "A1:B2", conditions: [{ ref: "A1:A2", descending: true }]) }, ->(s) { s.sort_state("A1:B2", [{ ref: "A1:A2", descending: true }]) }]
     xml = states.flat_map do |state|
@@ -4873,7 +4917,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     integer = "an Integer in -2147483648..2147483647"
     size = "a number in 1.0..409.0"
     formula = "a formula, a number, a date, or true or false"
-    hashes = { algorithm_name: text, hash_value: text, salt_value: text, spin_count: count }
+    hashes = { algorithm_name: text, hash_value: "a String in Base64", salt_value: "a String in Base64", spin_count: count }
     drawing = { title: text, description: text, macro: text, hidden: flag, published: flag, locks_with_sheet: flag, prints_with_sheet: flag, name: text }
     allowed = %i[
       objects scenarios format_cells format_columns format_rows insert_columns insert_rows insert_hyperlinks delete_columns delete_rows
@@ -4888,7 +4932,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         conditional_format: [
           [["A1"], { type: :top10, rank: 1 }],
           { bold: flag, italic: flag, stop_if_true: flag, above_average: flag, equal_average: flag, percent: flag, bottom: flag, pivot: flag, font_name: text,
-            font_size: size, text: "a String or a Symbol or a finite number", priority: integer, standard_deviation: integer, rank: integer, differential_format_id: count }
+            font_size: size, text: "a String or a Symbol or a finite number", priority: integer, standard_deviation: integer, rank: count, differential_format_id: count }
         ],
         data_validation: [
           [["A1"], { type: :whole, formula1: 1, formula2: 2 }],

@@ -611,7 +611,7 @@ module Xlsxrb
         end
         font[:family] = opts[:family] if opts.key?(:family)
         font[:charset] = opts[:charset] if opts.key?(:charset)
-        font[:scheme] = opts[:scheme].to_s if opts.key?(:scheme)
+        font[:scheme] = opts[:scheme]&.to_s if opts.key?(:scheme)
         font[:color] = opts[:color] if opts.key?(:color)
         font[:bold] = opts[:bold] if opts.key?(:bold)
         font[:italic] = opts[:italic] if opts.key?(:italic)

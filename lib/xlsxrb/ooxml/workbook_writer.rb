@@ -83,8 +83,8 @@ module Xlsxrb
         @styles = styles || {}
         @added_dxfs = [] #: Array[Elements::DifferentialFormat]
         @defined_names = defined_names || []
-        @core_properties = core_properties.is_a?(Elements::MetadataRecord) ? core_properties.to_h : (core_properties || {})
-        @app_properties = app_properties.is_a?(Elements::MetadataRecord) ? app_properties.to_h : (app_properties || {})
+        @core_properties = core_properties.is_a?(Elements::MetadataRecord) ? core_properties.to_h : (core_properties || {}).compact
+        @app_properties = app_properties.is_a?(Elements::MetadataRecord) ? app_properties.to_h : (app_properties || {}).compact
         @custom_properties = custom_properties || []
         @workbook_protection = workbook_protection.is_a?(Elements::MetadataRecord) ? workbook_protection.to_h : workbook_protection
         @workbook_properties = workbook_properties.is_a?(Elements::MetadataRecord) ? workbook_properties.to_h : (workbook_properties || { update_links: :never })
@@ -1855,7 +1855,8 @@ module Xlsxrb
         b.text_tag("AppVersion", @app_properties[:app_version]) if @app_properties[:app_version]
         b.text_tag("DocSecurity", @app_properties[:doc_security].to_s) unless @app_properties[:doc_security].nil?
         b.text_tag("ScaleCrop", @app_properties[:scale_crop] ? "true" : "false") unless @app_properties[:scale_crop].nil?
-        if @app_properties[:heading_pairs]
+        # The schema has no list without entries.
+        if @app_properties[:heading_pairs] && !@app_properties[:heading_pairs].empty?
           hp = @app_properties[:heading_pairs]
           b.tag("HeadingPairs") do |_|
             b.tag("vt:vector", { size: (hp.size * 2).to_s, baseType: "variant" }) do |_|
@@ -1866,7 +1867,7 @@ module Xlsxrb
             end
           end
         end
-        if @app_properties[:titles_of_parts]
+        if @app_properties[:titles_of_parts] && !@app_properties[:titles_of_parts].empty?
           tp = @app_properties[:titles_of_parts]
           b.tag("TitlesOfParts") do |_|
             b.tag("vt:vector", { size: tp.size.to_s, baseType: "lpstr" }) do |_|

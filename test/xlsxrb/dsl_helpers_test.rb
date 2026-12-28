@@ -748,6 +748,12 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { state.call(nil, nil, zzz: nil) }
   end
 
+  test "heading_pair? takes a name and a number" do
+    pair = ->(entry) { Xlsxrb::DslHelpers.heading_pair?(entry) }
+    [["a", 0], [:a, 1]].each { |entry| assert_true(pair.call(entry), entry.inspect) }
+    [["a"], ["a", 1, 2], %w[a 1], ["a", -1], [1, 1], ["a", nil], "ab", nil, { a: 1 }, 1].each { |entry| assert_false(pair.call(entry), entry.inspect) }
+  end
+
   test "chart_cell_value returns the serial of a date and the value of a formula" do
     value = ->(given, date1904 = nil) { Xlsxrb::DslHelpers.chart_cell_value(given, date1904: date1904) }
     formula = ->(cached) { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: cached) }
@@ -844,7 +850,7 @@ class DslHelpersTest < Test::Unit::TestCase
       { type: :time_period } => ["is of type :time_period and has no time_period:"], { type: :time_period, time_period: nil } => ["is of type :time_period and has no time_period:"],
       { type: :contains_text } => text.call(:contains_text), { type: :not_contains_text, text: "" } => text.call(:not_contains_text),
       { type: :begins_with, text: "a" * 256 } => text.call(:begins_with), { type: :ends_with, operator: :ends_with } => text.call(:ends_with),
-      { type: :top10 } => rank, { rank: 0 } => rank, { type: :top10, rank: -1 } => rank,
+      { type: :top10 } => rank, { rank: 0 } => rank,
       { color_scale: { colors: reds.call(1) }, type: :color_scale } => scale.call(1, 3), { color_scale: { colors: reds.call(4) }, type: :color_scale } => scale.call(4, 3), { color_scale: { cfvo: limits.call(3), colors: reds.call(2) }, type: :color_scale } => scale.call(2, 3),
       { color_scale: { cfvo: limits.call(1), colors: reds.call(1) }, type: :color_scale } => scale.call(1, 1), { color_scale: { cfvo: limits.call(2) }, type: :color_scale } => scale.call(0, 2),
       { color_scale: { cfvo: limits.call(4), colors: reds.call(4) }, type: :color_scale } => scale.call(4, 4),

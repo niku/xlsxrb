@@ -268,6 +268,9 @@ module Xlsxrb
 
       NAMES: Hash[Symbol, String]
 
+      # The text of xsd:base64Binary, without the spaces that it may have.
+      BASE64: ::Regexp
+
       # Returns one message for each value in +attributes+ that does not match the type declared for its name.
       #
       # @param klass [Class] The value object class that declares ATTRIBUTE_TYPES.
