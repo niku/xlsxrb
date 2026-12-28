@@ -4,11 +4,13 @@
 
 module Xlsxrb
   module Ooxml
-    # Spells the functions of a formula as a file holds them (ADR 0049).
+    # Spells the functions and references of a formula as a file holds them (ADR 0049).
     #
     # Excel stores a function that was added after the file format, such as XLOOKUP, with a prefix
     # (_xlfn.XLOOKUP) and shows it without. A file that holds XLOOKUP as it is shown gives #NAME?,
-    # and one that holds FILTER or SORT so does not open.
+    # and one that holds FILTER or SORT so does not open. The same is true of a reference to a
+    # spilled range, which Excel shows as A1# and stores as _xlfn.ANCHORARRAY(A1), and of one to the
+    # row of the formula, shown as Sales[@Qty] and stored as Sales[[#This Row],[Qty]].
     module FormulaNames
       # The functions that take the prefix "_xlfn.". Excel stores ECMA.CEILING, ISO.CEILING,
       # NETWORKDAYS.INTL, and WORKDAY.INTL without one.
@@ -48,6 +50,14 @@ module Xlsxrb
       OPTIONAL_PARAMETER = /\A\[([\p{L}_][\p{L}\p{N}_.]*)\]\z/
       private_constant :TOKEN, :NAME, :OPTIONAL_PARAMETER
 
+      # A String, the brackets of a structured reference, a cell or a name with its sheet, a quoted
+      # sheet name, a number, or one other character.
+      REFERENCE_TOKEN = /"(?:[^"]|"")*+"|\[(?:[^\[\]']|'.|\[(?:[^\[\]']|'.)*+\])*+\]|(?:(?:'(?:[^']|'')*+'|[\p{L}_\\][\p{L}\p{N}_.\\]*+)!)?\$?[\p{L}_\\][\p{L}\p{N}_.\\?$]*+|'(?:[^']|'')*+'|[\p{N}.]++|./m
+      # A cell or a name, and a function with its arguments, which can stand before a "#".
+      SPILLING = /[\p{L}\p{N}_.\\?]\z/
+      LITERAL = /\A["\p{N}.]/
+      private_constant :REFERENCE_TOKEN, :SPILLING, :LITERAL
+
       # A call in a formula: the name of its function, the positions of the tokens of each of its
       # arguments, and the names it declares.
       Call = Struct.new(:function, :arguments, :parameters)
@@ -55,12 +65,17 @@ module Xlsxrb
 
       class << self
         # Returns +formula+ with the prefixes that a file holds: "_xlfn." before a newer function,
-        # and "_xlpm." before the names that LET and LAMBDA declare. A formula that has them already
-        # is returned as it is, as is one without a newer function.
+        # and "_xlpm." before the names that LET and LAMBDA declare. References to a spilled range
+        # and to the row of the formula get their stored form. A formula that has them already
+        # is returned as it is, as is one without any of these.
         #: (String formula) -> String
         def to_file(formula)
           formula = Utils.utf8_text(formula)
-          return formula if formula.length > MAX_LENGTH || !newer_function?(formula)
+          return formula if formula.length > MAX_LENGTH
+
+          formula = DslHelpers.this_row_references(formula, "") if formula.include?("[@")
+          formula = spilled_ranges(formula) if formula.include?("#")
+          return formula unless newer_function?(formula)
 
           tokens = formula.scan(TOKEN) #: Array[String]
           names = {} #: Hash[Integer, String]
@@ -69,6 +84,28 @@ module Xlsxrb
         end
 
         private
+
+        # Returns +formula+ with "_xlfn.ANCHORARRAY(A1)" in the place of "A1#", for a cell, a name, or
+        # the call of a function. Any other "#", such as the one of an error value, stays.
+        #: (String formula) -> String
+        def spilled_ranges(formula)
+          result = [] #: Array[String]
+          open = [] #: Array[Integer?]
+          called = nil #: Integer?
+          formula.scan(REFERENCE_TOKEN) do |token|
+            text = token.to_s
+            before = result.last.to_s
+            named = before.match?(SPILLING) && !before.match?(LITERAL)
+            if text == "#" && (named || (called && before == ")"))
+              reference = result.slice!((named ? -1 : called.to_i)..).to_a.join
+              text = "_xlfn.ANCHORARRAY(#{reference})"
+            end
+            open << (named ? result.size - 1 : nil) if text == "("
+            called = (open.pop if text == ")")
+            result << text
+          end
+          result.join
+        end
 
         # Tells whether a name before a "(" is one that takes a prefix. Nearly no formula has one, and
         # this is called for each formula of a sheet: it takes a twentieth of the time of a regular

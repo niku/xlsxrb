@@ -45,6 +45,39 @@ class FormulaNamesTest < Test::Unit::TestCase
     end
   end
 
+  test "to_file spells a reference to a spilled range" do
+    {
+      "cell" => ["SUM(A1#)+$C$1#", "SUM(_xlfn.ANCHORARRAY(A1))+_xlfn.ANCHORARRAY($C$1)"],
+      "cell of a sheet" => ["S!C1#&'It''s'!$C$1#", "_xlfn.ANCHORARRAY(S!C1)&_xlfn.ANCHORARRAY('It''s'!$C$1)"],
+      "name" => ["Rate_1.x#*\u5024#", "_xlfn.ANCHORARRAY(Rate_1.x)*_xlfn.ANCHORARRAY(\u5024)"],
+      "end of a range" => ["A1:B2#", "A1:_xlfn.ANCHORARRAY(B2)"],
+      "call" => ["1+OFFSET(C1#,(1),0)#", "1+_xlfn.ANCHORARRAY(OFFSET(_xlfn.ANCHORARRAY(C1),(1),0))"],
+      "newer function" => ["XLOOKUP(1,A1#,B1#)", "_xlfn.XLOOKUP(1,_xlfn.ANCHORARRAY(A1),_xlfn.ANCHORARRAY(B1))"],
+      "parameter" => ["LET(x,A1#,x#)", "_xlfn.LET(_xlpm.x,_xlfn.ANCHORARRAY(A1),_xlfn.ANCHORARRAY(_xlpm.x))"],
+      "after a string" => ['"A1#"&A1#', '"A1#"&_xlfn.ANCHORARRAY(A1)'],
+      "error values" => ["IFERROR(#N/A,S!#REF!)+{1,#N/A}+A1 #REF!", "IFERROR(#N/A,S!#REF!)+{1,#N/A}+A1 #REF!"],
+      "parts of a table" => ["T[#All]+T['#x]+T[[#Data],[x#]]", "T[#All]+T['#x]+T[[#Data],[x#]]"],
+      "nothing that spills" => ['(A1)#+1#+T[x]#+"a"#+)#', '(A1)#+1#+T[x]#+"a"#+)#']
+    }.each do |label, (formula, expected)|
+      assert_equal(expected, to_file(formula), label)
+      assert_equal(expected, to_file(expected), label)
+    end
+  end
+
+  test "to_file spells a reference to the row of the formula" do
+    {
+      "column" => ["T[@x]*[@y]", "T[[#This Row],[x]]*[[#This Row],[y]]"],
+      "columns" => ["SUM(T[@[a b]:[c]])", "SUM(T[[#This Row],[a b]:[c]])"],
+      "row" => ["COUNTA(T[@])", "COUNTA(T[#This Row])"],
+      "newer function" => ["IFS([@x]>1,2)", "_xlfn.IFS([[#This Row],[x]]>1,2)"],
+      "implicit intersection" => ["@A1:A3+@Rate", "@A1:A3+@Rate"],
+      "string" => ['"[@x]"', '"[@x]"']
+    }.each do |label, (formula, expected)|
+      assert_equal(expected, to_file(formula), label)
+      assert_equal(expected, to_file(expected), label)
+    end
+  end
+
   test "to_file leaves a formula without a newer function" do
     {
       "older function" => "SUM(A1:A9)",
@@ -78,7 +111,12 @@ class FormulaNamesTest < Test::Unit::TestCase
       "double quotes" => "IFS(#{'"' * 8001}",
       "brackets" => "IFS(#{"[" * 8000}",
       "letters" => "IFS(#{"a" * 8000}",
-      "calls" => "LET(" * 2000
+      "calls" => "LET(" * 2000,
+      "spilled ranges" => "a#" * 4000,
+      "spilled calls" => "#{"a(" * 2500}#{")#" * 1500}",
+      "sheets" => "#{"a!" * 4000}#",
+      "quoted sheets" => "#{"'" * 8001}#",
+      "rows" => "[@[" * 2700
     }.each do |label, formula|
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       to_file(formula)

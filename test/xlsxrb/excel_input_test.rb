@@ -28,6 +28,10 @@ class ExcelInputTest < Test::Unit::TestCase
       "SUM(1+)" => 'has an operator before ")"',
       "SUM(1+,2)" => "has an operator before a comma",
       "S!$A$" => 'has a "$" without a reference',
+      "(A1)#" => 'has a "#" that follows neither a cell nor a name',
+      "1#" => 'has a "#" that follows neither a cell nor a name',
+      "T[x]#+1" => 'has a "#" that follows neither a cell nor a name',
+      '"a"#' => 'has a "#" that follows neither a cell nor a name',
       "1#{"+1" * 4096}" => "has 8193 characters, more than 8192",
       (["CONCAT(\"a\")"] * 456).join("&") => "has 8207 characters, more than 8192"
     }.each { |formula, problem| assert_equal(problem, Xlsxrb::ExcelInput.formula_problem(formula), formula[0, 40]) }
@@ -37,6 +41,7 @@ class ExcelInputTest < Test::Unit::TestCase
     [
       "SUM(A1:B10)", "=1+1", "SUM({1;2})", 'LEN("a;b")', "A2 A3", "foo bar", "IF(TRUE,,2)", "1++2", "5%", '"a""b"', "#REF!+1", '"("', "'S'!A2",
       "1+\n1", "@A2", "SUM(1,)", "SUM('a;b'!A1)", "NOW()", "A2>-1", "2*-1", "A1>=10", "SUM($2:$3)", "SUM(A:A)", "T[[#This Row],[a]]", "",
+      "SUM(A1#)", "OFFSET(A1,0,0)#", "S!#REF!", "{1,#N/A}", "A1 #REF!", '"1#"', "T[#All]", "T[@a]",
       %("#{"a" * 256}"), %("#{'""' * 200}"), "1#{"+1" * 4095}", (["CONCAT(\"a\")"] * 455).join("&")
     ].each { |formula| assert_nil(Xlsxrb::ExcelInput.formula_problem(formula), formula[0, 40]) }
     assert_nil(Xlsxrb::ExcelInput.formula_problem(nil))

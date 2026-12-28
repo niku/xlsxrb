@@ -78,6 +78,9 @@ module Xlsxrb
     # A cell that no sheet is named for.
     CELL_ALONE: ::Regexp
 
+    # A "#" that is left of a reference to a spilled range. The one of an error value starts a value.
+    STRAY_HASH: ::Regexp
+
     CLOSING: untyped
 
     NOT_CLOSED: untyped

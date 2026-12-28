@@ -2,11 +2,13 @@
 
 module Xlsxrb
   module Ooxml
-    # Spells the functions of a formula as a file holds them (ADR 0049).
+    # Spells the functions and references of a formula as a file holds them (ADR 0049).
     #
     # Excel stores a function that was added after the file format, such as XLOOKUP, with a prefix
     # (_xlfn.XLOOKUP) and shows it without. A file that holds XLOOKUP as it is shown gives #NAME?,
-    # and one that holds FILTER or SORT so does not open.
+    # and one that holds FILTER or SORT so does not open. The same is true of a reference to a
+    # spilled range, which Excel shows as A1# and stores as _xlfn.ANCHORARRAY(A1), and of one to the
+    # row of the formula, shown as Sales[@Qty] and stored as Sales[[#This Row],[Qty]].
     module FormulaNames
       # The functions that take the prefix "_xlfn.". Excel stores ECMA.CEILING, ISO.CEILING,
       # NETWORKDAYS.INTL, and WORKDAY.INTL without one.
@@ -28,6 +30,15 @@ module Xlsxrb
 
       OPTIONAL_PARAMETER: ::Regexp
 
+      # A String, the brackets of a structured reference, a cell or a name with its sheet, a quoted
+      # sheet name, a number, or one other character.
+      REFERENCE_TOKEN: ::Regexp
+
+      # A cell or a name, and a function with its arguments, which can stand before a "#".
+      SPILLING: ::Regexp
+
+      LITERAL: ::Regexp
+
       # A call in a formula: the name of its function, the positions of the tokens of each of its
       # arguments, and the names it declares.
       class Call < Struct[untyped]
@@ -42,10 +53,16 @@ module Xlsxrb
       end
 
       # Returns +formula+ with the prefixes that a file holds: "_xlfn." before a newer function,
-      # and "_xlpm." before the names that LET and LAMBDA declare. A formula that has them already
-      # is returned as it is, as is one without a newer function.
+      # and "_xlpm." before the names that LET and LAMBDA declare. References to a spilled range
+      # and to the row of the formula get their stored form. A formula that has them already
+      # is returned as it is, as is one without any of these.
       # : (String formula) -> String
       def self.to_file: (String formula) -> String
+
+      # Returns +formula+ with "_xlfn.ANCHORARRAY(A1)" in the place of "A1#", for a cell, a name, or
+      # the call of a function. Any other "#", such as the one of an error value, stays.
+      # : (String formula) -> String
+      private def self.spilled_ranges: (String formula) -> String
 
       # Tells whether a name before a "(" is one that takes a prefix. Nearly no formula has one, and
       # this is called for each formula of a sheet: it takes a twentieth of the time of a regular

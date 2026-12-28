@@ -84,6 +84,8 @@ module Xlsxrb
     BOOK_NUMBER = %r{(?<![\p{L}\p{N}_.\\\]])\[[1-9][0-9]*\][^\s\[\]'"(),;{}+\-*/^&=<>!]*+!|'\[[1-9][0-9]*\](?:[^']|'')*+'!}
     # A cell that no sheet is named for.
     CELL_ALONE = /(?<![!:$\p{L}\p{N}_.\\])\$?[A-Za-z]{1,3}\$?[1-9][0-9]{0,6}(?![\p{L}\p{N}_.\\(!])/
+    # A "#" that is left of a reference to a spilled range. The one of an error value starts a value.
+    STRAY_HASH = /[\p{L}\p{N}_.)}']#/
     CLOSING = { "(" => ")", "{" => "}" }.freeze
     NOT_CLOSED = { '"' => "a text", "'" => "a sheet name", "[" => "a bracket" }.freeze
     PREFIX = %w[+ -].freeze
@@ -95,7 +97,7 @@ module Xlsxrb
     NOT_DATE = /E[+-]|[hms]\.0+/i
     DATE_LETTER = /[dmyhsgeb]/i
     private_constant :LITERAL, :NOT_A_CODE, :NOT_DATE, :DATE_LETTER
-    private_constant :DOUBTFUL, :TOKEN, :WORD, :APART, :BOOK_NUMBER, :CELL_ALONE, :CLOSING, :NOT_CLOSED, :PREFIX, :BINARY
+    private_constant :DOUBTFUL, :TOKEN, :WORD, :APART, :BOOK_NUMBER, :CELL_ALONE, :STRAY_HASH, :CLOSING, :NOT_CLOSED, :PREFIX, :BINARY
 
     # The numbers of the functions of a totals row in the formula that Excel gives them.
     TOTALS_FUNCTIONS = { "average" => 101, "countNums" => 102, "count" => 103, "max" => 104, "min" => 105, "stdDev" => 107, "sum" => 109, "var" => 110 }.freeze
@@ -652,7 +654,9 @@ module Xlsxrb
         text = text.delete_prefix("=")
         return "is empty" if place == :name && text.strip.empty?
 
-        length_problem(:formula, Ooxml::FormulaNames.to_file(text)) || Scan.new(text, place).problem || book_problem(text) ||
+        written = Ooxml::FormulaNames.to_file(text)
+        length_problem(:formula, written) || Scan.new(text, place).problem || book_problem(text) ||
+          ("has a \"#\" that follows neither a cell nor a name" if written.gsub(APART, "'").match?(STRAY_HASH)) ||
           ("names a cell without its sheet" if place == :name && text.gsub(APART, "'").match?(CELL_ALONE))
       end
 
@@ -884,7 +888,7 @@ module Xlsxrb
       # Tells whether a formula has to be read to tell if it is one. This is called for each formula of a sheet.
       #: (String text) -> bool
       def doubtful?(text)
-        text.bytesize > SHORT_FORMULA || text.include?(";") || text.count("(") != text.count(")") ||
+        text.bytesize > SHORT_FORMULA || text.include?(";") || text.include?("#") || text.count("(") != text.count(")") ||
           text.count('"').odd? || text.count("'").odd? || text.count("[{") != text.count("]}") || text.match?(DOUBTFUL)
       end
     end
