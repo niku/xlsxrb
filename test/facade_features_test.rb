@@ -9100,6 +9100,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "an app_version and a number of links that Excel does not open a file with warn and are reported" do
+    message = 'The app_version "foo" is no version such as "16.0300"'
+    { build: Xlsxrb.method(:build), write: Xlsxrb.method(:write) }.each do |name, call|
+      %w[foo 16].each do |version|
+        assert_include(capture_warnings { call.call { |w| w.app_properties(app_version: version) || w.sheet("S") } }, message.sub("foo", version), name.to_s)
+      end
+      assert_equal("", capture_warnings { call.call { |w| (w.app_properties = { app_version: "16.0300" }) && w.sheet("S") } })
+      warnings = capture_warnings { call.call { |w| w.sheet("S") { |s| (1..65_532).each { |row| s.hyperlink("A#{row}", location: "S!A1") } } } }
+      assert_equal(1, warnings.scan("A sheet with 65531 hyperlinks has more than 65530").size, name.to_s)
+    end
+    sheet = Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: (1..65_531).to_h { |row| ["A#{row}", { location: "S!A1" }] })
+    assert_include(Xlsxrb.build { |w| w.sheet("S") }.with(sheets: [sheet]).errors.map(&:message).join, "A sheet with 65531 hyperlinks")
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

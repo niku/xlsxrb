@@ -622,6 +622,7 @@ module Xlsxrb
       link = DslHelpers.hyperlink_entry(cell, url, { display: display, tooltip: tooltip, location: location })
       ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, link[:tooltip]) if @strict_excel_mode
       DslHelpers.add_hyperlink(@hyperlinks, @linked_cells, link)
+      ExcelInput.check_links(@hyperlinks.size) if @strict_excel_mode
       nil
     end
 

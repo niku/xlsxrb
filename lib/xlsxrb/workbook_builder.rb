@@ -652,6 +652,7 @@ module Xlsxrb
 
       check_open!
       @app_properties.merge!(DslHelpers.normalize_app_properties(opts))
+      ExcelInput.check_app_version(@app_properties[:app_version]) if @strict_excel_mode
       @settings.called(:app_properties)
       nil
     end
@@ -666,6 +667,7 @@ module Xlsxrb
       check_open!
       h = DslHelpers.given_options("app_properties=", props)
       @app_properties = DslHelpers.normalize_app_properties(h)
+      ExcelInput.check_app_version(@app_properties[:app_version]) if @strict_excel_mode
       @settings.assigned(:app_properties, props)
       nil
     end

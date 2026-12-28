@@ -21,6 +21,7 @@ module Xlsxrb
     MAX_TAB_RATIO = 1000
     MAX_BREAKS = 1024
     MAX_PAGES = 32_767
+    MAX_LINKS = 65_530
     MAX_ITEM = 255
     MAX_SORT_CONDITIONS = 64
     # The numbers of a filter with which Excel opens a file.
@@ -32,7 +33,7 @@ module Xlsxrb
     NOT_A_RANGE_NAME = /\A[0-9.?]|[\x00-\x7F&&[^A-Za-z0-9_.\\? ]]/
     # One area of a sheet, or a name, with the name of its sheet.
     ONE_AREA = /\A(?:(?:'(?:[^']|'')++'|[^\s'!"()\[\]{},;+*]++)!)?(?<area>[$]?[A-Za-z]{1,3}[$]?\d++:[$]?[A-Za-z]{1,3}[$]?\d++|[$]?\d++:[$]?\d++|[$]?[A-Za-z]{1,3}:[$]?[A-Za-z]{1,3}|[$]?[A-Za-z]{1,3}[$]\d++|[\p{L}_\\$][\p{L}\p{N}_.\\?]*+)\z/
-    private_constant :ONE_AREA, :LIMITS, :SHORT_FORMULA, :MAX_TAB_RATIO, :MAX_BREAKS, :MAX_PAGES, :MAX_ITEM, :MAX_SORT_CONDITIONS, :TOP_ITEMS, :DATE_PARTS,
+    private_constant :ONE_AREA, :LIMITS, :SHORT_FORMULA, :MAX_TAB_RATIO, :MAX_BREAKS, :MAX_PAGES, :MAX_LINKS, :MAX_ITEM, :MAX_SORT_CONDITIONS, :TOP_ITEMS, :DATE_PARTS,
                      :FILTER_NEEDS, :NOT_A_RANGE_NAME
 
     # The numbers of each kind of chart part with which Excel opens a file, under the names that
@@ -400,6 +401,16 @@ module Xlsxrb
         refuse("A sheet with #{count} #{kind} breaks", "has more than #{MAX_BREAKS}") if count == MAX_BREAKS + 1
       end
 
+      #: (Integer count) -> void
+      def check_links(count)
+        refuse("A sheet with #{count} hyperlinks", "has more than #{MAX_LINKS}") if count == MAX_LINKS + 1
+      end
+
+      #: (untyped version) -> void
+      def check_app_version(version)
+        refuse("The app_version #{shown(version)}", "is no version such as \"16.0300\"") if version.is_a?(String) && !version.match?(/\A\d+\.\d/)
+      end
+
       # Checks the name of a protected range, which no other of its sheet has. +names+ holds the ones given
       # before in the form in which names are the same whatever their case is.
       #: (String name, Set[String] names) -> void
@@ -664,6 +675,7 @@ module Xlsxrb
         sync_ref = sheet.sheet_properties&.sync_ref.to_s
         refuse("The sync_ref #{shown(sync_ref)}", "is no cell or range of a sheet") unless sync_ref.empty? || DslHelpers.canonical_range(sync_ref)
         { "row" => sheet.row_breaks, "column" => sheet.column_breaks }.each { |kind, breaks| check_breaks(kind, [breaks.size, MAX_BREAKS + 1].min) }
+        check_links([sheet.hyperlinks.size, MAX_LINKS + 1].min)
         names = Set.new #: Set[String]
         sheet.protected_ranges.each { |range| check_protected_range(range.name.to_s, names) }
       end

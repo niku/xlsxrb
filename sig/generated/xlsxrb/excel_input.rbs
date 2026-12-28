@@ -20,6 +20,8 @@ module Xlsxrb
 
     MAX_PAGES: ::Integer
 
+    MAX_LINKS: ::Integer
+
     MAX_ITEM: ::Integer
 
     MAX_SORT_CONDITIONS: ::Integer
@@ -241,6 +243,12 @@ module Xlsxrb
     # Checks the number of page breaks of a sheet after one is added, and reports the first over the limit.
     # : (String kind, Integer count) -> void
     def self.check_breaks: (String kind, Integer count) -> void
+
+    # : (Integer count) -> void
+    def self.check_links: (Integer count) -> void
+
+    # : (untyped version) -> void
+    def self.check_app_version: (untyped version) -> void
 
     # Checks the name of a protected range, which no other of its sheet has. +names+ holds the ones given
     # before in the form in which names are the same whatever their case is.

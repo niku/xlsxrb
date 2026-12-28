@@ -2349,6 +2349,7 @@ module Xlsxrb
 
       check_open!
       @app_properties.merge!(DslHelpers.normalize_app_properties(opts))
+      ExcelInput.check_app_version(@app_properties[:app_version]) if @strict_excel_mode
       @settings.called(:app_properties)
       nil
     end
@@ -2363,6 +2364,7 @@ module Xlsxrb
       check_open!
       h = DslHelpers.given_options("app_properties=", props)
       @app_properties = DslHelpers.normalize_app_properties(h)
+      ExcelInput.check_app_version(@app_properties[:app_version]) if @strict_excel_mode
       @settings.assigned(:app_properties, props)
       nil
     end
@@ -2794,6 +2796,7 @@ module Xlsxrb
       link = DslHelpers.hyperlink_entry(cell, url, { display: display, tooltip: tooltip, location: location })
       ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, link[:tooltip]) if @strict_excel_mode
       DslHelpers.add_hyperlink(@current_hyperlinks, @current_linked_cells, link)
+      ExcelInput.check_links(@current_hyperlinks.size) if @strict_excel_mode
       nil
     end
 
