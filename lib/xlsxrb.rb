@@ -1675,11 +1675,17 @@ module Xlsxrb
         nil
       end
 
-      dir = File.dirname(resolved)
-      base = File.basename(resolved)
       tmp_path = nil
-      File.open(File.join(dir, ".#{base}.xlsxrb-#{Process.pid}-#{SecureRandom.hex(6)}.tmp"), File::WRONLY | File::CREAT | File::EXCL | File::BINARY, 0o600) do |f|
-        tmp_path = f.path
+      begin
+        # The name of the file is not a part of this one, which would be longer than a name can be for a long one.
+        File.open(File.join(File.dirname(resolved), ".xlsxrb-#{Process.pid}-#{SecureRandom.hex(6)}.tmp"), File::WRONLY | File::CREAT | File::EXCL | File::BINARY, 0o600) do |f|
+          tmp_path = f.path
+        end
+      rescue Errno::EEXIST
+        raise
+      rescue SystemCallError => e
+        # The message names the file that was asked for, and not the temporary one.
+        raise e.class, path
       end
       result = yield tmp_path
       begin

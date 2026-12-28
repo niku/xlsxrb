@@ -8686,6 +8686,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a file with a long name is written, and an error names the path that was given" do
+    workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "#{"n" * 250}.xlsx")
+      size = Xlsxrb.write(path, workbook)
+      assert_equal(File.size(path), size)
+      assert_equal([File.basename(path)], Dir.children(dir))
+      missing = File.join(dir, "none", "a.xlsx")
+      [-> { Xlsxrb.write(missing, workbook) }, -> { Xlsxrb.write(missing) { |w| w.sheet("S") } }].each do |write|
+        assert_equal("No such file or directory - #{missing}", assert_raise(Errno::ENOENT) { write.call }.message)
+      end
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
