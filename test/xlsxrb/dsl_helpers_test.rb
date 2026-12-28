@@ -4562,6 +4562,7 @@ end
 
 class DslHelpersNormalizeRowValuesTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.normalize_row_values"
+  cover "Xlsxrb::DslHelpers.hash_column"
 
   test "normalize_row_values returns array as-is without allocations" do
     arr = [1, "two", 3.0]
@@ -4582,6 +4583,13 @@ class DslHelpersNormalizeRowValuesTest < Test::Unit::TestCase
     assert_equal([10, nil, 30], Xlsxrb::DslHelpers.normalize_row_values({ "A" => 10, "C" => 30 }))
     assert_equal(["x", nil, "y"], Xlsxrb::DslHelpers.normalize_row_values({ 0 => "x", 2 => "y" }))
     assert_equal([42], Xlsxrb::DslHelpers.normalize_row_values({ A: 42 }))
+    # An index over the limit is counted by the caller, which allows it with strict_excel_mode: false.
+    assert_equal(16_385, Xlsxrb::DslHelpers.normalize_row_values({ 16_384 => 1 }).size)
+    assert_equal(16_384, Xlsxrb::DslHelpers.normalize_row_values({ XFD: 1 }).size)
+    %w[XFE name].each do |word|
+      message = "the keys of a row given as a Hash are columns, such as \"A\" or 0, and #{word.inspect} is none; give the values of a record as an Array"
+      assert_raise(ArgumentError.new(message)) { Xlsxrb::DslHelpers.normalize_row_values({ word => 1 }) }
+    end
 
     # Hash subclass support
     subclass_hash = Class.new(Hash).new

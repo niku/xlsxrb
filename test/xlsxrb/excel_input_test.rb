@@ -44,12 +44,14 @@ class ExcelInputTest < Test::Unit::TestCase
 
   test "formula_problem has nothing to say about a formula that Excel reads" do
     [
-      "SUM(A1:B10)", "=1+1", "SUM({1;2})", 'LEN("a;b")', "A2 A3", "foo bar", "IF(TRUE,,2)", "1++2", "5%", "$1:1048576", "17:30", "1E5+1.5e-3+1E+5", "A1+1.", "'9:00'!A1", '"9:00 10kg"', "T[9:00]", "x1y", "ATAN2(1,2)", '"a""b"', "#REF!+1", '"("', "'S'!A2",
+      "SUM(A1:B10)", "=1+1", "SUM({1;2})", 'LEN("a;b")', "A2 A3", "foo bar", "IF(TRUE,,2)", "1++2", "5%", "$1:1048576", "17:30", "1E5+1.5e-3+1E+5", "A1+1.", "'9:00'!A1", '"9:00 10kg"', "T[9:00]", "'9:00'!A1+'10:00'!A1", "x1y", "ATAN2(1,2)", '"a""b"', "#REF!+1", '"("', "'S'!A2",
       "1+\n1", "@A2", "SUM(1,)", "SUM('a;b'!A1)", "NOW()", "A2>-1", "2*-1", "A1>=10", "SUM($2:$3)", "SUM(A:A)", "T[[#This Row],[a]]", "",
       "SUM(A1#)", "OFFSET(A1,0,0)#", "S!#REF!", "{1,#N/A}", "A1 #REF!", '"1#"', "T[#All]", "T[@a]",
       %("#{"a" * 256}"), %("#{'""' * 200}"), "1#{"+1" * 4095}", (["CONCAT(\"a\")"] * 455).join("&")
     ].each { |formula| assert_nil(Xlsxrb::ExcelInput.formula_problem(formula), formula[0, 40]) }
     assert_nil(Xlsxrb::ExcelInput.formula_problem(nil))
+    # What stands on the two sides of a text is not one word.
+    assert_nil(Xlsxrb::ExcelInput.formula_problem('10"a"x&"9:00"'))
   end
 
   test "formula_problem knows what a rule and a name do not take" do

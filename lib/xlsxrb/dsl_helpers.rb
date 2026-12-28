@@ -1973,7 +1973,7 @@ module Xlsxrb
     #: (untyped key) -> Integer
     def self.hash_column(key)
       index = Elements::Cell._column_index(key)
-      return index if index < MAX_COLUMN || key.is_a?(Integer)
+      return index if index < MAX_COLUMN || key.to_s.match?(/\d/)
 
       raise ArgumentError, "the keys of a row given as a Hash are columns, such as \"A\" or 0, and #{key.inspect} is none; give the values of a record as an Array"
     end

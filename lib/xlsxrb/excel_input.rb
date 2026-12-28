@@ -820,7 +820,7 @@ module Xlsxrb
         plain = text.gsub(APART, "'")
         rows = plain.scan(ROWS).find do |range|
           ends = range.delete("$").split(":").map(&:to_i)
-          ends.size != 2 || ends.any? { |row| !row.between?(1, 1_048_576) }
+          ends.size > 2 || ends.any? { |row| !row.between?(1, 1_048_576) }
         end
         return "has #{rows}, which is no range of rows; a time is written as TIME(9,0,0)" if rows
 

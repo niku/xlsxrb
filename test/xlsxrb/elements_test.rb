@@ -7651,6 +7651,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([0, 26**32], [read.call("A"), read.call("A" * 32).then { |index| (index * 25) + 26 }])
     assert_raise(ArgumentError) { read.call("A" * 33) }
     { 0 => 0, 5 => 5, "010" => 10, "5": 5, "A" => 0, "aB" => 27, xfd: 16_383 }.each { |column, index| assert_equal(index, read.call(column), column.inspect) }
+    { "010" => 10, "5": 5 }.each { |column, index| assert_match(/The column #{column.inspect} is taken as the index #{index}, /, capture_warnings { read.call(column) }) }
+    assert_equal("", capture_warnings { [5, "A", :b].each(&read) })
     { -1 => -1, "-2" => -2 }.each { |column, index| assert_raise(ArgumentError.new("Column index must be >= 0, got #{index}")) { read.call(column) } }
     ["", "A1", "1A", "A\n", "5\n", :-, nil, 1.0].each { |column| assert_raise(ArgumentError.new("Invalid column letter: #{column.inspect}")) { read.call(column) } }
   end
