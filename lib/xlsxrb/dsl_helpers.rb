@@ -4342,6 +4342,17 @@ module Xlsxrb
       Elements::AttributeTypes.describe(type) unless value.nil? || Elements::AttributeTypes.match?(type, value)
     end
 
+    # Returns the type that a series of a chart is written as: its own, or the one of the chart. A
+    # column chart is a bar chart with a direction.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] series, untyped chart_type) -> untyped
+    def self.chart_series_type(series, chart_type)
+      combo = chart_type.equal?(:combo)
+      type = series[:type] || (series[:chart_type] if combo) || (chart_type unless combo) || :bar
+      type.equal?(:column) ? :bar : type
+    end
+
     # Warns that +what+ takes +form+ and was given +value+, which is written as it is or not at all.
     #
     # @api private

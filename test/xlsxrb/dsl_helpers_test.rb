@@ -6650,6 +6650,13 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal(["chart min: takes a finite number, got \"abc\". It will raise ArgumentError in version 0.4.0."], deprecations { helpers.warn_value("chart min", "a finite number", "abc") })
   end
 
+  test "chart_series_type is the type that a series is written as" do
+    { [{}, :line] => :line, [{ type: :area }, :line] => :area, [{ chart_type: :area }, :line] => :line, [{ chart_type: :area }, :combo] => :area, [{ type: :pie, chart_type: :area }, :combo] => :pie,
+      [{}, :combo] => :bar, [{}, :column] => :bar, [{ type: :column }, :combo] => :bar, [{}, nil] => :bar }.each do |(series, type), expected|
+      assert_equal(expected, helpers.chart_series_type(series, type))
+    end
+  end
+
   test "chart_value_name names a keyword of a chart part for messages" do
     { min: "min", lbl_offset: "label_offset", marker_size: "marker size", marker: "marker" }.each { |key, name| assert_equal(name, helpers.chart_value_name(key)) }
   end

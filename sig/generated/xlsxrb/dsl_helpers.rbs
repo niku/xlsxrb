@@ -2434,6 +2434,13 @@ module Xlsxrb
     # : (untyped type, untyped value) -> String?
     def self.value_form: (untyped type, untyped value) -> String?
 
+    # Returns the type that a series of a chart is written as: its own, or the one of the chart. A
+    # column chart is a bar chart with a direction.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] series, untyped chart_type) -> untyped
+    def self.chart_series_type: (Hash[Symbol, untyped] series, untyped chart_type) -> untyped
+
     # Warns that +what+ takes +form+ and was given +value+, which is written as it is or not at all.
     #
     # @api private

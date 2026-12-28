@@ -23,6 +23,26 @@ module Xlsxrb
     # The first characters and the others that the name of a protected range does not have.
     NOT_A_RANGE_NAME: ::Regexp
 
+    CHART_RANGES: untyped
+
+    # The sizes of a font in points, and the ones of a title in the hundredths of a point it is stored in.
+    FONT_SIZES: untyped
+
+    TITLE_FONT_SIZES: untyped
+
+    ROTATIONS: untyped
+
+    TITLES: untyped
+
+    # The parts of a chart that name what they belong to by its index.
+    INDEXED: untyped
+
+    LABEL_POSITIONS: untyped
+
+    STACKED: untyped
+
+    SURFACES: untyped
+
     # What most formulas with a mistake have and few without: an operator without a value on one
     # of its sides, or a "$" that no reference follows.
     DOUBTFUL: ::Regexp
@@ -116,6 +136,15 @@ module Xlsxrb
     # : (String name, Array[untyped] ranges) -> void
     def self.check_protected_range: (String name, Array[untyped] ranges) -> void
 
+    # Checks the numbers of a chart, what its parts belong to, and what its type has no place for.
+    # A value of another type than the one of its keyword is left to {DslHelpers.warn_chart_values}.
+    # : (Hash[Symbol, untyped] chart) -> void
+    def self.check_chart: (Hash[Symbol, untyped] chart) -> void
+
+    # Checks what a chart gives that depends on the type of its series, and the order of them.
+    # : (Hash[Symbol, untyped] chart) -> void
+    def self.check_chart_series: (Hash[Symbol, untyped] chart) -> void
+
     # : (StyleBuilder style) -> void
     def self.check_style: (StyleBuilder style) -> void
 
@@ -149,6 +178,22 @@ module Xlsxrb
     # Returns what is wrong with a number format code, or nil.
     # : (untyped code) -> String?
     def self.number_format_problem: (untyped code) -> String?
+
+    # : (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
+    private def self.check_chart_numbers: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
+
+    # The text of a title has its rotation and the size of its font in the units of the file until 0.4.0.
+    # : (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
+    private def self.check_chart_fonts: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
+
+    # : (String what, untyped number, Range[Integer] range, String unit) -> void
+    private def self.check_stored: (String what, untyped number, Range[Integer] range, String unit) -> void
+
+    # : (Hash[Symbol, untyped] axis, String context) -> void
+    private def self.check_log_axis: (Hash[Symbol, untyped] axis, String context) -> void
+
+    # : (Hash[Symbol, untyped]? labels, Symbol type, Symbol? grouping) -> void
+    private def self.check_label_positions: (Hash[Symbol, untyped]? labels, Symbol type, Symbol? grouping) -> void
 
     # The links that the numbers stand for are in the file a formula was read from, and not in a new one.
     # : (String text) -> String?

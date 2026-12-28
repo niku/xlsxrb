@@ -3405,8 +3405,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = ->(options) { one_sheet_with_chart { |s| s.chart(:combo, **options) } }
     built = written = nil
     assert_equal("", capture_warnings do
-      built = Xlsxrb.build(&definition.call(new_names))
-      written = [Xlsxrb.write(built), Xlsxrb.write(&definition.call(new_names))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
+      # No type has a use for all of the keywords, and Excel does not open a file with band formats of a bar chart.
+      built = Xlsxrb.build(strict_excel_mode: false, &definition.call(new_names))
+      written = [Xlsxrb.write(built), Xlsxrb.write(strict_excel_mode: false, &definition.call(new_names))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
     end)
     warnings = capture_warnings do
       built_from_old = Xlsxrb.build(&definition.call(old_names))
@@ -3800,7 +3801,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "chart warns for a keyword of a font and of the print settings that is not written, in build and stream" do
-    font = { name: "Arial", size: 9, bold: true, italic: true, color: "FF0000" }
+    font = { name: "Arial", size: 900, bold: true, italic: true, color: "FF0000" }
     charts = lambda do |extra|
       a_font = { font: { **font, **extra } }
       {

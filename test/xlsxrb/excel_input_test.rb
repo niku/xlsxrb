@@ -300,4 +300,134 @@ class ExcelInputTest < Test::Unit::TestCase
     [-> { Xlsxrb.build(&before) }, -> { Xlsxrb.build(&after) }, -> { Xlsxrb.write(StringIO.new, &before) }].each { |run| assert_match(warning, capture_warnings(&run)) }
     assert_equal("", capture_warnings { Xlsxrb.write(StringIO.new, &after) })
   end
+
+  # Returns the problems that the parts of a chart have, each without the ending that they share.
+  def chart_problems(**options)
+    chart = Xlsxrb::DslHelpers.held_chart_keywords(Xlsxrb::DslHelpers.chart_keywords({ type: :line, series: [{ values: "S!$A$1:$A$2" }], **options }))
+    capture_warnings { Xlsxrb::ExcelInput.check_chart(chart) }.scan(/DEPRECATION\] (.*)/).flatten.map { |message| message.delete_suffix(ENDING) }
+  end
+
+  test "check_chart finds the numbers of a chart that Excel does not open" do
+    ranges = {
+      [{}, "chart"] => { gap_width: 0..500, gap_depth: 0..500, overlap: -100..100, first_slice_angle: 0..360, hole_size: 0..90, bubble_scale: 0..300, style: 1..48 },
+      [{ part: :view_3d }, "chart view_3d"] => { rotation_x: -90..90, rotation_y: 0..360, height_percent: 5..500, depth_percent: 20..2000, perspective: 0..240 },
+      [{ part: :value_axis }, "chart value_axis"] => { log_base: 2..1000, major_unit: 0.., minor_unit: 0.. },
+      [{ part: :category_axis }, "chart category_axis"] => { log_base: 2..1000, label_offset: 0..1000, tick_label_skip: 1.., tick_mark_skip: 1.. },
+      [{ part: :series_axis }, "chart series_axis"] => { tick_label_skip: 1.., tick_mark_skip: 1.. }
+    }
+    ranges.each do |(place, context), keys|
+      keys.each do |key, range|
+        given = ->(number) { place[:part] ? { place[:part] => { key => number } } : { key => number } }
+        good = [range.begin, range.end || 1_000_000]
+        good.each { |number| assert_equal([], chart_problems(**given.call(number)), "#{key} #{number}") }
+        assert_equal(["#{context} #{key}: #{range.end + 1} is not in #{range}"], chart_problems(**given.call(range.end + 1))) if range.end
+      end
+    end
+    { gap_width: "x", overlap: 1.5, style: true, hole_size: -1 }.each { |key, value| assert_equal([], chart_problems(key => value), key.to_s) }
+    assert_equal(["chart overlap: -101 is not in -100..100"], chart_problems(overlap: -101))
+    assert_equal(["chart style: 0 is not in 1..48"], chart_problems(style: 0))
+    assert_equal(["chart value_axis major_unit: -0.5 is less than 0"], chart_problems(value_axis: { major_unit: -0.5 }))
+    assert_equal(["chart category_axis tick_label_skip: 0 is less than 1"], chart_problems(category_axis: { tick_label_skip: 0 }))
+    assert_equal(["chart category_axis major_unit: -1 is less than 0"], chart_problems(category_axis: { type: :date, major_unit: -1 }))
+    assert_equal([], chart_problems(category_axis: { major_unit: -1 }))
+  end
+
+  test "check_chart looks into the series of a chart" do
+    problems = ->(part) { chart_problems(series: [{ values: "S!$A$1", **part }]) }
+    marker = ->(size) { { marker: { symbol: :circle, size: size } } }
+    [marker.call(2), marker.call(72), { data_points: [{ index: 0, **marker.call(72) }] }, { trendlines: [{ type: :polynomial, order: 2 }, { type: :polynomial, order: 6 }] },
+     { trendlines: [{ type: :moving_average, period: 2 }, { type: :moving_average, period: 255 }] }].each { |part| assert_equal([], problems.call(part)) }
+    {
+      marker.call(1) => "series marker size: 1 is not in 2..72", marker.call(73) => "series marker size: 73 is not in 2..72",
+      { data_points: [{ index: 0, **marker.call(73) }] } => "series data_points marker size: 73 is not in 2..72",
+      { trendlines: [{ type: :linear, order: 7 }] } => "series trendlines order: 7 is not in 2..6", { trendlines: [{ type: :linear, period: 256 }] } => "series trendlines period: 256 is not in 2..255",
+      { data_points: [{}] } => "series data_points has an entry without index:", { data_labels: { labels: [{ show_value: true }] } } => "series data_labels labels has an entry without index:"
+    }.each { |part, problem| assert_equal(["chart #{problem}"], problems.call(part)) }
+    assert_equal(["chart legend entries has an entry without index:"], chart_problems(legend: { entries: [{ delete: true }] }))
+    assert_equal(["chart pivot_formats marker size: 73 is not in 2..72"], chart_problems(pivot_formats: [{ index: 0, marker: { size: 73 } }]))
+    assert_equal([], chart_problems(pivot_formats: [{ marker: { size: 72 } }]))
+  end
+
+  test "check_chart knows the units of the fonts and the rotations" do
+    [1, 4000, 10.5, "x"].each { |size| assert_equal([], chart_problems(legend: { font: { size: size } })) }
+    { 0.5 => 0.5, 4001 => 4001 }.each { |size, shown| assert_equal(["chart legend font size: #{shown} is not in 1..4000"], chart_problems(legend: { font: { size: size } })) }
+    stored = lambda do |what, number, range, unit, now|
+      ["#{what}: #{number} is not an Integer in #{range}, and Excel does not open a file with it. It is in #{unit} until version 0.4.0, which takes #{now}."]
+    end
+    text = ->(size) { { text: "T", font: { size: size } } }
+    [100, 400_000, "x"].each { |size| assert_equal([], chart_problems(title: text.call(size), value_axis: { title: text.call(size) })) }
+    [14, 1050.5, 400_001].each do |size|
+      { "chart title" => { title: text.call(size) }, "chart value_axis title" => { value_axis: { title: text.call(size) } } }.each do |what, options|
+        assert_equal(stored.call("#{what} font size", size, "100..400000", "hundredths of a point", "points"), chart_problems(**options))
+      end
+    end
+    limit = 2_147_483_647
+    [limit, -limit - 1, "x"].each { |number| assert_equal([], chart_problems(title: { text: "T", rotation: number }, value_axis: { label_rotation: number })) }
+    [22.5, limit + 1, -limit - 2].each do |number|
+      expected = ->(what) { stored.call(what, number, "-2147483648..2147483647", "60,000ths of a degree", "degrees") }
+      assert_equal(expected.call("chart title rotation"), chart_problems(title: { text: "T", rotation: number }))
+      assert_equal(expected.call("chart value_axis label_rotation"), chart_problems(value_axis: { label_rotation: number }))
+    end
+  end
+
+  test "check_chart knows what an axis with a logarithmic scale needs" do
+    [{ log_base: 10, min: 1, max: 0.5 }, { min: 0, max: -1 }, { log_base: 10, min: "x" }].each { |axis| assert_equal([], chart_problems(value_axis: axis)) }
+    { min: 0, max: -1 }.each do |key, number|
+      problem = "#{key}: #{number} is not more than 0, which an axis with log_base: needs"
+      assert_equal(["chart value_axis #{problem}"], chart_problems(value_axis: { log_base: 10, key => number }))
+      assert_equal(["chart category_axis #{problem}"], chart_problems(category_axis: { log_base: 10, key => number }))
+    end
+  end
+
+  test "check_chart finds the series with the order of another one" do
+    series = { values: "S!$A$1" }
+    problem = ->(order) { ["The order #{order} of a chart series is the one of another series, where a series without order: has its index"] }
+    assert_equal(problem.call(1), chart_problems(series: [{ **series, order: 1 }, series]))
+    assert_equal(problem.call(5), chart_problems(series: [{ **series, order: 5 }, series, { **series, order: 5 }, { **series, type: :area, order: 5 }]))
+    [[series, series], [{ **series, order: 1 }, { **series, order: 0 }], [{ **series, order: 5 }, series], []].each { |list| assert_equal([], chart_problems(series: list)) }
+    assert_equal([], chart_problems(series: series))
+  end
+
+  test "check_chart knows the types that have band formats" do
+    bands = { band_formats: [{ index: 0 }] }
+    %i[surface surface3d].each { |type| assert_equal([], chart_problems(type: type, **bands)) }
+    assert_equal(["chart band_formats has an entry without index:"], chart_problems(type: :surface, band_formats: [{}]))
+    assert_equal(["band_formats: of a chart is given for a series of type :line"], chart_problems(type: :line, **bands))
+    assert_equal(["band_formats: of a chart is given for a series of type :bar"], chart_problems(type: :combo, series: [], band_formats: []))
+  end
+
+  test "check_chart knows where a chart of a type has its data labels" do
+    around = %i[bottom center left right top]
+    slices = %i[best_fit center in_end out_end]
+    bars = %i[center in_base in_end out_end]
+    places = { column: bars, bar: bars, line: around, scatter: around, bubble: around, stock: around, pie: slices, pie3d: slices, of_pie: slices,
+               area: [], area3d: [], line3d: [], bar3d: [], doughnut: [], radar: [], surface: [] }
+    all = Xlsxrb::Elements::Enums.symbols_for(:chart_data_label_position)
+    message = lambda do |position, type, has|
+      ["The position #{position.inspect} of a data label is none of a chart of type #{type.inspect}, which has #{has.empty? ? "none" : has.map(&:inspect).join(", ")}"]
+    end
+    places.each do |type, has|
+      shown = type == :column ? :bar : type
+      all.each do |position|
+        expected = has.include?(position) ? [] : message.call(position, shown, has)
+        assert_equal(expected, chart_problems(type: type, data_labels: { position: position }))
+      end
+    end
+    %i[stacked percent_stacked].each do |grouping|
+      assert_equal(message.call(:out_end, :bar, bars - [:out_end]), chart_problems(type: :bar, grouping: grouping, data_labels: { position: :out_end }))
+      assert_equal([], chart_problems(type: :line, grouping: grouping, data_labels: { position: :top }))
+    end
+    assert_equal([], chart_problems(type: :bar, grouping: :clustered, data_labels: { position: :out_end }))
+    values = { values: "S!$A$1" }
+    own = { **values, data_labels: { labels: [{ index: 0, position: :top }] } }
+    assert_equal(message.call(:top, :pie, slices), chart_problems(type: :pie, series: [own]))
+    assert_equal([], chart_problems(type: :column, data_labels: { position: :out_end }, series: [values, { **own, type: :line }]))
+    assert_equal([], chart_problems(type: :column, series: [{ **values, data_labels: { show_value: true } }]))
+  end
+
+  test "a chart is checked where it is given, and not without strict_excel_mode" do
+    chart = ->(s) { s.chart(type: :column, gap_width: 501, series: [{ values: "S!$A$1:$A$2" }]) }
+    assert_refused("chart gap_width: 501 is not in 0..500") { |s, _w| chart.call(s) }
+    assert_refused { |s, _w| s.chart(type: :column, gap_width: 500, series: [{ values: "S!$A$1:$A$2" }]) }
+  end
 end

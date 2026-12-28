@@ -25,6 +25,41 @@ module Xlsxrb
     NOT_A_RANGE_NAME = /\A[0-9.?]|[\x00-\x7F&&[^A-Za-z0-9_.\\? ]]/
     private_constant :LIMITS, :SHORT_FORMULA, :MAX_TAB_RATIO, :MAX_BREAKS, :MAX_PAGES, :NOT_A_RANGE_NAME
 
+    # The numbers of each kind of chart part with which Excel opens a file, under the names that
+    # DslHelpers::CHART_PARTS has.
+    log_base = (2..1000)
+    from_zero = (0..)
+    from_one = (1..)
+    category = { log_base: log_base, lbl_offset: (0..1000), tick_lbl_skip: from_one, tick_mark_skip: from_one }.freeze
+    units = { major_unit: from_zero, minor_unit: from_zero }.freeze
+    marker = (2..72)
+    CHART_RANGES = {
+      chart: {
+        gap_width: (0..500), gap_depth: (0..500), overlap: (-100..100), first_slice_angle: (0..360), hole_size: (0..90), bubble_scale: (0..300), style: (1..48)
+      }.freeze,
+      category_axis: category, date_axis: { **category, **units }.freeze, value_axis: { log_base: log_base, **units }.freeze,
+      series_axis: category.slice(:tick_lbl_skip, :tick_mark_skip).freeze,
+      series: { marker_size: marker }.freeze, data_point: { marker_size: marker }.freeze, pivot_marker: { size: marker }.freeze,
+      trendline: { order: (2..6), period: (2..255) }.freeze,
+      view_3d: { rot_x: (-90..90), rot_y: (0..360), h_percent: (5..500), depth_percent: (20..2000), perspective: (0..240) }.freeze
+    }.freeze
+    # The sizes of a font in points, and the ones of a title in the hundredths of a point it is stored in.
+    FONT_SIZES = (1..4000)
+    TITLE_FONT_SIZES = (100..400_000)
+    ROTATIONS = (-2_147_483_648..2_147_483_647)
+    TITLES = %i[title axis_title].freeze
+    # The parts of a chart that name what they belong to by its index.
+    INDEXED = %i[data_point data_label legend_entry band_format].freeze
+    # Where a chart of a type has its data labels, for the types that Excel opens with a position.
+    around = %i[bottom center left right top].freeze
+    slices = %i[best_fit center in_end out_end].freeze
+    LABEL_POSITIONS = {
+      bar: %i[center in_base in_end out_end].freeze, line: around, scatter: around, bubble: around, stock: around, pie: slices, pie3d: slices, of_pie: slices
+    }.freeze
+    STACKED = %i[stacked percent_stacked].freeze
+    SURFACES = %i[surface surface3d].freeze
+    private_constant :CHART_RANGES, :FONT_SIZES, :TITLE_FONT_SIZES, :ROTATIONS, :TITLES, :INDEXED, :LABEL_POSITIONS, :STACKED, :SURFACES
+
     # What most formulas with a mistake have and few without: an operator without a value on one
     # of its sides, or a "$" that no reference follows.
     DOUBTFUL = %r{[-+*/^&:]\s*+(?:[),*/^&=<>:]|\z)|[=<>]\s*+(?:[),*/^&:]|\z)|<>[=<>]|=[=<>]|>[<>]|(?:\A|[(,])\s*+[*/^&=<>:]|\$(?![A-Za-z0-9])}
@@ -167,6 +202,31 @@ module Xlsxrb
         refuse(what, "has the name of another one") if ranges.any? { |range| range[:name].casecmp?(text) }
       end
 
+      # Checks the numbers of a chart, what its parts belong to, and what its type has no place for.
+      # A value of another type than the one of its keyword is left to {DslHelpers.warn_chart_values}.
+      #: (Hash[Symbol, untyped] chart) -> void
+      def check_chart(chart)
+        DslHelpers.each_chart_part(:chart, chart, "chart") do |kind, part, context|
+          check_chart_numbers(kind, part, context)
+          check_chart_fonts(kind, part, context)
+          refuse(context, "has an entry without index:") if INDEXED.include?(kind) && part[:idx].nil?
+          check_log_axis(part, context) if part[:log_base]
+        end
+        check_chart_series(chart)
+      end
+
+      # Checks what a chart gives that depends on the type of its series, and the order of them.
+      #: (Hash[Symbol, untyped] chart) -> void
+      def check_chart_series(chart)
+        series = [*chart[:series]]
+        types = series.map { |item| DslHelpers.chart_series_type(item, chart[:type]) }
+        types << DslHelpers.chart_series_type({}, chart[:type]) if types.empty?
+        order, = series.each_with_index.map { |item, index| item[:order] || index }.tally.find { |_, count| count > 1 }
+        refuse("The order #{order} of a chart series", "is the one of another series, where a series without order: has its index") if order
+        refuse("band_formats: of a chart", "is given for a series of type #{(types - SURFACES).first.inspect}") if chart[:band_fmts] && (types - SURFACES).any?
+        series.zip(types) { |item, type| check_label_positions(item[:data_labels] || chart[:data_labels], type, chart[:grouping]) }
+      end
+
       #: (StyleBuilder style) -> void
       def check_style(style)
         code = style.number_format
@@ -263,6 +323,59 @@ module Xlsxrb
       end
 
       private
+
+      #: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
+      def check_chart_numbers(kind, part, context)
+        limits = kind.equal?(:category_axis) && part[:type].equal?(:date) ? :date_axis : kind
+        CHART_RANGES.fetch(limits, {}).each do |key, range|
+          number = part[key]
+          next if number.nil? || range.cover?(number) || DslHelpers.chart_value_form(kind, key, number)
+
+          refuse("#{context} #{DslHelpers.chart_value_name(key)}: #{number}", range.end ? "is not in #{range}" : "is less than #{range.begin}")
+        end
+      end
+
+      # The text of a title has its rotation and the size of its font in the units of the file until 0.4.0.
+      #: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
+      def check_chart_fonts(kind, part, context)
+        size = part.dig(:font, :size)
+        if TITLES.include?(kind)
+          check_stored("#{context} font size", size, TITLE_FONT_SIZES, "hundredths of a point")
+        elsif size.is_a?(Numeric) && !FONT_SIZES.cover?(size)
+          refuse("#{context} font size: #{size}", "is not in #{FONT_SIZES}")
+        end
+        %i[rotation label_rotation].each { |key| check_stored("#{context} #{key}", part[key], ROTATIONS, "60,000ths of a degree") }
+      end
+
+      #: (String what, untyped number, Range[Integer] range, String unit) -> void
+      def check_stored(what, number, range, unit)
+        return if !number.is_a?(Numeric) || (number.is_a?(Integer) && range.cover?(number))
+
+        Deprecation.warn("#{what}: #{number} is not an Integer in #{range}, and Excel does not open a file with it. " \
+                         "It is in #{unit} until version 0.4.0, which takes #{unit[/point|degree/]}s.", uplevel: nil)
+      end
+
+      #: (Hash[Symbol, untyped] axis, String context) -> void
+      def check_log_axis(axis, context)
+        %i[min max].each do |key|
+          limit = axis[key]
+          refuse("#{context} #{key}: #{limit}", "is not more than 0, which an axis with log_base: needs") if limit.is_a?(Numeric) && !limit.positive?
+        end
+      end
+
+      #: (Hash[Symbol, untyped]? labels, Symbol type, Symbol? grouping) -> void
+      def check_label_positions(labels, type, grouping)
+        return unless labels
+
+        places = LABEL_POSITIONS.fetch(type, [])
+        places -= %i[out_end] if type.equal?(:bar) && STACKED.include?(grouping)
+        [labels, *labels[:labels]].each do |label|
+          position = label[:position]
+          next if position.nil? || places.include?(position)
+
+          refuse("The position #{position.inspect} of a data label", "is none of a chart of type #{type.inspect}, which has #{places.empty? ? "none" : places.map(&:inspect).join(", ")}")
+        end
+      end
 
       # The links that the numbers stand for are in the file a formula was read from, and not in a new one.
       #: (String text) -> String?
