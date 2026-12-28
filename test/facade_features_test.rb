@@ -8327,6 +8327,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "write without a workbook and without a block says what it takes" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     [["out.xlsx"], [Pathname("out.xlsx")], [StringIO.new]].each do |arguments|
       assert_raise_message("Xlsxrb.write takes a workbook next to its target, or a block that writes one") { Xlsxrb.write(*arguments) }
     end

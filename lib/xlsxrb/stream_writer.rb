@@ -585,7 +585,7 @@ module Xlsxrb
       # @param opts [Hash] The other keywords of the shape, as {Xlsxrb::WorksheetBuilder#shape} takes them.
       # @return [void]
       # @api public
-      #: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
+      #: (?preset: Symbol, ?text: (String | Symbol | Numeric)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
       def shape(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 

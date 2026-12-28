@@ -307,8 +307,8 @@ module Xlsxrb
       # @param opts [Hash] The other keywords of the shape, as {Xlsxrb::WorksheetBuilder#shape} takes them.
       # @return [void]
       # @api public
-      # : (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
-      def shape: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
+      # : (?preset: Symbol, ?text: (String | Symbol | Numeric)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
+      def shape: (?preset: Symbol, ?text: (String | Symbol | Numeric)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
 
       # Appends a row of cells to the active sheet.
       #

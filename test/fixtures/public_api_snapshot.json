@@ -12097,7 +12097,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#shape": {
       "kind": "method",
       "signatures": [
-        "(?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void"
+        "(?preset: Symbol, ?text: (String | Symbol | Numeric)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -13841,7 +13841,7 @@
     "Xlsxrb::WorksheetBuilder#shape": {
       "kind": "method",
       "signatures": [
-        "(?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void"
+        "(?preset: Symbol, ?text: (String | Symbol | Numeric)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void"
       ],
       "deprecated": false
     },

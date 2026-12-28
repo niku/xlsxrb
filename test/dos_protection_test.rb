@@ -192,6 +192,8 @@ class DosProtectionTest < Test::Unit::TestCase
   end
 
   test "the errors of a loaded workbook take time in proportion to its protected ranges and rules" do
+    omit "RBS runtime checks take most of the time" if defined?(RBS::Test)
+
     ranges = Array.new(20_000) { |i| Xlsxrb::Elements::ProtectedRange.new(name: "r#{i}", sqref: "A1") }
     sqref = (1..2000).map { |row| "A#{row * 2}" }.join(" ")
     rules = Array.new(2000) { |i| Xlsxrb::Elements::ConditionalFormat.new(sqref: sqref, type: :expression, formulas: ["A1"], priority: i + 1) }

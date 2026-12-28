@@ -1554,7 +1554,7 @@ module Xlsxrb
     #   EMUs in place of +to_column:+ and +to_row:+.
     # @return [void]
     # @api public
-    #: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
+    #: (?preset: Symbol, ?text: (String | Symbol | Numeric)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
     def shape(preset: :rect, text: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, **opts)
       check_open!
       opts = opts.empty? ? {} : DslHelpers.shape_keywords(opts)
