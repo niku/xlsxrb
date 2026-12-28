@@ -8921,6 +8921,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a workbook that gets the other date system warns for the dates in its cells" do
+    load = ->(*values) { Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row(values) } })) }
+    dated = load.call(1, Date.new(2026, 1, 2))
+    change = ->(workbook) { workbook.with(workbook_properties: workbook.workbook_properties.with(date1904: true)) }
+    assert_include(capture_warnings { assert_equal(true, change.call(dated).date1904?) }, 'date1904: true given to Elements::Workbook#with moves the dates in the cells of "S" by 1,462 days')
+    assert_equal("", capture_warnings { [change.call(load.call(1)), dated.with(workbook_properties: dated.workbook_properties.with(code_name: "W"))] })
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

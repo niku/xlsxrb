@@ -473,6 +473,11 @@ module Xlsxrb
       # : (Array[Elements::Worksheet] new_sheets) -> void
       def warn_foreign_sheets: (Array[Elements::Worksheet] new_sheets) -> void
 
+      # Warns about the sheets of +workbook+, which has the other date system than this one, whose dates
+      # count from the first day of this one.
+      # : (Elements::Workbook workbook) -> void
+      def warn_moved_dates: (Elements::Workbook workbook) -> void
+
       # Returns whether a sheet uses styles that are neither those of the workbook nor of a sheet in it.
       # : (Elements::Worksheet sheet) -> bool
       def foreign_styles?: (Elements::Worksheet sheet) -> bool

@@ -488,7 +488,9 @@ module Xlsxrb
         end
 
         # Metadata kept from the file does not outlive the attribute it was read into.
-        super(unmapped_data: unmapped_data.except(*(STALE_UNMAPPED_KEYS & changes.keys)), **changes)
+        workbook = super(unmapped_data: unmapped_data.except(*(STALE_UNMAPPED_KEYS & changes.keys)), **changes)
+        warn_moved_dates(workbook) if workbook.date1904? != date1904?
+        workbook
       end
 
       # Validates workbook structure and Excel specification limits across sheets, rows, columns, and cells.
@@ -1019,6 +1021,16 @@ module Xlsxrb
             DslHelpers.warn_unwritten_value("The sheet #{sheet.name.inspect} given to Elements::Workbook#with has dates of the #{sheet.date1904? ? 1904 : 1900} date system, which are other dates in this workbook")
           end
         end
+      end
+
+      # Warns about the sheets of +workbook+, which has the other date system than this one, whose dates
+      # count from the first day of this one.
+      #: (Elements::Workbook workbook) -> void
+      def warn_moved_dates(workbook)
+        moved = workbook.sheets.grep(Worksheet).select { |sheet| sheet.date1904? == date1904? && sheet.rows.any? { |row| row.cells.any?(&:date_format?) } }
+        return if moved.empty?
+
+        DslHelpers.warn_unwritten_value("date1904: #{workbook.date1904?} given to Elements::Workbook#with moves the dates in the cells of #{moved.map { |sheet| sheet.name.inspect }.join(", ")} by 1,462 days")
       end
 
       # Returns whether a sheet uses styles that are neither those of the workbook nor of a sheet in it.
