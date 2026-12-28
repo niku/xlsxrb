@@ -2043,7 +2043,7 @@ module Xlsxrb
       def self.infer_type(value)
         case value
         when Integer then :integer
-        when Float then :float
+        when Float, BigDecimal, Rational then :float
         when true, false then :boolean
         when Time, Date then :date
         else :string

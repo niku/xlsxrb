@@ -9172,6 +9172,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a custom property that is a BigDecimal or a Rational is written as a number" do
+    define = lambda do |w|
+      w.custom_property("price", BigDecimal("1234.5"))
+      w.custom_property("half", 3r / 2)
+      w.sheet("S")
+    end
+    [Xlsxrb.build(&define), Xlsxrb.load(StringIO.new(Xlsxrb.write(&define)))].each do |workbook|
+      assert_equal([[:float, 1234.5], [:float, 1.5]], workbook.custom_properties.values.map { |property| [property.type, property.value] })
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

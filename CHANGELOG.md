@@ -319,6 +319,7 @@
 - A formula with a text such as `"_x0041_"` is read back as it was given. Excel and `load` took it as the letter A.
 - A String that is filled again after it is given to a link, a sheet name, a property, a header, or another option no longer changes what is written. All of them got the last text, and a sheet of a stream could get a name that is not allowed.
 - `Xlsxrb.rich_text` takes runs in different encodings, such as Shift_JIS next to UTF-8, as cells do. It raised `Encoding::CompatibilityError`.
+- `custom_property` writes a `BigDecimal` or a `Rational` as a number. It wrote the text `0.12345e4`.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
