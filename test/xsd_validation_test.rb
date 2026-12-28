@@ -138,7 +138,7 @@ class XsdValidationTest < Test::Unit::TestCase
           s.data_validation("C2:C4", type: :list, formula1: '"Active,Pending,Closed"')
 
           s.sparkline_group(type: :line,
-                            sparklines: [{ location: "D2", sqref: "B2:B4" }])
+                            sparklines: [{ sqref: "D2", formula: "RichSheet!B2:B4" }])
 
           s.page_margins(left: 0.7, right: 0.7, top: 0.75, bottom: 0.75)
           s.page_setup(orientation: :landscape, paper_size: 9)
