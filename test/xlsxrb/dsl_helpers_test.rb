@@ -1792,23 +1792,12 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([], warned.call { [nil, [], [*with, sparkline.new(sqref: "A1", formula: "S!A1:B1")]].each { |entries| helpers.warn_sparklines_without_data(entries) } })
   end
 
-  test "a font without a text after it and a frozen negative row warn" do
+  test "a font without a text after it warns" do
     ending = ". It will raise ArgumentError in version 0.4.0."
     assert_include(capture_warnings { assert_equal("ab", Xlsxrb.rich_text("a", { bold: true }, "b", { size: 9 }).to_s) },
                    "The font #{{ size: 9 }.inspect} of a rich text has no text after it and is not written#{ending}")
     assert_include(capture_warnings { Xlsxrb.rich_text({ txt: "a" }) }, "The font #{{ txt: "a" }.inspect} of a rich text has no text after it")
     assert_equal("", capture_warnings { Xlsxrb.rich_text({ bold: true }, "a") })
-    assert_include(capture_warnings { Xlsxrb::DslHelpers.freeze_pane_attributes(row: -1) }, "row: -1 of a freeze_pane freezes no row#{ending}")
-    assert_equal("", capture_warnings { Xlsxrb::DslHelpers.freeze_pane_attributes(row: 0) })
-  end
-
-  test "held_chart_series rejects data given as an Array" do
-    %i[categories values bubble_size_ref cat_ref val_ref].each do |key|
-      assert_raise(ArgumentError.new("a series #{key}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got [1, 2]")) do
-        Xlsxrb::DslHelpers.held_chart_series({ key => [1, 2] }, "a series")
-      end
-    end
-    assert_equal({ values: "S!A1" }, Xlsxrb::DslHelpers.held_chart_series({ values: "S!A1" }, "a series"))
   end
 
   test "a second link of a cell, style of a name, and custom property of a name warn and replace the first" do
@@ -4071,6 +4060,11 @@ class DslHelpersPaneAttributesTest < Test::Unit::TestCase
     assert_equal("split_pane= takes a Hash or an instance of Xlsxrb::Elements::SplitPane (got 5)", error.message)
     error = assert_raise(ArgumentError) { attributes.call([]) }
     assert_equal("split_pane= takes a Hash or an instance of Xlsxrb::Elements::SplitPane (got [])", error.message)
+  end
+
+  test "freeze_pane_attributes warns about a negative row" do
+    assert_include(capture_warnings { Xlsxrb::DslHelpers.freeze_pane_attributes(row: -1) }, "row: -1 of a freeze_pane freezes no row. It will raise ArgumentError in version 0.4.0.")
+    [{ row: 0 }, { row: 1 }, { column: 1 }].each { |given| assert_equal("", capture_warnings { Xlsxrb::DslHelpers.freeze_pane_attributes(**given) }) }
   end
 
   test "freeze_pane_attributes derives the first visible cell and the active pane" do
@@ -6578,6 +6572,15 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new(message)) { helpers.chart_part(:chart, { series: [{ trendlines: {}, trendline: 2 }] }, "chart") }
     assert_raise(ArgumentError.new(message)) { helpers.held_chart_keywords({ series: [{ trendlines: {}, trendline: 2 }] }) }
     assert_raise(KeyError) { helpers.chart_part(:bogus, {}, "chart") }
+  end
+
+  test "held_chart_series rejects data given as an Array" do
+    %i[categories values bubble_size_ref cat_ref val_ref].each do |key|
+      assert_raise(ArgumentError.new("a series #{key}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got [1, 2]")) do
+        Xlsxrb::DslHelpers.held_chart_series({ key => [1, 2] }, "a series")
+      end
+    end
+    assert_equal({ values: "S!A1" }, Xlsxrb::DslHelpers.held_chart_series({ values: "S!A1" }, "a series"))
   end
 
   test "held_chart_series holds one trendline as a list and a list of error bars under error_bars_list" do

@@ -167,7 +167,7 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_refused("The conditional format on A1:B2 has no type:", "The conditional format on A1 is of type :cell_is and has no operator:") do |s, _w|
       s.conditional_format("A1:B2", bold: true)
       s.conditional_format("A1", type: :cell_is, formulas: ["1"])
-      s.conditional_format("A1", type: :cell_is, operator: :equal, formulas: ["1"])
+      s.conditional_format("B1", type: :cell_is, operator: :equal, formulas: ["1"])
       s.conditional_format("A1", type: :expression, formulas: ["A1>1"])
     end
     assert_refused("A freeze_pane of 1048576 rows leaves no row of the sheet", "A freeze_pane of 16384 columns leaves no column of the sheet") do |s, _w|
@@ -175,6 +175,7 @@ class ExcelInputTest < Test::Unit::TestCase
     end
     assert_refused("A freeze_pane of 1048576 rows leaves no row of the sheet") { |s, _w| s.freeze_pane = { row: 1_048_576, column: 16_383 } }
     assert_refused("A freeze_pane of 16384 columns leaves no column of the sheet") { |s, _w| s.freeze_pane = { row: 1_048_575, column: 16_384 } }
+    assert_refused("A freeze_pane of 2000000 rows leaves no row of the sheet", "A freeze_pane of 16385 columns leaves no column of the sheet") { |s, _w| s.freeze_pane(row: 2_000_000, column: 16_385) }
     [->(&block) { Xlsxrb.build(&block) }, ->(&block) { Xlsxrb.write(&block) }].each do |run|
       warnings = capture_warnings { run.call { |w| w.sheet("") && w.sheet } }
       assert_equal(1, warnings.scan("DEPRECATION").size)
@@ -184,13 +185,13 @@ class ExcelInputTest < Test::Unit::TestCase
 
   test "a build and a stream warn about a workbook that a formula names by a number" do
     problem = "names another workbook by a number, for which the file has no link; name it as in [Book1.xlsx]Sheet1!A1"
-    numbered = ["[1]S!A1", "'[1]My S'!A1", "[12]!nm", "SUM([1]S!A1:A3)", "1+'[2]It''s'!A1", '"a"&[1]S!A1', "[1]S1:S3!A1", "SUM(1,[1]S!A1)"]
+    numbered = ["[1]S!A1", "'[1]My S'!A1", "[12]!nm", "SUM([1]S!A1:A3)", "1+'[2]It''s'!A1", '"a"&[1]S!A1', "[1]S1:S3!A1", "SUM(1,[1]S!A1)", '"a"&"b"&[1]S!A1']
     assert_refused(*numbered.map { |text| "The formula #{text.inspect} #{problem}" }) do |s, _w|
       numbered.each { |text| s.row([Xlsxrb.formula(text)]) }
     end
     assert_refused("The formula \"[1]S!$A$1\" of a data validation #{problem}") { |s, _w| s.data_validation("A1", type: :list, formula1: "[1]S!$A$1") }
     assert_refused("The formula \"[1]S!$A$1\" of the defined name nm #{problem}") { |_s, w| w.defined_name("nm", "[1]S!$A$1") }
-    named = ["[b.xlsx]S!A1", "'[b.xlsx]S'!A1", "'/tmp/[b.xlsx]S'!A1", "'https://example.com/[b.xlsx]S'!A1", "[0]!nm", '"[1]S!A1"', "SUM(T[1])", "T[1]*S!A2", "T[[#This Row],[1]]+S!A1", "[1]+S!A1"]
+    named = ["[b.xlsx]S!A1", "'[b.xlsx]S'!A1", "'/tmp/[b.xlsx]S'!A1", "'https://example.com/[b.xlsx]S'!A1", "[0]!nm", '"[1]S!A1"', "SUM(T[1])", "T[1]*S!A2", "T[[#This Row],[1]]+S!A1", "[1]+S!A1", '"a"&""&"[1]S!A1"']
     assert_refused { |s, _w| named.each { |text| s.row([Xlsxrb.formula(text)]) } }
   end
 
@@ -203,6 +204,7 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_refused("copies: 32768 of a page setup is more than 32767", "fit_to_width: 32768 of a page setup is more than 32767") do |s, _w|
       s.page_setup(copies: 32_768, fit_to_width: 32_768, fit_to_height: 32_767, first_page_number: 40_000)
     end
+    assert_refused { |s, _w| s.page_setup(copies: nil, scale: 50) }
     assert_refused("fit_to_height: 32768 of a page setup is more than 32767") { |s, _w| s.page_setup = { copies: 32_767, fit_to_height: 32_768 } }
     assert_refused("A sheet with 1025 row breaks has more than 1024", "A sheet with 1025 column breaks has more than 1024") do |s, _w|
       1026.times { |index| s.row_break(index + 1) }
@@ -234,6 +236,8 @@ class ExcelInputTest < Test::Unit::TestCase
       ["", "a b!", "1a", "a" * 256, "ok", "OK"].each { |name| s.protected_range(name, "A1") }
     end
     check = ->(name) { capture_warnings { Xlsxrb::ExcelInput.check_protected_range(name, []) } }
+    assert_equal(1, capture_warnings { Xlsxrb::ExcelInput.check_protected_range("", [{ name: "" }]) }.scan("DEPRECATION").size)
+    assert_equal("", check.call("\u{65E5}\u{672C}".encode(Encoding::Shift_JIS)))
     ["a b", " a", "a ", "A1", "R1C1", "a.b", "a?b", "a\\b", "\\a", "_a", "true", "RC", "\u{65E5}\u{672C}", "a\u{1F600}b", "a1", "a" * 255].each { |name| assert_equal("", check.call(name), name) }
     "!-/:(),&'\"+#@$%=;[]~<>^{|}`*".each_char { |char| assert_include(check.call("a#{char}b"), "has a name with #{char.inspect}#{ENDING}") }
     %w[.a ?a 0a 9a].each { |name| assert_include(check.call(name), "has a name with #{name[0].inspect}#{ENDING}") }
