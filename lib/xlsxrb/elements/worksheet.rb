@@ -799,10 +799,12 @@ module Xlsxrb
         page_setup page_margins header_footer print_options sheet_protection sheet_view
         sheet_properties sheet_format row_breaks column_breaks protected_ranges
         cell_watches ignored_errors phonetic_properties selections sheet_calculation_properties background_image
+        images print_area print_titles sparkline_groups pivot_tables split_pane filter_columns sort_state header_footer_images unmapped_data
       ].freeze
       private_constant :EQUALITY_ATTRIBUTES
 
-      # Compare worksheets for equality.
+      # Returns true if +other+ is a worksheet with equal (`==`) content. The styles that the cells
+      # refer to, which belong to the workbook, and the options of iterating over the rows are not compared.
       #: (untyped other) -> bool
       def ==(other)
         case other

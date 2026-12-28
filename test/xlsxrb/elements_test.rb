@@ -7518,7 +7518,11 @@ class ElementsTest < Test::Unit::TestCase
       sheet_protection: { sheet: true }, sheet_view: { zoom_scale: 50 }, sheet_properties: { tab_color: "FFFF0000" }, sheet_format: { default_row_height: 20 },
       row_breaks: [{ id: 1 }], column_breaks: [{ id: 1 }], protected_ranges: [{ name: "E", sqref: "A1" }], cell_watches: ["A1"],
       ignored_errors: [{ sqref: "A1" }], phonetic_properties: { font_id: 1 }, selection: { active_cell: "B2" },
-      sheet_calc_properties: { full_calc_on_load: true }, background_image: { data: "x" }
+      sheet_calc_properties: { full_calc_on_load: true }, background_image: { data: "x" },
+      images: [elements::Image.new(filename: "a.png", data: "x")], print_area: "A1:B2", print_titles: { rows: "1:1" },
+      sparkline_groups: [{ sparklines: [{ sqref: "C1", formula: "A1:B1" }] }], pivot_tables: [{ name: "P" }], split_pane: { x_split: 100 },
+      filter_columns: { 0 => { blank: true } }, sort_state: { ref: "A1:B2" }, header_footer_images: [{ data: "x", position: :left_header }],
+      unmapped_data: { scenarios: "<scenarios/>" }
     }.each do |name, value|
       other = worksheet.new(**base, name => value)
       assert_equal(false, sheet == other, name.inspect)

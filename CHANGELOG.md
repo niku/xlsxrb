@@ -217,6 +217,7 @@
 - - Write a loaded workbook with a picture that is linked to its file ("Link to File" in Excel). `Xlsxrb.write` raised `NoMethodError` for a picture without a copy in the workbook, and lost the link of one with a copy.
 - - The print areas, print titles, and local defined names of a workbook with chart sheets stay on their worksheets. The numbers of the sheets in the file count the chart sheets, which `Xlsxrb.load` leaves out, so each of them went to a worksheet after its own, in `Xlsxrb.load` and `Xlsxrb.read`. `Elements::Workbook#active_sheet` was wrong in the same way.
 - `Xlsxrb.write` writes a loaded workbook whose active sheet is hidden, as openpyxl writes one whose first sheet is hidden. It raised `ArgumentError`. Such a workbook has no `active_sheet_index`, and the first visible sheet is the active one, also in `Elements::Workbook#active_sheet`.
+- - `Elements::Worksheet#==`, `#eql?`, and `#hash`, and with them those of `Elements::Workbook`, compare the images, print area, print titles, sparklines, pivot tables, split pane, filter columns, sort state, and header or footer images too. Worksheets that differ only in one of them were equal.
 
 ## [0.3.6] - 2026-12-28
 

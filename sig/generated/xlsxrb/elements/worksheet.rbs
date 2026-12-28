@@ -579,7 +579,8 @@ module Xlsxrb
 
       EQUALITY_ATTRIBUTES: untyped
 
-      # Compare worksheets for equality.
+      # Returns true if +other+ is a worksheet with equal (`==`) content. The styles that the cells
+      # refer to, which belong to the workbook, and the options of iterating over the rows are not compared.
       # : (untyped other) -> bool
       def ==: (untyped other) -> bool
 
