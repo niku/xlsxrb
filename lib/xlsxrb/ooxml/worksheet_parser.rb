@@ -572,6 +572,18 @@ module Xlsxrb
         str.valid_encoding? ? str : str.scrub
       end
 
+      # Returns the text of the <v> of a cell. White space around it is part of the text that a formula
+      # gives (the type "str"), and is dropped for the other cells. Such a formula without a <v> gives an
+      # empty text.
+      #: (String? text, String? type, String? formula) -> String?
+      def self.cell_text(text, type, formula)
+        return utf8!(text) || +"" if formula && type == "str"
+
+        utf8!(strip_ws(text)) if text
+      end
+
+      private_class_method :cell_text
+
       # Resolves a cell value from its type attribute and parsed XML content (<v> or <is>).
       # Consolidates parsing across fast-scan direct, row values, events, and listener paths.
       # A date in ISO 8601 becomes its serial number when +date1904+ says which date system is used.
@@ -1420,7 +1432,7 @@ module Xlsxrb
               value = number == 1
               raw_value = value ? "1" : "0"
             else
-              text = strip_ws(utf8!(chunk.byteslice(from, to - from)))
+              text = cell_text(chunk.byteslice(from, to - from), type, nil)
               if type.nil? && text.match?(PLAIN_DECIMAL_RE)
                 value = Float(text)
                 raw_value = text.freeze
@@ -1487,7 +1499,7 @@ module Xlsxrb
           ref = r
           c_idx = resolve_cell_col_index(ref, col_idx)
           col_idx = c_idx + 1
-          v = utf8!(strip_ws(v)) if v
+          v = cell_text(v, t, f_attrs || f)
           f = utf8!(strip_ws(f)) if f
 
           val = resolve_cell_value(t, v, is, shared_strings, date1904).freeze
@@ -1524,7 +1536,7 @@ module Xlsxrb
 
           c_idx = resolve_cell_col_index(r, col_idx)
           col_idx = c_idx + 1
-          v = utf8!(strip_ws(v)) if v
+          v = cell_text(v, t, f_attrs || f)
           f = utf8!(strip_ws(f)) if f
 
           val = resolve_cell_value(t, v, is, shared_strings, date1904).freeze
@@ -1572,7 +1584,7 @@ module Xlsxrb
         verify_cells_closed!(chunk)
         matched_any = false
 
-        chunk.scan(CELL_FAST_RE) do |r, s_val, t, attrs_str, _f_attrs, _f, v, is, self_attrs|
+        chunk.scan(CELL_FAST_RE) do |r, s_val, t, attrs_str, f_attrs, f, v, is, self_attrs|
           matched_any = true
           unless r
             raw_attrs = attrs_str || self_attrs || ""
@@ -1583,7 +1595,7 @@ module Xlsxrb
           ref = r
           c_idx = resolve_cell_col_index(ref, col_idx)
           col_idx = c_idx + 1
-          v = v.strip if v
+          v = cell_text(v, t, f_attrs || f)
 
           val = resolve_cell_value(t, v, is, shared_strings, date1904)
 
@@ -1594,14 +1606,14 @@ module Xlsxrb
         return row_values.freeze if matched_any || (!chunk.include?("<c") && !chunk.include?(":c"))
 
         # Fallback for non-standard attribute ordering
-        chunk.scan(CELL_GENERIC_RE) do |attrs, _f_attrs, _f, v, is|
+        chunk.scan(CELL_GENERIC_RE) do |attrs, f_attrs, f, v, is|
           r = attrs[ATTR_R, 1]
           t = attrs[ATTR_T, 1]
           s = attrs[ATTR_S, 1]
 
           c_idx = resolve_cell_col_index(r, col_idx)
           col_idx = c_idx + 1
-          v = v.strip if v
+          v = cell_text(v, t, f_attrs || f)
 
           val = resolve_cell_value(t, v, is, shared_strings, date1904)
 

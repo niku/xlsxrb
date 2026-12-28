@@ -64,6 +64,12 @@ module Xlsxrb
       # : (String? str) -> String?
       def self.utf8!: (String? str) -> String?
 
+      # Returns the text of the <v> of a cell. White space around it is part of the text that a formula
+      # gives (the type "str"), and is dropped for the other cells. Such a formula without a <v> gives an
+      # empty text.
+      # : (String? text, String? type, String? formula) -> String?
+      def self.cell_text: (String? text, String? type, String? formula) -> String?
+
       # Resolves a cell value from its type attribute and parsed XML content (<v> or <is>).
       # Consolidates parsing across fast-scan direct, row values, events, and listener paths.
       # A date in ISO 8601 becomes its serial number when +date1904+ says which date system is used.

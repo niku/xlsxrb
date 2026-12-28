@@ -242,6 +242,7 @@
 - - A cell keeps its shared formula when the cell that gives the range is removed, moved, or gets another formula. The file had the index of a formula that is not there any more, so that the formulas of the other cells were lost, and a changed formula of one of them was not written.
 - - Cells that hold a date in ISO 8601 (`t="d"`, as in files saved as Strict Open XML) are read as the serial number of the date, as Excel reads them. They were read as text, which `typed_value` did not make a date and which was written as text.
 - - A Date or a Time put into a cell with `Cell#with(value:)` is written with a date format when the style of the cell has no number format, as in a built workbook. Excel showed it as a number, such as 45293.
+- - The text that a formula gives is read with its white space at the start and the end, and as an empty text where the file has none. The spaces were dropped, and `<v/>` was read as nil and written back as 0.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

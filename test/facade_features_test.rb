@@ -7993,6 +7993,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the text that a formula gives keeps its white space and may be empty" do
+    file = Xlsxrb.write do |w|
+      w.sheet("S") { |s| s.row([Xlsxrb.formula("A2", cached_value: " x "), Xlsxrb.formula("B2", cached_value: " "), Xlsxrb.formula("C2", cached_value: ""), Xlsxrb.formula("D2", cached_value: "a\n"), 1]) }
+    end
+    bytes = rewrite_entry(file, "xl/worksheets/sheet1.xml") { |xml| xml.sub("<v></v>", "<v/>") }
+    [file, bytes].each do |source|
+      expected = [" x ", " ", "", "a\n", 1]
+      loaded = Xlsxrb.load(StringIO.new(source))
+      assert_equal(expected, loaded.sheet("S").rows.first.values)
+      assert_equal(expected.first(4), loaded.sheet("S").rows.first.cells.first(4).map { |cell| cell.formula.cached_value })
+      assert_equal(expected.first(4), loaded.sheet("S").rows.first.cells.first(4).map(&:raw_value))
+      Xlsxrb.read(StringIO.new(source)) do |sheet|
+        sheet.each_row { |row| assert_equal(expected, row.values) }
+        sheet.each_row_values { |values| assert_equal(expected, values) }
+      end
+      assert_equal(expected, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))).sheet("S").rows.first.values)
+    end
+  end
+
   test "a date put into a cell of a loaded workbook is shown as a date" do
     date = Date.new(2024, 1, 2)
     time = Time.utc(2024, 1, 2, 3, 4, 5)
