@@ -2708,10 +2708,10 @@ module Xlsxrb
       RENAMED_ATTRIBUTES = { standard_deviation: :std_dev, differential_format_id: :dxf_id }.freeze
       private_constant :RENAMED_ATTRIBUTES
 
-      DEPRECATED_KEYWORDS = DeprecatedKeywords::OPTIONS
-      private_constant :DEPRECATED_KEYWORDS
-      singleton_class.prepend(DeprecatedKeywords)
-      include DeprecatedKeywords::With
+      OPTIONS_OF = :conditional_format
+      private_constant :OPTIONS_OF
+      singleton_class.prepend(OptionKeywords)
+      include OptionKeywords::With
 
       REMOVED_KEYWORDS = {
         rules: "conditional formats are flat; pass rule attributes directly",
@@ -3953,10 +3953,10 @@ module Xlsxrb
     class Chart
       include MetadataRecord
 
-      DEPRECATED_KEYWORDS = DeprecatedKeywords::OPTIONS
-      private_constant :DEPRECATED_KEYWORDS
-      singleton_class.prepend(DeprecatedKeywords)
-      include DeprecatedKeywords::With
+      OPTIONS_OF = :chart
+      private_constant :OPTIONS_OF
+      singleton_class.prepend(OptionKeywords)
+      include OptionKeywords::With
 
       REMOVED_KEYWORDS = {
         anchor: "use :from_column, :from_row, :to_column, :to_row",
@@ -4189,10 +4189,10 @@ module Xlsxrb
     class Shape
       include MetadataRecord
 
-      DEPRECATED_KEYWORDS = DeprecatedKeywords::OPTIONS
-      private_constant :DEPRECATED_KEYWORDS
-      singleton_class.prepend(DeprecatedKeywords)
-      include DeprecatedKeywords::With
+      OPTIONS_OF = :shape
+      private_constant :OPTIONS_OF
+      singleton_class.prepend(OptionKeywords)
+      include OptionKeywords::With
 
       REMOVED_KEYWORDS = {
         anchor: "use :from_column, :from_row, :to_column, :to_row",
@@ -4573,10 +4573,10 @@ module Xlsxrb
     class PivotTable
       include MetadataRecord
 
-      DEPRECATED_KEYWORDS = DeprecatedKeywords::OPTIONS
-      private_constant :DEPRECATED_KEYWORDS
-      singleton_class.prepend(DeprecatedKeywords)
-      include DeprecatedKeywords::With
+      OPTIONS_OF = :pivot_table
+      private_constant :OPTIONS_OF
+      singleton_class.prepend(OptionKeywords)
+      include OptionKeywords::With
 
       value_attributes(
         :name, :ref, :source_ref, :row_fields, :column_fields,

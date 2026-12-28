@@ -6290,4 +6290,75 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_raise(ArgumentError.new(message)) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S", &call) } }
     end
   end
+
+  # Returns the part of a chart that has +options+ and was built, and the part of a chart that was loaded,
+  # had +before+, and was given +options+ with Elements::Chart#with.
+  def built_and_changed(type, options, before: {})
+    series = [{ name: "n", categories: "S!$A$2:$A$3", values: "S!$B$2:$B$3" }]
+    write = lambda do |given|
+      Xlsxrb.write(Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          [%w[a b c], [1, 2, 3], [4, 5, 6]].each { |row| s.row(row) }
+          s.chart(type, series: series, **given)
+        end
+      end)
+    end
+    book = Xlsxrb.load(StringIO.new(write.call(before)))
+    sheet = book.sheets.first
+    changed = book.with(sheets: [sheet.with(charts: [sheet.charts.first.with(**options)])])
+    [write.call({ **before, **options }), Xlsxrb.write(changed)].map { |file| read_part(file, "xl/charts/chart1.xml") }
+  end
+
+  test "a chart that was loaded takes the parts that chart takes, and writes them as a built chart does" do
+    marked = {
+      name: "z", categories: "S!$A$2:$A$3", values: "S!$C$2:$C$3", line: { color: "FF0000", width: 2 }, data_labels: { show_value: true },
+      marker: { symbol: :circle, size: 8, fill: { color: "00FF00" } }, trendlines: [{ type: :linear, display_equation: true }]
+    }
+    {
+      title: { text: "T", font: { bold: true } }, plot_area: { fill: { color: "FF0000" } }, chart_space: { line: { color: "0000FF", width: 2 } },
+      category_axis: { title: "C", line: { color: "00FF00", width: 1 } }, value_axis: { number_format: "0.0", tick_label_position: :low },
+      data_labels: { show_value: true }, legend: { position: :top }, series: [marked], high_low_lines: { line: { color: "FF0000" } }
+    }.each do |key, value|
+      built, changed = built_and_changed(:line, { key => value })
+      assert_equal(built, changed, key)
+    end
+    built, changed = built_and_changed(:column, { view_3d: { rotation_x: 20 }, bar_direction: :bar })
+    assert_equal(built, changed)
+  end
+
+  test "a part given to a loaded chart replaces the options the file gave for it" do
+    before = {
+      title: { text: "T", font: { bold: true } }, category_axis: { title: "C" }, value_axis: { title: "V" }, secondary_value_axis: { title: "W" },
+      plot_area: { fill: { color: "00FF00" } }, chart_space: { fill: { color: "0000FF" }, line: { color: "0000FF" } }, data_labels: { show_value: true },
+      display_blanks_as: :zero, plot_visible_only: false, series: [{ values: "S!$B$2:$B$3" }, { values: "S!$C$2:$C$3", secondary_axis: true }]
+    }
+    {
+      category_axis: { title: "New" }, value_axis: { title: "New" }, secondary_value_axis: { title: "New" }, plot_area: { fill: { none: true } },
+      chart_space: { fill: { color: "FF0000" }, line: { color: "FF0000" } }, data_labels: { show_category_name: true, show_value: false },
+      display_blanks_as: :gap, plot_visible_only: true
+    }.each do |key, value|
+      built, changed = built_and_changed(:line, { key => value }, before: before)
+      assert_equal(built, changed, key)
+    end
+    # A title given as a String keeps the font, and one of nil takes all of it away.
+    chart = Xlsxrb::Elements::Chart.new(type: :line, title: "T", title_font: { bold: true }, cat_axis_title: "C", category_axis: { title: "C" })
+    assert_equal({ title: "U", title_font: { bold: true } }, chart.with(title: "U").to_h.slice(:title, :title_font))
+    assert_equal({}, chart.with(title: nil).to_h.slice(:title, :title_font))
+    assert_equal([{ title: "C" }, "D"], chart.with(cat_axis_title: "D").to_h.values_at(:category_axis, :cat_axis_title))
+    assert_equal({}, chart.with(category_axis: nil).to_h.slice(:category_axis, :cat_axis_title))
+  end
+
+  test "Elements::Chart warns for what a builder does not write or refuses, and holds a value it cannot convert" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+
+    chart = Xlsxrb::Elements::Chart
+    held = nil
+    assert_deprecated("keyword :minimum for chart value_axis is not written to the file. It will be rejected in version 0.4.0.") { chart.new(value_axis: { minimum: 1 }) }
+    assert_deprecated('chart gap_width: takes an Integer in 0..4294967295, got "a". It will raise ArgumentError in version 0.4.0.') { chart.new.with(gap_width: "a") }
+    assert_deprecated("chart series: takes a Hash or an Array of Hashes, got [1]. It will raise ArgumentError in version 0.4.0.") { held = chart.new(series: [1]) }
+    assert_equal([1], held.series)
+    # The names and the caches that a loaded chart has are not reported.
+    loaded = { value_axis: { num_fmt: "0", line_color: "FF0000" }, cat_axis_no_line: true, series: [{ name: "n", name_cache: ["n"], bubble_size_cache: ["1"] }], bar_dir: :bar }
+    assert_equal("", capture_warnings { chart.new(**loaded) })
+  end
 end

@@ -239,43 +239,39 @@ module Xlsxrb
       end
     end
 
-    # Warns for a keyword of a value object that leaves in 0.4.0, when it is given to new
-    # from outside this library or to with. A class lists such keywords in DEPRECATED_KEYWORDS,
-    # each with what to do instead, prepends this module to its singleton class, and includes
-    # {With}.
+    # Checks the keywords of a value object that holds, besides its attributes, the options of the
+    # builder call that makes it, when they are given to new from outside this library or to with:
+    # warns for those that 0.4.0 rejects, and gives the constructor the others as the object holds
+    # them. Such a class names the call in OPTIONS_OF, prepends this module to its singleton class,
+    # and includes {With}.
     #
     # @api private
-    module DeprecatedKeywords # :nodoc: all
-      # The options Hash of a class that also takes each of its keys as a keyword.
-      OPTIONS = { options: "pass its keys as keywords instead" }.freeze
-
+    module OptionKeywords # :nodoc: all
       # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
       # @rbs %a{rbs:test:skip}
-      #: (*untyped args, **untyped kwargs) -> untyped
-      def new(*args, **kwargs)
-        DeprecatedKeywords.warn(self, kwargs) unless Deprecation.called_from_library?
+      #: (**untyped kwargs) -> untyped
+      def new(**kwargs)
+        kwargs = OptionKeywords.held(self, kwargs) unless Deprecation.called_from_library?
         super
       end
 
-      # Warns for each deprecated keyword of +klass+ that +kwargs+ gives a value for.
+      # Returns +kwargs+ as an object of +klass+ holds them, after the warnings.
       #
       # @param klass [Class] The value object class.
       # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new or with.
-      # @return [void]
-      #: (Class klass, Hash[Symbol, untyped] kwargs) -> void
-      def self.warn(klass, kwargs)
-        klass.const_get(:DEPRECATED_KEYWORDS).each do |key, advice|
-          next if kwargs[key].nil?
-
-          Deprecation.warn("#{key}: for #{klass.name.delete_prefix("Xlsxrb::")} is deprecated and will be removed in 0.4.0; #{advice}.", uplevel: nil)
-        end
+      # @param object [Object, nil] The object that with was called on.
+      # @return [Hash{Symbol => Object}]
+      #: (Class klass, Hash[Symbol, untyped] kwargs, ?untyped object) -> Hash[Symbol, untyped]
+      def self.held(klass, kwargs, object = nil)
+        Deprecation.warn("options: for #{klass.name.delete_prefix("Xlsxrb::")} is deprecated and will be removed in 0.4.0; pass its keys as keywords instead.", uplevel: nil) unless kwargs[:options].nil?
+        DslHelpers.held_object_options(klass, kwargs, object ? object.to_h : EMPTY_HASH)
       end
 
-      # Warns for the deprecated keywords given to with.
+      # Checks the keywords given to with.
       module With
         #: (**untyped changes) -> self
         def with(**changes)
-          DeprecatedKeywords.warn(self.class, changes) unless Deprecation.called_from_library?(through: "with")
+          changes = OptionKeywords.held(self.class, changes, self) unless Deprecation.called_from_library?(through: "with")
           super
         end
       end
@@ -285,7 +281,7 @@ module Xlsxrb
     #
     # A class lists them in RENAMED_ATTRIBUTES, each new name with the attribute that holds the
     # value in the 0.3 series, prepends {Keywords} to its singleton class after {StrictKeywords}
-    # and before a module that asks who calls new, such as {DeprecatedKeywords}, and includes this
+    # and before a module that asks who calls new, such as {OptionKeywords}, and includes this
     # module after {ValueObject}. new and with then take either name, and a
     # pattern can ask for either. to_h, ==, hash, inspect, and a pattern that asks for every
     # attribute keep the names of the 0.3 series, so that +new(**to_h)+ gives an equal object.

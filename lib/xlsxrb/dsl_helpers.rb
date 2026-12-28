@@ -4527,12 +4527,14 @@ module Xlsxrb
     # @param value [Object] The value of the keyword that gives the part, under the names the 0.3
     #   series stores; a value that is neither a Hash nor an Array of Hashes has no keywords.
     # @param context [String] What takes the part, for the warnings.
+    # @param old [Boolean] Whether to warn for the keywords that 0.4.0 rejects and that are
+    #   written until then, which is not done for the names that a loaded chart has.
     # @return [void]
     # @api private
-    #: (Symbol kind, untyped value, String context) -> void
-    def self.warn_chart_part(kind, value, context)
+    #: (Symbol kind, untyped value, String context, ?old: bool) -> void
+    def self.warn_chart_part(kind, value, context, old: true)
       if value.is_a?(Array)
-        value.each { |item| warn_chart_part(kind, item, context) }
+        value.each { |item| warn_chart_part(kind, item, context, old: old) }
       elsif value.is_a?(Hash)
         spec = CHART_PARTS.fetch(kind)
         taken = spec.fetch(:taken)
@@ -4540,13 +4542,13 @@ module Xlsxrb
         value.each do |key, item|
           replacement = spec.fetch(:old)[key]
           if replacement && !(key.equal?(:fill) && chart_fill?(item))
-            warn_deprecated_keyword(key, replacement, context)
+            warn_deprecated_keyword(key, replacement, context) if old
           elsif spec.fetch(:hashes).key?(key) && !written_chart_value?(key, item)
             warn_unwritten_keyword(key, spec.fetch(:hashes).fetch(key), context)
           elsif !(taken.nil? || taken.include?(key))
             warn_unwritten_keyword(key, spec.fetch(:misplaced)[key], context)
           end
-          warn_chart_part(parts.fetch(key), item, "#{context} #{chart_part_name(key)}") if parts.key?(key)
+          warn_chart_part(parts.fetch(key), item, "#{context} #{chart_part_name(key)}", old: old) if parts.key?(key)
         end
       end
     end
@@ -4845,6 +4847,125 @@ module Xlsxrb
       check_chart_shapes!(:chart, options, "chart")
       held = chart_part(:chart, options, "chart")
       held.key?(:series) ? held.merge(series: held_chart_markers(chart_series_list(held.fetch(:series)), held[:type])) : held
+    end
+
+    # Returns the keywords given to new or with of a value object as the object holds them, for
+    # {Elements::OptionKeywords}, and warns for each one that is not written.
+    #
+    # @param klass [Class] The value object class.
+    # @param given [Hash{Symbol => Object}] The keywords.
+    # @param held [Hash{Symbol => Object}] What the object holds that with was called on.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    #: (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.held_object_options(klass, given, held)
+      kind = klass.const_get(:OPTIONS_OF)
+      warn_object_options(klass, OBJECT_OPTIONS.fetch(kind), given, held)
+      kind.equal?(:chart) ? held_chart_changes(given, held) : given
+    end
+
+    # @api private
+    #: (Class klass, Hash[Symbol, untyped] options, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
+    def self.warn_object_options(klass, options, given, held)
+      unwritten = options.fetch(:unwritten)
+      known = klass.const_get(:ALLOWED_KEYWORDS) | options.fetch(:known)
+      known |= klass.const_get(:RENAMED_ATTRIBUTES).keys if klass.const_defined?(:RENAMED_ATTRIBUTES)
+      given.each do |key, value|
+        next if value.nil? || (held.key?(key) && held[key] == value)
+
+        if unwritten.key?(key)
+          warn_unwritten_keyword(key, unwritten.fetch(key), "#{klass.name.delete_prefix("Xlsxrb::")}#with") unless held.empty?
+        elsif !known.include?(key) && !klass::REMOVED_KEYWORDS.key?(key) && !(klass == Elements::Chart && key.start_with?(*CHART_FLAT_PREFIXES))
+          suggestion = closest_name(key, known)
+          Deprecation.warn("unknown keyword: #{key.inspect} for #{klass}#{suggestion ? "; did you mean #{suggestion.to_sym.inspect}?" : "."} It will be rejected in version 0.4.0.", uplevel: nil)
+        end
+      end
+    end
+
+    # Returns the keywords given to {Elements::Chart} as a chart holds them, which is what
+    # +chart+ of a builder stores for them, and leaves out of the options of the chart, in
+    # +options:+, those that a given part replaces. What is given as the chart has it is left as it is.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.held_chart_changes(given, held)
+      type = given.fetch(:type, held[:type])
+      changes = given.each_with_object({}) do |(key, value), changed|
+        same = %i[legend options].include?(key) || (held.key?(key) && held[key] == value)
+        same ? changed[key] = value : changed.update(held_chart_change(key, value, type))
+      end
+      return changes if held.empty?
+
+      # A file repeats the data labels of the chart in each series that has none of its own.
+      if held[:data_labels] && changes.fetch(:data_labels, held[:data_labels]) != held[:data_labels] && !changes.key?(:series)
+        changes[:series] = held[:series]&.map { |series| series[:data_labels] == held[:data_labels] ? series.except(:data_labels) : series }
+      end
+      { options: held.except(*Elements::Chart.const_get(:ALLOWED_KEYWORDS)).reject { |key, _value| replaced_chart_option?(key, changes, held) }, **changes }
+    end
+
+    # Returns one keyword given to {Elements::Chart} as {held_chart_changes} describes. A value that
+    # +chart+ of a builder raises for is held as it is after a warning, since a value object takes any value until 0.4.0.
+    #
+    # @api private
+    #: (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
+    def self.held_chart_change(key, value, type)
+      problem = nil
+      part = begin
+        converted_chart_keyword(key, value, type)
+      rescue ArgumentError => e
+        problem = e.message
+        { key => value }
+      end
+      # A warning from the rescue clause would name a line of this library.
+      problem ? warn_unwritten_value(problem) : warn_chart_values(part)
+      part
+    end
+
+    # @api private
+    #: (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
+    def self.converted_chart_keyword(key, value, type)
+      part = rename_keywords({ key => value }, CHART_KEYWORDS, "chart", warn: false)
+      check_chart_shapes!(:chart, part, "chart")
+      warn_chart_part(:chart, part, "chart", old: false)
+      held_chart_keywords({ type: type, **chart_part_drawing(:chart, part, []) }).slice(*part.keys)
+    end
+
+    # Returns whether the option +key+, which a chart holds for a title, an axis, or an area
+    # besides the Hash of that part, is not in force any more with +changes+.
+    #
+    # @api private
+    #: (Symbol key, Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> bool
+    def self.replaced_chart_option?(key, changes, held)
+      other = CHART_OPTION_TWINS[key]
+      return true if other && changes.key?(other)
+
+      path, names = chart_option_place(key)
+      part = path.first
+      return false unless part && changes.key?(part) && !changes.key?(key)
+      return true if changes[part].nil?
+
+      before, after = [held, changes].map do |options|
+        item = path.reduce(options) { |hash, name| hash[name] if hash.is_a?(Hash) }
+        item.values_at(*names) if item.is_a?(Hash)
+      end
+      # A title given as a String keeps the font of the title it replaces.
+      !after.nil? && before != after
+    end
+
+    # Returns where the Hash of a title, an axis, or an area holds what the option +key+ of a chart
+    # gives: the keys that lead to the Hash, and the keywords in it that are replaced together, as
+    # the color and the +none:+ of a fill are. Both are empty for an option of the chart itself.
+    #
+    # @api private
+    #: (Symbol key) -> [Array[Symbol], Array[Symbol]]
+    def self.chart_option_place(key)
+      prefix = CHART_FLAT_PREFIXES.find { |start| key.start_with?(start) }
+      return [[], []] unless prefix
+
+      name = key.name.delete_prefix(prefix)
+      path = [(CHART_AXIS_PREFIXES[prefix] || CHART_AREA_PREFIXES[prefix] || "title").to_sym]
+      path << :title if path != [:title] && name.delete_prefix!("title_")
+      [path, CHART_OPTION_GROUPS.find { |group| group.include?(name.to_sym) } || [CHART_NESTED_NAMES.fetch(name, name).to_sym]]
     end
 
     # Returns the value of +series:+ of a chart as a list: one series, a Hash, needs no Array.
@@ -6389,6 +6510,29 @@ module Xlsxrb
         pivot_fmts: CHART_INDEX_KEYWORDS, band_fmts: CHART_INDEX_KEYWORDS, print_settings: CHART_PRINT_KEYWORDS
       }.freeze
     }.freeze
+    # The options of the value objects that hold what a builder call takes, by the call: +known+
+    # are the ones that are written besides the attributes of the object, and +unwritten+ the ones that a
+    # file gives and that change nothing, each with the keyword to use where there is one.
+    OBJECT_OPTIONS = {
+      chart: { known: (CHART_KEYS | CHART_KEYWORDS.fetch(:renames).keys).freeze, unwritten: {}.freeze }.freeze,
+      shape: { known: SHAPE_KEYS, unwritten: {}.freeze }.freeze,
+      conditional_format: { known: [].freeze, unwritten: {}.freeze }.freeze,
+      pivot_table: {
+        known: (PIVOT_TABLE_KEYS - %i[sheet]).freeze,
+        unwritten: { fields: "field_names:", col_fields: "column_fields:", cache_id: nil, row_page_count: "page_fields:", col_page_count: "page_fields:" }.freeze
+      }.freeze
+    }.freeze
+    # What the name of an option starts with that a chart holds for a title, an axis, or an area.
+    CHART_FLAT_PREFIXES = [*CHART_AXIS_PREFIXES.keys, *CHART_AREA_PREFIXES.keys, "title_"].freeze
+    # The options of the line and of the fill, which one Hash gives together, and the options that
+    # a part holds under either of two names.
+    CHART_OPTION_GROUPS = [
+      %i[fill fill_color no_fill].freeze, %i[line_color line_width line_dash no_line].freeze, %i[position pos].freeze, %i[label_rotation rotation].freeze
+    ].freeze
+    # The options of a chart that are stored under either of two names, each with the other one.
+    CHART_OPTION_TWINS = CHART_KEYWORDS.fetch(:deprecated).slice(:first_slice_ang, :disp_blanks_as, :plot_vis_only, :view3d, :secondary_axis).then { |twins| twins.merge(twins.invert) }.freeze
+    private_constant :OBJECT_OPTIONS, :CHART_FLAT_PREFIXES, :CHART_OPTION_GROUPS, :CHART_OPTION_TWINS
+
     # Returns how a kind of chart part holds its +line:+: +names+ maps a key of +line:+ to the
     # keyword the part stores it under, +points+ says whether the part stores the width in points
     # and not in EMU, +alone+ whether the part writes a width given without a color or a dash,
@@ -6506,7 +6650,7 @@ module Xlsxrb
         parts: { **chart_text, protection: :protection, print_settings: :print_settings }, line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
       ),
       series: chart_part_spec.call(
-        %i[name categories values cat_ref val_ref cat_ref_type bubble_size_ref type chart_type grouping order smooth shape invert_if_negative explosion axis secondary_axis cat_cache val_cache],
+        %i[name categories values cat_ref val_ref cat_ref_type bubble_size_ref type chart_type grouping order smooth shape invert_if_negative explosion axis secondary_axis cat_cache val_cache name_cache bubble_size_cache],
         parts: {
           line: :series_line, fill: :series_fill, marker: :marker,
           data_points: :data_point, data_labels: :data_labels, trendline: :trendline, trendlines: :trendline,
@@ -6997,12 +7141,13 @@ module Xlsxrb
     #   that is going away to the Symbol or the text of what replaces it, and +:nested+ maps a keyword
     #   to the changes for its value.
     # @param context [String] What the keywords belong to, for messages.
+    # @param warn [Boolean] Whether to warn, which is not done for what a reader returns.
     # @return [Object]
     # @raise [ArgumentError] If a keyword is given under both its new name and the name in use.
     # @api private
-    #: (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
-    def self.rename_keywords(value, changes, context)
-      return value.map { |item| rename_keywords(item, changes, context) } if value.is_a?(Array)
+    #: (untyped value, Hash[Symbol, untyped] changes, String context, ?warn: bool) -> untyped
+    def self.rename_keywords(value, changes, context, warn: true)
+      return value.map { |item| rename_keywords(item, changes, context, warn: warn) } if value.is_a?(Array)
       return value unless value.is_a?(Hash)
 
       renames = changes.fetch(:renames, {})
@@ -7011,10 +7156,10 @@ module Xlsxrb
       value.each_with_object({}) do |(key, item), renamed|
         name = renames.fetch(key, key)
         replacement = renames.key(key) || deprecated[key]
-        warn_deprecated_keyword(key, replacement, context) if replacement
+        warn_deprecated_keyword(key, replacement, context) if warn && replacement
         raise ArgumentError, "#{context} takes #{renames.key(name).inspect} or #{name.inspect}, not both" if renamed.key?(name)
 
-        renamed[name] = nested.key?(name) ? rename_keywords(item, nested.fetch(name), "#{context} #{key}") : item
+        renamed[name] = nested.key?(name) ? rename_keywords(item, nested.fetch(name), "#{context} #{key}", warn: warn) : item
       end
     end
 

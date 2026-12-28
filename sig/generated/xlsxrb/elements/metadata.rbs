@@ -1860,9 +1860,9 @@ module Xlsxrb
       # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
       RENAMED_ATTRIBUTES: untyped
 
-      DEPRECATED_KEYWORDS: untyped
+      OPTIONS_OF: ::Symbol
 
-      include DeprecatedKeywords::With
+      include OptionKeywords::With
 
       REMOVED_KEYWORDS: untyped
 
@@ -2744,9 +2744,9 @@ module Xlsxrb
     class Chart
       include MetadataRecord
 
-      DEPRECATED_KEYWORDS: untyped
+      OPTIONS_OF: ::Symbol
 
-      include DeprecatedKeywords::With
+      include OptionKeywords::With
 
       REMOVED_KEYWORDS: untyped
 
@@ -2858,9 +2858,9 @@ module Xlsxrb
     class Shape
       include MetadataRecord
 
-      DEPRECATED_KEYWORDS: untyped
+      OPTIONS_OF: ::Symbol
 
-      include DeprecatedKeywords::With
+      include OptionKeywords::With
 
       REMOVED_KEYWORDS: untyped
 
@@ -3150,9 +3150,9 @@ module Xlsxrb
     class PivotTable
       include MetadataRecord
 
-      DEPRECATED_KEYWORDS: untyped
+      OPTIONS_OF: ::Symbol
 
-      include DeprecatedKeywords::With
+      include OptionKeywords::With
 
       # PivotTable name.
       attr_reader name: String?

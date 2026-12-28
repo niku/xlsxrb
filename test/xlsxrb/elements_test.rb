@@ -4703,13 +4703,16 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", false_warn)
     assert_equal({ sqref: "A1:A5", type: :list, prompt: "Pick one", formula1: '"A,B"', hide_drop_down: false }, explicit_false.to_h)
 
-    [
-      Xlsxrb::Elements::Chart.new(type: "bar", custom_x: 1),
-      Xlsxrb::Elements::Shape.new(preset: "rect", custom_x: 1),
-      Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", custom_x: 1),
-      Xlsxrb::Elements::PivotTable.new(name: "PT1", custom_x: 1)
-    ].each do |ext|
-      ext_copy = ext.with(custom_y: 2)
+    extended = without_warnings do
+      [
+        Xlsxrb::Elements::Chart.new(type: "bar", custom_x: 1),
+        Xlsxrb::Elements::Shape.new(preset: "rect", custom_x: 1),
+        Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", custom_x: 1),
+        Xlsxrb::Elements::PivotTable.new(name: "PT1", custom_x: 1)
+      ]
+    end
+    extended.each do |ext|
+      ext_copy = without_warnings { ext.with(custom_y: 2) }
       assert_equal(1, ext_copy.to_h[:custom_x])
       assert_equal(2, ext_copy.to_h[:custom_y])
     end
@@ -7916,27 +7919,31 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown keyword: :fill_color for Elements::Shape fill:; use :color")) { shape_class.new(fill: { fill_color: "FF0000" }) }
   end
 
-  OPTIONS_CLASSES = [Xlsxrb::Elements::Chart, Xlsxrb::Elements::Shape, Xlsxrb::Elements::PivotTable, Xlsxrb::Elements::ConditionalFormat].freeze
+  # The classes that hold options besides their attributes, each with one that is written. A rule has none.
+  OPTIONS_CLASSES = {
+    Xlsxrb::Elements::Chart => :style, Xlsxrb::Elements::Shape => :rotation, Xlsxrb::Elements::PivotTable => :indent, Xlsxrb::Elements::ConditionalFormat => nil
+  }.freeze
 
   test "Chart, Shape, PivotTable, and ConditionalFormat warn for reading options, which leaves in 0.4.0, at the line that reads it" do
     # Under RBS runtime checks the caller of a method is the wrapper, so the line is compared without them.
     place = ->(warnings) { defined?(RBS::Test) ? nil : warnings[/\A(.*?): warning: /, 1] }
     attribute = ->(klass) { klass.equal?(Xlsxrb::Elements::ConditionalFormat) ? :sqref : :name }
-    OPTIONS_CLASSES.each do |klass|
+    OPTIONS_CLASSES.each do |klass, option|
       name = klass.name.delete_prefix("Xlsxrb::")
-      record = klass.new(attribute.call(klass) => "A1", custom: 1)
+      record = without_warnings { klass.new(attribute.call(klass) => "A1", option || :custom => 1) }
       read = nil
       line = __LINE__ + 1
       warnings = capture_warnings { read = record.options }
-      assert_equal({ custom: 1 }, read)
+      assert_equal({ option || :custom => 1 }, read)
       assert_equal("[Xlsxrb DEPRECATION] #{name}#options is deprecated and will be removed in 0.4.0; " \
                    "read an option from to_h, which holds each one under its own key.\n", warnings.sub(/\A.*?: warning: /, ""))
       assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
       # to_h holds the option under its own key and does not warn, and neither do ==, hash, and inspect.
       quiet = capture_warnings do
-        assert_equal(1, record.to_h[:custom])
-        assert_equal(record, klass.new(**record.to_h))
-        assert_equal(record.hash, klass.new(**record.to_h).hash)
+        assert_equal(1, record.to_h[option || :custom])
+        assert_equal(record, klass.new(**record.to_h)) if option
+        assert_equal(record.hash, klass.new(**record.to_h).hash) if option
+        assert_equal(record, record.with(**record.to_h))
         record.inspect
       end
       assert_equal("", quiet)
@@ -7948,7 +7955,7 @@ class ElementsTest < Test::Unit::TestCase
 
     place = ->(warnings) { defined?(RBS::Test) ? nil : warnings[/\A(.*?): warning: /, 1] }
     attribute = ->(klass) { klass.equal?(Xlsxrb::Elements::ConditionalFormat) ? :sqref : :name }
-    OPTIONS_CLASSES.each do |klass|
+    OPTIONS_CLASSES.each do |klass, option|
       message = "[Xlsxrb DEPRECATION] options: for #{klass.name.delete_prefix("Xlsxrb::")} is deprecated and will be removed in 0.4.0; " \
                 "pass its keys as keywords instead.\n"
       record = nil
@@ -7963,10 +7970,10 @@ class ElementsTest < Test::Unit::TestCase
       assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
       # The keys given as keywords make the same object and do not warn, and neither does a change of
       # another attribute, although with gives the options Hash it holds to new.
+      assert_equal([record, changed], without_warnings { [klass.new(custom: 1), klass.new(custom: 2)] })
       quiet = capture_warnings do
-        assert_equal(record, klass.new(custom: 1))
-        assert_equal(changed, klass.new(custom: 2))
-        assert_equal(klass.new(attribute.call(klass) => "A1", custom: 1), record.with(attribute.call(klass) => "A1"))
+        assert_equal(klass.new(option => 1), klass.new.with(option => 1)) if option
+        assert_equal({ attribute.call(klass) => "A1", custom: 1 }, record.with(attribute.call(klass) => "A1").to_h.slice(attribute.call(klass), :custom))
         assert_equal(klass.new, klass.new(options: nil))
         assert_equal(klass.new, record.with(options: nil))
       end
@@ -7974,20 +7981,28 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
-  test "DeprecatedKeywords.warn warns once for each deprecated keyword that is given, in the order the class lists them" do
-    klass = Class.new do
-      const_set(:DEPRECATED_KEYWORDS, { first: "use one", second: "use two" }.freeze)
+  test "Chart, Shape, PivotTable, and ConditionalFormat warn for a keyword they do not have, given to new or with, and hold it" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
 
-      def self.name
-        "Xlsxrb::Elements::Sample"
-      end
+    unknown = ->(key, klass, hint = ".") { "unknown keyword: #{key.inspect} for #{klass}#{hint} It will be rejected in version 0.4.0." }
+    types = Xlsxrb::Elements
+    {
+      types::Chart => [:titel, "; did you mean :title?"], types::Shape => [:rotaton, "; did you mean :rotation?"],
+      types::PivotTable => [:row_feilds, "; did you mean :row_fields?"], types::ConditionalFormat => [:operater, "; did you mean :operator?"]
+    }.each do |klass, (misspelled, hint)|
+      assert_deprecated(unknown.call(misspelled, klass, hint)) { assert_equal({ misspelled => 1 }, klass.new(misspelled => 1).to_h.slice(misspelled)) }
+      record = nil
+      assert_deprecated(unknown.call(:zzzzzz, klass)) { record = klass.new.with(zzzzzz: 1) }
+      assert_equal("", capture_warnings { assert_equal(record, record.with(zzzzzz: 1)) })
+      assert_equal("", capture_warnings { klass.new(zzzzzz: nil) })
     end
-    messages = ->(kwargs) { capture_warnings { Xlsxrb::Elements::DeprecatedKeywords.warn(klass, kwargs) }.lines.map { |line| line.sub(/\A.*?: warning: /, "") } }
-    first = "[Xlsxrb DEPRECATION] first: for Elements::Sample is deprecated and will be removed in 0.4.0; use one.\n"
-    second = "[Xlsxrb DEPRECATION] second: for Elements::Sample is deprecated and will be removed in 0.4.0; use two.\n"
-    assert_equal([second], messages.call({ second: 1, other: 2 }))
-    assert_equal([first, second], messages.call({ second: false, first: 1 }))
-    assert_equal([], messages.call({ first: nil, other: 1 }))
+    # The options that a file gives and that change nothing are held, and warn when they are changed.
+    pivot = types::PivotTable.new(fields: %w[a b], cache_id: 1, col_fields: [0])
+    message = ->(key, hint) { "keyword #{key.inspect} for Elements::PivotTable#with is not written to the file#{hint}. It will be rejected in version 0.4.0." }
+    assert_equal("", capture_warnings { pivot.with(**pivot.to_h) })
+    assert_deprecated(message.call(:fields, "; use field_names:")) { pivot.with(fields: %w[a c]) }
+    assert_deprecated(message.call(:col_fields, "; use column_fields:")) { pivot.with(col_fields: [1]) }
+    assert_deprecated(message.call(:cache_id, "")) { pivot.with(cache_id: 2) }
   end
 
   test "SortState, SparklineGroup, and Table warn for a keyword they do not have, given to new or with" do

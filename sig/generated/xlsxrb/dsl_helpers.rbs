@@ -2494,10 +2494,12 @@ module Xlsxrb
     # @param value [Object] The value of the keyword that gives the part, under the names the 0.3
     #   series stores; a value that is neither a Hash nor an Array of Hashes has no keywords.
     # @param context [String] What takes the part, for the warnings.
+    # @param old [Boolean] Whether to warn for the keywords that 0.4.0 rejects and that are
+    #   written until then, which is not done for the names that a loaded chart has.
     # @return [void]
     # @api private
-    # : (Symbol kind, untyped value, String context) -> void
-    def self.warn_chart_part: (Symbol kind, untyped value, String context) -> void
+    # : (Symbol kind, untyped value, String context, ?old: bool) -> void
+    def self.warn_chart_part: (Symbol kind, untyped value, String context, ?old: bool) -> void
 
     # Returns the name that 0.4.0 gives to a keyword of a chart or of its parts that is stored under
     # another name, for messages, and any other keyword as it is.
@@ -2662,6 +2664,55 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.held_chart_keywords: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+
+    # Returns the keywords given to new or with of a value object as the object holds them, for
+    # {Elements::OptionKeywords}, and warns for each one that is not written.
+    #
+    # @param klass [Class] The value object class.
+    # @param given [Hash{Symbol => Object}] The keywords.
+    # @param held [Hash{Symbol => Object}] What the object holds that with was called on.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    # : (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.held_object_options: (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (Class klass, Hash[Symbol, untyped] options, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
+    def self.warn_object_options: (Class klass, Hash[Symbol, untyped] options, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
+
+    # Returns the keywords given to {Elements::Chart} as a chart holds them, which is what
+    # +chart+ of a builder stores for them, and leaves out of the options of the chart, in
+    # +options:+, those that a given part replaces. What is given as the chart has it is left as it is.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.held_chart_changes: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+
+    # Returns one keyword given to {Elements::Chart} as {held_chart_changes} describes. A value that
+    # +chart+ of a builder raises for is held as it is after a warning, since a value object takes any value until 0.4.0.
+    #
+    # @api private
+    # : (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
+    def self.held_chart_change: (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
+    def self.converted_chart_keyword: (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
+
+    # Returns whether the option +key+, which a chart holds for a title, an axis, or an area
+    # besides the Hash of that part, is not in force any more with +changes+.
+    #
+    # @api private
+    # : (Symbol key, Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> bool
+    def self.replaced_chart_option?: (Symbol key, Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> bool
+
+    # Returns where the Hash of a title, an axis, or an area holds what the option +key+ of a chart
+    # gives: the keys that lead to the Hash, and the keywords in it that are replaced together, as
+    # the color and the +none:+ of a fill are. Both are empty for an option of the chart itself.
+    #
+    # @api private
+    # : (Symbol key) -> [Array[Symbol], Array[Symbol]]
+    def self.chart_option_place: (Symbol key) -> [ Array[Symbol], Array[Symbol] ]
 
     # Returns the value of +series:+ of a chart as a list: one series, a Hash, needs no Array.
     #
@@ -3426,6 +3477,21 @@ module Xlsxrb
 
     CHART_KEYWORDS: untyped
 
+    # The options of the value objects that hold what a builder call takes, by the call: +known+
+    # are the ones that are written besides the attributes of the object, and +unwritten+ the ones that a
+    # file gives and that change nothing, each with the keyword to use where there is one.
+    OBJECT_OPTIONS: untyped
+
+    # What the name of an option starts with that a chart holds for a title, an axis, or an area.
+    CHART_FLAT_PREFIXES: untyped
+
+    # The options of the line and of the fill, which one Hash gives together, and the options that
+    # a part holds under either of two names.
+    CHART_OPTION_GROUPS: untyped
+
+    # The options of a chart that are stored under either of two names, each with the other one.
+    CHART_OPTION_TWINS: untyped
+
     # The types of a series that has a marker in the file.
     CHART_MARKER_TYPES: untyped
 
@@ -3683,11 +3749,12 @@ module Xlsxrb
     #   that is going away to the Symbol or the text of what replaces it, and +:nested+ maps a keyword
     #   to the changes for its value.
     # @param context [String] What the keywords belong to, for messages.
+    # @param warn [Boolean] Whether to warn, which is not done for what a reader returns.
     # @return [Object]
     # @raise [ArgumentError] If a keyword is given under both its new name and the name in use.
     # @api private
-    # : (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
-    def self.rename_keywords: (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
+    # : (untyped value, Hash[Symbol, untyped] changes, String context, ?warn: bool) -> untyped
+    def self.rename_keywords: (untyped value, Hash[Symbol, untyped] changes, String context, ?warn: bool) -> untyped
 
     # Warns that the keyword +key+ of +context+ is rejected from 0.4.0, naming +replacement+.
     #
