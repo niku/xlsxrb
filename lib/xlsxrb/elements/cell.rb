@@ -324,6 +324,9 @@ module Xlsxrb
       # A new row index, column index, or value is validated again unless +errors:+ is given.
       # A new value of a cell with a formula is the result that the formula has until the next calculation;
       # give +formula: nil+ with it to replace the formula.
+      # A new +style_index:+ leaves {#number_format} as it was read, by which {#typed_value} and
+      # {#formatted_value} convert the value; give +number_format:+ beside it to change both. What is written
+      # is the format of the style.
       # The hyperlink, the comment, and the threaded comments of a cell are held by its worksheet, which is
       # what is written: give new ones to {Elements::Worksheet#with}. One given here warns, and will raise
       # ArgumentError in version 0.4.0.

@@ -344,6 +344,9 @@ module Xlsxrb
       # ArgumentError in version 0.4.0. Give the sheet the style indexes of this workbook and then its
       # styles with {Elements::Worksheet#with}, or build it from the values of its rows.
       #
+      # With new +styles:+, the cells keep the {Elements::Cell#number_format} they were read with, until the
+      # workbook is written and loaded again.
+      #
       # @param changes [Hash]
       # @return [Elements::Workbook]
       # @api public

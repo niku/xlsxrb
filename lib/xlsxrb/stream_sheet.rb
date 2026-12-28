@@ -4,10 +4,13 @@
 
 module Xlsxrb
   # Represents a worksheet being streamed sequentially from an XLSX file.
-  # Provides O(1) constant-memory streaming over rows and cells.
+  # Iterates over rows and cells with constant memory.
   #
-  # Call {#load} (or {#to_worksheet}) to convert this streaming sheet into an
-  # in-memory {Elements::Worksheet} supporting coordinate random access (`sheet["A1"]`).
+  # The methods that return what belongs to the whole sheet, such as {#merged_cells}, {#tables}, and
+  # {#hyperlinks}, read the XML of the sheet into memory and keep it as long as this object, so their
+  # memory grows with the sheet.
+  #
+  # Call {#load} to convert this streaming sheet into an in-memory {Elements::Worksheet} supporting coordinate random access (`sheet["A1"]`).
   #
   # @example Iterate rows and cells in streaming mode (O(1) memory)
   #   Xlsxrb.read("large_data.xlsx") do |sheet|
