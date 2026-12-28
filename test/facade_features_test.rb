@@ -8809,6 +8809,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.read(StringIO.new(file)) { |sheet| assert_equal([table], sheet.tables) }
   end
 
+  test "the custom views of a sheet do not change its own settings" do
+    bytes = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row([1, 2])
+        s.page_setup(orientation: :portrait)
+      end
+    end
+    view = '<customSheetViews><customSheetView guid="{00000000-0000-0000-0000-000000000001}" scale="50"><rowBreaks count="1" manualBreakCount="1"><brk id="3" max="16383" man="1"/></rowBreaks>' \
+           '<printOptions gridLines="1"/><pageSetup scale="50"/><headerFooter><oddHeader>view</oddHeader></headerFooter>' \
+           '<autoFilter ref="A1:B2"><filterColumn colId="0"><filters><filter val="1"/></filters></filterColumn></autoFilter></customSheetView></customSheetViews>'
+    file = rewrite_entry(bytes, "xl/worksheets/sheet1.xml") { |xml| xml.sub("</sheetData>", "</sheetData>#{view}") }
+    asked = ->(sheet) { [sheet.auto_filter, sheet.filter_columns, sheet.row_breaks, sheet.header_footer, sheet.print_options, sheet.page_setup] }
+    expected = asked.call(Xlsxrb.load(StringIO.new(bytes))[0])
+    assert_equal(expected, asked.call(Xlsxrb.load(StringIO.new(file))[0]))
+    Xlsxrb.read(StringIO.new(file)) { |sheet| assert_equal(expected, asked.call(sheet)) }
+    written = [bytes, file].map { |given| zip_entry(Xlsxrb.write(Xlsxrb.load(StringIO.new(given))), "xl/worksheets/sheet1.xml") }
+    assert_equal(*written)
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

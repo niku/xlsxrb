@@ -296,6 +296,7 @@
 - A file whose name is nearly as long as the file system allows is written, and an error about the target of `Xlsxrb.write`, such as a missing directory, names the path that was given in place of a temporary one.
 - `Worksheet#with(freeze_pane: nil)` on a sheet that Excel saved writes a file that Excel opens. The selections of the panes that are gone were written, and Excel does not open a file with one. A selection for a pane that a sheet does not have warns in a builder, will raise `ArgumentError` in 0.4.0, and is reported by `errors`.
 - A table with an alternative text is read. The text is kept in a second element named table, which took the place of the table, so that `load` returned one without a name, a range, a style, or a filter.
+- The custom views of a sheet no longer change the sheet that is read. The filter, the page breaks, the page setup, the print options, and the header of the last view took the place of those of the sheet.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

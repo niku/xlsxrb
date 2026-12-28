@@ -61,7 +61,9 @@ module Xlsxrb
         def listen: (*untyped args) ?{ (*untyped) -> untyped } -> untyped
       end
 
-      # Forwards SAX2 events to a listener, decoding entity references in attribute values.
+      # Forwards SAX2 events to a listener, decoding entity references in attribute values. The custom
+      # views of a sheet are left out: they hold a filter, breaks, and a page setup with the same names
+      # as those of the sheet, and are not read.
       class AttributeDecoder
         # : (untyped listener) -> void
         def initialize: (untyped listener) -> void

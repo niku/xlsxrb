@@ -158,12 +158,15 @@ module Xlsxrb
         end
       end
 
-      # Forwards SAX2 events to a listener, decoding entity references in attribute values.
+      # Forwards SAX2 events to a listener, decoding entity references in attribute values. The custom
+      # views of a sheet are left out: they hold a filter, breaks, and a page setup with the same names
+      # as those of the sheet, and are not read.
       class AttributeDecoder
         #: (untyped listener) -> void
         def initialize(listener)
           @listener = listener
           @depth = 0
+          @views_depth = nil
         end
 
         # Plain methods rather than define_method blocks, which Ractors cannot share.
@@ -179,11 +182,16 @@ module Xlsxrb
         #: (*untyped args) -> untyped
         def end_element(*args)
           @depth -= 1
-          @listener.end_element(*args)
+          return @listener.end_element(*args) unless @views_depth
+
+          @views_depth = nil if @depth < @views_depth
         end
 
         #: (*untyped args) -> untyped
-        def characters(*args) = @listener.characters(*args)
+        def characters(*args)
+          @listener.characters(*args) unless @views_depth
+        end
+
         #: (*untyped args) -> untyped
         def processing_instruction(*args) = @listener.processing_instruction(*args)
         #: (*untyped args) -> untyped
@@ -198,7 +206,7 @@ module Xlsxrb
         def notationdecl(*args) = @listener.notationdecl(*args)
         # The text of a CDATA section is text of its element as any other.
         #: (*untyped args) -> untyped
-        def cdata(*args) = @listener.characters(*args)
+        def cdata(*args) = characters(*args)
         #: (*untyped args) -> untyped
         def xmldecl(*args) = @listener.xmldecl(*args)
         #: (*untyped args) -> untyped
@@ -210,6 +218,9 @@ module Xlsxrb
         def start_element(uri, local_name, qname, attributes)
           @depth += 1
           raise Xlsxrb::ParseError, "Malformed XML: elements are nested more than #{MAX_ELEMENT_DEPTH} levels deep" if @depth > MAX_ELEMENT_DEPTH
+
+          @views_depth ||= @depth if local_name == "customSheetViews"
+          return if @views_depth
 
           if attributes.each_value.any? { |value| value.include?("&") }
             attributes = attributes.transform_values { |value| value.include?("&") ? decoded(value) : value }
