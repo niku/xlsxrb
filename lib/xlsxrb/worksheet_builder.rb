@@ -1144,6 +1144,7 @@ module Xlsxrb
       nil
     end
 
+      ExcelInput.check_page_setup(validated) if @strict_excel_mode
     # Sets page setup configuration.
     #
     # @param opts [Hash, Elements::PageSetup]
@@ -1159,6 +1160,7 @@ module Xlsxrb
     end
 
     # Returns whether page setup fits content to page width/height.
+      ExcelInput.check_page_setup(@page_setup) if @strict_excel_mode
     #
     # @return [Boolean]
     # @api public
@@ -1725,6 +1727,7 @@ module Xlsxrb
     # Inserts a vertical page break after the specified column.
     #
     # @param col [Integer, String, Symbol] Column index (0-based) or letter ("B", :B).
+      ExcelInput.check_breaks("row", @row_breaks.size) if @strict_excel_mode
     # @return [void]
     # @api public
     #: (Integer | String | Symbol col) -> void
@@ -1739,6 +1742,7 @@ module Xlsxrb
     #
     # @param name [String] Name of the protected range.
     # @param sqref [String, Symbol] Cell range (e.g. "A1:B10").
+      ExcelInput.check_breaks("column", @col_breaks.size) if @strict_excel_mode
     # @param password [String, nil] Optional password or hash.
     # @param opts [Hash] Additional options.
     # @return [void]
@@ -1754,6 +1758,7 @@ module Xlsxrb
     end
 
     # Adds a cell watch to the worksheet.
+      ExcelInput.check_protected_range(name.to_s, @protected_ranges) if @strict_excel_mode
     #
     # @param ref [String, Symbol] Cell reference (e.g. "A1").
     # @return [void]
@@ -2007,6 +2012,7 @@ module Xlsxrb
     # When called with keyword options, updates calculation properties and returns nil.
     #
     # @param opts [Hash] Calculation properties options (e.g. `full_calculation_on_load: true`).
+      ExcelInput.check_length("The code_name of a sheet", :code_name, val) if @strict_excel_mode
     # @return [Elements::SheetCalculationProperties, nil, void]
     # @api public
     #: () -> Elements::SheetCalculationProperties?

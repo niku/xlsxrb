@@ -252,6 +252,7 @@ module Xlsxrb
     def tab_ratio=(ratio)
       check_open!
       @workbook_view[:tab_ratio] = ratio
+      ExcelInput.check_tab_ratio(ratio) if @strict_excel_mode
       ratio
     end
 
@@ -2171,6 +2172,7 @@ module Xlsxrb
         @workbook_properties[:code_name] = val&.to_s
       else
         check_sheet_setting_before_rows!("code_name=")
+      ExcelInput.check_length("The code_name of a #{@current_sheet.nil? ? "workbook" : "sheet"}", :code_name, val) if @strict_excel_mode
         @current_sheet_properties[:code_name] = val&.to_s
       end
     end
@@ -3086,6 +3088,7 @@ module Xlsxrb
       @current_settings.called(:page_setup)
       nil
     end
+      ExcelInput.check_page_setup(validated) if @strict_excel_mode
 
     def _sheet_page_setup=(opts)
       sheet if @current_sheet.nil?
@@ -3095,6 +3098,7 @@ module Xlsxrb
       nil
     end
 
+      ExcelInput.check_page_setup(@current_page_setup) if @strict_excel_mode
     def _sheet_header_footer(**opts)
       sheet if @current_sheet.nil?
       return Elements::HeaderFooter.new(**@current_header_footer) if opts.empty?
@@ -3360,6 +3364,7 @@ module Xlsxrb
 
     def _sheet_column_break(col)
       col_index = Elements::Cell._column_index(col)
+      ExcelInput.check_breaks("row", @current_row_breaks.size) if @strict_excel_mode
       sheet if @current_sheet.nil?
       @current_col_breaks << { id: col_index, max: 1_048_575, manual: true }
       nil
@@ -3368,12 +3373,14 @@ module Xlsxrb
     def _sheet_protected_range(name, sqref, password: nil, **opts)
       sheet if @current_sheet.nil?
       entry = { name: name.to_s, sqref: DslHelpers.sqref!(sqref, context: "protected_range") }
+      ExcelInput.check_breaks("column", @current_col_breaks.size) if @strict_excel_mode
       entry[:password] = password if password
       entry.merge!(opts) unless opts.empty?
       @current_protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
       nil
     end
 
+      ExcelInput.check_protected_range(name.to_s, @current_protected_ranges) if @strict_excel_mode
     def _sheet_cell_watch(ref)
       sheet if @current_sheet.nil?
       @current_cell_watches << DslHelpers.cell_ref!(ref, context: "cell_watch")

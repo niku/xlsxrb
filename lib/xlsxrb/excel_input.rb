@@ -12,11 +12,18 @@ module Xlsxrb
     # The lengths up to which Excel opens a file, in UTF-16 code units.
     LIMITS = {
       formula: 8192, header_footer: 255, tooltip: 255,
-      prompt: 255, prompt_title: 255, error: 255, error_title: 255, font_name: 31, comment: 32_767
+      prompt: 255, prompt_title: 255, error: 255, error_title: 255, font_name: 31, comment: 32_767,
+      code_name: 31, protected_range: 255
     }.freeze
     # Up to this many bytes a formula is within its length also with the prefixes of its functions.
     SHORT_FORMULA = 250
-    private_constant :LIMITS, :SHORT_FORMULA
+    # The largest numbers with which Excel opens a file.
+    MAX_TAB_RATIO = 1000
+    MAX_BREAKS = 1024
+    MAX_PAGES = 32_767
+    # The first characters and the others that the name of a protected range does not have.
+    NOT_A_RANGE_NAME = /\A[0-9.?]|[\x00-\x7F&&[^A-Za-z0-9_.\\? ]]/
+    private_constant :LIMITS, :SHORT_FORMULA, :MAX_TAB_RATIO, :MAX_BREAKS, :MAX_PAGES, :NOT_A_RANGE_NAME
 
     # What most formulas with a mistake have and few without: an operator without a value on one
     # of its sides, or a "$" that no reference follows.
@@ -110,6 +117,37 @@ module Xlsxrb
         check_length("The comment on #{cell}", :comment, text)
         refuse("A second comment on #{cell}", "is not possible") if cells[cell]
         cells[cell] = true
+      end
+
+      #: (untyped ratio) -> void
+      def check_tab_ratio(ratio)
+        refuse("The tab_ratio #{ratio}", "is more than #{MAX_TAB_RATIO}") if ratio.is_a?(Integer) && ratio > MAX_TAB_RATIO
+      end
+
+      # Checks the number of copies and pages of a page setup.
+      #: (Hash[Symbol, untyped] page_setup) -> void
+      def check_page_setup(page_setup)
+        page_setup.slice(:copies, :fit_to_width, :fit_to_height).each do |key, number|
+          refuse("#{key}: #{number} of a page setup", "is more than #{MAX_PAGES}") if number.is_a?(Integer) && number > MAX_PAGES
+        end
+      end
+
+      # Checks the number of page breaks of a sheet after one is added, and reports the first over the limit.
+      #: (String kind, Integer count) -> void
+      def check_breaks(kind, count)
+        refuse("A sheet with #{count} #{kind} breaks", "has more than #{MAX_BREAKS}") if count == MAX_BREAKS + 1
+      end
+
+      # Checks the name of a protected range, which no other of its sheet has. +ranges+ holds the ones given before.
+      #: (String name, Array[untyped] ranges) -> void
+      def check_protected_range(name, ranges)
+        what = "The protected range #{shown(name)}"
+        text = Ooxml::Utils.utf8_text(name)
+        return refuse(what, "has an empty name") if text.empty?
+
+        refuse(what, "has a name with #{text[NOT_A_RANGE_NAME].inspect}") if text.match?(NOT_A_RANGE_NAME)
+        check_length(what, :protected_range, text)
+        refuse(what, "has the name of another one") if ranges.any? { |range| range[:name].casecmp?(text) }
       end
 
       #: (StyleBuilder style) -> void

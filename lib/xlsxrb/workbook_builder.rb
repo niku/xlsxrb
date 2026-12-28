@@ -234,6 +234,7 @@ module Xlsxrb
       check_open!
       @workbook_view[:tab_ratio] = ratio
       ratio
+      ExcelInput.check_tab_ratio(ratio) if @strict_excel_mode
     end
 
     # Gets the internal code name of the workbook.
@@ -255,6 +256,7 @@ module Xlsxrb
       check_open!
       @workbook_properties[:code_name] = name&.to_s
     end
+      ExcelInput.check_length("The code_name of a workbook", :code_name, name) if @strict_excel_mode
 
     # Configures or queries workbook-level properties.
     #

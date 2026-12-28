@@ -13,6 +13,16 @@ module Xlsxrb
     # Up to this many bytes a formula is within its length also with the prefixes of its functions.
     SHORT_FORMULA: ::Integer
 
+    # The largest numbers with which Excel opens a file.
+    MAX_TAB_RATIO: ::Integer
+
+    MAX_BREAKS: ::Integer
+
+    MAX_PAGES: ::Integer
+
+    # The first characters and the others that the name of a protected range does not have.
+    NOT_A_RANGE_NAME: ::Regexp
+
     # What most formulas with a mistake have and few without: an operator without a value on one
     # of its sides, or a "$" that no reference follows.
     DOUBTFUL: ::Regexp
@@ -80,6 +90,21 @@ module Xlsxrb
     # that have one.
     # : (String cell, untyped text, Hash[String, bool] cells) -> void
     def self.check_comment: (String cell, untyped text, Hash[String, bool] cells) -> void
+
+    # : (untyped ratio) -> void
+    def self.check_tab_ratio: (untyped ratio) -> void
+
+    # Checks the number of copies and pages of a page setup.
+    # : (Hash[Symbol, untyped] page_setup) -> void
+    def self.check_page_setup: (Hash[Symbol, untyped] page_setup) -> void
+
+    # Checks the number of page breaks of a sheet after one is added, and reports the first over the limit.
+    # : (String kind, Integer count) -> void
+    def self.check_breaks: (String kind, Integer count) -> void
+
+    # Checks the name of a protected range, which no other of its sheet has. +ranges+ holds the ones given before.
+    # : (String name, Array[untyped] ranges) -> void
+    def self.check_protected_range: (String name, Array[untyped] ranges) -> void
 
     # : (StyleBuilder style) -> void
     def self.check_style: (StyleBuilder style) -> void

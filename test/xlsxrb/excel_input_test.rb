@@ -163,6 +163,51 @@ class ExcelInputTest < Test::Unit::TestCase
     end
   end
 
+  test "a build and a stream warn about a setting over the largest number of Excel" do
+    assert_refused("The tab_ratio 1001 is more than 1000") do |_s, w|
+      w.tab_ratio = 1001
+      w.tab_ratio = 1000
+      w.tab_ratio = nil
+    end
+    assert_refused("copies: 32768 of a page setup is more than 32767", "fit_to_width: 32768 of a page setup is more than 32767") do |s, _w|
+      s.page_setup(copies: 32_768, fit_to_width: 32_768, fit_to_height: 32_767, first_page_number: 40_000)
+    end
+    assert_refused("fit_to_height: 32768 of a page setup is more than 32767") { |s, _w| s.page_setup = { copies: 32_767, fit_to_height: 32_768 } }
+    assert_refused("A sheet with 1025 row breaks has more than 1024", "A sheet with 1025 column breaks has more than 1024") do |s, _w|
+      1026.times { |index| s.row_break(index + 1) }
+      1026.times { |index| s.column_break(index + 1) }
+    end
+    assert_refused("The code_name of a sheet has 32 characters, more than 31") do |s, _w|
+      s.code_name = "\u{1F600}" * 16
+      s.code_name = "a" * 31
+      s.code_name = nil
+    end
+  end
+
+  test "a build and a stream warn about the code name of a workbook that is too long" do
+    block = lambda do |w|
+      w.code_name = "a" * 32
+      w.code_name = "a" * 31
+      w.sheet("S")
+    end
+    [-> { Xlsxrb.build(&block) }, -> { Xlsxrb.write(&block) }].each do |run|
+      warnings = capture_warnings(&run)
+      assert_equal(1, warnings.scan("DEPRECATION").size)
+      assert_include(warnings, "The code_name of a workbook has 32 characters, more than 31#{ENDING}")
+    end
+  end
+
+  test "a build and a stream warn about the name of a protected range" do
+    assert_refused('The protected range "" has an empty name', 'The protected range "a b!" has a name with "!"', 'The protected range "1a" has a name with "1"',
+                   "The protected range #{("a" * 60).inspect}... has 256 characters, more than 255", 'The protected range "OK" has the name of another one') do |s, _w|
+      ["", "a b!", "1a", "a" * 256, "ok", "OK"].each { |name| s.protected_range(name, "A1") }
+    end
+    check = ->(name) { capture_warnings { Xlsxrb::ExcelInput.check_protected_range(name, []) } }
+    ["a b", " a", "a ", "A1", "R1C1", "a.b", "a?b", "a\\b", "\\a", "_a", "true", "RC", "\u{65E5}\u{672C}", "a\u{1F600}b", "a1", "a" * 255].each { |name| assert_equal("", check.call(name), name) }
+    "!-/:(),&'\"+#@$%=;[]~<>^{|}`*".each_char { |char| assert_include(check.call("a#{char}b"), "has a name with #{char.inspect}#{ENDING}") }
+    %w[.a ?a 0a 9a].each { |name| assert_include(check.call(name), "has a name with #{name[0].inspect}#{ENDING}") }
+  end
+
   test "a build and a stream warn about a table that does not fit its cells" do
     table = ->(s, ref = "A1:B2", **options) { s.table(ref, columns: %w[Name Price], **options) }
     assert_refused('The table on A1:B2 has a column "Price", but its header cell B1 holds "Cost"') { |s, _w| (s << %w[name Cost] << [1, 2]) && table.call(s) }
