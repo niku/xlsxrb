@@ -5225,13 +5225,52 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_rule_changes(given, held)
-      given = Elements::FormulaValues.held(Elements::ConditionalFormat, given)
+      given = held_visual_changes(Elements::FormulaValues.held(Elements::ConditionalFormat, given), held)
       return given if held.empty? || given.key?(:formulas) || !%i[type text sqref].intersect?(given.keys)
 
       made = made_rule_formula(held)
       return given unless made && made[:formulas] == held[:formulas]
 
       made_rule_formula({ **held, **given, operator: given[:operator] })&.merge(given) || given
+    end
+
+    # Returns the keywords of a rule with a new color scale, data bar, or icon set in it as
+    # +conditional_format+ of a builder holds it, and with the thresholds that fit a new number of
+    # colors or icons unless they are given too. What the builder raises for is held as it is after a warning.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.held_visual_changes(given, held)
+      VISUAL_RULE_TYPES.reduce(given) do |changed, type|
+        next changed if !given[type] || given[type] == held[type]
+
+        problem = nil
+        part = begin
+          held_visual_part(type, given[type], held[type] || {})
+        rescue ArgumentError => e
+          problem = e.message
+          given[type]
+        end
+        # A warning from the rescue clause would name a line of this library.
+        problem ? warn_unwritten_value(problem) : warn_incomplete_rule("conditional format", mismatched_cfvo(type, part))
+        { **changed, type => part }
+      end
+    end
+
+    # @api private
+    #: (Symbol type, untyped part, Hash[Symbol, untyped] before) -> Hash[Symbol, untyped]
+    def self.held_visual_part(type, part, before)
+      # The Hash of a loaded rule names its icons as icon_set:, which the builders take as icon_style:.
+      part = { icon_style: part[:icon_set], **part.except(:icon_set) } if part.is_a?(Hash) && part[:icon_set] && part[:icon_set] == before[:icon_set]
+      convert = lambda do |value|
+        case type
+        when :color_scale then normalize_color_scale(value, nil)
+        when :data_bar then normalize_data_bar(value)
+        else normalize_icon_set(value, nil)
+        end
+      end
+      made = convert.call(part)
+      made[:cfvo] && part[:cfvo] == before[:cfvo] && mismatched_cfvo(type, made) ? convert.call(part.except(:cfvo)) : made
     end
 
     # @api private
@@ -7035,7 +7074,9 @@ module Xlsxrb
         known: SHAPE_KEYS, unwritten: { width: "width_emu:", height: "height_emu:", left: "from_column:", top: "from_row:", type: nil }.freeze,
         unread: true
       }.freeze,
-      conditional_format: { known: [].freeze, unwritten: {}.freeze }.freeze,
+      conditional_format: {
+        known: [].freeze, unwritten: { icon_style: "icon_set: { icon_style: }", colors: "color_scale: { colors: }", color: "data_bar: { color: }" }.freeze
+      }.freeze,
       pivot_table: {
         known: ((PIVOT_TABLE_KEYS - %i[sheet]) | %i[first_data_column]).freeze,
         unwritten: { fields: "field_names:", col_fields: "column_fields:", cache_id: nil, page_fields: nil, row_page_count: nil, col_page_count: nil }.freeze

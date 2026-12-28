@@ -2880,6 +2880,18 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_rule_changes: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
 
+    # Returns the keywords of a rule with a new color scale, data bar, or icon set in it as
+    # +conditional_format+ of a builder holds it, and with the thresholds that fit a new number of
+    # colors or icons unless they are given too. What the builder raises for is held as it is after a warning.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.held_visual_changes: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (Symbol type, untyped part, Hash[Symbol, untyped] before) -> Hash[Symbol, untyped]
+    def self.held_visual_part: (Symbol type, untyped part, Hash[Symbol, untyped] before) -> Hash[Symbol, untyped]
+
     # @api private
     # : (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?
     def self.made_rule_formula: (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?

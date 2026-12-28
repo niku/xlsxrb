@@ -1707,6 +1707,49 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a new color scale, data bar, or icon set of a rule is read as conditional_format reads it" do
+    workbook = Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.conditional_format("A1:A5", type: :color_scale, color_scale: { colors: %w[FF0000 00FF00] })
+        s.conditional_format("A1:A5", type: :data_bar)
+        s.conditional_format("A1:A5", type: :icon_set)
+      end
+    end)))
+    sheet = workbook.sheet(0)
+    scale, bar, icons = sheet.conditional_formats
+    write = lambda do |rule|
+      xml = read_part(Xlsxrb.write(workbook.with(sheets: [sheet.with(conditional_formats: [rule])])), "xl/worksheets/sheet1.xml")
+      [xml.scan(/<cfvo type="(\w+)"(?: val="(\d+)")?/).map(&:compact).map { |cfvo| cfvo.join(" ") }, xml.scan(/<color rgb="FF(\w+)"/).flatten, xml[/iconSet="(\w+)"/, 1]]
+    end
+    three = %w[F8696B FFFFFF 63BE7B]
+    four = ["percent 0", "percent 25", "percent 50", "percent 75"]
+    warnings = capture_warnings do
+      {
+        scale.with(color_scale: scale.color_scale) => [%w[min max], %w[FF0000 00FF00], nil],
+        scale.with(color_scale: { colors: three }) => [["min", "percent 50", "max"], three, nil],
+        scale.with(color_scale: scale.color_scale.merge(colors: three)) => [["min", "percent 50", "max"], three, nil],
+        scale.with(color_scale: scale.color_scale.merge(cfvo: [{ type: :num, val: 1 }, { type: :max }])) => [["num 1", "max"], %w[FF0000 00FF00], nil],
+        bar.with(data_bar: { color: "FF0000" }) => [%w[min max], %w[FF0000], nil],
+        icons.with(icon_set: { icon_style: :four_arrows }) => [four, [], "4Arrows"],
+        icons.with(icon_set: icons.icon_set.merge(icon_style: :four_arrows)) => [four, [], "4Arrows"],
+        icons.with(icon_set: icons.icon_set.merge(reverse: true)) => [["percent 0", "percent 33", "percent 67"], [], "3Arrows"],
+        Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :icon_set, icon_set: { icon_style: :four_arrows }) => [four, [], "4Arrows"]
+      }.each { |rule, expected| assert_equal(expected, write.call(rule)) }
+    end
+    assert_empty(warnings)
+    {
+      { color_scale: { cfvo: [{ type: :num, value: 1 }, { type: :max }], colors: %w[FF0000 00FF00] } } => /keyword :value for color_scale cfvo is not written to the file; use :val.*type :num has no val:/m,
+      { color_scale: { cfvo: [{ type: :min }, { type: :percent, val: 9 }], colors: three } } => /gives 3 in colors: and 2 in cfvo:/,
+      { data_bar: true } => /Invalid data_bar: true/,
+      { icon_set: "3Flags" } => /Invalid icon_set: "3Flags"/,
+      { icon_set: { icon_style: :nine } } => /nine/,
+      { icon_style: :four_arrows } => /use icon_set: \{ icon_style: \}/,
+      { colors: three } => /use color_scale: \{ colors: \}/,
+      { color: "FF0000" } => /use data_bar: \{ color: \}/
+    }.each { |changes, warning| assert_match(warning, capture_warnings { scale.with(**changes) }) }
+  end
+
   test "print titles take the forms in which a spreadsheet shows a range of rows or columns" do
     formulas = lambda do |titles|
       build = lambda do |w|

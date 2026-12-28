@@ -600,7 +600,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     constructed = renamed.call do
       assert_equal(%i[std_dev std_dev], %i[standard_deviation std_dev].map { |value| elements::TableColumn.new(name: "Qty", totals_row_function: value).totals_row_function })
       assert_equal(%i[varp varp], %i[variance_p varp].map { |value| elements::PivotDataField.new(field: 0, subtotal: value).subtotal })
-      assert_equal(%i[num num], %i[number num].map { |value| elements::ConditionalFormat.new(type: :data_bar, data_bar: { cfvo: [{ type: value }] }).data_bar[:cfvo].first[:type] })
+      assert_equal(%i[num num], %i[number num].map { |value| elements::ConditionalFormat.new(type: :data_bar, data_bar: { cfvo: [{ type: value, val: 1 }, { type: :max }] }).data_bar[:cfvo].first[:type] })
       assert_equal(%i[log log], %i[logarithmic log].map { |value| elements::Chart.new(type: :line, series: [{ trendline: { type: value } }]).series.first[:trendline][:type] })
     end
     assert_equal([], constructed)
