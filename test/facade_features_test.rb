@@ -8592,6 +8592,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_nil(line.with(grouping: :stacked).overlap)
   end
 
+  test "the link of the text of a shape may start with an equals sign" do
+    built_and_streamed("xl/drawings/drawing1.xml") { |s| s.shape(preset: :rect, text: "x", text_link: "=$A$1") }.each do |xml, warnings|
+      assert_include(xml, 'textlink="$A$1"')
+      assert_equal([], warnings)
+    end
+    assert_equal("A1", Xlsxrb::Elements::Shape.new(text_link: "=A1").text_link)
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

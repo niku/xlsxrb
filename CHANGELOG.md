@@ -286,6 +286,7 @@
 - The text of a shape that is read keeps its runs, so parts of it stay bold, and its line breaks. `Shape#with(text:)` of a shape with several runs or paragraphs replaces them, and `with(paragraphs:)` replaces the text; the old ones were written before.
 - A size that `with(width_emu:, height_emu:)` gives an image, a chart, or a shape takes the place of the end the drawing has. The size was not written for a drawing with an end, which every one made in Excel has. One of the two for such a drawing warns.
 - `Chart#with(grouping: :stacked)` sets `overlap:` to 100 unless it is given, as `chart` of a builder does, and a grouping that does not stack the bars takes it away. Excel drew the bars of a stacked chart beside each other, and those of a clustered one on each other.
+- `text_link:` of a shape may start with an equals sign, as the references of charts do.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

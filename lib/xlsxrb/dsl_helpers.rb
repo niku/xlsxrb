@@ -4635,6 +4635,7 @@ module Xlsxrb
       case key
       when :line then shape_line(value, context)
       when :fill then shape_fill(value, context)
+      when :text_link then { textlink: shape_string(value, [key], context).delete_prefix("=") }
       when :paragraph then shape_part(value, SHAPE_PARAGRAPH, [key], context).transform_keys { |name| :"text_#{name}" }
       else shape_field(SHAPE_PARTS.fetch(key), value, [key], context)
       end
