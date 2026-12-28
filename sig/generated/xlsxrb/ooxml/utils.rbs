@@ -54,10 +54,14 @@ module Xlsxrb
       # : (String text) -> Integer
       def self.utf16_length: (String text) -> Integer
 
-      # Returns the name of a table column as a file holds it. Excel writes a line break as _x000a_
-      # there, and does not open a file where the name has the line break of the header cell.
-      # : (untyped name) -> String
-      def self.table_column_name: (untyped name) -> String
+      # Returns a text as Excel writes it in an attribute, with _x000a_ for each line break. It does not open
+      # a file where the name of a table column has the line break of the header cell.
+      # : (untyped text) -> String
+      def self.file_line_breaks: (untyped text) -> String
+
+      # Returns the text that {file_line_breaks} made.
+      # : (String? text) -> String?
+      def self.read_line_breaks: (String? text) -> String?
 
       # Returns +text+ in UTF-8, the encoding of the parts of a file. Binary text is taken as
       # UTF-8, as text read from a file or a socket often is, and text of any other encoding

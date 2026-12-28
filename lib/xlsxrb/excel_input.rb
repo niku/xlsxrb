@@ -802,7 +802,7 @@ module Xlsxrb
       # A line break is written as _x000a_, and counts as one character.
       #: (untyped text) -> String?
       def unescaped(text)
-        text&.to_s&.gsub(/_x000a_/i, "\n")
+        Ooxml::Utils.read_line_breaks(text&.to_s)
       end
 
       #: (untyped value) -> String

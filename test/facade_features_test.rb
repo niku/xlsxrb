@@ -6741,4 +6741,52 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], row.call(Date.new(1899, 12, 31)))
     assert_equal([], row.call(Date.new(9999, 12, 31)))
   end
+
+  test "a line break or a tab in a text that a file holds in an attribute is kept" do
+    text = "a\r\nb\tc"
+    held = "a\nb\tc"
+    write = lambda do |w|
+      w.sheet("S") do |s|
+        [%W[h\nx v], ["p", 1], ["q", 2]].each { |row| s.row(row) }
+        s.hyperlink("A6", "http://a.com/", tooltip: text, display: text)
+        s.data_validation("A5", type: :whole, operator: :equal, formula1: 1, prompt: text, error_title: text)
+        s.image(MINIMAL_PNG, name: "P", description: text)
+        s.auto_filter = "A1:B3"
+        s.filter_column(0, { type: :filters, values: [held] })
+        s.pivot_table("A1:B3", row_fields: ["h\nx"], data_fields: [{ field: "v", name: held }], destination: "E1")
+      end
+    end
+    texts = lambda do |file|
+      sheet = Xlsxrb.load(StringIO.new(file)).sheet(0)
+      rule = sheet.data_validations.first
+      [sheet.hyperlink("A6").tooltip, sheet.hyperlink("A6").display, rule.prompt, rule.error_title, sheet.images.first.description, sheet.pivot_tables.first.data_fields.first.name]
+    end
+    built = Xlsxrb.build(&write)
+    [Xlsxrb.write(built), Xlsxrb.write(&write)].each do |file|
+      assert_equal([held] * 6, texts.call(file))
+      assert_equal([held] * 6, texts.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(file)))))
+      sheet = read_part(file, "xl/worksheets/sheet1.xml")
+      ['tooltip="a&#10;b&#9;c"', 'prompt="a_x000a_b&#9;c"', '<filter val="a&#10;b&#9;c"/>'].each { |written| assert_include(sheet, written) }
+      assert_include(read_part(file, "xl/pivotCache/pivotCacheDefinition1.xml"), 'cacheField name="h&#10;x"')
+    end
+    assert_equal([held, held], [built.sheet(0).data_validations.first.prompt, built.sheet(0).data_validations.first.error_title])
+  end
+
+  test "a numeric character reference in an attribute is read as its character" do
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| s.image(MINIMAL_PNG, name: "P", description: "DESCRIPTION") } }
+    parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(file), &:read_all)
+    read = lambda do |written|
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "a.xlsx")
+        zip = Xlsxrb::Ooxml::ZipGenerator.new(path)
+        parts.each { |name, xml| zip.add_entry(name, name.end_with?(".xml") ? xml.dup.force_encoding("UTF-8").gsub("DESCRIPTION", written) : xml) }
+        zip.generate
+        Xlsxrb.load(path).sheet(0).images.first.description
+      end
+    end
+    assert_equal("A picture\n\nmade", read.call("A picture&#10;&#10;made"))
+    assert_equal("\u3042&#10;\"<", read.call("&#x3042;&amp;#10;&quot;&lt;"))
+    # No character that XML allows, so the text stays as it is.
+    assert_equal("a&#1;b", read.call("a&#1;b"))
+  end
 end

@@ -72,6 +72,16 @@ module Xlsxrb
       # : (untyped value) -> String
       def self.escape: (untyped value) -> String
 
+      # A tab or a line break of an attribute is read as a space unless it is written as a reference.
+      ATTRIBUTE_SPACE_RE: ::Regexp
+
+      # Escapes the value of an attribute as {escape} does, and its tabs and line breaks.
+      #
+      # @param value [Object]
+      # @return [String]
+      # : (untyped value) -> String
+      def self.escape_attribute: (untyped value) -> String
+
       # What an ASCII text must contain for encode_xstring or the escaping to change it. The writers
       # of cell text check for it first, as nearly no text has any of it.
       ASCII_TEXT_TO_ENCODE_RE: ::Regexp

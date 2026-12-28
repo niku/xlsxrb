@@ -430,8 +430,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("A1:A10", dv[:sqref])
     assert_equal(:list, dv[:type])
     assert_equal('"Active,Inactive"', dv[:formula1])
-    assert_equal("Line1_x000a_Line2", dv[:prompt])
-    assert_equal("Err1_x000a_Err2", dv[:error])
+    assert_equal("Line1\nLine2", dv[:prompt])
+    assert_equal("Err1\nErr2", dv[:error])
     assert_equal(true, dv[:show_input_message])
     assert_equal(true, dv[:show_error_message])
   end
@@ -1435,11 +1435,11 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([{ type: :custom, formula1: "X", sqref: "B2" }], dv.call("A1", sqref: "B2", list: %w[a b], type: :custom, formula1: "X"))
     assert_equal([{ type: :whole, sqref: "A1" }], dv.call("A1", type: :whole, list: nil, columns: 3, rows: 1, except_rows: 2))
     %i[prompt prompt_title].each do |key|
-      assert_equal([{ key => "a_x000a_b_x000a_c_x000a_d", show_input_message: true, sqref: "A1" }], dv.call("A1", key => "a\r\nb\rc\nd"))
+      assert_equal([{ key => "a\nb\nc\nd", show_input_message: true, sqref: "A1" }], dv.call("A1", key => "a\r\nb\rc\nd"))
       assert_equal([{ key => "a", show_input_message: false, sqref: "A1" }], dv.call("A1", key => "a", show_input_message: false))
     end
     %i[error error_title].each do |key|
-      assert_equal([{ key => "a_x000a_b_x000a_c_x000a_d", show_error_message: true, sqref: "A1" }], dv.call("A1", key => "a\r\nb\rc\nd"))
+      assert_equal([{ key => "a\nb\nc\nd", show_error_message: true, sqref: "A1" }], dv.call("A1", key => "a\r\nb\rc\nd"))
       assert_equal([{ key => "a", show_error_message: nil, sqref: "A1" }], dv.call("A1", key => "a", show_error_message: nil))
     end
     assert_equal([{ prompt: nil, error: nil, sqref: "A1" }], dv.call("A1", prompt: nil, error: nil))

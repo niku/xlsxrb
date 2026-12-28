@@ -387,8 +387,8 @@ class UtilsTest < Test::Unit::TestCase
     assert_raise(Encoding::UndefinedConversionError) { helper.call("\x81\xAD".dup.force_encoding(Encoding::Shift_JIS)) }
   end
 
-  test "table_column_name writes each line break as Excel does" do
-    assert_equal("a_x000a_b_x000a_c_x000a__x000a_d", Xlsxrb::Ooxml::Utils.table_column_name("a\nb\r\nc\r\rd"))
-    assert_equal(["2024", ""], [Xlsxrb::Ooxml::Utils.table_column_name(2024), Xlsxrb::Ooxml::Utils.table_column_name(nil)])
+  test "file_line_breaks writes each line break as Excel does" do
+    assert_equal("a_x000a_b_x000a_c_x000a__x000a_d", Xlsxrb::Ooxml::Utils.file_line_breaks("a\nb\r\nc\r\rd"))
+    assert_equal(["2024", ""], [Xlsxrb::Ooxml::Utils.file_line_breaks(2024), Xlsxrb::Ooxml::Utils.file_line_breaks(nil)])
   end
 end

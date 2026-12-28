@@ -20,6 +20,9 @@
 - A pivot table takes the names of its fields from the header cells of its source when `field_names:` is left out, so `row_fields:` and `data_fields:` can name them, too. Excel reads the names again when it opens the file, and showed a pivot table without `field_names:` empty. A stream knows the header when it is one of the first 16 rows of its sheet, or comes after the pivot table on the same sheet.
 - Ranges of rows and columns can be open at an end: `column(2.., hidden: true)` reaches the last column of a sheet, and `print_titles(rows: ..1)` starts at the first row. A range without an end did not return, or raised `NoMethodError`. An Array of columns can hold ranges, as in `column([0..2, "F"], width: 5)`.
 
+### Changed
+- The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.
+
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.
 - A chart with a value that Excel does not open a file with warns, and will raise `ArgumentError` in 0.4.0 except with `strict_excel_mode: false`: a number outside what Excel takes (`gap_width: 501`, `hole_size: 91`, `log_base: 1`, `major_unit: -1`, `rotation_x: 91`, a marker of size 1, a moving average over 256 points), an axis with `log_base:` whose `min:` or `max:` is not more than 0, an entry of `data_points:`, `labels:`, `entries:`, or `band_formats:` without `index:`, two series of the same `order:`, `band_formats:` of a chart that is no surface chart, and a `position:` of data labels that the type of the series does not have (`:top` for a pie chart). `size:` in the font of a title and `rotation:` or `label_rotation:` warn for a number that is no Integer in the unit 0.3.x takes: `size: 14` is 0.14 points there.
@@ -161,6 +164,8 @@
 - `source_ref:` given to `pivot_table` next to its first argument is checked like it, and warns when the two differ. A value of another kind raised `NoMethodError` when the file was written.
 - A cell with an Integer or a BigDecimal of more than 254 digits is written as the nearest Float. Excel did not open a file with the digits.
 - A cell text with bytes that are no characters, and in a build a date that no workbook holds, raise at the row that has them. They raised after the last row, without naming the text.
+- A line break or a tab in a text that the file holds in an attribute is kept: the description of an image, the tooltip of a hyperlink, a value of a filter, the name of a pivot field, and others. Excel read a space there, and hid rows that a filter was to show.
+- Numeric character references in attributes, such as `&#10;` in the description that Excel gives an image, are read as their characters. They were read as text, and written back as `&amp;#10;`.
 
 ## [0.3.6] - 2026-12-28
 

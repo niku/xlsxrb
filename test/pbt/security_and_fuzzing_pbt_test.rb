@@ -250,10 +250,10 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
 
     dv = ws.data_validations.first
     assert_not_nil dv, "#{mode_label}: data validation missing"
-    assert_equal payload_one[0, 30].gsub("\n", "_x000a_"), dv.prompt_title, "#{mode_label}: dv prompt_title"
-    assert_equal payload_two.gsub("\n", "_x000a_"), dv.prompt, "#{mode_label}: dv prompt"
-    assert_equal payload_two[0, 30].gsub("\n", "_x000a_"), dv.error_title, "#{mode_label}: dv error_title"
-    assert_equal payload_one.gsub("\n", "_x000a_"), dv.error, "#{mode_label}: dv error"
+    assert_equal payload_one[0, 30], dv.prompt_title, "#{mode_label}: dv prompt_title"
+    assert_equal payload_two, dv.prompt, "#{mode_label}: dv prompt"
+    assert_equal payload_two[0, 30], dv.error_title, "#{mode_label}: dv error_title"
+    assert_equal payload_one, dv.error, "#{mode_label}: dv error"
 
     assert_equal payload_one, ws.charts.first&.title, "#{mode_label}: chart title"
     assert_equal payload_one, ws.shapes.first&.text, "#{mode_label}: shape text"

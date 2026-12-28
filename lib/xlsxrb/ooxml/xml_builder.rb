@@ -165,6 +165,24 @@ module Xlsxrb
         str.match?(ESCAPE_RE) ? str.gsub(ESCAPE_RE, ESCAPE_MAP) : str
       end
 
+      # A tab or a line break of an attribute is read as a space unless it is written as a reference.
+      ATTRIBUTE_SPACE_RE = /\r\n|[\t\r\n]/
+      private_constant :ATTRIBUTE_SPACE_RE
+
+      # Escapes the value of an attribute as {escape} does, and its tabs and line breaks.
+      #
+      # @param value [Object]
+      # @return [String]
+      #: (untyped value) -> String
+      def self.escape_attribute(value)
+        str = escape(value)
+        if str.match?(ATTRIBUTE_SPACE_RE)
+          str.gsub(ATTRIBUTE_SPACE_RE) { |space| space == "\t" ? "&#9;" : "&#10;" }
+        else
+          str
+        end
+      end
+
       # What an ASCII text must contain for encode_xstring or the escaping to change it. The writers
       # of cell text check for it first, as nearly no text has any of it.
       ASCII_TEXT_TO_ENCODE_RE = /[&<>"'\x00-\x08\x0B\x0C\x0E-\x1F]|_x/
@@ -262,7 +280,7 @@ module Xlsxrb
           @io << " "
           @io << k.to_s
           @io << '="'
-          @io << escape(v)
+          @io << self.class.escape_attribute(v)
           @io << '"'
         end
       end

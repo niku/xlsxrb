@@ -1429,10 +1429,10 @@ module Xlsxrb
           dv_attrs[:showErrorMessage] = "1" if show_error
 
           dv_attrs[:errorStyle] = Elements::Enums.to_xml(:data_validation_error_style, dv[:error_style]) if dv[:error_style]
-          dv_attrs[:errorTitle] = dv[:error_title].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if dv[:error_title]
-          dv_attrs[:error] = dv[:error].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if dv[:error]
-          dv_attrs[:promptTitle] = dv[:prompt_title].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if dv[:prompt_title]
-          dv_attrs[:prompt] = dv[:prompt].to_s.gsub(/\r\n|\r|\n/, "_x000a_") if dv[:prompt]
+          dv_attrs[:errorTitle] = Utils.file_line_breaks(dv[:error_title]) if dv[:error_title]
+          dv_attrs[:error] = Utils.file_line_breaks(dv[:error]) if dv[:error]
+          dv_attrs[:promptTitle] = Utils.file_line_breaks(dv[:prompt_title]) if dv[:prompt_title]
+          dv_attrs[:prompt] = Utils.file_line_breaks(dv[:prompt]) if dv[:prompt]
           dv_attrs[:showDropDown] = "1" if dv[:hide_drop_down]
           dv_attrs[:imeMode] = Elements::Enums.to_xml(:data_validation_ime_mode, dv[:ime_mode]) if dv[:ime_mode]
 

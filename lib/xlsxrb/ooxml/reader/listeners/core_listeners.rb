@@ -804,8 +804,8 @@ module Xlsxrb
           link = { ref: ref }
           rid = attributes["r:id"] || attributes["id"] || attributes.find { |k, _| k.end_with?(":id") }&.last
           link[:rid] = rid if rid
-          link[:display] = attributes["display"] if attributes["display"]
-          link[:tooltip] = attributes["tooltip"] if attributes["tooltip"]
+          link[:display] = Utils.read_line_breaks(attributes["display"]) if attributes["display"]
+          link[:tooltip] = Utils.read_line_breaks(attributes["tooltip"]) if attributes["tooltip"]
           link[:location] = attributes["location"] if attributes["location"]
           @links << link
         end

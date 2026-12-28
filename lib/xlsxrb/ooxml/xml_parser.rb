@@ -120,6 +120,20 @@ module Xlsxrb
 
       # SAX2 parser that wraps each listener in an AttributeDecoder.
       class DecodingSAX2Parser < REXML::Parsers::SAX2Parser
+        # REXML escapes the & of a numeric reference in an attribute before it hands the value on,
+        # so that "&#10;" and "&amp;#10;" arrive as the same text. This hands both on as written.
+        module AttributesAsWritten
+          #: (String input, *untyped) -> String
+          def normalize(input, *) = input
+        end
+        private_constant :AttributesAsWritten
+
+        #: (untyped source) -> void
+        def initialize(source)
+          super
+          @parser.extend(AttributesAsWritten)
+        end
+
         # Parses the document, reporting malformed XML and exceeded entity expansion limits
         # as Xlsxrb::ParseError.
         #: () -> untyped
@@ -202,9 +216,19 @@ module Xlsxrb
           raise Xlsxrb::ParseError, "Malformed XML: elements are nested more than #{MAX_ELEMENT_DEPTH} levels deep" if @depth > MAX_ELEMENT_DEPTH
 
           if attributes.each_value.any? { |value| value.include?("&") }
-            attributes = attributes.transform_values { |value| value.include?("&") ? REXML::Text.unnormalize(value) : value }
+            attributes = attributes.transform_values { |value| value.include?("&") ? decoded(value) : value }
           end
           @listener.start_element(uri, local_name, qname, attributes)
+        end
+
+        private
+
+        # A value with a reference to a character that XML does not allow is kept as written.
+        #: (String value) -> String
+        def decoded(value)
+          REXML::Text.unnormalize(value)
+        rescue REXML::ParseException
+          value
         end
       end
 

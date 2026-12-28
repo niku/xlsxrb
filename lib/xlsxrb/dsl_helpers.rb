@@ -2473,8 +2473,8 @@ module Xlsxrb
         opts[key] = condition_formula(formula, opts[:type])
       end
 
-      # ST_Xstring conversion for newlines in prompt and error messages
-      opts = opts.to_h { |key, value| [key, DV_MESSAGE_KEYS.include?(key) ? value&.to_s&.gsub(/\r\n|\r|\n/, "_x000a_") : value] }
+      # Messages are held with the line breaks that reading them from a file gives.
+      opts = opts.to_h { |key, value| [key, DV_MESSAGE_KEYS.include?(key) && value ? value.to_s.gsub(/\r\n|\r|_x000a_/i, "\n") : value] }
 
       # Show the messages that are given unless the caller says otherwise.
       opts = { show_input_message: true, **opts } if opts[:prompt] || opts[:prompt_title]

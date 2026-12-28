@@ -2894,7 +2894,7 @@ module Xlsxrb
                   col_attrs = {
                     id: i + 1,
                     uniqueName: col[:unique_name],
-                    name: Utils.table_column_name(col_name),
+                    name: Utils.file_line_breaks(col_name),
                     totalsRowFunction: Elements::Enums.to_xml(:totals_row_function, trf),
                     totalsRowLabel: col[:totals_row_label],
                     dataDxfId: col[:data_dxf_id],
@@ -2913,7 +2913,7 @@ module Xlsxrb
                     xml.empty_tag("tableColumn", col_attrs)
                   end
                 else
-                  xml.empty_tag("tableColumn", { id: i + 1, name: Utils.table_column_name(col_name) })
+                  xml.empty_tag("tableColumn", { id: i + 1, name: Utils.file_line_breaks(col_name) })
                 end
               end
             end
@@ -3489,10 +3489,10 @@ module Xlsxrb
               allowBlank: (1 if dv[:allow_blank]),
               showInputMessage: (1 if dv[:show_input_message]),
               showErrorMessage: (1 if dv[:show_error_message]),
-              errorTitle: dv[:error_title],
-              error: dv[:error],
-              promptTitle: dv[:prompt_title],
-              prompt: dv[:prompt],
+              errorTitle: dv[:error_title] && Utils.file_line_breaks(dv[:error_title]),
+              error: dv[:error] && Utils.file_line_breaks(dv[:error]),
+              promptTitle: dv[:prompt_title] && Utils.file_line_breaks(dv[:prompt_title]),
+              prompt: dv[:prompt] && Utils.file_line_breaks(dv[:prompt]),
               showDropDown: (1 if dv[:hide_drop_down]),
               imeMode: Elements::Enums.to_xml(:data_validation_ime_mode, dv[:ime_mode])
             }

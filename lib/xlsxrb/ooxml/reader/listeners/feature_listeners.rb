@@ -42,7 +42,7 @@ module Xlsxrb
             @date_group_items = []
           when "filter"
             val = attributes["val"]
-            @filter_values << val if val
+            @filter_values << Utils.read_line_breaks(val) if val
           when "dateGroupItem"
             dg = { date_time_grouping: attributes["dateTimeGrouping"] }
             dg[:year] = attributes["year"].to_i if attributes["year"]
@@ -57,7 +57,7 @@ module Xlsxrb
             @custom_filters_and = Utils.true_text?(attributes["and"])
             @custom_filters_list = []
           when "customFilter"
-            @custom_filters_list << { operator: attributes["operator"], val: attributes["val"] } if @inside_custom_filters
+            @custom_filters_list << { operator: attributes["operator"], val: Utils.read_line_breaks(attributes["val"]) } if @inside_custom_filters
           when "dynamicFilter"
             df = { type: :dynamic, dynamic_type: attributes["type"] }
             df[:val] = attributes["val"].to_f if attributes["val"]
@@ -1097,10 +1097,10 @@ module Xlsxrb
             @current_dv[:allow_blank] = true if Utils.true_text?(attributes["allowBlank"])
             @current_dv[:show_input_message] = true if Utils.true_text?(attributes["showInputMessage"])
             @current_dv[:show_error_message] = true if Utils.true_text?(attributes["showErrorMessage"])
-            @current_dv[:error_title] = attributes["errorTitle"] if attributes["errorTitle"]
-            @current_dv[:error] = attributes["error"] if attributes["error"]
-            @current_dv[:prompt_title] = attributes["promptTitle"] if attributes["promptTitle"]
-            @current_dv[:prompt] = attributes["prompt"] if attributes["prompt"]
+            @current_dv[:error_title] = Utils.read_line_breaks(attributes["errorTitle"]) if attributes["errorTitle"]
+            @current_dv[:error] = Utils.read_line_breaks(attributes["error"]) if attributes["error"]
+            @current_dv[:prompt_title] = Utils.read_line_breaks(attributes["promptTitle"]) if attributes["promptTitle"]
+            @current_dv[:prompt] = Utils.read_line_breaks(attributes["prompt"]) if attributes["prompt"]
             @current_dv[:hide_drop_down] = true if Utils.true_text?(attributes["showDropDown"])
             @current_dv[:ime_mode] = attributes["imeMode"] if attributes["imeMode"]
           when "formula1"
@@ -1190,7 +1190,7 @@ module Xlsxrb
             @current_rule[:rank] = attributes["rank"].to_i if attributes["rank"]
             @current_rule[:percent] = true if Utils.true_text?(attributes["percent"])
             @current_rule[:bottom] = true if Utils.true_text?(attributes["bottom"])
-            @current_rule[:text] = attributes["text"] if attributes["text"]
+            @current_rule[:text] = Utils.read_line_breaks(attributes["text"]) if attributes["text"]
             @current_rule[:time_period] = attributes["timePeriod"] if attributes["timePeriod"]
             sd = attributes["stdDev"]
             @current_rule[:std_dev] = sd.to_i if sd
@@ -1519,7 +1519,7 @@ module Xlsxrb
           when "autoFilter"
             @table[:auto_filter] = { ref: attributes["ref"] } if @table && attributes["ref"]
           when "tableColumn"
-            col = { name: attributes["name"]&.gsub(/_x000a_/i, "\n") }
+            col = { name: Utils.read_line_breaks(attributes["name"]) }
             col_id = attributes["id"]
             col[:id] = col_id.to_i if col_id
             col[:unique_name] = attributes["uniqueName"] if attributes["uniqueName"]
@@ -1660,10 +1660,10 @@ module Xlsxrb
             return if @definition_depth > 1
 
             @pivot_table = {
-              name: attributes["name"],
+              name: Utils.read_line_breaks(attributes["name"]),
               cache_id: attributes["cacheId"]&.to_i
             }
-            @pivot_table[:data_caption] = attributes["dataCaption"] if attributes["dataCaption"]
+            @pivot_table[:data_caption] = Utils.read_line_breaks(attributes["dataCaption"]) if attributes["dataCaption"]
             @pivot_table[:data_on_rows] = Utils.true_text?(attributes["dataOnRows"]) if attributes["dataOnRows"]
             @pivot_table[:row_grand_totals] = !Utils.false_text?(attributes["rowGrandTotals"]) if attributes["rowGrandTotals"]
             if attributes["colGrandTotals"]
@@ -1736,7 +1736,7 @@ module Xlsxrb
             @current_field = {}
             @current_field[:axis] = attributes["axis"] if attributes["axis"]
             @current_field[:data_field] = true if Utils.true_text?(attributes["dataField"])
-            @current_field[:name] = attributes["name"] if attributes["name"]
+            @current_field[:name] = Utils.read_line_breaks(attributes["name"]) if attributes["name"]
             @current_field[:show_all] = !Utils.false_text?(attributes["showAll"]) if attributes["showAll"]
             @current_field[:compact] = !Utils.false_text?(attributes["compact"]) if attributes["compact"]
             @current_field[:outline] = !Utils.false_text?(attributes["outline"]) if attributes["outline"]
@@ -1770,7 +1770,7 @@ module Xlsxrb
           when "dataField"
             if @inside_data_fields
               df = {
-                name: attributes["name"],
+                name: Utils.read_line_breaks(attributes["name"]),
                 field: attributes["fld"]&.to_i,
                 subtotal: Elements::Enums.from_xml(:data_consolidate_function, attributes["subtotal"] || "sum")
               }
@@ -1880,14 +1880,14 @@ module Xlsxrb
             @cache_definition[:source_name] = attributes["name"] if attributes["name"]
           when "cacheField"
             @current_field = {}
-            @current_field[:name] = attributes["name"] if attributes["name"]
+            @current_field[:name] = Utils.read_line_breaks(attributes["name"]) if attributes["name"]
             @current_field[:num_fmt_id] = attributes["numFmtId"]&.to_i if attributes["numFmtId"]
-            @current_field[:caption] = attributes["caption"] if attributes["caption"]
+            @current_field[:caption] = Utils.read_line_breaks(attributes["caption"]) if attributes["caption"]
             @current_field[:formula] = attributes["formula"] if attributes["formula"]
           when "sharedItems"
             @current_shared_items = [] if @current_field
           when "s", "d", "e"
-            @current_shared_items << attributes["v"] if @current_shared_items && attributes["v"]
+            @current_shared_items << Utils.read_line_breaks(attributes["v"]) if @current_shared_items && attributes["v"]
           when "n"
             @current_shared_items << attributes["v"]&.to_f if @current_shared_items && attributes["v"]
           when "b"
