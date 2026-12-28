@@ -344,14 +344,14 @@ class StyleBuilderTest < Test::Unit::TestCase
       condense: [1, boolean], extend: [1, boolean], superscript: ["x", boolean], subscript: ["x", boolean],
       wrap_text: ["yes", boolean], shrink_to_fit: [1, boolean], locked: [0, boolean], hidden: ["x", boolean], border_outline: [1, boolean],
       font_name: [:Arial, "(expected a String)"], font_size: [0.5, "(expected a number in 1.0..409.0)"],
-      indent: [251, "(expected an Integer in 0..250)"], text_rotation: [181, "(expected an Integer in 0..180 or an Integer in 255..255)"],
+      indent: [251, "(expected an Integer in 0..250)"], text_rotation: [181, "(expected an Integer in -90..180 or an Integer in 255..255)"],
       number_format: [:date, "(expected an Integer in 0..4294967295 or a String)"]
     }.each do |name, (value, expected)|
       builder = Xlsxrb::StyleBuilder.new
       assert_raise(ArgumentError.new("Invalid #{name}: #{value.inspect} #{expected}"), name.to_s) { builder.public_send(:"#{name}=", value) }
       assert_equal([{}, {}, {}, nil], [builder.font_props, builder.alignment.to_h, builder.protection.to_h, builder.number_format], name.to_s)
     end
-    [["12", 409.5, -1], [2.0, "2", -1], [90.0, 254, 256], [1.5, -1]].zip(%i[font_size indent text_rotation number_format]) do |values, name|
+    [["12", 409.5, -1], [2.0, "2", -1], [90.0, 254, 256, -91], [1.5, -1]].zip(%i[font_size indent text_rotation number_format]) do |values, name|
       values.each { |value| assert_raise(ArgumentError, "#{name} #{value.inspect}") { Xlsxrb::StyleBuilder.new.public_send(:"#{name}=", value) } }
     end
 

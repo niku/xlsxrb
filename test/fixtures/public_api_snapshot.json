@@ -12553,7 +12553,7 @@
     "Xlsxrb::StyleBuilder#text_rotation=": {
       "kind": "method",
       "signatures": [
-        "(Numeric value) -> Numeric"
+        "(Numeric? value) -> Numeric?"
       ],
       "deprecated": false
     },

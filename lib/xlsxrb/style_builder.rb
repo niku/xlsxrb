@@ -343,7 +343,7 @@ module Xlsxrb
     ATTRIBUTE_TYPES = {
       bold: :boolean, italic: :boolean, strike: :boolean, outline: :boolean, shadow: :boolean, condense: :boolean, extend: :boolean,
       superscript: :boolean, subscript: :boolean, font_name: :string, font_size: (1.0..409.0),
-      wrap_text: :boolean, shrink_to_fit: :boolean, indent: (0..250), text_rotation: [(0..180), (255..255)].freeze,
+      wrap_text: :boolean, shrink_to_fit: :boolean, indent: (0..250), text_rotation: [(-90..180), (255..255)].freeze,
       reading_order: Elements::AttributeTypes::UNSIGNED_INT, relative_indent: (-2_147_483_648..2_147_483_647),
       locked: :boolean, hidden: :boolean, border_outline: :boolean,
       number_format: [Elements::AttributeTypes::UNSIGNED_INT, :string].freeze
@@ -1272,7 +1272,7 @@ module Xlsxrb
     # @param horizontal [String, Symbol, nil] Horizontal alignment (:left, :center, :right, :fill, :justify, etc.).
     # @param vertical [String, Symbol, nil] Vertical alignment (:top, :center, :bottom, :justify, :distributed).
     # @param wrap_text [Boolean, nil] Whether to wrap text within the cell.
-    # @param text_rotation [Integer, nil] Text rotation in degrees (0-180 or 255 for vertical).
+    # @param text_rotation [Integer, nil] Text rotation in degrees (-90 to 90; see {#text_rotation=}), or 255 for stacked letters.
     # @param indent [Integer, nil] Indentation level (0-250).
     # @param shrink_to_fit [Boolean, nil] Whether to shrink text to fit cell width.
     # @param reading_order [Integer, nil] Reading order (0: context, 1: left-to-right, 2: right-to-left).
@@ -1376,7 +1376,7 @@ module Xlsxrb
       @alignment[:shrink_to_fit] ? true : false
     end
 
-    # Gets text rotation.
+    # Gets text rotation as the file holds it: 91 to 180 stand for -1 to -90 degrees.
     # @return [Numeric, nil]
     # @api public
     #: () -> (Numeric | nil)
@@ -1384,13 +1384,16 @@ module Xlsxrb
       @alignment[:text_rotation]
     end
 
-    # Sets text rotation.
-    # @param value [Numeric]
-    # @return [Numeric]
+    # Sets text rotation in degrees, as Excel shows it: 1 to 90 turns the text up, and -90 to -1
+    # turns it down. The values of the file are taken as well: 91 to 180 for -1 to -90, and 255 for
+    # letters that are stacked.
+    # @param value [Integer, nil]
+    # @return [Integer, nil]
     # @api public
-    #: (Numeric value) -> Numeric
+    #: (Numeric? value) -> Numeric?
     def text_rotation=(value)
-      @alignment[:text_rotation] = typed(:text_rotation, value)
+      degrees = typed(:text_rotation, value)
+      @alignment[:text_rotation] = degrees&.negative? ? 90 - degrees : degrees
     end
 
     # Gets text indent.

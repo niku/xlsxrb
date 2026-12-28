@@ -965,7 +965,7 @@ class PublicApiTest < Test::Unit::TestCase
       { font_size: -1 } => "Invalid font_size: -1 (expected a number in 1.0..409.0)",
       { font: { size: "12" } } => 'Invalid font_size: "12" (expected a number in 1.0..409.0)',
       { font_name: :Arial } => "Invalid font_name: :Arial (expected a String)",
-      { text_rotation: 999 } => "Invalid text_rotation: 999 (expected an Integer in 0..180 or an Integer in 255..255)",
+      { text_rotation: 999 } => "Invalid text_rotation: 999 (expected an Integer in -90..180 or an Integer in 255..255)",
       { alignment: { indent: "2" } } => 'Invalid indent: "2" (expected an Integer in 0..250)',
       { alignment: { reading_order: :rtl } } => "Invalid reading_order: :rtl (expected an Integer in 0..4294967295)",
       { alignment: { reading_order: -1 } } => "Invalid reading_order: -1 (expected an Integer in 0..4294967295)",
@@ -4832,6 +4832,21 @@ class PublicApiTest < Test::Unit::TestCase
     builder.text_rotation = 45
     assert_equal 45, builder.text_rotation
     assert_equal 45, builder.alignment.text_rotation
+    # The file holds an angle below 0 as one above 90.
+    { -1 => 91, -45 => 135, -90 => 180, 0 => 0, 90 => 90, 91 => 91, 180 => 180, 255 => 255, nil => nil }.each do |given, held|
+      builder.text_rotation = given
+      assert_equal(held, builder.text_rotation, given.inspect)
+    end
+    assert_raise(ArgumentError) { builder.text_rotation = -91 }
+    definition = lambda do |w|
+      w.style(:down, text_rotation: -45)
+      w.style(:nested, alignment: { text_rotation: -60 })
+      w.sheet("S") { |s| s.row(%w[a b], cell_styles: %i[down nested]) }
+    end
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      formats = Xlsxrb.load(StringIO.new(bytes)).styles.cell_formats
+      assert_equal([135, 150], formats.filter_map { |format| format.alignment&.text_rotation })
+    end
   end
 
   test "StyleBuilder#indent= method" do
