@@ -3985,6 +3985,55 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([], messages.call(book.with(styles: styles.with(fonts: [elements::Font.new(underline: true)]))))
   end
 
+  test "Workbook#errors reports options of another type than the builders take" do
+    book = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row(["a", 1])
+        s.row([2, 3])
+        s.table("A1:A2", name: "tab_a", columns: ["a"])
+        s.conditional_format("B1", type: :top10, rank: 1, font: { bold: true })
+        s.data_validation("B2", type: :whole, operator: :equal, formula1: 1)
+        s.comment("B1", Xlsxrb::Elements::RichText.new(runs: [{ text: "note" }]))
+        s.hyperlink("B2", "https://example.com")
+        s.ignored_error("B1", number_stored_as_text: true)
+        s.protected_range("range", "B1")
+        s.sheet_protection(sheet: true)
+        s.sort_state("A1:B2")
+        s.threaded_comment("A2", "text", author: "x")
+        s.image("\x89PNG\r\n\x1A\n".b, extension: :png)
+        s.shape(preset: :rect)
+        s.chart(type: :bar, bar_direction: :column, gap_width: 50, series: [{ values: "S!$B$1:$B$2" }])
+      end
+    end
+    assert_equal([], book.errors)
+    sheet = book.sheet(0)
+    {
+      { conditional_formats: { rank: -1 } } => "conditional_format rank: takes an Integer in 0..4294967295, got -1",
+      { data_validations: { allow_blank: "yes" } } => 'data_validation allow_blank: takes true or false, got "yes"',
+      { tables: { data_cell_style: 1 } } => "table data_cell_style: takes a String or a Symbol, got 1",
+      { tables: { ref: nil } } => 'table "tab_a" has no ref',
+      { comments: { visible: "no" } } => 'comment visible: takes true or false, got "no"',
+      { comments: { ref: nil } } => "a comment has no ref",
+      { ignored_errors: { formula: 0 } } => "ignored_error formula: takes true or false, got 0",
+      { protected_ranges: { hash_value: "x" } } => 'protected_range hash_value: takes a String in Base64, got "x"',
+      { threaded_comments: { resolved: 1 } } => "threaded_comment resolved: takes true or false, got 1",
+      { images: { rotation: "x" } } => 'image rotation: takes a finite number, got "x"',
+      { images: { data: nil } } => "an image has no data",
+      { images: { width_emu: -1 } } => "Invalid image width_emu: -1 (expected non-negative Integer)",
+      { shapes: { name: 7 } } => "shape name: takes a String, got 7",
+      { shapes: { height_emu: "9" } } => 'Invalid shape height_emu: "9" (expected non-negative Integer)',
+      { charts: { gap_width: "x" } } => 'chart gap_width: takes an Integer in 0..4294967295, got "x"'
+    }.each do |change, message|
+      name, attributes = change.first
+      part = nil
+      capture_warnings { part = sheet.public_send(name).first.with(**attributes) }
+      assert_equal([message], book.with(sheets: [sheet.with(name => [part])]).errors.map(&:message))
+    end
+    changed = { sheet_protection: sheet.sheet_protection.with(allow_sort: 1), sort_state: sheet.sort_state.with(case_sensitive: 1), hyperlinks: { "B2" => Xlsxrb::Elements::Hyperlink.new(url: 5) } }
+    messages = changed.map { |name, part| book.with(sheets: [sheet.with(name => part)]).errors.map(&:message) }
+    assert_equal([["sheet_protection allow_sort: takes true or false, got 1"], ["sort_state case_sensitive: takes true or false, got 1"], ["hyperlink url: takes a String or a Symbol, got 5"]], messages)
+  end
+
   test "Workbook#errors reports custom properties whose names differ only by letter case" do
     workbook = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")], custom_properties: { "Owner" => { value: 1 }, "OWNER" => { value: 2 }, "Due" => { value: 3 } })
     clashes = workbook.errors.select { |error| error.message.include?("letter case") }
@@ -4993,7 +5042,7 @@ class ElementsTest < Test::Unit::TestCase
       hyperlinks: { "A1:B1" => "https://example.com" },
       tables: [
         { name: "Sales", ref: "A1:B3", columns: %w[a b], header_row_count: 0 }, { name: "Costs", ref: "D1:E3", columns: %w[c d], header_row_count: 0 },
-        { name: "NoRef", columns: [] }, { name: "NoColumns", ref: "K1:L2", columns: [] }
+        { name: "NoColumns", ref: "K1:L2", columns: [] }
       ],
       merged_cells: ["G1:H1"],
       auto_filter: "A11:B13",
@@ -10188,7 +10237,7 @@ class ElementsTest < Test::Unit::TestCase
     sheet = Xlsxrb::Elements::Worksheet.new(
       name: "a/b", state: :bogus,
       merged_cells: [5, nil, "bad", "B2:A1", "D1:E2", "E2:F3", Class.new(String).new("H1:I2")],
-      images: [Xlsxrb::Elements::Image.new(filename: "a.png", from_row: -1)],
+      images: [Xlsxrb::Elements::Image.new(filename: "a.png", data: "PNG", from_row: -1)],
       columns: [Xlsxrb::Elements::Column.new(index: 0, width: 257)],
       rows: [Xlsxrb::Elements::Row.new(index: 0, height: 410)]
     )
@@ -10213,7 +10262,7 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     kinds = {
-      "image" => ->(anchor) { { images: [Xlsxrb::Elements::Image.new(filename: "a.png", **anchor)] } },
+      "image" => ->(anchor) { { images: [Xlsxrb::Elements::Image.new(filename: "a.png", data: "PNG", **anchor)] } },
       "shape" => ->(anchor) { { shapes: [Xlsxrb::Elements::Shape.new(**anchor)] } },
       "chart" => ->(anchor) { { charts: [Xlsxrb::Elements::Chart.new(type: :bar, **anchor)] } }
     }
@@ -10495,7 +10544,7 @@ class ElementsTest < Test::Unit::TestCase
   test "Workbook holds frozen copies and returns frozen collections" do
     types = Xlsxrb::Elements
     name = +"S"
-    image = types::Image.new(filename: "a.png")
+    image = types::Image.new(filename: "a.png", data: "PNG")
     sheets = [types::Worksheet.new(name: name, images: [image])]
     unmapped = { key: +"v" }
     strings = [+"shared"]

@@ -8138,6 +8138,39 @@ module Xlsxrb
       options
     end
 
+    # Returns one message for each option of +method+ that is held as a value of another type, for
+    # {Elements::Workbook#errors}.
+    #
+    # @param method [Symbol] A key of OPTION_TYPES.
+    # @param options [Hash{Symbol => Object}] The options by the names they are held under.
+    # @return [Array<String>]
+    # @api private
+    #: (Symbol method, Hash[Symbol, untyped] options) -> Array[String]
+    def self.option_type_problems(method, options)
+      OPTION_TYPES.fetch(method).filter_map do |key, type|
+        value = options[key]
+        next if value.is_a?(Elements::RichText)
+
+        form = value_form(type, value) or next
+        "#{method} #{OPTION_NAMES.fetch(key, key)}: takes #{form}, got #{value.inspect}"
+      end
+    end
+
+    # Returns one message for each number and flag of a chart that is held as a value of another type.
+    #
+    # @api private
+    #: (Elements::Chart chart) -> Array[String]
+    def self.chart_type_problems(chart)
+      problems = [] #: Array[String]
+      each_chart_part(:chart, chart.to_h, "chart") do |kind, part, context|
+        part.each do |key, value|
+          form = chart_value_form(kind, key, value)
+          problems << "#{context} #{chart_value_name(key)}: takes #{form}, got #{value.inspect}" if form
+        end
+      end
+      problems
+    end
+
     # The options of a pivot table that hold others: what each is, what it holds, and both for a message.
     PIVOT_TABLE_SHAPES = {
       items: [[Hash], Array, "a Hash of an Array for each field"], field_attrs: [[Hash, Array], Hash, "a Hash of a Hash for each field"],

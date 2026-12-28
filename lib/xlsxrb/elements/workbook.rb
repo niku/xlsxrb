@@ -64,12 +64,18 @@ module Xlsxrb
         conditional_formats: "conditional_format", tables: "table", sparkline_groups: "sparkline_group", charts: "chart", shapes: "shape",
         images: "image", pivot_tables: "pivot_table", header_footer_images: "header_footer_image", comments: "comment"
       }.freeze
+      # The parts of a sheet with typed options, each with the builder method that takes them.
+      TYPED_PARTS = {
+        sheet_protection: :sheet_protection, protected_ranges: :protected_range, sort_state: :sort_state, data_validations: :data_validation,
+        conditional_formats: :conditional_format, tables: :table, comments: :comment, threaded_comments: :threaded_comment,
+        ignored_errors: :ignored_error, images: :image, shapes: :shape
+      }.freeze
       # The entries of the styles that hold enumeration values, each with the name for messages.
       STYLE_PARTS = {
         fonts: "font", fills: "fill", borders: "border", cell_formats: "cell_format", cell_style_formats: "cell_style_format",
         differential_formats: "differential_format"
       }.freeze
-      private_constant :SHEET_SETTINGS, :SHEET_PARTS, :STYLE_PARTS
+      private_constant :SHEET_SETTINGS, :SHEET_PARTS, :TYPED_PARTS, :STYLE_PARTS
       private_constant :STALE_UNMAPPED_KEYS, :VALID_SHEET_STATES, :MERGE_RANGE_PATTERN
 
       # @param sheets [Array<Elements::Worksheet>] Worksheets in the workbook.
@@ -640,6 +646,14 @@ module Xlsxrb
           SHEET_PARTS.each do |name, label|
             DslHelpers.enum_problems(sheet.public_send(name)).each { |problem| errs << error("#{label}: #{problem}", **at) }
           end
+          TYPED_PARTS.each do |name, method|
+            [*sheet.public_send(name)].each { |part| DslHelpers.option_type_problems(method, part.to_h).each { |problem| errs << error(problem, **at) } }
+          end
+          sheet.tables.each { |table| errs << error("table #{table.name.inspect} has no ref", **at) if table.ref.nil? }
+          sheet.comments.each { |comment| errs << error("a comment has no ref", **at) if comment.ref.nil? }
+          sheet.images.each { |image| errs << error("an image has no data", **at) unless image.data.is_a?(String) }
+          sheet.hyperlinks.each_value { |link| DslHelpers.option_type_problems(:hyperlink, link.to_h).each { |problem| errs << error(problem, **at) } }
+          sheet.charts.each { |chart| DslHelpers.chart_type_problems(chart).each { |problem| errs << error(problem, **at) } }
         end
 
         #: (Elements::WorkbookProtection protection, Array[Elements::ValidationError] errs) -> void
@@ -743,6 +757,7 @@ module Xlsxrb
         def validate_sheet_drawing_anchors_into(sheet, at, errs)
           { "image" => sheet.images, "shape" => sheet.shapes, "chart" => sheet.charts, "comment" => sheet.comments }.each do |label, items|
             items.each do |item|
+              validate_drawing_size_into(label, item, at, errs) unless label == "comment"
               next if item.from_column.nil? && item.from_row.nil? && item.to_column.nil? && item.to_row.nil?
 
               begin
@@ -757,6 +772,15 @@ module Xlsxrb
                 errs << error(e.message, **at)
               end
             end
+          end
+        end
+
+        #: (String label, untyped item, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+        def validate_drawing_size_into(label, item, at, errs)
+          %i[width_emu height_emu].each do |name|
+            DslHelpers.drawing_size!(label.to_sym, name, item.public_send(name))
+          rescue ArgumentError => e
+            errs << error(e.message, **at)
           end
         end
 

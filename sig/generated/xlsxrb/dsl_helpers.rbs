@@ -4214,6 +4214,22 @@ module Xlsxrb
     # : (Symbol method, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.check_option_types: (Symbol method, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
+    # Returns one message for each option of +method+ that is held as a value of another type, for
+    # {Elements::Workbook#errors}.
+    #
+    # @param method [Symbol] A key of OPTION_TYPES.
+    # @param options [Hash{Symbol => Object}] The options by the names they are held under.
+    # @return [Array<String>]
+    # @api private
+    # : (Symbol method, Hash[Symbol, untyped] options) -> Array[String]
+    def self.option_type_problems: (Symbol method, Hash[Symbol, untyped] options) -> Array[String]
+
+    # Returns one message for each number and flag of a chart that is held as a value of another type.
+    #
+    # @api private
+    # : (Elements::Chart chart) -> Array[String]
+    def self.chart_type_problems: (Elements::Chart chart) -> Array[String]
+
     # The options of a pivot table that hold others: what each is, what it holds, and both for a message.
     PIVOT_TABLE_SHAPES: untyped
 

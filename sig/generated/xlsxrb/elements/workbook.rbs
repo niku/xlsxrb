@@ -64,6 +64,9 @@ module Xlsxrb
       # The parts of a sheet that hold enumeration values, each with the name for messages.
       SHEET_PARTS: untyped
 
+      # The parts of a sheet with typed options, each with the builder method that takes them.
+      TYPED_PARTS: untyped
+
       # The entries of the styles that hold enumeration values, each with the name for messages.
       STYLE_PARTS: untyped
 
@@ -391,6 +394,9 @@ module Xlsxrb
 
       # : (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
       private def self.validate_sheet_drawing_anchors_into: (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+
+      # : (String label, untyped item, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_drawing_size_into: (String label, untyped item, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
       # : (Array[Elements::Column] columns, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled) -> void
       private def self.validate_sheet_columns_into: (Array[Elements::Column] columns, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled) -> void
