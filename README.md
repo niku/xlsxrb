@@ -167,6 +167,31 @@ binary_data = Xlsxrb.write(wb)
 
 ---
 
+### Editing a Workbook
+
+`Xlsxrb.load` returns the workbook with its styles, formulas, and drawings. Workbooks, sheets, rows, and cells do not change; `with` returns a copy with other values:
+
+```ruby
+require "xlsxrb"
+
+workbook = Xlsxrb.load("report.xlsx")
+report = workbook.sheet("Report")
+
+# Change the value of B2
+rows = report.rows.map do |row|
+  row.with(cells: row.cells.map { |cell| cell.ref == "B2" ? cell.with(value: 1200) : cell })
+end
+report = report.with(rows: rows)
+
+# Write the changed sheet and a copy of it
+sheets = [report, report.with(name: "Report (copy)")]
+Xlsxrb.write("report_edited.xlsx", workbook.with(sheets: sheets))
+```
+
+`sheets:` replaces all sheets of the workbook, so include the ones to keep. Parts of the file that the workbook does not hold, such as macros, are not written.
+
+---
+
 ### Constant-Memory Streaming Transformation
 
 To transform or filter data from an existing spreadsheet, stream rows from reader to writer in $O(1)$ memory:
@@ -227,7 +252,7 @@ end
 
 # Read password-protected file
 Xlsxrb.read("confidential.xlsx", password: "SecretPassword123") do |sheet|
-  sheet.each_row { |row| puts row.cells.map(&:value) }
+  sheet.each_row { |row| puts row.values.join(",") }
 end
 ```
 

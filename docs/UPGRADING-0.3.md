@@ -4,6 +4,8 @@ This guide lists the breaking changes in 0.3.0. The tables list the calls that 0
 
 To upgrade, move to 0.2.6 first, resolve every `[Xlsxrb DEPRECATION]` warning the test suite prints, read "Behavior changes without warnings" below, and then move to 0.3.0. After the upgrade, a warning that names 0.4.0 is one of the deprecations that start in 0.3.0.
 
+Entries below use the names of 0.3.0. Later 0.3.x releases warn for some of them and take these instead: `calculation_properties` for `calc_properties`, `sheet_calculation_properties` for `sheet_calc_properties`, `full_calculation_on_load:` for `full_calc_on_load:`, `created:` for `created_at:`, `foreground_color` for `fg_color`, `:number` for `:num`, `destination:` for `dest_ref:`, `style_info:` for `style:` of a table, `number_format_id` for `num_fmt_id`, and `Elements::DifferentialFormat` for `Elements::Dxf`. The warnings name the replacement.
+
 ## Reading
 
 | Warned in 0.2.x | Replacement | 0.3.0 | Reference |

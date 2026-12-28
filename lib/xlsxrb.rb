@@ -191,7 +191,7 @@ module Xlsxrb
   # @api public
   class EncryptedFileError < Error; end
 
-  # Raised when a password is missing or invalid for an encrypted XLSX file.
+  # Raised when the password for an encrypted XLSX file is wrong. One that is missing raises EncryptedFileError.
   #
   # @api public
   class InvalidPasswordError < EncryptedFileError; end
@@ -1150,6 +1150,8 @@ module Xlsxrb
   #   raise `ArgumentError`. Validate manually constructed or edited workbooks beforehand via
   #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
   #   Parts of a loaded file that the workbook does not hold, such as macros, are not written; see {Xlsxrb.load}.
+  #   A path is replaced by a new file, so an object that has the old file open, such as a Tempfile, does not
+  #   see what is written. Pass the object itself, or open the path again.
   #   @param target [String, Pathname, IO, StringIO] Destination file path or writable IO object.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the output file.
