@@ -347,6 +347,14 @@ class UtilsTest < Test::Unit::TestCase
     assert_equal(Date.new(1900, 3, 1), Xlsxrb::Ooxml::Utils.serial_to_date(60.5))
   end
 
+  test "element? finds the start of an element name with and without a namespace prefix" do
+    assert_true(Xlsxrb::Ooxml::Utils.element?("<worksheet><cols/></worksheet>", "cols"))
+    assert_true(Xlsxrb::Ooxml::Utils.element?("<x:worksheet><x:cols/></x:worksheet>", "cols"))
+    assert_true(Xlsxrb::Ooxml::Utils.element?("<mergeCells>", "mergeCell"))
+    assert_false(Xlsxrb::Ooxml::Utils.element?("<worksheet><v>cols</v></worksheet>", "cols"))
+    assert_false(Xlsxrb::Ooxml::Utils.element?("", "cols"))
+  end
+
   test "valid_zoom_scale accepts 10..400 and rejects out-of-range or nil values" do
     assert_nil(Xlsxrb::Ooxml::Utils.valid_zoom_scale(nil))
     assert_nil(Xlsxrb::Ooxml::Utils.valid_zoom_scale(0))

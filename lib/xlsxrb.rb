@@ -78,7 +78,7 @@ module Xlsxrb
   SHEET_DATA_DELIMS = [62, 32, 9, 10, 13, 47].freeze # >, space, \t, \n, \r, /
   private_constant :SHEET_DATA_DELIMS
 
-  PRINT_PAGE_TAG_RE = /<(?:pageSetup|pageMargins|headerFooter|printOptions|rowBreaks|colBreaks)\b/
+  PRINT_PAGE_TAG_RE = /[<:](?:pageSetup|pageMargins|headerFooter|printOptions|rowBreaks|colBreaks)\b/
   private_constant :PRINT_PAGE_TAG_RE
 
   KNOWN_RAW_IMAGE_KEYS = %i[
@@ -1888,7 +1888,7 @@ module Xlsxrb
                                                 else
                                                   []
                                                 end
-      sheet_bg_image = background_image || (resolve_background_image(metadata_xml, zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries]) if metadata_xml.include?("<picture"))
+      sheet_bg_image = background_image || (resolve_background_image(metadata_xml, zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries]) if Ooxml::Utils.element?(metadata_xml, "picture"))
 
       Elements::Worksheet.new(
         name: name,
@@ -1984,55 +1984,55 @@ module Xlsxrb
     def parse_worksheet_metadata(metadata_xml, columns:, merged_cells:, auto_filter:, filter_columns:, sort_state:, freeze_pane:, split_pane:, sheet_view:, selections:, sheet_protection:, sheet_properties:, sheet_format:, page_setup:, page_margins:, header_footer:, print_options:, row_breaks:, column_breaks:, protected_ranges:, cell_watches:, ignored_errors:, phonetic_properties:, sheet_calc_properties:, sparkline_groups:)
       listeners = []
 
-      col_listener = if columns.nil? && metadata_xml.include?("<cols")
+      col_listener = if columns.nil? && Ooxml::Utils.element?(metadata_xml, "cols")
                        l = Ooxml::WorksheetParser::ColumnsListener.new
                        listeners << l
                        l
                      end
-      cf_listener = if metadata_xml.include?("<conditionalFormatting")
+      cf_listener = if Ooxml::Utils.element?(metadata_xml, "conditionalFormatting")
                       l = Ooxml::Reader::ConditionalFormattingListener.new
                       listeners << l
                       l
                     end
-      dv_listener = if metadata_xml.include?("<dataValidation")
+      dv_listener = if Ooxml::Utils.element?(metadata_xml, "dataValidation")
                       l = Ooxml::Reader::DataValidationsListener.new
                       listeners << l
                       l
                     end
-      merge_listener = if merged_cells.nil? && metadata_xml.include?("<mergeCell")
+      merge_listener = if merged_cells.nil? && Ooxml::Utils.element?(metadata_xml, "mergeCell")
                          l = Ooxml::Reader::MergeCellsListener.new
                          listeners << l
                          l
                        end
-      af_listener = if auto_filter.nil? && metadata_xml.include?("<autoFilter")
+      af_listener = if auto_filter.nil? && Ooxml::Utils.element?(metadata_xml, "autoFilter")
                       l = Ooxml::Reader::AutoFilterListener.new
                       listeners << l
                       l
                     end
-      ss_listener = if sort_state.nil? && metadata_xml.include?("<sortState")
+      ss_listener = if sort_state.nil? && Ooxml::Utils.element?(metadata_xml, "sortState")
                       l = Ooxml::Reader::SortStateListener.new
                       listeners << l
                       l
                     end
       need_sv = freeze_pane.nil? || split_pane.nil? || sheet_view.nil? || selections.nil?
-      sv_listener = if need_sv && metadata_xml.include?("<sheetView")
+      sv_listener = if need_sv && Ooxml::Utils.element?(metadata_xml, "sheetView")
                       l = Ooxml::Reader::SheetViewListener.new
                       listeners << l
                       l
                     end
-      prot_listener = if sheet_protection.nil? && metadata_xml.include?("<sheetProtection")
+      prot_listener = if sheet_protection.nil? && Ooxml::Utils.element?(metadata_xml, "sheetProtection")
                         l = Ooxml::Reader::SheetProtectionListener.new
                         listeners << l
                         l
                       end
-      need_pr = (sheet_properties.nil? && metadata_xml.include?("<sheetPr")) ||
-                (sheet_calc_properties.nil? && metadata_xml.include?("<sheetCalcPr"))
+      need_pr = (sheet_properties.nil? && Ooxml::Utils.element?(metadata_xml, "sheetPr")) ||
+                (sheet_calc_properties.nil? && Ooxml::Utils.element?(metadata_xml, "sheetCalcPr"))
       pr_listener = if need_pr
                       l = Ooxml::Reader::SheetPropertiesListener.new
                       listeners << l
                       l
                     end
-      fmt_listener = if sheet_format.nil? && metadata_xml.include?("<sheetFormatPr")
+      fmt_listener = if sheet_format.nil? && Ooxml::Utils.element?(metadata_xml, "sheetFormatPr")
                        l = Ooxml::Reader::SheetFormatListener.new
                        listeners << l
                        l
@@ -2043,22 +2043,22 @@ module Xlsxrb
                       listeners << l
                       l
                     end
-      pr_ranges_listener = if protected_ranges.nil? && metadata_xml.include?("<protectedRanges")
+      pr_ranges_listener = if protected_ranges.nil? && Ooxml::Utils.element?(metadata_xml, "protectedRanges")
                              l = Ooxml::Reader::ProtectedRangesListener.new
                              listeners << l
                              l
                            end
-      cw_listener = if cell_watches.nil? && metadata_xml.include?("<cellWatches")
+      cw_listener = if cell_watches.nil? && Ooxml::Utils.element?(metadata_xml, "cellWatches")
                       l = Ooxml::Reader::CellWatchesListener.new
                       listeners << l
                       l
                     end
-      ie_listener = if ignored_errors.nil? && metadata_xml.include?("<ignoredErrors")
+      ie_listener = if ignored_errors.nil? && Ooxml::Utils.element?(metadata_xml, "ignoredErrors")
                       l = Ooxml::Reader::IgnoredErrorsListener.new
                       listeners << l
                       l
                     end
-      pp_listener = if phonetic_properties.nil? && metadata_xml.include?("<phoneticPr")
+      pp_listener = if phonetic_properties.nil? && Ooxml::Utils.element?(metadata_xml, "phoneticPr")
                       l = Ooxml::Reader::PhoneticPrListener.new
                       listeners << l
                       l
@@ -2435,7 +2435,7 @@ module Xlsxrb
     #: (String? sheet_xml, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?relationships: Array[Hash[Symbol, untyped]]?) -> Hash[Symbol, untyped]?
     def resolve_background_image(sheet_xml, zip_reader: nil, entry_name: nil, relationships: nil)
       return nil unless sheet_xml && zip_reader && entry_name
-      return nil unless sheet_xml.include?("<picture")
+      return nil unless Ooxml::Utils.element?(sheet_xml, "picture")
 
       m = sheet_xml.match(/<(?:[a-zA-Z0-9_]+:)?picture\b[^>]*\br:id=["']([^"']+)["']/)
       return nil unless m

@@ -214,6 +214,14 @@ module Xlsxrb
           end
         end
 
+        # Returns true when an element whose name starts with +name+ may be in +xml+, with or without
+        # a namespace prefix (+<cols>+ or +<x:cols>+). It is a check before the XML is parsed.
+        #
+        #: (String xml, String name) -> bool
+        def element?(xml, name)
+          xml.include?("<#{name}") || xml.include?(":#{name}")
+        end
+
         # Returns the zoom percentage when it falls within Excel's valid 10..400 range, or nil.
         # Third-party generators (e.g. caxlsx) sometimes emit "0" as a placeholder default,
         # which Open XML schema validation rejects (MinInclusive 10).

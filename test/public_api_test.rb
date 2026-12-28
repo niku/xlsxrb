@@ -3221,6 +3221,58 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal({ odd_header: "test" }, wb.sheet(0).header_footer.to_h)
   end
 
+  test "load and read find the settings of a worksheet whose elements have a namespace prefix" do
+    png = ["89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c6300010000050001"].pack("H*")
+    bytes = Xlsxrb.write(Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b c])
+        s.row([1, 2, 3])
+        s.column(0, width: 20)
+        s.merge("E1:F2")
+        s.data_validation("B2:B4", type: :list, formula1: '"a,b"')
+        s.conditional_format("A2:A4", type: :expression, formula: "A2>1")
+        s.auto_filter = "A1:C2"
+        s.sort_state("A2:C2", conditions: [{ ref: "A2:A2" }])
+        s.freeze_pane(row: 1)
+        s.sheet_protection = { sheet: true }
+        s.sheet_properties = { tab_color: "FF0000" }
+        s.sheet_calc_properties = { full_calculation_on_load: true }
+        s.sheet_format = { default_row_height: 20 }
+        s.page_setup = { orientation: :landscape }
+        s.page_margins = { left: 1 }
+        s.header_footer = { odd_header: "&CX" }
+        s.print_options = { grid_lines: true }
+        s.row_break(2)
+        s.column_break(2)
+        s.protected_range("R", "A1:B2")
+        s.cell_watch("A1")
+        s.ignored_error("A1:A2", number_stored_as_text: true)
+        s.phonetic_properties = { font_id: 0, type: :hiragana }
+        s.background_image = png
+      end
+    end)
+    prefixed = StringIO.new("".b)
+    Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) do |zip|
+      Xlsxrb::Ooxml::ZipWriter.open(prefixed) do |out|
+        zip.entry_names.each do |name|
+          part = zip.read_entry(name)
+          part = part.gsub(%r{<(/?)([A-Za-z]\w*)(?=[\s>/])}, '<\1x:\2').sub('xmlns="', 'xmlns:x="') if name == "xl/worksheets/sheet1.xml"
+          out.add_binary_entry(name, part.b)
+        end
+      end
+    end
+    readers = %i[
+      columns merged_cells data_validations conditional_formats auto_filter sort_state freeze_pane sheet_protection sheet_properties
+      sheet_calculation_properties sheet_format page_setup page_margins header_footer print_options row_breaks column_breaks
+      protected_ranges cell_watches ignored_errors phonetic_properties background_image
+    ]
+    settings = ->(sheet) { readers.to_h { |reader| [reader, sheet.public_send(reader)] } }
+    want = settings.call(Xlsxrb.load(StringIO.new(bytes)).sheet("S"))
+    assert_empty(want.select { |_, value| value.nil? || (value.respond_to?(:empty?) && value.empty?) }.keys)
+    assert_equal(want, settings.call(Xlsxrb.load(StringIO.new(prefixed.string)).sheet("S")))
+    Xlsxrb.read(StringIO.new(prefixed.string)) { |sheet| assert_equal(want, settings.call(sheet)) }
+  end
+
   test "every value of header_footer is written, in build and stream, and kept when a loaded workbook is written" do
     settings = {
       odd_header: "&COdd", odd_footer: "&CFoot", even_header: "&CEven", even_footer: "&CEven foot", first_header: "&CFirst <1>", first_footer: "&CFirst foot",

@@ -75,7 +75,7 @@ module Xlsxrb
       # Parses column definitions (<cols>) from a worksheet.
       def self.parse_columns(xml_string, _part_name = "xl/worksheets/sheet1.xml")
         return [] if xml_string.nil? || xml_string.empty?
-        return [] unless xml_string.include?("<cols")
+        return [] unless Utils.element?(xml_string, "cols")
 
         listener = ColumnsListener.new
         XmlParser.parse(xml_string, listener)
@@ -88,7 +88,7 @@ module Xlsxrb
         return if xml_string.nil? || xml_string.empty?
 
         # 1. Parse and yield column events
-        if xml_string.include?("<cols")
+        if Utils.element?(xml_string, "cols")
           listener = ColumnsListener.new
           XmlParser.parse(xml_string, listener)
           listener.columns.each do |col|

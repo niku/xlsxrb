@@ -629,7 +629,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[String]
     def merged_cells
-      @merged_cells ||= if raw_sheet_xml.include?("<mergeCell") || raw_sheet_xml.include?(":mergeCell")
+      @merged_cells ||= if Ooxml::Utils.element?(raw_sheet_xml, "mergeCell")
                           listener = Ooxml::Reader::MergeCellsListener.new
                           Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                           listener.ranges.each(&:freeze).freeze
@@ -669,7 +669,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::DataValidation]
     def data_validations
-      @data_validations ||= if raw_sheet_xml.include?("<dataValidation") || raw_sheet_xml.include?(":dataValidation")
+      @data_validations ||= if Ooxml::Utils.element?(raw_sheet_xml, "dataValidation")
                               listener = Ooxml::Reader::DataValidationsListener.new
                               Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                               listener.validations.map do |dv|
@@ -688,7 +688,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::ConditionalFormat]
     def conditional_formats
-      @conditional_formats ||= if raw_sheet_xml.include?("<conditionalFormatting") || raw_sheet_xml.include?(":conditionalFormatting")
+      @conditional_formats ||= if Ooxml::Utils.element?(raw_sheet_xml, "conditionalFormatting")
                                  listener = Ooxml::Reader::ConditionalFormattingListener.new
                                  Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                                  listener.rules.map do |cf|
@@ -788,7 +788,7 @@ module Xlsxrb
     # @api public
     #: () -> Elements::SortState?
     def sort_state
-      @sort_state ||= if raw_sheet_xml.include?("<sortState")
+      @sort_state ||= if Ooxml::Utils.element?(raw_sheet_xml, "sortState")
                         listener = Ooxml::Reader::SortStateListener.new
                         Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                         st = listener.sort_state
@@ -825,7 +825,7 @@ module Xlsxrb
     # @api public
     #: () -> Elements::SheetProtection?
     def sheet_protection
-      @sheet_protection ||= if raw_sheet_xml.include?("<sheetProtection")
+      @sheet_protection ||= if Ooxml::Utils.element?(raw_sheet_xml, "sheetProtection")
                               listener = Ooxml::Reader::SheetProtectionListener.new
                               Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                               sp = listener.protection
@@ -842,7 +842,7 @@ module Xlsxrb
     #: () -> Elements::SheetProperties
     def sheet_properties
       @sheet_properties ||= begin
-        raw = if raw_sheet_xml.include?("<sheetPr")
+        raw = if Ooxml::Utils.element?(raw_sheet_xml, "sheetPr")
                 listener = Ooxml::Reader::SheetPropertiesListener.new
                 Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                 listener.properties
@@ -911,7 +911,7 @@ module Xlsxrb
       return @sheet_calc_properties if @sheet_calc_properties_loaded
 
       @sheet_calc_properties_loaded = true
-      return @sheet_calc_properties = nil unless raw_sheet_xml.include?("<sheetCalcPr")
+      return @sheet_calc_properties = nil unless Ooxml::Utils.element?(raw_sheet_xml, "sheetCalcPr")
 
       listener = Ooxml::Reader::SheetPropertiesListener.new
       Ooxml::XmlParser.parse(raw_sheet_xml, listener)
@@ -949,7 +949,7 @@ module Xlsxrb
     #: () -> Elements::SheetFormat
     def sheet_format
       @sheet_format ||= begin
-        raw = if raw_sheet_xml.include?("<sheetFormatPr")
+        raw = if Ooxml::Utils.element?(raw_sheet_xml, "sheetFormatPr")
                 listener = Ooxml::Reader::SheetFormatListener.new
                 Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                 listener.properties
@@ -1038,7 +1038,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::ProtectedRange]
     def protected_ranges
-      @protected_ranges ||= if raw_sheet_xml.include?("<protectedRanges")
+      @protected_ranges ||= if Ooxml::Utils.element?(raw_sheet_xml, "protectedRanges")
                               listener = Ooxml::Reader::ProtectedRangesListener.new
                               Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                               listener.ranges.map do |pr|
@@ -1055,7 +1055,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[String]
     def cell_watches
-      @cell_watches ||= if raw_sheet_xml.include?("<cellWatches")
+      @cell_watches ||= if Ooxml::Utils.element?(raw_sheet_xml, "cellWatches")
                           listener = Ooxml::Reader::CellWatchesListener.new
                           Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                           listener.watches.each(&:freeze).freeze
@@ -1070,7 +1070,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::IgnoredError]
     def ignored_errors
-      @ignored_errors ||= if raw_sheet_xml.include?("<ignoredErrors")
+      @ignored_errors ||= if Ooxml::Utils.element?(raw_sheet_xml, "ignoredErrors")
                             listener = Ooxml::Reader::IgnoredErrorsListener.new
                             Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                             listener.errors.map do |ie|
@@ -1087,7 +1087,7 @@ module Xlsxrb
     # @api public
     #: () -> Elements::PhoneticProperties?
     def phonetic_properties
-      @phonetic_properties ||= if raw_sheet_xml.include?("<phoneticPr")
+      @phonetic_properties ||= if Ooxml::Utils.element?(raw_sheet_xml, "phoneticPr")
                                  listener = Ooxml::Reader::PhoneticPrListener.new
                                  Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                                  pp = listener.phonetic_pr
@@ -1278,7 +1278,7 @@ module Xlsxrb
 
     #: () -> Hash[Symbol, untyped]
     def auto_filter_data
-      @auto_filter_data ||= if raw_sheet_xml.include?("<autoFilter")
+      @auto_filter_data ||= if Ooxml::Utils.element?(raw_sheet_xml, "autoFilter")
                               listener = Ooxml::Reader::AutoFilterListener.new
                               Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                               { ref: listener.ref, filter_columns: listener.filter_columns }
@@ -1289,7 +1289,7 @@ module Xlsxrb
 
     #: () -> Hash[Symbol, untyped]
     def sheet_view_data
-      @sheet_view_data ||= if raw_sheet_xml.include?("<sheetView")
+      @sheet_view_data ||= if Ooxml::Utils.element?(raw_sheet_xml, "sheetView")
                              listener = Ooxml::Reader::SheetViewListener.new
                              Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                              { view: listener.view, pane: listener.pane, selections: listener.selections }
@@ -1300,7 +1300,7 @@ module Xlsxrb
 
     #: () -> Hash[Symbol, untyped]
     def print_page_data
-      @print_page_data ||= if raw_sheet_xml.match?(/<(?:pageSetup|pageMargins|headerFooter|printOptions|rowBreaks|colBreaks)\b/)
+      @print_page_data ||= if raw_sheet_xml.match?(/[<:](?:pageSetup|pageMargins|headerFooter|printOptions|rowBreaks|colBreaks)\b/)
                              listener = Ooxml::Reader::PrintPageListener.new
                              Ooxml::XmlParser.parse(raw_sheet_xml, listener)
                              {
