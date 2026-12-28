@@ -962,13 +962,13 @@ module Xlsxrb
           return nil unless ref
 
           m = if ref.start_with?("'")
-                ref.match(/\A'([^']+)'!(.+)\z/)
+                ref.match(/\A'((?:[^']|'')+)'!(.+)\z/)
               else
                 ref.match(/\A([^!]+)!(.+)\z/)
               end
           return nil unless m
 
-          sheet_name = m[1]
+          sheet_name = m[1].gsub("''", "'")
           range_part = m[2]
           return nil unless @sheets.key?(sheet_name)
 
@@ -1001,6 +1001,9 @@ module Xlsxrb
           cells
         end
 
+        # Writes the numbers of the cells of a reference. Excel does not open a file with a text, a
+        # flag, or an error here, such as that of the header above the values. A cell without a number
+        # has no point, as an empty one, and Excel reads all of them again from the sheet.
         # : (XmlBuilder xml, untyped ref) -> void
         def write_num_cache_xml(xml, ref)
           values = resolve_sheet_ref(ref)
@@ -1010,7 +1013,7 @@ module Xlsxrb
             xml.text_tag("c:formatCode", "General")
             xml.empty_tag("c:ptCount", { val: values.size })
             values.each_with_index do |v, i|
-              next unless v
+              next unless v.is_a?(Numeric)
 
               xml.tag("c:pt", { idx: i }) { xml.text_tag("c:v", v.to_s) }
             end

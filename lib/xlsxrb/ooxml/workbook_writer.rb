@@ -1279,7 +1279,7 @@ module Xlsxrb
         return [] if references.empty?
 
         @sheets.select do |other|
-          !other.equal?(sheet) && references.any? { |reference| reference.start_with?("#{other[:name]}!", "'#{other[:name]}'!") }
+          !other.equal?(sheet) && references.any? { |reference| reference.start_with?("#{other[:name]}!", "'#{other[:name].gsub("'", "''")}'!") }
         end
       end
 

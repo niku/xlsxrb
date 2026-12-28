@@ -2496,7 +2496,7 @@ module Xlsxrb
           next if val.nil?
 
           addr = "#{Elements::Cell._column_letter(col_idx)}#{row_num}"
-          @current_cells[addr] = val
+          @current_cells[addr] = DslHelpers.chart_cell_value(val, date1904: @workbook_properties[:date1904])
         end
       end
 

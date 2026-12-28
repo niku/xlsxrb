@@ -713,6 +713,13 @@ module Xlsxrb
     # : (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options: (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
 
+    # Returns what a chart keeps of a cell with +value+: the serial number of a date, the value that is
+    # given with a formula, and another value as it is.
+    #
+    # @api private
+    # : (untyped value, date1904: untyped) -> untyped
+    def self.chart_cell_value: (untyped value, date1904: untyped) -> untyped
+
     # Returns the range of the filter of a table on +ref+: the range of the table without its totals
     # rows, which a filter would hide and sort with the data.
     #

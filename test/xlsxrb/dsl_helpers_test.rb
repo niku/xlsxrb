@@ -732,6 +732,13 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { format.call({}, { default_row_height: "1" }) }
   end
 
+  test "chart_cell_value returns the serial of a date and the value of a formula" do
+    value = ->(given, date1904 = nil) { Xlsxrb::DslHelpers.chart_cell_value(given, date1904: date1904) }
+    formula = ->(cached) { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: cached) }
+    assert_equal([1, "a", true, 45_292, 45_292.5, 45_292.5, 43_830, 43_830.5], [value.call(1), value.call("a"), value.call(true), value.call(Date.new(2024, 1, 1)), value.call(Time.utc(2024, 1, 1, 12)), value.call(DateTime.new(2024, 1, 1, 12)), value.call(Date.new(2024, 1, 1), true), value.call(Time.utc(2024, 1, 1, 12), true)])
+    assert_equal([2, 45_292, nil], [value.call(formula.call(2)), value.call(formula.call(Date.new(2024, 1, 1))), value.call(formula.call(nil))])
+  end
+
   test "table_filter_ref leaves out the totals rows" do
     assert_equal(%w[A1:B20 A1:B20 A1:B19 A1:B18], [nil, 0, 1, 2].map { |totals| Xlsxrb::DslHelpers.table_filter_ref("A1:B20", totals) })
   end

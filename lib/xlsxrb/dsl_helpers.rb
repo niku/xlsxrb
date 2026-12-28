@@ -1254,6 +1254,19 @@ module Xlsxrb
       }.compact.merge(opts.to_h { |key, value| [key, key == :totals_row_count ? value.to_i : value] })
     end
 
+    # Returns what a chart keeps of a cell with +value+: the serial number of a date, the value that is
+    # given with a formula, and another value as it is.
+    #
+    # @api private
+    #: (untyped value, date1904: untyped) -> untyped
+    def self.chart_cell_value(value, date1904:)
+      value = value.cached_value if value.is_a?(Elements::Formula)
+      return value unless date?(value)
+
+      system = date1904 ? true : false
+      value.respond_to?(:hour) ? Ooxml::Utils.datetime_to_serial(value, date1904: system) : Ooxml::Utils.date_to_serial(value, date1904: system)
+    end
+
     # Returns the range of the filter of a table on +ref+: the range of the table without its totals
     # rows, which a filter would hide and sort with the data.
     #

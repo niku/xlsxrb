@@ -3609,6 +3609,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the cached values of a chart hold only the numbers of its cells" do
+    values = ["head", 1, 1.5, "5", true, Xlsxrb.formula("1+1", cached_value: 2), Xlsxrb.formula('"a"', cached_value: "a"), Xlsxrb.rich_text("r"), Xlsxrb::Elements::CellError.new(code: "#N/A"), nil, Date.new(2024, 1, 1)]
+    numbers = [%w[1 1], ["2", "1.5"], %w[5 2], %w[10 45292]]
+    rows = ->(s) { values.each { |value| s.row([value]) } }
+    series = { values: "'It''s'!$A$1:$A$11", categories: "'It''s'!$A$1:$A$11" }
+    chart_first = ->(w) { w.sheet("It's") { |s| s.chart(type: :scatter, series: [series]) || rows.call(s) } }
+    other_sheet = ->(w) { w.sheet("It's", &rows) && w.sheet("Chart") { |s| s.chart(type: :scatter, series: [series]) } }
+    [Xlsxrb.write(Xlsxrb.build(&chart_first)), Xlsxrb.write(&chart_first), Xlsxrb.write(Xlsxrb.build(&other_sheet))].each do |bytes|
+      caches = zip_entry(bytes, "xl/charts/chart1.xml").scan(%r{<c:numCache>.*?</c:numCache>})
+      assert_equal([numbers] * 2, caches.map { |cache| cache.scan(%r{<c:pt idx="(\d+)"><c:v>([^<]*)</c:v>}) })
+      assert_equal([%w[11]] * 2, caches.map { |cache| cache.scan(/<c:ptCount val="(\d+)"/).flatten })
+    end
+  end
+
   test "a table that has shown its totals row once has none when it is read without a number" do
     bytes = Xlsxrb.write { |w| w.sheet("S") { |s| [["a"], [1], [2]].each { |row| s.row(row) } && s.table("A1:A3", columns: ["a"], totals_row_shown: true, totals_row_count: 0) } }
     assert_match(/totalsRowShown="1"/, zip_entry(bytes, "xl/tables/table1.xml"))

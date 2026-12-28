@@ -67,6 +67,7 @@
 - - `Xlsxrb.build` and a stream write the same for these options, which they wrote differently or one of them left out: an option of a style that is `nil` (a stream wrote `<name/>`, which the schema does not allow, for `font_name: nil`), an empty or `nil` text of `header_footer`, an empty `code_name:` or `sync_ref:`, `bold: nil` or `italic: nil` of `conditional_format`, `custom_height: true` of a row without a height, `sheet: nil` of `sheet_protection`, and `nil` for a flag of a `table`.
 - `totals_row_shown: true` of `table` gives the table a totals row in a stream, as in `Xlsxrb.build`. A table that is read with the flag but without a number of totals rows, as one whose totals row was hidden again, has none, and is written back so.
 - `max:`, `min:`, and `display_empty:` of `sparkline_group` and `data_formula:` of a table column, which 0.4.0 rejects, are written in `Xlsxrb.build`, too, until then. It left out the first three without a word, and raised `ArgumentError` for the last.
+- - A chart in `Xlsxrb.build` whose series takes a cell that is no number, such as the header above the values, a text, `true`, or an error, opens in Excel. The cached values of the chart held it, and Excel does not open a file with such a value. The chart of a sheet with an apostrophe in its name has cached values, too.
 
 ## [0.3.6] - 2026-12-28
 

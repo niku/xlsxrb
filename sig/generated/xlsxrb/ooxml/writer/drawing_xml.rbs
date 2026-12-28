@@ -130,6 +130,9 @@ module Xlsxrb
         # : (untyped start_cell, untyped end_cell) -> (::Array[untyped] | untyped)
         def enumerate_cell_range: (untyped start_cell, untyped end_cell) -> untyped
 
+        # Writes the numbers of the cells of a reference. Excel does not open a file with a text, a
+        # flag, or an error here, such as that of the header above the values. A cell without a number
+        # has no point, as an empty one, and Excel reads all of them again from the sheet.
         # : (XmlBuilder xml, untyped ref) -> void
         def write_num_cache_xml: (untyped xml, untyped ref) -> untyped
 
