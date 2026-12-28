@@ -208,7 +208,8 @@ module Xlsxrb
       def style_place: (Array[Hash[Symbol, untyped]] list, Hash[Symbol, untyped] entry) -> Integer
 
       # Registers a base style definition (cellStyleXf) and a named cellStyle.
-      # Returns the xfId for the new base style.
+      # Returns the xfId for the new base style. A name that is there already, such as "Normal", gets the
+      # new format, as Excel has one style of a name whatever its case.
       # : (name: untyped, ?num_fmt_id: ::Integer, ?font_id: ::Integer, ?fill_id: ::Integer, ?border_id: ::Integer, ?alignment: untyped?, ?protection: untyped?, ?builtin_id: untyped?, ?i_level: untyped?, ?hidden: untyped?, ?custom_builtin: untyped?) -> untyped
       def add_named_cell_style: (name: untyped, ?num_fmt_id: untyped, ?font_id: untyped, ?fill_id: untyped, ?border_id: untyped, ?alignment: untyped, ?protection: untyped, ?builtin_id: untyped, ?i_level: untyped, ?hidden: untyped, ?custom_builtin: untyped) -> untyped
 

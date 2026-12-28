@@ -304,6 +304,7 @@
 - `page_setup =` with `fit_to_width:` or `fit_to_height:` scales the sheet to those pages, as the method form does. Excel did not use the numbers. In a stream it has to come before the first row, and warns after it.
 - A formula with a `Date` or a `Time` as its `cached_value:` shows a date, as a cell with the value does. Without a number format it showed the serial number.
 - A date in a cell with a named style of `cell_style` keeps the style. The format with the date had no name in Excel.
+- `cell_style` with the name of a style that is there replaces it, whatever the case of the name, as Excel has one style of a name. `cell_style("Normal", ...)` changes the style Normal; a second one of the name was written.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

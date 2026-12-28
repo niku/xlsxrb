@@ -520,21 +520,24 @@ module Xlsxrb
       end
 
       # Registers a base style definition (cellStyleXf) and a named cellStyle.
-      # Returns the xfId for the new base style.
+      # Returns the xfId for the new base style. A name that is there already, such as "Normal", gets the
+      # new format, as Excel has one style of a name whatever its case.
       # : (name: untyped, ?num_fmt_id: ::Integer, ?font_id: ::Integer, ?fill_id: ::Integer, ?border_id: ::Integer, ?alignment: untyped?, ?protection: untyped?, ?builtin_id: untyped?, ?i_level: untyped?, ?hidden: untyped?, ?custom_builtin: untyped?) -> untyped
       def add_named_cell_style(name:, num_fmt_id: 0, font_id: 0, fill_id: 0, border_id: 0, alignment: nil, protection: nil,
                                builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil)
         entry = { num_fmt_id: num_fmt_id, font_id: font_id, fill_id: fill_id, border_id: border_id }
         entry[:alignment] = alignment if alignment
         entry[:protection] = protection if protection
-        @cell_style_xfs << entry
-        xf_id = @cell_style_xfs.size - 1
+        held = @cell_style_names.index { |style| style[:name].casecmp?(name) }
+        xf_id = held ? @cell_style_names[held][:xf_id] : @cell_style_xfs.size
+        @cell_style_xfs[xf_id] = entry
         cs = { name: name, xf_id: xf_id }
+        builtin_id ||= 0 if name.casecmp?("Normal")
         cs[:builtin_id] = builtin_id if builtin_id
         cs[:i_level] = i_level if i_level
         cs[:hidden] = true if hidden
         cs[:custom_builtin] = true if custom_builtin
-        @cell_style_names << cs
+        @cell_style_names[held || @cell_style_names.size] = cs
         xf_id
       end
 

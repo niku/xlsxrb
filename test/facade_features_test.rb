@@ -8967,6 +8967,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a workbook has one named style of a name, whatever its case" do
+    define = lambda do |w|
+      w.cell_style("Normal", font_size: 20)
+      w.cell_style("Foo", bold: true)
+      w.cell_style("foo", italic: true)
+      w.sheet("S") { |s| s.row([1, 2, 3], cell_styles: %w[Normal Foo foo]) }
+    end
+    [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each do |bytes|
+      styles = zip_entry(bytes, "xl/styles.xml")
+      assert_equal(['name="Normal" xfId="0" builtinId="0"', 'name="foo" xfId="1"'], styles.scan(%r{<cellStyle ([^>]*?)/?>}).flatten)
+      workbook = Xlsxrb.load(StringIO.new(bytes))
+      fonts = workbook[0].rows[0].cells.map { |cell| workbook.styles.fonts[workbook.styles.cell_formats[cell.style_index].font_id] }
+      assert_equal([[20, false, false], [nil, true, false], [nil, false, true]], fonts.map { |font| [font.size, font.bold?, font.italic?] })
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
