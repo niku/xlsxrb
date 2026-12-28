@@ -4113,7 +4113,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     # A color given beside the Hash stays beside it.
     built = without_warnings { Xlsxrb.build { |w| w.sheet("Rules") { |s| s.conditional_format("A1:A5", type: :data_bar, color: "00FF00", data_bar: { show_value: false }) } } }
     assert_equal({ cfvo: ends, show_value: false }, built.sheets[0].conditional_formats[0].data_bar)
-    assert_include(xml.call(Xlsxrb.write(built)), '<color rgb="00FF00"/>')
+    assert_include(xml.call(Xlsxrb.write(built)), '<color rgb="FF00FF00"/>')
   end
 
   test "a built conditional format holds no font or fill option beside its format" do
@@ -7954,6 +7954,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["group_rows is given the row 4, which the sheet does not have; write such a row with row([])."], built.call(4))
     assert_equal(["group_rows is given the row 4 and 2 more, which the sheet does not have; write such a row with row([])."], built.call(2..6))
     assert_equal(["group_rows with a block groups the rows written in it, and 0..1 is ignored."], sheet_notes { |s| s.group_rows(0..1) { |group| group.row(["x"]) } })
+  end
+
+  test "the color of a data bar is the same in a build and in a stream" do
+    { "FF0000" => 'rgb="FFFF0000"', red: 'rgb="FFFF0000"', { theme: 1 } => 'theme="1"' }.each do |color, written|
+      files = built_and_streamed("xl/worksheets/sheet1.xml") { |s| s.conditional_format("A1:A2", type: :data_bar, color: color) }
+      assert_equal(["<color #{written}/>"] * 2, files.map { |xml, _warnings| xml[/<color [^>]*>/] })
+    end
   end
 
   test "a split of the panes next to frozen ones warns" do

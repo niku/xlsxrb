@@ -235,6 +235,7 @@
 - - The cells of a series of a chart and the data range of a sparkline can be given without a sheet, as in `values: "B2:B3"`. They are those of the sheet that shows them, as the source of a pivot table is. Excel showed no data for such a series, and did not open a file with such a sparkline.
 - - Workbooks with many defined names, sheets, or styles are written in a time that grows with their number, not with its square. 2,000 defined names took 17 seconds and take 0.1 seconds.
 - - The name and the columns of a table, the fields of a pivot table, and the items in `list:` of a data validation can be given in another encoding than UTF-8, as other texts can. They raised `Encoding::CompatibilityError`, or the field was not found.
+- - The deprecated `color:` of a `:data_bar` rule is written in a stream as in a build. A stream wrote the value as given, so that `color: :red` made a file that is not valid.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

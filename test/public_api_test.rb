@@ -1309,9 +1309,9 @@ class PublicApiTest < Test::Unit::TestCase
     end
     # The color of a data bar. A stream writes the color given beside the bar as it is given.
     bar = ->(rgb) { %(<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="#{rgb}"/></dataBar>) }
-    { build: "FFFF0000", stream: "FF0000" }.each do |mode, beside|
+    %i[build stream].each do |mode|
       quiet.call { assert_include(rules.call(mode) { |s| s.conditional_format("A1:A9", type: :data_bar, data_bar: { color: "FF0000" }) }, bar.call("FFFF0000")) }
-      warnings = capture_warnings { assert_include(rules.call(mode) { |s| s.conditional_format("A1:A9", type: :data_bar, color: "FF0000") }, bar.call(beside)) }
+      warnings = capture_warnings { assert_include(rules.call(mode) { |s| s.conditional_format("A1:A9", type: :data_bar, color: "FF0000") }, bar.call("FFFF0000")) }
       assert_equal([rejected.call(:color, "data_bar: { color: }", "conditional_format")], warnings.lines.map { |line| line.sub(/\A.*?: warning: /, "") }) unless defined?(RBS::Test)
     end
     # dxf: warns where font: and fill: take what it holds, and both write one format.

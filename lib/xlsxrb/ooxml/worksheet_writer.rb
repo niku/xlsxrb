@@ -1375,7 +1375,7 @@ module Xlsxrb
                   cfvo_attrs[:gte] = "0" if cfvo[:gte] == false
                   b.empty_tag("cfvo", cfvo_attrs)
                 end
-                b.empty_tag("color", db_color.is_a?(Elements::Color) || db_color.is_a?(Hash) ? Utils.color_attributes(db_color) : { rgb: db_color.to_s })
+                b.empty_tag("color", Utils.color_attributes(db_color.is_a?(Hash) ? db_color : Elements::Color.normalize(db_color)))
               end
               @builder.close_tag("cfRule")
             when :icon_set
