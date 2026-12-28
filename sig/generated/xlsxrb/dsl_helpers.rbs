@@ -822,6 +822,22 @@ module Xlsxrb
     # : (untyped column, untyped style) -> void
     def self.check_column_style!: (untyped column, untyped style) -> void
 
+    # Warns when +style+ is not a style: a value of another kind was not written, and a negative index
+    # makes a file that is not valid.
+    #
+    # @param key [Symbol] The keyword that was given.
+    # @param style [Object] Its value, not nil.
+    # @param context [String] The method that took it.
+    # @api private
+    # : (Symbol key, untyped style, String context) -> void
+    def self.check_style_value: (Symbol key, untyped style, String context) -> void
+
+    # Tells whether +style+ is the name of a style, the index of a cell format, or a Hash of options.
+    #
+    # @api private
+    # : (untyped style) -> bool
+    def self.style?: (untyped style) -> bool
+
     # Style names that select the workbook's default cell format.
     DEFAULT_STYLE_NAMES: untyped
 
@@ -956,7 +972,8 @@ module Xlsxrb
     # Leaves constants, formulas, and already-qualified references untouched.
     #
     # @param value [Object, nil]
-    # @param sheet [String, nil]
+    # @param sheet [String, nil] The sheet that was given.
+    # @param default_sheet [String, nil] The sheet that a range without one is on.
     # Validates and resolves a +defined_name+ +scope:+ option to a local sheet name or nil.
     #
     # @param scope [Symbol, String, nil] Scope identifier (:workbook, :sheet, or a sheet name String).
@@ -1103,6 +1120,23 @@ module Xlsxrb
     # @api private
     # : (String sqref, Hash[Symbol, untyped] flags) -> void
     def self.warn_no_ignored_error: (String sqref, Hash[Symbol, untyped] flags) -> void
+
+    # Warns for the keyword +key+ that gives what the first argument of +context+ gives, too, unless it
+    # is the same, as with the Hash of a value that was read.
+    #
+    # @api private
+    # : (Symbol key, untyped argument, untyped given, String context) -> void
+    def self.warn_second_argument: (Symbol key, untyped argument, untyped given, String context) -> void
+
+    # Returns the options of page_setup with Symbol keys and canonical values, and warns for the one
+    # that is not written: +id+ names a part with settings of a printer, which a new file does not have.
+    #
+    # @param opts [Hash, Elements::PageSetup, nil] The options; a value object is taken as it is.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
+    # @api private
+    # : (untyped opts) -> Hash[Symbol, untyped]
+    def self.page_setup_attributes: (untyped opts) -> Hash[Symbol, untyped]
 
     # Warns about a sparkline without the range of its data, which draws nothing.
     #
@@ -2947,6 +2981,10 @@ module Xlsxrb
     def self.color?: (untyped value) -> bool
 
     TABLE_KEYS: untyped
+
+    # The keywords of a table that no file is written with: a new table gets its id from its place, and
+    # the others name a format, a connection, or a state that only a file which was read has.
+    TABLE_UNWRITTEN_KEYS: untyped
 
     # The flags of the style of a table. 0.4.0 takes them in +style_info:+ and rejects them next to it.
     TABLE_STYLE_FLAGS: untyped

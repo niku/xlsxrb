@@ -1169,7 +1169,16 @@ module Xlsxrb
     # @return [Hash]
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_workbook_protection(opts)
-      check_option_types(:workbook_protection, Elements::StrictKeywords.normalize(Elements::WorkbookProtection, hash_password_option(opts)))
+      held = check_option_types(:workbook_protection, Elements::StrictKeywords.normalize(Elements::WorkbookProtection, hash_password_option(opts)))
+      ["", "revisions_"].each do |prefix|
+        next if held[:"#{prefix}algorithm_name"]
+
+        %w[hash_value salt_value spin_count].each do |name|
+          key = :"#{prefix}#{name}"
+          warn_unwritten_value("workbook_protection #{key}: is not written without #{prefix}algorithm_name:") if held[key]
+        end
+      end
+      held
     end
 
     # Normalizes column index or letter or Range to an array of 0-based column integers.
@@ -1217,6 +1226,9 @@ module Xlsxrb
       ref = range_ref!(ref, context: "table")
       opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table")
       check_option_types(:table, { name: name, display_name: display_name, **opts })
+      TABLE_UNWRITTEN_KEYS.each { |key| warn_unwritten_keyword(key, nil, "table") if opts.key?(key) && !opts[key].nil? }
+      filter = opts[:auto_filter]
+      warn_value("table auto_filter", "true, false, or a Hash of ref:", filter) unless [nil, true, false].include?(filter) || (filter.is_a?(Hash) && filter[:ref])
       { style: style, style_info: opts[:style_info] }.each do |key, given|
         next if !given || [String, Symbol, Hash, Elements::TableStyleInfo].any? { |kind| given.is_a?(kind) }
 
@@ -1430,6 +1442,33 @@ module Xlsxrb
         nil
       else
         raise ArgumentError, "#{style.inspect} for column #{column.inspect} is not a style; #{INLINE_CELL_STYLES_HINT}"
+      end
+    end
+
+    # Warns when +style+ is not a style: a value of another kind was not written, and a negative index
+    # makes a file that is not valid.
+    #
+    # @param key [Symbol] The keyword that was given.
+    # @param style [Object] Its value, not nil.
+    # @param context [String] The method that took it.
+    # @api private
+    #: (Symbol key, untyped style, String context) -> void
+    def self.check_style_value(key, style, context)
+      return if style?(style)
+
+      form = key.equal?(:cell_styles) ? "a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options" : "the name of a style, its index, or a Hash of its options"
+      warn_value("#{context} #{key}", form, style)
+    end
+
+    # Tells whether +style+ is the name of a style, the index of a cell format, or a Hash of options.
+    #
+    # @api private
+    #: (untyped style) -> bool
+    def self.style?(style)
+      case style
+      when String, Symbol, Hash then true
+      when Integer then !style.negative?
+      else false
       end
     end
 
@@ -1664,7 +1703,8 @@ module Xlsxrb
     # Leaves constants, formulas, and already-qualified references untouched.
     #
     # @param value [Object, nil]
-    # @param sheet [String, nil]
+    # @param sheet [String, nil] The sheet that was given.
+    # @param default_sheet [String, nil] The sheet that a range without one is on.
     # Validates and resolves a +defined_name+ +scope:+ option to a local sheet name or nil.
     #
     # @param scope [Symbol, String, nil] Scope identifier (:workbook, :sheet, or a sheet name String).
@@ -1695,7 +1735,9 @@ module Xlsxrb
     # @param range [String, nil]
     # @return [String]
     #: (?untyped value, ?sheet: untyped, ?columns: untyped, ?rows: untyped, ?range: untyped) -> String
-    def self.normalize_defined_name_value(value = nil, sheet: nil, columns: nil, rows: nil, range: nil)
+    def self.normalize_defined_name_value(value = nil, sheet: nil, columns: nil, rows: nil, range: nil, default_sheet: nil)
+      given = { "the value" => value, "range:" => range, "columns: or rows:" => columns || rows }.compact
+      warn_unwritten_value("defined_name takes one of #{given.keys.join(" and ")}, not both") if given.size > 1
       if range
         value = range
       elsif columns || rows
@@ -1713,8 +1755,10 @@ module Xlsxrb
 
       str = formula_string(value)
       absolute = format_absolute_reference(str)
+      warn_unwritten_value("defined_name sheet: #{sheet.inspect} is not written, because #{str} is not a range of cells without a sheet") if sheet && !absolute
       return str unless absolute
 
+      sheet ||= default_sheet
       sheet ? "#{quote_sheet_name(sheet)}!#{absolute}" : absolute
     end
 
@@ -1976,7 +2020,32 @@ module Xlsxrb
     # @api private
     #: (String sqref, Hash[Symbol, untyped] flags) -> void
     def self.warn_no_ignored_error(sqref, flags)
+      warn_second_argument(:sqref, sqref, flags[:sqref], "ignored_error")
+      flags = flags.except(:sqref)
       warn_unwritten_value("ignored_error on #{sqref} names no error to ignore, such as number_stored_as_text: true") if flags.values.none?
+    end
+
+    # Warns for the keyword +key+ that gives what the first argument of +context+ gives, too, unless it
+    # is the same, as with the Hash of a value that was read.
+    #
+    # @api private
+    #: (Symbol key, untyped argument, untyped given, String context) -> void
+    def self.warn_second_argument(key, argument, given, context)
+      warn_unwritten_keyword(key, "the first argument", context) unless given.nil? || given == argument
+    end
+
+    # Returns the options of page_setup with Symbol keys and canonical values, and warns for the one
+    # that is not written: +id+ names a part with settings of a printer, which a new file does not have.
+    #
+    # @param opts [Hash, Elements::PageSetup, nil] The options; a value object is taken as it is.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
+    # @api private
+    #: (untyped opts) -> Hash[Symbol, untyped]
+    def self.page_setup_attributes(opts)
+      given = validate_enum_fields!(validate_strict_keywords(Elements::PageSetup, opts.respond_to?(:to_h) ? opts.to_h : (opts || {})), PAGE_SETUP_ENUMS)
+      warn_unwritten_keyword(:id, nil, "page_setup") if given[:id] && !opts.is_a?(Elements::PageSetup)
+      given
     end
 
     # Warns about a sparkline without the range of its data, which draws nothing.
@@ -2050,7 +2119,9 @@ module Xlsxrb
     # @api private
     #: ((String | Symbol)? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
     def self.target_sqrefs(sqref, opts, context)
+      warn_unwritten_keyword(:sqref, "the first argument, #{sqref.inspect}, or sqref: alone", context) if sqref && opts[:sqref] && opts[:sqref] != sqref
       sqref = opts[:sqref] || sqref
+      %i[columns rows except_rows].each { |key| warn_unwritten_keyword(key, "either the range #{sqref} or columns:, rows:, and except_rows:", context) if opts[key] } if sqref
       sqrefs = if sqref
                  sqref!(sqref, context: context).split.each_slice(MAX_REFS_PER_VALIDATION).map { |refs| refs.join(" ") }
                elsif opts.key?(:columns) || opts.key?(:rows)
@@ -5172,6 +5243,7 @@ module Xlsxrb
       SHEET_PROPERTY_PARTS.each_key do |key|
         part = validated[key]
         reject_value("sheet_properties #{key}", "a Hash", part) unless !part || part.is_a?(Hash) || part.is_a?(Elements::MetadataRecord)
+        part.each_key { |name| warn_unwritten_keyword(name, nil, "#{key}: of sheet_properties") unless SHEET_PROPERTY_PARTS.fetch(key).include?(name.to_sym) } if part.is_a?(Hash)
       end
       normalize_colors(validated, %i[tab_color])
     end
@@ -5313,6 +5385,13 @@ module Xlsxrb
       header_row_cell_style totals_row_cell_style connection_id table_type
       auto_filter show_first_column show_last_column show_row_stripes show_column_stripes
     ].freeze
+    # The keywords of a table that no file is written with: a new table gets its id from its place, and
+    # the others name a format, a connection, or a state that only a file which was read has.
+    TABLE_UNWRITTEN_KEYS = %i[
+      id published comment insert_row insert_row_shift header_row_dxf_id data_dxf_id totals_row_dxf_id header_row_border_dxf_id
+      table_border_dxf_id totals_row_border_dxf_id header_row_cell_style totals_row_cell_style connection_id table_type
+    ].freeze
+    private_constant :TABLE_UNWRITTEN_KEYS
     # The flags of the style of a table. 0.4.0 takes them in +style_info:+ and rejects them next to it.
     TABLE_STYLE_FLAGS = %i[show_first_column show_last_column show_row_stripes show_column_stripes].freeze
     TABLE_COLUMN_KEYS = %i[

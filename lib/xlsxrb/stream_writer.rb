@@ -1112,8 +1112,7 @@ module Xlsxrb
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
         local_sheet = DslHelpers.resolve_defined_name_scope(scope, current_sheet: @sheet_name)
-        ref_sheet = sheet || @sheet_name
-        @writer.defined_name(name, value, sheet: ref_sheet, scope: local_sheet, hidden: hidden, columns: columns, rows: rows, range: range)
+        @writer.__send__(:add_defined_name, name, value, local_sheet, hidden, sheet: sheet, columns: columns, rows: rows, range: range, default_sheet: @sheet_name)
       end
 
       # Configures or queries freeze panes (<pane state="frozen">).
@@ -2211,21 +2210,7 @@ module Xlsxrb
     #: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void
     def defined_name(name, value = nil, sheet: nil, scope: nil, hidden: false, columns: nil, rows: nil, range: nil)
       check_open!
-      DslHelpers.check_option_types(:defined_name, { hidden: hidden, sheet: sheet })
-      local_sheet = DslHelpers.resolve_defined_name_scope(scope)
-      name = Ooxml::Utils.utf8_text(name) if name.is_a?(String)
-      if @strict_excel_mode
-        DslHelpers.validate_defined_name!(name)
-        DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)
-      end
-      normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: sheet, columns: columns, rows: rows, range: range)
-      ExcelInput.check_formulas("the defined name #{name}", normalized_val, :name) if @strict_excel_mode
-      entry = { name: name, value: normalized_val, hidden: hidden }
-      if local_sheet
-        # local_sheet_id will be resolved at close time
-        entry[:local_sheet_name] = local_sheet
-      end
-      @defined_names << entry
+      add_defined_name(name, value, DslHelpers.resolve_defined_name_scope(scope), hidden, sheet: sheet, columns: columns, rows: rows, range: range)
     end
 
     # Returns workbook-level defined names.
@@ -2499,8 +2484,8 @@ module Xlsxrb
 
       values = DslHelpers.normalize_row_values(values)
       cell_styles = DslHelpers.normalize_row_styles(cell_styles)
-      check_style_names!(cell_styles) if cell_styles
-      check_style_name!(row_style)
+      check_style_names!(cell_styles) unless cell_styles.nil?
+      check_style_name!(row_style, :row_style) unless row_style.nil?
 
       if @current_charts && !@current_charts.empty?
         @current_cells ||= {}
@@ -2576,6 +2561,7 @@ module Xlsxrb
 
     def _sheet_column(index, width: nil, hidden: false, custom_width: false, outline_level: nil, collapsed: false, style: nil, best_fit: false, column_style: nil)
       style = DslHelpers.column_style(column_style, style, "column")
+      DslHelpers.check_style_value(:column_style, style, "column") unless style.nil?
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
       raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
 
@@ -3115,7 +3101,7 @@ module Xlsxrb
       check_sheet_setting_before_rows!("page_setup with fit_to_width or fit_to_height") if opts.key?(:fit_to_width) || opts.key?(:fit_to_height)
       return Elements::PageSetup.new(**@current_page_setup) if opts.empty?
 
-      validated = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, opts), DslHelpers::PAGE_SETUP_ENUMS)
+      validated = DslHelpers.page_setup_attributes(opts)
       @current_page_setup.merge!(validated)
       ExcelInput.check_page_setup(validated) if @strict_excel_mode
       @current_sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@current_sheet_properties.key?(:fit_to_page)
@@ -3125,8 +3111,7 @@ module Xlsxrb
 
     def _sheet_page_setup=(opts)
       sheet if @current_sheet.nil?
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @current_page_setup = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, h), DslHelpers::PAGE_SETUP_ENUMS)
+      @current_page_setup = DslHelpers.page_setup_attributes(opts)
       ExcelInput.check_page_setup(@current_page_setup) if @strict_excel_mode
       @current_settings.assigned(:page_setup, opts)
       nil
@@ -3212,6 +3197,7 @@ module Xlsxrb
       img.merge!(opts)
       # The image is the first argument, whose bytes and format are checked above.
       img[:file_data] = bytes
+      DslHelpers.warn_second_argument(:file_data, bytes, opts[:file_data], "image")
       %i[width_emu height_emu].each do |dim|
         next unless img.key?(dim) && !img[dim].nil?
 
@@ -3510,23 +3496,41 @@ module Xlsxrb
       spec
     end
 
+    # Adds a defined name. +reference+ holds what {DslHelpers.normalize_defined_name_value} takes.
+    #: (untyped name, untyped value, String? local_sheet, untyped hidden, **untyped reference) -> void
+    def add_defined_name(name, value, local_sheet, hidden, **reference)
+      check_open!
+      DslHelpers.check_option_types(:defined_name, { hidden: hidden, sheet: reference[:sheet] })
+      name = Ooxml::Utils.utf8_text(name) if name.is_a?(String)
+      if @strict_excel_mode
+        DslHelpers.validate_defined_name!(name)
+        DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)
+      end
+      normalized_val = DslHelpers.normalize_defined_name_value(value, **reference)
+      ExcelInput.check_formulas("the defined name #{name}", normalized_val, :name) if @strict_excel_mode
+      entry = { name: name, value: normalized_val, hidden: hidden }
+      entry[:local_sheet_name] = local_sheet if local_sheet
+      @defined_names << entry
+    end
+
     # Raises ArgumentError for any cell style name that has not been defined.
     #: (untyped cell_styles) -> void
     def check_style_names!(cell_styles)
       if cell_styles.is_a?(Array)
-        cell_styles.each { |name| check_style_name!(name) }
+        cell_styles.each { |name| check_style_name!(name, :cell_styles) unless name.nil? }
       else
-        check_style_name!(cell_styles)
+        check_style_name!(cell_styles, :cell_styles)
       end
     end
 
     # Raises ArgumentError if +name+ is a style name that has not been defined. Defined
     # names return before DslHelpers.check_style_name!, whose Symbol#to_s allocates a
     # String for every styled cell.
-    #: (untyped name) -> void
-    def check_style_name!(name)
+    #: (untyped name, Symbol key) -> void
+    def check_style_name!(name, key)
       return if name.is_a?(Symbol) ? @style_name_to_id.key?(name.name) : name.is_a?(String) && @style_name_to_id.key?(name)
 
+      DslHelpers.check_style_value(key, name, "row")
       DslHelpers.check_style_name!(name, @style_name_to_id)
     end
 
@@ -3653,7 +3657,7 @@ module Xlsxrb
       sheet_name = sheet || @current_sheet || "Sheet1"
       @current_print_area = Elements.frozen_value(range) if sheet_name == @current_sheet
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Area" && dn[:local_sheet_name] == sheet_name }
-      defined_name("_xlnm.Print_Area", DslHelpers.print_area_formula(sheet_name, range), sheet: sheet_name, scope: sheet_name) if range
+      defined_name("_xlnm.Print_Area", DslHelpers.print_area_formula(sheet_name, range), scope: sheet_name) if range
       range
     end
 
@@ -3686,7 +3690,7 @@ module Xlsxrb
       parts << "#{quoted_sheet}!$#{c.sub(":", ":$")}" if c
       parts << "#{quoted_sheet}!$#{r.sub(":", ":$")}" if r
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet }
-      defined_name("_xlnm.Print_Titles", parts.join(","), sheet: sheet, scope: sheet)
+      defined_name("_xlnm.Print_Titles", parts.join(","), scope: sheet)
       @current_settings.called(:print_titles)
       nil
     end

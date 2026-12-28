@@ -1663,6 +1663,10 @@ module Xlsxrb
 
     def _sheet_sheet_calc_properties=: (untyped spec) -> untyped
 
+    # Adds a defined name. +reference+ holds what {DslHelpers.normalize_defined_name_value} takes.
+    # : (untyped name, untyped value, String? local_sheet, untyped hidden, **untyped reference) -> void
+    def add_defined_name: (untyped name, untyped value, String? local_sheet, untyped hidden, **untyped reference) -> void
+
     # Raises ArgumentError for any cell style name that has not been defined.
     # : (untyped cell_styles) -> void
     def check_style_names!: (untyped cell_styles) -> void
@@ -1670,8 +1674,8 @@ module Xlsxrb
     # Raises ArgumentError if +name+ is a style name that has not been defined. Defined
     # names return before DslHelpers.check_style_name!, whose Symbol#to_s allocates a
     # String for every styled cell.
-    # : (untyped name) -> void
-    def check_style_name!: (untyped name) -> void
+    # : (untyped name, Symbol key) -> void
+    def check_style_name!: (untyped name, Symbol key) -> void
 
     # Raises when a setting that StreamWriter writes at the start of the sheet comes after
     # rows (or skipped rows) of the sheet, where it could no longer be written (ADR 0010).

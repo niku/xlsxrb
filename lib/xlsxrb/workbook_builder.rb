@@ -875,7 +875,7 @@ module Xlsxrb
     def set_print_area(range, sheet: nil)
       sheet_name = sheet || @sheet_builders.last&.name || "Sheet1"
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Area" && dn[:local_sheet_name] == sheet_name }
-      defined_name("_xlnm.Print_Area", DslHelpers.print_area_formula(sheet_name, range), sheet: sheet_name, scope: sheet_name) if range
+      defined_name("_xlnm.Print_Area", DslHelpers.print_area_formula(sheet_name, range), scope: sheet_name) if range
       range&.to_s
     end
 
@@ -888,7 +888,7 @@ module Xlsxrb
       parts << "#{quoted_sheet}!$#{c.sub(":", ":$")}" if c
       parts << "#{quoted_sheet}!$#{r.sub(":", ":$")}" if r
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet }
-      defined_name("_xlnm.Print_Titles", parts.join(","), sheet: sheet, scope: sheet)
+      defined_name("_xlnm.Print_Titles", parts.join(","), scope: sheet)
       nil
     end
 

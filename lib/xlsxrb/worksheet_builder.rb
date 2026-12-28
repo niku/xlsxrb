@@ -155,6 +155,8 @@ module Xlsxrb
 
       values = DslHelpers.normalize_row_values(values)
       cell_styles = DslHelpers.normalize_row_styles(cell_styles)
+      DslHelpers.check_style_value(:row_style, row_style, "row") unless row_style.nil?
+      DslHelpers.check_style_value(:cell_styles, cell_styles, "row") unless cell_styles.nil? || cell_styles.is_a?(Array)
       # The row is kept as given until the workbook resolves its styles, so it must not
       # change with the caller's arrays. Each array is copied once, when first needed.
       values_copied = false
@@ -246,6 +248,8 @@ module Xlsxrb
               styles_copied = true
             end
             cell_styles[col_index] = inline_name
+          elsif !style_name.nil?
+            DslHelpers.check_style_value(:cell_styles, style_name, "row")
           end
         end
         col_index += 1
@@ -311,6 +315,7 @@ module Xlsxrb
     def column(index, width: nil, hidden: false, custom_width: false, outline_level: nil, collapsed: false, style: nil, best_fit: false, column_style: nil)
       check_open!
       style = DslHelpers.column_style(column_style, style, "column")
+      DslHelpers.check_style_value(:column_style, style, "column") unless style.nil?
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
       raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
 
@@ -1163,7 +1168,7 @@ module Xlsxrb
       return Elements::PageSetup.new(**@page_setup) if opts.empty?
 
       check_open!
-      validated = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, opts), DslHelpers::PAGE_SETUP_ENUMS)
+      validated = DslHelpers.page_setup_attributes(opts)
       @page_setup.merge!(validated)
       ExcelInput.check_page_setup(validated) if @strict_excel_mode
       @sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@sheet_properties.key?(:fit_to_page)
@@ -1179,8 +1184,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::PageSetup | nil opts) -> void
     def page_setup=(opts)
       check_open!
-      h = opts.respond_to?(:to_h) ? opts.to_h : (opts || {})
-      @page_setup = DslHelpers.validate_enum_fields!(DslHelpers.validate_strict_keywords(Elements::PageSetup, h), DslHelpers::PAGE_SETUP_ENUMS)
+      @page_setup = DslHelpers.page_setup_attributes(opts)
       ExcelInput.check_page_setup(@page_setup) if @strict_excel_mode
       @settings.assigned(:page_setup, opts)
       nil
@@ -1309,8 +1313,8 @@ module Xlsxrb
         DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)
       end
       DslHelpers.check_option_types(:defined_name, { hidden: hidden, sheet: sheet })
-      ref_sheet = sheet || @name
-      normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: ref_sheet, columns: columns, rows: rows, range: range)
+      normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: sheet, columns: columns, rows: rows, range: range, default_sheet: @name)
+      ExcelInput.check_formulas("the defined name #{name}", normalized_val, :name) if @strict_excel_mode
       entry = { name: name, value: normalized_val, hidden: hidden }
       entry[:local_sheet_name] = local_sheet if local_sheet
       @defined_names << entry
@@ -1456,6 +1460,7 @@ module Xlsxrb
       }
       img.merge!(opts)
       # The image is the first argument, whose bytes and format are checked above.
+      DslHelpers.warn_second_argument(:file_data, bytes, opts[:file_data], "image")
       img[:file_data] = bytes
       %i[width_emu height_emu].each do |dim|
         next unless img.key?(dim) && !img[dim].nil?

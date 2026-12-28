@@ -3573,6 +3573,55 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "an option that is not written warns in a build and in a stream" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    image = MINIMAL_PNG
+    unwritten = ->(key, context, use = nil) { "keyword #{key.inspect} for #{context} is not written to the file#{"; use #{use}" if use}. It will be rejected in version 0.4.0." }
+    problem = ->(text) { "#{text}. It will raise ArgumentError in version 0.4.0." }
+    style = "the name of a style, its index, or a Hash of its options"
+    either = "either the range A1 or columns:, rows:, and except_rows:"
+    table = ->(**options) { ->(s, _w) { [%w[a b], [1, 2]].each { |row| s.row(row) } && s.table("A1:B2", columns: %w[a b], **options) } }
+    {
+      ->(s, _w) { s.conditional_format("A1", rows: 1..2, type: :duplicate_values, bold: true) } => [unwritten.call(:rows, "conditional format", either)],
+      ->(s, _w) { s.data_validation("A1", columns: 0, except_rows: [1], type: :whole, operator: :equal, formula1: 1) } => %i[columns except_rows].map { |key| unwritten.call(key, "data validation", either) },
+      ->(s, _w) { s.conditional_format("A1", sqref: "B1", type: :duplicate_values, bold: true) } => [unwritten.call(:sqref, "conditional format", 'the first argument, "A1", or sqref: alone')],
+      ->(s, _w) { s.ignored_error("A1", sqref: "B1", number_stored_as_text: true) } => [unwritten.call(:sqref, "ignored_error", "the first argument")],
+      ->(s, _w) { s.ignored_error("A1", sqref: "A1", number_stored_as_text: true) } => [],
+      ->(s, _w) { s.image(image, file_data: "other") } => [unwritten.call(:file_data, "image", "the first argument")],
+      ->(s, _w) { s.image(image, file_data: image) || s.image(image, file_data: nil) } => [],
+      ->(s, _w) { s.defined_name("N", "1+1", sheet: "S") } => [problem.call('defined_name sheet: "S" is not written, because 1+1 is not a range of cells without a sheet')],
+      ->(_s, w) { w.defined_name("N", "S!A1", sheet: "S") } => [problem.call('defined_name sheet: "S" is not written, because S!A1 is not a range of cells without a sheet')],
+      ->(_s, w) { w.defined_name("N", "A1", sheet: "S") } => [],
+      ->(s, _w) { s.defined_name("N", "A1") && s.defined_name("M", "1+1") } => [],
+      ->(_s, w) { w.defined_name("N", "S!A1", range: "S!A2") } => [problem.call("defined_name takes one of the value and range:, not both")],
+      ->(_s, w) { w.defined_name("N", range: "A2", rows: 1, sheet: "S") } => [problem.call("defined_name takes one of range: and columns: or rows:, not both")],
+      ->(_s, w) { w.workbook_protection(hash_value: "YQ==", spin_count: 1, revisions_salt_value: "YQ==") } => [
+        problem.call("workbook_protection hash_value: is not written without algorithm_name:"), problem.call("workbook_protection spin_count: is not written without algorithm_name:"),
+        problem.call("workbook_protection revisions_salt_value: is not written without revisions_algorithm_name:")
+      ],
+      ->(_s, w) { w.workbook_protection(algorithm_name: "SHA-512", hash_value: "YQ==", salt_value: "YQ==", spin_count: 1) } => [],
+      ->(s, _w) { s.page_setup(id: "rId1") } => [unwritten.call(:id, "page_setup")],
+      ->(s, _w) { s.page_setup = { id: "rId1" } } => [unwritten.call(:id, "page_setup")],
+      ->(s, _w) { s.page_setup = Xlsxrb::Elements::PageSetup.new(id: "rId1") } => [],
+      ->(s, _w) { s.column("A", column_style: 1.5) } => [problem.call("column column_style: takes #{style}, got 1.5")],
+      ->(s, _w) { s.group_columns("A", column_style: -1) } => [problem.call("column column_style: takes #{style}, got -1")],
+      ->(s, _w) { s.row([1], row_style: true) } => [problem.call("row row_style: takes #{style}, got true")],
+      ->(s, _w) { s.row([1, 2], cell_styles: [nil, -1]) } => [problem.call("row cell_styles: takes a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options, got -1")],
+      ->(s, _w) { s.row([1], cell_styles: false) } => [problem.call("row cell_styles: takes a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options, got false")],
+      ->(s, _w) { s.row([1], cell_styles: [0], row_style: :default) && s.row([1], cell_styles: { A: { bold: true } }, row_style: { bold: true }) } => [],
+      table.call(id: 3, comment: "c", published: nil) => [unwritten.call(:id, "table"), unwritten.call(:comment, "table")],
+      table.call(auto_filter: "A1") => [problem.call('table auto_filter: takes true, false, or a Hash of ref:, got "A1"')],
+      table.call(auto_filter: { ref: "A1:B2" }) => [], table.call(auto_filter: true) => []
+    }.each_with_index do |(options, messages), index|
+      define = ->(w) { w.sheet("S") { |s| options.call(s, w) } }
+      assert_equal(messages, option_warnings { Xlsxrb.build(&define) }, "build #{index}")
+      assert_equal(messages, option_warnings { Xlsxrb.write(&define) }, "stream #{index}")
+    end
+    nested = ->(w) { w.sheet("S", outline_properties: { summary_below: false, bogus: 1 }) { |s| s.row([1]) } }
+    [-> { Xlsxrb.build(&nested) }, -> { Xlsxrb.write(&nested) }].each { |write| assert_include(option_warnings(&write), unwritten.call(:bogus, "outline_properties: of sheet_properties")) }
+  end
+
   test "sheet_format writes the row height that a file needs, and custom_height for one that is given" do
     {
       { default_column_width: 20 } => '<sheetFormatPr defaultRowHeight="15" defaultColWidth="20"/>', { default_row_height: 30 } => '<sheetFormatPr defaultRowHeight="30" customHeight="1"/>'
