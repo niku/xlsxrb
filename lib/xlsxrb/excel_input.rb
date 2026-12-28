@@ -68,7 +68,11 @@ module Xlsxrb
     }.freeze
     STACKED = %i[stacked percent_stacked].freeze
     SURFACES = %i[surface surface3d].freeze
-    private_constant :CHART_RANGES, :FONT_SIZES, :TITLE_FONT_SIZES, :ROTATIONS, :TITLES, :INDEXED, :LABEL_POSITIONS, :STACKED, :SURFACES
+    # The ways to show a data field of a pivot table that compare it with an item, and the numbers
+    # that stand for the item before and after each one.
+    SHOWN_BY_ITEM = %i[difference percent percent_difference].freeze
+    NEAR_ITEMS = (1_048_828..1_048_829)
+    private_constant :CHART_RANGES, :FONT_SIZES, :TITLE_FONT_SIZES, :ROTATIONS, :TITLES, :INDEXED, :LABEL_POSITIONS, :STACKED, :SURFACES, :SHOWN_BY_ITEM, :NEAR_ITEMS
 
     # What most formulas with a mistake have and few without: an operator without a value on one
     # of its sides, a "$" that no reference follows, a range of rows, or a word that starts with a digit.
@@ -432,8 +436,26 @@ module Xlsxrb
         refuse("The data field #{shown(name)} of a pivot table", "has the name of another one") if name
         check_pivot_field_names(pivot[:field_names]) if pivot[:field_names]
         pivot[:items]&.each { |field, items| check_pivot_items(field, items) }
+        pivot.fetch(:data_fields).each { |field| check_pivot_base(field, pivot) }
         header, data = pivot.values_at(:first_header_row, :first_data_row).map { |row| row || 1 }
         refuse("first_header_row: #{header} of a pivot table", "is after first_data_row: #{data}") if [header, data].all?(Integer) && header > data
+      end
+
+      # Checks what a data field that is shown in relation to an item of another field names.
+      #: (Hash[Symbol, untyped] field, Hash[Symbol, untyped] pivot) -> void
+      def check_pivot_base(field, pivot)
+        shown, base, item = field.values_at(:show_data_as, :base_field, :base_item)
+        return unless shown == :run_total || SHOWN_BY_ITEM.include?(shown)
+
+        what = "show_data_as: #{shown.inspect} of a pivot table data field"
+        return refuse(what, "has no base_field:") if base.nil?
+
+        fields = pivot[:field_names]&.size
+        return refuse(what, "has base_field: #{base}, but the pivot table has #{fields} fields") if fields && base >= fields
+        return if shown == :run_total || item.nil? || NEAR_ITEMS.cover?(item)
+
+        count = [*pivot.dig(:items, base)].size
+        refuse(what, "has base_item: #{item}, but items: gives #{count} items for the field #{base}; 1048828 is the previous item, and 1048829 the next one") unless item < count
       end
 
       # Tells of a pivot table whose fields have no names, or others than +header+, the ones its source

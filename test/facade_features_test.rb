@@ -4883,7 +4883,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       sheets = lambda do |w|
         w.sheet("S") do |s|
           [%w[R V], ["a", 1]].each { |row| s.row(row) }
-          s.pivot_table("S!A1:B2", field_names: %w[R V], row_fields: ["R"], data_fields: [{ field: "V", show_data_as: value }], destination: "D1")
+          s.pivot_table("S!A1:B2", field_names: %w[R V], row_fields: ["R"], data_fields: [{ field: "V", show_data_as: value, base_field: "R" }], destination: "D1")
         end
       end
       io = StringIO.new("".b)
@@ -8439,6 +8439,36 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(shared.call(file.call([date, "x", nil, 1])), 'containsDate="1" containsBlank="1" containsMixedTypes="1" containsNumber="1" containsInteger="1" minValue="1" maxValue="1" ')
     odd = rewrite_entry(bytes, part) { |xml| xml.sub('<d v="2026-01-02T00:00:00"/>', '<d v="2026-02-30T00:00:00"/>') }
     assert_equal(["2026-02-30T00:00:00", time], Xlsxrb.load(StringIO.new(odd))[0].pivot_tables[0].to_h[:cache][:fields][0][:shared_items])
+  end
+
+  test "the base field of a pivot table data field is taken by its name, and one that Excel does not open warns" do
+    pivot = lambda do |data_field, **options|
+      build = lambda do |w|
+        w.sheet("S") do |s|
+          [%w[Region Qty], ["a", 1], ["b", 2]].each { |row| s.row(row) }
+          s.pivot_table("A1:B3", destination: "F1", row_fields: ["Region"], data_fields: [{ field: "Qty", **data_field }], **options)
+        end
+      end
+      [-> { Xlsxrb.write(Xlsxrb.build(&build)) }, -> { Xlsxrb.write(&build) }].map do |write|
+        bytes = nil
+        warnings = capture_warnings { bytes = write.call }
+        [zip_entry(bytes, "xl/pivotTables/pivotTable1.xml")[/<dataField .*?>/], warnings]
+      end
+    end
+    items = { 0 => %w[a b] }
+    pivot.call({ show_data_as: :difference, base_field: "Region", base_item: 1 }, items: items).each do |xml, warnings|
+      assert_include(xml, 'baseField="0" baseItem="1"')
+      assert_equal("", warnings)
+    end
+    [{ show_data_as: :percent, base_field: :Region, base_item: 1_048_828 }, { show_data_as: :run_total, base_field: 0, base_item: 5 }, { show_data_as: :percent_of_total }].each do |field|
+      assert_equal(["", ""], pivot.call(field).map(&:last))
+    end
+    { { show_data_as: :difference, base_field: 0, base_item: 0 } => "has base_item: 0, but items: gives 0 items for the field 0",
+      { show_data_as: :run_total } => "show_data_as: :run_total of a pivot table data field has no base_field:. Excel does not open a file with it",
+      { show_data_as: :difference, base_field: 2 } => "has base_field: 2, but the pivot table has 2 fields" }.each do |field, message|
+      pivot.call(field).map(&:last).each { |warnings| assert_include(warnings, message) }
+    end
+    assert_raise(ArgumentError) { pivot.call({ show_data_as: :difference, base_field: "None" }) }
   end
 
   test "the rows of a sheet are found when its attributes hold the names of elements" do

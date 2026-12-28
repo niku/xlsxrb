@@ -58,6 +58,12 @@ module Xlsxrb
 
     SURFACES: untyped
 
+    # The ways to show a data field of a pivot table that compare it with an item, and the numbers
+    # that stand for the item before and after each one.
+    SHOWN_BY_ITEM: untyped
+
+    NEAR_ITEMS: untyped
+
     # What most formulas with a mistake have and few without: an operator without a value on one
     # of its sides, a "$" that no reference follows, a range of rows, or a word that starts with a digit.
     DOUBTFUL: ::Regexp
@@ -247,6 +253,10 @@ module Xlsxrb
     # items, and where its data begins.
     # : (Hash[Symbol, untyped] pivot) -> void
     def self.check_pivot_table: (Hash[Symbol, untyped] pivot) -> void
+
+    # Checks what a data field that is shown in relation to an item of another field names.
+    # : (Hash[Symbol, untyped] field, Hash[Symbol, untyped] pivot) -> void
+    def self.check_pivot_base: (Hash[Symbol, untyped] field, Hash[Symbol, untyped] pivot) -> void
 
     # Tells of a pivot table whose fields have no names, or others than +header+, the ones its source
     # gives them, or nil if it is not known. Excel opens the file and shows such fields empty.

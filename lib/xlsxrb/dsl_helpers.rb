@@ -8253,6 +8253,7 @@ module Xlsxrb
       raise ArgumentError, "pivot table data field #{data_field} needs field:" if field.nil?
 
       index = resolve_pivot_field(field, field_names)
+      data_field = { **data_field, base_field: resolve_pivot_field(data_field[:base_field], field_names) } if text?(data_field[:base_field])
       subtotal = Elements::Enums.normalize_input!(:data_consolidate_function, data_field[:subtotal], name: :subtotal) || :sum
       { name: pivot_data_field_name(subtotal, index, field_names), **data_field.compact, field: index, subtotal: subtotal }
     end
