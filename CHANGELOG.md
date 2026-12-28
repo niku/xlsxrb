@@ -193,6 +193,7 @@
 - Write a gradient fill in the format of a conditional format, given as `fill: { gradient: }` or read from a file. The fill was written empty. An `Elements::Font` or `Elements::Fill` given as `font:` or `fill:` no longer warns about `to_hash`.
 - Load a file with superscript or subscript text or a theme color in a comment, which raised `ArgumentError`. Comments keep the other properties of their fonts too (`<b val="0"/>`, outline, shadow, charset, and the tint of a color), are read without the furigana, and take `_x0041_` and control characters as cells do.
 - Load a workbook with comments that Excel saved. Excel gives every comment a `shapeId`, for which `Xlsxrb.load` raised `ArgumentError` since 0.3.0. A `guid` and a `commentPr` of a comment raised too.
+- Read one version of a drawing object that Excel writes in two versions (`mc:AlternateContent`): the new one if it can be read, otherwise the replacement for older versions. Both were read, so the object appeared twice. A chart of a type that Excel 2016 added, such as a waterfall, was read as a chart without a type; its replacement is read now, a text box that says that the chart is not available.
 
 ## [0.3.6] - 2026-12-28
 

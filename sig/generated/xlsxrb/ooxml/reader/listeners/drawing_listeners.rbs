@@ -3,6 +3,23 @@
 module Xlsxrb
   module Ooxml
     class Reader
+      # Passes the events of a drawing on to the listeners of its images, charts, and shapes, and leaves out
+      # the mc:Fallback of an mc:AlternateContent if one of them has read an object from the mc:Choice
+      # before it. The two are versions of one object.
+      class DrawingListener < XmlParser::MultiListener
+        # : (images: DrawingImagesListener, charts: DrawingChartsListener, shapes: DrawingShapesListener) -> void
+        def initialize: (images: DrawingImagesListener, charts: DrawingChartsListener, shapes: DrawingShapesListener) -> void
+
+        # : (String? uri, String local_name, String qname, Hash[String, String] attributes) -> void
+        def start_element: (String? uri, String local_name, String qname, Hash[String, String] attributes) -> void
+
+        # : (String text) -> void
+        def characters: (String text) -> void
+
+        # : (String? uri, String local_name, String qname) -> void
+        def end_element: (String? uri, String local_name, String qname) -> void
+      end
+
       # SAX2 listener for parsing drawing XML to extract image information.
       class DrawingImagesListener
         include REXML::SAX2Listener

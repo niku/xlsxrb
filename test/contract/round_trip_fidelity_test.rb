@@ -866,6 +866,39 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  # Excel writes an object that uses a later feature with one of older versions in an mc:Fallback.
+  def test_one_version_of_an_object_with_alternatives_is_read
+    drawing = "xl/drawings/drawing1.xml"
+    source = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.shape(preset: :rect, text: "new", from_column: 1, from_row: 1)
+        s.shape(preset: :rect, text: "old", from_column: 1, from_row: 9)
+        s.chart(type: :column, series: [{ values: "S!$A$1:$A$2" }])
+        s.row([1])
+        s.row([2])
+      end
+    end
+    parts = sheet_xml(source, drawing)
+    choice, fallback = parts.scan(%r{<xdr:sp>.*?</xdr:sp>}m)
+    chart = parts[%r{<xdr:graphicFrame.*?</xdr:graphicFrame>}m]
+    waterfall = chart.sub(%r{<a:graphicData.*?</a:graphicData>}m, '<a:graphicData uri="http://schemas.microsoft.com/office/drawing/2014/chartex"><cx:chart xmlns:cx="cx" r:id="rId1"/></a:graphicData>')
+    read = lambda do |first, second|
+      alternatives = %(<mc:AlternateContent xmlns:mc="mc"><mc:Choice Requires="a14">#{first}</mc:Choice><mc:Fallback>#{second}</mc:Fallback></mc:AlternateContent>)
+      file = with_sheet_xml(source, drawing) { |xml| xml.sub(fallback, "").sub(choice, alternatives) }
+      streamed = nil
+      Xlsxrb.read(StringIO.new(file)) { |sheet| streamed = [sheet.shapes.map(&:text), sheet.charts.size, sheet.images.size] }
+      sheet = Xlsxrb.load(StringIO.new(file)).sheet(0)
+      assert_equal([sheet.shapes.map(&:text), sheet.charts.size, sheet.images.size], streamed)
+      streamed
+    end
+    assert_equal([["new"], 1, 0], read.call(choice, fallback))
+    assert_equal([["new"], 1, 0], read.call(choice, "<mc:AlternateContent><mc:Fallback>#{fallback}</mc:Fallback></mc:AlternateContent>#{fallback}"))
+    assert_equal([[], 2, 0], read.call(chart, fallback))
+    # Nothing of a waterfall chart can be read, so its replacement is.
+    assert_equal([["old"], 1, 0], read.call(waterfall, fallback))
+    assert_equal([["old"], 1, 0], read.call("", fallback))
+  end
+
   # Excel gives every comment a shapeId.
   def test_a_comment_with_the_attributes_that_excel_writes_is_loaded
     base = Xlsxrb.write do |w|

@@ -4,10 +4,47 @@
 
 require "rexml/parsers/sax2parser"
 require "rexml/sax2listener"
+require_relative "../../xml_parser"
 
 module Xlsxrb
   module Ooxml
     class Reader
+      # Passes the events of a drawing on to the listeners of its images, charts, and shapes, and leaves out
+      # the mc:Fallback of an mc:AlternateContent if one of them has read an object from the mc:Choice
+      # before it. The two are versions of one object.
+      class DrawingListener < XmlParser::MultiListener
+        #: (images: DrawingImagesListener, charts: DrawingChartsListener, shapes: DrawingShapesListener) -> void
+        def initialize(images:, charts:, shapes:)
+          super([images, charts, shapes])
+          @objects = -> { images.images.size + charts.charts.size + shapes.shapes.size }
+          @counts = []
+          @skipped = 0
+        end
+
+        #: (String? uri, String local_name, String qname, Hash[String, String] attributes) -> void
+        def start_element(uri, local_name, qname, attributes)
+          case qname[/[^:]*\z/]
+          when "AlternateContent" then @counts << @objects.call
+          when "Fallback" then @skipped += 1 if @skipped.positive? || (@counts.last && @counts.last < @objects.call)
+          end
+          super if @skipped.zero?
+        end
+
+        #: (String text) -> void
+        def characters(text)
+          super if @skipped.zero?
+        end
+
+        #: (String? uri, String local_name, String qname) -> void
+        def end_element(uri, local_name, qname)
+          super if @skipped.zero?
+          case qname[/[^:]*\z/]
+          when "AlternateContent" then @counts.pop
+          when "Fallback" then @skipped -= 1 if @skipped.positive?
+          end
+        end
+      end
+
       # SAX2 listener for parsing drawing XML to extract image information.
       class DrawingImagesListener
         include REXML::SAX2Listener
@@ -200,6 +237,7 @@ module Xlsxrb
         def initialize
           @charts = []
           @inside_graphic_frame = false
+          @other_graphic = false
           @current_chart = nil
           @anchor_edit_as = nil
           @anchor_size = nil
@@ -233,9 +271,12 @@ module Xlsxrb
               @current_chart[:frame_title] = attributes["title"] if attributes["title"]
               @current_chart[:frame_hidden] = %w[1 true].include?(attributes["hidden"]) if attributes["hidden"]
             end
+          when "graphicData"
+            # The chart types of Excel 2016, such as a waterfall, have a part of another format.
+            @other_graphic = attributes["uri"] && !attributes["uri"].end_with?("/chart")
           when "chart"
             rid = attributes["r:id"] || attributes["id"] || attributes.find { |k, _| k.end_with?(":id") }&.last
-            @current_chart[:rid] = rid if @inside_graphic_frame && @current_chart && rid
+            @current_chart[:rid] = rid if @inside_graphic_frame && @current_chart && rid && !@other_graphic
           when "graphicFrameLocks"
             @current_chart[:frame_no_grp] = true if @inside_graphic_frame && @current_chart && %w[1 true].include?(attributes["noGrp"])
           when "from"

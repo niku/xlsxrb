@@ -2414,11 +2414,19 @@ module Xlsxrb
       drawing_xml = zip_reader.read_entry(drawing_path)
       return empty if drawing_xml.nil? || drawing_xml.empty?
 
-      listeners = []
-      img_listener = (Ooxml::Reader::DrawingImagesListener.new.tap { |l| listeners << l } if need_images)
-      shape_listener = (Ooxml::Reader::DrawingShapesListener.new.tap { |l| listeners << l } if need_shapes)
-      chart_listener = (Ooxml::Reader::DrawingChartsListener.new.tap { |l| listeners << l } if need_charts)
-      Ooxml::XmlParser.parse_listeners(drawing_xml, listeners)
+      # Which version of an object is read depends on the objects of every kind.
+      versions = drawing_xml.include?("AlternateContent")
+      img_listener = Ooxml::Reader::DrawingImagesListener.new if need_images || versions
+      shape_listener = Ooxml::Reader::DrawingShapesListener.new if need_shapes || versions
+      chart_listener = Ooxml::Reader::DrawingChartsListener.new if need_charts || versions
+      if versions
+        Ooxml::XmlParser.parse(drawing_xml, Ooxml::Reader::DrawingListener.new(images: img_listener, charts: chart_listener, shapes: shape_listener))
+      else
+        Ooxml::XmlParser.parse_listeners(drawing_xml, [img_listener, shape_listener, chart_listener].compact)
+      end
+      img_listener = nil unless need_images
+      shape_listener = nil unless need_shapes
+      chart_listener = nil unless need_charts
 
       need_drawing_rels = (img_listener && !img_listener.images.empty?) || (chart_listener && !chart_listener.charts.empty?)
       drawing_rels = need_drawing_rels ? read_relationships(zip_reader, drawing_path)[:targets] : {}
