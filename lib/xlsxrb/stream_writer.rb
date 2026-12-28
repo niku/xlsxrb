@@ -2563,6 +2563,7 @@ module Xlsxrb
       style = DslHelpers.column_style(column_style, style, "column")
       DslHelpers.check_style_value(:column_style, style, "column") unless style.nil?
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
+      DslHelpers.warn_unwritten_value("column custom_width: true is not written without width:") if custom_width && width.nil?
       raise ArgumentError, "Column width #{width} must be between 0 and 255 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 255)
 
       sheet if @current_sheet.nil?

@@ -34,6 +34,7 @@
 - An unknown option in the Hash of `style_info:` of a `table` warns, and will be rejected in version 0.4.0. A stream left it out without a word, and `Xlsxrb.build` raised `ArgumentError` for it when the workbook was built.
 - `sheet_view` warns for a `workbook_view_id:` other than 0 and for a `zoom_scale_normal:`, `zoom_scale_page_layout_view:`, or `zoom_scale_sheet_layout_view:` of 1 to 9, which are not written. They will raise `ArgumentError` in version 0.4.0.
 - `table` and `protected_range` warn when the keyword `ref:` or `sqref:` gives another range than the first argument. It will raise `ArgumentError` in version 0.4.0.
+- `column` warns for `custom_width: true` without `width:`, which is not written. It will raise `ArgumentError` in version 0.4.0.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.

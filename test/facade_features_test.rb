@@ -5273,6 +5273,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "column warns for a custom width without a width" do
+    message = "column custom_width: true is not written without width:. It will raise ArgumentError in version 0.4.0."
+    { { custom_width: true } => [message], { custom_width: true, width: 12 } => [], { width: 12 } => [] }.each do |options, expected|
+      definition = ->(w) { w.sheet("S") { |s| s.column(0, **options) } }
+      assert_equal([expected, expected], [option_warnings { Xlsxrb.build(&definition) }, option_warnings { Xlsxrb.write(&definition) }])
+    end
+  end
+
   test "a range among the attributes of a value object stays one in to_h" do
     assert_equal({ manager: 1..2 }, Xlsxrb::Elements::AppProperties.new(manager: 1..2).to_h)
     assert_equal({ titles_of_parts: [1..2, { a: 1 }] }, Xlsxrb::Elements::AppProperties.new(titles_of_parts: [1..2, Struct.new(:a).new(1)]).to_h)
