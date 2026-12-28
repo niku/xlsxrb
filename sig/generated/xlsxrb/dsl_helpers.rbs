@@ -3551,6 +3551,13 @@ module Xlsxrb
     # : (untyped part) -> untyped
     def self.symbol_format_keys: (untyped part) -> untyped
 
+    # Returns the options of a rule with the font and the fill of its keywords put into dxf:, which a
+    # rule has one of. A number of a format of the workbook takes none of them.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.with_one_format: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+
     # Returns what is wrong with the format of a conditional format, such as an option that a font
     # does not have, or nil.
     #

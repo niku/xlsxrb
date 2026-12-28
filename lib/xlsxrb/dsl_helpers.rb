@@ -6569,6 +6569,35 @@ module Xlsxrb
       end
     end
 
+    # Returns the options of a rule with the font and the fill of its keywords put into dxf:, which a
+    # rule has one of. A number of a format of the workbook takes none of them.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.with_one_format(opts)
+      return opts unless opts[:dxf] || opts[:dxf_id]
+
+      opts = opts.dup
+      flat = extract_dxf_from_rule!(opts)
+      if opts[:dxf_id]
+        given = [*flat&.keys, *(:dxf if opts[:dxf])]
+        warn_unwritten_value("#{given.map { |part| "#{part}:" }.join(" and ")} of a conditional format is not written next to differential_format_id:, which is the whole format") if given.any?
+        return opts.except(:dxf)
+      end
+      return opts if flat.nil?
+
+      held = dxf_keywords(opts[:dxf].to_h.compact)
+      dxf_keywords(flat).each do |part, value|
+        value = value.compact
+        before = normalize_colors(held[part].to_h.compact, %i[color fg_color bg_color])
+        value = { **before, **value } if part == :font
+        lost = before.any? { |key, old| value[key] != old }
+        warn_unwritten_value("#{part}: of a conditional format replaces that of dxf:; give one of them") if lost
+        held[part] = value
+      end
+      opts.merge(dxf: held)
+    end
+
     # Returns what is wrong with the format of a conditional format, such as an option that a font
     # does not have, or nil.
     #
@@ -6748,6 +6777,7 @@ module Xlsxrb
       }
       opts.update(visual.reject { |_, value| [nil, {}].include?(value) })
 
+      opts = with_one_format(opts)
       rules = sqrefs.map { |ref| { **opts, **rule_formula(opts, ref), sqref: ref } }
       warn_incomplete_rule("conditional format on #{sqrefs[0]}", missing_in_conditional_format(rules[0]))
       rules

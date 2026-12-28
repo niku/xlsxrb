@@ -4120,7 +4120,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("Rules") do |s|
         s.row([1])
         without_warnings { s.conditional_format("A1:A5", type: :expression, formulas: "A1>0", dxf: { font: { bold: true } }, italic: true, fill_color: "FFFF00") }
-        s.conditional_format("B1:B5", type: :expression, formulas: "B1>0", differential_format_id: 0, bold: true, font: { italic: true }, fill: { foreground_color: "FFFF00" })
+        without_warnings { s.conditional_format("B1:B5", type: :expression, formulas: "B1>0", differential_format_id: 0, bold: true, font: { italic: true }, fill: { foreground_color: "FFFF00" }) }
       end
     end
     built = nil
@@ -4129,7 +4129,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     # Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do.
     assert_equal("", warnings) unless defined?(RBS::Test)
-    assert_equal([{ font: { bold: true } }], built.styles.differential_formats.map(&:to_h))
+    yellow = { rgb: "FFFFFF00" }
+    assert_equal([{ font: { bold: true, italic: true }, fill: { pattern_type: :solid, fg_color: yellow, bg_color: yellow } }], built.styles.differential_formats.map(&:to_h))
     assert_equal(
       [
         { sqref: "A1:A5", type: :expression, dxf_id: 0, priority: 1, formulas: ["A1>0"] },
@@ -9308,6 +9309,28 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       capture_warnings { files = [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)] }
       files.each { |bytes| assert_include(zip_entry(bytes, "xl/styles.xml"), %(<dxf><numFmt numFmtId="#{number}" formatCode="0.0%"/></dxf>), format.inspect) }
     end
+  end
+
+  test "the font and the fill of a rule are written with the other parts of its format" do
+    styles = lambda do |**options|
+      define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :cell_is, operator: :equal, formulas: 1, **options) } }
+      [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].map { |bytes| zip_entry(bytes, "xl/styles.xml")[%r{<dxfs.*</dxfs>}m] }
+    end
+    border = { border: { top: :thin } }
+    [{ bold: true, fill_color: "FF0000", dxf: border }, { font: { bold: true }, fill: { pattern_type: :solid, foreground_color: "FF0000" }, dxf: Xlsxrb::Elements::DifferentialFormat.new(border: { top: { style: "thin" } }) }].each do |options|
+      warnings = capture_warnings do
+        styles.call(**options).each { |xml| assert_match(%r{<font><b/></font><fill>.*FFFF0000.*</fill><border><top style="thin"/></border>}m, xml) }
+      end
+      assert_equal("", warnings)
+    end
+    styles.call(font: { italic: true }, dxf: { font: { bold: true }, **border }).each { |xml| assert_include(xml, "<font><b/><i/></font><border>") }
+    fill = { pattern_type: :solid, foreground_color: "FF0000" }
+    warnings = capture_warnings { styles.call(font: { italic: true, bold: nil }, fill: fill, dxf: { font: { bold: true }, fill: fill, **border }).each { |xml| assert_include(xml, "<font><b/><i/></font><fill>") } }
+    assert_equal("", warnings)
+    warnings = capture_warnings { styles.call(font: { color: "0000FF" }, dxf: { font: { color: "FF0000" }, **border }).each { |xml| assert_include(xml, "FF0000FF") } }
+    assert_equal(2, warnings.scan("font: of a conditional format replaces that of dxf:; give one of them").size)
+    warnings = capture_warnings { styles.call(bold: true, dxf: border, differential_format_id: 0) }
+    assert_equal(2, warnings.scan("font: and dxf: of a conditional format is not written next to differential_format_id:").size)
   end
 
   test "the rows of a sheet are found when its attributes hold the names of elements" do

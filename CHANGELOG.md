@@ -330,6 +330,7 @@
 - `sheet` without a name takes the next number that is free. It raised `ArgumentError` for "Sheet2" when a sheet had the name already.
 - A table without a `name:` gets a name that no other table and no defined name has. It got `Table2` next to one given that name, and Excel does not open such a file.
 - A stream writes the number of a `number_format:` in `dxf:` of a `conditional_format`. It wrote an empty one, with which Excel does not open the file. The number can be left out in both `Xlsxrb.build` and a stream.
+- `font:`, `fill:`, `bold:`, and the other keywords for the look of a `conditional_format` are written together with `dxf:`, which takes a border and the other parts. They were left out in silence next to it. Next to `differential_format_id:`, which names a whole format, they and `dxf:` warn, and will raise `ArgumentError` in 0.4.0.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
