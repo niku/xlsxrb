@@ -525,7 +525,7 @@
     "Xlsxrb.array_formula": {
       "kind": "method",
       "signatures": [
-        "(String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
+        "(String expression, ?ref: (String | Symbol)?, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -595,7 +595,7 @@
     "Xlsxrb.formula": {
       "kind": "method",
       "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula"
+        "(String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: Symbol?, ?ref: (String | Symbol)?, ?shared_index: Integer?) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -672,7 +672,7 @@
     "Xlsxrb.shared_formula": {
       "kind": "method",
       "signatures": [
-        "(?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil) -> Elements::Formula"
+        "(?String? expression, ?shared_index: Integer?, ?ref: (String | Symbol)?, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -1515,7 +1515,7 @@
     "Xlsxrb::ConditionalFormatBuilder#initialize": {
       "kind": "method",
       "signatures": [
-        "(?String? sqref, **untyped opts) -> void"
+        "(?(String | Symbol)? sqref, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -1627,7 +1627,7 @@
     "Xlsxrb::ConditionalFormatBuilder#sqref=": {
       "kind": "method",
       "signatures": [
-        "(String val) -> String"
+        "(String | Symbol val) -> (String | Symbol)"
       ],
       "deprecated": false
     },
@@ -1872,7 +1872,7 @@
     "Xlsxrb::DataValidationBuilder#initialize": {
       "kind": "method",
       "signatures": [
-        "(?String? sqref, **untyped opts) -> void"
+        "(?(String | Symbol)? sqref, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -1984,7 +1984,7 @@
     "Xlsxrb::DataValidationBuilder#sqref=": {
       "kind": "method",
       "signatures": [
-        "(String val) -> String"
+        "(String | Symbol val) -> (String | Symbol)"
       ],
       "deprecated": false
     },
@@ -11326,7 +11326,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#auto_filter=": {
       "kind": "method",
       "signatures": [
-        "(String? range) -> String?"
+        "((String | Symbol)? range) -> String?"
       ],
       "deprecated": false
     },
@@ -11347,7 +11347,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#cell_watch": {
       "kind": "method",
       "signatures": [
-        "(String ref) -> void"
+        "(String | Symbol ref) -> void"
       ],
       "deprecated": false
     },
@@ -11410,7 +11410,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#comment": {
       "kind": "method",
       "signatures": [
-        "(String cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
+        "(String | Symbol cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
       ],
       "deprecated": false
     },
@@ -11424,7 +11424,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#conditional_format": {
       "kind": "method",
       "signatures": [
-        "(?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void"
+        "(?(String | Symbol)? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -11438,7 +11438,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#data_validation": {
       "kind": "method",
       "signatures": [
-        "(?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void"
+        "(?(String | Symbol)? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -11488,7 +11488,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::FreezePane?",
-        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void"
+        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void"
       ],
       "deprecated": false
     },
@@ -11538,7 +11538,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#hyperlink": {
       "kind": "method",
       "signatures": [
-        "(String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
+        "(String | Symbol cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
       ],
       "deprecated": false
     },
@@ -11559,7 +11559,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#ignored_error": {
       "kind": "method",
       "signatures": [
-        "(String sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
+        "(String | Symbol sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
       ],
       "deprecated": false
     },
@@ -11580,7 +11580,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#merge": {
       "kind": "method",
       "signatures": [
-        "(String range) -> void"
+        "(String | Symbol range) -> void"
       ],
       "deprecated": false
     },
@@ -11660,7 +11660,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#pivot_table": {
       "kind": "method",
       "signatures": [
-        "(String source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: String?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void"
+        "(String | Symbol source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -11681,7 +11681,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#print_area=": {
       "kind": "method",
       "signatures": [
-        "(String? range) -> String?"
+        "((String | Symbol)? range) -> String?"
       ],
       "deprecated": false
     },
@@ -11718,7 +11718,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#protected_range": {
       "kind": "method",
       "signatures": [
-        "(String name, String sqref, ?password: String?, **untyped opts) -> void"
+        "(String name, String | Symbol sqref, ?password: String?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -11754,7 +11754,7 @@
       "kind": "method",
       "signatures": [
         "() -> (Elements::Selection | Array[Elements::Selection])?",
-        "(?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void"
+        "(?(String | Symbol)? active_cell, ?sqref: (String | Symbol)?, ?pane: Symbol?) -> void"
       ],
       "deprecated": false
     },
@@ -11880,7 +11880,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::SortState?",
-        "(?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, **untyped opts) -> void"
+        "(?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -11909,7 +11909,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::SplitPane?",
-        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void"
+        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void"
       ],
       "deprecated": false
     },
@@ -11958,7 +11958,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#table": {
       "kind": "method",
       "signatures": [
-        "(?String? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void"
+        "(?(String | Symbol)? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -11972,7 +11972,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#threaded_comment": {
       "kind": "method",
       "signatures": [
-        "(String cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+        "(String | Symbol cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
       ],
       "deprecated": false
     },
@@ -12665,7 +12665,7 @@
     "Xlsxrb::TableBuilder#initialize": {
       "kind": "method",
       "signatures": [
-        "(?String? ref, ?columns: Array[untyped]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void"
+        "(?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -12693,7 +12693,7 @@
     "Xlsxrb::TableBuilder#ref=": {
       "kind": "method",
       "signatures": [
-        "(String val) -> String"
+        "(String | Symbol val) -> (String | Symbol)"
       ],
       "deprecated": false
     },
@@ -13070,7 +13070,7 @@
     "Xlsxrb::WorksheetBuilder#auto_filter=": {
       "kind": "method",
       "signatures": [
-        "(String? range) -> String?"
+        "((String | Symbol)? range) -> String?"
       ],
       "deprecated": false
     },
@@ -13091,7 +13091,7 @@
     "Xlsxrb::WorksheetBuilder#cell_watch": {
       "kind": "method",
       "signatures": [
-        "(String ref) -> void"
+        "(String | Symbol ref) -> void"
       ],
       "deprecated": false
     },
@@ -13154,7 +13154,7 @@
     "Xlsxrb::WorksheetBuilder#comment": {
       "kind": "method",
       "signatures": [
-        "(String cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
+        "(String | Symbol cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void"
       ],
       "deprecated": false
     },
@@ -13168,7 +13168,7 @@
     "Xlsxrb::WorksheetBuilder#conditional_format": {
       "kind": "method",
       "signatures": [
-        "(?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void"
+        "(?(String | Symbol)? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -13182,7 +13182,7 @@
     "Xlsxrb::WorksheetBuilder#data_validation": {
       "kind": "method",
       "signatures": [
-        "(?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void"
+        "(?(String | Symbol)? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -13232,7 +13232,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::FreezePane?",
-        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void"
+        "(?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void"
       ],
       "deprecated": false
     },
@@ -13282,7 +13282,7 @@
     "Xlsxrb::WorksheetBuilder#hyperlink": {
       "kind": "method",
       "signatures": [
-        "(String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
+        "(String | Symbol cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void"
       ],
       "deprecated": false
     },
@@ -13303,7 +13303,7 @@
     "Xlsxrb::WorksheetBuilder#ignored_error": {
       "kind": "method",
       "signatures": [
-        "(String sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
+        "(String | Symbol sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
       ],
       "deprecated": false
     },
@@ -13324,7 +13324,7 @@
     "Xlsxrb::WorksheetBuilder#merge": {
       "kind": "method",
       "signatures": [
-        "(String range) -> void"
+        "(String | Symbol range) -> void"
       ],
       "deprecated": false
     },
@@ -13404,7 +13404,7 @@
     "Xlsxrb::WorksheetBuilder#pivot_table": {
       "kind": "method",
       "signatures": [
-        "(String source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: String?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void"
+        "(String | Symbol source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -13425,7 +13425,7 @@
     "Xlsxrb::WorksheetBuilder#print_area=": {
       "kind": "method",
       "signatures": [
-        "(String? range) -> String?"
+        "((String | Symbol)? range) -> String?"
       ],
       "deprecated": false
     },
@@ -13462,7 +13462,7 @@
     "Xlsxrb::WorksheetBuilder#protected_range": {
       "kind": "method",
       "signatures": [
-        "(String name, String sqref, ?password: String?, **untyped opts) -> void"
+        "(String name, String | Symbol sqref, ?password: String?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -13498,7 +13498,7 @@
       "kind": "method",
       "signatures": [
         "() -> (Elements::Selection | Array[Elements::Selection])?",
-        "(?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void"
+        "(?(String | Symbol)? active_cell, ?sqref: (String | Symbol)?, ?pane: Symbol?) -> void"
       ],
       "deprecated": false
     },
@@ -13624,7 +13624,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::SortState?",
-        "(?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void"
+        "(?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -13653,7 +13653,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::SplitPane?",
-        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void"
+        "(?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void"
       ],
       "deprecated": false
     },
@@ -13702,7 +13702,7 @@
     "Xlsxrb::WorksheetBuilder#table": {
       "kind": "method",
       "signatures": [
-        "(?String? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void"
+        "(?(String | Symbol)? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -13716,7 +13716,7 @@
     "Xlsxrb::WorksheetBuilder#threaded_comment": {
       "kind": "method",
       "signatures": [
-        "(String cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+        "(String | Symbol cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
       ],
       "deprecated": false
     },

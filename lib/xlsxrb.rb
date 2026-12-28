@@ -310,10 +310,11 @@ module Xlsxrb
   # @return [Elements::Formula]
   # @raise [ArgumentError] If +expression+ is not a String, or is empty in a formula that is not shared.
   # @api public
-  #: (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+  #: (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: Symbol?, ?ref: (String | Symbol)?, ?shared_index: Integer?) -> Elements::Formula
   def self.formula(expression, cached_value: nil, type: nil, ref: nil, shared_index: nil)
     normalized_type = Elements::Enums.normalize_input!(:formula_type, type, name: :type) || (shared_index ? :shared : nil)
     expression = check_formula_expression!(expression, "formula", allow_empty: normalized_type == :shared)
+    ref = DslHelpers.canonical_range(ref) || ref
     Elements::Formula.new(
       expression: expression,
       cached_value: cached_value,
@@ -338,12 +339,12 @@ module Xlsxrb
   # @param cached_value [Object, nil] Optional precomputed value.
   # @return [Elements::Formula]
   # @api public
-  #: (?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil)) -> Elements::Formula
+  #: (?String? expression, ?shared_index: Integer?, ?ref: (String | Symbol)?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil)) -> Elements::Formula
   def self.shared_formula(expression = nil, shared_index: nil, ref: nil, cached_value: nil)
     raise ArgumentError, "shared_index is required for shared formula" if shared_index.nil?
 
     expression = check_formula_expression!(expression, "shared_formula", allow_empty: true) unless expression.nil?
-    DslHelpers.validate_cell_range!(ref, context: "shared_formula") unless ref.nil?
+    ref = DslHelpers.range_ref!(ref, context: "shared_formula") unless ref.nil?
     Elements::Formula.new(
       expression: expression || "",
       cached_value: cached_value,
@@ -367,10 +368,10 @@ module Xlsxrb
   # @param cached_value [Object, nil] Optional precomputed value.
   # @return [Elements::Formula]
   # @api public
-  #: (String expression, ?ref: String?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
+  #: (String expression, ?ref: (String | Symbol)?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
   def self.array_formula(expression, ref: nil, cached_value: nil, **attrs)
     expression = check_formula_expression!(expression, "array_formula", allow_empty: false)
-    DslHelpers.validate_cell_range!(ref, context: "array_formula") unless ref.nil?
+    ref = DslHelpers.range_ref!(ref, context: "array_formula") unless ref.nil?
     Elements::Formula.new(
       expression: expression,
       cached_value: cached_value,

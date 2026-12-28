@@ -10,6 +10,7 @@ class DslHelpersTest < Test::Unit::TestCase
   test "normalize_merge_range with string range" do
     assert_equal("A1:C3", Xlsxrb::DslHelpers.normalize_merge_range("A1:C3"))
     assert_equal("A1", Xlsxrb::DslHelpers.normalize_merge_range("A1"))
+    ["$a$1:$c$3", :"A1:C3"].each { |range| assert_equal("A1:C3", Xlsxrb::DslHelpers.normalize_merge_range(range, strict_excel_mode: false)) }
 
     # Invalid range in strict mode
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_merge_range("invalid_range") }
@@ -1396,13 +1397,13 @@ class DslHelpersTest < Test::Unit::TestCase
     }.each { |given, expected| assert_equal(expected, without_warnings { cf.call(**given) }, given.inspect) }
   end
 
-  test "hyperlinks_by_ref returns the links by the uppercase reference of their cell, the last one of a cell" do
+  test "hyperlinks_by_ref returns the links by the reference of their cell, the last one of a cell" do
     link = Xlsxrb::Elements::Hyperlink
     links = [
-      { cell: "a1", url: "https://example.com", display: "d", tooltip: "t", location: "S!A1" },
-      { cell: :b2, location: "S!B2" },
+      { cell: "A1", url: "https://example.com", display: "d", tooltip: "t", location: "S!A1" },
+      { cell: "B2", location: "S!B2" },
       { cell: "A1", url: "https://example.org" },
-      { cell: "c3:d4", url: "https://example.net", other: 1 }
+      { cell: "C3:D4", url: "https://example.net", other: 1 }
     ]
     by_ref = Xlsxrb::DslHelpers.hyperlinks_by_ref(links)
     assert_equal(
@@ -1683,12 +1684,14 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     [["u", nil], [nil, "l"], %w[u l]].each { |url, location| assert_nil(helpers.validate_hyperlink_target!(url, location)) }
 
-    ["A1", "Data!A1:B2", "'It''s!'!$A$1:$B$2", text.new("Data!A1")].each { |ref| assert_same(ref, helpers.validate_pivot_source_ref!(ref)) }
-    [nil, 1, "!A1", "Data!", "!"].each do |ref|
-      assert_raise(ArgumentError.new("Invalid pivot_table source_ref: #{ref.inspect}")) { helpers.validate_pivot_source_ref!(ref) }
+    { "A1" => "A1", :"Data!A1:B2" => "Data!A1:B2", "'It''s!'!$a$1:$B$2" => "'It''s!'!A1:B2", text.new("Data!A1") => "Data!A1" }.each do |ref, held|
+      assert_equal(held, helpers.pivot_source_ref!(ref))
     end
-    { "zz!!zz" => "zz", "Data!$A" => "A", "$A" => "A" }.each do |ref, range|
-      assert_raise(ArgumentError.new("Invalid pivot_table source_ref range: #{range.inspect}")) { helpers.validate_pivot_source_ref!(ref) }
+    [nil, 1, "!A1", "Data!", "!"].each do |ref|
+      assert_raise(ArgumentError.new("Invalid pivot_table source_ref: #{ref.inspect}")) { helpers.pivot_source_ref!(ref) }
+    end
+    { "zz!!zz" => "zz", "Data!$A" => "$A", "$A" => "$A" }.each do |ref, range|
+      assert_raise(ArgumentError.new("Invalid pivot_table source_ref range: #{range.inspect}")) { helpers.pivot_source_ref!(ref) }
     end
 
     [nil, "A1", { ref: "zz" }].each { |entries| assert_nothing_raised { helpers.validate_sort_state_refs!(nil, entries) } }
@@ -1701,18 +1704,68 @@ class DslHelpersTest < Test::Unit::TestCase
     [{ sqref: "" }, record.new(nil, "")].each do |entry|
       assert_raise(ArgumentError.new('Invalid sparkline_group sqref: ""')) { helpers.validate_sparkline_refs!([{}, entry]) }
     end
-    assert_nothing_raised { helpers.validate_selection_refs!(nil, nil) }
-    helpers.validate_selection_refs!("A1", "A1 B2")
-    assert_raise(ArgumentError.new('Invalid selection active_cell cell reference: "zz"')) { helpers.validate_selection_refs!("zz", nil) }
-    assert_raise(ArgumentError.new('Invalid selection sqref: ""')) { helpers.validate_selection_refs!(nil, "") }
+  end
+
+  test "cell_ref!, range_ref!, sqref!, and print_area! return a reference as a file holds it" do
+    helpers = Xlsxrb::DslHelpers
+    ["B2", "b2", "$B$2", "$b2", "B$2", :B2, :b2].each do |ref|
+      assert_equal(["B2"] * 4, [helpers.cell_ref!(ref, context: "x"), helpers.range_ref!(ref, context: "x"), helpers.sqref!(ref, context: "x"), helpers.print_area!(ref)])
+    end
+    assert_equal(%w[A1 XFD1048576], ["$a$1", "xfd1048576"].map { |ref| helpers.cell_ref!(ref, context: "x") })
+    ["A1:C3", "a1:c3", "$A$1:$C$3", :"A1:C3"].each do |ref|
+      assert_equal(["A1:C3"] * 3, [helpers.range_ref!(ref, context: "x"), helpers.sqref!(ref, context: "x"), helpers.print_area!(ref)])
+    end
+    assert_equal(["C3:A1", "A1:A1"], ["c3:a1", "A1:$A$1"].map { |ref| helpers.range_ref!(ref, context: "x") })
+    assert_equal("A1:B2 D4", helpers.sqref!("  $A$1:b2\n d4 ", context: "x"))
+    assert_equal("A1:B2,D4", helpers.print_area!(" $A$1:b2 , d4 "))
+
+    [nil, 5, "", " A1", "A0", "XFE1", "A1048577", "A1:B2", "A", "1", "$A$", "S!A1", "A1 B2"].each do |ref|
+      assert_raise(ArgumentError.new("Invalid x cell reference: #{ref.inspect}")) { helpers.cell_ref!(ref, context: "x") }
+    end
+    [nil, 5, "", " A1", "A1:", ":A1", "A1:B2:C3", "A1:XFE1", "XFE1:A1", ["A1"]].each do |ref|
+      assert_raise(ArgumentError.new("Invalid x range: #{ref.inspect}")) { helpers.range_ref!(ref, context: "x") }
+    end
+    [nil, 5, "", " "].each { |ref| assert_raise(ArgumentError.new("Invalid x sqref: #{ref.inspect}")) { helpers.sqref!(ref, context: "x") } }
+    assert_raise(ArgumentError.new('Invalid x range: "zz"')) { helpers.sqref!("A1 zz", context: "x") }
+    [nil, 5, ""].each { |ref| assert_raise(ArgumentError.new("Invalid print_area range: #{ref.inspect}")) { helpers.print_area!(ref) } }
+    ["A1,", ",A1", "A1,,B2"].each { |ref| assert_raise(ArgumentError.new('Invalid print_area range: ""')) { helpers.print_area!(ref) } }
+  end
+
+  test "selection_refs, sparkline_entries, and with_references read the references of an entry" do
+    helpers = Xlsxrb::DslHelpers
+    assert_equal([nil, nil], helpers.selection_refs(nil, nil))
+    { ["$b$2", nil] => %w[B2 B2], ["b2:c3", nil] => %w[B2 B2:C3], ["b12 c3:d4", nil] => ["B12", "B12 C3:D4"], [:B2, "a1:c3"] => %w[B2 A1:C3], [nil, "a1"] => [nil, "A1"] }.each do |given, held|
+      assert_equal(held, helpers.selection_refs(*given))
+    end
+    assert_raise(ArgumentError.new('Invalid selection active_cell cell reference: "A1:B2"')) { helpers.selection_refs("A1:B2", "A1") }
+    assert_raise(ArgumentError.new('Invalid selection range: "zz"')) { helpers.selection_refs("zz", nil) }
+    assert_raise(ArgumentError.new('Invalid selection sqref: ""')) { helpers.selection_refs(nil, "") }
+    { { active_cell: "a1", sqref: "$a$1:b2" } => { active_cell: "A1", sqref: "A1:B2" }, { sqref: :b2 } => { sqref: "B2" }, { active_cell: :b2 } => { active_cell: "B2" } }.each do |given, held|
+      assert_equal(held, helpers.selection_attributes(given))
+    end
+
+    sparkline = Xlsxrb::Elements::Sparkline
+    entries = [{ sqref: "$a$1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "b2", formula: "f"), sparkline.new(formula: "f"), "$c$3", :d4, "zz", { location_ref: "e5" }, { location_ref: "zz" }, 5]
+    assert_equal([{ sqref: "A1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "B2", formula: "f"), sparkline.new(formula: "f"), "C3", "D4", "zz", { location_ref: "E5" }, { location_ref: "zz" }, 5],
+                 helpers.sparkline_entries(entries))
+    assert_equal("$a$1", entries.first[:sqref])
+    [nil, "A1", { sqref: "zz" }].each { |value| assert_same(value, helpers.sparkline_entries(value)) }
+    assert_raise(ArgumentError.new('Invalid sparkline_group range: "zz"')) { helpers.sparkline_entries([{ sqref: "zz" }]) }
+
+    assert_equal({ ref: "A1:B2", sort_conditions: [{ ref: "A1:A2", descending: true }] },
+                 helpers.sort_state_options({ ref: "$a$1:$b$2", sort_conditions: [{ ref: :"a1:a2", descending: true }] }))
+    assert_raise(ArgumentError.new('Invalid sort_state range: "zz"')) { helpers.sort_state_options({ ref: "zz" }) }
+    assert_raise(ArgumentError.new('Invalid sort_state condition range: "zz"')) { helpers.sort_state_options({ conditions: [{ ref: "zz" }] }) }
   end
 
   test "normalize_merge_range names the range it rejects" do
     helpers = Xlsxrb::DslHelpers
-    ["A1:B2:C3", "B2:A1", "XFE1", "ABCD1", "A1:ABCD1", "-A1", "1A", "A1\n", "$A$1", "A1:", ""].each do |range|
+    ["A1:B2:C3", "B2:A1", "XFE1", "ABCD1", "A1:ABCD1", "-A1", "1A", "A1\n", "$A$", "A1:", ""].each do |range|
       assert_raise(ArgumentError.new("Invalid merge range format: '#{range}'. Expected format like 'A1:B2'.")) { helpers.normalize_merge_range(range) }
     end
-    ["a1:b2", "A1:XFD1048576", "ab12"].each { |range| assert_equal(range, helpers.normalize_merge_range(range)) }
+    { "a1:b2" => "A1:B2", "A1:XFD1048576" => "A1:XFD1048576", "ab12" => "AB12", "$A$1" => "A1" }.each do |range, held|
+      assert_equal(held, helpers.normalize_merge_range(range))
+    end
   end
 
   test "table and defined names must be words that are not cell references" do
@@ -2206,14 +2259,16 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([0, 0, 1, 1], helpers.parse_merge_bounds(Class.new(String).new("A1:B2")))
   end
 
-  test "validate_pivot_source_ref! accepts a range with or without a sheet" do
+  test "pivot_source_ref! takes a range with or without a sheet" do
     helpers = Xlsxrb::DslHelpers
-    ["A1:B2", "$A$1:$B$2", "S!A1", "'It''s!'!$A$1:$B$2"].each { |ref| assert_same(ref, helpers.validate_pivot_source_ref!(ref)) }
-    { "!A1" => '"!A1"', "S!" => '"S!"', "!" => '"!"', nil => "nil", 5 => "5" }.each do |ref, shown|
-      assert_raise(ArgumentError.new("Invalid pivot_table source_ref: #{shown}")) { helpers.validate_pivot_source_ref!(ref) }
+    { "A1:B2" => "A1:B2", "$A$1:$B$2" => "A1:B2", "S!a1" => "S!A1", "'It''s!'!$A$1:$B$2" => "'It''s!'!A1:B2" }.each do |ref, held|
+      assert_equal(held, helpers.pivot_source_ref!(ref))
     end
-    { "" => "", "S!$A$0" => "A0", "A1:" => "A1:" }.each do |ref, shown|
-      assert_raise(ArgumentError.new("Invalid pivot_table source_ref range: #{shown.inspect}")) { helpers.validate_pivot_source_ref!(ref) }
+    { "!A1" => '"!A1"', "S!" => '"S!"', "!" => '"!"', nil => "nil", 5 => "5" }.each do |ref, shown|
+      assert_raise(ArgumentError.new("Invalid pivot_table source_ref: #{shown}")) { helpers.pivot_source_ref!(ref) }
+    end
+    { "" => "", "S!$A$0" => "$A$0", "A1:" => "A1:" }.each do |ref, shown|
+      assert_raise(ArgumentError.new("Invalid pivot_table source_ref range: #{shown.inspect}")) { helpers.pivot_source_ref!(ref) }
     end
   end
 
@@ -3174,7 +3229,7 @@ class DslHelpersTest < Test::Unit::TestCase
     # print_area
     assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.print_area = "zz!" } } }
     assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.print_area = "zz!" } } }
-    assert_equal("A1:B2, $D$1:$E$5", Xlsxrb.build { |w| w.sheet("S") { |s| s.print_area = "A1:B2, $D$1:$E$5" } }.sheet("S").print_area)
+    assert_equal("A1:B2,D1:E5", Xlsxrb.build { |w| w.sheet("S") { |s| s.print_area = "A1:B2, $D$1:$E$5" } }.sheet("S").print_area)
 
     # selection & freeze_pane
     assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.selection("zz!") } } }

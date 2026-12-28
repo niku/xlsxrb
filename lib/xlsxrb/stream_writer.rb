@@ -537,10 +537,10 @@ module Xlsxrb
       # @example Merge with cell reference string
       #   s.merge("A1:C1")
       #
-      # @param range [String] The cell range (e.g. "A1:B2").
+      # @param range [String, Symbol] The cell range (e.g. "A1:B2").
       # @return [void]
       # @api public
-      #: (String range) -> void
+      #: (String | Symbol range) -> void
       def merge(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -760,14 +760,14 @@ module Xlsxrb
       # @example Keyword location
       #   s.hyperlink("A1", location: "https://example.com", tooltip: "Go to Example")
       #
-      # @param cell [String] The cell reference (e.g. "A1").
+      # @param cell [String, Symbol] The cell reference (e.g. "A1").
       # @param url [String, nil] The target URL or URI.
       # @param display [String, nil] Display text for the link.
       # @param tooltip [String, nil] Tooltip text when hovering.
       # @param location [String, nil] Destination location / URL (keyword alternative).
       # @return [void]
       # @api public
-      #: (String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+      #: (String | Symbol cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
       def hyperlink(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -787,10 +787,10 @@ module Xlsxrb
 
       # Sets the auto-filter range on the active sheet.
       #
-      # @param range [String, nil] The cell range (e.g. "A1:D10").
+      # @param range [String, Symbol, nil] The cell range (e.g. "A1:D10").
       # @return [String, nil]
       # @api public
-      #: (String? range) -> String?
+      #: ((String | Symbol)? range) -> String?
       def auto_filter=(range)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -818,13 +818,13 @@ module Xlsxrb
       # When called with no arguments, returns the {Elements::SortState} value object.
       # When called with arguments, updates sort state and returns nil.
       #
-      # @param ref [String, nil] The range to sort.
+      # @param ref [String, Symbol, nil] The range to sort.
       # @param sort_conditions [Array<Hash>, nil] Sort conditions array.
       # @param opts [Hash] Additional sort options.
       # @return [Elements::SortState, nil, void]
       # @api public
       #: () -> Elements::SortState?
-      #: (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, **untyped opts) -> void
+      #: (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, **untyped opts) -> void
       def sort_state(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -854,13 +854,13 @@ module Xlsxrb
       #     dv.formula1 = '"High,Medium,Low"'
       #   end
       #
-      # @param range [String, nil] The cell range (e.g. "B2:B10").
+      # @param range [String, Symbol, nil] The cell range (e.g. "B2:B10").
       # @param type [Symbol, nil] Validation type (:list, :whole, :decimal, :date, :time, :text_length, :custom).
       # @param opts [Hash] Validation options.
       # @yield [data_validation_builder] Optional configuration block.
       # @return [void]
       # @api public
-      #: (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void
+      #: (?(String | Symbol)? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void
       def data_validation(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -876,7 +876,7 @@ module Xlsxrb
       #   s.conditional_format("B2:B20", type: :cell_is, operator: :equal, formulas: "0",
       #                        font: { bold: false, color: { auto: true } }, fill: { pattern: :none, background_color: "FFFF00" })
       #
-      # @param sqref [String, nil] The cell range (e.g. "A1:A10").
+      # @param sqref [String, Symbol, nil] The cell range (e.g. "A1:A10").
       # @param type [Symbol, nil] Rule type (:cell_is, :color_scale, :data_bar, :expression).
       # @param opts [Hash] Rule options.
       # @option opts [String, Numeric, Array<String, Numeric>] :formulas The formulas or operands of the rule; one needs no Array.
@@ -891,7 +891,7 @@ module Xlsxrb
       # @yield [conditional_format_builder] Optional block for configuration.
       # @return [void]
       # @api public
-      #: (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void
+      #: (?(String | Symbol)? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void
       def conditional_format(sqref = nil, **opts, &)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -909,7 +909,7 @@ module Xlsxrb
       #     t.style_info = "TableStyleMedium9"
       #   end
       #
-      # @param ref [String, nil] The cell range for the table (e.g. "A1:D10").
+      # @param ref [String, Symbol, nil] The cell range for the table (e.g. "A1:D10").
       # @param columns [Array<String>, Array<Hash>, nil] Column names or definitions.
       # @param name [String, nil] Table name.
       # @param display_name [String, nil] Display name.
@@ -921,7 +921,7 @@ module Xlsxrb
       # @yield [table_builder] Optional configuration block.
       # @return [void]
       # @api public
-      #: (?String? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void
+      #: (?(String | Symbol)? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void
       def table(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -933,7 +933,7 @@ module Xlsxrb
       # @example
       #   s.comment("A1", "Reviewed and approved", author: "Auditor")
       #
-      # @param cell [String] The cell reference (e.g. "A1").
+      # @param cell [String, Symbol] The cell reference (e.g. "A1").
       # @param text [String, Elements::RichText] The comment text, or rich text made with {Xlsxrb.rich_text}.
       # @param author [String] The author name.
       # @param visible [Boolean] Whether the comment is always shown instead of on hover.
@@ -947,7 +947,7 @@ module Xlsxrb
       # @param to_row_offset [Integer, nil] Ending row offset in pixels.
       # @return [void]
       # @api public
-      #: (String cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+      #: (String | Symbol cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
       def comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -956,7 +956,7 @@ module Xlsxrb
 
       # Adds a threaded comment to a cell.
       #
-      # @param cell [String] The cell reference (e.g. "A1").
+      # @param cell [String, Symbol] The cell reference (e.g. "A1").
       # @param text [String] The comment text.
       # @param author [String] The author name.
       # @param created [Time, String, nil] When the comment was created: a Time, or an ISO 8601 String that is
@@ -969,7 +969,7 @@ module Xlsxrb
       # @param provider_id [String, nil] Optional provider ID.
       # @return [void]
       # @api public
-      #: (String cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+      #: (String | Symbol cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
       def threaded_comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -978,11 +978,11 @@ module Xlsxrb
 
       # Adds a Pivot Table to the sheet.
       #
-      # @param source_ref [String] Source data range reference (e.g. "Sheet1!A1:D100").
+      # @param source_ref [String, Symbol] Source data range reference (e.g. "Sheet1!A1:D100").
       # @param row_fields [Array<String>] Field names for rows.
       # @param data_fields [Array<String>] Field names for data values.
       # @param column_fields [Array<String>, nil] Field names for columns.
-      # @param ref [String, nil] Deprecated; rejected in 0.4.0. Use +destination:+.
+      # @param ref [String, Symbol, nil] Deprecated; rejected in 0.4.0. Use +destination:+.
       # @param name [String, nil] Pivot table name.
       # @param field_names [Array<String>, nil] Override field names.
       # @param items [Hash{Integer => Array}, nil] Items of each field, by 0-based field index.
@@ -990,7 +990,7 @@ module Xlsxrb
       # @option opts [String] :destination Cell of the top-left corner of the pivot table (default: "E1").
       # @return [void]
       # @api public
-      #: (String source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: String?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void
+      #: (String | Symbol source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void
       def pivot_table(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1093,7 +1093,7 @@ module Xlsxrb
       # @param hidden [Boolean] Whether the defined name is hidden.
       # @param columns [Integer, String, nil] Column index or letter for coordinate-based reference.
       # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference.
-      # @param range [String, nil] Cell range reference.
+      # @param range [String, Symbol, nil] Cell range reference.
       # @param sheet [String, nil] Reference sheet name (defaults to current sheet).
       # @param scope [String, Symbol, nil] Scope identifier (:workbook or sheet name).
       # @return [void]
@@ -1123,7 +1123,7 @@ module Xlsxrb
       # @return [Elements::FreezePane, nil, void]
       # @api public
       #: () -> Elements::FreezePane?
-      #: (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
+      #: (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void
       def freeze_pane(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1153,10 +1153,10 @@ module Xlsxrb
 
       # Sets the print area for this worksheet.
       #
-      # @param range [String, nil] Cell range (e.g. "A1:G50").
+      # @param range [String, Symbol, nil] Cell range (e.g. "A1:G50").
       # @return [String, nil]
       # @api public
-      #: (String? range) -> String?
+      #: ((String | Symbol)? range) -> String?
       def print_area=(range)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1210,13 +1210,13 @@ module Xlsxrb
       # @param x_split [Integer, nil] Distance of the split from the left edge, in twentieths of a point
       #   (2000 is 100 points). In 0.4.0 it is in points.
       # @param y_split [Integer, nil] Distance of the split from the top edge, in the same unit.
-      # @param top_left_cell [String, nil] Top-left visible cell in bottom-right pane.
+      # @param top_left_cell [String, Symbol, nil] Top-left visible cell in bottom-right pane.
       # @param active_pane [String, Symbol, nil] Active pane identifier.
       # @param state [String, Symbol, nil] Split state.
       # @return [Elements::SplitPane, nil, void]
       # @api public
       #: () -> Elements::SplitPane?
-      #: (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
+      #: (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void
       def split_pane(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1243,13 +1243,13 @@ module Xlsxrb
       # When called with no arguments, returns the selection ({Elements::Selection}, Array, or nil).
       # That is deprecated and removed in 0.4.0; use {#selections}.
       #
-      # @param active_cell [String, nil] Cell reference (e.g. "A1") or range (e.g. "A1:D10").
-      # @param sqref [String, nil] Selection range.
+      # @param active_cell [String, Symbol, nil] Cell reference (e.g. "A1") or range (e.g. "A1:D10").
+      # @param sqref [String, Symbol, nil] Selection range.
       # @param pane [Symbol, nil] Pane identifier.
       # @return [Elements::Selection, Array<Elements::Selection>, nil, void]
       # @api public
       #: () -> (Elements::Selection | Array[Elements::Selection])?
-      #: (?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void
+      #: (?(String | Symbol)? active_cell, ?sqref: (String | Symbol)?, ?pane: Symbol?) -> void
       def selection(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1576,12 +1576,12 @@ module Xlsxrb
       # Adds a protected range to the sheet.
       #
       # @param name [String] Name of the protected range.
-      # @param sqref [String] Cell range (e.g. "A1:B10").
+      # @param sqref [String, Symbol] Cell range (e.g. "A1:B10").
       # @param password [String, nil] Optional password or hash.
       # @param opts [Hash] Additional options.
       # @return [void]
       # @api public
-      #: (String name, String sqref, ?password: String?, **untyped opts) -> void
+      #: (String name, String | Symbol sqref, ?password: String?, **untyped opts) -> void
       def protected_range(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1590,10 +1590,10 @@ module Xlsxrb
 
       # Adds a cell watch to the sheet.
       #
-      # @param ref [String] Cell reference (e.g. "A1").
+      # @param ref [String, Symbol] Cell reference (e.g. "A1").
       # @return [void]
       # @api public
-      #: (String ref) -> void
+      #: (String | Symbol ref) -> void
       def cell_watch(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1602,11 +1602,11 @@ module Xlsxrb
 
       # Adds an ignored error entry to the sheet.
       #
-      # @param sqref [String] Cell range reference (e.g. "A1" or "A1:B10").
+      # @param sqref [String, Symbol] Cell range reference (e.g. "A1" or "A1:B10").
       # @param opts [Hash] Error check flags to ignore.
       # @return [void]
       # @api public
-      #: (String sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
+      #: (String | Symbol sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
       def ignored_error(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2186,7 +2186,7 @@ module Xlsxrb
     # @param hidden [Boolean] Whether the defined name is hidden.
     # @param columns [Integer, String, nil] Column index or letter for coordinate-based reference.
     # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference.
-    # @param range [String, nil] Cell range reference.
+    # @param range [String, Symbol, nil] Cell range reference.
     # @return [void]
     # @api public
     #: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped) -> void
@@ -2723,7 +2723,7 @@ module Xlsxrb
     end
 
     def _sheet_hyperlink(cell, url = nil, display: nil, tooltip: nil, location: nil)
-      DslHelpers.validate_cell_range!(cell, context: "hyperlink")
+      cell = DslHelpers.range_ref!(cell, context: "hyperlink")
       sheet if @current_sheet.nil?
       if url.is_a?(Elements::Hyperlink)
         eff_url = url.url
@@ -2756,7 +2756,7 @@ module Xlsxrb
 
     def _sheet_auto_filter=(range)
       ensure_sheet_started!
-      @current_auto_filter = range.nil? ? nil : Elements.frozen_value(DslHelpers.validate_cell_range!(range, context: "auto_filter"))
+      @current_auto_filter = range.nil? ? nil : Elements.frozen_value(DslHelpers.range_ref!(range, context: "auto_filter"))
       @current_tables.each { |table| ExcelInput.check_filter(table, @current_auto_filter) } if @strict_excel_mode
       @current_auto_filter
     end
@@ -2779,7 +2779,6 @@ module Xlsxrb
       end
 
       validated = DslHelpers.sort_state_keywords(opts)
-      DslHelpers.validate_sort_state_refs!(ref || validated[:ref], sort_conditions || validated[:sort_conditions] || validated[:conditions])
       entry = { ref: ref, sort_conditions: sort_conditions }
       entry[:case_sensitive] = true if case_sensitive
       entry[:sort_method] = Elements::Enums.normalize_input!(:sort_method, sort_method, name: :sort_method) if sort_method
@@ -2796,7 +2795,6 @@ module Xlsxrb
       else
         h = opts.respond_to?(:to_h) ? opts.to_h : opts
         validated = DslHelpers.sort_state_keywords(h)
-        DslHelpers.validate_sort_state_refs!(validated[:ref], validated[:sort_conditions] || validated[:conditions])
         DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
         @current_sort_state = DslHelpers.sort_state_options(validated)
       end
@@ -2820,7 +2818,7 @@ module Xlsxrb
       nil
     end
 
-    #: (?String? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> nil
+    #: (?(String | Symbol)? ref, ?columns: untyped, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> nil
     def _sheet_table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
       sheet if @current_sheet.nil?
       DslHelpers.warn_table_style_keywords(style, opts)
@@ -2881,7 +2879,7 @@ module Xlsxrb
     def _sheet_comment(cell, text, author: "Author", visible: false,
                        from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
                        to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
-      DslHelpers.validate_cell_ref!(cell, context: "comment")
+      cell = DslHelpers.cell_ref!(cell, context: "comment")
       if [from_column, from_column_offset, from_row, from_row_offset, to_column, to_column_offset, to_row, to_row_offset].any? { |v| !v.nil? }
         DslHelpers.validate_drawing_anchor!(
           from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row,
@@ -2911,7 +2909,7 @@ module Xlsxrb
     end
 
     def _sheet_threaded_comment(cell, text, author: "Author", created: nil, created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
-      ref_str = DslHelpers.validate_cell_ref!(cell, context: "threaded_comment")
+      ref_str = DslHelpers.cell_ref!(cell, context: "threaded_comment")
       sheet if @current_sheet.nil?
       created = DslHelpers.threaded_comment_created(created, created_at)
       formatted_ts = case created
@@ -2942,7 +2940,7 @@ module Xlsxrb
           DslHelpers::SPARKLINE_GROUP_ENUMS
         )
       )
-      DslHelpers.validate_sparkline_refs!(sparklines)
+      sparklines = DslHelpers.sparkline_entries(sparklines)
       ExcelInput.check_sparklines(sparklines) if @strict_excel_mode
       # An entry that is neither a Hash nor an Elements::Sparkline names the cell of the sparkline,
       # as it does in the sparkline groups of Elements::Worksheet.
@@ -3032,13 +3030,7 @@ module Xlsxrb
         return Elements::Selection.new(**@current_selection)
       end
 
-      if sqref.nil? && active_cell.is_a?(String) && active_cell.include?(":")
-        sqref = active_cell
-        active_cell = sqref.split(":").first
-      else
-        sqref ||= active_cell
-      end
-      DslHelpers.validate_selection_refs!(active_cell, sqref)
+      active_cell, sqref = DslHelpers.selection_refs(active_cell, sqref)
       sel = { active_cell: active_cell, sqref: sqref }
       sel[:pane] = Elements::Enums.normalize_input!(:pane, pane, name: :pane) if pane
       @current_selection = DslHelpers.with_selection(@current_selection, sel)
@@ -3375,7 +3367,7 @@ module Xlsxrb
 
     def _sheet_protected_range(name, sqref, password: nil, **opts)
       sheet if @current_sheet.nil?
-      entry = { name: name.to_s, sqref: DslHelpers.validate_sqref!(sqref, context: "protected_range") }
+      entry = { name: name.to_s, sqref: DslHelpers.sqref!(sqref, context: "protected_range") }
       entry[:password] = password if password
       entry.merge!(opts) unless opts.empty?
       @current_protected_ranges << DslHelpers.normalize_protection_options(entry, element_class: Elements::ProtectedRange)
@@ -3384,13 +3376,13 @@ module Xlsxrb
 
     def _sheet_cell_watch(ref)
       sheet if @current_sheet.nil?
-      @current_cell_watches << DslHelpers.validate_cell_ref!(ref, context: "cell_watch")
+      @current_cell_watches << DslHelpers.cell_ref!(ref, context: "cell_watch")
       nil
     end
 
     def _sheet_ignored_error(sqref, **opts)
       sheet if @current_sheet.nil?
-      @current_ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: DslHelpers.validate_sqref!(sqref, context: "ignored_error")))
+      @current_ignored_errors << DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: DslHelpers.sqref!(sqref, context: "ignored_error")))
       nil
     end
 
@@ -3610,14 +3602,14 @@ module Xlsxrb
       sheet if @current_sheet.nil?
     end
 
-    #: (String? range, ?sheet: String?) -> String?
+    #: ((String | Symbol)? range, ?sheet: String?) -> String?
     def set_print_area(range, sheet: nil)
-      DslHelpers.validate_print_area!(range) unless range.nil?
+      range = DslHelpers.print_area!(range) unless range.nil?
       sheet_name = sheet || @current_sheet || "Sheet1"
-      @current_print_area = Elements.frozen_value(range&.to_s) if sheet_name == @current_sheet
+      @current_print_area = Elements.frozen_value(range) if sheet_name == @current_sheet
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Area" && dn[:local_sheet_name] == sheet_name }
       defined_name("_xlnm.Print_Area", DslHelpers.print_area_formula(sheet_name, range), sheet: sheet_name, scope: sheet_name) if range
-      range&.to_s
+      range
     end
 
     #: (sheet: String) -> String?

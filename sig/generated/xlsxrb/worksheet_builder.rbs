@@ -202,8 +202,8 @@ module Xlsxrb
     # @param location [String, nil] Optional internal sheet location (e.g. "Sheet2!A1").
     # @return [void]
     # @api public
-    # : (String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
-    def hyperlink: (String cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+    # : (String | Symbol cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
+    def hyperlink: (String | Symbol cell, ?(String | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
 
     # Returns the auto-filter range for the worksheet, or nil if none.
     #
@@ -213,11 +213,11 @@ module Xlsxrb
 
     # Sets the auto-filter range for the worksheet.
     #
-    # @param range [String, nil] Cell range (e.g. "A1:E100").
+    # @param range [String, Symbol, nil] Cell range (e.g. "A1:E100").
     # @return [String, nil]
     # @api public
-    # : (String? range) -> String?
-    def auto_filter=: (String? range) -> String?
+    # : ((String | Symbol)? range) -> String?
+    def auto_filter=: ((String | Symbol)? range) -> String?
 
     # Configures filtering rules on a specific column of an auto-filter.
     #
@@ -233,7 +233,7 @@ module Xlsxrb
     # When called with no arguments, returns the {Elements::SortState} value object.
     # When called with arguments, updates sort state and returns nil.
     #
-    # @param ref [String, nil] The sorted range.
+    # @param ref [String, Symbol, nil] The sorted range.
     # @param sort_conditions [Array<Hash>, nil] List of sort condition definitions.
     # @param case_sensitive [Boolean] Whether sorting is case sensitive.
     # @param sort_method [Symbol, nil] Sort method (:stroke, :pin_yin, :none).
@@ -241,9 +241,9 @@ module Xlsxrb
     # @return [Elements::SortState, nil, void]
     # @api public
     # : () -> Elements::SortState?
-    # : (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
+    # : (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
     def sort_state: () -> Elements::SortState?
-                  | (?String? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
+                  | (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
 
     # Sets column sort state for the sheet.
     #
@@ -255,18 +255,18 @@ module Xlsxrb
 
     # Adds a data validation rule to a cell, range, or coordinates.
     #
-    # @param sqref [String, nil] Target cell or range reference (e.g. "B2:B100").
+    # @param sqref [String, Symbol, nil] Target cell or range reference (e.g. "B2:B100").
     # @param opts [Hash] Validation configuration (e.g. type: :list, formula1: '"Option1,Option2"', or coordinate options `columns:`, `rows:`, `except_rows:`, `list:`).
     # @yield [data_validation_builder] Optional configuration block.
     # @return [void]
     # @api public
-    # : (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void
-    def data_validation: (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void
+    # : (?(String | Symbol)? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void
+    def data_validation: (?(String | Symbol)? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> void
 
     # Adds a conditional formatting rule to a cell range.
     # Supports block configuration via {ConditionalFormatBuilder} and coordinate targeting (:columns, :rows).
     #
-    # @param sqref [String, nil] Target cell range reference (e.g. "C2:C50").
+    # @param sqref [String, Symbol, nil] Target cell range reference (e.g. "C2:C50").
     # @param opts [Hash] Rule options (e.g. type: :cell_is, operator: :greater_than, formulas: "100").
     # @option opts [String, Numeric, Date, Time, Array<String, Numeric, Date, Time>] :formulas The formulas or operands of the
     #   rule; one needs no Array.
@@ -281,12 +281,12 @@ module Xlsxrb
     # @yield [conditional_format_builder] Optional block for configuration.
     # @return [void]
     # @api public
-    # : (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void
-    def conditional_format: (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void
+    # : (?(String | Symbol)? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void
+    def conditional_format: (?(String | Symbol)? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> void
 
     # Adds an Excel Table (ListObject) to the sheet.
     #
-    # @param ref [String, nil] The table range (e.g. "A1:D20").
+    # @param ref [String, Symbol, nil] The table range (e.g. "A1:D20").
     # @param columns [Array<String>, nil] Column header names.
     # @param name [String, nil] Table name identifier.
     # @param display_name [String, nil] Table display name.
@@ -298,28 +298,28 @@ module Xlsxrb
     # @yield [table_builder] Optional configuration block.
     # @return [void]
     # @api public
-    # : (?String? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void
-    def table: (?String? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void
+    # : (?(String | Symbol)? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void
+    def table: (?(String | Symbol)? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) ?{ (TableBuilder) -> void } -> void
 
     # Adds a Pivot Table to the sheet.
     #
-    # @param source_ref [String] Source data range (e.g. "DataSheet!A1:D100").
+    # @param source_ref [String, Symbol] Source data range (e.g. "DataSheet!A1:D100").
     # @param row_fields [Array<Integer, String>] Field names or indices for row headers.
     # @param data_fields [Array<Hash>] Data aggregation fields.
     # @param column_fields [Array<String, Integer>, nil] Field names or indices for columns.
-    # @param ref [String, nil] Deprecated; rejected in 0.4.0. Use +destination:+.
+    # @param ref [String, Symbol, nil] Deprecated; rejected in 0.4.0. Use +destination:+.
     # @param name [String, nil] Pivot table name.
     # @param field_names [Array<String>, nil] Custom field display names.
     # @param items [Hash{Integer => Array}, nil] Items of each field, by 0-based field index.
     # @option opts [String] :destination Cell of the top-left corner of the pivot table (default: "E1").
     # @return [void]
     # @api public
-    # : (String source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: String?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
-    def pivot_table: (String source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: String?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
+    # : (String | Symbol source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
+    def pivot_table: (String | Symbol source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
 
     # Adds a cell comment / note.
     #
-    # @param cell [String] Cell reference (e.g. "B2").
+    # @param cell [String, Symbol] Cell reference (e.g. "B2").
     # @param text [String, Elements::RichText] The comment text, or rich text made with {Xlsxrb.rich_text}.
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
@@ -333,12 +333,12 @@ module Xlsxrb
     # @param to_row_offset [Integer, nil] Ending row offset in pixels.
     # @return [void]
     # @api public
-    # : (String cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
-    def comment: (String cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    # : (String | Symbol cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    def comment: (String | Symbol cell, String | Elements::RichText text, ?author: ::String, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
 
     # Adds a threaded comment to a cell.
     #
-    # @param cell [String] Cell reference (e.g. "B2").
+    # @param cell [String, Symbol] Cell reference (e.g. "B2").
     # @param text [String] The comment text.
     # @param author [String] Author display name.
     # @param created [Time, String, nil] When the comment was created: a Time, or an ISO 8601 String that is
@@ -351,8 +351,8 @@ module Xlsxrb
     # @param provider_id [String, nil] Optional provider ID.
     # @return [void]
     # @api public
-    # : (String cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
-    def threaded_comment: (String cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    # : (String | Symbol cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    def threaded_comment: (String | Symbol cell, String text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
 
     # Adds a sparkline group to the sheet.
     #
@@ -370,11 +370,11 @@ module Xlsxrb
     # @example Merge with string range
     #   sheet.merge("A1:C1")
     #
-    # @param range [String] Cell range (e.g. "A1:B2").
+    # @param range [String, Symbol] Cell range (e.g. "A1:B2").
     # @return [void]
     # @api public
-    # : (String range) -> void
-    def merge: (String range) -> void
+    # : (String | Symbol range) -> void
+    def merge: (String | Symbol range) -> void
 
     # Configures or queries freeze panes (<pane state="frozen">).
     #
@@ -383,14 +383,14 @@ module Xlsxrb
     #
     # @param row [Integer, nil] Number of rows to freeze from top (0-based split position).
     # @param column [Integer, String, nil] Number of columns to freeze from left (0-based or letter).
-    # @param top_left_cell [String, nil] Top-left cell reference in bottom-right pane.
+    # @param top_left_cell [String, Symbol, nil] Top-left cell reference in bottom-right pane.
     # @param active_pane [Symbol, nil] Active pane identifier (:bottom_right, :top_right, :bottom_left, :top_left).
     # @return [Elements::FreezePane, nil, void]
     # @api public
     # : () -> Elements::FreezePane?
-    # : (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
+    # : (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void
     def freeze_pane: () -> Elements::FreezePane?
-                   | (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
+                   | (?row: Integer | nil, ?column: (Integer | String)?, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void
 
     # Sets or clears freeze pane configuration.
     #
@@ -408,14 +408,14 @@ module Xlsxrb
     # @param x_split [Integer, nil] Distance of the split from the left edge, in twentieths of a point
     #   (2000 is 100 points). In 0.4.0 it is in points.
     # @param y_split [Integer, nil] Distance of the split from the top edge, in the same unit.
-    # @param top_left_cell [String, nil] Top-left cell reference in bottom-right pane.
+    # @param top_left_cell [String, Symbol, nil] Top-left cell reference in bottom-right pane.
     # @param active_pane [Symbol, nil] Active pane identifier (:bottom_right, :top_right, :bottom_left, :top_left).
     # @return [Elements::SplitPane, nil, void]
     # @api public
     # : () -> Elements::SplitPane?
-    # : (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
+    # : (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void
     def split_pane: () -> Elements::SplitPane?
-                  | (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: String?, ?active_pane: Symbol?) -> void
+                  | (?x_split: Integer | nil, ?y_split: Integer | nil, ?top_left_cell: (String | Symbol)?, ?active_pane: Symbol?) -> void
 
     # Sets or clears split pane configuration.
     #
@@ -433,15 +433,15 @@ module Xlsxrb
     # When called with no arguments, returns the selection ({Elements::Selection}, Array, or nil).
     # That is deprecated and removed in 0.4.0; use {#selections}.
     #
-    # @param active_cell [String, nil] Active cell reference (e.g. "A1") or range (e.g. "A1:D10").
-    # @param sqref [String, nil] Selected range reference (e.g. "A1:D10").
+    # @param active_cell [String, Symbol, nil] Active cell reference (e.g. "A1") or range (e.g. "A1:D10").
+    # @param sqref [String, Symbol, nil] Selected range reference (e.g. "A1:D10").
     # @param pane [Symbol, nil] Target pane (:top_left, :top_right, :bottom_left, :bottom_right).
     # @return [Elements::Selection, Array<Elements::Selection>, nil, void]
     # @api public
     # : () -> (Elements::Selection | Array[Elements::Selection])?
-    # : (?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void
+    # : (?(String | Symbol)? active_cell, ?sqref: (String | Symbol)?, ?pane: Symbol?) -> void
     def selection: () -> (Elements::Selection | Array[Elements::Selection])?
-                 | (?String? active_cell, ?sqref: String?, ?pane: Symbol?) -> void
+                 | (?(String | Symbol)? active_cell, ?sqref: (String | Symbol)?, ?pane: Symbol?) -> void
 
     # Returns the selection of each pane defined for this worksheet so far, as the built worksheet holds them.
     #
@@ -570,7 +570,7 @@ module Xlsxrb
     # @param hidden [Boolean] Whether the defined name is hidden from Excel's UI.
     # @param columns [Integer, String, nil] Column index or letter for coordinate-based reference.
     # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference.
-    # @param range [String, nil] Cell range reference (e.g. "A1:A10").
+    # @param range [String, Symbol, nil] Cell range reference (e.g. "A1:A10").
     # @param sheet [String, nil] Reference sheet name (defaults to current sheet).
     # @param scope [String, Symbol, nil] Scope identifier (:workbook or sheet name).
     # @return [void]
@@ -589,11 +589,11 @@ module Xlsxrb
 
     # Sets the print area for the worksheet.
     #
-    # @param range [String, nil] Cell range (e.g. "A1:H50").
+    # @param range [String, Symbol, nil] Cell range (e.g. "A1:H50").
     # @return [String, nil]
     # @api public
-    # : (String? range) -> String?
-    def print_area=: (String? range) -> String?
+    # : ((String | Symbol)? range) -> String?
+    def print_area=: ((String | Symbol)? range) -> String?
 
     # Sets or gets repeating print titles (rows and/or columns) for pagination.
     #
@@ -831,30 +831,30 @@ module Xlsxrb
     # Adds a protected range to the worksheet.
     #
     # @param name [String] Name of the protected range.
-    # @param sqref [String] Cell range (e.g. "A1:B10").
+    # @param sqref [String, Symbol] Cell range (e.g. "A1:B10").
     # @param password [String, nil] Optional password or hash.
     # @param opts [Hash] Additional options.
     # @return [void]
     # @api public
-    # : (String name, String sqref, ?password: String?, **untyped opts) -> void
-    def protected_range: (String name, String sqref, ?password: String?, **untyped opts) -> void
+    # : (String name, String | Symbol sqref, ?password: String?, **untyped opts) -> void
+    def protected_range: (String name, String | Symbol sqref, ?password: String?, **untyped opts) -> void
 
     # Adds a cell watch to the worksheet.
     #
-    # @param ref [String] Cell reference (e.g. "A1").
+    # @param ref [String, Symbol] Cell reference (e.g. "A1").
     # @return [void]
     # @api public
-    # : (String ref) -> void
-    def cell_watch: (String ref) -> void
+    # : (String | Symbol ref) -> void
+    def cell_watch: (String | Symbol ref) -> void
 
     # Adds an ignored error entry for the worksheet.
     #
-    # @param sqref [String] Cell range reference (e.g. "A1" or "A1:B10").
+    # @param sqref [String, Symbol] Cell range reference (e.g. "A1" or "A1:B10").
     # @param opts [Hash] Error check flags to ignore (e.g. number_stored_as_text: true, eval_error: true).
     # @return [void]
     # @api public
-    # : (String sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
-    def ignored_error: (String sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
+    # : (String | Symbol sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
+    def ignored_error: (String | Symbol sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
 
     # Returns ignored error rules configured for this worksheet.
     #
@@ -1226,15 +1226,15 @@ module Xlsxrb
   class TableBuilder
     # Initializes a new table builder.
     #
-    # @param ref [String, nil] Table range (e.g. "A1:D10").
+    # @param ref [String, Symbol, nil] Table range (e.g. "A1:D10").
     # @param columns [Array<String, Symbol, Hash{Symbol => Object}, Elements::TableColumn>, nil] Column header names or definition hashes.
     # @param name [String, nil] Table name identifier.
     # @param display_name [String, nil] Table display name.
     # @param style [String, nil] Built-in table style name (e.g. "TableStyleMedium2").
     # @param opts [Hash] Additional table properties.
     # @api public
-    # : (?String? ref, ?columns: Array[untyped]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void
-    def initialize: (?String? ref, ?columns: Array[untyped]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void
+    # : (?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void
+    def initialize: (?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: String?, ?display_name: String?, ?style: String?, **untyped opts) -> void
 
     # Returns the cell range reference for the table.
     #
@@ -1248,8 +1248,8 @@ module Xlsxrb
     # @param val [String] Cell range reference (e.g. "A1:D10").
     # @return [String]
     # @api public
-    # : (String val) -> String
-    def ref=: (String val) -> String
+    # : (String | Symbol val) -> (String | Symbol)
+    def ref=: (String | Symbol val) -> (String | Symbol)
 
     # Returns column definitions for the table.
     #
@@ -1509,11 +1509,11 @@ module Xlsxrb
 
     # Initializes a new data validation builder.
     #
-    # @param sqref [String, nil] Target cell or range reference.
+    # @param sqref [String, Symbol, nil] Target cell or range reference.
     # @param opts [Hash] Additional validation properties.
     # @api public
-    # : (?String? sqref, **untyped opts) -> void
-    def initialize: (?String? sqref, **untyped opts) -> void
+    # : (?(String | Symbol)? sqref, **untyped opts) -> void
+    def initialize: (?(String | Symbol)? sqref, **untyped opts) -> void
 
     # Returns the target cell or range reference.
     #
@@ -1527,8 +1527,8 @@ module Xlsxrb
     # @param val [String] Target cell or range reference.
     # @return [String]
     # @api public
-    # : (String val) -> String
-    def sqref=: (String val) -> String
+    # : (String | Symbol val) -> (String | Symbol)
+    def sqref=: (String | Symbol val) -> (String | Symbol)
 
     # Returns the target column selector for this rule.
     #
@@ -1817,11 +1817,11 @@ module Xlsxrb
   class ConditionalFormatBuilder
     # Initializes a new conditional format builder.
     #
-    # @param sqref [String, nil] Target cell or range reference.
+    # @param sqref [String, Symbol, nil] Target cell or range reference.
     # @param opts [Hash] Additional conditional formatting properties.
     # @api public
-    # : (?String? sqref, **untyped opts) -> void
-    def initialize: (?String? sqref, **untyped opts) -> void
+    # : (?(String | Symbol)? sqref, **untyped opts) -> void
+    def initialize: (?(String | Symbol)? sqref, **untyped opts) -> void
 
     # Returns the target cell or range reference.
     #
@@ -1835,8 +1835,8 @@ module Xlsxrb
     # @param val [String] Target cell or range reference.
     # @return [String]
     # @api public
-    # : (String val) -> String
-    def sqref=: (String val) -> String
+    # : (String | Symbol val) -> (String | Symbol)
+    def sqref=: (String | Symbol val) -> (String | Symbol)
 
     # Returns the target column selector for this rule.
     #

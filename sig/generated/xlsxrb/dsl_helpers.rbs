@@ -15,11 +15,65 @@ module Xlsxrb
     # : (untyped ref, context: String) -> String
     def self.validate_cell_ref!: (untyped ref, context: String) -> String
 
+    # Returns the reference of a cell that a caller gives, as a file holds it: "a1", "$A$1", and :A1
+    # are "A1". Every method of the DSL that takes a reference reads it with this, {range_ref!},
+    # {sqref!}, or {print_area!}, so that each of them takes the same forms.
+    #
+    # @param ref [Object] The reference, a String or a Symbol.
+    # @param context [String] Calling API name for error messages.
+    # @return [String]
+    # @raise [ArgumentError] If +ref+ is not a cell of a sheet.
+    # @api private
+    # : (untyped ref, context: String) -> String
+    def self.cell_ref!: (untyped ref, context: String) -> String
+
+    # Returns the reference of a cell or a range that a caller gives, as {cell_ref!} does for a cell.
+    #
+    # @param range [Object] The reference, a String or a Symbol.
+    # @param context [String] Calling API name for error messages.
+    # @return [String]
+    # @raise [ArgumentError] If +range+ is neither a cell nor a range of a sheet.
+    # @api private
+    # : (untyped range, context: String) -> String
+    def self.range_ref!: (untyped range, context: String) -> String
+
+    # Returns the space-separated references that a caller gives, each as {range_ref!} returns it.
+    #
+    # @param sqref [Object] The references, a String or a Symbol.
+    # @param context [String] Calling API name for error messages.
+    # @return [String]
+    # @raise [ArgumentError] If there is no reference, or one is neither a cell nor a range of a sheet.
+    # @api private
+    # : (untyped sqref, context: String) -> String
+    def self.sqref!: (untyped sqref, context: String) -> String
+
+    # Returns the comma-separated areas of a print area that a caller gives, each as {range_ref!}
+    # returns it.
+    #
+    # @param range [Object] The areas, a String or a Symbol.
+    # @return [String]
+    # @raise [ArgumentError] If there is no area, or one is neither a cell nor a range of a sheet.
+    # @api private
+    # : (untyped range) -> String
+    def self.print_area!: (untyped range) -> String
+
+    # Returns +ref+ as "A1", or nil unless it is a cell of a sheet.
+    #
+    # @api private
+    # : (untyped ref) -> String?
+    def self.canonical_cell: (untyped ref) -> String?
+
+    # Returns +range+ as "A1" or "A1:B2", or nil unless it is a cell or a range of a sheet.
+    #
+    # @api private
+    # : (untyped range) -> String?
+    def self.canonical_range: (untyped range) -> String?
+
     # Returns the 0-based row and column of the A1 cell reference +ref+, or nil unless it is inside the bounds of a sheet.
     #
     # @api private
-    # : (String ref) -> [Integer, Integer]?
-    def self.cell_coordinates: (String ref) -> [ Integer, Integer ]?
+    # : (String? ref) -> [Integer, Integer]?
+    def self.cell_coordinates: (String? ref) -> [ Integer, Integer ]?
 
     # Warns that a function of {Xlsxrb} was given coordinates outside a worksheet, which 0.4.0 rejects.
     # Only these functions check, once per call: the readers and writers of cells do not go through them.
@@ -56,7 +110,7 @@ module Xlsxrb
     # : (untyped sqref, context: String) -> String
     def self.validate_sqref!: (untyped sqref, context: String) -> String
 
-    # Returns the hyperlinks of +links+, the Hashes that hyperlink keeps for a sheet, by the uppercase
+    # Returns the hyperlinks of +links+, the Hashes that hyperlink keeps for a sheet, by the
     # reference of their cell, as a worksheet holds them. A later link of a cell replaces an earlier one.
     #
     # @api private
@@ -81,13 +135,15 @@ module Xlsxrb
     # : (untyped range, ?context: String) -> String
     def self.validate_print_area!: (untyped range, ?context: String) -> String
 
-    # Validates a pivot table source range (plain A1 range or 'Sheet'!$A$1:$B$4).
+    # Returns the source range of a pivot table that a caller gives, with the range after the name
+    # of the sheet as {range_ref!} returns it: "S!$a$1:$b$4" is "S!A1:B4".
     #
-    # @param source_ref [Object]
+    # @param source_ref [Object] The range, a String or a Symbol, with or without the name of a sheet.
     # @return [String]
-    # @raise [ArgumentError]
+    # @raise [ArgumentError] If +source_ref+ is not a range, or the name of the sheet is empty.
+    # @api private
     # : (untyped source_ref) -> String
-    def self.validate_pivot_source_ref!: (untyped source_ref) -> String
+    def self.pivot_source_ref!: (untyped source_ref) -> String
 
     # Validates two-cell drawing anchor coordinates and optional EMU offsets.
     #
@@ -107,7 +163,8 @@ module Xlsxrb
     #
     # @param options [Hash] Options of sort_state, already checked against SORT_STATE_KEYS.
     # @return [Hash]
-    # @raise [ArgumentError] If the conditions are not an Array of Hashes, or one has an unknown key.
+    # @raise [ArgumentError] If the conditions are not an Array of Hashes, or one has an unknown key,
+    #   or a reference is not a range of a sheet.
     # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.sort_state_options: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
@@ -178,17 +235,35 @@ module Xlsxrb
     # : (untyped entries, Symbol name) { (untyped) -> void } -> void
     def self.each_reference: (untyped entries, Symbol name) { (untyped) -> void } -> void
 
+    # Returns +entries+ with the reference that each Hash or value object in them has under +name+
+    # replaced by what the block returns for it.
+    #
+    # @api private
+    # : (untyped entries, Symbol name) { (untyped) -> untyped } -> untyped
+    def self.with_references: (untyped entries, Symbol name) { (untyped) -> untyped } -> untyped
+
+    # Returns the +sparklines:+ of a sparkline group with the cell of each as a file holds it. An
+    # entry that is a String or a Symbol is the cell itself. Such an entry and a +location_ref:+
+    # that is not a reference are returned as they are.
+    #
+    # @raise [ArgumentError] If the +sqref:+ of a sparkline is not a reference.
+    # @api private
+    # : (untyped sparklines) -> untyped
+    def self.sparkline_entries: (untyped sparklines) -> untyped
+
+    # Returns the active cell and the selected ranges that selection is given. Without +sqref+,
+    # +active_cell+ is what is selected, and its first cell is the active one.
+    #
+    # @raise [ArgumentError] If one of them is not a reference.
+    # @api private
+    # : (untyped active_cell, untyped sqref) -> [String?, String?]
+    def self.selection_refs: (untyped active_cell, untyped sqref) -> [ String?, String? ]
+
     # Validates sparkline location references inside a sparkline_group sparklines array.
     #
     # @api private
     # : (untyped sparklines) -> void
     def self.validate_sparkline_refs!: (untyped sparklines) -> void
-
-    # Validates selection active_cell and sqref references.
-    #
-    # @api private
-    # : (untyped active_cell, untyped sqref) -> void
-    def self.validate_selection_refs!: (untyped active_cell, untyped sqref) -> void
 
     # Parses a merge range string into 0-based [r1, c1, r2, c2] bounds, or nil if invalid or inverted.
     #
@@ -568,8 +643,8 @@ module Xlsxrb
     # @param range [String]
     # @param strict_excel_mode [Boolean]
     # @return [String]
-    # : (String range, ?strict_excel_mode: bool) -> String
-    def self.normalize_merge_range: (String range, ?strict_excel_mode: bool) -> String
+    # : (String | Symbol range, ?strict_excel_mode: bool) -> String
+    def self.normalize_merge_range: (String | Symbol range, ?strict_excel_mode: bool) -> String
 
     LEGACY_PASSWORD_HASH_PATTERN: ::Regexp
 
@@ -635,8 +710,8 @@ module Xlsxrb
     # @param opts [Hash]
     # @return [Hash]
     # @raise [ArgumentError] If +style_info:+ is a style name and +style:+ is given too.
-    # : (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
-    def self.normalize_table_options: (String ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
+    # : (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
+    def self.normalize_table_options: (String | Symbol ref, columns: untyped, ?name: String?, ?display_name: String?, ?style: (String | Hash[Symbol, untyped])?, **untyped opts) -> Hash[Symbol, untyped]
 
     # Warns for the keywords of a table that +style_info:+ replaces: the style name as +style:+ and
     # the four flags of the style next to it. A table calls this where the caller gives its keywords,
@@ -979,8 +1054,8 @@ module Xlsxrb
     # @param opts [Hash]
     # @yield [DataValidationBuilder]
     # @return [Array<Hash>]
-    # : (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
-    def self.normalize_data_validation: (?String? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
+    # : (?(String | Symbol)? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
+    def self.normalize_data_validation: (?(String | Symbol)? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
 
     TARGET_KEYS: untyped
 
@@ -990,8 +1065,8 @@ module Xlsxrb
     # options, split so that each holds at most {MAX_REFS_PER_VALIDATION} ranges.
     #
     # @api private
-    # : (String? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
-    def self.target_sqrefs: (String? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
+    # : ((String | Symbol)? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
+    def self.target_sqrefs: ((String | Symbol)? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
 
     DATA_VALIDATION_ENUMS: untyped
 
@@ -1118,8 +1193,8 @@ module Xlsxrb
     # for the values that 0.4.0 renames, in the keywords and in what the block sets.
     #
     # @api private
-    # : (String? sqref, Hash[Symbol, untyped] opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
-    def self.conditional_format_rules: (String? sqref, Hash[Symbol, untyped] opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
+    # : ((String | Symbol)? sqref, Hash[Symbol, untyped] opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
+    def self.conditional_format_rules: ((String | Symbol)? sqref, Hash[Symbol, untyped] opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
 
     # Returns +value+ with the DrawingML colors that +contexts+ names converted by {normalize_drawing_color!}.
     #
@@ -2360,8 +2435,8 @@ module Xlsxrb
     # @param opts [Hash]
     # @yield [ConditionalFormatBuilder]
     # @return [Array<Hash>]
-    # : (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
-    def self.normalize_conditional_format: (?String? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
+    # : (?(String | Symbol)? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
+    def self.normalize_conditional_format: (?(String | Symbol)? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
 
     # Warns that dxf: of a conditional format is rejected from 0.4.0 where it holds a font, a fill,
     # or both, which font: and fill: take. A format with another part (a border, a number format,
@@ -2776,16 +2851,16 @@ module Xlsxrb
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If +top_left_cell+ is not a cell or +active_pane+ is not a pane.
     # @api private
-    # : (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?) -> Hash[Symbol, untyped]
-    def self.freeze_pane_attributes: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?) -> Hash[Symbol, untyped]
+    # : (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: (String | Symbol)?, ?active_pane: (Symbol | String)?) -> Hash[Symbol, untyped]
+    def self.freeze_pane_attributes: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: (String | Symbol)?, ?active_pane: (Symbol | String)?) -> Hash[Symbol, untyped]
 
     # Returns the attributes of a split pane.
     #
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If +top_left_cell+ is not a cell, or +active_pane+ or +state+ is not a value of its kind.
     # @api private
-    # : (?x_split: Numeric?, ?y_split: Numeric?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> Hash[Symbol, untyped]
-    def self.split_pane_attributes: (?x_split: Numeric?, ?y_split: Numeric?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> Hash[Symbol, untyped]
+    # : (?x_split: Numeric?, ?y_split: Numeric?, ?top_left_cell: (String | Symbol)?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> Hash[Symbol, untyped]
+    def self.split_pane_attributes: (?x_split: Numeric?, ?y_split: Numeric?, ?top_left_cell: (String | Symbol)?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> Hash[Symbol, untyped]
 
     # Returns the selections of a sheet, +current+, with +selection+ in the place of the one of the
     # same pane. One selection is a Hash, and several are an Array of them, as +selection=+ takes them.

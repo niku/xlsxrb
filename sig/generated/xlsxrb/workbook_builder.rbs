@@ -415,8 +415,8 @@ module Xlsxrb
     # : (untyped image) -> String
     def media_extension_of: (untyped image) -> String
 
-    # : (String? range, ?sheet: String?) -> String?
-    def set_print_area: (String? range, ?sheet: String?) -> String?
+    # : ((String | Symbol)? range, ?sheet: String?) -> String?
+    def set_print_area: ((String | Symbol)? range, ?sheet: String?) -> String?
 
     # : (rows: String?, columns: String?, sheet: String) -> void
     def register_print_titles: (rows: String?, columns: String?, sheet: String) -> void

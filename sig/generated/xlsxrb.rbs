@@ -182,8 +182,8 @@ module Xlsxrb
   # @return [Elements::Formula]
   # @raise [ArgumentError] If +expression+ is not a String, or is empty in a formula that is not shared.
   # @api public
-  # : (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
-  def self.formula: (String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: Symbol?, ?ref: String?, ?shared_index: Integer?) -> Elements::Formula
+  # : (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: Symbol?, ?ref: (String | Symbol)?, ?shared_index: Integer?) -> Elements::Formula
+  def self.formula: (String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: Symbol?, ?ref: (String | Symbol)?, ?shared_index: Integer?) -> Elements::Formula
 
   # Creates a shared formula {Elements::Formula} object for master or follower cell.
   #
@@ -199,8 +199,8 @@ module Xlsxrb
   # @param cached_value [Object, nil] Optional precomputed value.
   # @return [Elements::Formula]
   # @api public
-  # : (?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil)) -> Elements::Formula
-  def self.shared_formula: (?String? expression, ?shared_index: Integer?, ?ref: String?, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil) -> Elements::Formula
+  # : (?String? expression, ?shared_index: Integer?, ?ref: (String | Symbol)?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil)) -> Elements::Formula
+  def self.shared_formula: (?String? expression, ?shared_index: Integer?, ?ref: (String | Symbol)?, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil) -> Elements::Formula
 
   # Creates an array or dynamic array {Elements::Formula} object.
   #
@@ -215,8 +215,8 @@ module Xlsxrb
   # @param cached_value [Object, nil] Optional precomputed value.
   # @return [Elements::Formula]
   # @api public
-  # : (String expression, ?ref: String?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
-  def self.array_formula: (String expression, ?ref: String?, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, **untyped attrs) -> Elements::Formula
+  # : (String expression, ?ref: (String | Symbol)?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
+  def self.array_formula: (String expression, ?ref: (String | Symbol)?, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, **untyped attrs) -> Elements::Formula
 
   # Creates an {Elements::Hyperlink} object for use in cell hyperlinks.
   #

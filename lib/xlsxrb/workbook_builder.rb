@@ -859,7 +859,7 @@ module Xlsxrb
       (image.extension || "png").to_s.downcase
     end
 
-    #: (String? range, ?sheet: String?) -> String?
+    #: ((String | Symbol)? range, ?sheet: String?) -> String?
     def set_print_area(range, sheet: nil)
       sheet_name = sheet || @sheet_builders.last&.name || "Sheet1"
       @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Area" && dn[:local_sheet_name] == sheet_name }

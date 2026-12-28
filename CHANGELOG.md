@@ -6,6 +6,7 @@
 
 ### Changed
 - The error for image data of an unknown format says that a String is the bytes of the image and not a path, and how to read a file: pass a `Pathname` or `File.binread(path)`.
+- Every method that takes a cell reference takes the same forms of it, which `sheet["A1"]` already did: `"A1"`, `"a1"`, `"$A$1"`, and `:A1`, and holds `"A1"`. Before, `"$A$1"` was taken by `print_area=` only and `:A1` by `merge` only, `hyperlink("a1", ...)` was held as `A1` in a built workbook and as `a1` in a stream, and `comment("a1", ...)` raised an error only when the file was written. This covers `hyperlink`, `comment`, `threaded_comment`, `sparkline_group`, `cell_watch`, `freeze_pane`, `split_pane`, `selection`, `auto_filter=`, `sort_state`, `table`, `merge`, `print_area=`, `protected_range`, `ignored_error`, `data_validation`, `conditional_format`, `pivot_table`, and `ref:` of `Xlsxrb.formula`, `Xlsxrb.array_formula`, and `Xlsxrb.shared_formula`.
 
 ### Deprecated
 - From version 0.4.0, a formula is read with the function names that Excel shows: `cell.formula.expression` will be `XLOOKUP(1,A:A,B:B)` where it is `_xlfn.XLOOKUP(1,A:A,B:B)` now. No warning is given when a formula is read. Code that compares formulas with a prefixed name has to compare them with the plain one then ([ADR 0049](docs/adr/0049-formulas-have-the-function-names-excel-shows.md)).

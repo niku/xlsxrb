@@ -1028,6 +1028,47 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [streamed, built].each { |io| assert_equal(["Data"], Xlsxrb.load(StringIO.new(io.string)).sheet_names) }
   end
 
+  # What each method that takes a reference holds for it.
+  REFERENCES = {
+    hyperlink: [:cell, ->(s, ref) { s.hyperlink(ref, "https://example.com") }, ->(s) { s.hyperlinks_by_ref.keys.first }],
+    comment: [:cell, ->(s, ref) { s.comment(ref, "x") }, ->(s) { s.comments[0].ref }],
+    threaded_comment: [:cell, ->(s, ref) { s.threaded_comment(ref, "x") }, ->(s) { s.threaded_comments[0].ref }],
+    sparkline_group: [:cell, ->(s, ref) { s.sparkline_group(sparklines: [{ sqref: ref, formula: "S!A1:B1" }]) }, ->(s) { s.sparkline_groups[0].sparklines[0].sqref }],
+    cell_watch: [:cell, ->(s, ref) { s.cell_watch(ref) }, ->(s) { s.cell_watches[0] }],
+    freeze_pane: [:cell, ->(s, ref) { s.freeze_pane(row: 1, top_left_cell: ref) }, ->(s) { s.freeze_pane.top_left_cell }],
+    split_pane: [:cell, ->(s, ref) { s.split_pane(x_split: 1000, top_left_cell: ref) }, ->(s) { s.split_pane.top_left_cell }],
+    active_cell: [:cell, ->(s, ref) { s.selection(ref) }, ->(s) { s.selections[0].active_cell }],
+    pivot_table: [:cell, ->(s, ref) { s.pivot_table("A1:B4", row_fields: [0], data_fields: [{ field: 1 }], field_names: %w[a b], destination: ref) }, ->(s) { s.pivot_tables[0].ref }],
+    auto_filter: [:range, ->(s, ref) { s.auto_filter = ref }, lambda(&:auto_filter)],
+    sort_state: [:range, ->(s, ref) { s.sort_state(ref, [{ ref: "A1" }]) }, ->(s) { s.sort_state.ref }],
+    sort_condition: [:range, ->(s, ref) { s.sort_state("A1:Z99", [{ ref: ref }]) }, ->(s) { s.sort_state.conditions[0].ref }],
+    table: [:range, ->(s, ref) { s.table(ref, columns: %w[a b]) }, ->(s) { s.tables[0].ref }],
+    merge: [:range, ->(s, ref) { s.merge(ref) }, ->(s) { s.merged_cells[0] }],
+    selection: [:range, ->(s, ref) { s.selection(ref) }, ->(s) { s.selections[0].sqref }],
+    assigned_selection: [:range, ->(s, ref) { s.selection = { active_cell: "B2", sqref: ref } }, ->(s) { s.selections[0].sqref }],
+    print_area: [:range, ->(s, ref) { s.print_area = ref }, lambda(&:print_area)],
+    protected_range: [:range, ->(s, ref) { s.protected_range("n", ref) }, ->(s) { s.protected_ranges[0].sqref }],
+    ignored_error: [:range, ->(s, ref) { s.ignored_error(ref, formula: true) }, ->(s) { s.ignored_errors[0].sqref }],
+    data_validation: [:range, ->(s, ref) { s.data_validation(ref, list: %w[a b]) }, ->(s) { s.data_validations[0].sqref }],
+    conditional_format: [:range, ->(s, ref) { s.conditional_format(ref, type: :duplicate_values, bold: true) }, ->(s) { s.conditional_formats[0].sqref }],
+    formula: [:range, ->(s, ref) { s.row([Xlsxrb.formula("1+1", type: :array, ref: ref)]) }, ->(s) { s.rows[0].cells[0].formula.ref }],
+    array_formula: [:range, ->(s, ref) { s.row([Xlsxrb.array_formula("1+1", ref: ref)]) }, ->(s) { s.rows[0].cells[0].formula.ref }],
+    shared_formula: [:range, ->(s, ref) { s.row([Xlsxrb.shared_formula("1+1", shared_index: 0, ref: ref)]) }, ->(s) { s.rows[0].cells[0].formula.ref }]
+  }.freeze
+
+  test "every method that takes a reference takes the same forms of it and holds A1" do
+    forms = { cell: ["B2", "b2", "$B$2", :B2], range: ["B2:C3", "b2:c3", "$B$2:$C$3", :"B2:C3"] }
+    REFERENCES.each do |name, (kind, set, get)|
+      forms.fetch(kind).each do |form|
+        block = ->(w) { w.sheet("S") { |s| set.call(s, form) } }
+        without_warnings do
+          held = [Xlsxrb.build(&block), Xlsxrb.load(StringIO.new(Xlsxrb.write(&block)))].map { |workbook| get.call(workbook.sheet(0)) }
+          assert_equal([forms.fetch(kind).first] * 2, held, "#{name} #{form.inspect}")
+        end
+      end
+    end
+  end
+
   test "a chart takes one series without an Array" do
     series = { categories: "S!$A$1:$A$2", values: "S!$B$1:$B$2" }
     list = lambda do |given|
