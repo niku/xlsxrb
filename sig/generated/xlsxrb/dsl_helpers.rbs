@@ -894,6 +894,31 @@ module Xlsxrb
     # : (untyped rows, String context) -> Array[Integer | Range[Integer]]
     def self.row_runs: (untyped rows, String context) -> Array[Integer | Range[Integer]]
 
+    # Returns the index of the row that group_rows is given, and warns for what is no Integer.
+    #
+    # @raise [ArgumentError] If it is no number.
+    # @api private
+    # : (untyped row) -> Integer
+    def self.grouped_row: (untyped row) -> Integer
+
+    # Returns the indexes among +rows+ that a sheet can have, and warns about the first of the others.
+    #
+    # @api private
+    # : (Array[Integer] rows, String context) -> Array[Integer]
+    def self.rows_of_sheet: (Array[Integer] rows, String context) -> Array[Integer]
+
+    # Warns about rows that group_rows was given and that the sheet does not have.
+    #
+    # @api private
+    # : (Array[Integer] rows) -> void
+    def self.warn_unwritten_groups: (Array[Integer] rows) -> void
+
+    # Warns about a sheet that has both kinds of panes.
+    #
+    # @api private
+    # : (untyped freeze_pane, untyped split_pane) -> void
+    def self.warn_two_panes: (untyped freeze_pane, untyped split_pane) -> void
+
     # Normalizes page margins, given in inches, into a compact hash.
     #
     # @param left [Float, Integer, nil]

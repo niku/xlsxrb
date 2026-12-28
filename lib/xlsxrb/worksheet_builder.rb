@@ -465,9 +465,9 @@ module Xlsxrb
 
                         DslHelpers.row_run(rows, "group_rows").to_a
                       when Array then DslHelpers.row_runs(rows, "group_rows").flat_map { |run| [*run] }
-                      else [rows.to_i]
+                      else [DslHelpers.grouped_row(rows)]
                       end
-        row_indices.each do |idx|
+        DslHelpers.rows_of_sheet(row_indices, "group_rows").each do |idx|
           existing_idx = @rows.bsearch_index { |row| row.index >= idx }
           existing_row = @rows[existing_idx] if existing_idx
           if existing_idx && existing_row&.index == idx
@@ -480,6 +480,8 @@ module Xlsxrb
             @pending_row_attributes[idx] = { outline_level: level, collapsed: collapsed, hidden: hidden }
           end
         end
+      else
+        DslHelpers.warn_unwritten_value("group_rows groups no rows; give it a block that writes them, or their 0-based indexes")
       end
       nil
     end
@@ -958,6 +960,7 @@ module Xlsxrb
 
       @freeze_pane = DslHelpers.freeze_pane_attributes(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
       ExcelInput.check_freeze_pane(@freeze_pane) if @strict_excel_mode
+      DslHelpers.warn_two_panes(@freeze_pane, @split_pane)
       @settings.called(:freeze_pane)
       nil
     end
@@ -978,6 +981,7 @@ module Xlsxrb
         @freeze_pane = DslHelpers.freeze_pane_attributes(**attributes.except(:state))
         ExcelInput.check_freeze_pane(@freeze_pane) if @strict_excel_mode
       end
+      DslHelpers.warn_two_panes(@freeze_pane, @split_pane)
       @settings.assigned(:freeze_pane, opts)
       nil
     end
@@ -1004,6 +1008,7 @@ module Xlsxrb
       check_open!
 
       @split_pane = DslHelpers.split_pane_attributes(x_split: x_split, y_split: y_split, top_left_cell: top_left_cell, active_pane: active_pane)
+      DslHelpers.warn_two_panes(@freeze_pane, @split_pane)
       @settings.called(:split_pane)
       nil
     end
@@ -1021,6 +1026,7 @@ module Xlsxrb
                     else
                       DslHelpers.split_pane_attributes(**DslHelpers.setting_attributes(Elements::SplitPane, opts, "split_pane="))
                     end
+      DslHelpers.warn_two_panes(@freeze_pane, @split_pane)
       @settings.assigned(:split_pane, opts)
       nil
     end
@@ -1416,7 +1422,7 @@ module Xlsxrb
     # Inserts an embedded image from raw binary data.
     #
     # @param file_data [String] Binary image data.
-    # @param ext [String] File extension ("png", "jpeg", etc.).
+    # @param extension [String, Symbol, nil] Optional expected image extension; auto-detected from bytes when nil.
     # @param from_column [Integer, nil] Top-left starting column (0-based); the first one if not given.
     # @param from_row [Integer, nil] Top-left starting row (0-based); the first one if not given.
     # @param to_column [Integer, nil] Bottom-right ending column (0-based). If not given, 5, or 5 columns after
@@ -2081,6 +2087,7 @@ module Xlsxrb
     def close
       unless @closed
         DslHelpers.warn_filter_columns(@filter_columns, @filter_letters, @auto_filter)
+        DslHelpers.warn_unwritten_groups(@pending_row_attributes.keys)
         check_table_cells if @strict_excel_mode
         @pivot_tables&.each { |pivot| ExcelInput.check_pivot_names(pivot, pivot_field_names(pivot)) } if @strict_excel_mode
       end

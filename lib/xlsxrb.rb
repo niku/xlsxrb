@@ -1302,7 +1302,11 @@ module Xlsxrb
       raise ArgumentError, "workbook must be an Elements::Workbook" if target_or_workbook.equal?(OMITTED_TARGET)
 
       wb = target_or_workbook
-      raise ArgumentError, "workbook must be an Elements::Workbook" unless wb.is_a?(Elements::Workbook)
+      unless wb.is_a?(Elements::Workbook)
+        raise ArgumentError, "Xlsxrb.write takes a workbook next to its target, or a block that writes one" if wb.is_a?(String) || wb.respond_to?(:write) || wb.respond_to?(:to_path)
+
+        raise ArgumentError, "workbook must be an Elements::Workbook"
+      end
 
       io = StringIO.new
       io.binmode

@@ -676,7 +676,7 @@ module Xlsxrb
     # Inserts an embedded image from raw binary data.
     #
     # @param file_data [String] Binary image data.
-    # @param ext [String] File extension ("png", "jpeg", etc.).
+    # @param extension [String, Symbol, nil] Optional expected image extension; auto-detected from bytes when nil.
     # @param from_column [Integer, nil] Top-left starting column (0-based); the first one if not given.
     # @param from_row [Integer, nil] Top-left starting row (0-based); the first one if not given.
     # @param to_column [Integer, nil] Bottom-right ending column (0-based). If not given, 5, or 5 columns after

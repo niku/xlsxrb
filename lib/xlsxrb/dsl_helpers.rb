@@ -1593,6 +1593,48 @@ module Xlsxrb
       (entries - others).map { |row| row.is_a?(Range) ? row_run(row, context) : row }
     end
 
+    # Returns the index of the row that group_rows is given, and warns for what is no Integer.
+    #
+    # @raise [ArgumentError] If it is no number.
+    # @api private
+    #: (untyped row) -> Integer
+    def self.grouped_row(row)
+      return row if row.is_a?(Integer)
+
+      form = "the 0-based index of a row, a Range of them, or an Array of both"
+      reject_value("group_rows rows", form, row) unless row.respond_to?(:to_i)
+      warn_value("group_rows rows", form, row)
+      row.to_i
+    end
+
+    # Returns the indexes among +rows+ that a sheet can have, and warns about the first of the others.
+    #
+    # @api private
+    #: (Array[Integer] rows, String context) -> Array[Integer]
+    def self.rows_of_sheet(rows, context)
+      inside, outside = rows.partition { |row| row.between?(0, MAX_ROW - 1) }
+      warn_unwritten_value("#{context}: the index #{outside.first} is no row of a sheet, 0..#{MAX_ROW - 1}") if outside.any?
+      inside
+    end
+
+    # Warns about rows that group_rows was given and that the sheet does not have.
+    #
+    # @api private
+    #: (Array[Integer] rows) -> void
+    def self.warn_unwritten_groups(rows)
+      return if rows.empty?
+
+      warn_unwritten_value("group_rows is given the row #{rows.min}#{" and #{rows.size - 1} more" if rows.size > 1}, which the sheet does not have; write such a row with row([])")
+    end
+
+    # Warns about a sheet that has both kinds of panes.
+    #
+    # @api private
+    #: (untyped freeze_pane, untyped split_pane) -> void
+    def self.warn_two_panes(freeze_pane, split_pane)
+      warn_unwritten_value("split_pane is not written next to freeze_pane; a sheet has one of them") if freeze_pane && split_pane
+    end
+
     # Normalizes page margins, given in inches, into a compact hash.
     #
     # @param left [Float, Integer, nil]

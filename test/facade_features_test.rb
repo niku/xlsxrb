@@ -2754,10 +2754,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     block = lambda do |w|
       WORKBOOK_SETTINGS.each { |name, (first, second)| check.call(w, name, first, second) }
-      w.sheet("S") { |s| SHEET_SETTINGS.each { |name, (first, second)| check.call(s, name, first, second) } }
+      # A sheet has one kind of panes.
+      unfreeze = ->(s, name) { s.freeze_pane = nil if name == :split_pane }
+      w.sheet("S") { |s| SHEET_SETTINGS.each { |name, (first, second)| unfreeze.call(s, name) || check.call(s, name, first, second) } }
       # Each sheet has settings of its own.
       w.sheet("T") do |s|
-        SHEET_SETTINGS.each { |name, (first, _second)| assert_equal("", capture_warnings { s.public_send(name, *arguments.call(first)[0], **arguments.call(first)[1]) }, name) }
+        SHEET_SETTINGS.each do |name, (first, _second)|
+          unfreeze.call(s, name)
+          assert_equal("", capture_warnings { s.public_send(name, *arguments.call(first)[0], **arguments.call(first)[1]) }, name)
+        end
       end
     end
     Xlsxrb.build(&block)
@@ -7935,7 +7940,38 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_equal([[1, 2], [0, 1], [0, 2, 3], [3]], [1..2, ..1, [0, 2..3], 3].map(&grouped))
     assert_raise_message("group_rows takes a range with an end, got 1..") { grouped.call(1..) }
+    built = lambda do |*rows|
+      capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| 4.times { |i| s.row([i]) } && s.group_rows(*rows) } } }.scan(/DEPRECATION\] (.*?) It will raise ArgumentError in version 0\.4\.0\./).flatten
+    end
+    form = "group_rows rows: takes the 0-based index of a row, a Range of them, or an Array of both"
+    assert_equal([], built.call([0, 2..3]))
+    assert_equal(["group_rows groups no rows; give it a block that writes them, or their 0-based indexes."], built.call)
+    assert_equal(["#{form}, got \"1:2\"."], built.call("1:2"))
+    assert_equal(["#{form}, got 1.9."], built.call(1.9))
+    assert_raise_message("#{form}, got true") { built.call(true) }
+    assert_equal(["group_rows: the index -1 is no row of a sheet, 0..1048575."], built.call([-1, 0]))
+    assert_equal(["group_rows: the index 1048576 is no row of a sheet, 0..1048575."], built.call(1_048_576))
+    assert_equal(["group_rows is given the row 4, which the sheet does not have; write such a row with row([])."], built.call(4))
+    assert_equal(["group_rows is given the row 4 and 2 more, which the sheet does not have; write such a row with row([])."], built.call(2..6))
     assert_equal(["group_rows with a block groups the rows written in it, and 0..1 is ignored."], sheet_notes { |s| s.group_rows(0..1) { |group| group.row(["x"]) } })
+  end
+
+  test "a split of the panes next to frozen ones warns" do
+    note = ["split_pane is not written next to freeze_pane; a sheet has one of them."]
+    freeze = { called: ->(s) { s.freeze_pane(row: 1) }, assigned: ->(s) { s.freeze_pane = { row: 1 } } }
+    split = { called: ->(s) { s.split_pane(x_split: 900) }, assigned: ->(s) { s.split_pane = { x_split: 900 } } }
+    freeze.values.product(split.values).each do |first, second|
+      assert_equal([note] * 2, [sheet_notes { |s| [first, second].each { |set| set.call(s) } }, sheet_notes { |s| [second, first].each { |set| set.call(s) } }])
+      assert_equal([[]] * 2, [sheet_notes { |s| first.call(s) }, sheet_notes { |s| second.call(s) }])
+    end
+    assert_equal([], sheet_notes { |s| [freeze[:called], ->(sheet) { sheet.freeze_pane = nil }, split[:called]].each { |set| set.call(s) } })
+  end
+
+  test "write without a workbook and without a block says what it takes" do
+    [["out.xlsx"], [Pathname("out.xlsx")], [StringIO.new]].each do |arguments|
+      assert_raise_message("Xlsxrb.write takes a workbook next to its target, or a block that writes one") { Xlsxrb.write(*arguments) }
+    end
+    assert_raise_message("workbook must be an Elements::Workbook") { Xlsxrb.write }
   end
 
   test "a value of another kind given to a break, a name, or a flag of a sheet warns" do

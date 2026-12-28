@@ -1471,7 +1471,7 @@ module Xlsxrb
       # Inserts an image into the sheet.
       #
       # @param file_data [String] Binary image data or file content.
-      # @param ext [String, Symbol, nil] Optional expected image extension; auto-detected from bytes when nil.
+      # @param extension [String, Symbol, nil] Optional expected image extension; auto-detected from bytes when nil.
       # @param from_column [Integer, nil] Starting column index (0-based).
       # @param from_row [Integer, nil] Starting row index (0-based).
       # @param to_column [Integer, nil] Ending column index (0-based).
@@ -2983,6 +2983,7 @@ module Xlsxrb
 
       @current_freeze_pane = DslHelpers.freeze_pane_attributes(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
       ExcelInput.check_freeze_pane(@current_freeze_pane) if @strict_excel_mode
+      DslHelpers.warn_two_panes(@current_freeze_pane, @current_split_pane)
       @current_settings.called(:freeze_pane)
       nil
     end
@@ -2998,6 +2999,7 @@ module Xlsxrb
         @current_freeze_pane = DslHelpers.freeze_pane_attributes(**attributes.except(:state))
         ExcelInput.check_freeze_pane(@current_freeze_pane) if @strict_excel_mode
       end
+      DslHelpers.warn_two_panes(@current_freeze_pane, @current_split_pane)
       @current_settings.assigned(:freeze_pane, opts)
       nil
     end
@@ -3010,6 +3012,7 @@ module Xlsxrb
       end
 
       @current_split_pane = DslHelpers.split_pane_attributes(x_split: x_split, y_split: y_split, top_left_cell: top_left_cell, active_pane: active_pane)
+      DslHelpers.warn_two_panes(@current_freeze_pane, @current_split_pane)
       @current_settings.called(:split_pane)
       nil
     end
@@ -3022,6 +3025,7 @@ module Xlsxrb
                             else
                               DslHelpers.split_pane_attributes(**DslHelpers.setting_attributes(Elements::SplitPane, opts, "split_pane="))
                             end
+      DslHelpers.warn_two_panes(@current_freeze_pane, @current_split_pane)
       @current_settings.assigned(:split_pane, opts)
       nil
     end
