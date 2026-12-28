@@ -5105,7 +5105,7 @@ module Xlsxrb
     # The keywords of an entry that names what it formats by its index: a data point, a legend
     # entry, a pivot format, a band format.
     CHART_INDEX_KEYWORDS = { renames: { index: :idx }.freeze }.freeze
-    CHART_TITLE_KEYWORDS = { nested: { layout: { renames: { width: :w, height: :h }.freeze }.freeze }.freeze }.freeze
+    CHART_TITLE_KEYWORDS = { nested: { layout: CHART_LAYOUT_KEYWORDS }.freeze }.freeze
     CHART_LEGEND_KEYWORDS = { nested: { layout: CHART_LAYOUT_KEYWORDS, entries: CHART_INDEX_KEYWORDS }.freeze }.freeze
     CHART_PLOT_AREA_KEYWORDS = { nested: { layout: CHART_LAYOUT_KEYWORDS }.freeze }.freeze
     CHART_LABEL_KEYWORDS = {
@@ -5318,7 +5318,7 @@ module Xlsxrb
       ),
       title: chart_part_spec.call([:text, :rotation, :overlay, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
       axis_title: chart_part_spec.call([:text, :rotation, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
-      title_layout: chart_part_spec.call(%i[x y w h]),
+      title_layout: chart_part_spec.call(%i[x_mode y_mode w_mode h_mode x y w h]),
       layout: chart_part_spec.call(%i[target x_mode y_mode w_mode h_mode x y w h]),
       legend: chart_part_spec.call(nil, parts: { **chart_text, entries: :legend_entry }, **chart_boxed),
       legend_entry: chart_part_spec.call(nil, parts: chart_text),
@@ -5350,7 +5350,7 @@ module Xlsxrb
         [:num_fmt, :show_leader_lines, *chart_flags, *chart_box], parts: { **chart_text, labels: :data_label, leader_lines: :rule }, **chart_boxed
       ),
       data_label: chart_part_spec.call([:idx, :delete, :text, :num_fmt, *chart_flags, *chart_box], parts: { **chart_text, layout: :label_layout }, **chart_boxed),
-      label_layout: chart_part_spec.call(%i[x y]),
+      label_layout: chart_part_spec.call(%i[x_mode y_mode x y]),
       trendline: chart_part_spec.call(
         [:name, :type, :order, :period, :forward, :backward, :intercept, :disp_r_sqr, :disp_eq, *chart_rule], parts: { label: :trendline_label }, **chart_ruled
       ),

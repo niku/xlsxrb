@@ -2265,6 +2265,18 @@ module Xlsxrb
       # it, and Excel does not open such a file.
       THREE_AXIS_CHARTS = %w[surfaceChart surface3DChart].freeze
       GROUPING_CHARTS = %w[barChart lineChart areaChart bar3DChart line3DChart area3DChart].freeze
+      # The elements of a manual layout in the order of the schema, each with its enumeration.
+      LAYOUT_ELEMENTS = {
+        target: ["c:layoutTarget", :chart_layout_target].freeze,
+        x_mode: ["c:xMode", :chart_layout_mode].freeze,
+        y_mode: ["c:yMode", :chart_layout_mode].freeze,
+        w_mode: ["c:wMode", :chart_layout_mode].freeze,
+        h_mode: ["c:hMode", :chart_layout_mode].freeze,
+        x: ["c:x", nil].freeze, y: ["c:y", nil].freeze, w: ["c:w", nil].freeze, h: ["c:h", nil].freeze
+      }.freeze
+      # A title has no inner part to lay out, and a data label has the size of its text.
+      TITLE_LAYOUT_KEYS = %i[x_mode y_mode w_mode h_mode x y w h].freeze
+      LABEL_LAYOUT_KEYS = %i[x_mode y_mode x y].freeze
 
       private
 

@@ -3253,7 +3253,7 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "a loaded chart keeps the layout of each of its parts apart" do
-    place = ->(x) { { x: x, y: 0.2, width: 0.5, height: 0.4 } }
+    place = ->(x) { { x_mode: :edge, y_mode: :edge, x: x, y: 0.2, width: 0.5, height: 0.4 } }
     bytes = Xlsxrb.write(Xlsxrb.build do |w|
       w.sheet("S") do |s|
         3.times { |i| s.row([i, i * 2]) }
@@ -3263,10 +3263,10 @@ class PublicApiTest < Test::Unit::TestCase
           category_axis: { title: { text: "C", layout: place.call(0.04) } }, value_axis: { title: { text: "V", layout: place.call(0.05) } },
           secondary_value_axis: { title: { text: "W", layout: place.call(0.06) } },
           series: [
-            { values: "S!$A$1:$A$3", trendlines: [{ type: :linear, label: { layout: { x: 0.07, y: 0.2 } } }] },
+            { values: "S!$A$1:$A$3", trendlines: [{ type: :linear, label: { layout: { x_mode: :edge, y_mode: :edge, x: 0.07, y: 0.2 } } }] },
             { values: "S!$B$1:$B$3", secondary_axis: true }
           ],
-          data_labels: { show_value: true, labels: [{ index: 1, show_value: true, layout: { x: 0.08, y: 0.2 } }] }
+          data_labels: { show_value: true, labels: [{ index: 1, show_value: true, layout: { x_mode: :edge, y_mode: :edge, x: 0.08, y: 0.2 } }] }
         )
       end
     end)
@@ -3274,10 +3274,11 @@ class PublicApiTest < Test::Unit::TestCase
     written = chart_xml.call(bytes)
     loaded = Xlsxrb.load(StringIO.new(bytes))
     assert_equal([0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08], written.scan(/<c:x val="([^"]+)"/).flatten.map(&:to_f).uniq.sort)
+    assert_equal(9, written.scan('<c:xMode val="edge"/><c:yMode val="edge"/><c:x ').size)
     assert_equal(written, chart_xml.call(Xlsxrb.write(loaded)))
     options = loaded.sheet("S").charts.first.to_h
     places = { title_layout: 0.01, plot_area_layout: 0.03, cat_axis_title_layout: 0.04, val_axis_title_layout: 0.05, sec_val_axis_title_layout: 0.06 }
-    assert_equal(places.transform_values { |x| { x: x, y: 0.2, w: 0.5, h: 0.4 } }, options.slice(*places.keys))
+    assert_equal(places.transform_values { |x| { x_mode: :edge, y_mode: :edge, x: x, y: 0.2, w: 0.5, h: 0.4 } }, options.slice(*places.keys))
   end
 
   test "a chart keeps the modes of the layout of a title, and a display-unit label does not move the plot area" do

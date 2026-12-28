@@ -163,8 +163,10 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped chart, ::String chart_type) -> void
         def write_plot_area_xml: (untyped xml, untyped chart, untyped chart_type) -> untyped
 
-        # : (XmlBuilder xml, untyped layout, ?emit_empty: bool) -> void
-        def write_layout_xml: (untyped xml, untyped layout, ?emit_empty: untyped) -> untyped
+        # Writes the +keys+ of a layout that a part of a chart has, or nothing for a part without one
+        # unless +emit_empty+ is true.
+        # : (XmlBuilder xml, untyped layout, ?keys: ::Array[::Symbol], ?emit_empty: bool) -> void
+        def write_layout_xml: (untyped xml, untyped layout, ?keys: untyped, ?emit_empty: untyped) -> untyped
 
         # : (untyped all_series, ::String chart_type) -> ::Array[untyped]
         def group_chart_series: (untyped all_series, untyped chart_type) -> untyped

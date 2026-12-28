@@ -3781,7 +3781,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
                 data_labels: { show_legend_key: true, show_value: true, labels: [{ index: 0, layout: { x: 0.1 } }] }, plot_area: { layout: { x: 0.1 } } }
     given = { series: [{ values: "S!$B$1:$C$1", type: :bar, bogus: 1, error_bars: bars.merge(value: 2), data_points: [{ index: 0, explosion: 5, position: :top }] },
                        { values: "S!$B$1:$C$1", chart_type: :line }],
-              title: { text: "T", bogus: 1, layout: { x: 0.1, width: 0.5, width_mode: :edge } },
+              title: { text: "T", bogus: 1, layout: { x: 0.1, width: 0.5, target: :inner } },
               category_axis: { fill: { color: "FF0000" }, fill_color: "0000FF", title: { text: "X", overlay: true }, major_gridlines: { line: { color: "00FF00" }, fill_color: "0000FF" } },
               show_legend_key: true, data_labels: { show_value: true, bogus: 1, labels: [{ index: 0, layout: { x: 0.1, width: 0.5 } }] }, plot_area: { layout: { x: 0.1 }, bogus: 1 } }
     definition = ->(options) { one_sheet_with_chart { |s| s.chart(:combo, **options) } }
@@ -3796,7 +3796,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     expected = ["keyword :chart_type for chart series is deprecated; use :type. It will be rejected in version 0.4.0.",
                 "keyword :show_legend_key for chart is deprecated; use data_labels: { show_legend_key: }. It will be rejected in version 0.4.0.",
                 unwritten.call(:bogus, "series"), unwritten.call(:value, "series error_bars", "; use :val"), unwritten.call(:position, "series data_points"),
-                unwritten.call(:bogus, "title"), unwritten.call(:width_mode, "title layout"), unwritten.call(:fill_color, "category_axis", "; use fill: { color: }"),
+                unwritten.call(:bogus, "title"), unwritten.call(:target, "title layout"), unwritten.call(:fill_color, "category_axis", "; use fill: { color: }"),
                 unwritten.call(:overlay, "category_axis title"), unwritten.call(:fill_color, "category_axis major_gridlines"),
                 unwritten.call(:bogus, "data_labels"), unwritten.call(:width, "data_labels labels layout"), unwritten.call(:bogus, "plot_area")]
     assert_equal(expected * 2, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] })
@@ -3852,13 +3852,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = ->(extra) { one_sheet_with_chart { |s| s.chart(:line, &configure.call(extra)) } }
     xml = nil
     assert_equal("", capture_warnings { xml = [Xlsxrb.write(Xlsxrb.build(&definition.call({}))), Xlsxrb.write(&definition.call({}))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") } })
-    extra = { title: { layout: { height_mode: :edge } }, axis_title: { overlay: true }, label_layout: { height: 0.5 }, error_bars: { value: 2 }, trendline_label: { position: :top },
+    extra = { title: { layout: { target: :inner } }, axis_title: { overlay: true }, label_layout: { height: 0.5 }, error_bars: { value: 2 }, trendline_label: { position: :top },
               configure: ->(chart) { chart.show_legend_key = (true unless chart.show_legend_key?) } }
     warnings = capture_warnings do
       assert_equal(xml, [Xlsxrb.write(Xlsxrb.build(&definition.call(extra))), Xlsxrb.write(&definition.call(extra))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") })
     end
     unwritten = ->(key, part, hint = "") { "keyword #{key.inspect} for ChartBuilder#{part} is not written to the file#{hint}. It will be rejected in version 0.4.0." }
-    expected = [unwritten.call(:height_mode, "#title layout"), unwritten.call(:overlay, "#category_axis title"), unwritten.call(:height, "#data_labels= labels layout"),
+    expected = [unwritten.call(:target, "#title layout"), unwritten.call(:overlay, "#category_axis title"), unwritten.call(:height, "#data_labels= labels layout"),
                 unwritten.call(:value, "#series error_bars", "; use :val"), unwritten.call(:position, "::SeriesBuilder#trendline label"),
                 "ChartBuilder#show_legend_key? is deprecated and will be removed in 0.4.0; read show_legend_key of data_labels.",
                 "ChartBuilder#show_legend_key= is deprecated and will be removed in 0.4.0; use data_labels(show_legend_key: value)."]
@@ -4235,11 +4235,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = lambda do |options|
       one_sheet_with_chart do |s|
         s.chart(:line) do |chart|
-          sized = options[:layout].slice(:x, :y, :width, :height, :w, :h)
-          chart.title(text: "T", layout: sized)
+          chart.title(text: "T", layout: options[:layout])
           chart.legend = { layout: options[:layout], entries: options[:entries] }
           chart.plot_area(layout: options[:layout])
-          chart.category_axis(title: { text: "X", layout: sized })
+          chart.category_axis(title: { text: "X", layout: options[:layout] })
           chart.series(values: "S!$B$1:$C$1", data_points: options[:points])
         end
       end
@@ -4247,19 +4246,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     written = nil
     assert_equal("", capture_warnings { written = [Xlsxrb.write(Xlsxrb.build(&definition.call(kept))), Xlsxrb.write(&definition.call(kept))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") } })
     assert_equal(4, written.first.scan('<c:w val="0.5"/><c:h val="0.3"/>').size)
-    assert_equal(2, written.first.scan('<c:wMode val="edge"/><c:hMode val="factor"/>').size)
+    assert_equal(4, written.first.scan('<c:wMode val="edge"/><c:hMode val="factor"/>').size)
     assert_include(written.first, '<c:legendEntry><c:idx val="0"/><c:delete val="1"/></c:legendEntry>')
     assert_include(written.first, '<c:dPt><c:idx val="1"/>')
     warnings = capture_warnings do
       assert_equal(written, [Xlsxrb.write(Xlsxrb.build(&definition.call(old))), Xlsxrb.write(&definition.call(old))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") })
     end
     layout = { w: :width, h: :height, w_mode: :width_mode, h_mode: :height_mode }
-    sized = layout.slice(:w, :h)
-    expected = { "ChartBuilder#title layout" => sized, "ChartBuilder#legend= layout" => layout, "ChartBuilder#plot_area layout" => layout,
-                 "ChartBuilder#category_axis title layout" => sized }.flat_map do |context, names|
+    expected = { "ChartBuilder#title layout" => layout, "ChartBuilder#legend= layout" => layout, "ChartBuilder#plot_area layout" => layout,
+                 "ChartBuilder#category_axis title layout" => layout }.flat_map do |context, names|
       names.map { |going, name| "keyword #{going.inspect} for #{context} is deprecated; use #{name.inspect}. It will be rejected in version 0.4.0." }
     end
-    expected.insert(6, "keyword :idx for ChartBuilder#legend= entries is deprecated; use :index. It will be rejected in version 0.4.0.")
+    expected.insert(8, "keyword :idx for ChartBuilder#legend= entries is deprecated; use :index. It will be rejected in version 0.4.0.")
     expected << "keyword :idx for ChartBuilder#series data_points is deprecated; use :index. It will be rejected in version 0.4.0."
     assert_equal(expected * 2, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] })
     assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)

@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Added
+- The `layout:` of a chart title, an axis title, and a trendline label takes `x_mode:`, `y_mode:`, `width_mode:`, and `height_mode:`, and that of a data label `x_mode:` and `y_mode:`, as the one of a legend does. With `:edge`, `x:` and `y:` are the place in the chart instead of an offset.
+
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.
 - A chart with a value that Excel does not open a file with warns, and will raise `ArgumentError` in 0.4.0 except with `strict_excel_mode: false`: a number outside what Excel takes (`gap_width: 501`, `hole_size: 91`, `log_base: 1`, `major_unit: -1`, `rotation_x: 91`, a marker of size 1, a moving average over 256 points), an axis with `log_base:` whose `min:` or `max:` is not more than 0, an entry of `data_points:`, `labels:`, `entries:`, or `band_formats:` without `index:`, two series of the same `order:`, `band_formats:` of a chart that is no surface chart, and a `position:` of data labels that the type of the series does not have (`:top` for a pie chart). `size:` in the font of a title and `rotation:` or `label_rotation:` warn for a number that is no Integer in the unit 0.3.x takes: `size: 14` is 0.14 points there.

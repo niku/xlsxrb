@@ -902,7 +902,7 @@ module Xlsxrb
                   end
                 end
               end
-              write_layout_xml(xml, title_spec[:layout])
+              write_layout_xml(xml, title_spec[:layout], keys: TITLE_LAYOUT_KEYS)
               xml.empty_tag("c:overlay", { val: overlay_val })
               write_title_sp_pr(xml, title_spec)
             else
@@ -1290,23 +1290,15 @@ module Xlsxrb
           end
         end
 
-        # : (XmlBuilder xml, untyped layout, ?emit_empty: bool) -> void
-        def write_layout_xml(xml, layout, emit_empty: false)
-          ml_entries = if layout.is_a?(Hash)
-                         [
-                           ["c:layoutTarget", Elements::Enums.to_xml(:chart_layout_target, layout[:target])],
-                           ["c:xMode", Elements::Enums.to_xml(:chart_layout_mode, layout[:x_mode])],
-                           ["c:yMode", Elements::Enums.to_xml(:chart_layout_mode, layout[:y_mode])],
-                           ["c:wMode", Elements::Enums.to_xml(:chart_layout_mode, layout[:w_mode])],
-                           ["c:hMode", Elements::Enums.to_xml(:chart_layout_mode, layout[:h_mode])],
-                           ["c:x", layout[:x]],
-                           ["c:y", layout[:y]],
-                           ["c:w", layout[:w]],
-                           ["c:h", layout[:h]]
-                         ].select { |_, val| val }
-                       else
-                         []
-                       end
+        # Writes the +keys+ of a layout that a part of a chart has, or nothing for a part without one
+        # unless +emit_empty+ is true.
+        # : (XmlBuilder xml, untyped layout, ?keys: ::Array[::Symbol], ?emit_empty: bool) -> void
+        def write_layout_xml(xml, layout, keys: LAYOUT_ELEMENTS.keys, emit_empty: false)
+          ml_entries = (layout.is_a?(Hash) ? keys : []).filter_map do |key|
+            tag_name, enum = LAYOUT_ELEMENTS.fetch(key)
+            value = enum ? Elements::Enums.to_xml(enum, layout[key]) : layout[key]
+            [tag_name, value] if value
+          end
           if ml_entries.empty?
             xml.empty_tag("c:layout") if emit_empty
           else
@@ -1558,7 +1550,7 @@ module Xlsxrb
                 if lbl[:delete]
                   xml.empty_tag("c:delete", { val: 1 })
                 else
-                  write_layout_xml(xml, lbl[:layout], emit_empty: true) if lbl[:layout]
+                  write_layout_xml(xml, lbl[:layout], keys: LABEL_LAYOUT_KEYS, emit_empty: true) if lbl[:layout]
                   if lbl[:text]
                     xml.tag("c:tx") do
                       xml.tag("c:rich") do
@@ -1621,7 +1613,7 @@ module Xlsxrb
             xml.empty_tag("c:dispEq", { val: trendline[:disp_eq] ? 1 : 0 }) unless trendline[:disp_eq].nil?
             if (lbl = trendline[:label])
               xml.tag("c:trendlineLbl") do
-                write_layout_xml(xml, lbl[:layout])
+                write_layout_xml(xml, lbl[:layout], keys: TITLE_LAYOUT_KEYS)
                 if lbl[:text]
                   xml.tag("c:tx") do
                     xml.tag("c:rich") do

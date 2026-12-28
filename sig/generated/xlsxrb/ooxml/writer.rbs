@@ -714,6 +714,14 @@ module Xlsxrb
 
       GROUPING_CHARTS: untyped
 
+      # The elements of a manual layout in the order of the schema, each with its enumeration.
+      LAYOUT_ELEMENTS: untyped
+
+      # A title has no inner part to lay out, and a data label has the size of its text.
+      TITLE_LAYOUT_KEYS: untyped
+
+      LABEL_LAYOUT_KEYS: untyped
+
       private
 
       # : (?::Hash[untyped, untyped] all_entries) -> ::String

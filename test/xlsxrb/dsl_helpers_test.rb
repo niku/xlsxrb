@@ -6204,11 +6204,11 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
 
   test "warn_chart_part warns for each keyword of a part and of the parts inside it that is not written" do
     assert_equal([], deprecations { helpers.warn_chart_part(:chart, { bogus: 1, title: "T", legend: nil, series: [{ values: "A1", name: nil }, 5] }, "chart") })
-    assert_equal([unwritten(:bogus, "chart title"), unwritten(:w_mode, "chart title layout"), unwritten(:fill_color, "chart category_axis", "; use fill: { color: }"),
+    assert_equal([unwritten(:bogus, "chart title"), unwritten(:target, "chart title layout"), unwritten(:fill_color, "chart category_axis", "; use fill: { color: }"),
                   unwritten(:bogus, "chart category_axis major_gridlines"), unwritten(:value, "chart series error_bars", "; use :val"),
                   unwritten(:value, "chart series error_bars_list", "; use :val"), unwritten(:position, "chart series data_points")],
                  deprecations do
-                   helpers.warn_chart_part(:chart, { title: { text: "T", bogus: nil, layout: { x: 1, w_mode: :edge } }, category_axis: { fill_color: "FF0000", rotation: 1, label_rotation: 1, major_gridlines: { bogus: 1 } },
+                   helpers.warn_chart_part(:chart, { title: { text: "T", bogus: nil, layout: { x: 1, w_mode: :edge, target: :inner } }, category_axis: { fill_color: "FF0000", rotation: 1, label_rotation: 1, major_gridlines: { bogus: 1 } },
                                                      series: [{ error_bars: { value: 1, val: 2 } }, { error_bars_list: [{ value: 1 }], data_points: [{ idx: 0 }, { position: 1 }] }] }, "chart")
                  end)
     assert_equal([unwritten(:bogus, "a title"), unwritten("text", "a title"), unwritten(:bogus, "a title")],
