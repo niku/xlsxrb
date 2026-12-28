@@ -281,6 +281,23 @@ module Xlsxrb
           nil
         end
 
+        # Returns the RRGGBB text of a color of a drawing: of a:srgbClr as it is, of a:sysClr the color that
+        # the system had when the file was saved, and of a:prstClr the one of the name, which is a CSS name
+        # with dk, lt, and med for dark, light, and medium.
+        #: (String name, Hash[String, String] attributes) -> String?
+        def drawing_rgb(name, attributes)
+          val = attributes["val"]
+          case name
+          when "srgbClr" then val
+          when "sysClr" then attributes["lastClr"] || { "windowText" => "000000", "window" => "FFFFFF" }[val]
+          when "prstClr"
+            return "008000" if val == "green"
+
+            css = val.to_s.sub(/\A(?:dk|lt|med)(?=[A-Z])/, "dk" => "dark", "lt" => "light", "med" => "medium").downcase
+            StyleBuilder.named_color_rgb(css.to_sym)&.delete_prefix("FF")
+          end
+        end
+
         # Converts an attribute name to camelCase (or PascalCase) for OOXML attributes.
         #: (String | Symbol attr_name, ?capitalize_first: bool) -> String
         def camelize(attr_name, capitalize_first: false)

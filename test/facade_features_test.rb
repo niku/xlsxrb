@@ -1847,6 +1847,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a drawing keeps its system and named colors" do
+    built = Xlsxrb.write(Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.shape(text: "x", fill: { color: "123456" })
+        s.image(MINIMAL_PNG, line: { color: "123456" })
+        s.chart(type: :line, series: [{ values: "S!$A$1", line: { color: "123456" } }])
+      end
+    end)
+    { '<a:sysClr val="windowText" lastClr="010203"/>' => "010203", '<a:prstClr val="dkBlue"/>' => "00008B" }.each do |xml, rgb|
+      changed = %w[xl/drawings/drawing1.xml xl/charts/chart1.xml].reduce(built) do |bytes, name|
+        rewrite_entry(bytes, name) { |part| part.gsub('<a:srgbClr val="123456"/>', xml).tap { |new_part| assert_not_equal(part, new_part) } }
+      end
+      again = Xlsxrb.write(Xlsxrb.load(StringIO.new(changed)))
+      parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(again), &:read_all)
+      assert_equal([2, 1], %w[xl/drawings/drawing1.xml xl/charts/chart1.xml].map { |name| parts[name].scan(%(<a:srgbClr val="#{rgb}"/>)).size })
+    end
+  end
+
   test "every object of a drawing has a number of its own" do
     ids = lambda do |book|
       Xlsxrb::Ooxml::ZipReader.open(StringIO.new(Xlsxrb.write(book))) { |zip| zip.read_entry("xl/drawings/drawing1.xml") }.scan(/<xdr:cNvPr id="(\d+)"/).flatten.map(&:to_i)

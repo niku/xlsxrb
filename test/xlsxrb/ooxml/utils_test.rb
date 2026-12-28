@@ -391,4 +391,16 @@ class UtilsTest < Test::Unit::TestCase
     assert_equal("a_x000a_b_x000a_c_x000a__x000a_d", Xlsxrb::Ooxml::Utils.file_line_breaks("a\nb\r\nc\r\rd"))
     assert_equal(["2024", ""], [Xlsxrb::Ooxml::Utils.file_line_breaks(2024), Xlsxrb::Ooxml::Utils.file_line_breaks(nil)])
   end
+
+  test "drawing_rgb gives the color of each kind that has a fixed one" do
+    color = ->(name, attributes) { Xlsxrb::Ooxml::Utils.drawing_rgb(name, attributes) }
+    assert_equal(["1a2B3c", nil], [color["srgbClr", { "val" => "1a2B3c" }], color["srgbClr", {}]])
+    assert_equal("ABCDEF", color["sysClr", { "val" => "windowText", "lastClr" => "ABCDEF" }])
+    assert_equal(["000000", "FFFFFF", nil], %w[windowText window btnFace].map { |val| color["sysClr", { "val" => val }] })
+    names = { "red" => "FF0000", "green" => "008000", "dkGreen" => "006400", "darkGreen" => "006400", "ltBlue" => "ADD8E6", "medOrchid" => "BA55D3",
+              "mediumOrchid" => "BA55D3", "antiqueWhite" => "FAEBD7", "white" => "FFFFFF", "aliceBlue" => "F0F8FF", "medal" => nil, "none" => nil }
+    assert_equal(names, names.to_h { |name, _| [name, color["prstClr", { "val" => name }]] })
+    assert_nil(color["prstClr", {}])
+    assert_nil(color["hslClr", { "val" => "red" }])
+  end
 end

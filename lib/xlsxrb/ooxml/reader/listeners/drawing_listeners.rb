@@ -126,8 +126,9 @@ module Xlsxrb
             end
           when "solidFill"
             @inside_solid_fill = true if @inside_pic
-          when "srgbClr"
-            @current_image[:line_color] = attributes["val"] if @inside_pic && @current_image && @inside_solid_fill && @inside_ln && attributes["val"]
+          when "srgbClr", "sysClr", "prstClr"
+            color = Utils.drawing_rgb(name, attributes)
+            @current_image[:line_color] = color if @inside_pic && @current_image && @inside_solid_fill && @inside_ln && color
           when "schemeClr"
             @current_image[:line_color] = { scheme: attributes["val"] } if @inside_pic && @current_image && @inside_solid_fill && @inside_ln && attributes["val"]
           when *VALUED_COLOR_TRANSFORMS
@@ -669,8 +670,9 @@ module Xlsxrb
               @current_shape[:no_grp] = %w[1 true].include?(attributes["noGrp"]) if attributes["noGrp"]
               @current_shape[:no_rot] = %w[1 true].include?(attributes["noRot"]) if attributes["noRot"]
             end
-          when "srgbClr"
-            assign_shape_color(attributes["val"]) if attributes["val"]
+          when "srgbClr", "sysClr", "prstClr"
+            color = Utils.drawing_rgb(name, attributes)
+            assign_shape_color(color) if color
           when "schemeClr"
             assign_shape_color({ scheme: attributes["val"] }) if attributes["val"]
           when "noFill"
@@ -2207,8 +2209,9 @@ module Xlsxrb
             elsif @inside_chart_space_sp_pr
               @chart_no_fill = true
             end
-          when "srgbClr"
-            assign_chart_color(attributes["val"]) if attributes["val"]
+          when "srgbClr", "sysClr", "prstClr"
+            color = Utils.drawing_rgb(name, attributes)
+            assign_chart_color(color) if color
           when "schemeClr"
             assign_chart_color({ scheme: attributes["val"] }) if attributes["val"]
           when "cat", "xVal"

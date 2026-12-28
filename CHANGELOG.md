@@ -222,6 +222,7 @@
 - - An image that is set to "Move and size with cells" in Excel stays so when a loaded workbook is written, and `Elements::Image#edit_as` is `:two_cell` for it. It was `nil`, and the image was written as one that moves but does not size with its cells.
 - - `Xlsxrb.load` no longer raises for a threaded comment without a time or a person, a tab color that is no color, and a relationship without a target.
 - - Images, charts, and shapes of a sheet no longer share a number in the drawing when a loaded workbook with shapes is written after an image, a chart, or a shape was added.
+- - Read the system colors and named colors of shapes, pictures, and charts, as their RRGGBB value. They were dropped, so the fill or line was missing after a loaded workbook was written.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

@@ -134,6 +134,12 @@ module Xlsxrb
       # : (Hash[String, String] attributes) -> Elements::Color?
       def self.read_color: (Hash[String, String] attributes) -> Elements::Color?
 
+      # Returns the RRGGBB text of a color of a drawing: of a:srgbClr as it is, of a:sysClr the color that
+      # the system had when the file was saved, and of a:prstClr the one of the name, which is a CSS name
+      # with dk, lt, and med for dark, light, and medium.
+      # : (String name, Hash[String, String] attributes) -> String?
+      def self.drawing_rgb: (String name, Hash[String, String] attributes) -> String?
+
       # Converts an attribute name to camelCase (or PascalCase) for OOXML attributes.
       # : (String | Symbol attr_name, ?capitalize_first: bool) -> String
       def self.camelize: (String | Symbol attr_name, ?capitalize_first: bool) -> String
