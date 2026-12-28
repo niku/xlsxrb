@@ -1847,6 +1847,28 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "every object of a drawing has a number of its own" do
+    ids = lambda do |book|
+      Xlsxrb::Ooxml::ZipReader.open(StringIO.new(Xlsxrb.write(book))) { |zip| zip.read_entry("xl/drawings/drawing1.xml") }.scan(/<xdr:cNvPr id="(\d+)"/).flatten.map(&:to_i)
+    end
+    built = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.image(MINIMAL_PNG)
+        s.chart(type: :line, series: [{ values: "S!$A$1" }])
+        2.times { |i| s.shape(text: i.to_s) }
+      end
+    end
+    assert_equal([2, 3, 4, 5], ids[built])
+    sheet = Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheet(0)
+    assert_equal([4, 5], sheet.shapes.map(&:id))
+    # The shapes keep their numbers, so added images take the free ones.
+    image = sheet.images[0]
+    assert_equal([2, 3, 6, 7, 4, 5], ids[built.with(sheets: [sheet.with(images: [image, image, image])])])
+    twice = [sheet.shapes[0], sheet.shapes[0], Xlsxrb::Elements::Shape.new(text: "new"), sheet.shapes[1]]
+    assert_equal([2, 3, 4, 6, 7, 5], ids[built.with(sheets: [sheet.with(shapes: twice)])])
+  end
+
   test "a workbook is loaded without the optional and the wrong values of its parts" do
     built = Xlsxrb.write(Xlsxrb.build do |w|
       w.sheet("S", tab_color: "FF0000") do |s|

@@ -117,6 +117,11 @@ module Xlsxrb
       # : (Hash[Symbol, untyped] sheet, Array[untyped] charts) -> Array[Hash[Symbol, untyped]]
       def chart_source_sheets: (Hash[Symbol, untyped] sheet, Array[untyped] charts) -> Array[Hash[Symbol, untyped]]
 
+      # Gives each object of a drawing a number of its own, as the file format asks for. A shape keeps the
+      # number it was read with, unless an earlier shape has it.
+      # : (Array[Hash[Symbol, untyped]] parts) -> Array[Hash[Symbol, untyped]]
+      def number_drawing_parts: (Array[Hash[Symbol, untyped]] parts) -> Array[Hash[Symbol, untyped]]
+
       # Appends every String under +value+ that names a sheet (has a "!") to +found+.
       # : (untyped value, Array[String] found) -> Array[String]
       def chart_reference_strings: (untyped value, Array[String] found) -> Array[String]

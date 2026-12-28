@@ -221,6 +221,7 @@
 - - `Elements::Workbook#with(sheets:)` keeps the local defined names, the active sheet, and the first sheet of the tab bar on their sheets when sheets are added, moved, or removed. They kept their numbers, which were then those of other sheets. The names that are local to a removed sheet are left out.
 - - An image that is set to "Move and size with cells" in Excel stays so when a loaded workbook is written, and `Elements::Image#edit_as` is `:two_cell` for it. It was `nil`, and the image was written as one that moves but does not size with its cells.
 - - `Xlsxrb.load` no longer raises for a threaded comment without a time or a person, a tab color that is no color, and a relationship without a target.
+- - Images, charts, and shapes of a sheet no longer share a number in the drawing when a loaded workbook with shapes is written after an image, a chart, or a shape was added.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

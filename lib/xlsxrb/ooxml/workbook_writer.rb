@@ -367,7 +367,7 @@ module Xlsxrb
             [sheet, *chart_source_sheets(sheet, sheet_charts)].each { |source| add_chart_source_cells(chart_writer, source) }
 
             sheet_images.each do |img|
-              part = { kind: :pic, img: img, id: drawing_parts.size + 2 }
+              part = { kind: :pic, img: img }
               # One media file per image: a sheet can hold several. A picture of a loaded workbook has
               # no data when the file has a link to it only.
               if img[:file_data]
@@ -394,16 +394,14 @@ module Xlsxrb
               chart_path = "xl/charts/chart#{chart_idx}.xml"
               zip.add_entry(chart_path, chart_writer.send(:generate_chart_xml, chart))
               drawing_rels_data << { type: :chart, target: "../charts/chart#{chart_idx}.xml" }
-              drawing_parts << { kind: :chart, chart: chart, id: drawing_parts.size + 2, rid_index: drawing_rels_data.size }
+              drawing_parts << { kind: :chart, chart: chart, rid_index: drawing_rels_data.size }
             end
 
-            shape_id_base = drawing_parts.size + 2
-            sheet_shapes.each_with_index do |shape, si|
-              shape_id = (shape.respond_to?(:id) ? shape.id : shape[:id]) || (shape_id_base + si)
-              drawing_parts << { kind: :sp, shape: shape, id: shape_id }
+            sheet_shapes.each do |shape|
+              drawing_parts << { kind: :sp, shape: shape, id: (shape.respond_to?(:id) ? shape.id : shape[:id]) }
             end
 
-            drawing_xml = chart_writer.send(:generate_drawing_xml, drawing_parts)
+            drawing_xml = chart_writer.send(:generate_drawing_xml, number_drawing_parts(drawing_parts))
             zip.add_entry("xl/drawings/drawing#{drawing_idx}.xml", drawing_xml)
             unless drawing_rels_data.empty?
               drawing_rels_xml = chart_writer.send(:generate_drawing_rels, drawing_rels_data)
@@ -1384,6 +1382,27 @@ module Xlsxrb
 
         @sheets.select do |other|
           !other.equal?(sheet) && references.any? { |reference| reference.start_with?("#{other[:name]}!", "'#{other[:name].gsub("'", "''")}'!") }
+        end
+      end
+
+      # Gives each object of a drawing a number of its own, as the file format asks for. A shape keeps the
+      # number it was read with, unless an earlier shape has it.
+      #: (Array[Hash[Symbol, untyped]] parts) -> Array[Hash[Symbol, untyped]]
+      def number_drawing_parts(parts)
+        taken = {} #: Hash[untyped, bool]
+        parts.each do |part|
+          id = part[:id]
+          if id
+            taken.key?(id) ? part.delete(:id) : taken[id] = true
+          end
+        end
+        free = 1
+        parts.each do |part|
+          next if part[:id]
+
+          free += 1
+          free += 1 while taken.key?(free)
+          part[:id] = free
         end
       end
 
