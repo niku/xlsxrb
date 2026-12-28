@@ -5133,6 +5133,8 @@ module Xlsxrb
       changes[:first_data_col] = changes.delete(:first_data_column) if changes.key?(:first_data_column)
       return changes unless changes.key?(:pivot_table_style)
 
+      # A new style replaces the flags that were given as attributes before.
+      changes = { **PIVOT_STYLE_ATTRIBUTES.transform_values { nil }, **changes }
       problem = nil
       begin
         changes[:pivot_table_style] = normalize_pivot_table_style(changes[:pivot_table_style])
@@ -5141,6 +5143,20 @@ module Xlsxrb
       end
       warn_unwritten_value(problem) if problem
       changes
+    end
+
+    # The attributes of a pivot table that are flags of its style, with the names that the style has for them.
+    PIVOT_STYLE_ATTRIBUTES = {
+      show_row_headers: :show_row_headers, show_column_headers: :show_col_headers, show_row_stripes: :show_row_stripes, show_column_stripes: :show_col_stripes
+    }.freeze
+    private_constant :PIVOT_STYLE_ATTRIBUTES
+
+    # Returns the flags of the style that +pivot_table+ has as attributes, under the names of the style.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] pivot_table) -> Hash[Symbol, untyped]
+    def self.pivot_style_flags(pivot_table)
+      PIVOT_STYLE_ATTRIBUTES.filter_map { |attribute, flag| [flag, pivot_table[attribute]] unless pivot_table[attribute].nil? }.to_h
     end
 
     # Returns a data field as a pivot table holds it, for one given by its name or its index.
@@ -6901,7 +6917,7 @@ module Xlsxrb
       conditional_format: { known: [].freeze, unwritten: {}.freeze }.freeze,
       pivot_table: {
         known: ((PIVOT_TABLE_KEYS - %i[sheet]) | %i[first_data_column]).freeze,
-        unwritten: { fields: "field_names:", col_fields: "column_fields:", cache_id: nil, row_page_count: "page_fields:", col_page_count: "page_fields:" }.freeze
+        unwritten: { fields: "field_names:", col_fields: "column_fields:", cache_id: nil, page_fields: nil, row_page_count: nil, col_page_count: nil }.freeze
       }.freeze
     }.freeze
     # What the name of an option starts with that a chart holds for a title, an axis, or an area.

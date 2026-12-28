@@ -271,7 +271,7 @@ module Xlsxrb
                      (bg_img[:ext] || bg_img[:extension] || (bg_img[:filename] && File.extname(bg_img[:filename]).delete_prefix(".")) || "png").to_s.downcase
                    elsif bg_img.respond_to?(:extension) && bg_img.extension
                      bg_img.extension.to_s.downcase
-                   elsif bg_img.respond_to?(:filename) && !bg_img.is_a?(Elements::BackgroundImage)
+                   elsif bg_img.respond_to?(:filename) && !File.extname(bg_img.filename.to_s).empty?
                      File.extname(bg_img.filename).delete_prefix(".").downcase
                    else
                      "png"
@@ -617,6 +617,8 @@ module Xlsxrb
         options = pivot_table.except(:source_ref, :row_fields, :data_fields, :column_fields, :col_fields, :destination, :dest_ref, :ref,
                                      :field_names, :items, :field_attrs, :fields, :cache, :cache_id, :sheet)
         options[:col_grand_totals] = pivot_table[:column_grand_totals] unless pivot_table[:column_grand_totals].nil?
+        style_flags = DslHelpers.pivot_style_flags(pivot_table)
+        options[:pivot_table_style] = { **(options[:pivot_table_style] || {}), **style_flags } unless style_flags.empty?
         # Page fields of a loaded pivot table are not written, so neither are their counts.
         options = options.except(:row_page_count, :col_page_count, :column_page_count) if pivot_table[:fields]
         PIVOT_CACHE_OPTIONS.each { |key, option| options[option] = cache[key] if !cache[key].nil? && !options.key?(option) }

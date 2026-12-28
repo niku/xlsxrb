@@ -2826,6 +2826,15 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_pivot_changes: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
 
+    # The attributes of a pivot table that are flags of its style, with the names that the style has for them.
+    PIVOT_STYLE_ATTRIBUTES: untyped
+
+    # Returns the flags of the style that +pivot_table+ has as attributes, under the names of the style.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] pivot_table) -> Hash[Symbol, untyped]
+    def self.pivot_style_flags: (Hash[Symbol, untyped] pivot_table) -> Hash[Symbol, untyped]
+
     # Returns a data field as a pivot table holds it, for one given by its name or its index.
     #
     # @api private

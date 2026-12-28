@@ -203,6 +203,7 @@
 - A new name of a font shows in Excel: `font.with(name: "Arial")` and `font_name=` keep neither the scheme nor the family and the charset of the font before. Excel shows the font of the theme in place of the name for a font with a scheme, which almost every font of a file that Excel saved has.
 - A style that takes a font, an alignment, or a protection that was read no longer warns about `to_hash`, which the caller does not use.
 - A change to a color or a fill that was read shows in Excel: `color.with(rgb: "FF0000")` takes away the theme color and its tint, which Excel showed in place of the new one, and `fill.with(foreground_color: ...)` takes away a gradient, which was written in place of the pattern. An `Elements::Fill` with a color alone is written as a solid fill, as a style takes it; it was written with the pattern `none`, which shows nothing.
+- What `with` changes in a value object is written, or it warns. The flags of a pivot table's style (`pivot.with(show_row_stripes: true)`) are written, the format of a background image and of an image in a header or footer follows a new `filename:`, as that of a drawn image does, and a changed `id:` of a table, `page_fields:` of a pivot table, and `content_type:` of such an image warn, since none of them is written.
 
 ## [0.3.6] - 2026-12-28
 

@@ -1071,8 +1071,8 @@ class PublicApiTest < Test::Unit::TestCase
       Xlsxrb::Ooxml::ZipReader.open(StringIO.new(Xlsxrb.write(elements::Workbook.new(sheets: [sheet]))), &:read_all).keys.grep(/media/).sort
     end
     quiet = capture_warnings do
-      # The extension of a background image is not taken from its path; that of a header image is.
-      assert_equal(%w[xl/media/hf_image1.gif xl/media/sheet1_bg.png], media.call({ path: "a.jpeg", data: png }, { path: "x/y.gif", data: png }))
+      # The extension of an image without one is taken from its path.
+      assert_equal(%w[xl/media/hf_image1.gif xl/media/sheet1_bg.jpeg], media.call({ path: "a.jpeg", data: png }, { path: "x/y.gif", data: png }))
       assert_equal(%w[xl/media/hf_image1.png xl/media/sheet1_bg.png], media.call({ data: png }, { data: png }))
       assert_equal(%w[xl/media/hf_image1.tiff xl/media/sheet1_bg.bmp], media.call({ path: "a.jpeg", extension: "bmp", data: png }, { path: "x/y.gif", extension: "tiff", data: png }))
     end

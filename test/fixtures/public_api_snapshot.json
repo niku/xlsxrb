@@ -6720,6 +6720,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::ImageFormat#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::MetadataRecord#empty?": {
       "kind": "method",
       "signatures": [

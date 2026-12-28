@@ -1287,12 +1287,28 @@ module Xlsxrb
       def case_sensitive?: () -> bool
     end
 
+    # Lets the format of the image of a sheet that is no drawing follow a new file name, as {Image#with} does.
+    #
+    # @api private
+    module ImageFormat
+      # Returns a copy with the given attributes replaced. The extension follows the one of a new +filename:+, and the
+      # content type follows the extension.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [self]
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
+    end
+
     # Worksheet background image (<picture>).
     # @api public
     class BackgroundImage
       include MetadataRecord
 
       include RenamedAttributes
+
+      include ImageFormat
 
       # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
       RENAMED_ATTRIBUTES: untyped
@@ -3335,6 +3351,8 @@ module Xlsxrb
       include MetadataRecord
 
       include RenamedAttributes
+
+      include ImageFormat
 
       # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
       RENAMED_ATTRIBUTES: untyped

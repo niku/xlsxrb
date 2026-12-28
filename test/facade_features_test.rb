@@ -1503,6 +1503,53 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [{ family: 15 }, { charset: 256 }].each { |options| assert_raises(ArgumentError) { written.call(font: options) } }
   end
 
+  test "the flags of a pivot table's style are written when they are given to with" do
+    workbook = Xlsxrb.build do |w|
+      w.sheet("Data") { |s| [%w[k v], ["a", 1], ["b", 2]].each { |row| s.row(row) } }
+      w.sheet("P") { |s| s.pivot_table("Data!A1:B3", row_fields: ["k"], data_fields: ["v"], destination: "A3") }
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
+    written = lambda do |*steps|
+      pivot = steps.reduce(loaded.sheet(1).pivot_tables[0]) { |table, changes| table.with(**changes) }
+      changed = loaded.with(sheets: [loaded.sheet(0), loaded.sheet(1).with(pivot_tables: [pivot])])
+      read_part(Xlsxrb.write(changed), "xl/pivotTables/pivotTable1.xml")[/<pivotTableStyleInfo[^>]*>/]
+    end
+    assert_nil(written.call({}))
+    assert_equal('<pivotTableStyleInfo name="PivotStyleLight16" showColHeaders="0" showRowStripes="1"/>',
+                 written.call({ pivot_table_style: "PivotStyleLight16" }, { show_column_headers: false, show_row_stripes: true }))
+    assert_equal('<pivotTableStyleInfo name="PivotStyleDark1" showRowHeaders="1" showColStripes="1"/>',
+                 written.call({ pivot_table_style: "PivotStyleDark1", show_row_headers: true, show_column_stripes: true }))
+    assert_equal('<pivotTableStyleInfo name="PivotStyleDark1"/>', written.call({ show_row_stripes: true }, { pivot_table_style: "PivotStyleDark1" }))
+  end
+
+  test "the format of a background or header image follows a new file name" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    [Xlsxrb::Elements::BackgroundImage, Xlsxrb::Elements::HeaderFooterImage].each do |klass|
+      image = klass.new(filename: "a.png", extension: "png", data: "x", content_type: "image/png")
+      format = ->(changes) { image.with(**changes).then { |changed| [changed.filename, changed.extension, changed.content_type] } }
+      assert_equal(["b.gif", "gif", "image/gif"], format.call({ filename: "b.gif" }))
+      assert_equal(["b", "png", "image/png"], format.call({ filename: "b" }))
+      assert_equal(["a.png", "jpg", "image/jpeg"], format.call({ extension: "jpg" }))
+      assert_empty(capture_warnings { image.with(data: "y", content_type: "image/png") })
+      assert_match(%r{content_type given to Elements::\w+#with is not written; the extension of filename: gives it, and "image/png" is written},
+                   capture_warnings { image.with(content_type: "image/gif") })
+    end
+
+    workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
+    background = Xlsxrb::Elements::BackgroundImage.new(filename: "b.jpg", data: MINIMAL_PNG)
+    file = Xlsxrb.write(workbook.with(sheets: [workbook.sheet(0).with(background_image: background)]))
+    assert_equal("image/jpeg", Xlsxrb.load(StringIO.new(file)).sheet(0).background_image.content_type)
+  end
+
+  test "an attribute that is not written warns when with changes it" do
+    table = Xlsxrb::Elements::Table.new(id: 1, name: "Sales", ref: "A1:B3")
+    pivot = Xlsxrb::Elements::PivotTable.new(name: "P", ref: "A3", page_fields: [0])
+    assert_match(/keyword :id for Elements::Table#with is not written/, capture_warnings { table.with(id: 2) })
+    assert_match(/keyword :page_fields for Elements::PivotTable#with is not written/, capture_warnings { pivot.with(page_fields: [1]) })
+    assert_empty(capture_warnings { [table.with(id: 1, name: "Costs"), pivot.with(page_fields: [0], name: "Q")] })
+  end
+
   # Excel shows the theme color of a color that has an RGB value too.
   test "a color given another way takes away the old one" do
     color = Xlsxrb::Elements::Color.new(theme: 4, tint: 0.5)
