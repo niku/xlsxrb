@@ -3356,6 +3356,9 @@ module Xlsxrb
 
     DXF_FONT_KEYS: untyped
 
+    # The words that others have for the format of a rule.
+    CONDITIONAL_FORMAT_HINTS: untyped
+
     # The colors of a pattern fill, whose names change in 0.4.0 (ADR 0039), as {rename_keywords} takes them.
     #
     # @api private
@@ -4187,15 +4190,15 @@ module Xlsxrb
     # @param opts [Hash] Raw keyword options.
     # @param allowed [Array<Symbol>] Permitted keyword symbols.
     # @param context [String] Context label used in error messages.
-    # @param aliases [Hash{Symbol => Symbol}] Deprecated/renamed keys to hint when rejected.
+    # @param aliases [Hash{Symbol => Symbol, String}] Deprecated/renamed keys to hint when rejected, with a name or a text.
     # @param changes [Hash, nil] Keywords whose names change in 0.4.0, as {rename_keywords} takes them;
     #   the result has them under the names the 0.3 series stores, which are the names in +allowed+.
     # @param renamed [Hash, nil] Such changes for keywords that the caller has renamed already: they
     #   are not renamed and do not warn again, and a misspelled keyword is answered with a new name.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
-    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol | String], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol | String], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
 
     # Returns +value+ with the keywords that +changes+ renames stored under the names the 0.3 series
     # uses, in a Hash and in every Hash of an Array, and warns for each keyword that 0.4.0 rejects.

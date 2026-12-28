@@ -8341,6 +8341,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("", warnings)
   end
 
+  test "a source that is not at its start and the format of a rule are explained" do
+    io = StringIO.new
+    Xlsxrb.write(io) { |w| w.sheet("S") { |s| s.row([1]) } }
+    [-> { Xlsxrb.load(io) }, -> { Xlsxrb.read(io) { |sheet| sheet } }].each do |read|
+      io.seek(0, IO::SEEK_END)
+      assert_match(/\AInvalid magic number: .*; it is read from its position #{io.size}, so rewind it if the file starts before that\z/, assert_raise(Xlsxrb::ZipError, &read).message)
+    end
+    io.rewind
+    assert_equal(1, Xlsxrb.load(io).sheets.size)
+    assert_not_include(assert_raise(Xlsxrb::ZipError) { Xlsxrb.load(StringIO.new("no file")) }.message, "position")
+    %i[format style].each do |key|
+      error = assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :unique_values, key => { bold: true }) } } }
+      assert_equal("unknown keyword: #{key.inspect} for conditional_format; use font: and fill:", error.message)
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

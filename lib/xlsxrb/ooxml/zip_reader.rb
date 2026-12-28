@@ -539,8 +539,12 @@ module Xlsxrb
       end
 
       def parse_catalog
+        start = io.pos
         first_sig = io.read(4)
-        raise ZipError, "Invalid magic number: Expected a valid ZIP/XLSX file format (PK\\x03\\x04)" unless first_sig == LOCAL_HEADER_SIG
+        unless first_sig == LOCAL_HEADER_SIG
+          hint = "; it is read from its position #{start}, so rewind it if the file starts before that" if start.positive?
+          raise ZipError, "Invalid magic number: Expected a valid ZIP/XLSX file format (PK\\x03\\x04)#{hint}"
+        end
 
         io.seek(0, IO::SEEK_END)
         @archive_size = io.pos

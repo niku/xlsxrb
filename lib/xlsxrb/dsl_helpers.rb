@@ -6196,6 +6196,10 @@ module Xlsxrb
     DXF_FONT_KEYS = { font_color: :color, bold: :bold, italic: :italic, underline: :underline, font_size: :size, font_name: :name }.freeze
     private_constant :DXF_FONT_KEYS
 
+    # The words that others have for the format of a rule.
+    CONDITIONAL_FORMAT_HINTS = { format: "font: and fill:", style: "font: and fill:" }.freeze
+    private_constant :CONDITIONAL_FORMAT_HINTS
+
     # The colors of a pattern fill, whose names change in 0.4.0 (ADR 0039), as {rename_keywords} takes them.
     #
     # @api private
@@ -6420,7 +6424,7 @@ module Xlsxrb
         opts = builder.to_h
         sqref = nil
       else
-        opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", changes: CONDITIONAL_FORMAT_KEYWORDS)
+        opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", aliases: CONDITIONAL_FORMAT_HINTS, changes: CONDITIONAL_FORMAT_KEYWORDS)
       end
       # A format is made for each of them that is held.
       opts = opts.reject { |key, value| (value.nil? && (key == :fill_color || DXF_FONT_KEYS.key?(key))) || (value == false && %i[font fill].include?(key)) }
@@ -8007,14 +8011,14 @@ module Xlsxrb
     # @param opts [Hash] Raw keyword options.
     # @param allowed [Array<Symbol>] Permitted keyword symbols.
     # @param context [String] Context label used in error messages.
-    # @param aliases [Hash{Symbol => Symbol}] Deprecated/renamed keys to hint when rejected.
+    # @param aliases [Hash{Symbol => Symbol, String}] Deprecated/renamed keys to hint when rejected, with a name or a text.
     # @param changes [Hash, nil] Keywords whose names change in 0.4.0, as {rename_keywords} takes them;
     #   the result has them under the names the 0.3 series stores, which are the names in +allowed+.
     # @param renamed [Hash, nil] Such changes for keywords that the caller has renamed already: they
     #   are not renamed and do not warn again, and a misspelled keyword is answered with a new name.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+    #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol | String], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
     def self.validate_allowed_keywords(opts, allowed:, context:, aliases: {}, changes: nil, renamed: changes)
       opts = symbol_keys(opts)
       opts = rename_keywords(opts, changes, context) if changes
@@ -8023,7 +8027,7 @@ module Xlsxrb
 
         message = "unknown keyword: #{key.inspect} for #{context}"
         if (replacement = aliases[key])
-          message << "; use #{replacement.inspect}"
+          message << "; use #{replacement.is_a?(Symbol) ? replacement.inspect : replacement}"
         elsif (suggestion = closest_name(key, renamed ? current_keywords(allowed, renamed) : allowed))
           message << "; did you mean #{suggestion.to_sym.inspect}?"
         end
