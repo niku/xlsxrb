@@ -148,9 +148,45 @@ module Xlsxrb
     # The columns and the rows that a drawing covers when its end is not given.
     DRAWING_SIZES: untyped
 
+    # The keywords of the place of a drawing.
+    DRAWING_PLACE_KEYS: untyped
+
+    # The largest extent of a drawing in English Metric Units (ST_PositiveCoordinate).
+    MAX_DRAWING_SIZE: ::Integer
+
+    # Returns the options of a drawing that a builder is given, with its place, after checking them.
+    #
+    # @param kind [Symbol] :chart, :image, or :shape.
+    # @param options [Hash{Symbol => Object}]
+    # @return [Hash{Symbol => Object}] The options as {placed_drawing} returns them.
+    # @raise [ArgumentError] If the place is not one of a sheet, or a size is no size or is given alone.
+    # @api private
+    # : (Symbol kind, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.place_drawing!: (Symbol kind, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+
+    # Returns +value+, the width or the height that a drawing is given.
+    #
+    # @raise [ArgumentError] If +value+ is no size.
+    # @api private
+    # : (Symbol kind, Symbol name, untyped value) -> Integer?
+    def self.drawing_size!: (Symbol kind, Symbol name, untyped value) -> Integer?
+
+    # Warns about the options of the end of a drawing that has a size in place of an end.
+    #
+    # @api private
+    # : (Symbol kind, Hash[Symbol, untyped] options) -> void
+    def self.warn_unplaced_end: (Symbol kind, Hash[Symbol, untyped] options) -> void
+
+    # Returns whether a drawing has a size and no end, which a file holds as a one-cell anchor.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> bool
+    def self.one_cell_drawing?: (Hash[Symbol, untyped] options) -> bool
+
     # Returns the options of a drawing with its place: a start that is not given is the first column
     # or row, and an end that is not given is the end of a drawing at the start of the sheet, or, for
-    # a drawing that starts there or after it, as many columns or rows after its start.
+    # a drawing that starts there or after it, as many columns or rows after its start. A drawing
+    # with a size and without an end stays without one.
     #
     # @param kind [Symbol] :chart, :image, or :shape.
     # @param options [Hash{Symbol => Object}]
@@ -3624,7 +3660,8 @@ module Xlsxrb
 
     # The options of the value objects that hold what a builder call takes, by the call: +known+
     # are the ones that are written besides the attributes of the object, and +unwritten+ the ones that a
-    # file gives and that change nothing, each with the keyword to use where there is one.
+    # file gives and that change nothing, each with the keyword to use where there is one. A file gives
+    # none of them for a call that has +unread+.
     OBJECT_OPTIONS: untyped
 
     # What the name of an option starts with that a chart holds for a title, an axis, or an area.

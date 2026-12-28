@@ -109,6 +109,14 @@ module Xlsxrb
         # : (XmlBuilder xml, ::String tag, untyped font) -> void
         def write_text_char_props_xml: (untyped xml, untyped tag, untyped font) -> untyped
 
+        # The keywords of the place of a drawing, each with the name the methods of this writer take it under.
+        ANCHOR_KEYS: untyped
+
+        # Writes the anchor of a drawing around what the block writes: a one-cell anchor for a
+        # drawing with a size and without an end, and a two-cell anchor for any other.
+        # : (XmlBuilder xml, ::Symbol kind, untyped drawing, ?edit_as: ::String?) { () -> void } -> void
+        def write_drawing_anchor_xml: (untyped xml, untyped kind, untyped drawing, ?edit_as: untyped) -> untyped
+
         # : (XmlBuilder xml, ::String tag, untyped col, untyped row, ?col_off: ::Integer, ?row_off: ::Integer) -> void
         def write_anchor_xml: (untyped xml, untyped tag, untyped col, untyped row, ?col_off: untyped, ?row_off: untyped) -> untyped
 

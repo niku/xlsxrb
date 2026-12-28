@@ -541,6 +541,7 @@ module Xlsxrb
     # @param type [Symbol, nil] Optional chart type (e.g. :bar, :line).
     # @param options [Hash] Chart configuration options. A chart has a legend at the right unless `legend:`
     #   says otherwise; `legend: false` leaves it out.
+    #   `width_emu:` and `height_emu:` give a size in EMUs in place of `to_column:` and `to_row:`.
     # @yield [builder]
     # @yieldparam builder [Xlsxrb::ChartBuilder]
     # @return [void]
@@ -565,14 +566,7 @@ module Xlsxrb
       DslHelpers.warn_chart_values(options)
       DslHelpers.warn_unused_chart_keywords(options)
       ExcelInput.check_chart(options) if @strict_excel_mode
-      options = DslHelpers.placed_drawing(:chart, { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options))
-      DslHelpers.validate_drawing_anchor!(
-        from_column: options[:from_column], from_row: options[:from_row],
-        to_column: options[:to_column], to_row: options[:to_row],
-        from_column_offset: options[:from_column_offset], from_row_offset: options[:from_row_offset],
-        to_column_offset: options[:to_column_offset], to_row_offset: options[:to_row_offset],
-        context: "chart"
-      )
+      options = DslHelpers.place_drawing!(:chart, { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options))
       @charts << options
       nil
     end
@@ -1421,6 +1415,9 @@ module Xlsxrb
     # @param to_row [Integer, nil] Bottom-right ending row (0-based). If not given, 10, or 10 rows after +from_row+
     #   from there on.
     # @param opts [Hash] Additional image anchoring options.
+    # @option opts [Integer] :width_emu Width in EMUs (English Metric Units), together with +height_emu:+. An image
+    #   with a size and without +to_column:+ and +to_row:+ is drawn in that size; Excel ignores the size of any other.
+    # @option opts [Integer] :height_emu Height in EMUs.
     # @option opts [Hash, Elements::DrawingLine] :line Border line: `{ color:, width: }`, the width in points.
     # @option opts [Hash, Elements::SourceRect] :source_rect Part of the image that is shown: how much of each
     #   side is cropped, in percent (`{ top:, bottom:, left:, right: }`, -100 to 100).
@@ -1439,25 +1436,10 @@ module Xlsxrb
         from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0,
         edit_as: :one_cell
       }
-      img = DslHelpers.placed_drawing(:image, img.merge(opts))
+      img = DslHelpers.place_drawing!(:image, img.merge(opts))
       # The image is the first argument, whose bytes and format are checked above.
       DslHelpers.warn_second_argument(:file_data, bytes, opts[:file_data], "image")
       img[:file_data] = bytes
-      %i[width_emu height_emu].each do |dim|
-        next unless img.key?(dim) && !img[dim].nil?
-
-        val = img[dim]
-        raise ArgumentError, "Invalid image #{dim}: #{val.inspect} (expected non-negative Integer)" unless val.is_a?(Integer) && val >= 0
-      end
-      raise ArgumentError, "image width_emu and height_emu must both be provided together" if img[:width_emu].nil? != img[:height_emu].nil?
-
-      DslHelpers.validate_drawing_anchor!(
-        from_column: img[:from_column], from_row: img[:from_row],
-        to_column: img[:to_column], to_row: img[:to_row],
-        from_column_offset: img[:from_column_offset], from_row_offset: img[:from_row_offset],
-        to_column_offset: img[:to_column_offset], to_row_offset: img[:to_row_offset],
-        context: "image"
-      )
       @images << img
       nil
     end
@@ -1553,7 +1535,8 @@ module Xlsxrb
     # @param opts [Hash] The other keywords of the shape. +fill:+, +line:+, +effects:+, +font:+,
     #   +paragraph:+, +text_body:+, and +end_paragraph_font:+ each take a Hash with lengths in
     #   points, angles in degrees, and opacities and scales in percent; +paragraphs:+ takes one
-    #   Hash for each paragraph in place of +text:+.
+    #   Hash for each paragraph in place of +text:+. +width_emu:+ and +height_emu:+ give a size in
+    #   EMUs in place of +to_column:+ and +to_row:+.
     # @return [void]
     # @api public
     #: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
@@ -1568,14 +1551,7 @@ module Xlsxrb
         from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0
       }
       shape_data[:name] = opts.delete(:name) || "Shape #{@shapes.size + 1}"
-      shape_data = DslHelpers.placed_drawing(:shape, shape_data.merge(opts))
-      DslHelpers.validate_drawing_anchor!(
-        from_column: shape_data[:from_column], from_row: shape_data[:from_row],
-        to_column: shape_data[:to_column], to_row: shape_data[:to_row],
-        from_column_offset: shape_data[:from_column_offset], from_row_offset: shape_data[:from_row_offset],
-        to_column_offset: shape_data[:to_column_offset], to_row_offset: shape_data[:to_row_offset],
-        context: "shape"
-      )
+      shape_data = DslHelpers.place_drawing!(:shape, shape_data.merge(opts))
       DslHelpers.validate_shape_parts!(shape_data)
       DslHelpers.validate_shape_line_options!(shape_data)
       @shapes << DslHelpers.held_shape(shape_data, "shape")

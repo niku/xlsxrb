@@ -191,6 +191,7 @@ module Xlsxrb
     # @param type [Symbol, nil] Optional chart type (e.g. :bar, :line).
     # @param options [Hash] Chart configuration options. A chart has a legend at the right unless `legend:`
     #   says otherwise; `legend: false` leaves it out.
+    #   `width_emu:` and `height_emu:` give a size in EMUs in place of `to_column:` and `to_row:`.
     # @yield [builder]
     # @yieldparam builder [Xlsxrb::ChartBuilder]
     # @return [void]
@@ -679,6 +680,9 @@ module Xlsxrb
     # @param to_row [Integer, nil] Bottom-right ending row (0-based). If not given, 10, or 10 rows after +from_row+
     #   from there on.
     # @param opts [Hash] Additional image anchoring options.
+    # @option opts [Integer] :width_emu Width in EMUs (English Metric Units), together with +height_emu:+. An image
+    #   with a size and without +to_column:+ and +to_row:+ is drawn in that size; Excel ignores the size of any other.
+    # @option opts [Integer] :height_emu Height in EMUs.
     # @option opts [Hash, Elements::DrawingLine] :line Border line: `{ color:, width: }`, the width in points.
     # @option opts [Hash, Elements::SourceRect] :source_rect Part of the image that is shown: how much of each
     #   side is cropped, in percent (`{ top:, bottom:, left:, right: }`, -100 to 100).
@@ -735,7 +739,8 @@ module Xlsxrb
     # @param opts [Hash] The other keywords of the shape. +fill:+, +line:+, +effects:+, +font:+,
     #   +paragraph:+, +text_body:+, and +end_paragraph_font:+ each take a Hash with lengths in
     #   points, angles in degrees, and opacities and scales in percent; +paragraphs:+ takes one
-    #   Hash for each paragraph in place of +text:+.
+    #   Hash for each paragraph in place of +text:+. +width_emu:+ and +height_emu:+ give a size in
+    #   EMUs in place of +to_column:+ and +to_row:+.
     # @return [void]
     # @api public
     # : (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void

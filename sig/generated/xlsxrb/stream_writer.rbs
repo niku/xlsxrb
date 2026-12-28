@@ -989,6 +989,9 @@ module Xlsxrb
       # @param to_column [Integer, nil] Ending column index (0-based).
       # @param to_row [Integer, nil] Ending row index (0-based).
       # @param opts [Hash] Additional anchor and sizing options.
+      # @option opts [Integer] :width_emu Width in EMUs (English Metric Units), together with +height_emu:+. An image
+      #   with a size and without +to_column:+ and +to_row:+ is drawn in that size; Excel ignores the size of any other.
+      # @option opts [Integer] :height_emu Height in EMUs.
       # @option opts [Hash, Elements::DrawingLine] :line Border line: `{ color:, width: }`, the width in points.
       # @option opts [Hash, Elements::SourceRect] :source_rect Part of the image that is shown: how much of each
       #   side is cropped, in percent (`{ top:, bottom:, left:, right: }`, -100 to 100).

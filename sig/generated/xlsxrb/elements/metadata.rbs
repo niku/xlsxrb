@@ -2827,6 +2827,12 @@ module Xlsxrb
       # Ending row offset in EMUs.
       attr_reader to_row_offset: Integer?
 
+      # Width in EMUs (English Metric Units) of a drawing that has no ending cell, or nil.
+      attr_reader width_emu: Integer?
+
+      # Height in EMUs of a drawing that has no ending cell, or nil.
+      attr_reader height_emu: Integer?
+
       # Data labels configuration.
       attr_reader data_labels: untyped
 
@@ -2847,8 +2853,8 @@ module Xlsxrb
       # : () -> Hash[Symbol, untyped]?
       def options: () -> Hash[Symbol, untyped]?
 
-      # : (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      # : (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
       # Which enum category each chart option holds, by key. A nested Hash describes the option
       # Hash, or each Hash in the Array, found under that key. The entry under nil applies when
@@ -2938,6 +2944,12 @@ module Xlsxrb
       # Ending row offset in EMUs.
       attr_reader to_row_offset: Integer?
 
+      # Width in EMUs (English Metric Units) of a drawing that has no ending cell, or nil.
+      attr_reader width_emu: Integer?
+
+      # Height in EMUs of a drawing that has no ending cell, or nil.
+      attr_reader height_emu: Integer?
+
       # Returns the Hash of the shape styling and layout options that are not attributes, or nil.
       #
       # @return [Hash{Symbol => Object}, nil]
@@ -2946,8 +2958,8 @@ module Xlsxrb
       # : () -> Hash[Symbol, untyped]?
       def options: () -> Hash[Symbol, untyped]?
 
-      # : (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      # : (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
       # Returns the outline of the shape, or nil for a shape that holds none.
       #

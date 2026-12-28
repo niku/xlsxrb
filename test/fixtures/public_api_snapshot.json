@@ -3171,6 +3171,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Chart#height_emu": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Chart#legend": {
       "kind": "method",
       "signatures": [
@@ -3259,6 +3266,13 @@
       "kind": "attr_reader",
       "signatures": [
         "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#width_emu": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -7621,6 +7635,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Shape#height_emu": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Shape#id": {
       "kind": "attr_reader",
       "signatures": [
@@ -7786,6 +7807,13 @@
       "kind": "attr_reader",
       "signatures": [
         "(Float | Integer)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Shape#width_emu": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },

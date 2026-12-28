@@ -20,6 +20,7 @@
 - A pivot table takes the names of its fields from the header cells of its source when `field_names:` is left out, so `row_fields:` and `data_fields:` can name them, too. Excel reads the names again when it opens the file, and showed a pivot table without `field_names:` empty. A stream knows the header when it is one of the first 16 rows of its sheet, or comes after the pivot table on the same sheet.
 - Ranges of rows and columns can be open at an end: `column(2.., hidden: true)` reaches the last column of a sheet, and `print_titles(rows: ..1)` starts at the first row. A range without an end did not return, or raised `NoMethodError`. An Array of columns can hold ranges, as in `column([0..2, "F"], width: 5)`.
 - `Xlsxrb.format_value` and `Cell#formatted_value` take the number of a built-in format, as a style does: `Xlsxrb.format_value(0.5, 10)` is `"50.00%"`. Another value that is no format code warns.
+- - `chart` and `shape` take `width_emu:` and `height_emu:`, a size in English Metric Units in place of `to_column:` and `to_row:`, as `image` does. `Elements::Chart` and `Elements::Shape` have both as attributes.
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.
@@ -74,6 +75,7 @@
 - Values that were written as they are, or ignored, warn and will raise `ArgumentError` in 0.4.0: a column beyond the last one of a sheet and an empty defined name, with which Excel does not open the file, a `row_break` that is no index, a name of a style or a protected range that is neither a String nor a Symbol, a defined name for an Array, a Range, or `nil`, `fit_to_page=` with neither `true` nor `false`, an empty range of columns, an entry of `rows:` that is no row, and rows given to `group_rows` next to a block.
 - Values of a workbook that were written as they are warn and will raise `ArgumentError` in 0.4.0: a font without a name, a default font whose name is longer than 31 characters, and a custom property without a name, with which Excel does not open the file, `tab_ratio=` and `show_sheet_tabs=` with a value that `workbook_view` refuses, and a custom property for an object that is no text, number, flag, or date.
 - A cell with a number larger than `Float::MAX` warns, since Excel does not open a file with it. It will raise `ArgumentError` in 0.4.0.
+- - `Elements::Shape.new` and `#with` warn for `width:`, `height:`, `left:`, `top:`, and `type:`, which are not written to a file. 0.4.0 rejects them; use `width_emu:`, `height_emu:`, `from_column:`, and `from_row:`.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -167,6 +169,8 @@
 - A cell text with bytes that are no characters, and in a build a date that no workbook holds, raise at the row that has them. They raised after the last row, without naming the text.
 - A line break or a tab in a text that the file holds in an attribute is kept: the description of an image, the tooltip of a hyperlink, a value of a filter, the name of a pivot field, and others. Excel read a space there, and hid rows that a filter was to show.
 - Numeric character references in attributes, such as `&#10;` in the description that Excel gives an image, are read as their characters. They were read as text, and written back as `&amp;#10;`.
+- - `image(data, width_emu:, height_emu:)` without `to_column:` and `to_row:` draws the image in the given size. Excel ignored it and drew the image over 5 columns and 10 rows. `edit_as:` other than `:one_cell` and an end offset, which such a drawing cannot hold, warn; 0.4.0 raises `ArgumentError`.
+- Images, charts, and shapes that a file anchors to one cell with a size, as openpyxl and Google Sheets write them, keep their place and size when a loaded workbook is written. They were written with an end at A1, before their start, and Excel did not open such a file or drew them in another size.
 
 ## [0.3.6] - 2026-12-28
 

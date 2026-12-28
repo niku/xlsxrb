@@ -234,9 +234,68 @@ module Xlsxrb
     DRAWING_SIZES = { chart: [10, 15].freeze, image: [5, 10].freeze, shape: [5, 5].freeze }.freeze
     private_constant :DRAWING_SIZES
 
+    # The keywords of the place of a drawing.
+    DRAWING_PLACE_KEYS = %i[from_column from_row to_column to_row from_column_offset from_row_offset to_column_offset to_row_offset].freeze
+    # The largest extent of a drawing in English Metric Units (ST_PositiveCoordinate).
+    MAX_DRAWING_SIZE = 27_273_042_316_900
+    private_constant :DRAWING_PLACE_KEYS, :MAX_DRAWING_SIZE
+
+    # Returns the options of a drawing that a builder is given, with its place, after checking them.
+    #
+    # @param kind [Symbol] :chart, :image, or :shape.
+    # @param options [Hash{Symbol => Object}]
+    # @return [Hash{Symbol => Object}] The options as {placed_drawing} returns them.
+    # @raise [ArgumentError] If the place is not one of a sheet, or a size is no size or is given alone.
+    # @api private
+    #: (Symbol kind, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.place_drawing!(kind, options)
+      width, height = %i[width_emu height_emu].map { |name| drawing_size!(kind, name, options[name]) }
+      raise ArgumentError, "#{kind} width_emu and height_emu must both be provided together" if width.nil? != height.nil?
+
+      place = placed_drawing(kind, options)
+      if one_cell_drawing?(place)
+        warn_unplaced_end(kind, options)
+        place = place.except(:to_column_offset, :to_row_offset, :edit_as)
+      end
+      validate_drawing_anchor!(to_column: nil, to_row: nil, **place.slice(*DRAWING_PLACE_KEYS), context: kind.to_s)
+      place
+    end
+
+    # Returns +value+, the width or the height that a drawing is given.
+    #
+    # @raise [ArgumentError] If +value+ is no size.
+    # @api private
+    #: (Symbol kind, Symbol name, untyped value) -> Integer?
+    def self.drawing_size!(kind, name, value)
+      return value if value.nil? || (value.is_a?(Integer) && value.between?(0, MAX_DRAWING_SIZE))
+
+      raise ArgumentError, "Invalid #{kind} #{name}: #{value.inspect} (expected non-negative Integer)"
+    end
+
+    # Warns about the options of the end of a drawing that has a size in place of an end.
+    #
+    # @api private
+    #: (Symbol kind, Hash[Symbol, untyped] options) -> void
+    def self.warn_unplaced_end(kind, options)
+      unwritten = %i[to_column_offset to_row_offset].reject { |name| [nil, 0].include?(options[name]) }
+      unwritten << :edit_as unless [nil, :one_cell].include?(options[:edit_as])
+      unwritten.each do |name|
+        warn_unwritten_value("#{name}: #{options[name].inspect} of #{kind} is not written for a drawing with width_emu: and height_emu: and without to_column: and to_row:")
+      end
+    end
+
+    # Returns whether a drawing has a size and no end, which a file holds as a one-cell anchor.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> bool
+    def self.one_cell_drawing?(options)
+      options[:to_column].nil? && options[:to_row].nil? && !options[:width_emu].nil? && !options[:height_emu].nil?
+    end
+
     # Returns the options of a drawing with its place: a start that is not given is the first column
     # or row, and an end that is not given is the end of a drawing at the start of the sheet, or, for
-    # a drawing that starts there or after it, as many columns or rows after its start.
+    # a drawing that starts there or after it, as many columns or rows after its start. A drawing
+    # with a size and without an end stays without one.
     #
     # @param kind [Symbol] :chart, :image, or :shape.
     # @param options [Hash{Symbol => Object}]
@@ -244,10 +303,12 @@ module Xlsxrb
     # @api private
     #: (Symbol kind, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.placed_drawing(kind, options)
-      columns, rows = DRAWING_SIZES.fetch(kind)
       given = options.slice(:from_column, :from_row, :to_column, :to_row).compact
-      ends = { to_column: drawing_end(given[:from_column], columns, MAX_COLUMN), to_row: drawing_end(given[:from_row], rows, MAX_ROW) }
-      options.merge({ from_column: 0, from_row: 0 }, ends, given)
+      placed = options.except(:to_column, :to_row).merge({ from_column: 0, from_row: 0 }, given)
+      return placed if one_cell_drawing?(options)
+
+      columns, rows = DRAWING_SIZES.fetch(kind)
+      { to_column: drawing_end(given[:from_column], columns, MAX_COLUMN), to_row: drawing_end(given[:from_row], rows, MAX_ROW), **placed }
     end
 
     # Returns the end of a drawing of +size+ columns or rows that starts at +start+, of which a sheet has +limit+.
@@ -5099,7 +5160,8 @@ module Xlsxrb
         next if value.nil? || (held.key?(key) && held[key] == value)
 
         if unwritten.key?(key)
-          warn_unwritten_keyword(key, unwritten.fetch(key), "#{klass.name.delete_prefix("Xlsxrb::")}#with") unless held.empty?
+          name = klass.name.delete_prefix("Xlsxrb::")
+          warn_unwritten_keyword(key, unwritten.fetch(key), held.empty? ? name : "#{name}#with") if options[:unread] || !held.empty?
         elsif !known.include?(key) && !klass::REMOVED_KEYWORDS.key?(key) && !(klass == Elements::Chart && key.start_with?(*CHART_FLAT_PREFIXES))
           suggestion = closest_name(key, known)
           Deprecation.warn("unknown keyword: #{key.inspect} for #{klass}#{suggestion ? "; did you mean #{suggestion.to_sym.inspect}?" : "."} It will be rejected in version 0.4.0.", uplevel: nil)
@@ -6583,6 +6645,7 @@ module Xlsxrb
       outer_shadow inner_shadow glow soft_edge reflection blur
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
+      width_emu height_emu
       edit_as published locks_with_sheet prints_with_sheet
       line fill effects font end_paragraph_font paragraph text_body paragraphs
       text_link locks_text no_group no_rotation
@@ -6616,6 +6679,7 @@ module Xlsxrb
       cat_axis_pos val_axis_pos name description frame_title frame_hidden frame_macro frame_no_grp
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
+      width_emu height_emu
       edit_as published locks_with_sheet prints_with_sheet
       plot_vis_only disp_blanks_as show_d_lbls_over_max data_table
       plot_area_fill plot_area_no_fill plot_area_line_color plot_area_line_width
@@ -6769,10 +6833,14 @@ module Xlsxrb
     }.freeze
     # The options of the value objects that hold what a builder call takes, by the call: +known+
     # are the ones that are written besides the attributes of the object, and +unwritten+ the ones that a
-    # file gives and that change nothing, each with the keyword to use where there is one.
+    # file gives and that change nothing, each with the keyword to use where there is one. A file gives
+    # none of them for a call that has +unread+.
     OBJECT_OPTIONS = {
       chart: { known: (CHART_KEYS | CHART_KEYWORDS.fetch(:renames).keys).freeze, unwritten: {}.freeze }.freeze,
-      shape: { known: SHAPE_KEYS, unwritten: {}.freeze }.freeze,
+      shape: {
+        known: SHAPE_KEYS, unwritten: { width: "width_emu:", height: "height_emu:", left: "from_column:", top: "from_row:", type: nil }.freeze,
+        unread: true
+      }.freeze,
       conditional_format: { known: [].freeze, unwritten: {}.freeze }.freeze,
       pivot_table: {
         known: ((PIVOT_TABLE_KEYS - %i[sheet]) | %i[first_data_column]).freeze,

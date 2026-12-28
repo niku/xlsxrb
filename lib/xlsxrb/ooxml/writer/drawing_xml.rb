@@ -292,18 +292,7 @@ module Xlsxrb
         def write_pic_anchor_xml(xml, part)
           img = part[:img]
           rid = "rId#{part[:rid_index]}"
-          ea = Elements::Enums.to_xml(:edit_as, img[:edit_as]) || "oneCell"
-          xml.tag("xdr:twoCellAnchor", { editAs: ea }) do
-            write_anchor_xml(
-              xml, "from", img[:from_column] || img[:from_col], img[:from_row],
-              col_off: img[:from_column_offset] || img[:from_col_off] || 0,
-              row_off: img[:from_row_offset] || img[:from_row_off] || 0
-            )
-            write_anchor_xml(
-              xml, "to", img[:to_column] || img[:to_col], img[:to_row],
-              col_off: img[:to_column_offset] || img[:to_col_off] || 0,
-              row_off: img[:to_row_offset] || img[:to_row_off] || 0
-            )
+          write_drawing_anchor_xml(xml, :image, img, edit_as: "oneCell") do
             xml.tag("xdr:pic", { macro: img[:macro], fPublished: (1 if img[:published]) }) do
               xml.tag("xdr:nvPicPr") do
                 xml.empty_tag(
@@ -366,9 +355,7 @@ module Xlsxrb
         def write_chart_anchor_xml(xml, part)
           chart = part[:chart]
           rid = "rId#{part[:rid_index]}"
-          xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, chart[:edit_as]) }) do
-            write_anchor_xml(xml, "from", chart[:from_column] || chart[:from_col], chart[:from_row], col_off: chart[:from_column_offset] || chart[:from_col_off] || 0, row_off: chart[:from_row_offset] || chart[:from_row_off] || 0)
-            write_anchor_xml(xml, "to", chart[:to_column] || chart[:to_col], chart[:to_row], col_off: chart[:to_column_offset] || chart[:to_col_off] || 0, row_off: chart[:to_row_offset] || chart[:to_row_off] || 0)
+          write_drawing_anchor_xml(xml, :chart, chart) do
             xml.tag("xdr:graphicFrame", { macro: chart[:frame_macro] || "", fPublished: (1 if chart[:published]) }) do
               # A title given with its formatting is a Hash; its text names the frame.
               chart_title = chart[:title]
@@ -409,9 +396,7 @@ module Xlsxrb
         def write_shape_anchor_xml(xml, part)
           shape = part[:shape]
           shape = shape.to_h if shape.is_a?(Elements::MetadataRecord)
-          xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, shape[:edit_as]) }) do
-            write_anchor_xml(xml, "from", shape[:from_column] || shape[:from_col], shape[:from_row], col_off: shape[:from_column_offset] || shape[:from_col_off] || 0, row_off: shape[:from_row_offset] || shape[:from_row_off] || 0)
-            write_anchor_xml(xml, "to", shape[:to_column] || shape[:to_col], shape[:to_row], col_off: shape[:to_column_offset] || shape[:to_col_off] || 0, row_off: shape[:to_row_offset] || shape[:to_row_off] || 0)
+          write_drawing_anchor_xml(xml, :shape, shape) do
             xml.tag("xdr:sp", { macro: shape[:macro], textlink: shape[:textlink], fLocksText: shape_lock_attr(shape[:f_locks_text]), fPublished: (1 if shape[:published]) }) do
               xml.tag("xdr:nvSpPr") do
                 xml.empty_tag(
@@ -851,6 +836,36 @@ module Xlsxrb
             xml.empty_tag("a:ea", { typeface: font[:ea_font] }) if font[:ea_font]
             xml.empty_tag("a:cs", { typeface: font[:cs_font] }) if font[:cs_font]
             xml.empty_tag("a:sym", { typeface: font[:sym_font] }) if font[:sym_font]
+          end
+        end
+
+        # The keywords of the place of a drawing, each with the name the methods of this writer take it under.
+        ANCHOR_KEYS = {
+          from_column: :from_col, from_row: :from_row, to_column: :to_col, to_row: :to_row,
+          from_column_offset: :from_col_off, from_row_offset: :from_row_off, to_column_offset: :to_col_off, to_row_offset: :to_row_off,
+          width_emu: :width_emu, height_emu: :height_emu
+        }.freeze
+        private_constant :ANCHOR_KEYS
+
+        # Writes the anchor of a drawing around what the block writes: a one-cell anchor for a
+        # drawing with a size and without an end, and a two-cell anchor for any other.
+        # : (XmlBuilder xml, ::Symbol kind, untyped drawing, ?edit_as: ::String?) { () -> void } -> void
+        def write_drawing_anchor_xml(xml, kind, drawing, edit_as: nil)
+          place = DslHelpers.placed_drawing(kind, ANCHOR_KEYS.to_h { |key, name| [key, drawing[key] || drawing[name]] })
+          from = [place[:from_column], place[:from_row]]
+          from_offsets = { col_off: place[:from_column_offset] || 0, row_off: place[:from_row_offset] || 0 }
+          if DslHelpers.one_cell_drawing?(place)
+            xml.tag("xdr:oneCellAnchor") do
+              write_anchor_xml(xml, "from", *from, **from_offsets)
+              xml.empty_tag("xdr:ext", { cx: place[:width_emu].to_i, cy: place[:height_emu].to_i })
+              yield
+            end
+          else
+            xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, drawing[:edit_as]) || edit_as }) do
+              write_anchor_xml(xml, "from", *from, **from_offsets)
+              write_anchor_xml(xml, "to", place[:to_column], place[:to_row], col_off: place[:to_column_offset] || 0, row_off: place[:to_row_offset] || 0)
+              yield
+            end
           end
         end
 

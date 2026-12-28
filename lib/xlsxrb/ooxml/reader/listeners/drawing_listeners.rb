@@ -140,8 +140,9 @@ module Xlsxrb
               @anchor_from.each { |k, v| @current_image[:"from_#{k}"] = v }
               @anchor_to.each { |k, v| @current_image[:"to_#{k}"] = v }
               @current_image[:edit_as] = @anchor_edit_as if @anchor_edit_as
-              @current_image[:cx] ||= @anchor_cx if @anchor_cx
-              @current_image[:cy] ||= @anchor_cy if @anchor_cy
+              # The size of a one-cell anchor is the one that is drawn, whatever size the picture states.
+              @current_image[:cx] = @anchor_cx if @anchor_cx
+              @current_image[:cy] = @anchor_cy if @anchor_cy
               @images << @current_image
             end
             @current_image = nil
@@ -201,6 +202,7 @@ module Xlsxrb
           @inside_graphic_frame = false
           @current_chart = nil
           @anchor_edit_as = nil
+          @anchor_size = nil
           @inside_anchor = false
           @inside_from = false
           @inside_to = false
@@ -243,6 +245,8 @@ module Xlsxrb
           when "col", "colOff", "row", "rowOff"
             @current_field = name
             @text_buffer = +""
+          when "ext"
+            @anchor_size = { width_emu: attributes["cx"].to_i, height_emu: attributes["cy"].to_i } if @inside_anchor && !@inside_graphic_frame && attributes["cx"]
           when "clientData"
             @anchor_locks_with_sheet = attributes["fLocksWithSheet"]
             @anchor_prints_with_sheet = attributes["fPrintsWithSheet"]
@@ -276,6 +280,7 @@ module Xlsxrb
               @current_chart[:to_row] = @anchor_to["row"] if @anchor_to["row"]
               @current_chart[:to_col_off] = @anchor_to["colOff"] if @anchor_to["colOff"]
               @current_chart[:to_row_off] = @anchor_to["rowOff"] if @anchor_to["rowOff"]
+              @current_chart.merge!(@anchor_size) if @anchor_size
               @charts << @current_chart
             end
             @current_chart = nil
@@ -289,6 +294,7 @@ module Xlsxrb
             @anchor_locks_with_sheet = nil
             @anchor_prints_with_sheet = nil
             @anchor_published = false
+            @anchor_size = nil
             @anchor_from = {}
             @anchor_to = {}
           end
@@ -326,6 +332,7 @@ module Xlsxrb
           @text_buffer = +""
           @anchor_from = {}
           @anchor_to = {}
+          @anchor_size = nil
           @inside_solid_fill = false
           @inside_highlight = false
           @inside_ln = false
@@ -887,6 +894,8 @@ module Xlsxrb
           when "col", "colOff", "row", "rowOff"
             @current_field = name
             @text_buffer = +""
+          when "ext"
+            @anchor_size = { width_emu: attributes["cx"].to_i, height_emu: attributes["cy"].to_i } if @inside_anchor && !@inside_sp && attributes["cx"]
           when "clientData"
             if @inside_anchor
               @anchor_locks_with_sheet = attributes["fLocksWithSheet"]
@@ -907,6 +916,7 @@ module Xlsxrb
               @anchor_from.each { |k, v| @current_shape[:"from_#{k}"] = v }
               @anchor_to.each { |k, v| @current_shape[:"to_#{k}"] = v }
               @current_shape[:edit_as] = @anchor_edit_as if @anchor_edit_as
+              @current_shape.merge!(@anchor_size) if @anchor_size
               @shapes << @current_shape
             end
             @current_shape = nil
@@ -923,6 +933,7 @@ module Xlsxrb
             @anchor_locks_with_sheet = nil
             @anchor_prints_with_sheet = nil
             @anchor_published = false
+            @anchor_size = nil
           when "from"
             @inside_from = false
           when "to"

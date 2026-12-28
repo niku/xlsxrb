@@ -6789,4 +6789,78 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     # No character that XML allows, so the text stays as it is.
     assert_equal("a&#1;b", read.call("a&#1;b"))
   end
+
+  test "a drawing with a size and without an end keeps its size" do
+    size = { width_emu: 952_500, height_emu: 476_250 }
+    drawing = lambda do |sheet|
+      sheet.row(["a", 1])
+      sheet.image(MINIMAL_PNG, from_column: 1, from_row: 2, from_column_offset: 9525, **size)
+      sheet.chart(:line, series: [{ values: "S!B1:B1" }], from_column: 3, **size)
+      sheet.shape(from_row: 4, prints_with_sheet: false, **size)
+    end
+    built = Xlsxrb.build { |w| w.sheet("S", &drawing) }
+    files = [Xlsxrb.write(built), Xlsxrb.write { |w| w.sheet("S", &drawing) }]
+    files << Xlsxrb.write(Xlsxrb.load(StringIO.new(files.first)))
+    anchors = files.map do |file|
+      read_part(file, "xl/drawings/drawing1.xml").scan(%r{<xdr:(\w+)Anchor><xdr:from><xdr:col>(\d+)</xdr:col><xdr:colOff>(\d+)</xdr:colOff><xdr:row>(\d+)</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="(\d+)" cy="(\d+)"/>})
+    end
+    assert_equal([[%w[oneCell 1 9525 2 952500 476250], %w[oneCell 3 0 0 952500 476250], %w[oneCell 0 0 4 952500 476250]]] * 3, anchors)
+    sheet = Xlsxrb.load(StringIO.new(files.last)).sheet(0)
+    held = [built.sheet(0), sheet].map do |from|
+      [from.images, from.charts, from.shapes].map { |items| items.first.then { |item| [item.to_column, item.to_row, item.width_emu, item.height_emu, item.to_h[:edit_as]] } }
+    end
+    assert_equal([[[nil, nil, 952_500, 476_250, nil]] * 3] * 2, held)
+    assert_predicate(sheet.images.first, :one_cell_anchor?)
+    assert_equal(false, sheet.shapes.first.to_h[:prints_with_sheet])
+  end
+
+  test "an end given with a size is the end of the drawing" do
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| s.image(MINIMAL_PNG, width_emu: 1, height_emu: 2, to_column: 3) } }
+    image = Xlsxrb.load(StringIO.new(file)).sheet(0).images.first
+    assert_equal([3, 10, 1, 2, :one_cell], [image.to_column, image.to_row, image.width_emu, image.height_emu, image.edit_as])
+  end
+
+  test "the size of a one-cell anchor is the size of the image" do
+    anchor = '<xdr:oneCellAnchor xmlns:xdr="x" xmlns:a="a"><xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>' \
+             '<xdr:ext cx="30" cy="40"/><xdr:pic><xdr:spPr><a:xfrm><a:ext cx="5" cy="6"/></a:xfrm></xdr:spPr></xdr:pic></xdr:oneCellAnchor>'
+    listener = Xlsxrb::Ooxml::Reader::DrawingImagesListener.new
+    parser = Xlsxrb::Ooxml::XmlParser.sax2_parser(anchor)
+    parser.listen(listener)
+    parser.parse
+    assert_equal([30, 40], listener.images.first.values_at(:cx, :cy))
+  end
+
+  test "a size of a drawing is checked and what a file cannot hold beside it warns" do
+    %i[image chart shape].each do |kind|
+      draw = lambda do |options|
+        ->(s) { kind == :image ? s.image(MINIMAL_PNG, **options) : s.public_send(kind, **options) }
+      end
+      message = "Invalid #{kind} width_emu: -1 (expected non-negative Integer)"
+      assert_equal(message, sheet_notes(&draw.call({ width_emu: -1, height_emu: 1 })))
+      message = "#{kind} width_emu and height_emu must both be provided together"
+      assert_equal(message, sheet_notes(&draw.call({ height_emu: 1 })))
+      notes = sheet_notes(&draw.call({ width_emu: 1, height_emu: 27_273_042_316_900, edit_as: :absolute, to_row_offset: 3 }))
+      assert_equal(
+        ["to_row_offset: 3", "edit_as: :absolute"].map do |given|
+          "#{given} of #{kind} is not written for a drawing with width_emu: and height_emu: and without to_column: and to_row:."
+        end, notes.grep(/is not written for/)
+      )
+      assert_empty(sheet_notes(&draw.call({ width_emu: 1, height_emu: 0, edit_as: :one_cell })).grep(/not written/))
+    end
+  end
+
+  test "an image without an end and without a size is written with an end" do
+    workbook = Xlsxrb.build { |w| w.sheet("S") }
+    image = Xlsxrb::Elements::Image.new(filename: "a.png", data: MINIMAL_PNG, from_column: 7, from_row: 1)
+    changed = workbook.with(sheets: [workbook.sheet(0).with(images: [image])])
+    written = Xlsxrb.load(StringIO.new(Xlsxrb.write(changed))).sheet(0).images.first
+    assert_equal([7, 1, 12, 10], [written.from_column, written.from_row, written.to_column, written.to_row])
+  end
+
+  test "a shape warns for the attributes that are not written" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+    notes = capture_warnings { Xlsxrb::Elements::Shape.new(preset: :rect, width: 1, height: 2, left: 3, top: 4, type: "sp") }.lines
+    assert_equal(%w[width height left top type], notes.map { |note| note[/keyword :(\w+) for Elements::Shape is not written/, 1] })
+    assert_match(/use width_emu:\./, notes.first)
+  end
 end

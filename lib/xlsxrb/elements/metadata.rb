@@ -4001,7 +4001,7 @@ module Xlsxrb
         :category_axis, :value_axis, :secondary_value_axis, :grouping,
         :gap_width, :overlap, :from_column, :from_row, :to_column,
         :to_row, :from_column_offset, :from_row_offset, :to_column_offset,
-        :to_row_offset, :data_labels, :options,
+        :to_row_offset, :width_emu, :height_emu, :data_labels, :options,
         open_keywords: true
       )
 
@@ -4041,6 +4041,10 @@ module Xlsxrb
       attr_reader :to_column_offset #: Integer?
       # Ending row offset in EMUs.
       attr_reader :to_row_offset #: Integer?
+      # Width in EMUs (English Metric Units) of a drawing that has no ending cell, or nil.
+      attr_reader :width_emu #: Integer?
+      # Height in EMUs of a drawing that has no ending cell, or nil.
+      attr_reader :height_emu #: Integer?
       # Data labels configuration.
       attr_reader :data_labels #: untyped
 
@@ -4066,8 +4070,8 @@ module Xlsxrb
         @options
       end
 
-      #: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize(name: nil, title: nil, type: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, data_labels: nil, options: nil, **extra)
+      #: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize(name: nil, title: nil, type: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, width_emu: nil, height_emu: nil, data_labels: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
         @name = name
         @title = title
@@ -4088,6 +4092,8 @@ module Xlsxrb
         @from_row_offset = from_row_offset
         @to_column_offset = to_column_offset
         @to_row_offset = to_row_offset
+        @width_emu = width_emu
+        @height_emu = height_emu
         @data_labels = normalize_enums(data_labels, DATA_LABELS_ENUMS)
         @options = (normalize_enums(opts, OPTION_ENUMS) unless opts.empty?)
         freeze
@@ -4233,7 +4239,7 @@ module Xlsxrb
       value_attributes(
         :id, :name, :type, :text, :preset, :width, :height, :left, :top,
         :from_column, :from_row, :to_column, :to_row,
-        :from_column_offset, :from_row_offset, :to_column_offset, :to_row_offset,
+        :from_column_offset, :from_row_offset, :to_column_offset, :to_row_offset, :width_emu, :height_emu,
         :options,
         open_keywords: true
       )
@@ -4272,6 +4278,10 @@ module Xlsxrb
       attr_reader :to_column_offset #: Integer?
       # Ending row offset in EMUs.
       attr_reader :to_row_offset #: Integer?
+      # Width in EMUs (English Metric Units) of a drawing that has no ending cell, or nil.
+      attr_reader :width_emu #: Integer?
+      # Height in EMUs of a drawing that has no ending cell, or nil.
+      attr_reader :height_emu #: Integer?
 
       # Returns the Hash of the shape styling and layout options that are not attributes, or nil.
       #
@@ -4284,8 +4294,8 @@ module Xlsxrb
         @options
       end
 
-      #: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize(id: nil, name: nil, type: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, options: nil, **extra)
+      #: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize(id: nil, name: nil, type: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, width_emu: nil, height_emu: nil, options: nil, **extra)
         given = (options || {}).merge(extra)
         opts = DslHelpers.held_shape_keywords(given, "Elements::Shape")
         opts = opts.merge(edit_as: Enums.from_xml(:edit_as, opts[:edit_as])) if opts[:edit_as]
@@ -4307,6 +4317,8 @@ module Xlsxrb
         @from_row_offset = from_row_offset
         @to_column_offset = to_column_offset
         @to_row_offset = to_row_offset
+        @width_emu = width_emu
+        @height_emu = height_emu
         @options = (opts unless opts.empty?)
         freeze
       end
