@@ -3390,7 +3390,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     no_multi_level_labels: :no_multi_lvl_lbl, display_units: :disp_units, display_r_squared: :disp_r_sqr, display_equation: :disp_eq,
     category_ref_type: :cat_ref_type, rotation_x: :rot_x, rotation_y: :rot_y, height_percent: :h_percent, right_angle_axes: :r_ang_ax,
     show_horizontal_border: :show_horz_border, show_vertical_border: :show_vert_border,
-    index: :idx, width: :w, height: :h, width_mode: :w_mode, height_mode: :h_mode
+    index: :idx, width: :w, height: :h, width_mode: :w_mode, height_mode: :h_mode,
+    value_type: :val_type, value: :val, custom_unit: :cust_unit, left: :l, right: :r, top: :t, bottom: :b
   }.freeze
 
   def chart_keywords_with_new_names
@@ -3405,12 +3406,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       data_labels: { **labels, labels: [{ index: 0, **labels }] },
       category_axis: { number_format: "0", tick_label_position: :low, tick_label_skip: 2, label_alignment: :left, label_offset: 50, no_multi_level_labels: true },
       value_axis: { number_format: "0.0", tick_label_position: :high, display_units: { built_in_unit: :thousands, label: { font: { bold: true } } } },
-      secondary_value_axis: { number_format: "0.00", tick_label_position: :none, display_units: :millions },
+      secondary_value_axis: { number_format: "0.00", tick_label_position: :none, display_units: { custom_unit: 500 } },
       series_axis: { tick_label_position: :next_to, tick_label_skip: 3 },
       view_3d: { rotation_x: 10, rotation_y: 20, height_percent: 80, right_angle_axes: true },
       data_table: { show_horizontal_border: true, show_vertical_border: false },
+      print_settings: { page_margins: { left: 0.5, right: 0.5, top: 1, bottom: 1, header: 0.2, footer: 0.2 } },
       series: [
-        { categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1", category_ref_type: :num, data_labels: labels, trendlines: [trendline] },
+        { categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1", category_ref_type: :num, data_labels: labels, trendlines: [trendline],
+          error_bars: { value_type: :percentage, value: 5 } },
         { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true, trendlines: [trendline], data_points: [{ index: 0, explosion: 5 }] }
       ]
     }
@@ -4015,7 +4018,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(old_names, built.sheet(0).charts.first.to_h.slice(*old_names.keys))
     ["<c:barDir val=\"bar\"/>", "<c:showVal val=\"1\"/><c:showCatName val=\"1\"/><c:showSerName val=\"1\"/>", "<c:tickLblPos val=\"low\"/>",
      "<c:lblAlgn val=\"l\"/><c:lblOffset val=\"50\"/><c:tickLblSkip val=\"2\"/><c:noMultiLvlLbl val=\"1\"/>",
-     "<c:builtInUnit val=\"thousands\"/>", "<c:builtInUnit val=\"millions\"/>", "<c:dispRSqr val=\"1\"/><c:dispEq val=\"1\"/>",
+     "<c:builtInUnit val=\"thousands\"/>", "<c:custUnit val=\"500\"/>", "<c:dispRSqr val=\"1\"/><c:dispEq val=\"1\"/>",
      "<c:rotX val=\"10\"/><c:hPercent val=\"80\"/><c:rotY val=\"20\"/><c:rAngAx val=\"1\"/>",
      "<c:showHorzBorder val=\"1\"/><c:showVertBorder val=\"0\"/>", "formatCode=\"0.00\""].each { |xml| written.each { |chart| assert_include(chart, xml) } }
 
@@ -4226,7 +4229,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   def chart_keywords_of_each_pair
     data = { categories: "S!$A$1:$A$1", values: "S!$B$1:$C$1" }
     layout = { x: 0.1, y: 0.1 }
-    bars = [{ direction: :x, val_type: :percentage, val: 1 }, { direction: :y, val_type: :percentage, val: 5 }]
+    bars = [{ direction: :x, value_type: :percentage, value: 1 }, { direction: :y, value_type: :percentage, value: 5 }]
     whole = { style: 5, rounded_corners: true, protection: { chart_object: true }, print_settings: { page_setup: { orientation: :landscape } } }
     kept = { view_3d: { rotation_x: 10 }, secondary_value_axis: { delete: true }, **whole, plot_area: { layout: layout }, chart_space: { font: { bold: true } },
              category_axis: { label_rotation: 60_000 }, series: [data, { **data, trendlines: { type: :linear }, error_bars: bars, secondary_axis: true }] }
@@ -4252,7 +4255,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       written = [Xlsxrb.write(built), Xlsxrb.write(&definition.call(kept))].map(&charts)
     end)
     series = built.sheet(0).charts.first.to_h[:series].last
-    assert_equal([[{ type: :linear }], kept[:series].last[:error_bars], true], series.values_at(:trendlines, :error_bars_list, :secondary_axis))
+    assert_equal([[{ type: :linear }], with_stored_chart_keyword_names(kept[:series].last[:error_bars]), true], series.values_at(:trendlines, :error_bars_list, :secondary_axis))
     assert_equal([], series.keys & %i[trendline error_bars axis])
     ['<c:style val="5"/>', '<c:roundedCorners val="1"/>', '<c:rotX val="10"/>', '<c:protection><c:chartObject val="1"/></c:protection>',
      '<c:pageSetup orientation="landscape"/>', '<c:x val="0.1"/>', '<a:defRPr b="1"/>', '<a:bodyPr rot="60000"/>', '<c:trendlineType val="linear"/>',
@@ -4302,7 +4305,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       [{ value_axis: { label_rotation: 60_000, rotation: 120_000 }, **one }, { value_axis: { label_rotation: 60_000 }, **one }, "rotation"],
       [second.call({ secondary_axis: false, axis: :secondary }), second.call({ secondary_axis: true }), "axis"],
       [second.call({ trendlines: linear, trendline: { type: :power } }), second.call({ trendlines: linear }), "trendline"],
-      [second.call({ error_bars: { direction: :x, val: 1 }, error_bars_list: [{ direction: :y, val: 2 }] }), second.call({ error_bars: [{ direction: :y, val: 2 }] }), "error_bars_list"]
+      [second.call({ error_bars: { direction: :x, value: 1 }, error_bars_list: [{ direction: :y, value: 2 }] }), second.call({ error_bars: [{ direction: :y, value: 2 }] }), "error_bars_list"]
     ].each do |both, written, old|
       writers.each do |write|
         chart = nil
@@ -4345,7 +4348,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { built = Xlsxrb.build(&definition.call(kept, :view_3d)) })
     held = built.sheet(0).charts.first.to_h
     assert_equal([{ rot_x: 10 }, kept[:category_axis], [{ type: :linear }]], [held[:view_3d], held[:category_axis], held[:series].first[:trendlines]])
-    assert_equal(kept[:series].last[:error_bars], held[:series].first[:error_bars_list])
+    assert_equal(with_stored_chart_keyword_names(kept[:series].last[:error_bars]), held[:series].first[:error_bars_list])
     written = [Xlsxrb.write(built), Xlsxrb.write(&definition.call(kept, :view_3d))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
 
     warnings = capture_warnings do
@@ -4370,11 +4373,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "chart warns for a keyword that is not written and for one that another keyword replaces, in build and stream" do
     omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
 
-    bars = { direction: :y, val_type: :fixed_value, val: 1 }
+    bars = { direction: :y, value_type: :fixed_value, value: 1 }
     written = { series: [{ values: "S!$B$1:$C$1", type: :bar, error_bars: bars, data_points: [{ index: 0, explosion: 5 }] }, { values: "S!$B$1:$C$1", type: :line }],
                 title: { text: "T", layout: { x: 0.1, width: 0.5 } }, category_axis: { fill: { color: "FF0000" }, title: { text: "X" }, major_gridlines: { line: { color: "00FF00" } } },
                 data_labels: { show_legend_key: true, show_value: true, labels: [{ index: 0, layout: { x: 0.1 } }] }, plot_area: { layout: { x: 0.1 } } }
-    given = { series: [{ values: "S!$B$1:$C$1", type: :bar, bogus: 1, error_bars: bars.merge(value: 2), data_points: [{ index: 0, explosion: 5, position: :top }] },
+    given = { series: [{ values: "S!$B$1:$C$1", type: :bar, bogus: 1, error_bars: { **bars, scale: 2 }, data_points: [{ index: 0, explosion: 5, position: :top }] },
                        { values: "S!$B$1:$C$1", chart_type: :line }],
               title: { text: "T", bogus: 1, layout: { x: 0.1, width: 0.5, target: :inner } },
               category_axis: { fill: { color: "FF0000" }, fill_color: "0000FF", title: { text: "X", overlay: true }, major_gridlines: { line: { color: "00FF00" }, fill_color: "0000FF" } },
@@ -4390,7 +4393,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     unwritten = ->(key, part, hint = "") { "keyword #{key.inspect} for chart #{part} is not written to the file#{hint}. It will be rejected in version 0.4.0." }
     expected = ["keyword :chart_type for chart series is deprecated; use :type. It will be rejected in version 0.4.0.",
                 "keyword :show_legend_key for chart is deprecated; use data_labels: { show_legend_key: }. It will be rejected in version 0.4.0.",
-                unwritten.call(:bogus, "series"), unwritten.call(:value, "series error_bars", "; use :val"), unwritten.call(:position, "series data_points"),
+                unwritten.call(:bogus, "series"), unwritten.call(:scale, "series error_bars"), unwritten.call(:position, "series data_points"),
                 unwritten.call(:bogus, "title"), unwritten.call(:target, "title layout"), unwritten.call(:fill_color, "category_axis", "; use fill: { color: }"),
                 unwritten.call(:overlay, "category_axis title"), unwritten.call(:fill_color, "category_axis major_gridlines"),
                 unwritten.call(:bogus, "data_labels"), unwritten.call(:width, "data_labels labels layout"), unwritten.call(:bogus, "plot_area")]
@@ -4409,7 +4412,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           value_axis: { display_units: { built_in_unit: :thousands, label: a_font }, **a_font }, chart_space: a_font, data_table: { show_keys: true, **a_font },
           print_settings: {
             header_footer: { odd_header: "H", odd_footer: "F", even_header: "H", even_footer: "F", first_header: "H", first_footer: "F", **extra },
-            page_margins: { l: 0.5, r: 0.5, t: 0.5, b: 0.5, header: 0.1, footer: 0.1, **(extra.empty? ? {} : { top: 1 }) },
+            page_margins: { left: 0.5, right: 0.5, top: 0.5, bottom: 0.5, header: 0.1, footer: 0.1, **(extra.empty? ? {} : { inner: 1 }) },
             page_setup: { paper_size: 9, first_page_number: 1, orientation: :landscape, horizontal_dpi: 300, vertical_dpi: 300, copies: 1, **extra }, **extra
           }
         }
@@ -4426,7 +4429,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       "series trendlines label font", "series data_labels labels font", "series data_labels font", "title font", "legend entries font", "legend font", "category_axis title font",
       "category_axis font", "value_axis display_units label font", "value_axis font", "chart_space font", "data_table font", "print_settings header_footer"
     ].map { |part| "keyword :underline for chart #{part} is not written to the file. It will be rejected in version 0.4.0." }
-    texts << "keyword :top for chart print_settings page_margins is not written to the file; use :t. It will be rejected in version 0.4.0."
+    texts << "keyword :inner for chart print_settings page_margins is not written to the file. It will be rejected in version 0.4.0."
     texts.push(*["print_settings page_setup", "print_settings"].map { |part| "keyword :underline for chart #{part} is not written to the file. It will be rejected in version 0.4.0." })
     assert_equal((texts * 2).sort, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] }.sort)
   end
@@ -4439,7 +4442,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         chart.title(text: "T", **extra.fetch(:title, {}))
         chart.category_axis(title: { text: "X", **extra.fetch(:axis_title, {}) })
         chart.data_labels = { show_value: true, show_legend_key: true, labels: [{ index: 0, layout: { x: 0.1, **extra.fetch(:label_layout, {}) } }] }
-        chart.series(values: "S!$B$1:$C$1", error_bars: { direction: :y, val_type: :fixed_value, val: 1, **extra.fetch(:error_bars, {}) })
+        chart.series(values: "S!$B$1:$C$1", error_bars: { direction: :y, value_type: :fixed_value, value: 1, **extra.fetch(:error_bars, {}) })
         chart.series(values: "S!$B$1:$C$1") { |series| series.trendline(type: :linear, label: { number_format: "0.0", **extra.fetch(:trendline_label, {}) }) }
         extra.fetch(:configure, proc {}).call(chart)
       end
@@ -4447,14 +4450,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = ->(extra) { one_sheet_with_chart { |s| s.chart(:line, &configure.call(extra)) } }
     xml = nil
     assert_equal("", capture_warnings { xml = [Xlsxrb.write(Xlsxrb.build(&definition.call({}))), Xlsxrb.write(&definition.call({}))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") } })
-    extra = { title: { layout: { target: :inner } }, axis_title: { overlay: true }, label_layout: { height: 0.5 }, error_bars: { value: 2 }, trendline_label: { position: :top },
+    extra = { title: { layout: { target: :inner } }, axis_title: { overlay: true }, label_layout: { height: 0.5 }, error_bars: { scale: 2 }, trendline_label: { position: :top },
               configure: ->(chart) { chart.show_legend_key = (true unless chart.show_legend_key?) } }
     warnings = capture_warnings do
       assert_equal(xml, [Xlsxrb.write(Xlsxrb.build(&definition.call(extra))), Xlsxrb.write(&definition.call(extra))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") })
     end
     unwritten = ->(key, part, hint = "") { "keyword #{key.inspect} for ChartBuilder#{part} is not written to the file#{hint}. It will be rejected in version 0.4.0." }
     expected = [unwritten.call(:target, "#title layout"), unwritten.call(:overlay, "#category_axis title"), unwritten.call(:height, "#data_labels= labels layout"),
-                unwritten.call(:value, "#series error_bars", "; use :val"), unwritten.call(:position, "::SeriesBuilder#trendline label"),
+                unwritten.call(:scale, "#series error_bars"), unwritten.call(:position, "::SeriesBuilder#trendline label"),
                 "ChartBuilder#show_legend_key? is deprecated and will be removed in 0.4.0; read show_legend_key of data_labels.",
                 "ChartBuilder#show_legend_key= is deprecated and will be removed in 0.4.0; use data_labels(show_legend_key: value)."]
     assert_equal(expected * 2, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] })
@@ -4470,7 +4473,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     an_axis = { title: { text: "Axis", **box }, major_gridlines: rule, minor_gridlines: rule, **axis }
     series = {
       **data, trendlines: [{ type: :linear, label: { number_format: "0.0", **box }, **rule }],
-              error_bars: { direction: :y, val_type: :fixed_value, val: 1, **box },
+              error_bars: { direction: :y, value_type: :fixed_value, value: 1, **box },
               data_labels: { show_value: true, labels: [{ index: 0, **box }], leader_lines: rule, **box }
     }
     {
@@ -5427,10 +5430,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { series: [{ **series, trendlines: { type: :linear, name: 1 } }] } => warned.call("series trendlines name:", text, 1),
       { print_settings: { header_footer: { odd_header: 1 } } } => warned.call("print_settings header_footer odd_header:", "a String", 1),
       { type: :line, up_down_bars: { gap_width: 501 } } => warned.call("up_down_bars gap_width:", "an Integer in 0..500", 501),
-      { value_axis: { display_units: { label: { font: { bold: true } } } } } => "chart value_axis display_units has no built_in_unit: and no cust_unit:, and is not written to the file. It will raise ArgumentError in version 0.4.0.",
+      { value_axis: { display_units: { label: { font: { bold: true } } } } } => "chart value_axis display_units has no built_in_unit: and no custom_unit:, and is not written to the file. It will raise ArgumentError in version 0.4.0.",
       { value_axis: { display_units: { built_in_unit: :thousands, label: { number_format: "0" } } } } => "keyword :number_format for chart value_axis display_units label is not written to the file. It will be rejected in version 0.4.0.",
-      { value_axis: { display_units: { built_in_unit: :thousands, cust_unit: 5 } } } =>
-        "chart value_axis display_units has built_in_unit: and cust_unit:, which are two units. Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, except with strict_excel_mode: false.",
+      { value_axis: { display_units: { built_in_unit: :thousands, custom_unit: 5 } } } =>
+        "chart value_axis display_units has built_in_unit: and custom_unit:, which are two units. Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, except with strict_excel_mode: false.",
       { legend: { font: false } } => nil, { title: :Sales } => nil, { title: false } => nil
     }.each do |options, message|
       definition = ->(w) { w.sheet("S") { |s| s.chart(type: :column, series: [series], **options) } }
@@ -5444,7 +5447,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "the margins of a printed chart that are not given are the ones of Excel" do
-    { { l: 0.5 } => 'b="0.75" l="0.5" r="0.7" t="0.75" header="0.3" footer="0.3"', { b: 1, footer: 0 } => 'b="1" l="0.7" r="0.7" t="0.75" header="0.3" footer="0"' }.each do |margins, written|
+    { { left: 0.5 } => 'b="0.75" l="0.5" r="0.7" t="0.75" header="0.3" footer="0.3"', { bottom: 1, footer: 0 } => 'b="1" l="0.7" r="0.7" t="0.75" header="0.3" footer="0"' }.each do |margins, written|
       definition = ->(w) { w.sheet("S") { |s| s.chart(type: :column, series: [{ values: "S!$A$1" }], print_settings: { page_margins: margins }) } }
       [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each { |bytes| assert_include(zip_entry(bytes, "xl/charts/chart1.xml"), "<c:pageMargins #{written}/>") }
     end

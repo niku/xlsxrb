@@ -6451,9 +6451,9 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal([], deprecations { held = helpers.chart_keywords({ series: [{ values: "A1", trendlines: { type: :linear } }], bar_direction: :column }) })
     assert_equal({ series: [{ values: "A1", trendlines: { type: :linear } }], bar_dir: :column }, held)
     assert_equal(["keyword :view3d for chart is deprecated; use :view_3d. It will be rejected in version 0.4.0.", unwritten(:bogus, "chart view3d"),
-                  unwritten(:value, "chart series error_bars", "; use :val")],
-                 deprecations { held = helpers.chart_keywords({ view3d: { rotation_x: 1, bogus: 2 }, series: [{ error_bars: { value: 1 } }] }) })
-    assert_equal({ view3d: { rot_x: 1, bogus: 2 }, series: [{ error_bars: { value: 1 } }] }, held)
+                  unwritten(:scale, "chart series error_bars")],
+                 deprecations { held = helpers.chart_keywords({ view3d: { rotation_x: 1, bogus: 2 }, series: [{ error_bars: { value: 1, scale: 2 } }] }) })
+    assert_equal({ view3d: { rot_x: 1, bogus: 2 }, series: [{ error_bars: { val: 1, scale: 2 } }] }, held)
     assert_raise(ArgumentError.new("unknown keyword: :bogus for chart")) { helpers.chart_keywords({ bogus: 1 }) }
     assert_raise(ArgumentError) { helpers.chart_keywords({ legend: { position: :nowhere } }) }
     assert_equal([], deprecations { held = helpers.chart_keywords({ legend: { line: { color: "#ff0000", dash: :dash } }, title: { text: "T", fill: { none: true } } }) })
@@ -6469,11 +6469,11 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   test "warn_chart_part warns for each keyword of a part and of the parts inside it that is not written" do
     assert_equal([], deprecations { helpers.warn_chart_part(:chart, { bogus: 1, title: "T", legend: nil, series: [{ values: "A1", name: nil }, 5] }, "chart") })
     assert_equal([unwritten(:bogus, "chart title"), unwritten(:target, "chart title layout"), unwritten(:fill_color, "chart category_axis", "; use fill: { color: }"),
-                  unwritten(:bogus, "chart category_axis major_gridlines"), unwritten(:value, "chart series error_bars", "; use :val"),
-                  unwritten(:value, "chart series error_bars_list", "; use :val"), unwritten(:position, "chart series data_points")],
+                  unwritten(:bogus, "chart category_axis major_gridlines"), unwritten(:scale, "chart series error_bars"),
+                  unwritten(:scale, "chart series error_bars_list"), unwritten(:position, "chart series data_points")],
                  deprecations do
                    helpers.warn_chart_part(:chart, { title: { text: "T", bogus: nil, layout: { x: 1, w_mode: :edge, target: :inner } }, category_axis: { fill_color: "FF0000", rotation: 1, label_rotation: 1, major_gridlines: { bogus: 1 } },
-                                                     series: [{ error_bars: { value: 1, val: 2 } }, { error_bars_list: [{ value: 1 }], data_points: [{ idx: 0 }, { position: 1 }] }] }, "chart")
+                                                     series: [{ error_bars: { scale: 1, val: 2 } }, { error_bars_list: [{ scale: 1 }], data_points: [{ idx: 0 }, { position: 1 }] }] }, "chart")
                  end)
     assert_equal([unwritten(:bogus, "a title"), unwritten("text", "a title"), unwritten(:bogus, "a title")],
                  deprecations { helpers.warn_chart_part(:title, Class.new(Array).new([{ bogus: 1, "text" => 2 }, Class.new(Hash)[bogus: 1]]), "a title") })
@@ -6990,7 +6990,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
 
     chart = { gap_width: "x", smooth: nil, plot_area: true, series: [{ order: 1, marker_size: 5.5 }], value_axis: { min: "abc", disp_units: { cust_unit: "k" } } }
     messages = ['gap_width: takes an Integer in 0..4294967295, got "x"', "plot_area: takes a Hash, got true", "series marker size: takes an Integer in 0..4294967295, got 5.5",
-                'value_axis min: takes a finite number, got "abc"', 'value_axis display_units cust_unit: takes a finite number, got "k"']
+                'value_axis min: takes a finite number, got "abc"', 'value_axis display_units custom_unit: takes a finite number, got "k"']
     assert_equal(messages.map { |message| "chart #{message}. It will raise ArgumentError in version 0.4.0." }, deprecations { helpers.warn_chart_values(chart) })
     assert_equal([], deprecations { helpers.warn_chart_values({ gap_width: 5, title: "T" }) })
     [->(call) { Xlsxrb.build { |w| w.sheet("S", &call) } }, ->(call) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S", &call) } }].each do |write|

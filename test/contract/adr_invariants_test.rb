@@ -547,7 +547,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
           s.chart(:scatter) do |c|
             c.value_axis = { cross_between: v[:mid_category] }
             c.series(categories: "S!$B$2:$B$4", values: "S!$C$2:$C$4", trendlines: [{ type: v[:polynomial], order: 2 }, { type: v[:moving_average], period: 2 }],
-                     error_bars: [{ direction: :x, val_type: v[:standard_error] }, { direction: :y, val_type: v[:fixed_value], val: 1 }])
+                     error_bars: [{ direction: :x, value_type: v[:standard_error] }, { direction: :y, value_type: v[:fixed_value], value: 1 }])
           end
         end
       end

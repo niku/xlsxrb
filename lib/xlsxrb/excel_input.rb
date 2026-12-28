@@ -231,7 +231,7 @@ module Xlsxrb
           check_chart_fonts(kind, part, context)
           refuse(context, "has an entry without index:") if INDEXED.include?(kind) && part[:idx].nil?
           check_log_axis(part, context) if part[:log_base]
-          refuse(context, "has built_in_unit: and cust_unit:, which are two units") if kind.equal?(:display_units) && part[:built_in_unit] && part[:cust_unit]
+          refuse(context, "has built_in_unit: and custom_unit:, which are two units") if kind.equal?(:display_units) && part[:built_in_unit] && part[:cust_unit]
         end
         check_chart_series(chart)
       end

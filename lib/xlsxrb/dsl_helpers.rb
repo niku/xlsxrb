@@ -4686,7 +4686,7 @@ module Xlsxrb
       warn_unused_value_axis(chart, with_axes) unless with_axes.empty?
       each_chart_part(:chart, chart, "chart") do |kind, part, context|
         warn_unwritten_keyword(:crosses_at, nil, "#{context} with crosses:") if part[:crosses] && part[:crosses_at]
-        warn_unwritten_value("#{context} has no built_in_unit: and no cust_unit:, and is not written to the file") if kind.equal?(:display_units) && !part[:built_in_unit] && !part[:cust_unit]
+        warn_unwritten_value("#{context} has no built_in_unit: and no custom_unit:, and is not written to the file") if kind.equal?(:display_units) && !part[:built_in_unit] && !part[:cust_unit]
         next if !kind.equal?(:category_axis) || part[:type].equal?(:date)
 
         xy = chart_of_points?(chart)
@@ -5864,7 +5864,7 @@ module Xlsxrb
         display_units: :disp_units
       }.freeze,
       deprecated: { rotation: :label_rotation }.freeze,
-      nested: { title: CHART_TITLE_KEYWORDS }.freeze
+      nested: { disp_units: { renames: { custom_unit: :cust_unit }.freeze }.freeze, title: CHART_TITLE_KEYWORDS }.freeze
     }.freeze
     # The chart keywords that give one option of the title or of an axis outside the Hash of the title
     # or of the axis (+cat_axis_num_fmt+, +title_font+), each with the nested form that replaces it.
@@ -5909,12 +5909,16 @@ module Xlsxrb
       renames: { display_r_squared: :disp_r_sqr, display_equation: :disp_eq }.freeze,
       nested: { label: CHART_NUMBER_FORMAT_KEYWORDS }.freeze
     }.freeze
+    CHART_ERROR_BARS_KEYWORDS = { renames: { value_type: :val_type, value: :val }.freeze }.freeze
+    CHART_PRINT_KEYWORDS = {
+      nested: { page_margins: { renames: { left: :l, right: :r, top: :t, bottom: :b }.freeze }.freeze }.freeze
+    }.freeze
     CHART_SERIES_KEYWORDS = {
       renames: { category_ref_type: :cat_ref_type }.freeze,
       deprecated: { trendline: :trendlines, error_bars_list: :error_bars, axis: "secondary_axis: true", chart_type: :type }.freeze,
       nested: {
         data_labels: CHART_DATA_LABELS_KEYWORDS, trendline: CHART_TRENDLINE_KEYWORDS, trendlines: CHART_TRENDLINE_KEYWORDS,
-        data_points: CHART_INDEX_KEYWORDS
+        data_points: CHART_INDEX_KEYWORDS, error_bars: CHART_ERROR_BARS_KEYWORDS, error_bars_list: CHART_ERROR_BARS_KEYWORDS
       }.freeze
     }.freeze
     CHART_VIEW3D_KEYWORDS = {
@@ -5928,7 +5932,8 @@ module Xlsxrb
       deprecated: {
         style: "style: as a keyword of chart", rounded_corners: "rounded_corners: as a keyword of chart",
         protection: "protection: as a keyword of chart", print_settings: "print_settings: as a keyword of chart"
-      }.freeze
+      }.freeze,
+      nested: { print_settings: CHART_PRINT_KEYWORDS }.freeze
     }.freeze
     CHART_KEYWORDS = {
       renames: {
@@ -5949,7 +5954,7 @@ module Xlsxrb
         secondary_axis: CHART_AXIS_KEYWORDS, series_axis: CHART_AXIS_KEYWORDS,
         view3d: CHART_VIEW3D_KEYWORDS, view_3d: CHART_VIEW3D_KEYWORDS, chart_space: CHART_SPACE_KEYWORDS,
         title: CHART_TITLE_KEYWORDS, legend: CHART_LEGEND_KEYWORDS, plot_area: CHART_PLOT_AREA_KEYWORDS, plot_area_layout: CHART_LAYOUT_KEYWORDS,
-        pivot_fmts: CHART_INDEX_KEYWORDS, band_fmts: CHART_INDEX_KEYWORDS
+        pivot_fmts: CHART_INDEX_KEYWORDS, band_fmts: CHART_INDEX_KEYWORDS, print_settings: CHART_PRINT_KEYWORDS
       }.freeze
     }.freeze
     # Returns how a kind of chart part holds its +line:+: +names+ maps a key of +line:+ to the
@@ -6096,7 +6101,7 @@ module Xlsxrb
       ),
       trendline_label: chart_part_spec.call([:text, :num_fmt, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
       error_bars: chart_part_spec.call(
-        [:direction, :bar_type, :val_type, :no_end_cap, :plus, :minus, :val, *chart_box], misplaced: { value: ":val" }, **chart_boxed
+        [:direction, :bar_type, :val_type, :no_end_cap, :plus, :minus, :val, *chart_box], **chart_boxed
       ),
       data_table: chart_part_spec.call([:show_horz_border, :show_vert_border, :show_outline, :show_keys, *chart_box], parts: chart_text, **chart_boxed),
       wall: chart_part_spec.call(chart_box, line: chart_emu_line, fill: chart_color_fill),
@@ -6112,7 +6117,7 @@ module Xlsxrb
       protection: chart_part_spec.call(%i[chart_object data formatting selection user_interface]),
       print_settings: chart_part_spec.call([], parts: { header_footer: :print_header_footer, page_margins: :print_margins, page_setup: :print_setup }),
       print_header_footer: chart_part_spec.call(%i[odd_header odd_footer even_header even_footer first_header first_footer]),
-      print_margins: chart_part_spec.call(%i[l r t b header footer], misplaced: { left: ":l", right: ":r", top: ":t", bottom: ":b" }),
+      print_margins: chart_part_spec.call(%i[l r t b header footer]),
       print_setup: chart_part_spec.call(%i[paper_size first_page_number orientation horizontal_dpi vertical_dpi copies])
     }.freeze
     # The kinds of chart parts that are written from their keywords only.
