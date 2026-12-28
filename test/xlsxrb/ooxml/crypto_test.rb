@@ -192,8 +192,8 @@ module Xlsxrb
       end
 
       def test_decrypt_with_missing_streams_raises
-        # CFB with only dummy stream
-        cfb = Cfb::Writer.write({ "Dummy" => "data".b })
+        # CFB with only one of the two streams
+        cfb = Cfb::Writer.write({ "EncryptedPackage" => "data".b })
         assert_raise(Xlsxrb::DecryptionError) do
           Crypto.decrypt(cfb, "pwd")
         end

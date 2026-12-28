@@ -25,6 +25,8 @@ module Xlsxrb
 
         # Decrypts an encrypted XLSX (CFB) package with the given password.
         def decrypt(cfb_data, password)
+          # An .xls file is the same kind of container, and is not encrypted.
+          raise Xlsxrb::ZipError, "Expected an xlsx file, and this is another Compound File, such as an .xls file" if other_compound_file?(cfb_data)
           raise Xlsxrb::EncryptedFileError, "Password is required to decrypt this file" if password.nil? || password.to_s.empty?
 
           reader = Cfb::Reader.new(cfb_data)
@@ -45,6 +47,16 @@ module Xlsxrb
           # Salts, keys, and ciphertext of the wrong length, and invalid Base64.
           raise Xlsxrb::DecryptionError, "Malformed encrypted package: #{e.message}"
         end
+
+        # Returns whether the data is a readable Compound File without a part of an encrypted package.
+        #: (String data) -> bool
+        def other_compound_file?(data)
+          names = Cfb::Reader.new(data).stream_names.map(&:downcase)
+          names.any? && !names.intersect?(%w[encryptioninfo encryptedpackage])
+        rescue Xlsxrb::Error, ArgumentError, TypeError, NoMethodError, RangeError
+          false
+        end
+        private :other_compound_file?
 
         # Encrypts a plain ZIP payload with the given password into an encrypted CFB package.
         def encrypt(plain_zip_data, password, mode: :standard)

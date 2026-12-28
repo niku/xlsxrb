@@ -889,13 +889,13 @@ module Xlsxrb
     max_uncompressed_size = entry_size_limit(max_uncompressed_size)
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
-    source = prepare_source_io(source, password)
+    prepared_source = prepare_source_io(source, password)
     trim_empty_rows, pad_empty_rows, pad_empty_cells = row_iteration_options("Xlsxrb.read", trim_empty_rows, pad_empty_rows, pad_empty_cells)
     warn_for_type_cast("Xlsxrb.read", type_cast)
     type_cast = false if type_cast.equal?(OMITTED_OPTION)
     zip_options = { max_total_uncompressed_size: max_total_uncompressed_size } #: Hash[Symbol, Integer?]
     zip_options[:max_uncompressed_size] = max_uncompressed_size if max_uncompressed_size
-    zip_reader = Ooxml::ZipReader.open(source, **zip_options)
+    zip_reader = Ooxml::ZipReader.open(prepared_source, **zip_options)
     cell_counter = max_cells ? [0] : nil
 
     begin
@@ -945,6 +945,7 @@ module Xlsxrb
       nil
     ensure
       zip_reader&.close
+      prepared_source.close if prepared_source.is_a?(File) && !prepared_source.equal?(source)
     end
   end
 
@@ -1106,6 +1107,7 @@ module Xlsxrb
       )
     ensure
       zip_reader&.close
+      prepared_source.close if prepared_source.is_a?(File) && !prepared_source.equal?(source)
     end
   end
 
@@ -3227,6 +3229,15 @@ module Xlsxrb
       :agile
     end
 
+    # Returns whether a stream can go back to a place in it. A pipe has the methods to do so, which fail.
+    #: (untyped source) -> bool
+    def seekable?(source)
+      source.seek(source.pos)
+      true
+    rescue SystemCallError
+      false
+    end
+
     STRING_SOURCE_AS_DATA_MESSAGE = "A String given to Xlsxrb.load and Xlsxrb.read is a file path, and this one holds xlsx data; " \
                                     "pass the data as a stream, as in StringIO.new(data)."
     private_constant :STRING_SOURCE_AS_DATA_MESSAGE
@@ -3260,25 +3271,23 @@ module Xlsxrb
           shown = source.length > 200 || source.include?("\n") ? "#{source[0, 60].inspect}... (#{source.bytesize} bytes)" : source
           raise Errno::ENOENT, shown
         end
-      elsif source.respond_to?(:read) && source.respond_to?(:pos) && source.respond_to?(:seek)
-        # Only looking at the first bytes may fail, for a stream that cannot seek. An error
-        # from decrypting, such as a wrong password, is the caller's to see.
-        first_bytes = begin
-          cur_pos = source.pos
-          peeked = source.read(8)
-          source.seek(cur_pos)
-          peeked
-        rescue StandardError
-          nil
-        end
-        if Ooxml::Cfb::Reader.cfb?(first_bytes)
-          decrypted_zip = Ooxml::Crypto.decrypt(source.read, password)
-          StringIO.new(decrypted_zip)
-        else
-          source
-        end
+      elsif source.respond_to?(:read) && source.respond_to?(:pos) && source.respond_to?(:seek) && seekable?(source)
+        start = source.pos
+        first_bytes = source.read(8)
+        source.seek(start)
+        return source unless Ooxml::Cfb::Reader.cfb?(first_bytes)
+
+        StringIO.new(Ooxml::Crypto.decrypt(source.read, password))
       elsif source.respond_to?(:read) || (source.respond_to?(:each) && !source.is_a?(Hash))
-        source
+        # The entries of an archive are read from their places in it, so a stream that is read once,
+        # such as a pipe, is written to a temporary file without a name first.
+        file = Tempfile.create(anonymous: true).binmode
+        if source.is_a?(IO) then IO.copy_stream(source, file)
+        elsif source.respond_to?(:read) then file.write(source.read)
+        else source.each { |chunk| file.write(chunk) }
+        end
+        file.rewind
+        prepare_source_io(file, password)
       else
         raise ArgumentError, "source must be a file path, IO, or chunk Enumerable (got #{source.class})"
       end

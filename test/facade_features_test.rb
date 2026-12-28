@@ -8009,6 +8009,37 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "Xlsxrb.load and Xlsxrb.read take streams that are read once, with a password too" do
+    plain = Xlsxrb.write { |w| w.sheet("S") { |s| 300.times { |i| s.row([i, "text #{i}"]) } } }
+    encrypted = Xlsxrb.write(password: "secret") { |w| w.sheet("S") { |s| s.row([1]) } }
+    readable = Struct.new(:io) { def read(...) = io.read(...) }
+    pipe = lambda do |bytes|
+      reader, writer = IO.pipe
+      Thread.new { writer.binmode.write(bytes) and writer.close }
+      reader
+    end
+    sources = { pipe: pipe, readable: ->(bytes) { readable.new(StringIO.new(bytes)) }, chunks: ->(bytes) { bytes.b.scan(/.{1,1000}/mn).each } }
+    sources.each do |kind, source|
+      assert_equal(300, Xlsxrb.load(source.call(plain)).sheet("S").rows.size, kind)
+      rows = 0
+      Xlsxrb.read(source.call(plain)) { |sheet| sheet.each_row { rows += 1 } }
+      assert_equal(300, rows, kind)
+      assert_equal([1], Xlsxrb.load(source.call(encrypted), password: "secret").sheet("S").rows.first.values, kind)
+      assert_raise(Xlsxrb::EncryptedFileError) { Xlsxrb.load(source.call(encrypted)) }
+      assert_raise(Xlsxrb::ZipError) { Xlsxrb.load(source.call("no archive")) }
+    end
+
+    old = Xlsxrb::Ooxml::Cfb::Writer.write({ "Workbook" => "\x09\x08".b + ("\0" * 5000) })
+    [nil, "secret"].each do |password|
+      assert_raise_message("Expected an xlsx file, and this is another Compound File, such as an .xls file") { Xlsxrb.load(StringIO.new(old), password: password) }
+    end
+
+    # A stream that can seek is read from its place, and stays open.
+    given = StringIO.new(plain)
+    Xlsxrb.load(given)
+    assert_false(given.closed?)
+  end
+
   test "new comments and hyperlinks of a worksheet are those that its cells show" do
     book = Xlsxrb.load(StringIO.new(Xlsxrb.write do |w|
       w.sheet("S") do |s|

@@ -10,6 +10,10 @@ module Xlsxrb
       # Decrypts an encrypted XLSX (CFB) package with the given password.
       def self.decrypt: (untyped cfb_data, untyped password) -> untyped
 
+      # Returns whether the data is a readable Compound File without a part of an encrypted package.
+      # : (String data) -> bool
+      def self.other_compound_file?: (String data) -> bool
+
       # Encrypts a plain ZIP payload with the given password into an encrypted CFB package.
       def self.encrypt: (untyped plain_zip_data, untyped password, ?mode: untyped) -> untyped
     end

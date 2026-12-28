@@ -906,6 +906,10 @@ module Xlsxrb
   # : (Symbol? encryption_mode) -> Symbol
   private def self.write_encryption_mode: (Symbol? encryption_mode) -> Symbol
 
+  # Returns whether a stream can go back to a place in it. A pipe has the methods to do so, which fail.
+  # : (untyped source) -> bool
+  private def self.seekable?: (untyped source) -> bool
+
   # : (untyped source, String? password) -> untyped
   private def self.prepare_source_io: (untyped source, String? password) -> untyped
 end
