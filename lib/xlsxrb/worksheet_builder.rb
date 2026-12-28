@@ -254,7 +254,7 @@ module Xlsxrb
         # See: https://support.microsoft.com/en-us/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3
         DslHelpers.check_cell_text_length!(val) if @strict_excel_mode && val.is_a?(String) && val.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 
-        ExcelInput.check_formula(val, @shared_formulas) if @strict_excel_mode && val.is_a?(Elements::Formula)
+        ExcelInput.check_formula(val, @shared_formulas, [row_index, col_index]) if @strict_excel_mode && val.is_a?(Elements::Formula)
 
         if style_lookup
           style_name = col_index < cell_styles.size ? cell_styles[col_index] : nil

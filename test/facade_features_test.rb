@@ -1053,7 +1053,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     conditional_format: [:range, ->(s, ref) { s.conditional_format(ref, type: :duplicate_values, bold: true) }, ->(s) { s.conditional_formats[0].sqref }],
     formula: [:range, ->(s, ref) { s.row([Xlsxrb.formula("1+1", type: :array, ref: ref)]) }, ->(s) { s.rows[0].cells[0].formula.ref }],
     array_formula: [:range, ->(s, ref) { s.row([Xlsxrb.array_formula("1+1", ref: ref)]) }, ->(s) { s.rows[0].cells[0].formula.ref }],
-    shared_formula: [:range, ->(s, ref) { s.row([Xlsxrb.shared_formula("1+1", shared_index: 0, ref: ref)]) }, ->(s) { s.rows[0].cells[0].formula.ref }]
+    shared_formula: [:range, ->(s, ref) { [[], [nil, Xlsxrb.shared_formula("1+1", shared_index: 0, ref: ref)]].each { |row| s.row(row) } }, ->(s) { s["B2"].formula.ref }]
   }.freeze
 
   test "every method that takes a reference takes the same forms of it and holds A1" do
@@ -7989,6 +7989,42 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       %w[xl/worksheets/sheet1.xml xl/sharedStrings.xml].each do |part|
         changed = rewrite_entry(file, part) { |xml| spelled.call(xml.dup.force_encoding(Encoding::UTF_8)) }
         assert_equal(expected, content.call(changed), "#{name} in #{part}")
+      end
+    end
+  end
+
+  test "a cell keeps its shared formula when the cell that gives the range changes" do
+    shared = ->(text, **options) { Xlsxrb.formula(text, type: :shared, shared_index: 0, cached_value: 1, **options) }
+    book = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| [shared.call("A1*2", ref: "B1:B3"), shared.call("A2*2"), shared.call("A3*2")].each { |formula| s.row([1, formula]) } } }))
+    sheet = book.sheet(0)
+    formulas = lambda do |rows|
+      changed = book.with(sheets: [sheet.with(rows: rows)])
+      assert_equal([], changed.errors)
+      file = Xlsxrb.write(changed)
+      expected = rows.map { |row| row.cells[1].formula&.expression }
+      assert_equal(expected, Xlsxrb.load(StringIO.new(file)).sheet(0).rows.map { |row| row.cells[1].formula&.expression })
+      zip_entry(file, "xl/worksheets/sheet1.xml").scan(%r{<f.*?(?:/>|</f>)})
+    end
+    change = ->(row, **changes) { sheet.rows.map { |r| r.index == row ? r.with(cells: [r.cells[0], r.cells[1].with(**changes)]) : r } }
+    master = '<f t="shared" si="0" ref="B1:B3">A1*2</f>'
+    member = '<f t="shared" si="0"/>'
+    assert_equal([master, member, member], formulas.call(sheet.rows))
+    assert_equal(%w[<f>A2*2</f> <f>A3*2</f>], formulas.call(sheet.rows.drop(1)))
+    assert_equal(%w[<f>A2*2</f> <f>A3*2</f>], formulas.call(change.call(0, value: 5, formula: nil)))
+    assert_equal(%w[<f>A1*9</f> <f>A2*2</f> <f>A3*2</f>], formulas.call(change.call(0, formula: "A1*9")))
+    assert_equal(["#{master.delete_suffix("A1*2</f>")}A1*9</f>", "<f>A2*2</f>", "<f>A3*2</f>"], formulas.call(change.call(0, formula: sheet["B1"].formula.with(expression: "A1*9"))))
+    assert_equal([master, "<f>A2*7</f>", member], formulas.call(change.call(1, formula: sheet["B2"].formula.with(expression: "A2*7"))))
+    # Outside of the range nothing gives the formula.
+    assert_equal(%w[<f>A1*2</f> <f>A2*2</f> <f>A3*2</f>], formulas.call(sheet.rows.map { |row| row.with(index: row.index + 5) }))
+    assert_equal([master, member, "<f>A3*2</f>"], formulas.call([*sheet.rows.first(2), sheet.rows[2].with(index: 7)]))
+
+    # A copy of the rows is written beside them.
+    assert_equal([master, member, member, "<f>A1*2</f>", "<f>A2*2</f>", "<f>A3*2</f>"], formulas.call(sheet.rows + sheet.rows.map { |row| row.with(index: row.index + 5) }))
+
+    [{}, { cell_styles: { 1 => { bold: true } } }].each do |options|
+      [->(&block) { Xlsxrb.write(Xlsxrb.build(&block)) }, ->(&block) { Xlsxrb.write(&block) }].each do |write|
+        file = write.call { |w| w.sheet("S") { |s| [shared.call("=A1*2", ref: "B1:B2"), shared.call("=A2*2"), shared.call("A3*2")].each { |formula| s.row([1, formula], **options) } } }
+        assert_equal(['<f t="shared" si="0" ref="B1:B2">A1*2</f>', member, "<f>A3*2</f>"], zip_entry(file, "xl/worksheets/sheet1.xml").scan(%r{<f.*?(?:/>|</f>)}))
       end
     end
   end

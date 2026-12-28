@@ -234,6 +234,7 @@ module Xlsxrb
         @time_like_style_resolver = nil
         @strict_excel_mode = false
         @shared_formulas = {} #: Hash[untyped, bool]
+        @shared_masters = {} #: Hash[Integer, [Elements::Formula, String, Array[Integer]]]
         @dynamic_formulas = false
       end
 
@@ -446,6 +447,7 @@ module Xlsxrb
 
           if formula
             if formula.is_a?(Xlsxrb::Elements::Formula)
+              formula = placed_formula(formula, "#{col_ref}#{row_ref}") if formula.type
               formula_expr = formula.expression
               formula_ca = formula.calculate_always?
               formula_type = formula.type
@@ -640,7 +642,8 @@ module Xlsxrb
                        "<c r=\"#{col_ref}#{row_num_str}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904)}</v></c>"
                      end
             when Xlsxrb::Elements::Formula
-              ExcelInput.check_formula(value, @shared_formulas) if @strict_excel_mode
+              ExcelInput.check_formula(value, @shared_formulas, value.type && Elements::Cell._parse_ref("#{col_ref}#{row_num_str}")) if @strict_excel_mode
+              value = placed_formula(value, "#{col_ref}#{row_num_str}") if value.type
               raise ArgumentError, "Non-finite Float #{value.cached_value} is not supported in XLSX" if value.cached_value.is_a?(Float) && !value.cached_value.finite?
 
               formula_expr = value.expression
@@ -891,6 +894,31 @@ module Xlsxrb
         CELL_METADATA
       end
 
+      # Returns the formula to write in the cell +ref+. A cell of a shared formula has only the index of
+      # the formula in the file, and its text follows from the cell that gives the range. Where that
+      # cell is gone, or gives another text, the cell gets a formula of its own. So does a cell outside
+      # of its own range, or with an index that is given before: Excel does not open a file with these.
+      #: (Elements::Formula formula, String ref) -> Elements::Formula
+      def placed_formula(formula, ref)
+        return formula unless formula.type&.to_sym == :shared && !formula.expression.empty?
+
+        row, column = Elements::Cell._parse_ref(ref)
+        master, master_ref, bounds = @shared_masters[formula.shared_index]
+        bounds = DslHelpers.parse_merge_bounds(formula.ref) if formula.ref
+        return formula if formula.ref && !bounds # The checks of the sheet report a ref that is no range.
+
+        if bounds && row.between?(bounds[0], bounds[2]) && column.between?(bounds[1], bounds[3])
+          if !formula.ref
+            text = Xlsxrb.expand_formula(master.expression.delete_prefix("="), from_ref: master_ref, to_ref: ref)
+            return formula if text == formula.expression.delete_prefix("=")
+          elsif !master
+            @shared_masters[formula.shared_index] = [formula, ref, bounds]
+            return formula
+          end
+        end
+        formula.with(type: nil, ref: nil, shared_index: nil)
+      end
+
       # Returns the attributes of the <f> element of a formula, each with a space before it. +formula+ is nil
       # for a formula given as a Hash or a String.
       #: (Elements::Formula? formula, (Symbol | String)? type, untyped ref, untyped shared_index, untyped always) -> String
@@ -931,7 +959,8 @@ module Xlsxrb
 
         case value
         when Xlsxrb::Elements::Formula
-          ExcelInput.check_formula(value, @shared_formulas) if @strict_excel_mode
+          ExcelInput.check_formula(value, @shared_formulas, value.type && Elements::Cell._parse_ref("#{col_ref}#{row_num_str}")) if @strict_excel_mode
+          value = placed_formula(value, "#{col_ref}#{row_num_str}") if value.type
           formula_expr = value.expression
           formula_ca = value.calculate_always?
           formula_type = value.type

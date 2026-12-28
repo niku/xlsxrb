@@ -93,6 +93,7 @@
 - - A Hash of cell values or `cell_styles:` with two keys for one column, such as `{ "A" => 1, 0 => 2 }`, gives a warning: only the last value is written. It raises `ArgumentError` in version 0.4.0.
 - - A column given as a String or Symbol of digits, such as `row({ "1" => 5 })`, gives a warning. It is taken as an index counted from 0, so `"1"` is column B, while `Xlsxrb.column_index("1")` raises. It raises `ArgumentError` in version 0.4.0; pass the letters of the column or an Integer.
 - - Arguments that were left out without a word give a warning: `group_rows` in `Xlsxrb.build` with no rows, with rows the sheet does not have, or with a value that is no index, and `split_pane` of a sheet that also has a `freeze_pane`. They raise `ArgumentError` in version 0.4.0.
+- - Array formulas whose `ref:` does not start at their cell, and shared formulas whose `ref:` does not include their cell or whose `shared_index:` was given before, give a warning, because Excel does not open a file with them. They raise `ArgumentError` in version 0.4.0, except with `strict_excel_mode: false`. `Workbook#errors` reports them.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -237,6 +238,7 @@
 - - The name and the columns of a table, the fields of a pivot table, and the items in `list:` of a data validation can be given in another encoding than UTF-8, as other texts can. They raised `Encoding::CompatibilityError`, or the field was not found.
 - - The deprecated `color:` of a `:data_bar` rule is written in a stream as in a build. A stream wrote the value as given, so that `color: :red` made a file that is not valid.
 - - Worksheets and shared strings whose XML is spelled unlike that of Excel are read. Attributes in single quotes, line breaks and spaces inside a tag, comments, CDATA sections, attributes of `<v>`, and numbers written as character references gave wrong columns, other values, or no cells, without an error.
+- - A cell keeps its shared formula when the cell that gives the range is removed, moved, or gets another formula. The file had the index of a formula that is not there any more, so that the formulas of the other cells were lost, and a changed formula of one of them was not written.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

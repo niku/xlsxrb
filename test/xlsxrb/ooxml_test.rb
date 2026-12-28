@@ -1868,7 +1868,7 @@ class OoxmlTest < Test::Unit::TestCase
       wb.sheet("S1") do |s|
         s.row([
                 Xlsxrb.array_formula("A2:C2*10", ref: "A1:C1", cached_value: 10),
-                Xlsxrb.shared_formula("A2*2", ref: "D1:D5", shared_index: 0, cached_value: 2)
+                Xlsxrb.shared_formula("A2*2", ref: "B1:B5", shared_index: 0, cached_value: 2)
               ])
       end
     end
@@ -1880,14 +1880,14 @@ class OoxmlTest < Test::Unit::TestCase
 
     assert_equal("A2*2", s_dom["B1"].formula.expression)
     assert_equal(:shared, s_dom["B1"].formula.type)
-    assert_equal("D1:D5", s_dom["B1"].formula.ref)
+    assert_equal("B1:B5", s_dom["B1"].formula.ref)
     assert_equal(0, s_dom["B1"].formula.shared_index)
     assert_equal(2, s_dom["B1"].value)
 
     dom_bytes = Xlsxrb.write(dom_wb)
     dom_sheet_xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(dom_bytes)) { |zr| zr.read_entry("xl/worksheets/sheet1.xml") }
     assert_include(dom_sheet_xml, '<f t="array" ref="A1:C1">A2:C2*10</f>')
-    assert_include(dom_sheet_xml, '<f t="shared" si="0" ref="D1:D5">A2*2</f>')
+    assert_include(dom_sheet_xml, '<f t="shared" si="0" ref="B1:B5">A2*2</f>')
 
     wb = Xlsxrb.load(StringIO.new(dom_bytes))
     s1 = wb.sheet("S1")

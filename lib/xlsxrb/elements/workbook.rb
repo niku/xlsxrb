@@ -876,7 +876,7 @@ module Xlsxrb
           formula = cell.formula || cell.value
           case formula
           when Formula
-            ExcelInput.problems { ExcelInput.check_formula(formula, shared) }.each { |problem| errs << error(problem, **at) }
+            ExcelInput.problems { ExcelInput.check_formula(formula, shared, [cell.row_index, cell.column_index]) }.each { |problem| errs << error(problem, **at) }
             validate_optional_ref_into(formula.ref, :range, "formula ref", at, errs)
             validate_optional_ref_into(formula.data_table_ref1, :cell, "formula data_table_ref1", at, errs)
             validate_optional_ref_into(formula.data_table_ref2, :cell, "formula data_table_ref2", at, errs)

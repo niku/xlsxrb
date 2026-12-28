@@ -136,9 +136,10 @@ module Xlsxrb
     def self.check_number: (Integer | Float | BigDecimal number) -> void
 
     # Checks a formula of a cell. +shared+ holds the indexes of the shared formulas that were
-    # given with their range, which the cells after it name by index.
-    # : (Elements::Formula formula, Hash[untyped, bool] shared) -> void
-    def self.check_formula: (Elements::Formula formula, Hash[untyped, bool] shared) -> void
+    # given with their range, which the cells after it name by index. +place+ is the 0-based row
+    # and column of the cell.
+    # : (Elements::Formula formula, Hash[untyped, bool] shared, [Integer, Integer]? place) -> void
+    def self.check_formula: (Elements::Formula formula, Hash[untyped, bool] shared, [ Integer, Integer ]? place) -> void
 
     # Checks the formulas of a conditional format, a data validation, a sparkline, or a defined name.
     # : (String what, untyped formulas, ?Symbol place) -> void
@@ -394,8 +395,13 @@ module Xlsxrb
     # : (untyped value) -> String
     private def self.shown_value: (untyped value) -> String
 
-    # : (Elements::Formula formula, Hash[untyped, bool] shared) -> String?
-    private def self.range_problem: (Elements::Formula formula, Hash[untyped, bool] shared) -> String?
+    # : (Elements::Formula formula, Hash[untyped, bool] shared, [Integer, Integer]? place) -> String?
+    private def self.range_problem: (Elements::Formula formula, Hash[untyped, bool] shared, [ Integer, Integer ]? place) -> String?
+
+    # The range of an array formula has to start at the cell of the formula, and that of a shared
+    # formula has to include it.
+    # : (String type, String ref, [Integer, Integer]? place) -> String?
+    private def self.place_problem: (String type, String ref, [ Integer, Integer ]? place) -> String?
 
     # A text for a message, without the rest of a long one.
     # : (untyped text) -> String

@@ -119,6 +119,13 @@ module Xlsxrb
       # : () -> String
       def cell_metadata: () -> String
 
+      # Returns the formula to write in the cell +ref+. A cell of a shared formula has only the index of
+      # the formula in the file, and its text follows from the cell that gives the range. Where that
+      # cell is gone, or gives another text, the cell gets a formula of its own. So does a cell outside
+      # of its own range, or with an index that is given before: Excel does not open a file with these.
+      # : (Elements::Formula formula, String ref) -> Elements::Formula
+      def placed_formula: (Elements::Formula formula, String ref) -> Elements::Formula
+
       # Returns the attributes of the <f> element of a formula, each with a space before it. +formula+ is nil
       # for a formula given as a Hash or a String.
       # : (Elements::Formula? formula, (Symbol | String)? type, untyped ref, untyped shared_index, untyped always) -> String

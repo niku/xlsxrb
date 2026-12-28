@@ -109,9 +109,18 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_refused('The formula "1+" ends with "+"') { |s, _w| s.row([formula.call("1+")], cell_styles: [{ bold: true }]) }
     assert_refused('The formula "SUM(1)" is an array formula without ref:') { |s, _w| s.row([formula.call("SUM(1)", type: :array)]) }
     assert_refused { |s, _w| s.row([formula.call("SUM(1)", type: :array, ref: "A1"), formula.call("SUM(1)")]) }
-    assert_refused('The formula "A1" is a shared formula without ref:, and no cell before it gives one') do |s, _w|
+    [nil, { bold: true }].each do |style|
+      assert_refused('The formula "A2" is an array formula whose ref: B1:B2 does not start at its cell B2', 'The formula "A2" is a shared formula whose ref: C1:D1 does not include its cell D2',
+                     'The formula "A3" is a shared formula with the shared_index: 2 of one before it') do |s, _w|
+        s.row([1, formula.call("A1", type: :shared, ref: "B1:C2", shared_index: 2)], cell_styles: [style] * 2)
+        s.row([1, formula.call("A2", type: :array, ref: "B1:B2"), formula.call("A2", type: :shared, ref: "B1:D2", shared_index: 1), formula.call("A2", type: :shared, ref: "C1:D1", shared_index: 0)],
+              cell_styles: [style] * 4)
+        s.row([formula.call("A3", type: :shared, ref: "A3", shared_index: 2)], cell_styles: [style])
+      end
+    end
+    assert_refused('The formula "" is a shared formula without ref:, and no cell before it gives one') do |s, _w|
       s.row([1, formula.call("A1", type: :shared, ref: "B1:B2", shared_index: 0)])
-      s.row([1, formula.call("", type: :shared, shared_index: 0), formula.call("A1", type: :shared, shared_index: 1)])
+      s.row([1, formula.call("", type: :shared, shared_index: 0), formula.call("", type: :shared, shared_index: 1), formula.call("A1", type: :shared, shared_index: 1)])
     end
     assert_refused('The formula "1+" of a conditional format ends with "+"') { |s, _w| s.conditional_format("A1", type: :expression, formulas: ["1+"], bold: true) }
     assert_refused('The formula "foo bar" of a data validation has a space between two values, which Excel does not take here') do |s, _w|

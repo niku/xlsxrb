@@ -182,10 +182,11 @@ module Xlsxrb
       end
 
       # Checks a formula of a cell. +shared+ holds the indexes of the shared formulas that were
-      # given with their range, which the cells after it name by index.
-      #: (Elements::Formula formula, Hash[untyped, bool] shared) -> void
-      def check_formula(formula, shared)
-        problem = formula_problem(formula.expression) || (range_problem(formula, shared) if formula.type)
+      # given with their range, which the cells after it name by index. +place+ is the 0-based row
+      # and column of the cell.
+      #: (Elements::Formula formula, Hash[untyped, bool] shared, [Integer, Integer]? place) -> void
+      def check_formula(formula, shared, place)
+        problem = formula_problem(formula.expression) || (range_problem(formula, shared, place) if formula.type)
         refuse("The formula #{shown(formula.expression)}", problem) if problem
         result = formula.cached_value
         check_number(result) if result.is_a?(Integer) || result.is_a?(BigDecimal)
@@ -875,14 +876,34 @@ module Xlsxrb
         value.is_a?(String) || value.is_a?(Elements::RichText) ? shown(value) : "#{value} (#{value.class})"
       end
 
-      #: (Elements::Formula formula, Hash[untyped, bool] shared) -> String?
-      def range_problem(formula, shared)
+      #: (Elements::Formula formula, Hash[untyped, bool] shared, [Integer, Integer]? place) -> String?
+      def range_problem(formula, shared, place)
         type = formula.type.to_s
         if formula.ref
+          again = shared[formula.shared_index] if type == "shared"
           shared[formula.shared_index] = true if type == "shared"
-          nil
+          # The formula of a workbook is then written as one of the cell alone.
+          return if type == "shared" && collecting?
+
+          again ? "is a shared formula with the shared_index: #{formula.shared_index} of one before it" : place_problem(type, formula.ref, place)
         elsif type == "array" then ("is an array formula without ref:" unless formula.dynamic?)
-        elsif type == "shared" && !shared[formula.shared_index] then "is a shared formula without ref:, and no cell before it gives one"
+        elsif type == "shared" && formula.expression.empty? && !shared[formula.shared_index] then "is a shared formula without ref:, and no cell before it gives one"
+        end
+      end
+
+      # The range of an array formula has to start at the cell of the formula, and that of a shared
+      # formula has to include it.
+      #: (String type, String ref, [Integer, Integer]? place) -> String?
+      def place_problem(type, ref, place)
+        bounds = DslHelpers.parse_merge_bounds(ref)
+        return unless bounds && place
+
+        top, left, bottom, right = bounds
+        cell = "#{Elements::Cell._column_letter(place[1])}#{place[0] + 1}"
+        if type == "array"
+          "is an array formula whose ref: #{ref} does not start at its cell #{cell}" unless [top, left] == place
+        elsif type == "shared"
+          "is a shared formula whose ref: #{ref} does not include its cell #{cell}" unless place[0].between?(top, bottom) && place[1].between?(left, right)
         end
       end
 
