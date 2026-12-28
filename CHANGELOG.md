@@ -190,6 +190,7 @@
 - Keep the comment, the formats, the filter criteria, and the sort state of a table when a file is loaded and written. A filtered table lost its criteria while its rows stayed hidden.
 - Write the `tint:` of a color that is given by `rgb:`, `indexed:`, or `auto:`, and keep it when a file is loaded. Only a theme color kept its tint in fonts, fills, borders, and rich text. A data bar also takes a color with `indexed:`, `auto:`, or `tint:` given as a Hash.
 - Keep the scenarios of a What-If Analysis and the settings of a consolidation of data when a file is loaded and written.
+- Write a gradient fill in the format of a conditional format, given as `fill: { gradient: }` or read from a file. The fill was written empty. An `Elements::Font` or `Elements::Fill` given as `font:` or `fill:` no longer warns about `to_hash`.
 
 ## [0.3.6] - 2026-12-28
 

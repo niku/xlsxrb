@@ -5808,8 +5808,8 @@ module Xlsxrb
     # @return [Hash, nil]
     #: (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?
     def self.extract_dxf_from_rule!(rule)
-      font = { **rule.delete(:font), **rule.slice(*DXF_FONT_KEYS.keys).transform_keys(DXF_FONT_KEYS) }
-      fill = { **rule.delete(:fill) }
+      font = { **rule.delete(:font).to_h, **rule.slice(*DXF_FONT_KEYS.keys).transform_keys(DXF_FONT_KEYS) }
+      fill = rule.delete(:fill).to_h.dup
       rule.slice(:fill_color).each_value { |color| fill.update(pattern: :solid, fg_color: color) }
       rule.delete_if { |key, _| key == :fill_color || DXF_FONT_KEYS.key?(key) }
 
@@ -5828,16 +5828,32 @@ module Xlsxrb
     #: (untyped dxf) -> untyped
     def self.differential_fill(dxf)
       fill = dxf.to_h[:fill].to_h
-      solid = [nil, :solid].include?(fill[:pattern] || fill[:pattern_type])
-      color = fill.values_at(:fg_color, :color, :fill_color).find(&:itself)
-      return dxf if fill[:bg_color] || !color || !solid
+      if fill[:gradient]
+        fill = gradient_only(fill)
+      else
+        solid = [nil, :solid].include?(fill[:pattern] || fill[:pattern_type])
+        color = fill.values_at(:fg_color, :color, :fill_color).find(&:itself)
+        return dxf if fill[:bg_color] || !color || !solid
 
-      fill = { **fill.except(:pattern), pattern_type: :solid, bg_color: color }
+        fill = { **fill.except(:pattern), pattern_type: :solid, bg_color: color }
+      end
       case dxf
       when Hash then dxf.merge(fill: fill)
       else dxf.with(fill: Elements::Fill.new(**fill))
       end
     end
+
+    # Returns the options of a fill with a gradient, which is all that such a fill writes.
+    #
+    # @raise [ArgumentError] If {Elements::Fill} does not take the gradient.
+    #: (Hash[Symbol, untyped] fill) -> Hash[Symbol, untyped]
+    def self.gradient_only(fill)
+      fill.except(:gradient).compact.each_key { |key| warn_unwritten_keyword(key, nil, "a conditional_format fill with a gradient") }
+      gradient = Elements::Fill.new(gradient: fill[:gradient]).gradient
+      Elements::Enums.normalize_input!(:gradient_type, gradient.type, name: :type)
+      { gradient: gradient }
+    end
+    private_class_method :gradient_only
 
     # Returns a differential format given to conditional_format as the keywords of
     # {Elements::DifferentialFormat}, with the keys that the writer of a stream also reads: +num_fmt+ for
@@ -5914,6 +5930,7 @@ module Xlsxrb
       dxf_parts = case dxf = opts[:dxf] when Hash then dxf.values_at(:font, :fill) end
       [opts, opts[:font], opts[:fill], *dxf_parts].each { |part| case part when Hash then validate_font_fill_enums!(part) end }
       opts[:dxf] = differential_fill(opts[:dxf]) if opts[:dxf]
+      opts[:fill] = gradient_only(opts[:fill].to_h) if opts[:fill].to_h[:gradient]
 
       formula = opts.delete(:formula)
       formulas = opts.delete(:formulas) { formula }

@@ -136,6 +136,10 @@ module Xlsxrb
       # : (untyped size) -> String
       def font_size_text: (untyped size) -> String
 
+      # Writes the gradient of a fill, of a cell style as well as of a differential format.
+      # : (XmlBuilder builder, untyped gradient) -> void
+      def write_gradient_fill: (XmlBuilder builder, untyped gradient) -> void
+
       def write_dxf_fill: (untyped builder, untyped fill) -> untyped
 
       def write_dxf_alignment: (untyped builder, untyped alignment) -> untyped

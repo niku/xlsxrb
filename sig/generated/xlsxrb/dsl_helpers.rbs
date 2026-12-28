@@ -3182,6 +3182,12 @@ module Xlsxrb
     # : (untyped dxf) -> untyped
     def self.differential_fill: (untyped dxf) -> untyped
 
+    # Returns the options of a fill with a gradient, which is all that such a fill writes.
+    #
+    # @raise [ArgumentError] If {Elements::Fill} does not take the gradient.
+    # : (Hash[Symbol, untyped] fill) -> Hash[Symbol, untyped]
+    def self.gradient_only: (Hash[Symbol, untyped] fill) -> Hash[Symbol, untyped]
+
     # Returns a differential format given to conditional_format as the keywords of
     # {Elements::DifferentialFormat}, with the keys that the writer of a stream also reads: +num_fmt+ for
     # +number_format+; +sz+ for +size+, +vert_align+ for +vertical_align+, and +superscript: true+

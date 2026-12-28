@@ -1396,6 +1396,31 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], sheet_notes(&rule.call(dxf: { number_format: format })))
   end
 
+  test "the format of a rule has a gradient fill" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    gradient = { degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1, color: "00FF00" }] }
+    written = '<fill><gradientFill degree="90.0"><stop position="0.0"><color rgb="FFFF0000"/></stop><stop position="1.0"><color rgb="FF00FF00"/></stop></gradientFill></fill>'
+    rule = ->(**format) { ->(s) { s.conditional_format("A1", type: :expression, formulas: "TRUE", **format) } }
+    formats = [{ fill: { gradient: gradient } }, { fill: Xlsxrb::Elements::Fill.new(gradient: gradient) }, { dxf: { fill: { gradient: gradient } } }]
+    formats.each do |format|
+      without_warnings { built_and_streamed("xl/styles.xml", &rule.call(**format)) }.map(&:first).each { |xml| assert_equal("<dxf>#{written}</dxf>", xml[%r{<dxf>.*</dxf>}], format) }
+    end
+    formats.first(2).each { |format| assert_equal([], sheet_notes(&rule.call(**format))) }
+    assert_equal([], sheet_notes(&rule.call(font: Xlsxrb::Elements::Font.new(bold: true))))
+
+    notes = sheet_notes(&rule.call(fill: { gradient: gradient, pattern_type: :solid }))
+    assert_equal(["keyword :pattern_type for a conditional_format fill with a gradient is not written to the file."], notes)
+    {
+      gradient.merge(type: :circle) => /Invalid type: :circle/, gradient.merge(angle: 90) => /unknown keyword: :angle/,
+      gradient.merge(stops: "red") => /stops must be an Array/, 90 => /gradient must be an Elements::GradientFill/
+    }.each { |value, message| assert_match(message, sheet_notes(&rule.call(fill: { gradient: value })), value) }
+
+    bytes = Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S", &rule.call(fill: { gradient: { type: :path, left: 0.5, right: 0.5, stops: [{ position: 0, color: "FF0000" }] } })) })
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    assert_equal(:path, loaded.styles.differential_formats.first.fill.gradient.type)
+    assert_equal(read_part(bytes, "xl/styles.xml")[%r{<dxfs.*</dxfs>}], read_part(Xlsxrb.write(loaded), "xl/styles.xml")[%r{<dxfs.*</dxfs>}])
+  end
+
   test "rich_text takes its runs as one Array and another rich text as its runs" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     bold = { text: "b", font: { bold: true } }

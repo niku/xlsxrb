@@ -1095,22 +1095,7 @@ module Xlsxrb
             fill_props = fill_props.to_h if fill_props.is_a?(Elements::MetadataRecord)
             b.tag("fill") do |_|
               if fill_props[:gradient]
-                gradient = fill_props[:gradient]
-                g_attrs = { type: Elements::Enums.to_xml(:gradient_type, gradient[:type]), degree: gradient[:degree]&.to_s, left: gradient[:left]&.to_s,
-                            right: gradient[:right]&.to_s, top: gradient[:top]&.to_s, bottom: gradient[:bottom]&.to_s }.compact
-                stops = gradient[:stops]
-                if stops && !stops.empty?
-                  b.tag("gradientFill", g_attrs) do |_|
-                    stops.each do |stop|
-                      b.tag("stop", { position: stop[:position].to_s }) do |_|
-                        c_attrs = color_tag_attrs(stop[:color] || stop)
-                        b.empty_tag("color", c_attrs) if c_attrs
-                      end
-                    end
-                  end
-                else
-                  b.empty_tag("gradientFill", g_attrs)
-                end
+                write_gradient_fill(b, fill_props[:gradient])
               else
                 # Elements::Fill names the pattern :pattern_type; StyleBuilder fills use :pattern.
                 b.tag("patternFill", { patternType: Elements::Enums.to_xml(:pattern_type, fill_props[:pattern_type] || fill_props[:pattern]) || "none" }) do |_|
@@ -1474,8 +1459,29 @@ module Xlsxrb
         size.is_a?(Float) && (size % 1).zero? ? size.to_i.to_s : size.to_s
       end
 
+      # Writes the gradient of a fill, of a cell style as well as of a differential format.
+      #: (XmlBuilder builder, untyped gradient) -> void
+      def write_gradient_fill(builder, gradient)
+        gradient = gradient.to_h
+        attributes = { type: Elements::Enums.to_xml(:gradient_type, gradient[:type]), degree: gradient[:degree]&.to_s, left: gradient[:left]&.to_s,
+                       right: gradient[:right]&.to_s, top: gradient[:top]&.to_s, bottom: gradient[:bottom]&.to_s }.compact
+        stops = gradient[:stops]
+        return builder.empty_tag("gradientFill", attributes) if stops.nil? || stops.empty?
+
+        builder.tag("gradientFill", attributes) do |_|
+          stops.each do |stop|
+            builder.tag("stop", { position: stop[:position].to_s }) do |_|
+              color = color_tag_attrs(stop[:color] || stop)
+              builder.empty_tag("color", color) if color
+            end
+          end
+        end
+      end
+
       def write_dxf_fill(builder, fill)
         fill = fill.to_h if fill.is_a?(Elements::MetadataRecord)
+        return builder.tag("fill") { |_| write_gradient_fill(builder, fill[:gradient]) } if fill[:gradient]
+
         builder.tag("fill") do |_|
           pattern_attrs = {}
           pattern = Elements::Enums.to_xml(:pattern_type, fill[:pattern] || fill[:pattern_type])
