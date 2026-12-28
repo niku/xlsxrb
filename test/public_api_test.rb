@@ -483,7 +483,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_raise(ArgumentError.new("array_formula expression must not be empty (got #{expression.inspect})")) { Xlsxrb.array_formula(expression) }
     end
 
-    assert_equal(["A1+1", "=A1+1", "=="], [Xlsxrb.formula("A1+1").expression, Xlsxrb.formula("=A1+1").expression, Xlsxrb.formula("==").expression])
+    assert_equal(["A1+1", "A1+1", "="], [Xlsxrb.formula("A1+1").expression, Xlsxrb.formula("=A1+1").expression, Xlsxrb.formula("==").expression])
     assert_equal(["", :shared], [Xlsxrb.formula("", shared_index: 0).expression, Xlsxrb.formula("", type: :shared).type])
     assert_equal(["", "", "A1*2"], [Xlsxrb.shared_formula(shared_index: 0).expression, Xlsxrb.shared_formula("", shared_index: 0).expression, Xlsxrb.shared_formula("A1*2", shared_index: 0, ref: "B1:B2").expression])
     assert_equal("SUM(A1:A2)", Xlsxrb.array_formula("SUM(A1:A2)", ref: "B1:B2").expression)

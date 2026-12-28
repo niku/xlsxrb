@@ -717,7 +717,8 @@ module Xlsxrb
                                  "pass a String, a number, true, false, a Date, a Time, an Xlsxrb::Elements::CellError, or nil"
           end
         end
-        @expression = expression
+        # As a file holds it. A formula that is typed into a cell starts with "=".
+        @expression = expression.is_a?(String) ? expression.delete_prefix("=") : expression
         @cached_value = cached_value
         @type = Enums.from_xml(:formula_type, type) || (:array if dynamic)
         raise ArgumentError, "dynamic: is for an array formula, not for one of the type #{@type.inspect}" if dynamic && @type != :array

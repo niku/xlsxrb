@@ -8357,6 +8357,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a formula has no equals sign before it, whether it is built or loaded" do
+    built = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1, Xlsxrb.formula("=A1*2", cached_value: 2), Xlsxrb::Elements::Formula.new(expression: "=A1*3", cached_value: 3)]) } }
+    [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))].each do |workbook|
+      assert_equal([nil, "A1*2", "A1*3"], workbook[0].rows[0].cells.map(&:formula_expression))
+    end
+    assert_equal(Xlsxrb.formula("A1"), Xlsxrb.formula("=A1"))
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
