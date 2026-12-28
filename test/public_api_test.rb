@@ -3333,6 +3333,43 @@ class PublicApiTest < Test::Unit::TestCase
     assert_empty(capture_output { build.call(**chart.to_h.slice(:grouping), series: chart.series.map { |series| series.slice(:values, :type, :grouping) }) }.last)
   end
 
+  test "a loaded chart keeps its pivot formats, plain up-down bars, and the box of its data labels" do
+    pivot_formats = [
+      { index: 0, fill: { color: "FF0000" }, line: { color: "00FF00", width: 2, dash: :dash }, marker: { symbol: :circle, size: 9 } },
+      { index: 1, fill: { none: true } }
+    ]
+    values = { values: "S!$A$1:$A$3" }
+    chart_xml = ->(file) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(file)) { |zip| zip.read_entry("xl/charts/chart1.xml") } }
+    load_chart = lambda do |options|
+      bytes = Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| 3.times { |i| s.row([i]) } && s.chart(:line, **options) } })
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal(chart_xml.call(bytes), chart_xml.call(Xlsxrb.write(loaded)))
+      loaded.sheet("S").charts.first.to_h
+    end
+    chart = load_chart.call(series: [values], pivot_formats: pivot_formats, up_down_bars: true)
+    marker = { symbol: :circle, size: 9 }
+    assert_equal([{ idx: 0, fill_color: "FF0000", line_color: "00FF00", line_width: 2.0, line_dash: :dash, marker: marker }, { idx: 1, no_fill: true }],
+                 chart[:pivot_fmts].map { |format| format.merge(format.slice(:line_dash).transform_values(&:to_sym)) })
+    assert_equal(true, chart[:up_down_bars])
+    [{ fill: { none: true } }, { line: { dash: :dash } }].each do |box|
+      load_chart.call(series: [{ **values, data_labels: { show_value: true, **box } }])
+      load_chart.call(series: [values, values], data_labels: { show_value: true, **box })
+    end
+  end
+
+  test "a data label whose line has no fill keeps the fill of its box" do
+    xml = <<~XML
+      <c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+        <c:chart><c:plotArea><c:barChart><c:ser><c:idx val="0"/><c:dLbls><c:spPr><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr></c:dLbls></c:ser></c:barChart></c:plotArea></c:chart>
+      </c:chartSpace>
+    XML
+    listener = Xlsxrb::Ooxml::Reader::ChartTypeListener.new
+    parser = Xlsxrb::Ooxml::XmlParser.sax2_parser(xml)
+    parser.listen(listener)
+    parser.parse
+    assert_equal([{ fill_color: "FF0000" }, { fill_color: "FF0000" }], [listener.series.first[:data_labels], listener.data_labels])
+  end
+
   test "load and read find the settings of a worksheet whose elements have a namespace prefix" do
     png = ["89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c6300010000050001"].pack("H*")
     bytes = Xlsxrb.write(Xlsxrb.build do |w|

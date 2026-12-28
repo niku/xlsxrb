@@ -2691,6 +2691,7 @@ module Xlsxrb
             chart[:hi_low_lines] = cl.hi_low_lines unless cl.hi_low_lines.nil?
             chart[:ser_lines] = cl.ser_lines unless cl.ser_lines.nil?
             chart[:up_down_bars] = cl.up_down_bars if cl.up_down_bars
+            chart[:pivot_fmts] = cl.pivot_fmts unless cl.pivot_fmts.empty?
             chart[:scatter_style] = cl.scatter_style if cl.scatter_style
             chart[:radar_style] = cl.radar_style if cl.radar_style
             chart[:cat_axis_pos] = cl.cat_axis_pos if cl.cat_axis_pos

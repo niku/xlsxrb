@@ -19,6 +19,7 @@
 - `Xlsxrb.load` and `Xlsxrb.read` keep every setting of the secondary value axis of a chart: orientation, `delete`, crossing, tick marks, tick labels, logarithmic base, display units, font, fill, line, and the style of its title. Some were left out, and the rest replaced those of the primary value axis.
 - The `layout` of a chart title and of an axis title is kept when a loaded workbook is written. It was lost, and the layouts of axis titles, data labels, and trendline labels also moved the plot area.
 - The groups of a combination chart keep their `grouping` when a loaded workbook is written, such as stacked columns under a line that is not stacked. All of them got that of the last group. `Elements::Chart#grouping` is now that of the first group, and a series of a group with another one holds it under `grouping:`.
+- A loaded chart keeps its `pivot_formats:`, an `up_down_bars: true` without styles (it was an empty Hash), and a `fill: { none: true }` or a line with only a `dash` on the data labels of a series. A line without fill on data labels is no longer read as a box without fill.
 
 ## [0.3.6] - 2026-12-28
 

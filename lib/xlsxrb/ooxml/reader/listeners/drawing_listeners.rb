@@ -2054,7 +2054,7 @@ module Xlsxrb
             elsif @inside_dlbl_sp_pr && @inside_dlbl_ln && @current_dlbl && attributes["val"]
               @current_dlbl[:line_dash] = attributes["val"]
             elsif @inside_dlbls_sp_pr && @inside_dlbls_ln && attributes["val"]
-              @data_labels[:line_dash] = attributes["val"]
+              assign_data_labels(:line_dash, attributes["val"])
             elsif @inside_dpt && @inside_dpt_ln && @current_dpt && attributes["val"]
               @current_dpt[:line_dash] = attributes["val"]
             elsif @inside_up_down_bar_sp_pr && @inside_up_down_bar_ln && attributes["val"]
@@ -2181,7 +2181,8 @@ module Xlsxrb
             elsif @inside_dlbl_sp_pr && @current_dlbl
               @current_dlbl[:no_fill] = true
             elsif @inside_dlbls_sp_pr
-              @data_labels[:no_fill] = true
+              # A noFill in the line is not that of the box.
+              assign_data_labels(:no_fill, true) unless @inside_dlbls_ln
             elsif @inside_trendline_lbl_sp_pr && @current_trendline
               (@current_trendline[:label] ||= {})[:no_fill] = true
             elsif @inside_err_bars_sp_pr && @current_err_bars
@@ -3346,6 +3347,7 @@ module Xlsxrb
               @inside_ps_first_footer = false
             end
           when "upDownBars"
+            @up_down_bars = true if @up_down_bars && @up_down_bars.empty?
             @inside_up_down_bars = false
             @inside_up_bars = false
             @inside_down_bars = false
@@ -3447,6 +3449,12 @@ module Xlsxrb
           return if grouping == (@grouping || default)
 
           @current_chart_series&.each { |series| series[:grouping] = grouping }
+        end
+
+        # Sets a value of the data labels being read, which those of the chart hold too.
+        def assign_data_labels(key, value)
+          (@dlbl_target || @data_labels)[key] = value
+          @data_labels[key] = value
         end
 
         # Gives a layout to the innermost part it is in. The parts of a chart nest: the label of a

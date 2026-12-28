@@ -494,6 +494,9 @@ module Xlsxrb
         # one hold their own, such as the lines over the stacked columns of a combination chart.
         def assign_group_grouping: (untyped type) -> untyped
 
+        # Sets a value of the data labels being read, which those of the chart hold too.
+        def assign_data_labels: (untyped key, untyped value) -> untyped
+
         # Gives a layout to the innermost part it is in. The parts of a chart nest: the label of a
         # trendline, a data label, and the title of an axis are all in the plot area.
         def assign_manual_layout: (untyped layout) -> untyped
