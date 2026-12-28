@@ -1477,6 +1477,37 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], workbook.errors)
   end
 
+  test "a style takes a gradient in every form of its fill" do
+    stops = [{ position: 0, color: "FF0000" }, { position: 1, color: "00FF00" }]
+    path = { type: :path, left: 0.5, right: 0.5, top: 0.25, bottom: 0.25, stops: stops }
+    held = Xlsxrb::Elements::Fill.new(gradient: path)
+    xml = '<gradientFill type="path" left="0.5" right="0.5" top="0.25" bottom="0.25">'
+    written = lambda do |**options, &block|
+      write = lambda do |w|
+        w.style(:g, **options, &block)
+        w.sheet("S") { |s| s.row([1], cell_styles: { 0 => :g }) }
+      end
+      [Xlsxrb.write(Xlsxrb.build(&write)), Xlsxrb.write(&write)].map { |file| read_part(file, "xl/styles.xml")[/<gradientFill.*?>/] }
+    end
+    [
+      { fill: { gradient: path } }, { fill: { gradient: held.gradient } }, { fill: held }, { fill_gradient: path }, { fill_gradient: held.gradient }
+    ].each { |options| assert_equal([xml, xml], written.call(**options), options.inspect) }
+    [
+      ->(s) { s.fill = { gradient: path } }, ->(s) { s.fill = held }, ->(s) { s.fill = { gradient: held.gradient } },
+      ->(s) { s.fill(gradient: path) }, ->(s) { s.fill(gradient: held.gradient) }, ->(s) { s.fill_gradient(**path) }
+    ].each_with_index { |block, index| assert_equal([xml, xml], written.call(&block), index.to_s) }
+    inline = Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1], cell_styles: { 0 => { fill: { gradient: path } } }) } })
+    assert_equal(xml, read_part(inline, "xl/styles.xml")[/<gradientFill.*?>/])
+
+    assert_equal([nil, nil], written.call(fill: { gradient: nil }))
+    both = "Give a fill either gradient: or a pattern, not both"
+    [
+      -> { written.call(fill: { gradient: path, pattern_type: :solid }) }, -> { written.call { |s| s.fill = { gradient: path, foreground_color: "FF0000" } } },
+      -> { written.call { |s| s.fill(gradient: path, background_color: "FF0000") } }
+    ].each { |call| assert_equal(both, assert_raises(ArgumentError, &call).message) }
+    assert_raises(ArgumentError) { written.call(fill: { gradient: 5 }) }
+  end
+
   test "the format of a rule has a gradient fill" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     gradient = { degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1, color: "00FF00" }] }

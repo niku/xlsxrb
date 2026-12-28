@@ -421,9 +421,10 @@ module Xlsxrb
     #: (**untyped) -> self
     def apply_options_internal!(**opts)
       opts = fill_options_under_stored_names(opts)
-      check_options!(opts)
-      # A group that was read, such as an Elements::Font, goes through the setter, which takes it.
-      held = opts.select { |group, value| OPTION_GROUPS.include?(group) && value && !value.is_a?(Hash) }
+      gradient = opts[:fill] if gradient?(opts[:fill])
+      check_options!(gradient ? opts.merge(fill: {}) : opts)
+      # A group that was read, such as an Elements::Font, goes through the setter, which takes it, and so does a gradient.
+      held = opts.select { |group, value| OPTION_GROUPS.include?(group) && value && (!value.is_a?(Hash) || value.equal?(gradient)) }
       held.each { |group, value| public_send(:"#{group}=", value) }
       opts = opts.except(*held.keys)
 
@@ -479,7 +480,7 @@ module Xlsxrb
           end
         end
       end
-      fill_gradient(**DslHelpers.option_group!(:fill_gradient, opts[:fill_gradient])) if opts[:fill_gradient]
+      assign_gradient(DslHelpers.option_group!(:fill_gradient, opts[:fill_gradient])) if opts[:fill_gradient]
 
       if opts.key?(:border)
         border_opts = opts[:border] || {}
@@ -928,13 +929,18 @@ module Xlsxrb
     #   in version 0.4.0; use +foreground_color:+.
     # @param bg_color [Elements::Color, String, Symbol, Hash, nil] Deprecated: warns, and is rejected
     #   in version 0.4.0; use +background_color:+.
+    # @param gradient [Hash, Elements::GradientFill, nil] A gradient in place of a pattern, with the keys that {#fill_gradient} takes.
     # @return [Elements::Fill, void]
-    # @raise [ArgumentError] If a color is given under both of its names.
+    # @raise [ArgumentError] If a color is given under both of its names, or a pattern beside a gradient.
     # @api public
     #: () -> Elements::Fill
-    #: (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void
-    def fill(pattern_type: nil, foreground_color: nil, background_color: nil, fg_color: nil, bg_color: nil)
+    #: (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped, ?gradient: untyped) -> void
+    def fill(pattern_type: nil, foreground_color: nil, background_color: nil, fg_color: nil, bg_color: nil, gradient: nil)
       colors = { foreground_color: foreground_color, background_color: background_color, fg_color: fg_color, bg_color: bg_color }.compact
+      if gradient
+        gradient?({ gradient: gradient, pattern_type: pattern_type, **colors })
+        return assign_gradient(gradient)
+      end
       colors = DslHelpers.rename_keywords(colors, DslHelpers::FILL_KEYWORDS, "StyleBuilder#fill")
       return Elements::Fill.new(**@fill_props) if pattern_type.nil? && colors.empty?
 
@@ -954,8 +960,8 @@ module Xlsxrb
       # A fill holds its colors under the names the 0.3 series stores, which a Hash warns for.
       props = opts.is_a?(Elements::Fill) ? opts.to_h : opts
       changes = (DslHelpers::FILL_KEYWORDS unless opts.is_a?(Elements::Fill))
-      if props.is_a?(Hash) && props.keys == [:gradient]
-        fill_gradient(**props.fetch(:gradient))
+      if gradient?(props)
+        assign_gradient(props.fetch(:gradient))
       elsif props.is_a?(Hash)
         validated = DslHelpers.validate_allowed_keywords(
           props,
@@ -981,13 +987,17 @@ module Xlsxrb
     # @param type [String, nil] The gradient type.
     # @param degree [Numeric, nil] The degree.
     # @param stops [Array<Hash>, nil] The gradient stops, each +{ position:, color: }+.
+    # @param left [Numeric, nil] The left edge of the inner rectangle of a gradient of the type +:path+, from 0 to 1.
+    # @param right [Numeric, nil] Its right edge.
+    # @param top [Numeric, nil] Its top edge.
+    # @param bottom [Numeric, nil] Its bottom edge.
     # @return [Elements::Fill, void, nil]
     # @raise [ArgumentError] If a stop is not such a Hash, has another key, or has a color that is not a color.
     # @api public
     #: () -> Elements::Fill?
-    #: (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
-    def fill_gradient(type: nil, degree: nil, stops: [])
-      return (fill if @fill_props[:gradient]) if type.nil? && degree.nil? && (stops.nil? || stops.empty?)
+    #: (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?, ?left: Numeric?, ?right: Numeric?, ?top: Numeric?, ?bottom: Numeric?) -> void
+    def fill_gradient(type: nil, degree: nil, stops: [], left: nil, right: nil, top: nil, bottom: nil)
+      return (fill if @fill_props[:gradient]) if [type, degree, left, right, top, bottom].none? && (stops.nil? || stops.empty?)
 
       type = Elements::Enums.normalize_input!(:gradient_type, type, name: :type)
       normalized_stops = stops&.map do |stop|
@@ -996,6 +1006,7 @@ module Xlsxrb
       gradient = {
         type: type,
         degree: degree,
+        left: left, right: right, top: top, bottom: bottom,
         stops: normalized_stops
       }.compact
       # Raises here for stops that Elements::GradientFill does not take, when built and when streamed.
@@ -1581,6 +1592,22 @@ module Xlsxrb
       Deprecation.warn("#{name}: #{value.inspect} for alignment is deprecated; use #{Elements::AttributeTypes.describe(expected)}. " \
                        "It will be rejected in version 0.4.0.", uplevel: nil)
       value
+    end
+
+    # Sets the gradient that is given as a Hash or as an Elements::GradientFill, and none for nil.
+    #: (untyped gradient) -> void
+    def assign_gradient(gradient)
+      gradient = Elements::Fill.new(gradient: gradient).gradient unless gradient.is_a?(Hash)
+      fill_gradient(**gradient.to_h)
+    end
+
+    # Whether +fill+ is the Hash of a fill with a gradient, which has no pattern beside it.
+    #: (untyped fill) -> bool
+    def gradient?(fill)
+      return false unless fill.is_a?(Hash) && fill.key?(:gradient)
+      raise ArgumentError, "Give a fill either gradient: or a pattern, not both" if fill[:gradient] && fill.compact.size > 1
+
+      fill.size == 1
     end
 
     # Raises ArgumentError for option keys style(name, **opts) does not know, and for a nested

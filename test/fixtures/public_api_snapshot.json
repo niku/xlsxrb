@@ -12528,7 +12528,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::Fill",
-        "(?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void"
+        "(?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped, ?gradient: untyped) -> void"
       ],
       "deprecated": false
     },
@@ -12557,7 +12557,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::Fill?",
-        "(?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void"
+        "(?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?, ?left: Numeric?, ?right: Numeric?, ?top: Numeric?, ?bottom: Numeric?) -> void"
       ],
       "deprecated": false
     },

@@ -372,13 +372,14 @@ module Xlsxrb
     #   in version 0.4.0; use +foreground_color:+.
     # @param bg_color [Elements::Color, String, Symbol, Hash, nil] Deprecated: warns, and is rejected
     #   in version 0.4.0; use +background_color:+.
+    # @param gradient [Hash, Elements::GradientFill, nil] A gradient in place of a pattern, with the keys that {#fill_gradient} takes.
     # @return [Elements::Fill, void]
-    # @raise [ArgumentError] If a color is given under both of its names.
+    # @raise [ArgumentError] If a color is given under both of its names, or a pattern beside a gradient.
     # @api public
     # : () -> Elements::Fill
-    # : (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void
+    # : (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped, ?gradient: untyped) -> void
     def fill: () -> Elements::Fill
-            | (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void
+            | (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped, ?gradient: untyped) -> void
 
     # Sets fill options.
     #
@@ -399,13 +400,17 @@ module Xlsxrb
     # @param type [String, nil] The gradient type.
     # @param degree [Numeric, nil] The degree.
     # @param stops [Array<Hash>, nil] The gradient stops, each +{ position:, color: }+.
+    # @param left [Numeric, nil] The left edge of the inner rectangle of a gradient of the type +:path+, from 0 to 1.
+    # @param right [Numeric, nil] Its right edge.
+    # @param top [Numeric, nil] Its top edge.
+    # @param bottom [Numeric, nil] Its bottom edge.
     # @return [Elements::Fill, void, nil]
     # @raise [ArgumentError] If a stop is not such a Hash, has another key, or has a color that is not a color.
     # @api public
     # : () -> Elements::Fill?
-    # : (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
+    # : (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?, ?left: Numeric?, ?right: Numeric?, ?top: Numeric?, ?bottom: Numeric?) -> void
     def fill_gradient: () -> Elements::Fill?
-                     | (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?) -> void
+                     | (?type: Symbol?, ?degree: Numeric | nil, ?stops: Array[untyped]?, ?left: Numeric?, ?right: Numeric?, ?top: Numeric?, ?bottom: Numeric?) -> void
 
     # Configures multiple border properties, or returns the border when called without arguments.
     #
@@ -794,6 +799,14 @@ module Xlsxrb
     # version 0.3.0 accepted it; version 0.4.0 rejects it.
     # : (Symbol name, untyped value) -> untyped
     def alignment_value: (Symbol name, untyped value) -> untyped
+
+    # Sets the gradient that is given as a Hash or as an Elements::GradientFill, and none for nil.
+    # : (untyped gradient) -> void
+    def assign_gradient: (untyped gradient) -> void
+
+    # Whether +fill+ is the Hash of a fill with a gradient, which has no pattern beside it.
+    # : (untyped fill) -> bool
+    def gradient?: (untyped fill) -> bool
 
     # Raises ArgumentError for option keys style(name, **opts) does not know, and for a nested
     # group (font:, fill:, ...) given together with its flat keys, which would be ignored.

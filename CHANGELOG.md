@@ -26,6 +26,7 @@
 - `Xlsxrb.formula(..., dynamic: true)` writes a formula whose results spill into as many cells as they need, as `UNIQUE`, `SORT`, and `FILTER` do when they are entered in Excel. Without it Excel shows only the first result. `Formula#dynamic?` tells whether a formula that was read spills.
 - `table` takes `comment:`, the comment that the Name Manager of Excel shows, `filter_columns:` and `sort_state:` with the criteria and the order of its rows, the formats of its parts by index, such as `data_differential_format_id:`, and `header_row_cell_style:`, `data_cell_style:`, and `totals_row_cell_style:`. `Elements::Table` has the same attributes.
 - `Xlsxrb.rich_text` takes one Array of runs, as `Elements::RichText#runs` returns it, and another rich text as its runs. An Array was written to the cell as the text of the Ruby object.
+- A style takes a gradient under `fill:` in every form, as `conditional_format` and `fill=` do: `style(:g, fill: { gradient: { ... } })`, `cell_styles: { 0 => { fill: { gradient: { ... } } } }`, and `fill(gradient: { ... })` in the block. A gradient of the type `:path` takes `left:`, `right:`, `top:`, and `bottom:`, and `fill=` and `fill_gradient:` take one that was read; they raised `ArgumentError`.
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.

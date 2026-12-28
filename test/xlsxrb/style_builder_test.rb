@@ -844,7 +844,7 @@ class StyleBuilderTest < Test::Unit::TestCase
 
     assert_equal(Xlsxrb::Elements::Fill.new(pattern_type: :gray125), builder.fill)
     error = assert_raise(ArgumentError) { builder.fill = { gradient: { type: :linear }, foreground_color: "FFFF0000" } }
-    assert_include(error.message, "unknown keyword: :gradient")
+    assert_include(error.message, "either gradient: or a pattern")
   end
 
   test "border= takes the border that border returns and the Hash of it, with the directions of the diagonal line" do
