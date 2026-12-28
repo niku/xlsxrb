@@ -19,7 +19,7 @@ module Xlsxrb
   class ChartBuilder
     TITLE_KEYS = %i[text font line fill fill_color no_fill line_color line_width line_dash no_line rotation layout overlay].freeze
     SERIES_KEYS = %i[
-      name categories cat_ref_type values bubble_size_ref type chart_type axis secondary_axis order
+      name categories cat_ref_type values bubble_size_ref type chart_type grouping axis secondary_axis order
       fill fill_color no_fill line line_color no_line line_width line_cap line_join line_miter_limit line_dash
       marker marker_symbol marker_size marker_fill marker_no_fill marker_line_color marker_line_width marker_line_dash marker_no_line
       smooth shape invert_if_negative explosion data_points data_labels trendline trendlines error_bars error_bars_list
@@ -978,6 +978,27 @@ module Xlsxrb
       #: (Symbol? value) -> Symbol?
       def type=(value)
         @options[:type] = Elements::Enums.normalize_input!(:chart_type, value, name: :type)
+      end
+
+      # Gets how this series is grouped, when it differs from the +grouping+ of the chart.
+      #
+      # @return [Symbol, nil]
+      # @api public
+      #: () -> Symbol?
+      def grouping
+        @options[:grouping]
+      end
+
+      # Sets how this series is grouped: +:standard+, +:clustered+ (bars only), +:stacked+, or
+      # +:percent_stacked+. The series of one type on one axis have one grouping, that of the first of
+      # them that gives it; without it they have that of the chart.
+      #
+      # @param value [Symbol, nil]
+      # @return [Symbol, nil]
+      # @api public
+      #: (Symbol? value) -> Symbol?
+      def grouping=(value)
+        @options[:grouping] = Elements::Enums.normalize_input!(:chart_grouping, value, name: :grouping)
       end
 
       # Gets the axis (:primary or :secondary) for this series.

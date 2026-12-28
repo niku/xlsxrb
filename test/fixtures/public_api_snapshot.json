@@ -1064,6 +1064,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#grouping": {
+      "kind": "method",
+      "signatures": [
+        "() -> Symbol?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#grouping=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol? value) -> Symbol?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::ChartBuilder::SeriesBuilder#line": {
       "kind": "method",
       "signatures": [

@@ -676,6 +676,23 @@ module Xlsxrb
       # : (Symbol? value) -> Symbol?
       def type=: (Symbol? value) -> Symbol?
 
+      # Gets how this series is grouped, when it differs from the +grouping+ of the chart.
+      #
+      # @return [Symbol, nil]
+      # @api public
+      # : () -> Symbol?
+      def grouping: () -> Symbol?
+
+      # Sets how this series is grouped: +:standard+, +:clustered+ (bars only), +:stacked+, or
+      # +:percent_stacked+. The series of one type on one axis have one grouping, that of the first of
+      # them that gives it; without it they have that of the chart.
+      #
+      # @param value [Symbol, nil]
+      # @return [Symbol, nil]
+      # @api public
+      # : (Symbol? value) -> Symbol?
+      def grouping=: (Symbol? value) -> Symbol?
+
       # Gets the axis (:primary or :secondary) for this series.
       #
       # @return [Symbol, String, nil]

@@ -2159,6 +2159,7 @@ module Xlsxrb
       val_ref: "unknown keyword: :val_ref for chart series; use :values",
       type: :chart_type,
       chart_type: :chart_type,
+      grouping: :chart_grouping,
       shape: :chart_bar_shape,
       marker_symbol: :chart_marker_style,
       marker_line_dash: :line_dash,

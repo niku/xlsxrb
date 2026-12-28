@@ -3458,6 +3458,36 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a series takes grouping in every form a chart takes a series, and writes it for its group" do
+    bars = { type: :bar, values: "S!$B$1", grouping: :stacked }
+    line = { type: :line, values: "S!$C$1" }
+    forms = {
+      "keyword" => ->(s) { s.chart(:bar, bar_direction: :column, series: [bars, line]) },
+      "series" => ->(s) { s.chart(:bar, bar_direction: :column) { |c| [bars, line].each { |ser| c.series(**ser) } } },
+      "series=" => ->(s) { s.chart(:bar, bar_direction: :column) { |c| c.series = [bars, line] } },
+      "block" => lambda do |s|
+        s.chart(:bar, bar_direction: :column) do |c|
+          c.series(type: :bar, values: "S!$B$1") do |ser|
+            ser.grouping = :stacked
+            assert_equal(:stacked, ser.grouping)
+          end
+          c.series(**line) { |ser| assert_nil(ser.grouping) }
+        end
+      end
+    }
+    parts = forms.transform_values { |form| zip_entry(Xlsxrb.write(Xlsxrb.build(&one_sheet_with_chart(&form))), "xl/charts/chart1.xml") }
+    parts.each do |name, xml|
+      assert_equal(%w[stacked standard], xml.scan(/<c:grouping val="(\w+)"/).flatten, name)
+      assert_equal(parts["keyword"], xml, name)
+    end
+    rejected = {
+      "keyword" => ->(s) { s.chart(:bar, bar_direction: :column, series: [{ **bars, grouping: :piled }]) },
+      "series" => ->(s) { s.chart(:bar, bar_direction: :column) { |c| c.series(**bars, grouping: :piled) } },
+      "block" => ->(s) { s.chart(:bar, bar_direction: :column) { |c| c.series { |ser| ser.grouping = :piled } } }
+    }
+    rejected.each { |name, form| assert_match(/grouping/, assert_raises(ArgumentError, name) { Xlsxrb.build(&one_sheet_with_chart(&form)) }.message) }
+  end
+
   def one_sheet_with_chart
     lambda do |w|
       w.sheet("S") do |s|
