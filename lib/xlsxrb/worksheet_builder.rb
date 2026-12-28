@@ -245,6 +245,14 @@ module Xlsxrb
         case val
         when String
           DslHelpers.check_cell_text_encoding!(val) unless val.valid_encoding?
+          unless val.frozen?
+            # The text as it is now, because the caller may fill the same String again for the next row.
+            unless values_copied
+              values = values.dup
+              values_copied = true
+            end
+            values[col_index] = val.dup.freeze
+          end
         when Numeric
           ExcelInput.check_number(val) if @strict_excel_mode && (val > DslHelpers::SMALL_NUMBER || val < -DslHelpers::SMALL_NUMBER)
         when Date, Time

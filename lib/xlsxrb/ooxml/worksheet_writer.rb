@@ -609,11 +609,16 @@ module Xlsxrb
               DslHelpers.check_cell_text_length!(value) if @strict_excel_mode && value.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 
               if sst_index
-                idx = (sst_index[value] ||= begin
+                idx = sst_index[value]
+                unless idx
                   DslHelpers.check_cell_text_encoding!(value)
-                  sst << value
-                  sst.size - 1
-                end)
+                  # The text as it is now, because the caller may fill the same String again. A Hash
+                  # takes such a copy of a String that is not frozen in any case.
+                  text = value.frozen? ? value : -value
+                  sst << text
+                  idx = sst.size - 1
+                  sst_index[text] = idx
+                end
                 idx_str = idx < 65_536 ? INTEGER_STRINGS[idx] : idx.to_s
                 buf << '<c r="' << col_ref << row_num_str << '" t="s"><v>' << idx_str << "</v></c>"
               else
@@ -850,9 +855,10 @@ module Xlsxrb
               idx = sst_index[value]
               unless idx
                 DslHelpers.check_cell_text_encoding!(value)
-                sst << value
+                text = value.frozen? ? value : -value
+                sst << text
                 idx = sst.size - 1
-                sst_index[value] = idx
+                sst_index[text] = idx
               end
               buf << '<c r="' << col_ref << row_num_str << s_attr << '" t="s"><v>' << (INTEGER_STRINGS[idx] || idx.to_s) << "</v></c>"
             else

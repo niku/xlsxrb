@@ -8073,6 +8073,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a String the caller fills again does not change the cells written before" do
+    fill = lambda do |sheet|
+      buffer = +""
+      3.times do |i|
+        buffer.replace("text #{i}")
+        sheet.row([buffer])
+        sheet.row([buffer], cell_styles: [{ italic: true }])
+      end
+    end
+    io = StringIO.new
+    Xlsxrb.write(io) { |w| w.sheet("S", &fill) }
+    [Xlsxrb.load(StringIO.new(io.string)), Xlsxrb.build { |w| w.sheet("S", &fill) }].each do |workbook|
+      assert_equal(["text 0", "text 0", "text 1", "text 1", "text 2", "text 2"], workbook[0].cells.map(&:value))
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
