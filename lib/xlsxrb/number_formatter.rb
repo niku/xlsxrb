@@ -161,12 +161,15 @@ module Xlsxrb
           return :time
         end
 
-        stripped = code.gsub(/"[^"]*"/, "")
-                       .gsub(/\\./, "")
+        # A backslash shows the character after it, an underscore leaves its width, and an asterisk repeats it.
+        stripped = code.gsub(/"[^"]*"|[\\_*]./m, "")
+                       .gsub(/General/i, "")
+                       .gsub(%r{am?/pm?}i, "h")
                        .gsub(/\[(?!h\]|m\]|s\]|hh\]|mm\]|ss\])[^\]]*\]/i, "")
 
-        has_date = stripped.match?(/[ydYD]/) || (stripped.match?(/[mM]/) && !stripped.match?(/[hsHS]/))
-        has_time = stripped.match?(/[hsHS]/)
+        # The name of a weekday or the year of an era in Japanese, but not the exponent of a number.
+        has_date = stripped.match?(/[yd]|a{3}|g|e(?![+-])/i) || (stripped.match?(/[mM]/) && !stripped.match?(/[hsHS]/))
+        has_time = stripped.match?(/[hs]/i)
 
         if has_date && has_time
           :datetime

@@ -308,6 +308,7 @@
 - A date in a cell with a named style of `cell_style` keeps the style. The format with the date had no name in Excel.
 - `cell_style` with the name of a style that is there replaces it, whatever the case of the name, as Excel has one style of a name. `cell_style("Normal", ...)` changes the style Normal; a second one of the name was written.
 - `Elements::Workbook#defined_name` finds a name whatever the case of its letters, as Excel does.
+- A number format is taken as one of a date only for letters that show a date. `row.values(type_cast: true)`, `Cell#typed_value`, and `to_date` gave a date for a number with a format such as `_-* #,##0.00 _D_M_-` or `0_s`, whose letters only leave space, and a number for a date shown as a weekday or an era in Japanese (`aaa`, `gge`).
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

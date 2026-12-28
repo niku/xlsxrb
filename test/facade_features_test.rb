@@ -9023,6 +9023,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(Xlsxrb.load(StringIO.new(bytes))[0].tables, Xlsxrb.load(StringIO.new(file))[0].tables)
   end
 
+  test "a number format is one of a date only for letters that show a date" do
+    {
+      "_-* #,##0.00 _D_M_-" => :number, "#,##0\\ _P_t_s" => :number, "0_s" => :number, "0*d" => :number, "0.00E+00" => :number, "0.0e-0" => :number, '0"d"' => :number,
+      "General_y" => :number, "_(@_)" => :text, "aaa" => :date, "aaaa" => :date, "gge" => :date, "e" => :date, "A/P" => :time, "h AM/PM" => :time, "am/pm" => :time,
+      "yyyy_-mm" => :date, "[$-411]ggge\"年\"m\"月\"" => :date, "yyyy h" => :datetime
+    }.each { |code, type| assert_equal(type, Xlsxrb::NumberFormatter.format_type(code), code) }
+    row = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1234.5, Date.new(2026, 1, 2)], cell_styles: [{ number_format: "_-* #,##0.00 _D_M_-" }, { number_format: "aaa" }]) } }[0].rows[0]
+    assert_equal([1234.5, Date.new(2026, 1, 2)], row.cells.map(&:typed_value))
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
