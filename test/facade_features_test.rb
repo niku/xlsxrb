@@ -3865,6 +3865,155 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([[]] * 2, run.call(false, []))
   end
 
+  # Returns what the block writes when built and when streamed, each with its warnings, without
+  # the names of the methods that give them.
+  def built_and_streamed(part, &block)
+    write = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b])
+        s.row([1, 2])
+        block.call(s)
+      end
+    end
+    [-> { Xlsxrb.write(Xlsxrb.build(&write)) }, -> { Xlsxrb.write(&write) }].map do |call|
+      file = nil
+      warnings = capture_warnings { file = call.call }.scan(/DEPRECATION\] (.*?) (?:It will|Pass false)/).flatten
+      [read_part(file, part), warnings]
+    end
+  end
+
+  def read_part(file, part)
+    Xlsxrb::Ooxml::ZipReader.open(StringIO.new(file)) { |zip| zip.read_entry(part) }
+  end
+
+  test "a value set in the block of a rule or a table is checked as the one of the keyword is" do
+    sheet = "xl/worksheets/sheet1.xml"
+    table = "xl/tables/table1.xml"
+    rule = { type: :top10, rank: 3 }
+    {
+      ->(o, s, &b) { s.table("A1:B2", columns: %w[a b], **o, &b) } => [table, { auto_filter: 1, totals_row_shown: "x" }],
+      ->(o, s, &b) { s.conditional_format("A2", **rule, **o, &b) } => [sheet, { stop_if_true: 1, pivot: 1, percent: "x", bottom: 1 }],
+      ->(o, s, &b) { s.conditional_format("A2", type: :contains_text, **o, &b) } => [sheet, { text: true, font_name: 5 }],
+      ->(o, s, &b) { s.data_validation("A2", type: :whole, formula1: "1", **o, &b) } => [sheet, { allow_blank: 1, hide_drop_down: 1, show_input_message: 1, show_error_message: 1, prompt: 1, prompt_title: 1, error: 1, error_title: 1 }]
+    }.each do |call, (part, values)|
+      values.each do |key, value|
+        keyword = built_and_streamed(part) { |s| call.call({ key => value }, s) }
+        assert_not_equal([], keyword[0][1], key)
+        assert_equal(keyword, built_and_streamed(part) { |s| call.call({}, s) { |b| b.public_send(:"#{key}=", value) } }, key)
+      end
+      # nil is no value, as it is for the keyword.
+      (values.keys - [:auto_filter]).each do |key|
+        assert_equal(built_and_streamed(part) { |s| call.call({}, s) }, built_and_streamed(part) { |s| call.call({}, s) { |b| b.public_send(:"#{key}=", nil) } }, key)
+      end
+    end
+  end
+
+  test "a flag that a block sets to nil is false with a warning where that is not the default" do
+    nils = {
+      ["TableBuilder", :auto_filter] => ->(s, &b) { s.table("A1:B2", columns: %w[a b], &b) },
+      ["TableBuilder", :header_row_shown] => ->(s, &b) { s.table("A1:B2", columns: %w[a b], &b) },
+      ["ConditionalFormatBuilder", :bold] => ->(s, &b) { s.conditional_format("A2", type: :expression, formulas: "1", &b) },
+      ["ConditionalFormatBuilder", :italic] => ->(s, &b) { s.conditional_format("A2", type: :expression, formulas: "1", &b) },
+      ["ConditionalFormatBuilder", :above_average] => ->(s, &b) { s.conditional_format("A2", type: :above_average, &b) }
+    }
+    nils.each do |(builder, name), call|
+      part = { "TableBuilder" => "xl/tables/table1.xml" }.fetch(builder, name == :above_average ? "xl/worksheets/sheet1.xml" : "xl/styles.xml")
+      results = [nil, false].map { |value| built_and_streamed(part) { |s| call.call(s) { |b| b.public_send(:"#{name}=", value) } } }
+      assert_equal(results[0].map(&:first), results[1].map(&:first), name)
+      assert_equal([[["#{builder}##{name}= takes nil for false, and will take it for no value in version 0.4.0."], []]] * 2, results.map { |result| result.map(&:last) }.transpose.map { |warnings| warnings.map(&:uniq) }, name)
+    end
+  end
+
+  test "a setter of a number in a block takes an Integer" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    builders = {
+      Xlsxrb::ConditionalFormatBuilder => %i[priority standard_deviation rank differential_format_id], Xlsxrb::TableBuilder => %i[totals_row_count]
+    }
+    builders.each do |type, names|
+      names.each do |name|
+        builder = type.new
+        set = ->(value) { capture_warnings { builder.public_send(:"#{name}=", value) } }
+        assert_equal(["", 2], [set.call(2), builder.public_send(name)])
+        assert_equal(["", nil], [set.call(nil), builder.public_send(name)])
+        assert_include(set.call("3"), "#{type.name.split("::").last}##{name}=: takes an Integer, got \"3\". It will raise ArgumentError in version 0.4.0.")
+        assert_equal(3, builder.public_send(name))
+        assert_equal("#{type.name.split("::").last}##{name}=: takes an Integer, got true", assert_raise(ArgumentError) { set.call(true) }.message)
+      end
+    end
+  end
+
+  test "a block replaces the range and the names that a rule and a table are given" do
+    sheet = nil
+    warnings = capture_warnings do
+      sheet = Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          s.row(["a", "b", "c", nil, "a", "b"])
+          s.conditional_format("A1", type: :expression, formulas: "1") { |b| b.sqref = "B1" }
+          s.conditional_format(sqref: "A1", type: :expression, formulas: "1") { |b| b.sqref = "C1" }
+          s.conditional_format("A1", type: :expression, formulas: "1") do |b|
+            b.sqref = nil
+            b.columns = 3
+          end
+          s.data_validation("A1", list: %w[x]) { |b| b.sqref = :B1 }
+          s.table("A1:B3", columns: %w[x y], name: "N", display_name: "D", style_info: "TableStyleLight1") do |b|
+            b.ref = :"E1:F3"
+            b.columns = [Xlsxrb::Elements::TableColumn.new(id: 7, name: "a"), "b"]
+            b.name = nil
+            b.display_name = nil
+          end
+        end
+      end.sheets[0]
+    end
+    assert_equal("", warnings)
+    assert_equal(["B1", "C1", "D1:D1048576"], sheet.conditional_formats.map(&:sqref))
+    assert_equal(["B1"], sheet.data_validations.map(&:sqref))
+    assert_equal([["E1:F3", "Table1", "Table1", %w[a b], "TableStyleLight1"]], sheet.tables.map { |table| [table.ref, table.name, table.display_name, table.columns.map(&:name), table.style_info.name] })
+  end
+
+  test "a range given twice to a rule or a table with a block warns as without one" do
+    calls = {
+      'keyword :sqref for conditional format is not written to the file; use the first argument, "A2", or sqref: alone.' => ->(s, &b) { s.conditional_format("A2", sqref: "B2", type: :expression, formulas: "1", &b) },
+      'keyword :sqref for data validation is not written to the file; use the first argument, "A2", or sqref: alone.' => ->(s, &b) { s.data_validation("A2", sqref: "B2", type: :whole, formula1: "1", &b) },
+      "table is given the range A1:A2 and the range A1:B2 and will" => ->(s, &b) { s.table("A1:A2", ref: "A1:B2", columns: %w[a b], &b) }
+    }
+    calls.each do |warning, call|
+      part = warning.start_with?("table") ? "xl/tables/table1.xml" : "xl/worksheets/sheet1.xml"
+      plain = built_and_streamed(part) { |s| call.call(s) }
+      assert_equal(plain, built_and_streamed(part) { |s| call.call(s) { |b| b } })
+      assert_include(plain[0][1].join, warning.delete_suffix(" and will"))
+    end
+  end
+
+  test "the block of a chart reads the keywords, and what it gives for one of them warns" do
+    series = { values: "S!$A$2:$B$2" }
+    read = nil
+    given = { title: "T", series: [series], legend: false }
+    changes = {
+      title: ->(b) { b.title = "U" }, series: ->(b) { b.series(**series) }, legend: ->(b) { b.legend = { position: :top } }, type: ->(b) { b.type = :area }
+    }
+    plain = built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:line, **given) }
+    same = built_and_streamed("xl/charts/chart1.xml") do |s|
+      s.chart(:line, **given) do |b|
+        read = [b.type, b.title, b.series, b.legend]
+        b.title = "T"
+      end
+    end
+    assert_equal([:line, "T", [series], false], read)
+    assert_equal([[], []], plain.map(&:last))
+    assert_equal(plain, same)
+    changes.each do |key, change|
+      warnings = capture_warnings { assert_equal(plain.map(&:first), built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:line, **given, &change) }.map(&:first), key) }
+      assert_equal("", warnings)
+      warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:line, **given, &change) } } }
+      assert_include(warnings, "chart #{key}: is given as a keyword, and what the block gives for it is not written. The block will change what the keywords give in version 0.4.0, as the block of table does. Give it in one of them.")
+      assert_equal(1, warnings.scan("DEPRECATION").size, key)
+    end
+    ["x", 1, [1]].each do |value|
+      assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:line) { |b| b.series = value } } } }
+    end
+    assert_equal([[]] * 2, [nil, []].map { |value| Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:line) { |b| b.series = value } } }.sheets[0].charts[0].series })
+  end
+
   test "the options of a row or a column style given as a Hash are read where they are given" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     [->(s, style) { s.row([1], row_style: style) }, ->(s, style) { s.column("A", column_style: style) }, ->(s, style) { s.group_columns("A".."B", column_style: style) }].each do |call|
@@ -4868,7 +5017,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "legend: false writes a chart without a legend, and a chart without legend: has one" do
     charts = {
-      false => [->(s) { s.chart(:line, legend: false) }, ->(s) { s.chart(:line) { |chart| chart.legend = false } }, ->(s) { s.chart(:pie, legend: false) { |chart| chart.legend = { position: :top } } }],
+      false => [->(s) { s.chart(:line, legend: false) }, ->(s) { s.chart(:line) { |chart| chart.legend = false } }],
       true => [->(s) { s.chart(:line) }, ->(s) { s.chart(:line, legend: nil) }, ->(s) { s.chart(:line, legend: {}) }, ->(s) { s.chart(:line) { |chart| chart.legend = nil } }]
     }
     assert_equal("", capture_warnings do

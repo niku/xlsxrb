@@ -535,8 +535,9 @@ module Xlsxrb
       options = options.merge(type: type) if type
       if block_given?
         builder = ChartBuilder.new
-        builder.type = type if type
+        builder.options.update(options.transform_values(&:dup))
         yield builder
+        DslHelpers.warn_chart_block(options, builder.options)
         options = DslHelpers.held_chart_drawing(builder.options.merge(options))
       end
       DslHelpers.warn_bar_chart_without_direction(options)
@@ -753,14 +754,12 @@ module Xlsxrb
       opts = opts.dup
       columns = DslHelpers.rename_table_columns(columns)
       if block_given?
+        ref = DslHelpers.second_range(DslHelpers.range_ref!(ref, context: "table"), opts.delete(:ref), "table") { |given| DslHelpers.range_ref!(given, context: "table") } if ref
         builder = TableBuilder.new(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
         yield builder
         opts = builder.to_h
-        ref = opts.delete(:ref) || ref
-        columns = opts.delete(:columns) || columns
-        name = opts.delete(:name) || name
-        display_name = opts.delete(:display_name) || display_name
-        style = opts.delete(:style) || style
+        # The builder starts with what was given, so that what it holds is what the block leaves.
+        ref, columns, name, display_name, style = %i[ref columns name display_name style].map { |key| opts.delete(key) }
       end
       raise ArgumentError, "table ref must be provided" unless ref
       raise ArgumentError, "table columns must be provided" if columns.nil?
@@ -2584,7 +2583,7 @@ module Xlsxrb
     # @api public
     #: (String | Symbol val) -> (String | Symbol)
     def ref=(val)
-      @options[:ref] = val.to_s
+      @options[:ref] = val.is_a?(Symbol) ? val.to_s : val
     end
 
     # Returns column definitions for the table.
@@ -2612,7 +2611,7 @@ module Xlsxrb
     #: (Array[untyped] | String | Symbol | Hash[Symbol, untyped] | Elements::TableColumn cols) -> Array[untyped]
     def columns=(cols)
       cols = DslHelpers.rename_table_columns(cols, "TableBuilder#columns=")
-      @options[:columns] = cols.is_a?(Array) ? cols : [cols]
+      @options[:columns] = cols.nil? || cols.is_a?(Array) ? cols : [cols]
     end
 
     # Appends a single column name or column definition.
@@ -2669,7 +2668,7 @@ module Xlsxrb
     # @api public
     #: (String val) -> String
     def name=(val)
-      @options[:name] = val.to_s
+      @options[:name] = val.is_a?(Symbol) ? val.to_s : val
     end
 
     # Returns the table display name used in structured formulas.
@@ -2688,7 +2687,7 @@ module Xlsxrb
     # @api public
     #: (String val) -> String
     def display_name=(val)
-      @options[:display_name] = val.to_s
+      @options[:display_name] = val.is_a?(Symbol) ? val.to_s : val
     end
 
     # Returns the style of the table as it was given: the name of a table style, or the name and the flags of the style.
@@ -2731,7 +2730,7 @@ module Xlsxrb
     #: (String val) -> String
     def style=(val)
       Deprecation.warn("TableBuilder#style= is deprecated and will be removed in 0.4.0; use style_info=.")
-      @options[:style] = val.to_s
+      @options[:style] = val.is_a?(Symbol) ? val.to_s : val
     end
 
     # Returns whether alternating row stripes are shown.
@@ -2754,7 +2753,7 @@ module Xlsxrb
     #: (bool val) -> bool
     def show_row_stripes=(val)
       Deprecation.warn("TableBuilder#show_row_stripes= is deprecated and will be removed in 0.4.0; use style_info= with a Hash that has show_row_stripes.")
-      @options[:show_row_stripes] = val ? true : false
+      @options[:show_row_stripes] = val.nil? ? false : val
     end
 
     # Returns whether alternating column stripes are shown.
@@ -2777,7 +2776,7 @@ module Xlsxrb
     #: (bool val) -> bool
     def show_column_stripes=(val)
       Deprecation.warn("TableBuilder#show_column_stripes= is deprecated and will be removed in 0.4.0; use style_info= with a Hash that has show_column_stripes.")
-      @options[:show_column_stripes] = val ? true : false
+      @options[:show_column_stripes] = val.nil? ? false : val
     end
 
     # Returns whether special formatting is applied to the first column.
@@ -2800,7 +2799,7 @@ module Xlsxrb
     #: (bool val) -> bool
     def show_first_column=(val)
       Deprecation.warn("TableBuilder#show_first_column= is deprecated and will be removed in 0.4.0; use style_info= with a Hash that has show_first_column.")
-      @options[:show_first_column] = val ? true : false
+      @options[:show_first_column] = val.nil? ? false : val
     end
 
     # Returns whether special formatting is applied to the last column.
@@ -2823,7 +2822,7 @@ module Xlsxrb
     #: (bool val) -> bool
     def show_last_column=(val)
       Deprecation.warn("TableBuilder#show_last_column= is deprecated and will be removed in 0.4.0; use style_info= with a Hash that has show_last_column.")
-      @options[:show_last_column] = val ? true : false
+      @options[:show_last_column] = val.nil? ? false : val
     end
 
     # Returns the number of totals rows in the table.
@@ -2842,7 +2841,7 @@ module Xlsxrb
     # @api public
     #: (Integer val) -> Integer
     def totals_row_count=(val)
-      @options[:totals_row_count] = val.to_i
+      @options[:totals_row_count] = DslHelpers.integer_option("TableBuilder#totals_row_count=", val)
     end
 
     # Returns the number of header rows in the table (`headerRowCount`), or nil for the default of 1.
@@ -2887,8 +2886,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def header_row_shown=(val)
-      @options[:header_row_count] = val ? 1 : 0
-      val
+      @options[:header_row_count] = DslHelpers.flag_option("TableBuilder#header_row_shown=", val) ? 1 : 0
     end
 
     # Returns whether the table's totals row is shown (`totalsRowShown`).
@@ -2910,12 +2908,7 @@ module Xlsxrb
     # @api public
     #: (bool? val) -> bool?
     def totals_row_shown=(val)
-      if val.nil?
-        @options.delete(:totals_row_shown)
-        nil
-      else
-        @options[:totals_row_shown] = val ? true : false
-      end
+      val.nil? ? @options.delete(:totals_row_shown) : @options[:totals_row_shown] = val
     end
 
     # Returns whether AutoFilter dropdowns are enabled on the table header row.
@@ -2934,7 +2927,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def auto_filter=(val)
-      @options[:auto_filter] = val ? true : false
+      @options[:auto_filter] = DslHelpers.flag_option("TableBuilder#auto_filter=", val)
     end
 
     # Returns the table configuration options Hash.
@@ -2988,7 +2981,7 @@ module Xlsxrb
     # @api public
     #: (String | Symbol val) -> (String | Symbol)
     def sqref=(val)
-      @options[:sqref] = val.to_s
+      @options[:sqref] = val.is_a?(Symbol) ? val.to_s : val
     end
 
     # Returns the target column selector for this rule.
@@ -3162,7 +3155,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def allow_blank=(val)
-      @options[:allow_blank] = val ? true : false
+      @options[:allow_blank] = val
     end
 
     # Returns whether in-cell list dropdown arrows are suppressed (`showDropDown="1"` in OOXML).
@@ -3181,7 +3174,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def hide_drop_down=(val)
-      @options[:hide_drop_down] = val ? true : false
+      @options[:hide_drop_down] = val
     end
 
     # Returns the IME input mode (e.g. :hiragana, :off).
@@ -3219,7 +3212,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def show_input_message=(val)
-      @options[:show_input_message] = val ? true : false
+      @options[:show_input_message] = val
     end
 
     # Returns whether the error alert dialog is shown on invalid input.
@@ -3238,7 +3231,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def show_error_message=(val)
-      @options[:show_error_message] = val ? true : false
+      @options[:show_error_message] = val
     end
 
     # Returns the error alert dialog title.
@@ -3257,7 +3250,7 @@ module Xlsxrb
     # @api public
     #: (String val) -> String
     def error_title=(val)
-      @options[:error_title] = val.to_s
+      @options[:error_title] = val.is_a?(Symbol) ? val.to_s : val
     end
 
     # Returns the error alert dialog message body (canonical name matching {Elements::DataValidation#error}).
@@ -3276,7 +3269,7 @@ module Xlsxrb
     # @api public
     #: (String val) -> String
     def error=(val)
-      @options[:error] = val.to_s
+      @options[:error] = val.is_a?(Symbol) ? val.to_s : val
     end
 
     # Returns the input prompt tooltip title.
@@ -3295,7 +3288,7 @@ module Xlsxrb
     # @api public
     #: (String val) -> String
     def prompt_title=(val)
-      @options[:prompt_title] = val.to_s
+      @options[:prompt_title] = val.is_a?(Symbol) ? val.to_s : val
     end
 
     # Returns the input prompt tooltip body text (canonical name matching {Elements::DataValidation#prompt}).
@@ -3314,7 +3307,7 @@ module Xlsxrb
     # @api public
     #: (String val) -> String
     def prompt=(val)
-      @options[:prompt] = val.to_s
+      @options[:prompt] = val.is_a?(Symbol) ? val.to_s : val
     end
 
     # Returns the error alert icon style (:stop, :warning, or :information).
@@ -3382,7 +3375,7 @@ module Xlsxrb
     # @api public
     #: (String | Symbol val) -> (String | Symbol)
     def sqref=(val)
-      @options[:sqref] = val.to_s
+      @options[:sqref] = val.is_a?(Symbol) ? val.to_s : val
     end
 
     # Returns the target column selector for this rule.
@@ -3617,7 +3610,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def bold=(val)
-      @options[:bold] = val ? true : false
+      @options[:bold] = DslHelpers.flag_option("ConditionalFormatBuilder#bold=", val)
     end
 
     # Returns whether matching cells use italic text.
@@ -3636,7 +3629,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def italic=(val)
-      @options[:italic] = val ? true : false
+      @options[:italic] = DslHelpers.flag_option("ConditionalFormatBuilder#italic=", val)
     end
 
     # Returns the underline style for matching cells.
@@ -3678,7 +3671,7 @@ module Xlsxrb
     # @api public
     #: (String val) -> String
     def font_name=(val)
-      @options[:font_name] = val.to_s
+      @options[:font_name] = val.is_a?(Symbol) ? val.to_s : val
     end
 
     # Returns the font size in points for matching cells.
@@ -3716,7 +3709,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def stop_if_true=(val)
-      @options[:stop_if_true] = val ? true : false
+      @options[:stop_if_true] = val
     end
 
     # Returns whether this rule applies to a PivotTable (`pivot`).
@@ -3735,7 +3728,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def pivot=(val)
-      @options[:pivot] = val ? true : false
+      @options[:pivot] = val
     end
 
     # Returns the evaluation priority of the rule (lower values take precedence).
@@ -3754,7 +3747,7 @@ module Xlsxrb
     # @api public
     #: (Integer val) -> Integer
     def priority=(val)
-      @options[:priority] = val.to_i
+      @options[:priority] = DslHelpers.integer_option("ConditionalFormatBuilder#priority=", val)
     end
 
     # Returns whether an :above_average rule matches values above the average (ECMA-376 default: true).
@@ -3775,7 +3768,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def above_average=(val)
-      @options[:above_average] = val ? true : false
+      @options[:above_average] = DslHelpers.flag_option("ConditionalFormatBuilder#above_average=", val)
     end
 
     # Returns whether an :above_average rule includes values equal to the average.
@@ -3794,7 +3787,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def equal_average=(val)
-      @options[:equal_average] = val ? true : false
+      @options[:equal_average] = val
     end
 
     # Returns the number of standard deviations from the mean for :above_average rules.
@@ -3813,7 +3806,7 @@ module Xlsxrb
     # @api public
     #: (Integer val) -> Integer
     def standard_deviation=(val)
-      @options[:std_dev] = val.to_i
+      @options[:std_dev] = DslHelpers.integer_option("ConditionalFormatBuilder#standard_deviation=", val)
     end
 
     # Returns the number of standard deviations from the mean for :above_average rules.
@@ -3855,7 +3848,7 @@ module Xlsxrb
     # @api public
     #: (Integer val) -> Integer
     def rank=(val)
-      @options[:rank] = val.to_i
+      @options[:rank] = DslHelpers.integer_option("ConditionalFormatBuilder#rank=", val)
     end
 
     # Returns whether the :top10 rank is interpreted as a percentage.
@@ -3874,7 +3867,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def percent=(val)
-      @options[:percent] = val ? true : false
+      @options[:percent] = val
     end
 
     # Returns whether a :top10 rule selects the bottom values instead of the top values.
@@ -3893,7 +3886,7 @@ module Xlsxrb
     # @api public
     #: (bool val) -> bool
     def bottom=(val)
-      @options[:bottom] = val ? true : false
+      @options[:bottom] = val
     end
 
     # Returns the target text pattern for text-matching rules.
@@ -3912,7 +3905,7 @@ module Xlsxrb
     # @api public
     #: (String val) -> String
     def text=(val)
-      @options[:text] = val.to_s
+      @options[:text] = val.is_a?(Symbol) ? val.to_s : val
     end
 
     # Returns the time period constant for :time_period rules.
@@ -4098,7 +4091,7 @@ module Xlsxrb
     # @api public
     #: (Integer val) -> Integer
     def differential_format_id=(val)
-      @options[:dxf_id] = val.to_i
+      @options[:dxf_id] = DslHelpers.integer_option("ConditionalFormatBuilder#differential_format_id=", val)
     end
 
     # Gets the differential format identifier (dxfId).

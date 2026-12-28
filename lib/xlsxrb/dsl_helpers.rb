@@ -2290,9 +2290,10 @@ module Xlsxrb
     #: (?(String | Symbol)? sqref, **untyped opts) ?{ (DataValidationBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_data_validation(sqref = nil, **opts)
       if block_given?
-        builder = DataValidationBuilder.new(sqref, **opts)
+        builder = DataValidationBuilder.new(chosen_sqref(sqref, opts, "data validation"), **opts)
         yield builder
         opts = builder.to_h
+        sqref = nil
       end
       sqrefs = target_sqrefs(sqref, opts, "data validation")
       opts = opts.except(*TARGET_KEYS)
@@ -2500,14 +2501,22 @@ module Xlsxrb
     DV_MESSAGE_KEYS = %i[prompt error prompt_title error_title].freeze
     private_constant :TARGET_KEYS, :DV_MESSAGE_KEYS
 
+    # Returns the range that a rule is given as its first argument or as +sqref:+. Two that differ warn.
+    #
+    # @api private
+    #: (untyped sqref, Hash[Symbol, untyped] opts, String context) -> untyped
+    def self.chosen_sqref(sqref, opts, context)
+      warn_unwritten_keyword(:sqref, "the first argument, #{sqref.inspect}, or sqref: alone", context) if sqref && opts[:sqref] && opts[:sqref] != sqref
+      opts[:sqref] || sqref
+    end
+
     # Returns the references of a rule given by +sqref+ or by the +columns+, +rows+, and +except_rows+
     # options, split so that each holds at most {MAX_REFS_PER_VALIDATION} ranges.
     #
     # @api private
     #: ((String | Symbol)? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
     def self.target_sqrefs(sqref, opts, context)
-      warn_unwritten_keyword(:sqref, "the first argument, #{sqref.inspect}, or sqref: alone", context) if sqref && opts[:sqref] && opts[:sqref] != sqref
-      sqref = opts[:sqref] || sqref
+      sqref = chosen_sqref(sqref, opts, context)
       %i[columns rows except_rows].each { |key| warn_unwritten_keyword(key, "either the range #{sqref} or columns:, rows:, and except_rows:", context) if opts[key] } if sqref
       sqrefs = if sqref
                  sqref!(sqref, context: context).split.each_slice(MAX_REFS_PER_VALIDATION).map { |refs| refs.join(" ") }
@@ -4997,6 +5006,45 @@ module Xlsxrb
       raise ArgumentError, "#{what}: takes #{form}, got #{value.inspect}"
     end
 
+    # Returns the number that a setter of a builder is given. A value of another kind that has a
+    # number is taken with a warning, as the setters of 0.3 did.
+    #
+    # @raise [ArgumentError] If the value has no number.
+    # @api private
+    #: (String setter, untyped value) -> Integer?
+    def self.integer_option(setter, value)
+      return value if value.nil? || value.is_a?(Integer)
+
+      reject_value(setter, "an Integer", value) unless value.respond_to?(:to_i)
+      warn_value(setter, "an Integer", value)
+      value.to_i
+    end
+
+    # Returns the flag that a setter of a builder is given, for a flag that is not false when it is
+    # not given. The setters of 0.3 take nil for false, where the keywords take it for no value.
+    #
+    # @api private
+    #: (String setter, untyped value) -> untyped
+    def self.flag_option(setter, value)
+      return value unless value.nil?
+
+      Deprecation.warn("#{setter} takes nil for false, and will take it for no value in version 0.4.0. Pass false.", uplevel: nil)
+      false
+    end
+
+    # Warns for each option of a chart that a block gives another value than the keyword that
+    # +given+ holds. The one of the keyword is written.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
+    def self.warn_chart_block(given, held)
+      given.each do |key, value|
+        next if held[key] == value
+
+        Deprecation.warn("chart #{key}: is given as a keyword, and what the block gives for it is not written. The block will change what the keywords give in version 0.4.0, as the block of table does. Give it in one of them.", uplevel: nil)
+      end
+    end
+
     # Returns the name of a keyword of a chart part for messages: the one that 0.4.0 keeps, with
     # the keyword of the +marker:+ that a series or a data point holds as one of its own.
     #
@@ -5293,12 +5341,15 @@ module Xlsxrb
     #: (?(String | Symbol)? sqref, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
     def self.normalize_conditional_format(sqref = nil, **opts)
       if block_given?
-        builder = ConditionalFormatBuilder.new(sqref, **opts)
+        builder = ConditionalFormatBuilder.new(chosen_sqref(sqref, opts, "conditional format"), **opts)
         yield builder
         opts = builder.to_h
+        sqref = nil
       else
         opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", changes: CONDITIONAL_FORMAT_KEYWORDS)
       end
+      # A format is made for each of them that is held.
+      opts = opts.reject { |key, value| value.nil? && (key == :fill_color || DXF_FONT_KEYS.key?(key)) }
       sqrefs = target_sqrefs(sqref, opts, "conditional format")
       { font: opts[:font], fill: opts[:fill], dxf: opts[:dxf] || nil }.each { |group, value| option_group!(group, value) }
       opts = opts.merge(opts.slice(:font, :fill, :dxf).transform_values { |part| symbol_format_keys(part) })

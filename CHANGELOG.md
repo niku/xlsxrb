@@ -51,6 +51,8 @@
 - `sparkline_group` warns about sparklines with which Excel does not open the file: a data range that is not the cells of one row or one column, such as `"Sheet1!A1:B5"`, a cell that is no reference, and an empty `sparklines:`. They will raise `ArgumentError` in 0.4.0, except with `strict_excel_mode: false`.
 - A column of `table` warns for a value of another type, such as `totals_row_label: false`, for `id:`, which is not written, and, unless `strict_excel_mode: false` is given, for what Excel does not open: a formula that is empty or no formula, a name or a `unique_name:` of more than 255 characters, a `totals_row_label:` longer than the text of a cell, and `header_row_differential_format_id:` or `header_row_cell_style:`. The flags of `style_info:` warn for other values than `true` and `false`. They will raise `ArgumentError` in 0.4.0, or be rejected.
 - An index of a differential format that the workbook does not have warns, since Excel does not open a file with one, and will raise `ArgumentError` in 0.4.0, except with `strict_excel_mode: false`: `differential_format_id:` of `conditional_format` and of a condition of `sort_state`, `data_differential_format_id:` and `totals_row_differential_format_id:` of a column of `table`, and `dxf_id:` of `filter_column`.
+- What the block of `chart` gives for an option that is also a keyword, and that differs from it, warns: the keyword is written and that of the block was dropped without a word. The block will change what the keywords give in 0.4.0, as the block of `table` does.
+- A value of another type that the block of `table`, `conditional_format`, or `data_validation` sets, such as `rule.rank = "3"` or `rule.stop_if_true = 1`, warns as it does for the keyword, and will raise `ArgumentError` in 0.4.0. `nil` for `auto_filter=` and `header_row_shown=` of a table and `bold=`, `italic=`, and `above_average=` of a rule is still taken for `false`, with a warning, and will be no value in 0.4.0.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -114,6 +116,9 @@
 - `cfvo:` that is no Array of Hashes, `colors:` that is no Array, and a part of `dxf:` of the wrong kind raise `ArgumentError` where `conditional_format` is called. They raised `NoMethodError` or `TypeError` when the file was written, or were replaced by the defaults without a word.
 - A sparkline given with String keys, or in a stream with `data:`, is written with its data range. It was written without one.
 - `table` takes the columns of a table that was read, as its documentation says. Each column was named after the object, as in `#<Xlsxrb::Elements::TableColumn>`.
+- The block of `table`, `conditional_format`, and `data_validation` can take back what the call gave: a range that it replaces is written without the warning that it is not, `nil` for a range, a name, or the columns removes them, and `nil` for a text no longer writes an empty one. `auto_filter=` of a table takes a Hash of `ref:` as the keyword does.
+- The block of `chart` reads the options that the call gave (`chart.title`, `chart.series`), which it returned as `nil`.
+- `series=` of a chart raises `ArgumentError` for a value that is not a Hash or an Array of Hashes, as the keyword does, instead of writing a chart without the series.
 
 ## [0.3.6] - 2026-12-28
 

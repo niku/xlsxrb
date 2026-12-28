@@ -155,9 +155,10 @@ module Xlsxrb
     # @api public
     #: (Array[Hash[Symbol, untyped]] | Hash[Symbol, untyped] value) -> (Array[Hash[Symbol, untyped]] | Hash[Symbol, untyped])
     def series=(value)
-      items = value.is_a?(Array) ? value : [value]
+      items = value.is_a?(Hash) ? [value] : value || []
+      DslHelpers.reject_value("chart series", "a Hash, or an Array of them for more than one series", value) unless items.is_a?(Array) && items.all?(Hash)
       @options[:series] = items.map do |item|
-        item.is_a?(Hash) ? validate_series_options(DslHelpers.validate_allowed_keywords(item, allowed: SERIES_KEYS, context: "ChartBuilder#series=", aliases: SERIES_KEY_ALIASES, changes: DslHelpers::CHART_SERIES_KEYWORDS), "ChartBuilder#series=") : item
+        validate_series_options(DslHelpers.validate_allowed_keywords(item, allowed: SERIES_KEYS, context: "ChartBuilder#series=", aliases: SERIES_KEY_ALIASES, changes: DslHelpers::CHART_SERIES_KEYWORDS), "ChartBuilder#series=")
       end
     end
 

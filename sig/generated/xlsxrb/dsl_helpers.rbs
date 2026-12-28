@@ -1357,6 +1357,12 @@ module Xlsxrb
 
     DV_MESSAGE_KEYS: untyped
 
+    # Returns the range that a rule is given as its first argument or as +sqref:+. Two that differ warn.
+    #
+    # @api private
+    # : (untyped sqref, Hash[Symbol, untyped] opts, String context) -> untyped
+    def self.chosen_sqref: (untyped sqref, Hash[Symbol, untyped] opts, String context) -> untyped
+
     # Returns the references of a rule given by +sqref+ or by the +columns+, +rows+, and +except_rows+
     # options, split so that each holds at most {MAX_REFS_PER_VALIDATION} ranges.
     #
@@ -2743,6 +2749,28 @@ module Xlsxrb
     # @api private
     # : (String what, String form, untyped value) -> bot
     def self.reject_value: (String what, String form, untyped value) -> bot
+
+    # Returns the number that a setter of a builder is given. A value of another kind that has a
+    # number is taken with a warning, as the setters of 0.3 did.
+    #
+    # @raise [ArgumentError] If the value has no number.
+    # @api private
+    # : (String setter, untyped value) -> Integer?
+    def self.integer_option: (String setter, untyped value) -> Integer?
+
+    # Returns the flag that a setter of a builder is given, for a flag that is not false when it is
+    # not given. The setters of 0.3 take nil for false, where the keywords take it for no value.
+    #
+    # @api private
+    # : (String setter, untyped value) -> untyped
+    def self.flag_option: (String setter, untyped value) -> untyped
+
+    # Warns for each option of a chart that a block gives another value than the keyword that
+    # +given+ holds. The one of the keyword is written.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
+    def self.warn_chart_block: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
 
     # Returns the name of a keyword of a chart part for messages: the one that 0.4.0 keeps, with
     # the keyword of the +marker:+ that a series or a data point holds as one of its own.

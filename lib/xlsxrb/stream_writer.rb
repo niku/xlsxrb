@@ -2719,8 +2719,9 @@ module Xlsxrb
       options = options.merge(type: type) if type
       if block_given?
         builder = ChartBuilder.new
-        builder.type = type if type
+        builder.options.update(options.transform_values(&:dup))
         yield builder
+        DslHelpers.warn_chart_block(options, builder.options)
         options = DslHelpers.held_chart_drawing(builder.options.merge(options))
       end
       DslHelpers.warn_bar_chart_without_direction(options)
@@ -2846,14 +2847,12 @@ module Xlsxrb
       opts = opts.dup
       columns = DslHelpers.rename_table_columns(columns)
       if block_given?
+        ref = DslHelpers.second_range(DslHelpers.range_ref!(ref, context: "table"), opts.delete(:ref), "table") { |given| DslHelpers.range_ref!(given, context: "table") } if ref
         builder = TableBuilder.new(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
         yield builder
         opts = builder.to_h
-        ref = opts.delete(:ref) || ref
-        columns = opts.delete(:columns) || columns
-        name = opts.delete(:name) || name
-        display_name = opts.delete(:display_name) || display_name
-        style = opts.delete(:style) || style
+        # The builder starts with what was given, so that what it holds is what the block leaves.
+        ref, columns, name, display_name, style = %i[ref columns name display_name style].map { |key| opts.delete(key) }
       end
       raise ArgumentError, "table ref must be provided" unless ref
       raise ArgumentError, "table columns must be provided" if columns.nil?
