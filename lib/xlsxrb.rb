@@ -1881,8 +1881,9 @@ module Xlsxrb
     # the number format tells from another number.
     #: (Elements::Workbook workbook) -> Elements::Workbook
     def with_date_formats(workbook)
-      dates = ->(rows) { rows.any? { |row| row.cells.any? { |cell| Date === cell.value || Time === cell.value } } } # rubocop:disable Style/CaseEquality
-      return workbook unless workbook.sheets.any? { |sheet| dates.call(sheet.rows) }
+      plain = Hash.new { |styles, index| styles[index] = [nil, "General"].include?(workbook.styles.number_format(index)) }
+      undated = ->(cell) { (Date === cell.value || Time === cell.value) && plain[cell.style_index || 0] } # rubocop:disable Style/CaseEquality
+      return workbook unless workbook.sheets.any? { |sheet| sheet.rows.any? { |row| row.cells.any?(&undated) } }
 
       codes = workbook.styles.number_formats.dup
       formats = workbook.styles.cell_formats.dup
@@ -1895,15 +1896,12 @@ module Xlsxrb
       end
       sheets = workbook.sheets.map do |sheet|
         rows = sheet.rows.map do |row|
-          next row unless dates.call([row])
+          next row unless row.cells.any?(&undated)
 
           row.with(cells: row.cells.map do |cell|
-            code = case cell.value
-                   when Time, DateTime then DslHelpers::TIME_NUMBER_FORMAT
-                   when Date then DslHelpers::DATE_NUMBER_FORMAT
-                   end
-            next cell unless code && [nil, "General"].include?(workbook.styles.number_format(cell.style_index || 0))
+            next cell unless undated.call(cell)
 
+            code = Date === cell.value && !cell.value.is_a?(DateTime) ? DslHelpers::DATE_NUMBER_FORMAT : DslHelpers::TIME_NUMBER_FORMAT # rubocop:disable Style/CaseEquality
             cell.with(style_index: dated[[cell.style_index || 0, code]], number_format: code)
           end)
         end
