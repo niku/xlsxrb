@@ -2896,6 +2896,14 @@ module Xlsxrb
       Deprecation.warn("#{problem}. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
     end
 
+    # Warns about a block that +method+ does not call.
+    #
+    # @api private
+    #: (String method, String instead) -> void
+    def self.warn_unused_block(method, instead)
+      Deprecation.warn("#{method} does not call its block: #{instead}. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
+    end
+
     # Warns about a page break whose place is no index, or is outside a worksheet, where it breaks nothing.
     #
     # @param method [Symbol] :row_break or :column_break.

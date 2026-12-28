@@ -983,6 +983,7 @@ module Xlsxrb
   # @api public
   #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Elements::Workbook
   def self.load(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: Ooxml::ZipReader::DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, max_cells: DEFAULT_MAX_CELLS, type_cast: OMITTED_OPTION)
+    DslHelpers.warn_unused_block("Xlsxrb.load", "it returns the workbook, and Xlsxrb.read yields the sheets to a block") if block_given?
     max_uncompressed_size = entry_size_limit(max_uncompressed_size)
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")

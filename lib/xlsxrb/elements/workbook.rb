@@ -425,6 +425,7 @@ module Xlsxrb
       # @api public
       #: (?Integer | String | Symbol identifier) -> Elements::Worksheet?
       def sheet(identifier = 0)
+        DslHelpers.warn_unused_block("Elements::Workbook#sheet", "it returns a sheet that was read, and Xlsxrb.build makes one") if block_given?
         case identifier
         when Integer
           sheets.at(identifier)

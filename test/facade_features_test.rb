@@ -8719,6 +8719,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a block that is given to load or to the sheet of a workbook that was read warns" do
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }
+    workbook = nil
+    warnings = capture_warnings { workbook = Xlsxrb.load(StringIO.new(bytes)) { |_| flunk } }
+    assert_include(warnings, "Xlsxrb.load does not call its block: it returns the workbook, and Xlsxrb.read yields the sheets to a block. It will raise ArgumentError in version 0.4.0.")
+    warnings = capture_warnings { assert_equal("S", workbook.sheet("S") { |_| flunk }.name) }
+    assert_include(warnings, "Elements::Workbook#sheet does not call its block")
+    assert_equal("", capture_warnings { [Xlsxrb.load(StringIO.new(bytes)), workbook.sheet("S"), workbook[0]] })
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
