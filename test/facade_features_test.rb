@@ -9043,6 +9043,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_nothing_raised { Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1], cell_styles: { "XFD" => { bold: true } }) } } }
   end
 
+  test "characters that XML cannot hold are left out with a warning, except in cells" do
+    define = lambda do |w|
+      w.core_properties(title: "a\u0001b")
+      w.sheet("S") { |s| s.row(["c\u0001d"]) || s.hyperlink("A1", "http://e/x\uFFFEy") }
+    end
+    { build: -> { Xlsxrb.write(Xlsxrb.build(&define)) }, write: -> { Xlsxrb.write(&define) } }.each do |name, call|
+      bytes = nil
+      warnings = capture_warnings { bytes = call.call }
+      assert_include(warnings, 'The characters U+0001 of the text "a\\u0001b" are left out, as XML cannot hold them', name.to_s)
+      assert_include(warnings, "The characters U+FFFE of the text", name.to_s)
+      assert_not_include(warnings, "c\\u0001d", name.to_s)
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal(["ab", "c\u0001d", "http://e/xy"], [loaded.core_properties.title, loaded[0]["A1"].value, loaded[0].hyperlink("A1").url])
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

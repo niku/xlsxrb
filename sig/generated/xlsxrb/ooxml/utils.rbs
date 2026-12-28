@@ -75,6 +75,10 @@ module Xlsxrb
       # : (String text) -> String
       def self.utf8_text: (String text) -> String
 
+      # Returns +text+ without the characters of +pattern+, which XML cannot hold, and warns for them.
+      # : (String text, Regexp pattern) -> String
+      def self.without_characters: (String text, Regexp pattern) -> String
+
       # Checks whether a serial number is a valid Excel date within the supported range.
       # : (untyped serial, ?date1904: bool) -> bool
       def self.valid_excel_date?: (untyped serial, ?date1904: bool) -> bool
