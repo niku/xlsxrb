@@ -4118,6 +4118,28 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a row that is given another index moves its cells" do
+    workbook, cells = rewritten_rows { |row, other| [other.with(index: 0), row.with(index: 4)] }
+    assert_equal([%w[A1 B1], %w[A5 B5]], cells.map(&:first).each_slice(2).to_a)
+    assert_equal([true, []], [workbook.valid?, workbook.errors])
+    row = workbook.sheet(0).rows[0]
+    assert_equal([[2, 2], [0, 0]], [row.with(index: 2), row.with(index: 2, cells: row.cells)].map { |moved| moved.cells.map(&:row_index) })
+  end
+
+  test "a workbook with rows or cells out of place is not valid" do
+    order = "the cells of a row must be in the order of their columns, one for each, and this one is after column"
+    [
+      [->(row, other) { [other, row] }, "row 0: rows must be in the order of their index, and this one is after row 1"],
+      [->(row, _) { [row.with(cells: row.cells.reverse)] }, "row 0, column 0: #{order} 1"],
+      [->(row, _) { [row.with(cells: [row.cells[0], row.cells[0]])] }, "row 0, column 0: #{order} 0"],
+      [->(row, other) { [row.with(cells: [row.cells[0], *other.cells])] }, "row 0, column 0: the cell is in another row, 1"]
+    ].each do |change, message|
+      workbook, = rewritten_rows(&change)
+      assert_include(workbook.errors.map(&:to_s), "Sheet \"S\" (index 0), #{message}".sub("), row", "): row"), message)
+      assert_false(workbook.valid?)
+    end
+  end
+
   test "a sheet name is made of text in any encoding" do
     names = ["a:b".encode("UTF-16LE"), "\u65E5/\u672C".encode("Shift_JIS"), "\u65E5".b, "a\xFFb"]
     assert_equal(%w[a_b 日_本 日 a_b], names.map { |name| Xlsxrb.sanitize_sheet_name(name) })

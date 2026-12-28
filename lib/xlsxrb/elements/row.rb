@@ -70,6 +70,8 @@ module Xlsxrb
 
       # Returns a new Row with specified attributes replaced.
       # A new index or new cells are validated again unless +errors:+ is given.
+      # The cells of the row move with it to a new index. What refers to them, such as a formula, a merged
+      # range, or a comment, does not.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Elements::Row]
@@ -80,6 +82,8 @@ module Xlsxrb
         Elements.warn_style_index(self.class, style_index) if Elements.deprecated_style_index?(style_index)
         return super if !changes.key?(:index) && !changes.key?(:cells)
 
+        index = changes[:index]
+        changes[:cells] = cells.map { |cell| cell.is_a?(Cell) ? cell.with(row_index: index) : cell } if index && !changes.key?(:cells) && cells.is_a?(Array)
         super(errors: nil, **changes)
       end
 

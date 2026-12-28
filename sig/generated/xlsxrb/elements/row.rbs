@@ -54,6 +54,8 @@ module Xlsxrb
 
       # Returns a new Row with specified attributes replaced.
       # A new index or new cells are validated again unless +errors:+ is given.
+      # The cells of the row move with it to a new index. What refers to them, such as a formula, a merged
+      # range, or a comment, does not.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Elements::Row]

@@ -133,6 +133,7 @@
 - `Xlsxrb.sanitize_sheet_name` takes text in any encoding and replaces bytes that are no text; it raised an encoding error. `Xlsxrb.cell_error` and `Xlsxrb.truncate_cell_text` raise `ArgumentError` for a value of another type, not `NoMethodError`.
 - `max_uncompressed_size:` of `Xlsxrb.load` and `Xlsxrb.read` raises `ArgumentError` for what is not a positive Integer, as the other limits do, instead of failing on a comparison.
 - A new value of a cell with a formula, as in `cell.with(value: 9)`, is written as the result of the formula; the file kept the old one without a word. `cell.with(value: 9, formula: nil)` replaces the formula. `raw_value` no longer keeps the text of the old value.
+- `Elements::Row#with(index:)` moves the cells of the row with it. They kept the old row, which Excel does not open. `Elements::Workbook#valid?` is false for a cell in another row, for rows or cells out of order, and for two cells in one place, none of which Excel opens; it was true.
 
 ## [0.3.6] - 2026-12-28
 

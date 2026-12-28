@@ -396,6 +396,11 @@ module Xlsxrb
       # : (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
       private def self.validate_sheet_rows_into: (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
+      # Reports the first cell of a row that names another row, and the first that is not after the one
+      # before it. Excel does not open a file with either.
+      # : (untyped index, Array[Elements::Cell] cells, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_cell_places_into: (untyped index, Array[Elements::Cell] cells, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+
       # : (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
       private def self.validate_cell_into: (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 

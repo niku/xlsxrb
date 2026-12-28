@@ -763,17 +763,38 @@ module Xlsxrb
         def validate_sheet_rows_into(rows, at, errs)
           case rows
           when Array
+            last = -1
             rows.each do |row|
               at_row = at.merge(row_index: row.index)
+              if row.index.is_a?(Integer)
+                errs << error("rows must be in the order of their index, and this one is after row #{last}", **at_row) if row.index < last
+                last = row.index
+              end
               row.errors.each { |err| errs << err.with(**at_row) }
               height = row.height
               errs << error("height #{height.inspect} must be between 0 and 409 points", **at_row) unless height.nil? || (0..409).cover?(height)
               validate_outline_level_into(row.outline_level, at_row, errs)
               case cells = row.cells
-              when Array then cells.each { |cell| validate_cell_into(cell, at_row.merge(column_index: cell.column_index), errs) }
+              when Array
+                validate_cell_places_into(row.index, cells, at_row, errs)
+                cells.each { |cell| validate_cell_into(cell, at_row.merge(column_index: cell.column_index), errs) }
               end
             end
           end
+        end
+
+        # Reports the first cell of a row that names another row, and the first that is not after the one
+        # before it. Excel does not open a file with either.
+        #: (untyped index, Array[Elements::Cell] cells, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
+        def validate_cell_places_into(index, cells, at, errs)
+          astray = cells.find { |cell| cell.row_index != index }
+          errs << error("the cell is in another row, #{astray.row_index.inspect}", **at, column_index: astray.column_index) if astray
+
+          columns = cells.map(&:column_index)
+          return unless columns.all?(Integer)
+
+          pair = columns.each_cons(2).find { |before, after| after <= before }
+          errs << error("the cells of a row must be in the order of their columns, one for each, and this one is after column #{pair[0]}", **at, column_index: pair[1]) if pair
         end
 
         #: (Elements::Cell cell, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
