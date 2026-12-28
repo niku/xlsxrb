@@ -940,7 +940,8 @@ module Xlsxrb
 
             ys = attributes["ySplit"]
             xs = attributes["xSplit"]
-            frozen = attributes["state"] == "frozen"
+            # frozenSplit is a pane that was split before it was frozen, and is given in columns and rows, too.
+            frozen = %w[frozen frozenSplit].include?(attributes["state"])
             tlc = attributes["topLeftCell"]
             ap = attributes["activePane"]
             col_val = xs ? xs.to_i : 0
@@ -951,15 +952,15 @@ module Xlsxrb
                     column: col_val,
                     col: col_val,
                     top_left_cell: tlc,
-                    state: :frozen
+                    state: Elements::Enums.from_xml(:pane_state, attributes["state"])
                   }
                 else
                   {
                     row: row_val,
                     column: col_val,
                     col: col_val,
-                    x_split: col_val,
-                    y_split: row_val,
+                    x_split: split_distance(xs),
+                    y_split: split_distance(ys),
                     top_left_cell: tlc,
                     state: :split
                   }
@@ -1046,6 +1047,13 @@ module Xlsxrb
         end
 
         private
+
+        # The distance of a split, an xsd:double.
+        #: (String? text) -> (Integer | Float)
+        def split_distance(text)
+          distance = text.to_f
+          distance == distance.to_i ? distance.to_i : distance
+        end
 
         def element_name(local_name, qname)
           if local_name.nil? || local_name.empty?

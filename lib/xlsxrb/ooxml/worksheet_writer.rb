@@ -975,7 +975,7 @@ module Xlsxrb
           top_left_col = column_letter(col_val || 0)
           top_left_row = (row_val || 0) + 1
           pane_attrs[:topLeftCell] = freeze_pane[:top_left_cell] || "#{top_left_col}#{top_left_row}"
-          pane_attrs[:state] = "frozen"
+          pane_attrs[:state] = freeze_pane[:state] == :frozen_split ? "frozenSplit" : "frozen"
           # Determine active pane
           active_pane_fallback = if (col_val || 0).positive? && (row_val || 0).positive?
                                    "bottomRight"

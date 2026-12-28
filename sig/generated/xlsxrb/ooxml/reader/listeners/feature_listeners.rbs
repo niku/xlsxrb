@@ -254,6 +254,10 @@ module Xlsxrb
 
         private
 
+        # The distance of a split, an xsd:double.
+        # : (String? text) -> (Integer | Float)
+        def split_distance: (String? text) -> (Integer | Float)
+
         def element_name: (untyped local_name, untyped qname) -> untyped
       end
 

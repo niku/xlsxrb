@@ -3609,6 +3609,26 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a pane that was split before it was frozen is read as frozen, and a split keeps its fraction" do
+    bytes = Xlsxrb.write do |w|
+      w.sheet("F") { |s| s.freeze_pane(row: 1, column: 2) }
+      w.sheet("S") { |s| s.split_pane(x_split: 1200.5, y_split: 300) }
+    end
+    frozen = rewrite_entry(bytes, "xl/worksheets/sheet1.xml") { |xml| xml.sub('state="frozen"', 'state="frozenSplit"') }
+    read = lambda do |file, &block|
+      streamed = []
+      Xlsxrb.read(StringIO.new(file)) { |sheet| streamed << block.call(sheet) }
+      Xlsxrb.load(StringIO.new(file)).sheets.map { |sheet| block.call(sheet) }.tap { |loaded| assert_equal(loaded, streamed) }
+    end
+    panes = ->(sheet) { [sheet.freeze_pane&.then { |pane| [pane.row, pane.column, pane.state] }, sheet.split_pane&.then { |pane| [pane.x_split, pane.y_split, pane.state] }] }
+    assert_equal([[[1, 2, :frozen], nil], [nil, [1200.5, 300, :split]]], read.call(bytes, &panes))
+    # It was read as a split at 2 and 1 twentieths of a point.
+    assert_equal([[1, 2, :frozen_split], nil], read.call(frozen, &panes)[0])
+    saved = Xlsxrb.write(Xlsxrb.load(StringIO.new(frozen)))
+    assert_include(zip_entry(saved, "xl/worksheets/sheet1.xml"), 'state="frozenSplit"')
+    assert_include(zip_entry(saved, "xl/worksheets/sheet2.xml"), '<pane xSplit="1200.5" ySplit="300" state="split"/>')
+  end
+
   test "print_options writes that the grid lines are not set" do
     [true, false].zip([nil, '<printOptions gridLinesSet="0"/>']).each do |value, xml|
       definition = ->(w) { w.sheet("S") { |s| s.print_options(grid_lines_set: value) } }
@@ -5220,6 +5240,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   def option_warnings(&)
     capture_warnings(&).lines(chomp: true).grep(/DEPRECATION/).map { |line| line.sub(/.*\[Xlsxrb DEPRECATION\] /, "") }
+  end
+
+  # Returns the file +bytes+ with the part +name+ replaced by the result of the block.
+  def rewrite_entry(bytes, name)
+    parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)
+    Tempfile.create(["rewritten", ".xlsx"]) do |file|
+      generator = Xlsxrb::Ooxml::ZipGenerator.new(file.path)
+      parts.each { |entry, content| generator.add_entry(entry, entry == name ? yield(content) : content) }
+      generator.generate
+      File.binread(file.path)
+    end
   end
 
   def zip_entry(bytes, name)

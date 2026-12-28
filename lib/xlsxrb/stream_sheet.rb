@@ -755,7 +755,7 @@ module Xlsxrb
     #: () -> Elements::FreezePane?
     def freeze_pane
       pane = sheet_view_data[:pane]
-      return unless pane && pane[:state] == :frozen
+      return unless pane && pane[:state] != :split
 
       pane.is_a?(Elements::FreezePane) ? pane : Elements::FreezePane.new(**pane)
     end
@@ -767,7 +767,7 @@ module Xlsxrb
     #: () -> Elements::SplitPane?
     def split_pane
       pane = sheet_view_data[:pane]
-      return unless pane && pane[:state] != :frozen
+      return unless pane && pane[:state] == :split
 
       pane.is_a?(Elements::SplitPane) ? pane : Elements::SplitPane.new(**pane)
     end
