@@ -4601,7 +4601,28 @@ module Xlsxrb
 
       dxf = { font: font, fill: fill }.reject { |_, part| part.empty? }
       dxf.transform_values! { |part| validate_font_fill_enums!(normalize_colors(part, %i[color fg_color bg_color])) }
-      (dxf unless dxf.empty?)
+      differential_fill(dxf) unless dxf.empty?
+    end
+
+    # Returns a differential format whose solid fill has its color as the background color too.
+    # Excel shows a solid fill in the foreground color in a cell, and in the background color in
+    # a differential format, where a foreground color alone shows as white.
+    #
+    # @param dxf [Hash, Elements::DifferentialFormat] The format; it is not changed.
+    # @return [Hash, Elements::DifferentialFormat]
+    # @api private
+    #: (untyped dxf) -> untyped
+    def self.differential_fill(dxf)
+      fill = dxf.to_h[:fill].to_h
+      solid = [nil, :solid].include?(fill[:pattern] || fill[:pattern_type])
+      color = fill.values_at(:fg_color, :color, :fill_color).find(&:itself)
+      return dxf if fill[:bg_color] || !color || !solid
+
+      fill = { **fill.except(:pattern), pattern_type: :solid, bg_color: color }
+      case dxf
+      when Hash then dxf.merge(fill: fill)
+      else dxf.with(fill: Elements::Fill.new(**fill))
+      end
     end
 
     # Returns a differential format given to conditional_format as the keywords of
@@ -4669,6 +4690,7 @@ module Xlsxrb
       validate_enum_fields!(opts, CONDITIONAL_FORMAT_ENUMS)
       dxf_parts = case dxf = opts[:dxf] when Hash then dxf.values_at(:font, :fill) end
       [opts, opts[:font], opts[:fill], *dxf_parts].each { |part| case part when Hash then validate_font_fill_enums!(part) end }
+      opts[:dxf] = differential_fill(opts[:dxf]) if opts[:dxf]
 
       formula = opts.delete(:formula)
       formulas = opts.delete(:formulas) { formula }

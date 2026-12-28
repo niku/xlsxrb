@@ -497,7 +497,8 @@ class DslHelpersTest < Test::Unit::TestCase
       { color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), bold: true, italic: false, underline: :single, size: 12, name: "Arial" },
       dxf[:font]
     )
-    assert_equal({ pattern: :solid, fg_color: Xlsxrb::Elements::Color.new(rgb: "FFFFFF00") }, dxf[:fill])
+    yellow = Xlsxrb::Elements::Color.new(rgb: "FFFFFF00")
+    assert_equal({ pattern_type: :solid, fg_color: yellow, bg_color: yellow }, dxf[:fill])
     assert_equal({ type: :cell_is, formula: "100" }, rule)
 
     # Allows boolean true/false on underline and validates font/fill enums
@@ -1121,6 +1122,26 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("conditional_format dxf fill takes :background_color or :bg_color, not both")) { capture_warnings { rule.call(dxf: { fill: { bg_color: "FF0000", background_color: "FF0000" } }) } }
   end
 
+  test "differential_fill gives a solid fill its color as the background color" do
+    fill = ->(value) { Xlsxrb::DslHelpers.differential_fill({ font: { bold: true }, fill: value }) }
+    [
+      [{ pattern: :solid, fg_color: "a" }, "a"], [{ pattern_type: :solid, fg_color: "a" }, "a"], [{ fg_color: "a" }, "a"], [{ color: "a" }, "a"], [{ fill_color: "a" }, "a"],
+      [{ fg_color: nil, color: "b", fill_color: "a" }, "b"], [{ fg_color: "a", bg_color: nil }, "a"]
+    ].each { |given, color| assert_equal({ font: { bold: true }, fill: { **given.except(:pattern), pattern_type: :solid, bg_color: color } }, fill.call(given)) }
+    [{ fg_color: "a", bg_color: "b" }, { pattern: :gray125, fg_color: "a" }, { pattern_type: :dark_grid, fg_color: "a" }, { pattern: :solid }, { pattern: :solid, fg_color: nil }, {}, nil].each do |given|
+      assert_equal({ font: { bold: true }, fill: given }, fill.call(given))
+    end
+    assert_equal({ font: 1 }, Xlsxrb::DslHelpers.differential_fill({ font: 1 }))
+
+    elements = Xlsxrb::Elements
+    given = elements::DifferentialFormat.new(font: { bold: true }, fill: { pattern_type: :solid, fg_color: "FF0000" })
+    both = Xlsxrb::DslHelpers.differential_fill(given)
+    assert_equal(elements::DifferentialFormat.new(font: { bold: true }, fill: { pattern_type: :solid, fg_color: "FF0000", bg_color: "FF0000" }), both)
+    assert_same(both, Xlsxrb::DslHelpers.differential_fill(both))
+    assert_nil(given.fill.bg_color)
+    capture_warnings { assert_equal(both, Xlsxrb::DslHelpers.normalize_conditional_format("A1", type: :expression, dxf: given)[0][:dxf]) }
+  end
+
   test "extract_dxf_from_rule! merges the short options into font and fill and removes them from the rule" do
     helpers = Xlsxrb::DslHelpers
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
@@ -1132,7 +1153,7 @@ class DslHelpersTest < Test::Unit::TestCase
     )
     assert_equal({ type: :cell_is, dxf_id: 1 }, rule)
     assert_equal({ name: "Arial", size: 9, color: :blue }, given_font)
-    assert_equal({ fill: { pattern: :solid, fg_color: red } }, helpers.extract_dxf_from_rule!({ fill: { pattern: :none }, fill_color: :red }))
+    assert_equal({ fill: { pattern_type: :solid, fg_color: red, bg_color: red } }, helpers.extract_dxf_from_rule!({ fill: { pattern: :none }, fill_color: :red }))
     assert_equal({ fill: { pattern: :solid, fg_color: nil } }, helpers.extract_dxf_from_rule!({ fill_color: nil }))
     assert_nil(helpers.extract_dxf_from_rule!({ font: nil, fill: {} }))
     assert_raise(ArgumentError) { helpers.extract_dxf_from_rule!({ font: { scheme: "minor" } }) }

@@ -9806,7 +9806,7 @@ class WriterTest < Test::Unit::TestCase
     styles_xml = read_xml_from_xlsx(io.string.b, "xl/styles.xml")
     assert_include(styles_xml, "<dxf>")
     assert_include(styles_xml, '<sz val="12"/>')
-    assert_include(styles_xml, '<patternFill patternType="solid"><fgColor rgb="FFFFFF00"/></patternFill>')
+    assert_include(styles_xml, '<patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor rgb="FFFFFF00"/></patternFill>')
   end
 
   test "StreamWriter#row raises ArgumentError on Float::INFINITY and Float::NAN" do

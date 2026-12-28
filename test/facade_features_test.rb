@@ -2693,7 +2693,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "conditional_format in the build API takes the format options a stream takes" do
     dxfs_xml = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)["xl/styles.xml"][%r{<dxfs.*</dxfs>}m] }
-    yellow = { pattern_type: :solid, fg_color: { rgb: "FFFFFF00" } }
+    yellow = { pattern_type: :solid, fg_color: { rgb: "FFFFFF00" }, bg_color: { rgb: "FFFFFF00" } }
     number_format = { num_fmt_id: 164, format_code: "0.00" }
     {
       { fill: { color: "FFFF00" } } => { fill: yellow },
@@ -2810,6 +2810,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       built.sheets[0].conditional_formats.map(&:to_h)
     )
     assert_equal(loaded.sheets[0].conditional_formats, built.sheets[0].conditional_formats)
+  end
+
+  test "Excel finds the color of the solid fill of a conditional format in the background color" do
+    fills = lambda do |**options|
+      rule = ->(w) { w.sheet("S") { |s| s.conditional_format("A1", type: :expression, formulas: ["TRUE"], **options) } }
+      [Xlsxrb.write(Xlsxrb.build(&rule)), Xlsxrb.write(&rule)].map { |bytes| zip_entry(bytes, "xl/styles.xml")[%r{<dxf>.*</dxf>}] }.uniq
+    end
+    both = '<fgColor rgb="FFFFFF00"/><bgColor rgb="FFFFFF00"/>'
+    solid = ["<dxf><fill><patternFill patternType=\"solid\">#{both}</patternFill></fill></dxf>"]
+    format = Xlsxrb::Elements::DifferentialFormat.new(fill: { pattern_type: :solid, fg_color: "FFFF00" })
+    assert_equal(solid, fills.call(fill_color: "FFFF00"))
+    assert_equal(solid, fills.call(fill: { pattern_type: :solid, foreground_color: "FFFF00" }))
+    capture_warnings { assert_equal(solid, fills.call(dxf: format)) }
+    assert_equal(solid, fills.call(fill: { foreground_color: "FFFF00" }))
+    border = { top: { style: :thin } }
+    assert_equal(["<dxf><fill><patternFill patternType=\"solid\">#{both}</patternFill></fill><border><top style=\"thin\"/></border></dxf>"], fills.call(dxf: { fill: { foreground_color: "FFFF00" }, border: border }))
+    assert_equal(['<dxf><fill><patternFill patternType="gray125"><fgColor rgb="FFFFFF00"/></patternFill></fill></dxf>'], fills.call(fill: { pattern_type: :gray125, foreground_color: "FFFF00" }))
   end
 
   test "conditional_format with block builder and coordinate targeting in build API" do
