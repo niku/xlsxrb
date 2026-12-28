@@ -1445,6 +1445,7 @@ module Xlsxrb
         opts = opts.to_h if opts.is_a?(Elements::MetadataRecord)
         attrs = {}
         attrs[:gridLines] = "1" if opts[:grid_lines]
+        attrs[:gridLinesSet] = "0" if opts[:grid_lines_set] == false
         attrs[:headings] = "1" if opts[:headings]
         attrs[:horizontalCentered] = "1" if opts[:horizontal_centered]
         attrs[:verticalCentered] = "1" if opts[:vertical_centered]

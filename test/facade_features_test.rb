@@ -3609,6 +3609,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "print_options writes that the grid lines are not set" do
+    [true, false].zip([nil, '<printOptions gridLinesSet="0"/>']).each do |value, xml|
+      definition = ->(w) { w.sheet("S") { |s| s.print_options(grid_lines_set: value) } }
+      [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+        assert_equal(xml, zip_entry(bytes, "xl/worksheets/sheet1.xml")[/<printOptions[^>]*>/])
+        assert_equal(value, Xlsxrb.load(StringIO.new(bytes)).sheet("S").print_options&.grid_lines_set? != false)
+      end
+    end
+  end
+
   test "the edit_as of a loaded shape is the Symbol that a shape takes" do
     bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(edit_as: :one_cell) } }
     shape = Xlsxrb.load(StringIO.new(bytes)).sheet("S").shapes[0]
