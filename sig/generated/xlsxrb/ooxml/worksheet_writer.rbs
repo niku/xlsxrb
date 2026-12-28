@@ -32,7 +32,15 @@ module Xlsxrb
         def self.to_time: (untyped value) -> Time
       end
 
+      # The attribute of a cell whose formula spills. It is the number of the only entry in xl/metadata.xml.
+      CELL_METADATA: ::String
+
       def initialize: (untyped io, ?date1904: untyped) -> untyped
+
+      # Returns whether a formula was written that spills its results, which needs the part xl/metadata.xml.
+      # @api private
+      # : () -> bool
+      def dynamic_formulas?: () -> bool
 
       # Makes the row writers reject text longer than a cell holds (32,767 characters),
       # as the strict Excel mode of the caller asks.
@@ -86,6 +94,15 @@ module Xlsxrb
       # set_column_style or forget_column_style_ids.
       # : (Hash[untyped, Integer]? style_map) -> Array[Integer?]
       def column_style_ids: (Hash[untyped, Integer]? style_map) -> Array[Integer?]
+
+      # Returns the attribute of a cell whose formula spills, and notes that one is written.
+      # : () -> String
+      def cell_metadata: () -> String
+
+      # Returns the attributes of the <f> element of a formula, each with a space before it. +formula+ is nil
+      # for a formula given as a Hash or a String.
+      # : (Elements::Formula? formula, (Symbol | String)? type, untyped ref, untyped shared_index, untyped always) -> String
+      def formula_attributes: (Elements::Formula? formula, (Symbol | String)? type, untyped ref, untyped shared_index, untyped always) -> String
 
       # Writes a cell for write_styled_cells whose value is a formula, rich text, BigDecimal,
       # cell error, or another value that write_styled_cells does not write itself.

@@ -1198,6 +1198,58 @@ class FacadeFeaturesTest < Test::Unit::TestCase
                    '<rowBreaks count="3" manualBreakCount="2"><brk id="4" max="16383" man="1"/><brk id="8" max="16383" man="0"/><brk id="9" max="5" man="1" min="1" pt="1"/></rowBreaks>')
   end
 
+  test "a formula whose results spill is written with its metadata, and load keeps it" do
+    definition = lambda do |w|
+      w.style(:red) { |style| style.bold = true }
+      w.sheet("S") do |s|
+        s.row([1, Xlsxrb.formula("SORT(A1:A2)", dynamic: true), Xlsxrb.formula("A1:A2*2", ref: "C1:C2", dynamic: true, cached_value: 2)])
+        s.row([2, Xlsxrb.formula("UNIQUE(A1:A2)", dynamic: true)], cell_styles: [nil, :red])
+        s.row([3, Xlsxrb.formula("A1:A2", type: :array, ref: "B3:B4")])
+      end
+    end
+    built = Xlsxrb.build(&definition)
+    files = [Xlsxrb.write(built), Xlsxrb.write(&definition)]
+    files += files.map { |file| Xlsxrb.write(Xlsxrb.load(StringIO.new(file))) }
+    files.each do |file|
+      sheet = read_part(file, "xl/worksheets/sheet1.xml")
+      ['<c r="B1" cm="1"><f t="array" ref="B1" ca="1">_xlfn._xlws.SORT(A1:A2)</f>', '<c r="C1" cm="1"><f t="array" ref="C1:C2">A1:A2*2</f><v>2</v>',
+       /<c r="B2" s="\d+" cm="1"><f t="array" ref="B2" ca="1">_xlfn\.UNIQUE\(A1:A2\)/, '<c r="B3"><f t="array" ref="B3:B4" ca="1">A1:A2</f>'].each { |cell| assert_match(cell.is_a?(String) ? Regexp.new(Regexp.escape(cell)) : cell, sheet) }
+      assert_include(read_part(file, "xl/metadata.xml"), '<cellMetadata count="1"><bk><rc t="1" v="0"/></bk></cellMetadata>')
+      assert_include(read_part(file, "xl/_rels/workbook.xml.rels"), 'relationships/sheetMetadata" Target="metadata.xml"/>')
+      assert_include(read_part(file, "[Content_Types].xml"), '<Override PartName="/xl/metadata.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheetMetadata+xml"/>')
+      rows = Xlsxrb.load(StringIO.new(file)).sheet(0).rows
+      assert_equal([true, true, true, false], [rows[0].cells[1], rows[0].cells[2], rows[1].cells[1], rows[2].cells[1]].map { |cell| cell.formula.dynamic? })
+    end
+    plain = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([Xlsxrb.formula("A2:A3", type: :array, ref: "A1")]) } }
+    assert_not_include(Xlsxrb::Ooxml::ZipReader.open(StringIO.new(plain), &:entry_names), "xl/metadata.xml")
+
+    assert_equal([:array, true, nil], Xlsxrb.formula("A1", dynamic: true).then { |formula| [formula.type, formula.dynamic?, formula.ref] })
+    assert_raise(ArgumentError.new("dynamic: is for an array formula, not for one of the type :shared")) { Xlsxrb.formula("A1", shared_index: 0, dynamic: true) }
+  end
+
+  test "the attributes of a formula that is a data table are written" do
+    table = { expression: "", type: :data_table, ref: "B2:C3", cached_value: 5 }
+    {
+      { **table, data_table_2d: true, data_table_row: true, data_table_ref1: "E1", data_table_ref2: "E2" } => '<f t="dataTable" ref="B2:C3" dt2D="1" dtr="1" r1="E1" r2="E2"/><v>5</v>',
+      { **table, data_table_ref1: "E1", calculate_always: true } => '<f t="dataTable" ref="B2:C3" r1="E1" ca="1"/><v>5</v>',
+      { expression: "A1:A2", type: :array, ref: "B2:C3", always_calculate_array: true, assign_to_name: true, cached_value: 1 } => '<f t="array" aca="1" ref="B2:C3" bx="1">A1:A2</f><v>1</v>'
+    }.each do |attributes, xml|
+      formula = Xlsxrb::Elements::Formula.new(**attributes)
+      definition = lambda do |w|
+        w.style(:red) { |style| style.bold = true }
+        w.sheet("S") do |s|
+          s.row([formula])
+          s.row([formula], cell_styles: [:red])
+        end
+      end
+      file = Xlsxrb.write(&definition)
+      [file, Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(Xlsxrb.load(StringIO.new(file)))].each do |bytes|
+        assert_equal(2, read_part(bytes, "xl/worksheets/sheet1.xml").scan(xml).size, xml)
+        assert_equal([formula, formula], Xlsxrb.load(StringIO.new(bytes)).sheet(0).rows.map { |row| row.cells[0].formula })
+      end
+    end
+  end
+
   test "a defined name has a comment" do
     definition = lambda do |w|
       w.defined_name("Rate", "=0.1", comment: "A \"rate\" < 1")

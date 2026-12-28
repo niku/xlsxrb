@@ -75,7 +75,7 @@ module Xlsxrb
       def initialize(sheets:, shared_strings: [], shared_strings_index: nil, styles: nil,
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
-                     workbook_view: nil, calc_properties: nil, external_links: nil, theme: nil, workbook_attributes: nil,
+                     workbook_view: nil, calc_properties: nil, external_links: nil, theme: nil, workbook_attributes: nil, dynamic_formulas: false,
                      compression_level: DEFAULT_COMPRESSION_LEVEL)
         @sheets = sheets
         @shared_strings = shared_strings || []
@@ -92,6 +92,7 @@ module Xlsxrb
         @calc_properties = calc_properties.is_a?(Elements::MetadataRecord) ? calc_properties.to_h : (calc_properties || {})
         @external_links = external_links || [] # The links to other workbooks that Xlsxrb.load kept.
         @theme = theme # The theme that Xlsxrb.load kept.
+        @dynamic_formulas = dynamic_formulas # Whether a sheet that is written already has a formula that spills.
         # The attributes of workbook.xml that Xlsxrb.load kept, by element.
         @workbook_attributes = Hash.new { {} }.merge!(workbook_attributes || {})
         @compression_level = compression_level || DEFAULT_COMPRESSION_LEVEL
@@ -525,11 +526,37 @@ module Xlsxrb
         end
 
         write_theme(zip) if @theme
+        zip.add_entry("xl/metadata.xml", build_metadata_xml) if @dynamic_formulas
 
         # Document properties
         zip.add_entry("docProps/core.xml", build_core_properties_xml) unless @core_properties.empty?
         zip.add_entry("docProps/app.xml", build_app_properties_xml) unless @app_properties.empty?
         zip.add_entry("docProps/custom.xml", build_custom_properties_xml) unless @custom_properties.empty?
+      end
+
+      # Returns the part that says what the cm attribute of a cell with a formula that spills means.
+      #: () -> String
+      def build_metadata_xml
+        io = StringIO.new
+        b = XmlBuilder.new(io)
+        b.declaration
+        b.tag("metadata", { xmlns: SSML_NS, "xmlns:xda": "http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray" }) do
+          b.tag("metadataTypes", { count: 1 }) do
+            flags = %w[copy pasteAll pasteValues merge splitFirst rowColShift clearFormats clearComments assign coerce cellMeta]
+            b.empty_tag("metadataType", { name: "XLDAPR", minSupportedVersion: 120_000, **flags.to_h { |flag| [flag.to_sym, 1] } })
+          end
+          b.tag("futureMetadata", { name: "XLDAPR", count: 1 }) do
+            b.tag("bk") do
+              b.tag("extLst") do
+                b.tag("ext", { uri: "{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}" }) { b.empty_tag("xda:dynamicArrayProperties", { fDynamic: 1, fCollapsed: 0 }) }
+              end
+            end
+          end
+          b.tag("cellMetadata", { count: 1 }) do
+            b.tag("bk") { b.empty_tag("rc", { t: 1, v: 0 }) }
+          end
+        end
+        io.string
       end
 
       #: (untyped zip) -> void
@@ -722,6 +749,7 @@ module Xlsxrb
         @external_links.each_index do |idx|
           b.empty_tag("Override", { PartName: "/xl/externalLinks/externalLink#{idx + 1}.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.externalLink+xml" })
         end
+        b.empty_tag("Override", { PartName: "/xl/metadata.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheetMetadata+xml" }) if @dynamic_formulas
         b.empty_tag("Override", { PartName: "/xl/persons/person.xml", ContentType: "application/vnd.ms-excel.person+xml" }) if @persons.any?
 
         b.close_tag("Types")
@@ -962,6 +990,7 @@ module Xlsxrb
           b.empty_tag("Relationship", { Id: "rId#{rid}", Type: "#{DOC_REL}/externalLink", Target: "externalLinks/externalLink#{idx + 1}.xml" })
         end
         b.empty_tag("Relationship", { Id: "rId#{rid + 1}", Type: "#{DOC_REL}/theme", Target: "theme/theme1.xml" }) if @theme
+        b.empty_tag("Relationship", { Id: "rId#{rid + 2}", Type: "#{DOC_REL}/sheetMetadata", Target: "metadata.xml" }) if @dynamic_formulas
 
         b.close_tag("Relationships")
         io.string
@@ -1768,6 +1797,7 @@ module Xlsxrb
           phonetic_pr: phonetic_pr,
           sheet_calc_pr: sheet_calc_pr
         )
+        @dynamic_formulas = true if ws.dynamic_formulas?
       end
 
       def build_table_xml(tbl, table_id)

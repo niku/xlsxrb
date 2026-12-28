@@ -147,6 +147,8 @@ module Xlsxrb
 
       ATTR_S: ::Regexp
 
+      CELL_METADATA_RE: ::Regexp
+
       # The types of the cells that scan_plain_cells reads, by the byte in their t attribute.
       PLAIN_CELL_TYPES: untyped
 
@@ -179,8 +181,8 @@ module Xlsxrb
 
       # Parses a `<f ...>` element with attributes into an `Elements::Formula`,
       # registering or expanding shared formulas when `shared_formulas` is present.
-      # : (String f_attrs, String? raw_f, String? cell_ref, Hash[Integer, Hash[Symbol, untyped]]? shared_formulas, ?cached_value: untyped) -> Elements::Formula?
-      def self.build_formula_from_attrs: (String f_attrs, String? raw_f, String? cell_ref, Hash[Integer, Hash[Symbol, untyped]]? shared_formulas, ?cached_value: untyped) -> Elements::Formula?
+      # : (String f_attrs, String? raw_f, String? cell_ref, Hash[Integer, Hash[Symbol, untyped]]? shared_formulas, ?cached_value: untyped, ?cell_attrs: String?) -> Elements::Formula?
+      def self.build_formula_from_attrs: (String f_attrs, String? raw_f, String? cell_ref, Hash[Integer, Hash[Symbol, untyped]]? shared_formulas, ?cached_value: untyped, ?cell_attrs: String?) -> Elements::Formula?
 
       # The cached result of a formula. A file can store it as a rich string, which a
       # formula does not take as its cached value, so the text of the string is kept.

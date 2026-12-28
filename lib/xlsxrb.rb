@@ -304,16 +304,21 @@ module Xlsxrb
   # @example Create a formula with precomputed cached value
   #   formula = Xlsxrb.formula("A1+B1", cached_value: 42)
   #
+  # @example Create a formula that spills its results
+  #   formula = Xlsxrb.formula("UNIQUE(A1:A10)", dynamic: true)
+  #
   # @param expression [String] The formula expression without leading '=' (e.g. "SUM(A1:A10)").
   # @param cached_value [Object, nil] Optional precomputed value for readers that do not evaluate formulas.
   # @param type [Symbol, nil] Formula type (:shared, :array, etc.).
   # @param ref [String, nil] Target cell or range reference (e.g. "A1:C1").
   # @param shared_index [Integer, nil] Shared formula group index (0-based).
+  # @param dynamic [Boolean, nil] Whether the results spill into as many cells as they need, as those of UNIQUE,
+  #   SORT, and FILTER do when they are entered in Excel. Excel shows only the first result of such a formula without it.
   # @return [Elements::Formula]
   # @raise [ArgumentError] If +expression+ is not a String, or is empty in a formula that is not shared.
   # @api public
-  #: (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: Symbol?, ?ref: (String | Symbol)?, ?shared_index: Integer?) -> Elements::Formula
-  def self.formula(expression, cached_value: nil, type: nil, ref: nil, shared_index: nil)
+  #: (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: Symbol?, ?ref: (String | Symbol)?, ?shared_index: Integer?, ?dynamic: bool?) -> Elements::Formula
+  def self.formula(expression, cached_value: nil, type: nil, ref: nil, shared_index: nil, dynamic: nil)
     normalized_type = Elements::Enums.normalize_input!(:formula_type, type, name: :type) || (shared_index ? :shared : nil)
     expression = check_formula_expression!(expression, "formula", allow_empty: normalized_type == :shared)
     ref = DslHelpers.canonical_range(ref) || ref
@@ -323,7 +328,8 @@ module Xlsxrb
       type: normalized_type,
       ref: ref,
       shared_index: shared_index,
-      calculate_always: cached_value.nil? || nil
+      calculate_always: cached_value.nil? || nil,
+      dynamic: dynamic
     )
   end
 

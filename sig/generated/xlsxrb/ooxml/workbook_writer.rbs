@@ -46,7 +46,7 @@ module Xlsxrb
       # : (untyped styles) -> String
       def self.styles_xml: (untyped styles) -> String
 
-      def initialize: (sheets: untyped, ?shared_strings: untyped, ?shared_strings_index: untyped, ?styles: untyped, ?defined_names: untyped, ?core_properties: untyped, ?app_properties: untyped, ?custom_properties: untyped, ?workbook_protection: untyped, ?workbook_properties: untyped, ?workbook_view: untyped, ?calc_properties: untyped, ?external_links: untyped, ?theme: untyped, ?workbook_attributes: untyped, ?compression_level: untyped) -> untyped
+      def initialize: (sheets: untyped, ?shared_strings: untyped, ?shared_strings_index: untyped, ?styles: untyped, ?defined_names: untyped, ?core_properties: untyped, ?app_properties: untyped, ?custom_properties: untyped, ?workbook_protection: untyped, ?workbook_properties: untyped, ?workbook_view: untyped, ?calc_properties: untyped, ?external_links: untyped, ?theme: untyped, ?workbook_attributes: untyped, ?dynamic_formulas: untyped, ?compression_level: untyped) -> untyped
 
       # Writes the package to +target+, a path or a writable IO, and returns its size in bytes.
       # : (untyped target) -> Integer
@@ -57,6 +57,10 @@ module Xlsxrb
       def write_auxiliary_parts: (untyped zip) -> untyped
 
       def write_package_metadata: (untyped zip) -> untyped
+
+      # Returns the part that says what the cm attribute of a cell with a formula that spills means.
+      # : () -> String
+      def build_metadata_xml: () -> String
 
       # : (untyped zip) -> void
       def write_theme: (untyped zip) -> void

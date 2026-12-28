@@ -819,7 +819,7 @@ module Xlsxrb
         if formula.ref
           shared[formula.shared_index] = true if type == "shared"
           nil
-        elsif type == "array" then "is an array formula without ref:"
+        elsif type == "array" then ("is an array formula without ref:" unless formula.dynamic?)
         elsif type == "shared" && !shared[formula.shared_index] then "is a shared formula without ref:, and no cell before it gives one"
         end
       end

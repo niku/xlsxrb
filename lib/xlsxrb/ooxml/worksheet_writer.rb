@@ -56,6 +56,10 @@ module Xlsxrb
         end
       end
 
+      # The attribute of a cell whose formula spills. It is the number of the only entry in xl/metadata.xml.
+      CELL_METADATA = ' cm="1"'
+      private_constant :CELL_METADATA
+
       def initialize(io, date1904: false)
         @io = io
         @date1904 = date1904 ? true : false
@@ -69,6 +73,14 @@ module Xlsxrb
         @time_like_style_resolver = nil
         @strict_excel_mode = false
         @shared_formulas = {} #: Hash[untyped, bool]
+        @dynamic_formulas = false
+      end
+
+      # Returns whether a formula was written that spills its results, which needs the part xl/metadata.xml.
+      # @api private
+      #: () -> bool
+      def dynamic_formulas?
+        @dynamic_formulas
       end
 
       # Makes the row writers reject text longer than a cell holds (32,767 characters),
@@ -357,19 +369,9 @@ module Xlsxrb
               write_inline_text(buf, xml_val.to_s)
             end
           elsif formula_expr || (formula_type && formula_type.to_sym == :shared && !formula_si.nil?)
-            f_attrs = +""
-            if formula_type
-              case formula_type.to_sym
-              when :array
-                f_attrs << ' t="array"'
-                f_attrs << %( ref="#{escape_xml(formula_ref)}") if formula_ref
-              when :shared
-                f_attrs << ' t="shared"'
-                f_attrs << %( si="#{escape_xml(formula_si)}") if formula_si
-                f_attrs << %( ref="#{escape_xml(formula_ref)}") if formula_ref
-              end
-            end
-            f_attrs << ' ca="1"' if formula_ca
+            source = formula if formula.is_a?(Xlsxrb::Elements::Formula)
+            buf << cell_metadata if source&.dynamic?
+            f_attrs = formula_attributes(source, formula_type, formula_ref || (col_ref + row_ref if source&.dynamic?), formula_si, formula_ca)
             if formula_expr && !formula_expr.empty? && !(formula_type&.to_sym == :shared && formula_ref.nil?)
               buf << "><f#{f_attrs}>" << escape_formula(formula_expr) << "</f>"
             else
@@ -482,19 +484,8 @@ module Xlsxrb
 
               formula_expr = value.expression
               formula_expr = formula_expr[1..] if formula_expr.start_with?("=")
-              f_attrs = +""
-              if value.type
-                case value.type.to_sym
-                when :array
-                  f_attrs << ' t="array"'
-                  f_attrs << %( ref="#{escape_xml(value.ref)}") if value.ref
-                when :shared
-                  f_attrs << ' t="shared"'
-                  f_attrs << %( si="#{escape_xml(value.shared_index)}") if value.shared_index
-                  f_attrs << %( ref="#{escape_xml(value.ref)}") if value.ref
-                end
-              end
-              f_attrs << ' ca="1"' if value.calculate_always?
+              dynamic = value.dynamic?
+              f_attrs = formula_attributes(value, value.type, value.ref || ("#{col_ref}#{row_num_str}" if dynamic), value.shared_index, value.calculate_always?)
               c_type_sym, resolved_v = resolve_formula_cached_value(value.cached_value)
               c_type = FORMULA_C_TYPE_ATTRS[c_type_sym] || ""
               v_val = if resolved_v.nil?
@@ -511,7 +502,7 @@ module Xlsxrb
                       else
                         "<f#{f_attrs}/>"
                       end
-              buf << "<c r=\"#{col_ref}#{row_num_str}\"#{c_type}>#{f_tag}<v>#{v_val}</v></c>"
+              buf << "<c r=\"#{col_ref}#{row_num_str}\"#{c_type}#{cell_metadata if dynamic}>#{f_tag}<v>#{v_val}</v></c>"
             when Hash
               raise ArgumentError, "Hash cell values are not supported; pass Xlsxrb.formula(...) or Elements::Formula.new(...) for formulas"
             when Array
@@ -729,6 +720,40 @@ module Xlsxrb
         @column_style_ids = ids
       end
 
+      # Returns the attribute of a cell whose formula spills, and notes that one is written.
+      #: () -> String
+      def cell_metadata
+        @dynamic_formulas = true
+        CELL_METADATA
+      end
+
+      # Returns the attributes of the <f> element of a formula, each with a space before it. +formula+ is nil
+      # for a formula given as a Hash or a String.
+      #: (Elements::Formula? formula, (Symbol | String)? type, untyped ref, untyped shared_index, untyped always) -> String
+      def formula_attributes(formula, type, ref, shared_index, always)
+        attrs = +""
+        case type&.to_sym
+        when :array
+          attrs << ' t="array"'
+          attrs << ' aca="1"' if formula&.always_calculate_array?
+          attrs << %( ref="#{escape_xml(ref)}") if ref
+        when :shared
+          attrs << ' t="shared"'
+          attrs << %( si="#{escape_xml(shared_index)}") if shared_index
+          attrs << %( ref="#{escape_xml(ref)}") if ref
+        when :data_table
+          attrs << ' t="dataTable"'
+          attrs << %( ref="#{escape_xml(ref)}") if ref
+          attrs << ' dt2D="1"' if formula&.data_table_2d?
+          attrs << ' dtr="1"' if formula&.data_table_row?
+          attrs << %( r1="#{escape_xml(formula.data_table_ref1)}") if formula&.data_table_ref1
+          attrs << %( r2="#{escape_xml(formula.data_table_ref2)}") if formula&.data_table_ref2
+        end
+        attrs << ' ca="1"' if always
+        attrs << ' bx="1"' if formula&.assign_to_name?
+        attrs
+      end
+
       # Writes a cell for write_styled_cells whose value is a formula, rich text, BigDecimal,
       # cell error, or another value that write_styled_cells does not write itself.
       def write_complex_cell(buf, col_ref, row_num_str, value, style_id, sst, sst_index)
@@ -786,19 +811,8 @@ module Xlsxrb
         buf << ' s="' << style_id.to_s << '"' if style_id
         buf << ' t="' << type << '"' if type
         if formula_expr || (formula_type && formula_type.to_sym == :shared && !formula_si.nil?)
-          f_attrs = +""
-          if formula_type
-            case formula_type.to_sym
-            when :array
-              f_attrs << ' t="array"'
-              f_attrs << %( ref="#{escape_xml(formula_ref)}") if formula_ref
-            when :shared
-              f_attrs << ' t="shared"'
-              f_attrs << %( si="#{escape_xml(formula_si)}") if formula_si
-              f_attrs << %( ref="#{escape_xml(formula_ref)}") if formula_ref
-            end
-          end
-          f_attrs << ' ca="1"' if formula_ca
+          buf << cell_metadata if value.dynamic?
+          f_attrs = formula_attributes(value, formula_type, formula_ref || ("#{col_ref}#{row_num_str}" if value.dynamic?), formula_si, formula_ca)
           if formula_expr && !formula_expr.empty? && !(formula_type&.to_sym == :shared && formula_ref.nil?)
             buf << "><f#{f_attrs}>" << escape_formula(formula_expr) << "</f>"
           else

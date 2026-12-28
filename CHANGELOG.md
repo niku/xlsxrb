@@ -23,6 +23,7 @@
 - - `chart` and `shape` take `width_emu:` and `height_emu:`, a size in English Metric Units in place of `to_column:` and `to_row:`, as `image` does. `Elements::Chart` and `Elements::Shape` have both as attributes.
 - `page_setup` takes `cell_errors:` (`:displayed`, `:blank`, `:dash`, or `:na`), which is how cells with an error are printed, and `paper_width:` and `paper_height:`, lengths with a unit such as `"210mm"` for a paper without a size code.
 - `defined_name` takes `comment:`, the text that Excel shows for the name in its Name Manager. One of more than 255 characters, with which Excel does not open the file, warns.
+- `Xlsxrb.formula(..., dynamic: true)` writes a formula whose results spill into as many cells as they need, as `UNIQUE`, `SORT`, and `FILTER` do when they are entered in Excel. Without it Excel shows only the first result. `Formula#dynamic?` tells whether a formula that was read spills.
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.
@@ -179,6 +180,8 @@
 - Write the comment of a defined name. `DefinedName#comment` was read and left out of the file.
 - Read the first view of a sheet that several windows show. The panes, selections, and zooms of all of its views were mixed.
 - Write a page break as it was read: one that Excel placed itself became a manual break, and the mark of a break that a pivot table causes was left out.
+- Keep a formula that spills when a file is loaded and written. It became an array formula with a fixed range.
+- Write the cells of a what-if data table (`Formula` of the type `:data_table`) with their range and input cells, and `always_calculate_array` and `assign_to_name` of a formula. They were left out, so that a data table of a loaded file lost its formula.
 
 ## [0.3.6] - 2026-12-28
 

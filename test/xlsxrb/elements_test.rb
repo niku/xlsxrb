@@ -1753,8 +1753,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(f, f2)
     refute(f.eql?(f2))
     assert_equal({ expression: "A1+1", cached_value: 2 }, f.deconstruct_keys(%i[expression cached_value missing_key]))
-    assert_equal(12, f.deconstruct_keys(nil).size)
-    assert_equal(12, f.to_h.size)
+    assert_equal(13, f.deconstruct_keys(nil).size)
+    assert_equal(13, f.to_h.size)
     assert_match(/\A#<Xlsxrb::Elements::Formula expression="A1\+1"/, f.inspect)
 
     err = Xlsxrb::Elements::CellError.new(code: "#REF!")
@@ -4616,7 +4616,8 @@ class ElementsTest < Test::Unit::TestCase
         data_table_2d: nil,
         data_table_row: nil,
         data_table_ref1: nil,
-        data_table_ref2: nil
+        data_table_ref2: nil,
+        dynamic: nil
       },
       f_int.to_h
     )

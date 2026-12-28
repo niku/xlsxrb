@@ -1156,6 +1156,8 @@ module Xlsxrb
       ATTR_R = /\br="([A-Za-z0-9]+)"/
       ATTR_T = /\bt="([a-zA-Z]+)"/
       ATTR_S = /\bs="(\d+)"/
+      CELL_METADATA_RE = /\bcm="[1-9]/
+      private_constant :CELL_METADATA_RE
 
       # The types of the cells that scan_plain_cells reads, by the byte in their t attribute.
       PLAIN_CELL_TYPES = %w[s b n].to_h { |type| [type.ord, type] }.freeze
@@ -1214,8 +1216,8 @@ module Xlsxrb
 
       # Parses a `<f ...>` element with attributes into an `Elements::Formula`,
       # registering or expanding shared formulas when `shared_formulas` is present.
-      #: (String f_attrs, String? raw_f, String? cell_ref, Hash[Integer, Hash[Symbol, untyped]]? shared_formulas, ?cached_value: untyped) -> Elements::Formula?
-      def self.build_formula_from_attrs(f_attrs, raw_f, cell_ref, shared_formulas, cached_value: nil)
+      #: (String f_attrs, String? raw_f, String? cell_ref, Hash[Integer, Hash[Symbol, untyped]]? shared_formulas, ?cached_value: untyped, ?cell_attrs: String?) -> Elements::Formula?
+      def self.build_formula_from_attrs(f_attrs, raw_f, cell_ref, shared_formulas, cached_value: nil, cell_attrs: nil)
         attrs_padded = " #{f_attrs}"
         raw_type = tag_attr(attrs_padded, ' t="') || tag_attr(attrs_padded, " t='")
         f_type = raw_type ? FORMULA_TYPE_MAP[raw_type] : nil
@@ -1242,13 +1244,15 @@ module Xlsxrb
           type: f_type,
           ref: f_ref,
           shared_index: f_si,
-          calculate_always: (true if f_attrs.include?('ca="1"') || f_attrs.include?('ca="true"')),
-          always_calculate_array: (true if f_attrs.include?('aca="1"') || f_attrs.include?('aca="true"')),
-          assign_to_name: (true if f_attrs.include?('bx="1"') || f_attrs.include?('bx="true"')),
-          data_table_2d: (true if f_attrs.include?('dt2D="1"') || f_attrs.include?('dt2D="true"')),
-          data_table_row: (true if f_attrs.include?('dtr="1"') || f_attrs.include?('dtr="true"')),
+          calculate_always: (true if attrs_padded.include?(' ca="1"') || attrs_padded.include?(' ca="true"')),
+          always_calculate_array: (true if attrs_padded.include?(' aca="1"') || attrs_padded.include?(' aca="true"')),
+          assign_to_name: (true if attrs_padded.include?(' bx="1"') || attrs_padded.include?(' bx="true"')),
+          data_table_2d: (true if attrs_padded.include?(' dt2D="1"') || attrs_padded.include?(' dt2D="true"')),
+          data_table_row: (true if attrs_padded.include?(' dtr="1"') || attrs_padded.include?(' dtr="true"')),
           data_table_ref1: decoded_attr(attrs_padded, ' r1="'),
-          data_table_ref2: decoded_attr(attrs_padded, ' r2="')
+          data_table_ref2: decoded_attr(attrs_padded, ' r2="'),
+          # The metadata of a cell with an array formula say that it spills. There is no other kind of them.
+          dynamic: (true if f_type == :array && cell_attrs&.match?(CELL_METADATA_RE))
         )
       end
 
@@ -1468,7 +1472,7 @@ module Xlsxrb
 
           formula_val = if f_attrs
                           cell_ref = ref || "#{COL_LETTERS[c_idx]}#{row_idx + 1}"
-                          build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas, cached_value: cached_formula_value(val))
+                          build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas, cached_value: cached_formula_value(val), cell_attrs: attrs_str)
                         elsif f
                           expr = normalize_text(f)
                           expr.empty? ? nil : Elements::Formula.new(expression: expr, cached_value: cached_formula_value(val))
@@ -1506,7 +1510,7 @@ module Xlsxrb
           style_idx = s&.to_i
           formula_val = if f_attrs
                           cell_ref = r || "#{COL_LETTERS[c_idx]}#{row_idx + 1}"
-                          build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas, cached_value: cached_formula_value(val))
+                          build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas, cached_value: cached_formula_value(val), cell_attrs: attrs)
                         elsif f
                           expr = normalize_text(f)
                           expr.empty? ? nil : Elements::Formula.new(expression: expr, cached_value: cached_formula_value(val))

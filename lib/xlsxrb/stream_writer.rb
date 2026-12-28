@@ -98,6 +98,7 @@ module Xlsxrb
       @current_row_index = 0
       @sheet_entry_started = false
       @current_row_writer = nil
+      @dynamic_formulas = false
       @current_columns = []
       @current_column_style_names = {} # column index => style name, for date style variants
       @current_charts = []
@@ -2170,6 +2171,7 @@ module Xlsxrb
       end
 
       date1904 = @workbook_properties&.[](:date1904) ? true : false
+      @dynamic_formulas ||= @current_row_writer.dynamic_formulas?
       @current_row_writer = Ooxml::WorksheetWriter.new(zip_io, date1904: date1904)
       @current_row_writer.time_like_style_resolver = method(:time_like_style_id)
       @current_row_writer.strict_excel_mode = @strict_excel_mode
@@ -2448,7 +2450,8 @@ module Xlsxrb
         workbook_protection: @workbook_protection,
         workbook_properties: @workbook_properties,
         workbook_view: wb_view,
-        calc_properties: @calc_properties
+        calc_properties: @calc_properties,
+        dynamic_formulas: @dynamic_formulas
       )
       wb_writer.write_package_parts(@zip)
 
@@ -3846,6 +3849,7 @@ module Xlsxrb
       @held_sheets[@current_sheet.downcase] = [@current_held_rows, @current_row_index]
 
       @current_sheet = nil
+      @dynamic_formulas ||= @current_row_writer.dynamic_formulas?
       @current_row_writer = nil
       @sheet_entry_started = false
     end

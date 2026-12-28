@@ -595,7 +595,7 @@
     "Xlsxrb.formula": {
       "kind": "method",
       "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: Symbol?, ?ref: (String | Symbol)?, ?shared_index: Integer?) -> Elements::Formula"
+        "(String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: Symbol?, ?ref: (String | Symbol)?, ?shared_index: Integer?, ?dynamic: bool?) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -5993,6 +5993,13 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Formula#data_table_row?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Formula#dynamic?": {
       "kind": "method",
       "signatures": [
         "() -> bool"

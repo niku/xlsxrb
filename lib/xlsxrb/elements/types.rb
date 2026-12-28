@@ -671,7 +671,7 @@ module Xlsxrb
       value_attributes(
         :expression, :cached_value, :type, :ref, :shared_index, :calculate_always,
         :always_calculate_array, :assign_to_name, :data_table_2d, :data_table_row,
-        :data_table_ref1, :data_table_ref2
+        :data_table_ref1, :data_table_ref2, :dynamic
       )
 
       # Excel formula expression without leading '=' (e.g. "SUM(A1:A10)").
@@ -702,9 +702,11 @@ module Xlsxrb
       # @param data_table_row [Boolean, nil] 1D data table row reference flag (`dtr`).
       # @param data_table_ref1 [String, nil] First data table input cell reference (`r1`).
       # @param data_table_ref2 [String, nil] Second data table input cell reference (`r2`).
-      # @raise [ArgumentError] if +cached_value+ is of another type.
-      #: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?) -> void
-      def initialize(expression:, cached_value: nil, type: nil, ref: nil, shared_index: nil, calculate_always: nil, always_calculate_array: nil, assign_to_name: nil, data_table_2d: nil, data_table_row: nil, data_table_ref1: nil, data_table_ref2: nil)
+      # @param dynamic [Boolean, nil] Whether an array formula spills its results into as many cells as they need.
+      #   It makes the formula an array formula.
+      # @raise [ArgumentError] if +cached_value+ is of another type, or a formula of another type is dynamic.
+      #: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?, ?dynamic: bool?) -> void
+      def initialize(expression:, cached_value: nil, type: nil, ref: nil, shared_index: nil, calculate_always: nil, always_calculate_array: nil, assign_to_name: nil, data_table_2d: nil, data_table_row: nil, data_table_ref1: nil, data_table_ref2: nil, dynamic: nil)
         case cached_value
         when nil, String, Numeric, true, false, Date, CellError
           nil
@@ -717,7 +719,9 @@ module Xlsxrb
         end
         @expression = expression
         @cached_value = cached_value
-        @type = Enums.from_xml(:formula_type, type)
+        @type = Enums.from_xml(:formula_type, type) || (:array if dynamic)
+        raise ArgumentError, "dynamic: is for an array formula, not for one of the type #{@type.inspect}" if dynamic && @type != :array
+
         @ref = ref
         @shared_index = shared_index
         @calculate_always = calculate_always
@@ -727,6 +731,7 @@ module Xlsxrb
         @data_table_row = data_table_row
         @data_table_ref1 = data_table_ref1
         @data_table_ref2 = data_table_ref2
+        @dynamic = dynamic
         freeze
       end
 
@@ -764,6 +769,15 @@ module Xlsxrb
       #: () -> bool
       def array?
         type == :array
+      end
+
+      # Returns whether the formula is an array formula that spills its results into as many cells as they need.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def dynamic?
+        @dynamic ? true : false
       end
 
       # Returns whether the formula is a data table.

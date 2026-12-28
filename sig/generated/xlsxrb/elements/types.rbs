@@ -477,9 +477,11 @@ module Xlsxrb
       # @param data_table_row [Boolean, nil] 1D data table row reference flag (`dtr`).
       # @param data_table_ref1 [String, nil] First data table input cell reference (`r1`).
       # @param data_table_ref2 [String, nil] Second data table input cell reference (`r2`).
-      # @raise [ArgumentError] if +cached_value+ is of another type.
-      # : (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?) -> void
-      def initialize: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?) -> void
+      # @param dynamic [Boolean, nil] Whether an array formula spills its results into as many cells as they need.
+      #   It makes the formula an array formula.
+      # @raise [ArgumentError] if +cached_value+ is of another type, or a formula of another type is dynamic.
+      # : (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?, ?dynamic: bool?) -> void
+      def initialize: (expression: String, ?cached_value: untyped, ?type: (Symbol | String)?, ?ref: String?, ?shared_index: Integer?, ?calculate_always: bool?, ?always_calculate_array: bool?, ?assign_to_name: bool?, ?data_table_2d: bool?, ?data_table_row: bool?, ?data_table_ref1: String?, ?data_table_ref2: String?, ?dynamic: bool?) -> void
 
       # Returns the formula expression string.
       #
@@ -508,6 +510,13 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def array?: () -> bool
+
+      # Returns whether the formula is an array formula that spills its results into as many cells as they need.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def dynamic?: () -> bool
 
       # Returns whether the formula is a data table.
       #
