@@ -35,6 +35,9 @@ module Xlsxrb
     # The first characters and the others that the name of a protected range does not have.
     NOT_A_RANGE_NAME: ::Regexp
 
+    # One area of a sheet, or a name, with the name of its sheet.
+    ONE_AREA: ::Regexp
+
     CHART_RANGES: untyped
 
     # The sizes of a font in points, and the ones of a title in the hundredths of a point it is stored in.
@@ -121,6 +124,10 @@ module Xlsxrb
 
     # : (untyped sparklines) -> void
     def self.check_sparklines: (untyped sparklines) -> void
+
+    # Whether +formula+ is one row or one column of cells, or a name, which may stand for one.
+    # : (String formula) -> bool
+    def self.data_line?: (String formula) -> bool
 
     # : (Hash[Symbol, untyped] header_footer) -> void
     def self.check_header_footer: (Hash[Symbol, untyped] header_footer) -> void

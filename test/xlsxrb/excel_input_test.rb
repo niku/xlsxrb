@@ -54,6 +54,21 @@ class ExcelInputTest < Test::Unit::TestCase
     ["S!$A$1:$B$2", "'A1'!B2", "foo", "0.25", '"A1"', "T[A1]", "LOG10(2)", "S!$A$1,S!$C$1"].each { |formula| assert_nil(Xlsxrb::ExcelInput.formula_problem(formula, :name), formula) }
   end
 
+  test "a sparkline draws the cells of one row or one column" do
+    lines = ["", "#REF!", "S!A1:E1", "=S!A1:E1", " S!A1 ", "S!$B$1:$B$9", "S!b2:a2", "S!2:2", "S!$A:$A", "S!A1:A1048576", "S!A1:XFD1", "S!B2:A2", "'My Sheet'!A1:B1", "'It''s'!A1", "S:T!A1:B1", "sales", "S!sales", "売上", "a.b", "XFE1", "S!A1"]
+    others = ["S!A1:B5", "S!A:B", "S!1:2", "S!A1:B", "S!A0:B0", "S!A1:A1048577", "S!XFE1:XFE2", "S!XFD1:XFE1", "S!A1:ZZZZ9", "S!A2:B2,S!A3:B3", "(S!A1)", "OFFSET(S!A2,0,0)", "[1]S!A1", "T[a]", '"x"', "S!#REF!", "{1,2}", "TRUE", "false",
+              "S!A1+S!B1", "S!A1:B1:C1", "My Sheet!A1:B1", "''!A1:B1", "5", "abc def"]
+    assert_equal([], lines.reject { |formula| Xlsxrb::ExcelInput.data_line?(formula) })
+    assert_equal([], others.select { |formula| Xlsxrb::ExcelInput.data_line?(formula) })
+
+    assert_refused('The sparkline on C1 has the formula "S!A1:B2", which is not the cells of one row or one column, such as "Sheet1!A1:E1"') do |s, _w|
+      s.sparkline_group(sparklines: [{ sqref: "C1", formula: "S!A1:B2" }, Xlsxrb::Elements::Sparkline.new(sqref: "C2:C3", formula: "S!A1:B1"), { sqref: "C2 C3", formula: "S!A1:B1" }])
+    end
+    warnings = capture_warnings { Xlsxrb::ExcelInput.check_sparklines([{ sqref: "zz", formula: "S!A1:B1" }, { sqref: "C2 C3", formula: "S!A1:B1" }]) }
+    assert_equal(['The sparkline on "zz" is not on a cell'], warnings.scan(/DEPRECATION\] (.*?)\. Excel does not open/).flatten)
+    assert_refused("A sparkline_group has no sparklines") { |s, _w| s.sparkline_group(sparklines: []) }
+  end
+
   test "number_format_problem finds what makes a number format not one" do
     {
       "yen 0" => 'has a "n" that is not in quotes', "0 kg" => 'has "g" next to digits and not in quotes', "0 days" => 'has "d" next to digits and not in quotes',
@@ -100,7 +115,7 @@ class ExcelInputTest < Test::Unit::TestCase
       s.data_validation("A1", type: :custom, formula1: "A1>1")
     end
     assert_refused('The formula "A1:B1" of a sparkline names a cell without its sheet', 'The formula "S!$A$" of a sparkline has a "$" without a reference') do |s, _w|
-      s.sparkline_group(sparklines: [{ location: "C1", formula: "A1:B1" }, { location_ref: "C2", data_ref: "S!$A$" }, { location: "C3", formula: "S!A1:B1" }])
+      s.sparkline_group(sparklines: [{ sqref: "C1", formula: "A1:B1" }, { sqref: "C2", formula: "S!$A$" }, { sqref: "C3", formula: "S!A1:B1" }])
     end
     assert_refused('The formula "$A$1:$B$2" of the defined name nm names a cell without its sheet') { |_s, w| w.defined_name("nm", "A1:B2") && w.defined_name("ok", "A1:B2", sheet: "S") }
   end
@@ -122,7 +137,7 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::ExcelInput.length_problem(:tooltip, ("表" * 255).b))
     assert_equal("has 256 characters, more than 255", Xlsxrb::ExcelInput.length_problem(:tooltip, ("表" * 256).encode(Encoding::UTF_16LE)))
     assert_refused('The formula "A1" of a sparkline names a cell without its sheet', 'The formula "B1" of a sparkline names a cell without its sheet') do |s, _w|
-      s.sparkline_group(sparklines: [Xlsxrb::Elements::Sparkline.new(formula: "A1", sqref: "C1"), { sqref: "C2", f: "B1" }])
+      s.sparkline_group(sparklines: [Xlsxrb::Elements::Sparkline.new(formula: "A1", sqref: "C1"), { sqref: "C2", formula: "B1" }])
     end
   end
 

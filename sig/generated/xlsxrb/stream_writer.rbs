@@ -660,9 +660,9 @@ module Xlsxrb
       # Adds sparklines to the sheet.
       #
       # @example
-      #   s.sparkline_group(sparklines: [{ data_ref: "Sheet1!A1:E1", location_ref: "F1" }], type: :line)
+      #   s.sparkline_group(sparklines: [{ formula: "Sheet1!A1:E1", sqref: "F1" }], type: :line)
       #
-      # @param sparklines [Array<Hash, String>] Array of { data_ref:, location_ref: } hashes. The
+      # @param sparklines [Array<Hash, String>] Array of { formula:, sqref: } hashes. The
       #   data range names its sheet, as in "Sheet1!A1:E1": Excel does not open a file without it. A String
       #   is the cell of a sparkline that is written without a data range, as in Xlsxrb.build.
       # @param type [Symbol, nil] :line (default), :column, or :stacked.

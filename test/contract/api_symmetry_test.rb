@@ -384,7 +384,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
       data_validation: ->(s) { s.data_validation("A1:A2", __unknown_option__: true) },
       ignored_error: ->(s) { s.ignored_error("A1", __unknown_option__: true) },
       protected_range: ->(s) { s.protected_range("R", "A1:B2", __unknown_option__: true) },
-      sparkline_group: ->(s) { s.sparkline_group(sparklines: [{ data_ref: "A1:B1", location_ref: "C1" }], __unknown_option__: true) },
+      sparkline_group: ->(s) { s.sparkline_group(sparklines: [{ formula: "A1:B1", sqref: "C1" }], __unknown_option__: true) },
       sort_state: ->(s) { s.sort_state("A1:B2", [], __unknown_option__: true) },
       chart: ->(s) { s.chart(:bar, __unknown_option__: true) },
       conditional_format: ->(s) { s.conditional_format("A1:A2", type: :cell_is, __unknown_option__: true) },

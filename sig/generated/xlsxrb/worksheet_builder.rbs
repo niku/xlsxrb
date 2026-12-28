@@ -369,7 +369,7 @@ module Xlsxrb
 
     # Adds a sparkline group to the sheet.
     #
-    # @param sparklines [Array<Hash>] List of { data_ref:, location_ref: } items. The data range names
+    # @param sparklines [Array<Hash>] List of { formula:, sqref: } items. The data range names
     #   its sheet, as in "Sheet1!A1:E1": Excel does not open a file without it.
     # @param type [Symbol, nil] :line (default), :column, or :stacked.
     # @param opts [Hash] Color and formatting options.

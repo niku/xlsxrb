@@ -47,6 +47,8 @@
 - `filter_column` and the conditions of `sort_state` warn for a keyword that is not written, such as `filters:` with `type: :filters`, for a value of another type, and for criteria with which Excel does not open a file, such as `val: 0` with `type: :top10`, a condition on more than one column, or `column_sort:` on a sheet with an auto-filter. `filter_column` on a sheet without an `auto_filter`, or for a column beside its range, warns, too. They will raise `ArgumentError` in version 0.4.0.
 - A column letter given to `filter_column` on a sheet whose `auto_filter` does not start in column A. It is counted from the first column of the range, so that `"B"` filters column D of `C1:F9`. In version 0.4.0 it will name the column of the sheet. Give the 0-based index of the column in the range.
 - `conditional_format` warns about values in `font:`, `dxf:`, `color_scale:`, `data_bar:`, and `icon_set:` that a file does not hold: a font size that is no number, a flag other than `true` and `false`, an unknown key in an entry of `cfvo:`, such as `value:` for `val:`, and a threshold without the `val:` that its type needs. It also warns about an entry of `cfvo:` without `type:`, since Excel does not open a file with one. They will raise `ArgumentError` in 0.4.0.
+- A sparkline of `sparkline_group` is given as `formula:` and `sqref:`, the names that `Elements::Sparkline` reads it under. `data_ref:`, `f:`, `data:`, `location_ref:`, and `location:` warn, and 0.4.0 rejects them. A keyword that is not written, such as `range:`, and a sparkline without a cell warn, too.
+- `sparkline_group` warns about sparklines with which Excel does not open the file: a data range that is not the cells of one row or one column, such as `"Sheet1!A1:B5"`, a cell that is no reference, and an empty `sparklines:`. They will raise `ArgumentError` in 0.4.0, except with `strict_excel_mode: false`.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -108,6 +110,7 @@
 - A `font:` that is `false` in a part of a chart means no font. It raised `TypeError`. A font size that is no number, and `display_units:` that are neither a name nor a Hash, raise `ArgumentError` with what they take. They raised an error from inside the library, or wrote a file that breaks the schema.
 - A stream writes the criteria that `filter_column` is given as a built workbook does: a `type:` given as a String, keys that are Strings, and a Hash of the attributes of an `Elements::FilterColumn` wrote a filter without criteria, and an unknown `type:` or a negative column raises `ArgumentError`.
 - `cfvo:` that is no Array of Hashes, `colors:` that is no Array, and a part of `dxf:` of the wrong kind raise `ArgumentError` where `conditional_format` is called. They raised `NoMethodError` or `TypeError` when the file was written, or were replaced by the defaults without a word.
+- A sparkline given with String keys, or in a stream with `data:`, is written with its data range. It was written without one.
 
 ## [0.3.6] - 2026-12-28
 

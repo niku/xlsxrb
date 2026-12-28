@@ -2379,9 +2379,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.row([5, 10, 20])
         s.sparkline_group(
           sparklines: [
-            { data_ref: "Sales!A1:C1", location_ref: "D1" },
-            { data_ref: "Sales!A2:C2", location_ref: "D2" },
-            { data_ref: "Sales!A3:C3", location_ref: "D3" }
+            { formula: "Sales!A1:C1", sqref: "D1" },
+            { formula: "Sales!A2:C2", sqref: "D2" },
+            { formula: "Sales!A3:C3", sqref: "D3" }
           ],
           type: :column,
           markers: true,
@@ -2416,8 +2416,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.row([4, 5, 6])
         s.sparkline_group(
           sparklines: [
-            { data_ref: "Data!A1:C1", location_ref: "D1" },
-            { data_ref: "Data!A2:C2", location_ref: "D2" }
+            { formula: "Data!A1:C1", sqref: "D1" },
+            { formula: "Data!A2:C2", sqref: "D2" }
           ],
           high: true,
           low: true
@@ -2441,7 +2441,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("Sheet1") do |s|
         s.row([1, 2, 3])
         s.sparkline_group(
-          sparklines: [{ data_ref: "Sheet1!A1:C1", location_ref: "D1" }]
+          sparklines: [{ formula: "Sheet1!A1:C1", sqref: "D1" }]
         )
       end
     end
@@ -2465,9 +2465,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.row([1, 2, 3])
         s.row([4, -2, 3])
         s.row([10, 20, 30])
-        s.sparkline_group(sparklines: [{ location_ref: "D1", data_ref: "Metrics!A1:C1" }], type: :line)
-        s.sparkline_group(sparklines: [{ location_ref: "D2", data_ref: "Metrics!A2:C2" }], type: :stacked, high: true, low: true)
-        s.sparkline_group(sparklines: [{ location_ref: "D3", data_ref: "Metrics!A3:C3" }], type: :column, markers: true)
+        s.sparkline_group(sparklines: [{ sqref: "D1", formula: "Metrics!A1:C1" }], type: :line)
+        s.sparkline_group(sparklines: [{ sqref: "D2", formula: "Metrics!A2:C2" }], type: :stacked, high: true, low: true)
+        s.sparkline_group(sparklines: [{ sqref: "D3", formula: "Metrics!A3:C3" }], type: :column, markers: true)
       end
     end
 
@@ -2498,7 +2498,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(tmp.path) do |w|
       w.sheet("StreamMetrics") do |s|
         s.row([5, 10, -5, 20])
-        s.sparkline_group(sparklines: [{ location_ref: "E1", data_ref: "StreamMetrics!A1:D1" }], type: :stacked)
+        s.sparkline_group(sparklines: [{ sqref: "E1", formula: "StreamMetrics!A1:D1" }], type: :stacked)
       end
     end
 
@@ -2516,7 +2516,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("Metrics") do |s|
         s.row([5, 10, -5, 20])
-        s.sparkline_group(sparklines: ["E1", { location_ref: "E2", data_ref: "Metrics!A2:D2" }], type: :line)
+        s.sparkline_group(sparklines: ["E1", { sqref: "E2", formula: "Metrics!A2:D2" }], type: :line)
       end
     end
     built = Tempfile.new(["facade_sparkline_entries_build", ".xlsx"])

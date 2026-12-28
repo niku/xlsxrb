@@ -2021,8 +2021,8 @@ class DslHelpersTest < Test::Unit::TestCase
 
     sparkline = Xlsxrb::Elements::Sparkline
     entries = [{ sqref: "$a$1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "b2", formula: "f"), sparkline.new(formula: "f"), "$c$3", :d4, "zz", { location_ref: "e5" }, { location_ref: "zz" }]
-    assert_equal([{ sqref: "A1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "B2", formula: "f"), sparkline.new(formula: "f"), "C3", "D4", "zz", { location_ref: "E5" }, { location_ref: "zz" }],
-                 helpers.sparkline_entries(entries))
+    assert_equal([{ sqref: "A1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "B2", formula: "f"), sparkline.new(formula: "f"), { sqref: "C3" }, { sqref: "D4" }, { sqref: "zz" }, { sqref: "E5" }, { sqref: "zz" }],
+                 without_warnings { helpers.sparkline_entries(entries) })
     assert_equal("$a$1", entries.first[:sqref])
     assert_nil(helpers.sparkline_entries(nil))
     ["A1", { sqref: "zz" }, [5], [{ sqref: "A1" }, nil]].each do |value|
@@ -2064,10 +2064,32 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([], warned.call { helpers.warn_no_ignored_error("A1", { formula: false, eval_error: true }) })
 
     sparkline = Xlsxrb::Elements::Sparkline
-    without = [{ sqref: "A1" }, { location_ref: "A2", formula: "" }, { location: "A3" }, sparkline.new(sqref: "A4"), "A5"]
-    assert_equal((1..5).map { |row| "The sparkline on A#{row} has no data range; give it as formula:#{ending}" }, warned.call { helpers.warn_sparklines_without_data(without) })
-    with = %i[formula data_ref f data].map { |key| { sqref: "A1", key => "S!A1:B1" } }
-    assert_equal([], warned.call { [nil, [], [*with, sparkline.new(sqref: "A1", formula: "S!A1:B1")]].each { |entries| helpers.warn_sparklines_without_data(entries) } })
+    without = [{ sqref: "A1" }, { sqref: "A2", formula: "" }, { sqref: "A3", formula: nil }, sparkline.new(sqref: "A4")]
+    assert_equal((1..4).map { |row| "The sparkline on A#{row} has no data range; give it as formula:#{ending}" }, warned.call { helpers.warn_sparklines_without_data(without) })
+    no_cell = [{ formula: "S!A1:B1" }, { sqref: "", formula: "S!A1:B1" }, sparkline.new(formula: "S!A1:B1")]
+    assert_equal(["The sparkline of \"S!A1:B1\" has no cell; give it as sqref:#{ending}"] * 3, warned.call { helpers.warn_sparklines_without_data(no_cell) })
+    assert_equal([], warned.call { [nil, [], [{ sqref: "A1", formula: "S!A1:B1" }, sparkline.new(sqref: "A1", formula: "S!A1:B1")]].each { |entries| helpers.warn_sparklines_without_data(entries) } })
+  end
+
+  test "a sparkline has two names of parts, and warns for the others" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    parts = lambda do |entry|
+      held = nil
+      warnings = capture_warnings { held = Xlsxrb::DslHelpers.sparkline_entries([entry]).first }
+      [held, *warnings.scan(/DEPRECATION\] (.*)/).flatten]
+    end
+    whole = { sqref: "C1", formula: "S!A1:B1" }
+    assert_equal([whole], parts.call(whole))
+    assert_equal([whole], parts.call({ "sqref" => :c1, "formula" => :"=S!A1:B1" }))
+    %i[data_ref f data].each { |key| assert_equal([whole, "keyword #{key.inspect} for a sparkline is deprecated; use :formula. It will be rejected in version 0.4.0."], parts.call({ sqref: "C1", key => "S!A1:B1" })) }
+    %i[location_ref location].each { |key| assert_equal([whole, "keyword #{key.inspect} for a sparkline is deprecated; use :sqref. It will be rejected in version 0.4.0."], parts.call({ formula: "S!A1:B1", key => "c1" })) }
+    assert_equal([whole], [parts.call({ **whole, data_ref: "S!Z1", location_ref: "Z1" }).first])
+    { cell: ":sqref", ref: ":sqref", range: ":formula", source: ":formula", values: ":formula" }.each do |key, name|
+      assert_equal([whole, "keyword #{key.inspect} for a sparkline is not written to the file; use #{name}. It will be rejected in version 0.4.0."], parts.call({ **whole, key => 1 }))
+    end
+    assert_equal([whole, "keyword :zz for a sparkline is not written to the file. It will be rejected in version 0.4.0."], parts.call({ **whole, zz: 1 }))
+    assert_equal([{ sqref: "C1", formula: "5" }, 'a sparkline formula: takes the range of the data, such as "Sheet1!A1:E1", got 5. It will raise ArgumentError in version 0.4.0.'], parts.call({ sqref: "C1", formula: 5 }))
+    assert_equal([{}], parts.call({ sqref: nil, formula: nil }))
   end
 
   test "a font without a text after it warns" do

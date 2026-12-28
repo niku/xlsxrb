@@ -30,7 +30,9 @@ module Xlsxrb
     FILTER_NEEDS = { dynamic: :dynamic_type, top10: :val, icon_filter: :icon_set }.freeze
     # The first characters and the others that the name of a protected range does not have.
     NOT_A_RANGE_NAME = /\A[0-9.?]|[\x00-\x7F&&[^A-Za-z0-9_.\\? ]]/
-    private_constant :LIMITS, :SHORT_FORMULA, :MAX_TAB_RATIO, :MAX_BREAKS, :MAX_PAGES, :MAX_ITEM, :MAX_SORT_CONDITIONS, :TOP_ITEMS, :DATE_PARTS,
+    # One area of a sheet, or a name, with the name of its sheet.
+    ONE_AREA = /\A(?:(?:'(?:[^']|'')++'|[^\s'!"()\[\]{},;+*]++)!)?(?<area>[$]?[A-Za-z]{1,3}[$]?\d++:[$]?[A-Za-z]{1,3}[$]?\d++|[$]?\d++:[$]?\d++|[$]?[A-Za-z]{1,3}:[$]?[A-Za-z]{1,3}|[$]?[A-Za-z]{1,3}[$]\d++|[\p{L}_\\$][\p{L}\p{N}_.\\?]*+)\z/
+    private_constant :ONE_AREA, :LIMITS, :SHORT_FORMULA, :MAX_TAB_RATIO, :MAX_BREAKS, :MAX_PAGES, :MAX_ITEM, :MAX_SORT_CONDITIONS, :TOP_ITEMS, :DATE_PARTS,
                      :FILTER_NEEDS, :NOT_A_RANGE_NAME
 
     # The numbers of each kind of chart part with which Excel opens a file, under the names that
@@ -151,13 +153,27 @@ module Xlsxrb
 
       #: (untyped sparklines) -> void
       def check_sparklines(sparklines)
+        refuse("A sparkline_group", "has no sparklines") if [*sparklines].empty?
         Array(sparklines).each do |sparkline|
-          formula = case sparkline
-                    when Hash then sparkline[:formula] || sparkline[:data_ref] || sparkline[:f]
-                    when Elements::Sparkline then sparkline.formula
-                    end
+          cell, formula = sparkline.to_h.values_at(:sqref, :formula)
+          refuse("The sparkline on #{cell.inspect}", "is not on a cell") unless cell.nil? || cell.split.all? { |ref| DslHelpers.canonical_range(ref) }
           check_formulas("a sparkline", formula, :name)
+          refuse("The sparkline on #{cell}", "has the formula #{formula.inspect}, which is not the cells of one row or one column, such as \"Sheet1!A1:E1\"") unless data_line?(formula.to_s) || formula_problem(formula, :name)
         end
+      end
+
+      # Whether +formula+ is one row or one column of cells, or a name, which may stand for one.
+      #: (String formula) -> bool
+      def data_line?(formula)
+        area = formula.strip.delete_prefix("=")[ONE_AREA, :area]
+        first, last = (area || formula).upcase.delete("$").split(":", 2)
+        return formula.empty? || formula == "#REF!" if area.nil?
+        # A name, or a cell without its sheet, about which a formula warns.
+        return !%w[TRUE FALSE].include?(first) if last.nil?
+
+        rows, columns = [first, last].map { |ref| [ref[/\d+\z/].to_i, ref[/\A[A-Z]+/].to_s] }.transpose
+        inside = rows.max <= MAX_ROW && columns.all? { |column| column.empty? || Elements::Cell._column_index(column) < MAX_COLUMN }
+        inside && ((rows == [rows.min] * 2 && rows.min.positive?) || (columns.uniq.one? && columns != ["", ""]))
       end
 
       #: (Hash[Symbol, untyped] header_footer) -> void

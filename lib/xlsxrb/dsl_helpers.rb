@@ -675,9 +675,15 @@ module Xlsxrb
       end
     end
 
-    # Returns the +sparklines:+ of a sparkline group with the cell of each as a file holds it. An
-    # entry that is a String or a Symbol is the cell itself. Such an entry and a +location_ref:+
-    # that is not a reference are returned as they are.
+    # The names of the parts of a sparkline that 0.4.0 rejects, and the ones that replace them.
+    SPARKLINE_KEYWORDS = { data_ref: :formula, f: :formula, data: :formula, location_ref: :sqref, location: :sqref }.freeze
+    # The parts of a sparkline, and what is close to them.
+    SPARKLINE_PARTS = { sqref: %i[cell ref], formula: %i[range source values] }.freeze
+    private_constant :SPARKLINE_KEYWORDS, :SPARKLINE_PARTS
+
+    # Returns the +sparklines:+ of a sparkline group with the parts of each under the names of
+    # {Elements::Sparkline} and the cell as a file holds it. An entry that is a String or a Symbol is
+    # the cell itself. Such an entry, and a cell given under a name that 0.4.0 rejects, can be no reference.
     #
     # @raise [ArgumentError] If the +sqref:+ of a sparkline is not a reference.
     # @api private
@@ -688,14 +694,32 @@ module Xlsxrb
       kinds = [Hash, String, Symbol, Elements::Sparkline]
       reject_value("sparkline_group sparklines", "an Array of Hashes of formula: and sqref:", sparklines) unless sparklines.is_a?(Array) && sparklines.all? { |entry| kinds.any? { |kind| entry.is_a?(kind) } }
 
-      entries = sparklines.map do |entry|
+      sparklines.map do |entry|
         case entry
-        when String, Symbol then canonical_range(entry) || entry
-        when Hash then entry[:location_ref] ? entry.merge(location_ref: canonical_range(entry[:location_ref]) || entry[:location_ref]) : entry
-        else entry
+        when String, Symbol then { sqref: canonical_range(entry) || entry.to_s }
+        when Hash then sparkline_parts(symbol_keys(entry))
+        else with_references([entry], :sqref) { |sqref| sqref!(sqref, context: "sparkline_group") }.first
         end
       end
-      with_references(entries, :sqref) { |sqref| sqref!(sqref, context: "sparkline_group") }
+    end
+
+    # Returns the cell and the data range of a sparkline, and warns for the other keywords.
+    #
+    # @raise [ArgumentError] If +sqref:+ is not a reference.
+    # @api private
+    #: (Hash[Symbol, untyped] entry) -> Hash[Symbol, untyped]
+    def self.sparkline_parts(entry)
+      (entry.keys - SPARKLINE_PARTS.keys).each do |key|
+        if (name = SPARKLINE_KEYWORDS[key])
+          warn_deprecated_keyword(key, name, "a sparkline")
+        else
+          warn_unwritten_keyword(key, SPARKLINE_PARTS.keys.find { |part| SPARKLINE_PARTS.fetch(part).include?(key) }&.inspect, "a sparkline")
+        end
+      end
+      formula, cell = %i[formula sqref].map { |part| [part, *SPARKLINE_KEYWORDS.keys.select { |key| SPARKLINE_KEYWORDS[key] == part }].filter_map { |key| entry[key] }.first }
+      warn_value("a sparkline formula", "the range of the data, such as \"Sheet1!A1:E1\"", formula) unless [NilClass, String, Symbol].any? { |kind| formula.is_a?(kind) }
+      cell = entry[:sqref] ? sqref!(cell, context: "sparkline_group") : canonical_range(cell) || cell&.to_s
+      { sqref: cell, formula: (formula_string(formula) unless formula.nil?) }.compact
     end
 
     # Returns the active cell and the selected ranges that selection is given. Without +sqref+,
@@ -2405,19 +2429,17 @@ module Xlsxrb
       given.reject { |key, value| value.eql?(0) && %i[horizontal_dpi vertical_dpi].include?(key) }
     end
 
-    # Warns about a sparkline without the range of its data, which draws nothing.
+    # Warns about a sparkline without the range of its data, which draws nothing, or without a cell.
     #
     # @param sparklines [Object] What {sparkline_entries} returns.
     # @api private
     #: (untyped sparklines) -> void
     def self.warn_sparklines_without_data(sparklines)
       Array(sparklines).each do |entry|
-        cell, data = case entry
-                     when Hash then [entry[:sqref] || entry[:location_ref] || entry[:location], entry[:formula] || entry[:data_ref] || entry[:f] || entry[:data]]
-                     when Elements::Sparkline then [entry.sqref, entry.formula]
-                     else [entry, nil]
-                     end
-        warn_unwritten_value("The sparkline on #{cell} has no data range; give it as formula:") if data.to_s.empty?
+        cell, data = entry.to_h.values_at(:sqref, :formula)
+        if cell.to_s.empty? then warn_unwritten_value("The sparkline of #{data.inspect} has no cell; give it as sqref:")
+        elsif data.to_s.empty? then warn_unwritten_value("The sparkline on #{cell} has no data range; give it as formula:")
+        end
       end
     end
 

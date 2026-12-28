@@ -17,7 +17,7 @@ Xlsxrb.write(output_path) do |wb|
       markers: true,
       color_series: "FF000000",
       color_markers: :red,
-      sparklines: [{ location_ref: "E1", data_ref: "Sparkline!A1:D1" }]
+      sparklines: [{ sqref: "E1", formula: "Sparkline!A1:D1" }]
     )
   end
 end

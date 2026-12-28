@@ -1013,9 +1013,9 @@ module Xlsxrb
       # Adds sparklines to the sheet.
       #
       # @example
-      #   s.sparkline_group(sparklines: [{ data_ref: "Sheet1!A1:E1", location_ref: "F1" }], type: :line)
+      #   s.sparkline_group(sparklines: [{ formula: "Sheet1!A1:E1", sqref: "F1" }], type: :line)
       #
-      # @param sparklines [Array<Hash, String>] Array of { data_ref:, location_ref: } hashes. The
+      # @param sparklines [Array<Hash, String>] Array of { formula:, sqref: } hashes. The
       #   data range names its sheet, as in "Sheet1!A1:E1": Excel does not open a file without it. A String
       #   is the cell of a sparkline that is written without a data range, as in Xlsxrb.build.
       # @param type [Symbol, nil] :line (default), :column, or :stacked.
@@ -2938,9 +2938,6 @@ module Xlsxrb
       sparklines = DslHelpers.sparkline_entries(sparklines)
       DslHelpers.warn_sparklines_without_data(sparklines)
       ExcelInput.check_sparklines(sparklines) if @strict_excel_mode
-      # An entry that is neither a Hash nor an Elements::Sparkline names the cell of the sparkline,
-      # as it does in the sparkline groups of Elements::Worksheet.
-      sparklines = sparklines.map { |s| s.is_a?(Hash) || s.is_a?(Elements::Sparkline) ? s : { sqref: s.to_s } } if sparklines.is_a?(Array)
       group = { sparklines: sparklines }
       group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type, name: :type) unless type.nil?
       group.merge!(validated)

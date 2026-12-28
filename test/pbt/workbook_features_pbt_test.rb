@@ -112,7 +112,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
     def add_sparkline_group(type:, markers:, high:, low:)
       existing_count = @sheets[@active_sheet_idx][:sparkline_groups].size
       @sheets[@active_sheet_idx][:sparkline_groups] << {
-        sparklines: [{ data_ref: "Data!C2:C3", location_ref: "H#{1 + existing_count}" }],
+        sparklines: [{ formula: "Data!C2:C3", sqref: "H#{1 + existing_count}" }],
         type: type,
         markers: markers,
         high: high,
@@ -247,7 +247,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
 
       exp_sgs = spec[:sparkline_groups].map do |sg|
         [sg[:type], sg[:markers] ? true : false, sg[:high] ? true : false, sg[:low] ? true : false,
-         sg[:sparklines].map { |sp| [sp[:location_ref], sp[:data_ref]] }]
+         sg[:sparklines].map { |sp| [sp[:sqref], sp[:formula]] }]
       end
       m_sgs = m_ws.sparkline_groups.map do |sg|
         [sg.type || :line, sg.markers?, sg.high?, sg.low?, sg.sparklines.map { |sp| [sp.sqref, sp.formula] }]
@@ -394,7 +394,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
           c.next_state do |s, args|
             existing_count = s.sheets[s.active_sheet_idx][:sparkline_groups].size
             new_sg = {
-              sparklines: [{ data_ref: "Data!C2:C3", location_ref: "H#{1 + existing_count}" }],
+              sparklines: [{ formula: "Data!C2:C3", sqref: "H#{1 + existing_count}" }],
               type: args[:type],
               markers: args[:markers],
               high: args[:high],

@@ -14,7 +14,7 @@ Xlsxrb.write(output_path) do |wb|
     s.row([5, 12, 8, 15, nil])
     s.sparkline_group(
       type: :column,
-      sparklines: [{ location_ref: "E1", data_ref: "Sparkline!A1:D1" }]
+      sparklines: [{ sqref: "E1", formula: "Sparkline!A1:D1" }]
     )
   end
 end
