@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.3.6] - 2026-12-28
 
 ### Added
 - `selections` of a sheet, in `Xlsxrb.build`, a stream, `Xlsxrb.load`, and `Xlsxrb.read`: the selection of each pane as an Array of `Elements::Selection`, which is empty when the sheet has none. `Elements::Worksheet.new` and `with` take `selections:`.
