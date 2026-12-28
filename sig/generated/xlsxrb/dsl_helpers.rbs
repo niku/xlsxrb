@@ -3051,6 +3051,15 @@ module Xlsxrb
     # : (untyped spec) -> Hash[Symbol, untyped]
     def self.selection_attributes: (untyped spec) -> Hash[Symbol, untyped]
 
+    # Returns +hash+ with a Symbol for each key that is a String. Another key is no name of a
+    # keyword; it stays, for the check of the keywords to name it.
+    #
+    # @param hash [Hash] Raw keyword options.
+    # @return [Hash]
+    # @api private
+    # : (Hash[untyped, untyped] hash) -> Hash[untyped, untyped]
+    def self.symbol_keys: (Hash[untyped, untyped] hash) -> Hash[untyped, untyped]
+
     # Symbolizes keys and validates that every key in +opts+ belongs to +allowed+.
     #
     # @param opts [Hash] Raw keyword options.
@@ -3141,6 +3150,16 @@ module Xlsxrb
     # @raise [ArgumentError] If +:field+ is missing, an unknown key or invalid subtotal is given, or field resolution fails.
     # : (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
     def self.resolve_pivot_data_field: (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
+
+    # Checks that +row_fields:+ or +data_fields:+ of a pivot table is a list.
+    #
+    # @param key [Symbol] The keyword, for the message.
+    # @param fields [Object] What was given for it.
+    # @return [void]
+    # @raise [ArgumentError] If it is not.
+    # @api private
+    # : (Symbol key, untyped fields) -> void
+    def self.check_pivot_field_list!: (Symbol key, untyped fields) -> void
 
     # Returns the data fields of a pivot table with the keywords that 0.4.0 renames under the names in
     # use, and warns for each one given under the name that 0.4.0 rejects. The DSL takes its data

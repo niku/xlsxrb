@@ -1132,7 +1132,7 @@ module Xlsxrb
     # @api private
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.hash_password_option(opts)
-      normalized = opts.transform_keys(&:to_sym)
+      normalized = symbol_keys(opts)
       password = normalized.delete(:password)
       %i[legacy_password_hash legacy_revisions_password_hash].each { |key| validate_legacy_password_hash!(key, normalized[key]) }
       return normalized if password.nil?
@@ -1255,7 +1255,7 @@ module Xlsxrb
     def self.rename_table_columns(columns, context = "table column")
       case columns
       when Array then columns.map { |column| rename_table_columns(column, context) }
-      when Hash then rename_keywords(columns.transform_keys(&:to_sym), TABLE_COLUMN_KEYWORDS, context)
+      when Hash then rename_keywords(symbol_keys(columns), TABLE_COLUMN_KEYWORDS, context)
       else columns
       end
     end
@@ -4945,7 +4945,7 @@ module Xlsxrb
     # @api private
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.sort_state_keywords(opts)
-      opts = rename_keywords(opts.transform_keys(&:to_sym), SORT_STATE_KEYWORDS, "sort_state")
+      opts = rename_keywords(symbol_keys(opts), SORT_STATE_KEYWORDS, "sort_state")
       validate_allowed_keywords(opts, allowed: SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState")
     end
 
@@ -4967,7 +4967,7 @@ module Xlsxrb
     # @api private
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.sparkline_group_keywords(opts)
-      opts = rename_keywords(opts.transform_keys(&:to_sym), SPARKLINE_GROUP_KEYWORDS, "sparkline_group")
+      opts = rename_keywords(symbol_keys(opts), SPARKLINE_GROUP_KEYWORDS, "sparkline_group")
       validate_allowed_keywords(opts, allowed: SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup")
     end
     DEFAULT_FONT_KEYS = %i[name size sz family charset scheme color bold italic strike underline].freeze
@@ -5586,7 +5586,7 @@ module Xlsxrb
     #   that +klass+ declares for it in ATTRIBUTE_TYPES.
     #: (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.validate_strict_keywords(klass, opts)
-      Elements::AttributeTypes.check!(klass, Elements::StrictKeywords.normalize(klass, opts.transform_keys(&:to_sym)))
+      Elements::AttributeTypes.check!(klass, Elements::StrictKeywords.normalize(klass, symbol_keys(opts)))
     end
 
     # Returns the keywords that the DSL was given for a value object whose attributes are renamed in
@@ -5604,7 +5604,7 @@ module Xlsxrb
     def self.validate_renamed_keywords(klass, spec, context)
       return validate_strict_keywords(klass, spec.to_h) unless spec.is_a?(Hash)
 
-      validate_strict_keywords(klass, rename_keywords(spec.transform_keys(&:to_sym), { renames: klass.const_get(:RENAMED_ATTRIBUTES) }, context))
+      validate_strict_keywords(klass, rename_keywords(symbol_keys(spec), { renames: klass.const_get(:RENAMED_ATTRIBUTES) }, context))
     end
 
     # Returns the attributes in +spec+, a Hash or a value object given to a writer such as
@@ -5697,6 +5697,17 @@ module Xlsxrb
       attributes
     end
 
+    # Returns +hash+ with a Symbol for each key that is a String. Another key is no name of a
+    # keyword; it stays, for the check of the keywords to name it.
+    #
+    # @param hash [Hash] Raw keyword options.
+    # @return [Hash]
+    # @api private
+    #: (Hash[untyped, untyped] hash) -> Hash[untyped, untyped]
+    def self.symbol_keys(hash)
+      hash.transform_keys { |key| key.is_a?(String) ? key.to_sym : key }
+    end
+
     # Symbolizes keys and validates that every key in +opts+ belongs to +allowed+.
     #
     # @param opts [Hash] Raw keyword options.
@@ -5711,7 +5722,7 @@ module Xlsxrb
     # @raise [ArgumentError] If any unknown keyword is provided.
     #: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
     def self.validate_allowed_keywords(opts, allowed:, context:, aliases: {}, changes: nil, renamed: changes)
-      opts = opts.transform_keys(&:to_sym)
+      opts = symbol_keys(opts)
       opts = rename_keywords(opts, changes, context) if changes
       opts.each_key do |key|
         next if allowed.include?(key)
@@ -5857,6 +5868,20 @@ module Xlsxrb
       { name: "#{function} of #{field_names ? field_names.at(index) : "Field#{index + 1}"}", **data_field.compact, field: index, subtotal: subtotal }
     end
 
+    # Checks that +row_fields:+ or +data_fields:+ of a pivot table is a list.
+    #
+    # @param key [Symbol] The keyword, for the message.
+    # @param fields [Object] What was given for it.
+    # @return [void]
+    # @raise [ArgumentError] If it is not.
+    # @api private
+    #: (Symbol key, untyped fields) -> void
+    def self.check_pivot_field_list!(key, fields)
+      return if fields.is_a?(Enumerable) && !fields.is_a?(Hash)
+
+      raise ArgumentError, "pivot_table #{key}: takes an Array of fields, got #{fields.inspect}"
+    end
+
     # Returns the data fields of a pivot table with the keywords that 0.4.0 renames under the names in
     # use, and warns for each one given under the name that 0.4.0 rejects. The DSL takes its data
     # fields through this; the writer resolves the fields a workbook holds without it.
@@ -5866,7 +5891,7 @@ module Xlsxrb
     def self.rename_pivot_data_fields(data_fields)
       data_fields.map do |field|
         case field
-        when Hash then rename_keywords(field.transform_keys(&:to_sym), PIVOT_DATA_FIELD_KEYWORDS, "pivot_table data_fields")
+        when Hash then rename_keywords(symbol_keys(field), PIVOT_DATA_FIELD_KEYWORDS, "pivot_table data_fields")
         else field
         end
       end
@@ -5993,6 +6018,8 @@ module Xlsxrb
     def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
       opts = validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table", changes: PIVOT_TABLE_KEYWORDS)
       warn_deprecated_keyword(:ref, :destination, "pivot_table") if ref
+      check_pivot_field_list!(:row_fields, row_fields)
+      check_pivot_field_list!(:data_fields, data_fields)
       check_pivot_table_shapes!({ **opts, items: items })
       opts[:pivot_table_style] = normalize_pivot_table_style(opts.fetch(:pivot_table_style)) if opts.key?(:pivot_table_style)
       source_ref = pivot_source_ref!(source_ref)

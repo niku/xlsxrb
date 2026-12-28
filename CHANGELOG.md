@@ -12,6 +12,7 @@
 - A pivot table without `field_names:` has a field for each column of its source. It had one for each field it used, so that `pivot_table("A1:C4", row_fields: [0], data_fields: [{ field: 2 }])` wrote two fields and used the third, and Excel did not open the file.
 - `bubble_3d:` of a bubble chart is written in each of its series. It was written next to the series, where the schema has it too, and Excel did not open the file, whether it was `true` or `false`. Other charts no longer write it. A chart that Excel saved with 3D bubbles keeps them when it is loaded; `bubble_3d` is the setting of its first series.
 - A pivot table whose `items:` mix numbers with texts or booleans, or are booleans, opens in Excel. The file did not say that such a field has more than one type (`containsMixedTypes`), or said that a field of booleans has no texts, and Excel did not open it.
+- `row_fields:` or `data_fields:` of `pivot_table` that is not a list, such as `row_fields: "Region"`, and a key that is neither a Symbol nor a String in the options of `pivot_table`, `page_setup=`, `sheet_view=`, and the other setters that take a Hash raise `ArgumentError` with the keyword. They raised `NoMethodError` from inside the library.
 
 ## [0.3.6] - 2026-12-28
 

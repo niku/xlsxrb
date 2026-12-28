@@ -2040,6 +2040,18 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_true(Ractor.shareable?(helpers::DEFAULT_FONT_KEYWORDS))
   end
 
+  test "symbol_keys gives a Symbol for a String and keeps what is no name" do
+    given = { "color" => 1, size: 2, 0 => 3, nil => 4 }.freeze
+    assert_equal({ color: 1, size: 2, 0 => 3, nil => 4 }, Xlsxrb::DslHelpers.symbol_keys(given))
+    assert_equal({ color: 1 }, Xlsxrb::DslHelpers.symbol_keys({ Class.new(String).new("color") => 1 }))
+  end
+
+  test "a key that is no name of a keyword is rejected as an unknown one" do
+    assert_raise(ArgumentError.new("unknown keyword: 0 for font")) { Xlsxrb::DslHelpers.validate_allowed_keywords({ 0 => 1 }, allowed: %i[color], context: "font") }
+    assert_raise(ArgumentError.new("unknown keyword: 0 for Xlsxrb::Elements::SheetView")) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sheet_view = { 0 => 1 } } } }
+    assert_raise(ArgumentError.new("unknown keyword: 0 for pivot_table data_fields")) { Xlsxrb::DslHelpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [{ field: 1, 0 => 1 }]) }
+  end
+
   test "validate_allowed_keywords symbolizes keys and explains the ones it rejects" do
     check = ->(opts, **rest) { Xlsxrb::DslHelpers.validate_allowed_keywords(opts, allowed: %i[color size], context: "font", **rest) }
     given = { "color" => 1, size: 2 }
@@ -6813,6 +6825,23 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     }.each do |options, message|
       assert_raise(ArgumentError.new("pivot_table #{message}")) { check.call(options) }
       assert_raise(ArgumentError.new("pivot_table #{message}")) { helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], **options) }
+    end
+  end
+
+  test "check_pivot_field_list! takes a list of fields only" do
+    [[], [0], 0..1, Class.new(Array).new(["a"])].each { |fields| assert_nil(helpers.check_pivot_field_list!(:row_fields, fields)) }
+    ["a", 0, nil, { field: "c" }, Class.new(Hash)[field: "c"]].each do |fields|
+      assert_raise(ArgumentError.new("pivot_table row_fields: takes an Array of fields, got #{fields.inspect}")) { helpers.check_pivot_field_list!(:row_fields, fields) }
+    end
+  end
+
+  test "a pivot table names the keyword whose fields are not a list" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    { row_fields: "a", data_fields: "c" }.each do |key, fields|
+      assert_raise(ArgumentError.new("pivot_table #{key}: takes an Array of fields, got #{fields.inspect}")) do
+        helpers.normalize_pivot_table_options("A1:C4", row_fields: [0], data_fields: [1], field_names: %w[a b c], key => fields)
+      end
     end
   end
 
