@@ -1517,6 +1517,7 @@ module Xlsxrb
             trbd = attributes["totalsRowBorderDxfId"]
             @table[:totals_row_border_dxf_id] = trbd.to_i if trbd
             @table[:header_row_cell_style] = attributes["headerRowCellStyle"] if attributes["headerRowCellStyle"]
+            @table[:data_cell_style] = attributes["dataCellStyle"] if attributes["dataCellStyle"]
             @table[:totals_row_cell_style] = attributes["totalsRowCellStyle"] if attributes["totalsRowCellStyle"]
             cid = attributes["connectionId"]
             @table[:connection_id] = cid.to_i if cid

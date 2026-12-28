@@ -2537,9 +2537,15 @@ module Xlsxrb
 
         t_parser = Ooxml::XmlParser.sax2_parser(tbl_xml)
         t_listener = Ooxml::Reader::TableListener.new
-        t_parser.listen(t_listener)
+        filter_listener = Ooxml::Reader::AutoFilterListener.new
+        sort_listener = Ooxml::Reader::SortStateListener.new
+        [t_listener, filter_listener, sort_listener].each { |listener| t_parser.listen(listener) }
         t_parser.parse
-        t_listener.table
+        table = t_listener.table or next
+        {
+          **table.transform_keys { |key| key.name.sub(/_dxf_id\z/, "_differential_format_id").to_sym },
+          filter_columns: filter_listener.filter_columns, sort_state: sort_listener.sort_state
+        }
       end
     end
 

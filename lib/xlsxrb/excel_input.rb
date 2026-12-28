@@ -13,7 +13,7 @@ module Xlsxrb
     LIMITS = {
       formula: 8192, header_footer: 255, tooltip: 255,
       prompt: 255, prompt_title: 255, error: 255, error_title: 255, font_name: 31, comment: 32_767,
-      code_name: 31, protected_range: 255, table_column: 255, name_comment: 255, table_label: 32_767
+      code_name: 31, protected_range: 255, table_column: 255, name_comment: 255, table_comment: 255, table_label: 32_767
     }.freeze
     # Up to this many bytes a formula is within its length also with the prefixes of its functions.
     SHORT_FORMULA = 250
@@ -199,6 +199,7 @@ module Xlsxrb
       def format_indexes(rules:, tables:, filters:, sort_state:)
         given = rules.map(&:to_h).map { |rule| ["The conditional format on #{rule[:sqref]} has differential_format_id:", rule[:dxf_id]] } #: Array[[String, untyped]]
         tables.map(&:to_h).each do |table|
+          DslHelpers::TABLE_FORMAT_KEYS.each { |key| given << ["The table on #{table[:ref]} has #{key}:", table[key]] }
           table[:columns].grep_v(String).map(&:to_h).each do |column|
             what = "The column #{shown(column[:name].to_s)} of the table on #{table[:ref]} has"
             given.push(["#{what} data_differential_format_id:", column[:data_dxf_id]], ["#{what} totals_row_differential_format_id:", column[:totals_row_dxf_id]])
@@ -429,7 +430,18 @@ module Xlsxrb
         end
         refuse("The table on #{table[:ref]}", "has no row for data") if bounds[2] - bounds[0] < header_rows(table) + table[:totals_row_count].to_i
         check_filter(table, auto_filter)
+        check_length("The comment of the table on #{table[:ref]}", :table_comment, table[:comment])
+        table[:filter_columns].to_h.each { |index, filter| check_filter_column(index, filter.is_a?(Elements::FilterColumn) ? filter.to_spec : filter) }
+        check_table_sort(table)
         table[:columns].each { |column| check_table_column("The column #{shown((column.is_a?(Hash) ? column[:name] : column).to_s)} of the table on #{table[:ref]}", column) }
+      end
+
+      #: (Hash[Symbol, untyped] table) -> void
+      def check_table_sort(table)
+        state = table[:sort_state].to_h
+        return refuse("The table on #{table[:ref]}", "has a sort_state with column_sort:, and a table sorts its rows") if state[:column_sort]
+
+        check_sort_state(state, nil) if (state[:conditions] || []).all? { |condition| DslHelpers.parse_merge_bounds(condition[:ref]) }
       end
 
       #: (String what, String | Hash[Symbol, untyped] column) -> void

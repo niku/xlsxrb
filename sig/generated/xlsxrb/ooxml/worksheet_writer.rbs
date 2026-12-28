@@ -35,6 +35,16 @@ module Xlsxrb
       # The attribute of a cell whose formula spills. It is the number of the only entry in xl/metadata.xml.
       CELL_METADATA: ::String
 
+      # Writes the criteria of one column of a filter, which a sheet and a table have in the same form.
+      # @api private
+      # : (XmlBuilder builder, Integer col_id, Hash[Symbol, untyped] filter) -> void
+      def self.write_filter_column: (XmlBuilder builder, Integer col_id, Hash[Symbol, untyped] filter) -> void
+
+      # Writes the sort state of a sheet or a table.
+      # @api private
+      # : (XmlBuilder builder, Hash[Symbol, untyped] sort_state) -> void
+      def self.write_sort_state: (XmlBuilder builder, Hash[Symbol, untyped] sort_state) -> void
+
       def initialize: (untyped io, ?date1904: untyped) -> untyped
 
       # Returns whether a formula was written that spills its results, which needs the part xl/metadata.xml.
@@ -141,8 +151,6 @@ module Xlsxrb
       # no autoFilter, and the sort state is written as a child of the worksheet, where the
       # schema has it after autoFilter.
       def write_auto_filter: (untyped range, untyped filter_columns, untyped sort_state) -> untyped
-
-      def write_filter_column: (untyped col_id, untyped filter) -> untyped
 
       def write_merge_cells: (untyped ranges) -> untyped
 

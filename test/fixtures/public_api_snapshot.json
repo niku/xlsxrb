@@ -8979,6 +8979,27 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Table#comment": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Table#data_cell_style": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Table#data_differential_format_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Table#display_name": {
       "kind": "attr_reader",
       "signatures": [
@@ -8986,7 +9007,35 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Table#filter_columns": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Hash[Integer, Elements::FilterColumn]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Table#header_row_border_differential_format_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Table#header_row_cell_style": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Table#header_row_count": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Table#header_row_differential_format_id": {
       "kind": "attr_reader",
       "signatures": [
         "Integer?"
@@ -9049,6 +9098,13 @@
       ],
       "deprecated": true
     },
+    "Xlsxrb::Elements::Table#sort_state": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::SortState?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Table#style_info": {
       "kind": "attr_reader",
       "signatures": [
@@ -9063,7 +9119,35 @@
       ],
       "deprecated": true
     },
+    "Xlsxrb::Elements::Table#table_border_differential_format_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Table#totals_row_border_differential_format_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Table#totals_row_cell_style": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Table#totals_row_count": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Table#totals_row_differential_format_id": {
       "kind": "attr_reader",
       "signatures": [
         "Integer?"

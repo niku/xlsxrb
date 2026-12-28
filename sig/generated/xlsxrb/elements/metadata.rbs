@@ -1487,6 +1487,11 @@ module Xlsxrb
       # : (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?, ?calendar_type: (String | Symbol)?, ?date_group_items: Array[Hash[Symbol, untyped]]?) -> void
       def initialize: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?, ?calendar_type: (String | Symbol)?, ?date_group_items: Array[Hash[Symbol, untyped]]?) -> void
 
+      # Returns the criteria of a filter by the index of their column, each as a FilterColumn.
+      # @api private
+      # : (Hash[untyped, untyped] columns) -> Hash[Integer, Elements::FilterColumn]
+      def self.by_index: (Hash[untyped, untyped] columns) -> Hash[Integer, Elements::FilterColumn]
+
       # Returns whether the AutoFilter button for this column is hidden.
       # @return [Boolean]
       # @api public
@@ -2197,8 +2202,44 @@ module Xlsxrb
       # AutoFilter settings scoped to the table, or nil.
       attr_reader auto_filter: (Hash[Symbol, untyped] | bool)?
 
-      # : (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, **untyped) -> void
-      def initialize: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, **untyped) -> void
+      # Criteria of the filter by the 0-based index of their column in the table, as {Worksheet#filter_columns} holds them, or nil.
+      attr_reader filter_columns: Hash[Integer, Elements::FilterColumn]?
+
+      # How the rows of the table are sorted, or nil.
+      attr_reader sort_state: Elements::SortState?
+
+      # Comment of the table in the Name Manager of Excel.
+      attr_reader comment: String?
+
+      # Index of the differential format of the header row.
+      attr_reader header_row_differential_format_id: Integer?
+
+      # Index of the differential format of the data rows.
+      attr_reader data_differential_format_id: Integer?
+
+      # Index of the differential format of the totals row.
+      attr_reader totals_row_differential_format_id: Integer?
+
+      # Index of the differential format that holds the borders of the header row.
+      attr_reader header_row_border_differential_format_id: Integer?
+
+      # Index of the differential format that holds the borders around the table.
+      attr_reader table_border_differential_format_id: Integer?
+
+      # Index of the differential format that holds the borders of the totals row.
+      attr_reader totals_row_border_differential_format_id: Integer?
+
+      # Named cell style of the header row.
+      attr_reader header_row_cell_style: String?
+
+      # Named cell style of the data rows.
+      attr_reader data_cell_style: String?
+
+      # Named cell style of the totals row.
+      attr_reader totals_row_cell_style: String?
+
+      # : (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, ?filter_columns: Hash[Integer, Elements::FilterColumn | Hash[Symbol, untyped] | Array[untyped]]?, ?sort_state: (Elements::SortState | Hash[Symbol, untyped])?, ?comment: String?, ?header_row_differential_format_id: Integer?, ?data_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_border_differential_format_id: Integer?, ?table_border_differential_format_id: Integer?, ?totals_row_border_differential_format_id: Integer?, ?header_row_cell_style: String?, ?data_cell_style: String?, ?totals_row_cell_style: String?, **untyped) -> void
+      def initialize: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, ?filter_columns: Hash[Integer, Elements::FilterColumn | Hash[Symbol, untyped] | Array[untyped]]?, ?sort_state: (Elements::SortState | Hash[Symbol, untyped])?, ?comment: String?, ?header_row_differential_format_id: Integer?, ?data_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_border_differential_format_id: Integer?, ?table_border_differential_format_id: Integer?, ?totals_row_border_differential_format_id: Integer?, ?header_row_cell_style: String?, ?data_cell_style: String?, ?totals_row_cell_style: String?, **untyped) -> void
 
       # Builds the style_info of a table hash whose style is given as :style: a style name with
       # the show_* flags at the root of the hash, or a Hash or TableStyleInfo as the reader returns.

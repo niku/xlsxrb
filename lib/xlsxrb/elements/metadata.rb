@@ -2168,6 +2168,22 @@ module Xlsxrb
         freeze
       end
 
+      # Returns the criteria of a filter by the index of their column, each as a FilterColumn.
+      # @api private
+      #: (Hash[untyped, untyped] columns) -> Hash[Integer, Elements::FilterColumn]
+      def self.by_index(columns)
+        columns.to_h do |key, value|
+          index = key.to_i
+          column = case value
+                   when FilterColumn then value
+                   when Hash then from_spec(index, value)
+                   when Array then new(column_id: index, filters: value)
+                   else new(column_id: index, filters: [value.to_s])
+                   end
+          [index, column]
+        end
+      end
+
       # Returns whether the AutoFilter button for this column is hidden.
       # @return [Boolean]
       # @api public
@@ -3152,6 +3168,9 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes :id, :name, :display_name, :ref, :totals_row_count, :header_row_count, :columns, :style_info, :auto_filter, :totals_row_shown,
+                       :filter_columns, :sort_state, :comment, :header_row_differential_format_id, :data_differential_format_id, :totals_row_differential_format_id,
+                       :header_row_border_differential_format_id, :table_border_differential_format_id, :totals_row_border_differential_format_id,
+                       :header_row_cell_style, :data_cell_style, :totals_row_cell_style,
                        extra_keywords: %i[header_row_shown], open_keywords: true
 
       singleton_class.prepend(UnknownKeywords)
@@ -3182,9 +3201,36 @@ module Xlsxrb
       attr_reader :style_info #: Elements::TableStyleInfo?
       # AutoFilter settings scoped to the table, or nil.
       attr_reader :auto_filter #: (Hash[Symbol, untyped] | bool)?
+      # Criteria of the filter by the 0-based index of their column in the table, as {Worksheet#filter_columns} holds them, or nil.
+      attr_reader :filter_columns #: Hash[Integer, Elements::FilterColumn]?
+      # How the rows of the table are sorted, or nil.
+      attr_reader :sort_state #: Elements::SortState?
+      # Comment of the table in the Name Manager of Excel.
+      attr_reader :comment #: String?
+      # Index of the differential format of the header row.
+      attr_reader :header_row_differential_format_id #: Integer?
+      # Index of the differential format of the data rows.
+      attr_reader :data_differential_format_id #: Integer?
+      # Index of the differential format of the totals row.
+      attr_reader :totals_row_differential_format_id #: Integer?
+      # Index of the differential format that holds the borders of the header row.
+      attr_reader :header_row_border_differential_format_id #: Integer?
+      # Index of the differential format that holds the borders around the table.
+      attr_reader :table_border_differential_format_id #: Integer?
+      # Index of the differential format that holds the borders of the totals row.
+      attr_reader :totals_row_border_differential_format_id #: Integer?
+      # Named cell style of the header row.
+      attr_reader :header_row_cell_style #: String?
+      # Named cell style of the data rows.
+      attr_reader :data_cell_style #: String?
+      # Named cell style of the totals row.
+      attr_reader :totals_row_cell_style #: String?
 
-      #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, **untyped) -> void
-      def initialize(id: nil, name: nil, display_name: nil, ref: nil, totals_row_count: nil, header_row_count: nil, columns: nil, style_info: nil, auto_filter: nil, totals_row_shown: nil, header_row_shown: nil, **)
+      #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped]]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped])?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, ?filter_columns: Hash[Integer, Elements::FilterColumn | Hash[Symbol, untyped] | Array[untyped]]?, ?sort_state: (Elements::SortState | Hash[Symbol, untyped])?, ?comment: String?, ?header_row_differential_format_id: Integer?, ?data_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_border_differential_format_id: Integer?, ?table_border_differential_format_id: Integer?, ?totals_row_border_differential_format_id: Integer?, ?header_row_cell_style: String?, ?data_cell_style: String?, ?totals_row_cell_style: String?, **untyped) -> void
+      def initialize(id: nil, name: nil, display_name: nil, ref: nil, totals_row_count: nil, header_row_count: nil, columns: nil, style_info: nil, auto_filter: nil, totals_row_shown: nil, header_row_shown: nil,
+                     filter_columns: nil, sort_state: nil, comment: nil, header_row_differential_format_id: nil, data_differential_format_id: nil, totals_row_differential_format_id: nil,
+                     header_row_border_differential_format_id: nil, table_border_differential_format_id: nil, totals_row_border_differential_format_id: nil,
+                     header_row_cell_style: nil, data_cell_style: nil, totals_row_cell_style: nil, **)
         @id = id
         @name = name
         @display_name = display_name
@@ -3203,6 +3249,24 @@ module Xlsxrb
                       end
         @auto_filter = auto_filter
         @totals_row_shown = totals_row_shown
+        @filter_columns = case filter_columns
+                          when Hash then (FilterColumn.by_index(filter_columns).freeze unless filter_columns.empty?)
+                          else filter_columns
+                          end
+        @sort_state = case sort_state
+                      when Hash then SortState.new(**sort_state)
+                      else sort_state
+                      end
+        @comment = comment
+        @header_row_differential_format_id = header_row_differential_format_id
+        @data_differential_format_id = data_differential_format_id
+        @totals_row_differential_format_id = totals_row_differential_format_id
+        @header_row_border_differential_format_id = header_row_border_differential_format_id
+        @table_border_differential_format_id = table_border_differential_format_id
+        @totals_row_border_differential_format_id = totals_row_border_differential_format_id
+        @header_row_cell_style = header_row_cell_style
+        @data_cell_style = data_cell_style
+        @totals_row_cell_style = totals_row_cell_style
         freeze
       end
 

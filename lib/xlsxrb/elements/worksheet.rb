@@ -327,20 +327,7 @@ module Xlsxrb
         @background_image = self.class.optional_element(BackgroundImage, background_image || @unmapped_data[:background_image])
         @pivot_tables = self.class.elements_of(PivotTable, pivot_tables || @unmapped_data[:pivot_tables])
         @split_pane = self.class.optional_element(SplitPane, split_pane || @unmapped_data[:split_pane])
-        @filter_columns = (filter_columns || @unmapped_data[:filter_columns]).to_h do |k, v|
-          column_id = k.to_i
-          val = case v
-                when FilterColumn
-                  v
-                when Hash
-                  FilterColumn.from_spec(column_id, v)
-                when Array
-                  FilterColumn.new(column_id: column_id, filters: v)
-                else
-                  FilterColumn.new(column_id: column_id, filters: [v.to_s])
-                end
-          [column_id, val]
-        end
+        @filter_columns = FilterColumn.by_index(filter_columns || @unmapped_data[:filter_columns] || {})
         @sort_state = self.class.optional_element(SortState, sort_state || @unmapped_data[:sort_state])
         @header_footer_images = self.class.elements_of(HeaderFooterImage, header_footer_images || @unmapped_data[:header_footer_images])
         # A frozen worksheet cannot work these out when they are first asked for.

@@ -24,6 +24,7 @@
 - `page_setup` takes `cell_errors:` (`:displayed`, `:blank`, `:dash`, or `:na`), which is how cells with an error are printed, and `paper_width:` and `paper_height:`, lengths with a unit such as `"210mm"` for a paper without a size code.
 - `defined_name` takes `comment:`, the text that Excel shows for the name in its Name Manager. One of more than 255 characters, with which Excel does not open the file, warns.
 - `Xlsxrb.formula(..., dynamic: true)` writes a formula whose results spill into as many cells as they need, as `UNIQUE`, `SORT`, and `FILTER` do when they are entered in Excel. Without it Excel shows only the first result. `Formula#dynamic?` tells whether a formula that was read spills.
+- `table` takes `comment:`, the comment that the Name Manager of Excel shows, `filter_columns:` and `sort_state:` with the criteria and the order of its rows, the formats of its parts by index, such as `data_differential_format_id:`, and `header_row_cell_style:`, `data_cell_style:`, and `totals_row_cell_style:`. `Elements::Table` has the same attributes.
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.
@@ -183,6 +184,7 @@
 - Keep a formula that spills when a file is loaded and written. It became an array formula with a fixed range.
 - Write the cells of a what-if data table (`Formula` of the type `:data_table`) with their range and input cells, and `always_calculate_array` and `assign_to_name` of a formula. They were left out, so that a data table of a loaded file lost its formula.
 - Read the document properties of a file that keeps them in other parts than `docProps/core.xml`, `app.xml`, and `custom.xml`, as files written with the Open XML SDK can. `Xlsxrb.load` returned a workbook without them.
+- Keep the comment, the formats, the filter criteria, and the sort state of a table when a file is loaded and written. A filtered table lost its criteria while its rows stayed hidden.
 
 ## [0.3.6] - 2026-12-28
 

@@ -1639,6 +1639,7 @@ module Xlsxrb
       opts.delete(:id)
       filter = opts[:auto_filter]
       warn_value("table auto_filter", "true, false, or a Hash of ref:", filter) unless [nil, true, false].include?(filter) || (filter.is_a?(Hash) && filter[:ref])
+      table_filter_options!(opts, ref)
       # false is a table without a style.
       opts[:style_info] = style if style == false
       style ||= nil
@@ -1666,6 +1667,31 @@ module Xlsxrb
         display_name: display_name&.to_s,
         style: style
       }.compact.merge(opts.to_h { |key, value| [key, key == :totals_row_count ? value.to_i : value] })
+    end
+
+    # Replaces the criteria of the filter of a table and its sort state by what a table holds of them,
+    # taken as filter_column and sort_state take them for a sheet.
+    #
+    # @raise [ArgumentError] If either is of another kind.
+    # @api private
+    #: (Hash[Symbol, untyped] opts, String ref) -> void
+    def self.table_filter_options!(opts, ref)
+      criteria = opts[:filter_columns]
+      unless criteria.nil?
+        raise ArgumentError, "table filter_columns takes a Hash of criteria by the 0-based index of their column in the table, got #{criteria.inspect}" unless criteria.is_a?(Hash) && criteria.keys.all? { |index| index.is_a?(Integer) && !index.negative? }
+
+        opts[:filter_columns] = criteria.transform_values { |filter| filter_criteria(filter) }
+        unfiltered = opts[:auto_filter] == false || (opts[:header_row_count].to_s == "0" && !opts[:auto_filter].is_a?(Hash))
+        warn_unwritten_value("filter_columns is given for the table on #{ref}, which has no filter, and is not written") if criteria.any? && unfiltered
+        _top, left, _bottom, right = parse_merge_bounds(ref)
+        beside = criteria.keys.find { |index| index > right.to_i - left.to_i }
+        warn_unwritten_value("filter_columns #{beside} filters nothing; the table on #{ref} has #{right.to_i - left.to_i + 1} columns, counted from 0") if beside
+      end
+      state = opts[:sort_state]
+      return if state.nil?
+
+      reject_value("table sort_state", "a Hash of ref: and conditions:, or an Elements::SortState", state) unless state.is_a?(Hash) || state.is_a?(Elements::SortState)
+      opts[:sort_state] = given_sort_state(nil, nil, state.to_h)
     end
 
     # Returns the options of a part given as a Hash with Symbol keys and without the ones that +klass+
@@ -6577,14 +6603,20 @@ module Xlsxrb
       header_row_count published comment insert_row insert_row_shift
       header_row_dxf_id data_dxf_id totals_row_dxf_id
       header_row_border_dxf_id table_border_dxf_id totals_row_border_dxf_id
-      header_row_cell_style totals_row_cell_style connection_id table_type
+      header_row_cell_style data_cell_style totals_row_cell_style connection_id table_type
       auto_filter show_first_column show_last_column show_row_stripes show_column_stripes
+      filter_columns sort_state
+      header_row_differential_format_id data_differential_format_id totals_row_differential_format_id
+      header_row_border_differential_format_id table_border_differential_format_id totals_row_border_differential_format_id
     ].freeze
+    # The keywords of a table that name a differential format of the workbook by its index.
+    TABLE_FORMAT_KEYS = TABLE_KEYS.grep(/_differential_format_id\z/).freeze
     # The keywords of a table that no file is written with: a new table gets its id from its place, and
-    # the others name a format, a connection, or a state that only a file which was read has.
+    # the others name a connection or a state that only a file which was read has, or a format by an
+    # abbreviation of the keyword that is written.
     TABLE_UNWRITTEN_KEYS = %i[
-      id published comment insert_row insert_row_shift header_row_dxf_id data_dxf_id totals_row_dxf_id header_row_border_dxf_id
-      table_border_dxf_id totals_row_border_dxf_id header_row_cell_style totals_row_cell_style connection_id table_type
+      id published insert_row insert_row_shift header_row_dxf_id data_dxf_id totals_row_dxf_id header_row_border_dxf_id
+      table_border_dxf_id totals_row_border_dxf_id connection_id table_type
     ].freeze
     private_constant :TABLE_UNWRITTEN_KEYS
     # The flags of the style of a table. 0.4.0 takes them in +style_info:+ and rejects them next to it.
@@ -7786,8 +7818,9 @@ module Xlsxrb
       ),
       outline_properties: option_typed.call(:boolean, *OUTLINE_PROPERTY_KEYS),
       table: {
-        **option_typed.call(:boolean, :totals_row_shown, *TABLE_STYLE_FLAGS), **option_typed.call(:text, :name, :display_name),
-        **option_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :header_row_count, :totals_row_count)
+                                                                                                      **option_typed.call(:boolean, :totals_row_shown, *TABLE_STYLE_FLAGS), **option_typed.call(:text, :name, :display_name),
+                                                                                                      **option_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :header_row_count, :totals_row_count, *TABLE_FORMAT_KEYS),
+        **option_typed.call(:text, :header_row_cell_style, :data_cell_style, :totals_row_cell_style), comment: %i[text number].freeze
       }.freeze,
       comment: { text: %i[text number].freeze, author: :text, visible: :boolean }.freeze,
       hyperlink: { url: :text, **option_typed.call(%i[text number].freeze, :display, :tooltip, :location) }.freeze,

@@ -1278,6 +1278,73 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([nil, nil, {}], [empty.core_properties.title, empty.app_properties.company, empty.custom_properties])
   end
 
+  test "a table has a comment, formats, criteria of its filter, and a sort state when built, streamed, and loaded" do
+    formats = %i[header_row data totals_row header_row_border table_border totals_row_border].to_h { |part| [:"#{part}_differential_format_id", 0] }
+    styles = { header_row_cell_style: "Heading 1", data_cell_style: "Normal", totals_row_cell_style: "Total" }
+    options = {
+      comment: "a & b", **formats, **styles,
+      filter_columns: { 1 => { type: :top10, val: 1, top: true, percent: true }, 0 => %w[1 3] }, sort_state: { ref: "A2:B3", conditions: [{ ref: "B2:B3", descending: true }] }
+    }
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.conditional_format("D1", type: :expression, formulas: "TRUE", font: { bold: true })
+        [%w[a b], [1, 2], [3, 1], ["Total"]].each { |row| s.row(row) }
+        s.table("A1:B4", columns: [{ name: "a", totals_row_label: "Total" }, "b"], name: "T", totals_row_count: 1, **options)
+      end
+    end
+    files = nil
+    assert_empty(capture_warnings { files = [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)] })
+    tables = files.map { |file| Xlsxrb.load(StringIO.new(file)).sheet(0).tables[0] }
+    files << Xlsxrb.write(Xlsxrb.load(StringIO.new(files[0])))
+    files.each do |file|
+      xml = read_part(file, "xl/tables/table1.xml")
+      ['comment="a &amp; b" headerRowDxfId="0" dataDxfId="0" totalsRowDxfId="0" headerRowBorderDxfId="0" tableBorderDxfId="0" totalsRowBorderDxfId="0"',
+       'headerRowCellStyle="Heading 1" dataCellStyle="Normal" totalsRowCellStyle="Total"',
+       '<autoFilter ref="A1:B3"><filterColumn colId="0"><filters><filter val="1"/><filter val="3"/></filters></filterColumn><filterColumn colId="1"><top10 top="1" percent="1" val="1"/></filterColumn>',
+       '</filterColumn></autoFilter><sortState ref="A2:B3"><sortCondition ref="B2:B3" descending="1"/></sortState><tableColumns']
+        .each { |text| assert_include(xml, text) }
+    end
+    tables << Xlsxrb.build(&definition).sheet(0).tables[0] << Xlsxrb.read(StringIO.new(files[2])) { |sheet| break sheet.tables[0] }
+    tables.each do |table|
+      assert_equal({ comment: "a & b", **formats, **styles }, table.to_h.slice(:comment, *formats.keys, *styles.keys))
+      assert_equal([0, 1], table.filter_columns.keys.sort)
+      assert_equal(%w[1 3], table.filter_columns[0].filters)
+      assert_equal("B2:B3", table.sort_state.conditions[0].ref)
+      assert_equal(table, Xlsxrb::Elements::Table.new(**table.to_h))
+      assert_nil(table.with(filter_columns: nil, sort_state: nil).filter_columns)
+    end
+    assert_true(Xlsxrb.load(StringIO.new(files[0])).valid?)
+  end
+
+  test "a table warns for a comment, a format, a filter, or a sort state that Excel does not open or that is not written" do
+    {
+      { comment: "x" * 255 } => nil,
+      { comment: "x" * 256 } => "The comment of the table on A1:B3",
+      { data_differential_format_id: 7 } => "The table on A1:B3 has data_differential_format_id: 7, and the workbook has no such format",
+      { data_dxf_id: 0 } => "data_dxf_id",
+      { sort_state: { ref: "A2:B3", column_sort: true, conditions: [{ ref: "A2:B2" }] } } => "The table on A1:B3 has a sort_state with column_sort:, and a table sorts its rows",
+      { sort_state: { ref: "A2:B3", conditions: [{ ref: "A2:B3" }] } } => "The sort_state on A2:B3",
+      { filter_columns: { 0 => { type: :top10 } } } => "The filter of column 0 is of type :top10 and has no val:",
+      { filter_columns: { 2 => ["1"] } } => "filter_columns 2 filters nothing; the table on A1:B3 has 2 columns, counted from 0",
+      { filter_columns: { 1 => ["1"] }, auto_filter: false } => "filter_columns is given for the table on A1:B3, which has no filter, and is not written",
+      { filter_columns: { 1 => ["1"] }, auto_filter: { ref: "A1:B3" } } => nil,
+      { filter_columns: {}, auto_filter: false } => nil,
+      { filter_columns: { "A" => ["1"] } } => 'table filter_columns takes a Hash of criteria by the 0-based index of their column in the table, got {"A" => ["1"]}',
+      { filter_columns: { -1 => ["1"] } } => "table filter_columns takes a Hash",
+      { filter_columns: ["1"] } => "table filter_columns takes a Hash",
+      { sort_state: "A2:B3" } => 'table sort_state: takes a Hash of ref: and conditions:, or an Elements::SortState, got "A2:B3"'
+    }.each do |options, message|
+      notes = Array(sheet_notes(before_rows: false) { |s| s.table("A1:B3", columns: %w[a b], **options) })
+      message ? assert_include(notes.join, message, options.inspect) : assert_equal([], notes, options.inspect)
+    end
+    book = Xlsxrb.build { |w| w.sheet("S") { |s| [%w[a b], [1, 2]].each { |row| s.row(row) }.then { s.table("A1:B2", columns: %w[a b]) } } }
+    sheet = book.sheet(0)
+    { comment: "x" * 256, header_row_differential_format_id: 0 }.each do |key, value|
+      changed = book.with(sheets: [sheet.with(tables: [sheet.tables[0].with(key => value)])])
+      assert_equal([1, false], [changed.errors.size, changed.valid?], key)
+    end
+  end
+
   test "a defined name has a comment" do
     definition = lambda do |w|
       w.defined_name("Rate", "=0.1", comment: "A \"rate\" < 1")
@@ -4918,7 +4985,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       ->(s, _w) { s.row([1, 2], cell_styles: [nil, -1]) } => [problem.call("row cell_styles: takes a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options, got -1")],
       ->(s, _w) { s.row([1], cell_styles: false) } => [problem.call("row cell_styles: takes a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options, got false")],
       ->(s, _w) { s.row([1], cell_styles: [0], row_style: :default) && s.row([1], cell_styles: { A: { bold: true } }, row_style: { bold: true }) } => [],
-      table.call(id: 3, comment: "c", published: nil) => [unwritten.call(:id, "table"), unwritten.call(:comment, "table")],
+      table.call(id: 3, connection_id: 1, published: nil) => [unwritten.call(:id, "table"), unwritten.call(:connection_id, "table")],
       table.call(auto_filter: "A1") => [problem.call('table auto_filter: takes true, false, or a Hash of ref:, got "A1"')],
       table.call(auto_filter: { ref: "A1:B2" }) => [], table.call(auto_filter: true) => []
     }.each_with_index do |(options, messages), index|

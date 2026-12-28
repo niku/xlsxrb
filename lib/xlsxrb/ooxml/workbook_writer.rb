@@ -1800,6 +1800,15 @@ module Xlsxrb
         @dynamic_formulas = true if ws.dynamic_formulas?
       end
 
+      # The attributes of a table that hold a comment, a format, or a style.
+      TABLE_FORMAT_ATTRIBUTES = {
+        comment: :comment, header_row_differential_format_id: :headerRowDxfId, data_differential_format_id: :dataDxfId, totals_row_differential_format_id: :totalsRowDxfId,
+        header_row_border_differential_format_id: :headerRowBorderDxfId, table_border_differential_format_id: :tableBorderDxfId,
+        totals_row_border_differential_format_id: :totalsRowBorderDxfId,
+        header_row_cell_style: :headerRowCellStyle, data_cell_style: :dataCellStyle, totals_row_cell_style: :totalsRowCellStyle
+      }.freeze
+      private_constant :TABLE_FORMAT_ATTRIBUTES
+
       def build_table_xml(tbl, table_id)
         tbl = tbl.to_h if tbl.is_a?(Elements::MetadataRecord)
         io = StringIO.new
@@ -1817,15 +1826,25 @@ module Xlsxrb
         t_attrs[:headerRowCount] = hrc.to_s if hrc && hrc != 1
         t_attrs[:totalsRowCount] = tbl[:totals_row_count].to_s if tbl[:totals_row_count]&.positive?
         t_attrs[:totalsRowShown] = tbl[:totals_row_shown] ? "1" : "0" unless tbl[:totals_row_shown].nil?
+        TABLE_FORMAT_ATTRIBUTES.each { |key, attribute| t_attrs[attribute] = tbl[key].to_s unless tbl[key].nil? }
         b.open_tag("table", t_attrs)
 
         # Preserve table autoFilter from loaded tables, or emit by default for new tables unless auto_filter: false or headerless.
         af = tbl[:auto_filter]
-        if af.is_a?(Hash) && af[:ref]
-          b.empty_tag("autoFilter", { ref: af[:ref] })
-        elsif af != false && !(tbl[:id] && af.nil?) && hrc != 0
-          b.empty_tag("autoFilter", { ref: DslHelpers.table_filter_ref(tbl[:ref], tbl[:totals_row_count]) })
+        filter_ref = if af.is_a?(Hash) && af[:ref]
+                       af[:ref]
+                     elsif af != false && !(tbl[:id] && af.nil?) && hrc != 0
+                       DslHelpers.table_filter_ref(tbl[:ref], tbl[:totals_row_count])
+                     end
+        criteria = tbl[:filter_columns].to_h
+        if filter_ref && criteria.empty?
+          b.empty_tag("autoFilter", { ref: filter_ref })
+        elsif filter_ref
+          b.open_tag("autoFilter", { ref: filter_ref })
+          criteria.sort_by(&:first).each { |index, filter| WorksheetWriter.write_filter_column(b, index, filter.is_a?(Elements::FilterColumn) ? filter.to_spec : filter) }
+          b.close_tag("autoFilter")
         end
+        WorksheetWriter.write_sort_state(b, tbl[:sort_state].to_h) if tbl[:sort_state]
 
         # Table columns
         columns = tbl[:columns] || []

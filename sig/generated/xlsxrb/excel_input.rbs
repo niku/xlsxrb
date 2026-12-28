@@ -235,6 +235,9 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] table, String? auto_filter) -> void
     def self.check_table: (Hash[Symbol, untyped] table, String? auto_filter) -> void
 
+    # : (Hash[Symbol, untyped] table) -> void
+    def self.check_table_sort: (Hash[Symbol, untyped] table) -> void
+
     # : (String what, String | Hash[Symbol, untyped] column) -> void
     def self.check_table_column: (String what, String | Hash[Symbol, untyped] column) -> void
 
