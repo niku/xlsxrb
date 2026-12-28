@@ -994,8 +994,14 @@ module Xlsxrb
           write_line_sp_tag(xml, "c:#{tag}", spec)
         end
 
-        # Resolves a cell reference like "Sheet1!$A$1:$A$5" to an array of values from @sheets.
-        # : (untyped ref) -> (nil | untyped)
+        # The number of points that a cache can state.
+        MAX_CACHE_POINTS = 4_294_967_295
+        private_constant :MAX_CACHE_POINTS
+
+        # Returns the number of cells of a reference like "Sheet1!$A$1:$A$5", and the values of the ones
+        # that are in @sheets with their places in the range, or nil if there is no such sheet or the range
+        # has more cells than a cache can state.
+        # : (untyped ref) -> [::Integer, ::Array[[::Integer, untyped]]]?
         def resolve_sheet_ref(ref)
           return nil unless ref
 
@@ -1006,37 +1012,48 @@ module Xlsxrb
               end
           return nil unless m
 
-          sheet_name = m[1].gsub("''", "'")
-          range_part = m[2]
-          return nil unless @sheets.key?(sheet_name)
+          cells = @sheets[m[1].gsub("''", "'")]
+          return nil unless cells
 
-          range_part = range_part.delete("$")
-          cells = if range_part.include?(":")
-                    start_cell, end_cell = range_part.split(":", 2)
-                    enumerate_cell_range(start_cell, end_cell)
-                  else
-                    [range_part]
-                  end
-          cells.map { |addr| @sheets[sheet_name][addr] }
+          names = m[2].delete("$").split(":", 2)
+          first, last = names.map { |name| cell_place(name) }
+          return [1, [[0, cells[names[0]]]]] unless first && (last || names.one?)
+
+          last ||= first
+          columns = [last[0] - first[0] + 1, 0].max
+          count = [last[1] - first[1] + 1, 0].max * columns
+          return nil if count > MAX_CACHE_POINTS
+
+          [count, count > cells.size ? places_in_range(cells, first, last, columns) : values_of_range(cells, first, last, columns)]
         end
 
-        # : (untyped start_cell, untyped end_cell) -> (::Array[untyped] | untyped)
-        def enumerate_cell_range(start_cell, end_cell)
-          sc = start_cell.match(/\A([A-Z]+)(\d+)\z/)
-          ec = end_cell.match(/\A([A-Z]+)(\d+)\z/)
-          return [start_cell] unless sc && ec
-
-          start_col = column_letter_to_index(sc[1])
-          start_row = sc[2].to_i
-          end_col = column_letter_to_index(ec[1])
-          end_row = ec[2].to_i
-          cells = []
-          (start_row..end_row).each do |row|
-            (start_col..end_col).each do |col|
-              cells << "#{index_to_column_letter(col)}#{row}"
-            end
+        # Returns the values of the cells of a range, by looking up each of them.
+        # : (::Hash[::String, untyped] cells, ::Array[::Integer] first, ::Array[::Integer] last, ::Integer columns) -> ::Array[[::Integer, untyped]]
+        def values_of_range(cells, first, last, columns)
+          letters = (first[0]..last[0]).map { |column| index_to_column_letter(column) }
+          (first[1]..last[1]).flat_map do |row|
+            letters.each_with_index.map { |letter, index| [((row - first[1]) * columns) + index, cells["#{letter}#{row}"]] }
           end
-          cells
+        end
+
+        # Returns the values of the cells of a range that has more cells than the sheet holds, by looking
+        # for each cell of the sheet in the range. The range of whole rows would take minutes otherwise.
+        # : (::Hash[::String, untyped] cells, ::Array[::Integer] first, ::Array[::Integer] last, ::Integer columns) -> ::Array[[::Integer, untyped]]
+        def places_in_range(cells, first, last, columns)
+          found = cells.filter_map do |address, value|
+            column, row = cell_place(address)
+            next unless column&.between?(first[0], last[0]) && row.between?(first[1], last[1])
+
+            [((row - first[1]) * columns) + column - first[0], value]
+          end
+          found.sort_by!(&:first)
+        end
+
+        # Returns the 1-based column and row of a cell address, or nil for another text.
+        # : (::String address) -> ::Array[::Integer]?
+        def cell_place(address)
+          place = address.match(/\A([A-Z]+)(\d+)\z/)
+          [column_letter_to_index(place[1]), place[2].to_i] if place
         end
 
         # Writes the numbers of the cells of a reference. Excel does not open a file with a text, a
@@ -1044,13 +1061,13 @@ module Xlsxrb
         # has no point, as an empty one, and Excel reads all of them again from the sheet.
         # : (XmlBuilder xml, untyped ref) -> void
         def write_num_cache_xml(xml, ref)
-          values = resolve_sheet_ref(ref)
+          count, values = resolve_sheet_ref(ref)
           return unless values
 
           xml.tag("c:numCache") do
             xml.text_tag("c:formatCode", "General")
-            xml.empty_tag("c:ptCount", { val: values.size })
-            values.each_with_index do |v, i|
+            xml.empty_tag("c:ptCount", { val: count })
+            values.each do |i, v|
               next unless v.is_a?(Numeric)
 
               xml.tag("c:pt", { idx: i }) { xml.text_tag("c:v", v.to_s) }
@@ -1060,12 +1077,12 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped ref) -> void
         def write_str_cache_xml(xml, ref)
-          values = resolve_sheet_ref(ref)
+          count, values = resolve_sheet_ref(ref)
           return unless values
 
           xml.tag("c:strCache") do
-            xml.empty_tag("c:ptCount", { val: values.size })
-            values.each_with_index do |v, i|
+            xml.empty_tag("c:ptCount", { val: count })
+            values.each do |i, v|
               next unless v
 
               xml.tag("c:pt", { idx: i }) { xml.text_tag("c:v", v.to_s) }

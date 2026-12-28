@@ -100,6 +100,9 @@ module Xlsxrb
       class ChartTypeListener
         include REXML::SAX2Listener
 
+        # The empty places that the cached ranges of a chart can have beside one for each value.
+        MAX_CACHE_GAPS: ::Integer
+
         GROUPING_DEFAULTS: untyped
 
         MANUAL_LAYOUT_KEYS: untyped
@@ -524,6 +527,12 @@ module Xlsxrb
         def end_element: (untyped _uri, untyped local_name, untyped qname) -> untyped
 
         private
+
+        # Keeps a value of a cached range at its number in the range. A number that would leave more empty
+        # places than the values of the file and MAX_CACHE_GAPS together is ignored, since each place
+        # takes memory, and one value is enough to ask for any number of them.
+        # : (Integer index, String text) -> void
+        def keep_cached_value: (Integer index, String text) -> void
 
         # Starts to read an axis along the bottom of the plot area. A chart has one here; the
         # second one of a file, which Excel writes along with the secondary value axis, is skipped.

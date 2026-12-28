@@ -437,6 +437,40 @@ class DosProtectionTest < Test::Unit::TestCase
     end
   end
 
+  # A number of a point is the place in the list of cached values, so one point can ask for a list of any length.
+  test "a chart cache does not grow with the number of a point" do
+    point = ->(index, value) { %(<c:pt idx="#{index}"><c:v>#{value}</c:v></c:pt>) }
+    cache = lambda do |*points|
+      book = Xlsxrb.load(StringIO.new(workbook_with_chart("S!$A$1:$A$9", points.map { |index, value| point[index, value] }.join)))
+      book.sheet(0).charts.first.series.first.to_h[:val_cache]
+    end
+    assert_equal(%w[a b], cache[[0, "a"], [3_000_000_000, "x"], [-1, "x"], [10**20, "x"], [1, "b"]])
+    assert_equal(["a", nil, nil, "b"], cache[[0, "a"], [3, "b"]])
+    assert_equal(65_537, cache[[0, "a"], [65_536, "b"]].size)
+    assert_equal(65_538, cache[[0, "a"], [65_537, "b"]].size)
+    assert_equal(1, cache[[0, "a"], [65_539, "b"]].size)
+    # The empty places add up, and each point allows one more.
+    assert_equal([40_001, 40_001], [cache[[40_000, "a"], [70_000, "b"]].size, cache[[40_000, "a"], [10, "c"], [70_000, "b"]].size])
+  end
+
+  test "a chart cache is written from the cells of a sheet, not from the size of the range" do
+    written = lambda do |formula|
+      book = Xlsxrb.load(StringIO.new(workbook_with_chart(formula, "")))
+      bytes = Xlsxrb.write(book)
+      Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/charts/chart1.xml") }[%r{<c:ptCount.*(?=</c:numCache>)}]
+    end
+    start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    assert_nil(written["S!$A$1:$XFD$1048576"])
+    assert_equal('<c:ptCount val="2097152"/><c:pt idx="0"><c:v>1</c:v></c:pt><c:pt idx="5"><c:v>7</c:v></c:pt>', written["S!$A$1:$B$1048576"])
+    assert_operator(Process.clock_gettime(Process::CLOCK_MONOTONIC) - start, :<, 1.0)
+    # A range of no more cells than the sheet has, one cell, a reversed range, and a whole column.
+    assert_equal('<c:ptCount val="1"/><c:pt idx="0"><c:v>7</c:v></c:pt>', written["S!$B$3"])
+    assert_equal('<c:ptCount val="2"/><c:pt idx="1"><c:v>7</c:v></c:pt>', written["S!$B$2:$B$3"])
+    assert_equal('<c:ptCount val="4"/><c:pt idx="3"><c:v>7</c:v></c:pt>', written["S!$A$2:$B$3"])
+    assert_equal(['<c:ptCount val="0"/>', '<c:ptCount val="1"/>'], [written["S!$B$3:$A$1"], written["S!$A:$A"]])
+    assert_equal('<c:ptCount val="1"/><c:pt idx="0"><c:v>1</c:v></c:pt>', written["S!$A$1:"])
+  end
+
   private
 
   def within(seconds, label, &)
@@ -448,6 +482,17 @@ class DosProtectionTest < Test::Unit::TestCase
     results = []
     Xlsxrb.read(StringIO.new(bytes)) { |sheet| results << yield(sheet) if results.empty? }
     results.first
+  end
+
+  def workbook_with_chart(formula, points)
+    chart = "<c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart><c:plotArea><c:lineChart><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/><c:val><c:numRef><c:f>#{formula}</c:f><c:numCache>#{points}</c:numCache></c:numRef></c:val></c:ser></c:lineChart></c:plotArea></c:chart></c:chartSpace>"
+    drawing = "<xdr:wsDr xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"#{REL_TYPE}\"><xdr:twoCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:row>0</xdr:row></xdr:from><xdr:to><xdr:col>5</xdr:col><xdr:row>5</xdr:row></xdr:to><xdr:graphicFrame><a:graphic><a:graphicData><c:chart xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" r:id=\"rId1\"/></a:graphicData></a:graphic></xdr:graphicFrame></xdr:twoCellAnchor></xdr:wsDr>"
+    rels = ->(type, target) { %(<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="#{REL_TYPE}/#{type}" Target="#{target}"/></Relationships>) }
+    workbook_bytes(
+      sheet: sheet_xml('<row r="1"><c r="A1"><v>1</v></c></row><row r="3"><c r="B3"><v>7</v></c></row>', after: '<drawing r:id="rId1"/>'),
+      "xl/worksheets/_rels/sheet1.xml.rels" => rels["drawing", "../drawings/drawing1.xml"],
+      "xl/drawings/drawing1.xml" => drawing, "xl/drawings/_rels/drawing1.xml.rels" => rels["chart", "../charts/chart1.xml"], "xl/charts/chart1.xml" => chart
+    )
   end
 
   def sheet_xml(rows, before: "", after: "")

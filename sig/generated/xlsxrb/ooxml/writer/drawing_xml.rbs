@@ -142,12 +142,27 @@ module Xlsxrb
         # : (XmlBuilder xml, ::String tag, untyped spec) -> void
         def write_gridlines_xml: (untyped xml, untyped tag, untyped spec) -> untyped
 
-        # Resolves a cell reference like "Sheet1!$A$1:$A$5" to an array of values from @sheets.
-        # : (untyped ref) -> (nil | untyped)
+        # The number of points that a cache can state.
+        MAX_CACHE_POINTS: ::Integer
+
+        # Returns the number of cells of a reference like "Sheet1!$A$1:$A$5", and the values of the ones
+        # that are in @sheets with their places in the range, or nil if there is no such sheet or the range
+        # has more cells than a cache can state.
+        # : (untyped ref) -> [::Integer, ::Array[[::Integer, untyped]]]?
         def resolve_sheet_ref: (untyped ref) -> untyped
 
-        # : (untyped start_cell, untyped end_cell) -> (::Array[untyped] | untyped)
-        def enumerate_cell_range: (untyped start_cell, untyped end_cell) -> untyped
+        # Returns the values of the cells of a range, by looking up each of them.
+        # : (::Hash[::String, untyped] cells, ::Array[::Integer] first, ::Array[::Integer] last, ::Integer columns) -> ::Array[[::Integer, untyped]]
+        def values_of_range: (untyped cells, untyped first, untyped last, untyped columns) -> untyped
+
+        # Returns the values of the cells of a range that has more cells than the sheet holds, by looking
+        # for each cell of the sheet in the range. The range of whole rows would take minutes otherwise.
+        # : (::Hash[::String, untyped] cells, ::Array[::Integer] first, ::Array[::Integer] last, ::Integer columns) -> ::Array[[::Integer, untyped]]
+        def places_in_range: (untyped cells, untyped first, untyped last, untyped columns) -> untyped
+
+        # Returns the 1-based column and row of a cell address, or nil for another text.
+        # : (::String address) -> ::Array[::Integer]?
+        def cell_place: (untyped address) -> untyped
 
         # Writes the numbers of the cells of a reference. Excel does not open a file with a text, a
         # flag, or an error here, such as that of the header above the values. A cell without a number

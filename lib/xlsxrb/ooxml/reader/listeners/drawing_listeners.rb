@@ -1187,6 +1187,10 @@ module Xlsxrb
       class ChartTypeListener
         include REXML::SAX2Listener
 
+        # The empty places that the cached ranges of a chart can have beside one for each value.
+        MAX_CACHE_GAPS = 65_536
+        private_constant :MAX_CACHE_GAPS
+
         GROUPING_DEFAULTS = {
           "barChart" => "clustered", "bar3DChart" => "clustered", "lineChart" => "standard", "line3DChart" => "standard",
           "areaChart" => "standard", "area3DChart" => "standard"
@@ -1618,6 +1622,8 @@ module Xlsxrb
           @inside_cache_v = false
           @current_cache_idx = 0
           @cache_values = []
+          @cache_gaps = 0
+          @cache_points = 0
           @inside_legend = false
           @inside_legend_entry = false
           @current_legend_entry = nil
@@ -2874,7 +2880,7 @@ module Xlsxrb
             @inside_f = false
           when "v"
             if @inside_cache_v
-              @cache_values[@current_cache_idx] = @text_buffer.dup
+              keep_cached_value(@current_cache_idx, @text_buffer.dup)
               @inside_cache_v = false
             elsif @inside_ser_name
               @current_ser[:name] = @text_buffer.dup
@@ -3407,6 +3413,21 @@ module Xlsxrb
         end
 
         private
+
+        # Keeps a value of a cached range at its number in the range. A number that would leave more empty
+        # places than the values of the file and MAX_CACHE_GAPS together is ignored, since each place
+        # takes memory, and one value is enough to ask for any number of them.
+        #: (Integer index, String text) -> void
+        def keep_cached_value(index, text)
+          return if index.negative?
+
+          gap = [index - @cache_values.size, 0].max
+          return if @cache_gaps + gap > @cache_points + MAX_CACHE_GAPS
+
+          @cache_gaps += gap
+          @cache_points += 1
+          @cache_values[index] = text
+        end
 
         # Starts to read an axis along the bottom of the plot area. A chart has one here; the
         # second one of a file, which Excel writes along with the secondary value axis, is skipped.
