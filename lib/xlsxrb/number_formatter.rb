@@ -71,11 +71,11 @@ module Xlsxrb
       #   Xlsxrb::NumberFormatter.format(45_292, "d-mmm-yy")                 #=> "1-Jan-24"
       #
       # @param value [Object, nil] The cell's raw or typed value.
-      # @param format_code [String, nil] Excel format code pattern.
+      # @param format_code [String, Integer, nil] Excel format code pattern, or the number of a built-in format.
       # @param date1904 [Boolean] Whether the 1904 date system is active.
       # @return [String] Formatted string representation.
       # @api public
-      #: (untyped value, ?String? format_code, ?date1904: bool) -> String
+      #: (untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String
       def format(value, format_code = nil, date1904: false)
         return "" if value.nil?
         return value.code.to_s if value.respond_to?(:code)
@@ -83,7 +83,7 @@ module Xlsxrb
         # Infinity and NaN, from values such as 1e999, have no date or digits to format.
         return value.to_s if value.is_a?(Float) && !value.finite?
 
-        code = format_code.to_s
+        code = format_code.is_a?(String) ? format_code : given_code(format_code)
         return default_format(value) if code.length > MAX_FORMAT_CODE_LENGTH || code.match?(GENERAL_RE)
 
         sections, text_section = parsed_code(code)
@@ -101,6 +101,17 @@ module Xlsxrb
                end
         text.strip.encode(Encoding::UTF_8)
       end
+
+      # The format code that is given in place of a String: the one of a built-in format for its number.
+      #: (untyped code) -> String
+      def given_code(code)
+        builtin = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[code]
+        return builtin if builtin
+
+        DslHelpers.warn_value("The format of a value", "a format code or the number of a built-in format", code) unless code.nil? || code.is_a?(Symbol)
+        code.to_s
+      end
+      private :given_code
 
       # The format code of a style index, from an {Elements::Styles} or a parsed styles Hash.
       #

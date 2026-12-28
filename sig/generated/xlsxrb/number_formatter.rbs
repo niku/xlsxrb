@@ -73,12 +73,16 @@ module Xlsxrb
     #   Xlsxrb::NumberFormatter.format(45_292, "d-mmm-yy")                 #=> "1-Jan-24"
     #
     # @param value [Object, nil] The cell's raw or typed value.
-    # @param format_code [String, nil] Excel format code pattern.
+    # @param format_code [String, Integer, nil] Excel format code pattern, or the number of a built-in format.
     # @param date1904 [Boolean] Whether the 1904 date system is active.
     # @return [String] Formatted string representation.
     # @api public
-    # : (untyped value, ?String? format_code, ?date1904: bool) -> String
-    def self.format: (untyped value, ?String? format_code, ?date1904: bool) -> String
+    # : (untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String
+    def self.format: (untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String
+
+    # The format code that is given in place of a String: the one of a built-in format for its number.
+    # : (untyped code) -> String
+    def self.given_code: (untyped code) -> String
 
     # The format code of a style index, from an {Elements::Styles} or a parsed styles Hash.
     #

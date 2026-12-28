@@ -628,4 +628,17 @@ class NumberFormatterTest < Test::Unit::TestCase
     assert_equal(["mm-dd-yy", :date, true, true], [styles.number_format(0), styles.format_type(0), styles.date_format?(0), styles.date_only_format?(0)])
     assert_equal([true, true], [styles.datetime_format?(1), styles.time_format?(2)])
   end
+
+  test "the format is a code, a Symbol of one, or the number of a built-in format" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    formats = { "0%" => "50%", "0%": "50%", 10 => "50.00%", 0 => "0.5", nil => "0.5" }
+    assert_equal("", capture_warnings { assert_equal(formats.values, formats.keys.map { |code| Xlsxrb.format_value(0.5, code) }) })
+    cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 0.5)
+    assert_equal("50.00%", cell.formatted_value(10))
+    { 7 => "7", ["0%"] => "" }.each do |code, text|
+      warning = capture_warnings { assert_equal(text, Xlsxrb.format_value(0.5, code)) }
+      assert_include(warning, "The format of a value: takes a format code or the number of a built-in format, got #{code.inspect}. It will raise ArgumentError in version 0.4.0.")
+    end
+  end
 end

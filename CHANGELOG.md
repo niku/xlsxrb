@@ -19,6 +19,7 @@
 - `hyperlink` of a read sheet finds the link of a range for each cell in it, `defined_name` of a workbook takes a Symbol, and `max_column:` of `Row#padded` takes a column letter.
 - A pivot table takes the names of its fields from the header cells of its source when `field_names:` is left out, so `row_fields:` and `data_fields:` can name them, too. Excel reads the names again when it opens the file, and showed a pivot table without `field_names:` empty. A stream knows the header when it is one of the first 16 rows of its sheet, or comes after the pivot table on the same sheet.
 - Ranges of rows and columns can be open at an end: `column(2.., hidden: true)` reaches the last column of a sheet, and `print_titles(rows: ..1)` starts at the first row. A range without an end did not return, or raised `NoMethodError`. An Array of columns can hold ranges, as in `column([0..2, "F"], width: 5)`.
+- `Xlsxrb.format_value` and `Cell#formatted_value` take the number of a built-in format, as a style does: `Xlsxrb.format_value(0.5, 10)` is `"50.00%"`. Another value that is no format code warns.
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.

@@ -588,7 +588,7 @@
     "Xlsxrb.format_value": {
       "kind": "method",
       "signatures": [
-        "(untyped value, ?String? format_code, ?date1904: bool) -> String"
+        "(untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String"
       ],
       "deprecated": false
     },
@@ -2558,7 +2558,7 @@
     "Xlsxrb::Elements::Cell#formatted_value": {
       "kind": "method",
       "signatures": [
-        "(?String? custom_format_code) -> String?"
+        "(?(String | Integer)? custom_format_code) -> String?"
       ],
       "deprecated": false
     },
@@ -10430,7 +10430,7 @@
     "Xlsxrb::NumberFormatter.format": {
       "kind": "method",
       "signatures": [
-        "(untyped value, ?String? format_code, ?date1904: bool) -> String"
+        "(untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String"
       ],
       "deprecated": false
     },

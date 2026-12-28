@@ -540,10 +540,10 @@ module Xlsxrb
 
       # Returns the formatted string representation of the cell value according to its format code.
       #
-      # @param custom_format_code [String, nil] Optional format code override.
+      # @param custom_format_code [String, Integer, nil] Optional format code, or number of a built-in format, in place of the cell's.
       # @return [String, nil]
       # @api public
-      #: (?String? custom_format_code) -> String?
+      #: (?(String | Integer)? custom_format_code) -> String?
       def formatted_value(custom_format_code = nil)
         return nil if value.nil?
 

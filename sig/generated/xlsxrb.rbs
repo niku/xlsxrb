@@ -265,12 +265,12 @@ module Xlsxrb
   # Formats a cell value according to an Excel format code string.
   #
   # @param value [Object, nil] Value to format.
-  # @param format_code [String, nil] Excel format code string.
+  # @param format_code [String, Integer, nil] Excel format code string, or the number of a built-in format as in a style.
   # @param date1904 [Boolean] Whether the 1904 date system is active.
   # @return [String] Formatted string representation.
   # @api public
-  # : (untyped value, ?String? format_code, ?date1904: bool) -> String
-  def self.format_value: (untyped value, ?String? format_code, ?date1904: bool) -> String
+  # : (untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String
+  def self.format_value: (untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String
 
   # Converts a Date to an Excel integer serial number (1900 or 1904 system).
   #
