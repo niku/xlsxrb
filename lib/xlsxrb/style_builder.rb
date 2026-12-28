@@ -1551,6 +1551,10 @@ module Xlsxrb
       @fill_props[:pattern_type] = Elements::Enums.normalize_input!(:pattern_type, pattern_type, name: :pattern_type) if pattern_type
       @fill_props[:fg_color] = Elements::Color.normalize(fg_color) if fg_color
       @fill_props[:bg_color] = Elements::Color.normalize(bg_color) if bg_color
+      if bg_color && @fill_props[:pattern_type].equal?(:solid) && !@fill_props[:fg_color]
+        DslHelpers.warn_unwritten_value("The background_color: of a solid fill is the color behind the pattern, which Excel does not show; " \
+                                        "give foreground_color: or fill_color: for the color of the cell")
+      end
       nil
     end
 

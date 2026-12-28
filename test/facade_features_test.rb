@@ -8122,6 +8122,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(file, "<c:f>S!A1:A3</c:f>")
   end
 
+  test "a solid fill with a background color alone warns, because Excel does not show it" do
+    warned = ->(&block) { capture_warnings { Xlsxrb::StyleBuilder.new("x").tap(&block) }.scan("background_color: of a solid fill").size }
+    assert_equal([1, 1], [warned.call { |s| s.fill(background_color: "FF0000") }, warned.call { |s| s.fill = { pattern_type: :solid, background_color: "FF0000" } }])
+    assert_equal([0, 0], [warned.call { |s| s.fill(background_color: "FF0000", foreground_color: "00FF00") }, warned.call { |s| s.fill(pattern_type: :gray125, background_color: "FF0000") }])
+    assert_equal(1, capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1], cell_styles: [{ fill: { background_color: "FF0000" } }]) } } }.scan("background_color: of a solid fill").size)
+    # A conditional format shows a solid fill in its background color.
+    assert_equal("", capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :expression, formulas: ["TRUE"], fill: { background_color: "FF0000" }) } } })
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
