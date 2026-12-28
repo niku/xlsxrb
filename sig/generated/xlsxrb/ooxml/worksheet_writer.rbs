@@ -249,6 +249,7 @@ module Xlsxrb
       # conditional format may be, is returned as it is.
       def formula_in_file: (untyped formula) -> untyped
 
+      # Excel reads _x0041_ in a formula as the letter A, so the text of one is written as that of a cell is.
       def escape_formula: (untyped formula) -> untyped
 
       def escape_xml: (untyped value) -> untyped

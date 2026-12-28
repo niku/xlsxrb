@@ -2009,8 +2009,11 @@ module Xlsxrb
         formula.is_a?(String) ? FormulaNames.to_file(formula) : formula
       end
 
+      # Excel reads _x0041_ in a formula as the letter A, so the text of one is written as that of a cell is.
       def escape_formula(formula)
-        escape_xml(formula_in_file(formula))
+        text = formula_in_file(formula)
+        text = XmlBuilder.encode_xstring(text) if text.is_a?(String) && text.include?("_x")
+        escape_xml(text)
       end
 
       def escape_xml(value)

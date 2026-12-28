@@ -9086,6 +9086,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a formula with a text that looks like an escaped character is read back as it is" do
+    text = 'LEN("_x0041_")&"_x"'
+    define = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([Xlsxrb.formula(text)])
+        s.row([Xlsxrb.formula(text)], row_style: { bold: true })
+      end
+    end
+    [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each do |bytes|
+      assert_include(zip_entry(bytes, "xl/worksheets/sheet1.xml"), "LEN(&quot;_x005F_x0041_&quot;)&amp;&quot;_x&quot;")
+      assert_equal([text, text], Xlsxrb.load(StringIO.new(bytes))[0].rows.map { |row| row.cells[0].formula.expression })
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
