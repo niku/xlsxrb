@@ -2854,6 +2854,7 @@ module Xlsxrb
         # The builder starts with what was given, so that what it holds is what the block leaves.
         ref, columns, name, display_name, style = %i[ref columns name display_name style].map { |key| opts.delete(key) }
       end
+      ref ||= opts.delete(:ref)
       raise ArgumentError, "table ref must be provided" unless ref
       raise ArgumentError, "table columns must be provided" if columns.nil?
 

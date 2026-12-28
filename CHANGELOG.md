@@ -122,6 +122,7 @@
 - The block of `chart` reads the options that the call gave (`chart.title`, `chart.series`), which it returned as `nil`.
 - `series=` of a chart raises `ArgumentError` for a value that is not a Hash or an Array of Hashes, as the keyword does, instead of writing a chart without the series.
 - `conditional_format` without `type:` takes the type that `color_scale:`, `data_bar:`, `icon_set:`, or `formulas:` (with `operator:` for a comparison) tells, as it does for `rank:`, `text:`, and the like. It wrote a rule without a type, and Excel did not open the file.
+- `table` takes its range as `ref:` alone. It raised `ArgumentError` that the range is missing.
 
 ## [0.3.6] - 2026-12-28
 
