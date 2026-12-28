@@ -3533,7 +3533,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.validate_hyperlink_target!("https://example.com", "") }
   end
 
-  test "parse_merge_bounds, ranges_overlap?, check_merge_overlap!, register_table_names!, and check_duplicate_defined_name!" do
+  test "parse_merge_bounds, ranges_overlap?, check_merge_overlap!, register_table_names!, and defined_name_key!" do
     assert_equal([0, 0, 0, 0], Xlsxrb::DslHelpers.parse_merge_bounds("A1"))
     assert_equal([0, 0, 1, 1], Xlsxrb::DslHelpers.parse_merge_bounds("A1:B2"))
     assert_equal([1, 2, 3, 4], Xlsxrb::DslHelpers.parse_merge_bounds("C2:E4"))
@@ -3700,11 +3700,11 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.register_table_names!({ name: "sales" }, names, dnames) }
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.register_table_names!({ display_name: "salesdisp" }, names, dnames) }
 
-    existing = [{ name: "Tax", local_sheet_name: nil }, { name: "Local", local_sheet_name: "Sheet1" }]
-    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_duplicate_defined_name!("tax", nil, existing) }
-    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_duplicate_defined_name!("local", "sheet1", existing) }
-    assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("Tax", "Sheet1", existing) }
-    assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("Local", "Sheet2", existing) }
+    taken = [["Tax", nil], %w[Local Sheet1]].to_h { |name, scope| [Xlsxrb::DslHelpers.defined_name_key!(name, scope, {}), true] }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.defined_name_key!("tax", nil, taken) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.defined_name_key!("local", "sheet1", taken) }
+    assert_nothing_raised { Xlsxrb::DslHelpers.defined_name_key!("Tax", "Sheet1", taken) }
+    assert_nothing_raised { Xlsxrb::DslHelpers.defined_name_key!("Local", "Sheet2", taken) }
   end
 
   test "excel_name_key folds case and decomposes canonically equivalent sequences" do
@@ -3841,21 +3841,14 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise_message('Duplicate table display name: "SHOWN"') { register.call({ display_name: "SHOWN" }) }
   end
 
-  test "check_duplicate_defined_name! compares names and scopes of Hash and DefinedName entries" do
-    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-
-    check = Xlsxrb::DslHelpers.method(:check_duplicate_defined_name!)
-    options = Class.new(Hash).new.merge!(name: "Tax", local_sheet_name: "Data")
-    entries = [{ name: :Tax, local_sheet_name: "Data" }, options, Xlsxrb::Elements::DefinedName.new(name: "Tax", value: "1", local_sheet_name: "Data")]
-    entries.each do |entry|
-      assert_raise_message('Duplicate defined name "tax" in scope "data"') { check.call("tax", "data", [entry]) }
-      assert_raise_message('Duplicate defined name :tax in scope "data"') { check.call(:tax, "data", [{}, entry]) }
-      assert_equal([nil, nil, nil], [check.call("tax", nil, [entry]), check.call("tax", "other", [entry]), check.call("rate", "data", [entry])])
-    end
-    [{ name: "Tax" }, Xlsxrb::Elements::DefinedName.new(name: "Tax", value: "1")].each do |entry|
-      assert_raise_message('Duplicate defined name "tax"') { check.call("tax", nil, [entry]) }
-      assert_nil(check.call("tax", "data", [entry]))
-    end
+  test "defined_name_key! tells names by their scope and without letter case" do
+    check = Xlsxrb::DslHelpers.method(:defined_name_key!)
+    assert_equal([%w[tax data], ["tax", nil]], [check.call("Tax", "Data", {}), check.call(:TAX, nil, {})])
+    taken = { %w[tax data] => true }
+    assert_raise_message('Duplicate defined name "Tax" in scope "DATA"') { check.call("Tax", "DATA", taken) }
+    assert_raise_message('Duplicate defined name :tax in scope "data"') { check.call(:tax, "data", taken) }
+    assert_equal([["tax", nil], %w[tax other], %w[rate data]], [check.call("tax", nil, taken), check.call("tax", "other", taken), check.call("rate", "data", taken)])
+    assert_raise_message('Duplicate defined name "tax"') { check.call("tax", nil, { ["tax", nil] => true }) }
   end
 
   test "table_defined_name_collisions compares every table name with every defined name" do
@@ -3887,14 +3880,15 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise_message("Duplicate table display name: #{"\uFF33TRASSE".inspect}") { Xlsxrb::DslHelpers.register_table_names!({ display_name: "\uFF33TRASSE" }, names, dnames) }
     assert_nothing_raised { Xlsxrb::DslHelpers.register_table_names!({ name: "Sales\u30AC", display_name: "Stra\u00DF\u00E9" }, names, dnames) }
 
-    existing = [{ name: "Tax\u30A2", local_sheet_name: nil }]
-    assert_raise_message("Duplicate defined name #{"TAX\u3042".inspect}") { Xlsxrb::DslHelpers.check_duplicate_defined_name!("TAX\u3042", nil, existing) }
-    assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("Tax\u30AC", nil, existing) }
+    key = Xlsxrb::DslHelpers.method(:defined_name_key!)
+    taken = { key.call("Tax\u30A2", nil, {}) => true }
+    assert_raise_message("Duplicate defined name #{"TAX\u3042".inspect}") { key.call("TAX\u3042", nil, taken) }
+    assert_nothing_raised { key.call("Tax\u30AC", nil, taken) }
     # Neither scope is written as its key, so both sides must be folded to match.
-    scoped = [{ name: "Rate", local_sheet_name: "\u30B7\u30FC\u30C8" }]
-    assert_raise_message("Duplicate defined name \"rate\" in scope #{"\uFF7C\uFF70\uFF84".inspect}") { Xlsxrb::DslHelpers.check_duplicate_defined_name!("rate", "\uFF7C\uFF70\uFF84", scoped) }
-    assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("rate", "\u30B8\u30FC\u30C8", scoped) }
-    assert_nothing_raised { Xlsxrb::DslHelpers.check_duplicate_defined_name!("rate", nil, scoped) }
+    scoped = { key.call("Rate", "\u30B7\u30FC\u30C8", {}) => true }
+    assert_raise_message("Duplicate defined name \"rate\" in scope #{"\uFF7C\uFF70\uFF84".inspect}") { key.call("rate", "\uFF7C\uFF70\uFF84", scoped) }
+    assert_nothing_raised { key.call("rate", "\u30B8\u30FC\u30C8", scoped) }
+    assert_nothing_raised { key.call("rate", nil, scoped) }
 
     assert_equal(
       ["table name #{"\uFF34ax\u30A2".inspect} collides with defined name #{"tax\u3042".inspect}"],

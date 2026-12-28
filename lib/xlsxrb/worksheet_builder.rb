@@ -19,9 +19,10 @@ module Xlsxrb
     # @param style_log [StyleLog] When the workbook's styles are defined (internal).
     # @param existing_defined_names [Array<Hash>] The defined names of the workbook, which
     #   the sheet adds its own to (internal).
+    # @param defined_name_keys [Hash] The keys of those names, as {DslHelpers.defined_name_key!} returns them (internal).
     # @param sheet_rows [Proc, nil] Returns the values of a row of another sheet of the workbook (internal).
-    #: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?sheet_rows: Proc?) -> void
-    def initialize(name, strict_excel_mode: true, state: :visible, style_log: StyleLog.new, seen_table_names: {}, seen_table_display_names: {}, existing_defined_names: [], sheet_rows: nil)
+    #: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?defined_name_keys: Hash[[String, String?], bool], ?sheet_rows: Proc?) -> void
+    def initialize(name, strict_excel_mode: true, state: :visible, style_log: StyleLog.new, seen_table_names: {}, seen_table_display_names: {}, existing_defined_names: [], defined_name_keys: {}, sheet_rows: nil)
       @name = Elements.frozen_value(name)
       @sheet_rows = sheet_rows
       @style_log = style_log
@@ -81,6 +82,7 @@ module Xlsxrb
       @print_area = nil
       @print_titles = nil
       @defined_names = existing_defined_names
+      @defined_name_keys = defined_name_keys
       @current_row_outline_level = nil
       @current_row_collapsed = false
       @current_row_hidden = false
@@ -1288,7 +1290,7 @@ module Xlsxrb
       name = Ooxml::Utils.utf8_text(name.to_s) if name.is_a?(String) || name.is_a?(Symbol)
       if @strict_excel_mode
         DslHelpers.validate_defined_name!(name)
-        DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)
+        key = DslHelpers.defined_name_key!(name, local_sheet, @defined_name_keys)
       end
       DslHelpers.check_option_types(:defined_name, { hidden: hidden, sheet: sheet, comment: comment })
       normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: sheet, columns: columns, rows: rows, range: range, default_sheet: @name)
@@ -1298,6 +1300,7 @@ module Xlsxrb
       entry[:local_sheet_name] = local_sheet if local_sheet
       entry[:comment] = Ooxml::Utils.utf8_text(comment.to_s) if comment
       @defined_names << entry
+      @defined_name_keys[key] = true if key
     end
 
     # Returns the print area for the worksheet, or nil if none.

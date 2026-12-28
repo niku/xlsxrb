@@ -37,6 +37,8 @@ module Xlsxrb
       @closed = false
       @style_log = StyleLog.new # When each style is defined, for the rows that use it
       @defined_names = []
+      @defined_name_keys = {} #: Hash[[String, String?], bool]
+      @sheet_name_keys = {} #: Hash[String, bool]
       @seen_table_names = {}
       @seen_table_display_names = {}
       @styles = {}
@@ -453,8 +455,8 @@ module Xlsxrb
       raise ArgumentError, "Sheet name '#{name}' cannot start or end with an apostrophe (Excel limitation)" if @strict_excel_mode && (name.start_with?("'") || name.end_with?("'"))
       raise ArgumentError, "Sheet name '#{name}' is reserved by Excel (Excel limitation)" if @strict_excel_mode && name.casecmp?("History")
 
-      existing_names = @sheet_builders.map { |sb| DslHelpers.excel_name_key(sb.name) }
-      raise ArgumentError, "Sheet name '#{name}' is already used. Excel requires unique sheet names." if @strict_excel_mode && existing_names.include?(DslHelpers.excel_name_key(name))
+      name_key = DslHelpers.excel_name_key(name)
+      raise ArgumentError, "Sheet name '#{name}' is already used. Excel requires unique sheet names." if @strict_excel_mode && @sheet_name_keys.key?(name_key)
 
       active = opts.delete(:active)
       state = opts.delete(:state) if opts.key?(:state)
@@ -478,12 +480,14 @@ module Xlsxrb
         seen_table_names: @seen_table_names,
         seen_table_display_names: @seen_table_display_names,
         existing_defined_names: @defined_names,
+        defined_name_keys: @defined_name_keys,
         sheet_rows: ->(sheet, row) { @sheet_builders.find { |builder| builder.name.casecmp?(sheet) }&.row_values(row) }
       )
       sheet_builder.code_name = code_name if code_name
       sheet_builder.tab_color = tab_color if tab_color
       sheet_builder.sheet_properties(**opts) unless opts.empty?
       @sheet_builders << sheet_builder
+      @sheet_name_keys[name_key] = true
       yield sheet_builder if block_given?
       sheet_builder
     end
@@ -543,7 +547,7 @@ module Xlsxrb
       name = Ooxml::Utils.utf8_text(name.to_s) if name.is_a?(String) || name.is_a?(Symbol)
       if @strict_excel_mode
         DslHelpers.validate_defined_name!(name)
-        DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)
+        key = DslHelpers.defined_name_key!(name, local_sheet, @defined_name_keys)
       end
       normalized_val = DslHelpers.normalize_defined_name_value(value, sheet: sheet, columns: columns, rows: rows, range: range)
       ExcelInput.check_formulas("the defined name #{name}", normalized_val, :name) if @strict_excel_mode
@@ -552,6 +556,7 @@ module Xlsxrb
       entry[:local_sheet_name] = local_sheet if local_sheet
       entry[:comment] = Ooxml::Utils.utf8_text(comment.to_s) if comment
       @defined_names << entry
+      @defined_name_keys[key] = true if key
     end
 
     # Returns workbook-level defined names.
@@ -959,14 +964,14 @@ module Xlsxrb
     #: ((String | Symbol)? range, ?sheet: String?) -> String?
     def set_print_area(range, sheet: nil)
       sheet_name = sheet || @sheet_builders.last&.name || "Sheet1"
-      @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Area" && dn[:local_sheet_name] == sheet_name }
+      DslHelpers.remove_defined_name(@defined_names, @defined_name_keys, "_xlnm.Print_Area", sheet_name)
       defined_name("_xlnm.Print_Area", DslHelpers.print_area_formula(sheet_name, range), scope: sheet_name) if range
       range&.to_s
     end
 
     #: (rows: String?, columns: String?, sheet: String) -> void
     def register_print_titles(rows:, columns:, sheet:)
-      @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet }
+      DslHelpers.remove_defined_name(@defined_names, @defined_name_keys, "_xlnm.Print_Titles", sheet)
       defined_name("_xlnm.Print_Titles", DslHelpers.print_titles_formula(sheet, rows, columns), scope: sheet)
       nil
     end

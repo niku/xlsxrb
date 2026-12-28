@@ -168,6 +168,8 @@ module Xlsxrb
       @time_like_style_ids = {} # cell style id or column style name => style id for Time-like values, see time_like_style_id
       # Workbook-level settings
       @defined_names = []
+      @defined_name_keys = {} #: Hash[[String, String?], bool]
+      @sheet_name_keys = {} #: Hash[String, bool]
       @settings = DslHelpers::Settings.new # The settings given for the workbook so far
       @core_properties = {}
       @app_properties = {}
@@ -2011,9 +2013,8 @@ module Xlsxrb
       raise ArgumentError, "Sheet name '#{name}' cannot start or end with an apostrophe (Excel limitation)" if @strict_excel_mode && (name.start_with?("'") || name.end_with?("'"))
       raise ArgumentError, "Sheet name '#{name}' is reserved by Excel (Excel limitation)" if @strict_excel_mode && name.casecmp?("History")
 
-      existing_names = @sheets.map { |s| DslHelpers.excel_name_key(s.respond_to?(:name) ? s.name : s[:name].to_s) }
-      existing_names << DslHelpers.excel_name_key(@current_sheet) if @current_sheet
-      raise ArgumentError, "Sheet name '#{name}' is already used. Excel requires unique sheet names." if @strict_excel_mode && existing_names.include?(DslHelpers.excel_name_key(name))
+      name_key = DslHelpers.excel_name_key(name)
+      raise ArgumentError, "Sheet name '#{name}' is already used. Excel requires unique sheet names." if @strict_excel_mode && @sheet_name_keys.key?(name_key)
 
       active = opts.delete(:active)
       state = opts.delete(:state) if opts.key?(:state)
@@ -2025,6 +2026,7 @@ module Xlsxrb
       state = Elements::Enums.normalize_input!(:sheet_state, state, name: :state) || :visible
 
       internal_sheet_setup(name, state: state)
+      @sheet_name_keys[name_key] = true
       if active
         @active_sheet = Elements.frozen_value(name)
         @workbook_view.delete(:active_sheet_index)
@@ -3466,7 +3468,7 @@ module Xlsxrb
       name = Ooxml::Utils.utf8_text(name.to_s) if name.is_a?(String) || name.is_a?(Symbol)
       if @strict_excel_mode
         DslHelpers.validate_defined_name!(name)
-        DslHelpers.check_duplicate_defined_name!(name, local_sheet, @defined_names)
+        key = DslHelpers.defined_name_key!(name, local_sheet, @defined_name_keys)
       end
       normalized_val = DslHelpers.normalize_defined_name_value(value, **reference)
       ExcelInput.check_formulas("the defined name #{name}", normalized_val, :name) if @strict_excel_mode
@@ -3475,6 +3477,7 @@ module Xlsxrb
       entry[:local_sheet_name] = local_sheet if local_sheet
       entry[:comment] = Ooxml::Utils.utf8_text(comment.to_s) if comment
       @defined_names << entry
+      @defined_name_keys[key] = true if key
     end
 
     # Raises ArgumentError for any cell style name that has not been defined.
@@ -3621,7 +3624,7 @@ module Xlsxrb
       range = DslHelpers.print_area!(range) unless range.nil?
       sheet_name = sheet || @current_sheet || "Sheet1"
       @current_print_area = Elements.frozen_value(range) if sheet_name == @current_sheet
-      @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Area" && dn[:local_sheet_name] == sheet_name }
+      DslHelpers.remove_defined_name(@defined_names, @defined_name_keys, "_xlnm.Print_Area", sheet_name)
       defined_name("_xlnm.Print_Area", DslHelpers.print_area_formula(sheet_name, range), scope: sheet_name) if range
       range
     end
@@ -3651,7 +3654,7 @@ module Xlsxrb
       c ||= prev[:columns] if prev
       @current_print_titles = { rows: r, columns: c }.compact
       ExcelInput.check_print_titles(r, c)
-      @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet }
+      DslHelpers.remove_defined_name(@defined_names, @defined_name_keys, "_xlnm.Print_Titles", sheet)
       defined_name("_xlnm.Print_Titles", DslHelpers.print_titles_formula(sheet, r, c), scope: sheet)
       @current_settings.called(:print_titles)
       nil
@@ -3669,7 +3672,7 @@ module Xlsxrb
     def _sheet_clear_print_titles(sheet:)
       @current_print_titles = nil
       @current_settings.assigned(:print_titles, nil)
-      @defined_names.reject! { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sheet }
+      DslHelpers.remove_defined_name(@defined_names, @defined_name_keys, "_xlnm.Print_Titles", sheet)
       nil
     end
 

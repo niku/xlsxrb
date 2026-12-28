@@ -761,14 +761,21 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] table, Hash[String, bool] seen_names, Hash[String, bool] seen_display_names) -> void
     def self.register_table_names!: (Hash[Symbol, untyped] table, Hash[String, bool] seen_names, Hash[String, bool] seen_display_names) -> void
 
-    # Raises ArgumentError if a defined name with the same case-insensitive name and scope already exists.
+    # Returns what tells a defined name from others in Excel, its name and its scope without letter case.
     #
     # @param name [String]
     # @param local_sheet [String, nil] Local scope sheet name, or nil for workbook scope.
-    # @param existing [Array<Hash>] Existing defined name entries.
-    # @return [void]
-    # : (String name, String? local_sheet, Array[untyped] existing) -> void
-    def self.check_duplicate_defined_name!: (String name, String? local_sheet, Array[untyped] existing) -> void
+    # @param taken [Hash] What this method returned for the defined names there are, each mapped to true.
+    # @return [Array(String, String), Array(String, nil)]
+    # @raise [ArgumentError] If +taken+ has it.
+    # : (untyped name, String? local_sheet, Hash[[String, String?], bool] taken) -> [String, String?]
+    def self.defined_name_key!: (untyped name, String? local_sheet, Hash[[ String, String? ], bool] taken) -> [ String, String? ]
+
+    # Takes the defined name +name+ of a sheet out of +names+, and what {defined_name_key!} returned for it out of +taken+.
+    #
+    # @api private
+    # : (Array[untyped] names, Hash[[String, String?], bool] taken, String name, String sheet) -> void
+    def self.remove_defined_name: (Array[untyped] names, Hash[[ String, String? ], bool] taken, String name, String sheet) -> void
 
     # Returns collision error messages where a table name or display_name matches any
     # workbook- or sheet-scoped defined name (case-insensitively).

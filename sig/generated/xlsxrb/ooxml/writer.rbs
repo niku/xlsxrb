@@ -202,6 +202,11 @@ module Xlsxrb
       # : (**untyped opts) -> untyped
       def add_cell_style: (**untyped opts) -> untyped
 
+      # Returns the index of +entry+ in +list+, one of the lists of the styles, and adds it when it is not there.
+      # The entries are found by a Hash, so that a workbook with many styles is written in linear time.
+      # : (Array[Hash[Symbol, untyped]] list, Hash[Symbol, untyped] entry) -> Integer
+      def style_place: (Array[Hash[Symbol, untyped]] list, Hash[Symbol, untyped] entry) -> Integer
+
       # Registers a base style definition (cellStyleXf) and a named cellStyle.
       # Returns the xfId for the new base style.
       # : (name: untyped, ?num_fmt_id: ::Integer, ?font_id: ::Integer, ?fill_id: ::Integer, ?border_id: ::Integer, ?alignment: untyped?, ?protection: untyped?, ?builtin_id: untyped?, ?i_level: untyped?, ?hidden: untyped?, ?custom_builtin: untyped?) -> untyped

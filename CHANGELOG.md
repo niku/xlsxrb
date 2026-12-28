@@ -231,6 +231,7 @@
 - - `Xlsxrb.write` to an IO that is not at its start, or to a file opened with `"a"`, writes a workbook that can be read and keeps what was written before. It overwrote the first bytes of the output, and the workbook was damaged.
 - - An item with a double quote in `list:` of a data validation is written so that Excel opens the file. The quote ended the text of the list, and Excel did not open the file.
 - - The cells of a series of a chart and the data range of a sparkline can be given without a sheet, as in `values: "B2:B3"`. They are those of the sheet that shows them, as the source of a pivot table is. Excel showed no data for such a series, and did not open a file with such a sparkline.
+- - Workbooks with many defined names, sheets, or styles are written in a time that grows with their number, not with its square. 2,000 defined names took 17 seconds and take 0.1 seconds.
 
 ### Security
 - - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

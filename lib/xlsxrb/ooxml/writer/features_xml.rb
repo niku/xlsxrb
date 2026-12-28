@@ -513,12 +513,7 @@ module Xlsxrb
             map = {}
             @num_fmts.each_with_index do |nf, _i|
               entry = { num_fmt_id: nf[:num_fmt_id], font_id: 0, fill_id: 0, border_id: 0 }
-              idx = @xf_entries.index(entry)
-              unless idx
-                @xf_entries << entry
-                idx = @xf_entries.size - 1
-              end
-              map[nf[:num_fmt_id]] = idx
+              map[nf[:num_fmt_id]] = style_place(@xf_entries, entry)
             end
             map
           end

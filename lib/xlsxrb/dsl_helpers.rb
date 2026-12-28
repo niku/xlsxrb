@@ -1357,22 +1357,28 @@ module Xlsxrb
       seen_display_names[dkey] = true
     end
 
-    # Raises ArgumentError if a defined name with the same case-insensitive name and scope already exists.
+    # Returns what tells a defined name from others in Excel, its name and its scope without letter case.
     #
     # @param name [String]
     # @param local_sheet [String, nil] Local scope sheet name, or nil for workbook scope.
-    # @param existing [Array<Hash>] Existing defined name entries.
-    # @return [void]
-    #: (String name, String? local_sheet, Array[untyped] existing) -> void
-    def self.check_duplicate_defined_name!(name, local_sheet, existing)
-      name_key = excel_name_key(name.to_s)
-      scope_key = local_sheet && excel_name_key(local_sheet)
-      duplicate = existing.any? do |entry|
-        entry_name = entry.is_a?(Hash) ? entry[:name] : entry.name
-        entry_scope = entry.is_a?(Hash) ? entry[:local_sheet_name] : entry.local_sheet_name
-        excel_name_key(entry_name.to_s) == name_key && (entry_scope && excel_name_key(entry_scope)) == scope_key
-      end
-      raise ArgumentError, "Duplicate defined name #{name.inspect}#{" in scope #{local_sheet.inspect}" if local_sheet}" if duplicate
+    # @param taken [Hash] What this method returned for the defined names there are, each mapped to true.
+    # @return [Array(String, String), Array(String, nil)]
+    # @raise [ArgumentError] If +taken+ has it.
+    #: (untyped name, String? local_sheet, Hash[[String, String?], bool] taken) -> [String, String?]
+    def self.defined_name_key!(name, local_sheet, taken)
+      key = [excel_name_key(name.to_s), local_sheet && excel_name_key(local_sheet)] #: [String, String?]
+      raise ArgumentError, "Duplicate defined name #{name.inspect}#{" in scope #{local_sheet.inspect}" if local_sheet}" if taken.key?(key)
+
+      key
+    end
+
+    # Takes the defined name +name+ of a sheet out of +names+, and what {defined_name_key!} returned for it out of +taken+.
+    #
+    # @api private
+    #: (Array[untyped] names, Hash[[String, String?], bool] taken, String name, String sheet) -> void
+    def self.remove_defined_name(names, taken, name, sheet)
+      names.reject! { |entry| entry[:name] == name && entry[:local_sheet_name] == sheet }
+      taken.delete(defined_name_key!(name, sheet, {}))
     end
 
     # Returns collision error messages where a table name or display_name matches any

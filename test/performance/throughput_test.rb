@@ -187,6 +187,29 @@ class ThroughputTest < Test::Unit::TestCase
     end
   end
 
+  def test_names_sheets_and_styles_scale_linearly
+    settings = {
+      "defined names" => ->(w, count) { w.sheet("S") { |s| count.times { |i| s.defined_name("name_#{i}_x", "A#{i + 1}") } } },
+      "sheets" => ->(w, count) { count.times { |i| w.sheet("Sheet #{i}") } },
+      "styles" => ->(w, count) { w.sheet("S") { |s| count.times { |i| s.row([1], cell_styles: [{ font_color: format("%06X", i), fill_color: format("%06X", i * 3) }]) } } }
+    }
+    calls = { "build" => ->(&block) { Xlsxrb.build(&block) }, "stream" => ->(&block) { Xlsxrb.write(StringIO.new, &block) } }
+    settings.to_a.product(calls.to_a).each do |(name, setting), (form, call)|
+      measure = lambda do |count|
+        GC.start
+        objects = GC.stat(:total_allocated_objects)
+        time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        call.call { |w| setting.call(w, count) }
+        [GC.stat(:total_allocated_objects) - objects, Process.clock_gettime(Process::CLOCK_MONOTONIC) - time]
+      end
+      measure.call(20)
+      small, = measure.call(300)
+      large, time = measure.call(3_000)
+      assert_operator(large.to_f / small, :<=, 15.0, "objects of #{name} in a #{form} (300 -> 3,000)")
+      assert_operator(time, :<, 3.0, "seconds of 3,000 #{name} in a #{form}")
+    end
+  end
+
   def test_large_and_mixed_merge_overlap_check_scales_linearly
     measure_blocks = lambda do |count|
       a0 = GC.stat(:total_allocated_objects)

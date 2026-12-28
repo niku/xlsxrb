@@ -15,9 +15,10 @@ module Xlsxrb
     # @param style_log [StyleLog] When the workbook's styles are defined (internal).
     # @param existing_defined_names [Array<Hash>] The defined names of the workbook, which
     #   the sheet adds its own to (internal).
+    # @param defined_name_keys [Hash] The keys of those names, as {DslHelpers.defined_name_key!} returns them (internal).
     # @param sheet_rows [Proc, nil] Returns the values of a row of another sheet of the workbook (internal).
-    # : (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?sheet_rows: Proc?) -> void
-    def initialize: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?sheet_rows: Proc?) -> void
+    # : (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?defined_name_keys: Hash[[String, String?], bool], ?sheet_rows: Proc?) -> void
+    def initialize: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?defined_name_keys: Hash[[ String, String? ], bool], ?sheet_rows: Proc?) -> void
 
     # Worksheet name.
     #

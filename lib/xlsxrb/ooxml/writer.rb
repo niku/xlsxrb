@@ -53,6 +53,7 @@ module Xlsxrb
         @filter_columns = { "Sheet1" => {} }
         @sort_state = { "Sheet1" => nil }
         @num_fmts = []
+        @style_places = {}.compare_by_identity #: Hash[Array[Hash[Symbol, untyped]], Hash[Hash[Symbol, untyped], Integer]]
         @fonts = [{ sz: 11, name: "Calibri" }]
         default_font(default_font) if default_font
         @fills = [{ pattern: "none" }, { pattern: "gray125" }]
@@ -474,32 +475,20 @@ module Xlsxrb
       # Registers a font and returns its font_id. Opts: bold, italic, sz, color, name.
       # : (**untyped opts) -> untyped
       def add_font(**opts)
-        existing = @fonts.index(opts)
-        return existing if existing
-
-        @fonts << opts
-        @fonts.size - 1
+        style_place(@fonts, opts)
       end
 
       # Registers a fill and returns its fill_id. Opts: pattern, fg_color, bg_color.
       # : (**untyped opts) -> untyped
       def add_fill(**opts)
-        existing = @fills.index(opts)
-        return existing if existing
-
-        @fills << opts
-        @fills.size - 1
+        style_place(@fills, opts)
       end
 
       # Registers a border and returns its border_id.
       # Opts: left, right, top, bottom (each a hash with :style and optional :color).
       # : (**untyped opts) -> untyped
       def add_border(**opts)
-        existing = @borders.index(opts)
-        return existing if existing
-
-        @borders << opts
-        @borders.size - 1
+        style_place(@borders, opts)
       end
 
       # Registers a cell style (xf entry) and returns its index for use with set_cell_style.
@@ -517,11 +506,15 @@ module Xlsxrb
         entry[:protection] = opts[:protection] if opts[:protection]
         entry[:quote_prefix] = true if opts[:quote_prefix]
         entry[:pivot_button] = true if opts[:pivot_button]
-        existing = @xf_entries.index(entry)
-        return existing if existing
+        style_place(@xf_entries, entry)
+      end
 
-        @xf_entries << entry
-        @xf_entries.size - 1
+      # Returns the index of +entry+ in +list+, one of the lists of the styles, and adds it when it is not there.
+      # The entries are found by a Hash, so that a workbook with many styles is written in linear time.
+      #: (Array[Hash[Symbol, untyped]] list, Hash[Symbol, untyped] entry) -> Integer
+      def style_place(list, entry)
+        places = @style_places[list] ||= list.each_with_index.reverse_each.to_h
+        places[entry] ||= (list << entry).size - 1
       end
 
       # Registers a base style definition (cellStyleXf) and a named cellStyle.
@@ -622,6 +615,7 @@ module Xlsxrb
         font[:underline] = opts[:underline] if opts.key?(:underline)
 
         @fonts[0] = font
+        @style_places.delete(@fonts)
       end
 
       # Sets the indexed colors palette (array of ARGB hex strings, e.g. ["FF000000", "FFFFFFFF"]).
