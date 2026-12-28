@@ -770,6 +770,9 @@ class DslHelpersTest < Test::Unit::TestCase
     value = ->(given, date1904 = nil) { Xlsxrb::DslHelpers.chart_cell_value(given, date1904: date1904) }
     formula = ->(cached) { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: cached) }
     assert_equal([1, "a", true, 45_292, 45_292.5, 45_292.5, 43_830, 43_830.5], [value.call(1), value.call("a"), value.call(true), value.call(Date.new(2024, 1, 1)), value.call(Time.utc(2024, 1, 1, 12)), value.call(DateTime.new(2024, 1, 1, 12)), value.call(Date.new(2024, 1, 1), true), value.call(Time.utc(2024, 1, 1, 12), true)])
+    # A time of another library, which says that it is a Time, can have no to_date.
+    zoned = Class.new(Data.define(:year, :month, :day, :hour, :min, :sec)) { def is_a?(kind) = kind == Time || super }
+    assert_equal(45_292.5, value.call(zoned.new(2024, 1, 1, 12, 0, 0)))
     assert_equal([2, 45_292, nil], [value.call(formula.call(2)), value.call(formula.call(Date.new(2024, 1, 1))), value.call(formula.call(nil))])
   end
 

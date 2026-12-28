@@ -155,8 +155,8 @@ module Xlsxrb
         # Converts a Time or DateTime to a fractional Excel serial number (1900 or 1904 system).
         #: (Time | _DateTime time, ?date1904: bool) -> Float
         def datetime_to_serial(time, date1904: false)
-          date = time.to_date
-          day_serial = date_to_serial(date, date1904: date1904)
+          # A time of another library can have no to_date.
+          day_serial = date_to_serial(Date.new(time.year, time.month, time.day), date1904: date1904)
           # Fractional part: seconds since midnight / seconds per day
           seconds_since_midnight = (time.hour * 3600) + (time.min * 60) + time.sec
           day_serial + (seconds_since_midnight.to_f / 86_400)
