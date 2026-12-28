@@ -1022,7 +1022,7 @@ module Xlsxrb
       variant_builders.each { |name, builder| all_style_builders[name] ||= builder }
 
       is_date1904 = @workbook_properties[:date1904] ? true : false
-      if all_style_builders.empty? && @named_cell_styles.empty?
+      if all_style_builders.empty? && @named_cell_styles.empty? && sheets.none?(&:inherited_styles?)
         styles_def = if @default_font
                        temp_writer = Ooxml::Writer.new(default_font: @default_font)
                        extract_styles_from_writer(temp_writer)

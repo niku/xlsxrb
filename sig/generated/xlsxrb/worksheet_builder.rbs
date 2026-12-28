@@ -1232,6 +1232,10 @@ module Xlsxrb
       # : (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks, Hash[untyped, untyped] inline_styles) -> void
       def initialize: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks, Hash[untyped, untyped] inline_styles) -> void
 
+      # Returns whether a row or a column has a style, which its cells without one take.
+      # : () -> bool
+      def inherited_styles?: () -> bool
+
       # Returns the worksheet with +rows+, or with the rows' named cells by default.
       # +number_formats+ holds the number format of each style index, for those cells,
       # and +date1904+ selects the date system of their serial numbers.

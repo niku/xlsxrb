@@ -5231,6 +5231,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a cell takes the numbered style of its row or column, as the loaded cell has it" do
+    calls = {
+      column: ->(s) { s.column(0, column_style: 0) || s.row([1, 2]) }, row: ->(s) { s.row([1, 2], row_style: 0) },
+      group: ->(s) { s.group_columns(1, column_style: 0) || s.row([1, 2]) }, none: ->(s) { s.row([1, 2]) }
+    }
+    indexes = calls.transform_values do |call|
+      built = Xlsxrb.build { |w| w.sheet("S", &call) }
+      loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+      held = [built, loaded].map { |book| book.sheet(0).rows.flat_map { |row| row.cells.map { |cell| [cell.style_index, cell.to_h] } } }
+      assert_equal(held[1], held[0])
+      held[0].map(&:first)
+    end
+    assert_equal({ column: [0, nil], row: [0, 0], group: [nil, 0], none: [nil, nil] }, indexes)
+  end
+
   test "the locks of a shape that are off are written, and stay off in a loaded workbook" do
     bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(text: "x", locks_text: false, no_group: false, no_rotation: false) } }
     2.times do

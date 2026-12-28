@@ -84,6 +84,7 @@
 - `print_options(grid_lines_set: false)` is written, and is kept when a loaded workbook is written. It was dropped without a word.
 - A sheet whose panes were split and then frozen in Excel is read with a `freeze_pane`, whose `state` is `:frozen_split`, and is written back so. It was read as a `split_pane` at a few twentieths of a point, and lost its frozen rows when it was written. A `split_pane` keeps the fraction of its distances.
 - The locks of a shape that are off (`locks_text: false`, `no_group: false`, `no_rotation: false`) are kept when a loaded workbook is written. The text of a shape read with `fLocksText="0"` was written as locked.
+- A cell of a built workbook holds the style that its row or column has as a number (`column_style: 0`), as the cell read back does. It held none when the workbook had no other styles.
 
 ## [0.3.6] - 2026-12-28
 
