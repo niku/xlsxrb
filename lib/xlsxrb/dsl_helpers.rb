@@ -7141,6 +7141,25 @@ module Xlsxrb
       end
     end
 
+    # Returns the names that a table without a name does not get, by their keys.
+    #
+    # @api private
+    #: (untyped tables, untyped defined_names) -> Hash[String, bool]
+    def self.taken_table_names(tables, defined_names)
+      given = tables.flat_map { |table| [table[:name], table[:display_name]] } + defined_names.map { |defined| defined[:name] }
+      given.compact.to_h { |name| [excel_name_key(name.to_s), true] }
+    end
+
+    # Returns "Table" and the first number from +number+ on with which the name is not in +taken+, and adds it.
+    #
+    # @api private
+    #: (Integer number, Hash[String, bool] taken) -> String
+    def self.free_table_name(number, taken)
+      number += 1 while taken.key?(excel_name_key("Table#{number}"))
+      taken[excel_name_key("Table#{number}")] = true
+      "Table#{number}"
+    end
+
     # Returns "Sheet" and the first number from +number+ on with which the name is not in +keys+.
     #
     # @api private

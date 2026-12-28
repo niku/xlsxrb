@@ -1872,12 +1872,17 @@ module Xlsxrb
       }.freeze
       private_constant :TABLE_FORMAT_ATTRIBUTES
 
+      # The names that the tables and the defined names of the workbook have.
+      def taken_table_names
+        @taken_table_names ||= DslHelpers.taken_table_names(@sheets.flat_map { |sheet| sheet[:tables] || [] }.map(&:to_h), @defined_names.map(&:to_h))
+      end
+
       def build_table_xml(tbl, table_id)
         tbl = tbl.to_h if tbl.is_a?(Elements::MetadataRecord)
         io = StringIO.new
         b = XmlBuilder.new(io)
         b.declaration
-        tbl_name = tbl[:name] || "Table#{table_id}"
+        tbl_name = tbl[:name] || DslHelpers.free_table_name(table_id, taken_table_names)
         t_attrs = {
           xmlns: SSML_NS,
           id: table_id.to_s,

@@ -3825,6 +3825,18 @@ module Xlsxrb
     # : (untyped name) -> String?
     def self.sheet_name: (untyped name) -> String?
 
+    # Returns the names that a table without a name does not get, by their keys.
+    #
+    # @api private
+    # : (untyped tables, untyped defined_names) -> Hash[String, bool]
+    def self.taken_table_names: (untyped tables, untyped defined_names) -> Hash[String, bool]
+
+    # Returns "Table" and the first number from +number+ on with which the name is not in +taken+, and adds it.
+    #
+    # @api private
+    # : (Integer number, Hash[String, bool] taken) -> String
+    def self.free_table_name: (Integer number, Hash[String, bool] taken) -> String
+
     # Returns "Sheet" and the first number from +number+ on with which the name is not in +keys+.
     #
     # @api private

@@ -9281,6 +9281,26 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(capture_warnings { Xlsxrb.load(StringIO.new(file), password: 123) }, "password: takes a String, got 123")
   end
 
+  test "a table without a name gets one that no other table or defined name has" do
+    define = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b c d e])
+        s.row([1, 2, 3, 4, 5])
+        s.table("A1:A2", columns: %w[a])
+        s.table("B1:B2", columns: %w[b], name: "table2")
+        s.table("C1:C2", columns: %w[c], name: "Other", display_name: "Table3")
+        s.table("D1:D2", columns: %w[d])
+      end
+      w.defined_name("TABLE1", "S!$E$1")
+    end
+    built = Xlsxrb.build(&define)
+    names = %w[Table4 table2 Other Table5]
+    [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(&define)))].each { |workbook| assert_equal([names, []], [workbook[0].tables.map(&:name), workbook.errors]) }
+    added = Xlsxrb::Elements::Table.new(ref: "E1:E2", columns: %w[e])
+    workbook = built.with(sheets: [built[0].with(tables: [*built[0].tables, added])])
+    assert_equal([*names, "Table6"], Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))[0].tables.map(&:name))
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

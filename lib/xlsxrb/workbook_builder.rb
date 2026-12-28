@@ -839,6 +839,7 @@ module Xlsxrb
 
       # Assign sequential table IDs and ECMA-376 defaults across the workbook.
       table_id = 0
+      taken_names = DslHelpers.taken_table_names(final_sheets.flat_map(&:tables).map(&:to_h), dns.map(&:to_h))
       final_sheets = final_sheets.map do |ws|
         next ws if ws.tables.empty?
 
@@ -847,7 +848,7 @@ module Xlsxrb
           updates = {} #: Hash[Symbol, untyped]
           updates[:id] = tbl.id || table_id
           # The name that the writer gives a table without one.
-          updates[:name] = tbl.name || "Table#{table_id}"
+          updates[:name] = tbl.name || DslHelpers.free_table_name(table_id, taken_names)
           updates[:display_name] = tbl.display_name || updates[:name]
           filter_ref = DslHelpers.table_filter_ref(tbl.ref, tbl.totals_row_count) if tbl.ref
           updates[:auto_filter] = ({ ref: filter_ref } if filter_ref && tbl.header_row_shown? && tbl.auto_filter != false) unless tbl.auto_filter.is_a?(Hash)
