@@ -676,7 +676,8 @@ module Xlsxrb
       #
       # @param index [Integer, String, Range, Array] Column index, letter, range, or array.
       # @param level [Integer] Grouping outline level (1 to 7).
-      # @param collapsed [Boolean] Whether the group is collapsed.
+      # @param collapsed [Boolean] Whether the columns are marked as the summary of a collapsed group one level deeper.
+      #   It hides no columns: +hidden:+ does.
       # @param hidden [Boolean] Whether the columns are hidden.
       # @param width [Float, Integer, nil] Optional column width.
       # @param column_style [Integer, Symbol, String, Hash, nil] Optional style of the columns, as {#column} takes it.
@@ -696,15 +697,23 @@ module Xlsxrb
       # rows that are already written cannot be grouped.
       #
       # @example Group two rows
-      #   s.group_rows(level: 1, collapsed: true) do
+      #   s.group_rows(level: 1) do
       #     s.row(["Detail 1"])
       #     s.row(["Detail 2"])
       #   end
       #
+      # @example A group that is collapsed: its rows are hidden, and the row after it says so
+      #   s.group_rows(level: 1, hidden: true) do
+      #     s.row(["Detail 1"])
+      #     s.row(["Detail 2"])
+      #   end
+      #   s.row(["Subtotal"], collapsed: true)
+      #
       # @param rows [Range, Array, Integer, nil] Unused in streaming write.
       # @param level [Integer] Grouping outline level (1 to 7).
-      # @param collapsed [Boolean] Whether the group is collapsed.
-      # @param hidden [Boolean] Whether the rows are hidden.
+      # @param collapsed [Boolean] Whether the rows are marked as the summary of a collapsed group one level deeper.
+      #   It hides no rows: +hidden:+ does.
+      # @param hidden [Boolean] Whether the rows are hidden. The rows of a group in the block of a hidden one are hidden too.
       # @yield The block that writes the rows of the group.
       # @return [void]
       # @raise [ArgumentError] If no block is given.
@@ -2706,7 +2715,8 @@ module Xlsxrb
       prev_hidden = @current_row_hidden
       @current_row_outline_level = level
       @current_row_collapsed = collapsed
-      @current_row_hidden = hidden
+      # The rows of a group in a hidden group are hidden with it.
+      @current_row_hidden = hidden || prev_hidden
       begin
         yield(self)
       ensure

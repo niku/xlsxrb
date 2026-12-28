@@ -416,12 +416,14 @@ module Xlsxrb
     # @example Group columns B through D
     #   sheet.group_columns("B".."D", level: 1)
     #
-    # @example Group columns 1 through 3 and collapse
-    #   sheet.group_columns(1..3, level: 1, collapsed: true)
+    # @example A group that is collapsed: its columns are hidden, and the column after it says so
+    #   sheet.group_columns(1..3, level: 1, hidden: true)
+    #   sheet.column(4, collapsed: true)
     #
     # @param index [Integer, String, Range, Array] Column index (0-based), letter, range, or array.
     # @param level [Integer] Grouping outline level (1 to 7).
-    # @param collapsed [Boolean] Whether the group is collapsed.
+    # @param collapsed [Boolean] Whether the columns are marked as the summary of a collapsed group one level deeper.
+    #   It hides no columns: +hidden:+ does.
     # @param hidden [Boolean] Whether the columns are hidden.
     # @param width [Float, Integer, nil] Optional column width.
     # @param column_style [Integer, Symbol, String, Hash, nil] Optional style of the columns, as {#column} takes it.
@@ -438,18 +440,27 @@ module Xlsxrb
     # Groups multiple rows with outline hierarchy, either by range or with a block.
     #
     # @example Group rows with a block
-    #   sheet.group_rows(level: 1, collapsed: true) do
-    #     sheet.row(["Subtotal Item 1"])
-    #     sheet.row(["Subtotal Item 2"])
+    #   sheet.group_rows(level: 1) do
+    #     sheet.row(["Item 1"])
+    #     sheet.row(["Item 2"])
     #   end
+    #   sheet.row(["Subtotal"])
+    #
+    # @example A group that is collapsed: its rows are hidden, and the row after it says so
+    #   sheet.group_rows(level: 1, hidden: true) do
+    #     sheet.row(["Item 1"])
+    #     sheet.row(["Item 2"])
+    #   end
+    #   sheet.row(["Subtotal"], collapsed: true)
     #
     # @example Group rows by 0-based range
-    #   sheet.group_rows(1..3, level: 1, collapsed: true)
+    #   sheet.group_rows(1..3, level: 1)
     #
     # @param rows [Range, Array, Integer, nil] 0-based row index or range.
     # @param level [Integer] Grouping outline level (1 to 7).
-    # @param collapsed [Boolean] Whether the group is collapsed.
-    # @param hidden [Boolean] Whether the rows are hidden.
+    # @param collapsed [Boolean] Whether the rows are marked as the summary of a collapsed group one level deeper.
+    #   It hides no rows: +hidden:+ does.
+    # @param hidden [Boolean] Whether the rows are hidden. The rows of a group in the block of a hidden one are hidden too.
     # @yield Optional block executed with active group outline settings.
     # @return [void]
     # @api public
@@ -464,7 +475,8 @@ module Xlsxrb
         prev_hidden = @current_row_hidden
         @current_row_outline_level = level
         @current_row_collapsed = collapsed
-        @current_row_hidden = hidden
+        # The rows of a group in a hidden group are hidden with it.
+        @current_row_hidden = hidden || prev_hidden
         begin
           yield(self)
         ensure

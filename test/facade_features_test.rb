@@ -8131,6 +8131,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :expression, formulas: ["TRUE"], fill: { background_color: "FF0000" }) } } })
   end
 
+  test "the rows of a group in a hidden group are hidden with it" do
+    rows = built_and_streamed("xl/worksheets/sheet1.xml") do |s|
+      s.group_rows(level: 1, hidden: true) do
+        s.row(["outer"])
+        s.group_rows(level: 2) { s.row(["inner"]) }
+        s.row(["outer again"])
+      end
+      s.group_rows(level: 1) do
+        s.group_rows(level: 2, hidden: true) { s.row(["inner"]) }
+        s.row(["shown"])
+      end
+    end
+    rows.map(&:first).each { |file| assert_equal([false, false, true, true, true, true, false], file.scan(/<row [^>]*>/).map { |row| row.include?('hidden="1"') }) }
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
