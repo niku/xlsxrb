@@ -9205,6 +9205,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { Xlsxrb.rich_text(["a", { superscript: true, subscript: false }]) })
   end
 
+  test "defined_name of a workbook gives no name of another scope than the one asked for" do
+    workbook = Xlsxrb.build do |w|
+      %w[A B].each { |name| w.sheet(name) }
+      w.defined_name("Loc", "B!$A$1")
+      w.defined_name("Loc", "A!$A$1", scope: "A")
+      w.defined_name("Own", "A!$B$1", scope: "A")
+    end
+    found = ->(name, **options) { workbook.defined_name(name, **options)&.value }
+    warnings = capture_warnings do
+      assert_equal(["A!$A$1", "A!$A$1", "A!$A$1", nil, nil, nil], ["A", "a", 0, "B", "Zed", 9].map { |scope| found.call("Loc", scope: scope) })
+      assert_equal(["B!$A$1", nil, "B!$A$1", "A!$A$1"], [found.call("Loc", scope: :workbook), found.call("Own", scope: :workbook), found.call("Loc"), found.call("Loc", sheet: "a")])
+    end
+    assert_equal("", warnings)
+    assert_include(capture_warnings { assert_equal("B!$A$1", found.call("Loc", sheet: "Zed")) }, 'defined_name takes the name or the index of a sheet of the workbook as sheet:, got "Zed"')
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

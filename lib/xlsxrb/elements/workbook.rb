@@ -402,13 +402,20 @@ module Xlsxrb
       # @api public
       #: (String | Symbol name, ?sheet: (String | Symbol | Integer)?, ?scope: (String | Symbol | Integer)?) -> Elements::DefinedName?
       def defined_name(name, sheet: nil, scope: nil)
-        sheet = scope unless scope.nil? || scope == :workbook
-        sheet_idx = case sheet
-                    when Integer then sheet
-                    when String, Symbol then find_index { |candidate| candidate.name == sheet.to_s }
+        given = scope.nil? || scope == :workbook ? sheet : scope
+        sheet_idx = case given
+                    when Integer then given
+                    when String, Symbol
+                      key = DslHelpers.excel_name_key(given.to_s)
+                      find_index { |candidate| DslHelpers.excel_name_key(candidate.name.to_s) == key }
                     end
+        if sheet_idx.nil? && !given.nil?
+          return if scope
+
+          DslHelpers.warn_unwritten_value("defined_name takes the name or the index of a sheet of the workbook as sheet:, got #{given.inspect}")
+        end
         named = [name.to_s, "_xlnm.#{name}"].lazy.map { |text| defined_names.select { |defined| defined.name.to_s.casecmp?(text) } }.find(&:any?) || EMPTY_ARRAY
-        named.find { |defined| defined.local_sheet_id == sheet_idx } || (named.first unless sheet_idx)
+        named.find { |defined| defined.local_sheet_id == sheet_idx } || (named.first unless sheet_idx || scope)
       end
 
       # Returns the worksheet at the given 0-based index or by name.

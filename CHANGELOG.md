@@ -322,6 +322,7 @@
 - `Xlsxrb.rich_text` takes runs in different encodings, such as Shift_JIS next to UTF-8, as cells do. It raised `Encoding::CompatibilityError`.
 - `custom_property` writes a `BigDecimal` or a `Rational` as a number. It wrote the text `0.12345e4`.
 - The built-in formats 5 to 8 and 41 to 44, those of currencies and accounts, are known: `Cell#number_format`, `Cell#formatted_value`, and `Xlsxrb.format_value` use them. A number given as `number_format:` that is no built-in format warns, as Excel shows the General format for it.
+- `Elements::Workbook#defined_name` with a `scope:` gives no name of another scope: `:workbook` gives only those of the whole workbook, and an unknown sheet gives nil. A sheet is found whatever the case of its name. An unknown sheet given as `sheet:` warns, as the name of the workbook is returned for it.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
