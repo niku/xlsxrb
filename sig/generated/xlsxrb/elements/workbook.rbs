@@ -323,9 +323,6 @@ module Xlsxrb
       # : () -> Array[Elements::Image]
       def images: () -> Array[Elements::Image]
 
-      # Loads all sheets into memory, returning an Elements::Workbook where every
-      # worksheet is a fully-parsed Elements::Worksheet supporting coordinate random access.
-      #
       # Returns an Array of all worksheet names.
       #
       # @return [Array<String, nil>]
@@ -333,8 +330,13 @@ module Xlsxrb
       # : () -> Array[String?]
       def sheet_names: () -> Array[String?]
 
-      # Returns a new Workbook with attributes replaced, clearing stale unmapped/facade metadata
-      # and keeping sheet-scoped print defined names synchronized when sheets change.
+      # Returns a new Workbook with attributes replaced, clearing stale unmapped/facade metadata.
+      #
+      # With new +sheets:+, the defined names that are local to a sheet and the active sheet follow
+      # their sheets by name, and a sheet with a new name in the place of an old one is the old one
+      # renamed. The names that are local to a sheet that is gone are left out, and the names of the
+      # print areas and print titles are those of the new sheets. +defined_names:+ and
+      # +workbook_view:+ given beside +sheets:+ are taken as they are.
       #
       # @param changes [Hash]
       # @return [Elements::Workbook]
@@ -438,8 +440,22 @@ module Xlsxrb
       # : (untyped name, Hash[untyped, untyped] entry) -> Elements::CustomProperty
       def custom_property: (untyped name, Hash[untyped, untyped] entry) -> Elements::CustomProperty
 
-      # : (Array[untyped] new_sheets) -> Array[Elements::DefinedName]?
-      def sync_sheet_print_defined_names: (Array[untyped] new_sheets) -> Array[Elements::DefinedName]?
+      # Returns the index of each sheet of the workbook among +new_sheets+, or nil for one that is gone.
+      # : (Array[untyped] new_sheets) -> Array[Integer?]
+      def sheet_places: (Array[untyped] new_sheets) -> Array[Integer?]
+
+      # Returns the workbook view with the numbers of the sheets that it names at their new places.
+      # : (Array[Integer?] places) -> Elements::WorkbookView
+      def placed_view: (Array[Integer?] places) -> Elements::WorkbookView
+
+      # Returns the defined names with the local ones at the new places of their sheets, and with the names
+      # of the print areas and print titles that +new_sheets+ have.
+      # : (Array[untyped] new_sheets, Array[Integer?] places) -> Array[Elements::DefinedName]
+      def placed_defined_names: (Array[untyped] new_sheets, Array[Integer?] places) -> Array[Elements::DefinedName]
+
+      # Replaces the names of the print area and the print titles of +new_ws+ in +names+ if they are not those of +old_ws+.
+      # : (Array[Elements::DefinedName] names, untyped new_ws, Integer idx, Elements::Worksheet? old_ws) -> void
+      def place_print_names: (Array[Elements::DefinedName] names, untyped new_ws, Integer idx, Elements::Worksheet? old_ws) -> void
 
       # : (Elements::DefinedName defined_name_entry, String target_name, Integer idx, String? old_name, String new_name) -> bool
       def matches_sheet_print_dn?: (Elements::DefinedName defined_name_entry, String target_name, Integer idx, String? old_name, String new_name) -> bool

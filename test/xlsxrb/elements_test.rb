@@ -3985,6 +3985,39 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([], messages.call(book.with(styles: styles.with(fonts: [elements::Font.new(underline: true)]))))
   end
 
+  test "Workbook#with keeps local names and the active sheet on their sheets" do
+    local = ->(name, id) { { name: name, value: "'A'!$A$1", local_sheet_id: id } }
+    sheets = %w[A B C].map { |name| Xlsxrb::Elements::Worksheet.new(name: name, print_area: ("A1:B2" if name == "B")) }
+    book = Xlsxrb::Elements::Workbook.new(
+      sheets: sheets, workbook_view: { active_sheet_index: 1, first_sheet_index: 2, tab_ratio: 500 },
+      defined_names: [local["a", 0], local["b", 1], local["c", 2], local["none", nil], local["out", 7], { name: "_xlnm.Print_Area", value: "'B'!$A$1:$B$2", local_sheet_id: 1, hidden: true }]
+    )
+    a, b, c = sheets
+    extra = Xlsxrb::Elements::Worksheet.new(name: "N")
+    summary = lambda do |changed|
+      ids = changed.defined_names.to_h { |name| [name.name.delete_prefix("_xlnm."), name.local_sheet_id] }
+      [changed.active_sheet_index, changed.workbook_view.first_sheet_index, ids]
+    end
+    outside = { "none" => nil, "out" => 7 }
+    {
+      sheets => [1, 2, { "a" => 0, "b" => 1, "c" => 2, **outside, "Print_Area" => 1 }],
+      [c, b, a] => [1, 0, { "a" => 2, "b" => 1, "c" => 0, **outside, "Print_Area" => 1 }],
+      [b, c] => [0, 1, { "b" => 0, "c" => 1, **outside, "Print_Area" => 0 }],
+      [extra, a, b, c] => [2, 3, { "a" => 1, "b" => 2, "c" => 3, **outside, "Print_Area" => 2 }],
+      [a, c] => [nil, 1, { "a" => 0, "c" => 1, **outside }],
+      [a] => [nil, nil, { "a" => 0, **outside }],
+      # A sheet with a new name in the place of an old one is the old one renamed.
+      [a, b.with(name: "Bee"), c] => [1, 2, { "a" => 0, "b" => 1, "c" => 2, **outside, "Print_Area" => 1 }],
+      [a, b.with(print_area: nil), c] => [1, 2, { "a" => 0, "b" => 1, "c" => 2, **outside }]
+    }.each { |new_sheets, expected| assert_equal(expected, summary.call(book.with(sheets: new_sheets)), new_sheets.map(&:name).inspect) }
+
+    moved = book.with(sheets: [b, a])
+    assert_equal([500, true], [moved.workbook_view.tab_ratio, moved.defined_names.last.hidden?])
+    assert_equal("'Bee'!$A$1:$B$2", book.with(sheets: [a, b.with(name: "Bee"), c]).defined_names.last.value)
+    given = book.with(sheets: [b, a], defined_names: [local["x", 1]], workbook_view: { active_sheet_index: 1 })
+    assert_equal([1, nil, { "x" => 1 }], summary.call(given))
+  end
+
   test "Workbook#errors reports options of another type than the builders take" do
     book = Xlsxrb.build do |w|
       w.sheet("S") do |s|

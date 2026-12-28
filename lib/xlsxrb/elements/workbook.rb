@@ -432,9 +432,6 @@ module Xlsxrb
         flat_map(&:images).freeze
       end
 
-      # Loads all sheets into memory, returning an Elements::Workbook where every
-      # worksheet is a fully-parsed Elements::Worksheet supporting coordinate random access.
-      #
       # Returns an Array of all worksheet names.
       #
       # @return [Array<String, nil>]
@@ -444,8 +441,13 @@ module Xlsxrb
         map(&:name).freeze
       end
 
-      # Returns a new Workbook with attributes replaced, clearing stale unmapped/facade metadata
-      # and keeping sheet-scoped print defined names synchronized when sheets change.
+      # Returns a new Workbook with attributes replaced, clearing stale unmapped/facade metadata.
+      #
+      # With new +sheets:+, the defined names that are local to a sheet and the active sheet follow
+      # their sheets by name, and a sheet with a new name in the place of an old one is the old one
+      # renamed. The names that are local to a sheet that is gone are left out, and the names of the
+      # print areas and print titles are those of the new sheets. +defined_names:+ and
+      # +workbook_view:+ given beside +sheets:+ are taken as they are.
       #
       # @param changes [Hash]
       # @return [Elements::Workbook]
@@ -457,8 +459,8 @@ module Xlsxrb
         changes = RenamedAttributes.held(self.class, changes)
         case sheets = changes[:sheets]
         when Array
-          synced = sync_sheet_print_defined_names(sheets)
-          changes = { defined_names: synced, **changes } if synced
+          places = sheet_places(sheets)
+          changes = { defined_names: placed_defined_names(sheets, places), workbook_view: placed_view(places), **changes }
         end
 
         # Metadata kept from the file does not outlive the attribute it was read into.
@@ -922,42 +924,57 @@ module Xlsxrb
         CustomProperty.new(name: (fields[:name] || name).to_s, value: fields[:value], type: type, link_target: fields[:link_target])
       end
 
-      #: (Array[untyped] new_sheets) -> Array[Elements::DefinedName]?
-      def sync_sheet_print_defined_names(new_sheets)
-        dns = nil #: Array[Elements::DefinedName]?
-        if new_sheets.size < sheets.size
-          dns = defined_names.dup
-          dns.reject! do |dn|
-            %w[_xlnm.Print_Area _xlnm.Print_Titles].include?(dn.name) &&
-              !dn.local_sheet_id.nil? && dn.local_sheet_id >= new_sheets.size
-          end
+      # Returns the index of each sheet of the workbook among +new_sheets+, or nil for one that is gone.
+      #: (Array[untyped] new_sheets) -> Array[Integer?]
+      def sheet_places(new_sheets)
+        old_names = sheet_names
+        new_names = new_sheets.map(&:name)
+        old_names.each_with_index.map do |name, index|
+          new_names.index(name) || (index if index < new_names.size && !old_names.include?(new_names[index]))
         end
+      end
 
-        new_sheets.each_with_index do |new_ws, idx|
-          old_ws = sheets[idx]
-          new_name = new_ws.name || "Sheet#{idx + 1}"
-          old_name = old_ws&.name
-          renamed = !old_ws.nil? && new_name != old_name
+      # Returns the workbook view with the numbers of the sheets that it names at their new places.
+      #: (Array[Integer?] places) -> Elements::WorkbookView
+      def placed_view(places)
+        numbers = { active_sheet_index: active_sheet_index, first_sheet_index: first_sheet_index }
+        moved = numbers.select { |_, index| index.is_a?(Integer) && index.between?(0, places.size - 1) && places[index] != index }
+        moved.empty? ? workbook_view : workbook_view.with(**moved.transform_values { |index| places[index] })
+      end
 
-          if new_ws.print_area != old_ws&.print_area || (renamed && !new_ws.print_area.nil?)
-            dns ||= defined_names.dup
-            dns.reject! { |dn| matches_sheet_print_dn?(dn, "_xlnm.Print_Area", idx, old_name, new_name) }
-            dns << Elements::DefinedName.new(name: "_xlnm.Print_Area", value: DslHelpers.print_area_formula(new_name, new_ws.print_area), local_sheet_id: idx) if new_ws.print_area
-          end
+      # Returns the defined names with the local ones at the new places of their sheets, and with the names
+      # of the print areas and print titles that +new_sheets+ have.
+      #: (Array[untyped] new_sheets, Array[Integer?] places) -> Array[Elements::DefinedName]
+      def placed_defined_names(new_sheets, places)
+        names = defined_names.filter_map do |entry|
+          index = entry.local_sheet_id
+          next entry unless index.is_a?(Integer) && index.between?(0, places.size - 1)
 
-          next unless new_ws.print_titles != old_ws&.print_titles || (renamed && !new_ws.print_titles.nil?)
-
-          dns ||= defined_names.dup
-          dns.reject! { |dn| matches_sheet_print_dn?(dn, "_xlnm.Print_Titles", idx, old_name, new_name) }
-          next unless new_ws.print_titles
-
-          formula = DslHelpers.print_titles_formula(new_name, new_ws.print_titles.rows, new_ws.print_titles.columns)
-          dns << Elements::DefinedName.new(name: "_xlnm.Print_Titles", value: formula, local_sheet_id: idx) unless formula.empty?
+          place = places[index]
+          place == index ? entry : (entry.with(local_sheet_id: place) if place)
         end
+        new_sheets.each_with_index { |sheet, index| place_print_names(names, sheet, index, places.index(index)&.then { |old| sheets[old] }) }
+        names
+      end
 
-        return nil if dns.nil? || dns == defined_names
+      # Replaces the names of the print area and the print titles of +new_ws+ in +names+ if they are not those of +old_ws+.
+      #: (Array[Elements::DefinedName] names, untyped new_ws, Integer idx, Elements::Worksheet? old_ws) -> void
+      def place_print_names(names, new_ws, idx, old_ws)
+        new_name = new_ws.name || "Sheet#{idx + 1}"
+        old_name = old_ws&.name
+        renamed = !old_ws.nil? && new_name != old_name
 
-        dns
+        if new_ws.print_area != old_ws&.print_area || (renamed && !new_ws.print_area.nil?)
+          names.reject! { |dn| matches_sheet_print_dn?(dn, "_xlnm.Print_Area", idx, old_name, new_name) }
+          names << Elements::DefinedName.new(name: "_xlnm.Print_Area", value: DslHelpers.print_area_formula(new_name, new_ws.print_area), local_sheet_id: idx) if new_ws.print_area
+        end
+        return unless new_ws.print_titles != old_ws&.print_titles || (renamed && !new_ws.print_titles.nil?)
+
+        names.reject! { |dn| matches_sheet_print_dn?(dn, "_xlnm.Print_Titles", idx, old_name, new_name) }
+        return unless new_ws.print_titles
+
+        formula = DslHelpers.print_titles_formula(new_name, new_ws.print_titles.rows, new_ws.print_titles.columns)
+        names << Elements::DefinedName.new(name: "_xlnm.Print_Titles", value: formula, local_sheet_id: idx) unless formula.empty?
       end
 
       #: (Elements::DefinedName defined_name_entry, String target_name, Integer idx, String? old_name, String new_name) -> bool
