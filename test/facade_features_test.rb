@@ -8052,6 +8052,27 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(%w[5 5], [built, loaded].map { |sheet| sheet.shapes[0].text })
   end
 
+  test "a row that raises leaves nothing, and the next row takes its place" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    shared = -> { Xlsxrb.formula("A1*2", type: :shared, ref: "B3:B4", shared_index: 0, cached_value: 2) }
+    fill = lambda do |sheet|
+      sheet.row(["first", 1])
+      assert_raise(ArgumentError) { sheet.row(["bad", Object.new]) }
+      assert_raise(ArgumentError) { sheet.row(["bad", Float::NAN], cell_styles: [{ bold: true }, nil]) }
+      assert_raise(ArgumentError) { sheet.row(["bad", Object.new], height: 30) }
+      sheet.row(["second", 2])
+      assert_raise(ArgumentError) { sheet.row([1, shared.call, {}]) }
+      sheet.row([1, shared.call, 3], height: 20)
+    end
+    io = StringIO.new
+    Xlsxrb.write(io) { |w| w.sheet("S", &fill) }
+    built = Xlsxrb.build { |w| w.sheet("S", &fill) }
+    [Xlsxrb.load(StringIO.new(io.string)), built].each do |workbook|
+      assert_equal([[0, "first", 1], [1, "second", 2], [2, 1, 2, 3]], workbook[0].rows.map { |row| [row.index, *row.values] })
+      assert_equal([nil, nil, 20.0], workbook[0].rows.map(&:height))
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

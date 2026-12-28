@@ -135,6 +135,10 @@ module Xlsxrb
     # : (Integer | Float | BigDecimal number) -> void
     def self.check_number: (Integer | Float | BigDecimal number) -> void
 
+    # Takes back the shared formulas that were checked for a row that was not taken.
+    # : (Hash[untyped, bool] shared, Integer known) -> void
+    def self.forget_formulas: (Hash[untyped, bool] shared, Integer known) -> void
+
     # Checks a formula of a cell. +shared+ holds the indexes of the shared formulas that were
     # given with their range, which the cells after it name by index. +place+ is the 0-based row
     # and column of the cell.

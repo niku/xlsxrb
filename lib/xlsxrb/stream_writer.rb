@@ -2523,34 +2523,13 @@ module Xlsxrb
       Elements::AttributeTypes.check!(Elements::Row, { height: height, hidden: hidden, custom_height: custom_height, collapsed: collapsed, outline_level: outline_level }) if options_given
       row_index = @current_row_index
       DslHelpers.validate_row_bounds!(row_index, height, strict_excel_mode: @strict_excel_mode)
-      @current_row_index += 1
 
       values = DslHelpers.normalize_row_values(values)
       cell_styles = DslHelpers.normalize_row_styles(cell_styles)
       check_style_names!(cell_styles) unless cell_styles.nil?
       check_style_name!(row_style, :row_style) unless row_style.nil?
 
-      if @current_charts && !@current_charts.empty?
-        @current_cells ||= {}
-        row_num = row_index + 1
-        # Read by length and [], as the row writer reads the values (DslHelpers::STREAMED_ROW_READERS).
-        values.length.times do |col_idx|
-          val = values[col_idx]
-          next if val.nil?
-
-          addr = "#{Elements::Cell._column_letter(col_idx)}#{row_num}"
-          @current_cells[addr] = DslHelpers.chart_cell_value(val, date1904: @workbook_properties[:date1904])
-        end
-      end
-
-      if @strict_excel_mode
-        raise ArgumentError, "Row contains #{values.length} columns, exceeding Excel limit of 16_384 columns" if values.length > 16_384
-
-        @current_last_index = row_index
-        # A copy, because the caller may fill the same Array again for the next row.
-        @current_last_values = values.dup
-      end
-      @current_held_rows[row_index] = values.dup if @current_held_rows.size < HELD_ROWS || @current_checked_rows.key?(row_index)
+      raise ArgumentError, "Row contains #{values.length} columns, exceeding Excel limit of 16_384 columns" if @strict_excel_mode && values.length > 16_384
 
       row_style_id = if row_style.is_a?(Hash)
                        inline_name = "__inline_row_#{row_style.hash}"
@@ -2590,6 +2569,26 @@ module Xlsxrb
       end
 
       @current_row_writer.write_row_values(row_index, values, styles: cell_styles, style_map: @style_name_to_id, sst: @sst, sst_index: @sst_index, attrs: attrs)
+      # What the row changes is kept only now that its cells are written, so that a row that raises leaves nothing.
+      @current_row_index += 1
+      if @strict_excel_mode
+        @current_last_index = row_index
+        # A copy, because the caller may fill the same Array again for the next row.
+        @current_last_values = values.dup
+      end
+      @current_held_rows[row_index] = values.dup if @current_held_rows.size < HELD_ROWS || @current_checked_rows.key?(row_index)
+      if @current_charts && !@current_charts.empty?
+        @current_cells ||= {}
+        row_num = row_index + 1
+        # Read by length and [], as the row writer reads the values (DslHelpers::STREAMED_ROW_READERS).
+        values.length.times do |col_idx|
+          val = values[col_idx]
+          next if val.nil?
+
+          addr = "#{Elements::Cell._column_letter(col_idx)}#{row_num}"
+          @current_cells[addr] = DslHelpers.chart_cell_value(val, date1904: @workbook_properties[:date1904])
+        end
+      end
       start_sheet_entry if !@sheet_entry_started && @current_row_buffer.bytesize >= 65_536
     end
     # rubocop:enable Style/OptionalBooleanParameter

@@ -154,9 +154,9 @@ module Xlsxrb
       Elements::AttributeTypes.check!(Elements::Row, { height: height, hidden: hidden, custom_height: custom_height, collapsed: collapsed, outline_level: outline_level }) if options_given
       row_index = @next_row_index
       DslHelpers.validate_row_bounds!(row_index, height, strict_excel_mode: @strict_excel_mode)
-      @next_row_index += 1
+      known_formulas = @shared_formulas.size
 
-      pending = @pending_row_attributes.delete(row_index) || {}
+      pending = @pending_row_attributes[row_index] || {}
       outline_level ||= @current_row_outline_level || pending[:outline_level]
       collapsed = @current_row_collapsed || pending[:collapsed] if !collapsed && (@current_row_collapsed || pending[:collapsed])
       hidden = @current_row_hidden || pending[:hidden] if !hidden && (@current_row_hidden || pending[:hidden])
@@ -278,7 +278,13 @@ module Xlsxrb
       # The height is kept as the Float that a file gives for it, as the width of a column is.
       @rows << PendingRow.new(row_index, values, cell_styles, max_len, height&.to_f, hidden,
                               custom_height.nil? ? !height.nil? : custom_height, collapsed, outline_level, row_style, @style_log.clock)
+      # A row that raises leaves nothing, and the next one takes its place.
+      @pending_row_attributes.delete(row_index)
+      @next_row_index += 1
+      known_formulas = nil
       nil
+    ensure
+      ExcelInput.forget_formulas(@shared_formulas, known_formulas) if known_formulas
     end
 
     # Appends a row to the worksheet and returns self for chaining.

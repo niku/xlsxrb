@@ -104,6 +104,11 @@ module Xlsxrb
 
       private
 
+      # Takes back a row that was not written to its end, because one of its cells could not be written.
+      # The sheet then stays readable when the caller goes on after the error.
+      # : (Integer place, Integer known_formulas) -> void
+      def drop_row: (Integer place, Integer known_formulas) -> void
+
       # Writes the cells of a row that has cell styles, row attributes, or column styles.
       # It is not inlined in write_row_values because YJIT ran the same loop there about
       # 1.6 times slower, after the row attribute handling.

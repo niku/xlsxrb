@@ -583,6 +583,8 @@ module Xlsxrb
         row_num = row_index + 1
         row_num_str = row_num < 65_536 ? INTEGER_STRINGS[row_num] : row_num.to_s
         buf = @row_buffer ||= String.new(capacity: 65_536)
+        row_place = buf.bytesize
+        known_formulas = @shared_formulas.size
 
         if styles.nil? && attrs.nil? && @column_styles.nil?
           buf << '<row r="' << row_num_str << '">'
@@ -698,6 +700,7 @@ module Xlsxrb
           end
 
           buf << "</row>"
+          row_place = nil
           return unless buf.bytesize >= 32_768
 
           @io.write(buf)
@@ -734,10 +737,13 @@ module Xlsxrb
         write_styled_cells(buf, values, max_len, row_num_str, styles, is_styles_collection, single_style_id, row_style_id, style_map, sst, sst_index)
 
         buf << "</row>"
+        row_place = nil
         return unless buf.bytesize >= 32_768
 
         @io.write(buf)
         buf.clear
+      ensure
+        drop_row(row_place, known_formulas) if row_place
       end
 
       # Write the worksheet footer. Call once after all rows.
@@ -799,6 +805,14 @@ module Xlsxrb
       end
 
       private
+
+      # Takes back a row that was not written to its end, because one of its cells could not be written.
+      # The sheet then stays readable when the caller goes on after the error.
+      #: (Integer place, Integer known_formulas) -> void
+      def drop_row(place, known_formulas)
+        @row_buffer = @row_buffer&.byteslice(0, place)
+        ExcelInput.forget_formulas(@shared_formulas, known_formulas)
+      end
 
       # Writes the cells of a row that has cell styles, row attributes, or column styles.
       # It is not inlined in write_row_values because YJIT ran the same loop there about

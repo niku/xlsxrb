@@ -254,6 +254,7 @@
 - `formula1:` and `formula2:` of `data_validation` given as a Symbol and a number given as `text:` of `shape` are held as a String, and a sparkline group without `type:` has the type `:line`, in a built workbook as in a loaded one.
 - A sheet whose code name contains "sheetData" is no longer read as empty, which lost its rows when the workbook was written, and a hyperlink whose tooltip contains "/hyperlinks" no longer hides the links after it.
 - `Xlsxrb.load` and `Xlsxrb.read` raise `ParseError` for a sheet that is cut off, has a row that is not closed, or has no worksheet in its part, and for a sheet whose part is not in the file. They returned the sheet without some or all of its rows, left the sheet out, or gave it the cells of another sheet.
+- `row` leaves nothing behind when it raises for one of its values, and the next row takes its place. In a stream, the row stayed in the file without its end, so a caller that rescued the error and went on wrote a file that Excel cannot open; in a build, its row number was used up.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

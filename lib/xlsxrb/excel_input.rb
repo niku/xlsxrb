@@ -181,6 +181,12 @@ module Xlsxrb
         refuse("The number #{number.to_s[0, 20]}... in a cell", "is larger than #{Float::MAX}")
       end
 
+      # Takes back the shared formulas that were checked for a row that was not taken.
+      #: (Hash[untyped, bool] shared, Integer known) -> void
+      def forget_formulas(shared, known)
+        shared.keys.drop(known).each { |index| shared.delete(index) }
+      end
+
       # Checks a formula of a cell. +shared+ holds the indexes of the shared formulas that were
       # given with their range, which the cells after it name by index. +place+ is the 0-based row
       # and column of the cell.
