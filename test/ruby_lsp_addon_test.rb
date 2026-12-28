@@ -30,6 +30,41 @@ class RubyLspAddonTest < Test::Unit::TestCase
     assert_kind_of(RubyLsp::Xlsxrb::Addon, discovered)
   end
 
+  # The parameters shown for a method are those it takes, in its order.
+  def test_shown_parameters_match_the_methods
+    listener = RubyLsp::Xlsxrb::CompletionListener
+    { STREAM_WRITER_ITEMS: Xlsxrb::StreamWriter, WORKBOOK_BUILDER_ITEMS: Xlsxrb::WorkbookBuilder, WORKSHEET_PROXY_ITEMS: Xlsxrb::WorksheetBuilder }.each do |items, owner|
+      listener.const_get(items).each do |item|
+        method = owner.instance_method(item[:label].to_sym)
+        # A method that checks its arguments first passes them on to the one that names them.
+        method = method.super_method while method.super_method && method.parameters.include?(%i[rest *])
+        parameters = method.parameters
+        shown = item[:detail][/\A\((.*?)\)(?: \{| ->)/, 1].split(", ")
+        keywords, positional = shown.reject { |text| text.start_with?("**") }.partition { |text| text.match?(/\A\w+:/) }
+        assert_equal(parameters.filter_map { |type, name| "#{name}#{" =" if type == :opt}" if %i[req opt].include?(type) }, positional.map { |text| text.sub(/ = .*/, " =") }, item[:label])
+        known = parameters.filter_map { |type, name| "#{name}:" if %i[key keyreq].include?(type) }
+        assert_empty(keywords.map { |text| text[/\A\w+:/] } - known, item[:label])
+      end
+    end
+  end
+
+  def test_shown_examples_of_sheet_methods_run
+    examples = RubyLsp::Xlsxrb::CompletionListener::WORKSHEET_PROXY_ITEMS.filter_map { |item| item[:documentation][/```ruby\n(.*)\n```/m, 1] || item[:documentation][/`(s\.\w+[ (].*?)`\)/, 1] }
+    assert_operator(examples.size, :>=, 12)
+    examples.each do |code|
+      warnings = capture_warnings do
+        Xlsxrb.build do |w|
+          w.style(:bold, bold: true)
+          w.sheet("S") do |s|
+            s.define_singleton_method(:s) { self }
+            s.instance_eval(code)
+          end
+        end
+      end
+      assert_equal("", warnings, code)
+    end
+  end
+
   # 1. Xlsxrb.write -> StreamWriter
   def test_stream_writer_completions_in_generate_block
     source = <<~RUBY
@@ -128,7 +163,7 @@ class RubyLspAddonTest < Test::Unit::TestCase
     assert_includes(labels, "merge")
     assert_includes(labels, "freeze_pane")
     assert_includes(labels, "hyperlink")
-    assert_includes(labels, "auto_filter")
+    assert_includes(labels, "auto_filter=")
     assert_includes(labels, "conditional_format")
     assert_includes(labels, "table")
     assert_includes(labels, "pivot_table")

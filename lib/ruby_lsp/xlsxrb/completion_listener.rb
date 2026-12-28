@@ -53,7 +53,7 @@ module RubyLsp
         },
         {
           label: "defined_name",
-          detail: "(name, value, sheet: nil, hidden: false) -> void",
+          detail: "(name, value = nil, sheet: nil, range: nil, columns: nil, rows: nil, hidden: false, comment: nil) -> void",
           documentation: "Adds a workbook-level defined named range or formula expression."
         },
         {
@@ -68,8 +68,8 @@ module RubyLsp
         },
         {
           label: "custom_property",
-          detail: "(name, value, type: :string) -> void",
-          documentation: "Adds a custom document property (type: `:string`, `:number`, `:bool`, `:date`)."
+          detail: "(name, value, type: nil, link_target: nil) -> void",
+          documentation: "Adds a custom document property (type: `:string`, `:number`, `:bool`, `:date`; taken from the value when it is not given)."
         },
         {
           label: "close",
@@ -121,7 +121,7 @@ module RubyLsp
         },
         {
           label: "defined_name",
-          detail: "(name, value, sheet: nil, hidden: false) -> void",
+          detail: "(name, value = nil, sheet: nil, range: nil, columns: nil, rows: nil, hidden: false, comment: nil) -> void",
           documentation: "Adds a defined name or formula to the workbook."
         },
         {
@@ -136,7 +136,7 @@ module RubyLsp
         },
         {
           label: "custom_property",
-          detail: "(name, value, type: :string) -> void",
+          detail: "(name, value, type: nil, link_target: nil) -> void",
           documentation: "Adds a custom document metadata property."
         }
       ].freeze
@@ -149,8 +149,8 @@ module RubyLsp
         },
         {
           label: "column",
-          detail: "(col_index, width: nil, hidden: false, outline_level: nil, custom_width: false) -> void",
-          documentation: "Configures column formatting (width in characters, visibility, grouping)."
+          detail: "(index, width: nil, hidden: false, custom_width: nil, outline_level: nil, collapsed: false, style: nil, best_fit: false) -> void",
+          documentation: "Configures one column, a Range, or an Array of columns, each a 0-based index or a letter (width in characters, visibility, grouping, style).\n\n```ruby\ns.column(\"A\", width: 20)\n```"
         },
         {
           label: "merge",
@@ -159,13 +159,13 @@ module RubyLsp
         },
         {
           label: "freeze_pane",
-          detail: "(row: 0, column: 0) -> void",
-          documentation: "Freezes rows and columns from scrolling (0-based indices).\n\n```ruby\ns.freeze_pane(row: 1, column: 0) # Freeze top header row\n```"
+          detail: "(row: nil, column: nil, top_left_cell: nil, active_pane: nil) -> Elements::FreezePane | nil | void",
+          documentation: "Freezes the given number of rows and columns at the top left.\n\n```ruby\ns.freeze_pane(row: 1) # Keep the header row in view\n```"
         },
         {
-          label: "auto_filter",
-          detail: "(range) -> void",
-          documentation: "Enables Excel auto-filter dropdown arrows over a cell range (e.g. `\"A1:D100\"`)."
+          label: "auto_filter=",
+          detail: "(range) -> String?",
+          documentation: "Shows the filter buttons of Excel over a cell range (e.g. `s.auto_filter = \"A1:D100\"`)."
         },
         {
           label: "hyperlink",
@@ -179,53 +179,53 @@ module RubyLsp
         },
         {
           label: "table",
-          detail: "(range, name: \"Table1\", **opts) -> void",
-          documentation: "Adds a formatted Excel Table to the range."
+          detail: "(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts) { |table_builder| ... } -> void",
+          documentation: "Adds an Excel table on the range.\n\n```ruby\ns.row([\"Product\", \"Price\"])\ns.table(\"A1:B10\", name: \"Sales\", columns: [\"Product\", \"Price\"])\n```"
         },
         {
           label: "conditional_format",
-          detail: "(range, type: \"cellIs\", **opts) -> void",
-          documentation: "Adds conditional formatting rules (cellIs, colorScale, dataBar, expression)."
+          detail: "(sqref = nil, **opts) { |rule_builder| ... } -> void",
+          documentation: "Adds a conditional formatting rule (`type:` `:cell_is`, `:color_scale`, `:data_bar`, `:expression`, ...).\n\n```ruby\ns.conditional_format(\"B2:B10\", type: :cell_is, operator: :greater_than, formulas: 100, fill: { foreground_color: \"FFC7CE\" })\n```"
         },
         {
           label: "data_validation",
-          detail: "(range, type: \"list\", **opts) -> void",
-          documentation: "Adds data validation rules (dropdown list, whole number, decimal, date range, custom formula)."
+          detail: "(sqref = nil, **opts) { |validation_builder| ... } -> void",
+          documentation: "Adds a data validation (`type:` `:list`, `:whole`, `:decimal`, `:date`, `:custom`, ...).\n\n```ruby\ns.data_validation(\"C2:C10\", list: [\"Yes\", \"No\"])\n```"
         },
         {
           label: "image",
-          detail: "(file_data, extension: \"png\", from_column: 0, from_row: 0, to_column: 5, to_row: 10, **opts) -> void",
-          documentation: "Inserts an image into the worksheet."
+          detail: "(file_data, extension: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, **opts) -> void",
+          documentation: "Inserts an image, given as its bytes, an IO, or a Pathname."
         },
         {
           label: "header_footer_image",
-          detail: "(data, position: :left_header, extension: \"png\") -> void",
+          detail: "(data, position: :left_header, extension: nil) -> void",
           documentation: "Embeds a header/footer image (`legacyDrawingHF`) rendered where `&G` appears in `header_footer`."
         },
         {
           label: "comment",
-          detail: "(cell, text, author: \"Author\", visible: false, anchor: nil) -> void",
-          documentation: "Adds an author comment / note to a cell with an optional 8-integer VML anchor."
+          detail: "(cell, text, author: \"Author\", visible: false, from_column: nil, from_row: nil, to_column: nil, to_row: nil) -> void",
+          documentation: "Adds a comment (note) to a cell, with an optional place for its box."
         },
         {
           label: "sparkline_group",
-          detail: "(range:, type: \"line\", sparklines:, **opts) -> void",
-          documentation: "Adds in-cell sparklines (line, column, win_loss)."
+          detail: "(sparklines:, type: nil, **opts) -> void",
+          documentation: "Adds in-cell sparklines (`type:` `:line`, `:column`, `:stacked`)."
         },
         {
           label: "pivot_table",
-          detail: "(range, name:, row_fields:, data_fields:, **opts) -> void",
+          detail: "(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts) -> void",
           documentation: "Creates a native Excel Pivot Table from worksheet data."
         },
         {
           label: "shape",
-          detail: "(preset: :rect, text: nil, from_column: 0, from_row: 0, to_column: 5, to_row: 5, **opts) -> void",
+          detail: "(preset: :rect, text: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, **opts) -> void",
           documentation: "Adds a drawing shape to the sheet."
         },
         {
           label: "page_setup",
-          detail: "(orientation: :portrait, paper_size: 9, **opts) -> void",
-          documentation: "Configures page orientation (portrait/landscape), paper size (e.g. 9 for A4), and scaling."
+          detail: "(**opts) -> Elements::PageSetup | void",
+          documentation: "Configures page orientation, paper size (9 is A4), and scaling (e.g. `s.page_setup(orientation: :landscape, paper_size: 9)`)."
         },
         {
           label: "page_margins",
@@ -259,33 +259,33 @@ module RubyLsp
         },
         {
           label: "selection",
-          detail: "(active_cell, sqref: nil, pane: nil) -> void",
+          detail: "(active_cell = nil, sqref: nil, pane: nil) -> void",
           documentation: "Sets the active / selected cell when opening the worksheet in Excel."
         },
         {
           label: "split_pane",
-          detail: "(x_split: 0, y_split: 0, top_left_cell: nil) -> void",
+          detail: "(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil) -> Elements::SplitPane | nil | void",
           documentation: "Splits worksheet view into independent scrollable panes."
         },
         {
           label: "filter_column",
-          detail: "(col_id, filter_values) -> void",
+          detail: "(col_id, filter) -> void",
           documentation: "Sets filter criteria for a column within the auto-filter range."
         },
         {
           label: "sort_state",
-          detail: "(ref, sort_conditions, **opts) -> void",
+          detail: "(ref = nil, sort_conditions = nil, case_sensitive: false, sort_method: nil) -> Elements::SortState | nil | void",
           documentation: "Configures sort state conditions on a cell range."
         },
         {
           label: "row_break",
-          detail: "(row_num) -> void",
+          detail: "(row_index) -> void",
           documentation: "Adds a horizontal page break before the given row index."
         },
         {
           label: "column_break",
-          detail: "(col_index) -> void",
-          documentation: "Adds a vertical page break before the given column index."
+          detail: "(col) -> void",
+          documentation: "Adds a vertical page break before the given column."
         },
         {
           label: "print_area=",
@@ -313,7 +313,7 @@ module RubyLsp
         {
           label: "each_row",
           detail: "() { |row| ... } -> void",
-          documentation: "Yields each row in the streaming sheet as an `Elements::Row`.\n\n```ruby\nsheet.each_row do |row|\n  puts row.values.inspect\nend\n```"
+          documentation: "Yields each row in the streaming sheet as a `StreamRow`.\n\n```ruby\nsheet.each_row do |row|\n  puts row.values.inspect\nend\n```"
         },
         {
           label: "each",

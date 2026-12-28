@@ -268,6 +268,7 @@
 - `eql?` of `Cell`, `Worksheet`, and `Styles` compares as `hash` does, so an object with 1 and one with 1.0 are two keys of a Hash. They were `eql?` with different hashes, which `Hash` and `uniq` do not allow. `==` is as before.
 - The links given to `Worksheet.new` and `Worksheet#with` as `hyperlinks:` are found by their cells whatever way the references are written. A link given for `"a1"` or `"$A$1"` was kept, but `sheet["A1"].hyperlink` was `nil`.
 - `Workbook#errors` reports a column whose `end_index` is before its `index`, a table without columns, and a cell format that names a font, fill, or border the workbook does not have. Excel does not open a file with any of them. It also reports rows, cells, columns, images, tables, conditional formats, and sparkline groups that are objects of another class, where it raised NoMethodError. `Worksheet.new` and `Worksheet#with` take Hashes for `columns:` and `images:`, as they do for the other parts, and raise ArgumentError for a single object in place of a list.
+- The Ruby LSP add-on shows the parameters that the methods take. It showed `auto_filter(range)`, `comment(..., anchor:)`, and `sparkline_group(range:, ...)`, which raise ArgumentError, and defaults the methods do not have.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.
