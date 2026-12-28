@@ -23,6 +23,7 @@
 - The `layout` of a chart title and of an axis title is kept when a loaded workbook is written. It was lost, and the layouts of axis titles, data labels, and trendline labels also moved the plot area.
 - The groups of a combination chart keep their `grouping` when a loaded workbook is written, such as stacked columns under a line that is not stacked. All of them got that of the last group. `Elements::Chart#grouping` is now that of the first group, and a series of a group with another one holds it under `grouping:`.
 - A loaded chart keeps its `pivot_formats:`, an `up_down_bars: true` without styles (it was an empty Hash), and a `fill: { none: true }` or a line with only a `dash` on the data labels of a series. A line without fill on data labels is no longer read as a box without fill.
+- A loaded chart has the axes of the file: the secondary axis that Excel writes along with a second category axis is found, and its series have `secondary_axis: true`; the second category axis, which is hidden, no longer hides the first one; and the horizontal axis of a scatter or bubble chart is in `category_axis`, not in `value_axis` with the vertical one in `secondary_value_axis`. Writing such a workbook back drew another chart.
 
 ## [0.3.6] - 2026-12-28
 

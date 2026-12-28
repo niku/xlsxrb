@@ -2733,6 +2733,8 @@ module Xlsxrb
             chart[:cat_axis_minor_time_unit] = cl.cat_axis_minor_time_unit if cl.cat_axis_minor_time_unit
             chart[:cat_axis_major_unit] = cl.cat_axis_major_unit if cl.cat_axis_major_unit
             chart[:cat_axis_minor_unit] = cl.cat_axis_minor_unit if cl.cat_axis_minor_unit
+            chart[:cat_axis_cross_between] = cl.cat_axis_cross_between if cl.cat_axis_cross_between
+            chart[:cat_axis_disp_units] = cl.cat_axis_disp_units if cl.cat_axis_disp_units
             chart[:chart_fill] = cl.chart_fill if cl.chart_fill
             chart[:chart_no_fill] = cl.chart_no_fill if cl.chart_no_fill
             chart[:chart_line_color] = cl.chart_line_color if cl.chart_line_color

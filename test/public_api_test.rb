@@ -3252,6 +3252,95 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  # Returns the workbook of a sheet S with one chart, whose part is the given plot area, legend, and
+  # so on, as Excel writes them.
+  def workbook_with_chart(chart, chart_space = "")
+    base = Xlsxrb.write(Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        3.times { |i| s.row([i, i * 2, i * 3]) }
+        s.chart(:line, series: [{ values: "S!$A$1:$A$3" }])
+      end
+    end)
+    xml = '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' \
+          "<c:chart>#{chart}</c:chart>#{chart_space}</c:chartSpace>"
+    io = StringIO.new("".b)
+    Xlsxrb::Ooxml::ZipReader.open(StringIO.new(base)) do |zip|
+      Xlsxrb::Ooxml::ZipWriter.open(io) do |out|
+        zip.entry_names.each { |name| out.add_binary_entry(name, name == "xl/charts/chart1.xml" ? xml.b : zip.read_entry(name).b) }
+      end
+    end
+    io.string
+  end
+
+  def chart_part(bytes)
+    Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/charts/chart1.xml") }
+  end
+
+  def chart_axis(tag, id, crossing, position, settings = "", deleted: 0, scaling: "")
+    "<c:#{tag}><c:axId val=\"#{id}\"/><c:scaling><c:orientation val=\"minMax\"/>#{scaling}</c:scaling><c:delete val=\"#{deleted}\"/>" \
+      "<c:axPos val=\"#{position}\"/>#{settings}<c:crossAx val=\"#{crossing}\"/></c:#{tag}>"
+  end
+
+  def chart_axis_title(text)
+    "<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>#{text}</a:t></a:r></a:p></c:rich></c:tx></c:title>"
+  end
+
+  def chart_group(tag, settings, column, ids, extra = "")
+    index = column.ord - "A".ord
+    "<c:#{tag}>#{settings}<c:ser><c:idx val=\"#{index}\"/><c:order val=\"#{index}\"/>#{extra}" \
+      "<c:val><c:numRef><c:f>S!$#{column}$1:$#{column}$3</c:f></c:numRef></c:val></c:ser>#{ids.map { |id| "<c:axId val=\"#{id}\"/>" }.join}</c:#{tag}>"
+  end
+
+  test "a loaded chart has the secondary axis that Excel writes with a second category axis" do
+    groups = "#{chart_group("barChart", "", "A", [504, 505])}#{chart_group("lineChart", "", "B", [604, 605])}"
+    axes = [
+      chart_axis("catAx", 504, 505, "b", chart_axis_title("Month")), chart_axis("valAx", 505, 504, "l", chart_axis_title("Left")),
+      chart_axis("valAx", 605, 604, "r", chart_axis_title("Right")),
+      chart_axis("catAx", 604, 605, "t", "#{chart_axis_title("Hidden")}<c:txPr><a:bodyPr rot=\"60000\"/></c:txPr>", deleted: 1)
+    ].join
+    bytes = workbook_with_chart("<c:plotArea><c:layout/>#{groups}#{axes}</c:plotArea>")
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    read = nil
+    Xlsxrb.read(StringIO.new(bytes)) { |sheet| read = sheet.charts.first }
+    [loaded.sheet("S").charts.first, read].each do |chart|
+      assert_equal([nil, true], chart.series.map { |series| series[:secondary_axis] })
+      assert_nil(chart.title)
+      assert_equal({ title: "Month", position: :bottom, delete: false }, chart.category_axis.except(:major_gridlines, :minor_gridlines))
+      assert_equal(%w[Left Right], [chart.value_axis, chart.secondary_value_axis].map { |axis| axis[:title] })
+      assert_not_include(chart.to_h.keys, :cat_axis_label_rotation)
+    end
+    written = chart_part(Xlsxrb.write(loaded))
+    assert_equal([%w[1 2], %w[1 3]], written.scan(%r{<c:axId val="(\d)"/><c:axId val="(\d)"/></c:(?:bar|line)Chart>}))
+    assert_include(written, '<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/>')
+  end
+
+  test "a loaded chart whose value axis has the id 3 has no secondary axis" do
+    axes = "#{chart_axis("catAx", 1, 3, "b")}#{chart_axis("valAx", 3, 1, "l", chart_axis_title("V"))}"
+    chart = Xlsxrb.load(StringIO.new(workbook_with_chart("<c:plotArea>#{chart_group("barChart", "", "A", [1, 3])}#{axes}</c:plotArea>"))).sheet("S").charts.first
+    assert_equal([nil], chart.series.map { |series| series[:secondary_axis] })
+    assert_equal("V", chart.value_axis[:title])
+    assert_nil(chart.secondary_value_axis)
+  end
+
+  test "a loaded scatter or bubble chart has its horizontal value axis as the category axis" do
+    horizontal = "#{chart_axis_title("X")}<c:spPr><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></c:spPr>"
+    second = [chart_axis("valAx", 605, 604, "r", chart_axis_title("Right")), chart_axis("valAx", 604, 605, "t", chart_axis_title("Hidden"), deleted: 1)].join
+    axes = "#{chart_axis("valAx", 504, 505, "b", horizontal, scaling: '<c:max val="9"/><c:min val="1"/>')}#{chart_axis("valAx", 505, 504, "l", chart_axis_title("Y"))}"
+    %w[scatterChart bubbleChart].each do |type|
+      plot = "<c:plotArea>#{chart_group(type, "", "A", [504, 505])}#{axes}</c:plotArea>"
+      chart = Xlsxrb.load(StringIO.new(workbook_with_chart(plot))).sheet("S").charts.first
+      assert_equal({ title: "X", position: :bottom, max: 9.0, min: 1.0, delete: false }, chart.category_axis.except(:major_gridlines, :minor_gridlines))
+      assert_equal({ title: "Y", position: :left, delete: false }, chart.value_axis.except(:major_gridlines, :minor_gridlines))
+      assert_nil(chart.secondary_value_axis)
+      assert_equal("FF0000", chart.to_h[:cat_axis_fill])
+
+      both = "<c:plotArea>#{chart_group(type, "", "A", [504, 505])}#{chart_group(type, "", "B", [604, 605])}#{axes}#{second}</c:plotArea>"
+      chart = Xlsxrb.load(StringIO.new(workbook_with_chart(both))).sheet("S").charts.first
+      assert_equal([nil, true], chart.series.map { |series| series[:secondary_axis] })
+      assert_equal(%w[X Y Right], [chart.category_axis, chart.value_axis, chart.secondary_value_axis].map { |axis| axis[:title] })
+    end
+  end
+
   test "a loaded chart keeps the layout of each of its parts apart" do
     place = ->(x) { { x_mode: :edge, y_mode: :edge, x: x, y: 0.2, width: 0.5, height: 0.4 } }
     bytes = Xlsxrb.write(Xlsxrb.build do |w|

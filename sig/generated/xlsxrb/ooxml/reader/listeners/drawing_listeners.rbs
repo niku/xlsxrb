@@ -390,6 +390,10 @@ module Xlsxrb
 
         attr_reader cat_axis_minor_unit: untyped
 
+        attr_reader cat_axis_cross_between: untyped
+
+        attr_reader cat_axis_disp_units: untyped
+
         attr_reader cat_axis_title_font: untyped
 
         attr_reader val_axis_title_font: untyped
@@ -460,8 +464,8 @@ module Xlsxrb
 
         CHART_TYPES: untyped
 
-        # The charts whose third axis is the series axis, and not a secondary value axis.
-        SERIES_AXIS_CHARTS: untyped
+        # The charts whose horizontal axis is a value axis (+valAx+) too, the first one they name.
+        XY_CHARTS: untyped
 
         def chart_type: () -> untyped
 
@@ -479,16 +483,27 @@ module Xlsxrb
 
         private
 
-        # Returns the variable that holds a setting of the value axis being read.
-        def val_axis_variable: (untyped name) -> untyped
+        # Starts to read an axis along the bottom of the plot area. A chart has one here; the
+        # second one of a file, which Excel writes along with the secondary value axis, is skipped.
+        def start_horizontal_axis: (untyped name) -> untyped
 
-        def assign_val_axis: (untyped name, untyped value) -> untyped
+        # Tells which axis the value axis with the given id is: the horizontal one of a scatter or
+        # bubble chart, the value axis (the first one), or the secondary value axis.
+        def start_value_axis: (untyped id) -> untyped
 
-        # Returns the Hash that holds a part of the value axis being read, such as its font.
-        def val_axis_part: (untyped name) -> untyped
+        # Marks the series of the groups that are drawn on the secondary value axis.
+        def assign_secondary_axis: () -> untyped
 
-        # Returns the Hash of the display-unit label of the value axis being read.
-        def val_axis_disp_units_label: () -> untyped
+        # Returns the variable that holds a setting of the axis being read.
+        def axis_variable: (untyped name) -> untyped
+
+        def assign_axis: (untyped name, untyped value) -> untyped
+
+        # Returns the Hash that holds a part of the axis being read, such as its font.
+        def axis_part: (untyped name) -> untyped
+
+        # Returns the Hash of the display-unit label of the axis being read.
+        def axis_disp_units_label: () -> untyped
 
         # The grouping of the chart is that of its first group. The series of a group with another
         # one hold their own, such as the lines over the stacked columns of a combination chart.
