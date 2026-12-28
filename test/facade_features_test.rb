@@ -3609,6 +3609,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a drawing that gives only its start ends after it" do
+    calls = {
+      chart: ->(s, **place) { s.chart(type: :line, series: [{ values: "S!$A$1:$A$2" }], **place) },
+      image: ->(s, **place) { s.image(DRAWING_TEST_PNG, **place) }, shape: ->(s, **place) { s.shape(**place) }
+    }
+    calls.zip([[[0, 20, 10, 35], [30, 0, 40, 15]], [[0, 20, 5, 30], [30, 0, 35, 10]], [[0, 20, 5, 25], [30, 0, 35, 5]]]).each do |(kind, call), expected|
+      definition = lambda do |w|
+        w.sheet("S") do |s|
+          call.call(s, from_row: 20)
+          call.call(s, from_column: 30)
+        end
+      end
+      [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+        drawings = Xlsxrb.load(StringIO.new(bytes)).sheet("S").public_send(:"#{kind}s")
+        assert_equal(expected, drawings.map { |drawing| [drawing.from_column, drawing.from_row, drawing.to_column, drawing.to_row] }, kind.to_s)
+      end
+    end
+  end
+
   test "a mistake in the format of a conditional format is reported where it is given" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     rule = { type: :cell_is, operator: :equal, formulas: ["1"] }

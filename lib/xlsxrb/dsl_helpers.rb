@@ -230,6 +230,34 @@ module Xlsxrb
       "#{sheet}#{bang}#{range_ref!(range, context: "pivot_table source_ref")}"
     end
 
+    # The columns and the rows that a drawing covers when its end is not given.
+    DRAWING_SIZES = { chart: [10, 15].freeze, image: [5, 10].freeze, shape: [5, 5].freeze }.freeze
+    private_constant :DRAWING_SIZES
+
+    # Returns the options of a drawing with its place: a start that is not given is the first column
+    # or row, and an end that is not given is the end of a drawing at the start of the sheet, or, for
+    # a drawing that starts there or after it, as many columns or rows after its start.
+    #
+    # @param kind [Symbol] :chart, :image, or :shape.
+    # @param options [Hash{Symbol => Object}]
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    #: (Symbol kind, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.placed_drawing(kind, options)
+      columns, rows = DRAWING_SIZES.fetch(kind)
+      given = options.slice(:from_column, :from_row, :to_column, :to_row).compact
+      ends = { to_column: drawing_end(given[:from_column], columns, MAX_COLUMN), to_row: drawing_end(given[:from_row], rows, MAX_ROW) }
+      options.merge({ from_column: 0, from_row: 0 }, ends, given)
+    end
+
+    # Returns the end of a drawing of +size+ columns or rows that starts at +start+, of which a sheet has +limit+.
+    #
+    # @api private
+    #: (untyped start, Integer size, Integer limit) -> Integer
+    def self.drawing_end(start, size, limit)
+      start.is_a?(Integer) && start >= size ? [start + size, limit - 1].min : size
+    end
+
     # Validates two-cell drawing anchor coordinates and optional EMU offsets.
     #
     # @raise [ArgumentError] If coordinates are negative, non-Integer, or inverted (from > to).

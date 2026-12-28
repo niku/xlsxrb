@@ -145,6 +145,26 @@ module Xlsxrb
     # : (untyped source_ref) -> String
     def self.pivot_source_ref!: (untyped source_ref) -> String
 
+    # The columns and the rows that a drawing covers when its end is not given.
+    DRAWING_SIZES: untyped
+
+    # Returns the options of a drawing with its place: a start that is not given is the first column
+    # or row, and an end that is not given is the end of a drawing at the start of the sheet, or, for
+    # a drawing that starts there or after it, as many columns or rows after its start.
+    #
+    # @param kind [Symbol] :chart, :image, or :shape.
+    # @param options [Hash{Symbol => Object}]
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    # : (Symbol kind, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.placed_drawing: (Symbol kind, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+
+    # Returns the end of a drawing of +size+ columns or rows that starts at +start+, of which a sheet has +limit+.
+    #
+    # @api private
+    # : (untyped start, Integer size, Integer limit) -> Integer
+    def self.drawing_end: (untyped start, Integer size, Integer limit) -> Integer
+
     # Validates two-cell drawing anchor coordinates and optional EMU offsets.
     #
     # @raise [ArgumentError] If coordinates are negative, non-Integer, or inverted (from > to).

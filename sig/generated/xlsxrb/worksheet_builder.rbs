@@ -662,10 +662,12 @@ module Xlsxrb
     #
     # @param file_data [String] Binary image data.
     # @param ext [String] File extension ("png", "jpeg", etc.).
-    # @param from_column [Integer, nil] Top-left starting column (0-based).
-    # @param from_row [Integer] Top-left starting row (0-based).
-    # @param to_column [Integer, nil] Bottom-right ending column (0-based).
-    # @param to_row [Integer] Bottom-right ending row (0-based).
+    # @param from_column [Integer, nil] Top-left starting column (0-based); the first one if not given.
+    # @param from_row [Integer, nil] Top-left starting row (0-based); the first one if not given.
+    # @param to_column [Integer, nil] Bottom-right ending column (0-based). If not given, 5, or 5 columns after
+    #   +from_column+ from there on.
+    # @param to_row [Integer, nil] Bottom-right ending row (0-based). If not given, 10, or 10 rows after +from_row+
+    #   from there on.
     # @param opts [Hash] Additional image anchoring options.
     # @option opts [Hash, Elements::DrawingLine] :line Border line: `{ color:, width: }`, the width in points.
     # @option opts [Hash, Elements::SourceRect] :source_rect Part of the image that is shown: how much of each
@@ -673,8 +675,8 @@ module Xlsxrb
     # @option opts [Integer, Float] :alpha_modulation Opacity in percent, 0 to 100.
     # @return [void]
     # @api public
-    # : (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
-    def image: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
+    # : (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer?, ?to_column: ::Integer?, ?to_row: ::Integer?, **untyped opts) -> void
+    def image: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer?, ?to_column: ::Integer?, ?to_row: ::Integer?, **untyped opts) -> void
 
     # Gets the worksheet background image (<picture>).
     #
@@ -716,18 +718,18 @@ module Xlsxrb
     #
     # @param preset [Symbol] Shape preset name (e.g. :rect, :round_rect).
     # @param text [String, nil] Shape label text.
-    # @param from_column [Integer, nil] Top-left column.
-    # @param from_row [Integer] Top-left row.
-    # @param to_column [Integer, nil] Bottom-right column.
-    # @param to_row [Integer] Bottom-right row.
+    # @param from_column [Integer, nil] Top-left column; the first one if not given.
+    # @param from_row [Integer, nil] Top-left row; the first one if not given.
+    # @param to_column [Integer, nil] Bottom-right column. If not given, 5, or 5 columns after +from_column+ from there on.
+    # @param to_row [Integer, nil] Bottom-right row. If not given, 5, or 5 rows after +from_row+ from there on.
     # @param opts [Hash] The other keywords of the shape. +fill:+, +line:+, +effects:+, +font:+,
     #   +paragraph:+, +text_body:+, and +end_paragraph_font:+ each take a Hash with lengths in
     #   points, angles in degrees, and opacities and scales in percent; +paragraphs:+ takes one
     #   Hash for each paragraph in place of +text:+.
     # @return [void]
     # @api public
-    # : (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
-    def shape: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+    # : (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
+    def shape: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
 
     # Gets the sheet visibility state (:visible, :hidden, or :very_hidden).
     #

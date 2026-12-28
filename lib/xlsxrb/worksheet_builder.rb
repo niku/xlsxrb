@@ -543,9 +543,9 @@ module Xlsxrb
       DslHelpers.warn_chart_values(options)
       DslHelpers.warn_unused_chart_keywords(options)
       ExcelInput.check_chart(options) if @strict_excel_mode
-      options = { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options)
+      options = DslHelpers.placed_drawing(:chart, { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options))
       DslHelpers.validate_drawing_anchor!(
-        from_column: options.fetch(:from_column, 0), from_row: options.fetch(:from_row, 0),
+        from_column: options[:from_column], from_row: options[:from_row],
         to_column: options[:to_column], to_row: options[:to_row],
         from_column_offset: options[:from_column_offset], from_row_offset: options[:from_row_offset],
         to_column_offset: options[:to_column_offset], to_row_offset: options[:to_row_offset],
@@ -1428,10 +1428,12 @@ module Xlsxrb
     #
     # @param file_data [String] Binary image data.
     # @param ext [String] File extension ("png", "jpeg", etc.).
-    # @param from_column [Integer, nil] Top-left starting column (0-based).
-    # @param from_row [Integer] Top-left starting row (0-based).
-    # @param to_column [Integer, nil] Bottom-right ending column (0-based).
-    # @param to_row [Integer] Bottom-right ending row (0-based).
+    # @param from_column [Integer, nil] Top-left starting column (0-based); the first one if not given.
+    # @param from_row [Integer, nil] Top-left starting row (0-based); the first one if not given.
+    # @param to_column [Integer, nil] Bottom-right ending column (0-based). If not given, 5, or 5 columns after
+    #   +from_column+ from there on.
+    # @param to_row [Integer, nil] Bottom-right ending row (0-based). If not given, 10, or 10 rows after +from_row+
+    #   from there on.
     # @param opts [Hash] Additional image anchoring options.
     # @option opts [Hash, Elements::DrawingLine] :line Border line: `{ color:, width: }`, the width in points.
     # @option opts [Hash, Elements::SourceRect] :source_rect Part of the image that is shown: how much of each
@@ -1439,21 +1441,19 @@ module Xlsxrb
     # @option opts [Integer, Float] :alpha_modulation Opacity in percent, 0 to 100.
     # @return [void]
     # @api public
-    #: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void
-    def image(file_data, extension: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+    #: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer?, ?to_column: ::Integer?, ?to_row: ::Integer?, **untyped opts) -> void
+    def image(file_data, extension: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, **opts)
       check_open!
       bytes = DslHelpers.read_image_bytes(file_data, context: "image")
       final_ext, _mime = DslHelpers.normalize_image_format(bytes, extension: extension, context: "image")
       opts = opts.empty? ? {} : DslHelpers.image_keywords(opts)
-      fc = from_column || 0
-      tc = to_column || 5
       img = {
         file_data: bytes, extension: final_ext, name: "",
-        from_column: fc, from_row: from_row, to_column: tc, to_row: to_row,
+        from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row,
         from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0,
         edit_as: :one_cell
       }
-      img.merge!(opts)
+      img = DslHelpers.placed_drawing(:image, img.merge(opts))
       # The image is the first argument, whose bytes and format are checked above.
       DslHelpers.warn_second_argument(:file_data, bytes, opts[:file_data], "image")
       img[:file_data] = bytes
@@ -1560,31 +1560,29 @@ module Xlsxrb
     #
     # @param preset [Symbol] Shape preset name (e.g. :rect, :round_rect).
     # @param text [String, nil] Shape label text.
-    # @param from_column [Integer, nil] Top-left column.
-    # @param from_row [Integer] Top-left row.
-    # @param to_column [Integer, nil] Bottom-right column.
-    # @param to_row [Integer] Bottom-right row.
+    # @param from_column [Integer, nil] Top-left column; the first one if not given.
+    # @param from_row [Integer, nil] Top-left row; the first one if not given.
+    # @param to_column [Integer, nil] Bottom-right column. If not given, 5, or 5 columns after +from_column+ from there on.
+    # @param to_row [Integer, nil] Bottom-right row. If not given, 5, or 5 rows after +from_row+ from there on.
     # @param opts [Hash] The other keywords of the shape. +fill:+, +line:+, +effects:+, +font:+,
     #   +paragraph:+, +text_body:+, and +end_paragraph_font:+ each take a Hash with lengths in
     #   points, angles in degrees, and opacities and scales in percent; +paragraphs:+ takes one
     #   Hash for each paragraph in place of +text:+.
     # @return [void]
     # @api public
-    #: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
-    def shape(preset: :rect, text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
+    #: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
+    def shape(preset: :rect, text: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, **opts)
       check_open!
       preset = Elements::Enums.normalize_input!(:shape_preset, preset, name: :preset) ||
                raise(ArgumentError, "Invalid preset: nil (expected a canonical Symbol)")
       opts = opts.empty? ? {} : DslHelpers.shape_keywords(opts)
-      fc = from_column || 0
-      tc = to_column || 5
       shape_data = {
         preset: preset, text: text,
-        from_column: fc, from_row: from_row, to_column: tc, to_row: to_row,
+        from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row,
         from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0
       }
       shape_data[:name] = opts.delete(:name) || "Shape #{@shapes.size + 1}"
-      shape_data.merge!(opts)
+      shape_data = DslHelpers.placed_drawing(:shape, shape_data.merge(opts))
       DslHelpers.validate_drawing_anchor!(
         from_column: shape_data[:from_column], from_row: shape_data[:from_row],
         to_column: shape_data[:to_column], to_row: shape_data[:to_row],

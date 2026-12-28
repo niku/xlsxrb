@@ -74,6 +74,7 @@
 - `sort_state(ref: "A1:B9", conditions: [...])` sets the sort state, as `sort_state("A1:B9", conditions: [...])` does. It was read as a call without a value, and the options were dropped.
 - `default_font(scheme: nil)` writes a file that Excel opens, and an empty `heading_pairs:` or `titles_of_parts:` in `app_properties` is left out. A stream with only `nil` in `app_properties` or `core_properties` writes no part for them, as a built workbook does.
 - A mistake in the format of a `conditional_format`, or in the options of a `row_style:` or a `column_style:` given as a Hash, raises `ArgumentError` at that call. A built workbook raised it at its end, without the line of the mistake. `font:`, `fill:`, and `dxf:` take String keys, as the options of a style do, and a change of such a Hash after the call no longer changes the row or the column.
+- A `chart`, an `image`, or a `shape` that gives only where it starts, such as `chart(from_row: 20)`, ends after its start. A chart ended at row 15, before its start, and did not show, and an image or a shape raised `ArgumentError`. An end that is not given is as before for a start before it, and is otherwise 10 columns and 15 rows after the start for a chart, 5 and 10 for an image, and 5 and 5 for a shape.
 
 ## [0.3.6] - 2026-12-28
 

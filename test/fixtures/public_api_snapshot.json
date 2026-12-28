@@ -11587,7 +11587,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#image": {
       "kind": "method",
       "signatures": [
-        "(String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
+        "(String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -11789,7 +11789,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#shape": {
       "kind": "method",
       "signatures": [
-        "(?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
+        "(?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -13331,7 +13331,7 @@
     "Xlsxrb::WorksheetBuilder#image": {
       "kind": "method",
       "signatures": [
-        "(String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer, ?to_column: ::Integer?, ?to_row: ::Integer, **untyped opts) -> void"
+        "(String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer?, ?to_column: ::Integer?, ?to_row: ::Integer?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -13533,7 +13533,7 @@
     "Xlsxrb::WorksheetBuilder#shape": {
       "kind": "method",
       "signatures": [
-        "(?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void"
+        "(?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void"
       ],
       "deprecated": false
     },

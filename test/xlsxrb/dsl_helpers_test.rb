@@ -754,6 +754,18 @@ class DslHelpersTest < Test::Unit::TestCase
     [["a"], ["a", 1, 2], %w[a 1], ["a", -1], [1, 1], ["a", nil], "ab", nil, { a: 1 }, 1].each { |entry| assert_false(pair.call(entry), entry.inspect) }
   end
 
+  test "placed_drawing gives a drawing an end after its start" do
+    place = ->(kind, **options) { Xlsxrb::DslHelpers.placed_drawing(kind, options).values_at(:from_column, :from_row, :to_column, :to_row) }
+    assert_equal([[0, 0, 10, 15], [0, 0, 5, 10], [0, 0, 5, 5]], %i[chart image shape].map { |kind| place.call(kind) })
+    assert_equal([[9, 14, 10, 15], [10, 15, 20, 30], [40, 50, 50, 65]], [[9, 14], [10, 15], [40, 50]].map { |column, row| place.call(:chart, from_column: column, from_row: row) })
+    assert_equal([[0, 9, 5, 10], [0, 10, 5, 20], [5, 0, 10, 10]], [{ from_row: 9 }, { from_row: 10 }, { from_column: 5 }].map { |options| place.call(:image, **options) })
+    assert_equal([7, 8, 2, 3], place.call(:shape, from_column: 7, from_row: 8, to_column: 2, to_row: 3))
+    assert_equal([0, 0, 5, 5], place.call(:shape, from_column: nil, from_row: nil, to_column: nil, to_row: nil))
+    assert_equal([16_383, 1_048_575, 16_383, 1_048_575], place.call(:chart, from_column: 16_383, from_row: 1_048_575))
+    assert_equal(["x", false, 5, 5], place.call(:shape, from_column: "x", from_row: false))
+    assert_equal({ name: "n", from_column: 0, from_row: 0, to_column: 5, to_row: 5 }, Xlsxrb::DslHelpers.placed_drawing(:shape, { name: "n" }))
+  end
+
   test "chart_cell_value returns the serial of a date and the value of a formula" do
     value = ->(given, date1904 = nil) { Xlsxrb::DslHelpers.chart_cell_value(given, date1904: date1904) }
     formula = ->(cached) { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: cached) }

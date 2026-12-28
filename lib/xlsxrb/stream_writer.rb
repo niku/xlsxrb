@@ -560,13 +560,13 @@ module Xlsxrb
       # @param preset [Symbol] Preset shape type (e.g. :rect, :ellipse).
       # @param text [String, nil] Shape label text.
       # @param from_column [Integer, nil] Starting column index (0-based).
-      # @param from_row [Integer] Starting row index (0-based).
+      # @param from_row [Integer, nil] Starting row index (0-based).
       # @param to_column [Integer, nil] Ending column index (0-based).
-      # @param to_row [Integer] Ending row index (0-based).
+      # @param to_row [Integer, nil] Ending row index (0-based).
       # @param opts [Hash] The other keywords of the shape, as {Xlsxrb::WorksheetBuilder#shape} takes them.
       # @return [void]
       # @api public
-      #: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+      #: (?preset: Symbol, ?text: String?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
       def shape(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1450,9 +1450,9 @@ module Xlsxrb
       # @param file_data [String] Binary image data or file content.
       # @param ext [String, Symbol, nil] Optional expected image extension; auto-detected from bytes when nil.
       # @param from_column [Integer, nil] Starting column index (0-based).
-      # @param from_row [Integer] Starting row index (0-based).
+      # @param from_row [Integer, nil] Starting row index (0-based).
       # @param to_column [Integer, nil] Ending column index (0-based).
-      # @param to_row [Integer] Ending row index (0-based).
+      # @param to_row [Integer, nil] Ending row index (0-based).
       # @param opts [Hash] Additional anchor and sizing options.
       # @option opts [Hash, Elements::DrawingLine] :line Border line: `{ color:, width: }`, the width in points.
       # @option opts [Hash, Elements::SourceRect] :source_rect Part of the image that is shown: how much of each
@@ -1460,7 +1460,7 @@ module Xlsxrb
       # @option opts [Integer, Float] :alpha_modulation Opacity in percent, 0 to 100.
       # @return [void]
       # @api public
-      #: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer, **untyped opts) -> void
+      #: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
       def image(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2722,9 +2722,9 @@ module Xlsxrb
       DslHelpers.warn_unused_chart_keywords(options)
       ExcelInput.check_chart(options) if @strict_excel_mode
 
-      options = { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options)
+      options = DslHelpers.placed_drawing(:chart, { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options))
       DslHelpers.validate_drawing_anchor!(
-        from_column: options.fetch(:from_column, 0), from_row: options.fetch(:from_row, 0),
+        from_column: options[:from_column], from_row: options[:from_row],
         to_column: options[:to_column], to_row: options[:to_row],
         from_column_offset: options[:from_column_offset], from_row_offset: options[:from_row_offset],
         to_column_offset: options[:to_column_offset], to_row_offset: options[:to_row_offset],
@@ -3174,21 +3174,19 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_image(file_data, extension: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 10, **opts)
+    def _sheet_image(file_data, extension: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, **opts)
       bytes = DslHelpers.read_image_bytes(file_data, context: "image")
       final_ext, _mime = DslHelpers.normalize_image_format(bytes, extension: extension, context: "image")
       opts = opts.empty? ? {} : DslHelpers.image_keywords(opts)
       opts[:src_rect] = opts[:src_rect]&.to_h if opts.key?(:src_rect)
-      fc = from_column || 0
-      tc = to_column || 5
       sheet if @current_sheet.nil?
       img = {
         file_data: bytes, extension: final_ext, name: "",
-        from_column: fc, from_row: from_row, to_column: tc, to_row: to_row,
+        from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row,
         from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0,
         edit_as: :one_cell
       }
-      img.merge!(opts)
+      img = DslHelpers.placed_drawing(:image, img.merge(opts))
       # The image is the first argument, whose bytes and format are checked above.
       img[:file_data] = bytes
       DslHelpers.warn_second_argument(:file_data, bytes, opts[:file_data], "image")
@@ -3261,20 +3259,18 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_shape(preset: :rect, text: nil, from_column: nil, from_row: 0, to_column: nil, to_row: 5, **opts)
+    def _sheet_shape(preset: :rect, text: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, **opts)
       preset = Elements::Enums.normalize_input!(:shape_preset, preset, name: :preset) ||
                raise(ArgumentError, "Invalid preset: nil (expected a canonical Symbol)")
       opts = opts.empty? ? {} : DslHelpers.shape_keywords(opts)
-      fc = from_column || 0
-      tc = to_column || 5
       sheet if @current_sheet.nil?
       shape_data = {
         preset: preset, text: text,
-        from_column: fc, from_row: from_row, to_column: tc, to_row: to_row,
+        from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row,
         from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0
       }
       shape_data[:name] = opts.delete(:name) || "Shape #{@current_shapes.size + 1}"
-      shape_data.merge!(opts)
+      shape_data = DslHelpers.placed_drawing(:shape, shape_data.merge(opts))
       DslHelpers.validate_drawing_anchor!(
         from_column: shape_data[:from_column], from_row: shape_data[:from_row],
         to_column: shape_data[:to_column], to_row: shape_data[:to_row],
