@@ -3984,6 +3984,56 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the block of a series sets what its keywords give" do
+    line = { color: "FF0000" }
+    values = {
+      name: "N", categories: "S!$B$1:$B$2", category_ref_type: :num, type: :line, grouping: :stacked, secondary_axis: true, order: 3,
+      fill: { color: "00FF00" }, line: line, marker: { symbol: :circle }, smooth: true, shape: :cone, invert_if_negative: true, explosion: 5,
+      bubble_size_ref: "S!$B$1:$B$2", data_points: [{ index: 0, fill: { color: "0000FF" } }], data_labels: { show_value: true },
+      trendlines: [{ type: :linear, line: line }], error_bars: [{ direction: :y, value_type: :percentage, value: 5 }]
+    }
+    types = { smooth: :line, marker: :line, shape: :bar3d, explosion: :pie, bubble_size_ref: :bubble }
+    write = lambda do |type, given, &block|
+      result = nil
+      warnings = capture_warnings do
+        result = built_and_streamed("xl/charts/chart1.xml") do |s|
+          s.chart(type) do |c|
+            c.series(values: "S!$A$1:$A$2")
+            c.series(values: "S!$A$1:$A$2", **given, &block)
+          end
+        end
+      end
+      assert_equal("", warnings)
+      result
+    end
+    values.each do |key, value|
+      type = types.fetch(key, :column)
+      # The type of a reference is that of the categories.
+      given = key == :category_ref_type ? values.slice(:categories) : {}
+      expected = write.call(type, { **given, key => value })
+      assert_equal([[], []], expected.map(&:last), key)
+      assert_not_equal(write.call(type, given), expected, key)
+      assert_equal(expected, write.call(type, given) { |ser| ser.public_send(:"#{key}=", value) }, key)
+      read = nil
+      write.call(type, { key => value }) { |ser| read = ser.public_send(value == true ? :"#{key}?" : key) }
+      assert_equal(value, read, key) unless value.is_a?(Hash) || value.is_a?(Array)
+    end
+    # Every other keyword of a series is one that 0.4.0 rejects, or part of one of these.
+    keys = Xlsxrb::ChartBuilder.const_get(:SERIES_KEYS).map { |key| { cat_ref_type: :category_ref_type }.fetch(key, key) }
+    old = %i[chart_type axis trendline error_bars_list] + keys.grep(/\A(?:no_|fill_|line_|marker_)/)
+    assert_equal([[], []], [keys - old - [:values] - values.keys, values.keys - keys])
+  end
+
+  test "trendline and axis of the block of a series warn" do
+    series = Xlsxrb::ChartBuilder::SeriesBuilder.new
+    calls = {
+      "trendline" => ["trendlines", -> { series.trendline }], "trendline=" => ["trendlines=", -> { series.trendline = { type: :linear } }],
+      "axis" => ["secondary_axis?", -> { series.axis }], "axis=" => ["secondary_axis=", -> { series.axis = :secondary }]
+    }
+    calls.each { |name, (replacement, call)| assert_include(capture_warnings(&call), "ChartBuilder::SeriesBuilder##{name} is deprecated and will be removed in 0.4.0; use #{replacement}.") }
+    assert_equal({ trendline: { type: :linear }, axis: :secondary, secondary_axis: true }, series.options)
+  end
+
   test "the block of a chart reads the keywords, and what it gives for one of them warns" do
     series = { values: "S!$A$2:$B$2" }
     read = nil
@@ -4594,7 +4644,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       chart.series(**options[:series].first)
       chart.series(categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true) do |series|
         series.data_labels(**options[:series].first[:data_labels])
-        series.trendline = options[:series].first[:trendlines].first
+        series.trendlines = options[:series].first[:trendlines]
       end
     end
     builders = %i[data_labels category_axis value_axis secondary_value_axis series_axis view_3d data_table series]
@@ -4606,7 +4656,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     stored = built.sheet(0).charts.first.to_h
     assert_equal(old_names.slice(*builders).except(:series), stored.slice(*builders).except(:series))
     assert_equal(old_names[:series].first, stored[:series].first)
-    assert_equal({ data_labels: old_names[:series].first[:data_labels], trendline: old_names[:series].first[:trendlines].first }, stored[:series].last.slice(:data_labels, :trendline))
+    assert_equal({ data_labels: old_names[:series].first[:data_labels], trendlines: old_names[:series].first[:trendlines] }, stored[:series].last.slice(:data_labels, :trendlines))
 
     warnings = capture_warnings { assert_equal(stored, Xlsxrb.build(&definition.call(old_names)).sheet(0).charts.first.to_h) }
     ["keyword :show_val for ChartBuilder#data_labels is deprecated; use :show_value.",
@@ -4620,7 +4670,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
      "keyword :cat_ref_type for ChartBuilder#series is deprecated; use :category_ref_type.",
      "keyword :disp_eq for ChartBuilder#series trendlines is deprecated; use :display_equation.",
      "keyword :show_ser_name for ChartBuilder::SeriesBuilder#data_labels is deprecated; use :show_series_name.",
-     "keyword :disp_r_sqr for ChartBuilder::SeriesBuilder#trendline= is deprecated; use :display_r_squared."].each { |message| assert_include(warnings, message) }
+     "keyword :disp_r_sqr for ChartBuilder::SeriesBuilder#trendlines= trendlines is deprecated; use :display_r_squared."].each { |message| assert_include(warnings, message) }
     assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)
   end
 
@@ -4842,7 +4892,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         chart.category_axis(title: { text: "X", **extra.fetch(:axis_title, {}) })
         chart.data_labels = { show_value: true, show_legend_key: true, labels: [{ index: 0, layout: { x: 0.1, **extra.fetch(:label_layout, {}) } }] }
         chart.series(values: "S!$B$1:$C$1", error_bars: { direction: :y, value_type: :fixed_value, value: 1, **extra.fetch(:error_bars, {}) })
-        chart.series(values: "S!$B$1:$C$1") { |series| series.trendline(type: :linear, label: { number_format: "0.0", **extra.fetch(:trendline_label, {}) }) }
+        chart.series(values: "S!$B$1:$C$1") { |series| series.trendlines = { type: :linear, label: { number_format: "0.0", **extra.fetch(:trendline_label, {}) } } }
         extra.fetch(:configure, proc {}).call(chart)
       end
     end
@@ -4856,7 +4906,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     unwritten = ->(key, part, hint = "") { "keyword #{key.inspect} for ChartBuilder#{part} is not written to the file#{hint}. It will be rejected in version 0.4.0." }
     expected = [unwritten.call(:target, "#title layout"), unwritten.call(:overlay, "#category_axis title"), unwritten.call(:height, "#data_labels= labels layout"),
-                unwritten.call(:scale, "#series error_bars"), unwritten.call(:position, "::SeriesBuilder#trendline label"),
+                unwritten.call(:scale, "#series error_bars"), unwritten.call(:position, "::SeriesBuilder trendlines label"),
                 "ChartBuilder#show_legend_key? is deprecated and will be removed in 0.4.0; read show_legend_key of data_labels.",
                 "ChartBuilder#show_legend_key= is deprecated and will be removed in 0.4.0; use data_labels(show_legend_key: value)."]
     assert_equal(expected * 2, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] })
@@ -4990,7 +5040,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           s.chart(type, **given.except(*setters, :series)) do |chart|
             setters.each_with_index { |name, index| index.even? ? chart.public_send(name, **given.fetch(name)) : chart.public_send(:"#{name}=", given.fetch(name)) }
             chart.series(**series.slice(:categories, :values, :error_bars)) do |builder|
-              builder.trendline(**series.fetch(:trendlines).first)
+              builder.trendlines = series.fetch(:trendlines)
               builder.data_labels = series.fetch(:data_labels)
             end
             chart.series(**series)
@@ -5006,7 +5056,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([31], nested.first.map { |chart| chart.scan('<a:prstDash val="sysDash"/>').size })
     contexts = warnings.lines.map { |text| text[/keyword :\w+ for (\S+)/, 1] }.uniq
     assert_equal(%w[chart ChartBuilder#title ChartBuilder#legend= ChartBuilder#category_axis ChartBuilder#value_axis= ChartBuilder#plot_area ChartBuilder#chart_space=
-                    ChartBuilder#data_table ChartBuilder#data_labels= ChartBuilder#series ChartBuilder::SeriesBuilder#trendline ChartBuilder::SeriesBuilder#data_labels=].sort, contexts.sort)
+                    ChartBuilder#data_table ChartBuilder#data_labels= ChartBuilder#series ChartBuilder::SeriesBuilder ChartBuilder::SeriesBuilder#data_labels=].sort, contexts.sort)
     assert_equal([__FILE__], warnings.lines.map { |text| text[/\A(.*?):\d+: warning/, 1] }.uniq)
     built = Xlsxrb::ChartBuilder.new
     built.title(text: "T", line: { color: "#ff0000", width: 2 }, fill: { none: true })

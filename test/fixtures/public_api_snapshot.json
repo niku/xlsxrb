@@ -1013,12 +1013,26 @@
       "signatures": [
         "() -> (Symbol | String | nil)"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::ChartBuilder::SeriesBuilder#axis=": {
       "kind": "method",
       "signatures": [
         "(Symbol | String | nil value) -> (Symbol | String | nil)"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#bubble_size_ref": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#bubble_size_ref=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
       ],
       "deprecated": false
     },
@@ -1036,6 +1050,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#category_ref_type": {
+      "kind": "method",
+      "signatures": [
+        "() -> Symbol?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#category_ref_type=": {
+      "kind": "method",
+      "signatures": [
+        "(Symbol? value) -> Symbol?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::ChartBuilder::SeriesBuilder#data_labels": {
       "kind": "method",
       "signatures": [
@@ -1047,6 +1075,48 @@
       "kind": "method",
       "signatures": [
         "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#data_points": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#data_points=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#error_bars": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#error_bars=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#explosion": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#explosion=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? value) -> Integer?"
       ],
       "deprecated": false
     },
@@ -1075,6 +1145,20 @@
       "kind": "method",
       "signatures": [
         "(Symbol? value) -> Symbol?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#invert_if_negative=": {
+      "kind": "method",
+      "signatures": [
+        "(bool? value) -> bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#invert_if_negative?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
       ],
       "deprecated": false
     },
@@ -1120,6 +1204,34 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#order": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#order=": {
+      "kind": "method",
+      "signatures": [
+        "(Integer? value) -> Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#secondary_axis=": {
+      "kind": "method",
+      "signatures": [
+        "(bool? value) -> bool?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#secondary_axis?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::ChartBuilder::SeriesBuilder#shape": {
       "kind": "method",
       "signatures": [
@@ -1153,9 +1265,23 @@
       "signatures": [
         "(**untyped kwargs) -> untyped"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::ChartBuilder::SeriesBuilder#trendline=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#trendlines": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#trendlines=": {
       "kind": "method",
       "signatures": [
         "(untyped value) -> untyped"

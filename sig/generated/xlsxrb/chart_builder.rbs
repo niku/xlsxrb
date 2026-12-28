@@ -591,6 +591,52 @@ module Xlsxrb
       # : (untyped value) -> untyped
       def line=: (untyped value) -> untyped
 
+      # Gets the trendlines of this series.
+      #
+      # @return [Array<Hash{Symbol => Object}>, Hash{Symbol => Object}, nil]
+      # @api public
+      # : () -> untyped
+      def trendlines: () -> untyped
+
+      # Sets the trendlines of this series, as +trendlines:+ of a series takes them.
+      #
+      # @param value [Array<Hash{Symbol => Object}>, Hash{Symbol => Object}, nil]
+      # @return [Array<Hash{Symbol => Object}>, Hash{Symbol => Object}, nil]
+      # @api public
+      # : (untyped value) -> untyped
+      def trendlines=: (untyped value) -> untyped
+
+      # Gets the error bars of this series.
+      #
+      # @return [Array<Hash{Symbol => Object}>, Hash{Symbol => Object}, nil]
+      # @api public
+      # : () -> untyped
+      def error_bars: () -> untyped
+
+      # Sets the error bars of this series, as +error_bars:+ of a series takes them.
+      #
+      # @param value [Array<Hash{Symbol => Object}>, Hash{Symbol => Object}, nil]
+      # @return [Array<Hash{Symbol => Object}>, Hash{Symbol => Object}, nil]
+      # @api public
+      # : (untyped value) -> untyped
+      def error_bars=: (untyped value) -> untyped
+
+      # Gets the points of this series that are drawn in their own way.
+      #
+      # @return [Array<Hash{Symbol => Object}>, nil]
+      # @api public
+      # : () -> untyped
+      def data_points: () -> untyped
+
+      # Sets the points of this series that are drawn in their own way, as +data_points:+ of a series
+      # takes them.
+      #
+      # @param value [Array<Hash{Symbol => Object}>, nil]
+      # @return [Array<Hash{Symbol => Object}>, nil]
+      # @api public
+      # : (untyped value) -> untyped
+      def data_points=: (untyped value) -> untyped
+
       # Gets or configures trendline for this series.
       #
       # @overload trendline
@@ -599,6 +645,7 @@ module Xlsxrb
       # @overload trendline(**kwargs)
       #   Configures trendline using keyword arguments.
       #   @return [void]
+      # @deprecated Removed in 0.4.0. Use {#trendlines}.
       # @api public
       # : (**untyped kwargs) -> untyped
       def trendline: (**untyped kwargs) -> untyped
@@ -607,6 +654,7 @@ module Xlsxrb
       #
       # @param value [Object]
       # @return [Object]
+      # @deprecated Removed in 0.4.0. Use {#trendlines=}.
       # @api public
       # : (untyped value) -> untyped
       def trendline=: (untyped value) -> untyped
@@ -693,9 +741,101 @@ module Xlsxrb
       # : (Symbol? value) -> Symbol?
       def grouping=: (Symbol? value) -> Symbol?
 
+      # Returns whether this series is drawn against the secondary axis.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def secondary_axis?: () -> bool
+
+      # Sets whether this series is drawn against the secondary axis.
+      #
+      # @param value [Boolean, nil]
+      # @return [Boolean, nil]
+      # @api public
+      # : (bool? value) -> bool?
+      def secondary_axis=: (bool? value) -> bool?
+
+      # Returns whether bars of a value below zero are drawn with the colors inverted.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def invert_if_negative?: () -> bool
+
+      # Sets whether bars of a value below zero are drawn with the colors inverted.
+      #
+      # @param value [Boolean, nil]
+      # @return [Boolean, nil]
+      # @api public
+      # : (bool? value) -> bool?
+      def invert_if_negative=: (bool? value) -> bool?
+
+      # Gets how far the slices of a pie are moved out from its center, in percent of the radius.
+      #
+      # @return [Integer, nil]
+      # @api public
+      # : () -> Integer?
+      def explosion: () -> Integer?
+
+      # Sets how far the slices of a pie are moved out from its center, in percent of the radius.
+      #
+      # @param value [Integer, nil]
+      # @return [Integer, nil]
+      # @api public
+      # : (Integer? value) -> Integer?
+      def explosion=: (Integer? value) -> Integer?
+
+      # Gets the reference to the sizes of the bubbles of this series.
+      #
+      # @return [Object]
+      # @api public
+      # : () -> untyped
+      def bubble_size_ref: () -> untyped
+
+      # Sets the reference to the sizes of the bubbles of this series.
+      #
+      # @param value [Object]
+      # @return [Object]
+      # @api public
+      # : (untyped value) -> untyped
+      def bubble_size_ref=: (untyped value) -> untyped
+
+      # Gets what the categories of this series are read as, when it is not told by their reference.
+      #
+      # @return [Symbol, nil]
+      # @api public
+      # : () -> Symbol?
+      def category_ref_type: () -> Symbol?
+
+      # Sets what the categories of this series are read as, as +category_ref_type:+ of a series
+      # takes it.
+      #
+      # @param value [Symbol, nil]
+      # @return [Symbol, nil]
+      # @api public
+      # : (Symbol? value) -> Symbol?
+      def category_ref_type=: (Symbol? value) -> Symbol?
+
+      # Gets the place of this series among those of the chart, from 0.
+      #
+      # @return [Integer, nil]
+      # @api public
+      # : () -> Integer?
+      def order: () -> Integer?
+
+      # Sets the place of this series among those of the chart, from 0.
+      #
+      # @param value [Integer, nil]
+      # @return [Integer, nil]
+      # @api public
+      # : (Integer? value) -> Integer?
+      def order=: (Integer? value) -> Integer?
+
       # Gets the axis (:primary or :secondary) for this series.
       #
       # @return [Symbol, String, nil]
+      # @deprecated Removed in 0.4.0. Use {#secondary_axis?}.
       # @api public
       # : () -> (Symbol | String | nil)
       def axis: () -> (Symbol | String | nil)
@@ -704,11 +844,19 @@ module Xlsxrb
       #
       # @param value [Symbol, String, nil]
       # @return [Symbol, String, nil]
+      # @deprecated Removed in 0.4.0. Use {#secondary_axis=}.
       # @api public
       # : (Symbol | String | nil value) -> (Symbol | String | nil)
       def axis=: (Symbol | String | nil value) -> (Symbol | String | nil)
 
       private
+
+      # Holds what the keyword +key+ of a series is given, after the warnings and the checks that
+      # +chart+ makes for it.
+      #
+      # @api private
+      # : (Symbol key, untyped value, String setter) -> untyped
+      def hold: (Symbol key, untyped value, String setter) -> untyped
 
       # Returns the line, the fill, or the marker given to +setter+ as it was given, after the
       # warnings and the checks that +chart+ makes for the keyword +key+ of a series.

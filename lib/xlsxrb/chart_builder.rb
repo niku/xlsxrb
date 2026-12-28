@@ -866,6 +866,64 @@ module Xlsxrb
         @options[:line] = drawing_option(:line, value, LINE_KEYS, "ChartBuilder::SeriesBuilder#line=")
       end
 
+      # Gets the trendlines of this series.
+      #
+      # @return [Array<Hash{Symbol => Object}>, Hash{Symbol => Object}, nil]
+      # @api public
+      #: () -> untyped
+      def trendlines
+        Elements.frozen_value(@options[:trendlines])
+      end
+
+      # Sets the trendlines of this series, as +trendlines:+ of a series takes them.
+      #
+      # @param value [Array<Hash{Symbol => Object}>, Hash{Symbol => Object}, nil]
+      # @return [Array<Hash{Symbol => Object}>, Hash{Symbol => Object}, nil]
+      # @api public
+      #: (untyped value) -> untyped
+      def trendlines=(value)
+        hold(:trendlines, value, "trendlines=")
+      end
+
+      # Gets the error bars of this series.
+      #
+      # @return [Array<Hash{Symbol => Object}>, Hash{Symbol => Object}, nil]
+      # @api public
+      #: () -> untyped
+      def error_bars
+        Elements.frozen_value(@options[:error_bars])
+      end
+
+      # Sets the error bars of this series, as +error_bars:+ of a series takes them.
+      #
+      # @param value [Array<Hash{Symbol => Object}>, Hash{Symbol => Object}, nil]
+      # @return [Array<Hash{Symbol => Object}>, Hash{Symbol => Object}, nil]
+      # @api public
+      #: (untyped value) -> untyped
+      def error_bars=(value)
+        hold(:error_bars, value, "error_bars=")
+      end
+
+      # Gets the points of this series that are drawn in their own way.
+      #
+      # @return [Array<Hash{Symbol => Object}>, nil]
+      # @api public
+      #: () -> untyped
+      def data_points
+        Elements.frozen_value(@options[:data_points])
+      end
+
+      # Sets the points of this series that are drawn in their own way, as +data_points:+ of a series
+      # takes them.
+      #
+      # @param value [Array<Hash{Symbol => Object}>, nil]
+      # @return [Array<Hash{Symbol => Object}>, nil]
+      # @api public
+      #: (untyped value) -> untyped
+      def data_points=(value)
+        hold(:data_points, value, "data_points=")
+      end
+
       # Gets or configures trendline for this series.
       #
       # @overload trendline
@@ -874,9 +932,11 @@ module Xlsxrb
       # @overload trendline(**kwargs)
       #   Configures trendline using keyword arguments.
       #   @return [void]
+      # @deprecated Removed in 0.4.0. Use {#trendlines}.
       # @api public
       #: (**untyped kwargs) -> untyped
       def trendline(**kwargs)
+        Deprecation.warn("ChartBuilder::SeriesBuilder#trendline is deprecated and will be removed in 0.4.0; use trendlines.")
         if kwargs.empty?
           Elements.frozen_value(@options[:trendline])
         else
@@ -889,9 +949,11 @@ module Xlsxrb
       #
       # @param value [Object]
       # @return [Object]
+      # @deprecated Removed in 0.4.0. Use {#trendlines=}.
       # @api public
       #: (untyped value) -> untyped
       def trendline=(value)
+        Deprecation.warn("ChartBuilder::SeriesBuilder#trendline= is deprecated and will be removed in 0.4.0; use trendlines=.")
         @options[:trendline] = value.is_a?(Hash) ? DslHelpers.validate_chart_trendline!(DslHelpers.checked_chart_part(:trendline, DslHelpers.validate_allowed_keywords(value, allowed: TRENDLINE_KEYS, context: "ChartBuilder::SeriesBuilder#trendline=", changes: DslHelpers::CHART_TRENDLINE_KEYWORDS), "ChartBuilder::SeriesBuilder#trendline=", %i[series trendline])) : value
       end
 
@@ -1002,12 +1064,129 @@ module Xlsxrb
         @options[:grouping] = Elements::Enums.normalize_input!(:chart_grouping, value, name: :grouping)
       end
 
+      # Returns whether this series is drawn against the secondary axis.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def secondary_axis?
+        @options[:secondary_axis] ? true : false
+      end
+
+      # Sets whether this series is drawn against the secondary axis.
+      #
+      # @param value [Boolean, nil]
+      # @return [Boolean, nil]
+      # @api public
+      #: (bool? value) -> bool?
+      def secondary_axis=(value)
+        @options[:secondary_axis] = value
+      end
+
+      # Returns whether bars of a value below zero are drawn with the colors inverted.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def invert_if_negative?
+        @options[:invert_if_negative] ? true : false
+      end
+
+      # Sets whether bars of a value below zero are drawn with the colors inverted.
+      #
+      # @param value [Boolean, nil]
+      # @return [Boolean, nil]
+      # @api public
+      #: (bool? value) -> bool?
+      def invert_if_negative=(value)
+        @options[:invert_if_negative] = value
+      end
+
+      # Gets how far the slices of a pie are moved out from its center, in percent of the radius.
+      #
+      # @return [Integer, nil]
+      # @api public
+      #: () -> Integer?
+      def explosion
+        @options[:explosion]
+      end
+
+      # Sets how far the slices of a pie are moved out from its center, in percent of the radius.
+      #
+      # @param value [Integer, nil]
+      # @return [Integer, nil]
+      # @api public
+      #: (Integer? value) -> Integer?
+      def explosion=(value)
+        @options[:explosion] = value
+      end
+
+      # Gets the reference to the sizes of the bubbles of this series.
+      #
+      # @return [Object]
+      # @api public
+      #: () -> untyped
+      def bubble_size_ref
+        Elements.frozen_value(@options[:bubble_size_ref])
+      end
+
+      # Sets the reference to the sizes of the bubbles of this series.
+      #
+      # @param value [Object]
+      # @return [Object]
+      # @api public
+      #: (untyped value) -> untyped
+      def bubble_size_ref=(value)
+        @options[:bubble_size_ref] = value
+      end
+
+      # Gets what the categories of this series are read as, when it is not told by their reference.
+      #
+      # @return [Symbol, nil]
+      # @api public
+      #: () -> Symbol?
+      def category_ref_type
+        @options[:cat_ref_type]
+      end
+
+      # Sets what the categories of this series are read as, as +category_ref_type:+ of a series
+      # takes it.
+      #
+      # @param value [Symbol, nil]
+      # @return [Symbol, nil]
+      # @api public
+      #: (Symbol? value) -> Symbol?
+      def category_ref_type=(value)
+        @options[:cat_ref_type] = value
+      end
+
+      # Gets the place of this series among those of the chart, from 0.
+      #
+      # @return [Integer, nil]
+      # @api public
+      #: () -> Integer?
+      def order
+        @options[:order]
+      end
+
+      # Sets the place of this series among those of the chart, from 0.
+      #
+      # @param value [Integer, nil]
+      # @return [Integer, nil]
+      # @api public
+      #: (Integer? value) -> Integer?
+      def order=(value)
+        @options[:order] = value
+      end
+
       # Gets the axis (:primary or :secondary) for this series.
       #
       # @return [Symbol, String, nil]
+      # @deprecated Removed in 0.4.0. Use {#secondary_axis?}.
       # @api public
       #: () -> (Symbol | String | nil)
       def axis
+        Deprecation.warn("ChartBuilder::SeriesBuilder#axis is deprecated and will be removed in 0.4.0; use secondary_axis?.")
         Elements.frozen_value(@options[:axis])
       end
 
@@ -1015,15 +1194,27 @@ module Xlsxrb
       #
       # @param value [Symbol, String, nil]
       # @return [Symbol, String, nil]
+      # @deprecated Removed in 0.4.0. Use {#secondary_axis=}.
       # @api public
       #: (Symbol | String | nil value) -> (Symbol | String | nil)
       def axis=(value)
+        Deprecation.warn("ChartBuilder::SeriesBuilder#axis= is deprecated and will be removed in 0.4.0; use secondary_axis=.")
         @options[:axis] = value
         @options[:secondary_axis] = (value.to_s == "secondary")
         value
       end
 
       private
+
+      # Holds what the keyword +key+ of a series is given, after the warnings and the checks that
+      # +chart+ makes for it.
+      #
+      # @api private
+      #: (Symbol key, untyped value, String setter) -> untyped
+      def hold(key, value, setter)
+        given = DslHelpers.validate_allowed_keywords({ key => value }, allowed: SERIES_KEYS, context: "ChartBuilder::SeriesBuilder##{setter}", changes: DslHelpers::CHART_SERIES_KEYWORDS)
+        @options.update(DslHelpers.validate_chart_series!(DslHelpers.checked_chart_part(:series, given, "ChartBuilder::SeriesBuilder", [:series])))
+      end
 
       # Returns the line, the fill, or the marker given to +setter+ as it was given, after the
       # warnings and the checks that +chart+ makes for the keyword +key+ of a series.
