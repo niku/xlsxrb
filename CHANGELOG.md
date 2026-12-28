@@ -2,6 +2,7 @@
 
 ### Added
 - The `layout:` of a chart title, an axis title, and a trendline label takes `x_mode:`, `y_mode:`, `width_mode:`, and `height_mode:`, and that of a data label `x_mode:` and `y_mode:`, as the one of a legend does. With `:edge`, `x:` and `y:` are the place in the chart instead of an offset.
+- `line: { none: true }` works for every part of a chart that has a line, as it did for a series, a data point, and a marker: the chart space, the plot area, the titles, the axes, the gridlines, the legend, data labels, error bars, trendlines, up and down bars, and the walls. It says that the part has no line where Excel would draw one, and `Elements::ChartLegend#line` returns it for a legend.
 
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.
@@ -25,6 +26,7 @@
 - A loaded chart keeps its `pivot_formats:`, an `up_down_bars: true` without styles (it was an empty Hash), and a `fill: { none: true }` or a line with only a `dash` on the data labels of a series. A line without fill on data labels is no longer read as a box without fill.
 - A loaded chart has the axes of the file: the secondary axis that Excel writes along with a second category axis is found, and its series have `secondary_axis: true`; the second category axis, which is hidden, no longer hides the first one; and the horizontal axis of a scatter or bubble chart is in `category_axis`, not in `value_axis` with the vertical one in `secondary_value_axis`. Writing such a workbook back drew another chart.
 - The horizontal axis of a scatter or bubble chart is written as a value axis (`c:valAx`). It was a category axis, whose `min:` and `max:` Excel ignores in such a chart. `category_axis:` of these charts now takes `major_unit:` and `minor_unit:`, and warns for the keywords that only categories have: `auto:`, `label_alignment:`, `label_offset:`, `tick_label_skip:`, `tick_mark_skip:`, and `no_multi_level_labels:`, which are rejected in 0.4.0.
+- A part of a chart whose border has no fill in the file, which is how Excel writes a chart without a border, is read as one without a line (`line: { none: true }`). It was read as one without a fill, so that a loaded chart lost the color of its background when it was written, or had both a color and no fill, which the schema does not allow.
 
 ## [0.3.6] - 2026-12-28
 

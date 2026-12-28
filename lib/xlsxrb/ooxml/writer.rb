@@ -1577,6 +1577,7 @@ module Xlsxrb
           chart[:plot_area_line_color] ||= pa[:line_color]
           chart[:plot_area_line_width] ||= pa[:line_width]
           chart[:plot_area_line_dash] ||= pa[:line_dash]
+          chart[:plot_area_no_line] = pa[:no_line] if chart[:plot_area_no_line].nil? && !pa[:no_line].nil?
           chart[:plot_area_layout] ||= pa[:layout]
         end
 
@@ -1587,6 +1588,7 @@ module Xlsxrb
           chart[:chart_line_color] ||= cs[:line_color]
           chart[:chart_line_width] ||= cs[:line_width]
           chart[:chart_line_dash] ||= cs[:line_dash]
+          chart[:chart_no_line] = cs[:no_line] if chart[:chart_no_line].nil? && !cs[:no_line].nil?
           chart[:chart_font] ||= cs[:font]
           chart[:rounded_corners] = cs[:rounded_corners] if chart[:rounded_corners].nil? && !cs[:rounded_corners].nil?
           chart[:style] ||= cs[:style]
@@ -1605,6 +1607,7 @@ module Xlsxrb
           chart[:cat_axis_line_color] ||= ca[:line_color]
           chart[:cat_axis_line_width] ||= ca[:line_width]
           chart[:cat_axis_line_dash] ||= ca[:line_dash]
+          chart[:cat_axis_no_line] = ca[:no_line] if chart[:cat_axis_no_line].nil? && !ca[:no_line].nil?
           chart[:cat_axis_fill] ||= ca[:fill]
           chart[:cat_axis_no_fill] = ca[:no_fill] if chart[:cat_axis_no_fill].nil? && !ca[:no_fill].nil?
           chart[:cat_axis_scaling_min] ||= ca[:min]
@@ -1643,6 +1646,7 @@ module Xlsxrb
           chart[:val_axis_line_color] ||= va[:line_color]
           chart[:val_axis_line_width] ||= va[:line_width]
           chart[:val_axis_line_dash] ||= va[:line_dash]
+          chart[:val_axis_no_line] = va[:no_line] if chart[:val_axis_no_line].nil? && !va[:no_line].nil?
           chart[:val_axis_fill] ||= va[:fill]
           chart[:val_axis_no_fill] = va[:no_fill] if chart[:val_axis_no_fill].nil? && !va[:no_fill].nil?
           chart[:val_axis_scaling_min] ||= va[:min]
@@ -1673,6 +1677,7 @@ module Xlsxrb
           chart[:sec_val_axis_line_color] ||= sva[:line_color]
           chart[:sec_val_axis_line_width] ||= sva[:line_width]
           chart[:sec_val_axis_line_dash] ||= sva[:line_dash]
+          chart[:sec_val_axis_no_line] = sva[:no_line] if chart[:sec_val_axis_no_line].nil? && !sva[:no_line].nil?
           chart[:sec_val_axis_fill] ||= sva[:fill]
           chart[:sec_val_axis_no_fill] = sva[:no_fill] if chart[:sec_val_axis_no_fill].nil? && !sva[:no_fill].nil?
           chart[:sec_val_axis_scaling_min] ||= sva[:min]

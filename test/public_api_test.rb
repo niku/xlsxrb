@@ -3490,7 +3490,7 @@ class PublicApiTest < Test::Unit::TestCase
     parser = Xlsxrb::Ooxml::XmlParser.sax2_parser(xml)
     parser.listen(listener)
     parser.parse
-    assert_equal([{ fill_color: "FF0000" }, { fill_color: "FF0000" }], [listener.series.first[:data_labels], listener.data_labels])
+    assert_equal([{ fill_color: "FF0000", no_line: true }] * 2, [listener.series.first[:data_labels], listener.data_labels])
   end
 
   test "load and read find the settings of a worksheet whose elements have a namespace prefix" do

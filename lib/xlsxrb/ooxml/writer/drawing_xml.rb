@@ -73,14 +73,15 @@ module Xlsxrb
                 xml.empty_tag("c:showDLblsOverMax", { val: chart[:show_d_lbls_over_max] ? 1 : 0 }) unless chart[:show_d_lbls_over_max].nil?
               end
 
-              if chart[:chart_fill] || chart[:chart_no_fill] || chart[:chart_line_color] || chart[:chart_line_dash]
+              if chart[:chart_fill] || chart[:chart_no_fill] || chart[:chart_line_color] || chart[:chart_line_dash] || chart[:chart_no_line]
                 write_simple_sp_pr(
                   xml,
                   fill_color: chart[:chart_fill],
                   no_fill: chart[:chart_no_fill],
                   line_color: chart[:chart_line_color],
                   line_width: chart[:chart_line_width],
-                  line_dash: chart[:chart_line_dash]
+                  line_dash: chart[:chart_line_dash],
+                  no_line: chart[:chart_no_line]
                 )
               end
               write_axis_txpr(xml, nil, chart[:chart_font]) if chart[:chart_font]
@@ -926,10 +927,11 @@ module Xlsxrb
           lc_key = :"#{prefix}_line_color"
           lw_key = :"#{prefix}_line_width"
           ld_key = :"#{prefix}_line_dash"
+          no_line_key = :"#{prefix}_no_line"
           rot_key = :"#{prefix}_rotation"
           layout_key = :"#{prefix}_layout"
           return title_spec unless chart[font_key] || chart[fill_key] || chart[no_fill_key] ||
-                                   chart[lc_key] || chart[lw_key] || chart[ld_key] || chart[rot_key] || chart[layout_key]
+                                   chart[lc_key] || chart[lw_key] || chart[ld_key] || chart[no_line_key] || chart[rot_key] || chart[layout_key]
 
           spec = title_spec.is_a?(Hash) ? title_spec.dup : { text: title_spec }
           spec[:font] ||= chart[font_key] if chart[font_key]
@@ -938,6 +940,7 @@ module Xlsxrb
           spec[:line_color] ||= chart[lc_key] if chart[lc_key]
           spec[:line_width] ||= chart[lw_key] if chart[lw_key]
           spec[:line_dash] ||= chart[ld_key] if chart[ld_key]
+          spec[:no_line] = chart[no_line_key] if spec[:no_line].nil? && !chart[no_line_key].nil?
           spec[:rotation] ||= chart[rot_key] if chart[rot_key]
           spec[:layout] ||= chart[layout_key] if chart[layout_key]
           spec
@@ -1126,6 +1129,7 @@ module Xlsxrb
           no_fill_key = :"#{prefix}_no_fill"
           line_dash_key = :"#{prefix}_line_dash"
           line_width_key = :"#{prefix}_line_width"
+          no_line_key = :"#{prefix}_no_line"
           rotation_key = :"#{prefix}_label_rotation"
           font_key = :"#{prefix}_font"
           crosses_key = :"#{prefix}_crosses"
@@ -1158,15 +1162,14 @@ module Xlsxrb
             xml.empty_tag("c:majorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[major_tick_key]) }) if chart[major_tick_key]
             xml.empty_tag("c:minorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[minor_tick_key]) }) if chart[minor_tick_key]
             xml.empty_tag("c:tickLblPos", { val: Elements::Enums.to_xml(:chart_tick_label_position, chart[tick_lbl_pos_key]) }) if chart[tick_lbl_pos_key]
-            if chart[line_color_key] || chart[fill_key] || chart[no_fill_key] || chart[line_dash_key]
+            if chart[line_color_key] || chart[fill_key] || chart[no_fill_key] || chart[line_dash_key] || chart[no_line_key]
               xml.tag("c:spPr") do
                 xml.empty_tag("a:noFill") if chart[no_fill_key]
                 xml.tag("a:solidFill") { write_drawing_color_xml(xml, chart[fill_key]) } if chart[fill_key]
-                if chart[line_color_key] || chart[line_dash_key]
-                  xml.tag("a:ln", { w: chart[line_width_key] }) do
-                    xml.tag("a:solidFill") { write_drawing_color_xml(xml, chart[line_color_key]) } if chart[line_color_key]
-                    write_preset_dash_xml(xml, chart[line_dash_key])
-                  end
+                if chart[line_color_key] || chart[line_dash_key] || chart[no_line_key]
+                  write_ln_xml(
+                    xml, line_color: chart[line_color_key], line_width: chart[line_width_key], line_dash: chart[line_dash_key], no_line: chart[no_line_key], emu: false
+                  )
                 end
               end
             end
@@ -1213,7 +1216,7 @@ module Xlsxrb
 
           title_spec = chart[:title]
           if chart[:title_font] || chart[:title_fill_color] || chart[:title_no_fill] ||
-             chart[:title_line_color] || chart[:title_line_width] || chart[:title_line_dash] ||
+             chart[:title_line_color] || chart[:title_line_width] || chart[:title_line_dash] || chart[:title_no_line] ||
              chart[:title_rotation] || chart[:title_layout]
             title_spec = title_spec.is_a?(Hash) ? title_spec.dup : { text: title_spec }
             title_spec[:font] ||= chart[:title_font] if chart[:title_font]
@@ -1222,6 +1225,7 @@ module Xlsxrb
             title_spec[:line_color] ||= chart[:title_line_color] if chart[:title_line_color]
             title_spec[:line_width] ||= chart[:title_line_width] if chart[:title_line_width]
             title_spec[:line_dash] ||= chart[:title_line_dash] if chart[:title_line_dash]
+            title_spec[:no_line] = chart[:title_no_line] if title_spec[:no_line].nil? && !chart[:title_no_line].nil?
             title_spec[:rotation] ||= chart[:title_rotation] if chart[:title_rotation]
             title_spec[:layout] ||= chart[:title_layout] if chart[:title_layout]
           end
@@ -1249,12 +1253,7 @@ module Xlsxrb
               xml.tag("c:spPr") do
                 xml.tag("a:solidFill") { write_drawing_color_xml(xml, wall[:fill_color]) } if wall[:fill_color]
                 xml.empty_tag("a:noFill") if wall[:no_fill]
-                if wall[:line_color] || wall[:line_dash]
-                  xml.tag("a:ln", { w: wall[:line_width] }) do
-                    xml.tag("a:solidFill") { write_drawing_color_xml(xml, wall[:line_color]) } if wall[:line_color]
-                    write_preset_dash_xml(xml, wall[:line_dash])
-                  end
-                end
+                write_ln_xml(xml, line_color: wall[:line_color], line_width: wall[:line_width], line_dash: wall[:line_dash], no_line: wall[:no_line], emu: false) if wall[:line_color] || wall[:line_dash] || wall[:no_line]
               end
             end
           end
@@ -1276,7 +1275,7 @@ module Xlsxrb
             write_chart_axes_xml(xml, chart, groups, has_secondary) if groups.any? { |g| !NO_AXIS_CHARTS.include?(g[:type]) }
             write_chart_data_table_xml(xml, chart[:data_table]) if chart[:data_table]
 
-            if chart[:plot_area_fill] || chart[:plot_area_no_fill] || chart[:plot_area_line_color] || chart[:plot_area_line_dash]
+            if chart[:plot_area_fill] || chart[:plot_area_no_fill] || chart[:plot_area_line_color] || chart[:plot_area_line_dash] || chart[:plot_area_no_line]
               write_simple_sp_pr(
                 xml,
                 fill_color: chart[:plot_area_fill],
@@ -1284,6 +1283,7 @@ module Xlsxrb
                 line_color: chart[:plot_area_line_color],
                 line_width: chart[:plot_area_line_width],
                 line_dash: chart[:plot_area_line_dash],
+                no_line: chart[:plot_area_no_line],
                 emu: false
               )
             end
@@ -1531,11 +1531,7 @@ module Xlsxrb
               xml.tag("c:spPr") do
                 xml.tag("a:solidFill") { write_drawing_color_xml(xml, data_point[:fill_color]) } if data_point[:fill_color]
                 xml.empty_tag("a:noFill") if data_point[:no_fill]
-                if data_point[:no_line]
-                  xml.tag("a:ln") { xml.empty_tag("a:noFill") }
-                elsif data_point[:line_color] || data_point[:line_width] || data_point[:line_dash]
-                  write_ln_xml(xml, line_color: data_point[:line_color], line_width: data_point[:line_width], line_dash: data_point[:line_dash])
-                end
+                write_ln_xml(xml, line_color: data_point[:line_color], line_width: data_point[:line_width], line_dash: data_point[:line_dash], no_line: data_point[:no_line])
               end
             end
           end
@@ -1598,9 +1594,9 @@ module Xlsxrb
         def write_trendline_xml(xml, trendline)
           xml.tag("c:trendline") do
             xml.text_tag("c:name", trendline[:name]) if trendline[:name]
-            if trendline[:line_color] || trendline[:line_width] || trendline[:line_dash]
+            if trendline[:line_color] || trendline[:line_width] || trendline[:line_dash] || trendline[:no_line]
               xml.tag("c:spPr") do
-                write_ln_xml(xml, line_color: trendline[:line_color], line_width: trendline[:line_width], line_dash: trendline[:line_dash])
+                write_ln_xml(xml, line_color: trendline[:line_color], line_width: trendline[:line_width], line_dash: trendline[:line_dash], no_line: trendline[:no_line])
               end
             end
             xml.empty_tag("c:trendlineType", { val: Elements::Enums.to_xml(:chart_trendline_type, trendline[:type]) || "linear" })
@@ -1686,7 +1682,7 @@ module Xlsxrb
             %i[up_bars down_bars].each do |bar_key|
               tag = bar_key == :up_bars ? "c:upBars" : "c:downBars"
               bar = udb.is_a?(Hash) ? udb[bar_key] : nil
-              if bar && (bar[:fill_color] || bar[:no_fill] || bar[:line_color] || bar[:line_width] || bar[:line_dash])
+              if bar && (bar[:fill_color] || bar[:no_fill] || bar[:line_color] || bar[:line_width] || bar[:line_dash] || bar[:no_line])
                 xml.tag(tag) { write_simple_sp_pr_from_hash(xml, bar) }
               else
                 xml.empty_tag(tag)
@@ -1749,15 +1745,16 @@ module Xlsxrb
             xml.empty_tag("c:majorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:cat_axis_major_tick_mark]) }) if chart[:cat_axis_major_tick_mark]
             xml.empty_tag("c:minorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:cat_axis_minor_tick_mark]) }) if chart[:cat_axis_minor_tick_mark]
             xml.empty_tag("c:tickLblPos", { val: Elements::Enums.to_xml(:chart_tick_label_position, chart[:cat_axis_tick_lbl_pos]) }) if chart[:cat_axis_tick_lbl_pos]
-            if chart[:cat_axis_line_color] || chart[:cat_axis_fill] || chart[:cat_axis_no_fill] || chart[:cat_axis_line_dash]
+            if chart[:cat_axis_line_color] || chart[:cat_axis_fill] || chart[:cat_axis_no_fill] || chart[:cat_axis_line_dash] || chart[:cat_axis_no_line]
               xml.tag("c:spPr") do
                 xml.empty_tag("a:noFill") if chart[:cat_axis_no_fill]
                 xml.tag("a:solidFill") { write_drawing_color_xml(xml, chart[:cat_axis_fill]) } if chart[:cat_axis_fill]
-                if chart[:cat_axis_line_color] || chart[:cat_axis_line_dash]
-                  xml.tag("a:ln", { w: chart[:cat_axis_line_width] }) do
-                    xml.tag("a:solidFill") { write_drawing_color_xml(xml, chart[:cat_axis_line_color]) } if chart[:cat_axis_line_color]
-                    write_preset_dash_xml(xml, chart[:cat_axis_line_dash])
-                  end
+                if chart[:cat_axis_line_color] || chart[:cat_axis_line_dash] || chart[:cat_axis_no_line]
+                  write_ln_xml(
+                    xml,
+                    line_color: chart[:cat_axis_line_color], line_width: chart[:cat_axis_line_width], line_dash: chart[:cat_axis_line_dash],
+                    no_line: chart[:cat_axis_no_line], emu: false
+                  )
                 end
               end
             end
@@ -1855,7 +1852,7 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped hash) -> void
         def write_simple_sp_pr_from_hash(xml, hash)
-          return unless hash[:fill_color] || hash[:no_fill] || hash[:line_color] || hash[:line_width] || hash[:line_dash]
+          return unless hash[:fill_color] || hash[:no_fill] || hash[:line_color] || hash[:line_width] || hash[:line_dash] || hash[:no_line]
 
           write_simple_sp_pr(
             xml,
@@ -1863,38 +1860,43 @@ module Xlsxrb
             no_fill: hash[:no_fill],
             line_color: hash[:line_color],
             line_width: hash[:line_width],
-            line_dash: hash[:line_dash]
+            line_dash: hash[:line_dash],
+            no_line: hash[:no_line]
           )
         end
 
-        # : (XmlBuilder xml, ?fill_color: untyped?, ?no_fill: untyped?, ?line_color: untyped?, ?line_width: untyped?, ?line_dash: untyped?, ?emu: bool) -> void
-        def write_simple_sp_pr(xml, fill_color: nil, no_fill: false, line_color: nil, line_width: nil, line_dash: nil, emu: true)
+        # : (XmlBuilder xml, ?fill_color: untyped?, ?no_fill: untyped?, ?line_color: untyped?, ?line_width: untyped?, ?line_dash: untyped?, ?no_line: untyped?, ?emu: bool) -> void
+        def write_simple_sp_pr(xml, fill_color: nil, no_fill: false, line_color: nil, line_width: nil, line_dash: nil, no_line: nil, emu: true)
           xml.tag("c:spPr") do
             xml.tag("a:solidFill") { write_drawing_color_xml(xml, fill_color) } if fill_color
             xml.empty_tag("a:noFill") if no_fill
-            write_ln_xml(xml, line_color: line_color, line_width: line_width, line_dash: line_dash, emu: emu)
+            write_ln_xml(xml, line_color: line_color, line_width: line_width, line_dash: line_dash, no_line: no_line, emu: emu)
           end
         end
 
-        # : (XmlBuilder xml, ?line_color: untyped?, ?line_width: untyped?, ?line_dash: untyped?, ?emu: bool) -> void
-        def write_ln_xml(xml, line_color: nil, line_width: nil, line_dash: nil, emu: true)
-          return unless line_color || line_width || line_dash
+        # : (XmlBuilder xml, ?line_color: untyped?, ?line_width: untyped?, ?line_dash: untyped?, ?no_line: untyped?, ?emu: bool) -> void
+        def write_ln_xml(xml, line_color: nil, line_width: nil, line_dash: nil, no_line: nil, emu: true)
+          return unless line_color || line_width || line_dash || no_line
 
           w = if line_width
                 emu ? (line_width * 12_700).to_i : line_width.to_i
               end
           xml.tag("a:ln", { w: w }) do
-            xml.tag("a:solidFill") { write_drawing_color_xml(xml, line_color) } if line_color
+            if no_line
+              xml.empty_tag("a:noFill")
+            elsif line_color
+              xml.tag("a:solidFill") { write_drawing_color_xml(xml, line_color) }
+            end
             write_preset_dash_xml(xml, line_dash)
           end
         end
 
         # : (XmlBuilder xml, ::String tag, untyped spec) -> void
         def write_line_sp_tag(xml, tag, spec)
-          if spec.is_a?(Hash) && (spec[:line_color] || spec[:line_width] || spec[:line_dash])
+          if spec.is_a?(Hash) && (spec[:line_color] || spec[:line_width] || spec[:line_dash] || spec[:no_line])
             xml.tag(tag) do
               xml.tag("c:spPr") do
-                write_ln_xml(xml, line_color: spec[:line_color], line_width: spec[:line_width], line_dash: spec[:line_dash])
+                write_ln_xml(xml, line_color: spec[:line_color], line_width: spec[:line_width], line_dash: spec[:line_dash], no_line: spec[:no_line])
               end
             end
           else

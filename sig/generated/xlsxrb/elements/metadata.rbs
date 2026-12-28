@@ -2641,19 +2641,20 @@ module Xlsxrb
       # @param line_color [Object, nil] Border line color. 0.4.0 takes +line:+ in its place.
       # @param line_width [Numeric, nil] Border line width in points; kept as a Float. 0.4.0 takes +line:+ in its place.
       # @param line_dash [Symbol, String, nil] Border line dash style. 0.4.0 takes +line:+ in its place.
+      # @param no_line [Boolean, nil] Whether the legend has no border line. 0.4.0 takes +line:+ in its place.
       # @param font [Hash, nil] Font options of the legend text.
-      # @param line [Elements::DrawingLine, Hash, nil] Border line: `{ color:, width:, dash: }`, the width in points.
-      #   Not together with +line_color:+, +line_width:+, or +line_dash:+.
+      # @param line [Elements::DrawingLine, Hash, nil] Border line: `{ color:, width:, dash: }`, the width in points, or
+      #   `{ none: true }`. Not together with +line_color:+, +line_width:+, +line_dash:+, or +no_line:+.
       # @param fill [Elements::DrawingFill, Hash, nil] Fill: `{ color: }` or `{ none: true }`. Not together with
       #   +fill_color:+ or +no_fill:+.
       # @raise [ArgumentError] If +entries+ or +layout+ is of another kind, a Hash has an unknown key, +line:+ or
       #   +fill:+ is given together with a keyword it replaces, or it has a value that the keyword of the
       #   legend of +chart+ rejects.
-      # : (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?fill_color: untyped, ?no_fill: bool?, ?line_color: untyped, ?line_width: Numeric?, ?line_dash: (Symbol | String)?, ?font: Hash[Symbol, untyped]?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?) -> void
-      def initialize: (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?fill_color: untyped, ?no_fill: bool?, ?line_color: untyped, ?line_width: Numeric?, ?line_dash: (Symbol | String)?, ?font: Hash[Symbol, untyped]?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?) -> void
+      # : (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?fill_color: untyped, ?no_fill: bool?, ?line_color: untyped, ?line_width: Numeric?, ?line_dash: (Symbol | String)?, ?no_line: bool?, ?font: Hash[Symbol, untyped]?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?) -> void
+      def initialize: (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?fill_color: untyped, ?no_fill: bool?, ?line_color: untyped, ?line_width: Numeric?, ?line_dash: (Symbol | String)?, ?no_line: bool?, ?font: Hash[Symbol, untyped]?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?) -> void
 
       # Returns a new legend with the given attributes replaced. +line:+ and +fill:+ replace what
-      # the legend holds as +line_color+, +line_width+, and +line_dash+, and as +fill_color+ and
+      # the legend holds as +line_color+, +line_width+, +line_dash+, and +no_line+, and as +fill_color+ and
       # +no_fill+, and nil for one of them clears it.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.

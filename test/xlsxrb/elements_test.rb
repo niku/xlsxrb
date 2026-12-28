@@ -4390,7 +4390,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "all MetadataRecord classes are frozen non-Data value objects supporting ValueObject and to_h contracts" do
-    bool_attrs = %i[blank custom_filters_and hide_drop_down totals_row_shown pt].freeze
+    bool_attrs = %i[blank custom_filters_and hide_drop_down totals_row_shown pt no_line].freeze
     float_attrs = %i[header footer tab_color_tint tint manual_max manual_min line_weight x_split y_split default_row_height default_column_width base_column_width width height].freeze
     int_attrs = %i[
       doc_security active_sheet_index first_sheet_index tab_ratio spin_count revisions_spin_count
@@ -8644,19 +8644,22 @@ class ElementsTest < Test::Unit::TestCase
 
       assert_equal({ position: :top, fill_color: scheme, line_width: 3.0 }, legend.with(line: { width: 3 }).to_h)
       assert_equal({ position: :top, no_fill: true, line_color: "FF0000", line_width: 2.0, line_dash: :system_dash }, legend.with(fill: { none: true }).to_h)
+      assert_equal({ position: :top, fill_color: scheme, no_line: true }, legend.with(line: { none: true }).to_h)
+      assert_equal(line.new(none: true), legend.with(line: { none: true }).line)
+      assert_equal({ position: :top, fill_color: scheme, line_width: 3.0 }, legend.with(line: { none: true }).with(line: { width: 3 }).to_h)
       assert_equal({ position: :top }, legend.with(line: nil, fill: nil).to_h)
       assert_equal(legend.to_h.merge(line_color: "00FF00"), legend.with(line_color: "00FF00").to_h)
       assert_same(legend, legend.with)
       assert_equal({ line_width: 2.0 }, legend.deconstruct_keys([:line_width]))
       assert_equal(line.new(color: "FF0000"), Xlsxrb::Elements::Chart.new(type: :bar, legend: { line: { color: "FF0000" } }).legend.line)
     end)
-    { line_color: "FF0000", line_width: 1, line_dash: :dash }.each do |old, value|
+    { line_color: "FF0000", line_width: 1, line_dash: :dash, no_line: true }.each do |old, value|
       assert_raise(ArgumentError.new("chart legend takes :line or #{old.inspect}, not both")) { Xlsxrb::Elements::ChartLegend.new(line: {}, old => value) }
     end
     { fill_color: "FF0000", no_fill: true }.each do |old, value|
       assert_raise(ArgumentError.new("chart legend takes :fill or #{old.inspect}, not both")) { legend.with(fill: {}, old => value) }
     end
-    assert_raise(ArgumentError.new("chart legend: { line: { cap: } } is not available for that part yet; that part takes color:, width:, dash:")) do
+    assert_raise(ArgumentError.new("chart legend: { line: { cap: } } is not available for that part yet; that part takes none:, color:, width:, dash:")) do
       Xlsxrb::Elements::ChartLegend.new(line: { cap: :round })
     end
     return if defined?(RBS::Test)

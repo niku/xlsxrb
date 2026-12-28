@@ -3949,6 +3949,38 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(messages, "keyword :line_dash for chart value_axis display_units label is deprecated; use line: { dash: }. It will be rejected in version 0.4.0.")
   end
 
+  test "every chart part takes line: { none: true }, which a loaded chart keeps apart from the fill" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    none = { line: { none: true } }
+    boxed = { **none, fill: { color: "00FF00" } }
+    forms = { box: boxed, rule: none, area: boxed, axis: boxed, space: boxed }
+    flat_box = { no_line: true, fill_color: "00FF00" }
+    flat = { box: flat_box, rule: { no_line: true }, area: flat_box, axis: { no_line: true, fill: "00FF00" }, space: flat_box }
+    nested = old = nil
+    assert_equal("", capture_warnings { nested = written_charts(charts_with_every_drawing_part(forms)) })
+    warnings = capture_warnings { old = written_charts(charts_with_every_drawing_part(flat)) }
+    assert_equal(nested, old)
+    assert_equal(nested.first, nested.last)
+    assert_equal([25, 3, 1, 6], nested.first.map { |chart| chart.scan("<a:ln><a:noFill/></a:ln>").size })
+    assert_equal([25, 3, 1, 6], nested.first.map { |chart| chart.scan("<a:noFill/>").size })
+    assert_equal(["use line: { none: true }. It will be rejected in version 0.4.0."], warnings.lines.grep(/keyword :no_line /).map { |text| text[/use .*$/] }.uniq)
+
+    definition = one_sheet_with_chart { |s| charts_with_every_drawing_part(forms).each { |type, options| s.chart(type, **options) } }
+    bytes = Xlsxrb.write(Xlsxrb.build(&definition))
+    loaded = Xlsxrb.load(StringIO.new(bytes))
+    rewritten = Xlsxrb.write(loaded)
+    # The value of the error bars is read as a Float.
+    chart_xml = ->(file) { (1..nested.first.size).map { |index| zip_entry(file, "xl/charts/chart#{index}.xml").sub('<c:val val="1.0"/>', '<c:val val="1"/>') } }
+    assert_equal(chart_xml.call(bytes), chart_xml.call(rewritten))
+    read = nil
+    Xlsxrb.read(StringIO.new(bytes)) { |sheet| read = sheet.charts if sheet.charts.any? }
+    charts = loaded.sheets.flat_map(&:charts)
+    assert_equal(charts.map(&:to_h), read.map(&:to_h))
+    assert_equal([true, Xlsxrb::Elements::DrawingFill.new(color: "00FF00")], [charts.first.legend.line.none?, charts.first.legend.fill])
+    assert_equal([true, "00FF00"], charts.first.to_h.values_at(:plot_area_no_line, :plot_area_fill))
+  end
+
   test "ChartBuilder takes line: and fill: in the setters of the chart parts and warns for the flat keywords" do
     omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
 
@@ -4189,9 +4221,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { series_lines: { fill: {} } } => "chart series_lines: { fill: } is not a keyword of that part, which has no fill",
       { series: [{ values: "S!$B$1:$C$1", trendlines: [{ type: :linear, fill: {} }] }] } => "chart series: [{ trendlines: [{ fill: }] }] is not a keyword of that part, which has no fill",
       { data_labels: { leader_lines: { fill: {} } } } => "chart data_labels: { leader_lines: { fill: } } is not a keyword of that part, which has no fill",
-      { title: { text: "T", line: { none: true } } } => "chart title: { line: { none: } } is not available for that part yet; that part takes color:, width:, dash:",
-      { legend: { line: { color: "FF0000", cap: :round } } } => "chart legend: { line: { cap: } } is not available for that part yet; that part takes color:, width:, dash:",
-      { data_table: { line: { compound: :double } } } => "chart data_table: { line: { compound: } } is not available for that part yet; that part takes color:, width:, dash:",
+      { title: { text: "T", line: { none: true, width: 1 } } } => "chart title: { line: } takes none: true or other keys, not both",
+      { legend: { line: { color: "FF0000", cap: :round } } } => "chart legend: { line: { cap: } } is not available for that part yet; that part takes none:, color:, width:, dash:",
+      { data_table: { line: { compound: :double } } } => "chart data_table: { line: { compound: } } is not available for that part yet; that part takes none:, color:, width:, dash:",
       { plot_area: { fill: { pattern: { preset: :percent5 } } } } => "chart plot_area: { fill: { pattern: } } is not available for that part yet; that part takes color:, none:",
       { plot_area: { line: { width: 1 } } } => "chart plot_area: { line: { width: } } is not available without color: or dash: for that part yet",
       { chart_space: { line: { width: 1 } } } => "chart chart_space: { line: { width: } } is not available without color: or dash: for that part yet",

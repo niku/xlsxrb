@@ -2594,6 +2594,7 @@ module Xlsxrb
             chart[:title_line_color] = cl.title_line_color if cl.title_line_color
             chart[:title_line_width] = cl.title_line_width if cl.title_line_width
             chart[:title_line_dash] = cl.title_line_dash if cl.title_line_dash
+            chart[:title_no_line] = cl.title_no_line if cl.title_no_line
             chart[:series] = cl.series unless cl.series.empty?
             chart[:legend] = cl.legend unless cl.legend.empty?
             if cl.legend_font
@@ -2610,11 +2611,13 @@ module Xlsxrb
             chart[:cat_axis_title_line_color] = cl.cat_axis_title_line_color if cl.cat_axis_title_line_color
             chart[:cat_axis_title_line_width] = cl.cat_axis_title_line_width if cl.cat_axis_title_line_width
             chart[:cat_axis_title_line_dash] = cl.cat_axis_title_line_dash if cl.cat_axis_title_line_dash
+            chart[:cat_axis_title_no_line] = cl.cat_axis_title_no_line if cl.cat_axis_title_no_line
             chart[:val_axis_title_fill] = cl.val_axis_title_fill if cl.val_axis_title_fill
             chart[:val_axis_title_no_fill] = cl.val_axis_title_no_fill if cl.val_axis_title_no_fill
             chart[:val_axis_title_line_color] = cl.val_axis_title_line_color if cl.val_axis_title_line_color
             chart[:val_axis_title_line_width] = cl.val_axis_title_line_width if cl.val_axis_title_line_width
             chart[:val_axis_title_line_dash] = cl.val_axis_title_line_dash if cl.val_axis_title_line_dash
+            chart[:val_axis_title_no_line] = cl.val_axis_title_no_line if cl.val_axis_title_no_line
             chart[:title_layout] = cl.title_layout if cl.title_layout
             chart[:cat_axis_title_layout] = cl.cat_axis_title_layout if cl.cat_axis_title_layout
             chart[:val_axis_title_layout] = cl.val_axis_title_layout if cl.val_axis_title_layout
@@ -2708,6 +2711,7 @@ module Xlsxrb
             chart[:plot_area_line_color] = cl.plot_area_line_color if cl.plot_area_line_color
             chart[:plot_area_line_width] = cl.plot_area_line_width if cl.plot_area_line_width
             chart[:plot_area_line_dash] = cl.plot_area_line_dash if cl.plot_area_line_dash
+            chart[:plot_area_no_line] = cl.plot_area_no_line if cl.plot_area_no_line
             chart[:plot_area_no_fill] = cl.plot_area_no_fill if cl.plot_area_no_fill
             chart[:plot_area_layout] = cl.plot_area_layout if cl.plot_area_layout
             chart[:cat_axis_label_rotation] = cl.cat_axis_label_rotation if cl.cat_axis_label_rotation
@@ -2721,9 +2725,11 @@ module Xlsxrb
             chart[:cat_axis_line_color] = cl.cat_axis_line_color if cl.cat_axis_line_color
             chart[:cat_axis_line_width] = cl.cat_axis_line_width if cl.cat_axis_line_width
             chart[:cat_axis_line_dash] = cl.cat_axis_line_dash if cl.cat_axis_line_dash
+            chart[:cat_axis_no_line] = cl.cat_axis_no_line if cl.cat_axis_no_line
             chart[:val_axis_line_color] = cl.val_axis_line_color if cl.val_axis_line_color
             chart[:val_axis_line_width] = cl.val_axis_line_width if cl.val_axis_line_width
             chart[:val_axis_line_dash] = cl.val_axis_line_dash if cl.val_axis_line_dash
+            chart[:val_axis_no_line] = cl.val_axis_no_line if cl.val_axis_no_line
             chart[:floor] = cl.floor if cl.floor
             chart[:side_wall] = cl.side_wall if cl.side_wall
             chart[:back_wall] = cl.back_wall if cl.back_wall
@@ -2740,6 +2746,7 @@ module Xlsxrb
             chart[:chart_line_color] = cl.chart_line_color if cl.chart_line_color
             chart[:chart_line_width] = cl.chart_line_width if cl.chart_line_width
             chart[:chart_line_dash] = cl.chart_line_dash if cl.chart_line_dash
+            chart[:chart_no_line] = cl.chart_no_line if cl.chart_no_line
             chart[:protection] = cl.protection if cl.protection
             chart[:print_settings] = cl.print_settings if cl.print_settings
             chart[:chart_font] = cl.chart_font if cl.chart_font

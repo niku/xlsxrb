@@ -3784,10 +3784,10 @@ module Xlsxrb
 
       # The keywords that 0.4.0 holds in place of the ones a legend holds today, each with the
       # attributes it gives.
-      REPLACING_KEYWORDS = { line: %i[line_color line_width line_dash], fill: %i[fill_color no_fill] }.freeze
+      REPLACING_KEYWORDS = { line: %i[line_color line_width line_dash no_line], fill: %i[fill_color no_fill] }.freeze
       private_constant :REPLACING_KEYWORDS
 
-      value_attributes :position, :overlay, :entries, :layout, :fill_color, :no_fill, :line_color, :line_width, :line_dash, :font,
+      value_attributes :position, :overlay, :entries, :layout, :fill_color, :no_fill, :line_color, :line_width, :line_dash, :no_line, :font,
                        extra_keywords: REPLACING_KEYWORDS.keys
 
       # Where the legend is (`:right`, `:left`, `:top`, `:bottom`, or `:top_right`), or nil.
@@ -3809,19 +3809,20 @@ module Xlsxrb
       # @param line_color [Object, nil] Border line color. 0.4.0 takes +line:+ in its place.
       # @param line_width [Numeric, nil] Border line width in points; kept as a Float. 0.4.0 takes +line:+ in its place.
       # @param line_dash [Symbol, String, nil] Border line dash style. 0.4.0 takes +line:+ in its place.
+      # @param no_line [Boolean, nil] Whether the legend has no border line. 0.4.0 takes +line:+ in its place.
       # @param font [Hash, nil] Font options of the legend text.
-      # @param line [Elements::DrawingLine, Hash, nil] Border line: `{ color:, width:, dash: }`, the width in points.
-      #   Not together with +line_color:+, +line_width:+, or +line_dash:+.
+      # @param line [Elements::DrawingLine, Hash, nil] Border line: `{ color:, width:, dash: }`, the width in points, or
+      #   `{ none: true }`. Not together with +line_color:+, +line_width:+, +line_dash:+, or +no_line:+.
       # @param fill [Elements::DrawingFill, Hash, nil] Fill: `{ color: }` or `{ none: true }`. Not together with
       #   +fill_color:+ or +no_fill:+.
       # @raise [ArgumentError] If +entries+ or +layout+ is of another kind, a Hash has an unknown key, +line:+ or
       #   +fill:+ is given together with a keyword it replaces, or it has a value that the keyword of the
       #   legend of +chart+ rejects.
-      #: (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?fill_color: untyped, ?no_fill: bool?, ?line_color: untyped, ?line_width: Numeric?, ?line_dash: (Symbol | String)?, ?font: Hash[Symbol, untyped]?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?) -> void
-      def initialize(position: nil, overlay: nil, entries: nil, layout: nil, fill_color: nil, no_fill: nil, line_color: nil, line_width: nil, line_dash: nil, font: nil,
+      #: (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?fill_color: untyped, ?no_fill: bool?, ?line_color: untyped, ?line_width: Numeric?, ?line_dash: (Symbol | String)?, ?no_line: bool?, ?font: Hash[Symbol, untyped]?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?) -> void
+      def initialize(position: nil, overlay: nil, entries: nil, layout: nil, fill_color: nil, no_fill: nil, line_color: nil, line_width: nil, line_dash: nil, no_line: nil, font: nil,
                      line: nil, fill: nil)
         held = DslHelpers.chart_part_drawing(
-          :legend, { fill_color: fill_color, no_fill: no_fill, line_color: line_color, line_width: line_width, line_dash: line_dash, line: line, fill: fill }.compact, [:legend]
+          :legend, { fill_color: fill_color, no_fill: no_fill, line_color: line_color, line_width: line_width, line_dash: line_dash, no_line: no_line, line: line, fill: fill }.compact, [:legend]
         )
         @position = Enums.from_xml(:chart_legend_position, position)
         @overlay = overlay
@@ -3832,12 +3833,13 @@ module Xlsxrb
         @line_color = held[:line_color]
         @line_width = MetadataRecord.float(held[:line_width])
         @line_dash = held[:line_dash]
+        @no_line = held[:no_line]
         @font = font
         freeze
       end
 
       # Returns a new legend with the given attributes replaced. +line:+ and +fill:+ replace what
-      # the legend holds as +line_color+, +line_width+, and +line_dash+, and as +fill_color+ and
+      # the legend holds as +line_color+, +line_width+, +line_dash+, and +no_line+, and as +fill_color+ and
       # +no_fill+, and nil for one of them clears it.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
@@ -3855,7 +3857,7 @@ module Xlsxrb
       # @api public
       #: () -> Elements::DrawingLine?
       def line
-        DrawingLine.from_ooxml(color: @line_color, width_points: @line_width, dash: @line_dash)
+        DrawingLine.from_ooxml(none: @no_line, color: @line_color, width_points: @line_width, dash: @line_dash)
       end
 
       # Returns the fill of the legend, or nil for a legend that states none.

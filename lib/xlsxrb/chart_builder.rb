@@ -17,7 +17,7 @@ module Xlsxrb
   #
   # @api public
   class ChartBuilder
-    TITLE_KEYS = %i[text font line fill fill_color no_fill line_color line_width line_dash rotation layout overlay].freeze
+    TITLE_KEYS = %i[text font line fill fill_color no_fill line_color line_width line_dash no_line rotation layout overlay].freeze
     SERIES_KEYS = %i[
       name categories cat_ref_type values bubble_size_ref type chart_type axis secondary_axis order
       fill fill_color no_fill line line_color no_line line_width line_cap line_join line_miter_limit line_dash
@@ -26,26 +26,26 @@ module Xlsxrb
     ].freeze
     SERIES_KEY_ALIASES = { cat_ref: :categories, val_ref: :values }.freeze
     AXIS_KEY_ALIASES = { pos: :position }.freeze
-    LEGEND_KEYS = %i[position overlay entries layout line fill fill_color no_fill line_color line_width line_dash font].freeze
-    PLOT_AREA_KEYS = %i[line fill fill_color no_fill line_color line_width line_dash layout].freeze
-    CHART_SPACE_KEYS = %i[line fill fill_color no_fill line_color line_width line_dash font rounded_corners style protection print_settings].freeze
+    LEGEND_KEYS = %i[position overlay entries layout line fill fill_color no_fill line_color line_width line_dash no_line font].freeze
+    PLOT_AREA_KEYS = %i[line fill fill_color no_fill line_color line_width line_dash no_line layout].freeze
+    CHART_SPACE_KEYS = %i[line fill fill_color no_fill line_color line_width line_dash no_line font rounded_corners style protection print_settings].freeze
     DATA_LABELS_KEYS = %i[
       position show_legend_key show_val show_cat_name show_ser_name show_percent show_bubble_size separator
-      num_fmt font line fill fill_color no_fill line_color line_width line_dash show_leader_lines leader_lines labels
+      num_fmt font line fill fill_color no_fill line_color line_width line_dash no_line show_leader_lines leader_lines labels
     ].freeze
     VIEW3D_KEYS = %i[rot_x rot_y h_percent depth_percent r_ang_ax perspective].freeze
     CATEGORY_AXIS_KEYS = %i[
-      title num_fmt position major_gridlines minor_gridlines font line line_color line_width line_dash fill no_fill
+      title num_fmt position major_gridlines minor_gridlines font line line_color line_width line_dash no_line fill no_fill
       min max label_rotation rotation orientation delete major_tick_mark minor_tick_mark tick_lbl_pos
       crosses crosses_at auto lbl_algn lbl_offset tick_lbl_skip tick_mark_skip no_multi_lvl_lbl
       log_base type base_time_unit major_time_unit minor_time_unit major_unit minor_unit
     ].freeze
     VALUE_AXIS_KEYS = %i[
-      title num_fmt position major_gridlines minor_gridlines font line line_color line_width line_dash fill no_fill
+      title num_fmt position major_gridlines minor_gridlines font line line_color line_width line_dash no_line fill no_fill
       min max major_unit minor_unit label_rotation rotation crosses crosses_at cross_between delete orientation
       log_base disp_units major_tick_mark minor_tick_mark tick_lbl_pos
     ].freeze
-    DATA_TABLE_KEYS = %i[show_horz_border show_vert_border show_outline show_keys line fill fill_color no_fill line_color line_width line_dash font].freeze
+    DATA_TABLE_KEYS = %i[show_horz_border show_vert_border show_outline show_keys line fill fill_color no_fill line_color line_width line_dash no_line font].freeze
     SERIES_AXIS_KEYS = %i[orientation delete position major_tick_mark minor_tick_mark tick_lbl_pos tick_lbl_skip tick_mark_skip].freeze
 
     private_constant :TITLE_KEYS, :SERIES_KEYS, :SERIES_KEY_ALIASES, :AXIS_KEY_ALIASES, :LEGEND_KEYS,
@@ -693,10 +693,10 @@ module Xlsxrb
         none color width dash custom_dash cap compound alignment join miter_limit head_end tail_end
         no_line line_color line_width line_dash line_cap line_join line_miter_limit
       ].freeze
-      TRENDLINE_KEYS = %i[name type order period forward backward intercept disp_r_sqr disp_eq line line_color line_width line_dash label].freeze
+      TRENDLINE_KEYS = %i[name type order period forward backward intercept disp_r_sqr disp_eq line line_color line_width line_dash no_line label].freeze
       DATA_LABELS_KEYS = %i[
         position show_legend_key show_val show_cat_name show_ser_name show_percent show_bubble_size separator
-        num_fmt font line fill fill_color no_fill line_color line_width line_dash show_leader_lines leader_lines labels
+        num_fmt font line fill fill_color no_fill line_color line_width line_dash no_line show_leader_lines leader_lines labels
       ].freeze
 
       private_constant :MARKER_KEYS, :FILL_KEYS, :LINE_KEYS, :TRENDLINE_KEYS, :DATA_LABELS_KEYS

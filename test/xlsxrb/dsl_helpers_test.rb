@@ -6303,6 +6303,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal({ text: "T", line_color: "FF0000", line_width: 19_050, line_dash: :system_dash }, helpers.held_chart_line(part, emu, [:plot_area]))
     assert_equal({ line_width: 2 }, helpers.held_chart_line({ line: Xlsxrb::Elements::DrawingLine.new(width: 2) }, points, [:title]))
     assert_equal({ text: "T" }, helpers.held_chart_line({ text: "T", line: {} }, emu, [:plot_area]))
+    [[points, :title], [emu, :plot_area], [profile(:rule, :line), :drop_lines]].each { |line, name| assert_equal({ no_line: true }, helpers.held_chart_line({ line: { none: true } }, line, [name])) }
     [[part, nil], [{ text: "T", line: nil }, points], [{ text: "T", line: nil, line_color: "FF0000" }, points], [{ text: "T" }, points], [{ text: "T", line: false }, nil]].each do |given, line|
       assert_same(given, helpers.held_chart_line(given, line, [:title]))
     end
@@ -6311,8 +6312,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal({ line_color: "FF0000", line_width: 12_700 }, helpers.held_chart_line({ line: { width: 1, color: "FF0000" } }, emu, [:plot_area]))
     {
       [{ line: { width: 1 } }, emu, [:plot_area]] => "chart plot_area: { line: { width: } } is not available without color: or dash: for that part yet",
-      [{ line: { none: true } }, points, [:title]] => "chart title: { line: { none: } } is not available for that part yet; that part takes color:, width:, dash:",
-      [{ line: { color: "FF0000", cap: :round } }, points, [[:series], :trendlines]] => "chart series: [{ trendlines: { line: { cap: } } }] is not available for that part yet; that part takes color:, width:, dash:",
+      [{ line: { color: "FF0000", cap: :round } }, points, [[:series], :trendlines]] => "chart series: [{ trendlines: { line: { cap: } } }] is not available for that part yet; that part takes none:, color:, width:, dash:",
       [{ line: { color: "FF0000" } }, profile(:series_axis, :line), [:series_axis]] => "chart series_axis: { line: { color: } } is not available for that part yet",
       [{ line: { color: { rgb: "FF0000", alpha: 50 } } }, points, [:title]] => "chart title: { line: { color: } } takes alpha: and transforms: with scheme: only; with rgb: they are not available for chart yet",
       [{ line: {}, line_width: nil }, points, [[:series], :trendlines]] => "chart series trendlines takes :line or :line_width, not both",

@@ -226,11 +226,11 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped hash) -> void
         def write_simple_sp_pr_from_hash: (untyped xml, untyped hash) -> untyped
 
-        # : (XmlBuilder xml, ?fill_color: untyped?, ?no_fill: untyped?, ?line_color: untyped?, ?line_width: untyped?, ?line_dash: untyped?, ?emu: bool) -> void
-        def write_simple_sp_pr: (untyped xml, ?fill_color: untyped, ?no_fill: untyped, ?line_color: untyped, ?line_width: untyped, ?line_dash: untyped, ?emu: untyped) -> untyped
+        # : (XmlBuilder xml, ?fill_color: untyped?, ?no_fill: untyped?, ?line_color: untyped?, ?line_width: untyped?, ?line_dash: untyped?, ?no_line: untyped?, ?emu: bool) -> void
+        def write_simple_sp_pr: (untyped xml, ?fill_color: untyped, ?no_fill: untyped, ?line_color: untyped, ?line_width: untyped, ?line_dash: untyped, ?no_line: untyped, ?emu: untyped) -> untyped
 
-        # : (XmlBuilder xml, ?line_color: untyped?, ?line_width: untyped?, ?line_dash: untyped?, ?emu: bool) -> void
-        def write_ln_xml: (untyped xml, ?line_color: untyped, ?line_width: untyped, ?line_dash: untyped, ?emu: untyped) -> untyped
+        # : (XmlBuilder xml, ?line_color: untyped?, ?line_width: untyped?, ?line_dash: untyped?, ?no_line: untyped?, ?emu: bool) -> void
+        def write_ln_xml: (untyped xml, ?line_color: untyped, ?line_width: untyped, ?line_dash: untyped, ?no_line: untyped, ?emu: untyped) -> untyped
 
         # : (XmlBuilder xml, ::String tag, untyped spec) -> void
         def write_line_sp_tag: (untyped xml, untyped tag, untyped spec) -> untyped

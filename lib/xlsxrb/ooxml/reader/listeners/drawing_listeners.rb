@@ -1128,7 +1128,7 @@ module Xlsxrb
 
         SECONDARY_VALUE_AXIS_SETTINGS = %i[
           sec_val_axis_title sec_val_axis_title_font sec_val_axis_title_fill sec_val_axis_title_no_fill
-          sec_val_axis_title_line_color sec_val_axis_title_line_width sec_val_axis_title_line_dash sec_val_axis_title_rotation
+          sec_val_axis_title_line_color sec_val_axis_title_line_width sec_val_axis_title_line_dash sec_val_axis_title_no_line sec_val_axis_title_rotation
           sec_val_axis_title_layout
           sec_val_axis_major_gridlines sec_val_axis_minor_gridlines sec_val_axis_delete sec_val_axis_orientation
           sec_val_axis_num_fmt sec_val_axis_major_tick_mark sec_val_axis_minor_tick_mark sec_val_axis_tick_lbl_pos
@@ -1136,12 +1136,12 @@ module Xlsxrb
           sec_val_axis_major_unit sec_val_axis_minor_unit sec_val_axis_disp_units
           sec_val_axis_scaling_max sec_val_axis_scaling_min sec_val_axis_log_base sec_val_axis_pos
           sec_val_axis_label_rotation sec_val_axis_font sec_val_axis_fill sec_val_axis_no_fill
-          sec_val_axis_line_color sec_val_axis_line_width sec_val_axis_line_dash
+          sec_val_axis_line_color sec_val_axis_line_width sec_val_axis_line_dash sec_val_axis_no_line
         ].freeze
         private_constant :SECONDARY_VALUE_AXIS_SETTINGS
 
         attr_reader :title, :title_overlay, :title_font,
-                    :title_fill_color, :title_no_fill, :title_line_color, :title_line_width, :title_line_dash,
+                    :title_fill_color, :title_no_fill, :title_line_color, :title_line_width, :title_line_dash, :title_no_line,
                     :series, :legend, :data_labels, :cat_axis_title, :val_axis_title,
                     :secondary_value_axis, :sec_val_axis_title, :chart_types,
                     :sec_val_axis_major_gridlines, :sec_val_axis_minor_gridlines,
@@ -1152,9 +1152,9 @@ module Xlsxrb
                     :sec_val_axis_scaling_min, :sec_val_axis_log_base, :sec_val_axis_pos,
                     :sec_val_axis_label_rotation, :sec_val_axis_font, :sec_val_axis_fill,
                     :sec_val_axis_no_fill, :sec_val_axis_line_color, :sec_val_axis_line_width,
-                    :sec_val_axis_line_dash, :sec_val_axis_tick_lbl_pos,
+                    :sec_val_axis_line_dash, :sec_val_axis_no_line, :sec_val_axis_tick_lbl_pos,
                     :sec_val_axis_title_font, :sec_val_axis_title_fill, :sec_val_axis_title_no_fill,
-                    :sec_val_axis_title_line_color, :sec_val_axis_title_line_width, :sec_val_axis_title_line_dash,
+                    :sec_val_axis_title_line_color, :sec_val_axis_title_line_width, :sec_val_axis_title_line_dash, :sec_val_axis_title_no_line,
                     :sec_val_axis_title_layout, :sec_val_axis_title_rotation,
                     :grouping, :bar_dir, :vary_colors, :plot_vis_only, :disp_blanks_as, :style, :auto_title_deleted,
                     :rounded_corners, :cat_axis_tick_lbl_pos, :val_axis_tick_lbl_pos,
@@ -1188,24 +1188,24 @@ module Xlsxrb
                     :band_fmts, :pivot_fmts,
                     :of_pie_type, :split_type, :split_pos, :cust_split, :second_pie_size,
                     :data_table,
-                    :plot_area_fill, :plot_area_no_fill, :plot_area_line_color, :plot_area_line_width, :plot_area_line_dash,
+                    :plot_area_fill, :plot_area_no_fill, :plot_area_line_color, :plot_area_line_width, :plot_area_line_dash, :plot_area_no_line,
                     :plot_area_layout,
                     :cat_axis_label_rotation, :val_axis_label_rotation,
                     :cat_axis_font, :val_axis_font,
                     :cat_axis_fill, :cat_axis_no_fill, :val_axis_fill, :val_axis_no_fill,
-                    :cat_axis_line_color, :cat_axis_line_width, :cat_axis_line_dash,
-                    :val_axis_line_color, :val_axis_line_width, :val_axis_line_dash,
+                    :cat_axis_line_color, :cat_axis_line_width, :cat_axis_line_dash, :cat_axis_no_line,
+                    :val_axis_line_color, :val_axis_line_width, :val_axis_line_dash, :val_axis_no_line,
                     :floor, :side_wall, :back_wall,
                     :legend_font,
                     :cat_axis_type, :cat_axis_base_time_unit,
                     :cat_axis_major_time_unit, :cat_axis_minor_time_unit,
                     :cat_axis_major_unit, :cat_axis_minor_unit, :cat_axis_cross_between, :cat_axis_disp_units,
                     :cat_axis_title_font, :val_axis_title_font,
-                    :cat_axis_title_fill, :cat_axis_title_no_fill, :cat_axis_title_line_color, :cat_axis_title_line_width, :cat_axis_title_line_dash,
-                    :val_axis_title_fill, :val_axis_title_no_fill, :val_axis_title_line_color, :val_axis_title_line_width, :val_axis_title_line_dash,
+                    :cat_axis_title_fill, :cat_axis_title_no_fill, :cat_axis_title_line_color, :cat_axis_title_line_width, :cat_axis_title_line_dash, :cat_axis_title_no_line,
+                    :val_axis_title_fill, :val_axis_title_no_fill, :val_axis_title_line_color, :val_axis_title_line_width, :val_axis_title_line_dash, :val_axis_title_no_line,
                     :title_layout, :cat_axis_title_layout, :val_axis_title_layout,
                     :title_rotation, :cat_axis_title_rotation, :val_axis_title_rotation,
-                    :chart_fill, :chart_no_fill, :chart_line_color, :chart_line_width, :chart_line_dash,
+                    :chart_fill, :chart_no_fill, :chart_line_color, :chart_line_width, :chart_line_dash, :chart_no_line,
                     :protection, :print_settings, :chart_font,
                     :ser_axis_orientation, :ser_axis_delete, :ser_axis_pos, :ser_axis_tick_lbl_pos,
                     :ser_axis_major_tick_mark, :ser_axis_minor_tick_mark,
@@ -1261,6 +1261,7 @@ module Xlsxrb
           @sec_val_axis_line_color = nil
           @sec_val_axis_line_width = nil
           @sec_val_axis_line_dash = nil
+          @sec_val_axis_no_line = nil
           @sec_val_axis_tick_lbl_pos = nil
           @sec_val_axis_title_font = nil
           @sec_val_axis_title_fill = nil
@@ -1268,6 +1269,7 @@ module Xlsxrb
           @sec_val_axis_title_line_color = nil
           @sec_val_axis_title_line_width = nil
           @sec_val_axis_title_line_dash = nil
+          @sec_val_axis_title_no_line = nil
           @sec_val_axis_title_layout = nil
           @sec_val_axis_title_rotation = nil
           @title = nil
@@ -1278,6 +1280,7 @@ module Xlsxrb
           @title_line_color = nil
           @title_line_width = nil
           @title_line_dash = nil
+          @title_no_line = nil
           @title_layout = nil
           @cat_axis_title_layout = nil
           @val_axis_title_layout = nil
@@ -1292,6 +1295,7 @@ module Xlsxrb
           @chart_line_color = nil
           @chart_line_width = nil
           @chart_line_dash = nil
+          @chart_no_line = nil
           @inside_chart = false
           @inside_chart_space_sp_pr = false
           @inside_chart_space_ln = false
@@ -1455,6 +1459,7 @@ module Xlsxrb
           @plot_area_line_color = nil
           @plot_area_line_width = nil
           @plot_area_line_dash = nil
+          @plot_area_no_line = nil
           @inside_plot_area = false
           @inside_plot_area_sp_pr = false
           @inside_plot_area_ln = false
@@ -1469,9 +1474,11 @@ module Xlsxrb
           @cat_axis_line_color = nil
           @cat_axis_line_width = nil
           @cat_axis_line_dash = nil
+          @cat_axis_no_line = nil
           @val_axis_line_color = nil
           @val_axis_line_width = nil
           @val_axis_line_dash = nil
+          @val_axis_no_line = nil
           @inside_d_table = false
           @inside_d_table_sp_pr = false
           @inside_d_table_ln = false
@@ -1575,11 +1582,13 @@ module Xlsxrb
           @cat_axis_title_line_color = nil
           @cat_axis_title_line_width = nil
           @cat_axis_title_line_dash = nil
+          @cat_axis_title_no_line = nil
           @val_axis_title_fill = nil
           @val_axis_title_no_fill = nil
           @val_axis_title_line_color = nil
           @val_axis_title_line_width = nil
           @val_axis_title_line_dash = nil
+          @val_axis_title_no_line = nil
           @inside_title_rpr = false
           @title_depth = 0
           @inside_axis_tx_pr = false
@@ -2019,80 +2028,7 @@ module Xlsxrb
           when "bevel"
             @current_ser[:line_join] = "bevel" if @inside_ser && @inside_ser_ln && @current_ser
           when "prstDash"
-            if @inside_pivot_fmt_ln && @current_pivot_fmt && attributes["val"]
-              @current_pivot_fmt[:line_dash] = attributes["val"]
-            elsif @inside_band_fmt_ln && @current_band_fmt && attributes["val"]
-              @current_band_fmt[:line_dash] = attributes["val"]
-            elsif @inside_gridlines_ln && @gridlines_target && attributes["val"]
-              gl = instance_variable_get(:"@#{@gridlines_target}")
-              gl = {} if gl == true
-              gl[:line_dash] = attributes["val"]
-              instance_variable_set(:"@#{@gridlines_target}", gl)
-            elsif @inside_trendline_lbl_ln && @current_trendline && attributes["val"]
-              (@current_trendline[:label] ||= {})[:line_dash] = attributes["val"]
-            elsif @inside_trendline_ln && @current_trendline && attributes["val"]
-              @current_trendline[:line_dash] = attributes["val"]
-            elsif @inside_err_bars_ln && @current_err_bars && attributes["val"]
-              @current_err_bars[:line_dash] = attributes["val"]
-            elsif @inside_ser && @inside_ser_ln && @current_ser && attributes["val"]
-              @current_ser[:line_dash] = attributes["val"]
-            elsif @inside_marker_sp_pr && @inside_marker_ln && @current_ser && attributes["val"]
-              @current_ser[:marker_line_dash] = attributes["val"]
-            elsif @inside_dpt_marker_sp_pr && @inside_dpt_marker_ln && @current_dpt && attributes["val"]
-              @current_dpt[:marker_line_dash] = attributes["val"]
-            elsif @inside_drop_lines_ln && attributes["val"]
-              @drop_lines = {} if @drop_lines == true
-              @drop_lines[:line_dash] = attributes["val"]
-            elsif @inside_hi_low_lines_ln && attributes["val"]
-              @hi_low_lines = {} if @hi_low_lines == true
-              @hi_low_lines[:line_dash] = attributes["val"]
-            elsif @inside_ser_lines_ln && attributes["val"]
-              @ser_lines = {} if @ser_lines == true
-              @ser_lines[:line_dash] = attributes["val"]
-            elsif @inside_leader_lines_ln && @inside_dlbls && attributes["val"]
-              ll = (@dlbl_target[:leader_lines] ||= {})
-              ll[:line_dash] = attributes["val"]
-              if @dlbl_target != @data_labels
-                ll2 = (@data_labels[:leader_lines] ||= {})
-                ll2[:line_dash] = attributes["val"]
-              end
-            elsif @inside_legend_sp_pr && @inside_legend_ln && attributes["val"]
-              @legend[:line_dash] = attributes["val"]
-            elsif @inside_d_table_sp_pr && @inside_d_table_ln && attributes["val"]
-              @data_table[:line_dash] = attributes["val"]
-            elsif @inside_dlbl_sp_pr && @inside_dlbl_ln && @current_dlbl && attributes["val"]
-              @current_dlbl[:line_dash] = attributes["val"]
-            elsif @inside_dlbls_sp_pr && @inside_dlbls_ln && attributes["val"]
-              assign_data_labels(:line_dash, attributes["val"])
-            elsif @inside_dpt && @inside_dpt_ln && @current_dpt && attributes["val"]
-              @current_dpt[:line_dash] = attributes["val"]
-            elsif @inside_up_down_bar_sp_pr && @inside_up_down_bar_ln && attributes["val"]
-              bar_key = @inside_up_bars ? :up_bars : :down_bars
-              @up_down_bars[bar_key] ||= {}
-              @up_down_bars[bar_key][:line_dash] = attributes["val"]
-            elsif @inside_wall_sp_pr && @inside_wall_ln && @current_wall && attributes["val"]
-              @current_wall[:line_dash] = attributes["val"]
-            elsif @inside_plot_area_sp_pr && @inside_plot_area_ln && attributes["val"]
-              @plot_area_line_dash = attributes["val"]
-            elsif @inside_ax_title_sp_pr && @inside_ax_title_ln && attributes["val"]
-              if @inside_cat_ax
-                @cat_axis_title_line_dash = attributes["val"]
-              elsif @inside_val_ax
-                assign_axis(:title_line_dash, attributes["val"])
-              end
-            elsif @inside_disp_units_lbl_ln && attributes["val"]
-              axis_disp_units_label[:line_dash] = attributes["val"]
-            elsif @inside_ax_sp_pr && @inside_ax_ln && attributes["val"]
-              if @inside_cat_ax
-                @cat_axis_line_dash = attributes["val"]
-              elsif @inside_val_ax
-                assign_axis(:line_dash, attributes["val"])
-              end
-            elsif @inside_title_sp_pr && @inside_title_ln && attributes["val"]
-              @title_line_dash = attributes["val"]
-            elsif @inside_chart_space_sp_pr && @inside_chart_space_ln && attributes["val"]
-              @chart_line_dash = attributes["val"]
-            end
+            assign_line_setting(:line_dash, attributes["val"]) if attributes["val"]
           when "miter"
             if @inside_ser && @inside_ser_ln && @current_ser
               @current_ser[:line_join] = "miter"
@@ -2153,24 +2089,18 @@ module Xlsxrb
               @inside_chart_space_solid_fill = true
             end
           when "noFill"
-            if @inside_pivot_fmt_sp_pr && @current_pivot_fmt
+            if assign_line_setting(:no_line, true)
+              # The line has no color, and the box of the part may have one.
+            elsif @inside_pivot_fmt_sp_pr && @current_pivot_fmt
               @current_pivot_fmt[:no_fill] = true
             elsif @inside_band_fmt_sp_pr && @current_band_fmt
               @current_band_fmt[:no_fill] = true
-            elsif @inside_dpt_marker_sp_pr && @inside_dpt_marker_ln && @current_dpt
-              @current_dpt[:marker_no_line] = true
             elsif @inside_dpt_marker_sp_pr && @current_dpt
               @current_dpt[:marker_no_fill] = true
-            elsif @inside_ser && @inside_ser_ln && @current_ser
-              @current_ser[:no_line] = true
-            elsif @inside_marker_sp_pr && @inside_marker_ln && @current_ser
-              @current_ser[:marker_no_line] = true
             elsif @inside_ser && @inside_ser_sp_pr && @current_ser
               @current_ser[:no_fill] = true
             elsif @inside_marker_sp_pr && @current_ser
               @current_ser[:marker_no_fill] = true
-            elsif @inside_dpt && @inside_dpt_ln && @current_dpt
-              @current_dpt[:no_line] = true
             elsif @inside_dpt && @inside_dpt_sp_pr && @current_dpt
               @current_dpt[:no_fill] = true
             elsif @inside_up_down_bar_sp_pr
@@ -2185,13 +2115,10 @@ module Xlsxrb
               assign_axis(:title_no_fill, true)
             elsif @inside_title_sp_pr
               @title_no_fill = true
-            elsif @inside_dlbl_sp_pr && @inside_dlbl_ln && @current_dlbl
-              @current_dlbl[:no_line] = true
             elsif @inside_dlbl_sp_pr && @current_dlbl
               @current_dlbl[:no_fill] = true
             elsif @inside_dlbls_sp_pr
-              # A noFill in the line is not that of the box.
-              assign_data_labels(:no_fill, true) unless @inside_dlbls_ln
+              assign_data_labels(:no_fill, true)
             elsif @inside_trendline_lbl_sp_pr && @current_trendline
               (@current_trendline[:label] ||= {})[:no_fill] = true
             elsif @inside_err_bars_sp_pr && @current_err_bars
@@ -3493,6 +3420,88 @@ module Xlsxrb
           return if grouping == (@grouping || default)
 
           @current_chart_series&.each { |series| series[:grouping] = grouping }
+        end
+
+        # Sets +:line_dash+ or +:no_line+ of the line being read in the part that has the line. Returns
+        # +name+, or nil when no line is being read, which tells a missing line from a missing fill.
+        def assign_line_setting(name, value)
+          if @inside_pivot_fmt_ln && @current_pivot_fmt
+            @current_pivot_fmt[name] = value
+          elsif @inside_band_fmt_ln && @current_band_fmt
+            @current_band_fmt[name] = value
+          elsif @inside_gridlines_ln && @gridlines_target
+            gl = instance_variable_get(:"@#{@gridlines_target}")
+            gl = {} if gl == true
+            gl[name] = value
+            instance_variable_set(:"@#{@gridlines_target}", gl)
+          elsif @inside_trendline_lbl_ln && @current_trendline
+            (@current_trendline[:label] ||= {})[name] = value
+          elsif @inside_trendline_ln && @current_trendline
+            @current_trendline[name] = value
+          elsif @inside_err_bars_ln && @current_err_bars
+            @current_err_bars[name] = value
+          elsif @inside_ser && @inside_ser_ln && @current_ser
+            @current_ser[name] = value
+          elsif @inside_marker_sp_pr && @inside_marker_ln && @current_ser
+            @current_ser[:"marker_#{name}"] = value
+          elsif @inside_dpt_marker_sp_pr && @inside_dpt_marker_ln && @current_dpt
+            @current_dpt[:"marker_#{name}"] = value
+          elsif @inside_drop_lines_ln
+            @drop_lines = {} if @drop_lines == true
+            @drop_lines[name] = value
+          elsif @inside_hi_low_lines_ln
+            @hi_low_lines = {} if @hi_low_lines == true
+            @hi_low_lines[name] = value
+          elsif @inside_ser_lines_ln
+            @ser_lines = {} if @ser_lines == true
+            @ser_lines[name] = value
+          elsif @inside_leader_lines_ln && @inside_dlbls
+            ll = (@dlbl_target[:leader_lines] ||= {})
+            ll[name] = value
+            if @dlbl_target != @data_labels
+              ll2 = (@data_labels[:leader_lines] ||= {})
+              ll2[name] = value
+            end
+          elsif @inside_legend_sp_pr && @inside_legend_ln
+            @legend[name] = value
+          elsif @inside_d_table_sp_pr && @inside_d_table_ln
+            @data_table[name] = value
+          elsif @inside_dlbl_sp_pr && @inside_dlbl_ln && @current_dlbl
+            @current_dlbl[name] = value
+          elsif @inside_dlbls_sp_pr && @inside_dlbls_ln
+            assign_data_labels(name, value)
+          elsif @inside_dpt && @inside_dpt_ln && @current_dpt
+            @current_dpt[name] = value
+          elsif @inside_up_down_bar_sp_pr && @inside_up_down_bar_ln
+            bar_key = @inside_up_bars ? :up_bars : :down_bars
+            @up_down_bars[bar_key] ||= {}
+            @up_down_bars[bar_key][name] = value
+          elsif @inside_wall_sp_pr && @inside_wall_ln && @current_wall
+            @current_wall[name] = value
+          elsif @inside_plot_area_sp_pr && @inside_plot_area_ln
+            instance_variable_set(:"@plot_area_#{name}", value)
+          elsif @inside_ax_title_sp_pr && @inside_ax_title_ln
+            if @inside_cat_ax
+              instance_variable_set(:"@cat_axis_title_#{name}", value)
+            elsif @inside_val_ax
+              assign_axis(:"title_#{name}", value)
+            end
+          elsif @inside_disp_units_lbl_ln
+            axis_disp_units_label[name] = value
+          elsif @inside_ax_sp_pr && @inside_ax_ln
+            if @inside_cat_ax
+              instance_variable_set(:"@cat_axis_#{name}", value)
+            elsif @inside_val_ax
+              assign_axis(name, value)
+            end
+          elsif @inside_title_sp_pr && @inside_title_ln
+            instance_variable_set(:"@title_#{name}", value)
+          elsif @inside_chart_space_sp_pr && @inside_chart_space_ln
+            instance_variable_set(:"@chart_#{name}", value)
+          else
+            return
+          end
+          name
         end
 
         # Sets a value of the data labels being read, which those of the chart hold too.

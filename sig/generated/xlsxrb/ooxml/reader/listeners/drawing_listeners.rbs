@@ -98,6 +98,8 @@ module Xlsxrb
 
         attr_reader title_line_dash: untyped
 
+        attr_reader title_no_line: untyped
+
         attr_reader series: untyped
 
         attr_reader legend: untyped
@@ -162,6 +164,8 @@ module Xlsxrb
 
         attr_reader sec_val_axis_line_dash: untyped
 
+        attr_reader sec_val_axis_no_line: untyped
+
         attr_reader sec_val_axis_tick_lbl_pos: untyped
 
         attr_reader sec_val_axis_title_font: untyped
@@ -175,6 +179,8 @@ module Xlsxrb
         attr_reader sec_val_axis_title_line_width: untyped
 
         attr_reader sec_val_axis_title_line_dash: untyped
+
+        attr_reader sec_val_axis_title_no_line: untyped
 
         attr_reader sec_val_axis_title_layout: untyped
 
@@ -340,6 +346,8 @@ module Xlsxrb
 
         attr_reader plot_area_line_dash: untyped
 
+        attr_reader plot_area_no_line: untyped
+
         attr_reader plot_area_layout: untyped
 
         attr_reader cat_axis_label_rotation: untyped
@@ -364,11 +372,15 @@ module Xlsxrb
 
         attr_reader cat_axis_line_dash: untyped
 
+        attr_reader cat_axis_no_line: untyped
+
         attr_reader val_axis_line_color: untyped
 
         attr_reader val_axis_line_width: untyped
 
         attr_reader val_axis_line_dash: untyped
+
+        attr_reader val_axis_no_line: untyped
 
         attr_reader floor: untyped
 
@@ -408,6 +420,8 @@ module Xlsxrb
 
         attr_reader cat_axis_title_line_dash: untyped
 
+        attr_reader cat_axis_title_no_line: untyped
+
         attr_reader val_axis_title_fill: untyped
 
         attr_reader val_axis_title_no_fill: untyped
@@ -417,6 +431,8 @@ module Xlsxrb
         attr_reader val_axis_title_line_width: untyped
 
         attr_reader val_axis_title_line_dash: untyped
+
+        attr_reader val_axis_title_no_line: untyped
 
         attr_reader title_layout: untyped
 
@@ -439,6 +455,8 @@ module Xlsxrb
         attr_reader chart_line_width: untyped
 
         attr_reader chart_line_dash: untyped
+
+        attr_reader chart_no_line: untyped
 
         attr_reader protection: untyped
 
@@ -508,6 +526,10 @@ module Xlsxrb
         # The grouping of the chart is that of its first group. The series of a group with another
         # one hold their own, such as the lines over the stacked columns of a combination chart.
         def assign_group_grouping: (untyped type) -> untyped
+
+        # Sets +:line_dash+ or +:no_line+ of the line being read in the part that has the line. Returns
+        # +name+, or nil when no line is being read, which tells a missing line from a missing fill.
+        def assign_line_setting: (untyped name, untyped value) -> untyped
 
         # Sets a value of the data labels being read, which those of the chart hold too.
         def assign_data_labels: (untyped key, untyped value) -> untyped

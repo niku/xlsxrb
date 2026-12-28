@@ -5250,7 +5250,7 @@ module Xlsxrb
     chart_fill = lambda do |names|
       { names: names.freeze, old: names.to_h { |name, held| [held, name.equal?(:none) ? "fill: { none: true }" : "fill: { color: }"] }.freeze }.freeze
     end
-    chart_line_names = { color: :line_color, width: :line_width, dash: :line_dash }.freeze
+    chart_line_names = { none: :no_line, color: :line_color, width: :line_width, dash: :line_dash }.freeze
     chart_points_line = chart_line.call(chart_line_names)
     chart_emu_line = chart_line.call(chart_line_names, points: false, alone: false)
     chart_space_line = chart_line.call(chart_line_names, alone: false)
@@ -5284,8 +5284,8 @@ module Xlsxrb
     chart_boxed = { line: chart_points_line, fill: chart_color_fill }.freeze
     chart_ruled = { line: chart_points_line, fill: false }.freeze
     chart_area_fill = { fill: "fill: { color: }" }.freeze
-    chart_box = %i[fill_color no_fill line_color line_width line_dash].freeze
-    chart_rule = %i[line_color line_width line_dash].freeze
+    chart_rule = %i[no_line line_color line_width line_dash].freeze
+    chart_box = %i[fill_color no_fill].concat(chart_rule).freeze
     chart_flags = %i[position show_legend_key show_val show_cat_name show_ser_name show_percent show_bubble_size separator].freeze
     # The types of a series that has a marker in the file.
     CHART_MARKER_TYPES = %i[line line3d scatter radar stock].freeze
@@ -5296,7 +5296,7 @@ module Xlsxrb
       marker_line_dash: "marker: { line: { dash: } }", marker_no_line: "marker: { line: { none: true } }"
     }.freeze
     chart_series_hashes = { line: "line: { color: }", fill: "fill: { color: }", marker: "marker: { symbol: }" }.freeze
-    chart_series_line_names = { none: :no_line, **chart_line_names, cap: :line_cap, join: :line_join, miter_limit: :line_miter_limit }.freeze
+    chart_series_line_names = { **chart_line_names, cap: :line_cap, join: :line_join, miter_limit: :line_miter_limit }.freeze
     # The keywords of a marker, converted by {chart_part_drawing}, each with the keyword of the
     # series or the data point that stores it.
     CHART_MARKER_NAMES = {
@@ -5304,7 +5304,7 @@ module Xlsxrb
       line_color: :marker_line_color, line_width: :marker_line_width, line_dash: :marker_line_dash, no_line: :marker_no_line
     }.freeze
     chart_axis = %i[
-      title num_fmt position pos major_gridlines minor_gridlines line_color line_width line_dash fill no_fill min max
+      title num_fmt position pos major_gridlines minor_gridlines no_line line_color line_width line_dash fill no_fill min max
       label_rotation orientation delete major_tick_mark minor_tick_mark tick_lbl_pos crosses crosses_at log_base major_unit minor_unit
     ].freeze
     chart_text = { font: :font }.freeze
@@ -5363,10 +5363,10 @@ module Xlsxrb
       series_fill: chart_long_keys.call({ fill_color: :color, no_fill: :none }),
       data_point: chart_part_spec.call(
         %i[idx invert_if_negative bubble_3d explosion], parts: { marker: :marker },
-                                                        line: chart_line.call({ none: :no_line, **chart_line_names }, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
+                                                        line: chart_line.call(chart_line_names, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
       ),
       marker: chart_part_spec.call(
-        %i[symbol size], line: chart_line.call({ none: :no_line, **chart_line_names }, alone: false), fill: chart_color_fill, old: chart_area_fill
+        %i[symbol size], line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
       ),
       data_labels: chart_part_spec.call(
         [:num_fmt, :show_leader_lines, *chart_flags, *chart_box], parts: { **chart_text, labels: :data_label, leader_lines: :rule }, **chart_boxed
