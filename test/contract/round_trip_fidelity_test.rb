@@ -748,7 +748,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       assert_equal(expected, sheet_xml(bytes, "xl/styles.xml")[%r{<dxfs count="1">(.*)</dxfs>}m, 1])
     end
     assert_equal(built, loaded)
-    assert_equal({ family: 3, charset: 128, scheme: "minor", outline: true, shadow: true, condense: true, extend: false },
+    assert_equal({ family: 3, charset: 128, scheme: :minor, outline: true, shadow: true, condense: true, extend: false },
                  loaded.styles.to_h.fetch(:differential_formats).first.fetch(:font).slice(:family, :charset, :scheme, :outline, :shadow, :condense, :extend))
   end
 

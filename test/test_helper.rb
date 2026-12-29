@@ -205,16 +205,17 @@ module Test
 
       # Asserts that a value object takes, holds, and reads an attribute as +new+, and no longer as +old+, and
       # returns an instance that holds +value+. +reader+ names the reader of the attribute where it is not +new+,
-      # as for a predicate, and +old_reader+ the one that is removed.
-      def assert_removed_attribute(klass, new, old, value, other, reader: new, old_reader: old)
+      # as for a predicate, and +old_reader+ the one that is removed. +plain+ is what to_h and a pattern give for
+      # +value+ where that is not +value+ itself.
+      def assert_removed_attribute(klass, new, old, value, other, reader: new, old_reader: old, plain: value)
         record = klass.new(new => value)
         assert_equal(value, record.public_send(reader))
         assert_equal([true, false], [new, old].map { |name| record.to_h.key?(name) })
         assert_equal([record, record.hash], [klass.new(**record.to_h), klass.new(new => value).hash])
         assert_equal(other, record.with(new => other).public_send(reader))
-        assert_equal({ new => value }, record.deconstruct_keys([new]))
+        assert_equal({ new => plain }, record.deconstruct_keys([new]))
         assert_equal({}, record.deconstruct_keys([old]))
-        assert_equal(value, record.deconstruct_keys(nil)[new])
+        assert_equal(plain, record.deconstruct_keys(nil)[new])
         assert_false(klass.method_defined?(old_reader), "#{klass}##{old_reader}")
         return record if defined?(RBS::Test)
 

@@ -5496,7 +5496,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(Ractor.shareable?(styles.to_h))
     assert_same(styles.to_h, styles.to_h)
     shareable = Ractor.make_shareable({ fonts: [{ name: "Arial" }] })
-    assert_same(shareable, Xlsxrb::Elements::Styles.new(shareable).to_h)
+    assert_equal(shareable, Xlsxrb::Elements::Styles.new(shareable).to_h)
 
     assert_true(Xlsxrb::Elements::Styles.new.empty?)
     assert_equal({}, Xlsxrb::Elements::Styles.new(nil).to_h)
@@ -5544,6 +5544,84 @@ class ElementsTest < Test::Unit::TestCase
     subclass = Class.new(Xlsxrb::Elements::Styles)
     assert_instance_of(subclass, subclass.new(fonts: []).with(fills: []))
     assert_instance_of(Xlsxrb::Elements::Styles, styles.with(fills: []))
+  end
+
+  # Entries of styles with the tokens of a file, and the same entries as to_h gives them.
+  STYLE_TOKENS = {
+    fonts: [{ size: 11.0, underline: "doubleAccounting", scheme: "minor", vertical_align: "superscript", color: "FF0000" }, { underline: true }, { underline: "future" }],
+    fills: [{ pattern_type: "darkGrid", foreground_color: { theme: 4 } }, { gradient: { type: "path", stops: [{ position: 0, color: "FF0000" }] } }],
+    borders: [{ bottom: { style: "mediumDashed", color: "FF0000" }, start: { style: "future" }, outline: false }],
+    cell_formats: [{ font_id: 1, alignment: { horizontal: "centerContinuous", vertical: "distributed", text_rotation: 135 }, apply_font: false }],
+    cell_style_formats: [{ alignment: { horizontal: "fill" }, protection: { locked: false } }],
+    cell_styles: [{ name: "center", builtin_id: 0 }],
+    differential_formats: [{
+      font: { underline: "single" }, fill: { pattern_type: "gray125" }, border: { vertical: { style: "slantDashDot" } },
+      alignment: { vertical: "center" }, number_format: { number_format_id: 164, format_code: "0.0" }
+    }],
+    table_styles: { default_table_style: "T", styles: [{ name: "none", elements: [{ type: "wholeTable", differential_format_id: 0 }] }] },
+    recent_colors: [{ rgb: "FF0000" }], number_formats: { 164 => "0.0" }, indexed_colors: ["FF000000"]
+  }.freeze
+  STYLE_SYMBOLS = {
+    fonts: [{ size: 11.0, underline: :double_accounting, scheme: :minor, vertical_align: :superscript, color: { rgb: "FFFF0000" } }, { underline: :single }, { underline: "future" }],
+    fills: [{ pattern_type: :dark_grid, foreground_color: { theme: 4 } }, { gradient: { type: :path, stops: [{ position: 0.0, color: { rgb: "FFFF0000" } }] } }],
+    borders: [{ bottom: { style: :medium_dashed, color: { rgb: "FFFF0000" } }, start: { style: "future" }, outline: false }],
+    cell_formats: [{ font_id: 1, alignment: { horizontal: :center_continuous, vertical: :distributed, text_rotation: -45 }, apply_font: false }],
+    cell_style_formats: [{ alignment: { horizontal: :fill }, protection: { locked: false } }],
+    cell_styles: [{ name: "center", builtin_id: 0 }],
+    differential_formats: [{
+      font: { underline: :single }, fill: { pattern_type: :gray125 }, border: { vertical: { style: :slant_dash_dot } },
+      alignment: { vertical: :center }, number_format: { number_format_id: 164, format_code: "0.0" }
+    }],
+    table_styles: { default_table_style: "T", styles: [{ name: "none", elements: [{ type: "wholeTable", differential_format_id: 0 }] }] },
+    recent_colors: [{ rgb: "FFFF0000" }], number_formats: { 164 => "0.0" }, indexed_colors: ["FF000000"]
+  }.freeze
+
+  test "Styles#to_h gives each entry as to_h of its element does, with the Symbols of the enumerations" do
+    types = Xlsxrb::Elements
+    styles = types::Styles.new(STYLE_TOKENS)
+    assert_equal(STYLE_SYMBOLS, styles.to_h)
+    assert_equal(STYLE_TOKENS.keys, styles.to_h.keys)
+    assert_true(Ractor.shareable?(styles))
+    %i[fonts fills borders cell_formats cell_style_formats cell_styles differential_formats recent_colors].each do |name|
+      assert_equal(styles.public_send(name).map(&:to_h), styles.to_h.fetch(name), name.to_s)
+      assert_equal({ name => STYLE_SYMBOLS.fetch(name) }, styles.deconstruct_keys([name]), name.to_s)
+    end
+    assert_equal(styles.table_styles.to_h, styles.to_h.fetch(:table_styles))
+    found = case styles
+            in { fills: [{ pattern_type: :dark_grid => pattern }, *], borders: [{ bottom: { style: } }] } then [pattern, style]
+            end
+    assert_equal(%i[dark_grid medium_dashed], found)
+  end
+
+  test "Styles made from tokens, from the entries of to_h, and from elements are equal" do
+    types = Xlsxrb::Elements
+    styles = types::Styles.new(STYLE_TOKENS)
+    read = STYLE_TOKENS.keys.to_h { |name| [name, styles.public_send(name)] }
+    assert_instance_of(types::Fill, read[:fills][0])
+    [types::Styles.new(**styles.to_h), types::Styles.new(read), types::Styles.new.with(**STYLE_TOKENS), types::Styles.new.with(**STYLE_SYMBOLS), types::Styles.new.with(**read), styles.with(**read)].each_with_index do |made, index|
+      assert_equal([styles, true, styles.hash, STYLE_SYMBOLS], [made, styles.eql?(made), made.hash, made.to_h], index.to_s)
+    end
+    STYLE_TOKENS.each do |name, tokens|
+      given = [tokens, STYLE_SYMBOLS.fetch(name), read.fetch(name)].map { |entry| styles.with(name => entry) }
+      assert_equal([styles] * 3, given, name.to_s)
+      assert_not_equal(styles, styles.with(name => tokens.class.new), name.to_s)
+    end
+    xml = [styles, types::Styles.new(**styles.to_h), types::Styles.new(read)].map { |made| Xlsxrb::Ooxml::WorkbookWriter.styles_xml(made) }
+    assert_equal([xml[0]] * 3, xml)
+    ['patternType="darkGrid"', '<bottom style="mediumDashed">', '<start style="future"', 'horizontal="centerContinuous"', 'textRotation="135"', '<u val="future"/>'].each { |part| assert_include(xml[0], part) }
+  end
+
+  test "Styles names an entry that it does not have" do
+    message = "keyword :font for Elements::Styles is not written to the file"
+    assert_raise(ArgumentError.new(message)) { Xlsxrb::Elements::Styles.new(fonts: [], font: []) }
+    assert_raise(ArgumentError.new(message)) { Xlsxrb::Elements::Styles.new.with(font: []) }
+  end
+
+  test "Styles#to_h keeps a collection that cannot be built as it was given, and gives the others" do
+    styles = Xlsxrb::Elements::Styles.new(fonts: [{ underline: "double" }, { bogus: 1 }], fills: [{ pattern_type: "solid" }], borders: nil)
+    assert_equal({ fonts: [{ underline: "double" }, { bogus: 1 }], fills: [{ pattern_type: :solid }], borders: nil }, styles.to_h)
+    assert_true(Ractor.shareable?(styles.to_h))
+    assert_equal([styles, "Arial"], [Xlsxrb::Elements::Styles.new(**styles.to_h), styles.with(fonts: [{ name: "Arial" }]).fonts[0].name])
   end
 
   test "Styles#deconstruct_keys returns the entries of to_h that a pattern names" do
@@ -10429,13 +10507,13 @@ class ElementsTest < Test::Unit::TestCase
     plain = types::CellFormat.new(number_format_id: 0)
     bold = types::DifferentialFormat.new(font: { bold: true })
     red = types::Color.new(rgb: "FFFF0000")
-    styles = assert_removed_attribute(types::Styles, :cell_formats, :cell_xfs, [date], [plain])
-    assert_removed_attribute(types::Styles, :cell_style_formats, :cell_style_xfs, [plain], [date])
-    assert_removed_attribute(types::Styles, :differential_formats, :dxfs, [bold], [])
-    assert_removed_attribute(types::Styles, :recent_colors, :mru_colors, [red], [])
+    styles = assert_removed_attribute(types::Styles, :cell_formats, :cell_xfs, [date], [plain], plain: [date.to_h])
+    assert_removed_attribute(types::Styles, :cell_style_formats, :cell_style_xfs, [plain], [date], plain: [plain.to_h])
+    assert_removed_attribute(types::Styles, :differential_formats, :dxfs, [bold], [], plain: [bold.to_h])
+    assert_removed_attribute(types::Styles, :recent_colors, :mru_colors, [red], [], plain: [red.to_h])
     assert_removed_attribute(types::Styles, :number_formats, :num_fmts, { 164 => "0.0" }, {})
     styles = styles.with(cell_style_formats: [plain], differential_formats: [bold], recent_colors: [red])
-    assert_equal({ cell_formats: [date], cell_style_formats: [plain], differential_formats: [bold], recent_colors: [red] }, styles.to_h)
+    assert_equal({ cell_formats: [{ number_format_id: 14 }], cell_style_formats: [{ number_format_id: 0 }], differential_formats: [{ font: { bold: true } }], recent_colors: [{ rgb: "FFFF0000" }] }, styles.to_h)
     assert_equal("", capture_warnings { assert_equal([date, plain, bold], [styles.cell_format(0), styles.cell_style_format(0), styles.differential_format(0)]) })
     # An index is a position from the start: nil, a negative Integer, and a position past the end give nil.
     two = styles.with(cell_formats: [plain, date], cell_style_formats: [date, plain], differential_formats: [types::DifferentialFormat.new, bold])
@@ -10448,9 +10526,6 @@ class ElementsTest < Test::Unit::TestCase
 
     %i[cell_xf cell_style_xf dxf].each { |name| assert_not_respond_to(styles, name) }
 
-    # Styles hold the frozen Hash they are given.
-    given = { cell_formats: [date].freeze, borders: [].freeze }.freeze
-    assert_same(given, types::Styles.new(given).to_h)
     assert_equal({ differential_formats: [] }, types::Styles.new(differential_formats: []).to_h)
   end
 

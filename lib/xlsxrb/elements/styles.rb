@@ -49,9 +49,10 @@ module Xlsxrb
         @cell_styles = build { Worksheet.elements_of(CellStyle, @data[:cell_styles]) }
         @table_styles = build { Worksheet.optional_element(TableStyles, @data[:table_styles]) || TableStyles.new }
         @recent_colors = build { Worksheet.elements_of(Color, @data[:recent_colors]) }
-        @colors = build { build_colors }
+        @colors = build_colors
         @format_codes = build { build_format_codes }
         @format_types = build { format_codes.map { |code| NumberFormatter.format_type(code) }.freeze }
+        @data = plain_entries
         freeze
       end
 
@@ -285,7 +286,10 @@ module Xlsxrb
         @data.empty?
       end
 
-      # Converts the styles container to a standard Hash.
+      # Converts the styles container to a standard Hash. An entry of a collection has the form that
+      # +to_h+ of its element has (+styles.to_h[:fills][0]+ equals +styles.fill(0).to_h+), whatever the
+      # styles were made from. An enumeration value is a Symbol, and a value that is not known stays the
+      # String of the file.
       #
       # @return [Hash]
       # @api public
@@ -413,7 +417,7 @@ module Xlsxrb
 
       protected
 
-      # The entries the stylesheet was made from, for comparison.
+      # The entries as {#to_h} gives them, for comparison.
       #
       # @api private
       attr_reader :data #: Hash[untyped, untyped]
@@ -490,6 +494,23 @@ module Xlsxrb
       #: () -> Elements::ColorPalette
       def build_colors
         ColorPalette.new(indexed: @data[:indexed_colors], recent: @data[:recent_colors])
+      end
+
+      # Returns the entries with each element of the collections as its Hash. A collection that could
+      # not be built stays as it was given, and its reader raises the error.
+      #: () -> Hash[untyped, untyped]
+      def plain_entries
+        collections = {
+          fonts: @fonts, fills: @fills, borders: @borders, cell_formats: @cell_formats, cell_style_formats: @cell_style_formats,
+          cell_styles: @cell_styles, differential_formats: @differential_formats, table_styles: @table_styles, recent_colors: @recent_colors
+        } #: Hash[Symbol, untyped]
+        @data.to_h do |name, given|
+          case collection = (collections[name] unless given.nil?)
+          when Array then [name, collection.map(&:to_h).freeze]
+          when TableStyles then [name, collection.to_h]
+          else [name, given]
+          end
+        end.freeze
       end
 
       # Returns +entries+ with the colors of a palette in place of +colors+.

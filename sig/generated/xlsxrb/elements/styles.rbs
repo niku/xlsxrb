@@ -193,7 +193,10 @@ module Xlsxrb
       # : () -> bool
       def empty?: () -> bool
 
-      # Converts the styles container to a standard Hash.
+      # Converts the styles container to a standard Hash. An entry of a collection has the form that
+      # +to_h+ of its element has (+styles.to_h[:fills][0]+ equals +styles.fill(0).to_h+), whatever the
+      # styles were made from. An enumeration value is a Symbol, and a value that is not known stays the
+      # String of the file.
       #
       # @return [Hash]
       # @api public
@@ -291,7 +294,7 @@ module Xlsxrb
       # : (Integer? style_index) -> bool
       def date_only_format?: (Integer? style_index) -> bool
 
-      # The entries the stylesheet was made from, for comparison.
+      # The entries as {#to_h} gives them, for comparison.
       #
       # @api private
       attr_reader data: Hash[untyped, untyped]
@@ -336,6 +339,11 @@ module Xlsxrb
 
       # : () -> Elements::ColorPalette
       def build_colors: () -> Elements::ColorPalette
+
+      # Returns the entries with each element of the collections as its Hash. A collection that could
+      # not be built stays as it was given, and its reader raises the error.
+      # : () -> Hash[untyped, untyped]
+      def plain_entries: () -> Hash[untyped, untyped]
 
       # Returns +entries+ with the colors of a palette in place of +colors+.
       # : (Hash[untyped, untyped] entries) -> Hash[untyped, untyped]
