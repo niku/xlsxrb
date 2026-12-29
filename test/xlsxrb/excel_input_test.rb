@@ -494,6 +494,8 @@ class ExcelInputTest < Test::Unit::TestCase
       { trendlines: [{ type: :linear, order: 7 }] } => "series trendlines order: 7 is not in 2..6", { trendlines: [{ type: :linear, period: 256 }] } => "series trendlines period: 256 is not in 2..255",
       { data_points: [{}] } => "series data_points has an entry without index:", { data_labels: { labels: [{ show_value: true }] } } => "series data_labels labels has an entry without index:"
     }.each { |part, problem| assert_equal(["chart #{problem}"], problems.call(part)) }
+    units = ->(**given) { chart_problems(value_axis: { display_units: given }) }
+    assert_equal([[], [], ["chart value_axis display_units has built_in_unit: and custom_unit:, which are two units"]], [units.call(built_in_unit: :thousands), units.call(custom_unit: 5), units.call(built_in_unit: :thousands, custom_unit: 5)])
     assert_equal(["chart legend entries has an entry without index:"], chart_problems(legend: { entries: [{ delete: true }] }))
     assert_equal(["chart pivot_formats marker size: 73 is not in 2..72"], chart_problems(pivot_formats: [{ index: 0, marker: { size: 73 } }]))
     assert_equal([], chart_problems(pivot_formats: [{ marker: { size: 72 } }]))
@@ -790,5 +792,137 @@ class ExcelInputSheetTest < Test::Unit::TestCase
     }.each { |conditions, problems| assert_equal(problems, told_of(sort_state: { ref: "A1:B2", conditions: conditions }), conditions.inspect) }
     columns = { sort_state: { ref: "A1:B2", column_sort: true, conditions: [{ ref: "A1:B1" }] } }
     assert_equal([[], ["The sort_state on A1:B2 has column_sort: on a sheet with an auto_filter, which sorts rows"]], [told_of(**columns), told_of(**columns, auto_filter: "A1:B2")])
+  end
+end
+
+class ExcelInputPartsTest < Test::Unit::TestCase
+  %w[
+    check_filter_column check_date_group check_conditional_format check_columns check_comment check_threaded_comment check_thread_shown check_font_name check_custom_property check_print_titles check_breaks
+    check_table check_table_column check_sort_state format_indexes data_line? length_problem
+  ].each { |name| cover "Xlsxrb::ExcelInput.#{name}" }
+
+  # What a check finds, as the errors of a workbook tell of it.
+  def told_by(check, *) = Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.__send__(check, *) }
+
+  # What a builder raises for it.
+  def raised_by(check, *) = assert_raise(ArgumentError) { Xlsxrb::ExcelInput.__send__(check, *) }.message
+
+  test "a filter has what its type needs, in the ranges of Excel" do
+    column = "The filter of column 2 "
+    item = { date_time_grouping: :day, year: 2026, month: 12, day: 31 }
+    {
+      { type: :values, values: %w[a] } => [], { type: :top10, value: 1 } => [], { type: :top10, value: 500 } => [], { type: :dynamic, dynamic_type: :today } => [], { type: :icon_filter, icon_set: :five_arrows, icon_id: 4 } => [], { type: :icon_filter, icon_set: :three_arrows, icon_id: nil } => [],
+      { type: :top10, value: 0 } => ["#{column}is of type :top10 and has value: 0, which is not in 1..500"], { type: :top10, value: 500.5 } => ["#{column}is of type :top10 and has value: 500.5, which is not in 1..500"], { type: :top10, value: "x" } => [], { value: 501 } => [],
+      { type: :top10 } => ["#{column}is of type :top10 and has no value:"], { type: :dynamic } => ["#{column}is of type :dynamic and has no dynamic_type:"], { type: :color } => [], { type: :top10, value: "" } => ["#{column}is of type :top10 and has no value:"],
+      { type: :icon_filter, icon_set: :five_arrows, icon_id: 5 } => ["#{column}has icon_id: 5, but its icons are 0 to 4"], { type: :icon_filter, icon_id: 3 } => ["#{column}is of type :icon_filter and has no icon_set:", "#{column}has icon_id: 3, but its icons are 0 to 2"], { type: :values, icon_id: 9 } => [],
+      { date_group_items: [item, { **item, month: 13 }] } => ["#{column}has a date group with month: 13, which is not in 1..12"], { date_group_items: [{ **item, day: 0 }] } => ["#{column}has a date group with day: 0, which is not in 1..31"],
+      { date_group_items: [{ year: 2026 }] } => ["#{column}has a date group without date_time_grouping:"], { date_group_items: [{ date_time_grouping: :year }] } => ["#{column}has a date group without year:"], { date_group_items: [{ **item, month: "13" }] } => []
+    }.each { |filter, problems| assert_equal(problems, told_by(:check_filter_column, 2, filter), filter.inspect) }
+  end
+
+  test "a rule has a type, an operator, the type of each threshold, and formulas" do
+    rule = { sqref: "A1:A3", type: :color_scale }
+    what = "The conditional format on A1:A3 has"
+    {
+      [] => [], [rule] => [], [{ sqref: "A1:A3" }] => ["#{what} no type:"], [{ sqref: "A1:A3", type: :cell_is, formulas: ["1"] }] => ["The conditional format on A1:A3 is of type :cell_is and has no operator:"],
+      [{ sqref: "A1:A3", type: :cell_is, operator: :equal, formulas: ["1+"] }] => ['The formula "1+" of a conditional format ends with "+"'], [rule, { sqref: "B1" }] => [],
+      [{ **rule, color_scale: { thresholds: [{ type: :min }, { value: 1 }] } }] => ["#{what} an entry of thresholds: without type:"], [{ **rule, data_bar: { thresholds: [{}] } }] => ["#{what} an entry of thresholds: without type:"],
+      [{ **rule, icon_set: { thresholds: [{}] } }] => ["#{what} an entry of thresholds: without type:"], [{ **rule, icon_set: { icon_style: :three_arrows }, data_bar: true, color_scale: { thresholds: [{ type: :min }] } }] => []
+    }.each { |rules, problems| assert_equal(problems, told_by(:check_conditional_format, rules), rules.inspect) }
+  end
+
+  test "a cell has one comment, which stands for its thread where it has one" do
+    comment = ->(author, text = "a") { Xlsxrb::Elements::Comment.new(ref: "A1", text: text, author: author) }
+    cells = {}
+    assert_equal([], told_by(:check_comment, comment.call("Me"), cells))
+    assert_equal({ "A1" => ["Me"] }, cells)
+    assert_equal([["A second comment on A1 is not possible"], ["The comment on A1 has 32768 characters, more than 32767"]], [told_by(:check_comment, comment.call("Me"), cells), told_by(:check_comment, comment.call("Me", "a" * 32_768), {})])
+    assert_equal("The threaded comment on A1 is not shown by Excel, as the cell has a comment", raised_by(:check_comment, comment.call("Me"), { "A1" => [true] }))
+    assert_equal([[true, "tc={x}"]] * 2, [comment.call("tc={x}"), comment.call("tc={x}")].map { |held| { "A1" => [true] }.tap { |found| Xlsxrb::ExcelInput.check_comment(held, found) }.fetch("A1") })
+  end
+
+  test "a thread has an id of its own, and a reply is one to a thread before it" do
+    first = "{00000000-0000-0000-0000-000000000001}"
+    second = "{00000000-0000-0000-0000-000000000002}"
+    what = "The threaded comment on A1 "
+    thread = { ref: "A1", text: "a", id: first }
+    threads = {}
+    cells = {}
+    assert_equal([], told_by(:check_threaded_comment, thread, threads, cells))
+    assert_equal([], told_by(:check_threaded_comment, { **thread, id: second, parent_id: first }, threads, cells))
+    assert_equal([{ first => true, second => false }, { "A1" => [true] }], [threads, cells])
+    {
+      { id: "x" } => ["#{what}has the id x, which is no GUID"], { id: first } => ["#{what}has the id of another comment, #{first}"], { text: "a" * 32_768 } => ["#{what}has 32768 characters, more than 32767"],
+      { parent_id: second } => ["#{what}answers #{second}, which is no comment before it that starts a thread"], { parent_id: "x" } => []
+    }.each { |given, problems| assert_equal(problems, told_by(:check_threaded_comment, { **thread, id: "{00000000-0000-0000-0000-000000000003}", **given }, threads.dup, {}), given.keys.inspect) }
+    { ["Me"] => "a comment", [true] => "another thread" }.each do |held, other|
+      assert_equal("The threaded comment on A1 is not shown by Excel, as the cell has #{other}", raised_by(:check_threaded_comment, thread, {}, { "A1" => held }))
+    end
+    assert_nothing_raised { Xlsxrb::ExcelInput.check_threaded_comment(thread, {}, { "A1" => ["tc={x}"] }) }
+    assert_nothing_raised { Xlsxrb::ExcelInput.check_threaded_comment({ **thread, id: second, parent_id: first }, { first => true }, { "A1" => [true] }) }
+  end
+
+  test "the names, the columns, and the breaks of a sheet are in the limits of Excel" do
+    {
+      [:check_columns, [0, 16_383]] => [], [:check_columns, [16_384, 16_385]] => ["The column 16384 is outside a sheet, whose last one is 16383, counted from 0"], [:check_font_name, nil] => [], [:check_font_name, "Arial"] => [], %i[check_font_name a] => [],
+      [:check_font_name, ""] => ['The font name "" is empty'], [:check_font_name, "a" * 32] => ["The font name \"#{"a" * 32}\" has 32 characters, more than 31"], [:check_custom_property, "a"] => [], [:check_custom_property, ""] => ["A custom property has an empty name"],
+      [:check_breaks, "row", 1024] => [], [:check_breaks, "row", 1025] => ["A sheet with 1025 row breaks has more than 1024"], [:check_breaks, "row", 1026] => [], [:check_print_titles, nil, nil] => [], [:check_print_titles, "1:1048576", "A:XFD"] => [],
+      [:check_print_titles, "1:1048577", "A:XFE"] => ['The print_titles rows: "1:1048577" is no range of rows of a sheet, such as "1:2"', 'The print_titles columns: "A:XFE" is no range of columns of a sheet, such as "A:B"'],
+      [:check_print_titles, "1048577:1", "1:2"] => ['The print_titles rows: "1048577:1" is no range of rows of a sheet, such as "1:2"', 'The print_titles columns: "1:2" is no range of columns of a sheet, such as "A:B"']
+    }.each { |given, problems| assert_equal(problems, told_by(*given), given.inspect[0, 80]) }
+    assert_equal("A custom property has an empty name. Excel does not open a file with it", raised_by(:check_custom_property, ""))
+    assert_equal('print_titles rows: "x" is no range of rows of a sheet, such as "1:2"', raised_by(:check_print_titles, "x", nil))
+    assert_equal([nil, nil, "has 32 characters, more than 31", nil], ["a" * 31, "é" * 31, "é" * 32, nil].map { |text| Xlsxrb::ExcelInput.length_problem(:font_name, text) })
+    assert_equal("has 32 characters, more than 31", Xlsxrb::ExcelInput.length_problem(:font_name, "é".encode("ISO-8859-1") * 32))
+  end
+
+  test "the data of a sparkline is one row or one column of cells, or a name" do
+    yes = ["", "S!A1:E1", "=Total", "S!$1:$1", "S!B$2:$B9", "=S!A1:A9", "S!$A$1:$E$1", "S!A:A", "S!1:1", "Total", "#REF!", "'My S'!B2", "S!XFD1:XFD2", "S!A1048576:B1048576", " S!A1:E1 "]
+    no = ["S!A1:B2", "S!A:B", "S!1:2", "TRUE", "false", "S!XFE1:XFE2", "S!A1048577:B1048577", "1+2", "S!A0:B0", "S!A1:E1,S!A2:E2", "=TRUE", "S!XFD1:XFE1", "S!A1048576:A1048577"]
+    assert_equal([yes, no], (yes + no).partition { |formula| Xlsxrb::ExcelInput.data_line?(formula) })
+  end
+
+  test "a table has room for its data, and columns with formats and texts that Excel takes" do
+    table = { ref: "A1:B3", columns: %w[a b] }
+    what = "The table on A1:B3 "
+    column = 'The column "a" of the table on A1:B3 '
+    {
+      {} => [], { totals_row_count: 1 } => [], { ref: "A1:B1" } => ["The table on A1:B1 has no row for data"], { ref: "A1:B2", totals_row_count: 1 } => ["The table on A1:B2 has no row for data"], { ref: "A1:B1", header_row_count: 0 } => [], { ref: "x" } => [], { ref: "C5:D7", totals_row_count: 1 } => [], { ref: "C5:D6", totals_row_count: 1 } => ["The table on C5:D6 has no row for data"],
+      { header_row_count: 2 } => ["#{what}has header_row_count: 2, more than 1"], { totals_row_count: 2 } => ["#{what}has totals_row_count: 2, more than 1", "#{what}has no row for data"], { comment: "a" * 256 } => ["The comment of the table on A1:B3 has 256 characters, more than 255"],
+      { filter_columns: { 1 => { type: :top10, value: 0 } } } => ["The filter of column 1 is of type :top10 and has value: 0, which is not in 1..500"], { sort_state: { ref: "A2:B3", column_sort: true } } => ["#{what}has a sort_state with column_sort:, and a table sorts its rows"],
+      { sort_state: { ref: "A2:B3", conditions: [{ ref: "D1:D2" }] } } => ["The sort_state on A2:B3 with the condition on D1:D2 is outside of the range"], { columns: [{ name: "a", header_row_cell_style: "x" }] } => ["#{column}has header_row_cell_style:, a format of its header cell; format the cell itself"],
+      { columns: ["b", { name: "a", header_row_differential_format_id: 0 }] } => ["#{column}has header_row_differential_format_id:, a format of its header cell; format the cell itself"], { columns: [{ name: "a", totals_row_formula: "" }] } => ["#{column}has an empty formula"],
+      { columns: [{ name: "a", calculated_column_formula: "1+" }] } => ['The formula "1+" of the column "a" of the table on A1:B3 ends with "+"'], { columns: [{ name: "a", unique_name: "b" * 256 }] } => ['The unique_name of the column "a" of the table on A1:B3 has 256 characters, more than 255'],
+      { columns: [{ name: "a", totals_row_label: "b" * 32_768 }] } => ['The totals_row_label of the column "a" of the table on A1:B3 has 32768 characters, more than 32767']
+    }.each { |given, problems| assert_equal(problems, told_by(:check_table, { **table, **given }, nil), given.inspect[0, 120]) }
+    assert_equal([["The auto_filter on B3:C9 is on the table on A1:B3, which has its own filter"], []], %w[B3:C9 C1:D2].map { |filter| told_by(:check_table, table, filter) })
+    assert_equal(['The column "a" has 256 characters, more than 255'], told_by(:check_table_column, 'The column "a"', "a" * 256))
+  end
+
+  test "a sort state has conditions of one column each, once, in its range" do
+    state = { ref: "A1:C9" }
+    what = "The sort_state on A1:C9 "
+    row = { ref: "A2:C2" }
+    {
+      [nil, nil] => [], [{ ref: nil }, nil] => [], [state, nil] => [], [{ **state, conditions: [{ ref: "A1:A9" }, { ref: "B1:B9" }] }, "A1:C9"] => [], [{ **state, column_sort: true, conditions: [row] }, nil] => [],
+      [{ **state, column_sort: true, conditions: [row] }, "A1:C9"] => ["#{what}has column_sort: on a sheet with an auto_filter, which sorts rows"], [{ **state, conditions: [row] }, nil] => ["#{what}with the condition on A2:C2 is not in one column"],
+      [{ **state, column_sort: true, conditions: [{ ref: "A1:A9" }] }, nil] => ["#{what}with the condition on A1:A9 is not in one row"], [{ **state, conditions: [{ ref: "D1:D9" }] }, nil] => ["#{what}with the condition on D1:D9 is outside of the range"],
+      [{ **state, conditions: [{ ref: "A1:A9" }, { ref: "B1:B9" }, { ref: "B1:B9" }] }, nil] => ["#{what}has two conditions for B1:B9"], [{ **state, conditions: [{}] }, nil] => ["#{what}has a condition without ref:"],
+      [{ **state, conditions: [{ ref: "A1:A9", icon_id: 3 }] }, nil] => ["#{what}with the condition on A1:A9 has icon_id: 3, but its icons are 0 to 2"],
+      [{ ref: "A1:BM9", conditions: (0..64).map { |index| { ref: "#{Xlsxrb::Elements::Cell._column_letter(index)}1:#{Xlsxrb::Elements::Cell._column_letter(index)}9" } } }, nil] => ["The sort_state on A1:BM9 has 65 conditions, more than 64"]
+    }.each { |given, problems| assert_equal(problems, told_by(:check_sort_state, *given), given.inspect[0, 120]) }
+  end
+
+  test "the formats that the parts of a sheet name are told with where they are given" do
+    table = { ref: "A1:B3", columns: ["x", { name: "a", data_differential_format_id: 4, totals_row_differential_format_id: 5 }], data_differential_format_id: 3 }
+    found = Xlsxrb::ExcelInput.format_indexes(rules: [{ sqref: "A1", differential_format_id: 1 }, { sqref: "A2" }], tables: [table], filters: { 2 => { type: :color, differential_format_id: 6 } }, sort_state: { conditions: [{ ref: "A1:A2", differential_format_id: 7 }] })
+    column = 'The column "a" of the table on A1:B3 has'
+    assert_equal([
+                   ["The conditional format on A1 has differential_format_id:", 1], ["The table on A1:B3 has data_differential_format_id:", 3], ["#{column} data_differential_format_id:", 4], ["#{column} totals_row_differential_format_id:", 5],
+                   ["The filter of column 2 has differential_format_id:", 6], ["The sort condition on A1:A2 has differential_format_id:", 7]
+                 ], found)
+    held = { rules: [Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :expression, differential_format_id: 1)], tables: [Xlsxrb::Elements::Table.new(name: "T", **table)], filters: { 2 => Xlsxrb::Elements::FilterColumn.new(column_id: 2, color_filter: { differential_format_id: 6 }) } }
+    assert_equal(found, Xlsxrb::ExcelInput.format_indexes(**held, sort_state: { conditions: [Xlsxrb::Elements::SortCondition.new(ref: "A1:A2", differential_format_id: 7)] }))
+    assert_equal([], Xlsxrb::ExcelInput.format_indexes(rules: [{ sqref: "A1", differential_format_id: "x" }], tables: [], filters: {}, sort_state: nil))
   end
 end
