@@ -708,7 +708,7 @@ module Xlsxrb
     # @api public
     #: (String? name) -> String?
     def font_name=(name)
-      typed(:font_name, name)
+      name = DslHelpers.own_value(typed(:font_name, name))
       # They tell of the name before, and Excel shows the font of a scheme in place of the name.
       %i[family charset scheme].each { |key| @font_props.delete(key) } if name != @font_props[:name]
       @font_props[:name] = name
@@ -1500,7 +1500,7 @@ module Xlsxrb
     # @api public
     #: (String | Integer num_fmt_id) -> (String | Integer)
     def number_format=(num_fmt_id)
-      @num_fmt_id = typed(:number_format, num_fmt_id)
+      @num_fmt_id = DslHelpers.own_value(typed(:number_format, num_fmt_id))
       DslHelpers.warn_unwritten_value("number_format #{num_fmt_id} is not the number of a built-in format, and Excel shows the General format for it") if num_fmt_id.is_a?(Integer) && !Ooxml::Utils::BUILTIN_NUM_FMT_CODES.key?(num_fmt_id) && !num_fmt_id.between?(27, 81)
     end
 

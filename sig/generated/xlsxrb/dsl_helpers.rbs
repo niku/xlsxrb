@@ -4584,6 +4584,12 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.own_texts: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
+    # Returns +value+ with a copy of each String in its Hashes and Arrays, as {own_texts} makes them.
+    #
+    # @api private
+    # : (untyped value) -> untyped
+    def self.own_value: (untyped value) -> untyped
+
     # @api private
     # : (String text) -> String
     def self.own_text: (String text) -> String

@@ -9392,6 +9392,36 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each { |bytes| assert_equal("A2*2", Xlsxrb.load(StringIO.new(bytes))[0]["B2"].formula.expression) }
   end
 
+  test "a String that is filled again after a chart, a table, a rule, a comment, or a style is made changes none of them" do
+    define = lambda do |w|
+      text = +"first"
+      w.style(:x, font_name: text)
+      code = +"0.0"
+      w.style(:y, number_format: code)
+      w.sheet("S") do |s|
+        s.row(["first", 2], cell_styles: %i[x y])
+        s.row([1, 2])
+        s.chart(:line, title: text, series: [{ values: "B1:B2" }])
+        s.chart(:line, title: { text: text }, series: [{ values: "B1:B2" }])
+        s.threaded_comment("A1", text, author: text)
+        s.table("A1:A2", columns: [{ name: text }])
+        s.conditional_format("A1", type: :contains_text, text: text, bold: true)
+        s.shape(preset: :rect, paragraphs: [{ text: text }])
+      end
+      text.replace("later")
+      code.replace("0.00")
+    end
+    [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each do |bytes|
+      sheet = Xlsxrb.load(StringIO.new(bytes))[0]
+      comment = sheet.threaded_comments[0]
+      found = [*sheet.charts.map { |chart| chart.title.is_a?(Hash) ? chart.title[:text] : chart.title }, comment.text, comment.author, sheet.tables[0].columns[0].then { |column| column.is_a?(String) ? column : column.name }, sheet.conditional_formats[0].text]
+      assert_equal(["first"] * 6, found)
+      assert_include(zip_entry(bytes, "xl/drawings/drawing1.xml"), "first")
+      styles = zip_entry(bytes, "xl/styles.xml")
+      assert_equal([true, true, false, false], [styles.include?('val="first"'), styles.include?('formatCode="0.0"'), styles.include?("later"), styles.include?("0.00")])
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

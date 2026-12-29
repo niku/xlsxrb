@@ -1970,7 +1970,7 @@ module Xlsxrb
         column = validate_allowed_keywords(column, allowed: TABLE_COLUMN_KEYS, context: "table column", renamed: TABLE_COLUMN_KEYWORDS)
         validate_enum_fields!(column, { totals_row_function: :totals_row_function })
         warn_criterion_values(column, TABLE_COLUMN_VALUES, "table column")
-        column.slice(:name).each { |key, name| column[key] = Ooxml::Utils.utf8_text(name.to_s) }
+        column.slice(:name).each { |key, name| column[key] = own_text(name.to_s) }
         others = [column.delete(:formula), column.delete(:data_formula)]
         formula = [column[:calculated_column_formula], *others].compact.first
         column[:calculated_column_formula] = formula_string(formula) unless formula.nil?
@@ -1978,7 +1978,7 @@ module Xlsxrb
         total.nil? ? column : { totals_row_function: :custom, **column, totals_row_formula: formula_string(total) }
       else
         warn_criterion_values({ name: column }, TABLE_COLUMN_VALUES, "table column")
-        Ooxml::Utils.utf8_text(column.to_s)
+        own_text(column.to_s)
       end
     end
 
@@ -4922,7 +4922,7 @@ module Xlsxrb
     #: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
     def self.shape_paragraphs(value, path, context)
       label = drawing_label(path, context)
-      entries = shape_value(:list, SHAPE_PARAGRAPHS, value, path, context)
+      entries = shape_value(:list, SHAPE_PARAGRAPHS, own_value(value), path, context)
       raise ArgumentError, "#{label} takes one paragraph or more" if entries.empty?
       raise ArgumentError, "#{label} takes runs:, or text: and font:, in a paragraph, not both" if entries.any? { |entry| entry.key?(:runs) && (entry.key?(:text) || entry.key?(:font)) }
 
@@ -5654,6 +5654,7 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.held_chart_keywords(options)
+      options = own_value(options)
       check_chart_shapes!(:chart, options, "chart")
       held = chart_part(:chart, options, "chart")
       held.key?(:series) ? held.merge(series: held_chart_markers(chart_series_list(held.fetch(:series)), held[:type])) : held
@@ -6764,7 +6765,7 @@ module Xlsxrb
       opts = rename_keywords(opts.except(*TARGET_KEYS), CONDITIONAL_FORMAT_PART_KEYWORDS, "conditional_format")
 
       check_option_types(:conditional_format, opts)
-      opts[:text] = opts[:text].to_s if opts[:text]
+      opts[:text] = own_text(opts[:text].to_s) if opts[:text]
       type = opts[:type] || infer_conditional_format_type(opts)
       opts[:type] = type if type
       validate_enum_fields!(opts, CONDITIONAL_FORMAT_ENUMS)
@@ -7350,10 +7351,10 @@ module Xlsxrb
       parent_id = opts[:parent_id]
       warn_value("threaded_comment parent_id", "the GUID of the comment that it answers", parent_id) if parent_id.is_a?(String) && !guid(parent_id).match?(GUID)
       warn_missing_text("The threaded comment on #{ref}", text)
-      author = opts.fetch(:author)
+      author = own_value(opts.fetch(:author))
       {
         ref: ref,
-        text: text&.to_s,
+        text: own_value(text&.to_s),
         author: author,
         created_at: threaded_comment_time(opts[:created]),
         id: opts[:id].to_s.empty? ? "{#{SecureRandom.uuid.upcase}}" : guid(opts[:id]),
@@ -8862,6 +8863,19 @@ module Xlsxrb
       options.transform_values { |value| value.is_a?(String) && !value.encoding.equal?(Encoding::BINARY) ? own_text(value) : value }
     end
 
+    # Returns +value+ with a copy of each String in its Hashes and Arrays, as {own_texts} makes them.
+    #
+    # @api private
+    #: (untyped value) -> untyped
+    def self.own_value(value)
+      case value
+      when String then value.encoding.equal?(Encoding::BINARY) ? value : own_text(value)
+      when Hash then value.transform_values { |item| own_value(item) }
+      when Array then value.map { |item| own_value(item) }
+      else value
+      end
+    end
+
     # @api private
     #: (String text) -> String
     def self.own_text(text)
@@ -9028,7 +9042,8 @@ module Xlsxrb
     # @return [Hash{Symbol => Object}]
     #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
     def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts, &header)
-      opts = validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table", changes: PIVOT_TABLE_KEYWORDS)
+      opts = own_value(validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table", changes: PIVOT_TABLE_KEYWORDS))
+      name, data_fields, items = [name, data_fields, items].map { |given| own_value(given) }
       warn_deprecated_keyword(:ref, :destination, "pivot_table") if ref
       check_pivot_field_list!(:row_fields, row_fields)
       check_pivot_field_list!(:data_fields, data_fields)
