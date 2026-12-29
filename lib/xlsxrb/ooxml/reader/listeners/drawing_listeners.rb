@@ -45,9 +45,20 @@ module Xlsxrb
         end
       end
 
+      # Reads the numbers of the anchor of a drawing.
+      module DrawingAnchor
+        # Returns the number of a column or a row, or an offset ("colOff", "rowOff") in points.
+        #: (String name, String text) -> (Integer | Float)
+        def anchor_number(name, text)
+          number = text.strip.to_i
+          name.end_with?("Off") ? Elements::DrawingUnits.from_ooxml(number, :points) : number
+        end
+      end
+
       # SAX2 listener for parsing drawing XML to extract image information.
       class DrawingImagesListener
         include REXML::SAX2Listener
+        include DrawingAnchor
 
         # The color transforms that carry a value. The writer writes each of them back with its value.
         VALUED_COLOR_TRANSFORMS = %w[
@@ -139,7 +150,7 @@ module Xlsxrb
             line_color = @current_image[:line_color] if @inside_pic && @current_image && @inside_solid_fill && @inside_ln
             (line_color[:transforms] ||= []) << { type: name } if line_color.is_a?(Hash)
           when "xfrm"
-            @current_image[:rotation] = attributes["rot"].to_i if @inside_pic && @current_image && attributes["rot"]
+            @current_image[:rotation] = Elements::DrawingUnits.from_ooxml(attributes["rot"].to_i, :degrees) if @inside_pic && @current_image && attributes["rot"]
           when "from"
             @inside_from = true if @inside_anchor
           when "to"
@@ -209,7 +220,7 @@ module Xlsxrb
             @inside_solid_fill = false
           when "col", "colOff", "row", "rowOff"
             if @current_field
-              val = @text_buffer.to_i
+              val = anchor_number(name, @text_buffer)
               if @inside_from
                 @anchor_from[@current_field] = val
               elsif @inside_to
@@ -234,6 +245,7 @@ module Xlsxrb
       # SAX2 listener for parsing drawing XML to extract chart references.
       class DrawingChartsListener
         include REXML::SAX2Listener
+        include DrawingAnchor
 
         attr_reader :charts
 
@@ -305,7 +317,7 @@ module Xlsxrb
           name = element_name(local_name, qname)
           case name
           when "col", "colOff", "row", "rowOff"
-            val = @text_buffer.strip.to_i
+            val = anchor_number(name, @text_buffer)
             @anchor_from[name] = val if @inside_from
             @anchor_to[name] = val if @inside_to
             @current_field = nil
@@ -358,6 +370,7 @@ module Xlsxrb
       # SAX2 listener for parsing drawing XML to extract shape elements.
       class DrawingShapesListener
         include REXML::SAX2Listener
+        include DrawingAnchor
 
         attr_reader :shapes
 
@@ -452,7 +465,7 @@ module Xlsxrb
               @current_shape[:adjust_values] << { name: attributes["name"], fmla: attributes["fmla"] }
             end
           when "xfrm"
-            @current_shape[:rotation] = attributes["rot"].to_i if @inside_sp && @current_shape && attributes["rot"]
+            @current_shape[:rotation] = Elements::DrawingUnits.from_ooxml(attributes["rot"].to_i, :degrees) if @inside_sp && @current_shape && attributes["rot"]
           when "solidFill"
             @inside_solid_fill = true if @inside_sp && !@inside_underline
           when "highlight"
@@ -1080,7 +1093,7 @@ module Xlsxrb
             @paragraphs_for_shape = nil
           when "col", "colOff", "row", "rowOff"
             if @current_field
-              val = @text_buffer.to_i
+              val = anchor_number(name, @text_buffer)
               if @inside_from
                 @anchor_from[@current_field] = val
               elsif @inside_to

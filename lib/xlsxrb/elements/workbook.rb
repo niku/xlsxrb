@@ -833,6 +833,8 @@ module Xlsxrb
 
         #: (String label, untyped item, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
         def validate_drawing_size_into(label, item, at, errs)
+          rotation = item.to_h[:rotation] unless label == "chart"
+          errs << error("#{label} rotation: takes a finite number, got #{rotation.inspect}", **at) unless rotation.nil? || AttributeTypes.number?(rotation)
           %i[width_emu height_emu].each do |name|
             DslHelpers.drawing_size!(label.to_sym, name, item.public_send(name))
           rescue ArgumentError => e

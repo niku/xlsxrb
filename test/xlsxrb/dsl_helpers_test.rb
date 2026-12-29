@@ -762,8 +762,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("image line_width: takes a finite number, got \"2\". #{ending}", check.call(:image, { line_width: "2" }))
     assert_nil(check.call(:table, { totals_row_count: 2, header_row_count: nil, other: Object }))
     assert_raise(KeyError) { Xlsxrb::DslHelpers.check_option_types(:unknown, {}) }
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_option_types(:shape, { rotation: true }) }
-    assert_equal("shape rotation: takes a finite number, got true", error.message)
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_option_types(:shape, { line_width: true }) }
+    assert_equal("shape line_width: takes a finite number, got true", error.message)
   end
 
   test "default_font_options checks the keywords and the values of a default font" do
@@ -2397,10 +2397,16 @@ class DslHelpersTest < Test::Unit::TestCase
     [
       {}, { to_column: nil, to_row: nil }, { to_column: 1, to_row: 2 }, { from_column: 0, from_row: 0, to_column: 0, to_row: 0 },
       { from_column: 16_383, from_row: 1_048_575, to_column: 16_383, to_row: 1_048_575 }, { from_row: 20_000, to_row: 20_000 },
-      { from_column_offset: 0, from_row_offset: 5, to_column_offset: 2_000_000, to_row_offset: nil }
+      { from_column_offset: 0, from_row_offset: 5.25, to_column_offset: 2_000_000, to_row_offset: nil }
     ].each { |spec| assert_nil(check.call(**spec), spec.inspect) }
-    %i[from_column from_row to_column to_row from_column_offset from_row_offset to_column_offset to_row_offset].each do |name|
+    %i[from_column from_row to_column to_row].each do |name|
       [-1, 1.5, "1", false].each { |value| assert_equal("Invalid image #{name}: #{value.inspect} (expected non-negative Integer)", check.call(name => value)) }
+    end
+    %i[from_column_offset from_row_offset to_column_offset to_row_offset].each do |name|
+      [-1, -0.5, "1", false, Float::NAN].each { |value| assert_equal("Invalid image #{name}: #{value.inspect} (expected a non-negative number of points)", check.call(name => value)) }
+      # The box of a comment is in pixels.
+      [-1, 1.5, "1"].each { |value| assert_equal("Invalid comment #{name}: #{value.inspect} (expected non-negative Integer)", check.call(name => value, context: "comment")) }
+      assert_nil(check.call(name => 3, context: "comment"))
     end
     %i[from_column from_row].each { |name| assert_equal("Invalid image #{name}: nil (expected non-negative Integer)", check.call(name => nil)) }
     [16_384, 16_385].each do |value|
@@ -2411,7 +2417,7 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     assert_equal("Invalid image anchor: to_column (0) must be >= from_column (1)", check.call(to_column: 0))
     assert_equal("Invalid image anchor: to_row (1) must be >= from_row (2)", check.call(to_row: 1))
-    assert_equal("Invalid image to_row_offset: -1 (expected non-negative Integer)", check.call(to_column_offset: nil, to_row_offset: -1))
+    assert_equal("Invalid image to_row_offset: -1 (expected a non-negative number of points)", check.call(to_column_offset: nil, to_row_offset: -1))
   end
 
   test "normalize_drawing_color! accepts each way of writing an opaque color" do

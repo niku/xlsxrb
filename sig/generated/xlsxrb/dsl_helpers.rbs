@@ -167,12 +167,15 @@ module Xlsxrb
     # The largest extent of a drawing in English Metric Units (ST_PositiveCoordinate).
     MAX_DRAWING_SIZE: ::Integer
 
+    DRAWING_NUMBERS: untyped
+
     # Returns the options of a drawing that a builder is given, with its place, after checking them.
     #
     # @param kind [Symbol] :chart, :image, or :shape.
     # @param options [Hash{Symbol => Object}]
     # @return [Hash{Symbol => Object}] The options as {placed_drawing} returns them.
-    # @raise [ArgumentError] If the place is not one of a sheet, or a size is no size or is given alone.
+    # @raise [ArgumentError] If the place is not one of a sheet, a size is no size or is given alone, or an
+    #   offset or the rotation is not in the range of DRAWING_NUMBERS.
     # @api private
     # : (Symbol kind, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.place_drawing!: (Symbol kind, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
@@ -257,9 +260,11 @@ module Xlsxrb
     # : (untyped start, Integer size, Integer limit) -> untyped
     def self.comment_end: (untyped start, Integer size, Integer limit) -> untyped
 
-    # Validates two-cell drawing anchor coordinates and optional EMU offsets.
+    # Validates two-cell drawing anchor coordinates and optional offsets: Integers of pixels for a comment,
+    # and numbers of points for any other drawing.
     #
-    # @raise [ArgumentError] If coordinates are negative, non-Integer, or inverted (from > to).
+    # @raise [ArgumentError] If coordinates are negative, non-Integer, or inverted (from > to), or an offset is
+    #   negative or no such number.
     # : (from_column: untyped, from_row: untyped, to_column: untyped, to_row: untyped, context: String, ?from_column_offset: untyped, ?from_row_offset: untyped, ?to_column_offset: untyped, ?to_row_offset: untyped) -> void
     def self.validate_drawing_anchor!: (from_column: untyped, from_row: untyped, to_column: untyped, to_row: untyped, context: String, ?from_column_offset: untyped, ?from_row_offset: untyped, ?to_column_offset: untyped, ?to_row_offset: untyped) -> void
 

@@ -124,7 +124,12 @@ module Xlsxrb
         # : (XmlBuilder xml, Symbol kind, untyped drawing, ?edit_as: String?) { () -> void } -> void
         def write_drawing_anchor_xml: (XmlBuilder xml, Symbol kind, untyped drawing, ?edit_as: String?) { () -> void } -> void
 
-        # : (XmlBuilder xml, ::String tag, untyped col, untyped row, ?col_off: ::Integer, ?row_off: ::Integer) -> void
+        # Returns +value+, a number of points or degrees, as the Integer that the file has for it, and nil for nil.
+        # : (untyped value, ::Symbol unit) -> untyped
+        def stored_number: (untyped value, untyped unit) -> untyped
+
+        # Writes an end of an anchor, with its offsets as the file has them.
+        # : (XmlBuilder xml, ::String tag, untyped col, untyped row, ?col_off: untyped, ?row_off: untyped) -> void
         def write_anchor_xml: (untyped xml, untyped tag, untyped col, untyped row, ?col_off: untyped, ?row_off: untyped) -> untyped
 
         # : (XmlBuilder xml, untyped obj) -> void

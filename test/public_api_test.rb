@@ -258,9 +258,9 @@ class PublicApiTest < Test::Unit::TestCase
               s.image(png, extension: "png", from_column: 1, from_row: 2, to_column: 4, to_row: 8,
                            from_column_offset: 100, from_row_offset: 200, to_column_offset: 300, to_row_offset: 400)
               s.chart(:column, series: [{ values: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
-                               from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 444)
+                               from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 0.7)
               s.shape(preset: :rect, text: "hi", from_column: 3, from_row: 4, to_column: 7, to_row: 9,
-                      from_column_offset: 11, from_row_offset: 22, to_column_offset: 33, to_row_offset: 44)
+                      from_column_offset: 1.1, from_row_offset: 22, to_column_offset: 33, to_row_offset: 44)
             end
           end)
         }
@@ -274,9 +274,9 @@ class PublicApiTest < Test::Unit::TestCase
               s.image(png, extension: "png", from_column: 1, from_row: 2, to_column: 4, to_row: 8,
                            from_column_offset: 100, from_row_offset: 200, to_column_offset: 300, to_row_offset: 400)
               s.chart(:column, series: [{ values: "S!$A$1:$B$1" }], from_column: 2, from_row: 3, to_column: 6, to_row: 12,
-                               from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 444)
+                               from_column_offset: 111, from_row_offset: 222, to_column_offset: 333, to_row_offset: 0.7)
               s.shape(preset: :rect, text: "hi", from_column: 3, from_row: 4, to_column: 7, to_row: 9,
-                      from_column_offset: 11, from_row_offset: 22, to_column_offset: 33, to_row_offset: 44)
+                      from_column_offset: 1.1, from_row_offset: 22, to_column_offset: 33, to_row_offset: 44)
             end
           end
         }
@@ -294,7 +294,7 @@ class PublicApiTest < Test::Unit::TestCase
                       img.from_column_offset, img.from_row_offset, img.to_column_offset, img.to_row_offset], mode)
 
         chart = ws.charts.first
-        assert_equal([2, 3, 6, 12, 111, 222, 333, 444],
+        assert_equal([2, 3, 6, 12, 111, 222, 333, 0.7],
                      [chart.from_column, chart.from_row, chart.to_column, chart.to_row,
                       chart.from_column_offset, chart.from_row_offset, chart.to_column_offset, chart.to_row_offset], mode)
         %i[from_col to_col from_col_off from_row_off to_col_off to_row_off].each do |old_key|
@@ -302,7 +302,7 @@ class PublicApiTest < Test::Unit::TestCase
         end
 
         shape = ws.shapes.first
-        assert_equal([3, 4, 7, 9, 11, 22, 33, 44],
+        assert_equal([3, 4, 7, 9, 1.1, 22, 33, 44],
                      [shape.from_column, shape.from_row, shape.to_column, shape.to_row,
                       shape.from_column_offset, shape.from_row_offset, shape.to_column_offset, shape.to_row_offset], mode)
         %i[from_col to_col from_col_off from_row_off to_col_off to_row_off from_colOff from_rowOff to_colOff to_rowOff].each do |old_key|
@@ -310,7 +310,7 @@ class PublicApiTest < Test::Unit::TestCase
         end
       end
 
-      assert_equal([3, 4, 7, 9, 11, 22, 33, 44],
+      assert_equal([3, 4, 7, 9, 1.1, 22, 33, 44],
                    [streamed.first.from_column, streamed.first.from_row, streamed.first.to_column, streamed.first.to_row,
                     streamed.first.from_column_offset, streamed.first.from_row_offset, streamed.first.to_column_offset, streamed.first.to_row_offset], mode)
     end

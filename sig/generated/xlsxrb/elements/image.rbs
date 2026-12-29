@@ -64,17 +64,17 @@ module Xlsxrb
       # Additional metadata from drawing XML.
       attr_reader unmapped_data: Hash[untyped, untyped]
 
-      # Top-left horizontal offset in EMUs, or nil.
-      attr_reader from_column_offset: Integer?
+      # Top-left horizontal offset in points, or nil.
+      attr_reader from_column_offset: Float?
 
-      # Top-left vertical offset in EMUs, or nil.
-      attr_reader from_row_offset: Integer?
+      # Top-left vertical offset in points, or nil.
+      attr_reader from_row_offset: Float?
 
-      # Bottom-right horizontal offset in EMUs, or nil.
-      attr_reader to_column_offset: Integer?
+      # Bottom-right horizontal offset in points, or nil.
+      attr_reader to_column_offset: Float?
 
-      # Bottom-right vertical offset in EMUs, or nil.
-      attr_reader to_row_offset: Integer?
+      # Bottom-right vertical offset in points, or nil.
+      attr_reader to_row_offset: Float?
 
       # Alternative text description (`descr`), or nil.
       attr_reader description: String?
@@ -88,8 +88,8 @@ module Xlsxrb
       # Border line, with its color and its width in points, or nil for an image without one.
       attr_reader line: Elements::DrawingLine?
 
-      # Rotation angle in 60,000ths of a degree, or nil.
-      attr_reader rotation: Integer?
+      # Rotation in degrees, or nil.
+      attr_reader rotation: Float?
 
       # Part of the image that is shown, with how much of each side is cropped in percent of the width or
       # height of the image, or nil for an image that is not cropped.
@@ -115,10 +115,10 @@ module Xlsxrb
       # @param width_emu [Integer, nil] Extent width in EMUs (English Metric Units).
       # @param height_emu [Integer, nil] Extent height in EMUs (English Metric Units).
       # @param unmapped_data [Hash] Additional metadata from drawing XML.
-      # @param from_column_offset [Integer, nil] Top-left horizontal offset in EMUs.
-      # @param from_row_offset [Integer, nil] Top-left vertical offset in EMUs.
-      # @param to_column_offset [Integer, nil] Bottom-right horizontal offset in EMUs.
-      # @param to_row_offset [Integer, nil] Bottom-right vertical offset in EMUs.
+      # @param from_column_offset [Integer, Float, nil] Top-left horizontal offset in points.
+      # @param from_row_offset [Integer, Float, nil] Top-left vertical offset in points.
+      # @param to_column_offset [Integer, Float, nil] Bottom-right horizontal offset in points.
+      # @param to_row_offset [Integer, Float, nil] Bottom-right vertical offset in points.
       # @param description [String, nil] Alternative text description (`descr`).
       # @param title [String, nil] Image title (`title`).
       # @param hidden [Boolean, nil] Whether the image is hidden.
@@ -126,7 +126,7 @@ module Xlsxrb
       # @param no_change_aspect [Boolean, nil] Whether aspect ratio lock (`noChangeAspect`) is set.
       # @param no_crop [Boolean, nil] Whether crop lock (`noCrop`) is set.
       # @param line [Elements::DrawingLine, Hash, nil] Border line: `{ color:, width: }`, the width in points.
-      # @param rotation [Integer, nil] Rotation angle in 60,000ths of a degree.
+      # @param rotation [Integer, Float, nil] Rotation in degrees.
       # @param source_rect [Elements::SourceRect, Hash, nil] Source crop rectangle with its sides in percent
       #   (`{ top:, bottom:, left:, right: }`, -100 to 100).
       # @param alpha_modulation [Integer, Float, nil] Opacity in percent, 0 to 100.
@@ -136,8 +136,8 @@ module Xlsxrb
       # @param published [Boolean, nil] Whether object is published (`fPublished`).
       # @raise [ArgumentError] If +line:+, +source_rect:+, or +alpha_modulation:+ has a value its keyword of
       #   +image+ rejects.
-      # : (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?rotation: Integer?, ?source_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_modulation: (Integer | Float)?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
-      def initialize: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?rotation: Integer?, ?source_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_modulation: (Integer | Float)?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
+      # : (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?rotation: Numeric?, ?source_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_modulation: (Integer | Float)?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
+      def initialize: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?rotation: Numeric?, ?source_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_modulation: (Integer | Float)?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
 
       # Returns the border line, the source rectangle, and the opacity of an image that a file, or a
       # builder, holds in the units and tokens of DrawingML.

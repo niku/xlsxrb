@@ -2215,10 +2215,10 @@ class ElementsTest < Test::Unit::TestCase
       from_row: 2,
       to_column: 4,
       to_row: 6,
-      from_column_offset: 12_700,
-      from_row_offset: 25_400,
-      to_column_offset: 38_100,
-      to_row_offset: 50_800,
+      from_column_offset: 1,
+      from_row_offset: 2.5,
+      to_column_offset: 3,
+      to_row_offset: 4.75,
       description: "Company logo",
       title: "Logo Title",
       hidden: true,
@@ -2226,7 +2226,7 @@ class ElementsTest < Test::Unit::TestCase
       no_change_aspect: true,
       no_crop: true,
       line: { color: { scheme: :accent1 }, width: 2 },
-      rotation: 5_400_000,
+      rotation: 22.5,
       source_rect: { top: 10, bottom: 20, left: 5, right: 15 },
       alpha_modulation: 75,
       edit_as: :two_cell,
@@ -2235,10 +2235,10 @@ class ElementsTest < Test::Unit::TestCase
       published: true
     )
 
-    assert_equal(12_700, direct.from_column_offset)
-    assert_equal(25_400, direct.from_row_offset)
-    assert_equal(38_100, direct.to_column_offset)
-    assert_equal(50_800, direct.to_row_offset)
+    assert_equal(1, direct.from_column_offset)
+    assert_equal(2.5, direct.from_row_offset)
+    assert_equal(3, direct.to_column_offset)
+    assert_equal(4.75, direct.to_row_offset)
     assert_equal("Company logo", direct.description)
     assert_equal("Logo Title", direct.title)
     assert_true(direct.hidden?)
@@ -2246,7 +2246,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(direct.no_change_aspect?)
     assert_true(direct.no_crop?)
     assert_equal(Xlsxrb::Elements::DrawingLine.new(color: { scheme: :accent1 }, width: 2), direct.line)
-    assert_equal(5_400_000, direct.rotation)
+    assert_equal(22.5, direct.rotation)
     assert_equal(Xlsxrb::Elements::SourceRect.new(top: 10.0, bottom: 20.0, left: 5.0, right: 15.0), direct.source_rect)
     assert_equal(75.0, direct.alpha_modulation)
     assert_equal(:two_cell, direct.edit_as)
@@ -2261,10 +2261,10 @@ class ElementsTest < Test::Unit::TestCase
       from_row: 2,
       to_column: 4,
       to_row: 6,
-      from_column_offset: 12_700,
-      from_row_offset: 25_400,
-      to_column_offset: 38_100,
-      to_row_offset: 50_800,
+      from_column_offset: 1,
+      from_row_offset: 2.5,
+      to_column_offset: 3,
+      to_row_offset: 4.75,
       name: "Logo",
       description: "Company logo",
       title: "Logo Title",
@@ -2273,7 +2273,7 @@ class ElementsTest < Test::Unit::TestCase
       no_change_aspect: true,
       no_crop: true,
       line: { color: "FF3366", width: 2 },
-      rotation: 5_400_000,
+      rotation: 22.5,
       source_rect: { top: 10, bottom: 20, left: 5, right: 15 },
       alpha_modulation: 75,
       edit_as: :two_cell,
@@ -2292,10 +2292,10 @@ class ElementsTest < Test::Unit::TestCase
 
       [wb1.sheet(0).images.first, wb2.sheet(0).images.first].each do |loaded|
         assert_equal({}, loaded.unmapped_data)
-        assert_equal(12_700, loaded.from_column_offset)
-        assert_equal(25_400, loaded.from_row_offset)
-        assert_equal(38_100, loaded.to_column_offset)
-        assert_equal(50_800, loaded.to_row_offset)
+        assert_equal(1, loaded.from_column_offset)
+        assert_equal(2.5, loaded.from_row_offset)
+        assert_equal(3, loaded.to_column_offset)
+        assert_equal(4.75, loaded.to_row_offset)
         assert_equal("Company logo", loaded.description)
         assert_equal("Logo Title", loaded.title)
         assert_true(loaded.hidden?)
@@ -2303,7 +2303,7 @@ class ElementsTest < Test::Unit::TestCase
         assert_true(loaded.no_change_aspect?)
         assert_true(loaded.no_crop?)
         assert_equal(Xlsxrb::Elements::DrawingLine.new(color: "FF3366", width: 2), loaded.line)
-        assert_equal(5_400_000, loaded.rotation)
+        assert_equal(22.5, loaded.rotation)
         assert_equal(Xlsxrb::Elements::SourceRect.new(top: 10.0, bottom: 20.0, left: 5.0, right: 15.0), loaded.source_rect)
         assert_equal(75.0, loaded.alpha_modulation)
         assert_equal(:two_cell, loaded.edit_as)
@@ -9796,7 +9796,7 @@ class ElementsTest < Test::Unit::TestCase
         assert_equal(["Invalid #{label} #{key}: -1 (expected non-negative Integer)"], errors.call(build.call(none.merge(key => -1))))
         # Offsets are checked only when a position is given. An image always has one: its column defaults to 0.
         %i[from_column_offset from_row_offset to_column_offset to_row_offset].each do |offset|
-          invalid_offset = ["Invalid #{label} #{offset}: -1 (expected non-negative Integer)"]
+          invalid_offset = ["Invalid #{label} #{offset}: -1.0 (expected a non-negative number of points)"]
           assert_equal(invalid_offset, errors.call(build.call(none.merge(key => 0, offset => -1))))
           assert_equal(label == "image" ? invalid_offset : [], errors.call(build.call(none.merge(offset => -1))))
         end

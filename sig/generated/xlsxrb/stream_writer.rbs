@@ -984,6 +984,11 @@ module Xlsxrb
       # @option opts [Hash, Elements::SourceRect] :source_rect Part of the image that is shown: how much of each
       #   side is cropped, in percent (`{ top:, bottom:, left:, right: }`, -100 to 100).
       # @option opts [Integer, Float] :alpha_modulation Opacity in percent, 0 to 100.
+      # @option opts [Integer, Float] :rotation Rotation in degrees, -360 to 360, clockwise if positive.
+      # @option opts [Integer, Float] :from_column_offset Distance in points from the left edge of the first column,
+      #   0 to 1584. +:to_column_offset+ is that in the last column.
+      # @option opts [Integer, Float] :from_row_offset Distance in points from the top edge of the first row, 0 to
+      #   409.5. +:to_row_offset+ is that in the last row.
       # @return [void]
       # @api public
       # : (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void

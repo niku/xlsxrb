@@ -9742,7 +9742,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     size = { width_emu: 952_500, height_emu: 476_250 }
     drawing = lambda do |sheet|
       sheet.row(["a", 1])
-      sheet.image(MINIMAL_PNG, from_column: 1, from_row: 2, from_column_offset: 9525, **size)
+      sheet.image(MINIMAL_PNG, from_column: 1, from_row: 2, from_column_offset: 0.75, **size)
       sheet.chart(:line, series: [{ values: "S!B1:B1" }], from_column: 3, **size)
       sheet.shape(from_row: 4, prints_with_sheet: false, **size)
     end
@@ -9760,6 +9760,66 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([[[nil, nil, 952_500, 476_250, nil]] * 3] * 2, held)
     assert_predicate(sheet.images.first, :one_cell_anchor?)
     assert_equal(false, sheet.shapes.first.to_h[:prints_with_sheet])
+  end
+
+  test "a drawing has its offsets in points and its rotation in degrees" do
+    offsets = { from_column_offset: 1.7, from_row_offset: 0.1, to_column_offset: 33, to_row_offset: 409.5 }
+    turns = [12.3, -90, 360, 0.7, 1.0 / 3]
+    drawing = lambda do |sheet|
+      turns.each do |turn|
+        sheet.image(MINIMAL_PNG, rotation: turn, **offsets)
+        sheet.shape(text: "x", rotation: turn, **offsets)
+      end
+      sheet.chart(:line, series: [{ values: "S!B1:B1" }], **offsets)
+    end
+    built = Xlsxrb.build { |w| w.sheet("S", &drawing) }
+    files = [Xlsxrb.write(built), Xlsxrb.write { |w| w.sheet("S", &drawing) }]
+    files << Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(files.first))))
+    xml = files.map { |file| read_part(file, "xl/drawings/drawing1.xml") }
+    assert_equal([xml.first] * 3, xml)
+    assert_equal([738_000, -5_400_000, 21_600_000, 42_000, 20_000].flat_map { |turn| [turn.to_s] * 2 }.tally, xml.first.scan(/rot="(-?\d+)"/).flatten.tally)
+    assert_equal([%w[21590 1270 419100 5200650]], xml.first.scan(/<xdr:(?:col|row)Off>(\d+)</).flatten.each_slice(4).uniq)
+
+    Xlsxrb.read(StringIO.new(files.first)) do |streamed|
+      [built.sheet(0), Xlsxrb.load(StringIO.new(files.last)).sheet(0), streamed].each do |sheet|
+        assert_equal([turns] * 2, [sheet.images.map(&:rotation), sheet.shapes.map { |shape| shape.to_h[:rotation] }])
+        [*sheet.images, *sheet.shapes, *sheet.charts].each { |item| assert_equal(offsets, item.to_h.slice(*offsets.keys)) }
+        assert_instance_of(Float, sheet.images[1].rotation)
+      end
+    end
+    assert_equal([12.0, 1.0], Xlsxrb::Elements::Image.new(filename: "a.png", rotation: 12, to_row_offset: 1).then { |image| [image.rotation, image.to_row_offset] })
+  end
+
+  test "an offset or a rotation in the unit of the file is rejected" do
+    number = ->(kind, name, value, range, unit) { "Invalid #{kind} #{name}: #{value.inspect} (expected a number from #{range}, in #{unit})" }
+    columns = [%i[from_column_offset to_column_offset], [1584.1, 9525, -1, "1"], "0 to 1584", "points"]
+    rows = [%i[from_row_offset to_row_offset], [409.6, 9525, -0.5, "1"], "0 to 409.5", "points"]
+    turns = [%i[rotation], [2_700_000, 360.5, -361, "45"], "-360 to 360", "degrees"]
+    { image: [columns, rows, turns], shape: [columns, rows, turns], chart: [columns, rows] }.each do |kind, limits|
+      draw = ->(options) { ->(s) { kind == :image ? s.image(MINIMAL_PNG, **options) : s.public_send(kind, **options) } }
+      limits.each do |names, values, range, unit|
+        names.product(values).each { |name, value| assert_equal(number.call(kind, name, value, range, unit), sheet_notes(&draw.call({ name => value }))) }
+      end
+    end
+  end
+
+  test "a drawing of a file keeps offsets and rotations outside the ranges of the keywords" do
+    definition = lambda do |sheet|
+      sheet.image(MINIMAL_PNG, rotation: 90, from_column_offset: 1)
+      sheet.shape(text: "x", rotation: 90, from_column_offset: 1)
+      sheet.chart(:line, series: [{ values: "S!B1:B1" }], from_column_offset: 1)
+    end
+    file = rewrite_entry(Xlsxrb.write { |w| w.sheet("S", &definition) }, "xl/drawings/drawing1.xml") do |xml|
+      xml.gsub('rot="5400000"', 'rot="2147483647"').gsub("<xdr:colOff>12700<", "<xdr:colOff>99999999<").sub("<xdr:rowOff>0<", "<xdr:rowOff>-9525<")
+    end
+    workbook = Xlsxrb.load(StringIO.new(file))
+    sheet = workbook.sheet(0)
+    assert_equal([99_999_999 / 12_700.0] * 3, [sheet.images, sheet.shapes, sheet.charts].map { |items| items.first.from_column_offset })
+    assert_equal([2_147_483_647 / 60_000.0, -0.75], [sheet.images.first.rotation, sheet.images.first.from_row_offset])
+    assert_equal(['Sheet "S" (index 0): Invalid image from_row_offset: -0.75 (expected a non-negative number of points)'], workbook.errors.map(&:to_s))
+    assert_equal(*[file, Xlsxrb.write(workbook)].map { |bytes| read_part(bytes, "xl/drawings/drawing1.xml") })
+    turned = workbook.with(sheets: [sheet.with(images: [], charts: [], shapes: [sheet.shapes.first.with(rotation: "45")])])
+    assert_equal(['Sheet "S" (index 0): shape rotation: takes a finite number, got "45"'], turned.errors.map(&:to_s))
   end
 
   test "an end given with a size is the end of the drawing" do

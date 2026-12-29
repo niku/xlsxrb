@@ -3578,14 +3578,14 @@ module Xlsxrb
       attr_reader :to_column #: untyped
       # 0-based ending row index.
       attr_reader :to_row #: untyped
-      # Starting column offset in EMUs.
-      attr_reader :from_column_offset #: Integer?
-      # Starting row offset in EMUs.
-      attr_reader :from_row_offset #: Integer?
-      # Ending column offset in EMUs.
-      attr_reader :to_column_offset #: Integer?
-      # Ending row offset in EMUs.
-      attr_reader :to_row_offset #: Integer?
+      # Starting column offset in points.
+      attr_reader :from_column_offset #: Float?
+      # Starting row offset in points.
+      attr_reader :from_row_offset #: Float?
+      # Ending column offset in points.
+      attr_reader :to_column_offset #: Float?
+      # Ending row offset in points.
+      attr_reader :to_row_offset #: Float?
       # Width in EMUs (English Metric Units) of a drawing that has no ending cell, or nil.
       attr_reader :width_emu #: Integer?
       # Height in EMUs of a drawing that has no ending cell, or nil.
@@ -3604,7 +3604,7 @@ module Xlsxrb
         @legend || nil
       end
 
-      #: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?data_labels: untyped?, **untyped) -> void
+      #: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?data_labels: untyped?, **untyped) -> void
       def initialize(name: nil, title: nil, type: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, width_emu: nil, height_emu: nil, data_labels: nil, **opts)
         @name = name
         @title = title
@@ -3621,10 +3621,10 @@ module Xlsxrb
         @from_row = from_row
         @to_column = to_column
         @to_row = to_row
-        @from_column_offset = from_column_offset
-        @from_row_offset = from_row_offset
-        @to_column_offset = to_column_offset
-        @to_row_offset = to_row_offset
+        @from_column_offset = MetadataRecord.float(from_column_offset)
+        @from_row_offset = MetadataRecord.float(from_row_offset)
+        @to_column_offset = MetadataRecord.float(to_column_offset)
+        @to_row_offset = MetadataRecord.float(to_row_offset)
         @width_emu = width_emu
         @height_emu = height_emu
         @data_labels = normalize_enums(data_labels, DATA_LABELS_ENUMS)
@@ -3811,23 +3811,24 @@ module Xlsxrb
       attr_reader :to_column #: Integer?
       # 0-based ending row index.
       attr_reader :to_row #: Integer?
-      # Starting column offset in EMUs.
-      attr_reader :from_column_offset #: Integer?
-      # Starting row offset in EMUs.
-      attr_reader :from_row_offset #: Integer?
-      # Ending column offset in EMUs.
-      attr_reader :to_column_offset #: Integer?
-      # Ending row offset in EMUs.
-      attr_reader :to_row_offset #: Integer?
+      # Starting column offset in points.
+      attr_reader :from_column_offset #: Float?
+      # Starting row offset in points.
+      attr_reader :from_row_offset #: Float?
+      # Ending column offset in points.
+      attr_reader :to_column_offset #: Float?
+      # Ending row offset in points.
+      attr_reader :to_row_offset #: Float?
       # Width in EMUs (English Metric Units) of a drawing that has no ending cell, or nil.
       attr_reader :width_emu #: Integer?
       # Height in EMUs of a drawing that has no ending cell, or nil.
       attr_reader :height_emu #: Integer?
 
-      #: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, **untyped) -> void
+      #: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, **untyped) -> void
       def initialize(id: nil, name: nil, type: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, width_emu: nil, height_emu: nil, **given)
         opts = DslHelpers.held_shape_keywords(given, "Elements::Shape")
         opts = opts.merge(edit_as: Enums.from_xml(:edit_as, opts[:edit_as])) if opts[:edit_as]
+        opts = opts.merge(rotation: MetadataRecord.float(opts[:rotation])) if opts[:rotation]
         # A new preset takes the place of the outline that was read.
         opts = opts.except(:custom_geometry) if preset
         DslHelpers.custom_geometry!(opts[:custom_geometry])
@@ -3845,10 +3846,10 @@ module Xlsxrb
         @from_row = from_row
         @to_column = to_column
         @to_row = to_row
-        @from_column_offset = from_column_offset
-        @from_row_offset = from_row_offset
-        @to_column_offset = to_column_offset
-        @to_row_offset = to_row_offset
+        @from_column_offset = MetadataRecord.float(from_column_offset)
+        @from_row_offset = MetadataRecord.float(from_row_offset)
+        @to_column_offset = MetadataRecord.float(to_column_offset)
+        @to_row_offset = MetadataRecord.float(to_row_offset)
         @width_emu = width_emu
         @height_emu = height_emu
         @options = (opts unless opts.empty?)

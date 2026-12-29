@@ -2791,7 +2791,7 @@
     "Xlsxrb::Elements::Chart#from_column_offset": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -2805,7 +2805,7 @@
     "Xlsxrb::Elements::Chart#from_row_offset": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -2882,7 +2882,7 @@
     "Xlsxrb::Elements::Chart#to_column_offset": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -2896,7 +2896,7 @@
     "Xlsxrb::Elements::Chart#to_row_offset": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -5752,7 +5752,7 @@
     "Xlsxrb::Elements::Image#from_column_offset": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -5766,7 +5766,7 @@
     "Xlsxrb::Elements::Image#from_row_offset": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -5857,7 +5857,7 @@
     "Xlsxrb::Elements::Image#rotation": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -5892,7 +5892,7 @@
     "Xlsxrb::Elements::Image#to_column_offset": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -5913,7 +5913,7 @@
     "Xlsxrb::Elements::Image#to_row_offset": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -6898,7 +6898,7 @@
     "Xlsxrb::Elements::Shape#from_column_offset": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -6912,7 +6912,7 @@
     "Xlsxrb::Elements::Shape#from_row_offset": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -7031,7 +7031,7 @@
     "Xlsxrb::Elements::Shape#to_column_offset": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -7045,7 +7045,7 @@
     "Xlsxrb::Elements::Shape#to_row_offset": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },

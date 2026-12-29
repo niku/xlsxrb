@@ -262,20 +262,29 @@ module Xlsxrb
     DRAWING_PLACE_KEYS = %i[from_column from_row to_column to_row from_column_offset from_row_offset to_column_offset to_row_offset].freeze
     # The largest extent of a drawing in English Metric Units (ST_PositiveCoordinate).
     MAX_DRAWING_SIZE = 27_273_042_316_900
-    private_constant :DRAWING_PLACE_KEYS, :MAX_DRAWING_SIZE
+    # What a drawing is given in points and in degrees. An offset is inside of a cell, whose height Excel limits.
+    column_offset = [(0..1584), :points].freeze
+    row_offset = [(0..409.5), :points].freeze
+    DRAWING_NUMBERS = {
+      from_column_offset: column_offset, from_row_offset: row_offset, to_column_offset: column_offset, to_row_offset: row_offset,
+      rotation: [(-360..360), :degrees].freeze
+    }.freeze
+    private_constant :DRAWING_PLACE_KEYS, :MAX_DRAWING_SIZE, :DRAWING_NUMBERS
 
     # Returns the options of a drawing that a builder is given, with its place, after checking them.
     #
     # @param kind [Symbol] :chart, :image, or :shape.
     # @param options [Hash{Symbol => Object}]
     # @return [Hash{Symbol => Object}] The options as {placed_drawing} returns them.
-    # @raise [ArgumentError] If the place is not one of a sheet, or a size is no size or is given alone.
+    # @raise [ArgumentError] If the place is not one of a sheet, a size is no size or is given alone, or an
+    #   offset or the rotation is not in the range of DRAWING_NUMBERS.
     # @api private
     #: (Symbol kind, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.place_drawing!(kind, options)
       width, height = %i[width_emu height_emu].map { |name| drawing_size!(kind, name, options[name]) }
       raise ArgumentError, "#{kind} width_emu and height_emu must both be provided together" if width.nil? != height.nil?
 
+      DRAWING_NUMBERS.each { |name, spec| drawing_number(options[name], spec, [name], kind.to_s) unless options[name].nil? }
       place = placed_drawing(kind, options)
       if one_cell_drawing?(place)
         warn_unplaced_end(kind, options)
@@ -431,9 +440,11 @@ module Xlsxrb
       start.is_a?(Integer) ? [start + size, limit - 1].min : start
     end
 
-    # Validates two-cell drawing anchor coordinates and optional EMU offsets.
+    # Validates two-cell drawing anchor coordinates and optional offsets: Integers of pixels for a comment,
+    # and numbers of points for any other drawing.
     #
-    # @raise [ArgumentError] If coordinates are negative, non-Integer, or inverted (from > to).
+    # @raise [ArgumentError] If coordinates are negative, non-Integer, or inverted (from > to), or an offset is
+    #   negative or no such number.
     #: (from_column: untyped, from_row: untyped, to_column: untyped, to_row: untyped, context: String, ?from_column_offset: untyped, ?from_row_offset: untyped, ?to_column_offset: untyped, ?to_row_offset: untyped) -> void
     def self.validate_drawing_anchor!(from_column:, from_row:, to_column:, to_row:, context:, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil)
       to_column = from_column if to_column.nil?
@@ -450,7 +461,10 @@ module Xlsxrb
       raise ArgumentError, "Invalid #{context} anchor: to_row (#{to_row}) must be >= from_row (#{from_row})" if to_row < from_row
 
       { from_column_offset: from_column_offset, from_row_offset: from_row_offset, to_column_offset: to_column_offset, to_row_offset: to_row_offset }.compact.each do |name, value|
-        validate_anchor_number!(name, value, context)
+        next validate_anchor_number!(name, value, context) if context == "comment"
+
+        valid = Elements::AttributeTypes.number?(value) && !value.negative?
+        raise ArgumentError, "Invalid #{context} #{name}: #{value.inspect} (expected a non-negative number of points)" unless valid
       end
     end
 
@@ -8340,7 +8354,7 @@ module Xlsxrb
     option_drawing = {
       **option_typed.call(:string, :name, :title, :description, :macro),
       **option_typed.call(:boolean, :hidden, :published, :locks_with_sheet, :prints_with_sheet),
-      **option_typed.call(:number, :rotation, :line_width)
+      line_width: :number
     }.freeze
     OPTION_TYPES = {
       conditional_format: {
@@ -8411,7 +8425,7 @@ module Xlsxrb
     # that matches one of these and not its type warns, and any other raises.
     WRITABLE_OPTION_TYPES = {
       table: option_typed.call(%i[number string].freeze, :header_row_count, :totals_row_count),
-      image: option_typed.call(%i[number string].freeze, :rotation, :line_width), shape: option_typed.call(%i[number string].freeze, :rotation, :line_width)
+      image: option_typed.call(%i[number string].freeze, :line_width), shape: option_typed.call(%i[number string].freeze, :line_width)
     }.freeze
     private_constant :OPTION_TYPES, :WRITABLE_OPTION_TYPES
 

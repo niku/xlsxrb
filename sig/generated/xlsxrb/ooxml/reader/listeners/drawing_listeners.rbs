@@ -20,9 +20,18 @@ module Xlsxrb
         def end_element: (String? uri, String local_name, String qname) -> void
       end
 
+      # Reads the numbers of the anchor of a drawing.
+      module DrawingAnchor
+        # Returns the number of a column or a row, or an offset ("colOff", "rowOff") in points.
+        # : (String name, String text) -> (Integer | Float)
+        def anchor_number: (String name, String text) -> (Integer | Float)
+      end
+
       # SAX2 listener for parsing drawing XML to extract image information.
       class DrawingImagesListener
         include REXML::SAX2Listener
+
+        include DrawingAnchor
 
         # The color transforms that carry a value. The writer writes each of them back with its value.
         VALUED_COLOR_TRANSFORMS: untyped
@@ -49,6 +58,8 @@ module Xlsxrb
       class DrawingChartsListener
         include REXML::SAX2Listener
 
+        include DrawingAnchor
+
         attr_reader charts: untyped
 
         def initialize: () -> untyped
@@ -67,6 +78,8 @@ module Xlsxrb
       # SAX2 listener for parsing drawing XML to extract shape elements.
       class DrawingShapesListener
         include REXML::SAX2Listener
+
+        include DrawingAnchor
 
         attr_reader shapes: untyped
 

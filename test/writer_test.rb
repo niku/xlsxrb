@@ -1359,7 +1359,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     png = "\x89PNG".b
-    writer.insert_image(png, ext: "png", name: "Pic1", rotation: 5_400_000)
+    writer.insert_image(png, ext: "png", name: "Pic1", rotation: 90)
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-imgrot", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -1733,7 +1733,7 @@ class WriterTest < Test::Unit::TestCase
   test "add_shape with rotation emits a:xfrm rot in spPr" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
-    writer.add_shape(preset: "rect", rotation: 5_400_000)
+    writer.add_shape(preset: "rect", rotation: 90)
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-srot", ".xlsx"])
     xlsx_path = xlsx_tempfile.path

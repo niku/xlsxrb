@@ -68,14 +68,14 @@ module Xlsxrb
       attr_reader :height_emu #: Integer?
       # Additional metadata from drawing XML.
       attr_reader :unmapped_data #: Hash[untyped, untyped]
-      # Top-left horizontal offset in EMUs, or nil.
-      attr_reader :from_column_offset #: Integer?
-      # Top-left vertical offset in EMUs, or nil.
-      attr_reader :from_row_offset #: Integer?
-      # Bottom-right horizontal offset in EMUs, or nil.
-      attr_reader :to_column_offset #: Integer?
-      # Bottom-right vertical offset in EMUs, or nil.
-      attr_reader :to_row_offset #: Integer?
+      # Top-left horizontal offset in points, or nil.
+      attr_reader :from_column_offset #: Float?
+      # Top-left vertical offset in points, or nil.
+      attr_reader :from_row_offset #: Float?
+      # Bottom-right horizontal offset in points, or nil.
+      attr_reader :to_column_offset #: Float?
+      # Bottom-right vertical offset in points, or nil.
+      attr_reader :to_row_offset #: Float?
       # Alternative text description (`descr`), or nil.
       attr_reader :description #: String?
       # Image title (`title`), or nil.
@@ -84,8 +84,8 @@ module Xlsxrb
       attr_reader :macro #: String?
       # Border line, with its color and its width in points, or nil for an image without one.
       attr_reader :line #: Elements::DrawingLine?
-      # Rotation angle in 60,000ths of a degree, or nil.
-      attr_reader :rotation #: Integer?
+      # Rotation in degrees, or nil.
+      attr_reader :rotation #: Float?
       # Part of the image that is shown, with how much of each side is cropped in percent of the width or
       # height of the image, or nil for an image that is not cropped.
       attr_reader :source_rect #: Elements::SourceRect?
@@ -120,10 +120,10 @@ module Xlsxrb
       # @param width_emu [Integer, nil] Extent width in EMUs (English Metric Units).
       # @param height_emu [Integer, nil] Extent height in EMUs (English Metric Units).
       # @param unmapped_data [Hash] Additional metadata from drawing XML.
-      # @param from_column_offset [Integer, nil] Top-left horizontal offset in EMUs.
-      # @param from_row_offset [Integer, nil] Top-left vertical offset in EMUs.
-      # @param to_column_offset [Integer, nil] Bottom-right horizontal offset in EMUs.
-      # @param to_row_offset [Integer, nil] Bottom-right vertical offset in EMUs.
+      # @param from_column_offset [Integer, Float, nil] Top-left horizontal offset in points.
+      # @param from_row_offset [Integer, Float, nil] Top-left vertical offset in points.
+      # @param to_column_offset [Integer, Float, nil] Bottom-right horizontal offset in points.
+      # @param to_row_offset [Integer, Float, nil] Bottom-right vertical offset in points.
       # @param description [String, nil] Alternative text description (`descr`).
       # @param title [String, nil] Image title (`title`).
       # @param hidden [Boolean, nil] Whether the image is hidden.
@@ -131,7 +131,7 @@ module Xlsxrb
       # @param no_change_aspect [Boolean, nil] Whether aspect ratio lock (`noChangeAspect`) is set.
       # @param no_crop [Boolean, nil] Whether crop lock (`noCrop`) is set.
       # @param line [Elements::DrawingLine, Hash, nil] Border line: `{ color:, width: }`, the width in points.
-      # @param rotation [Integer, nil] Rotation angle in 60,000ths of a degree.
+      # @param rotation [Integer, Float, nil] Rotation in degrees.
       # @param source_rect [Elements::SourceRect, Hash, nil] Source crop rectangle with its sides in percent
       #   (`{ top:, bottom:, left:, right: }`, -100 to 100).
       # @param alpha_modulation [Integer, Float, nil] Opacity in percent, 0 to 100.
@@ -141,7 +141,7 @@ module Xlsxrb
       # @param published [Boolean, nil] Whether object is published (`fPublished`).
       # @raise [ArgumentError] If +line:+, +source_rect:+, or +alpha_modulation:+ has a value its keyword of
       #   +image+ rejects.
-      #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?rotation: Integer?, ?source_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_modulation: (Integer | Float)?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
+      #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?rotation: Numeric?, ?source_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_modulation: (Integer | Float)?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
       def initialize(filename:, name: nil, content_type: nil, data: nil, from_column: nil, from_row: 0,
                      to_column: nil, to_row: nil, width_emu: nil, height_emu: nil, unmapped_data: EMPTY_HASH,
                      from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil,
@@ -160,10 +160,10 @@ module Xlsxrb
         @width_emu = width_emu
         @height_emu = height_emu
         @unmapped_data = unmapped_data
-        @from_column_offset = from_column_offset
-        @from_row_offset = from_row_offset
-        @to_column_offset = to_column_offset
-        @to_row_offset = to_row_offset
+        @from_column_offset = MetadataRecord.float(from_column_offset)
+        @from_row_offset = MetadataRecord.float(from_row_offset)
+        @to_column_offset = MetadataRecord.float(to_column_offset)
+        @to_row_offset = MetadataRecord.float(to_row_offset)
         @description = description
         @title = title
         @hidden = hidden
@@ -172,7 +172,7 @@ module Xlsxrb
         @no_crop = no_crop
         parts = Image.parts_from_ooxml(checked)
         @line = parts.fetch(:line)
-        @rotation = rotation
+        @rotation = MetadataRecord.float(rotation)
         @source_rect = parts.fetch(:source_rect)
         @alpha_modulation = parts.fetch(:alpha_modulation)
         @edit_as = Enums.from_xml(:edit_as, edit_as)

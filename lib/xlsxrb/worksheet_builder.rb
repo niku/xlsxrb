@@ -565,6 +565,7 @@ module Xlsxrb
     #   says otherwise; `legend: false` leaves it out. The cells of a series without a sheet, such as
     #   "B2:B5", are those of this sheet.
     #   `width_emu:` and `height_emu:` give a size in EMUs in place of `to_column:` and `to_row:`.
+    #   `from_column_offset:`, `from_row_offset:`, `to_column_offset:`, and `to_row_offset:` are in points.
     # @yield [builder]
     # @yieldparam builder [Xlsxrb::ChartBuilder] It has the options of the keywords, and changes them.
     # @return [void]
@@ -1434,6 +1435,11 @@ module Xlsxrb
     # @option opts [Hash, Elements::SourceRect] :source_rect Part of the image that is shown: how much of each
     #   side is cropped, in percent (`{ top:, bottom:, left:, right: }`, -100 to 100).
     # @option opts [Integer, Float] :alpha_modulation Opacity in percent, 0 to 100.
+    # @option opts [Integer, Float] :rotation Rotation in degrees, -360 to 360, clockwise if positive.
+    # @option opts [Integer, Float] :from_column_offset Distance in points from the left edge of the first column,
+    #   0 to 1584. +:to_column_offset+ is that in the last column.
+    # @option opts [Integer, Float] :from_row_offset Distance in points from the top edge of the first row, 0 to
+    #   409.5. +:to_row_offset+ is that in the last row.
     # @return [void]
     # @api public
     #: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer?, ?to_column: ::Integer?, ?to_row: ::Integer?, **untyped opts) -> void
@@ -1549,7 +1555,8 @@ module Xlsxrb
     #   +paragraph:+, +text_body:+, and +end_paragraph_font:+ each take a Hash with lengths in
     #   points, angles in degrees, and opacities and scales in percent; +paragraphs:+ takes one
     #   Hash for each paragraph in place of +text:+. +width_emu:+ and +height_emu:+ give a size in
-    #   EMUs in place of +to_column:+ and +to_row:+.
+    #   EMUs in place of +to_column:+ and +to_row:+. +rotation:+ is in degrees, -360 to 360, and
+    #   +from_column_offset:+, +from_row_offset:+, +to_column_offset:+, and +to_row_offset:+ are in points.
     # @return [void]
     # @api public
     #: (?preset: Symbol, ?text: (String | Symbol | Numeric)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void

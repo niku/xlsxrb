@@ -334,12 +334,12 @@ module Xlsxrb
                 # The anchor gives the place and, without a size, the extent. A rotation alone has
                 # no a:off and no a:ext: zeros there state a size of nothing.
                 if img[:width_emu] || img[:height_emu]
-                  xml.tag("a:xfrm", { rot: img[:rotation]&.to_i }) do
+                  xml.tag("a:xfrm", { rot: stored_number(img[:rotation], :degrees) }) do
                     xml.empty_tag("a:off", { x: 0, y: 0 })
                     xml.empty_tag("a:ext", { cx: (img[:width_emu] || 0).to_i, cy: (img[:height_emu] || 0).to_i })
                   end
                 elsif img[:rotation]
-                  xml.empty_tag("a:xfrm", { rot: img[:rotation].to_i })
+                  xml.empty_tag("a:xfrm", { rot: stored_number(img[:rotation], :degrees) })
                 end
                 xml.tag("a:prstGeom", { prst: "rect" }) { xml.empty_tag("a:avLst") }
                 if img[:line_color] || img[:line_width]
@@ -427,7 +427,7 @@ module Xlsxrb
               end
               xml.tag("xdr:spPr") do
                 # The anchor gives the place and the extent of a shape, so its rotation has no a:off and no a:ext.
-                xml.empty_tag("a:xfrm", { rot: shape[:rotation].to_i }) if shape[:rotation]
+                xml.empty_tag("a:xfrm", { rot: stored_number(shape[:rotation], :degrees) }) if shape[:rotation]
                 write_shape_geometry_xml(xml, shape)
                 write_shape_fill_xml(xml, shape)
                 write_shape_line_xml(xml, shape)
@@ -873,7 +873,9 @@ module Xlsxrb
         def write_drawing_anchor_xml(xml, kind, drawing, edit_as: nil)
           place = DslHelpers.placed_drawing(kind, ANCHOR_KEYS.to_h { |key, name| [key, drawing[key] || drawing[name]] })
           from = [place[:from_column], place[:from_row]]
-          from_offsets = { col_off: place[:from_column_offset] || 0, row_off: place[:from_row_offset] || 0 }
+          from_offsets, to_offsets = %i[from to].map do |edge|
+            { col_off: stored_number(place[:"#{edge}_column_offset"] || 0, :points), row_off: stored_number(place[:"#{edge}_row_offset"] || 0, :points) }
+          end
           if DslHelpers.one_cell_drawing?(place)
             xml.tag("xdr:oneCellAnchor") do
               write_anchor_xml(xml, "from", *from, **from_offsets)
@@ -883,13 +885,22 @@ module Xlsxrb
           else
             xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, drawing[:edit_as]) || edit_as }) do
               write_anchor_xml(xml, "from", *from, **from_offsets)
-              write_anchor_xml(xml, "to", place[:to_column], place[:to_row], col_off: place[:to_column_offset] || 0, row_off: place[:to_row_offset] || 0)
+              write_anchor_xml(xml, "to", place[:to_column], place[:to_row], **to_offsets)
               yield
             end
           end
         end
 
-        # : (XmlBuilder xml, ::String tag, untyped col, untyped row, ?col_off: ::Integer, ?row_off: ::Integer) -> void
+        # Returns +value+, a number of points or degrees, as the Integer that the file has for it, and nil for nil.
+        # : (untyped value, ::Symbol unit) -> untyped
+        def stored_number(value, unit)
+          return if value.nil?
+
+          Elements::DrawingUnits.to_ooxml(value.is_a?(Numeric) ? value : value.to_f, unit)
+        end
+
+        # Writes an end of an anchor, with its offsets as the file has them.
+        # : (XmlBuilder xml, ::String tag, untyped col, untyped row, ?col_off: untyped, ?row_off: untyped) -> void
         def write_anchor_xml(xml, tag, col, row, col_off: 0, row_off: 0)
           c = col.to_s.empty? ? 0 : col.to_i
           r = row.to_s.empty? ? 0 : row.to_i

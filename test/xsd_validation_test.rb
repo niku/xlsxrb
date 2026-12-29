@@ -1538,11 +1538,11 @@ class XsdValidationTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("Rotation") do |s|
         s.row(["x"])
-        s.image(png, rotation: 5_400_000)
-        s.image(png, rotation: 2_700_000, width_emu: 914_400, height_emu: 457_200)
+        s.image(png, rotation: 90)
+        s.image(png, rotation: 45, width_emu: 914_400, height_emu: 457_200)
         s.image(png, width_emu: 914_400, height_emu: 457_200)
         s.image(png)
-        s.shape(preset: :rect, rotation: 5_400_000)
+        s.shape(preset: :rect, rotation: 90)
         s.shape(preset: :rect)
       end
     end
@@ -1554,14 +1554,14 @@ class XsdValidationTest < Test::Unit::TestCase
       assert_equal(['<xfrm rot="5400000"/>', nil], transforms.call("sp"))
     end
 
-    sizes = [{ rotation: 5_400_000 }, { rotation: 2_700_000, width_emu: 914_400, height_emu: 457_200 }, { width_emu: 914_400, height_emu: 457_200 }, {}]
+    sizes = [{ rotation: 90 }, { rotation: 45, width_emu: 914_400, height_emu: 457_200 }, { width_emu: 914_400, height_emu: 457_200 }, {}]
     read = lambda do |bytes|
       sheet = Xlsxrb.load(StringIO.new(bytes)).sheets.first
       [sheet.images.map { |image| image.to_h.slice(:rotation, :width_emu, :height_emu).compact }, sheet.shapes.map { |shape| shape.to_h[:rotation] }]
     end
     drawing_of = ->(bytes) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_all.fetch("xl/drawings/drawing1.xml") }
     bytes = Xlsxrb.write(&definition)
-    assert_equal([sizes, [5_400_000, nil]], read.call(bytes))
+    assert_equal([sizes, [90, nil]], read.call(bytes))
     assert_equal(drawing_of.call(bytes), drawing_of.call(Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(bytes))))))
 
     # A file written by an earlier version has zeros beside the rotation. They are not a size.
@@ -1569,7 +1569,7 @@ class XsdValidationTest < Test::Unit::TestCase
       xml.gsub('<a:xfrm rot="5400000"/>', '<a:xfrm rot="5400000"><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></a:xfrm>')
     end
     assert_equal(2, drawing_of.call(earlier).scan('<a:ext cx="0" cy="0"/>').size)
-    assert_equal([sizes, [5_400_000, nil]], read.call(earlier))
+    assert_equal([sizes, [90, nil]], read.call(earlier))
     assert_equal(drawing_of.call(bytes), drawing_of.call(Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(earlier))))))
   end
 

@@ -2119,13 +2119,13 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "test")
     png = "\x89PNG".b
-    writer.insert_image(png, ext: "png", name: "Pic1", rotation: 5_400_000)
+    writer.insert_image(png, ext: "png", name: "Pic1", rotation: 90)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     imgs = reader.images
     assert_equal(1, imgs.size)
-    assert_equal(5_400_000, imgs[0][:rotation])
+    assert_equal(90, imgs[0][:rotation])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -2430,13 +2430,13 @@ class ReaderTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "test")
-    writer.add_shape(preset: "rect", rotation: 5_400_000)
+    writer.add_shape(preset: "rect", rotation: 90)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     shapes = reader.shapes
     assert_equal(1, shapes.size)
-    assert_equal(5_400_000, shapes[0][:rotation])
+    assert_equal(90, shapes[0][:rotation])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

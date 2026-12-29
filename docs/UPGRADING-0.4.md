@@ -1,6 +1,6 @@
 # Upgrading from 0.3.x to 0.4.0
 
-This guide lists the breaking changes in 0.4.0. The tables up to "Enumeration values" list the calls that 0.3.x reported with a `[Xlsxrb DEPRECATION]` warning (written with `Kernel.warn` by `Xlsxrb::Deprecation.warn`) and that 0.4.0 removes. "Changed behavior" lists the calls that stay and do something else.
+This guide lists the breaking changes in 0.4.0. The tables up to "Enumeration values" list the calls that 0.3.x reported with a `[Xlsxrb DEPRECATION]` warning (written with `Kernel.warn` by `Xlsxrb::Deprecation.warn`) and that 0.4.0 removes. "Changed behavior" lists the calls that stay and do something else, and "Changed units" the numbers that have another unit.
 
 To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning the test suite prints, and then move to 0.4.0.
 
@@ -428,3 +428,15 @@ These calls exist in both versions and give another result in 0.4.0. 0.3.8 warns
 | Reading `alignment.text_rotation`, and `text_rotation` in the block of `style`, for text that is turned down | 91 to 180, as in the file; -1 to -90 in 0.4.0 | `degrees.negative? ? 90 - degrees : degrees` |
 | A `Time` or `DateTime` with a fraction of a second in a cell, and `Xlsxrb.time_to_serial` | The fraction is left out; kept to the millisecond in 0.4.0 | `time.floor` |
 | `cell.to_time`, `cell.typed_value`, and `Xlsxrb.serial_to_time` for a number with a fraction of a second | Rounded to the second; to the millisecond in 0.4.0 | `cell.to_time.round` |
+
+## Changed units
+
+These keywords and readers keep their names and take and return another unit in 0.4.0. No warning can show them, because the old and the new value are both numbers. A number outside the range raises `ArgumentError`, which catches most of the old values, but not a small one: `rotation: 0` means the same in both versions, and `rotation: 300`, no visible turn in 0.3.x, is a turn of 300 degrees in 0.4.0.
+
+| 0.3.x | 0.4.0 | Unit and range in 0.4.0 |
+| :--- | :--- | :--- |
+| `image(png, rotation: 2_700_000)`, `shape(rotation: 2_700_000)` | `image(png, rotation: 45)`, `shape(rotation: 45)` | Degrees, -360 to 360; divide by 60,000 |
+| `from_column_offset: 127_000`, `to_column_offset: 127_000` of `image`, `shape`, and `chart` | `from_column_offset: 10`, `to_column_offset: 10` | Points, 0 to 1584; divide by 12,700 |
+| `from_row_offset: 127_000`, `to_row_offset: 127_000` of `image`, `shape`, and `chart` | `from_row_offset: 10`, `to_row_offset: 10` | Points, 0 to 409.5; divide by 12,700 |
+| `Elements::Image#rotation`, `rotation` in `Elements::Shape#to_h`, and `rotation:` of `new` and `with` of both | The same names | Degrees, as a Float |
+| `#from_column_offset`, `#from_row_offset`, `#to_column_offset`, and `#to_row_offset` of `Elements::Image`, `Elements::Shape`, and `Elements::Chart`, and the same keywords of `new` and `with` | The same names | Points, as a Float. The offsets of `Elements::Comment` stay in pixels |
