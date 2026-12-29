@@ -615,19 +615,20 @@ class OoxmlTest < Test::Unit::TestCase
     assert_equal(Encoding::UTF_8, escape.call("表".b).encoding)
   end
 
-  test "XmlBuilder.escape removes characters that XML 1.0 cannot hold" do
+  test "XmlBuilder.escape raises for characters that XML 1.0 cannot hold" do
     escape = Xlsxrb::Ooxml::XmlBuilder.method(:escape)
     codepoints = ->(*points) { points.pack("U*") }
 
-    assert_equal("ab", escape.call("a\u0001b"))
-    assert_equal("a&amp;b", escape.call("a\u0000&\u001Fb"))
-    assert_equal("", escape.call(codepoints.call(0x08, 0x0B, 0x0C, 0x0E, 0x1F, 0xFFFE, 0xFFFF)))
+    { "a\u0001b" => 1, "a&\u001Fb" => 0x1F, "日<\x01".b => 1, "a\u0001".encode("UTF-16LE") => 1 }.merge([0x00, 0x08, 0x0B, 0x0C, 0x0E, 0xFFFE, 0xFFFF].to_h { |code| [codepoints.call(code), code] }).each do |text, code|
+      error = assert_raise(ArgumentError, text.inspect) { escape.call(text) }
+      assert_match(/ has U\+#{format("%04X", code)}, which XML cannot hold; leave it out\z/, error.message)
+    end
 
     kept = codepoints.call(0x09, 0x0A, 0x0D, 0x20, 0x7F, 0xD7FF, 0xE000, 0xFFFD, 0x10000, 0x10FFFF)
     assert_same(kept, escape.call(kept))
 
     # Text of another encoding is converted, and binary text is taken as UTF-8.
-    assert_equal("日&lt;", escape.call("日<\x01".b))
+    assert_equal("日&lt;", escape.call("日<".b))
     assert_equal("日&lt;", escape.call("日<".encode("Shift_JIS")))
     assert_raise(ArgumentError) { escape.call("a\xFF".b) }
   end

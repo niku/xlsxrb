@@ -148,8 +148,8 @@ module Xlsxrb
       # {#formatted_value} convert the value; give +number_format:+ beside it to change both. What is written
       # is the format of the style.
       # The hyperlink, the comment, and the threaded comments of a cell are held by its worksheet, which is
-      # what is written: give new ones to {Elements::Worksheet#with}. One given here warns, and will raise
-      # ArgumentError in version 0.4.0.
+      # what is written: give new ones to {Elements::Worksheet#with}. One given here raises
+      # ArgumentError.
       #
       # @example Replace a formula by a value
       #   cell.with(value: 10, formula: nil)
@@ -157,14 +157,16 @@ module Xlsxrb
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Elements::Cell]
       # @raise [ArgumentError] If a key is not an attribute of the cell.
+      # @rbs %a{rbs:test:skip}
+      %a{rbs:test:skip}
       def with: (**untyped changes) -> untyped
 
       # The attributes of a cell that its worksheet holds, by the attribute of the worksheet.
       SHEET_ATTRIBUTES: untyped
 
-      # Warns for each new value of an attribute that the worksheet holds.
+      # Rejects a new value of an attribute that the worksheet holds.
       # : (Hash[Symbol, untyped] changes) -> void
-      def warn_sheet_attributes: (Hash[Symbol, untyped] changes) -> void
+      def check_sheet_attributes: (Hash[Symbol, untyped] changes) -> void
 
       # Returns whether the cell is valid according to OOXML specifications.
       #

@@ -1697,13 +1697,14 @@ module Xlsxrb
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [self]
       # @api public
+      # @rbs %a{rbs:test:skip}
       #: (**untyped changes) -> self
       def with(**changes)
         named = File.extname(changes[:filename].to_s).delete_prefix(".")
         extension = changes[:extension] || (named unless named.empty?)
         written = extension ? Image.content_type_of("image.#{extension}") : content_type
         asked = changes[:content_type]
-        DslHelpers.warn_unwritten_value("The content_type given to #{self.class.name.delete_prefix("Xlsxrb::")}#with is not written; the extension of filename: gives it, and #{written.inspect} is written") if ![nil, content_type, written].include?(asked) && !Deprecation.called_from_library?
+        raise ArgumentError, "The content_type given to #{self.class.name.delete_prefix("Xlsxrb::")}#with is not written; the extension of filename: gives it, #{written.inspect}" if ![nil, content_type, written].include?(asked) && !Deprecation.called_from_library?
         return super unless extension
 
         super(**changes, extension: extension, content_type: (written if asked || content_type))
@@ -2836,9 +2837,10 @@ module Xlsxrb
 
       # Takes the columns as {WorksheetBuilder#table} does, and lets the display name and the range of
       # the filter, which Excel compares with the table, follow a new name and a new range.
+      # @rbs %a{rbs:test:skip}
       #: (**untyped changes) -> self
       def with(**changes)
-        DslHelpers.warn_unwritten_keyword(:id, nil, "Elements::Table#with") if changes[:id] && changes[:id] != id && !Deprecation.called_from_library?
+        DslHelpers.reject_unwritten_keyword(:id, nil, "Elements::Table#with") if changes[:id] && changes[:id] != id && !Deprecation.called_from_library?
         super(**DslHelpers.held_table_changes(changes, self))
       end
 
@@ -3638,6 +3640,7 @@ module Xlsxrb
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Chart]
       # @api public
+      # @rbs %a{rbs:test:skip}
       #: (**untyped changes) -> self
       def with(**changes)
         held = to_h
@@ -4009,6 +4012,7 @@ module Xlsxrb
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Shape]
       # @api public
+      # @rbs %a{rbs:test:skip}
       #: (**untyped changes) -> self
       def with(**changes)
         cleared = DslHelpers.replaced_shape_keywords(changes.keys).to_h { |name| [name, nil] }

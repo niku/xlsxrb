@@ -138,11 +138,11 @@ module Xlsxrb
           end
         end
 
-        # Returns +text+ without the characters of +pattern+, which XML cannot hold, and warns for them.
-        #: (String text, Regexp pattern) -> String
-        def without_characters(text, pattern)
-          DslHelpers.warn_unwritten_value("The characters #{text.scan(pattern).uniq.first(5).map { |char| format("U+%04X", char.ord) }.join(", ")} of the text #{text[0, 60].inspect} are left out, as XML cannot hold them")
-          text.gsub(pattern, "")
+        # Rejects +text+, which has characters of +pattern+, which XML cannot hold.
+        # @raise [ArgumentError] Always.
+        #: (String text, Regexp pattern) -> bot
+        def reject_characters(text, pattern)
+          raise ArgumentError, "The text #{text[0, 60].inspect} has #{text.scan(pattern).uniq.first(5).map { |char| format("U+%04X", char.ord) }.join(", ")}, which XML cannot hold; leave it out"
         end
 
         # Checks whether a serial number is a valid Excel date within the supported range.

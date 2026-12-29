@@ -113,15 +113,15 @@ class DateTimeStyleTest < Test::Unit::TestCase
     assert_equal(describe.call(stream), built_rows)
   end
 
-  test "stream writer gives dates the variant of a style's current definition" do
+  test "stream writer gives dates the variant of the style they have" do
     d = Date.new(2026, 4, 1)
     io = StringIO.new
     Xlsxrb.write(io) do |w|
       w.style(:b, bold: true)
       w.sheet("S") do |s|
         s.row([d], cell_styles: :b)
-        s.style(:b, italic: true)
-        s.row([d], cell_styles: :b)
+        s.style(:i, italic: true)
+        s.row([d], cell_styles: :i)
       end
     end
     wb = Xlsxrb.load(StringIO.new(io.string))
@@ -283,25 +283,23 @@ class DateTimeStyleTest < Test::Unit::TestCase
     assert_equal(target_time, cells["B1"])
   end
 
-  test "redefined named column style applies current number format to Date and Time cells in build and stream" do
+  test "named column style applies its number format to Date and Time cells in build and stream" do
     target_date = Date.new(2026, 4, 1)
     target_time = Time.utc(2026, 4, 1, 9, 30, 0)
 
     mem_bytes = Xlsxrb.write(Xlsxrb.build do |b|
-      b.style(:col_fmt, bold: true, italic: true)
+      b.style(:col_fmt, bold: true, italic: true, number_format: "#,##0.00")
       b.sheet("S") do |s|
         s.column(0, width: 14, column_style: :col_fmt)
-        b.style(:col_fmt, bold: true, italic: true, number_format: "#,##0.00")
         s.row([target_date])
         s.row([target_time])
       end
     end)
 
     stream_bytes = Xlsxrb.write do |sw|
-      sw.style(:col_fmt, bold: true, italic: true)
+      sw.style(:col_fmt, bold: true, italic: true, number_format: "#,##0.00")
       sw.sheet("S") do |s|
         s.column(0, width: 14, column_style: :col_fmt)
-        sw.style(:col_fmt, bold: true, italic: true, number_format: "#,##0.00")
         s.row([target_date])
         s.row([target_time])
       end
@@ -322,19 +320,18 @@ class DateTimeStyleTest < Test::Unit::TestCase
     end
   end
 
-  test "Time-like value in a column whose style was defined again gets the style a Time gets in build and stream" do
+  test "Time-like value in a column with a style gets the style a Time gets in build and stream" do
     time_like = TimeLikeValue.new(Time.utc(2026, 4, 1, 0, 30, 0))
     time = Time.new(2026, 4, 1, 9, 30, 0, "+09:00")
     # Two names with the same definition share a style id, so the id of the column style
     # does not tell which name the column was given.
-    { { number_format: "#,##0.00" } => ["#,##0.00", "yyyy-mm-dd hh:mm:ss"], { italic: true } => ["yyyy-mm-dd hh:mm:ss"] * 2 }.each do |redefinition, expected|
+    { { number_format: "#,##0.00" } => ["#,##0.00", "yyyy-mm-dd hh:mm:ss"], { italic: true } => ["yyyy-mm-dd hh:mm:ss"] * 2 }.each do |format, expected|
       block = lambda do |w|
         w.style(:other, bold: true)
-        w.style(:col_fmt, bold: true)
+        w.style(:col_fmt, bold: true, **format)
         w.sheet("S") do |s|
           s.column(0, column_style: :col_fmt)
           s.column(1, column_style: :other)
-          w.style(:col_fmt, **redefinition)
           s.row([time_like, time_like])
           s.row([time, time])
         end

@@ -72,8 +72,11 @@ module Xlsxrb
 
     # Tells whether the method that asks was called from this library, for a public method
     # that warns only when it is called from outside. A method that several modules define and that
-    # reaches this one through super gives its name as +through+.
+    # reaches this one through super gives its name as +through+. The wrapper that RBS runtime checks put
+    # around a method would be the caller, so they skip this method and the ones that ask.
+    # @rbs %a{rbs:test:skip}
     # : (?through: String?) -> bool
+    %a{rbs:test:skip}
     def self.called_from_library?: (?through: String?) -> bool
 
     # Code evaluated from a String has no absolute path, so its path is the one it was evaluated with.
@@ -722,11 +725,6 @@ module Xlsxrb
   # Makes a run of Xlsxrb.rich_text, whose font options are those of DslHelpers.run_font_options.
   # : (String text, untyped font) -> Elements::RichTextRun
   private def self.rich_text_run: (String text, untyped font) -> Elements::RichTextRun
-
-  # Returns the limit of the size of one entry, or nil for the default. false has been the default
-  # as well; it warns, since it reads as no limit.
-  # : (untyped limit) -> Integer?
-  private def self.entry_size_limit: (untyped limit) -> Integer?
 
   # : (untyped limit, String name) -> Integer?
   private def self.validate_positive_limit!: (untyped limit, String name) -> Integer?

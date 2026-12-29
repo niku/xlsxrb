@@ -732,8 +732,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.merge("F4:G4")
         # What was read is a copy: it is frozen and does not follow the sheet.
         assert_equal([["F1:G2"], %w[F1:G2 F4:G4]], [merged, s.merged_cells])
-        s.hyperlink("a1", "https://example.com")
-        s.hyperlink("A1", "https://example.org", tooltip: "second")
+        s.hyperlink("a1", "https://example.org", tooltip: "tip")
         s.hyperlink("B1:C1", location: "S!A1")
         s.table("A1:D3", name: "T", columns: %w[a b c d], style_info: { name: "TableStyleMedium2", show_row_stripes: true })
         s.data_validation("E1:E5", type: :whole, operator: :between, formula1: "1", formula2: "10", prompt: "p")
@@ -771,11 +770,15 @@ class PublicApiTest < Test::Unit::TestCase
     assigned = {
       tables: sheet.tables.map { |table| table.with(id: nil, display_name: nil, auto_filter: nil) },
       conditional_formats: [
-        Xlsxrb::Elements::ConditionalFormat.new(sqref: "A2:A3", type: :expression, formulas: ["A2>1"], bold: true),
-        Xlsxrb::Elements::ConditionalFormat.new(sqref: "B2:B3", type: :data_bar)
+        { sqref: "A2:A3", type: :expression, formulas: ["A2>1"], bold: true },
+        { sqref: "B2:B3", type: :data_bar }
       ]
     }
-    SHEET_COLLECTION_READERS.each { |name| assert_equal(assigned.fetch(name) { sheet.public_send(name) }, from_builder.fetch(name), name.to_s) }
+    SHEET_COLLECTION_READERS.each do |name|
+      held = from_builder.fetch(name)
+      held = held.map(&:to_h) if name == :conditional_formats
+      assert_equal(assigned.fetch(name) { sheet.public_send(name) }, held, name.to_s)
+    end
     assert_equal(%w[A1 B1:C1], from_builder[:hyperlinks].keys)
     assert_equal("https://example.org", from_builder[:hyperlinks]["A1"].url)
     # The hyperlinks by reference are what hyperlinks returns in the 0.3 series, and each knows its reference.
@@ -1150,7 +1153,6 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     files = ->(options) { [Xlsxrb.write(Xlsxrb.build(&definition.call(options))), Xlsxrb.write(&definition.call(options))] }
-    warned = ->(&block) { capture_warnings(&block).scan(/DEPRECATION\] (keyword .*)/).flatten }
     settings.each do |key, (value, xml)|
       files.call(cache: { key => value }).each do |bytes|
         assert_include(Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/pivotCache/pivotCacheDefinition1.xml") }, xml)
@@ -1161,15 +1163,16 @@ class PublicApiTest < Test::Unit::TestCase
     end
     all = settings.transform_values(&:first)
     assert_equal(all, Xlsxrb.build(&definition.call(cache: all))[0].pivot_tables[0].cache)
-    assert_equal(["keyword :save_dat for pivot_table cache is not written to the file. It will be rejected in version 0.4.0."] * 2, warned.call { files.call(cache: { save_dat: false }) })
-    assert_match(/pivot_table cache record_count: takes an Integer in .*, got "x"/, capture_warnings { Xlsxrb.build(&definition.call(cache: { record_count: "x" })) }) unless defined?(RBS::Test)
+    { { save_dat: false } => "keyword :save_dat for pivot_table cache is not written to the file", { record_count: "x" } => 'pivot_table cache record_count: takes an Integer in 0..4294967295, got "x"' }.each do |cache, message|
+      next if defined?(RBS::Test)
+
+      assert_rejected(message, before: ->(s, _w) { s << %w[a b] << ["x", 1] }) { |s, _w| s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], destination: "E1", cache: cache) }
+    end
 
     # The cache of a pivot table that was read holds more than the settings, and counts its own records.
     read = Xlsxrb.load(StringIO.new(files.call(cache: { **all, record_count: 7 })[0]))[0].pivot_tables[0].cache
     assert_equal([7, "worksheet"], read.values_at(:record_count, :source_type))
-    again = nil
-    assert_equal([], warned.call { again = files.call(cache: read) })
-    again.each { |bytes| assert_equal(read.except(:record_count), Xlsxrb.load(StringIO.new(bytes))[0].pivot_tables[0].cache) }
+    files.call(cache: read).each { |bytes| assert_equal(read.except(:record_count), Xlsxrb.load(StringIO.new(bytes))[0].pivot_tables[0].cache) }
   end
 
   test "conditional_format takes the standard deviations as standard_deviation" do
@@ -3285,13 +3288,13 @@ class PublicApiTest < Test::Unit::TestCase
       min: 1.0, max: 9.0, major_unit: 2.0, minor_unit: 1.0, log_base: 10.0, crosses: :min, cross_between: :mid_category,
       major_tick_mark: :cross, minor_tick_mark: :in, tick_label_position: :high, label_rotation: 30,
       font: { name: "Arial", size: 9, bold: true, italic: true, color: "0000FF" }, fill: { color: "FFFF00" }, line: { color: "00FFFF", dash: :dot },
-      display_units: { built_in_unit: :thousands, label: { number_format: "0", fill: { color: "FF00FF" }, line: { color: "00FF00", width: 1, dash: :dash }, font: { size: 8 } } }
+      display_units: { built_in_unit: :thousands, label: { fill: { color: "FF00FF" }, line: { color: "00FF00", width: 1, dash: :dash }, font: { size: 8 } } }
     }
     series = [{ values: "S!$A$1:$A$3" }, { values: "S!$B$1:$B$3", secondary_axis: true }]
     chart_xml = lambda do |bytes|
       Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/charts/chart1.xml") }
     end
-    [settings, { title: { text: "Rate", fill: { none: true } }, fill: { none: true }, crosses_at: 2.0, display_units: { label: { fill: { none: true } } } }].each do |axis|
+    [settings, { title: { text: "Rate", fill: { none: true } }, fill: { none: true }, crosses_at: 2.0, display_units: { built_in_unit: :hundreds, label: { fill: { none: true } } } }].each do |axis|
       bytes = Xlsxrb.write(Xlsxrb.build do |w|
         w.sheet("S") do |s|
           3.times { |i| s.row([i, i * 2]) }
@@ -3400,35 +3403,32 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "a chart has only the value axes that its series are drawn on" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
     data = { categories: "S!$A$1:$A$3", values: "S!$A$1:$A$3" }
     second = { **data, secondary_axis: true }
-    axes = { value_axis: { title: "Left" }, secondary_value_axis: { title: "Right" } }
     left = [%w[catAx 1 2], %w[valAx 2 1]]
     right = [%w[catAx 1 3], %w[valAx 3 1]]
+    no_second = "keyword :secondary_value_axis for chart without a series with secondary_axis: true is not written to the file"
+    all_second = "keyword :value_axis for chart whose series all have secondary_axis: true is not written to the file"
     [
-      [:line, [data], left, "Left", /secondary_value_axis for chart without a series with secondary_axis: true/],
-      [:line, [second, second], right, "Right", /value_axis for chart whose series all have secondary_axis: true/],
-      [:scatter, [second], [%w[valAx 1 3], %w[valAx 3 1]], "Right", /value_axis for chart whose series all have secondary_axis: true/],
-      [:combo, [{ **data, type: :pie }, { **second, type: :line }], right, "Right", /value_axis for chart whose series all have secondary_axis: true/]
-    ].each do |type, series, written_axes, title, warning|
+      [:line, [data], left, :value_axis, :secondary_value_axis, no_second],
+      [:line, [second, second], right, :secondary_value_axis, :value_axis, all_second],
+      [:scatter, [second], [%w[valAx 1 3], %w[valAx 3 1]], :secondary_value_axis, :value_axis, all_second],
+      [:combo, [{ **data, type: :pie }, { **second, type: :line }], right, :secondary_value_axis, :value_axis, all_second]
+    ].each do |type, series, written_axes, axis, other_axis, message|
+      assert_rejected(message) { |s, _w| s.chart(type, series: series, axis => { title: "Title" }, other_axis => { title: "Other" }) }
       definition = lambda do |w|
         w.sheet("S") do |s|
           3.times { |i| s.row([i]) }
-          s.chart(type, series: series, **axes)
+          s.chart(type, series: series, axis => { title: "Title" })
         end
       end
-      bytes = nil
-      warnings = capture_warnings { bytes = [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)] }
-      assert_equal(2, warnings.lines.size)
-      warnings.each_line { |line| assert_match(warning, line) }
+      bytes = [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)]
       parts = bytes.map { |data_of_file| chart_part(data_of_file) }
       # A stream has no cells to keep a copy of in the series, which come first.
       assert_equal(*parts.map { |part| part[%r{</c:\w+Chart><c:\w+Ax>.*}] })
       assert_equal(written_axes, parts.first.scan(%r{<c:(\w+Ax)><c:axId val="(\d)"/>.*?<c:crossAx val="(\d)"/>}))
       loaded = Xlsxrb.load(StringIO.new(bytes.first))
-      assert_equal(title, loaded.sheet("S").charts.first.value_axis[:title])
+      assert_equal("Title", loaded.sheet("S").charts.first.value_axis[:title])
       assert_nil(loaded.sheet("S").charts.first.secondary_value_axis)
       again = chart_part(Xlsxrb.write(without_kept_parts(loaded)))
       assert_equal(%w[1 2], again.scan(%r{<c:\w+Ax><c:axId val="(\d)"/>}).flatten)
@@ -3878,6 +3878,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#filter_column configures correctly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
+        s.auto_filter = "A1:A9"
         s.filter_column(0, { type: :filters, values: %w[A B] })
       end
     end
@@ -3902,7 +3903,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#data_validation configures correctly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
-        s.data_validation("A1", type: :whole)
+        s.data_validation("A1", type: :whole, operator: :equal, formula1: 1)
       end
     end
     val = wb.sheet(0).data_validations
@@ -4070,7 +4071,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#sparkline_group configures correctly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
-        s.sparkline_group(sparklines: ["A1"])
+        s.sparkline_group(sparklines: [{ sqref: "A1", formula: "S!B1:C1" }])
       end
     end
     val = wb.sheet(0).sparkline_groups
@@ -4169,6 +4170,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#filter_column captures options" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
+        s.auto_filter = "A1:A9"
         s.filter_column(0, { type: :custom, operator: "equal", value: "A" })
       end
     end
@@ -4191,7 +4193,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#data_validation captures validation" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.data_validation("A1", type: :list)
+        s.data_validation("A1", type: :list, formula1: "$B$1:$B$3")
       end
     end
     vals = wb.sheet(0).data_validations
@@ -4212,7 +4214,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#sparkline_group captures options" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.sparkline_group(sparklines: ["A1"])
+        s.sparkline_group(sparklines: [{ sqref: "A1", formula: "S1!B1:C1" }])
       end
     end
     vals = wb.sheet(0).sparkline_groups
@@ -4381,7 +4383,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "ChartBuilder#category_axis works via method_missing" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.chart(type: :pie) do |c|
+        s.chart(type: :bar) do |c|
           c.category_axis title: "X Axis"
         end
       end
@@ -4393,7 +4395,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "ChartBuilder#value_axis works via method_missing" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.chart(type: :pie) do |c|
+        s.chart(type: :bar) do |c|
           c.value_axis title: "Y Axis"
         end
       end
@@ -4530,7 +4532,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#data_validation captures options" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.data_validation("A1:A10", type: :list)
+        s.data_validation("A1:A10", type: :list, formula1: "$B$1:$B$3")
       end
     end
     val = wb.sheet(0).data_validations.first
@@ -5037,7 +5039,6 @@ class PublicApiTest < Test::Unit::TestCase
         assert s.respond_to?(:row)
 
         s.freeze_pane(row: 1, column: 1)
-        s.split_pane(x_split: 1000, y_split: 1000, top_left_cell: "B2")
         s.selection("A1", sqref: "A1:A2", pane: :top_right)
         s.sheet_view(show_grid_lines: false)
         s.row([1, 2, 3])
@@ -5247,9 +5248,16 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "Xlsxrb.write writes the format a conditional format carries without changing the stylesheet of the workbook" do
     elements = Xlsxrb::Elements
-    bold = elements::ConditionalFormat.new(sqref: "A1:A3", type: :cell_is, operator: :greater_than, formulas: ["1"], priority: 1, font: { bold: true })
-    red = elements::ConditionalFormat.new(sqref: "B1:B3", type: :cell_is, operator: :greater_than, formulas: ["1"], priority: 2, fill: { pattern_type: :solid, background_color: "FFFF0000" })
-    italic = elements::ConditionalFormat.new(sqref: "C1:C3", type: :cell_is, operator: :greater_than, formulas: ["1"], priority: 3, font: { italic: true })
+    # The rules that a sheet being built holds carry their formats.
+    bold = red = italic = nil
+    Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.conditional_format("A1:A3", type: :cell_is, operator: :greater_than, formulas: 1, priority: 1, bold: true)
+        s.conditional_format("B1:B3", type: :cell_is, operator: :greater_than, formulas: 1, priority: 2, fill: { pattern_type: :solid, background_color: "FFFF0000" })
+        s.conditional_format("C1:C3", type: :cell_is, operator: :greater_than, formulas: 1, priority: 3, italic: true)
+        bold, red, italic = s.conditional_formats
+      end
+    end
     again = bold.with(sqref: "D1:D3", priority: 4)
     row = elements::Row.new(index: 0, cells: [elements::Cell.new(row_index: 0, column_index: 0, value: 5)])
     sheet = elements::Worksheet.new(name: "S", rows: [row], conditional_formats: [bold, red, italic, again])
@@ -8867,7 +8875,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.hyperlink("A1:B1", "https://example.com")
         s.hyperlink("A2", location: "S!B1")
         s.comment("A1", "note")
-        s.threaded_comment("A1", "thread", author: "A")
+        s.threaded_comment("B1", "thread", author: "A")
         s.cell_watch("A1")
         s.auto_filter = "A1:B2"
         s.auto_filter = nil

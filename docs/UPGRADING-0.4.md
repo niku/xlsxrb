@@ -464,3 +464,18 @@ These keywords and readers keep their names and take and return another unit in 
 | `reading_order:` over 2, or `justify_last_line: "yes"`, in the alignment of a style | 0, 1, or 2, and `true` or `false` |
 | `s.header_footer(first_header: "a")`, a text of the first page or of even pages without the flag that shows it | `s.header_footer(first_header: "a", different_first: true)`, or `different_odd_even: true` for even pages |
 | A block given to `Xlsxrb.load` or `Elements::Workbook#sheet` | `Xlsxrb.read(source) { \|sheet\| ... }`, or the call without the block |
+| A keyword that is not written, as `table("A1:B9", id: 3)`, `chart(:column, hole_size: 40)`, or `Elements::Chart.new(titel: "x")` ([ADR 0053](adr/0053-a-value-that-is-given-is-written-or-rejected.md)) | Leave it out, or use the one that the message names |
+| An option with a value of another type, as `conditional_format(..., bold: 1)` or `comment("A1", ["text"])` | A value of the type that the message names |
+| Two options that give the same thing, as `data_validation("A1", list: %w[a b], formula1: "S!$A$1:$A$9")` or `conditional_format("A1", rows: 1..2, ...)` | One of them |
+| `list: ["Tokyo, Japan", "Paris"]`, an item with a comma | The items in cells, and `type: :list, formula1: "S!$A$1:$A$9"` |
+| `comment("A1", nil)`, `ignored_error("A1")`, `row_break(-1)`, `group_rows` without rows, or a sparkline without data | No call, or one with what is missing; an empty text is `""` |
+| A second `hyperlink` on a cell, a second `custom_property` of a name, or a second `style` of a name with another format | One link for each cell, and a name of its own for each style and property |
+| A `filter_column` on a sheet without an `auto_filter`, or for a column beside its range | `s.auto_filter = "A1:C9"`, and a column of it, by its letter or counted from 0 |
+| A date or a time as text in a rule, as `formula1: "2026-01-01"` | A `Date` or a `Time` |
+| `values: "My Sheet!A1:A3"` of a chart series, or another text that names no cells | `values: "'My Sheet'!A1:A3"` |
+| A pivot table in a stream without `field_names:` whose header comes after the first 16 rows of the sheet and before the call | `field_names:` with the names of the header |
+| A thread on a cell that has a comment or another thread | A thread on a cell of its own, or an answer with `parent_id:` |
+| A text outside cells with a control character, as a title from a terminal | The text without it, as `text.delete("\u0000-\u0008\u000B\u000C\u000E-\u001F")` |
+| `fill: { background_color: "FF0000" }` of a cell | `fill_color: "FF0000"` |
+| `workbook.with(sheets: [other.sheet(0)])` with styles or dates of another workbook | Build the sheet from the values of its rows |
+| `cell.with(hyperlink: ...)`, `cell.with(comment: ...)`, `cell.with(number_format: ...)` | `sheet.with(hyperlinks: ...)`, `sheet.with(comments: ...)`, and `style_index:` |

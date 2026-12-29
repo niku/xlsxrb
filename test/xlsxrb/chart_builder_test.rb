@@ -130,13 +130,12 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal(:pyramid, opts[:shape])
     assert_equal(:scatter, opts[:type])
 
-    # Direct setters
-    without_warnings { sb.marker = "none" }
-    assert_equal("none", sb.marker)
-    without_warnings { sb.fill = "blue" }
-    assert_equal("blue", sb.fill)
-    without_warnings { sb.line = "dashed" }
-    assert_equal("dashed", sb.line)
+    # A setter takes what the keyword of a series takes.
+    { marker: "none", fill: "blue", line: "dashed" }.each do |name, value|
+      held = sb.options
+      assert_match(/\Akeyword :#{name} for ChartBuilder::SeriesBuilder is not written to the file; use #{name}: /, rejection { sb.public_send(:"#{name}=", value) })
+      assert_equal(held, sb.options)
+    end
     sb.data_labels = "all"
     assert_equal("all", sb.data_labels)
   end

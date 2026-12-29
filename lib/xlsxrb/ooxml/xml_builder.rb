@@ -163,16 +163,25 @@ module Xlsxrb
         raise ArgumentError, "The text #{text[0, 60].inspect} has bytes that are no characters in #{text.encoding}"
       end
 
-      # Escapes XML special characters in a string, and removes characters that XML 1.0
-      # cannot hold, such as U+0001 and U+FFFE: a part that contains one is not well-formed.
-      # Text of another encoding is written as UTF-8.
+      # Raises when +text+ has characters that XML 1.0 cannot hold, such as U+0001 and U+FFFE: a part
+      # that contains one is not well-formed.
+      #
+      # @raise [ArgumentError]
+      # @api private
+      #: (String text) -> void
+      def self.check_characters(text)
+        Utils.reject_characters(text, INVALID_XML_CHARS_RE) if text.match?(INVALID_XML_CHARS_RE)
+      end
+
+      # Escapes XML special characters in a string. Text of another encoding is written as UTF-8.
       #
       # @param value [Object]
       # @return [String]
+      # @raise [ArgumentError] If the text has characters that XML cannot hold.
       #: (untyped value) -> String
       def self.escape(value)
         str = valid_text!(Utils.utf8_text(value.to_s))
-        str = Utils.without_characters(str, INVALID_XML_CHARS_RE) if str.match?(INVALID_XML_CHARS_RE)
+        check_characters(str)
         str.match?(ESCAPE_RE) ? str.gsub(ESCAPE_RE, ESCAPE_MAP) : str
       end
 

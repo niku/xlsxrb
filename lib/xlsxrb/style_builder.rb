@@ -423,6 +423,7 @@ module Xlsxrb
       held.each { |group, value| public_send(:"#{group}=", value) }
       opts = opts.except(*held.keys)
 
+      DslHelpers.check_scripts(opts)
       if opts.key?(:font)
         font(**opts[:font]) if opts[:font]
       else
@@ -438,7 +439,6 @@ module Xlsxrb
         self.condense = opts[:condense] if opts.key?(:condense)
         self.extend = opts[:extend] if opts.key?(:extend)
         self.font_vertical_align = opts[:font_vertical_align] if opts.key?(:font_vertical_align)
-        DslHelpers.warn_two_scripts(opts)
         self.superscript = opts[:superscript] if opts.key?(:superscript)
         self.subscript = opts[:subscript] if opts.key?(:subscript)
       end
@@ -536,6 +536,7 @@ module Xlsxrb
       return Elements::Font.new(**@font_props) if opts.empty?
 
       opts = DslHelpers.validate_allowed_keywords(opts, allowed: NESTED_OPTION_KEYS[:font], context: "StyleBuilder#font")
+      DslHelpers.check_scripts(opts)
       self.bold = opts[:bold] if opts.key?(:bold)
       self.italic = opts[:italic] if opts.key?(:italic)
       self.font_size = opts[:size] if opts.key?(:size)
@@ -548,7 +549,6 @@ module Xlsxrb
       self.condense = opts[:condense] if opts.key?(:condense)
       self.extend = opts[:extend] if opts.key?(:extend)
       self.font_vertical_align = opts[:vertical_align] if opts.key?(:vertical_align)
-      DslHelpers.warn_two_scripts(opts)
       self.superscript = opts[:superscript] if opts.key?(:superscript)
       self.subscript = opts[:subscript] if opts.key?(:subscript)
       # The name takes these away, so they come after it.
@@ -1480,8 +1480,11 @@ module Xlsxrb
     # @api public
     #: (String | Integer number_format_id) -> (String | Integer)
     def number_format=(number_format_id)
-      DslHelpers.warn_unwritten_value("number_format #{number_format_id} is not the number of a built-in format, and Excel shows the General format for it") if number_format_id.is_a?(Integer) && !Ooxml::Utils::BUILTIN_NUM_FMT_CODES.key?(number_format_id) && !number_format_id.between?(27, 81)
-      @number_format_id = DslHelpers.own_value(typed(:number_format, number_format_id))
+      given = DslHelpers.own_value(typed(:number_format, number_format_id))
+      builtin = !given.is_a?(Integer) || given.between?(27, 81) || Ooxml::Utils::BUILTIN_NUM_FMT_CODES.key?(given)
+      raise ArgumentError, "number_format #{given} is not the number of a built-in format, and Excel shows the General format for it" unless builtin
+
+      @number_format_id = given
     end
 
     # Register this style with the given Writer, returning the style_id.
@@ -1530,14 +1533,15 @@ module Xlsxrb
     # Sets the pattern of the fill and the colors that are given, in place of a gradient.
     #: (untyped pattern_type, untyped foreground_color, untyped background_color) -> nil
     def assign_fill_pattern(pattern_type, foreground_color, background_color)
-      @fill_props.delete(:gradient)
-      @fill_props[:pattern_type] = Elements::Enums.normalize_input!(:pattern_type, pattern_type, name: :pattern_type) if pattern_type
-      @fill_props[:foreground_color] = Elements::Color.normalize(foreground_color) if foreground_color
-      @fill_props[:background_color] = Elements::Color.normalize(background_color) if background_color
-      if background_color && @fill_props[:pattern_type].equal?(:solid) && !@fill_props[:foreground_color]
-        DslHelpers.warn_unwritten_value("The background_color: of a solid fill is the color behind the pattern, which Excel does not show; " \
-                                        "give foreground_color: or fill_color: for the color of the cell")
+      fill = @fill_props.except(:gradient)
+      fill[:pattern_type] = Elements::Enums.normalize_input!(:pattern_type, pattern_type, name: :pattern_type) if pattern_type
+      fill[:foreground_color] = Elements::Color.normalize(foreground_color) if foreground_color
+      fill[:background_color] = Elements::Color.normalize(background_color) if background_color
+      if background_color && fill[:pattern_type].equal?(:solid) && !fill[:foreground_color]
+        raise ArgumentError, "The background_color: of a solid fill is the color behind the pattern, which Excel does not show; " \
+                             "give foreground_color: or fill_color: for the color of the cell"
       end
+      @fill_props = fill
       nil
     end
 

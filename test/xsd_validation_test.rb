@@ -179,7 +179,7 @@ class XsdValidationTest < Test::Unit::TestCase
       w.sheet("TableSheet") do |s|
         s.row(%w[ID Name])
         s.row([1, "Alice"])
-        s.row(["Total", nil])
+        s.row(["Total", Xlsxrb.formula("SUBTOTAL(103,B2:B2)")])
         column = {
           name: "ID", unique_name: "id", totals_row_label: "Total", header_row_differential_format_id: 0, data_differential_format_id: 0, totals_row_differential_format_id: 0,
           header_row_cell_style: "Normal", data_cell_style: "Normal", totals_row_cell_style: "Normal"
@@ -209,7 +209,7 @@ class XsdValidationTest < Test::Unit::TestCase
           s.row(%w[Item Qty Price Total])
           s.row(["Widget", 10, 5.0, 50.0])
           s.row(["Gadget", 20, 15.0, 300.0])
-          s.row(["Totals", nil, nil, 350.0])
+          s.row(["Totals", Xlsxrb.formula("SUBTOTAL(109,B2:B3)"), Xlsxrb.formula("SUBTOTAL(101,C2:C3)"), Xlsxrb.formula("SUBTOTAL(109,D2:D3)")])
 
           s.table("A1:D4") do |t|
             t.name = "TableWithFormulas"
@@ -345,7 +345,7 @@ class XsdValidationTest < Test::Unit::TestCase
     tmp = Tempfile.new(["xsd_chart_options", ".xlsx"])
     options = {
       grouping: :stacked, bar_direction: :bar, vary_colors: true, wireframe: true, band_formats: [{ index: 0 }], gap_width: 50, gap_depth: 60, overlap: 10,
-      bar_shape: :cone, bubble_3d: true, bubble_scale: 50, show_negative_bubbles: true, size_represents: :area, of_pie_type: :bar, split_type: :position, split_position: 1,
+      bar_shape: :cone, bubble_3d: true, bubble_scale: 50, show_negative_bubbles: true, size_represents: :area, of_pie_type: :bar, split_type: :custom, split_position: 1,
       custom_split: [1], second_pie_size: 70, first_slice_angle: 30, hole_size: 40, series_lines: true, drop_lines: true, high_low_lines: true, up_down_bars: true,
       marker: true, smooth: true, scatter_style: :line, radar_style: :filled, data_labels: { show_value: true }
     }
@@ -354,11 +354,26 @@ class XsdValidationTest < Test::Unit::TestCase
       error_bars: { bar_type: :both, value_type: :fixed_value, value: 1 }, smooth: true, invert_if_negative: true, shape: :box, explosion: 5, bubble_sizes: "S!$B$2:$B$4"
     }
     types = Xlsxrb::Ooxml::Writer::CHART_TYPE_MAP.keys - %i[combo]
+    # The options that a chart of a type takes; it raises for each of the others.
+    taken = lambda do |type, given, &chart|
+      given.reduce({}) do |held, (key, value)|
+        message = rejection { Xlsxrb.build(strict_excel_mode: false) { |w| w.sheet("S") { |s| s.chart(type, **chart.call({ **held, key => value })) } } }
+        assert_match(/\Akeyword #{key.inspect} for (?:chart|a series)/, message) if message
+        message ? held : { **held, key => value }
+      end
+    end
+    of_type = types.to_h do |type|
+      own = taken.call(type, series) { |held| { series: [{ values: series[:values], **held }] } }
+      [type, { series: [own] * 3, **taken.call(type, options) { |held| { series: [own], **held } } }]
+    end
+    combined = { series: %i[column line].map { |type| { **of_type.fetch(type)[:series][0], type: type } } }
+    of_type[:combo] = { **combined, **taken.call(:combo, options) { |held| { **combined, **held } } }
+    assert_equal([true, false], %i[doughnut bar].map { |type| of_type.fetch(type).key?(:hole_size) })
+    assert_equal([true, false], %i[line bar].map { |type| of_type.fetch(type)[:series][0].key?(:smooth) })
     define = lambda do |w|
       w.sheet("S") do |s|
         [%w[C V], ["A", 1], ["B", 2], ["C", 3]].each { |row| s.row(row) }
-        types.each { |type| s.chart(type, series: [series] * 3, **options) }
-        s.chart(:combo, series: [{ **series, type: :column }, { **series, type: :line }], **options)
+        of_type.each { |type, given| s.chart(type, **given) }
       end
     end
     parts = {
@@ -367,7 +382,7 @@ class XsdValidationTest < Test::Unit::TestCase
       "c:trendline" => %i[bar line area scatter bar3d line3d area3d stock bubble combo column column3d], "c:explosion" => %i[pie doughnut pie3d of_pie], "c:bubbleSize" => %i[bubble]
     }
     [-> { Xlsxrb.write(tmp.path, Xlsxrb.build(strict_excel_mode: false, &define)) }, -> { Xlsxrb.write(tmp.path, strict_excel_mode: false, &define) }].each do |write|
-      assert_match(/keyword :hole_size for chart with series of type :bar is not written.*keyword :smooth for chart series of type :bar is not written/m, capture_warnings(&write))
+      write.call
       validate_xlsx_file(tmp.path)
       charts = Xlsxrb::Ooxml::ZipReader.open(tmp.path) { |zip| [*types, :combo].each_with_index.to_h { |type, index| [type, zip.read_entry("xl/charts/chart#{index + 1}.xml")] } }
       parts.each { |tag, having| assert_equal(having.sort, charts.select { |_type, xml| xml.include?("<#{tag}") }.keys.sort, tag) }

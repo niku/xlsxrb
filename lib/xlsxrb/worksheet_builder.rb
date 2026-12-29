@@ -119,7 +119,7 @@ module Xlsxrb
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       ExcelInput.check_style(style_builder) if @strict_excel_mode
-      DslHelpers.warn_replaced_style(style_name, @style_log.last(style_name), style_builder)
+      DslHelpers.check_replaced_style(style_name, @style_log.last(style_name), style_builder)
       @styles[style_name] = style_builder
       @style_log.record(style_name, style_builder)
       nil
@@ -346,7 +346,7 @@ module Xlsxrb
       check_open!
       style = given_style(:column_style, column_style, "column") unless column_style.nil?
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
-      DslHelpers.warn_unwritten_value("column custom_width: true is not written without width:") if custom_width && width.nil?
+      raise ArgumentError, "column custom_width: true is not written without width:" if custom_width && width.nil?
       raise ArgumentError, "Column width #{width} must be between 0 and 256 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 256)
 
       indexes = DslHelpers.normalize_column_indices(index)
@@ -451,6 +451,7 @@ module Xlsxrb
     #   sheet.row(["Subtotal"], collapsed: true)
     #
     # @example Group rows by 0-based range
+    #   4.times { |index| sheet.row(["Item #{index}"]) }
     #   sheet.group_rows(1..3, outline_level: 1)
     #
     # @param rows [Range, Array, Integer, nil] 0-based row index or range.
@@ -466,7 +467,8 @@ module Xlsxrb
       Elements::AttributeTypes.check!(Elements::Row, { outline_level: outline_level, collapsed: collapsed, hidden: hidden })
       hidden ||= true if true.equal?(collapsed)
       if block_given?
-        DslHelpers.warn_unwritten_value("group_rows with a block groups the rows written in it, and #{rows.inspect} is ignored") unless rows.nil?
+        raise ArgumentError, "group_rows with a block groups the rows written in it, and takes no rows, got #{rows.inspect}" unless rows.nil?
+
         prev_level = @current_row_outline_level
         prev_collapsed = @current_row_collapsed
         prev_hidden = @current_row_hidden
@@ -504,7 +506,7 @@ module Xlsxrb
           end
         end
       else
-        DslHelpers.warn_unwritten_value("group_rows groups no rows; give it a block that writes them, or their 0-based indexes")
+        raise ArgumentError, "group_rows groups no rows; give it a block that writes them, or their 0-based indexes"
       end
       nil
     end
@@ -583,9 +585,9 @@ module Xlsxrb
         options = DslHelpers.held_chart_drawing(builder.options)
       end
       options = DslHelpers.chart_of_sheet(DslHelpers.held_chart_keywords(options), @name)
-      DslHelpers.warn_chart_references(options)
-      DslHelpers.warn_chart_values(options)
-      DslHelpers.warn_unused_chart_keywords(options)
+      DslHelpers.check_chart_references(options)
+      DslHelpers.check_chart_values(options)
+      DslHelpers.check_chart_keywords(options)
       options = DslHelpers.stacked_chart(options)
       ExcelInput.check_chart(options) if @strict_excel_mode
       options = DslHelpers.place_drawing!(:chart, { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options))
@@ -593,8 +595,7 @@ module Xlsxrb
       nil
     end
 
-    # Adds a hyperlink to a cell. A cell has one: a second one replaces it with a deprecation
-    # warning, and raises +ArgumentError+ from version 0.4.0.
+    # Adds a hyperlink to a cell. A cell has one: a second one raises +ArgumentError+.
     #
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
     # @param url [String, URI::Generic, Elements::Hyperlink, nil] Target external URL, or a link made with {Xlsxrb.hyperlink}
@@ -920,7 +921,7 @@ module Xlsxrb
         )
       )
       sparklines = DslHelpers.sparklines_of_sheet(DslHelpers.sparkline_entries(sparklines), @name)
-      DslHelpers.warn_sparklines_without_data(sparklines)
+      DslHelpers.check_sparkline_parts(sparklines)
       ExcelInput.check_sparklines(sparklines) if @strict_excel_mode
       group = { sparklines: sparklines }
       group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type || :line, name: :type)
@@ -977,7 +978,7 @@ module Xlsxrb
 
       pane = DslHelpers.freeze_pane_attributes(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
       ExcelInput.check_freeze_pane(pane) if @strict_excel_mode
-      DslHelpers.warn_two_panes(pane, @split_pane)
+      DslHelpers.check_panes(pane, @split_pane)
       @settings.called(:freeze_pane)
       @freeze_pane = pane
       nil
@@ -991,15 +992,14 @@ module Xlsxrb
     #: (Elements::FreezePane | Hash[Symbol | String, untyped] | nil opts) -> void
     def freeze_pane=(opts)
       check_open!
-      if opts.nil?
-        @freeze_pane = nil
-      else
+      unless opts.nil?
         attributes = opts.is_a?(Hash) && opts.key?(:col) ? { column: opts[:col] }.merge(opts.except(:col)) : opts
         attributes = DslHelpers.setting_attributes(Elements::FreezePane, attributes, "freeze_pane=")
-        @freeze_pane = DslHelpers.freeze_pane_attributes(**attributes.except(:state))
-        ExcelInput.check_freeze_pane(@freeze_pane) if @strict_excel_mode
+        pane = DslHelpers.freeze_pane_attributes(**attributes.except(:state))
+        ExcelInput.check_freeze_pane(pane) if @strict_excel_mode
       end
-      DslHelpers.warn_two_panes(@freeze_pane, @split_pane)
+      DslHelpers.check_panes(pane, @split_pane)
+      @freeze_pane = pane
       @settings.assigned(:freeze_pane, opts)
       nil
     end
@@ -1025,7 +1025,7 @@ module Xlsxrb
       check_open!
 
       pane = DslHelpers.split_pane_attributes(x_split: x_split, y_split: y_split, top_left_cell: top_left_cell, active_pane: active_pane)
-      DslHelpers.warn_two_panes(@freeze_pane, pane)
+      DslHelpers.check_panes(@freeze_pane, pane)
       @settings.called(:split_pane)
       @split_pane = pane
       nil
@@ -1039,12 +1039,9 @@ module Xlsxrb
     #: (Elements::SplitPane | Hash[Symbol | String, untyped] | nil opts) -> void
     def split_pane=(opts)
       check_open!
-      @split_pane = if opts.nil?
-                      nil
-                    else
-                      DslHelpers.split_pane_attributes(**DslHelpers.setting_attributes(Elements::SplitPane, opts, "split_pane="))
-                    end
-      DslHelpers.warn_two_panes(@freeze_pane, @split_pane)
+      pane = DslHelpers.split_pane_attributes(**DslHelpers.setting_attributes(Elements::SplitPane, opts, "split_pane=")) unless opts.nil?
+      DslHelpers.check_panes(@freeze_pane, pane)
+      @split_pane = pane
       @settings.assigned(:split_pane, opts)
       nil
     end
@@ -1204,7 +1201,7 @@ module Xlsxrb
     #: (bool? enabled) -> bool?
     def fit_to_page=(enabled)
       check_open!
-      DslHelpers.warn_flag("fit_to_page=", enabled) unless enabled.nil?
+      DslHelpers.check_flag("fit_to_page=", enabled) unless enabled.nil?
       val = enabled ? true : false
       @sheet_properties[:fit_to_page] = val
       val
@@ -1463,7 +1460,7 @@ module Xlsxrb
       }
       img = DslHelpers.place_drawing!(:image, img.merge(opts))
       # The image is the first argument, whose bytes and format are checked above.
-      DslHelpers.warn_second_argument(:file_data, bytes, opts[:file_data], "image")
+      DslHelpers.check_second_argument(:file_data, bytes, opts[:file_data], "image")
       img[:file_data] = bytes
       @images << img
       nil
@@ -1735,7 +1732,7 @@ module Xlsxrb
     #: (Integer row_index) -> void
     def row_break(row_index)
       check_open!
-      DslHelpers.warn_break_outside(:row_break, row_index, MAX_ROW)
+      DslHelpers.check_break(:row_break, row_index, MAX_ROW)
       @row_breaks << { id: row_index, max: 16_383, manual: true }
       ExcelInput.check_breaks("row", @row_breaks.size) if @strict_excel_mode
       nil
@@ -1750,7 +1747,7 @@ module Xlsxrb
     def column_break(col)
       check_open!
       col_index = Elements::Cell._column_index(col)
-      DslHelpers.warn_break_outside(:column_break, col_index, MAX_COLUMN)
+      DslHelpers.check_break(:column_break, col_index, MAX_COLUMN)
       @col_breaks << { id: col_index, max: 1_048_575, manual: true }
       ExcelInput.check_breaks("column", @col_breaks.size) if @strict_excel_mode
       nil
@@ -1802,8 +1799,9 @@ module Xlsxrb
     def ignored_error(sqref, **opts)
       check_open!
       sqref = DslHelpers.sqref!(sqref, context: "ignored_error")
-      @ignored_errors << DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref)))
-      DslHelpers.warn_no_ignored_error(sqref, opts)
+      entry = DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref)))
+      DslHelpers.check_ignored_error(sqref, opts)
+      @ignored_errors << entry
       nil
     end
 
@@ -2072,8 +2070,8 @@ module Xlsxrb
     #: () -> void
     def close
       unless @closed
-        DslHelpers.warn_filter_columns(@filter_columns, @auto_filter)
-        DslHelpers.warn_unwritten_groups(@pending_row_attributes.keys)
+        DslHelpers.check_filter_columns(@filter_columns, @auto_filter)
+        DslHelpers.check_grouped_rows(@pending_row_attributes.keys)
         check_table_cells if @strict_excel_mode
         @pivot_tables&.each { |pivot| ExcelInput.check_pivot_names(pivot, pivot_field_names(pivot)) } if @strict_excel_mode
       end

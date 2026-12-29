@@ -29,7 +29,7 @@ module Xlsxrb
     # @param default_font [String, Hash, Elements::Font, nil] Optional default font name, options Hash, or {Elements::Font}.
     #: (?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?) -> void
     def initialize(strict_excel_mode: true, default_font: nil)
-      DslHelpers.warn_flag("strict_excel_mode", strict_excel_mode)
+      DslHelpers.check_flag("strict_excel_mode", strict_excel_mode)
       @strict_excel_mode = strict_excel_mode
       @default_font = DslHelpers.given_default_font(default_font)
       ExcelInput.check_default_font(@default_font) if strict_excel_mode
@@ -112,7 +112,7 @@ module Xlsxrb
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       ExcelInput.check_style(style_builder) if @strict_excel_mode
-      DslHelpers.warn_replaced_style(style_name, @style_log.last(style_name), style_builder)
+      DslHelpers.check_replaced_style(style_name, @style_log.last(style_name), style_builder)
       @styles[style_name] = style_builder
       @style_log.record(style_name, style_builder)
       nil
@@ -145,7 +145,8 @@ module Xlsxrb
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       ExcelInput.check_style(style_builder) if @strict_excel_mode
-      DslHelpers.warn_replaced_style(style_name, @style_log.last(style_name), style_builder)
+      DslHelpers.check_replaced_style(style_name, @style_log.last(style_name), style_builder)
+      DslHelpers.check_cell_style_name(@named_cell_styles.map { |style| style[:name] }, style_name)
       @named_cell_styles << {
         name: style_name,
         builder: style_builder,
@@ -215,7 +216,7 @@ module Xlsxrb
     #: (bool? visible) -> bool?
     def show_sheet_tabs=(visible)
       check_open!
-      DslHelpers.warn_attribute_value(Elements::WorkbookView, :show_sheet_tabs, visible)
+      DslHelpers.check_attribute_value(Elements::WorkbookView, :show_sheet_tabs, visible)
       @workbook_view[:show_sheet_tabs] = visible
       visible
     end
@@ -247,7 +248,7 @@ module Xlsxrb
     def tab_ratio=(ratio)
       check_open!
       ExcelInput.check_tab_ratio(ratio) if @strict_excel_mode
-      DslHelpers.warn_attribute_value(Elements::WorkbookView, :tab_ratio, ratio) unless ratio.is_a?(Integer) && ratio.positive?
+      DslHelpers.check_attribute_value(Elements::WorkbookView, :tab_ratio, ratio) unless ratio.is_a?(Integer) && ratio.positive?
       @workbook_view[:tab_ratio] = ratio
       ratio
     end
@@ -671,11 +672,11 @@ module Xlsxrb
         DslHelpers.check_custom_property_name!(name, @custom_property_names)
         ExcelInput.check_custom_property(name)
       end
-      DslHelpers.warn_custom_property_value(value, type)
+      DslHelpers.check_custom_property_value(value, type)
 
       prop = Elements::CustomProperty.new(name: name, value: value, type: type, link_target: link_target)
-      @custom_property_names[name.downcase] = name
       DslHelpers.add_custom_property(@custom_properties, prop)
+      @custom_property_names[name.downcase] = name
     end
 
     # Returns custom document properties.

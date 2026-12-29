@@ -242,6 +242,7 @@ module Xlsxrb
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Image]
       # @api public
+      # @rbs %a{rbs:test:skip}
       #: (**untyped changes) -> self
       def with(**changes)
         return self if changes.empty?
@@ -253,7 +254,8 @@ module Xlsxrb
         # The link of a picture is to the file of its old data.
         cleared[:unmapped_data] = unmapped_data.except(:link) if changes.key?(:data) && changes[:data] != data
         written = self.class.content_type_of(changes.fetch(:filename, filename))
-        DslHelpers.warn_unwritten_value("The content_type given to Elements::Image#with is not written; the extension of filename: gives it, and #{written.inspect} is written") if ![nil, content_type, written].include?(changes[:content_type]) && !Deprecation.called_from_library?
+        raise ArgumentError, "The content_type given to Elements::Image#with is not written; the extension of filename: gives it, #{written.inspect}" if ![nil, content_type, written].include?(changes[:content_type]) && !Deprecation.called_from_library?
+
         super(**cleared, **DslHelpers.resized_drawing(changes, to_h), **changes).holding(kept)
       end
 

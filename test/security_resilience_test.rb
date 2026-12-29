@@ -290,21 +290,22 @@ class SecurityResilienceTest < Test::Unit::TestCase
   end
 
   def test_threaded_comment_attributes_are_escaped
-    files = write_both_modes do |sheet|
-      sheet.row([1])
-      sheet.threaded_comment("A1", "hi", id: ATTRIBUTE_BREAKOUT, parent_id: ATTRIBUTE_BREAKOUT, created: ATTRIBUTE_BREAKOUT)
-    end
-    files.each do |bytes|
-      doc = REXML::Document.new(read_part(bytes, "xl/threadedComments/threadedComment1.xml"))
-      comment = REXML::XPath.first(doc, "//*[local-name()='threadedComment']")
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-      # A value that is no time is not written.
-      assert_match(/\A[\d:TZ-]+\z/, comment.attributes["dT"])
-      assert_include comment.attributes["id"].downcase, "<injected/>"
-      assert_include comment.attributes["parentId"].downcase, "<injected/>"
-      assert_nil comment.attributes["injected"]
-      assert_empty REXML::XPath.match(doc, "//*[local-name()='injected']")
-    end
+    assert_rejected("threaded_comment parent_id: takes the GUID of the comment that it answers, got #{ATTRIBUTE_BREAKOUT.inspect}") { |s| s.threaded_comment("A1", "hi", parent_id: ATTRIBUTE_BREAKOUT) }
+    assert_rejected("threaded_comment created: takes a Time, a Date, or a String in ISO 8601, got #{ATTRIBUTE_BREAKOUT.inspect}") { |s| s.threaded_comment("A1", "hi", created: ATTRIBUTE_BREAKOUT) }
+
+    # A workbook assembled from Elements objects can still carry any value to the writer.
+    workbook = Xlsxrb.build { |b| b.sheet("S") { |s| s.row([1]) } }
+    thread = Xlsxrb::Elements::ThreadedComment.new(ref: "A1", text: "hi", id: ATTRIBUTE_BREAKOUT, parent_id: ATTRIBUTE_BREAKOUT)
+    bytes = Xlsxrb.write(workbook.with(sheets: [workbook.sheets.first.with(threaded_comments: [thread])]))
+    doc = REXML::Document.new(read_part(bytes, "xl/threadedComments/threadedComment1.xml"))
+    comment = REXML::XPath.first(doc, "//*[local-name()='threadedComment']")
+
+    assert_include comment.attributes["id"].downcase, "<injected/>"
+    assert_include comment.attributes["parentId"].downcase, "<injected/>"
+    assert_nil comment.attributes["injected"]
+    assert_empty REXML::XPath.match(doc, "//*[local-name()='injected']")
   end
 
   def test_option_values_cannot_add_attributes_or_elements
@@ -328,7 +329,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
           s.row(["East", 1])
           s.row([Xlsxrb.rich_text(Xlsxrb::Elements::RichTextRun.new(text: "a", font: font), { text: "b", font: { color: { theme: 1 } } }, { text: "c", font: { color: { indexed: 2 } } })])
           s.chart(type: :pie, from_column: 3, from_row: 0, to_column: 8, to_row: 12,
-                  series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2", data_points: [{ index: attack, fill: { color: "4F81BD" } }] }])
+                  series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2", data_points: [{ index: 0, fill: { color: "4F81BD" } }] }])
           s.pivot_table("A1:B2", field_names: %w[Region Sales], row_fields: ["Region"],
                                  data_fields: [{ field: "Sales", name: attack, subtotal: :sum }], destination: "D1", name: "P")
         end

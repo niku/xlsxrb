@@ -232,7 +232,7 @@ class DoctestTest < Test::Unit::TestCase
       install_output_silencers(sandbox)
 
       Xlsxrb.write(StringIO.new) do |sw|
-        sw.style(:header, bold: true)
+        sw.style(:header, bold: true) unless code.include?("style(:header")
         sw.style(:bold, bold: true)
         sw.style(:highlight, fill_color: "FFFFFF00")
         sw.sheet("Sheet1") do |proxy|
@@ -263,7 +263,7 @@ class DoctestTest < Test::Unit::TestCase
     install_output_silencers(sandbox)
 
     Xlsxrb.build do |wb_builder|
-      wb_builder.style(:header, bold: true)
+      wb_builder.style(:header, bold: true) unless code.include?("style(:header")
       wb_builder.style(:bold, bold: true)
       wb_builder.style(:highlight, fill_color: "FFFFFF00")
       wb_builder.sheet("Sheet1") do |ws_builder|

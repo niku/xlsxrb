@@ -336,9 +336,9 @@ module Xlsxrb
       #
       # The style indexes of cells, rows, and columns are those of {#styles}, and the serial numbers of
       # dates count from the first day of the date system of the workbook. A sheet of a workbook
-      # with other styles or the other date system is not converted: it warns, and will raise
-      # ArgumentError in version 0.4.0. Give the sheet the style indexes of this workbook and then its
-      # styles with {Elements::Worksheet#with}, or build it from the values of its rows.
+      # with other styles or the other date system is not converted: it raises ArgumentError.
+      # Give the sheet the style indexes of this workbook and then its styles with
+      # {Elements::Worksheet#with}, or build it from the values of its rows.
       #
       # With new +styles:+, the cells keep the {Elements::Cell#number_format} they were read with, until the
       # workbook is written and loaded again.
@@ -458,15 +458,15 @@ module Xlsxrb
       # : (untyped name, Hash[untyped, untyped] entry) -> Elements::CustomProperty
       def custom_property: (untyped name, Hash[untyped, untyped] entry) -> Elements::CustomProperty
 
-      # Warns about each of +new_sheets+ whose cells look different in this workbook, as they come from
+      # Rejects +new_sheets+ whose cells look different in this workbook, as they come from
       # one with other styles or the other date system.
       # : (Array[Elements::Worksheet] new_sheets) -> void
-      def warn_foreign_sheets: (Array[Elements::Worksheet] new_sheets) -> void
+      def check_foreign_sheets: (Array[Elements::Worksheet] new_sheets) -> void
 
-      # Warns about the sheets of +workbook+, which has the other date system than this one, whose dates
+      # Rejects the sheets of +workbook+, which has the other date system than this one, whose dates
       # count from the first day of this one.
       # : (Elements::Workbook workbook) -> void
-      def warn_moved_dates: (Elements::Workbook workbook) -> void
+      def check_moved_dates: (Elements::Workbook workbook) -> void
 
       # Returns whether a sheet uses styles that are neither those of the workbook nor of a sheet in it.
       # : (Elements::Worksheet sheet) -> bool

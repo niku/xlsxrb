@@ -74,8 +74,8 @@ module Xlsxrb
     def initialize(target, strict_excel_mode: true, default_font: nil, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL)
       target = target.to_s if defined?(Pathname) && target.is_a?(Pathname)
       @target = target
-      DslHelpers.warn_flag("strict_excel_mode", strict_excel_mode)
-      DslHelpers.warn_flag("shared_strings", shared_strings)
+      DslHelpers.check_flag("strict_excel_mode", strict_excel_mode)
+      DslHelpers.check_flag("shared_strings", shared_strings)
       @strict_excel_mode = strict_excel_mode
       @format_indexes = [] #: Array[[String, untyped]]
       # The largest style index that is given, which the workbook must have.
@@ -236,7 +236,7 @@ module Xlsxrb
     #: (bool? visible) -> bool?
     def show_sheet_tabs=(visible)
       check_open!
-      DslHelpers.warn_attribute_value(Elements::WorkbookView, :show_sheet_tabs, visible)
+      DslHelpers.check_attribute_value(Elements::WorkbookView, :show_sheet_tabs, visible)
       @workbook_view[:show_sheet_tabs] = visible
       visible
     end
@@ -268,7 +268,7 @@ module Xlsxrb
     def tab_ratio=(ratio)
       check_open!
       ExcelInput.check_tab_ratio(ratio) if @strict_excel_mode
-      DslHelpers.warn_attribute_value(Elements::WorkbookView, :tab_ratio, ratio) unless ratio.is_a?(Integer) && ratio.positive?
+      DslHelpers.check_attribute_value(Elements::WorkbookView, :tab_ratio, ratio) unless ratio.is_a?(Integer) && ratio.positive?
       @workbook_view[:tab_ratio] = ratio
       ratio
     end
@@ -405,7 +405,7 @@ module Xlsxrb
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       ExcelInput.check_style(style_builder) if @strict_excel_mode
-      DslHelpers.warn_replaced_style(style_name, @styles[style_name], style_builder)
+      DslHelpers.check_replaced_style(style_name, @styles[style_name], style_builder)
       @styles[style_name] = style_builder
 
       # Register immediately with low-level style writer
@@ -443,7 +443,8 @@ module Xlsxrb
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       ExcelInput.check_style(style_builder) if @strict_excel_mode
-      DslHelpers.warn_replaced_style(style_name, @styles[style_name], style_builder)
+      DslHelpers.check_replaced_style(style_name, @styles[style_name], style_builder)
+      DslHelpers.check_cell_style_name(@named_xf_ids.keys, style_name)
       cell_style_format_id, style_id = StyleBuilder.register_named_cell_style(
         style_builder, @style_writer,
         name: style_name,
@@ -802,6 +803,7 @@ module Xlsxrb
       # Sets filter criteria for a column in the auto-filter.
       #
       # @example Simple values filter
+      #   s.auto_filter = "A1:D10"
       #   s.filter_column(0, ["Active", "Pending"])
       #
       # @param col_id [Integer, String, Symbol] 0-based index of the column in the range of the auto-filter, or the letter
@@ -2335,11 +2337,11 @@ module Xlsxrb
         DslHelpers.check_custom_property_name!(name, @custom_property_names)
         ExcelInput.check_custom_property(name)
       end
-      DslHelpers.warn_custom_property_value(value, type)
+      DslHelpers.check_custom_property_value(value, type)
 
       prop = Elements::CustomProperty.new(name: name, value: value, type: type, link_target: link_target)
-      @custom_property_names[name.downcase] = name
       DslHelpers.add_custom_property(@custom_properties, prop)
+      @custom_property_names[name.downcase] = name
     end
 
     # Returns custom document properties.
@@ -2562,11 +2564,13 @@ module Xlsxrb
       style = column_style
       DslHelpers.check_style_value(:column_style, style, "column") unless style.nil?
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
-      DslHelpers.warn_unwritten_value("column custom_width: true is not written without width:") if custom_width && width.nil?
+      raise ArgumentError, "column custom_width: true is not written without width:" if custom_width && width.nil?
       raise ArgumentError, "Column width #{width} must be between 0 and 256 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 256)
 
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("column")
+      indexes = DslHelpers.normalize_column_indices(index)
+      ExcelInput.check_columns(indexes) if @strict_excel_mode
 
       DslHelpers.check_style_name!(style, @style_name_to_id)
       @last_style_index = style if style.is_a?(Integer) && style > @last_style_index
@@ -2584,8 +2588,6 @@ module Xlsxrb
                    elsif style.is_a?(String) || style.is_a?(Symbol)
                      style.to_s
                    end
-      indexes = DslHelpers.normalize_column_indices(index)
-      ExcelInput.check_columns(indexes) if @strict_excel_mode
       indexes.each do |idx|
         if style_name
           @current_column_style_names[idx] = style_name
@@ -2657,7 +2659,7 @@ module Xlsxrb
         raise ArgumentError, "group_rows needs a block on a stream writer: rows are grouped as they are written. " \
                              "Write the rows of the group inside the block."
       end
-      DslHelpers.warn_unwritten_value("group_rows with a block groups the rows written in it, and #{rows.inspect} is ignored") unless rows.nil?
+      raise ArgumentError, "group_rows with a block groups the rows written in it, and takes no rows, got #{rows.inspect}" unless rows.nil?
 
       prev_level = @current_row_outline_level
       prev_collapsed = @current_row_collapsed
@@ -2715,9 +2717,9 @@ module Xlsxrb
         options = DslHelpers.held_chart_drawing(builder.options)
       end
       options = DslHelpers.chart_of_sheet(DslHelpers.held_chart_keywords(options), @current_sheet)
-      DslHelpers.warn_chart_references(options)
-      DslHelpers.warn_chart_values(options)
-      DslHelpers.warn_unused_chart_keywords(options)
+      DslHelpers.check_chart_references(options)
+      DslHelpers.check_chart_values(options)
+      DslHelpers.check_chart_keywords(options)
       options = DslHelpers.stacked_chart(options)
       ExcelInput.check_chart(options) if @strict_excel_mode
 
@@ -2753,7 +2755,7 @@ module Xlsxrb
 
     def _sheet_filter_column(col_id, filter)
       sheet if @current_sheet.nil?
-      criteria = DslHelpers.filter_criteria(filter, streamed: true)
+      criteria = DslHelpers.filter_criteria(filter)
       ExcelInput.check_filter_column(DslHelpers.filter_column_key(col_id), criteria) if @strict_excel_mode
       DslHelpers.hold_filter_column(@current_filter_columns, col_id, criteria)
       nil
@@ -2797,7 +2799,8 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       normalized_list = DslHelpers.normalize_conditional_format(sqref, **opts, &)
       problem = DslHelpers.rule_format_problem(normalized_list[0])
-      DslHelpers.warn_unwritten_value("conditional_format: #{problem}") if problem
+      raise ArgumentError, problem if problem
+
       ExcelInput.check_conditional_format(normalized_list) if @strict_excel_mode
       @current_conditional_formats.concat(normalized_list)
       nil
@@ -2894,7 +2897,7 @@ module Xlsxrb
         )
       )
       sparklines = DslHelpers.sparklines_of_sheet(DslHelpers.sparkline_entries(sparklines), @current_sheet)
-      DslHelpers.warn_sparklines_without_data(sparklines)
+      DslHelpers.check_sparkline_parts(sparklines)
       ExcelInput.check_sparklines(sparklines) if @strict_excel_mode
       group = { sparklines: sparklines }
       group[:type] = Elements::Enums.normalize_input!(:sparkline_type, type || :line, name: :type)
@@ -2929,7 +2932,7 @@ module Xlsxrb
 
       pane = DslHelpers.freeze_pane_attributes(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
       ExcelInput.check_freeze_pane(pane) if @strict_excel_mode
-      DslHelpers.warn_two_panes(pane, @current_split_pane)
+      DslHelpers.check_panes(pane, @current_split_pane)
       @current_settings.called(:freeze_pane)
       @current_freeze_pane = pane
       nil
@@ -2938,15 +2941,14 @@ module Xlsxrb
     def _sheet_freeze_pane=(opts)
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("freeze_pane=")
-      if opts.nil?
-        @current_freeze_pane = nil
-      else
+      unless opts.nil?
         attributes = opts.is_a?(Hash) && opts.key?(:col) ? { column: opts[:col] }.merge(opts.except(:col)) : opts
         attributes = DslHelpers.setting_attributes(Elements::FreezePane, attributes, "freeze_pane=")
-        @current_freeze_pane = DslHelpers.freeze_pane_attributes(**attributes.except(:state))
-        ExcelInput.check_freeze_pane(@current_freeze_pane) if @strict_excel_mode
+        pane = DslHelpers.freeze_pane_attributes(**attributes.except(:state))
+        ExcelInput.check_freeze_pane(pane) if @strict_excel_mode
       end
-      DslHelpers.warn_two_panes(@current_freeze_pane, @current_split_pane)
+      DslHelpers.check_panes(pane, @current_split_pane)
+      @current_freeze_pane = pane
       @current_settings.assigned(:freeze_pane, opts)
       nil
     end
@@ -2959,7 +2961,7 @@ module Xlsxrb
       end
 
       pane = DslHelpers.split_pane_attributes(x_split: x_split, y_split: y_split, top_left_cell: top_left_cell, active_pane: active_pane)
-      DslHelpers.warn_two_panes(@current_freeze_pane, pane)
+      DslHelpers.check_panes(@current_freeze_pane, pane)
       @current_settings.called(:split_pane)
       @current_split_pane = pane
       nil
@@ -2968,12 +2970,9 @@ module Xlsxrb
     def _sheet_split_pane=(opts)
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("split_pane=")
-      @current_split_pane = if opts.nil?
-                              nil
-                            else
-                              DslHelpers.split_pane_attributes(**DslHelpers.setting_attributes(Elements::SplitPane, opts, "split_pane="))
-                            end
-      DslHelpers.warn_two_panes(@current_freeze_pane, @current_split_pane)
+      pane = DslHelpers.split_pane_attributes(**DslHelpers.setting_attributes(Elements::SplitPane, opts, "split_pane=")) unless opts.nil?
+      DslHelpers.check_panes(@current_freeze_pane, pane)
+      @current_split_pane = pane
       @current_settings.assigned(:split_pane, opts)
       nil
     end
@@ -3044,12 +3043,14 @@ module Xlsxrb
 
     def _sheet_page_setup=(opts)
       sheet if @current_sheet.nil?
-      @current_page_setup = DslHelpers.page_setup_attributes(opts)
-      ExcelInput.check_page_setup(@current_page_setup) if @strict_excel_mode
-      if (@current_page_setup[:fit_to_width] || @current_page_setup[:fit_to_height]) && !@current_sheet_properties.key?(:fit_to_page)
-        DslHelpers.warn_unwritten_value("fit_to_width: and fit_to_height: of page_setup= after the first row of a sheet have no effect; give them before it") if @current_row_index.positive?
+      validated = DslHelpers.page_setup_attributes(opts)
+      ExcelInput.check_page_setup(validated) if @strict_excel_mode
+      if (validated[:fit_to_width] || validated[:fit_to_height]) && !@current_sheet_properties.key?(:fit_to_page)
+        raise ArgumentError, "fit_to_width: and fit_to_height: of page_setup= after the first row of a sheet have no effect; give them before it" if @current_row_index.positive?
+
         @current_sheet_properties[:fit_to_page] = true
       end
+      @current_page_setup = validated
       @current_settings.assigned(:page_setup, opts)
       nil
     end
@@ -3136,7 +3137,7 @@ module Xlsxrb
       img = DslHelpers.place_drawing!(:image, img.merge(opts))
       # The image is the first argument, whose bytes and format are checked above.
       img[:file_data] = bytes
-      DslHelpers.warn_second_argument(:file_data, bytes, opts[:file_data], "image")
+      DslHelpers.check_second_argument(:file_data, bytes, opts[:file_data], "image")
       @current_images << img
       nil
     end
@@ -3288,7 +3289,7 @@ module Xlsxrb
 
     def _sheet_row_break(row_index)
       sheet if @current_sheet.nil?
-      DslHelpers.warn_break_outside(:row_break, row_index, MAX_ROW)
+      DslHelpers.check_break(:row_break, row_index, MAX_ROW)
       @current_row_breaks << { id: row_index, max: 16_383, manual: true }
       ExcelInput.check_breaks("row", @current_row_breaks.size) if @strict_excel_mode
       nil
@@ -3297,7 +3298,7 @@ module Xlsxrb
     def _sheet_column_break(col)
       col_index = Elements::Cell._column_index(col)
       sheet if @current_sheet.nil?
-      DslHelpers.warn_break_outside(:column_break, col_index, MAX_COLUMN)
+      DslHelpers.check_break(:column_break, col_index, MAX_COLUMN)
       @current_col_breaks << { id: col_index, max: 1_048_575, manual: true }
       ExcelInput.check_breaks("column", @current_col_breaks.size) if @strict_excel_mode
       nil
@@ -3327,8 +3328,9 @@ module Xlsxrb
     def _sheet_ignored_error(sqref, **opts)
       sheet if @current_sheet.nil?
       sqref = DslHelpers.sqref!(sqref, context: "ignored_error")
-      @current_ignored_errors << DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref)))
-      DslHelpers.warn_no_ignored_error(sqref, opts)
+      entry = DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref)))
+      DslHelpers.check_ignored_error(sqref, opts)
+      @current_ignored_errors << entry
       nil
     end
 
@@ -3384,7 +3386,7 @@ module Xlsxrb
     def _sheet_fit_to_page=(enabled)
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("fit_to_page=")
-      DslHelpers.warn_flag("fit_to_page=", enabled) unless enabled.nil?
+      DslHelpers.check_flag("fit_to_page=", enabled) unless enabled.nil?
       val = enabled ? true : false
       @current_sheet_properties[:fit_to_page] = val
       val
@@ -3684,7 +3686,7 @@ module Xlsxrb
     def flush_current_sheet
       return unless @current_sheet
 
-      DslHelpers.warn_filter_columns(@current_filter_columns, @current_auto_filter)
+      DslHelpers.check_filter_columns(@current_filter_columns, @current_auto_filter)
       filter_columns = DslHelpers.placed_filter_columns(@current_filter_columns, @current_auto_filter)
       if @strict_excel_mode
         check_table_cells

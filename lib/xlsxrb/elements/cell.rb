@@ -294,8 +294,8 @@ module Xlsxrb
       # {#formatted_value} convert the value; give +number_format:+ beside it to change both. What is written
       # is the format of the style.
       # The hyperlink, the comment, and the threaded comments of a cell are held by its worksheet, which is
-      # what is written: give new ones to {Elements::Worksheet#with}. One given here warns, and will raise
-      # ArgumentError in version 0.4.0.
+      # what is written: give new ones to {Elements::Worksheet#with}. One given here raises
+      # ArgumentError.
       #
       # @example Replace a formula by a value
       #   cell.with(value: 10, formula: nil)
@@ -303,13 +303,14 @@ module Xlsxrb
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Elements::Cell]
       # @raise [ArgumentError] If a key is not an attribute of the cell.
+      # @rbs %a{rbs:test:skip}
       def with(**changes)
         raise ArgumentError, "unknown keyword: :format_code for Xlsxrb::Elements::Cell#with; use :number_format" if changes.key?(:format_code)
         raise ArgumentError, "unknown keyword: :style for #{self.class}; #{REMOVED_KEYWORDS[:style]}" if changes.key?(:style)
 
         changes.each_key { |key| raise ArgumentError, "unknown keyword: #{key.inspect}" unless WITH_KEYWORDS.include?(key) }
 
-        warn_sheet_attributes(changes) unless Deprecation.called_from_library?
+        check_sheet_attributes(changes) unless Deprecation.called_from_library?
 
         revalidate = changes.key?(:row_index) || changes.key?(:column_index) || changes.key?(:value)
         if changes.key?(:value)
@@ -342,19 +343,19 @@ module Xlsxrb
       SHEET_ATTRIBUTES = { hyperlink: :hyperlinks, comment: :comments, threaded_comments: :threaded_comments }.freeze
       private_constant :SHEET_ATTRIBUTES
 
-      # Warns for each new value of an attribute that the worksheet holds.
+      # Rejects a new value of an attribute that the worksheet holds.
       #: (Hash[Symbol, untyped] changes) -> void
-      def warn_sheet_attributes(changes)
+      def check_sheet_attributes(changes)
         SHEET_ATTRIBUTES.each do |name, held|
           next if !changes.key?(name) || changes[name] == public_send(name)
 
-          DslHelpers.warn_unwritten_value("The #{name} given to Elements::Cell#with is not written; give it to the worksheet with Elements::Worksheet#with(#{held}:)")
+          raise ArgumentError, "The #{name} given to Elements::Cell#with is not written; give it to the worksheet with Elements::Worksheet#with(#{held}:)"
         end
         return if !changes.key?(:number_format) || changes.key?(:style_index) || changes[:number_format] == number_format
 
-        DslHelpers.warn_unwritten_value("The number_format given to Elements::Cell#with is not written; give style_index: the index of a style of the workbook that has the number format")
+        raise ArgumentError, "The number_format given to Elements::Cell#with is not written; give style_index: the index of a style of the workbook that has the number format"
       end
-      private :warn_sheet_attributes
+      private :check_sheet_attributes
 
       # Returns whether the cell is valid according to OOXML specifications.
       #

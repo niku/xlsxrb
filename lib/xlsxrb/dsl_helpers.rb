@@ -285,7 +285,7 @@ module Xlsxrb
       DRAWING_NUMBERS.each { |name, spec| drawing_number(options[name], spec, [name], kind.to_s) unless options[name].nil? }
       place = placed_drawing(kind, options)
       if one_cell_drawing?(place)
-        warn_unplaced_end(kind, options)
+        check_placed_end(kind, options)
         place = place.except(:to_column_offset, :to_row_offset, :edit_as)
       end
       validate_drawing_anchor!(to_column: nil, to_row: nil, **place.slice(*DRAWING_PLACE_KEYS), context: kind.to_s)
@@ -303,16 +303,16 @@ module Xlsxrb
       raise ArgumentError, "Invalid #{kind} #{name}: #{value.inspect} (expected non-negative Integer)"
     end
 
-    # Warns about the options of the end of a drawing that has a size in place of an end.
+    # Rejects the options of the end of a drawing that has a size in place of an end.
     #
+    # @raise [ArgumentError] If one of them is given.
     # @api private
     #: (Symbol kind, Hash[Symbol, untyped] options) -> void
-    def self.warn_unplaced_end(kind, options)
+    def self.check_placed_end(kind, options)
       unwritten = %i[to_column_offset to_row_offset].reject { |name| [nil, 0].include?(options[name]) }
       unwritten << :edit_as unless [nil, :one_cell].include?(options[:edit_as])
-      unwritten.each do |name|
-        warn_unwritten_value("#{name}: #{options[name].inspect} of #{kind} is not written for a drawing with width_emu: and height_emu: and without to_column: and to_row:")
-      end
+      name = unwritten.first or return
+      raise ArgumentError, "#{name}: #{options[name].inspect} of #{kind} is not written for a drawing with width_emu: and height_emu: and without to_column: and to_row:"
     end
 
     # Returns the +error+ that a value of a row raised, with the cell in its message unless it is there.
@@ -369,8 +369,7 @@ module Xlsxrb
 
       if held.slice(:width_emu, :height_emu).compact.merge(size).size < 2
         other = size.key?(:width_emu) ? "height_emu" : "width_emu"
-        warn_unwritten_value("#{size.keys[0]}: #{size.values[0].inspect} is not written for a drawing that ends at a cell; give #{other}: too")
-        return {}
+        raise ArgumentError, "#{size.keys[0]}: #{size.values[0].inspect} is not written for a drawing that ends at a cell; give #{other}: too"
       end
 
       (%i[to_column to_row to_column_offset to_row_offset] | (held.key?(:edit_as) ? %i[edit_as] : [])).to_h { |name| [name, nil] }
@@ -492,16 +491,14 @@ module Xlsxrb
       if conditions
         options[:conditions] = conditions.map do |condition|
           held = condition.to_h
-          warn_criterion_values(held, SORT_CONDITION_VALUES, "sort_state conditions")
+          check_criterion_values(held, SORT_CONDITION_VALUES, "sort_state conditions")
           # to_h leaves out what is nil, so the only value this drops is a flag that is off.
           held.select { |_name, value| value }
         end
       end
-      if options[:ref].nil?
-        warn_unwritten_value("sort_state has no ref:, the range that is sorted, and Excel does not open a file without it")
-      else
-        options[:ref] = range_ref!(options[:ref], context: "sort_state")
-      end
+      raise ArgumentError, "sort_state has no ref:, the range that is sorted, and Excel does not open a file without it" if options[:ref].nil?
+
+      options[:ref] = range_ref!(options[:ref], context: "sort_state")
       options
     end
 
@@ -541,22 +538,20 @@ module Xlsxrb
     private_constant :FILTER_CHANGES, :FILTER_VALUES, :FILTER_BUTTONS, :FILTER_PARTS, :SORT_CONDITION_VALUES
 
     # Returns what filter_column is given as the Hash that a worksheet is written with (see
-    # {Elements::FilterColumn.from_spec}), and warns about what of it is not written, or makes a file
-    # that breaks the schema.
+    # {Elements::FilterColumn.from_spec}).
     #
     # @param filter [Hash, Array, Elements::FilterColumn, Object] The criteria, the values that are shown, or one such value.
-    # @param streamed [Boolean] Whether a stream takes them, which wrote a filter without criteria for unknown ones in 0.3.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If the type is unknown, a key of a Hash without a type is, or a list is not one.
+    # @raise [ArgumentError] If the type or a key is unknown, or a value would not be written as given.
     # @api private
-    #: (untyped filter, ?streamed: bool) -> Hash[Symbol, untyped]
-    def self.filter_criteria(filter, streamed: false)
+    #: (untyped filter) -> Hash[Symbol, untyped]
+    def self.filter_criteria(filter)
       spec = case filter
              when Elements::FilterColumn then filter.to_spec
-             when Hash then typed_filter(reject_filter_names(symbol_keys(filter)), streamed)
+             when Hash then typed_filter(reject_filter_names(symbol_keys(filter)))
              when Array then filter.empty? ? {} : { type: :filters, values: filter }
              else
-               warn_value("filter_column", "a Hash of criteria, an Array of values, or one value", filter) if value_form(FILTER_VALUES.fetch(:custom).fetch(:value), filter) || filter.nil?
+               reject_value("filter_column", "a Hash of criteria, an Array of values, or one value", filter) if value_form(FILTER_VALUES.fetch(:custom).fetch(:value), filter) || filter.nil?
                { type: :filters, values: [filter.to_s] }
              end
       Elements.frozen_value(checked_filter(spec, spec[:type]))
@@ -592,9 +587,9 @@ module Xlsxrb
     # Returns the criteria with their type as a Symbol. A Hash without a type holds the attributes
     # of a {Elements::FilterColumn}.
     #
-    # @raise [ArgumentError] If the type or a key is unknown, and the criteria are not +streamed+.
-    #: (Hash[Symbol, untyped] spec, bool streamed) -> Hash[Symbol, untyped]
-    def self.typed_filter(spec, streamed)
+    # @raise [ArgumentError] If the type or a key is unknown.
+    #: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
+    def self.typed_filter(spec)
       given = spec[:type]
       return Elements::FilterColumn.from_spec(0, spec).to_spec if given.nil?
 
@@ -602,17 +597,11 @@ module Xlsxrb
       raise ArgumentError, "unknown filter type: #{given.inspect} (expected one of #{Elements::Enums.listed(FILTER_VALUES.keys)})" unless type
 
       { **spec, type: type }
-    rescue ArgumentError => e
-      raise unless streamed
-
-      warn_unwritten_value("The criteria of filter_column are not written: #{e.message}")
-      {}
     end
 
-    # Returns the criteria that are written, as a worksheet holds them, with the lists as Arrays, and
-    # warns about the other ones.
+    # Returns the criteria as a worksheet holds them, with the lists as Arrays.
     #
-    # @raise [ArgumentError] If a list of Hashes is not one.
+    # @raise [ArgumentError] If a key is unknown, or a value is not of its type.
     #: (Hash[Symbol, untyped] spec, Symbol? type) -> Hash[Symbol, untyped]
     def self.checked_filter(spec, type)
       return spec if type.nil?
@@ -625,47 +614,47 @@ module Xlsxrb
       # The conditions of a custom filter are given as a list, or as the one condition itself.
       values = values.except(:operator, :value) if held.key?(:filters)
       single = spec.except(:type, *held.keys).compact
-      single.except(*values.keys).each_key { |key| warn_unwritten_keyword(key, (":values" if type == :filters && key == :filters), context) }
-      warn_criterion_values(single, values, context)
-      Elements::FilterColumn.from_spec(0, { type: type, **single.slice(*values.keys), **held }).to_spec
+      single.except(*values.keys).each_key { |key| reject_unwritten_keyword(key, (":values" if type == :filters && key == :filters), context) }
+      check_criterion_values(single, values, context)
+      Elements::FilterColumn.from_spec(0, { type: type, **single, **held }).to_spec
     end
 
-    # Returns the values that a filter shows as an Array, and warns if one of them is neither a text,
-    # a number, nor true or false.
+    # Returns the values that a filter shows as an Array.
+    #
+    # @raise [ArgumentError] If one of them is neither a text, a number, nor true or false.
     #: (untyped values, String context) -> Array[untyped]
     def self.filter_values(values, context)
       list = values.is_a?(Enumerable) && !values.is_a?(Hash) ? values.to_a : [*values]
-      warn_value("#{context} values", "an Array of texts and numbers", values) unless list.all? { |value| Elements::AttributeTypes.match?(%i[text number boolean], value) }
+      reject_value("#{context} values", "an Array of texts and numbers", values) unless list.all? { |value| Elements::AttributeTypes.match?(%i[text number boolean], value) }
       list
     end
 
-    # Returns the Hashes that a filter holds a list of with Symbol keys, and warns about what they
-    # hold that is not written as a file has it.
+    # Returns the Hashes that a filter holds a list of with Symbol keys.
     #
-    # @raise [ArgumentError] If +parts+ is not an Array of Hashes.
+    # @raise [ArgumentError] If +parts+ is not an Array of Hashes, or one holds what is not written.
     #: (untyped parts, Hash[Symbol, untyped] values, String context) -> Array[Hash[Symbol, untyped]]
     def self.filter_parts(parts, values, context)
       form = "an Array of Hashes of #{values.keys.map { |key| "#{key}:" }.join(", ")}"
       reject_value(context, form, parts) unless parts.is_a?(Array) && parts.all?(Hash)
-      warn_value(context, "one or two conditions", parts) if values.key?(:operator) && !parts.size.between?(1, 2)
+      reject_value(context, "one or two conditions", parts) if values.key?(:operator) && !parts.size.between?(1, 2)
       parts.map do |part|
         held = symbol_keys(part)
-        held.except(*values.keys).each_key { |key| warn_unwritten_keyword(key, nil, context) }
-        warn_criterion_values(held, values, context)
+        held.except(*values.keys).each_key { |key| reject_unwritten_keyword(key, nil, context) }
+        check_criterion_values(held, values, context)
         held
       end
     end
 
-    # Warns about each value of a filter or a sort condition that is not of its type.
+    # Raises for a value of a filter or a sort condition that is not of its type.
     #: (Hash[Symbol, untyped] held, Hash[Symbol, untyped] values, String context) -> void
-    def self.warn_criterion_values(held, values, context)
+    def self.check_criterion_values(held, values, context)
       values.each do |key, type|
         value = held[key]
         form = type.is_a?(Symbol) && Elements::Enums.category?(type) ? Elements::Enums.form(type, value) : value_form(type, value)
-        warn_value("#{context} #{key}", form, value) if form
+        reject_value("#{context} #{key}", form, value) if form
       end
     end
-    private_class_method :typed_filter, :checked_filter, :filter_values, :filter_parts, :warn_criterion_values
+    private_class_method :typed_filter, :checked_filter, :filter_values, :filter_parts, :check_criterion_values
 
     # Adds the criteria of a filter column to +columns+, by the letter or the index that the column is given
     # by. A letter is a column of the sheet, and its place in the range of the auto_filter is known when the
@@ -709,24 +698,28 @@ module Xlsxrb
     end
     private_class_method :filter_column_place
 
-    # Warns about the filter columns of a sheet that filter nothing: the ones of a sheet without an
+    # Rejects the filter columns of a sheet that filter nothing: the ones of a sheet without an
     # auto_filter, which are not written, and the ones beside its range.
     #
     # @param columns [Hash{Integer, String => Object}] The criteria by the index or the letter of their column.
     # @param range [String, nil] The auto_filter.
     # @return [void]
+    # @raise [ArgumentError] If a column filters nothing.
     # @api private
     #: (Hash[Integer | String, untyped] columns, String? range) -> void
-    def self.warn_filter_columns(columns, range)
+    def self.check_filter_columns(columns, range)
       return if columns.empty?
-      return warn_unwritten_value("filter_column is given on a sheet without an auto_filter, and is not written") if range.nil?
+      raise ArgumentError, "filter_column is given on a sheet without an auto_filter, and is not written" if range.nil?
 
-      _top, left, _bottom, right = parse_merge_bounds(range) || return
+      bounds = parse_merge_bounds(range)
+      return unless bounds
+
+      _top, left, _bottom, right = bounds
       columns.each_key do |key|
         next if filter_column_place(key, left).between?(0, right - left)
 
         has = key.is_a?(String) ? "the columns #{Elements::Cell._column_letter(left)} to #{Elements::Cell._column_letter(right)}" : "#{right - left + 1} columns, counted from 0"
-        warn_unwritten_value("filter_column #{key.is_a?(String) ? key.inspect : key} filters nothing; the auto_filter on #{range} has #{has}")
+        raise ArgumentError, "filter_column #{key.is_a?(String) ? key.inspect : key} filters nothing; the auto_filter on #{range} has #{has}"
       end
     end
 
@@ -745,7 +738,8 @@ module Xlsxrb
       return if [ref, conditions, *opts.values].none?
       raise ArgumentError, "sort_state takes its conditions as the second argument or as conditions:, not both" if conditions && opts[:conditions]
 
-      warn_unwritten_value("sort_state is given the range #{ref} and ref: #{opts.fetch(:ref)}") if ref && opts[:ref] && opts[:ref] != ref
+      raise ArgumentError, "sort_state is given the range #{ref} and ref: #{opts.fetch(:ref)}; give one of them" if ref && opts[:ref] && opts[:ref] != ref
+
       sort_state_options({ ref: ref, conditions: conditions }.compact.merge(opts))
     end
 
@@ -899,18 +893,18 @@ module Xlsxrb
       end
     end
 
-    # Returns the cell and the data range of a sparkline, and warns for the other keywords.
+    # Returns the cell and the data range of a sparkline.
     #
-    # @raise [ArgumentError] If +sqref:+ is not a reference, or a keyword has the name that it had before 0.4.0.
+    # @raise [ArgumentError] If +sqref:+ is not a reference, or there is another keyword.
     # @api private
     #: (Hash[Symbol, untyped] entry) -> Hash[Symbol, untyped]
     def self.sparkline_parts(entry)
       reject_removed_keywords(entry, SPARKLINE_CHANGES, "a sparkline")
       (entry.keys - SPARKLINE_PARTS.keys).each do |key|
-        warn_unwritten_keyword(key, SPARKLINE_PARTS.keys.find { |part| SPARKLINE_PARTS.fetch(part).include?(key) }&.inspect, "a sparkline")
+        reject_unwritten_keyword(key, SPARKLINE_PARTS.keys.find { |part| SPARKLINE_PARTS.fetch(part).include?(key) }&.inspect, "a sparkline")
       end
       formula = entry[:formula]
-      warn_value("a sparkline formula", "the range of the data, such as \"Sheet1!A1:E1\"", formula) unless [NilClass, String, Symbol].any? { |kind| formula.is_a?(kind) }
+      reject_value("a sparkline formula", "the range of the data, such as \"Sheet1!A1:E1\"", formula) unless [NilClass, String, Symbol].any? { |kind| formula.is_a?(kind) }
       cell = sqref!(entry[:sqref], context: "sparkline_group") if entry[:sqref]
       { sqref: cell, formula: (formula_string(formula) unless formula.nil?) }.compact
     end
@@ -1687,7 +1681,7 @@ module Xlsxrb
 
         %w[hash_value salt_value spin_count].each do |name|
           key = :"#{prefix}#{name}"
-          warn_unwritten_value("workbook_protection #{key}: is not written without #{prefix}algorithm_name:") if held[key]
+          raise ArgumentError, "workbook_protection #{key}: is not written without #{prefix}algorithm_name:" if held[key]
         end
       end
       held
@@ -1702,7 +1696,8 @@ module Xlsxrb
       case index
       when Range
         run = column_run(index)
-        warn_unwritten_value("The range #{index.inspect} of columns is empty, and nothing is written for it") if run.none?
+        raise ArgumentError, "The range #{index.inspect} of columns is empty, and nothing is written for it" if run.none?
+
         run.to_a
       when Array then index.flat_map { |entry| normalize_column_indices(entry) }
       else
@@ -1747,57 +1742,58 @@ module Xlsxrb
     end
 
     # Returns +rows+ of a rule, the 0-based index of a row, a Range of them, or an Array of both, with
-    # the ends of each Range, and warns for what is neither.
+    # the ends of each Range.
     #
+    # @raise [ArgumentError] If one of them is neither.
     # @api private
     #: (untyped rows, String context) -> Array[Integer | Range[Integer]]
     def self.row_runs(rows, context)
       entries = case rows when Array then rows else [rows].compact end
-      others = entries.reject { |row| row.is_a?(Range) || row.is_a?(Integer) }
-      others.each { |row| warn_unwritten_value("#{context} takes the 0-based index of a row, a Range of them, or an Array of both, and #{row.inspect} is left out") }
-      (entries - others).map { |row| row.is_a?(Range) ? row_run(row, context) : row }
+      entries.map do |row|
+        next row_run(row, context) if row.is_a?(Range)
+
+        raise ArgumentError, "#{context} takes the 0-based index of a row, a Range of them, or an Array of both, got #{row.inspect}" unless row.is_a?(Integer)
+
+        row
+      end
     end
 
-    # Returns the index of the row that group_rows is given, and warns for what is no Integer.
+    # Returns the index of the row that group_rows is given.
     #
-    # @raise [ArgumentError] If it is no number.
+    # @raise [ArgumentError] If it is no Integer.
     # @api private
     #: (untyped row) -> Integer
     def self.grouped_row(row)
       return row if row.is_a?(Integer)
 
-      form = "the 0-based index of a row, a Range of them, or an Array of both"
-      reject_value("group_rows rows", form, row) unless row.respond_to?(:to_i)
-      warn_value("group_rows rows", form, row)
-      row.to_i
+      reject_value("group_rows rows", "the 0-based index of a row, a Range of them, or an Array of both", row)
     end
 
-    # Returns the indexes among +rows+ that a sheet can have, and warns about the first of the others.
+    # Returns +rows+, the indexes of rows.
     #
+    # @raise [ArgumentError] If a sheet cannot have one of them.
     # @api private
     #: (Array[Integer] rows, String context) -> Array[Integer]
     def self.rows_of_sheet(rows, context)
-      inside, outside = rows.partition { |row| row.between?(0, MAX_ROW - 1) }
-      warn_unwritten_value("#{context}: the index #{outside.first} is no row of a sheet, 0..#{MAX_ROW - 1}") if outside.any?
-      inside
+      rows.each { |row| raise ArgumentError, "#{context}: the index #{row} is no row of a sheet, 0..#{MAX_ROW - 1}" unless row.between?(0, MAX_ROW - 1) }
     end
 
-    # Warns about rows that group_rows was given and that the sheet does not have.
+    # Raises for +rows+, the ones that group_rows was given and that the sheet does not have.
     #
+    # @raise [ArgumentError] If there is one.
     # @api private
     #: (Array[Integer] rows) -> void
-    def self.warn_unwritten_groups(rows)
+    def self.check_grouped_rows(rows)
       return if rows.empty?
 
-      warn_unwritten_value("group_rows is given the row #{rows.min}#{" and #{rows.size - 1} more" if rows.size > 1}, which the sheet does not have; write such a row with row([])")
+      raise ArgumentError, "group_rows is given the row #{rows.min}#{" and #{rows.size - 1} more" if rows.size > 1}, which the sheet does not have; write such a row with row([])"
     end
 
-    # Warns about a sheet that has both kinds of panes.
-    #
+    # @raise [ArgumentError] If a sheet has both kinds of panes.
     # @api private
     #: (untyped freeze_pane, untyped split_pane) -> void
-    def self.warn_two_panes(freeze_pane, split_pane)
-      warn_unwritten_value("split_pane is not written next to freeze_pane; a sheet has one of them") if freeze_pane && split_pane
+    def self.check_panes(freeze_pane, split_pane)
+      raise ArgumentError, "split_pane is not written next to freeze_pane; a sheet has one of them" if freeze_pane && split_pane
     end
 
     # Returns the panes that a sheet is divided into, as the file format names them. The top left one is there without any division.
@@ -1839,16 +1835,18 @@ module Xlsxrb
     end
 
     # Returns the range that a keyword gives in place of +range+, the first argument of +context+, or
-    # +range+ when the keyword is not given. Two ranges that differ warn.
+    # +range+ when the keyword is not given.
     #
+    # @raise [ArgumentError] If the two ranges differ.
     # @api private
     #: (String range, untyped given, String context) { (untyped) -> String } -> String
     def self.second_range(range, given, context)
       return range if given.nil?
 
       given = yield(given)
-      warn_unwritten_value("#{context} is given the range #{range} and the range #{given}") unless given == range
-      given
+      raise ArgumentError, "#{context} is given the range #{range} and the range #{given}; give one of them" unless given == range
+
+      range
     end
 
     # Normalizes table options hash.
@@ -1868,11 +1866,9 @@ module Xlsxrb
       # The flag shows the row, so there is one unless its number is given.
       opts[:totals_row_count] ||= 1 if opts[:totals_row_shown]
       check_option_types(:table, { name: name, display_name: display_name, **opts })
-      TABLE_UNWRITTEN_KEYS.each { |key| warn_unwritten_keyword(key, nil, "table") if opts.key?(key) }
-      # The number of a table is that of its part. One that is kept says that the table was read from a file.
-      opts = opts.except(*TABLE_UNWRITTEN_KEYS)
+      TABLE_UNWRITTEN_KEYS.each { |key| reject_unwritten_keyword(key, nil, "table") if opts.key?(key) }
       filter = opts[:auto_filter]
-      warn_value("table auto_filter", "true, false, or a Hash of ref:", filter) unless [nil, true, false].include?(filter) || (filter.is_a?(Hash) && filter[:ref])
+      reject_value("table auto_filter", "true, false, or a Hash of ref:", filter) unless [nil, true, false].include?(filter) || (filter.is_a?(Hash) && filter[:ref])
       table_filter_options!(opts, ref)
       # false is a table without a style.
       case (style = opts[:style_info])
@@ -1880,7 +1876,7 @@ module Xlsxrb
       when String, Symbol then opts[:style_info] = { name: style.to_s }
       when Hash
         opts[:style_info] = written_options(style, Elements::TableStyleInfo, "table style_info")
-        warn_criterion_values(opts[:style_info], TABLE_STYLE_VALUES, "table style_info")
+        check_criterion_values(opts[:style_info], TABLE_STYLE_VALUES, "table style_info")
       else
         reject_value("table style_info", "the name of a table style, or a Hash of name: and the flags of the style", style)
       end
@@ -1891,7 +1887,7 @@ module Xlsxrb
         columns: columns.map { |column| normalize_table_column(column) },
         name: name && Ooxml::Utils.utf8_text(name.to_s),
         display_name: display_name && Ooxml::Utils.utf8_text(display_name.to_s)
-      }.compact.merge(opts.to_h { |key, value| [key, key == :totals_row_count ? value.to_i : value] })
+      }.compact.merge(opts)
     end
 
     # Replaces the criteria of the filter of a table and its sort state by what a table holds of them,
@@ -1906,11 +1902,12 @@ module Xlsxrb
         raise ArgumentError, "table filter_columns takes a Hash of criteria by the 0-based index of their column in the table, got #{criteria.inspect}" unless criteria.is_a?(Hash) && criteria.keys.all? { |index| index.is_a?(Integer) && !index.negative? }
 
         opts[:filter_columns] = criteria.transform_values { |filter| filter_criteria(filter) }
-        unfiltered = opts[:auto_filter] == false || (opts[:header_row_count].to_s == "0" && !opts[:auto_filter].is_a?(Hash))
-        warn_unwritten_value("filter_columns is given for the table on #{ref}, which has no filter, and is not written") if criteria.any? && unfiltered
+        unfiltered = opts[:auto_filter] == false || (opts[:header_row_count].eql?(0) && !opts[:auto_filter].is_a?(Hash))
+        raise ArgumentError, "filter_columns is given for the table on #{ref}, which has no filter, and is not written" if criteria.any? && unfiltered
+
         _top, left, _bottom, right = parse_merge_bounds(ref)
         beside = criteria.keys.find { |index| index > right.to_i - left.to_i }
-        warn_unwritten_value("filter_columns #{beside} filters nothing; the table on #{ref} has #{right.to_i - left.to_i + 1} columns, counted from 0") if beside
+        raise ArgumentError, "filter_columns #{beside} filters nothing; the table on #{ref} has #{right.to_i - left.to_i + 1} columns, counted from 0" if beside
       end
       state = opts[:sort_state]
       return if state.nil?
@@ -1919,18 +1916,17 @@ module Xlsxrb
       opts[:sort_state] = given_sort_state(nil, nil, state.to_h)
     end
 
-    # Returns the options of a part given as a Hash with Symbol keys and without the ones that +klass+
-    # does not have, which it warns for, and another value as it is.
+    # Returns the options of a part given as a Hash with Symbol keys, and another value as it is.
     #
+    # @raise [ArgumentError] If +klass+ does not have one of them.
     # @api private
     #: (untyped options, Class klass, String context) -> untyped
     def self.written_options(options, klass, context)
       return options unless options.is_a?(Hash)
 
       options = symbol_keys(options)
-      unknown = options.keys - klass.const_get(:ALLOWED_KEYWORDS)
-      unknown.each { |key| warn_unwritten_keyword(key, nil, context) }
-      options.except(*unknown)
+      (options.keys - klass.const_get(:ALLOWED_KEYWORDS)).each { |key| reject_unwritten_keyword(key, nil, context) }
+      options
     end
 
     # Returns what a chart keeps of a cell with +value+: the serial number of a date, the value that is
@@ -1979,8 +1975,8 @@ module Xlsxrb
     end
 
     # Returns the columns of a table with Symbol keys and without the numbers that the table gives them
-    # anew. A table takes its columns through this once, where the caller gives them, so that what a
-    # builder has stored does not warn again. A column that is a name is returned as it is.
+    # anew. A table takes its columns through this where the caller gives them. A column that is a name
+    # is returned as it is.
     #
     # @raise [ArgumentError] If a keyword has the name that it had before 0.4.0.
     # @api private
@@ -1990,9 +1986,9 @@ module Xlsxrb
       when Array then columns.map { |column| given_table_columns(column, context) }
       when Hash
         column = symbol_keys(columns)
-        warn_unwritten_keyword(:id, nil, context) if column.key?(:id)
+        reject_unwritten_keyword(:id, nil, context) if column.key?(:id)
         reject_removed_keywords(column, TABLE_COLUMN_CHANGES, context)
-        column.except(:id)
+        column
       # A column that was read has a number, which a table gives anew.
       when Elements::TableColumn then columns.to_h.compact.except(:id)
       else columns
@@ -2001,8 +1997,9 @@ module Xlsxrb
 
     # Returns the name of a table column, or its options with names and formulas as Strings.
     # The formula of a calculated column given as formula is returned as calculated_column_formula,
-    # the name a table column has for it, and not under formula. Warns about values of other types.
+    # the name a table column has for it, and not under formula.
     #
+    # @raise [ArgumentError] If a keyword is unknown, or a value is of another type.
     # @api private
     #: (untyped column) -> (String | Hash[Symbol, untyped])
     def self.normalize_table_column(column)
@@ -2010,14 +2007,14 @@ module Xlsxrb
       when Hash
         column = validate_allowed_keywords(column, allowed: TABLE_COLUMN_KEYS, context: "table column", aliases: TABLE_COLUMN_CHANGES.fetch(:removed))
         validate_enum_fields!(column, { totals_row_function: :totals_row_function })
-        warn_criterion_values(column, TABLE_COLUMN_VALUES, "table column")
+        check_criterion_values(column, TABLE_COLUMN_VALUES, "table column")
         column.slice(:name).each { |key, name| column[key] = own_text(name.to_s) }
         formula = [column[:calculated_column_formula], column.delete(:formula)].compact.first
         column[:calculated_column_formula] = formula_string(formula) unless formula.nil?
         total = column[:totals_row_formula]
         total.nil? ? column : { totals_row_function: :custom, **column, totals_row_formula: formula_string(total) }
       else
-        warn_criterion_values({ name: column }, TABLE_COLUMN_VALUES, "table column")
+        check_criterion_values({ name: column }, TABLE_COLUMN_VALUES, "table column")
         own_text(column.to_s)
       end
     end
@@ -2049,23 +2046,26 @@ module Xlsxrb
     end
 
     # Returns the reference of the cell that a reader of a sheet is asked about, "A1" for "$a$1" and
-    # for row 0 and column "A". What names no cell finds nothing, with a warning.
+    # for row 0 and column "A".
     #
     # @param method [Symbol] The method that is asked.
     # @param ref_or_row [String, Symbol, Integer] The reference, or the 0-based index of a row with a column.
     # @param column [Integer, String, Symbol, nil]
     # @param ranges [Boolean] Whether a range is taken as well.
+    # @raise [ArgumentError] If they name no cell.
     # @api private
     #: (Symbol method, untyped ref_or_row, untyped column, ?ranges: bool) -> String
     def self.lookup_reference(method, ref_or_row, column, ranges: false)
       if column
-        warn_unwritten_value("#{method} takes the index of a row from 0 with a column, got #{ref_or_row.inspect}") unless ref_or_row.is_a?(Integer) && !ref_or_row.negative?
-        return "#{Elements::Cell._column_letter(Elements::Cell._column_index(column))}#{ref_or_row.to_s.to_i + 1}"
+        raise ArgumentError, "#{method} takes the index of a row from 0 with a column, got #{ref_or_row.inspect}" unless ref_or_row.is_a?(Integer) && !ref_or_row.negative?
+
+        return "#{Elements::Cell._column_letter(Elements::Cell._column_index(column))}#{ref_or_row + 1}"
       end
 
       parts = ref_or_row.to_s.upcase.split(":", -1).map { |part| relative_reference(part) }
       known = parts.size.between?(1, ranges ? 2 : 1) && parts.all? { |part| Elements::Cell._parse_ref(part) }
-      warn_unwritten_value("#{method} takes the reference of a cell#{" or a range" if ranges}, got #{ref_or_row.inspect}") unless known
+      raise ArgumentError, "#{method} takes the reference of a cell#{" or a range" if ranges}, got #{ref_or_row.inspect}" unless known
+
       parts.join(":")
     end
 
@@ -2222,19 +2222,20 @@ module Xlsxrb
       end
     end
 
-    # Warns when +style+ is not a style: a value of another kind was not written, and a negative index
+    # Rejects +style+ if it is not a style: a value of another kind cannot be written, and a negative index
     # makes a file that is not valid.
     #
     # @param key [Symbol] The keyword that was given.
     # @param style [Object] Its value, not nil.
     # @param context [String] The method that took it.
+    # @raise [ArgumentError] If +style+ is not a style.
     # @api private
     #: (Symbol key, untyped style, String context) -> void
     def self.check_style_value(key, style, context)
       return if style?(style)
 
       form = key.equal?(:cell_styles) ? "a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options" : "the name of a style, its index, or a Hash of its options"
-      warn_value("#{context} #{key}", form, style)
+      reject_value("#{context} #{key}", form, style)
     end
 
     # Returns +part+ without the attributes among +names+ that a file leaves out: the flags with the value they have
@@ -2309,8 +2310,7 @@ module Xlsxrb
       custom_geometry!(geometry)
       return if preset == :rect
 
-      warn_unwritten_keyword(:custom_geometry, nil, "shape with preset:")
-      preset
+      reject_unwritten_keyword(:custom_geometry, nil, "shape with preset:")
     end
 
     # The options of a shape that say no more than their absence when they are off or empty.
@@ -2651,7 +2651,8 @@ module Xlsxrb
     #: (?untyped value, ?sheet: untyped, ?columns: untyped, ?rows: untyped, ?range: untyped, ?default_sheet: untyped) -> String
     def self.normalize_defined_name_value(value = nil, sheet: nil, columns: nil, rows: nil, range: nil, default_sheet: nil)
       given = { "the value" => value, "range:" => range, "columns: or rows:" => columns || rows }.compact
-      warn_unwritten_value("defined_name takes one of #{given.keys.join(" and ")}, not both") if given.size > 1
+      raise ArgumentError, "defined_name takes one of #{given.keys.join(" and ")}, not both" if given.size > 1
+
       if range
         value = range
       elsif columns || rows
@@ -2666,10 +2667,11 @@ module Xlsxrb
                 end
       end
 
-      warn_value("the value of a defined name", "a formula, a number, true, false, or a date", value) unless formula_value?(value)
+      reject_value("the value of a defined name", "a formula, a number, true, false, or a date", value) unless formula_value?(value)
       str = formula_string(value)
       absolute = format_absolute_reference(str)
-      warn_unwritten_value("defined_name sheet: #{sheet.inspect} is not written, because #{str} is not a range of cells without a sheet") if sheet && !absolute
+      raise ArgumentError, "defined_name sheet: #{sheet.inspect} is not written, because #{str} is not a range of cells without a sheet" if sheet && !absolute
+
       return str unless absolute
 
       sheet ||= default_sheet
@@ -2709,14 +2711,13 @@ module Xlsxrb
     DATE_TEXT = %r{\A(?:\d{4}([-/])\d{1,2}\1\d{1,2}|\d{1,2}([-/])\d{1,2}\2\d{4}|(?!00?:)\d{1,2}:(?!00)\d{2})\z}
     private_constant :DATE_TEXT
 
-    # Warns for a date or a time given as text to a rule that compares cells with a formula.
-    #
+    # @raise [ArgumentError] If a rule that compares cells with a formula is given a date or a time as text.
     # @api private
     #: (untyped formula, String where) -> void
-    def self.warn_date_text(formula, where)
+    def self.check_date_text(formula, where)
       return unless formula.is_a?(String) && formula.match?(DATE_TEXT)
 
-      warn_unwritten_value("#{formula.inspect} in #{where} is no date or time but #{formula.include?(":") ? "a range of rows" : "a calculation"}; give a Date or a Time")
+      raise ArgumentError, "#{formula.inspect} in #{where} is no date or time but #{formula.include?(":") ? "a range of rows" : "a calculation"}; give a Date or a Time"
     end
 
     # Returns {formula_text} of +formula+ as a String, whatever is given.
@@ -2904,19 +2905,20 @@ module Xlsxrb
       case list = opts.delete(:list)
       when Array
         list = list.map { |item| item.is_a?(String) ? Ooxml::Utils.utf8_text(item) : item }
-        warn_list_items(list)
-        warn_unwritten_value("list: of a data validation has no item, and Excel accepts no value") if list.empty?
-        warn_unwritten_value("list: of a data validation is not written next to formula1:; give one of them") if opts[:formula1]
+        check_list_items(list)
+        raise ArgumentError, "list: of a data validation has no item, and Excel accepts no value" if list.empty?
+        raise ArgumentError, "list: of a data validation is not written next to formula1:; give one of them" if opts[:formula1]
+
         opts[:type] ||= :list
         # A quote in an item is doubled, as in every text of a formula.
-        opts[:formula1] ||= %("#{list.join(",").gsub('"', '""')}")
+        opts[:formula1] = %("#{list.join(",").gsub('"', '""')}")
       when nil then nil
-      else warn_unwritten_value("list: of a data validation takes an Array of the items, and #{list.inspect} is not written")
+      else raise ArgumentError, "list: of a data validation takes an Array of the items, and #{list.inspect} is not written"
       end
 
       check_option_types(:data_validation, opts)
       opts.slice(:formula1, :formula2).each do |key, formula|
-        warn_date_text(formula, "#{key}: of a data validation")
+        check_date_text(formula, "#{key}: of a data validation")
         opts[key] = condition_formula(formula, opts[:type])
       end
 
@@ -2930,7 +2932,7 @@ module Xlsxrb
       validate_enum_fields!(opts, DATA_VALIDATION_ENUMS)
       opts = validate_strict_keywords(Elements::DataValidation, opts)
       rules = sqrefs.map { |ref| opts.merge(sqref: ref) }
-      warn_incomplete_rule("data validation on #{sqrefs[0]}", missing_in_data_validation(opts))
+      check_rule("data validation on #{sqrefs[0]}", missing_in_data_validation(opts))
       rules
     end
 
@@ -2963,34 +2965,36 @@ module Xlsxrb
       end
     end
 
-    # Warns about an item of a data validation list that Excel takes for more than one: a file holds
+    # Rejects an item of a data validation list that Excel takes for more than one: a file holds
     # the items as one text with a comma between them.
     #
+    # @raise [ArgumentError] If an item has a comma.
     # @api private
     #: (Array[untyped] list) -> void
-    def self.warn_list_items(list)
+    def self.check_list_items(list)
       item = list.find { |text| text.to_s.include?(",") } or return
-      warn_unwritten_value("The item #{item.inspect} of a data validation list has a comma, at which Excel splits it into more items; " \
-                           "write the items to cells and give their range as formula1:")
+      raise ArgumentError, "The item #{item.inspect} of a data validation list has a comma, at which Excel splits it into more items; " \
+                           "write the items to cells and give their range as formula1:"
     end
 
     # The numbers of a sheet view that are not written when they are 0.
     VIEW_NUMBERS_WITHOUT_ZERO = %i[workbook_view_id zoom_scale_normal zoom_scale_page_layout_view zoom_scale_sheet_layout_view].freeze
     private_constant :VIEW_NUMBERS_WITHOUT_ZERO
 
-    # Returns the attributes of a sheet view, and warns for the ones that are not written.
+    # Returns the attributes of a sheet view.
     #
     # @param options [Hash{Symbol => Object}] The options of the view.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If an option is unknown or has a value of another type.
+    # @raise [ArgumentError] If an option is unknown, has a value of another type, or is not written.
     # @api private
     #: (Hash[untyped, untyped] options) -> Hash[Symbol, untyped]
     def self.sheet_view_attributes(options)
       view = validate_enum_fields!(validate_strict_keywords(Elements::SheetView, reference_text(options, :top_left_cell)), SHEET_VIEW_ENUMS)
-      warn_unwritten_value("sheet_view workbook_view_id: #{view[:workbook_view_id]} is not written; a workbook has one view, 0") if view[:workbook_view_id]&.positive?
+      raise ArgumentError, "sheet_view workbook_view_id: #{view[:workbook_view_id]} is not written; a workbook has one view, 0" if view[:workbook_view_id]&.positive?
+
       %i[zoom_scale_normal zoom_scale_page_layout_view zoom_scale_sheet_layout_view].each do |key|
         zoom = view[key]
-        warn_unwritten_value("sheet_view #{key}: #{zoom} is not written; a zoom is 10 to 400, or 0 for none") if zoom&.between?(1, 9)
+        raise ArgumentError, "sheet_view #{key}: #{zoom} is not written; a zoom is 10 to 400, or 0 for none" if zoom&.between?(1, 9)
       end
       canonical_option!(view, :top_left_cell, "sheet_view", "cell") { |ref| canonical_cell(ref) }
       # A view that is read has nil for what is 0 in each of these.
@@ -3006,9 +3010,9 @@ module Xlsxrb
       ref.is_a?(Symbol) ? options.merge(key => ref.to_s) : options
     end
 
-    # Replaces a reference among +options+ by its canonical form, which the block returns, or warns where that is nil.
-    # An empty text means none.
+    # Replaces a reference among +options+ by its canonical form, which the block returns. An empty text means none.
     #
+    # @raise [ArgumentError] If the block returns nil.
     # @api private
     #: (Hash[Symbol, untyped] options, Symbol key, String method, String kind) { (untyped) -> String? } -> void
     def self.canonical_option!(options, key, method, kind)
@@ -3017,16 +3021,9 @@ module Xlsxrb
       return options.delete(key) if ref.to_s.empty?
 
       canonical = yield(ref)
-      warn_unwritten_value("#{method} #{key}: #{ref.inspect} is no #{kind} of a sheet") unless canonical
-      options[key] = canonical if canonical
-    end
+      raise ArgumentError, "#{method} #{key}: #{ref.inspect} is no #{kind} of a sheet" unless canonical
 
-    # Warns about a value that a caller gives and that is not written as given, which 0.4.0 rejects (ADR 0053).
-    #
-    # @api private
-    #: (String problem) -> void
-    def self.warn_unwritten_value(problem)
-      Deprecation.warn("#{problem}. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
+      options[key] = canonical
     end
 
     # Rejects a block given to a method that does not call it.
@@ -3038,48 +3035,46 @@ module Xlsxrb
       raise ArgumentError, "#{method} takes no block: #{instead}"
     end
 
-    # Warns about a page break whose place is no index, or is outside a worksheet, where it breaks nothing.
+    # Rejects a page break whose place is no index, or is outside a worksheet, where it breaks nothing.
     #
     # @param method [Symbol] :row_break or :column_break.
     # @param index [Object] The index given.
     # @param limit [Integer] The number of rows or columns of a sheet.
+    # @raise [ArgumentError] If it is one of these.
     # @api private
     #: (Symbol method, untyped index, Integer limit) -> void
-    def self.warn_break_outside(method, index, limit)
-      return warn_value(method.name, "a 0-based index", index) unless index.is_a?(Integer)
-
-      warn_unwritten_value("#{method}(#{index}) is outside a worksheet and gives no page break") unless index.between?(0, limit - 1)
+    def self.check_break(method, index, limit)
+      reject_value(method.name, "a 0-based index", index) unless index.is_a?(Integer)
+      raise ArgumentError, "#{method}(#{index}) is outside a worksheet and gives no page break" unless index.between?(0, limit - 1)
     end
 
-    # Warns about a comment without a text.
-    #
+    # @raise [ArgumentError] If a comment has no text.
     # @api private
     #: (String what, untyped text) -> void
-    def self.warn_missing_text(what, text)
-      warn_unwritten_value("#{what} has no text and is written empty") if text.nil?
+    def self.check_comment_text(what, text)
+      raise ArgumentError, "#{what} has no text" if text.nil?
     end
 
-    # Warns about an ignored error that names no error.
-    #
+    # @raise [ArgumentError] If an ignored error names no error.
     # @api private
     #: (String sqref, Hash[Symbol, untyped] flags) -> void
-    def self.warn_no_ignored_error(sqref, flags)
-      warn_second_argument(:sqref, sqref, flags[:sqref], "ignored_error")
+    def self.check_ignored_error(sqref, flags)
+      check_second_argument(:sqref, sqref, flags[:sqref], "ignored_error")
       flags = flags.except(:sqref)
-      warn_unwritten_value("ignored_error on #{sqref} names no error to ignore, such as number_stored_as_text: true") if flags.values.none?
+      raise ArgumentError, "ignored_error on #{sqref} names no error to ignore, such as number_stored_as_text: true" if flags.values.none?
     end
 
-    # Warns for the keyword +key+ that gives what the first argument of +context+ gives, too, unless it
+    # Rejects the keyword +key+ that gives what the first argument of +context+ gives, too, unless it
     # is the same, as with the Hash of a value that was read.
     #
     # @api private
     #: (Symbol key, untyped argument, untyped given, String context) -> void
-    def self.warn_second_argument(key, argument, given, context)
-      warn_unwritten_keyword(key, "the first argument", context) unless given.nil? || given == argument
+    def self.check_second_argument(key, argument, given, context)
+      reject_unwritten_keyword(key, "the first argument", context) unless given.nil? || given == argument
     end
 
-    # Returns the options of page_setup with Symbol keys and canonical values, and warns for the one
-    # that is not written: +id+ names a part with settings of a printer, which a new file does not have.
+    # Returns the options of page_setup with Symbol keys and canonical values. +id+ names a part with
+    # settings of a printer, which a new file does not have, so only a value object may hold it.
     #
     # @param opts [Hash, Elements::PageSetup, nil] The options; a value object is taken as it is.
     # @return [Hash{Symbol => Object}]
@@ -3088,21 +3083,21 @@ module Xlsxrb
     #: (untyped opts) -> Hash[Symbol, untyped]
     def self.page_setup_attributes(opts)
       given = validate_enum_fields!(validate_strict_keywords(Elements::PageSetup, opts.respond_to?(:to_h) ? opts.to_h : (opts || {})), PAGE_SETUP_ENUMS)
-      warn_unwritten_keyword(:id, nil, "page_setup") if given[:id] && !opts.is_a?(Elements::PageSetup)
+      reject_unwritten_keyword(:id, nil, "page_setup") if given[:id] && !opts.is_a?(Elements::PageSetup)
       given.reject { |key, value| value.eql?(0) && %i[horizontal_dpi vertical_dpi].include?(key) }
     end
 
-    # Warns about a sparkline without the range of its data, which draws nothing, or without a cell.
+    # Rejects a sparkline without the range of its data, which draws nothing, or without a cell.
     #
     # @param sparklines [Object] What {sparkline_entries} returns.
+    # @raise [ArgumentError] If one of them is missing.
     # @api private
     #: (untyped sparklines) -> void
-    def self.warn_sparklines_without_data(sparklines)
+    def self.check_sparkline_parts(sparklines)
       Array(sparklines).each do |entry|
         cell, data = entry.to_h.values_at(:sqref, :formula)
-        if cell.to_s.empty? then warn_unwritten_value("The sparkline of #{data.inspect} has no cell; give it as sqref:")
-        elsif data.to_s.empty? then warn_unwritten_value("The sparkline on #{cell} has no data range; give it as formula:")
-        end
+        raise ArgumentError, "The sparkline of #{data.inspect} has no cell; give it as sqref:" if cell.to_s.empty?
+        raise ArgumentError, "The sparkline on #{cell} has no data range; give it as formula:" if data.to_s.empty?
       end
     end
 
@@ -3188,10 +3183,10 @@ module Xlsxrb
       { **bars, **amounts, value_type: bars[:value_type] || :custom }
     end
 
-    # Returns the link that hyperlink is given as it keeps it for a sheet, and warns for a value of
-    # a type that the link does not take. A link that is a value object gives the options as well.
+    # Returns the link that hyperlink is given as it keeps it for a sheet. A link that is a value
+    # object gives the options as well.
     #
-    # @raise [ArgumentError] If there is no target, or an empty one.
+    # @raise [ArgumentError] If there is no target, or an empty one, or a value is of a type that the link does not take.
     # @api private
     #: (String cell, untyped url, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.hyperlink_entry(cell, url, options)
@@ -3206,9 +3201,9 @@ module Xlsxrb
       { cell: cell }.merge({ url: url, **options }.select { |_, value| value }.transform_values { |value| own_text(value.to_s) })
     end
 
-    # Returns the comment that comment is given, and warns for a value of a type that it does not
-    # take. A comment that is a value object gives the options as well.
+    # Returns the comment that comment is given. A comment that is a value object gives the options as well.
     #
+    # @raise [ArgumentError] If there is no text, or a value is of a type that the comment does not take.
     # @api private
     #: (String cell, untyped text, Hash[Symbol, untyped] options) -> Elements::Comment
     def self.comment_entry(cell, text, options)
@@ -3218,7 +3213,7 @@ module Xlsxrb
       end
       rich = text.is_a?(Elements::RichText)
       check_option_types(:comment, { text: (text unless rich), **options.slice(:author, :visible) })
-      warn_missing_text("The comment on #{cell}", text)
+      check_comment_text("The comment on #{cell}", text)
       Elements::Comment.new(
         ref: cell, text: rich ? text : text.to_s, author: options.fetch(:author).to_s, visible: options.fetch(:visible) ? true : false,
         **comment_box(cell, options.except(:author, :visible))
@@ -3226,8 +3221,8 @@ module Xlsxrb
     end
 
     # Returns the options of a part that is given as the value object +object+: those that it holds,
-    # and of +options+ those that it lacks. One that differs from what the object holds warns, unless
-    # it is the default, which stands for no value.
+    # and of +options+ those that it lacks. One that differs from what the object holds is rejected,
+    # unless it is the default, which stands for no value.
     #
     # @api private
     #: (untyped object, Hash[Symbol, untyped] options, Hash[Symbol, untyped] defaults, String context) -> Hash[Symbol, untyped]
@@ -3236,25 +3231,23 @@ module Xlsxrb
       options.each do |key, value|
         next if value.nil? || value == defaults[key] || !held.key?(key) || held[key] == value
 
-        warn_unwritten_keyword(key, "that of the #{context} given", context)
+        reject_unwritten_keyword(key, "that of the #{context} given", context)
       end
       { **options, **held }
     end
 
-    # Adds +link+ to +links+, the Hashes that hyperlink keeps for a sheet. A second link of a cell
-    # replaces the first with a warning; 0.4.0 rejects it (ADR 0053).
+    # Adds +link+ to +links+, the Hashes that hyperlink keeps for a sheet.
     #
     # @param links [Array<Hash>] The links of the sheet.
     # @param cells [Hash{String => Boolean}] The cells that have a link.
     # @param link [Hash] The link, with its cell under +cell:+.
+    # @raise [ArgumentError] If the cell has a link (ADR 0053).
     # @api private
     #: (Array[Hash[Symbol, untyped]] links, Hash[String, bool] cells, Hash[Symbol, untyped] link) -> void
     def self.add_hyperlink(links, cells, link)
       cell = link.fetch(:cell)
-      if cells[cell]
-        warn_unwritten_value("A second hyperlink on #{cell} replaces the first")
-        links.reject! { |other| other[:cell] == cell }
-      end
+      raise ArgumentError, "A second hyperlink is given on #{cell}; a cell has one" if cells[cell]
+
       cells[cell] = true
       links << link
     end
@@ -3273,57 +3266,66 @@ module Xlsxrb
       reject_value(what, "a Hash of options, or the object that a sheet or a workbook holds for them", value)
     end
 
-    # Warns if +value+ is not what the attribute +name+ of +klass+ takes. nil gives no value.
-    #
+    # @raise [ArgumentError] If +value+ is not what the attribute +name+ of +klass+ takes. nil gives no value.
     # @api private
     #: (untyped klass, Symbol name, untyped value) -> void
-    def self.warn_attribute_value(klass, name, value)
+    def self.check_attribute_value(klass, name, value)
       form = value_form(klass::ATTRIBUTE_TYPES.fetch(name), value)
-      warn_value("#{name}=", form, value) if form
+      reject_value("#{name}=", form, value) if form
     end
 
-    # Warns for the value of a custom property that is written with to_s though it is no text.
-    #
+    # @raise [ArgumentError] If the value of a custom property would be written with to_s though it is no text.
     # @api private
     #: (untyped value, untyped type) -> void
-    def self.warn_custom_property_value(value, type)
+    def self.check_custom_property_value(value, type)
       return unless type.nil? || type.equal?(:string)
       return if [String, Symbol, Numeric, Time, Date].any? { |kind| value.is_a?(kind) } || true.equal?(value) || false.equal?(value)
 
-      warn_value("the value of a custom property", "a text, a number, true, false, or a date", value)
+      reject_value("the value of a custom property", "a text, a number, true, false, or a date", value)
     end
 
-    # Returns the name of a style, a protected range, or a defined name as a String, and warns for
-    # one that is neither a String nor a Symbol.
+    # Returns the name of a style, a protected range, or a defined name as a String.
     #
+    # @raise [ArgumentError] If it is neither a String nor a Symbol.
     # @api private
     #: (String what, untyped name) -> String
     def self.given_name(what, name)
-      return own_text(name) if name.is_a?(String)
-
-      warn_value(what, "a String or a Symbol", name) unless name.is_a?(Symbol)
-      name.to_s
+      reject_value(what, "a String or a Symbol", name) unless name.is_a?(String) || name.is_a?(Symbol)
+      check_characters({ name: name })
+      name.is_a?(String) ? own_text(name) : name.to_s
     end
 
-    # Warns that a style replaces +held+, the one of the same name with another format. 0.4.0
-    # rejects it (ADR 0053). The same format again is the same style, so that code that sets up
-    # each sheet can give it each time.
+    # Rejects a style that would replace +held+, the one of the same name with another format
+    # (ADR 0053). The same format again is the same style, so that code that sets up each sheet can
+    # give it each time.
     #
+    # @raise [ArgumentError] If the formats differ.
     # @api private
     #: (String name, StyleBuilder? held, StyleBuilder given) -> void
-    def self.warn_replaced_style(name, held, given)
+    def self.check_replaced_style(name, held, given)
       return if held.nil? || held.same_format?(given)
 
-      warn_unwritten_value("A second style named #{name.inspect} with another format replaces the first for what is written after it; give it a name of its own")
+      raise ArgumentError, "A second style named #{name.inspect} has another format; give it a name of its own"
     end
 
-    # Adds +property+ to the custom properties of a workbook. A second one of a name replaces the
-    # first with a warning; 0.4.0 rejects it (ADR 0053).
+    # @param names [Array<String>] The names of the cell styles that a workbook has.
+    # @raise [ArgumentError] If Excel takes +name+ for another one of them, as a name that differs by its
+    #   case is. "Normal" is there from the start.
+    # @api private
+    #: (Array[String] names, String name) -> void
+    def self.check_cell_style_name(names, name)
+      other = names.find { |held| held != name && held.casecmp?(name) }
+      raise ArgumentError, "The cell_style #{name.inspect} has the name of #{other.inspect}, as Excel ignores the case of a name; give it a name of its own" if other && !name.casecmp?("Normal")
+    end
+
+    # Adds +property+ to the custom properties of a workbook.
     #
+    # @raise [ArgumentError] If they have one of the name (ADR 0053).
     # @api private
     #: (Hash[String, Elements::CustomProperty] properties, Elements::CustomProperty property) -> void
     def self.add_custom_property(properties, property)
-      warn_unwritten_value("A second custom property named #{property.name.inspect} replaces the first") if properties.key?(property.name)
+      raise ArgumentError, "A second custom property is named #{property.name.inspect}; a workbook has one of a name" if properties.key?(property.name)
+
       properties[property.name] = property
     end
 
@@ -3349,12 +3351,12 @@ module Xlsxrb
     DV_MESSAGE_KEYS = %i[prompt error prompt_title error_title].freeze
     private_constant :TARGET_KEYS, :DV_MESSAGE_KEYS
 
-    # Returns the range that a rule is given as its first argument or as +sqref:+. Two that differ warn.
+    # Returns the range that a rule is given as its first argument or as +sqref:+. Two that differ are rejected.
     #
     # @api private
     #: (untyped sqref, Hash[Symbol, untyped] opts, String context) -> untyped
     def self.chosen_sqref(sqref, opts, context)
-      warn_unwritten_keyword(:sqref, "the first argument, #{sqref.inspect}, or sqref: alone", context) if sqref && opts[:sqref] && opts[:sqref] != sqref
+      reject_unwritten_keyword(:sqref, "the first argument, #{sqref.inspect}, or sqref: alone", context) if sqref && opts[:sqref] && opts[:sqref] != sqref
       opts[:sqref] || sqref
     end
 
@@ -3365,7 +3367,7 @@ module Xlsxrb
     #: ((String | Symbol)? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
     def self.target_sqrefs(sqref, opts, context)
       sqref = chosen_sqref(sqref, opts, context)
-      %i[columns rows except_rows].each { |key| warn_unwritten_keyword(key, "either the range #{sqref} or columns:, rows:, and except_rows:", context) if opts[key] } if sqref
+      %i[columns rows except_rows].each { |key| reject_unwritten_keyword(key, "either the range #{sqref} or columns:, rows:, and except_rows:", context) if opts[key] } if sqref
       sqrefs = if sqref
                  sqref!(sqref, context: context).split.each_slice(MAX_REFS_PER_VALIDATION).map { |refs| refs.join(" ") }
                elsif opts.key?(:columns) || opts.key?(:rows)
@@ -5070,17 +5072,16 @@ module Xlsxrb
     private_constant :COLUMN_TYPES
 
     # Returns the keywords given to +chart+, checked against the keywords of a chart, with the +line:+ and the +fill:+ of each part as
-    # {chart_part_drawing} returns them and each enumeration value and color checked. Warns for
-    # a keyword of a part that is not written, as {warn_chart_part} describes.
+    # {chart_part_drawing} returns them and each enumeration value and color checked.
     #
     # @param options [Hash{Symbol => Object}] The keywords given to +chart+.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is unknown or a value is not one the keyword takes.
+    # @raise [ArgumentError] If a keyword is unknown or not written, or a value is not one the keyword takes.
     # @api private
     #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.chart_keywords(options)
       options = validate_allowed_keywords(options, allowed: CHART_KEYS, context: "chart", changes: CHART_DSL_KEYWORDS)
-      warn_chart_part(:chart, options, "chart")
+      check_chart_part(:chart, options, "chart")
       held_chart_drawing(options)
     end
 
@@ -5097,12 +5098,12 @@ module Xlsxrb
       validate_chart_options!(chart_part_drawing(:chart, options, []))
     end
 
-    # Warns for each keyword in a part of a chart that is not written to the file, in the part
-    # and in the parts inside it. 0.4.0 rejects such a keyword.
+    # Raises for a keyword in a part of a chart that is not written to the file, in the part
+    # and in the parts inside it.
     #
     # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
     # @param value [Object] The value of the keyword that gives the part; a value that is neither a Hash nor an Array of Hashes has no keywords.
-    # @param context [String] What takes the part, for the warnings.
+    # @param context [String] What takes the part, for the messages.
     # @param old [Boolean] Whether to raise for the flat keywords of a line, a fill, and a marker
     #   that 0.4.0 removed. A loaded chart holds its parts with them, so that a part of it, which is
     #   frozen, and {Elements::Chart} take them.
@@ -5110,9 +5111,9 @@ module Xlsxrb
     # @raise [ArgumentError] If a part has such a keyword.
     # @api private
     #: (Symbol kind, untyped value, String context, ?old: bool) -> void
-    def self.warn_chart_part(kind, value, context, old: true)
+    def self.check_chart_part(kind, value, context, old: true)
       if value.is_a?(Array)
-        value.each { |item| warn_chart_part(kind, item, context, old: old) }
+        value.each { |item| check_chart_part(kind, item, context, old: old) }
       elsif value.is_a?(Hash)
         spec = CHART_PARTS.fetch(kind)
         old &&= !value.frozen?
@@ -5123,11 +5124,11 @@ module Xlsxrb
           if replacement && !(key.equal?(:fill) && (item.nil? || chart_fill?(item)))
             reject_flat_keyword(key, replacement, item, context) if old
           elsif spec.fetch(:hashes).key?(key) && !written_chart_value?(key, item)
-            warn_unwritten_keyword(key, spec.fetch(:hashes).fetch(key), context)
+            reject_unwritten_keyword(key, spec.fetch(:hashes).fetch(key), context)
           elsif !(taken.nil? || taken.include?(key))
-            warn_unwritten_keyword(key, spec.fetch(:misplaced)[key], context)
+            reject_unwritten_keyword(key, spec.fetch(:misplaced)[key], context)
           end
-          warn_chart_part(parts.fetch(key), item, "#{context} #{key}", old: old) if parts.key?(key)
+          check_chart_part(parts.fetch(key), item, "#{context} #{key}", old: old) if parts.key?(key)
         end
       end
     end
@@ -5156,13 +5157,13 @@ module Xlsxrb
       validate_allowed_keywords(value, allowed: allowed, context: setter, aliases: aliases, changes: CHART_SETTER_KEYWORDS.fetch(kind))
     end
 
-    # Returns +value+, a part of a chart given to a setter of +ChartBuilder+, after the warnings
-    # of {warn_chart_part} and the checks of {chart_part} and {chart_part_drawing}. The builder
+    # Returns +value+, a part of a chart given to a setter of +ChartBuilder+, after the checks
+    # of {check_chart_part}, {chart_part}, and {chart_part_drawing}. The builder
     # keeps the part as it was given, which is what its readers return; +chart+ converts it.
     #
     # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
     # @param value [Object] The part.
-    # @param setter [String] The setter that takes the part, for the warnings.
+    # @param setter [String] The setter that takes the part, for the messages of the errors.
     # @param path [Array<Symbol>] The keywords that lead to the part in +chart+, for the messages of the errors.
     # @return [Object]
     # @raise [ArgumentError] As {chart_part} and {chart_part_drawing} describe.
@@ -5170,7 +5171,7 @@ module Xlsxrb
     #: (Symbol kind, untyped value, String setter, Array[Symbol] path) -> untyped
     def self.checked_chart_part(kind, value, setter, path)
       check_chart_shapes!(kind, value, chart_context(path))
-      warn_chart_part(kind, value, setter)
+      check_chart_part(kind, value, setter)
       chart_part(kind, value, chart_context(path))
       chart_part_drawing(kind, value, path)
       value
@@ -5209,11 +5210,12 @@ module Xlsxrb
 
     # Returns the series of a chart with the +marker:+ of each, and of its data points, as
     # {held_chart_marker} returns it. A series of a type that has no marker in the file, such as
-    # +:column+, is returned without its +marker:+, after a warning; its data points have one.
+    # +:column+, takes none; its data points have one.
     #
     # @param value [Object] The value of +series:+, converted by {chart_part_drawing}; a value
     #   that is neither a Hash nor an Array of Hashes is returned as it is.
     # @param chart_type [Symbol, String, nil] The type of the chart.
+    # @raise [ArgumentError] If a series of such a type has a +marker:+.
     # @api private
     #: (untyped value, (Symbol | String)? chart_type) -> untyped
     def self.held_chart_markers(value, chart_type)
@@ -5227,8 +5229,7 @@ module Xlsxrb
       marker = value[:marker]
       return held if CHART_MARKER_TYPES.include?(type) || !marker.is_a?(Hash) || marker.empty?
 
-      warn_unwritten_keyword(:marker, nil, "a series of type #{type.inspect}")
-      held.except(*CHART_MARKER_NAMES.values)
+      reject_unwritten_keyword(:marker, nil, "a series of type #{type.inspect}")
     end
 
     # Returns +part+, a series or a data point of a chart, with its +marker:+ as the flat
@@ -5356,14 +5357,14 @@ module Xlsxrb
       ["chart", *path].join(" ")
     end
 
-    # Warns that the keyword +key+ of +context+ is not written to the file and is rejected from
-    # 0.4.0, and names the keyword +written+ that is written in its place when there is one.
+    # Rejects the keyword +key+ of +context+, which is not written to the file, and names the keyword
+    # +written+ that is written in its place when there is one.
     #
+    # @raise [ArgumentError] Always.
     # @api private
-    #: (untyped key, String? written, String context) -> nil
-    def self.warn_unwritten_keyword(key, written, context)
-      hint = "; use #{written}" if written
-      Deprecation.warn("keyword #{key.inspect} for #{context} is not written to the file#{hint}. It will be rejected in version 0.4.0.", uplevel: nil)
+    #: (untyped key, String? written, String context) -> bot
+    def self.reject_unwritten_keyword(key, written, context)
+      raise ArgumentError, "keyword #{key.inspect} for #{context} is not written to the file#{"; use #{written}" if written}"
     end
 
     # The texts of a header or footer that Excel shows only with a flag, by the flag.
@@ -5405,7 +5406,7 @@ module Xlsxrb
     end
 
     # Returns the keywords given to new or with of a value object as the object holds them, for
-    # {Elements::OptionKeywords}, and warns for each one that is not written.
+    # {Elements::OptionKeywords}, and raises for one that is not written.
     #
     # @param klass [Class] The value object class.
     # @param given [Hash{Symbol => Object}] The keywords.
@@ -5415,7 +5416,7 @@ module Xlsxrb
     #: (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_object_options(klass, given, held)
       kind = klass.const_get(:OPTIONS_OF)
-      warn_object_options(klass, OBJECT_OPTIONS.fetch(kind), given, held)
+      check_object_options(klass, OBJECT_OPTIONS.fetch(kind), given, held)
       case kind
       when :chart then held_chart_changes(given, held)
       when :pivot_table then held_pivot_changes(given, held)
@@ -5476,7 +5477,7 @@ module Xlsxrb
 
     # Returns the keywords of a rule with a new color scale, data bar, or icon set in it as
     # +conditional_format+ of a builder holds it, and with the thresholds that fit a new number of
-    # colors or icons unless they are given too. What the builder raises for is held as it is after a warning.
+    # colors or icons unless they are given too.
     #
     # @api private
     #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
@@ -5486,15 +5487,8 @@ module Xlsxrb
 
         reject_removed_keywords(given[type], VISUAL_RULE_CHANGES.fetch(type), type.to_s)
 
-        problem = nil
-        part = begin
-          held_visual_part(type, given[type], held[type] || {})
-        rescue ArgumentError => e
-          problem = e.message
-          given[type]
-        end
-        # A warning from the rescue clause would name a line of this library.
-        problem ? warn_unwritten_value(problem) : warn_incomplete_rule("conditional format", mismatched_thresholds(type, part))
+        part = held_visual_part(type, given[type], held[type] || {})
+        check_rule("conditional format", mismatched_thresholds(type, part))
         { **changed, type => part }
       end
     end
@@ -5522,7 +5516,7 @@ module Xlsxrb
 
     # @api private
     #: (Class klass, Hash[Symbol, untyped] options, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
-    def self.warn_object_options(klass, options, given, held)
+    def self.check_object_options(klass, options, given, held)
       unwritten = options.fetch(:unwritten)
       known = klass.const_get(:ALLOWED_KEYWORDS) | options.fetch(:known)
       given.each do |key, value|
@@ -5530,12 +5524,20 @@ module Xlsxrb
 
         if unwritten.key?(key)
           name = klass.name.delete_prefix("Xlsxrb::")
-          warn_unwritten_keyword(key, unwritten.fetch(key), "#{name}#with") unless held.empty?
-        elsif !known.include?(key) && !klass::REMOVED_KEYWORDS.key?(key) && !(klass == Elements::Chart && key.start_with?(*CHART_FLAT_PREFIXES))
+          reject_unwritten_keyword(key, unwritten.fetch(key), "#{name}#with") unless held.empty?
+        elsif !known.include?(key) && !klass::REMOVED_KEYWORDS.key?(key) && !(klass == Elements::Chart && named_chart_keyword?(key))
           suggestion = closest_name(key, known)
-          Deprecation.warn("unknown keyword: #{key.inspect} for #{klass}#{suggestion ? "; did you mean #{suggestion.to_sym.inspect}?" : "."} It will be rejected in version 0.4.0.", uplevel: nil)
+          raise ArgumentError, "unknown keyword: #{key.inspect} for #{klass}#{"; did you mean #{suggestion.to_sym.inspect}?" if suggestion}"
         end
       end
+    end
+
+    # Returns whether {Elements::Chart} raises for the keyword +key+ with the keyword to use for it.
+    #
+    # @api private
+    #: (Symbol key) -> bool
+    def self.named_chart_keyword?(key)
+      CHART_KEYWORDS.fetch(:removed).key?(key) || key.start_with?(*CHART_FLAT_PREFIXES)
     end
 
     # Returns the keywords given to {Elements::Chart} as a chart holds them, which is what
@@ -5611,31 +5613,17 @@ module Xlsxrb
       end
     end
 
-    # Returns one keyword given to {Elements::Chart} as {held_chart_changes} describes. A value that
-    # +chart+ of a builder raises for is held as it is after a warning, since a value object takes any value until 0.4.0.
+    # Returns one keyword given to {Elements::Chart} as {held_chart_changes} describes.
     #
     # @api private
     #: (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
     def self.held_chart_change(key, value, type)
-      problem = nil
-      part = begin
-        converted_chart_keyword(key, value, type)
-      rescue ArgumentError => e
-        problem = e.message
-        { key => value }
-      end
-      # A warning from the rescue clause would name a line of this library.
-      problem ? warn_unwritten_value(problem) : warn_chart_values(part)
-      part
-    end
-
-    # @api private
-    #: (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
-    def self.converted_chart_keyword(key, value, type)
       part = { key => value }
       check_chart_shapes!(:chart, part, "chart")
-      warn_chart_part(:chart, part, "chart", old: false)
-      held_chart_keywords({ type: type, **chart_part_drawing(:chart, part, []) }).slice(*part.keys)
+      check_chart_part(:chart, part, "chart", old: false)
+      part = held_chart_keywords({ type: type, **chart_part_drawing(:chart, part, []) }).slice(*part.keys)
+      check_chart_values(part)
+      part
     end
 
     # Returns whether the option +key+, which a chart holds for a title, an axis, or an area
@@ -5793,37 +5781,38 @@ module Xlsxrb
     CHART_DATA = /\A\s*(?:\(?\s*#{CHART_SHEET}(?:#{CHART_CELLS})(?:\s*,\s*#{CHART_SHEET}(?:#{CHART_CELLS}))*\s*\)?|#{CHART_SHEET}[\p{L}_\\][\p{L}\p{N}_.\\?]*|\{.*\})\s*\z/m
     private_constant :CHART_SHEET, :CHART_CELLS, :CHART_DATA
 
-    # Warns for the data of a series that does not name cells. Excel opens the chart without the series,
+    # Rejects the data of a series that does not name cells. Excel opens the chart without the series,
     # or without its categories, and says nothing.
     #
     # @param chart [Hash{Symbol => Object}] A chart as {chart_of_sheet} returns it.
     # @return [void]
+    # @raise [ArgumentError] If a reference names no cells, or error bars lack or do not use their amounts.
     # @api private
     #: (Hash[Symbol, untyped] chart) -> void
-    def self.warn_chart_references(chart)
+    def self.check_chart_references(chart)
       chart[:series]&.each do |item|
         CHART_REFERENCES.each do |key|
           cells = item[key]
           next if cells.nil? || cells.to_s.match?(CHART_DATA)
 
-          warn_unwritten_value("chart series #{key} #{cells.inspect} names no cells, and Excel leaves the data out; " \
-                               "give a range, such as \"Sheet1!A1:A3\" or \"'My Sheet'!A1:A3\"")
+          raise ArgumentError, "chart series #{key} #{cells.inspect} names no cells, and Excel leaves the data out; " \
+                               "give a range, such as \"Sheet1!A1:A3\" or \"'My Sheet'!A1:A3\""
         end
-        item[:error_bars]&.grep(Hash) { |bars| warn_error_bar_amounts(bars) }
+        item[:error_bars]&.grep(Hash) { |bars| check_error_bar_amounts(bars) }
       end
     end
 
-    # Warns for error bars whose amounts Excel does not show.
-    #
+    # @raise [ArgumentError] If Excel does not show the amounts of error bars.
     # @api private
     #: (Hash[Symbol, untyped] bars) -> void
-    def self.warn_error_bar_amounts(bars)
+    def self.check_error_bar_amounts(bars)
       custom = bars[:value_type].to_s.match?(/\Acust(?:om)?\z/)
       amounts = bars.slice(:plus, :minus).compact
-      warn_unwritten_value("error_bars: of value_type: :custom has no amounts; give plus: or minus:") if custom && amounts.empty?
+      raise ArgumentError, "error_bars: of value_type: :custom has no amounts; give plus: or minus:" if custom && amounts.empty?
+
       amounts.each do |key, cells|
-        warn_unwritten_value("error_bars #{key}: #{cells.inspect} is not used by value_type: #{bars[:value_type].inspect}; it takes value_type: :custom") unless custom
-        warn_unwritten_value("error_bars #{key}: #{cells.inspect} names no cells; give a range, such as \"Sheet1!A1:A3\", or one amount as value:") unless cells.to_s.match?(CHART_DATA)
+        raise ArgumentError, "error_bars #{key}: #{cells.inspect} is not used by value_type: #{bars[:value_type].inspect}; it takes value_type: :custom" unless custom
+        raise ArgumentError, "error_bars #{key}: #{cells.inspect} names no cells; give a range, such as \"Sheet1!A1:A3\", or one amount as value:" unless cells.to_s.match?(CHART_DATA)
       end
     end
 
@@ -5862,66 +5851,70 @@ module Xlsxrb
       { overlap: after }
     end
 
-    # Warns for each number and flag of a chart that is given as a value of another type, and for
+    # Rejects a number or a flag of a chart that is given as a value of another type, and
     # a part that takes a Hash and is given as something that is not written.
     #
     # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
     # @return [void]
+    # @raise [ArgumentError] If there is one.
     # @api private
     #: (Hash[Symbol, untyped] chart) -> void
-    def self.warn_chart_values(chart)
+    def self.check_chart_values(chart)
       each_chart_part(:chart, chart, "chart") do |kind, part, context|
         part.each do |key, value|
           form = chart_value_form(kind, key, value)
-          warn_value("#{context} #{chart_value_name(key)}", form, value) if form
+          reject_value("#{context} #{chart_value_name(key)}", form, value) if form
         end
       end
     end
 
-    # Warns for each keyword of a chart that its type, or another keyword, leaves nothing to write
+    # Rejects a keyword of a chart that its type, or another keyword, leaves nothing to write
     # for: the axes of a pie chart, a series axis without a surface, a value axis that no series
     # is drawn on, units of days without a date axis, the labels of categories on the axis of a scatter chart, which has numbers. What Excel ignores in a file is written, and not a part of this.
     #
     # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
     # @return [void]
+    # @raise [ArgumentError] If there is one.
     # @api private
     #: (Hash[Symbol, untyped] chart) -> void
-    def self.warn_unused_chart_keywords(chart)
+    def self.check_chart_keywords(chart)
       series = chart[:series] || []
       types = chart_series_types(chart)
-      warn_clustered_lines(chart, types)
+      check_clustered_lines(chart, types)
       CHART_TYPE_KEYWORDS.each do |key, uses|
-        warn_unwritten_keyword(key, nil, "chart with series of type #{types.uniq.map(&:inspect).join(", ")}") unless chart[key].nil? || types.intersect?(uses)
+        reject_unwritten_keyword(key, nil, "chart with series of type #{types.uniq.map(&:inspect).join(", ")}") unless chart[key].nil? || types.intersect?(uses)
       end
       series.zip(types) do |item, type|
         unused = CHART_SERIES_TYPE_KEYWORDS.filter_map { |key, uses| (key[/\A(?:marker(?=_)|error_bars)/] || key).to_sym if item[key] && !uses.include?(type) }
-        unused.uniq.each { |key| warn_unwritten_keyword(key, nil, "chart series of type #{type.inspect}") }
+        unused.uniq.each { |key| reject_unwritten_keyword(key, nil, "chart series of type #{type.inspect}") }
       end
       with_axes = (series.empty? ? [{}] : series).zip(types).reject { |_, type| CHART_SLICES.include?(type) }.map(&:first)
-      warn_unused_value_axis(chart, with_axes) unless with_axes.empty?
+      check_value_axes(chart, with_axes) unless with_axes.empty?
       each_chart_part(:chart, chart, "chart") do |kind, part, context|
-        warn_unwritten_keyword(:crosses_at, nil, "#{context} with crosses:") if part[:crosses] && part[:crosses_at]
-        warn_unwritten_value("#{context} has no built_in_unit: and no custom_unit:, and is not written to the file") if kind.equal?(:display_units) && !part[:built_in_unit] && !part[:custom_unit]
+        reject_unwritten_keyword(:crosses_at, nil, "#{context} with crosses:") if part[:crosses] && part[:crosses_at]
+        raise ArgumentError, "#{context} has no built_in_unit: and no custom_unit:, and is not written to the file" if kind.equal?(:display_units) && !part[:built_in_unit] && !part[:custom_unit]
         next if !kind.equal?(:category_axis) || part[:type].equal?(:date)
 
         xy = chart_of_points?(chart)
-        (xy ? CHART_DATE_KEYWORDS - CHART_UNIT_KEYWORDS : CHART_DATE_KEYWORDS).each { |key| warn_unwritten_keyword(key, nil, "#{context} without type: :date") if part[key] }
+        (xy ? CHART_DATE_KEYWORDS - CHART_UNIT_KEYWORDS : CHART_DATE_KEYWORDS).each { |key| reject_unwritten_keyword(key, nil, "#{context} without type: :date") if part[key] }
         next unless xy
 
-        CHART_CATEGORY_KEYWORDS.each { |key| warn_unwritten_keyword(key, nil, "#{context} with series of type #{types.uniq.map(&:inspect).join(", ")}") unless part[key].nil? }
+        CHART_CATEGORY_KEYWORDS.each { |key| reject_unwritten_keyword(key, nil, "#{context} with series of type #{types.uniq.map(&:inspect).join(", ")}") unless part[key].nil? }
       end
     end
 
-    # Warns for the grouping of columns that is given to a chart or a series of another type. Excel
+    # Rejects the grouping of columns that is given to a chart or a series of another type. Excel
     # opens no file with it.
     #
+    # @raise [ArgumentError] If there is one.
     # @api private
     #: (Hash[Symbol, untyped] chart, Array[untyped] types) -> void
-    def self.warn_clustered_lines(chart, types)
+    def self.check_clustered_lines(chart, types)
       others = types.reject { |type| CLUSTERED_TYPES.include?(type) }
-      given = chart[:grouping] == :clustered && others.size == types.size ? { "chart" => others[0] } : {}
-      (chart[:series] || []).zip(types) { |item, type| given["chart series"] ||= type if item[:grouping] == :clustered && others.include?(type) }
-      given.each { |what, type| warn_unwritten_value("#{what} grouping: :clustered is not written for type #{type.inspect}; it is that of bars and columns") }
+      given = [("chart" if chart[:grouping] == :clustered && others.size == types.size), others[0]]
+      given = ["chart series", types.zip(chart[:series] || []).find { |type, item| others.include?(type) && item && item[:grouping] == :clustered }&.first] unless given[0]
+      what, type = given
+      raise ArgumentError, "#{what} grouping: :clustered is not written for type #{type.inspect}; it is that of bars and columns" if type
     end
 
     # Returns +chart+ and +series+ without the options that the file has no place for in series of
@@ -5936,13 +5929,14 @@ module Xlsxrb
       ]
     end
 
-    # Warns for the value axis of a chart that none of its series with axes, at least one, is drawn on.
+    # Rejects the value axis of a chart that none of its series with axes, at least one, is drawn on.
     #
+    # @raise [ArgumentError] If there is one.
     # @api private
     #: (Hash[Symbol, untyped] chart, Array[Hash[Symbol, untyped]] series) -> void
-    def self.warn_unused_value_axis(chart, series)
-      warn_unwritten_keyword(:secondary_value_axis, nil, "chart without a series with secondary_axis: true") if chart[:secondary_value_axis] && series.none? { |item| item[:secondary_axis] }
-      warn_unwritten_keyword(:value_axis, nil, "chart whose series all have secondary_axis: true") if chart[:value_axis] && series.all? { |item| item[:secondary_axis] }
+    def self.check_value_axes(chart, series)
+      reject_unwritten_keyword(:secondary_value_axis, nil, "chart without a series with secondary_axis: true") if chart[:secondary_value_axis] && series.none? { |item| item[:secondary_axis] }
+      reject_unwritten_keyword(:value_axis, nil, "chart whose series all have secondary_axis: true") if chart[:value_axis] && series.all? { |item| item[:secondary_axis] }
     end
 
     # Returns what the keyword +key+ of a chart part takes when +value+ is not that, or nil.
@@ -5978,13 +5972,14 @@ module Xlsxrb
       Elements::AttributeTypes.describe(type) unless value.nil? || Elements::AttributeTypes.match?(type, value)
     end
 
-    # Warns for a flag of a whole file that is neither true nor false. nil warns too: it turns off
-    # what the default turns on.
+    # Rejects a flag of a whole file that is neither true nor false. nil is rejected too: it would
+    # turn off what the default turns on.
     #
+    # @raise [ArgumentError] If +value+ is one of these.
     # @api private
     #: (String name, untyped value) -> void
-    def self.warn_flag(name, value)
-      warn_value(name, "true or false", value) unless true.equal?(value) || false.equal?(value)
+    def self.check_flag(name, value)
+      reject_value(name, "true or false", value) unless true.equal?(value) || false.equal?(value)
     end
 
     # Returns the type that a series of a chart is written as: its own, or the one of the chart. A
@@ -6015,14 +6010,6 @@ module Xlsxrb
       chart_series_types(chart).all? { |type| CHART_XY_TYPES.include?(type) }
     end
 
-    # Warns that +what+ takes +form+ and was given +value+, which is written as it is or not at all.
-    #
-    # @api private
-    #: (String what, String form, untyped value) -> nil
-    def self.warn_value(what, form, value)
-      Deprecation.warn("#{what}: takes #{form}, got #{value.inspect}. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
-    end
-
     # Raises because +what+ takes +form+ and was given +value+, which cannot be written.
     #
     # @raise [ArgumentError]
@@ -6032,18 +6019,15 @@ module Xlsxrb
       raise ArgumentError, "#{what}: takes #{form}, got #{value.inspect}"
     end
 
-    # Returns the number that a setter of a builder is given. A value of another kind that has a
-    # number is taken with a warning, as the setters of 0.3 did.
+    # Returns the number that a setter of a builder is given.
     #
-    # @raise [ArgumentError] If the value has no number.
+    # @raise [ArgumentError] If it is no Integer.
     # @api private
     #: (String setter, untyped value) -> Integer?
     def self.integer_option(setter, value)
       return value if value.nil? || value.is_a?(Integer)
 
-      reject_value(setter, "an Integer", value) unless value.respond_to?(:to_i)
-      warn_value(setter, "an Integer", value)
-      value.to_i
+      reject_value(setter, "an Integer", value)
     end
 
     # Returns the name of a keyword of a chart part for messages: the one that 0.4.0 keeps, with
@@ -6121,12 +6105,11 @@ module Xlsxrb
       validate_enum_fields!(hash, FONT_FILL_STYLE_ENUMS)
     end
 
-    # Warns for a text that is to be above and below the line, of which a font has one.
-    #
+    # @raise [ArgumentError] If a text is to be above and below the line, of which a font has one.
     # @api private
     #: (Hash[Symbol, untyped] options) -> void
-    def self.warn_two_scripts(options)
-      warn_unwritten_value("superscript: and subscript: are given together, and a text has one of them") if options[:superscript] && options[:subscript]
+    def self.check_scripts(options)
+      raise ArgumentError, "superscript: and subscript: are given together, and a text has one of them" if options[:superscript] && options[:subscript]
     end
 
     # Returns the font options of a rich text run as the keywords of {Elements::Font}:
@@ -6139,7 +6122,7 @@ module Xlsxrb
     def self.run_font_options(options)
       return options unless options.key?(:superscript) || options.key?(:subscript)
 
-      warn_two_scripts(options)
+      check_scripts(options)
       font = options.except(:superscript, :subscript)
       font[:vertical_align] ||= :superscript if options[:superscript]
       font[:vertical_align] ||= :subscript if options[:subscript]
@@ -6279,7 +6262,8 @@ module Xlsxrb
       flat = extract_dxf_from_rule!(opts)
       if opts[:differential_format_id]
         given = [*flat&.keys, *(:dxf if opts[:dxf])]
-        warn_unwritten_value("#{given.map { |part| "#{part}:" }.join(" and ")} of a conditional format is not written next to differential_format_id:, which is the whole format") if given.any?
+        raise ArgumentError, "#{given.map { |part| "#{part}:" }.join(" and ")} of a conditional format #{given.one? ? "is" : "are"} not written next to differential_format_id:, which is the whole format" if given.any?
+
         return opts.except(:dxf)
       end
       return opts if flat.nil?
@@ -6290,7 +6274,8 @@ module Xlsxrb
         before = normalize_colors(held[part].to_h.compact, %i[color foreground_color background_color])
         value = { **before, **value } if part == :font
         lost = before.any? { |key, old| value[key] != old }
-        warn_unwritten_value("#{part}: of a conditional format replaces that of dxf:; give one of them") if lost
+        raise ArgumentError, "#{part}: of a conditional format is given with another one in dxf:; give one of them" if lost
+
         held[part] = value
       end
       opts.merge(dxf: held)
@@ -6369,7 +6354,7 @@ module Xlsxrb
     # @raise [ArgumentError] If {Elements::Fill} does not take the gradient.
     #: (Hash[Symbol, untyped] fill) -> Hash[Symbol, untyped]
     def self.gradient_only(fill)
-      fill.except(:gradient).compact.each_key { |key| warn_unwritten_keyword(key, nil, "a conditional_format fill with a gradient") }
+      fill.except(:gradient).compact.each_key { |key| reject_unwritten_keyword(key, nil, "a conditional_format fill with a gradient") }
       gradient = Elements::Fill.new(gradient: fill[:gradient]).gradient
       Elements::Enums.normalize_input!(:gradient_type, gradient.type, name: :type)
       { gradient: gradient }
@@ -6399,7 +6384,7 @@ module Xlsxrb
     end
 
     # Returns a part of a conditional format with the colors that are given by name as those that they stand
-    # for. The format is made after the call, and a name whose color changes warns in the call.
+    # for.
     #
     # @api private
     #: (untyped part, ?(String | Symbol)? key) -> untyped
@@ -6453,14 +6438,12 @@ module Xlsxrb
       # Array() takes a Time apart.
       formulas = [formulas] if date?(formulas)
       Array(formulas).each do |text|
-        warn_date_text(text, "formulas: of a conditional format")
-        warn_unwritten_value("formulas: of a conditional format has #{text}, which is no number of a sheet") if text.is_a?(Float) && !text.finite?
+        check_date_text(text, "formulas: of a conditional format")
+        raise ArgumentError, "formulas: of a conditional format has #{text}, which is no number of a sheet" if text.is_a?(Float) && !text.finite?
       end
       opts[:formulas] = Array(formulas).map { |text| formula_string(text) } unless formulas.nil?
 
-      misplaced = misplaced_rule_keys(type, opts)
-      misplaced.each { |key| warn_unwritten_keyword(key, nil, "a conditional_format of type #{type.inspect}") }
-      opts = opts.except(*misplaced)
+      misplaced_rule_keys(type, opts).each { |key| reject_unwritten_keyword(key, nil, "a conditional_format of type #{type.inspect}") }
       visual = {
         color_scale: (normalize_color_scale(opts[:color_scale]) if opts.key?(:color_scale) || type == :color_scale),
         data_bar: normalize_data_bar(opts[:data_bar]),
@@ -6470,7 +6453,7 @@ module Xlsxrb
 
       opts = with_one_format(opts)
       rules = sqrefs.map { |ref| { **opts, **rule_formula(opts, ref), sqref: ref } }
-      warn_incomplete_rule("conditional format on #{sqrefs[0]}", missing_in_conditional_format(rules[0]))
+      check_rule("conditional format on #{sqrefs[0]}", missing_in_conditional_format(rules[0]))
       rules
     end
 
@@ -6491,13 +6474,14 @@ module Xlsxrb
       keys
     end
 
-    # Warns about a conditional format or a data validation that lacks what it needs to work. Excel
+    # Rejects a conditional format or a data validation that lacks what it needs to work. Excel
     # opens a file with it, and the rule matches no cell, or every cell.
     #
+    # @raise [ArgumentError] If there is a +problem+.
     # @api private
     #: (String rule, String? problem) -> void
-    def self.warn_incomplete_rule(rule, problem)
-      warn_unwritten_value("The #{rule} #{problem}") if problem
+    def self.check_rule(rule, problem)
+      raise ArgumentError, "The #{rule} #{problem}" if problem
     end
 
     # Returns what a conditional format lacks, or nil.
@@ -6583,11 +6567,11 @@ module Xlsxrb
     end
 
     # Returns the format that +dxf:+ gives a conditional format, with its border as a style holds the
-    # same border, so that a side can be given by its line alone, as in <tt>{ top: :thin }</tt>. Warns about a
-    # value that a style does not take.
+    # same border, so that a side can be given by its line alone, as in <tt>{ top: :thin }</tt>.
     #
     # @api private
-    # @raise [ArgumentError] If a part of the format, or a side of its border, is not a Hash or what it is read as.
+    # @raise [ArgumentError] If a part of the format, or a side of its border, is not a Hash or what it is read as,
+    #   or a style does not take a value.
     #: (untyped dxf) -> untyped
     def self.conditional_format_dxf(dxf)
       return dxf unless dxf.is_a?(Hash)
@@ -6612,8 +6596,9 @@ module Xlsxrb
       return format if format[:format_code]
 
       code = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[id]
-      warn_unwritten_value("number_format of a conditional format has no format_code:, and #{id.inspect} is not the number of a built-in format") unless code
-      code ? { **format, format_code: code } : format
+      raise ArgumentError, "number_format of a conditional format has no format_code:, and #{id.inspect} is not the number of a built-in format" unless code
+
+      { **format, format_code: code }
     end
 
     STYLE_GROUPS = %i[font fill border alignment protection].freeze
@@ -6632,7 +6617,7 @@ module Xlsxrb
       return StyleBuilder.new.tap { |style| style.border = options }.border if problem && group == :border && (options.keys - taken).empty?
 
       # A problem is reported with those of the other parts. A format takes keys of a font, such as family:, that a style does not take.
-      warn_untaken_style(group, options.slice(*taken)) unless problem || group == :fill
+      check_format_options(group, options.slice(*taken).compact) unless problem || group == :fill
       options
     end
 
@@ -6653,14 +6638,13 @@ module Xlsxrb
       degrees.is_a?(Numeric) && degrees.negative? ? 90 - degrees : degrees
     end
 
-    # Warns about the first value of a group of style options that a style does not take.
-    #
+    # @raise [ArgumentError] If a style does not take a value of a group of style options.
     # @api private
     #: (Symbol group, Hash[Symbol, untyped] options) -> void
-    def self.warn_untaken_style(group, options)
+    def self.check_format_options(group, options)
       StyleBuilder.new.public_send(:"#{group}=", options)
     rescue ArgumentError => e
-      warn_unwritten_value("conditional_format #{group}: #{e.message}")
+      raise ArgumentError, "conditional_format #{group}: #{e.message}"
     end
 
     # Raises for dxf: of a conditional format that holds a font, a fill, or both, which font: and fill:
@@ -6785,7 +6769,7 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
     def self.normalize_thresholds_option(opts, context)
-      warn_criterion_values(opts, VISUAL_RULE_VALUES, context)
+      check_criterion_values(opts, VISUAL_RULE_VALUES, context)
       thresholds = opts[:thresholds] or return opts
       reject_value("#{context} thresholds", "an Array of Hashes of type:, value:, greater_than_or_equal:", thresholds) unless thresholds.is_a?(Array) && thresholds.all?(Hash)
 
@@ -6814,10 +6798,11 @@ module Xlsxrb
       thresholds.map do |entry|
         threshold = reject_removed_keywords(symbol_keys(entry), THRESHOLD_CHANGES, context)
         type = Elements::Enums.normalize_input!(:cfvo_type, threshold[:type], name: :type)
-        threshold.except(*THRESHOLD_VALUES.keys).each_key { |key| warn_unwritten_keyword(key, nil, context) }
-        warn_criterion_values(threshold, THRESHOLD_VALUES, context)
-        warn_unwritten_value("#{context} of type #{type.inspect} has no value:") if type && !THRESHOLDS_WITHOUT_VALUE.include?(type) && threshold[:value].nil?
-        { **threshold.slice(*THRESHOLD_VALUES.keys), type: type, value: (formula_string(threshold[:value]) unless threshold[:value].nil?) }.compact
+        threshold.except(*THRESHOLD_VALUES.keys).each_key { |key| reject_unwritten_keyword(key, nil, context) }
+        check_criterion_values(threshold, THRESHOLD_VALUES, context)
+        raise ArgumentError, "#{context} of type #{type.inspect} has no value:" if type && !THRESHOLDS_WITHOUT_VALUE.include?(type) && threshold[:value].nil?
+
+        { **threshold, type: type, value: (formula_string(threshold[:value]) unless threshold[:value].nil?) }.compact
       end
     end
 
@@ -7017,13 +7002,13 @@ module Xlsxrb
     OUTLINE_PROPERTY_KEYS = %i[summary_below summary_right show_outline_symbols apply_styles].freeze
     SORT_STATE_KEYS = %i[ref conditions column_sort case_sensitive sort_method].freeze
 
-    # Returns a threaded comment as a sheet holds it and a loaded workbook has it, and warns for a
-    # value that is not what its keyword takes.
+    # Returns a threaded comment as a sheet holds it and a loaded workbook has it.
     #
     # @param ref [String] The cell of the comment.
     # @param text [String]
     # @param opts [Hash{Symbol => Object}] The keywords of threaded_comment.
     # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If there is no text, or a value is not what its keyword takes.
     # @api private
     #: (String ref, untyped text, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.threaded_comment_entry(ref, text, opts)
@@ -7033,12 +7018,12 @@ module Xlsxrb
       end
       check_option_types(:threaded_comment, { text: text, **opts })
       parent_id = opts[:parent_id]
-      warn_value("threaded_comment parent_id", "the GUID of the comment that it answers", parent_id) if parent_id.is_a?(String) && !guid(parent_id).match?(GUID)
-      warn_missing_text("The threaded comment on #{ref}", text)
+      reject_value("threaded_comment parent_id", "the GUID of the comment that it answers", parent_id) if parent_id.is_a?(String) && !guid(parent_id).match?(GUID)
+      check_comment_text("The threaded comment on #{ref}", text)
       author = own_value(opts.fetch(:author))
       {
         ref: ref,
-        text: own_value(text&.to_s),
+        text: own_value(text.to_s),
         author: author,
         created: threaded_comment_time(opts[:created]),
         id: opts[:id].to_s.empty? ? "{#{SecureRandom.uuid.upcase}}" : guid(opts[:id]),
@@ -7061,14 +7046,15 @@ module Xlsxrb
     end
 
     # Returns +created+ as the time that a threaded comment holds, the time of the call for nil. A Time is
-    # held to the second. A value that is no time warns and is not written.
+    # held to the second.
     #
+    # @raise [ArgumentError] If +created+ is no time.
     # @api private
-    #: (untyped created) -> Time?
+    #: (untyped created) -> Time
     def self.threaded_comment_time(created)
       time = Elements::ThreadedComment.time(created.nil? ? Time.now : created)
-      warn_value("threaded_comment created", "a Time, a Date, or a String in ISO 8601", created) unless time
-      created.is_a?(String) ? time : time&.floor
+      reject_value("threaded_comment created", "a Time, a Date, or a String in ISO 8601", created) unless time
+      created.is_a?(String) ? time : time.floor
     end
 
     # Returns the keywords of a sort state with Symbol keys.
@@ -7108,25 +7094,24 @@ module Xlsxrb
     end
     DEFAULT_FONT_KEYS = %i[name size family charset scheme color bold italic strike underline].freeze
 
-    # Returns the options of a default font with Symbol keys, and warns for each value that is not
-    # what its option takes: the file holds it as it is, and no color for one that is none.
+    # Returns the options of a default font with Symbol keys.
     #
     # @param name [String, nil] The name given as the first argument.
     # @param size [Numeric, nil] The size given as the second argument.
     # @param opts [Hash] Keywords of default_font.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is unknown, or an enum has a value that it does not take.
+    # @raise [ArgumentError] If a keyword is unknown, or a value is not what its option takes.
     # @api private
     #: (Hash[untyped, untyped] opts, ?name: untyped, ?size: untyped) -> Hash[Symbol, untyped]
     def self.default_font_options(opts, name: nil, size: nil)
       opts = validate_font_fill_enums!(validate_allowed_keywords(opts, allowed: DEFAULT_FONT_KEYS, context: "default_font", aliases: { sz: :size }))
       check_option_types(:default_font, { name: name, size: size }.merge(opts))
-      warn_value("default_font color", "a color", opts.fetch(:color)) unless color?(opts[:color])
+      reject_value("default_font color", "a color", opts.fetch(:color)) unless color?(opts[:color])
       opts
     end
 
     # Returns what +default_font:+ of a new workbook was given as the method +default_font+ takes it,
-    # and warns for what a file is written without, or with a name that names no font.
+    # and checks it.
     #
     # @param font [String, Symbol, Hash, Elements::Font, nil]
     # @return [Object]
@@ -7138,11 +7123,10 @@ module Xlsxrb
       when Elements::Font then font.to_h
       when Hash
         font = symbol_keys(font)
-        (font.keys - DEFAULT_FONT_KEYS).each { |key| warn_unwritten_keyword(key, nil, "default_font") }
-        default_font_options(font.slice(*DEFAULT_FONT_KEYS))
+        (font.keys - DEFAULT_FONT_KEYS).each { |key| reject_unwritten_keyword(key, nil, "default_font") }
+        default_font_options(font)
       else
-        warn_value("default_font", "a name, a Hash, or a font", font)
-        font
+        reject_value("default_font", "a name, a Hash, or a font", font)
       end
     end
 
@@ -7490,7 +7474,7 @@ module Xlsxrb
     chart_value_axis = chart_part_spec.call(
       [*chart_axis, :cross_between, :display_units], parts: chart_axis_parts, **chart_axis_drawing
     )
-    # The parts of a chart that {chart_part} and {warn_chart_part} look into, by kind, each as
+    # The parts of a chart that {chart_part} and {check_chart_part} look into, by kind, each as
     # the lambda above returns it. The keywords are those a chart holds. A series also
     # lists +categories_cache+ and +values_cache+, which a loaded series holds, and +line+, +fill+, and
     # +marker+, which +ChartBuilder::SeriesBuilder+ stores. An unknown keyword of a legend, of its
@@ -7888,7 +7872,9 @@ module Xlsxrb
     #   that +klass+ declares for it in ATTRIBUTE_TYPES.
     #: (Class klass, untyped opts) -> Hash[Symbol, untyped]
     def self.validate_strict_keywords(klass, opts)
-      own_texts(Elements::AttributeTypes.check!(klass, Elements::StrictKeywords.normalize(klass, symbol_keys(opts.to_h))))
+      options = Elements::AttributeTypes.check!(klass, Elements::StrictKeywords.normalize(klass, symbol_keys(opts.to_h)))
+      check_characters(options)
+      own_texts(options)
     end
 
     # Returns +held+, the format of a sheet, with the options that sheet_format is given. A file has a
@@ -7961,7 +7947,8 @@ module Xlsxrb
       top_left_cell = cell_ref!(top_left_cell, context: "freeze_pane top_left_cell") unless top_left_cell.nil?
       row ||= 0
       reject_value("freeze_pane row", "a number of rows, an Integer", row) unless row.instance_of?(Integer)
-      warn_unwritten_value("row: #{row} of a freeze_pane freezes no row") if row.negative?
+      raise ArgumentError, "row: #{row} of a freeze_pane freezes no row" if row.negative?
+
       column = column ? Elements::Cell._column_index(column) : 0
       default_pane = if column.positive? && row.positive?
                        :bottom_right
@@ -7987,9 +7974,8 @@ module Xlsxrb
     def self.split_pane_attributes(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil, state: nil)
       top_left_cell = cell_ref!(top_left_cell, context: "split_pane top_left_cell") unless top_left_cell.nil?
       { x_split: x_split || 0, y_split: y_split || 0 }.each do |key, split|
-        form = value_form(Elements::AttributeTypes::NON_NEGATIVE, split) or next
-        reject_value("split_pane #{key}", form, split) unless split.is_a?(Numeric)
-        warn_value("split_pane #{key}", form, split)
+        form = value_form(Elements::AttributeTypes::NON_NEGATIVE, split)
+        reject_value("split_pane #{key}", form, split) if form
       end
       entry = {
         x_split: x_split || 0,
@@ -8108,8 +8094,11 @@ module Xlsxrb
       end
       { heading_pairs: "an Array of the name and the number of each kind of parts", titles_of_parts: "an Array of names" }.each do |key, form|
         list = mapped[key]
-        reject_value("app_properties #{key}", form, list) unless !list || list.is_a?(Array) || (key == :heading_pairs && list.is_a?(Hash))
-        warn_value("app_properties #{key}", form, list) if list && !list.to_a.all? { |entry| key == :heading_pairs ? heading_pair?(entry) : Elements::AttributeTypes.match?(:text, entry) }
+        next unless list
+
+        listed = list.is_a?(Array) || (key == :heading_pairs && list.is_a?(Hash))
+        listed &&= list.to_a.all? { |entry| key == :heading_pairs ? heading_pair?(entry) : Elements::AttributeTypes.match?(:text, entry) }
+        reject_value("app_properties #{key}", form, list) unless listed
       end
       check_option_types(:app_properties, Elements::StrictKeywords.normalize(Elements::AppProperties, mapped))
     end
@@ -8406,34 +8395,40 @@ module Xlsxrb
       image: { **option_drawing, **option_typed.call(:boolean, :no_change_aspect, :no_crop) }.freeze,
       shape: { **option_drawing, text: %i[text number].freeze }.freeze
     }.freeze
-    # The types of the options above that no method can write a value of another type for. A value
-    # that matches one of these and not its type warns, and any other raises.
-    WRITABLE_OPTION_TYPES = {
-      table: option_typed.call(%i[number string].freeze, :header_row_count, :totals_row_count),
-      image: option_typed.call(%i[number string].freeze, :line_width), shape: option_typed.call(%i[number string].freeze, :line_width)
-    }.freeze
-    private_constant :OPTION_TYPES, :WRITABLE_OPTION_TYPES
+    private_constant :OPTION_TYPES
 
-    # Warns for each option of +method+ that is given as a value of another type, which the file
-    # then holds as it is, or not at all, and raises for one that cannot be written.
+    # Rejects an option of +method+ that is given as a value of another type.
     #
     # @param method [Symbol] A key of OPTION_TYPES.
     # @param options [Hash{Symbol => Object}] The options by the names they are held under.
     # @return [Hash{Symbol => Object}] +options+
-    # @raise [ArgumentError] If a value has a type that no file can be written with.
+    # @raise [ArgumentError] If there is one.
     # @api private
     #: (Symbol method, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.check_option_types(method, options)
       OPTION_TYPES.fetch(method).each do |key, type|
         value = options[key]
-        form = value_form(type, value) or next
-        name = "#{method} #{key}"
-        writable = WRITABLE_OPTION_TYPES.dig(method, key)
-        reject_value(name, form, value) if writable && !Elements::AttributeTypes.match?(writable, value)
-
-        warn_value(name, form, value)
+        form = value_form(type, value)
+        reject_value("#{method} #{key}", form, value) if form
       end
+      check_characters(options) unless ESCAPED_TEXTS.include?(method)
       own_texts(options)
+    end
+
+    # The methods whose texts are written as those of cells, which hold every character.
+    ESCAPED_TEXTS = %i[comment rich_text].freeze
+    private_constant :ESCAPED_TEXTS
+
+    # @raise [ArgumentError] If a text among +options+ has characters that XML cannot hold.
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> void
+    def self.check_characters(options)
+      options.each_value do |value|
+        next unless value.is_a?(String) && !value.encoding.equal?(Encoding::BINARY)
+
+        text = Ooxml::Utils.utf8_text(value)
+        Ooxml::XmlBuilder.check_characters(text) if text.valid_encoding?
+      end
     end
 
     # Returns +options+ with a copy in UTF-8 of each String that the caller could change later, before
@@ -8548,64 +8543,63 @@ module Xlsxrb
       end
     end
 
-    # Returns the +cache:+ of a pivot table with Symbol keys, and warns for a key of it that is no setting.
+    # Returns the +cache:+ of a pivot table with Symbol keys, and raises for a key of it that is no setting.
     #
     # @api private
     #: (Hash[untyped, untyped] cache) -> Hash[Symbol, untyped]
     def self.pivot_cache(cache)
       cache = symbol_keys(cache)
-      cache.except(*PIVOT_CACHE_SETTINGS, *PIVOT_CACHE_CONTENTS).each_key { |key| warn_unwritten_keyword(key, nil, "pivot_table cache") }
+      cache.except(*PIVOT_CACHE_SETTINGS, *PIVOT_CACHE_CONTENTS).each_key { |key| reject_unwritten_keyword(key, nil, "pivot_table cache") }
       cache
     end
 
-    # Warns for each number and flag of a pivot table that is given as a value of another type, for
-    # a +show_data_as:+ that is not the Symbol of a value the file format has, and for items that
+    # Rejects a number or a flag of a pivot table that is given as a value of another type,
+    # a +show_data_as:+ that is not the Symbol of a value the file format has, and items that
     # belong to no field.
     #
     # @param pivot_table [Hash{Symbol => Object}] A pivot table as {normalize_pivot_table_options} returns it.
     # @return [void]
+    # @raise [ArgumentError] If there is one of these.
     # @api private
     #: (Hash[Symbol, untyped] pivot_table) -> void
-    def self.warn_pivot_table_values(pivot_table)
-      warn_pivot_part_values(:pivot_table, pivot_table, "pivot_table")
-      warn_pivot_part_values(:cache, pivot_table[:cache] || {}, "pivot_table cache")
-      warn_pivot_part_values(:style_info, pivot_table[:style_info].to_h, "pivot_table style_info")
+    def self.check_pivot_table_values(pivot_table)
+      check_pivot_part_values(:pivot_table, pivot_table, "pivot_table")
+      check_pivot_part_values(:cache, pivot_table[:cache] || {}, "pivot_table cache")
+      check_pivot_part_values(:style_info, pivot_table[:style_info].to_h, "pivot_table style_info")
       pivot_table.fetch(:data_fields).each do |field|
-        warn_pivot_part_values(:data_fields, field, "pivot_table data_fields")
-        warn_show_data_as(field[:show_data_as])
+        check_pivot_part_values(:data_fields, field, "pivot_table data_fields")
+        check_show_data_as(field[:show_data_as])
       end
-      %i[cache_id sheet].each { |key| warn_unwritten_keyword(key, nil, "pivot_table") if pivot_table[key] }
+      %i[cache_id sheet].each { |key| reject_unwritten_keyword(key, nil, "pivot_table") if pivot_table[key] }
       field, = pivot_table.fetch(:items)&.keys&.grep_v(Integer)
-      warn_value("pivot_table items", "the 0-based index of a field for each list", field) if field
+      reject_value("pivot_table items", "the 0-based index of a field for each list", field) if field
     end
 
-    # Warns for a +show_data_as:+ of a data field that the file format does not have.
-    #
-    # @raise [ArgumentError] If it is the OOXML token of a value, which has a canonical Symbol.
+    # @raise [ArgumentError] If +shown+, the +show_data_as:+ of a data field, is not the Symbol of a value
+    #   that the file format has.
     # @api private
     #: (untyped shown) -> void
-    def self.warn_show_data_as(shown)
+    def self.check_show_data_as(shown)
       return if shown.nil?
 
       option = "pivot_table data_fields show_data_as"
       symbols = Elements::Enums.symbols_for(:show_data_as)
       canonical = Elements::Enums.from_xml(:show_data_as, shown)
       if !symbols.include?(canonical)
-        warn_value(option, "one of #{symbols.map(&:inspect).join(", ")}", shown)
+        reject_value(option, "one of #{symbols.map(&:inspect).join(", ")}", shown)
       elsif !canonical.equal?(shown)
         raise ArgumentError, "Invalid show_data_as: #{shown.inspect} of pivot_table data_fields; use #{canonical.inspect}"
       end
     end
 
-    # Warns for each value of a pivot table, or of a part of it, that is not of the type PIVOT_VALUE_TYPES gives.
-    #
+    # @raise [ArgumentError] If a value of a pivot table, or of a part of it, is not of the type PIVOT_VALUE_TYPES gives.
     # @api private
     #: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
-    def self.warn_pivot_part_values(kind, part, context)
+    def self.check_pivot_part_values(kind, part, context)
       PIVOT_VALUE_TYPES.fetch(kind).each do |key, type|
         value = part[key]
         form = value_form(type, value)
-        warn_value("#{context} #{key}", form, value) if form
+        reject_value("#{context} #{key}", form, value) if form
       end
     end
 
@@ -8655,14 +8649,14 @@ module Xlsxrb
       field_names ||= pivot_header_names(source_ref, &header) if header
       destination = destination ? range_ref!(destination, context: "pivot_table destination") : "E1"
       data_fields = reject_removed_pivot_keywords({ data_fields: data_fields }, "pivot_table").fetch(:data_fields).map { |field| resolve_pivot_data_field(field, field_names) }
-      warn_value("pivot_table column_fields", "an Array of fields", column_fields) unless column_fields.nil? || pivot_field_list?(column_fields)
-      row_fields, column_fields = [row_fields, [*column_fields]].map { |fields| fields.map { |field| resolve_pivot_field(field, field_names) } }
+      reject_value("pivot_table column_fields", "an Array of fields", column_fields) unless column_fields.nil? || pivot_field_list?(column_fields)
+      row_fields, column_fields = [row_fields, column_fields || []].map { |fields| fields.map { |field| resolve_pivot_field(field, field_names) } }
       row_fields, column_fields = pivot_axes(row_fields, column_fields, data_fields.size, opts[:data_on_rows])
       pivot_table = {
         source_ref: source_ref, row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
         destination: destination, name: name, field_names: field_names, items: items
       }.merge(opts)
-      warn_pivot_table_values(pivot_table)
+      check_pivot_table_values(pivot_table)
       pivot_table
     end
   end

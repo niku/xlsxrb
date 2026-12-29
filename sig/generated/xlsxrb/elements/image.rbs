@@ -178,7 +178,9 @@ module Xlsxrb
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Image]
       # @api public
+      # @rbs %a{rbs:test:skip}
       # : (**untyped changes) -> self
+      %a{rbs:test:skip}
       def with: (**untyped changes) -> self
 
       # Returns the content type that a file gives an image with this name.

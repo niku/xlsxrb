@@ -493,7 +493,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     # A Symbol that is neither canonical nor a token is not written, whichever way it reaches the writer.
     # A String the library does not know is what a file held, and is written back as it was read.
     workbook_with = lambda do |line_dash|
-      shape = Xlsxrb::Elements::Shape.new(preset: :line, from_col: 0, from_row: 0, to_col: 1, to_row: 1, line_dash: line_dash)
+      shape = Xlsxrb::Elements::Shape.new(preset: :line, from_column: 0, from_row: 0, to_column: 1, to_row: 1, line_dash: line_dash)
       Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", shapes: [shape])])
     end
     assert_raises(ArgumentError) { Xlsxrb.write(workbook_with.call(:sys_dash)) }

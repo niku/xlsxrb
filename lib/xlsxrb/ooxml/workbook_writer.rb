@@ -1805,7 +1805,7 @@ module Xlsxrb
       def escape_xml(value)
         str = value.to_s
         str = Utils.utf8_text(str) unless str.encoding.equal?(Encoding::UTF_8)
-        str = Utils.without_characters(str, INVALID_XML_CHARS_RE) if str.match?(INVALID_XML_CHARS_RE)
+        Utils.reject_characters(str, INVALID_XML_CHARS_RE) if str.match?(INVALID_XML_CHARS_RE)
         str.match?(ESCAPE_RE) ? str.gsub(ESCAPE_RE, ESCAPE_MAP) : str
       end
 

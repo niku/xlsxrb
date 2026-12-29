@@ -120,7 +120,9 @@ module Xlsxrb
 
     # Tells whether the method that asks was called from this library, for a public method
     # that warns only when it is called from outside. A method that several modules define and that
-    # reaches this one through super gives its name as +through+.
+    # reaches this one through super gives its name as +through+. The wrapper that RBS runtime checks put
+    # around a method would be the caller, so they skip this method and the ones that ask.
+    # @rbs %a{rbs:test:skip}
     #: (?through: String?) -> bool
     def self.called_from_library?(through: nil)
       location = through ? caller_locations(2, 8)&.find { |caller| caller.base_label != through } : caller_locations(2, 1)&.first
@@ -278,7 +280,7 @@ module Xlsxrb
         elsif item.is_a?(Array)
           t = item[0].to_s
           given = item[1]
-          DslHelpers.warn_value("rich_text run", "a text, and a font as the second entry of an Array", item) unless item.size <= 2 && (given.nil? || given.respond_to?(:to_font_hash) || given.respond_to?(:to_h))
+          DslHelpers.reject_value("rich_text run", "a text, and a font as the second entry of an Array", item) unless item.size <= 2 && (given.nil? || given.respond_to?(:to_font_hash) || given.respond_to?(:to_h))
           f = given || pending_font
           f = f.to_font_hash if f.respond_to?(:to_font_hash)
           f = f.to_h if f.respond_to?(:to_h) && !f.is_a?(Hash)
@@ -292,7 +294,8 @@ module Xlsxrb
           normalized_runs << Elements::RichTextRun.new(text: item.to_s)
         end
       end
-      DslHelpers.warn_unwritten_value("The font #{pending_font.inspect} of a rich text has no text after it and is not written") if pending_font
+      raise ArgumentError, "The font #{pending_font.inspect} of a rich text has no text after it and is not written" if pending_font
+
       if base.is_a?(Hash) && !base.empty?
         normalized_runs = normalized_runs.map do |run|
           rich_text_run(run.text, run.font ? base.merge(run.font.to_h) : base)
@@ -866,7 +869,7 @@ module Xlsxrb
     # The archive is open only while the block runs (ADR 0016), so there is nothing to return without one.
     raise ArgumentError, "Xlsxrb.read requires a block; pass a block, or use Xlsxrb.load to get the whole workbook" unless block_given?
 
-    max_uncompressed_size = entry_size_limit(max_uncompressed_size)
+    max_uncompressed_size = validate_positive_limit!(max_uncompressed_size, "max_uncompressed_size")
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
     prepared_source = prepare_source_io(source, password)
@@ -958,7 +961,7 @@ module Xlsxrb
   #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?) -> Elements::Workbook
   def self.load(source, password: nil, max_uncompressed_size: nil, max_total_uncompressed_size: Ooxml::ZipReader::DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, max_cells: DEFAULT_MAX_CELLS)
     DslHelpers.reject_unused_block("Xlsxrb.load", "it returns the workbook, and Xlsxrb.read yields the sheets to a block") if block_given?
-    max_uncompressed_size = entry_size_limit(max_uncompressed_size)
+    max_uncompressed_size = validate_positive_limit!(max_uncompressed_size, "max_uncompressed_size")
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
     prepared_source = prepare_source_io(source, password)
@@ -1265,7 +1268,7 @@ module Xlsxrb
     raise ArgumentError, "workbook must be an Elements::Workbook" unless workbook.is_a?(Elements::Workbook)
 
     workbook = with_date_formats(workbook)
-    DslHelpers.warn_flag("shared_strings", shared_strings)
+    DslHelpers.check_flag("shared_strings", shared_strings)
     if shared_strings
       sst = []
       sst_index = {}
@@ -1550,6 +1553,7 @@ module Xlsxrb
       raise ArgumentError, "#{context} expression must be a String (got #{expression.inspect})" unless expression.is_a?(String)
 
       expression = Ooxml::XmlBuilder.valid_text!(Ooxml::Utils.utf8_text(expression))
+      Ooxml::XmlBuilder.check_characters(expression)
       return expression if allow_empty || !expression.delete_prefix("=").strip.empty?
 
       raise ArgumentError, "#{context} expression must not be empty (got #{expression.inspect})"
@@ -1563,16 +1567,6 @@ module Xlsxrb
         DslHelpers.check_option_types(:rich_text, font)
       end
       Elements::RichTextRun.new(text: text, font: font)
-    end
-
-    # Returns the limit of the size of one entry, or nil for the default. false has been the default
-    # as well; it warns, since it reads as no limit.
-    #: (untyped limit) -> Integer?
-    def entry_size_limit(limit)
-      return validate_positive_limit!(limit, "max_uncompressed_size") unless false.equal?(limit)
-
-      DslHelpers.warn_value("max_uncompressed_size", "a positive Integer", limit)
-      nil
     end
 
     #: (untyped limit, String name) -> Integer?
@@ -3235,7 +3229,7 @@ module Xlsxrb
 
     #: (untyped source, String? password) -> untyped
     def prepare_source_io(source, password)
-      DslHelpers.warn_value("password", "a String", password) unless password.nil? || password.is_a?(String)
+      DslHelpers.reject_value("password", "a String", password) unless password.nil? || password.is_a?(String)
       source = source.to_s if defined?(Pathname) && source.is_a?(Pathname)
       if source.is_a?(String)
         # A String is a path (ADR 0012). Its content only chooses the error for a String that

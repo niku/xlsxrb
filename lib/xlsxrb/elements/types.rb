@@ -134,7 +134,7 @@ module Xlsxrb
 
     # Checks the keywords of a value object that holds, besides its attributes, the options of the
     # builder call that makes it, when they are given to new from outside this library or to with:
-    # warns for those that 0.4.0 rejects, and gives the constructor the others as the object holds
+    # rejects those that are not written, and gives the constructor the others as the object holds
     # them. Such a class names the call in OPTIONS_OF, prepends this module to its singleton class,
     # and includes {With}.
     #
@@ -148,7 +148,7 @@ module Xlsxrb
         super
       end
 
-      # Returns +kwargs+ as an object of +klass+ holds them, after the warnings.
+      # Returns +kwargs+ as an object of +klass+ holds them, after the checks.
       #
       # @param klass [Class] The value object class.
       # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new or with.
@@ -163,6 +163,7 @@ module Xlsxrb
 
       # Checks the keywords given to with.
       module With
+        # @rbs %a{rbs:test:skip}
         #: (**untyped changes) -> self
         def with(**changes)
           changes = OptionKeywords.held(self.class, changes, self) unless Deprecation.called_from_library?(through: "with")
@@ -224,6 +225,7 @@ module Xlsxrb
 
       # Converts the formulas given to with.
       module With
+        # @rbs %a{rbs:test:skip}
         #: (**untyped changes) -> self
         def with(**changes)
           held = FormulaValues.held(self.class, changes, (@type if defined?(@type)))

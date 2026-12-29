@@ -280,7 +280,6 @@ class ExcelInputTest < Test::Unit::TestCase
   end
 
   test "a build and a stream warn about totals cells that do not hold what the columns of a table give" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     formula = ->(text) { Xlsxrb.formula(text) }
     table = lambda do |column, cell, **options|
       lambda do |s, _w|
@@ -308,9 +307,9 @@ class ExcelInputTest < Test::Unit::TestCase
     end
     assert_refused('The table on A1:B4 has totals_row_formula: for the column "Price", but the totals cell B4 is empty', &table.call(custom, nil))
     { sum => of_sum, label => 'totals_row_label: "Total" for the column "Price"' }.each do |column, gives|
-      message = "[Xlsxrb DEPRECATION] The table on A1:B4 has #{gives}, but the totals cell B4 is empty, and Excel shows no total. It will raise ArgumentError in version 0.4.0."
+      message = "The table on A1:B4 has #{gives}, but the totals cell B4 is empty, and Excel shows no total"
       define = ->(w) { w.sheet("S") { |s| table.call(column, nil).call(s, w) } }
-      [-> { Xlsxrb.build(&define) }, -> { Xlsxrb.write(StringIO.new, &define) }].each { |write| assert_equal([message], capture_warnings(&write).lines(chomp: true).map { |line| line[/\[Xlsxrb.*/] }) }
+      assert_equal([message] * 2, %i[build write].map { |way| rejection { Xlsxrb.public_send(way, &define) } })
     end
   end
 
@@ -561,7 +560,7 @@ class ExcelInputTest < Test::Unit::TestCase
       { first_header_row: 3, first_data_row: 3 }, { first_header_row: 0 }, { first_data_row: 20 }
     ].each { |options| assert_equal([], problems.call(**options), options.inspect) }
     assert_equal(items.call("a text of 256 characters, more than 255"), problems.call(items: { 1 => ["\u{1F600}" * 128] }))
-    without_warnings { %i[first_header_row first_data_row].each { |key| assert_equal([], problems.call(key => "x")) } }
+    %i[first_header_row first_data_row].each { |key| assert_equal("pivot_table #{key}: takes an Integer in 0..4294967295, got \"x\"", rejection { problems.call(key => "x") }) }
   end
 
   test "a pivot table is checked where it is given, and not without strict_excel_mode" do

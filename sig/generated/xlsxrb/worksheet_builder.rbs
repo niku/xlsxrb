@@ -152,6 +152,7 @@ module Xlsxrb
     #   sheet.row(["Subtotal"], collapsed: true)
     #
     # @example Group rows by 0-based range
+    #   4.times { |index| sheet.row(["Item #{index}"]) }
     #   sheet.group_rows(1..3, outline_level: 1)
     #
     # @param rows [Range, Array, Integer, nil] 0-based row index or range.
@@ -211,8 +212,7 @@ module Xlsxrb
     # : (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
     def chart: (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
 
-    # Adds a hyperlink to a cell. A cell has one: a second one replaces it with a deprecation
-    # warning, and raises +ArgumentError+ from version 0.4.0.
+    # Adds a hyperlink to a cell. A cell has one: a second one raises +ArgumentError+.
     #
     # @param cell [String, Integer] Cell coordinate (e.g. "A1").
     # @param url [String, URI::Generic, Elements::Hyperlink, nil] Target external URL, or a link made with {Xlsxrb.hyperlink}

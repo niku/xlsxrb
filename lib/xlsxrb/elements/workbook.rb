@@ -441,9 +441,9 @@ module Xlsxrb
       #
       # The style indexes of cells, rows, and columns are those of {#styles}, and the serial numbers of
       # dates count from the first day of the date system of the workbook. A sheet of a workbook
-      # with other styles or the other date system is not converted: it warns, and will raise
-      # ArgumentError in version 0.4.0. Give the sheet the style indexes of this workbook and then its
-      # styles with {Elements::Worksheet#with}, or build it from the values of its rows.
+      # with other styles or the other date system is not converted: it raises ArgumentError.
+      # Give the sheet the style indexes of this workbook and then its styles with
+      # {Elements::Worksheet#with}, or build it from the values of its rows.
       #
       # With new +styles:+, the cells keep the {Elements::Cell#number_format} they were read with, until the
       # workbook is written and loaded again.
@@ -458,14 +458,14 @@ module Xlsxrb
         new_sheets = changes[:sheets]
         # Entries that are no worksheets are held as they are, and reported by errors.
         if [sheets, new_sheets].all? { |list| list.is_a?(Array) && list.all?(Worksheet) }
-          warn_foreign_sheets(new_sheets)
+          check_foreign_sheets(new_sheets)
           places = sheet_places(new_sheets)
           changes = { defined_names: placed_defined_names(new_sheets, places), workbook_view: placed_view(places), **changes }
         end
 
         # Metadata kept from the file does not outlive the attribute it was read into.
         workbook = super(unmapped_data: unmapped_data.except(*(STALE_UNMAPPED_KEYS & changes.keys)), **changes)
-        warn_moved_dates(workbook) if workbook.date1904? != date1904?
+        check_moved_dates(workbook) if workbook.date1904? != date1904?
         workbook
       end
 
@@ -1022,29 +1022,29 @@ module Xlsxrb
         CustomProperty.new(name: (fields[:name] || name).to_s, value: fields[:value], type: type, link_target: fields[:link_target])
       end
 
-      # Warns about each of +new_sheets+ whose cells look different in this workbook, as they come from
+      # Rejects +new_sheets+ whose cells look different in this workbook, as they come from
       # one with other styles or the other date system.
       #: (Array[Elements::Worksheet] new_sheets) -> void
-      def warn_foreign_sheets(new_sheets)
+      def check_foreign_sheets(new_sheets)
         new_sheets.each do |sheet|
           next if sheets.any? { |held| held.equal?(sheet) }
 
           if foreign_styles?(sheet)
-            DslHelpers.warn_unwritten_value("The sheet #{sheet.name.inspect} given to Elements::Workbook#with has the style indexes of another workbook, which are other styles in this one")
+            raise ArgumentError, "The sheet #{sheet.name.inspect} given to Elements::Workbook#with has the style indexes of another workbook, which are other styles in this one; give it those of this workbook, and then its styles, with Elements::Worksheet#with"
           elsif sheet.date1904? != date1904? && sheets.all? { |held| held.date1904? != sheet.date1904? } && sheet.rows.any? { |row| row.cells.any?(&:date_format?) }
-            DslHelpers.warn_unwritten_value("The sheet #{sheet.name.inspect} given to Elements::Workbook#with has dates of the #{sheet.date1904? ? 1904 : 1900} date system, which are other dates in this workbook")
+            raise ArgumentError, "The sheet #{sheet.name.inspect} given to Elements::Workbook#with has dates of the #{sheet.date1904? ? 1904 : 1900} date system, which are other dates in this workbook; build it from the values of its rows"
           end
         end
       end
 
-      # Warns about the sheets of +workbook+, which has the other date system than this one, whose dates
+      # Rejects the sheets of +workbook+, which has the other date system than this one, whose dates
       # count from the first day of this one.
       #: (Elements::Workbook workbook) -> void
-      def warn_moved_dates(workbook)
+      def check_moved_dates(workbook)
         moved = workbook.sheets.grep(Worksheet).select { |sheet| sheet.date1904? == date1904? && sheet.rows.any? { |row| row.cells.any?(&:date_format?) } }
         return if moved.empty?
 
-        DslHelpers.warn_unwritten_value("date1904: #{workbook.date1904?} given to Elements::Workbook#with moves the dates in the cells of #{moved.map { |sheet| sheet.name.inspect }.join(", ")} by 1,462 days")
+        raise ArgumentError, "date1904: #{workbook.date1904?} given to Elements::Workbook#with moves the dates in the cells of #{moved.map { |sheet| sheet.name.inspect }.join(", ")} by 1,462 days; build the workbook from the values of its rows"
       end
 
       # Returns whether a sheet uses styles that are neither those of the workbook nor of a sheet in it.

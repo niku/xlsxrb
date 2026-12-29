@@ -320,13 +320,14 @@ class DslHelpersTest < Test::Unit::TestCase
 
     array_subclass = Class.new(Array)
     assert_equal({ ref: "A1:B2", columns: %w[a b] }, Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: array_subclass[:a, :b]))
-    { 0 => 0, "3" => 3 }.each do |given, count|
-      assert_equal({ ref: "A1:B2", columns: %w[a b], totals_row_count: count }, Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[a b], totals_row_count: given))
+    [0, 3].each do |count|
+      assert_equal({ ref: "A1:B2", columns: %w[a b], totals_row_count: count }, Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[a b], totals_row_count: count))
     end
     {
       -> { Xlsxrb::DslHelpers.normalize_table_options("A0", columns: %w[a]) } => 'Invalid table range: "A0"',
       -> { Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[a], bogus: 1) } => "unknown keyword: :bogus for table",
       -> { Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: [{ name: "a", bogus: 1 }]) } => "unknown keyword: :bogus for table column",
+      -> { Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: %w[a], totals_row_count: "3") } => 'table totals_row_count: takes an Integer in 0..4294967295, got "3"',
       -> { Xlsxrb::DslHelpers.normalize_table_options("A1:B2", columns: [{ name: "a", totals_row_function: "sum" }]) } =>
         "Invalid totals_row_function: \"sum\" (expected a canonical Symbol such as :none, :sum, :min, :max, :average, :count, :count_numbers, :standard_deviation, :variance, :custom); did you mean :sum?"
     }.each do |call, message|
@@ -615,24 +616,18 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(:last7_days, rules_tp.first[:time_period])
 
     # Validates nested font/fill/dxf hashes in conditional formatting
-    cf_dxf = without_warnings do
-      Xlsxrb::DslHelpers.normalize_conditional_format(
-        "D1:D10",
-        type: :cell_is,
-        operator: :equal,
-        formulas: "0",
-        font: { underline: :double },
-        fill: { pattern_type: :none },
-        dxf: { font: { scheme: :minor }, fill: { pattern_type: :solid }, protection: { locked: false } }
-      )
-    end
+    given = {
+      type: :cell_is, operator: :equal, formulas: "0", font: { underline: :double },
+      dxf: { font: { scheme: :minor }, fill: { pattern_type: :solid }, protection: { locked: false } }
+    }
+    cf_dxf = Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", **given)
+    assert_equal("fill: of a conditional format is given with another one in dxf:; give one of them",
+                 rejection { Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", **given, fill: { pattern_type: :none }) })
     assert_equal(:minor, cf_dxf.first[:dxf][:font][:scheme])
     assert_raise(ArgumentError) do
       Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", time_period: :last_7_days)
     end
-    assert_raise(ArgumentError) do
-      without_warnings { Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", type: :cell_is, dxf: { font: { underline: "double" } }) }
-    end
+    assert_match(/\Aconditional_format font: Invalid underline: "double"/, rejection { Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", type: :cell_is, operator: :equal, formulas: 1, dxf: { font: { underline: "double" } }) })
 
     # Rank inference -> top10
     rules_top = Xlsxrb::DslHelpers.normalize_conditional_format("E1:E10", rank: 10, percent: true)
@@ -658,7 +653,7 @@ class DslHelpersTest < Test::Unit::TestCase
 
   test "normalize_conditional_format makes the formula of a rule on texts, blanks, or errors" do
     rule = lambda do |sqref = "A2:A5", **options|
-      without_warnings { Xlsxrb::DslHelpers.normalize_conditional_format(sqref, **options)[0].slice(:type, :operator, :formulas).values }
+      Xlsxrb::DslHelpers.normalize_conditional_format(sqref, **options)[0].slice(:type, :operator, :formulas).values
     end
     {
       contains_text: [:contains_text, 'NOT(ISERROR(SEARCH("x",A2)))'], not_contains_text: [:not_contains, 'ISERROR(SEARCH("x",A2))'],
@@ -669,23 +664,22 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_equal(expected, rule.call(type: type, text: :x, operator: nil, formulas: []))
       # The operator names the rule where there is no type:.
       assert_equal(expected, rule.call(text: "x", operator: operator))
-      assert_equal([type], rule.call(type: type))
-      assert_equal([type], rule.call(type: type, text: ""))
+      [{}, { text: "" }, { text: "a" * 256 }, { text: "\u{1F600}" * 128 }].each do |given|
+        assert_equal("The conditional format on A2:A5 is of type #{type.inspect} and has no text: of 1 to 255 characters", rejection { rule.call(type: type, **given) })
+      end
       assert_equal([type, ["TRUE"]], rule.call(type: type, text: "x", formulas: "TRUE"))
     end
     {
       contains_blanks: "LEN(TRIM(A2))=0", not_contains_blanks: "LEN(TRIM(A2))>0", contains_errors: "ISERROR(A2)", not_contains_errors: "NOT(ISERROR(A2))"
     }.each { |type, formula| assert_equal([type, [formula]], rule.call(type: type)) }
     assert_equal([:contains_text, :between, ['NOT(ISERROR(SEARCH("x",A2)))']], rule.call(type: :contains_text, text: "x", operator: :between))
-    assert_equal(%i[cell_is equal], rule.call(type: :cell_is, operator: :equal, text: "x"))
+    assert_equal(%i[cell_is equal], rule.call(type: :cell_is, operator: :equal, formulas: 1, text: "x").first(2))
 
     formula = ->(text) { rule.call(type: :contains_text, text: text)[2] }
     assert_equal(['NOT(ISERROR(SEARCH("5",A2)))'], formula.call(5))
     assert_equal(['NOT(ISERROR(SEARCH("a""b""",A2)))'], formula.call('a"b"'))
     assert_equal(["NOT(ISERROR(SEARCH(\"100%<cell>s\u65E5\",A2)))"], formula.call("100%<cell>s\u65E5".encode("UTF-16LE")))
     assert_equal(["NOT(ISERROR(SEARCH(\"#{"a" * 255}\",A2)))"], formula.call("a" * 255))
-    assert_nil(formula.call("a" * 256))
-    assert_nil(formula.call("\u{1F600}" * 128))
   end
 
   test "sheet_format_attributes has a default row height, which a given one replaces with custom_height" do
@@ -708,12 +702,10 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ ref: "A1:B3" }, state.call("a1:b3", nil, case_sensitive: false))
     assert_equal({ ref: "A1:B3", conditions: [{ ref: "A1:A3" }], case_sensitive: true, sort_method: :stroke }, state.call(nil, nil, ref: "A1:B3", conditions: [{ ref: "A1:A3" }], case_sensitive: true, sort_method: :stroke))
     assert_equal({ ref: "A1:B3", conditions: [{ ref: "A1:A3" }] }, state.call("A1:B3", [{ ref: "A1:A3" }]))
-    warnings = ->(&call) { capture_warnings(&call).scan(/DEPRECATION\] (.*)/).flatten }
-    assert_equal([], warnings.call { state.call("A1:B3", nil, ref: "A1:B3") })
-    assert_equal(["sort_state is given the range A1:B3 and ref: A1:B9. It will raise ArgumentError in version 0.4.0."], warnings.call { assert_equal({ ref: "A1:B9" }, state.call("A1:B3", nil, ref: "A1:B9")) })
-    none = ["sort_state has no ref:, the range that is sorted, and Excel does not open a file without it. It will raise ArgumentError in version 0.4.0."]
-    assert_equal(none, warnings.call { assert_equal({ conditions: [{ ref: "A1:A3" }] }, state.call(nil, [{ ref: "A1:A3" }])) })
-    assert_equal(none, warnings.call { assert_equal({ case_sensitive: true }, state.call(nil, nil, case_sensitive: true)) })
+    assert_equal({ ref: "A1:B3" }, state.call("A1:B3", nil, ref: "A1:B3"))
+    assert_equal("sort_state is given the range A1:B3 and ref: A1:B9; give one of them", rejection { state.call("A1:B3", nil, ref: "A1:B9") })
+    none = "sort_state has no ref:, the range that is sorted, and Excel does not open a file without it"
+    assert_equal([none, none], [rejection { state.call(nil, [{ ref: "A1:A3" }]) }, rejection { state.call(nil, nil, case_sensitive: true) }])
     assert_raise(ArgumentError) { state.call("A1:B3", nil, sort_method: :zzz) }
     twice = ArgumentError.new("sort_state takes its conditions as the second argument or as conditions:, not both")
     assert_raise(twice) { state.call("A1:B3", [{ ref: "A1:A3" }], conditions: [{ ref: "A1:A3" }]) }
@@ -753,44 +745,54 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(%w[A1:B20 A1:B20 A1:B19 A1:B18], [nil, 0, 1, 2].map { |totals| Xlsxrb::DslHelpers.table_filter_ref("A1:B20", totals) })
   end
 
-  test "check_option_types warns for a value of another type and raises for one that cannot be written" do
-    check = ->(method, options) { capture_warnings { assert_same(options, Xlsxrb::DslHelpers.check_option_types(method, options)) }[/DEPRECATION\] (.*)/, 1] }
-    ending = "It will raise ArgumentError in version 0.4.0."
-    assert_equal("cell_style outline_level: takes an Integer in 0..7, got 8. #{ending}", check.call(:cell_style, { outline_level: 8, hidden: true }))
-    assert_equal("comment visible: takes true or false, got 1. #{ending}", check.call(:comment, { author: "a", visible: 1 }))
-    assert_equal('table totals_row_count: takes an Integer in 0..4294967295, got "2". It will raise ArgumentError in version 0.4.0.', check.call(:table, { totals_row_count: "2" }))
-    assert_equal("image line_width: takes a finite number, got \"2\". #{ending}", check.call(:image, { line_width: "2" }))
-    assert_nil(check.call(:table, { totals_row_count: 2, header_row_count: nil, other: Object }))
+  test "check_option_types raises for a value of another type" do
+    given = { totals_row_count: 2, header_row_count: nil, other: Object }
+    assert_same(given, Xlsxrb::DslHelpers.check_option_types(:table, given))
+    {
+      [:cell_style, { outline_level: 8, hidden: true }] => "cell_style outline_level: takes an Integer in 0..7, got 8",
+      [:comment, { author: "a", visible: 1 }] => "comment visible: takes true or false, got 1",
+      [:table, { totals_row_count: "2" }] => 'table totals_row_count: takes an Integer in 0..4294967295, got "2"',
+      [:image, { line_width: "2" }] => 'image line_width: takes a finite number, got "2"',
+      [:shape, { line_width: true }] => "shape line_width: takes a finite number, got true"
+    }.each { |(method, options), message| assert_equal(message, rejection { Xlsxrb::DslHelpers.check_option_types(method, options) }) }
     assert_raise(KeyError) { Xlsxrb::DslHelpers.check_option_types(:unknown, {}) }
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_option_types(:shape, { line_width: true }) }
-    assert_equal("shape line_width: takes a finite number, got true", error.message)
+  end
+
+  test "check_option_types raises for characters that XML cannot hold, except where they are written as in cells" do
+    check = ->(method, options) { rejection { Xlsxrb::DslHelpers.check_option_types(method, options) } }
+    assert_equal('The text "a\u0001b" has U+0001, which XML cannot hold; leave it out', check.call(:hyperlink, { url: "http://e", tooltip: "a\u0001b" }))
+    assert_equal('The text "a\u0001b" has U+0001, which XML cannot hold; leave it out', check.call(:hyperlink, { tooltip: "a\u0001b".encode("UTF-16LE") }))
+    assert_equal([nil, nil], [[:comment, { text: "a\u0001b" }], [:rich_text, { name: "a\u0001b" }]].map { |method, options| check.call(method, options) })
+    # Text that is not valid is told of when it is written, and binary data is no text.
+    assert_equal([nil, nil], ["a\xFFb\u0001", "a\u0001b".b].map { |text| check.call(:hyperlink, { tooltip: text }) })
   end
 
   test "default_font_options checks the keywords and the values of a default font" do
     helpers = Xlsxrb::DslHelpers
-    warned = ->(&block) { capture_warnings(&block).scan(/DEPRECATION\] (.*) It will/).flatten }
     given = { "name" => "Arial", size: 12, color: "FF0000" }
-    assert_equal([], warned.call { assert_equal({ name: "Arial", size: 12, color: "FF0000" }, helpers.default_font_options(given, name: nil)) })
-    assert_equal(["default_font name: takes a String or a Symbol, got 1."], warned.call { helpers.default_font_options({}, name: 1) })
-    assert_equal(["default_font size: takes a number in 1.0..409.0, got 0."], warned.call { helpers.default_font_options({}, size: 0) })
-    assert_equal(['default_font size: takes a number in 1.0..409.0, got "x".'], warned.call { helpers.default_font_options({ size: "x" }, size: 12) })
-    assert_equal(["default_font color: takes a color, got true."], warned.call { helpers.default_font_options({ color: true }) })
-    assert_equal("unknown keyword: :sz for default_font; use :size", assert_raise(ArgumentError) { helpers.default_font_options({ sz: 9 }) }.message)
-    assert_equal("unknown keyword: :zz for default_font", assert_raise(ArgumentError) { helpers.default_font_options({ zz: 1 }) }.message)
+    assert_equal({ name: "Arial", size: 12, color: "FF0000" }, helpers.default_font_options(given, name: nil))
+    {
+      [{}, { name: 1 }] => "default_font name: takes a String or a Symbol, got 1",
+      [{}, { size: 0 }] => "default_font size: takes a number in 1.0..409.0, got 0",
+      [{ size: "x" }, { size: 12 }] => 'default_font size: takes a number in 1.0..409.0, got "x"',
+      [{ color: true }, {}] => "default_font color: takes a color, got true",
+      [{ sz: 9 }, {}] => "unknown keyword: :sz for default_font; use :size",
+      [{ zz: 1 }, {}] => "unknown keyword: :zz for default_font"
+    }.each { |(options, arguments), message| assert_equal(message, rejection { helpers.default_font_options(options, **arguments) }) }
     assert_raise(ArgumentError) { helpers.default_font_options({ scheme: :zz }) }
     assert_equal([true, true, true, false, false], [nil, "FF0000", { theme: 1 }, "zz", 1].map { |color| helpers.color?(color) })
   end
 
   test "given_default_font returns what the method default_font takes" do
     helpers = Xlsxrb::DslHelpers
-    [nil, "Arial", :Arial].each { |font| assert_equal(["", font], [capture_warnings { assert_same(font, helpers.given_default_font(font)) }, font]) }
-    assert_equal("", capture_warnings { assert_equal({ name: "Arial", bold: true }, helpers.given_default_font(Xlsxrb::Elements::Font.new(name: "Arial", bold: true))) })
+    [nil, "Arial", :Arial].each { |font| assert_equal(font, helpers.given_default_font(font)) }
+    assert_equal({ name: "Arial", bold: true }, helpers.given_default_font(Xlsxrb::Elements::Font.new(name: "Arial", bold: true)))
     assert_equal({ name: "Arial" }, helpers.given_default_font({ "name" => "Arial" }))
-    warnings = capture_warnings { assert_equal({ size: true }, helpers.given_default_font({ zz: 1, "size" => true })) }
-    messages = ["keyword :zz for default_font is not written to the file.", "default_font size: takes a number in 1.0..409.0, got true."]
-    assert_equal(messages, warnings.scan(/DEPRECATION\] (.*) It will/).flatten)
-    warnings = capture_warnings { assert_equal(5, helpers.given_default_font(5)) }
-    assert_include(warnings, "default_font: takes a name, a Hash, or a font, got 5. It will raise ArgumentError in version 0.4.0.")
+    {
+      { zz: 1, "size" => 9 } => "keyword :zz for default_font is not written to the file",
+      { "size" => true } => "default_font size: takes a number in 1.0..409.0, got true",
+      5 => "default_font: takes a name, a Hash, or a font, got 5"
+    }.each { |given, message| assert_equal(message, rejection { helpers.given_default_font(given) }) }
   end
 
   test "check_sheet_index! and workbook_view_keywords take a sheet by its index or its name" do
@@ -813,30 +815,25 @@ class DslHelpersTest < Test::Unit::TestCase
     ["1", 1.0, true].each { |row| assert_raise(ArgumentError.new("freeze_pane row: takes a number of rows, an Integer, got #{row.inspect}")) { helpers.freeze_pane_attributes(row: row) } }
     assert_equal([0, 0], [nil, false].map { |row| helpers.freeze_pane_attributes(row: row, column: 1)[:row] })
     %i[x_split y_split].each do |key|
-      ["9", true].each { |split| assert_raise(ArgumentError.new("split_pane #{key}: takes a number of at least 0.0, got #{split.inspect}")) { helpers.split_pane_attributes(key => split) } }
-      warnings = capture_warnings { assert_equal(-1, helpers.split_pane_attributes(key => -1)[key]) }
-      assert_equal(["split_pane #{key}: takes a number of at least 0.0, got -1. It will raise ArgumentError in version 0.4.0."], warnings.scan(/DEPRECATION\] (.*)/).flatten)
-      assert_equal("", capture_warnings { assert_equal([1.5, 0], [1.5, nil].map { |split| helpers.split_pane_attributes(key => split)[key] }) })
+      ["9", true, -1].each { |split| assert_raise(ArgumentError.new("split_pane #{key}: takes a number of at least 0.0, got #{split.inspect}")) { helpers.split_pane_attributes(key => split) } }
+      assert_equal([1.5, 0], [1.5, nil].map { |split| helpers.split_pane_attributes(key => split)[key] })
     end
   end
 
-  test "a conditional format without what its type needs warns" do
-    problems = lambda do |sqref = "A2:A5", **options|
-      warnings = capture_warnings { Xlsxrb::DslHelpers.normalize_conditional_format(sqref, **options) }
-      warnings.scan(/DEPRECATION\] The conditional format on A2:A5 (.*)\. It will raise ArgumentError in version 0\.4\.0\.$/).flatten
-    end
-    needs = ->(operator, needed, count) { ["has the operator #{operator.inspect}, which needs #{needed} in formulas:, and has #{count}"] }
-    text = ->(type) { ["is of type #{type.inspect} and has no text: of 1 to 255 characters"] }
-    rank = ["is of type :top10 and has no rank: of 1 or more"]
-    scale = ->(colors, cfvo) { ["gives #{colors} in colors: and #{cfvo} in thresholds: of color_scale:, which takes 2 or 3 of both"] }
-    bar = ->(cfvo) { ["gives #{cfvo} in thresholds: of data_bar:, which takes 2"] }
-    icons = ->(cfvo, count) { ["gives #{cfvo} in thresholds: of icon_set:, which takes one for each of its #{count} icons"] }
+  test "a conditional format without what its type needs raises" do
+    problem = ->(**options) { rejection { Xlsxrb::DslHelpers.normalize_conditional_format("A2:A5", **options) }&.delete_prefix("The conditional format on A2:A5 ") }
+    needs = ->(operator, needed, count) { "has the operator #{operator.inspect}, which needs #{needed} in formulas:, and has #{count}" }
+    text = ->(type) { "is of type #{type.inspect} and has no text: of 1 to 255 characters" }
+    rank = "is of type :top10 and has no rank: of 1 or more"
+    scale = ->(colors, cfvo) { "gives #{colors} in colors: and #{cfvo} in thresholds: of color_scale:, which takes 2 or 3 of both" }
+    bar = ->(cfvo) { "gives #{cfvo} in thresholds: of data_bar:, which takes 2" }
+    icons = ->(cfvo, count) { "gives #{cfvo} in thresholds: of icon_set:, which takes one for each of its #{count} icons" }
     limits = ->(count) { [{ type: :min }] * count }
     reds = ->(count) { %w[FF0000] * count }
     {
       { type: :cell_is, operator: :between, formulas: 1 } => needs.call(:between, 2, 1), { type: :cell_is, operator: :not_between } => needs.call(:not_between, 2, 0),
-      { type: :cell_is, operator: :equal } => needs.call(:equal, 1, 0), { type: :expression } => ["is of type :expression and has no formulas:"],
-      { type: :time_period } => ["is of type :time_period and has no time_period:"], { type: :time_period, time_period: nil } => ["is of type :time_period and has no time_period:"],
+      { type: :cell_is, operator: :equal } => needs.call(:equal, 1, 0), { type: :expression } => "is of type :expression and has no formulas:",
+      { type: :time_period } => "is of type :time_period and has no time_period:", { type: :time_period, time_period: nil } => "is of type :time_period and has no time_period:",
       { type: :contains_text } => text.call(:contains_text), { type: :not_contains_text, text: "" } => text.call(:not_contains_text),
       { type: :begins_with, text: "a" * 256 } => text.call(:begins_with), { type: :ends_with, operator: :ends_with } => text.call(:ends_with),
       { type: :top10 } => rank, { rank: 0 } => rank,
@@ -845,37 +842,30 @@ class DslHelpersTest < Test::Unit::TestCase
       { color_scale: { thresholds: limits.call(4), colors: reds.call(4) }, type: :color_scale } => scale.call(4, 4),
       { data_bar: { thresholds: limits.call(1) }, type: :data_bar } => bar.call(1), { data_bar: { thresholds: limits.call(3) }, type: :data_bar } => bar.call(3),
       { icon_set: { thresholds: limits.call(2) }, type: :icon_set } => icons.call(2, 3), { icon_set: { icon_style: :five_arrows, thresholds: limits.call(3) }, type: :icon_set } => icons.call(3, 5)
-    }.each { |options, expected| assert_equal(expected, problems.call(**options), options.inspect) }
+    }.each { |options, expected| assert_equal(expected, problem.call(**options), options.inspect) }
     [
       {}, { priority: 1 }, { type: :cell_is, operator: nil }, { type: :cell_is, formulas: 1 }, { type: :cell_is, operator: :between, formulas: [1, 2] }, { type: :cell_is, operator: :less_than, formulas: 1 }, { type: :expression, formulas: "TRUE" },
       { time_period: :today }, { type: :time_period, formulas: "TRUE" }, { text: "x" }, { type: :contains_text, formulas: "TRUE" }, { rank: 1 }, { type: :contains_blanks }, { type: :unique_values }, { type: :above_average },
       { type: :color_scale }, { type: :color_scale, color_scale: {} }, { type: :color_scale, color_scale: { colors: reds.call(2) } }, { type: :color_scale, color_scale: { thresholds: limits.call(3), colors: reds.call(3) } },
       { type: :data_bar }, { type: :data_bar, data_bar: { color: "FF0000" } }, { type: :data_bar, data_bar: { thresholds: limits.call(2) } },
       { type: :icon_set }, { type: :icon_set, icon_set: { icon_style: :four_arrows } }, { type: :icon_set, icon_set: { icon_style: :four_arrows, thresholds: limits.call(4) } }, { type: :icon_set, icon_set: { thresholds: limits.call(3) } }
-    ].each { |options| assert_equal([], problems.call(**options), options.inspect) }
-    # One call warns once, whatever number of rules it makes.
-    ranges = (1..Xlsxrb::MAX_REFS_PER_VALIDATION).map { |row| "C#{row}" }
-    warnings = capture_warnings { assert_equal(2, Xlsxrb::DslHelpers.normalize_conditional_format("#{ranges.join(" ")} D1", type: :top10).size) }
-    assert_equal(1, warnings.scan("DEPRECATION").size)
+    ].each { |options| assert_nil(problem.call(**options), options.inspect) }
   end
 
-  test "a data validation without what its type needs warns" do
-    problems = lambda do |**options|
-      warnings = capture_warnings { Xlsxrb::DslHelpers.normalize_data_validation("A1", **options) }
-      warnings.scan(/DEPRECATION\] (?:The data validation on A1 )?(.*)\. It will raise ArgumentError in version 0\.4\.0\.$/).flatten
-    end
-    none = ->(type) { ["is of type #{type.inspect} and has no formula1:, and Excel accepts every value"] }
-    second = ->(operator) { ["has the operator #{operator.inspect}, which needs formula2: next to formula1:"] }
-    %i[whole decimal list date time text_length custom].each { |type| assert_equal(none.call(type), problems.call(type: type)) }
+  test "a data validation without what its type needs raises" do
+    problem = ->(**options) { rejection { Xlsxrb::DslHelpers.normalize_data_validation("A1", **options) }&.delete_prefix("The data validation on A1 ") }
+    none = ->(type) { "is of type #{type.inspect} and has no formula1:, and Excel accepts every value" }
+    second = ->(operator) { "has the operator #{operator.inspect}, which needs formula2: next to formula1:" }
+    %i[whole decimal list date time text_length custom].each { |type| assert_equal(none.call(type), problem.call(type: type)) }
     {
       { type: :whole, formula1: nil, formula2: 1 } => none.call(:whole), { type: :whole, formula1: 1, formula2: nil } => second.call(:between), { type: :date, operator: :not_between, formula1: 1 } => second.call(:not_between),
-      { formula1: 1 } => ["has formula1: and no type:, and Excel accepts every value"], { type: :none, formula1: 1 } => ["has formula1: and no type:, and Excel accepts every value"],
-      { list: [] } => ["list: of a data validation has no item, and Excel accepts no value"]
-    }.each { |options, expected| assert_equal(expected, problems.call(**options), options.inspect) }
+      { formula1: 1 } => "has formula1: and no type:, and Excel accepts every value", { type: :none, formula1: 1 } => "has formula1: and no type:, and Excel accepts every value",
+      { list: [] } => "list: of a data validation has no item, and Excel accepts no value"
+    }.each { |options, expected| assert_equal(expected, problem.call(**options), options.inspect) }
     [
       {}, { prompt: "p" }, { type: :none, formula1: nil }, { type: :whole, formula1: 1, formula2: 2 }, { type: :whole, operator: :equal, formula1: 1 }, { type: :list, formula1: "$A$1:$A$3" },
       { type: :list, operator: :between, formula1: "$A$1:$A$3" }, { type: :custom, formula1: "TRUE" }, { list: %w[a b] }
-    ].each { |options| assert_equal([], problems.call(**options), options.inspect) }
+    ].each { |options| assert_nil(problem.call(**options), options.inspect) }
   end
 
   test "the formula of a rule on texts is that of the first row and column of its ranges" do
@@ -1007,17 +997,6 @@ class DslHelpersTest < Test::Unit::TestCase
     message = 'custom property name "OWNER" differs from "Owner" only by letter case'
     assert_raise(ArgumentError.new(message)) { Xlsxrb.build(&clashing) }
     assert_raise(ArgumentError.new(message)) { Xlsxrb.write(StringIO.new, &clashing) }
-
-    # A name given again replaces the property, as before.
-    repeated = lambda do |w|
-      w.custom_property("Owner", "a")
-      w.custom_property("Owner", "b")
-      w.sheet("A") { |s| s.row([1]) }
-    end
-    assert_equal({ "Owner" => "b" }, Xlsxrb.build(&repeated).custom_properties.transform_values(&:value))
-    streamed = StringIO.new
-    Xlsxrb.write(streamed, &repeated)
-    assert_equal({ "Owner" => "b" }, Xlsxrb.load(StringIO.new(streamed.string)).custom_properties.transform_values(&:value))
 
     relaxed = Xlsxrb.build(strict_excel_mode: false, &clashing)
     assert_false(relaxed.valid?)
@@ -1267,7 +1246,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_same(both, Xlsxrb::DslHelpers.differential_fill(both))
     assert_nil(given.fill.background_color)
     border = { border: { left: { style: :thin } } }
-    assert_equal(both.with(**border), Xlsxrb::DslHelpers.normalize_conditional_format("A1", type: :expression, dxf: given.with(**border))[0][:dxf])
+    assert_equal(both.with(**border), Xlsxrb::DslHelpers.normalize_conditional_format("A1", type: :expression, formulas: "TRUE", dxf: given.with(**border))[0][:dxf])
   end
 
   test "extract_dxf_from_rule! merges the short options into font and fill and removes them from the rule" do
@@ -1294,7 +1273,8 @@ class DslHelpersTest < Test::Unit::TestCase
     expected = { number_format: number_format, font: { size: 12, vertical_align: :subscript, bold: true }, fill: { foreground_color: :red } }
     assert_equal(expected, keywords.call(given))
     assert_true(given[:font][:superscript])
-    assert_equal({ font: { vertical_align: :superscript } }, keywords.call({ font: { superscript: true, subscript: true } }))
+    assert_equal({ font: { vertical_align: :superscript } }, keywords.call({ font: { superscript: true, subscript: false } }))
+    assert_raise(ArgumentError.new("superscript: and subscript: are given together, and a text has one of them")) { keywords.call({ font: { superscript: true, subscript: true } }) }
     assert_equal({ font: { vertical_align: :subscript } }, keywords.call({ font: { subscript: true } }))
     assert_equal({ font: { bold: true } }, keywords.call({ font: { bold: true, superscript: false } }))
 
@@ -1324,8 +1304,11 @@ class DslHelpersTest < Test::Unit::TestCase
   test "normalize_data_validation fills in list, message, and target options" do
     dv = ->(*args, **opts) { Xlsxrb::DslHelpers.normalize_data_validation(*args, **opts) }
     assert_equal([{ type: :list, formula1: '"a,b"', show_error_message: true, sqref: "A1" }], dv.call("A1", list: %w[a b]))
-    assert_equal([{ type: :custom, formula1: "X", show_error_message: true, sqref: "B2" }], dv.call("A1", sqref: "B2", list: %w[a b], type: :custom, formula1: "X"))
-    assert_equal([{ type: :whole, show_error_message: true, sqref: "A1" }], dv.call("A1", type: :whole, list: nil, columns: 3, rows: 1, except_rows: 2))
+    assert_equal([{ type: :custom, formula1: "X", show_error_message: true, sqref: "B2" }], dv.call("B2", sqref: "B2", list: nil, type: :custom, formula1: "X"))
+    assert_equal('keyword :sqref for data validation is not written to the file; use the first argument, "A1", or sqref: alone', rejection { dv.call("A1", sqref: "B2") })
+    %i[columns rows except_rows].each do |key|
+      assert_equal("keyword #{key.inspect} for data validation is not written to the file; use either the range A1 or columns:, rows:, and except_rows:", rejection { dv.call("A1", key => 1) })
+    end
     %i[prompt prompt_title].each do |key|
       assert_equal([{ key => "a\nb\nc\nd", show_input_message: true, sqref: "A1" }], dv.call("A1", key => "a\r\nb\rc\nd"))
       assert_equal([{ key => "a", show_input_message: false, sqref: "A1" }], dv.call("A1", key => "a", show_input_message: false))
@@ -1346,8 +1329,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("conditional format sqref or coordinates (columns/rows) must be provided")) { Xlsxrb::DslHelpers.normalize_conditional_format(rank: 1) }
     assert_raise(ArgumentError) { dv.call("A1", operator: "equal") }
 
-    block = Xlsxrb::DslHelpers.normalize_data_validation("C1", type: :whole) { |builder| builder.formula1 = "1" }
-    assert_equal([[:whole, "1", "C1"]], block.map { |rule| rule.values_at(:type, :formula1, :sqref) })
+    block = Xlsxrb::DslHelpers.normalize_data_validation("C1", type: :custom) { |builder| builder.formula1 = "1" }
+    assert_equal([[:custom, "1", "C1"]], block.map { |rule| rule.values_at(:type, :formula1, :sqref) })
   end
 
   test "rules split a sqref that has more ranges than Excel accepts" do
@@ -1362,19 +1345,20 @@ class DslHelpersTest < Test::Unit::TestCase
     {
       { time_period: :today, rank: 1 } => :time_period, { rank: 1, above_average: true } => :top10,
       { above_average: false, text: "x" } => :above_average, { equal_average: false } => :above_average,
-      { text: "x" } => :contains_text, { rank: 1, type: :cell_is } => :cell_is,
+      { text: "x" } => :contains_text, { rank: 1, type: :cell_is, operator: :equal, formulas: ["1"] } => :cell_is,
       { text: "x", formulas: ["1"] } => :contains_text, { formulas: ["1"] } => :expression, { formulas: ["1"], operator: :equal } => :cell_is
     }.each { |given, type| assert_equal({ **given, type: type }, cf.call(**given).slice(*given.keys, :type)) }
     assert_equal({ standard_deviation: 1, type: :above_average }, cf.call(standard_deviation: 1))
-    assert_equal([{ type: :expression, formulas: ["1"] }, { type: :data_bar }], [cf.call(formulas: "1"), without_warnings { cf.call(type: :data_bar, formulas: "1") }])
+    assert_equal([{ type: :expression, formulas: ["1"] }, { type: :data_bar }], [cf.call(formulas: "1"), cf.call(type: :data_bar)])
+    assert_equal("keyword :formulas for a conditional_format of type :data_bar is not written to the file", rejection { cf.call(type: :data_bar, formulas: "1") })
     assert_equal({}, cf.call)
     assert_equal({ stop_if_true: true }, cf.call(stop_if_true: true))
-    assert_equal("", capture_warnings { assert_equal([%w[1 2], %w[9], %w[9], nil], [[1, 2], 9, "=9", nil].map { |given| cf.call(formulas: given)[:formulas] }) })
-    assert_equal("", capture_warnings { assert_equal([{ differential_format_id: 3 }, { differential_format_id: nil }], [cf.call(differential_format_id: 3), cf.call(differential_format_id: nil)]) })
+    assert_equal([%w[1 2], %w[9], %w[9], nil], [[1, 2], 9, "=9", nil].map { |given| cf.call(formulas: given)[:formulas] })
+    assert_equal([{ differential_format_id: 3 }, { differential_format_id: nil }], [cf.call(differential_format_id: 3), cf.call(differential_format_id: nil)])
     [
       { type: "cellIs" }, { operator: "equal" }, { time_period: "today" }, { underline: "single" }, { font: { underline: "single" } },
       { fill: { pattern: "solid" } }, { dxf: { font: { underline: "single" } } }, { dxf: { fill: { pattern: "solid" } } }
-    ].each { |given| assert_raise(ArgumentError, given.inspect) { without_warnings { cf.call(**given) } } }
+    ].each { |given| assert_raise(ArgumentError, given.inspect) { cf.call(**given) } }
     dxf = Xlsxrb::Elements::DifferentialFormat.new(font: { bold: true }, protection: { locked: false })
     assert_equal({ dxf: dxf }, cf.call(dxf: dxf))
   end
@@ -1420,26 +1404,27 @@ class DslHelpersTest < Test::Unit::TestCase
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
     own = [{ type: :number, value: 1 }, { type: nil, value: nil }, { greater_than_or_equal: true }]
     own_out = [{ type: :number, value: "1" }, {}, { greater_than_or_equal: true }]
+    first_two = [own.first(2), own_out.first(2)]
+    five = [own + own.first(2), own_out + own_out.first(2)]
     two = [{ type: :min }, { type: :max }]
     three = [{ type: :min }, { type: :percent, value: "50" }, { type: :max }]
     {
       { type: :color_scale } => {},
       { type: :color_scale, color_scale: { colors: [:red, "FF0000"] } } => { color_scale: { colors: [red, red], thresholds: two } },
-      { color_scale: { colors: [:red] } } => { color_scale: { colors: [red], thresholds: three } },
-      { color_scale: { "colors" => [:red] } } => { color_scale: { colors: [red], thresholds: three } },
-      { color_scale: { thresholds: own, colors: %i[red red] } } => { color_scale: { thresholds: own_out, colors: [red, red] } },
-      { color_scale: { thresholds: own } } => { color_scale: { thresholds: own_out } },
-      { data_bar: { "color" => :red, thresholds: own } } => { data_bar: { color: red, thresholds: own_out } },
+      { color_scale: { colors: %i[red red red] } } => { color_scale: { colors: [red, red, red], thresholds: three } },
+      { color_scale: { "colors" => %i[red red red] } } => { color_scale: { colors: [red, red, red], thresholds: three } },
+      { color_scale: { thresholds: own, colors: %i[red red red] } } => { color_scale: { thresholds: own_out, colors: [red, red, red] } },
+      { data_bar: { "color" => :red, thresholds: first_two[0] } } => { data_bar: { color: red, thresholds: first_two[1] } },
       { data_bar: { show_value: false } } => { data_bar: { show_value: false } },
       { type: :icon_set } => {},
       { icon_set: { thresholds: own } } => { icon_set: { thresholds: own_out } },
       { icon_set: { reverse: true, icon_style: :three_flags } } => { icon_set: { reverse: true, icon_style: :three_flags, thresholds: %w[0 33 67].map { |val| { type: :percent, value: val } } } },
-      { icon_set: { icon_style: :five_arrows, thresholds: own } } => { icon_set: { icon_style: :five_arrows, thresholds: own_out } },
+      { icon_set: { icon_style: :five_arrows, thresholds: five[0] } } => { icon_set: { icon_style: :five_arrows, thresholds: five[1] } },
       { icon_set: { "icon_style" => nil, reverse: true } } => { icon_set: { icon_style: nil, reverse: true } }
     }.each do |given, expected|
       # The type is that of the scale, the bar, or the icons when it is not given.
       type = given[:type] || given.compact.keys.first
-      assert_equal({ type: type, **expected }.compact, without_warnings { cf.call(**given) }, given.inspect)
+      assert_equal({ type: type, **expected }.compact, cf.call(**given), given.inspect)
     end
     assert_equal([{ type: :number, value: 1 }, { type: nil, value: nil }, { greater_than_or_equal: true }], own)
 
@@ -1605,7 +1590,7 @@ class DslHelpersTest < Test::Unit::TestCase
     helpers = Xlsxrb::DslHelpers
     date = Date.new(2024, 1, 31)
     time = Time.utc(2024, 1, 31, 9, 30, 0)
-    cf = ->(formulas) { helpers.normalize_conditional_format("A1", type: :cell_is, formulas: formulas).first[:formulas] }
+    cf = ->(formulas) { helpers.normalize_conditional_format("A1", type: :expression, formulas: formulas).first[:formulas] }
     assert_equal(["DATE(2024,1,31)+TIME(9,30,0)"], cf.call(time))
     assert_equal(["DATE(2024,1,31)"], cf.call(date))
     assert_equal(["DATE(2024,1,31)", "5"], cf.call([date, 5]))
@@ -1617,8 +1602,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(["TIME(9,30,0)"] * 2, dv.call(:time, time))
     assert_equal(["DATE(2024,1,31)"] * 2, dv.call(:time, date))
     assert_equal(%w[0.5 5], ["0.5", 5].map { |value| dv.call(:time, value).first })
-    hourly = Struct.new(:hour).new(5)
-    assert_same(hourly, dv.call(:time, hourly).first)
+    assert_match(/\Adata_validation formula1: takes a formula, a number, a date, or true or false, got #<struct/, rejection { dv.call(:time, Struct.new(:hour).new(5)) })
 
     assert_equal([{ type: :number, value: "DATE(2024,1,31)" }, { type: :number, value: "5" }, { type: :min }],
                  helpers.normalize_thresholds!([{ type: :number, value: date }, { type: :number, value: 5 }, { type: :min, value: nil }], "data_bar thresholds"))
@@ -1638,11 +1622,11 @@ class DslHelpersTest < Test::Unit::TestCase
     dv = ->(**opts) { helpers.normalize_data_validation("A1", **opts).first.except(:show_error_message) }
     assert_equal({ type: :whole, formula1: "1", formula2: "=10", sqref: "A1" }, dv.call(type: :whole, formula1: "=1", formula2: "==10"))
     assert_equal({ type: :custom, formula1: "ISNUMBER(A1)", sqref: "A1" }, dv.call(type: :custom, formula1: "=ISNUMBER(A1)"))
-    assert_equal({ type: :whole, formula1: "1", formula2: nil, sqref: "A1" }, dv.call(type: :whole, formula1: 1, formula2: nil))
+    assert_equal({ type: :whole, formula1: "1", formula2: nil, sqref: "A1" }, dv.call(type: :whole, operator: :equal, formula1: 1, formula2: nil).except(:operator))
     assert_equal({ type: :list, formula1: '"=a,b"', sqref: "A1" }, dv.call(list: %w[=a b]))
-    assert_equal({ type: :list, formula1: "$A$1:$A$3", sqref: "A1" }, dv.call(list: %w[a b], formula1: "=$A$1:$A$3"))
+    assert_equal({ type: :list, formula1: "$A$1:$A$3", sqref: "A1" }, dv.call(type: :list, formula1: "=$A$1:$A$3"))
     # The other options keep a leading =.
-    assert_equal({ show_input_message: true, prompt: "=p", error: "=e", formula1: "1", sqref: "A1" }, dv.call(prompt: "=p", error: "=e", formula1: "=1"))
+    assert_equal({ show_input_message: true, type: :custom, prompt: "=p", error: "=e", formula1: "1", sqref: "A1" }, dv.call(type: :custom, prompt: "=p", error: "=e", formula1: "=1"))
 
     column = ->(spec) { helpers.normalize_table_options("A1:B2", columns: [spec])[:columns].first }
     assert_equal({ name: "c", calculated_column_formula: "[@a]*2" }, column.call({ name: "c", formula: "=[@a]*2" }))
@@ -1650,25 +1634,19 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ totals_row_function: :custom, name: "c", totals_row_formula: "SUM([c])" }, column.call({ name: "c", totals_row_formula: "=SUM([c])" }))
   end
 
-  test "normalize_thresholds! warns for the thresholds that lose a value or have none" do
+  test "normalize_thresholds! raises for a threshold without a value, and for one with what is not written" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-    list = lambda do |entry|
-      held = nil
-      warnings = capture_warnings { held = Xlsxrb::DslHelpers.normalize_thresholds!([entry], "icon_set thresholds") }
-      [held.first, *warnings.scan(/DEPRECATION\] (.*)/).flatten]
-    end
-    later = "It will raise ArgumentError in version 0.4.0."
-    assert_equal([{ type: :number, value: "3", greater_than_or_equal: false }], list.call({ "type" => :number, "value" => 3, "greater_than_or_equal" => false }))
-    %i[min max].each { |type| assert_equal([{ type: type }], list.call({ type: type })) }
-    assert_equal([{}], list.call({}))
-    assert_equal([{ type: :percent }, "icon_set thresholds of type :percent has no value:. #{later}"], list.call({ type: :percent }))
-    held, *warnings = list.call({ type: :max, valu: 3, zz: 1, greater_than_or_equal: 1 })
-    assert_equal({ type: :max, greater_than_or_equal: 1 }, held)
-    assert_equal(3, warnings.size, warnings.inspect)
-    { val: :value, "gte" => :greater_than_or_equal }.each do |old, new|
-      assert_raise(ArgumentError.new("unknown keyword: :#{old} for icon_set thresholds; use :#{new}")) { list.call({ type: :number, old => 3 }) }
-    end
-    [/keyword :valu for icon_set thresholds is not written/, /:zz/, /greater_than_or_equal: .*true or false.*1/].zip(warnings) { |pattern, warning| assert_match(pattern, warning) }
+    held = ->(entry) { Xlsxrb::DslHelpers.normalize_thresholds!([entry], "icon_set thresholds").first }
+    assert_equal({ type: :number, value: "3", greater_than_or_equal: false }, held.call({ "type" => :number, "value" => 3, "greater_than_or_equal" => false }))
+    %i[min max].each { |type| assert_equal({ type: type }, held.call({ type: type })) }
+    assert_equal({}, held.call({}))
+    {
+      { type: :percent } => "icon_set thresholds of type :percent has no value:",
+      { type: :max, valu: 3 } => "keyword :valu for icon_set thresholds is not written to the file",
+      { type: :max, greater_than_or_equal: 1 } => "icon_set thresholds greater_than_or_equal: takes true or false, got 1",
+      { type: :number, val: 3 } => "unknown keyword: :val for icon_set thresholds; use :value",
+      { type: :number, "gte" => 3 } => "unknown keyword: :gte for icon_set thresholds; use :greater_than_or_equal"
+    }.each { |entry, message| assert_equal(message, rejection { held.call(entry) }) }
   end
 
   test "normalize_table_options converts names, columns, and totals rows without changing its input" do
@@ -1676,10 +1654,11 @@ class DslHelpersTest < Test::Unit::TestCase
 
     helpers = Xlsxrb::DslHelpers
     column = ->(spec) { helpers.normalize_table_options("A1:B2", columns: spec)[:columns] }
+    assert_equal("keyword :id for table is not written to the file", rejection { helpers.normalize_table_options("A1:B2", columns: [], "id" => 3) })
     assert_equal({ ref: "A1:B2", columns: ["a"] }, helpers.normalize_table_options("A1:B2", columns: :a))
     assert_equal(
       { ref: "A1:B2", columns: [], name: "n", display_name: "d", style_info: { name: :s } },
-      helpers.normalize_table_options("A1:B2", columns: [], name: :n, display_name: :d, style_info: { name: :s }, "id" => 3)
+      helpers.normalize_table_options("A1:B2", columns: [], name: :n, display_name: :d, style_info: { name: :s })
     )
     given = { "name" => nil, formula: :"1+1", totals_row_formula: :"SUM(1)" }
     assert_equal(
@@ -1691,18 +1670,17 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([{ calculated_column_formula: "B" }], column.call({ calculated_column_formula: nil, formula: :B }))
     assert_equal([{ calculated_column_formula: "B" }], column.call({ formula: "B" }))
     assert_equal([{ calculated_column_formula: "FALSE" }], column.call({ formula: false }))
-    assert_equal([{ id: 1 }], column.call({ formula: nil, id: 1 }))
+    assert_equal([{ id: 1 }], column.call([{ formula: nil, id: 1 }]))
     assert_equal([{ calculated_column_formula: nil }], column.call({ calculated_column_formula: nil, formula: nil }))
     assert_equal([{ totals_row_formula: "A", totals_row_function: nil }], column.call({ totals_row_formula: "A", totals_row_function: nil }))
-    assert_equal([{ totals_row_formula: nil, id: 1 }], column.call({ totals_row_formula: nil, id: 1 }))
+    assert_equal([{ totals_row_formula: nil, id: 1 }], column.call([{ totals_row_formula: nil, id: 1 }]))
 
-    assert_equal(2, helpers.normalize_table_options("A1", columns: "a", totals_row_count: "2")[:totals_row_count])
     assert_equal({ ref: "A1", columns: ["a"] }, helpers.normalize_table_options("A1", columns: "a", totals_row_count: nil, comment: nil))
     assert_equal({ ref: "A1", columns: ["a"], totals_row_count: 1, totals_row_shown: true }, helpers.normalize_table_options("A1", columns: "a", totals_row_shown: true))
     assert_equal(0, helpers.normalize_table_options("A1", columns: "a", totals_row_shown: true, totals_row_count: 0)[:totals_row_count])
     assert_false(helpers.normalize_table_options("A1", columns: "a", totals_row_shown: false).key?(:totals_row_count))
-    { 0 => 0, 3 => 3, "2" => 2 }.each do |value, count|
-      assert_equal({ ref: "A1", columns: ["a"], totals_row_count: count }, helpers.normalize_table_options("A1", columns: "a", totals_row_count: value))
+    [0, 3].each do |count|
+      assert_equal({ ref: "A1", columns: ["a"], totals_row_count: count }, helpers.normalize_table_options("A1", columns: "a", totals_row_count: count))
     end
     assert_raise(ArgumentError.new("unknown keyword: :totals_row for table; did you mean :totals_row_shown?")) { helpers.normalize_table_options("A1", columns: "a", totals_row: true) }
 
@@ -1769,11 +1747,14 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ ref: "A1:B9", sort_method: :stroke, conditions: [{ ref: "A1:A9" }, { ref: "B1:B9", descending: true, icon_set: :three_arrows }, { ref: "A1:A9" }] },
                  helpers.sort_state_options(given))
     assert_equal(copy, given)
-    assert_equal({ column_sort: true, case_sensitive: true, conditions: [{ ref: "A1", descending: true }] },
-                 helpers.sort_state_options({ column_sort: true, case_sensitive: true, conditions: [Xlsxrb::Elements::SortCondition.new(ref: "A1", descending: true)] }))
+    assert_equal({ ref: "A1:B9", column_sort: true, case_sensitive: true, conditions: [{ ref: "A1", descending: true }] },
+                 helpers.sort_state_options({ ref: "a1:b9", column_sort: true, case_sensitive: true, conditions: [Xlsxrb::Elements::SortCondition.new(ref: "A1", descending: true)] }))
     # A key that is not a flag keeps a value that is off, and a state without conditions gets none.
-    assert_equal({ ref: nil, sort_method: false }, helpers.sort_state_options({ ref: nil, sort_method: false }))
-    [[], nil].each { |none| assert_equal({ conditions: none }, helpers.sort_state_options({ conditions: none })) }
+    assert_equal({ ref: "A1", sort_method: false }, helpers.sort_state_options({ ref: "A1", sort_method: false }))
+    [[], nil].each { |none| assert_equal({ ref: "A1", conditions: none }, helpers.sort_state_options({ ref: "A1", conditions: none })) }
+    [{}, { ref: nil }].each do |without|
+      assert_raise(ArgumentError.new("sort_state has no ref:, the range that is sorted, and Excel does not open a file without it")) { helpers.sort_state_options({ **without, sort_method: :stroke }) }
+    end
 
     error = assert_raise(ArgumentError) { helpers.sort_state_options({ conditions: [{ col_id: 0 }] }) }
     assert_equal("unknown keyword: :col_id for Xlsxrb::Elements::SortCondition; did you mean :icon_id?", error.message)
@@ -1884,99 +1865,87 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new('Invalid sort_state condition range: "zz"')) { helpers.sort_state_options({ conditions: [{ ref: "zz" }] }) }
   end
 
-  test "a value that is given and not written warns" do
+  test "a value that is given and not written raises" do
     helpers = Xlsxrb::DslHelpers
-    ending = ". It will raise ArgumentError in version 0.4.0."
-    warned = ->(&block) { capture_warnings(&block).lines.map { |line| line.strip.sub(/\A.*?\[Xlsxrb DEPRECATION\] /, "") } }
+    comma = ->(item) { "The item #{item} of a data validation list has a comma, at which Excel splits it into more items; write the items to cells and give their range as formula1:" }
+    dv = ->(**opts) { rejection { helpers.normalize_data_validation("A1", **opts) } }
+    assert_equal(comma.call('"a,b"'), dv.call(list: ["x", "a,b", "c,d"]))
+    assert_equal(comma.call(':"a,b"'), dv.call(list: [1, :"a,b"]))
+    assert_equal("list: of a data validation is not written next to formula1:; give one of them", dv.call(list: %w[a b], formula1: "S!$A$1"))
+    assert_equal("list: of a data validation takes an Array of the items, and \"a\" is not written", dv.call(list: "a", type: :custom, formula1: "1"))
+    assert_equal([nil, nil], [dv.call(list: ["a", 1, nil]), dv.call(type: :custom, list: nil, formula1: "1")])
 
-    comma = ->(item) { "The item #{item} of a data validation list has a comma, at which Excel splits it into more items; write the items to cells and give their range as formula1:#{ending}" }
-    dv = ->(**opts) { helpers.normalize_data_validation("A1", **opts).first.except(:show_error_message) }
-    assert_equal([comma.call('"a,b"')], warned.call { assert_equal('"x,a,b,c,d"', dv.call(list: ["x", "a,b", "c,d"])[:formula1]) })
-    assert_equal([comma.call(':"a,b"')], warned.call { dv.call(list: [1, :"a,b"]) })
-    assert_equal(["list: of a data validation is not written next to formula1:; give one of them#{ending}"],
-                 warned.call { assert_equal("S!$A$1", dv.call(list: %w[a b], formula1: "S!$A$1")[:formula1]) })
-    assert_equal(["list: of a data validation takes an Array of the items, and \"a\" is not written#{ending}"], warned.call { dv.call(list: "a", type: :custom, formula1: "1") })
-    assert_equal([], warned.call { [dv.call(list: ["a", 1, nil]), dv.call(type: :custom, list: nil, formula1: "1")] })
-
-    outside = ->(call) { "#{call} is outside a worksheet and gives no page break#{ending}" }
     [[:row_break, -1], [:row_break, 5], [:column_break, 6]].each do |name, index|
-      assert_equal([outside.call("#{name}(#{index})")], warned.call { helpers.warn_break_outside(name, index, 5) })
+      assert_equal("#{name}(#{index}) is outside a worksheet and gives no page break", rejection { helpers.check_break(name, index, 5) })
     end
-    assert_equal([], warned.call { [0, 4].each { |index| helpers.warn_break_outside(:row_break, index, 5) } })
-    ["9", nil, 9.0].each do |index|
-      assert_equal(["row_break: takes a 0-based index, got #{index.inspect}. It will raise ArgumentError in version 0.4.0."], warned.call { helpers.warn_break_outside(:row_break, index, 5) })
-    end
+    [0, 4].each { |index| assert_nil(helpers.check_break(:row_break, index, 5)) }
+    ["9", nil, 9.0].each { |index| assert_equal("row_break: takes a 0-based index, got #{index.inspect}", rejection { helpers.check_break(:row_break, index, 5) }) }
 
-    assert_equal(["The comment on A1 has no text and is written empty#{ending}"], warned.call { helpers.warn_missing_text("The comment on A1", nil) })
-    assert_equal([], warned.call { ["", "a", false].each { |text| helpers.warn_missing_text("x", text) } })
+    assert_equal("The comment on A1 has no text", rejection { helpers.check_comment_text("The comment on A1", nil) })
+    ["", "a", false].each { |text| assert_nil(helpers.check_comment_text("x", text)) }
 
-    none = "ignored_error on A1 names no error to ignore, such as number_stored_as_text: true#{ending}"
-    assert_equal([none, none], warned.call { [{}, { formula: false, evaluation_error: nil }].each { |flags| helpers.warn_no_ignored_error("A1", flags) } })
-    assert_equal([], warned.call { helpers.warn_no_ignored_error("A1", { formula: false, evaluation_error: true }) })
+    none = "ignored_error on A1 names no error to ignore, such as number_stored_as_text: true"
+    assert_equal([none, none], [{}, { formula: false, evaluation_error: nil }].map { |flags| rejection { helpers.check_ignored_error("A1", flags) } })
+    assert_nil(helpers.check_ignored_error("A1", { formula: false, evaluation_error: true }))
 
     sparkline = Xlsxrb::Elements::Sparkline
-    without = [{ sqref: "A1" }, { sqref: "A2", formula: "" }, { sqref: "A3", formula: nil }, sparkline.new(sqref: "A4")]
-    assert_equal((1..4).map { |row| "The sparkline on A#{row} has no data range; give it as formula:#{ending}" }, warned.call { helpers.warn_sparklines_without_data(without) })
-    no_cell = [{ formula: "S!A1:B1" }, { sqref: "", formula: "S!A1:B1" }, sparkline.new(formula: "S!A1:B1")]
-    assert_equal(["The sparkline of \"S!A1:B1\" has no cell; give it as sqref:#{ending}"] * 3, warned.call { helpers.warn_sparklines_without_data(no_cell) })
-    assert_equal([], warned.call { [nil, [], [{ sqref: "A1", formula: "S!A1:B1" }, sparkline.new(sqref: "A1", formula: "S!A1:B1")]].each { |entries| helpers.warn_sparklines_without_data(entries) } })
+    [{ sqref: "A1" }, { sqref: "A1", formula: "" }, { sqref: "A1", formula: nil }, sparkline.new(sqref: "A1")].each do |entry|
+      assert_equal("The sparkline on A1 has no data range; give it as formula:", rejection { helpers.check_sparkline_parts([entry]) })
+    end
+    whole = { sqref: "A1", formula: "S!A1:B1" }
+    [{ formula: "S!A1:B1" }, { sqref: "", formula: "S!A1:B1" }, sparkline.new(formula: "S!A1:B1")].each do |entry|
+      assert_equal("The sparkline of \"S!A1:B1\" has no cell; give it as sqref:", rejection { helpers.check_sparkline_parts([whole, entry]) })
+    end
+    [nil, [], [whole, sparkline.new(**whole)]].each { |entries| assert_nil(rejection { helpers.check_sparkline_parts(entries) }) }
   end
 
-  test "a sparkline has two names of parts, and warns for the others" do
+  test "a sparkline has two names of parts, and raises for the others" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-    parts = lambda do |entry|
-      held = nil
-      warnings = capture_warnings { held = Xlsxrb::DslHelpers.sparkline_entries([entry]).first }
-      [held, *warnings.scan(/DEPRECATION\] (.*)/).flatten]
-    end
+    parts = ->(entry) { Xlsxrb::DslHelpers.sparkline_entries([entry]).first }
     whole = { sqref: "C1", formula: "S!A1:B1" }
-    assert_equal([whole], parts.call(whole))
-    assert_equal([whole], parts.call({ "sqref" => :c1, "formula" => :"=S!A1:B1" }))
+    assert_equal(whole, parts.call(whole))
+    assert_equal(whole, parts.call({ "sqref" => :c1, "formula" => :"=S!A1:B1" }))
+    assert_equal({}, parts.call({ sqref: nil, formula: nil }))
     { data_ref: :formula, f: :formula, "data" => :formula, location_ref: :sqref, location: :sqref }.each do |old, name|
       message = "unknown keyword: :#{old} for a sparkline; use #{name.inspect}"
       [{ **whole.except(name), old => "C1" }, { **whole, old => nil }].each { |entry| assert_raise(ArgumentError.new(message)) { parts.call(entry) } }
     end
     { cell: ":sqref", ref: ":sqref", range: ":formula", source: ":formula", values: ":formula" }.each do |key, name|
-      assert_equal([whole, "keyword #{key.inspect} for a sparkline is not written to the file; use #{name}. It will be rejected in version 0.4.0."], parts.call({ **whole, key => 1 }))
+      assert_equal("keyword #{key.inspect} for a sparkline is not written to the file; use #{name}", rejection { parts.call({ **whole, key => 1 }) })
     end
-    assert_equal([whole, "keyword :zz for a sparkline is not written to the file. It will be rejected in version 0.4.0."], parts.call({ **whole, zz: 1 }))
-    assert_equal([{ sqref: "C1", formula: "5" }, 'a sparkline formula: takes the range of the data, such as "Sheet1!A1:E1", got 5. It will raise ArgumentError in version 0.4.0.'], parts.call({ sqref: "C1", formula: 5 }))
-    assert_equal([{}], parts.call({ sqref: nil, formula: nil }))
+    assert_equal("keyword :zz for a sparkline is not written to the file", rejection { parts.call({ **whole, zz: 1 }) })
+    assert_equal('a sparkline formula: takes the range of the data, such as "Sheet1!A1:E1", got 5', rejection { parts.call({ sqref: "C1", formula: 5 }) })
   end
 
-  test "a font without a text after it warns" do
-    ending = ". It will raise ArgumentError in version 0.4.0."
-    assert_include(capture_warnings { assert_equal("ab", Xlsxrb.rich_text("a", { bold: true }, "b", { size: 9 }).to_s) },
-                   "The font #{{ size: 9 }.inspect} of a rich text has no text after it and is not written#{ending}")
-    assert_include(capture_warnings { Xlsxrb.rich_text({ txt: "a" }) }, "The font #{{ txt: "a" }.inspect} of a rich text has no text after it")
-    assert_equal("", capture_warnings { Xlsxrb.rich_text({ bold: true }, "a") })
+  test "a font without a text after it raises" do
+    [[["a", { bold: true }, "b", { size: 9 }], { size: 9 }], [[{ txt: "a" }], { txt: "a" }]].each do |given, font|
+      assert_equal("The font #{font.inspect} of a rich text has no text after it and is not written", rejection { Xlsxrb.rich_text(*given) })
+    end
+    assert_equal("ab", Xlsxrb.rich_text("a", { bold: true }, "b").to_s)
   end
 
-  test "a second link of a cell, style of a name, and custom property of a name warn and replace the first" do
+  test "a second link of a cell, style of a name, and custom property of a name raise and leave the first" do
     helpers = Xlsxrb::DslHelpers
-    ending = "It will raise ArgumentError in version 0.4.0."
     links = []
     cells = {}
     first = { cell: "A1", url: "a" }
     other = { cell: "B1", url: "b" }
-    second = { cell: "A1", url: "c" }
-    assert_equal("", capture_warnings { [first, other].each { |link| helpers.add_hyperlink(links, cells, link) } })
-    assert_equal([first, other], links)
-    assert_include(capture_warnings { assert_same(links, helpers.add_hyperlink(links, cells, second)) }, "A second hyperlink on A1 replaces the first. #{ending}")
-    assert_equal([other, second], links)
+    [first, other].each { |link| assert_same(links, helpers.add_hyperlink(links, cells, link)) }
+    assert_equal("A second hyperlink is given on A1; a cell has one", rejection { helpers.add_hyperlink(links, cells, { cell: "A1", url: "c" }) })
+    assert_equal([[first, other], { "A1" => true, "B1" => true }], [links, cells])
 
     bold, same, italic = [{ bold: true }, { bold: true }, { italic: true }].map { |opts| Xlsxrb::StyleBuilder.new("x").tap { |style| style.font(**opts) } }
-    assert_equal("", capture_warnings { [nil, same].each { |held| helpers.warn_replaced_style("x", held, bold) } })
-    assert_include(capture_warnings { helpers.warn_replaced_style("x", bold, italic) },
-                   "A second style named \"x\" with another format replaces the first for what is written after it; give it a name of its own. #{ending}")
+    [nil, same].each { |held| assert_nil(helpers.check_replaced_style("x", held, bold)) }
+    assert_equal("A second style named \"x\" has another format; give it a name of its own", rejection { helpers.check_replaced_style("x", bold, italic) })
+    assert_equal("The cell_style \"a\" has the name of \"A\", as Excel ignores the case of a name; give it a name of its own", rejection { helpers.check_cell_style_name(%w[b A], "a") })
+    [[%w[b], "a"], [%w[a], "a"], [%w[NORMAL], "Normal"]].each { |names, name| assert_nil(helpers.check_cell_style_name(names, name)) }
 
     property = ->(name, value) { Xlsxrb::Elements::CustomProperty.new(name: name, value: value) }
-    held = {}
     given = [property.call("a", "1"), property.call("b", "2")]
-    assert_equal("", capture_warnings { given.each { |prop| helpers.add_custom_property(held, prop) } })
-    assert_include(capture_warnings { helpers.add_custom_property(held, property.call("a", "3")) }, "A second custom property named \"a\" replaces the first. #{ending}")
-    assert_equal({ "a" => property.call("a", "3"), "b" => given.last }, held)
-    assert_equal(%w[a b], held.keys)
+    held = {}
+    given.each { |prop| helpers.add_custom_property(held, prop) }
+    assert_equal("A second custom property is named \"a\"; a workbook has one of a name", rejection { helpers.add_custom_property(held, property.call("a", "3")) })
+    assert_equal(%w[a b].zip(given).to_h, held)
   end
 
   test "normalize_merge_range names the range it rejects" do
@@ -2099,13 +2068,11 @@ class DslHelpersTest < Test::Unit::TestCase
     end
   end
 
-  test "pivot_cache has Symbol keys and warns for a key that is no setting" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
+  test "pivot_cache has Symbol keys and raises for a key that is no setting" do
     helpers = Xlsxrb::DslHelpers
     held = { save_data: false, source_ref: "S!A1:B2", record_count: 3 }
-    assert_equal("", capture_warnings { assert_equal(held, helpers.pivot_cache(held.transform_keys(&:to_s))) })
-    assert_deprecated("keyword :saved for pivot_table cache is not written to the file. It will be rejected in version 0.4.0.") { assert_equal({ saved: 1 }, helpers.pivot_cache({ saved: 1 })) }
+    assert_equal(held, helpers.pivot_cache(held.transform_keys(&:to_s)))
+    assert_equal("keyword :saved for pivot_table cache is not written to the file", rejection { helpers.pivot_cache({ saved: 1 }) })
   end
 
   test "normalize_pivot_table_style takes a name or the keys that are written" do
@@ -2135,18 +2102,16 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("Invalid style_info: 16 (expected a style name String or a Hash)")) { pivot.call(style_info: 16) }
   end
 
-  test "threaded_comment_time returns the time that a comment holds, and warns for a value that is no time" do
+  test "threaded_comment_time returns the time that a comment holds, and raises for a value that is no time" do
     helpers = Xlsxrb::DslHelpers
     fraction = Rational(2652, 100)
-    assert_equal("", capture_warnings do
-      assert_equal(Time.utc(2026, 1, 2, 3, 4, 26), helpers.threaded_comment_time(Time.utc(2026, 1, 2, 3, 4, fraction)))
-      assert_equal(Time.utc(2026, 1, 2, 3, 4, fraction), helpers.threaded_comment_time("2026-01-02T03:04:26.52"))
-      assert_equal(Time.utc(2026, 1, 2), helpers.threaded_comment_time(Date.new(2026, 1, 2)))
-      now = helpers.threaded_comment_time(nil)
-      assert_equal([0, true, true], [now.nsec, now.utc?, (Time.now - now).between?(0, 60)])
-    end)
+    assert_equal(Time.utc(2026, 1, 2, 3, 4, 26), helpers.threaded_comment_time(Time.utc(2026, 1, 2, 3, 4, fraction)))
+    assert_equal(Time.utc(2026, 1, 2, 3, 4, fraction), helpers.threaded_comment_time("2026-01-02T03:04:26.52"))
+    assert_equal(Time.utc(2026, 1, 2), helpers.threaded_comment_time(Date.new(2026, 1, 2)))
+    now = helpers.threaded_comment_time(nil)
+    assert_equal([0, true, true], [now.nsec, now.utc?, (Time.now - now).between?(0, 60)])
     [false, 5, "soon"].each do |value|
-      assert_deprecated("threaded_comment created: takes a Time, a Date, or a String in ISO 8601, got #{value.inspect}. It will raise ArgumentError in version 0.4.0.") { assert_nil(helpers.threaded_comment_time(value)) }
+      assert_equal("threaded_comment created: takes a Time, a Date, or a String in ISO 8601, got #{value.inspect}", rejection { helpers.threaded_comment_time(value) })
     end
   end
 
@@ -2474,12 +2439,12 @@ class DslHelpersTest < Test::Unit::TestCase
     located = { columns: %w[C A], rows: 0..9, except_rows: [0] }
     assert_equal([{ type: :unique_values, sqref: "A2:A10 C2:C10" }], helpers.normalize_conditional_format(type: :unique_values, **located))
 
-    validations = helpers.normalize_data_validation("A1", type: :whole) do |rule|
+    validations = helpers.normalize_data_validation("A1", type: :whole, operator: :equal) do |rule|
       assert_equal(["A1", :whole], [rule.sqref, rule.type])
       rule.formula1 = "1"
     end
     assert_equal([["A1", :whole, "1"]], validations.map { |rule| rule.values_at(:sqref, :type, :formula1) })
-    assert_equal([{ type: :whole, show_error_message: true, sqref: "A2:A10 C2:C10" }], helpers.normalize_data_validation(type: :whole, **located))
+    assert_equal([{ type: :custom, formula1: "TRUE", show_error_message: true, sqref: "A2:A10 C2:C10" }], helpers.normalize_data_validation(type: :custom, formula1: "TRUE", **located))
     assert_equal([{ prompt_title: nil, error_title: nil, sqref: "A1" }], helpers.normalize_data_validation("A1", prompt_title: nil, error_title: nil))
   end
 
@@ -3768,9 +3733,9 @@ class DslHelpersTest < Test::Unit::TestCase
     # false and nil set nothing, and the keys are still taken out.
     assert_equal({ bold: true }, helpers.run_font_options({ bold: true, superscript: false }))
     assert_equal({}, helpers.run_font_options({ subscript: nil }))
-    # superscript wins over subscript, and vertical_align over both.
-    assert_equal({ vertical_align: :superscript }, helpers.run_font_options({ subscript: true, superscript: true }))
-    assert_equal({ vertical_align: :baseline }, helpers.run_font_options({ vertical_align: :baseline, superscript: true, subscript: true }))
+    # vertical_align wins over either, and the two are not given together.
+    %i[superscript subscript].each { |key| assert_equal({ vertical_align: :baseline }, helpers.run_font_options({ vertical_align: :baseline, key => true })) }
+    assert_equal("superscript: and subscript: are given together, and a text has one of them", rejection { helpers.run_font_options({ subscript: true, superscript: true }) })
     given = { superscript: true }
     helpers.run_font_options(given)
     assert_equal({ superscript: true }, given)
@@ -3845,10 +3810,9 @@ class DslHelpersNormalizeColumnIndicesTest < Test::Unit::TestCase
     assert_equal([0, 2, 4], Xlsxrb::DslHelpers.normalize_column_indices([0, "C", :E]))
   end
 
-  test "normalize_column_indices warns for a range without columns" do
-    warnings = capture_warnings { assert_equal([], Xlsxrb::DslHelpers.normalize_column_indices("C".."A")) }
-    assert_include(warnings, 'The range "C".."A" of columns is empty, and nothing is written for it. It will raise ArgumentError in version 0.4.0.')
-    assert_equal("", capture_warnings { assert_equal([2], Xlsxrb::DslHelpers.normalize_column_indices(2..2)) })
+  test "normalize_column_indices raises for a range without columns" do
+    assert_equal('The range "C".."A" of columns is empty, and nothing is written for it', rejection { Xlsxrb::DslHelpers.normalize_column_indices("C".."A") })
+    assert_equal([2], Xlsxrb::DslHelpers.normalize_column_indices(2..2))
   end
 end
 
@@ -3927,9 +3891,9 @@ class DslHelpersPaneAttributesTest < Test::Unit::TestCase
     assert_equal("split_pane= takes a Hash or an instance of Xlsxrb::Elements::SplitPane (got [])", error.message)
   end
 
-  test "freeze_pane_attributes warns about a negative row" do
-    assert_include(capture_warnings { Xlsxrb::DslHelpers.freeze_pane_attributes(row: -1) }, "row: -1 of a freeze_pane freezes no row. It will raise ArgumentError in version 0.4.0.")
-    [{ row: 0 }, { row: 1 }, { column: 1 }].each { |given| assert_equal("", capture_warnings { Xlsxrb::DslHelpers.freeze_pane_attributes(**given) }) }
+  test "freeze_pane_attributes raises for a negative row" do
+    assert_equal("row: -1 of a freeze_pane freezes no row", rejection { Xlsxrb::DslHelpers.freeze_pane_attributes(row: -1) })
+    [{ row: 0 }, { row: 1 }, { column: 1 }].each { |given| assert_nil(rejection { Xlsxrb::DslHelpers.freeze_pane_attributes(**given) }) }
   end
 
   test "freeze_pane_attributes derives the first visible cell and the active pane" do
@@ -4380,7 +4344,7 @@ class DslHelpersNormalizeDefinedNameValueTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.normalize_defined_name_value"
 
   test "normalize_defined_name_value auto-formats bare references and coordinates" do
-    assert_equal("", Xlsxrb::DslHelpers.normalize_defined_name_value)
+    assert_equal("the value of a defined name: takes a formula, a number, true, false, or a date, got nil", rejection { Xlsxrb::DslHelpers.normalize_defined_name_value })
     assert_equal("$A$1:$A$10", Xlsxrb::DslHelpers.normalize_defined_name_value("A1:A10"))
     assert_equal("'Data'!$A$1:$A$10", Xlsxrb::DslHelpers.normalize_defined_name_value("A1:A10", sheet: "Data"))
     assert_equal("'Data'!$A$1", Xlsxrb::DslHelpers.normalize_defined_name_value("A1", sheet: "Data"))
@@ -4395,16 +4359,16 @@ class DslHelpersNormalizeDefinedNameValueTest < Test::Unit::TestCase
     assert_equal("'Sheet1'!$1:$10", Xlsxrb::DslHelpers.normalize_defined_name_value("1:10", sheet: "Sheet1"))
 
     # Leaves formulas, constants, and already-qualified references untouched
-    assert_equal("0.10", Xlsxrb::DslHelpers.normalize_defined_name_value("0.10", sheet: "Data"))
-    assert_equal("SUM($A$1:$A$10)", Xlsxrb::DslHelpers.normalize_defined_name_value("SUM($A$1:$A$10)", sheet: "Data"))
+    assert_equal("0.10", Xlsxrb::DslHelpers.normalize_defined_name_value("0.10"))
+    assert_equal("SUM($A$1:$A$10)", Xlsxrb::DslHelpers.normalize_defined_name_value("SUM($A$1:$A$10)"))
 
     # A value given as it is typed into a cell loses one leading =, and is then read as the value without it.
-    assert_equal("SUM($A$1:$A$10)", Xlsxrb::DslHelpers.normalize_defined_name_value("=SUM($A$1:$A$10)", sheet: "Data"))
+    assert_equal("SUM($A$1:$A$10)", Xlsxrb::DslHelpers.normalize_defined_name_value("=SUM($A$1:$A$10)"))
     assert_equal("=1", Xlsxrb::DslHelpers.normalize_defined_name_value("==1"))
     assert_equal("'S 1'!$A$1:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value("=A1:B2", sheet: "S 1"))
-    assert_equal("Sheet1!$A$1", Xlsxrb::DslHelpers.normalize_defined_name_value(range: "=Sheet1!$A$1", sheet: "S"))
+    assert_equal("Sheet1!$A$1", Xlsxrb::DslHelpers.normalize_defined_name_value(range: "=Sheet1!$A$1"))
     assert_equal("Sheet1!$A$1:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value("Sheet1!$A$1:$B$2"))
-    assert_equal("'Other'!$A$1:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value("'Other'!$A$1:$B$2", sheet: "Data"))
+    assert_equal("'Other'!$A$1:$B$2", Xlsxrb::DslHelpers.normalize_defined_name_value("'Other'!$A$1:$B$2", default_sheet: "Data"))
   end
 
   test "normalize_defined_name_value reads ranges of letters and indexes, with or without their end" do
@@ -4412,27 +4376,22 @@ class DslHelpersNormalizeDefinedNameValueTest < Test::Unit::TestCase
     {
       { columns: "B".."D" } => "$B:$D", { columns: "B"..."D" } => "$B:$C", { columns: :B...:D } => "$B:$C", { columns: 2 } => "$C:$C",
       { columns: "B".."C", rows: 3 } => "$B$4:$C$4", { columns: 1...3, rows: 2...4 } => "$B$3:$C$4", { rows: 1..1 } => "$2:$2", { rows: 1...4 } => "$2:$4", { rows: 2, columns: 0 } => "$A$3",
-      { columns: "B", rows: 1..2, range: "D4" } => "$D$4", { columns: Class.new(Range).new(1, 2) } => "$B:$C"
+      { range: "D4" } => "$D$4", { columns: Class.new(Range).new(1, 2) } => "$B:$C"
     }.each { |given, expected| assert_equal(expected, value.call(**given), given.inspect) }
   end
 
-  test "normalize_defined_name_value warns for what it does not write" do
+  test "normalize_defined_name_value raises for what it does not write" do
     value = Xlsxrb::DslHelpers.method(:normalize_defined_name_value)
-    later = "It will raise ArgumentError in version 0.4.0."
     {
-      -> { value.call("A1", range: "B2") } => ["$B$2", "defined_name takes one of the value and range:, not both. #{later}"],
-      -> { value.call("A1", columns: 1) } => ["$B:$B", "defined_name takes one of the value and columns: or rows:, not both. #{later}"],
-      -> { value.call("A1", columns: 0, rows: 1) } => ["$A$2", "defined_name takes one of the value and columns: or rows:, not both. #{later}"],
-      -> { value.call(rows: 0, range: "D4") } => ["$D$4", "defined_name takes one of range: and columns: or rows:, not both. #{later}"],
-      -> { value.call(columns: 1, rows: 0, range: "D4") } => ["$D$4", "defined_name takes one of range: and columns: or rows:, not both. #{later}"],
-      -> { value.call("0.1", sheet: "S") } => ["0.1", "defined_name sheet: \"S\" is not written, because 0.1 is not a range of cells without a sheet. #{later}"],
-      -> { value.call([1]) } => ["[1]", "the value of a defined name: takes a formula, a number, true, false, or a date, got [1]. #{later}"]
-    }.each do |call, (expected, message)|
-      warnings = capture_warnings { assert_equal(expected, call.call) }
-      assert_equal(1, warnings.scan("DEPRECATION").size, warnings)
-      assert_include(warnings, message)
-    end
-    assert_equal("", capture_warnings { assert_equal(["$B$2", "$B:$B", "$2:$2", "0.1"], [value.call(columns: 1, rows: 1), value.call(columns: 1), value.call(rows: 1), value.call(0.1)]) })
+      -> { value.call("A1", range: "B2") } => "defined_name takes one of the value and range:, not both",
+      -> { value.call("A1", columns: 1) } => "defined_name takes one of the value and columns: or rows:, not both",
+      -> { value.call("A1", columns: 0, rows: 1) } => "defined_name takes one of the value and columns: or rows:, not both",
+      -> { value.call(rows: 0, range: "D4") } => "defined_name takes one of range: and columns: or rows:, not both",
+      -> { value.call(columns: 1, rows: 0, range: "D4") } => "defined_name takes one of range: and columns: or rows:, not both",
+      -> { value.call("0.1", sheet: "S") } => 'defined_name sheet: "S" is not written, because 0.1 is not a range of cells without a sheet',
+      -> { value.call([1]) } => "the value of a defined name: takes a formula, a number, true, false, or a date, got [1]"
+    }.each { |call, message| assert_equal(message, rejection(&call)) }
+    assert_equal(["$B$2", "$B:$B", "$2:$2", "0.1"], [value.call(columns: 1, rows: 1), value.call(columns: 1), value.call(rows: 1), value.call(0.1)])
   end
 
   test "normalize_defined_name_value rejects rows that are no indexes" do
@@ -6063,12 +6022,8 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   end
 
   # Returns the messages of the deprecation warnings that the block gives.
-  def deprecations(&)
-    capture_warnings(&).lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] }
-  end
-
   def unwritten(key, context, hint = "")
-    "keyword #{key.inspect} for #{context} is not written to the file#{hint}. It will be rejected in version 0.4.0."
+    "keyword #{key.inspect} for #{context} is not written to the file#{hint}"
   end
 
   # The line and the fill profiles of a kind of chart part.
@@ -6076,48 +6031,48 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     helpers.const_get(:CHART_PARTS).fetch(kind).fetch(key)
   end
 
-  test "chart_keywords returns the keywords as they are held and warns where a keyword is not written" do
-    held = nil
-    assert_equal([], deprecations { held = helpers.chart_keywords({ series: [{ values: "A1", trendlines: { type: :linear } }], bar_direction: :column }) })
-    assert_equal({ series: [{ values: "A1", trendlines: { type: :linear } }], bar_direction: :column }, held)
-    assert_equal([unwritten(:bogus, "chart view_3d"), unwritten(:scale, "chart series error_bars")],
-                 deprecations { held = helpers.chart_keywords({ view_3d: { rotation_x: 1, bogus: 2 }, series: [{ error_bars: { value: 1, scale: 2 } }] }) })
-    assert_equal({ view_3d: { rotation_x: 1, bogus: 2 }, series: [{ error_bars: { value: 1, scale: 2 } }] }, held)
-    assert_raise(ArgumentError.new("unknown keyword: :view3d for chart; use :view_3d")) { helpers.chart_keywords({ view3d: {} }) }
-    assert_raise(ArgumentError.new("unknown keyword: :bogus for chart")) { helpers.chart_keywords({ bogus: 1 }) }
+  test "chart_keywords returns the keywords as they are held and raises where a keyword is not written" do
+    given = { series: [{ values: "A1", trendlines: { type: :linear } }], bar_direction: :column }
+    assert_equal(given, helpers.chart_keywords(given))
+    assert_equal({ legend: { line: { color: "#ff0000", dash: :dash } }, title: { text: "T", no_fill: true } },
+                 helpers.chart_keywords({ legend: { line: { color: "#ff0000", dash: :dash } }, title: { text: "T", fill: { none: true } } }))
+    {
+      { view_3d: { rotation_x: 1, bogus: 2 } } => unwritten(:bogus, "chart view_3d"), { series: [{ error_bars: { value: 1, scale: 2 } }] } => unwritten(:scale, "chart series error_bars"),
+      { view3d: {} } => "unknown keyword: :view3d for chart; use :view_3d", { bogus: 1 } => "unknown keyword: :bogus for chart",
+      { title: { text: "T", fill_color: "#00ff00" }, title_line_color: "FF0000" } => "unknown keyword: :title_line_color for chart; use title: { line: { color: } }",
+      { title: { text: "T", fill_color: "#00ff00" } } => "unknown keyword: :fill_color for chart title; use fill: { color: }"
+    }.each { |options, message| assert_equal(message, rejection { helpers.chart_keywords(options) }) }
     assert_raise(ArgumentError) { helpers.chart_keywords({ legend: { position: :nowhere } }) }
-    assert_equal([], deprecations { held = helpers.chart_keywords({ legend: { line: { color: "#ff0000", dash: :dash } }, title: { text: "T", fill: { none: true } } }) })
-    assert_equal({ legend: { line: { color: "#ff0000", dash: :dash } }, title: { text: "T", no_fill: true } }, held)
-    assert_raise(ArgumentError.new("unknown keyword: :title_line_color for chart; use title: { line: { color: } }")) { helpers.chart_keywords({ title: { text: "T", fill_color: "#00ff00" }, title_line_color: "FF0000" }) }
-    assert_raise(ArgumentError.new("unknown keyword: :fill_color for chart title; use fill: { color: }")) { helpers.chart_keywords({ title: { text: "T", fill_color: "#00ff00" } }) }
   end
 
-  test "warn_chart_part warns for each keyword of a part and of the parts inside it that is not written" do
-    assert_equal([], deprecations { helpers.warn_chart_part(:chart, { bogus: 1, title: "T", legend: nil, series: [{ values: "A1", name: nil }, 5] }, "chart") })
-    assert_equal([unwritten(:bogus, "chart title"), unwritten(:target, "chart title layout"), unwritten(:fill_color, "chart category_axis", "; use fill: { color: }"),
-                  unwritten(:bogus, "chart category_axis major_gridlines"), unwritten(:scale, "chart series error_bars"),
-                  unwritten(:scale, "chart series error_bars"), unwritten(:position, "chart series data_points")],
-                 deprecations do
-                   helpers.warn_chart_part(:chart, { title: { text: "T", bogus: nil, layout: { x: 1, width_mode: :edge, target: :inner } }, category_axis: { fill_color: "FF0000", label_rotation: 1, major_gridlines: { bogus: 1 } },
-                                                     series: [{ error_bars: { scale: 1, value: 2 } }, { error_bars: [{ scale: 1 }], data_points: [{ index: 0 }, { position: 1 }] }] }, "chart")
-                 end)
-    assert_equal([unwritten(:bogus, "a title"), unwritten("text", "a title"), unwritten(:bogus, "a title")],
-                 deprecations { helpers.warn_chart_part(:title, Class.new(Array).new([{ bogus: 1, "text" => 2 }, Class.new(Hash)[bogus: 1]]), "a title") })
-    assert_equal([], deprecations { helpers.warn_chart_part(:chart, { legend: { bogus: 1, layout: { left: 1 }, entries: [{ position: 1 }] } }, "chart") })
-    assert_equal([unwritten(:fill_color, "ChartBuilder#value_axis", "; use fill: { color: }")],
-                 deprecations { helpers.warn_chart_part(:value_axis, { fill_color: "FF0000", fill: { color: "FF0000" }, line: {}, display_units: :thousands }, "ChartBuilder#value_axis") })
-    assert_equal([], deprecations { helpers.warn_chart_part(:series, { categories_cache: [], values_cache: [], type: :line, line: {}, fill: {}, marker: {}, secondary_axis: true }, "chart series") })
-    assert_raise(KeyError) { helpers.warn_chart_part(:bogus, {}, "chart") }
+  test "check_chart_part raises for a keyword of a part and of the parts inside it that is not written" do
+    {
+      [:chart, { title: { text: "T", bogus: nil } }] => unwritten(:bogus, "chart title"),
+      [:chart, { title: { layout: { x: 1, width_mode: :edge, target: :inner } } }] => unwritten(:target, "chart title layout"),
+      [:chart, { category_axis: { fill_color: "FF0000", label_rotation: 1 } }] => unwritten(:fill_color, "chart category_axis", "; use fill: { color: }"),
+      [:chart, { category_axis: { major_gridlines: { bogus: 1 } } }] => unwritten(:bogus, "chart category_axis major_gridlines"),
+      [:chart, { series: [{ error_bars: { value: 2, scale: 1 } }] }] => unwritten(:scale, "chart series error_bars"),
+      [:chart, { series: [{}, { error_bars: [{}, { scale: 1 }] }] }] => unwritten(:scale, "chart series error_bars"),
+      [:chart, { series: [{ data_points: [{ index: 0 }, { position: 1 }] }] }] => unwritten(:position, "chart series data_points"),
+      [:title, Class.new(Array).new([{ text: "T" }, Class.new(Hash)[bogus: 1]])] => unwritten(:bogus, "chart"),
+      [:title, { "text" => 2 }] => unwritten("text", "chart"),
+      [:value_axis, { fill: { color: "FF0000" }, line: {}, display_units: :thousands, fill_color: "FF0000" }] => unwritten(:fill_color, "chart", "; use fill: { color: }")
+    }.each { |(kind, value), message| assert_equal(message, rejection { helpers.check_chart_part(kind, value, "chart") }) }
+    [
+      [:chart, { bogus: 1, title: "T", legend: nil, series: [{ values: "A1", name: nil }, 5] }], [:chart, { legend: { bogus: 1, layout: { left: 1 }, entries: [{ position: 1 }] } }],
+      [:series, { categories_cache: [], values_cache: [], type: :line, line: {}, fill: {}, marker: {}, secondary_axis: true }]
+    ].each { |kind, value| assert_nil(rejection { helpers.check_chart_part(kind, value, "chart") }) }
+    assert_raise(KeyError) { helpers.check_chart_part(:bogus, {}, "chart") }
   end
 
-  test "warn_chart_part raises for each flat keyword of a line or a fill and names the key of line: or fill: that replaces it" do
+  test "check_chart_part raises for each flat keyword of a line or a fill and names the key of line: or fill: that replaces it" do
     lines = { line_color: "line: { color: }", line_width: "line: { width: }", line_dash: "line: { dash: }" }
     fills = { fill_color: "fill: { color: }", no_fill: "fill: { none: true }" }
     check = lambda do |kind, names|
       names.each do |key, replacement|
-        assert_raise(ArgumentError.new("unknown keyword: #{key.inspect} for a part; use #{replacement}")) { helpers.warn_chart_part(kind, { key => 1 }, "a part") }
-        assert_equal([], deprecations { helpers.warn_chart_part(kind, { key => 1 }.freeze, "a part") })
-        assert_equal([], deprecations { helpers.warn_chart_part(kind, { key => 1 }, "a part", old: false) })
+        assert_raise(ArgumentError.new("unknown keyword: #{key.inspect} for a part; use #{replacement}")) { helpers.check_chart_part(kind, { key => 1 }, "a part") }
+        assert_nil(rejection { helpers.check_chart_part(kind, { key => 1 }.freeze, "a part") })
+        assert_nil(rejection { helpers.check_chart_part(kind, { key => 1 }, "a part", old: false) })
       end
     end
     %i[title axis_title legend data_labels data_label trendline_label error_bars data_table bar pivot_format band_format display_units_label chart_space].each do |kind|
@@ -6129,26 +6084,25 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     %i[category_axis value_axis].each { |kind| check.call(kind, { no_fill: "fill: { none: true }" }.merge(in_points)) }
     %i[plot_area chart_space category_axis].each do |kind|
       ["FF0000", { scheme: :accent1 }].each do |color|
-        assert_raise(ArgumentError.new("a part fill: takes a Hash, got #{color.inspect}; use fill: { color: }")) { helpers.warn_chart_part(kind, [{ fill: color }], "a part") }
+        assert_raise(ArgumentError.new("a part fill: takes a Hash, got #{color.inspect}; use fill: { color: }")) { helpers.check_chart_part(kind, [{ fill: color }], "a part") }
       end
-      assert_equal([], deprecations { helpers.warn_chart_part(kind, [{ fill: { color: "FF0000" } }, { fill: {} }, { fill: nil }, { fill: Xlsxrb::Elements::DrawingFill.new(none: true) }, { line: {} }], "a part") })
+      assert_nil(rejection { helpers.check_chart_part(kind, [{ fill: { color: "FF0000" } }, { fill: {} }, { fill: nil }, { fill: Xlsxrb::Elements::DrawingFill.new(none: true) }, { line: {} }], "a part") })
     end
-    assert_equal([], deprecations { helpers.warn_chart_part(:title, { line: { color: "FF0000" }, fill: { none: true } }, "chart title") })
-    assert_equal([], deprecations { helpers.warn_chart_part(:legend, { line: {}, fill: {}, bogus: 1 }, "chart legend") })
-    assert_equal([unwritten(:fill_color, "chart series_axis"), unwritten(:line_color, "chart series_axis"), unwritten(:line, "chart view_3d")],
-                 deprecations { helpers.warn_chart_part(:chart, { series_axis: { fill_color: "FF0000", line_color: "FF0000", line: {}, fill: {} }, view_3d: { line: {} } }, "chart") })
+    assert_nil(rejection { helpers.check_chart_part(:title, { line: { color: "FF0000" }, fill: { none: true } }, "chart title") })
+    assert_nil(rejection { helpers.check_chart_part(:legend, { line: {}, fill: {}, bogus: 1 }, "chart legend") })
+    { { series_axis: { line: {}, fill: {}, fill_color: "FF0000" } } => unwritten(:fill_color, "chart series_axis"), { series_axis: { line_color: "FF0000" } } => unwritten(:line_color, "chart series_axis"),
+      { view_3d: { line: {} } } => unwritten(:line, "chart view_3d") }.each { |given, message| assert_equal(message, rejection { helpers.check_chart_part(:chart, given, "chart") }) }
     assert_raise(ArgumentError.new("unknown keyword: :line_color for chart category_axis major_gridlines; use line: { color: }")) do
-      helpers.warn_chart_part(:chart, { category_axis: { major_gridlines: { line_color: "FF0000", fill: 1 } } }, "chart")
+      helpers.check_chart_part(:chart, { category_axis: { major_gridlines: { line_color: "FF0000", fill: 1 } } }, "chart")
     end
     # The parts of what a loaded chart holds are frozen as it is.
-    assert_equal([], deprecations { helpers.warn_chart_part(:chart, { category_axis: { major_gridlines: { line_color: "FF0000" } }.freeze }, "chart") })
+    assert_nil(rejection { helpers.check_chart_part(:chart, { category_axis: { major_gridlines: { line_color: "FF0000" } }.freeze }, "chart") })
   end
 
-  test "checked_chart_part returns the part it was given, warns under the name of the setter, and raises under the name of the part" do
-    part = { label_rotation: 1, bogus: 2 }
-    result = nil
-    assert_equal([unwritten(:bogus, "ChartBuilder#value_axis")], deprecations { result = helpers.checked_chart_part(:value_axis, part, "ChartBuilder#value_axis", [:value_axis]) })
-    assert_same(part, result)
+  test "checked_chart_part returns the part it was given, and raises under the name of the setter or of the part" do
+    part = { label_rotation: 1 }
+    assert_same(part, helpers.checked_chart_part(:value_axis, part, "ChartBuilder#value_axis", [:value_axis]))
+    assert_equal(unwritten(:bogus, "ChartBuilder#value_axis"), rejection { helpers.checked_chart_part(:value_axis, { **part, bogus: 2 }, "ChartBuilder#value_axis", [:value_axis]) })
     series = { trendlines: { type: :linear, line: { color: "FF0000" } } }
     assert_same(series, helpers.checked_chart_part(:series, series, "ChartBuilder#series", [:series]))
     assert_raise(ArgumentError.new("chart series: { trendlines: { fill: } } is not a keyword of that part, which has no fill")) do
@@ -6302,28 +6256,22 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_include(error.message, "chart marker line_color")
   end
 
-  test "held_chart_markers converts the marker of each series and data point, and leaves out the marker of a series whose type has none" do
+  test "held_chart_markers converts the marker of each series and data point, and raises for the marker of a series whose type has none" do
     marked = { marker: { symbol: :circle } }
     held = { marker_symbol: :circle }
-    result = nil
-    convert = ->(series, type) { result = helpers.held_chart_markers(series, type) }
+    convert = ->(series, type) { helpers.held_chart_markers(series, type) }
     %i[line line3d scatter radar stock].each do |type|
-      assert_equal([], deprecations { convert.call([marked, { **marked, data_points: [marked, 5] }], type) })
-      assert_equal([held, { **held, data_points: [held, 5] }], result)
-      assert_equal([], deprecations { convert.call({ type: type, **marked }, :column) })
-      assert_equal({ type: type, **held }, result)
+      assert_equal([held, { **held, data_points: [held, 5] }], convert.call([marked, { **marked, data_points: [marked, 5] }], type))
+      assert_equal({ type: type, **held }, convert.call({ type: type, **marked }, :column))
     end
     [[{}, :column, :column], [{}, nil, :bar], [{ type: :area }, :line, :area], [{}, :combo, :combo], [{ type: :bubble }, :combo, :bubble]].each do |given, type, named|
-      assert_equal([unwritten(:marker, "a series of type #{named.inspect}")], deprecations { convert.call({ **given, **marked, data_points: [marked] }, type) })
-      assert_equal({ **given, data_points: [held] }, result)
-      assert_equal([], deprecations { convert.call({ **given, **held, marker: "none" }, type) })
-      assert_equal({ **given, **held, marker: "none" }, result)
-      assert_equal([], deprecations { convert.call({ **given, marker: Class.new(Hash).new }, type) })
-      assert_equal(given, result)
+      assert_equal(unwritten(:marker, "a series of type #{named.inspect}"), rejection { convert.call({ **given, **marked }, type) })
+      assert_equal({ **given, data_points: [held] }, convert.call({ **given, data_points: [marked] }, type))
+      assert_equal({ **given, **held, marker: "none" }, convert.call({ **given, **held, marker: "none" }, type))
+      assert_equal(given, convert.call({ **given, marker: Class.new(Hash).new }, type))
     end
-    assert_equal([unwritten(:marker, "a series of type :pie")], deprecations { convert.call({ marker: Class.new(Hash)[symbol: :circle] }, :pie) })
-    assert_equal([], deprecations { convert.call({ type: :line, **marked }, :combo) })
-    assert_equal({ type: :line, **held }, result)
+    assert_equal(unwritten(:marker, "a series of type :pie"), rejection { convert.call({ marker: Class.new(Hash)[symbol: :circle] }, :pie) })
+    assert_equal({ type: :line, **held }, convert.call({ type: :line, **marked }, :combo))
     [nil, 5, { data_points: 5 }].each { |value| assert_equal(value, helpers.held_chart_markers(value, :line)) }
     assert_equal({ data_points: [held] }, helpers.held_chart_markers(Class.new(Hash)[data_points: Class.new(Array).new([Class.new(Hash)[marked]])], :line))
     assert_equal([held], helpers.held_chart_markers(Class.new(Array).new([marked]), :line))
@@ -6351,21 +6299,19 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     ["dashed", nil, true, [], Xlsxrb::Elements::DrawingFill.new].each { |value| assert_false(helpers.chart_line?(value), value.inspect) }
   end
 
-  test "warn_chart_part warns for a line:, a fill:, or a marker: of a series that is not written, and raises for the flat names of their keys" do
-    assert_equal([unwritten(:line, "a series", "; use line: { color: }"), unwritten(:fill, "a series", "; use fill: { color: }"), unwritten(:marker, "a series", "; use marker: { symbol: }"),
-                  unwritten(:marker, "a series data_points", "; use marker: { symbol: }")],
-                 deprecations { helpers.warn_chart_part(:series, { line: "dashed", fill: "FF0000", marker: "none", data_points: [{ marker: :circle }] }, "a series") })
+  test "check_chart_part raises for a line:, a fill:, or a marker: of a series that is not written, and for the flat names of their keys" do
     drawn = { line: Xlsxrb::Elements::DrawingLine.new(none: true), fill: Xlsxrb::Elements::DrawingFill.new(none: true), marker: nil }
-    assert_equal([], deprecations { helpers.warn_chart_part(:series, drawn, "a series") })
-    assert_equal([unwritten(:fill, "a series", "; use fill: { color: }")], deprecations { helpers.warn_chart_part(:series, { fill: { scheme: :accent1 } }, "a series") })
+    assert_nil(rejection { helpers.check_chart_part(:series, drawn, "a series") })
     {
+      { line: "dashed" } => unwritten(:line, "a series", "; use line: { color: }"), { fill: "FF0000" } => unwritten(:fill, "a series", "; use fill: { color: }"),
+      { fill: { scheme: :accent1 } } => unwritten(:fill, "a series", "; use fill: { color: }"), { marker: "none" } => unwritten(:marker, "a series", "; use marker: { symbol: }"),
+      { data_points: [{ marker: :circle }] } => unwritten(:marker, "a series data_points", "; use marker: { symbol: }"), { marker: { symbol: :circle, bogus: 1 } } => unwritten(:bogus, "a series marker"),
       { line: { no_line: true } } => "unknown keyword: :no_line for a series line; use none:",
       { line: { line_miter_limit: 1 } } => "unknown keyword: :line_miter_limit for a series line; use miter_limit:, which takes percent",
       { fill: { fill_color: 1 } } => "unknown keyword: :fill_color for a series fill; use color:",
       { marker: { fill: "FF0000" } } => 'a series marker fill: takes a Hash, got "FF0000"; use fill: { color: }',
       { marker_size: 1 } => "unknown keyword: :marker_size for a series; use marker: { size: }"
-    }.each { |given, message| assert_raise(ArgumentError.new(message)) { helpers.warn_chart_part(:series, given, "a series") } }
-    assert_equal([unwritten(:bogus, "a series marker")], deprecations { helpers.warn_chart_part(:series, { marker: { symbol: :circle, bogus: 1 } }, "a series") })
+    }.each { |given, message| assert_equal(message, rejection { helpers.check_chart_part(:series, given, "a series") }) }
   end
 
   test "chart_fill? tells the nested fill of a chart part from a color" do
@@ -6384,7 +6330,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   test "a part of a chart is named by its keyword in messages" do
     { { series_lines: { line_color: "FF0000" } } => ":line_color for chart series_lines; use line: { color: }",
       { value_axis: { display_units: { label: { line_dash: :dash } } } } => ":line_dash for chart value_axis display_units label; use line: { dash: }" }.each do |options, message|
-      assert_raise(ArgumentError.new("unknown keyword: #{message}")) { helpers.warn_chart_part(:chart, options, "chart") }
+      assert_raise(ArgumentError.new("unknown keyword: #{message}")) { helpers.check_chart_part(:chart, options, "chart") }
     end
     assert_raise(ArgumentError.new("chart high_low_lines: { fill: } is not a keyword of that part, which has no fill")) { helpers.chart_part_drawing(:chart, { high_low_lines: { fill: {} } }, []) }
     assert_equal({ band_formats: [{ fill_color: "FF0000" }] }, helpers.chart_part_drawing(:chart, { band_formats: [{ fill: { color: "FF0000" } }] }, []))
@@ -6401,13 +6347,9 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal("chart series trendlines label", helpers.chart_context([[:series], [:trendlines], :label]))
   end
 
-  test "warn_unwritten_keyword names the keyword, what takes it, and the keyword that is written when there is one" do
-    assert_equal([unwritten(:bogus, "chart title")], deprecations { assert_nil(helpers.warn_unwritten_keyword(:bogus, nil, "chart title")) })
-    assert_equal(["keyword \"value\" for chart series error_bars is not written to the file; use :val. It will be rejected in version 0.4.0."],
-                 deprecations { helpers.warn_unwritten_keyword("value", ":val", "chart series error_bars") })
-    return if defined?(RBS::Test)
-
-    assert_equal([__FILE__], capture_warnings { helpers.warn_chart_part(:title, { bogus: 1 }, "chart title") }.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] })
+  test "reject_unwritten_keyword names the keyword, what takes it, and the keyword that is written when there is one" do
+    assert_equal("keyword :bogus for chart title is not written to the file", rejection { helpers.reject_unwritten_keyword(:bogus, nil, "chart title") })
+    assert_equal('keyword "value" for chart series error_bars is not written to the file; use :val', rejection { helpers.reject_unwritten_keyword("value", ":val", "chart series error_bars") })
   end
 
   test "chart_series_list takes one series without an Array" do
@@ -6526,15 +6468,12 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
                   [:display_units_label, { font: {} }, "chart value_axis display_units label"], [:font, {}, "chart value_axis display_units label font"]], seen)
   end
 
-  test "value_form and warn_value say what a value should have been" do
+  test "value_form and reject_value say what a value should have been" do
     assert_nil(helpers.value_form(:boolean, nil))
     assert_nil(helpers.value_form(:boolean, false))
     assert_equal("true or false", helpers.value_form(:boolean, 1))
     assert_equal("an Integer in 0..5", helpers.value_form(0..5, 6))
-    assert_equal(["chart min: takes a finite number, got \"abc\". It will raise ArgumentError in version 0.4.0."], deprecations { helpers.warn_value("chart min", "a finite number", "abc") })
-    return if defined?(RBS::Test)
-
-    assert_equal([__FILE__], capture_warnings { helpers.warn_chart_values({ gap_width: "x" }) }.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] })
+    assert_equal("chart min: takes a finite number, got \"abc\"", rejection { helpers.reject_value("chart min", "a finite number", "abc") })
   end
 
   test "chart_series_type is the type that a series is written as" do
@@ -6586,25 +6525,24 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal(helpers.const_get(:PIVOT_CACHE_SETTINGS).sort - %i[refreshed_by], pivot[:cache].keys.sort)
   end
 
-  test "warn_chart_values warns for each value of another type, with the keyword that 0.4.0 keeps" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
-    chart = { gap_width: "x", smooth: nil, plot_area: true, series: [{ order: 1, marker_size: 5.5 }], value_axis: { min: "abc", display_units: { custom_unit: "k" } } }
-    messages = ['gap_width: takes an Integer in 0..4294967295, got "x"', "plot_area: takes a Hash, got true", "series marker size: takes an Integer in 0..4294967295, got 5.5",
-                'value_axis min: takes a finite number, got "abc"', 'value_axis display_units custom_unit: takes a finite number, got "k"']
-    assert_equal(messages.map { |message| "chart #{message}. It will raise ArgumentError in version 0.4.0." }, deprecations { helpers.warn_chart_values(chart) })
-    assert_equal([], deprecations { helpers.warn_chart_values({ gap_width: 5, title: "T" }) })
-    [->(call) { Xlsxrb.build { |w| w.sheet("S", &call) } }, ->(call) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S", &call) } }].each do |write|
-      call = ->(s) { s.chart(type: :line, value_axis: { min: "abc" }, series: [{ values: "S!$A$1:$A$2" }]) }
-      assert_equal(['chart value_axis min: takes a finite number, got "abc". It will raise ArgumentError in version 0.4.0.'], deprecations { write.call(call) })
-    end
+  test "check_chart_values raises for a value of another type, with the keyword that a caller gives" do
+    {
+      { gap_width: "x", smooth: nil } => 'gap_width: takes an Integer in 0..4294967295, got "x"', { plot_area: true } => "plot_area: takes a Hash, got true",
+      { series: [{ order: 1 }, { marker_size: 5.5 }] } => "series marker size: takes an Integer in 0..4294967295, got 5.5",
+      { value_axis: { min: "abc" } } => 'value_axis min: takes a finite number, got "abc"',
+      { value_axis: { display_units: { custom_unit: "k" } } } => 'value_axis display_units custom_unit: takes a finite number, got "k"'
+    }.each { |chart, message| assert_equal("chart #{message}", rejection { helpers.check_chart_values(chart) }) }
+    assert_nil(rejection { helpers.check_chart_values({ gap_width: 5, title: "T" }) })
+    assert_rejected('chart value_axis min: takes a finite number, got "abc"') { |s| s.chart(type: :line, value_axis: { min: "abc" }, series: [{ values: "S!$A$1:$A$2" }]) }
   end
 
-  test "warn_unused_chart_keywords warns for what the type of a chart has no place for" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
-    unused = lambda do |type, **options|
-      deprecations { helpers.warn_unused_chart_keywords({ type: type, series: [{ values: "S!A1" }], **options }) }.map { |message| message[/\Akeyword :(.*) is not written to the file\. It will be rejected in version 0\.4\.0\.\z/, 1] }
+  test "check_chart_keywords raises for what the type of a chart has no place for" do
+    # What the keywords are rejected with, each of the chart and of the first series given alone.
+    unused = lambda do |type, series: [{ values: "S!A1" }], **options|
+      check = ->(chart) { rejection { helpers.check_chart_keywords({ type: type, **chart }) }&.slice(/\Akeyword :(.*) is not written to the file\z/, 1) }
+      of_chart = options.filter_map { |key, value| check.call({ series: series&.map { |item| item.slice(:type) }, key => value }) }
+      of_series = series.to_a.flat_map { |item| item.except(:type).filter_map { |key, value| check.call({ series: [{ **item.slice(:type), key => value }] }) } }
+      of_chart + of_series
     end
     all = { category_axis: {}, value_axis: { min: 1 }, secondary_value_axis: false, series_axis: {}, bubble_3d: false }
     dropped = { %i[pie pie3d doughnut of_pie] => all.keys, %i[surface surface3d] => [:bubble_3d], %i[bubble] => [:series_axis], %i[bar3d line3d area3d] => [:bubble_3d],
@@ -6621,13 +6559,13 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal([], unused.call(:combo, series: [{ type: :column }, { type: :line }], overlap: 5, **line_only))
     marked = { marker_symbol: :circle, marker_size: 5, smooth: true, trendlines: [{}], error_bars: nil, invert_if_negative: false }
     assert_equal([], unused.call(:scatter, series: [marked]))
-    assert_equal(%w[error_bars marker smooth].map { |key| "#{key} for chart series of type :pie" }, unused.call(:pie, series: [{ **marked, trendlines: nil, error_bars: [{}] }]).sort)
+    assert_equal(%w[error_bars marker smooth].map { |key| "#{key} for chart series of type :pie" }, unused.call(:pie, series: [{ **marked, trendlines: nil, error_bars: [{}] }]).uniq.sort)
     assert_equal([], unused.call(:pie, value_axis: nil, title: "T"))
     assert_equal([], unused.call(:pie, value_axis: {}, series: [{}, { type: :line }]))
     assert_equal(["value_axis for chart with series of type :doughnut"], unused.call(:doughnut, value_axis: {}, series: []))
     assert_equal(["value_axis for chart with series of type :pie, :doughnut"], unused.call(:line, value_axis: {}, series: [{ type: :pie }, { type: :doughnut }, { type: :pie }]))
     assert_equal([], unused.call(nil, value_axis: {}, series: nil))
-    assert_nothing_raised { helpers.warn_unused_chart_keywords({ value_axis: {} }) }
+    assert_nothing_raised { helpers.check_chart_keywords({ value_axis: {} }) }
     second = { secondary_axis: true }
     assert_equal(["secondary_axis for chart series of type :pie"], unused.call(:combo, series: [{ **second, type: :line }, { **second, type: :pie }, { secondary_axis: false, type: :pie }]))
   end
@@ -6639,14 +6577,16 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal([{ title: "T", drop_lines: nil, marker: false }, { values: "S!A1", smooth: false }], helpers.chart_options_of_type(:line, chart, series))
   end
 
-  test "warn_unused_chart_keywords warns for a value axis that no series is drawn on" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
-    unused = ->(**options) { deprecations { helpers.warn_unused_chart_keywords({ type: :line, **options }) }.map { |message| message[/\Akeyword :(.*) is not written/, 1] } }
+  test "check_chart_keywords raises for a value axis that no series is drawn on" do
+    # What each axis given alone is rejected with.
+    unused = lambda do |series:, **axes|
+      axes = { nil => nil } if axes.empty?
+      axes.filter_map { |axis, value| rejection { helpers.check_chart_keywords({ type: :line, series: series, axis => value }.compact) }&.slice(/\Akeyword :(.*) is not written/, 1) }
+    end
     second = { secondary_axis: true }
     axes = { value_axis: { min: 1 }, secondary_value_axis: { min: 1 } }
     no_second = ["secondary_value_axis for chart without a series with secondary_axis: true"]
-    [nil, [], [{}], [{}, { secondary_axis: false }], [{}, { **second, type: :pie }]].each { |series| assert_equal(no_second, unused.call(series: series, **axes).grep_v(/type :pie/)) }
+    [nil, [], [{}], [{}, { secondary_axis: false }], [{}, { type: :pie }]].each { |series| assert_equal(no_second, unused.call(series: series, **axes)) }
     assert_equal(["value_axis for chart whose series all have secondary_axis: true"], unused.call(series: [second], **axes))
     assert_equal(["value_axis for chart whose series all have secondary_axis: true"], unused.call(series: [second, { type: :pie }, second], **axes))
     assert_equal([], unused.call(series: [{}, second], **axes))
@@ -6655,10 +6595,13 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal(%w[value_axis secondary_value_axis].map { |key| "#{key} for chart with series of type :pie" }.sort, unused.call(series: [{ type: :pie }], **axes).sort)
   end
 
-  test "warn_unused_chart_keywords warns for the keywords of an axis that another one leaves out" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
-    unused = ->(**options) { deprecations { helpers.warn_unused_chart_keywords({ type: :line, series: [{}], **options }) }.map { |message| message[/\Akeyword :(.*) is not written/, 1] } }
+  test "check_chart_keywords raises for the keywords of an axis that another one leaves out" do
+    # What each keyword of the category axis given alone, or a whole axis, is rejected with.
+    unused = lambda do |type: :line, series: [{}], category_axis: {}, **axes|
+      kind = category_axis.slice(:type, :crosses)
+      parts = category_axis.except(*kind.keys).map { |key, value| { category_axis: { **kind, key => value } } } + axes.map { |axis, value| { axis => value } }
+      parts.filter_map { |part| rejection { helpers.check_chart_keywords({ type: type, series: series, **part }) }&.slice(/\Akeyword :(.*) is not written/, 1) }
+    end
     units = { base_time_unit: :days, major_time_unit: :months, minor_time_unit: :days, major_unit: 1, minor_unit: 1 }
     [{}, { type: :category }].each { |type| assert_equal(units.keys.map { |key| "#{key} for chart category_axis without type: :date" }, unused.call(category_axis: { **units, **type })) }
     assert_equal([], unused.call(category_axis: { **units, type: :date }, value_axis: { major_unit: 1, minor_unit: 1 }, title: { type: :line }))
@@ -6675,29 +6618,30 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal([], unused.call(series: [{ type: :scatter }, {}], category_axis: labels))
     assert_equal([], unused.call(category_axis: labels))
     both = { crosses: :max, crosses_at: 5 }
-    assert_equal(%w[value_axis secondary_value_axis category_axis].map { |axis| "crosses_at for chart #{axis} with crosses:" }, unused.call(value_axis: both, secondary_value_axis: both, category_axis: both, series: [{}, { secondary_axis: true }]))
+    assert_equal(%w[category_axis value_axis secondary_value_axis].map { |axis| "crosses_at for chart #{axis} with crosses:" }, unused.call(value_axis: both, secondary_value_axis: both, category_axis: both, series: [{}, { secondary_axis: true }]))
     [{ crosses: :max }, { crosses_at: 5 }, { crosses: nil, crosses_at: 5 }, { crosses: :max, crosses_at: nil }].each { |axis| assert_equal([], unused.call(value_axis: axis, category_axis: axis)) }
   end
 
-  test "warn_pivot_table_values warns for each value of another type, and for items without a field" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+  test "check_pivot_table_values raises for a value of another type, and for items without a field" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    warned = lambda do |**options|
-      deprecations { helpers.normalize_pivot_table_options("A1:C4", row_fields: [0], data_fields: [{ field: 2, **options.delete(:data).to_h }], **options) }
+    rejected = lambda do |data: {}, **options|
+      rejection { helpers.normalize_pivot_table_options("A1:C4", row_fields: [0], data_fields: [{ field: 2, **data }], **options) }
     end
-    ending = ". It will raise ArgumentError in version 0.4.0."
     {
-      { column_grand_totals: 1 } => ["column_grand_totals: takes true or false, got 1"], { indent: "x", created_version: 256 } => ["indent: takes an Integer in 0..4294967295, got \"x\"", "created_version: takes an Integer in 0..255, got 256"],
-      { style_info: { name: "S", show_column_stripes: 0 } } => ["style_info show_column_stripes: takes true or false, got 0"],
-      { data: { number_format_id: "x", base_field: 1.5 } } => ["data_fields number_format_id: takes an Integer in 0..4294967295, got \"x\"", "data_fields base_field: takes an Integer in -2147483648..2147483647, got 1.5"],
-      { data: { show_data_as: :bogus } } => ["data_fields show_data_as: takes one of :normal, :difference, :percent, :percent_difference, :run_total, :percent_of_row, :percent_of_column, :percent_of_total, :index, got :bogus"],
-      { items: { 0 => [1], "a" => [1] } } => ['items: takes the 0-based index of a field for each list, got "a"']
-    }.each { |options, messages| assert_equal(messages.map { |message| "pivot_table #{message}#{ending}" }, warned.call(**options)) }
-    { cache_id: 3, sheet: "S" }.each { |key, value| assert_equal(["keyword :#{key} for pivot_table is not written to the file. It will be rejected in version 0.4.0."], warned.call(key => value)) }
+      { column_grand_totals: 1 } => "column_grand_totals: takes true or false, got 1", { indent: "x" } => 'indent: takes an Integer in 0..4294967295, got "x"',
+      { created_version: 256 } => "created_version: takes an Integer in 0..255, got 256", { cache: { record_count: "x" } } => 'cache record_count: takes an Integer in 0..4294967295, got "x"',
+      { style_info: { name: "S", show_column_stripes: 0 } } => "style_info show_column_stripes: takes true or false, got 0",
+      { data: { number_format_id: "x" } } => 'data_fields number_format_id: takes an Integer in 0..4294967295, got "x"',
+      { data: { base_field: 1.5 } } => "data_fields base_field: takes an Integer in -2147483648..2147483647, got 1.5",
+      { data: { show_data_as: :bogus } } => "data_fields show_data_as: takes one of :normal, :difference, :percent, :percent_difference, :run_total, :percent_of_row, :percent_of_column, :percent_of_total, :index, got :bogus",
+      { items: { 0 => [1], "a" => [1] } } => 'items: takes the 0-based index of a field for each list, got "a"'
+    }.each { |options, message| assert_equal("pivot_table #{message}", rejected.call(**options)) }
+    { cache_id: 3, sheet: "S" }.each { |key, value| assert_equal("keyword :#{key} for pivot_table is not written to the file", rejected.call(key => value)) }
     [{}, { cache_id: nil, sheet: nil }, { items: { 0 => [1] }, column_grand_totals: false, indent: 0, created_version: 255, style_info: { name: "S" } }, { style_info: "S" },
-     { data: { show_data_as: :percent_of_total, base_field: -1 } }, { data: { show_data_as: :index } }].each { |options| assert_equal([], warned.call(**options)) }
+     { data: { show_data_as: :percent_of_total, base_field: -1 } }, { data: { show_data_as: :index } }].each { |options| assert_nil(rejected.call(**options)) }
     { "percentOfTotal" => :percent_of_total, percentDiff: :percent_difference, "index" => :index }.each do |token, symbol|
-      assert_raise(ArgumentError.new("Invalid show_data_as: #{token.inspect} of pivot_table data_fields; use #{symbol.inspect}")) { warned.call(data: { show_data_as: token }) }
+      assert_equal("Invalid show_data_as: #{token.inspect} of pivot_table data_fields; use #{symbol.inspect}", rejected.call(data: { show_data_as: token }))
     end
   end
 

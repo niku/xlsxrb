@@ -32,14 +32,13 @@ module Xlsxrb
       # The entries are +number_formats+, +fonts+, +fills+, +borders+, +cell_formats+, +cell_style_formats+,
       # +cell_styles+, +differential_formats+, +table_styles+, +indexed_colors+, and +recent_colors+.
       # An Elements::ColorPalette for +colors+ gives +indexed_colors+ and +recent_colors+.
-      # Any other entry warns, because it is not written.
       #
       # @param initial_hash [Hash, nil] Initial styles dictionary.
-      # @raise [ArgumentError] If an entry is given under the name that it had before version 0.4.0.
+      # @raise [ArgumentError] If an entry has another name.
       #: (?Hash[untyped, untyped]? initial_hash) -> void
       def initialize(initial_hash = nil)
         @data = initial_hash.is_a?(Hash) ? Elements.frozen_value(held_entries(initial_hash)) : EMPTY_HASH
-        (@data.keys - ENTRIES).each { |name| DslHelpers.warn_unwritten_keyword(name, nil, "Elements::Styles") }
+        (@data.keys - ENTRIES).each { |name| DslHelpers.reject_unwritten_keyword(name, nil, "Elements::Styles") }
         # Frozen styles cannot build a collection when it is first read, so each is built here.
         @fonts = build { build_fonts }
         @fills = build { build_fills }

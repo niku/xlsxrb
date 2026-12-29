@@ -166,6 +166,14 @@ module Test
         assert_equal(block.source_location.first(2).join(":"), warnings[/\A(.*?): warning: /, 1]) unless defined?(RBS::Test)
       end
 
+      # Returns the message of the ArgumentError that the block raises, or nil when it raises none.
+      def rejection
+        yield
+        nil
+      rescue ArgumentError => e
+        e.message
+      end
+
       # Asserts that the block, called with the sheet "S" and the workbook, raises ArgumentError with +message+ in
       # Xlsxrb.build and in a stream, and that the file is then the one that is written without the call.
       # +before+ is called with the same arguments first, for what the call needs. The block calls one method.
@@ -183,7 +191,10 @@ module Test
               end
             end
             bytes = mode == :build ? Xlsxrb.write(Xlsxrb.build(strict_excel_mode: strict, &definition)) : Xlsxrb.write(strict_excel_mode: strict, &definition)
-            Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.entry_names.sort.to_h { |name| [name, zip.read_entry(name)] } }
+            # The library makes up a GUID for a thread and its author, so each is compared by its place, and gives
+            # the thread the time of the call.
+            guids = Hash.new { |held, guid| held[guid] = "guid#{held.size}" }
+            Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.entry_names.sort.to_h { |name| [name, zip.read_entry(name).b.gsub(/\{\h{8}(?:-\h{4}){3}-\h{12}\}/n, &guids).gsub(/ dT="[^"]*"/n, "")] } }
           end
           assert_equal(files[1], files[0], "#{mode}: what the rejected call left (#{message})")
         end

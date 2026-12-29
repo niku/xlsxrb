@@ -392,7 +392,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           s.row(%w[Item Qty Price Total])
           s.row(["Widget", 10, 5.0, 50.0])
           s.row(["Gadget", 20, 15.0, 300.0])
-          s.row(["Totals", nil, nil, 350.0])
+          s.row(["Totals", Xlsxrb.formula("SUBTOTAL(109,B2:B3)"), Xlsxrb.formula("SUBTOTAL(101,C2:C3)"), Xlsxrb.formula("SUBTOTAL(109,D2:D3)")])
           s.table("A1:D4") do |t|
             t.name = "OrdersTable"
             t.column(:item)
@@ -935,7 +935,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("Data") do |s|
         s.row([100])
       end
-      w.defined_name("MyRange", "'Data'!$A$1:$A$1", sheet: "Data")
+      w.defined_name("MyRange", "'Data'!$A$1:$A$1")
     end
 
     tmp = Tempfile.new(["facade_defname_build", ".xlsx"])
@@ -954,7 +954,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("Data") do |s|
         s.row([100])
       end
-      w.defined_name("Total", "'Data'!$A$1", sheet: "Data")
+      w.defined_name("Total", "'Data'!$A$1")
     end
 
     reader = Xlsxrb::Ooxml::Reader.new(tmp.path)
@@ -1439,22 +1439,24 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["x"], Xlsxrb.load(StringIO.new(file)).sheet(0).comments.map(&:text))
   end
 
-  test "a thread on a cell that has a comment or another thread warns as Excel does not show it" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+  test "a thread on a cell that has a comment or another thread raises as Excel does not show it" do
     id = "{00000000-0000-0000-0000-000000000001}"
-    note = ->(other) { ["The threaded comment on A1 is not shown by Excel, as the cell has #{other}."] }
+    note = ->(other) { "The threaded comment on A1 is not shown by Excel, as the cell has #{other}" }
     comment = ->(s, **opts) { s.comment("A1", "c", **opts) }
-    thread = ->(s, **opts) { s.threaded_comment("A1", "t", **opts) }
-    calls = {
-      [comment, thread] => note.call("a comment"), [thread, comment] => note.call("a comment"), [thread, thread] => note.call("another thread"),
-      [->(s) { comment.call(s, author: "tc=#{id}") }, ->(s) { thread.call(s, id: id) }] => [], [->(s) { thread.call(s, id: id) }, ->(s) { comment.call(s, author: "tc=#{id}") }] => [],
-      [->(s) { thread.call(s, id: id) }, ->(s) { thread.call(s, parent_id: id) }] => []
-    }
-    calls.each { |(first, second), notes| assert_equal(notes, sheet_notes { |s| [first, second].each { |call| call.call(s) } }) }
-    both = without_warnings { built_and_streamed("xl/comments1.xml") { |s| [thread, comment].each { |call| call.call(s) } } }
-    both.map(&:first).each { |xml| assert_equal(["Author"], xml.scan(%r{<author>(.*?)</author>}).flatten) }
-    workbook = without_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| [comment, thread].each { |call| call.call(s) } } } }
-    assert_equal([], workbook.errors)
+    thread = ->(s, **opts) { s.threaded_comment("A1", "t", created: Time.utc(2026), **opts) }
+    { [comment, thread] => "a comment", [thread, comment] => "a comment", [thread, thread] => "another thread" }.each do |(first, second), other|
+      assert_rejected(note.call(other), before: ->(s, _w) { first.call(s) }) { |s, _w| second.call(s) }
+    end
+    [
+      [->(s) { comment.call(s, author: "tc=#{id}") }, ->(s) { thread.call(s, id: id) }], [->(s) { thread.call(s, id: id) }, ->(s) { comment.call(s, author: "tc=#{id}") }],
+      [->(s) { thread.call(s, id: id) }, ->(s) { thread.call(s, parent_id: id) }]
+    ].each { |calls| assert_equal([], sheet_notes { |s| calls.each { |call| call.call(s) } }) }
+
+    # A workbook that holds both is written with the comment, and Excel opens it.
+    book = Xlsxrb.build { |w| w.sheet("S") { |s| s.comment("A1", "c") } }
+    both = book.with(sheets: [book.sheet(0).with(threaded_comments: [Xlsxrb::Elements::ThreadedComment.new(ref: "A1", text: "t")])])
+    assert_equal([], both.errors)
+    assert_equal(["Author"], read_part(Xlsxrb.write(both), "xl/comments1.xml").scan(%r{<author>(.*?)</author>}).flatten)
   end
 
   test "a style takes the font, the alignment, and the protection that were read" do
@@ -1527,9 +1529,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(["b.gif", "gif", "image/gif"], format.call({ filename: "b.gif" }))
       assert_equal(["b", "png", "image/png"], format.call({ filename: "b" }))
       assert_equal(["a.png", "jpg", "image/jpeg"], format.call({ extension: "jpg" }))
-      assert_empty(capture_warnings { image.with(data: "y", content_type: "image/png") })
-      assert_match(%r{content_type given to Elements::\w+#with is not written; the extension of filename: gives it, and "image/png" is written},
-                   capture_warnings { image.with(content_type: "image/gif") })
+      assert_equal("y", image.with(data: "y", content_type: "image/png").data)
+      assert_match(%r{\AThe content_type given to Elements::\w+#with is not written; the extension of filename: gives it, "image/png"\z}, rejection { image.with(content_type: "image/gif") })
     end
 
     workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
@@ -1538,12 +1539,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("image/jpeg", Xlsxrb.load(StringIO.new(file)).sheet(0).background_image.content_type)
   end
 
-  test "an attribute that is not written warns when with changes it" do
+  test "an attribute that is not written raises when with changes it" do
     table = Xlsxrb::Elements::Table.new(id: 1, name: "Sales", ref: "A1:B3")
     pivot = Xlsxrb::Elements::PivotTable.new(name: "P", destination: "A3", page_fields: [0])
-    assert_match(/keyword :id for Elements::Table#with is not written/, capture_warnings { table.with(id: 2) })
-    assert_match(/keyword :page_fields for Elements::PivotTable#with is not written/, capture_warnings { pivot.with(page_fields: [1]) })
-    assert_empty(capture_warnings { [table.with(id: 1, name: "Costs"), pivot.with(page_fields: [0], name: "Q")] })
+    assert_equal("keyword :id for Elements::Table#with is not written to the file", rejection { table.with(id: 2) })
+    assert_equal("keyword :page_fields for Elements::PivotTable#with is not written to the file", rejection { pivot.with(page_fields: [1]) })
+    assert_equal(%w[Costs Q], [table.with(id: 1, name: "Costs"), pivot.with(page_fields: [0], name: "Q")].map(&:name))
   end
 
   test "the first cell of a view and the synchronized range are read as other references are" do
@@ -1558,20 +1559,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       files = [Xlsxrb.write(Xlsxrb.build(&build)), Xlsxrb.write(&build)]
       files.map { |file| read_part(file, "xl/worksheets/sheet1.xml").then { |xml| [xml[/topLeftCell="([^"]*)"/, 1], xml[/syncRef="([^"]*)"/, 1]] } }.uniq
     end
-    warnings = capture_warnings do
-      assert_equal([%w[B2 A1:C3]], forms.call("$b$2", "$A$1:c3"))
-      assert_equal([%w[B2 D4]], forms.call(:B2, :d4))
-      assert_equal([[nil, nil]], forms.call("", ""))
-    end
-    assert_equal("", warnings)
+    assert_equal([%w[B2 A1:C3]], forms.call("$b$2", "$A$1:c3"))
+    assert_equal([%w[B2 D4]], forms.call(:B2, :d4))
+    assert_equal([[nil, nil]], forms.call("", ""))
     %w[A0 XFE1 zz].each do |ref|
-      warned = capture_warnings do
-        Xlsxrb.build { |w| w.sheet("S") { |s| [s.sheet_view(top_left_cell: ref), s.sheet_properties(sync_ref: ref)] } }
-      end
-      assert_match(/sheet_view top_left_cell: "#{ref}" is no cell of a sheet/, warned)
-      assert_match(/sheet_properties sync_ref: "#{ref}" is no cell or range of a sheet/, warned)
-      streamed = capture_warnings { Xlsxrb.write { |w| w.sheet("S") { |s| [s.sheet_view(top_left_cell: ref), s.sheet_properties(sync_ref: ref)] } } }
-      assert_equal(2, streamed.scan("is no cell").size)
+      assert_rejected("sheet_view top_left_cell: \"#{ref}\" is no cell of a sheet") { |s, _w| s.sheet_view(top_left_cell: ref) }
+      assert_rejected("sheet_properties sync_ref: \"#{ref}\" is no cell or range of a sheet") { |s, _w| s.sheet_properties(sync_ref: ref) }
     end
 
     workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
@@ -1657,39 +1650,36 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     blue = { color: "0000FF" }
     blue_line = '<a:ln><a:solidFill><a:srgbClr val="0000FF"/></a:solidFill></a:ln>'
-    warnings = capture_warnings do
-      {
-        chart.with(value_axis: chart.value_axis.merge(number_format: "0.0")) => '<c:numFmt formatCode="0.0" sourceLinked="0"/>',
-        chart.with(value_axis: { number_format: "0.0" }) => '<c:numFmt formatCode="0.0" sourceLinked="0"/>',
-        chart.with(value_axis: { number_format: { format_code: "0.0" } }) => '<c:numFmt formatCode="0.0"',
-        chart.with(value_axis: chart.value_axis.merge(display_units: :millions)) => '<c:builtInUnit val="millions"/>',
-        chart.with(category_axis: chart.category_axis.merge(label_offset: 60)) => '<c:lblOffset val="60"/>',
-        chart.with(category_axis: chart.category_axis.merge(tick_label_position: :high)) => '<c:tickLblPos val="high"/>',
-        chart.with(series: [series.merge(line: blue)]) => blue_line,
-        chart.with(series: series.merge(marker: { symbol: :square })) => '<c:marker><c:symbol val="square"/></c:marker>',
-        chart.with(series: [series.merge(trendlines: { type: :logarithmic })]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
-        chart.with(series: [series.merge(trendlines: [{ type: :logarithmic }])]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
-        chart.with(series: [series.merge(error_bars: { value_type: :percentage, value: 7 })]) => '<c:val val="7"/></c:errBars>',
-        chart.with(series: [series.merge(error_bars: [{ value_type: :percentage, value: 7 }])]) => '<c:val val="7"/></c:errBars>',
-        change.call(:trendlines, line: blue) => blue_line,
-        change.call(:error_bars, value: 8) => '<c:val val="8"/>',
-        change.call(:error_bars, line: blue) => blue_line,
-        change.call(:data_labels, show_value: false) => '<c:showVal val="0"/>',
-        change.call(:data_labels, number_format: "0.0") => '<c:numFmt formatCode="0.0"',
-        change.call(:data_points, index: 1) => '<c:dPt><c:idx val="1"/>',
-        change.call(:data_points, fill: blue) => '<a:srgbClr val="0000FF"/>'
-      }.each { |changed, xml| assert_include(write.call(changed), xml) }
-      {
-        "<c:trendline>" => %i[trendlines], "<c:errBars>" => %i[error_bars], "<c:dLbls>" => %i[data_labels]
-      }.each do |tag, keys|
-        assert_include(write.call(chart), tag)
-        keys.each { |key| assert_not_include(write.call(chart.with(series: [series.merge(key => nil)])), tag, key) }
-      end
-      assert_not_include(write.call(chart.with(series: [series.except(:data_labels)])), "<c:dLbls>")
-      assert_include(write.call(chart.with(data_labels: { show_percent: true })), '<c:dLbls><c:showPercent val="1"/></c:dLbls>')
+    {
+      chart.with(value_axis: chart.value_axis.merge(number_format: "0.0")) => '<c:numFmt formatCode="0.0" sourceLinked="0"/>',
+      chart.with(value_axis: { number_format: "0.0" }) => '<c:numFmt formatCode="0.0" sourceLinked="0"/>',
+      chart.with(value_axis: { number_format: { format_code: "0.0" } }) => '<c:numFmt formatCode="0.0"',
+      chart.with(value_axis: chart.value_axis.merge(display_units: :millions)) => '<c:builtInUnit val="millions"/>',
+      chart.with(category_axis: chart.category_axis.merge(label_offset: 60)) => '<c:lblOffset val="60"/>',
+      chart.with(category_axis: chart.category_axis.merge(tick_label_position: :high)) => '<c:tickLblPos val="high"/>',
+      chart.with(series: [series.merge(line: blue)]) => blue_line,
+      chart.with(series: series.merge(marker: { symbol: :square })) => '<c:marker><c:symbol val="square"/></c:marker>',
+      chart.with(series: [series.merge(trendlines: { type: :logarithmic })]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
+      chart.with(series: [series.merge(trendlines: [{ type: :logarithmic }])]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
+      chart.with(series: [series.merge(error_bars: { value_type: :percentage, value: 7 })]) => '<c:val val="7"/></c:errBars>',
+      chart.with(series: [series.merge(error_bars: [{ value_type: :percentage, value: 7 }])]) => '<c:val val="7"/></c:errBars>',
+      change.call(:trendlines, line: blue) => blue_line,
+      change.call(:error_bars, value: 8) => '<c:val val="8"/>',
+      change.call(:error_bars, line: blue) => blue_line,
+      change.call(:data_labels, show_value: false) => '<c:showVal val="0"/>',
+      change.call(:data_labels, number_format: "0.0") => '<c:numFmt formatCode="0.0"',
+      change.call(:data_points, index: 1) => '<c:dPt><c:idx val="1"/>',
+      change.call(:data_points, fill: blue) => '<a:srgbClr val="0000FF"/>'
+    }.each { |changed, xml| assert_include(write.call(changed), xml) }
+    {
+      "<c:trendline>" => %i[trendlines], "<c:errBars>" => %i[error_bars], "<c:dLbls>" => %i[data_labels]
+    }.each do |tag, keys|
+      assert_include(write.call(chart), tag)
+      keys.each { |key| assert_not_include(write.call(chart.with(series: [series.merge(key => nil)])), tag, key) }
     end
-    assert_empty(warnings)
-    assert_match(/takes :line or :line_color, not both/, capture_warnings { chart.with(series: [series.merge(line: blue, line_color: "00FF00")]) })
+    assert_not_include(write.call(chart.with(series: [series.except(:data_labels)])), "<c:dLbls>")
+    assert_include(write.call(chart.with(data_labels: { show_percent: true })), '<c:dLbls><c:showPercent val="1"/></c:dLbls>')
+    assert_equal("chart series takes :line or :line_color, not both", rejection { chart.with(series: [series.merge(line: blue, line_color: "00FF00")]) })
   end
 
   test "data_labels: false of a series leaves out the labels of the chart" do
@@ -1722,28 +1712,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     three = %w[F8696B FFFFFF 63BE7B]
     four = ["percent 0", "percent 25", "percent 50", "percent 75"]
-    warnings = capture_warnings do
-      {
-        scale.with(color_scale: scale.color_scale) => [%w[min max], %w[FF0000 00FF00], nil],
-        scale.with(color_scale: { colors: three }) => [["min", "percent 50", "max"], three, nil],
-        scale.with(color_scale: scale.color_scale.merge(colors: three)) => [["min", "percent 50", "max"], three, nil],
-        scale.with(color_scale: scale.color_scale.merge(thresholds: [{ type: :number, value: 1 }, { type: :max }])) => [["num 1", "max"], %w[FF0000 00FF00], nil],
-        scale.with(color_scale: { thresholds: [{ type: :number, value: 1 }, { type: :max }], colors: %w[FF0000 00FF00] }) => [["num 1", "max"], %w[FF0000 00FF00], nil],
-        bar.with(data_bar: { color: "FF0000" }) => [%w[min max], %w[FF0000], nil],
-        icons.with(icon_set: { icon_style: :four_arrows }) => [four, [], "4Arrows"],
-        icons.with(icon_set: icons.icon_set.merge(icon_style: :four_arrows)) => [four, [], "4Arrows"],
-        icons.with(icon_set: icons.icon_set.merge(reverse: true)) => [["percent 0", "percent 33", "percent 67"], [], "3Arrows"],
-        Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :icon_set, icon_set: { icon_style: :four_arrows }) => [four, [], "4Arrows"]
-      }.each { |rule, expected| assert_equal(expected, write.call(rule)) }
-    end
-    assert_empty(warnings)
     {
-      { color_scale: { thresholds: [{ type: :number, valu: 1 }, { type: :max }], colors: %w[FF0000 00FF00] } } => /keyword :valu for color_scale thresholds is not written to the file.*type :number has no value:/m,
+      scale.with(color_scale: scale.color_scale) => [%w[min max], %w[FF0000 00FF00], nil],
+      scale.with(color_scale: { colors: three }) => [["min", "percent 50", "max"], three, nil],
+      scale.with(color_scale: scale.color_scale.merge(colors: three)) => [["min", "percent 50", "max"], three, nil],
+      scale.with(color_scale: scale.color_scale.merge(thresholds: [{ type: :number, value: 1 }, { type: :max }])) => [["num 1", "max"], %w[FF0000 00FF00], nil],
+      scale.with(color_scale: { thresholds: [{ type: :number, value: 1 }, { type: :max }], colors: %w[FF0000 00FF00] }) => [["num 1", "max"], %w[FF0000 00FF00], nil],
+      bar.with(data_bar: { color: "FF0000" }) => [%w[min max], %w[FF0000], nil],
+      icons.with(icon_set: { icon_style: :four_arrows }) => [four, [], "4Arrows"],
+      icons.with(icon_set: icons.icon_set.merge(icon_style: :four_arrows)) => [four, [], "4Arrows"],
+      icons.with(icon_set: icons.icon_set.merge(reverse: true)) => [["percent 0", "percent 33", "percent 67"], [], "3Arrows"],
+      Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :icon_set, icon_set: { icon_style: :four_arrows }) => [four, [], "4Arrows"]
+    }.each { |rule, expected| assert_equal(expected, write.call(rule)) }
+    {
+      { color_scale: { thresholds: [{ type: :number, valu: 1 }, { type: :max }], colors: %w[FF0000 00FF00] } } => /\Akeyword :valu for color_scale thresholds is not written to the file\z/,
       { color_scale: { thresholds: [{ type: :min }, { type: :percent, value: 9 }], colors: three } } => /gives 3 in colors: and 2 in thresholds:/,
       { data_bar: true } => /Invalid data_bar: true/,
       { icon_set: "3Flags" } => /Invalid icon_set: "3Flags"/,
       { icon_set: { icon_style: :nine } } => /nine/
-    }.each { |changes, warning| assert_match(warning, capture_warnings { scale.with(**changes) }) }
+    }.each { |changes, message| assert_match(message, rejection { scale.with(**changes) }) }
   end
 
   test "a style option that is nil, false, or empty sets nothing" do
@@ -1780,17 +1767,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "category_ref_type of a series warns for a value that is not written" do
+  test "category_ref_type of a series raises for a value that is not written" do
     omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     series = { categories: "S!$A$1:$B$1", values: "S!$A$2:$B$2" }
-    { nil => "strRef", :str => "strRef", :num => "numRef", :number => "strRef", false => "strRef" }.each do |type, tag|
+    { nil => "strRef", :str => "strRef", :num => "numRef", false => "strRef" }.each do |type, tag|
       results = built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type: :line, series: [{ **series, category_ref_type: type }]) }
-      expected = type == :number ? ["chart series category_ref_type: takes :num, or nil for texts, got :number."] : []
       results.each do |xml, warnings|
         assert_include(xml, "<c:cat><c:#{tag}>")
-        assert_equal(expected, warnings, type.inspect)
+        assert_equal([], warnings, type.inspect)
       end
     end
+    assert_rejected("chart series category_ref_type: takes :num, or nil for texts, got :number") { |s, _w| s.chart(type: :line, series: [{ **series, category_ref_type: :number }]) }
   end
 
   test "a page setup given to Worksheet#with sets the scaling that Excel uses" do
@@ -1838,11 +1825,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     options = shape.to_h.except(:id, :fill_color)
     outputs = built_and_streamed(drawing) { |s| s.shape(**options) }
     outputs.each { |xml, warnings| assert_equal([true, []], [xml.include?(CUSTOM_GEOMETRY), warnings]) }
-    outputs = built_and_streamed(drawing) { |s| s.shape(**options, preset: :ellipse) }
-    outputs.each do |xml, warnings|
-      assert_include(xml, '<a:prstGeom prst="ellipse">')
-      assert_equal(1, warnings.grep(/keyword :custom_geometry for shape with preset: is not written to the file/).size)
-    end
+    assert_rejected("keyword :custom_geometry for shape with preset: is not written to the file") { |s, _w| s.shape(**options, preset: :ellipse) }
   end
 
   test "a workbook is written from the position of the output on" do
@@ -2188,23 +2171,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["'My Sheet'!$A:$A,'My Sheet'!$1:$1"], formulas.call({ rows: "1", columns: "A" }))
   end
 
-  test "print titles that are no range of rows or columns warn, and a workbook with them is not valid" do
-    warnings = lambda do |titles|
-      build = lambda do |w|
-        w.sheet("S") do |s|
-          s.print_titles(**titles)
-          s.row([1])
-        end
-      end
-      [capture_warnings { Xlsxrb.build(&build) }, capture_warnings { Xlsxrb.write(&build) }]
-    end
-    ["1:1x", "0:1", "1:2:3", "zz", "1:1048577", "A1:B2"].each do |rows|
-      warnings.call({ rows: rows }).each { |text| assert_match(/print_titles rows: .* is no range of rows of a sheet, such as "1:2"/, text, rows) }
+  test "print titles that are no range of rows or columns raise, and a workbook with them is not valid" do
+    ["1:1x", "0:1", "1:2:3", "zz:zz", "1:1048577", "A1:B2"].each do |rows|
+      assert_rejected("print_titles rows: #{rows.inspect} is no range of rows of a sheet, such as \"1:2\"") { |s, _w| s.print_titles(rows: rows) }
     end
     ["A:XFE", "1:2", "A:B:C", "A1:B1"].each do |columns|
-      warnings.call({ columns: columns }).each { |text| assert_match(/print_titles columns: .* is no range of columns of a sheet, such as "A:B"/, text, columns) }
+      assert_rejected("print_titles columns: #{columns.inspect} is no range of columns of a sheet, such as \"A:B\"") { |s, _w| s.print_titles(columns: columns) }
     end
-    [{ rows: "1:1048576" }, { rows: "2:1" }, { columns: "A:XFD" }].each { |titles| assert_equal(["", ""], warnings.call(titles)) }
+    [{ rows: "1:1048576" }, { rows: "2:1" }, { columns: "A:XFD" }].each { |titles| assert_equal([], sheet_notes { |s| s.print_titles(**titles) }) }
 
     workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
     changed = workbook.with(sheets: [workbook.sheet(0).with(print_titles: { rows: "0:1", columns: "A:B" })])
@@ -2343,7 +2317,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], sheet_notes(&rule.call(font: Xlsxrb::Elements::Font.new(bold: true))))
 
     notes = sheet_notes(&rule.call(fill: { gradient: gradient, pattern_type: :solid }))
-    assert_equal(["keyword :pattern_type for a conditional_format fill with a gradient is not written to the file."], notes)
+    assert_equal("keyword :pattern_type for a conditional_format fill with a gradient is not written to the file", notes)
     {
       gradient.merge(type: :circle) => /Invalid type: :circle/, gradient.merge(angle: 90) => /unknown keyword: :angle/,
       gradient.merge(stops: "red") => /stops must be an Array/, 90 => /gradient must be an Elements::GradientFill/
@@ -2364,12 +2338,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_equal("abab", Xlsxrb.rich_text(text, [bold, text.runs[0]].reverse).map(&:text).join)
     assert_equal([], Xlsxrb.rich_text([]).runs)
-    pair = nil
-    note = 'rich_text run: takes a text, and a font as the second entry of an Array, got ["a", "b"]. It will raise ArgumentError in version 0.4.0.'
-    assert_include(capture_warnings { pair = Xlsxrb.rich_text(%w[a b]) }, note)
-    assert_equal(["a"], pair.map(&:text))
-    assert_include(capture_warnings { Xlsxrb.rich_text(["a", { bold: true }, "b"]) }, "rich_text run: takes a text")
-    assert_equal("", capture_warnings { Xlsxrb.rich_text(["a", nil], ["b", { bold: true }], ["c", Xlsxrb::Elements::Font.new(bold: true)]) })
+    [[%w[a b]], [["a", { bold: true }, "b"]]].each do |runs|
+      assert_equal("rich_text run: takes a text, and a font as the second entry of an Array, got #{runs.first.inspect}", rejection { Xlsxrb.rich_text(*runs) })
+    end
+    assert_equal("abc", Xlsxrb.rich_text(["a", nil], ["b", { bold: true }], ["c", Xlsxrb::Elements::Font.new(bold: true)]).to_s)
   end
 
   test "a defined name has a comment" do
@@ -2414,62 +2386,36 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_nil(read.call({ type: "#{type}/styles", target: "theme/t.xml" }))
   end
 
-  test "a build and a stream warn about what is given and not written" do
+  test "a build and a stream raise for what is given and not written" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     {
       "The comment on A1 has no text" => ->(s, _w) { s.comment("A1", nil) },
       "The threaded comment on A1 has no text" => ->(s, _w) { s.threaded_comment("A1", nil) },
-      "ignored_error on A1 names no error" => ->(s, _w) { s.ignored_error("$a$1") },
-      "The sparkline on A1 has no data range" => ->(s, _w) { s.sparkline_group(sparklines: [{ sqref: "a1" }]) },
-      "row_break(-1) is outside" => ->(s, _w) { s.row_break(-1) },
-      "row_break(1048576) is outside" => ->(s, _w) { s.row_break(1_048_576) },
-      "column_break(16384) is outside" => ->(s, _w) { s.column_break(16_384) },
-      "The item \"a,b\"" => ->(s, _w) { s.data_validation("A1", list: ["a,b"]) }
-    }.each do |message, call|
-      %i[build write].each do |method|
-        warnings = capture_warnings { Xlsxrb.public_send(method, strict_excel_mode: false) { |w| w.sheet("S") { |s| call.call(s, w) } } }
-        assert_equal(1, warnings.scan("DEPRECATION").size, warnings)
-        assert_include(warnings, message)
-      end
-    end
+      "ignored_error on A1 names no error to ignore, such as number_stored_as_text: true" => ->(s, _w) { s.ignored_error("$a$1") },
+      "The sparkline on A1 has no data range; give it as formula:" => ->(s, _w) { s.sparkline_group(sparklines: [{ sqref: "a1" }]) },
+      "row_break(-1) is outside a worksheet and gives no page break" => ->(s, _w) { s.row_break(-1) },
+      "row_break(1048576) is outside a worksheet and gives no page break" => ->(s, _w) { s.row_break(1_048_576) },
+      "column_break(16384) is outside a worksheet and gives no page break" => ->(s, _w) { s.column_break(16_384) },
+      "The item \"a,b\" of a data validation list has a comma, at which Excel splits it into more items; write the items to cells and give their range as formula1:" => ->(s, _w) { s.data_validation("A1", list: ["a,b"]) }
+    }.each { |message, call| [true, false].each { |strict| assert_rejected(message, strict: strict, &call) } }
   end
 
-  test "a second hyperlink, style, or custom property warns, and a build and a stream write the last one" do
+  test "a second hyperlink, style, or custom property raises, and a build and a stream write the first one" do
     link = "https://example.com/"
     {
-      "A second hyperlink on A1" => [lambda { |s, _w|
-        s.hyperlink("A1", "#{link}1")
-        s.hyperlink("a1", Xlsxrb.hyperlink("#{link}2"))
-      }, ->(w) { w.sheet(0).hyperlinks_by_ref.transform_values(&:url) }, { "A1" => "#{link}2" }],
-      'A second custom property named "a"' => [lambda { |_s, w|
-        w.custom_property("a", "1")
-        w.custom_property("a", "2")
-      }, ->(w) { w.custom_properties.transform_values(&:value) }, { "a" => "2" }],
-      'A second style named "x"' => [lambda { |s, w|
-        w.style(:x, bold: true)
-        s.row([1], cell_styles: :x)
-        s.style(:x, bold: true)
-        s.style(:x, italic: true)
-        s.row([1], cell_styles: :x)
-      }, ->(w) { w.sheet(0).rows.map { |row| row.cells[0].style_index }.uniq.size }, 2]
-    }.each do |message, (call, read, expected)|
-      block = ->(w) { w.sheet("S") { |s| call.call(s, w) } }
-      [-> { Xlsxrb.write(Xlsxrb.build(&block)) }, -> { Xlsxrb.write(&block) }].each do |run|
-        file = nil
-        warnings = capture_warnings { file = run.call }
-        assert_equal(1, warnings.scan("DEPRECATION").size, warnings)
-        assert_include(warnings, message)
-        assert_equal(expected, read.call(Xlsxrb.load(StringIO.new(file))))
-      end
-    end
-    cells = capture_warnings { Xlsxrb.build { |w| %w[S T].each { |name| w.sheet(name) { |s| s.hyperlink("A1", link) || s.style(:x, bold: true) } } } }
-    assert_equal("", cells)
+      "A second hyperlink is given on A1; a cell has one" => [->(s, _w) { s.hyperlink("A1", "#{link}1") }, ->(s, _w) { s.hyperlink("a1", Xlsxrb.hyperlink("#{link}2")) }],
+      'A second custom property is named "a"; a workbook has one of a name' => [->(_s, w) { w.custom_property("a", "1") }, ->(_s, w) { w.custom_property("a", "2") }],
+      'A second style named "x" has another format; give it a name of its own' => [
+        lambda { |s, w|
+          w.style(:x, bold: true)
+          s.style(:x, bold: true)
+        }, ->(s, _w) { s.style(:x, italic: true) }
+      ]
+    }.each { |message, (before, call)| assert_rejected(message, before: before, &call) }
+    %i[build write].each { |way| assert_nil(rejection { Xlsxrb.public_send(way) { |w| %w[S T].each { |name| w.sheet(name) { |s| s.hyperlink("A1", link) || s.style(:x, bold: true) } } } }) }
     [->(w) { w.cell_style("x", bold: true) }, ->(w) { w.style("x", bold: true) }].each do |definition|
-      %i[build write].each do |method|
-        warnings = capture_warnings { Xlsxrb.public_send(method) { |w| [definition, ->(b) { b.cell_style("x", italic: true) }].each { |call| call.call(w) } && w.sheet("S") } }
-        assert_include(warnings, 'A second style named "x"')
-      end
+      assert_rejected('A second style named "x" has another format; give it a name of its own', before: ->(_s, w) { definition.call(w) }) { |_s, w| w.cell_style("x", italic: true) }
     end
   end
 
@@ -2489,6 +2435,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.data_validation("A1", type: :date, operator: :between, formula1: Date.new(2024, 1, 31), formula2: Time.new(2024, 2, 1, 9, 30, 0))
         s.data_validation("A2") do |dv|
           dv.type = :time
+          dv.operator = :equal
           dv.formula1 = Time.new(2024, 2, 1, 9, 30, 0)
         end
         s.conditional_format("B1", type: :cell_is, operator: :greater_than, formulas: Time.new(2024, 2, 1, 9, 30, 0), bold: true)
@@ -2545,8 +2492,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         assert_equal({ row: 1, column: 2, top_left_cell: "C2", active_pane: :bottom_right, state: :frozen }, s.freeze_pane.to_h)
         s.freeze_pane = Xlsxrb::Elements::FreezePane.new(row: 3)
         assert_equal({ row: 3, column: 0, top_left_cell: "A4", active_pane: :bottom_left, state: :frozen }, s.freeze_pane.to_h)
+        s.freeze_pane = nil
         s.split_pane = { "x_split" => 100 }
         assert_equal({ x_split: 100, y_split: 0, state: :split }, s.split_pane.to_h)
+        s.split_pane = nil
         s.selection = [{ active_cell: "A1" }, Xlsxrb::Elements::Selection.new(pane: :top_right, active_cell: "B1")]
         assert_equal([{ active_cell: "A1" }, { pane: :top_right, active_cell: "B1" }], s.selections.map(&:to_h))
         s.selection = { "active_cell" => "C3" }
@@ -3136,11 +3085,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
-  test "image keeps the bytes of its first argument when file_data: is also given" do
+  test "image takes the bytes of a picture in one place" do
     definition = lambda do |w|
       w.sheet("Img") do |s|
         s.row(["With image"])
-        s.image(MINIMAL_PNG, file_data: "junk")
         s.image(MINIMAL_PNG, file_data: nil, extension: "png")
         s.image(MINIMAL_PNG, file_data: MINIMAL_PNG)
       end
@@ -3148,9 +3096,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     [Xlsxrb.write(&definition), Xlsxrb.write(Xlsxrb.build(&definition))].each do |bytes|
       images = Xlsxrb.load(StringIO.new(bytes)).sheets.first.images
-      assert_equal([MINIMAL_PNG] * 3, images.map(&:data))
-      assert_equal(["image/png"] * 3, images.map(&:content_type))
+      assert_equal([MINIMAL_PNG] * 2, images.map(&:data))
+      assert_equal(["image/png"] * 2, images.map(&:content_type))
     end
+    assert_rejected("keyword :file_data for image is not written to the file; use the first argument") { |s, _w| s.image(MINIMAL_PNG, file_data: "junk") }
   end
 
   test "image in generate API" do
@@ -3283,7 +3232,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "the writer raises ArgumentError for a line option that reaches it as a Symbol or a number it cannot write" do
-    shape = Xlsxrb::Elements::Shape.new(preset: :line, from_col: 0, from_row: 0, to_col: 2, to_row: 2, line_cap: :rounded)
+    shape = Xlsxrb::Elements::Shape.new(preset: :line, from_column: 0, from_row: 0, to_column: 2, to_row: 2, line_cap: :rounded)
     workbook = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", shapes: [shape])])
     error = assert_raise(ArgumentError) { Xlsxrb.write(workbook) }
     assert_equal("Invalid line_cap: :rounded (expected a canonical Symbol such as :round, :square, :flat); did you mean :round?", error.message)
@@ -3705,7 +3654,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("Metrics") do |s|
         s.row([5, 10, -5, 20])
-        s.sparkline_group(sparklines: ["E1", { sqref: "E2", formula: "Metrics!A2:D2" }], type: :line)
+        s.sparkline_group(sparklines: [Xlsxrb::Elements::Sparkline.new(sqref: "E1", formula: "Metrics!A1:D1"), { sqref: "E2", formula: "Metrics!A2:D2" }], type: :line)
       end
     end
     built = Tempfile.new(["facade_sparkline_entries_build", ".xlsx"])
@@ -3715,7 +3664,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     groups = Xlsxrb.load(streamed.path).sheets.first.sparkline_groups
 
-    assert_equal([["E1", ""], ["E2", "Metrics!A2:D2"]], groups.first.sparklines.map { |sparkline| [sparkline.sqref, sparkline.formula] })
+    assert_equal([["E1", "Metrics!A1:D1"], ["E2", "Metrics!A2:D2"]], groups.first.sparklines.map { |sparkline| [sparkline.sqref, sparkline.formula] })
     assert_equal(Xlsxrb.load(built.path).sheets.first.sparkline_groups, groups)
   ensure
     built&.close!
@@ -3970,16 +3919,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("Rules") do |s|
         s.row([1])
-        without_warnings { s.conditional_format("A1:A5", type: :expression, formulas: "A1>0", dxf: { font: { bold: true }, protection: { locked: false } }, italic: true, fill_color: "FFFF00") }
-        without_warnings { s.conditional_format("B1:B5", type: :expression, formulas: "B1>0", differential_format_id: 0, bold: true, font: { italic: true }, fill: { foreground_color: "FFFF00" }) }
+        s.conditional_format("A1:A5", type: :expression, formulas: "A1>0", dxf: { font: { bold: true }, protection: { locked: false } }, italic: true, fill_color: "FFFF00")
+        s.conditional_format("B1:B5", type: :expression, formulas: "B1>0", differential_format_id: 0)
       end
     end
-    built = nil
-    warnings = capture_warnings { built = Xlsxrb.build(&definition) }
+    built = Xlsxrb.build(&definition)
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
 
-    # Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do.
-    assert_equal("", warnings) unless defined?(RBS::Test)
     yellow = { rgb: "FFFFFF00" }
     assert_equal([{ font: { bold: true, italic: true }, fill: { pattern_type: :solid, foreground_color: yellow, background_color: yellow }, protection: { locked: false } }], built.styles.differential_formats.map(&:to_h))
     assert_equal(
@@ -3990,6 +3936,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       built.sheets[0].conditional_formats.map(&:to_h)
     )
     assert_equal(loaded.sheets[0].conditional_formats, built.sheets[0].conditional_formats)
+
+    { { bold: true } => "font: of a conditional format is", { dxf: { protection: { locked: true } } } => "dxf: of a conditional format is", { bold: true, fill: { foreground_color: "FFFF00" } } => "font: and fill: of a conditional format are" }.each do |format, given|
+      assert_rejected("#{given} not written next to differential_format_id:, which is the whole format") { |s, _w| s.conditional_format("B1:B5", type: :expression, formulas: "B1>0", differential_format_id: 0, **format) }
+    end
   end
 
   test "Excel finds the color of the solid fill of a conditional format in the background color" do
@@ -4519,16 +4469,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     labels = { number_format: "0.0", show_value: true, show_category_name: true, show_series_name: true }
     trendline = { type: :linear, display_r_squared: true, display_equation: true, label: { number_format: "0.00" } }
     {
-      bar_direction: :bar, show_negative_bubbles: true, series_lines: true, band_formats: [{ index: 0 }],
+      bar_direction: :bar, series_lines: true,
       pivot_formats: [{ index: 0 }], title: { text: "T", layout: { x: 0.1, y: 0.1, width: 0.5, height: 0.2 } },
       plot_area: { layout: { x: 0.1, y: 0.2, width: 0.8, height: 0.7, width_mode: :edge, height_mode: :factor } },
-      legend: { layout: { x: 0.7, width: 0.2, height_mode: :edge }, entries: [{ index: 1, delete: true }] }, split_position: 2, custom_split: [1], high_low_lines: true,
+      legend: { layout: { x: 0.7, width: 0.2, height_mode: :edge }, entries: [{ index: 1, delete: true }] },
       show_data_labels_over_max: true, frame_no_group: true,
       data_labels: { **labels, labels: [{ index: 0, **labels }] },
       category_axis: { number_format: "0", tick_label_position: :low, tick_label_skip: 2, label_alignment: :left, label_offset: 50, no_multi_level_labels: true },
       value_axis: { number_format: "0.0", tick_label_position: :high, display_units: { built_in_unit: :thousands, label: { font: { bold: true } } } },
       secondary_value_axis: { number_format: "0.00", tick_label_position: :none, display_units: { custom_unit: 500 } },
-      series_axis: { tick_label_position: :next_to, tick_label_skip: 3 },
       view_3d: { rotation_x: 10, rotation_y: 20, height_percent: 80, right_angle_axes: true },
       data_table: { show_horizontal_border: true, show_vertical_border: false },
       print_settings: { page_margins: { left: 0.5, right: 0.5, top: 1, bottom: 1, header: 0.2, footer: 0.2 } },
@@ -4537,6 +4486,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
           error_bars: { value_type: :percentage, value: 5 } },
         { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true, trendlines: [trendline], data_points: [{ index: 0, explosion: 5 }] }
       ]
+    }
+  end
+
+  # The keywords that a combo chart has no place for, by a type that has one.
+  def chart_keywords_of_other_types
+    {
+      surface: { series_axis: { tick_label_position: :next_to, tick_label_skip: 3 }, band_formats: [{ index: 0 }] },
+      bubble: { show_negative_bubbles: true }, of_pie: { split_type: :custom, split_position: 2, custom_split: [1] }, line: { high_low_lines: true }
     }
   end
 
@@ -4588,29 +4545,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [Xlsxrb.build(&read), Xlsxrb.load(StringIO.new(Xlsxrb.write(&read)))].each { |workbook| assert_equal("F", workbook[0].header_footer.first_header) }
   end
 
-  test "pivot_table warns for column_fields that are not a list, and takes the one field as before" do
+  test "pivot_table takes its column_fields as a list" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    build = ->(io, &block) { Xlsxrb.write(io, Xlsxrb.build(&block)) }
-    stream = ->(io, &block) { Xlsxrb.write(io, &block) }
-    [build, stream].each do |write|
-      parts = [["Q"], "Q", 1, nil, [], Set["Q"]].to_h do |columns|
-        io = StringIO.new("".b)
-        warnings = capture_warnings do
-          write.call(io) do |w|
-            w.sheet("S") do |s|
-              [%w[R Q V], ["a", "q", 1]].each { |row| s.row(row) }
-              s.pivot_table("S!A1:C2", field_names: %w[R Q V], row_fields: ["R"], column_fields: columns, data_fields: ["V"], destination: "E1")
-            end
-          end
-        end
-        [columns, [warnings.scan(/DEPRECATION\] (.*)\n/).flatten, zip_entry(io.string, "xl/pivotTables/pivotTable1.xml")]]
-      end
-      message = ->(columns) { "pivot_table column_fields: takes an Array of fields, got #{columns}. It will raise ArgumentError in version 0.4.0." }
-      assert_equal([[], [message.call('"Q"')], [message.call("1")], [], [], []], parts.values.map(&:first))
-      listed, one, index, none, empty, set = parts.values.map(&:last)
-      assert_equal([listed] * 3, [one, index, set])
-      assert_equal(none, empty)
+    rows = ->(s, _w) { [%w[R Q V], ["a", "q", 1]].each { |row| s.row(row) } }
+    call = ->(columns) { ->(s, _w) { s.pivot_table("S!A1:C2", field_names: %w[R Q V], row_fields: ["R"], column_fields: columns, data_fields: ["V"], destination: "E1") } }
+    ["Q", 1].each { |columns| assert_rejected("pivot_table column_fields: takes an Array of fields, got #{columns.inspect}", before: rows, &call.call(columns)) }
+    [->(block) { Xlsxrb.write(Xlsxrb.build(&block)) }, ->(block) { Xlsxrb.write(&block) }].each do |write|
+      listed, set, none, empty = [["Q"], Set["Q"], nil, []].map { |columns| zip_entry(write.call(->(w) { w.sheet("S") { |s| [rows, call.call(columns)].each { |part| part.call(s, w) } } }), "xl/pivotTables/pivotTable1.xml") }
+      assert_equal([listed, none], [set, empty])
       assert_not_equal(listed, none)
     end
   end
@@ -4790,20 +4733,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "sheet_view warns for a view and a zoom that are not written" do
+  test "sheet_view raises for a view and a zoom that are not written" do
     messages = { workbook_view_id: 1, zoom_scale_normal: 9, zoom_scale_page_layout_view: 1, zoom_scale_sheet_layout_view: 5 }.to_h do |key, value|
       problem = key == :workbook_view_id ? "a workbook has one view, 0" : "a zoom is 10 to 400, or 0 for none"
-      [{ key => value }, "sheet_view #{key}: #{value} is not written; #{problem}. It will raise ArgumentError in version 0.4.0."]
+      [{ key => value }, "sheet_view #{key}: #{value} is not written; #{problem}"]
     end
-    messages.merge!({ workbook_view_id: 0, zoom_scale_normal: 0, zoom_scale_page_layout_view: 10 } => nil, { zoom_scale: 10 } => nil)
     messages.each do |options, message|
-      [->(s) { s.sheet_view(**options) }, ->(s) { s.sheet_view = options }].each do |set|
-        [->(definition) { Xlsxrb.build(&definition) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
-          warnings = capture_warnings { write.call(->(w) { w.sheet("S") { |s| set.call(s) } }) }
-          assert_equal([message].compact, warnings.scan(/DEPRECATION\] (.*)/).flatten, options.inspect)
-        end
-      end
+      assert_rejected(message) { |s, _w| s.sheet_view(**options) }
+      assert_rejected(message) { |s, _w| s.sheet_view = options }
     end
+    [{ workbook_view_id: 0, zoom_scale_normal: 0, zoom_scale_page_layout_view: 10 }, { zoom_scale: 10 }].each { |options| assert_equal([], sheet_notes { |s| s.sheet_view(**options) }) }
   end
 
   test "the edit_as of a loaded shape is the Symbol that a shape takes" do
@@ -4858,18 +4797,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(tables, streamed)
   end
 
-  test "an unknown option in the style of a table warns, and the id of a table leaves its filter as it is" do
+  test "an unknown option in the style of a table and the id of a table raise" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    rows = ->(s, _w) { s.row(["a"]) || s.row([1]) }
+    { { style_info: { zz: 1, "name" => "TableStyleLight1" } } => "keyword :zz for table style_info is not written to the file", { id: 5 } => "keyword :id for table is not written to the file" }.each do |options, message|
+      assert_rejected(message, before: rows) { |s, _w| s.table("A1:A2", columns: ["a"], **options) }
+    end
     [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
-      { { style_info: { zz: 1, "name" => "TableStyleLight1" } } => "keyword :zz for table style_info is not written to the file. It will be rejected in version 0.4.0.",
-        { id: 5, style_info: "TableStyleLight1" } => "keyword :id for table is not written to the file. It will be rejected in version 0.4.0." }.each do |options, message|
-        bytes = nil
-        warnings = capture_warnings { bytes = write.call(->(w) { w.sheet("S") { |s| s.row(["a"]) || s.row([1]) || s.table("A1:A2", columns: ["a"], **options) } }) }
-        assert_equal([message], warnings.scan(/DEPRECATION\] (.*)/).flatten.grep(/not written/), options.inspect)
-        xml = zip_entry(bytes, "xl/tables/table1.xml")
-        assert_include(xml, '<tableStyleInfo name="TableStyleLight1" showRowStripes="1"/>')
-        assert_include(xml, '<autoFilter ref="A1:A2"/>')
-      end
+      xml = zip_entry(write.call(->(w) { w.sheet("S") { |s| rows.call(s, w) || s.table("A1:A2", columns: ["a"], style_info: { "name" => "TableStyleLight1" }) } }), "xl/tables/table1.xml")
+      assert_include(xml, '<tableStyleInfo name="TableStyleLight1" showRowStripes="1"/>')
+      assert_include(xml, '<autoFilter ref="A1:A2"/>')
     end
   end
 
@@ -4895,23 +4832,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "a mistake in the format of a conditional format is reported where it is given" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     rule = { type: :cell_is, operator: :equal, formulas: ["1"] }
-    outcome = lambda do |write, options|
-      raised = nil
-      warnings = capture_warnings { write.call(->(w) { w.sheet("S") { |s| s.row([1]) || (raised = call_error { s.conditional_format("A1", **rule, **options) }) } }) }
-      [raised, warnings.scan(/DEPRECATION\] (.*)/).flatten.grep(/\Aconditional_format:/)]
-    end
     build = ->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }
     stream = ->(definition) { Xlsxrb.write(&definition) }
-    # A color of the font or the fill, and a number format of another kind, had an error at the end in both.
     { { font_color: "zz" } => 'invalid color rgb: "zz"', { fill_color: "zz" } => 'invalid color rgb: "zz"', { font: { color: "zz" } } => 'invalid color rgb: "zz"', { fill: { foreground_color: "zz" } } => 'invalid color rgb: "zz"',
-      { dxf: { number_format: "0.0" } } => 'conditional_format dxf number_format: takes a Hash of number_format_id: and format_code:, got "0.0"' }.each do |options, message|
-      assert_equal([[message, []]] * 2, [build, stream].map { |write| outcome.call(write, options) }, options.inspect)
-    end
-    # A stream left the others out without a word, so it warns in the 0.3 series.
-    { { font: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::Font", { fill: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::Fill", { dxf: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::DifferentialFormat",
+      { dxf: { number_format: "0.0" } } => 'conditional_format dxf number_format: takes a Hash of number_format_id: and format_code:, got "0.0"',
+      { font: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::Font", { fill: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::Fill", { dxf: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::DifferentialFormat",
       { dxf: { border: { "zz" => 1 } } } => "unknown keyword: :zz for Xlsxrb::Elements::Border", { dxf: { font: { color: "zz" }, border: {} } } => 'invalid color rgb: "zz"' }.each do |options, message|
-      assert_equal([message, []], outcome.call(build, options), options.inspect)
-      assert_equal([nil, ["conditional_format: #{message}. It will raise ArgumentError in version 0.4.0."]], outcome.call(stream, options), options.inspect)
+      assert_rejected(message) { |s, _w| s.conditional_format("A1", **rule, **options) }
     end
     { { font: { "bold" => true } } => "<font><b/></font>", { dxf: { "border" => { "top" => { "style" => :thin } } } } => '<border><top style="thin"/></border>' }.each do |options, xml|
       [build, stream].each { |write| assert_include(zip_entry(write.call(->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", **rule, **options) } }), "xl/styles.xml"), xml) }
@@ -4937,10 +4864,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_raise(ArgumentError, dxf.inspect) { outcomes.call(dxf: dxf) }
     end
     { { font: { size: "big" } } => "font: ", { dxf: { border: { top: { style: "thin" } } } } => "border: ", { dxf: { alignment: { wrap_text: 1 } } } => "alignment: ", { dxf: { protection: { locked: "no" }, border: {} } } => "protection: " }.each do |options, part|
-      outcomes.call(**options).map(&:last).each do |warnings|
-        assert_equal(1, warnings.size, options.inspect)
-        assert_match(/\Aconditional_format #{part}.* It will raise ArgumentError in version 0\.4\.0\.\z/, warnings[0])
-      end
+      messages = %i[build write].map { |way| rejection { Xlsxrb.public_send(way) { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :expression, formulas: "A1>0", **options) } } } }
+      assert_equal(1, messages.uniq.size, options.inspect)
+      assert_match(/\Aconditional_format #{part}/, messages[0])
     end
   end
 
@@ -4972,15 +4898,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(expected, outcomes.call({ columns: read.columns }))
     assert_equal(expected, outcomes.call { |table| table.columns = read.columns })
     assert_equal(expected, outcomes.call { |table| read.columns.each { |column| table.column(column) } })
-    assert_equal(expected.map(&:first), outcomes.call({ columns: [{ **given[0], id: 7 }, given[1]] }).map(&:first))
 
-    later = "It will raise ArgumentError in version 0.4.0."
     refused = "Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, except with strict_excel_mode: false."
     on = 'column "a" of the table on A1:B2'
     {
-      { id: 7 } => "keyword :id for table column is not written to the file. It will be rejected in version 0.4.0.",
-      { data_differential_format_id: "1" } => 'table column data_differential_format_id: takes an Integer in 0..4294967295, got "1". It will raise ArgumentError in version 0.4.0.',
-      { totals_row_label: false } => "table column totals_row_label: takes a String or a Symbol, got false. #{later}",
+      { id: 7 } => "keyword :id for table column is not written to the file",
+      { data_differential_format_id: "1" } => 'table column data_differential_format_id: takes an Integer in 0..4294967295, got "1"',
+      { totals_row_label: false } => "table column totals_row_label: takes a String or a Symbol, got false"
+    }.each { |options, message| assert_rejected(message) { |s, _w| s.table("A1:B2", columns: [{ name: "a", **options }, "b"]) } }
+    {
       { header_row_differential_format_id: 0 } => "The #{on} has header_row_differential_format_id:, a format of its header cell; format the cell itself. #{refused}",
       { header_row_cell_style: "Normal" } => "The #{on} has header_row_cell_style:, a format of its header cell; format the cell itself. #{refused}",
       { formula: "SUM(1;2)" } => "The formula \"SUM(1;2)\" of the #{on} has a semicolon, where a file has a comma between arguments. #{refused}",
@@ -4989,7 +4915,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { totals_row_label: "x" * 32_768 } => "The totals_row_label of the #{on} has 32768 characters, more than 32767. #{refused}"
     }.each { |options, message| assert_equal([[message]] * 2, outcomes.call({ columns: [{ name: "a", **options }, "b"] }).map(&:last), options.keys.inspect) }
     assert_equal([true, true], outcomes.call({ columns: [{ name: "a", formula: false, totals_row_formula: true }, "b"] }).map { |xml, _| xml.include?("<calculatedColumnFormula>FALSE</calculatedColumnFormula><totalsRowFormula>TRUE</totalsRowFormula>") })
-    assert_equal([["table style_info show_row_stripes: takes true or false, got 1. #{later}"]] * 2, outcomes.call({ columns: %w[a b], style_info: { name: "TableStyleLight1", show_row_stripes: 1 } }).map(&:last))
+    assert_rejected("table style_info show_row_stripes: takes true or false, got 1") { |s, _w| s.table("A1:B2", columns: %w[a b], style_info: { name: "TableStyleLight1", show_row_stripes: 1 }) }
   end
 
   test "an index of a differential format that the workbook does not have warns" do
@@ -5044,19 +4970,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "a value set in the block of a rule or a table is checked as the one of the keyword is" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-    sheet = "xl/worksheets/sheet1.xml"
-    table = "xl/tables/table1.xml"
+    rows = ->(s) { [%w[a b], [1, 2]].each { |row| s.row(row) } }
     rule = { type: :top10, rank: 3 }
     {
-      ->(o, s, &b) { s.table("A1:B2", columns: %w[a b], **o, &b) } => [table, { auto_filter: 1, totals_row_shown: "x" }],
-      ->(o, s, &b) { s.conditional_format("A2", **rule, **o, &b) } => [sheet, { stop_if_true: 1, pivot: 1, percent: "x", bottom: 1 }],
-      ->(o, s, &b) { s.conditional_format("A2", type: :contains_text, **o, &b) } => [sheet, { text: true, font_name: 5 }],
-      ->(o, s, &b) { s.data_validation("A2", type: :whole, formula1: "1", **o, &b) } => [sheet, { allow_blank: 1, hide_drop_down: 1, show_input_message: 1, show_error_message: 1, prompt: 1, prompt_title: 1, error: 1, error_title: 1 }]
+      ->(o, s, &b) { s.table("A1:B2", columns: %w[a b], **o, &b) } => ["xl/tables/table1.xml", { auto_filter: 1, totals_row_shown: "x" }],
+      ->(o, s, &b) { s.conditional_format("A2", **rule, **o, &b) } => ["xl/worksheets/sheet1.xml", { stop_if_true: 1, pivot: 1, percent: "x", bottom: 1 }],
+      ->(o, s, &b) { s.conditional_format("A2", type: :contains_text, text: "x", **o, &b) } => ["xl/worksheets/sheet1.xml", { font_name: 5 }],
+      ->(o, s, &b) { s.data_validation("A2", type: :custom, formula1: "1", **o, &b) } => ["xl/worksheets/sheet1.xml", { allow_blank: 1, hide_drop_down: 1, show_input_message: 1, show_error_message: 1, prompt: 1, prompt_title: 1, error: 1, error_title: 1 }]
     }.each do |call, (part, values)|
       values.each do |key, value|
-        keyword = built_and_streamed(part) { |s| call.call({ key => value }, s) }
-        assert_not_equal([], keyword[0][1], key)
-        assert_equal(keyword, built_and_streamed(part) { |s| call.call({}, s) { |b| b.public_send(:"#{key}=", value) } }, key)
+        message = rejection { Xlsxrb.build { |w| w.sheet("S") { |s| call.call({ key => value }, s) } } }
+        assert_not_nil(message, key)
+        assert_rejected(message, before: ->(s, _w) { rows.call(s) }) { |s, _w| call.call({ key => value }, s) }
+        assert_rejected(message, before: ->(s, _w) { rows.call(s) }) { |s, _w| call.call({}, s) { |b| b.public_send(:"#{key}=", value) } }
       end
       # nil is no value, as it is for the keyword.
       (values.keys - [:auto_filter]).each do |key|
@@ -5123,25 +5049,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([[["t", "B", true]]] * 2, written_notes { |s| s.comment("A1", note) }.map { |_, comments| comments.map { |comment| [comment.text, comment.author, comment.visible?] } })
     # A keyword gives what the object lacks. One that differs from it is not written.
     link = Xlsxrb.hyperlink("https://example.com/", tooltip: "T")
-    [[{ tooltip: "U", display: "D" }, ["keyword :tooltip for hyperlink is not written to the file; use that of the hyperlink given."]], [{ tooltip: "T", display: "D" }, []]].each do |options, warnings|
-      result = written_notes { |s| s.hyperlink("A1", link, **options) }
-      assert_equal([[["https://example.com/", "D", "T"], warnings]] * 2, result.map { |links, _, _, given| [[links[0].url, links[0].display, links[0].tooltip], given] })
-    end
-    assert_equal([["B", ["keyword :author for comment is not written to the file; use that of the comment given."]]] * 2,
-                 written_notes { |s| s.comment("A1", note, author: "Z") }.map { |_, comments, _, warnings| [comments[0].author, warnings] })
+    assert_equal([["https://example.com/", "D", "T"]] * 2, written_notes { |s| s.hyperlink("A1", link, tooltip: "T", display: "D") }.map { |links, *| [links[0].url, links[0].display, links[0].tooltip] })
+    assert_rejected("keyword :tooltip for hyperlink is not written to the file; use that of the hyperlink given") { |s, _w| s.hyperlink("A1", link, tooltip: "U") }
+    assert_rejected("keyword :author for comment is not written to the file; use that of the comment given") { |s, _w| s.comment("A1", note, author: "Z") }
   end
 
-  test "a comment or a link of another type warns" do
+  test "a comment or a link of another type raises" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     text = "takes a String or a Symbol or a finite number"
-    [[true, "true"], [[1], "[1]"], [{}, "{}"]].each do |value, shown|
-      assert_equal([[[shown], ["comment text: #{text}, got #{shown}."]]] * 2, written_notes { |s| s.comment("A1", value) }.map { |_, comments, _, warnings| [comments.map(&:text), warnings] })
-      assert_equal([[[shown], ["threaded_comment text: #{text}, got #{shown}."]]] * 2, written_notes { |s| s.threaded_comment("A1", value) }.map { |_, _, threads, warnings| [threads.map(&:text), warnings] })
-      assert_equal([[[shown], ["hyperlink url: takes a String or a Symbol, got #{shown}."]]] * 2, written_notes { |s| s.hyperlink("A1", value) }.map { |links, _, _, warnings| [links.map(&:url), warnings] })
-      %i[display tooltip location].each do |key|
-        assert_equal([[[shown], ["hyperlink #{key}: #{text}, got #{shown}."]]] * 2, written_notes { |s| s.hyperlink("A1", "https://example.com/", key => value) }.map { |links, _, _, warnings| [links.map(&key), warnings] })
-      end
+    [true, [1], {}].each do |value|
+      assert_rejected("comment text: #{text}, got #{value.inspect}") { |s, _w| s.comment("A1", value) }
+      assert_rejected("threaded_comment text: #{text}, got #{value.inspect}") { |s, _w| s.threaded_comment("A1", value) }
+      assert_rejected("hyperlink url: takes a String or a Symbol, got #{value.inspect}") { |s, _w| s.hyperlink("A1", value) }
+      %i[display tooltip location].each { |key| assert_rejected("hyperlink #{key}: #{text}, got #{value.inspect}") { |s, _w| s.hyperlink("A1", "https://example.com/", key => value) } }
     end
     require "uri"
     taken = written_notes do |s|
@@ -5181,7 +5102,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "asking a sheet about what is no cell warns" do
+  test "asking a sheet about what is no cell raises" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     file = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }
@@ -5191,10 +5112,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         %i[comment hyperlink threaded_comment threaded_comments_at images_at].each do |name|
           kind = name == :hyperlink ? "a cell or a range" : "a cell"
           [nil, "", 0, "A", "S!A1", "A1:", "A1:B2:C3", ("A1:B2" unless name == :hyperlink)].uniq.each do |place|
-            assert_match("DEPRECATION] #{name} takes the reference of #{kind}, got #{place.inspect}. It will raise ArgumentError in version 0.4.0.", capture_warnings { assert_empty([sheet.public_send(name, place)].flatten.compact) })
+            assert_equal("#{name} takes the reference of #{kind}, got #{place.inspect}", rejection { sheet.public_send(name, place) })
           end
           [-1, nil, "0"].each do |row|
-            assert_match("DEPRECATION] #{name} takes the index of a row from 0 with a column, got #{row.inspect}. It", capture_warnings { sheet.public_send(name, row, 0) })
+            assert_equal("#{name} takes the index of a row from 0 with a column, got #{row.inspect}", rejection { sheet.public_send(name, row, 0) })
           end
         end
       end
@@ -5221,9 +5142,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     file = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }
     calls = [->(limit) { Xlsxrb.load(StringIO.new(file), max_uncompressed_size: limit).size }, ->(limit) { Xlsxrb.read(StringIO.new(file), max_uncompressed_size: limit) { |sheet| sheet.each_row.to_a } }]
     calls.each do |call|
-      [0, -1, 1.5, "9", true].each { |limit| assert_raise(ArgumentError.new("max_uncompressed_size must be a positive Integer")) { call.call(limit) } }
-      assert_equal("", capture_warnings { [nil, 1_000_000].each(&call) })
-      assert_match("DEPRECATION] max_uncompressed_size: takes a positive Integer, got false. It will raise ArgumentError in version 0.4.0.", capture_warnings { call.call(false) })
+      [0, -1, 1.5, "9", true, false].each { |limit| assert_raise(ArgumentError.new("max_uncompressed_size must be a positive Integer")) { call.call(limit) } }
+      [nil, 1_000_000].each(&call)
     end
   end
 
@@ -5236,9 +5156,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     shared = [->(flag) { Xlsxrb.write(shared_strings: flag, &rows) }, ->(flag) { Xlsxrb.write(workbook, shared_strings: flag) }]
     { "strict_excel_mode" => strict, "shared_strings" => shared }.each do |name, calls|
       calls.each do |call|
-        assert_equal("", capture_warnings { [true, false].each(&call) })
+        [true, false].each(&call)
         [nil, "false", 0].each do |flag|
-          assert_equal(["#{name}: takes true or false, got #{flag.inspect}."], capture_warnings { call.call(flag) }.scan(/DEPRECATION\] (.*?) It will/).flatten)
+          assert_equal("#{name}: takes true or false, got #{flag.inspect}", rejection { call.call(flag) })
         end
       end
     end
@@ -5270,35 +5190,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["1", "1", nil, "5"], rewritten_rows { |row, _| [row] }[0].sheet(0).rows[0].cells[0].then { |cell| [cell, cell.with(value: 1), cell.with(value: 2), cell.with(value: 2, raw_value: "5")].map(&:raw_value) })
   end
 
-  test "a link or a comment given to a cell warns that it is not written" do
+  test "a link or a comment given to a cell raises, as it is not written" do
     cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1, hyperlink: "https://example.com/")
-    assert_equal("", capture_warnings { cell.with(value: 2, hyperlink: cell.hyperlink, comment: nil, threaded_comments: []) })
+    assert_equal(cell.with(value: 2), cell.with(value: 2, hyperlink: cell.hyperlink, comment: nil, threaded_comments: []))
     { hyperlink: ["https://example.com/b", :hyperlinks], comment: [Xlsxrb.comment("t"), :comments], threaded_comments: [[{ text: "t" }], :threaded_comments] }.each do |name, (value, held)|
-      changed = nil
-      assert_equal(["The #{name} given to Elements::Cell#with is not written; give it to the worksheet with Elements::Worksheet#with(#{held}:)."],
-                   capture_warnings { changed = cell.with(name => value) }.scan(/DEPRECATION\] (.*?) It will raise ArgumentError in version 0.4.0/).flatten)
-      assert_not_equal(cell.public_send(name), changed.public_send(name))
+      assert_equal("The #{name} given to Elements::Cell#with is not written; give it to the worksheet with Elements::Worksheet#with(#{held}:)", rejection { cell.with(name => value) })
     end
   end
 
-  test "a number format given to a cell warns that it is not written" do
+  test "a number format given to a cell raises, as it is not written" do
     cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1, number_format: "0.0")
-    assert_equal("", capture_warnings { cell.with(number_format: "0.0", value: 2).with(number_format: "0.00", style_index: 3) })
-    message = "The number_format given to Elements::Cell#with is not written; give style_index: the index of a style of the workbook that has the number format. " \
-              "It will raise ArgumentError in version 0.4.0."
-    changed = nil
-    assert_deprecated(message) { changed = cell.with(number_format: "0.00") }
-    assert_equal("0.00", changed.number_format)
+    assert_equal([2, "0.00", 3], cell.with(number_format: "0.0", value: 2).with(number_format: "0.00", style_index: 3).then { |changed| [changed.value, changed.number_format, changed.style_index] })
+    message = "The number_format given to Elements::Cell#with is not written; give style_index: the index of a style of the workbook that has the number format"
+    assert_equal(message, rejection { cell.with(number_format: "0.00") })
   end
 
-  test "the content type of an image follows its filename, and another one warns" do
+  test "the content type of an image follows its filename, and another one raises" do
     image = Xlsxrb::Elements::Image.new(filename: "a.png")
-    assert_equal("", capture_warnings { assert_equal(%w[image/jpeg image/png], [image.with(filename: "b.JPG"), image.with(name: "b", content_type: "image/png")].map(&:content_type)) })
-    message = 'The content_type given to Elements::Image#with is not written; the extension of filename: gives it, and "image/png" is written. ' \
-              "It will raise ArgumentError in version 0.4.0."
-    changed = nil
-    assert_deprecated(message) { changed = image.with(content_type: "image/jpeg") }
-    assert_equal(["image/jpeg", "image/jpeg"], [changed, changed.with(name: "b")].map(&:content_type))
+    assert_equal(%w[image/jpeg image/png], [image.with(filename: "b.JPG"), image.with(name: "b", content_type: "image/png")].map(&:content_type))
+    assert_equal('The content_type given to Elements::Image#with is not written; the extension of filename: gives it, "image/png"', rejection { image.with(content_type: "image/jpeg") })
     assert_equal("application/octet-stream", image.with(filename: "b").content_type)
   end
 
@@ -5406,13 +5316,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_not_match(/tableStyles|colors/, read_part(file.string, "xl/styles.xml"))
   end
 
-  test "Styles takes an entry by the name of its reader and warns for one that is not written" do
+  test "Styles takes an entry by the name of its reader and raises for one that is not written" do
     styles = Xlsxrb::Elements::Styles.new
     assert_equal({ 164 => "0.0" }, styles.with(number_formats: { 164 => "0.0" }).number_formats)
     assert_equal({ number_formats: { 164 => "0.0" } }, styles.with(number_formats: { 164 => "0.0" }).to_h)
-    warnings = capture_warnings { styles.with(font: [], fonts: []) }
-    assert_equal(["keyword :font for Elements::Styles is not written to the file. It will be rejected in version 0.4.0."], warnings.scan(/DEPRECATION\] (.*)$/).flatten)
-    assert_equal("", capture_warnings { Xlsxrb::Elements::Styles.new(fonts: [], colors: { indexed: %w[FF000000] }) })
+    assert_equal("keyword :font for Elements::Styles is not written to the file", rejection { styles.with(font: [], fonts: []) })
+    assert_nil(rejection { Xlsxrb::Elements::Styles.new(fonts: [], colors: { indexed: %w[FF000000] }) })
   end
 
   test "a sheet name is made of text in any encoding" do
@@ -5459,12 +5368,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     builders.each do |type, names|
       names.each do |name|
         builder = type.new
-        set = ->(value) { capture_warnings { builder.public_send(:"#{name}=", value) } }
-        assert_equal(["", 2], [set.call(2), builder.public_send(name)])
-        assert_equal(["", nil], [set.call(nil), builder.public_send(name)])
-        assert_include(set.call("3"), "#{type.name.split("::").last}##{name}=: takes an Integer, got \"3\". It will raise ArgumentError in version 0.4.0.")
-        assert_equal(3, builder.public_send(name))
-        assert_equal("#{type.name.split("::").last}##{name}=: takes an Integer, got true", assert_raise(ArgumentError) { set.call(true) }.message)
+        set = ->(value) { builder.public_send(:"#{name}=", value) }
+        [2, nil].each { |value| assert_equal([value, value], [set.call(value), builder.public_send(name)]) }
+        set.call(2)
+        ["3", true].each { |value| assert_equal("#{type.name.split("::").last}##{name}=: takes an Integer, got #{value.inspect}", rejection { set.call(value) }) }
+        assert_equal(2, builder.public_send(name))
       end
     end
   end
@@ -5498,17 +5406,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([["E1:F3", "Table1", "Table1", %w[a b], "TableStyleLight1"]], sheet.tables.map { |table| [table.ref, table.name, table.display_name, table.columns.map(&:name), table.style_info.name] })
   end
 
-  test "a range given twice to a rule or a table with a block warns as without one" do
-    calls = {
-      'keyword :sqref for conditional format is not written to the file; use the first argument, "A2", or sqref: alone.' => ->(s, &b) { s.conditional_format("A2", sqref: "B2", type: :expression, formulas: "1", &b) },
-      'keyword :sqref for data validation is not written to the file; use the first argument, "A2", or sqref: alone.' => ->(s, &b) { s.data_validation("A2", sqref: "B2", type: :whole, formula1: "1", &b) },
-      "table is given the range A1:A2 and the range A1:B2 and will" => ->(s, &b) { s.table("A1:A2", ref: "A1:B2", columns: %w[a b], &b) }
-    }
-    calls.each do |warning, call|
-      part = warning.start_with?("table") ? "xl/tables/table1.xml" : "xl/worksheets/sheet1.xml"
-      plain = built_and_streamed(part) { |s| call.call(s) }
-      assert_equal(plain, built_and_streamed(part) { |s| call.call(s) { |b| b } })
-      assert_include(plain[0][1].join, warning.delete_suffix(" and will"))
+  test "a range given twice to a rule or a table raises with a block as without one" do
+    rows = ->(s, _w) { [%w[a b], [1, 2]].each { |row| s.row(row) } }
+    {
+      'keyword :sqref for conditional format is not written to the file; use the first argument, "A2", or sqref: alone' => ->(s, &b) { s.conditional_format("A2", sqref: "B2", type: :expression, formulas: "1", &b) },
+      'keyword :sqref for data validation is not written to the file; use the first argument, "A2", or sqref: alone' => ->(s, &b) { s.data_validation("A2", sqref: "B2", type: :custom, formula1: "1", &b) },
+      "table is given the range A1:A2 and the range A1:B2; give one of them" => ->(s, &b) { s.table("A1:A2", ref: "A1:B2", columns: %w[a b], &b) }
+    }.each do |message, call|
+      assert_rejected(message, before: rows) { |s, _w| call.call(s) }
+      assert_rejected(message, before: rows) { |s, _w| call.call(s) { |b| b } }
     end
   end
 
@@ -5618,27 +5524,24 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     e.message
   end
 
-  test "a value that the schema of a file does not take warns, and nothing given writes nothing" do
+  test "a value that the schema of a file does not take raises, and nothing given writes nothing" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-    error = "It will raise ArgumentError in version 0.4.0."
-    base64 = ->(name) { "#{name}: takes a String in Base64, got \"x!\". #{error}" }
-    pairs = ->(list) { "app_properties heading_pairs: takes an Array of the name and the number of each kind of parts, got #{list.inspect}. #{error}" }
-    hash = { algorithm_name: "SHA-512", hash_value: "x!", salt_value: "x!", spin_count: 1 }
+    base64 = ->(name) { "#{name}: takes a String in Base64, got \"x!\"" }
+    count = "conditional_format rank: takes an Integer in 0..4294967295, got -1"
+    hash = { algorithm_name: "SHA-512", hash_value: "YQ==", salt_value: "YQ==", spin_count: 1 }
     {
-      ->(_, s) { s.conditional_format("A1:A2", type: :cell_is, operator: :equal, formulas: ["1"], rank: -1, bold: true) } => ["conditional_format rank: takes an Integer in 0..4294967295, got -1. #{error}"],
-      ->(_, s) { s.conditional_format("A1:A2", type: :top10, rank: -1, bold: true) } => ["conditional_format rank: takes an Integer in 0..4294967295, got -1. #{error}"],
-      ->(_, s) { s.sheet_protection(**hash) } => [base64.call("sheet_protection hash_value"), base64.call("sheet_protection salt_value")],
-      ->(_, s) { s.protected_range("p", "A1:A2", **hash) } => [base64.call("protected_range hash_value"), base64.call("protected_range salt_value")],
-      ->(w, _) { w.workbook_protection(**hash) } => [base64.call("workbook_protection hash_value"), base64.call("workbook_protection salt_value")],
-      ->(w, _) { w.app_properties(heading_pairs: ["x"]) } => [pairs.call(["x"])],
-      ->(w, _) { w.app_properties(titles_of_parts: [nil]) } => ["app_properties titles_of_parts: takes an Array of names, got [nil]. #{error}"],
-      ->(w, _) { w.app_properties(heading_pairs: { "Worksheets" => 1 }, titles_of_parts: ["S", :T]) } => []
-    }.each do |call, expected|
-      block = ->(w) { w.sheet("S") { |s| s.row([1]) || call.call(w, s) } }
-      [-> { Xlsxrb.write(Xlsxrb.build(&block)) }, -> { Xlsxrb.write(&block) }].each do |write|
-        assert_equal(expected, capture_warnings(&write).scan(/DEPRECATION\] (.*)/).flatten)
-      end
+      ->(s, _) { s.conditional_format("A1:A2", type: :cell_is, operator: :equal, formulas: ["1"], rank: -1, bold: true) } => count,
+      ->(s, _) { s.conditional_format("A1:A2", type: :top10, rank: -1, bold: true) } => count,
+      ->(_, w) { w.app_properties(heading_pairs: ["x"]) } => 'app_properties heading_pairs: takes an Array of the name and the number of each kind of parts, got ["x"]',
+      ->(_, w) { w.app_properties(titles_of_parts: [nil]) } => "app_properties titles_of_parts: takes an Array of names, got [nil]"
+    }.each { |call, message| assert_rejected(message, &call) }
+    %i[hash_value salt_value].each do |key|
+      assert_rejected(base64.call("sheet_protection #{key}")) { |s, _w| s.sheet_protection(**hash, key => "x!") }
+      assert_rejected(base64.call("protected_range #{key}")) { |s, _w| s.protected_range("p", "A1:A2", **hash, key => "x!") }
+      assert_rejected(base64.call("workbook_protection #{key}")) { |_s, w| w.workbook_protection(**hash, key => "x!") }
     end
+    assert_equal([], sheet_notes { |s| s.sheet_protection(**hash) })
+    assert_equal([], workbook_notes { |w| w.app_properties(heading_pairs: { "Worksheets" => 1 }, titles_of_parts: ["S", :T]) })
 
     plain = ->(w) { w.sheet("S") { |s| s.row([1]) } }
     none = lambda do |w|
@@ -5716,26 +5619,26 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([[], shown.call("x")], filter_results { |s| s.filter_column(0, values = ["x"]) || (values << "y") })
   end
 
-  test "filter_column warns for what it does not write, and for values that a file does not hold" do
+  test "filter_column raises for what it does not write, and for values that a file does not hold" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    unwritten = ->(key, context, hint = "") { "keyword #{key.inspect} for filter_column type: #{context} is not written to the file#{hint}. It will be rejected in version 0.4.0." }
-    takes = ->(what, form, value) { "filter_column#{what}: takes #{form}, got #{value.inspect}. It will raise ArgumentError in version 0.4.0." }
+    unwritten = ->(key, context, hint = "") { "keyword #{key.inspect} for filter_column type: #{context} is not written to the file#{hint}" }
+    takes = ->(what, form, value) { "filter_column#{what}: takes #{form}, got #{value.inspect}" }
     calendar = { date_time_grouping: :month, year: 2024, month: 1 }
     {
-      { type: :filters, values: ["a"], filters: ["b"] } => [unwritten.call(:filters, ":filters", "; use :values")],
-      { type: :custom, filters: [{ operator: :equal, value: 1, values: 2 }], value: 3, values: [1] } =>
-        [unwritten.call(:values, ":custom filters"), unwritten.call(:value, ":custom"), unwritten.call(:values, ":custom")],
-      { type: :top10, value: 3, filters: 1, hidden_button: 1 } => [unwritten.call(:filters, ":top10"), takes.call(" type: :top10 hidden_button", "true or false", 1)],
+      { type: :filters, values: ["a"], filters: ["b"] } => unwritten.call(:filters, ":filters", "; use :values"),
+      { type: :custom, filters: [{ operator: :equal, value: 1, values: 2 }] } => unwritten.call(:values, ":custom filters"),
+      { type: :custom, filters: [{ operator: :equal, value: 1 }], value: 3 } => unwritten.call(:value, ":custom"), { type: :custom, filters: [{ operator: :equal, value: 1 }], values: [1] } => unwritten.call(:values, ":custom"),
+      { type: :top10, value: 3, filters: 1 } => unwritten.call(:filters, ":top10"), { type: :top10, value: 3, hidden_button: 1 } => takes.call(" type: :top10 hidden_button", "true or false", 1),
       { type: :custom, operator: :bigger, value: 1 } =>
-        [takes.call(" type: :custom operator", "one of :equal, :less_than, :less_than_or_equal, :not_equal, :greater_than_or_equal, :greater_than", :bigger)],
-      { type: :custom, filters: [{ operator: :equal, value: nil }] * 3 } => [takes.call(" type: :custom filters", "one or two conditions", [{ operator: :equal, value: nil }] * 3)],
-      { type: :custom, filters: [] } => [takes.call(" type: :custom filters", "one or two conditions", [])],
-      { type: :filters, values: ["a", nil] } => [takes.call(" type: :filters values", "an Array of texts and numbers", ["a", nil])],
-      { type: :filters, date_group_items: [{ **calendar, hour: "1" }] } => [takes.call(" type: :filters date_group_items hour", "an Integer in 0..65535", "1")],
-      { type: :color_filter, differential_format_id: -1 } => [takes.call(" type: :color_filter differential_format_id", "an Integer in 0..4294967295", -1)],
-      nil => [takes.call("", "a Hash of criteria, an Array of values, or one value", nil)], (1..2) => [takes.call("", "a Hash of criteria, an Array of values, or one value", 1..2)]
-    }.each { |filter, warnings| assert_equal(warnings, filter_results { |s| s.filter_column(0, filter) }.first, filter.inspect) }
+        takes.call(" type: :custom operator", "one of :equal, :less_than, :less_than_or_equal, :not_equal, :greater_than_or_equal, :greater_than", :bigger),
+      { type: :custom, filters: [{ operator: :equal, value: nil }] * 3 } => takes.call(" type: :custom filters", "one or two conditions", [{ operator: :equal, value: nil }] * 3),
+      { type: :custom, filters: [] } => takes.call(" type: :custom filters", "one or two conditions", []),
+      { type: :filters, values: ["a", nil] } => takes.call(" type: :filters values", "an Array of texts and numbers", ["a", nil]),
+      { type: :filters, date_group_items: [{ **calendar, hour: "1" }] } => takes.call(" type: :filters date_group_items hour", "an Integer in 0..65535", "1"),
+      { type: :color_filter, differential_format_id: -1 } => takes.call(" type: :color_filter differential_format_id", "an Integer in 0..4294967295", -1),
+      nil => takes.call("", "a Hash of criteria, an Array of values, or one value", nil), (1..2) => takes.call("", "a Hash of criteria, an Array of values, or one value", 1..2)
+    }.each { |filter, message| assert_rejected(message, before: ->(s, _w) { s.auto_filter = "A1:C3" }) { |s, _w| s.filter_column(0, filter) } }
 
     {
       { type: :filters, date_group_items: 1 } => "filter_column type: :filters date_group_items: takes an Array of Hashes of date_time_grouping:, year:, month:, day:, hour:, minute:, second:, got 1",
@@ -5799,20 +5702,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([[{ 0 => ["1"] }] * 2, [[2], [2], [0]] * 2], [moved, seen])
   end
 
-  test "filter_column warns for a column that filters nothing" do
-    ending = "It will raise ArgumentError in version 0.4.0."
-    assert_equal(["filter_column 2 filters nothing; the auto_filter on B1:C3 has 2 columns, counted from 0. #{ending}"], filter_results(auto_filter: "B1:C3") { |s| s.filter_column(2, ["1"]) }.first)
+  test "filter_column raises for a column that filters nothing" do
+    message = "filter_column 2 filters nothing; the auto_filter on B1:C3 has 2 columns, counted from 0"
+    [
+      ->(s) { s.filter_column(2, ["1"]) || (s.auto_filter = "B1:C3") }, ->(s) { (s.auto_filter = "B1:C3") && s.filter_column(2, ["1"]) }
+    ].each { |call| assert_equal(message, sheet_notes(&call)) }
     assert_equal([], filter_results(auto_filter: "B1:C3") { |s| s.filter_column(1, ["1"]) }.first)
     %w[A D].each do |letter|
-      assert_equal(["filter_column \"#{letter}\" filters nothing; the auto_filter on B1:C3 has the columns B to C. #{ending}"], filter_results(auto_filter: "B1:C3") { |s| s.filter_column(letter.downcase.to_sym, ["1"]) }.first)
+      assert_equal("filter_column \"#{letter}\" filters nothing; the auto_filter on B1:C3 has the columns B to C", sheet_notes { |s| (s.auto_filter = "B1:C3") && s.filter_column(letter.downcase.to_sym, ["1"]) })
     end
 
-    block = lambda do |w|
-      w.sheet("S") { |s| s.row([1]) || s.filter_column(0, ["1"]) }
-      w.sheet("T") { |s| s.row([1]) }
-    end
-    [-> { Xlsxrb.build(&block) }, -> { Xlsxrb.write(&block) }].each do |write|
-      assert_equal(["filter_column is given on a sheet without an auto_filter, and is not written. #{ending}"], option_warnings(&write))
+    %i[build write].each do |way|
+      message = rejection { Xlsxrb.public_send(way) { |w| w.sheet("S") { |s| s.row([1]) || s.filter_column(0, ["1"]) } || w.sheet("T") } }
+      assert_equal("filter_column is given on a sheet without an auto_filter, and is not written", message)
     end
   end
 
@@ -5826,7 +5728,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("cellColor", Xlsxrb::Elements::SortCondition.new(sort_by: :cell_color).sort_by)
     { sort_by: ["one of :value, :cell_color, :font_color, :icon", "color"], descending: ["true or false", 1], custom_list: ["a String", 1], differential_format_id: ["an Integer in 0..4294967295", "1"],
       icon_id: ["an Integer in 0..4294967295", 1.5] }.each do |key, (form, value)|
-      assert_equal(["sort_state conditions #{key}: takes #{form}, got #{value.inspect}. It will raise ArgumentError in version 0.4.0."], sorted.call([{ ref: "A2:A3", key => value }]).first)
+      assert_rejected("sort_state conditions #{key}: takes #{form}, got #{value.inspect}") { |s, _w| s.sort_state("A2:C3", conditions: [{ ref: "A2:A3", key => value }]) }
     end
 
     ending = "Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, except with strict_excel_mode: false."
@@ -5874,50 +5776,48 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_not_match(/totalsRowCount/, zip_entry(Xlsxrb.write(loaded), "xl/tables/table1.xml"))
   end
 
-  test "an option that is not written warns in a build and in a stream" do
+  test "an option that is not written raises in a build and in a stream" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     image = MINIMAL_PNG
-    unwritten = ->(key, context, use = nil) { "keyword #{key.inspect} for #{context} is not written to the file#{"; use #{use}" if use}. It will be rejected in version 0.4.0." }
-    problem = ->(text) { "#{text}. It will raise ArgumentError in version 0.4.0." }
+    unwritten = ->(key, context, use = nil) { "keyword #{key.inspect} for #{context} is not written to the file#{"; use #{use}" if use}" }
     style = "the name of a style, its index, or a Hash of its options"
     either = "either the range A1 or columns:, rows:, and except_rows:"
     table = ->(**options) { ->(s, _w) { [%w[a b], [1, 2]].each { |row| s.row(row) } && s.table("A1:B2", columns: %w[a b], **options) } }
     {
-      ->(s, _w) { s.conditional_format("A1", rows: 1..2, type: :duplicate_values, bold: true) } => [unwritten.call(:rows, "conditional format", either)],
-      ->(s, _w) { s.data_validation("A1", columns: 0, except_rows: [1], type: :whole, operator: :equal, formula1: 1) } => %i[columns except_rows].map { |key| unwritten.call(key, "data validation", either) },
-      ->(s, _w) { s.conditional_format("A1", sqref: "B1", type: :duplicate_values, bold: true) } => [unwritten.call(:sqref, "conditional format", 'the first argument, "A1", or sqref: alone')],
-      ->(s, _w) { s.ignored_error("A1", sqref: "B1", number_stored_as_text: true) } => [unwritten.call(:sqref, "ignored_error", "the first argument")],
-      ->(s, _w) { s.ignored_error("A1", sqref: "A1", number_stored_as_text: true) } => [],
-      ->(s, _w) { s.image(image, file_data: "other") } => [unwritten.call(:file_data, "image", "the first argument")],
-      ->(s, _w) { s.image(image, file_data: image) || s.image(image, file_data: nil) } => [],
-      ->(s, _w) { s.defined_name("N", "1+1", sheet: "S") } => [problem.call('defined_name sheet: "S" is not written, because 1+1 is not a range of cells without a sheet')],
-      ->(_s, w) { w.defined_name("N", "S!A1", sheet: "S") } => [problem.call('defined_name sheet: "S" is not written, because S!A1 is not a range of cells without a sheet')],
-      ->(_s, w) { w.defined_name("N", "A1", sheet: "S") } => [],
-      ->(s, _w) { s.defined_name("N", "A1") && s.defined_name("M", "1+1") } => [],
-      ->(_s, w) { w.defined_name("N", "S!A1", range: "S!A2") } => [problem.call("defined_name takes one of the value and range:, not both")],
-      ->(_s, w) { w.defined_name("N", range: "A2", rows: 1, sheet: "S") } => [problem.call("defined_name takes one of range: and columns: or rows:, not both")],
-      ->(_s, w) { w.workbook_protection(hash_value: "YQ==", spin_count: 1, revisions_salt_value: "YQ==") } => [
-        problem.call("workbook_protection hash_value: is not written without algorithm_name:"), problem.call("workbook_protection spin_count: is not written without algorithm_name:"),
-        problem.call("workbook_protection revisions_salt_value: is not written without revisions_algorithm_name:")
-      ],
-      ->(_s, w) { w.workbook_protection(algorithm_name: "SHA-512", hash_value: "YQ==", salt_value: "YQ==", spin_count: 1) } => [],
-      ->(s, _w) { s.page_setup(id: "rId1") } => [unwritten.call(:id, "page_setup")],
-      ->(s, _w) { s.page_setup = { id: "rId1" } } => [unwritten.call(:id, "page_setup")],
-      ->(s, _w) { s.page_setup = Xlsxrb::Elements::PageSetup.new(id: "rId1") } => [],
-      ->(s, _w) { s.column("A", column_style: 1.5) } => [problem.call("column column_style: takes #{style}, got 1.5")],
-      ->(s, _w) { s.group_columns("A", column_style: -1) } => [problem.call("column column_style: takes #{style}, got -1")],
-      ->(s, _w) { s.row([1], row_style: true) } => [problem.call("row row_style: takes #{style}, got true")],
-      ->(s, _w) { s.row([1, 2], cell_styles: [nil, -1]) } => [problem.call("row cell_styles: takes a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options, got -1")],
-      ->(s, _w) { s.row([1], cell_styles: false) } => [problem.call("row cell_styles: takes a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options, got false")],
-      ->(s, _w) { s.row([1], cell_styles: [0], row_style: :default) && s.row([1], cell_styles: { A: { bold: true } }, row_style: { bold: true }) } => [],
-      table.call(id: 3, connection_id: 1, published: nil) => [unwritten.call(:id, "table"), unwritten.call(:connection_id, "table")],
-      table.call(auto_filter: "A1") => [problem.call('table auto_filter: takes true, false, or a Hash of ref:, got "A1"')],
-      table.call(auto_filter: { ref: "A1:B2" }) => [], table.call(auto_filter: true) => []
-    }.each_with_index do |(options, messages), index|
+      ->(s, _w) { s.conditional_format("A1", rows: 1..2, type: :duplicate_values, bold: true) } => unwritten.call(:rows, "conditional format", either),
+      ->(s, _w) { s.data_validation("A1", columns: 0, type: :whole, operator: :equal, formula1: 1) } => unwritten.call(:columns, "data validation", either),
+      ->(s, _w) { s.data_validation("A1", except_rows: [1], type: :whole, operator: :equal, formula1: 1) } => unwritten.call(:except_rows, "data validation", either),
+      ->(s, _w) { s.conditional_format("A1", sqref: "B1", type: :duplicate_values, bold: true) } => unwritten.call(:sqref, "conditional format", 'the first argument, "A1", or sqref: alone'),
+      ->(s, _w) { s.ignored_error("A1", sqref: "B1", number_stored_as_text: true) } => unwritten.call(:sqref, "ignored_error", "the first argument"),
+      ->(s, _w) { s.ignored_error("A1", sqref: "A1", number_stored_as_text: true) } => nil,
+      ->(s, _w) { s.image(image, file_data: "other") } => unwritten.call(:file_data, "image", "the first argument"),
+      ->(s, _w) { s.image(image, file_data: image) || s.image(image, file_data: nil) } => nil,
+      ->(s, _w) { s.defined_name("N", "1+1", sheet: "S") } => 'defined_name sheet: "S" is not written, because 1+1 is not a range of cells without a sheet',
+      ->(_s, w) { w.defined_name("N", "S!A1", sheet: "S") } => 'defined_name sheet: "S" is not written, because S!A1 is not a range of cells without a sheet',
+      ->(_s, w) { w.defined_name("N", "A1", sheet: "S") } => nil,
+      ->(s, _w) { s.defined_name("N", "A1") && s.defined_name("M", "1+1") } => nil,
+      ->(_s, w) { w.defined_name("N", "S!A1", range: "S!A2") } => "defined_name takes one of the value and range:, not both",
+      ->(_s, w) { w.defined_name("N", range: "A2", rows: 1, sheet: "S") } => "defined_name takes one of range: and columns: or rows:, not both",
+      ->(_s, w) { w.workbook_protection(hash_value: "YQ==") } => "workbook_protection hash_value: is not written without algorithm_name:",
+      ->(_s, w) { w.workbook_protection(spin_count: 1) } => "workbook_protection spin_count: is not written without algorithm_name:",
+      ->(_s, w) { w.workbook_protection(revisions_salt_value: "YQ==") } => "workbook_protection revisions_salt_value: is not written without revisions_algorithm_name:",
+      ->(_s, w) { w.workbook_protection(algorithm_name: "SHA-512", hash_value: "YQ==", salt_value: "YQ==", spin_count: 1) } => nil,
+      ->(s, _w) { s.page_setup(id: "rId1") } => unwritten.call(:id, "page_setup"),
+      ->(s, _w) { s.page_setup = { id: "rId1" } } => unwritten.call(:id, "page_setup"),
+      ->(s, _w) { s.page_setup = Xlsxrb::Elements::PageSetup.new(id: "rId1") } => nil,
+      ->(s, _w) { s.column("A", column_style: 1.5) } => "column column_style: takes #{style}, got 1.5",
+      ->(s, _w) { s.group_columns("A", column_style: -1) } => "column column_style: takes #{style}, got -1",
+      ->(s, _w) { s.row([1], row_style: true) } => "row row_style: takes #{style}, got true",
+      ->(s, _w) { s.row([1, 2], cell_styles: [nil, -1]) } => "row cell_styles: takes a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options, got -1",
+      ->(s, _w) { s.row([1], cell_styles: false) } => "row cell_styles: takes a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options, got false",
+      ->(s, _w) { s.row([1], cell_styles: [0], row_style: :default) && s.row([1], cell_styles: { A: { bold: true } }, row_style: { bold: true }) } => nil,
+      table.call(id: 3) => unwritten.call(:id, "table"), table.call(connection_id: 1) => unwritten.call(:connection_id, "table"), table.call(published: nil) => nil,
+      table.call(auto_filter: "A1") => 'table auto_filter: takes true, false, or a Hash of ref:, got "A1"',
+      table.call(auto_filter: { ref: "A1:B2" }) => nil, table.call(auto_filter: true) => nil
+    }.each_with_index do |(options, message), index|
       define = ->(w) { w.sheet("S") { |s| options.call(s, w) } }
-      assert_equal(messages, option_warnings { Xlsxrb.build(&define) }, "build #{index}")
-      assert_equal(messages, option_warnings { Xlsxrb.write(&define) }, "stream #{index}")
+      assert_equal([message] * 2, %i[build write].map { |way| rejection { Xlsxrb.public_send(way, &define) } }, index)
     end
   end
 
@@ -5985,15 +5885,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "a chart takes each keyword under its spelled-out name in build and stream" do
     options = chart_keywords_with_spelled_out_names
     definition = one_sheet_with_chart { |s| s.chart(:combo, **options) }
-    built = written = nil
-    # No type has a use for all of the keywords, and Excel does not open a file with band formats of a bar chart.
-    unused = capture_warnings do
-      built = Xlsxrb.build(strict_excel_mode: false, &definition)
-      written = [Xlsxrb.write(built), Xlsxrb.write(strict_excel_mode: false, &definition)].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
+    built = Xlsxrb.build(&definition)
+    written = [Xlsxrb.write(built), Xlsxrb.write(&definition)].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
+    chart_keywords_of_other_types.each do |type, given|
+      given.each_key { |key| assert_rejected("keyword #{key.inspect} for chart with series of type :bar is not written to the file") { |s, _w| s.chart(:combo, **options, key => given.fetch(key)) } unless key == :split_type }
+      other = one_sheet_with_chart { |s| s.chart(type, series: [{ values: "S!$B$1:$C$1" }], **given) }
+      assert_equal(given, Xlsxrb.build(&other).sheet(0).charts.first.to_h.slice(*given.keys))
+      assert_nil(rejection { Xlsxrb.write(&other) })
     end
-    keywords = %w[series_axis band_formats show_negative_bubbles split_position custom_split high_low_lines]
-    assert_equal(keywords.map { |keyword| "#{keyword} for chart with series of type :bar" } * 2, unused.scan(/DEPRECATION\] keyword :(.*) is not written/).flatten)
-    assert_equal(keywords.size * 2, unused.lines.size)
     # One Hash of error bars is held as an Array of it.
     options[:series].first[:error_bars] = [options[:series].first[:error_bars]]
     held = built.sheet(0).charts.first.to_h
@@ -6160,7 +6059,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       chart.category_axis(**options[:category_axis])
       chart.value_axis = options[:value_axis]
       chart.secondary_value_axis(**options[:secondary_value_axis])
-      chart.series_axis = options[:series_axis]
       chart.view_3d(**options[:view_3d])
       chart.data_table(**options[:data_table])
       chart.series(**options[:series].first)
@@ -6169,11 +6067,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         series.trendlines = options[:series].first[:trendlines]
       end
     end
-    builders = %i[data_labels category_axis value_axis secondary_value_axis series_axis view_3d data_table series]
+    builders = %i[data_labels category_axis value_axis secondary_value_axis view_3d data_table series]
     definition = -> { one_sheet_with_chart { |s| s.chart(:combo) { |chart| configure.call(chart) } } }
-    built = nil
-    # The chart has no surface, and so no use for a series axis.
-    assert_match(/\A.*keyword :series_axis for chart with series of type :bar is not written.*\n\z/, capture_warnings { built = Xlsxrb.build(&definition.call) })
+    built = Xlsxrb.build(&definition.call)
     options[:series].first[:error_bars] = [options[:series].first[:error_bars]]
     stored = built.sheet(0).charts.first.to_h
     assert_equal(options.slice(*builders).except(:series), stored.slice(*builders).except(:series))
@@ -6228,93 +6124,79 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     written.each { |xml| assert_equal([2, 4], [xml.scan("<c:ser>").size, xml.scan("<c:errBars>").size * 2]) }
   end
 
-  test "chart warns for a keyword that is not written, in build and stream" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
+  test "chart raises for a keyword that is not written, in build and stream" do
     bars = { direction: :y, value_type: :fixed_value, value: 1 }
-    written = { series: [{ values: "S!$B$1:$C$1", type: :bar, error_bars: bars, data_points: [{ index: 0, explosion: 5 }] }, { values: "S!$B$1:$C$1", type: :line }],
+    series = { values: "S!$B$1:$C$1", type: :bar, error_bars: bars, data_points: [{ index: 0, explosion: 5 }] }
+    line = { values: "S!$B$1:$C$1", type: :line }
+    written = { series: [series, line],
                 title: { text: "T", layout: { x: 0.1, width: 0.5 } }, category_axis: { fill: { color: "FF0000" }, title: { text: "X" }, major_gridlines: { line: { color: "00FF00" } } },
                 data_labels: { show_legend_key: true, show_value: true, labels: [{ index: 0, layout: { x: 0.1 } }] }, plot_area: { layout: { x: 0.1 } } }
-    given = { series: [{ values: "S!$B$1:$C$1", type: :bar, bogus: 1, error_bars: { **bars, scale: 2 }, data_points: [{ index: 0, explosion: 5, position: :top }] },
-                       { values: "S!$B$1:$C$1", type: :line }],
-              title: { text: "T", bogus: 1, layout: { x: 0.1, width: 0.5, target: :inner } },
-              category_axis: { fill: { color: "FF0000" }, fill_color: "0000FF", title: { text: "X", overlay: true }, major_gridlines: { line: { color: "00FF00" }, fill_color: "0000FF" } },
-              data_labels: { show_legend_key: true, show_value: true, bogus: 1, labels: [{ index: 0, layout: { x: 0.1, width: 0.5 } }] }, plot_area: { layout: { x: 0.1 }, bogus: 1 } }
-    definition = ->(options) { one_sheet_with_chart { |s| s.chart(:combo, **options) } }
-    xml = nil
-    assert_equal("", capture_warnings { xml = [Xlsxrb.write(Xlsxrb.build(&definition.call(written))), Xlsxrb.write(&definition.call(written))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") } })
-    assert_include(xml.first, '<c:showLegendKey val="1"/><c:showVal val="1"/>')
-    assert_equal(1, xml.first.scan("<c:lineChart>").size)
-    warnings = capture_warnings do
-      assert_equal(xml, [Xlsxrb.write(Xlsxrb.build(&definition.call(given))), Xlsxrb.write(&definition.call(given))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") })
+    definition = one_sheet_with_chart { |s| s.chart(:combo, **written) }
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      xml = zip_entry(bytes, "xl/charts/chart1.xml")
+      assert_include(xml, '<c:showLegendKey val="1"/><c:showVal val="1"/>')
+      assert_equal(1, xml.scan("<c:lineChart>").size)
     end
-    unwritten = ->(key, part, hint = "") { "keyword #{key.inspect} for chart #{part} is not written to the file#{hint}. It will be rejected in version 0.4.0." }
-    expected = [unwritten.call(:bogus, "series"), unwritten.call(:scale, "series error_bars"), unwritten.call(:position, "series data_points"),
-                unwritten.call(:bogus, "title"), unwritten.call(:target, "title layout"), unwritten.call(:fill_color, "category_axis", "; use fill: { color: }"),
-                unwritten.call(:overlay, "category_axis title"), unwritten.call(:fill_color, "category_axis major_gridlines"),
-                unwritten.call(:bogus, "data_labels"), unwritten.call(:width, "data_labels labels layout"), unwritten.call(:bogus, "plot_area")]
-    assert_equal(expected * 2, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] })
-    assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)
+    unwritten = ->(key, part, hint = "") { "keyword #{key.inspect} for chart #{part} is not written to the file#{hint}" }
+    axis = written.fetch(:category_axis)
+    {
+      { series: [{ **series, bogus: 1 }, line] } => unwritten.call(:bogus, "series"), { series: [{ **series, error_bars: { **bars, scale: 2 } }, line] } => unwritten.call(:scale, "series error_bars"),
+      { series: [{ **series, data_points: [{ index: 0, explosion: 5, position: :top }] }, line] } => unwritten.call(:position, "series data_points"),
+      { title: { text: "T", bogus: 1 } } => unwritten.call(:bogus, "title"), { title: { text: "T", layout: { x: 0.1, target: :inner } } } => unwritten.call(:target, "title layout"),
+      { category_axis: { **axis, fill_color: "0000FF" } } => unwritten.call(:fill_color, "category_axis", "; use fill: { color: }"),
+      { category_axis: { **axis, title: { text: "X", overlay: true } } } => unwritten.call(:overlay, "category_axis title"),
+      { category_axis: { **axis, major_gridlines: { fill_color: "0000FF" } } } => unwritten.call(:fill_color, "category_axis major_gridlines"),
+      { data_labels: { show_value: true, bogus: 1 } } => unwritten.call(:bogus, "data_labels"),
+      { data_labels: { labels: [{ index: 0, layout: { x: 0.1, width: 0.5 } }] } } => unwritten.call(:width, "data_labels labels layout"),
+      { plot_area: { layout: { x: 0.1 }, bogus: 1 } } => unwritten.call(:bogus, "plot_area")
+    }.each { |options, message| assert_rejected(message) { |s, _w| s.chart(:combo, **written, **options) } }
   end
 
-  test "chart warns for a keyword of a font and of the print settings that is not written, in build and stream" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-    font = { name: "Arial", size: 9, bold: true, italic: true, color: "FF0000" }
-    charts = lambda do |extra|
-      a_font = { font: { **font, **extra } }
-      {
-        line: {
-          series: [{ values: "S!$B$1:$C$1", trendlines: { type: :linear, label: a_font }, data_labels: { labels: [{ index: 0, **a_font }], **a_font } }],
-          title: { text: "T", **a_font }, legend: { entries: [{ index: 0, **a_font }], **a_font }, category_axis: { title: { text: "X", **a_font }, **a_font },
-          value_axis: { display_units: { built_in_unit: :thousands, label: a_font }, **a_font }, chart_space: a_font, data_table: { show_keys: true, **a_font },
-          print_settings: {
-            header_footer: { odd_header: "H", odd_footer: "F", even_header: "H", even_footer: "F", first_header: "H", first_footer: "F", **extra },
-            page_margins: { left: 0.5, right: 0.5, top: 0.5, bottom: 0.5, header: 0.1, footer: 0.1, **(extra.empty? ? {} : { inner: 1 }) },
-            page_setup: { paper_size: 9, first_page_number: 1, orientation: :landscape, horizontal_dpi: 300, vertical_dpi: 300, copies: 1, **extra }, **extra
-          }
-        }
+  test "chart raises for a keyword of a font and of the print settings that is not written, in build and stream" do
+    a_font = { font: { name: "Arial", size: 9, bold: true, italic: true, color: "FF0000" } }
+    options = {
+      series: [{ values: "S!$B$1:$C$1", trendlines: { type: :linear, label: a_font }, data_labels: { labels: [{ index: 0, **a_font }], **a_font } }],
+      title: { text: "T", **a_font }, legend: { entries: [{ index: 0, **a_font }], **a_font }, category_axis: { title: { text: "X", **a_font }, **a_font },
+      value_axis: { display_units: { built_in_unit: :thousands, label: a_font }, **a_font }, chart_space: a_font, data_table: { show_keys: true, **a_font },
+      print_settings: {
+        header_footer: { odd_header: "H", odd_footer: "F", even_header: "H", even_footer: "F", first_header: "H", first_footer: "F" },
+        page_margins: { left: 0.5, right: 0.5, top: 0.5, bottom: 0.5, header: 0.1, footer: 0.1 },
+        page_setup: { paper_size: 9, first_page_number: 1, orientation: :landscape, horizontal_dpi: 300, vertical_dpi: 300, copies: 1 }
       }
+    }
+    %i[build write].each { |way| assert_nil(rejection { Xlsxrb.public_send(way, &one_sheet_with_chart { |s| s.chart(:line, **options) }) }) }
+    with_underline = lambda do |held, (key, *rest)|
+      next { **held, underline: :single } if key.nil?
+
+      held.dup.tap { |changed| changed[key] = with_underline.call(held[key], rest) }
     end
-    written = lambda do |options|
-      definition = one_sheet_with_chart { |s| options.each { |type, given| s.chart(type, **given) } }
-      [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
+    [
+      [:series, 0, :trendlines, :label, :font], [:series, 0, :data_labels, :labels, 0, :font], [:series, 0, :data_labels, :font], %i[title font], [:legend, :entries, 0, :font], %i[legend font],
+      %i[category_axis title font], %i[category_axis font], %i[value_axis display_units label font], %i[value_axis font], %i[chart_space font], %i[data_table font],
+      %i[print_settings header_footer], %i[print_settings page_margins], %i[print_settings page_setup], %i[print_settings]
+    ].each do |path|
+      assert_rejected("keyword :underline for chart #{path.grep(Symbol).join(" ")} is not written to the file") { |s, _w| s.chart(:line, **with_underline.call(options, path)) }
     end
-    xml = nil
-    assert_equal("", capture_warnings { xml = written.call(charts.call({})) })
-    warnings = capture_warnings { assert_equal(xml, written.call(charts.call({ underline: :single }))) }
-    texts = [
-      "series trendlines label font", "series data_labels labels font", "series data_labels font", "title font", "legend entries font", "legend font", "category_axis title font",
-      "category_axis font", "value_axis display_units label font", "value_axis font", "chart_space font", "data_table font", "print_settings header_footer"
-    ].map { |part| "keyword :underline for chart #{part} is not written to the file. It will be rejected in version 0.4.0." }
-    texts << "keyword :inner for chart print_settings page_margins is not written to the file. It will be rejected in version 0.4.0."
-    texts.push(*["print_settings page_setup", "print_settings"].map { |part| "keyword :underline for chart #{part} is not written to the file. It will be rejected in version 0.4.0." })
-    assert_equal((texts * 2).sort, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] }.sort)
   end
 
-  test "ChartBuilder warns for a keyword of a part that is not written" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
-    configure = lambda do |extra|
-      lambda do |chart|
-        chart.title(text: "T", **extra.fetch(:title, {}))
-        chart.category_axis(title: { text: "X", **extra.fetch(:axis_title, {}) })
-        chart.data_labels = { show_value: true, show_legend_key: true, labels: [{ index: 0, layout: { x: 0.1, **extra.fetch(:label_layout, {}) } }] }
-        chart.series(values: "S!$B$1:$C$1", error_bars: { direction: :y, value_type: :fixed_value, value: 1, **extra.fetch(:error_bars, {}) })
-        chart.series(values: "S!$B$1:$C$1") { |series| series.trendlines = { type: :linear, label: { number_format: "0.0", **extra.fetch(:trendline_label, {}) } } }
+  test "ChartBuilder raises for a keyword of a part that is not written, and keeps the part as it was" do
+    unwritten = ->(key, part) { "keyword #{key.inspect} for ChartBuilder#{part} is not written to the file" }
+    bars = { direction: :y, value_type: :fixed_value, value: 1 }
+    {
+      unwritten.call(:target, "#title layout") => ->(chart) { chart.title(text: "U", layout: { target: :inner }) },
+      unwritten.call(:overlay, "#category_axis title") => ->(chart) { chart.category_axis(title: { text: "X", overlay: true }) },
+      unwritten.call(:height, "#data_labels= labels layout") => ->(chart) { chart.data_labels = { show_value: true, labels: [{ index: 0, layout: { x: 0.1, height: 0.5 } }] } },
+      unwritten.call(:scale, "#series error_bars") => ->(chart) { chart.series(values: "S!$C$1:$C$1", error_bars: { **bars, scale: 2 }) },
+      unwritten.call(:position, "::SeriesBuilder trendlines label") => ->(chart) { chart.series(values: "S!$C$1:$C$1") { |series| series.trendlines = { type: :linear, label: { number_format: "0.0", position: :top } } } }
+    }.each do |message, call|
+      files = [true, false].map do |with_call|
+        definition = one_sheet_with_chart do |s|
+          s.chart(:line, title: "T", series: { values: "S!$B$1:$C$1" }) { |chart| assert_equal(message, rejection { call.call(chart) }) if with_call }
+        end
+        [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
       end
+      assert_equal(files[1], files[0], message)
     end
-    definition = ->(extra) { one_sheet_with_chart { |s| s.chart(:line, &configure.call(extra)) } }
-    xml = nil
-    assert_equal("", capture_warnings { xml = [Xlsxrb.write(Xlsxrb.build(&definition.call({}))), Xlsxrb.write(&definition.call({}))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") } })
-    extra = { title: { layout: { target: :inner } }, axis_title: { overlay: true }, label_layout: { height: 0.5 }, error_bars: { scale: 2 }, trendline_label: { position: :top } }
-    warnings = capture_warnings do
-      assert_equal(xml, [Xlsxrb.write(Xlsxrb.build(&definition.call(extra))), Xlsxrb.write(&definition.call(extra))].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") })
-    end
-    unwritten = ->(key, part, hint = "") { "keyword #{key.inspect} for ChartBuilder#{part} is not written to the file#{hint}. It will be rejected in version 0.4.0." }
-    expected = [unwritten.call(:target, "#title layout"), unwritten.call(:overlay, "#category_axis title"), unwritten.call(:height, "#data_labels= labels layout"),
-                unwritten.call(:scale, "#series error_bars"), unwritten.call(:position, "::SeriesBuilder trendlines label")]
-    assert_equal(expected * 2, warnings.lines.map { |line| line[/DEPRECATION\] (.*)\n/, 1] })
-    assert_equal([__FILE__], warnings.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }.uniq)
   end
 
   # The parts of a chart that have a line, each with the line and the fill that +forms+ gives for
@@ -6388,7 +6270,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         # Only the parts of one kind have the flat keyword, and the first of them that is checked raises.
         charts_with_every_drawing_part(CHART_DRAWING_FORMS.merge(kind => { key => 1 })).each do |type, options|
           options.each do |keyword, part|
-            messages = %i[build write].map { |way| message_of.call(way, type, keyword => part) }.uniq
+            given = keyword == :secondary_value_axis ? { keyword => part, series: options.fetch(:series) } : { keyword => part }
+            messages = %i[build write].map { |way| message_of.call(way, type, given) }.uniq
             next if messages == [nil]
 
             context = messages.first[/ for chart (.*); use /, 1]
@@ -6591,18 +6474,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "the setters of a series write what they are given, and raise for the flat names of the keys" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
     data = { categories: "Data!$A$1:$A$1", values: "Data!$B$1:$C$1" }
     configured = ->(&block) { written_charts({ line: {} }) { |s, type, _| s.chart(type) { |chart| chart.series(**data, &block) } } }
-    short = dropped = nil
-    assert_equal("", capture_warnings do
-      short = configured.call do |series|
-        series.line(color: "FF0000", width: 2, dash: :dash, cap: :flat, join: :miter, miter_limit: 800)
-        series.fill(none: true)
-        series.marker(symbol: :circle, line: { color: "FF0000", width: 1, dash: :dot }, fill: { color: "00FF00" })
-      end
-    end)
+    short = configured.call do |series|
+      series.line(color: "FF0000", width: 2, dash: :dash, cap: :flat, join: :miter, miter_limit: 800)
+      series.fill(none: true)
+      series.marker(symbol: :circle, line: { color: "FF0000", width: 1, dash: :dot }, fill: { color: "00FF00" })
+    end
     line = '<a:ln w="25400" cap="flat"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill><a:prstDash val="dash"/><a:miter lim="800000"/></a:ln>'
     assert_equal([1, 1], short.map { |charts| charts.first.scan(line).size })
     {
@@ -6619,48 +6497,29 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_raise(ArgumentError.new('ChartBuilder::SeriesBuilder marker fill: takes a Hash, got "#00FF00"; use fill: { color: }')) { Xlsxrb::ChartBuilder::SeriesBuilder.new.marker = { fill: "#00FF00" } }
 
-    # A value of another kind was never written, and warns.
-    warnings = capture_warnings do
-      dropped = configured.call do |series|
-        series.line = "dashed"
-        series.fill = "FF0000"
-        series.marker = "none"
-        assert_equal(%w[dashed FF0000 none], [series.line, series.fill, series.marker])
-      end
-      assert_equal(dropped, written_charts({ line: { series: [{ **data, line: :dash, fill: { scheme: :accent1 }, marker: true }] } }))
+    # A value of another kind is not written.
+    { line: ["dashed", "line: { color: }"], fill: ["FF0000", "fill: { color: }"], marker: ["none", "marker: { symbol: }"] }.each do |key, (value, replacement)|
+      message = ->(context) { "keyword #{key.inspect} for #{context} is not written to the file; use #{replacement}" }
+      left = configured.call { |series| assert_equal(message.call("ChartBuilder::SeriesBuilder"), rejection { series.public_send(:"#{key}=", value) }) }
+      assert_equal(configured.call { |series| series.public_send(:"#{key}=", nil) }, left)
+      assert_rejected(message.call("chart series")) { |s, _w| s.chart(:line, series: [{ **data, key => value }]) }
     end
-    assert_equal(dropped, written_charts({ line: { series: [{ **data, line: nil, fill: nil, marker: nil }] } }))
-    unwritten = lambda do |context|
-      [[:line, "line: { color: }"], [:fill, "fill: { color: }"], [:marker, "marker: { symbol: }"]].map { |key, replacement| "keyword #{key.inspect} for #{context} is not written to the file; use #{replacement}. It will be rejected in version 0.4.0." }
-    end
-    assert_equal((unwritten.call("ChartBuilder::SeriesBuilder") * 2) + (unwritten.call("chart series") * 2), warnings.lines.map { |text| text[/DEPRECATION\] (.*)\n/, 1] })
   end
 
-  test "the marker of a series whose type has no marker in the file is left out and warns, wherever the type is set" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
+  test "the marker of a series whose type has no marker in the file raises, wherever the type is set" do
     data = { categories: "Data!$A$1:$A$1", values: "Data!$B$1:$C$1", data_points: [{ index: 0, marker: { symbol: :circle } }] }
     marked = { **data, marker: { symbol: :circle } }
-    plain = written_charts({ column: { series: [data] } })
-    message = "keyword :marker for a series of type :column is not written to the file. It will be rejected in version 0.4.0."
-    given = nil
-    warnings = capture_warnings do
-      given = [
-        written_charts({ column: { series: [marked] } }),
-        written_charts({ line: {} }) { |s, _, _| s.chart(series: [marked]) { |chart| chart.type = :column } },
-        written_charts({ line: {} }) do |s, _, _|
-          s.chart do |chart|
-            chart.series(**data) { |series| series.marker(symbol: :circle) }
-            chart.type = :column
-          end
+    [
+      ->(s, _w) { s.chart(:column, series: [marked]) },
+      ->(s, _w) { s.chart(series: [marked]) { |chart| chart.type = :column } },
+      lambda do |s, _w|
+        s.chart do |chart|
+          chart.series(**data) { |series| series.marker(symbol: :circle) }
+          chart.type = :column
         end
-      ]
-    end
-    assert_equal([plain] * 3, given)
-    assert_equal([message] * 6, warnings.lines.map { |text| text[/DEPRECATION\] (.*)\n/, 1] })
-    assert_equal([__FILE__], warnings.lines.map { |text| text[/\A(.*?):\d+: warning/, 1] }.uniq)
-    combo = nil
-    assert_equal("", capture_warnings { combo = written_charts({ combo: { series: [{ **data, type: :column }, { **marked, type: :line }] } }).first.first })
+      end
+    ].each { |call| assert_rejected("keyword :marker for a series of type :column is not written to the file", &call) }
+    combo = written_charts({ combo: { series: [{ **data, type: :column }, { **marked, type: :line }] } }).first.first
     assert_equal(3, combo.scan("<c:marker>").size)
   end
 
@@ -6747,7 +6606,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.row(["x", 1, 2])
         s.chart(:combo, series: series, secondary_value_axis: { crosses_at: 2 })
         s.chart(:combo, series: series, secondary_value_axis: { crosses_at: 3 })
-        s.chart(:combo, series: series, secondary_value_axis: { crosses_at: 3, crosses: :min })
+        s.chart(:combo, series: series, secondary_value_axis: { crosses: :min })
         s.chart(:combo, series: series, secondary_value_axis: { title: "T" })
       end
     end
@@ -6882,7 +6741,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(StringIO.new, &check)
   end
 
-  test "an option given as a value of another type warns with what the option takes" do
+  test "an option given as a value of another type raises with what the option takes" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     flag = "true or false"
@@ -6910,7 +6769,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
             font_size: size, text: "a String or a Symbol or a finite number", priority: integer, standard_deviation: integer, rank: count, differential_format_id: count }
         ],
         data_validation: [
-          [["A1"], { type: :whole, formula1: 1, formula2: 2 }],
+          [["A1"], { type: :whole, operator: :between, formula1: 1, formula2: 2 }],
           { allow_blank: flag, show_input_message: flag, show_error_message: flag, hide_drop_down: flag, prompt: named, prompt_title: named, error: named,
             error_title: named, formula1: formula, formula2: formula }
         ],
@@ -6953,18 +6812,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       methods.each do |method, ((arguments, keywords), forms)|
         forms.each do |option, form|
           given = method == :table ? { totals_row_count: "1", totals_row_shown: 1 }.fetch(option, Comparable) : value
-          definition = lambda do |w|
-            w.public_send(method, *arguments, **keywords, option => given) if scope == :workbook
-            w.sheet("S") do |s|
-              # A stream takes the settings of a sheet before its rows.
-              s.outline_properties(option => given) if method == :outline_properties
-              [%w[a b], [1, 2], [3, 4]].each { |values| s.row(values) }
-              s.public_send(method, *arguments, **keywords, option => given) if scope == :sheet && method != :outline_properties
-            end
+          message = "#{method} #{option}: takes #{form}, got #{given.inspect}"
+          call = ->(target) { target.public_send(method, *arguments, **keywords, option => given) }
+          if scope == :workbook
+            assert_equal([message] * 2, %i[build write].map { |way| rejection { Xlsxrb.public_send(way, &call) } }, "#{method} #{option}")
+          else
+            # A stream takes the settings of a sheet before its rows.
+            rows = method == :outline_properties ? nil : ->(s, _w) { [%w[a b], [1, 2], [3, 4]].each { |values| s.row(values) } }
+            assert_rejected(message, before: rows) { |s, _w| call.call(s) }
           end
-          message = "#{method} #{option}: takes #{form}, got #{given.inspect}. It will raise ArgumentError in version 0.4.0."
-          warned = [-> { Xlsxrb.build(&definition) }, -> { Xlsxrb.write(&definition) }].map { |write| option_warnings(&write).grep_v(/\AThe table on/) }
-          assert_equal([[message]] * 2, warned, "#{method} #{option}")
         end
       end
     end
@@ -6993,21 +6849,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], option_warnings { Xlsxrb.write(&definition) })
   end
 
-  test "default_font: of a new workbook warns for what is not written as it is given" do
+  test "default_font: of a new workbook raises for what is not written as it is given" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    raising = "It will raise ArgumentError in version 0.4.0."
     fonts = {
-      { zz: 1, size: 12 } => ["keyword :zz for default_font is not written to the file. It will be rejected in version 0.4.0."],
-      { "size" => "x" } => ["default_font size: takes a number in 1.0..409.0, got \"x\". #{raising}"],
-      { color: "zz" } => ["default_font color: takes a color, got \"zz\". #{raising}"],
-      5 => ["default_font: takes a name, a Hash, or a font, got 5. #{raising}"],
-      :Arial => [], "Arial" => [], nil => [], Xlsxrb::Elements::Font.new(name: "Arial") => []
+      { zz: 1, size: 12 } => "keyword :zz for default_font is not written to the file",
+      { "size" => "x" } => "default_font size: takes a number in 1.0..409.0, got \"x\"",
+      { color: "zz" } => "default_font color: takes a color, got \"zz\"",
+      5 => "default_font: takes a name, a Hash, or a font, got 5",
+      :Arial => nil, "Arial" => nil, nil => nil, Xlsxrb::Elements::Font.new(name: "Arial") => nil
     }
-    fonts.each do |font, warnings|
+    fonts.each do |font, message|
       definition = ->(w) { w.sheet { |s| s.row([1]) } }
-      assert_equal(warnings, option_warnings { Xlsxrb.build(default_font: font, &definition) }, font.inspect)
-      assert_equal(warnings, option_warnings { Xlsxrb.write(StringIO.new, default_font: font, &definition) }, font.inspect)
+      assert_equal(message, rejection { Xlsxrb.build(default_font: font, &definition) }, font.inspect)
+      assert_equal(message, rejection { Xlsxrb.write(StringIO.new, default_font: font, &definition) }, font.inspect)
     end
     # The names of the options may be Strings, as in the Hash that the method default_font takes.
     built = Xlsxrb.build(default_font: { "name" => "Arial", "size" => 14 }) { |w| w.sheet { |s| s.row([1]) } }
@@ -7111,8 +6966,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "a second range given as a keyword is checked, and warned for when it differs" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+  test "a second range given as a keyword is checked, and raises when it differs" do
     calls = {
       "table" => ->(s, range) { s.table("A1:B2", columns: %w[a b], ref: range) },
       "protected_range" => ->(s, range) { s.protected_range("n", "A1:B2", sqref: range) }
@@ -7121,28 +6975,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       write = ->(range) { ->(w) { w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.row([1, 2]) || call.call(s, range) } } }
       [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |path|
         assert_equal([], option_warnings { path.call(write.call("$A$1:$B$2")) })
-        assert_equal(["#{method} is given the range A1:B2 and the range A1:B3. It will raise ArgumentError in version 0.4.0."],
-                     option_warnings { path.call(write.call("A1:B3")) })
+        assert_equal("#{method} is given the range A1:B2 and the range A1:B3; give one of them", rejection { path.call(write.call("A1:B3")) })
         error = assert_raise(ArgumentError) { path.call(write.call("x")) }
         assert_equal("Invalid #{method} range: \"x\"", error.message)
       end
     end
   end
 
-  test "conditional_format warns for an option that a rule of its type is written without" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-    keyword = ->(key, type) { "keyword :#{key} for a conditional_format of type #{type.inspect} is not written to the file. It will be rejected in version 0.4.0." }
+  test "conditional_format raises for an option that a rule of its type is written without" do
     expression = { type: :expression, formulas: ["A1>1"] }
     {
-      { type: :color_scale, formulas: ["1"] } => [keyword.call(:formulas, :color_scale)],
-      { type: :icon_set, data_bar: { show_value: true }, color_scale: { colors: %w[FF0000 00FF00] } } => %i[color_scale data_bar].map { |key| keyword.call(key, :icon_set) },
-      { **expression, icon_set: { icon_style: :three_flags } } => [keyword.call(:icon_set, :expression)],
-      { **expression, above_average: false } => [keyword.call(:above_average, :expression)],
-      { **expression, above_average: true } => [], { type: :above_average, above_average: false } => [], { type: :data_bar, formulas: [] } => []
-    }.each do |options, expected|
-      definition = ->(w) { w.sheet("S") { |s| s.conditional_format("A1:A3", **options) } }
-      built = nil
-      assert_equal([expected, expected], [option_warnings { built = Xlsxrb.build(&definition) }, option_warnings { Xlsxrb.write(&definition) }], options.inspect)
+      { type: :color_scale, formulas: ["1"] } => :formulas, { type: :icon_set, data_bar: { show_value: true } } => :data_bar, { type: :icon_set, color_scale: { colors: %w[FF0000 00FF00] } } => :color_scale,
+      { **expression, icon_set: { icon_style: :three_flags } } => :icon_set, { **expression, above_average: false } => :above_average
+    }.each do |options, key|
+      assert_rejected("keyword :#{key} for a conditional_format of type #{options[:type].inspect} is not written to the file") { |s, _w| s.conditional_format("A1:A3", **options) }
+    end
+    [{ **expression, above_average: true }, { type: :above_average, above_average: false }, { type: :data_bar, formulas: [] }].each do |options|
+      built = Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1:A3", **options) } }
       assert_equal(Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheet(0).conditional_formats, built.sheet(0).conditional_formats, options.inspect)
     end
   end
@@ -7154,20 +7003,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       [{ id: first }, { id: second, parent_id: first }, { id: third, parent_id: first }] => [],
       [{ id: first.delete("{}") }, { parent_id: first }] => [],
       [{ id: "x" }] => [refused.call("has the id {X}, which is no GUID")],
-      [{ id: first }, { id: first }] => [refused.call("has the id of another comment, #{first}")],
+      [{ id: first }, { id: first, parent_id: first }] => [refused.call("has the id of another comment, #{first}")],
       [{ parent_id: first }] => [refused.call("answers #{first}, which is no comment before it that starts a thread")],
-      [{ id: first }, { id: second, parent_id: first }, { parent_id: second }] => [refused.call("answers #{second}, which is no comment before it that starts a thread")],
-      [{ parent_id: "x" }] => ['threaded_comment parent_id: takes the GUID of the comment that it answers, got "x". It will raise ArgumentError in version 0.4.0.']
+      [{ id: first }, { id: second, parent_id: first }, { parent_id: second }] => [refused.call("answers #{second}, which is no comment before it that starts a thread")]
     }.each do |comments, expected|
       definition = ->(w) { w.sheet("S") { |s| comments.each { |comment| s.threaded_comment("A1", "t", **comment) } } }
-      warnings = [-> { Xlsxrb.build(&definition) }, -> { Xlsxrb.write(&definition) }].map { |call| option_warnings(&call).grep_v(/another thread/) }
+      warnings = [-> { Xlsxrb.build(&definition) }, -> { Xlsxrb.write(&definition) }].map { |call| option_warnings(&call) }
       assert_equal([expected, expected], warnings, comments.inspect)
     end
+    assert_rejected('threaded_comment parent_id: takes the GUID of the comment that it answers, got "x"') { |s, _w| s.threaded_comment("A1", "t", parent_id: "x") }
     loose = ->(w) { w.sheet("S") { |s| s.threaded_comment("A1", "t", id: "x") } }
     assert_equal([[], []], [option_warnings { Xlsxrb.build(strict_excel_mode: false, &loose) }, option_warnings { Xlsxrb.write(strict_excel_mode: false, &loose) }])
   end
 
-  test "threaded_comment takes a time, a date, and an ISO 8601 text, and warns for another created" do
+  test "threaded_comment takes a time, a date, and an ISO 8601 text, and raises for another created" do
     id = "11111111-aaaa-4111-8111-111111111111"
     write = ->(created) { ->(w) { w.sheet("S") { |s| s.threaded_comment("A1", "t", id: id, created: created) } } }
     paths = [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }]
@@ -7180,8 +7029,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     comment = Xlsxrb.build(&write.call(Date.new(2024, 1, 31))).sheet(0).threaded_comments.first
     assert_equal(["{#{id.upcase}}", Time.utc(2024, 1, 31)], [comment.id, comment.created])
     { "x" => '"x"', "" => '""', true => "true" }.each do |created, shown|
-      message = "threaded_comment created: takes a Time, a Date, or a String in ISO 8601, got #{shown}. It will raise ArgumentError in version 0.4.0."
-      assert_equal([message] * 2, option_warnings { paths.each { |path| path.call(write.call(created)) } })
+      assert_rejected("threaded_comment created: takes a Time, a Date, or a String in ISO 8601, got #{shown}") { |s, _w| s.threaded_comment("A1", "t", created: created) }
     end
   end
 
@@ -7214,11 +7062,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "a value that a part of a chart cannot hold warns or raises" do
+  test "a value that a part of a chart cannot hold raises" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     series = { values: "S!$A$1:$A$2" }
     label = "ab"
-    warned = ->(what, form, given) { "chart #{what} takes #{form}, got #{given.inspect}. It will raise ArgumentError in version 0.4.0." }
+    warned = ->(what, form, given) { "chart #{what} takes #{form}, got #{given.inspect}" }
     text = "a String or a Symbol"
     title = "a String, a Symbol, or a Hash"
     {
@@ -7228,20 +7076,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { data_labels: { show_value: true, separator: 1 } } => warned.call("data_labels separator:", text, 1),
       { series: [{ **series, trendlines: { type: :linear, name: 1 } }] } => warned.call("series trendlines name:", text, 1),
       { print_settings: { header_footer: { odd_header: 1 } } } => warned.call("print_settings header_footer odd_header:", "a String", 1),
-      { type: :line, up_down_bars: { gap_width: 501 } } => warned.call("up_down_bars gap_width:", "an Integer in 0..500", 501),
-      { value_axis: { display_units: { label: { font: { bold: true } } } } } => "chart value_axis display_units has no built_in_unit: and no custom_unit:, and is not written to the file. It will raise ArgumentError in version 0.4.0.",
-      { value_axis: { display_units: { built_in_unit: :thousands, label: { number_format: "0" } } } } => "keyword :number_format for chart value_axis display_units label is not written to the file. It will be rejected in version 0.4.0.",
+      { type: :line, up_down_bars: { gap_width: 501 } } => warned.call("up_down_bars gap_width:", "an Integer in 0..500", 501), { legend: { font: { size: "x" } } } => 'chart legend font size: takes a number, got "x"',
+      { value_axis: { display_units: { label: { font: { bold: true } } } } } => "chart value_axis display_units has no built_in_unit: and no custom_unit:, and is not written to the file",
+      { value_axis: { display_units: [] } } => "chart value_axis display_units: takes a Symbol or a Hash, got []",
+      { value_axis: { display_units: { built_in_unit: :thousands, label: { number_format: "0" } } } } => "keyword :number_format for chart value_axis display_units label is not written to the file"
+    }.each { |options, message| assert_rejected(message) { |s, _w| s.chart(type: :column, series: [series], **options) } }
+    {
       { value_axis: { display_units: { built_in_unit: :thousands, custom_unit: 5 } } } =>
         "chart value_axis display_units has built_in_unit: and custom_unit:, which are two units. Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, except with strict_excel_mode: false.",
       { legend: { font: false } } => nil, { title: :Sales } => nil, { title: false } => nil
     }.each do |options, message|
       definition = ->(w) { w.sheet("S") { |s| s.chart(type: :column, series: [series], **options) } }
       assert_equal([[*message]] * 2, [option_warnings { Xlsxrb.build(&definition) }, option_warnings { Xlsxrb.write(&definition) }], options.inspect)
-    end
-    { { legend: { font: { size: "x" } } } => 'chart legend font size: takes a number, got "x"', { value_axis: { display_units: [] } } => "chart value_axis display_units: takes a Symbol or a Hash, got []" }.each do |options, message|
-      definition = ->(w) { w.sheet("S") { |s| s.chart(type: :column, series: [series], **options) } }
-      assert_raise(ArgumentError.new(message)) { Xlsxrb.build(&definition) }
-      assert_raise(ArgumentError.new(message)) { Xlsxrb.write(&definition) }
     end
   end
 
@@ -7252,12 +7098,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "column warns for a custom width without a width" do
-    message = "column custom_width: true is not written without width:. It will raise ArgumentError in version 0.4.0."
-    { { custom_width: true } => [message], { custom_width: true, width: 12 } => [], { width: 12 } => [] }.each do |options, expected|
-      definition = ->(w) { w.sheet("S") { |s| s.column(0, **options) } }
-      assert_equal([expected, expected], [option_warnings { Xlsxrb.build(&definition) }, option_warnings { Xlsxrb.write(&definition) }])
-    end
+  test "column raises for a custom width without a width" do
+    assert_rejected("column custom_width: true is not written without width:") { |s, _w| s.column(0, custom_width: true) }
+    [{ custom_width: true, width: 12 }, { width: 12 }].each { |options| assert_equal([], sheet_notes { |s| s.column(0, **options) }) }
   end
 
   test "a range among the attributes of a value object stays one in to_h" do
@@ -7360,18 +7203,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal({}, chart.with(category_axis: nil).to_h.slice(:category_axis, :cat_axis_title))
   end
 
-  test "Elements::Chart warns for what a builder does not write or refuses, and holds a value it cannot convert" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
+  test "Elements::Chart raises for what a builder does not write or refuses" do
     chart = Xlsxrb::Elements::Chart
-    held = nil
-    assert_deprecated("keyword :minimum for chart value_axis is not written to the file. It will be rejected in version 0.4.0.") { chart.new(value_axis: { minimum: 1 }) }
-    assert_deprecated('chart gap_width: takes an Integer in 0..4294967295, got "a". It will raise ArgumentError in version 0.4.0.') { chart.new.with(gap_width: "a") }
-    assert_deprecated("chart series: takes a Hash or an Array of Hashes, got [1]. It will raise ArgumentError in version 0.4.0.") { held = chart.new(series: [1]) }
-    assert_equal([1], held.series)
+    assert_equal("keyword :minimum for chart value_axis is not written to the file", rejection { chart.new(value_axis: { minimum: 1 }) })
+    assert_equal('chart gap_width: takes an Integer in 0..4294967295, got "a"', rejection { chart.new.with(gap_width: "a") })
+    assert_equal("chart series: takes a Hash or an Array of Hashes, got [1]", rejection { chart.new(series: [1]) })
     # The names and the caches that a loaded chart has are not reported.
     loaded = { value_axis: { number_format: "0", line_color: "FF0000" }, cat_axis_no_line: true, series: [{ name: "n", name_cache: ["n"], bubble_sizes_cache: ["1"] }], bar_direction: :bar }
-    assert_equal("", capture_warnings { chart.new(**loaded) })
+    assert_nil(rejection { chart.new(**loaded) })
   end
 
   # Returns the source, the names of the fields, and the names of the data fields of the first pivot table, and the warnings, of both paths.
@@ -7409,16 +7248,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       end
     end
     assert_equal([%w[a b c]] * 2, pivot_names { |w| deep.call(w, false) }.map { |got| got[1] })
-    built, streamed = pivot_names { |w| deep.call(w, true) }
-    assert_equal([%w[a b c], []], built.values_at(1, 3))
-    assert_match(/The pivot table of A21:C22 has no field_names:, and not every header cell of its source is known/, streamed[3].join)
+    # A stream has not kept the rows before the ones it wrote last.
+    message = "The pivot table of A21:C22 has no field_names:, and not every header cell of its source is known and has a text, so Excel shows it empty"
+    assert_equal([nil, message], %i[build write].map { |way| rejection { Xlsxrb.public_send(way) { |w| deep.call(w, true) } } })
   end
 
-  test "a pivot table whose fields Excel would show empty warns, and one with a table as its source names only the table" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+  test "a pivot table whose fields Excel would show empty raises, and one with a table as its source names only the table" do
     options = { row_fields: [0], data_fields: [1], destination: "F2" }
-    written = lambda do |header, reference = "A1:C2", **more|
-      pivot_names do |w|
+    definition = lambda do |header, reference = "A1:C2", **more|
+      lambda do |w|
         w.sheet("S") do |s|
           s.row(header)
           s.row(["x", 1, 2])
@@ -7427,17 +7265,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         end
       end
     end
-    unknown = "has no field_names:, and not every header cell of its source is known and has a text, so Excel shows it empty."
+    raised = ->(*given, **more) { %i[build write].map { |way| rejection { Xlsxrb.public_send(way, &definition.call(*given, **more)) } } }
+    unknown = "has no field_names:, and not every header cell of its source is known and has a text, so Excel shows it empty"
     { ["a", "b", nil] => "A1:C2", ["a", Date.new(2026, 1, 2), "c"] => "A1:C2", %w[a b c] => "No!A1:C2" }.each do |header, reference|
-      written.call(header, reference).each { |got| assert_equal(["The pivot table of #{reference} #{unknown}"], got[3]) }
+      assert_equal(["The pivot table of #{reference} #{unknown}"] * 2, raised.call(header, reference))
     end
-    written.call(%w[a b c], field_names: %w[A b d]).each do |got|
-      assert_equal(['The pivot table of A1:C2 has the field name "d", but its source gives "c", so Excel shows the field empty.'], got[3])
-    end
-    written.call(%w[a b c], source_name: "Sales").each { |got| assert_equal(['<worksheetSource name="Sales"/>', %w[a b c], ["Sum of b"], []], got) }
-
+    assert_equal(['The pivot table of A1:C2 has the field name "d", but its source gives "c", so Excel shows the field empty'] * 2, raised.call(%w[a b c], field_names: %w[A b d]))
+    pivot_names(&definition.call(%w[a b c], source_name: "Sales")).each { |got| assert_equal(['<worksheetSource name="Sales"/>', %w[a b c], ["Sum of b"], []], got) }
     { %w[a b b] => /The field name "b" of a pivot table is given twice in field_names:/, ["a", "", "c"] => /The field 1 of a pivot table has an empty name in field_names:/ }.each do |names, message|
-      written.call(%w[a b b], field_names: names).each { |got| assert_match(message, got[3].join) }
+      pivot_names(&definition.call(%w[a b c], "No!A1:C2", field_names: names)).each { |got| assert_match(message, got[3].join) }
     end
   end
 
@@ -7556,7 +7392,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([[2, 16_383], [0, 2], [0, 1], [2, 16_383], [1, 16_383]], [2.., ..2, ...2, 2..Float::INFINITY, ("B"..)].map(&columns))
     assert_equal([0, 1, 2, 5], Xlsxrb.build { |w| w.sheet("S") { |s| s.column([0..2, "F"], width: 5) } }.sheet(0).columns.map(&:index))
     assert_equal("Column index 16384 is out of range: columns are 0-based and must be between 0 and 16383", sheet_notes { |s| s.column(0..16_384, width: 5) })
-    assert_equal(["The range 3..1 of columns is empty, and nothing is written for it."], sheet_notes { |s| s.group_columns(3..1) })
+    assert_rejected("The range 3..1 of columns is empty, and nothing is written for it") { |s, _w| s.group_columns(3..1) }
     assert_equal(["The column 16384 is outside a sheet, whose last one is 16383, counted from 0."], sheet_notes { |s| s.column(16_384, width: 5) })
 
     book = Xlsxrb.build do |w|
@@ -7570,8 +7406,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["'S'!$2:$1048576", "'S'!$A:$C"], book.defined_names.first(2).map(&:value))
     assert_equal(["1:2", "B:XFD"], book.sheet(0).print_titles.then { |titles| [titles.rows, titles.columns] })
     assert_equal("B3:XFD1048576", book.sheet(0).data_validations.first.sqref)
-    assert_equal(['data validation rows takes the 0-based index of a row, a Range of them, or an Array of both, and "3" is left out.'],
-                 sheet_notes { |s| s.data_validation(columns: 0, rows: [1, "3"], type: :whole, operator: :equal, formula1: 1) })
+    assert_rejected('data validation rows takes the 0-based index of a row, a Range of them, or an Array of both, got "3"') { |s, _w| s.data_validation(columns: 0, rows: [1, "3"], type: :whole, operator: :equal, formula1: 1) }
   end
 
   test "group_rows takes a range with an end, and with a block the rows of the block" do
@@ -7582,20 +7417,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_equal([[1, 2], [0, 1], [0, 2, 3], [3]], [1..2, ..1, [0, 2..3], 3].map(&grouped))
     assert_raise_message("group_rows takes a range with an end, got 1..") { grouped.call(1..) }
-    built = lambda do |*rows|
-      capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| 4.times { |i| s.row([i]) } && s.group_rows(*rows) } } }.scan(/DEPRECATION\] (.*?) It will raise ArgumentError in version 0\.4\.0\./).flatten
-    end
+    built = ->(*rows) { rejection { Xlsxrb.build { |w| w.sheet("S") { |s| 4.times { |i| s.row([i]) } && s.group_rows(*rows) } } } }
     form = "group_rows rows: takes the 0-based index of a row, a Range of them, or an Array of both"
-    assert_equal([], built.call([0, 2..3]))
-    assert_equal(["group_rows groups no rows; give it a block that writes them, or their 0-based indexes."], built.call)
-    assert_equal(["#{form}, got \"1:2\"."], built.call("1:2"))
-    assert_equal(["#{form}, got 1.9."], built.call(1.9))
-    assert_raise_message("#{form}, got true") { built.call(true) }
-    assert_equal(["group_rows: the index -1 is no row of a sheet, 0..1048575."], built.call([-1, 0]))
-    assert_equal(["group_rows: the index 1048576 is no row of a sheet, 0..1048575."], built.call(1_048_576))
-    assert_equal(["group_rows is given the row 4, which the sheet does not have; write such a row with row([])."], built.call(4))
-    assert_equal(["group_rows is given the row 4 and 2 more, which the sheet does not have; write such a row with row([])."], built.call(2..6))
-    assert_equal(["group_rows with a block groups the rows written in it, and 0..1 is ignored."], sheet_notes { |s| s.group_rows(0..1) { |group| group.row(["x"]) } })
+    assert_nil(built.call([0, 2..3]))
+    assert_equal("group_rows groups no rows; give it a block that writes them, or their 0-based indexes", built.call)
+    assert_equal("#{form}, got \"1:2\"", built.call("1:2"))
+    assert_equal("#{form}, got 1.9", built.call(1.9))
+    assert_equal("#{form}, got true", built.call(true))
+    assert_equal("group_rows: the index -1 is no row of a sheet, 0..1048575", built.call([-1, 0]))
+    assert_equal("group_rows: the index 1048576 is no row of a sheet, 0..1048575", built.call(1_048_576))
+    assert_equal("group_rows is given the row 4, which the sheet does not have; write such a row with row([])", built.call(4))
+    assert_equal("group_rows is given the row 4 and 2 more, which the sheet does not have; write such a row with row([])", built.call(2..6))
+    assert_rejected("group_rows with a block groups the rows written in it, and takes no rows, got 0..1") { |s, _w| s.group_rows(0..1) { |group| group.row(["x"]) } }
   end
 
   test "a sheet is read the same however its XML is spelled" do
@@ -7746,30 +7579,34 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([], overlap.call(:combo, series: [{ type: :column, values: "A1:A2" }, { type: :line, values: "B1:B2", grouping: :stacked }]))
   end
 
-  test "data of a chart that names no cells warns, because Excel leaves it out" do
-    warned = lambda do |**series|
-      built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:line, series: [series]) }.map { |_, warnings| warnings.grep(/names no cells/).size }
-    end
+  test "data of a chart that names no cells raises, because Excel leaves it out" do
+    raised = ->(s, **series) { s.chart(:line, series: [series]) }
     ["A1:A3", "=A1:A3", "S!A1", "s!$a$1:$a$3", "S!A:A", "S!1:1", "S!R1C1:R3C1", "'My Sheet'!A1:A3", "'It''s'!A1", "2026!A1", "日本!A1", "S!A1:A2,S!B1:B2",
      "(S!A1:A2, S!B1:B2)", "S!data", "{1,2,3}", "[1]S!A1:A3", "'[a b.xlsx]S'!A1", "=S!A1:A3", :"S!A1"].each do |cells|
-      assert_equal([0, 0], warned.call(values: cells), cells)
+      assert_equal([], sheet_notes { |s| raised.call(s, values: cells) }, cells)
     end
     ["", "hello", "My Sheet!A1:A3", "a-b!A1:A3", "S!A1:S!A3", "Tbl[x]", "OFFSET(S!A1,0,0,3,1)", "S!A1:A3 S!A2:B2", "(S!A1:A2,data)", "S!A1;S!B1", "S!#REF!"].each do |cells|
-      assert_equal([1, 1], warned.call(values: cells), cells)
-      assert_equal([1, 1], warned.call(values: "A1:A3", categories: cells), cells)
+      message = ->(key) { "chart series #{key} #{cells.inspect} names no cells, and Excel leaves the data out; give a range, such as \"Sheet1!A1:A3\" or \"'My Sheet'!A1:A3\"" }
+      assert_rejected(message.call(:values)) { |s, _w| raised.call(s, values: cells) }
+      assert_rejected(message.call(:categories)) { |s, _w| raised.call(s, values: "A1:A3", categories: cells) }
     end
     file, = built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:line, series: [{ values: "=S!A1:A3" }]) }[0]
     assert_include(file, "<c:f>S!A1:A3</c:f>")
   end
 
-  test "a solid fill with a background color alone warns, because Excel does not show it" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-    warned = ->(&block) { capture_warnings { Xlsxrb::StyleBuilder.new("x").tap(&block) }.scan("background_color: of a solid fill").size }
-    assert_equal([1, 1], [warned.call { |s| s.fill(background_color: "FF0000") }, warned.call { |s| s.fill = { pattern_type: :solid, background_color: "FF0000" } }])
-    assert_equal([0, 0], [warned.call { |s| s.fill(background_color: "FF0000", foreground_color: "00FF00") }, warned.call { |s| s.fill(pattern_type: :gray125, background_color: "FF0000") }])
-    assert_equal(1, capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1], cell_styles: [{ fill: { background_color: "FF0000" } }]) } } }.scan("background_color: of a solid fill").size)
+  test "a solid fill with a background color alone raises, because Excel does not show it" do
+    message = "The background_color: of a solid fill is the color behind the pattern, which Excel does not show; give foreground_color: or fill_color: for the color of the cell"
+    [->(s) { s.fill(background_color: "FF0000") }, ->(s) { s.fill = { pattern_type: :solid, background_color: "FF0000" } }].each do |call|
+      style = Xlsxrb::StyleBuilder.new("x")
+      state = -> { style.instance_variables.map { |name| style.instance_variable_get(name) } }
+      before = state.call
+      assert_equal(message, rejection { call.call(style) })
+      assert_equal(before, state.call)
+    end
+    [{ background_color: "FF0000", foreground_color: "00FF00" }, { pattern_type: :gray125, background_color: "FF0000" }].each { |fill| assert_nil(rejection { Xlsxrb::StyleBuilder.new("x").fill(**fill) }) }
+    assert_rejected(message) { |s, _w| s.row([1], cell_styles: [{ fill: { background_color: "FF0000" } }]) }
     # A conditional format shows a solid fill in its background color.
-    assert_equal("", capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :expression, formulas: ["TRUE"], fill: { background_color: "FF0000" }) } } })
+    assert_equal([], sheet_notes { |s| s.conditional_format("A1", type: :expression, formulas: ["TRUE"], fill: { background_color: "FF0000" }) })
   end
 
   test "the rows of a group in a hidden group are hidden with it" do
@@ -7964,26 +7801,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(%w[A1 XFD1], sheet.rows[0].cells.map(&:ref))
   end
 
-  test "a date or a time given as text to a rule warns, and a Date or a Time is compared" do
+  test "a date or a time given as text to a rule raises, and a Date or a Time is compared" do
     { "2026-01-02" => "a calculation", "2026/1/2" => "a calculation", "1/2/2026" => "a calculation", "17:30" => "a range of rows", "09:30" => "a range of rows" }.each do |text, meaning|
       [
         ["formula1: of a data validation", ->(s) { s.data_validation("A1", type: :date, operator: :equal, formula1: text) }],
         ["formulas: of a conditional format", ->(s) { s.conditional_format("A1", type: :cell_is, operator: :equal, formulas: text, fill: { foreground_color: "FF0000" }) }]
       ].each do |where, rule|
-        warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S", &rule) } }
-        assert_include(warnings, "#{text.inspect} in #{where} is no date or time but #{meaning}; give a Date or a Time. It will raise ArgumentError in version 0.4.0.")
+        assert_rejected("#{text.inspect} in #{where} is no date or time but #{meaning}; give a Date or a Time") { |s, _w| rule.call(s) }
       end
     end
-    warnings = capture_warnings do
-      Xlsxrb.build do |w|
-        w.sheet("S") do |s|
-          s.data_validation("A1", type: :date, operator: :between, formula1: Date.new(2026, 1, 2), formula2: "=2026-1-2+A2")
-          s.data_validation("A2", type: :time, operator: :equal, formula1: Time.new(2026, 1, 2, 17, 30, 0))
-          s.data_validation("A3", type: :whole, operator: :equal, formula1: "2026-1")
-        end
-      end
+    notes = sheet_notes do |s|
+      s.data_validation("A1", type: :date, operator: :between, formula1: Date.new(2026, 1, 2), formula2: "=2026-1-2+A2")
+      s.data_validation("A2", type: :time, operator: :equal, formula1: Time.new(2026, 1, 2, 17, 30, 0))
+      s.data_validation("A3", type: :whole, operator: :equal, formula1: "2026-1")
     end
-    assert_equal("", warnings)
+    assert_equal([], notes)
   end
 
   test "a source that is not at its start and the format of a rule are explained" do
@@ -8114,20 +7946,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { pivot.call({ show_data_as: :difference, base_field: "None" }) }
   end
 
-  test "lines over clustered columns are written, and a line chart with the grouping of columns warns" do
+  test "lines over clustered columns are written, and a line chart with the grouping of columns raises" do
     mixed = [{ values: "A1:A2" }, { type: :line, values: "A1:A2" }]
     built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:column, grouping: :clustered, series: mixed) }.each do |xml, warnings|
       assert_equal(%w[clustered standard], xml.scan(/<c:grouping val="(\w+)"/).flatten)
       assert_equal([], warnings)
     end
-    built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type: :area, grouping: :clustered, series: [{ values: "A1:A2" }]) }.each do |xml, warnings|
-      assert_include(xml, '<c:grouping val="standard"/>')
-      assert_equal(["chart grouping: :clustered is not written for type :area; it is that of bars and columns."], warnings)
-    end
+    message = ->(what, type) { "chart #{what}: :clustered is not written for type #{type.inspect}; it is that of bars and columns" }
+    assert_rejected(message.call("grouping", :area)) { |s, _w| s.chart(type: :area, grouping: :clustered, series: [{ values: "A1:A2" }]) }
     mixed[1][:grouping] = :clustered
-    built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:column, series: mixed) }.map(&:last).each do |warnings|
-      assert_equal(["chart series grouping: :clustered is not written for type :line; it is that of bars and columns."], warnings)
-    end
+    assert_rejected(message.call("series grouping", :line)) { |s, _w| s.chart(:column, series: mixed) }
   end
 
   test "the amounts of error bars and the name of a series given as a formula are cells of the sheet" do
@@ -8145,10 +7973,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [[{ value_type: :custom }, "error_bars: of value_type: :custom has no amounts; give plus: or minus:"],
      [{ value_type: :percentage, value: 5, plus: "B1:B2" }, "is not used by value_type: :percentage; it takes value_type: :custom"],
      [{ plus: "hello world" }, 'error_bars plus: "hello world" names no cells; give a range, such as "Sheet1!A1:A3", or one amount as value:']].each do |bars, message|
-      built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type: :line, series: [{ values: "A1:A2", error_bars: bars }]) }.map(&:last).each do |warnings|
-        assert_equal(1, warnings.size)
-        assert_include(warnings[0], message)
-      end
+      call = ->(s, _w = nil) { s.chart(type: :line, series: [{ values: "A1:A2", error_bars: bars }]) }
+      raised = sheet_notes(&call)
+      assert_include(raised, message)
+      assert_rejected(raised, &call)
     end
   end
 
@@ -8212,8 +8040,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     image = sheet.images[0]
     assert_equal(9, image.with(**size, to_column: 9, to_row: 9).to_column)
-    warnings = capture_warnings { assert_equal(image.to_column, image.with(height_emu: 5).to_column) }
-    assert_include(warnings, "height_emu: 5 is not written for a drawing that ends at a cell; give width_emu: too")
+    assert_equal("height_emu: 5 is not written for a drawing that ends at a cell; give width_emu: too", rejection { image.with(height_emu: 5) })
   end
 
   test "a new grouping of a chart sets the overlap that stacked bars need" do
@@ -8394,23 +8221,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal("right", Xlsxrb.load(StringIO.new(only)).core_properties.creator)
   end
 
-  test "a stream warns for unknown criteria of filter_column, which it left out, and a built workbook raises" do
-    filter = lambda do |criteria|
-      lambda do |w|
-        w.sheet("S") do |s|
-          s.row(%w[N Q])
-          s.row(["a", 1])
-          s.auto_filter = "A1:B2"
-          s.filter_column(0, criteria)
-        end
-      end
-    end
-    { { type: :color, differential_format_id: 0 } => "unknown filter type: :color", { values: ["1"] } => "unknown keyword: :values" }.each do |criteria, message|
-      bytes = nil
-      warnings = capture_warnings { bytes = Xlsxrb.write(&filter.call(criteria)) }
-      assert_include(warnings, "The criteria of filter_column are not written: #{message}")
-      assert_match(%r{<autoFilter ref="A1:B2"><filterColumn colId="0"(/>|></filterColumn>)}, zip_entry(bytes, "xl/worksheets/sheet1.xml"))
-      assert_include(assert_raise(ArgumentError) { Xlsxrb.build(&filter.call(criteria)) }.message, message)
+  test "a stream raises for unknown criteria of filter_column as a built workbook does" do
+    { { type: :color, differential_format_id: 0 } => "unknown filter type: :color (expected one of :filters, :custom, :dynamic, :top10, :color_filter, :icon_filter)", { values: ["1"] } => /unknown keyword: :values/ }.each do |criteria, message|
+      rows = ->(s, _w) { [%w[N Q], ["a", 1]].each { |row| s.row(row) } && (s.auto_filter = "A1:B2") }
+      raised = rejection { Xlsxrb.build { |w| w.sheet("S") { |s| rows.call(s, w) && s.filter_column(0, criteria) } } }
+      assert_match(message, raised)
+      assert_rejected(raised, before: rows) { |s, _w| s.filter_column(0, criteria) }
     end
   end
 
@@ -8547,8 +8363,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_equal([false] * 2, fits.call({ fit_to_width: 1 }, fit_to_page: false))
     late = ->(w) { w.sheet("S") { |s| s.row([1]) || (s.page_setup = { fit_to_width: 1 }) } }
-    assert_include(capture_warnings { Xlsxrb.write(&late) }, "page_setup= after the first row of a sheet have no effect")
-    assert_equal("", capture_warnings { Xlsxrb.build(&late) })
+    assert_equal("fit_to_width: and fit_to_height: of page_setup= after the first row of a sheet have no effect; give them before it", rejection { Xlsxrb.write(&late) })
+    assert_nil(rejection { Xlsxrb.build(&late) })
   end
 
   test "a password of a workbook locks its structure unless another lock is given" do
@@ -8564,12 +8380,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "a workbook that gets the other date system warns for the dates in its cells" do
+  test "a workbook that gets the other date system raises for the dates in its cells" do
     load = ->(*values) { Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row(values) } })) }
     dated = load.call(1, Date.new(2026, 1, 2))
     change = ->(workbook) { workbook.with(workbook_properties: workbook.workbook_properties.with(date1904: true)) }
-    assert_include(capture_warnings { assert_equal(true, change.call(dated).date1904?) }, 'date1904: true given to Elements::Workbook#with moves the dates in the cells of "S" by 1,462 days')
-    assert_equal("", capture_warnings { [change.call(load.call(1)), dated.with(workbook_properties: dated.workbook_properties.with(code_name: "W"))] })
+    assert_equal('date1904: true given to Elements::Workbook#with moves the dates in the cells of "S" by 1,462 days; build the workbook from the values of its rows', rejection { change.call(dated) })
+    assert_equal(true, change.call(load.call(1)).date1904?)
+    assert_nil(rejection { dated.with(workbook_properties: dated.workbook_properties.with(code_name: "W")) })
   end
 
   test "a formula whose result is a date shows it, with and without a style" do
@@ -8614,16 +8431,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     define = lambda do |w|
       w.cell_style("Normal", font_size: 20)
       w.cell_style("Foo", bold: true)
-      w.cell_style("foo", italic: true)
-      w.sheet("S") { |s| s.row([1, 2, 3], cell_styles: %w[Normal Foo foo]) }
+      w.cell_style("Bar", italic: true)
+      w.sheet("S") { |s| s.row([1, 2, 3], cell_styles: %w[Normal Foo Bar]) }
     end
     [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each do |bytes|
       styles = zip_entry(bytes, "xl/styles.xml")
-      assert_equal(['name="Normal" xfId="0" builtinId="0"', 'name="foo" xfId="1"'], styles.scan(%r{<cellStyle ([^>]*?)/?>}).flatten)
+      assert_equal(['name="Normal" xfId="0" builtinId="0"', 'name="Foo" xfId="1"', 'name="Bar" xfId="2"'], styles.scan(%r{<cellStyle ([^>]*?)/?>}).flatten)
       workbook = Xlsxrb.load(StringIO.new(bytes))
       fonts = workbook[0].rows[0].cells.map { |cell| workbook.styles.fonts[workbook.styles.cell_formats[cell.style_index].font_id] }
       assert_equal([[20, false, false], [nil, true, false], [nil, false, true]], fonts.map { |font| [font.size, font.bold?, font.italic?] })
     end
+    message = ->(name, held) { "The cell_style #{name.inspect} has the name of #{held.inspect}, as Excel ignores the case of a name; give it a name of its own" }
+    named = ->(_s, w) { w.cell_style("Foo", bold: true) }
+    assert_rejected(message.call("foo", "Foo"), before: named) { |_s, w| w.cell_style("foo", italic: true) }
+    assert_equal([], workbook_notes { |w| %w[Foo normal].each { |name| w.cell_style(name, bold: true) } })
   end
 
   test "rows: without columns: means whole rows, as columns: without rows: means whole columns" do
@@ -8687,20 +8508,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([1234.5, Date.new(2026, 1, 2)], row.cells.map(&:typed_value))
   end
 
-  test "characters that XML cannot hold are left out with a warning, except in cells" do
-    define = lambda do |w|
-      w.core_properties(title: "a\u0001b")
-      w.sheet("S") { |s| s.row(["c\u0001d"]) || s.hyperlink("A1", "http://e/x\uFFFEy") }
-    end
-    { build: -> { Xlsxrb.write(Xlsxrb.build(&define)) }, write: -> { Xlsxrb.write(&define) } }.each do |name, call|
-      bytes = nil
-      warnings = capture_warnings { bytes = call.call }
-      assert_include(warnings, 'The characters U+0001 of the text "a\\u0001b" are left out, as XML cannot hold them', name.to_s)
-      assert_include(warnings, "The characters U+FFFE of the text", name.to_s)
-      assert_not_include(warnings, "c\\u0001d", name.to_s)
-      loaded = Xlsxrb.load(StringIO.new(bytes))
-      assert_equal(["ab", "c\u0001d", "http://e/xy"], [loaded.core_properties.title, loaded[0]["A1"].value, loaded[0].hyperlink("A1").url])
-    end
+  test "characters that XML cannot hold raise, except in cells" do
+    message = ->(text, character) { "The text #{text} has #{character}, which XML cannot hold; leave it out" }
+    assert_rejected(message.call('"a\\u0001b"', "U+0001")) { |_s, w| w.core_properties(title: "a\u0001b") }
+    assert_rejected(message.call('"http://e/x\\uFFFEy"', "U+FFFE")) { |s, _w| s.hyperlink("A1", "http://e/x\uFFFEy") }
+    define = ->(w) { w.sheet("S") { |s| s.row(["c\u0001d"]) } }
+    [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each { |bytes| assert_equal("c\u0001d", Xlsxrb.load(StringIO.new(bytes))[0]["A1"].value) }
   end
 
   test "a rich text that is longer than a cell of Excel takes warns and is reported" do
@@ -8764,15 +8577,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(Xlsxrb.build { |w| w.sheet("S") }.with(sheets: [sheet]).errors.map(&:message).join, "A sheet with 65531 hyperlinks")
   end
 
-  test "a font of a rich text with a value of another type warns" do
+  test "a font of a rich text with a value of another type raises" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     { size: "abc", bold: "no", family: "x" }.each do |name, value|
       [["a", { name => value }], { text: "a", font: { name => value } }].each do |run|
-        assert_include(capture_warnings { Xlsxrb.rich_text(run) }, "rich_text #{name}: takes ", name.to_s)
+        assert_match(/\Arich_text #{name}: takes .*, got #{value.inspect}\z/, rejection { Xlsxrb.rich_text(run) })
       end
     end
-    assert_equal("", capture_warnings { Xlsxrb.rich_text(["a", { size: 11.5, bold: true, color: "FF0000", underline: :double, superscript: true }]) })
+    assert_nil(rejection { Xlsxrb.rich_text(["a", { size: 11.5, bold: true, color: "FF0000", underline: :double, superscript: true }]) })
   end
 
   test "a String that is filled again after it is given does not change what is written" do
@@ -8810,20 +8623,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(workbook.core_properties.title, Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook))).core_properties.title)
   end
 
-  test "a named style whose name differs from another only by its case warns" do
-    define = lambda do |w|
-      w.cell_style("Good", bold: true)
-      w.cell_style("good", italic: true)
-      w.cell_style("normal", bold: true)
-      w.sheet("S") { |s| s.row([1], row_style: "good") }
-    end
-    { build: -> { Xlsxrb.build(&define) }, write: -> { Xlsxrb.write(&define) } }.each do |name, call|
-      warnings = capture_warnings { call.call }
-      assert_include(warnings, 'The cell_style "good" replaces "Good", as Excel has one style of a name whatever its case', name.to_s)
-      assert_not_include(warnings, '"normal"')
-    end
-  end
-
   test "a custom property that is a BigDecimal or a Rational is written as a number" do
     define = lambda do |w|
       w.custom_property("price", BigDecimal("1234.5"))
@@ -8842,20 +8641,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal([text, false], [cell.formatted_value.delete(" "), cell.date_format?])
     end
     assert_equal(["($1,234.50)", "(1,234.50)"], [8, 43].map { |number| Xlsxrb.format_value(-1234.5, number).delete(" ") })
-    assert_equal("", capture_warnings { Xlsxrb.build { |w| w.style(:x, number_format: 59) || w.sheet("S") } })
+    assert_equal([], sheet_notes { |s| s.style(:x, number_format: 59) })
     [23, 164, 200].each do |number|
-      %i[build write].each { |entry| assert_include(capture_warnings { Xlsxrb.public_send(entry) { |w| w.style(:x, number_format: number) || w.sheet("S") } }, "number_format #{number} is not the number of a built-in format") }
+      assert_rejected("number_format #{number} is not the number of a built-in format, and Excel shows the General format for it") { |_s, w| w.style(:x, number_format: number) }
     end
   end
 
-  test "a text that is to be above and below the line warns" do
+  test "a text that is to be above and below the line raises" do
     message = "superscript: and subscript: are given together, and a text has one of them"
     both = { superscript: true, subscript: true }
-    {
-      style: -> { Xlsxrb.build { |w| w.style(:x, **both) || w.sheet("S") } }, stream: -> { Xlsxrb.write { |w| w.style(:x, font: both) || w.sheet("S") } },
-      rich_text: -> { Xlsxrb.rich_text(["a", both]) }
-    }.each { |name, call| assert_equal(1, capture_warnings { call.call }.scan(message).size, name.to_s) }
-    assert_equal("", capture_warnings { Xlsxrb.rich_text(["a", { superscript: true, subscript: false }]) })
+    [both, { font: both }].each { |options| assert_rejected(message) { |_s, w| w.style(:x, **options) } }
+    assert_equal(message, rejection { Xlsxrb.rich_text(["a", both]) })
+    assert_nil(rejection { Xlsxrb.rich_text(["a", { superscript: true, subscript: false }]) })
   end
 
   test "defined_name of a workbook gives no name of another scope than the one asked for" do
@@ -8931,7 +8728,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new(error.message)) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sheet_protection(password: "x\xE9") } } }
     file = Xlsxrb.write(password: "123") { |w| w.sheet("S") }
     assert_equal(["S"], Xlsxrb.load(StringIO.new(file), password: "123".b).map(&:name))
-    assert_include(capture_warnings { Xlsxrb.load(StringIO.new(file), password: 123) }, "password: takes a String, got 123")
+    assert_equal("password: takes a String, got 123", rejection { Xlsxrb.load(StringIO.new(file), password: 123) })
   end
 
   test "a table without a name gets one that no other table or defined name has" do
@@ -8964,27 +8761,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "the font and the fill of a rule are written with the other parts of its format" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
     styles = lambda do |**options|
       define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :cell_is, operator: :equal, formulas: 1, **options) } }
       [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].map { |bytes| zip_entry(bytes, "xl/styles.xml")[%r{<dxfs.*</dxfs>}m] }
     end
     border = { border: { top: { style: :thin } } }
     [{ bold: true, fill_color: "FF0000", dxf: border }, { font: { bold: true }, fill: { pattern_type: :solid, foreground_color: "FF0000" }, dxf: Xlsxrb::Elements::DifferentialFormat.new(border: { top: { style: "thin" } }) }].each do |options|
-      warnings = capture_warnings do
-        styles.call(**options).each { |xml| assert_match(%r{<font><b/></font><fill>.*FFFF0000.*</fill><border><top style="thin"/></border>}m, xml) }
-      end
-      assert_equal("", warnings)
+      styles.call(**options).each { |xml| assert_match(%r{<font><b/></font><fill>.*FFFF0000.*</fill><border><top style="thin"/></border>}m, xml) }
     end
     styles.call(font: { italic: true }, dxf: { font: { bold: true }, **border }).each { |xml| assert_include(xml, "<font><b/><i/></font><border>") }
     fill = { pattern_type: :solid, foreground_color: "FF0000" }
-    warnings = capture_warnings { styles.call(font: { italic: true, bold: nil }, fill: fill, dxf: { font: { bold: true }, fill: fill, **border }).each { |xml| assert_include(xml, "<font><b/><i/></font><fill>") } }
-    assert_equal("", warnings)
-    warnings = capture_warnings { styles.call(font: { color: "0000FF" }, dxf: { font: { color: "FF0000" }, **border }).each { |xml| assert_include(xml, "FF0000FF") } }
-    assert_equal(2, warnings.scan("font: of a conditional format replaces that of dxf:; give one of them").size)
-    warnings = capture_warnings { styles.call(bold: true, dxf: border, differential_format_id: 0) }
-    assert_equal(2, warnings.scan("font: and dxf: of a conditional format is not written next to differential_format_id:").size)
+    styles.call(font: { italic: true, bold: nil }, fill: fill, dxf: { font: { bold: true }, fill: fill, **border }).each { |xml| assert_include(xml, "<font><b/><i/></font><fill>") }
+    rule = { type: :cell_is, operator: :equal, formulas: 1 }
+    assert_rejected("font: of a conditional format is given with another one in dxf:; give one of them") { |s, _w| s.conditional_format("A1", **rule, font: { color: "0000FF" }, dxf: { font: { color: "FF0000" }, **border }) }
+    assert_rejected("font: and dxf: of a conditional format are not written next to differential_format_id:, which is the whole format") { |s, _w| s.conditional_format("A1", **rule, bold: true, dxf: border, differential_format_id: 0) }
   end
 
   test "a validation that only holds a text for an error refuses nothing after it is read and written" do
@@ -9022,12 +8812,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "a rule with a number that is none warns" do
+  test "a rule with a number that is none raises" do
     [Float::NAN, -Float::INFINITY].each do |number|
-      %i[build write].each do |entry|
-        warnings = capture_warnings { Xlsxrb.public_send(entry) { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :cell_is, operator: :equal, formulas: number, bold: true) } } }
-        assert_include(warnings, "formulas: of a conditional format has #{number}, which is no number of a sheet")
-      end
+      assert_rejected("formulas: of a conditional format has #{number}, which is no number of a sheet") { |s, _w| s.conditional_format("A1", type: :cell_is, operator: :equal, formulas: number, bold: true) }
     end
   end
 
@@ -9096,7 +8883,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].map { |bytes| zip_entry(bytes, "xl/styles.xml")[/<dxf>.*?<numFmt[^>]*>/] }.uniq
     end
     assert_equal(['<dxf><numFmt numFmtId="9" formatCode="0%"/>'], written.call({ number_format_id: 9 }))
-    assert_include(capture_warnings { written.call({ number_format_id: 170 }) }, "number_format of a conditional format has no format_code:, and 170 is not the number of a built-in format")
+    message = "number_format of a conditional format has no format_code:, and 170 is not the number of a built-in format"
+    assert_rejected(message) { |s, _w| s.conditional_format("A1", type: :expression, formulas: "TRUE", dxf: { number_format: { number_format_id: 170 } }) }
   end
 
   test "errors tells of a date in a cell that no file holds" do
@@ -9355,8 +9143,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     }.each { |changes, message| assert_raise_message(message) { sheet.with(**changes) } }
   end
 
-  test "a sheet of another workbook warns when its styles or dates mean something else" do
-    deprecations = ->(&block) { capture_warnings(&block).lines.map { |line| line.chomp.sub(/\A.*?(?=The sheet)/, "") } }
+  test "a sheet of another workbook raises when its styles or dates mean something else" do
     load_book = ->(book) { Xlsxrb.load(StringIO.new(Xlsxrb.write(book))) }
     date = Date.new(2024, 1, 2)
     one = load_book.call(Xlsxrb.build { |b| b.sheet("One") { |s| s.row([date, 5], cell_styles: { 1 => { bold: true } }) } })
@@ -9367,19 +9154,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       b.sheet("Old") { |s| s.row([date, 5], cell_styles: { 1 => { bold: true } }) }
     end)
 
-    message = 'The sheet "Two" given to Elements::Workbook#with has the style indexes of another workbook, which are other styles in this one. It will raise ArgumentError in version 0.4.0.'
-    assert_equal([message], deprecations.call { one.with(sheets: [one.sheet(0), two.sheet(0)]) })
-    message = 'The sheet "Old" given to Elements::Workbook#with has dates of the 1904 date system, which are other dates in this workbook. It will raise ArgumentError in version 0.4.0.'
-    assert_equal([message], deprecations.call { one.with(sheets: [one.sheet(0), old.sheet(0)]) })
-
-    unchanged = deprecations.call do
+    message = 'The sheet "Two" given to Elements::Workbook#with has the style indexes of another workbook, which are other styles in this one; give it those of this workbook, and then its styles, with Elements::Worksheet#with'
+    assert_equal(message, rejection { one.with(sheets: [one.sheet(0), two.sheet(0)]) })
+    message = 'The sheet "Old" given to Elements::Workbook#with has dates of the 1904 date system, which are other dates in this workbook; build it from the values of its rows'
+    assert_equal(message, rejection { one.with(sheets: [one.sheet(0), old.sheet(0)]) })
+    raised = rejection do
       one.with(sheets: [one.sheet(0), plain.sheet(0)])
       one.with(sheets: [two.sheet(0).with(styles: one.styles)])
       one.with(sheets: [one.sheet(0).with(name: "New", rows: [])])
       restyled = one.with(styles: one.styles.with(number_formats: { 164 => "yyyy" }))
       restyled.with(sheets: [restyled.sheet(0).with(name: "Other")])
     end
-    assert_equal([], unchanged)
+    assert_nil(raised)
   end
 
   test "a filter button stays hidden in a column without criteria" do
@@ -9525,8 +9311,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "a split of the panes next to frozen ones warns" do
-    note = ["split_pane is not written next to freeze_pane; a sheet has one of them."]
+  test "a split of the panes next to frozen ones raises" do
+    note = "split_pane is not written next to freeze_pane; a sheet has one of them"
     freeze = { called: ->(s) { s.freeze_pane(row: 1) }, assigned: ->(s) { s.freeze_pane = { row: 1 } } }
     split = { called: ->(s) { s.split_pane(x_split: 900) }, assigned: ->(s) { s.split_pane = { x_split: 900 } } }
     freeze.values.product(split.values).each do |first, second|
@@ -9545,17 +9331,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_raise_message("workbook must be an Elements::Workbook") { Xlsxrb.write }
   end
 
-  test "a value of another kind given to a break, a name, or a flag of a sheet warns" do
+  test "a value of another kind given to a break, a name, or a flag of a sheet raises" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     {
-      "row_break: takes a 0-based index, got \"x\"." => ->(s) { s.row_break("x") },
-      "row_break(1048576) is outside a worksheet and gives no page break." => ->(s) { s.row_break(1_048_576) },
-      "the name of a style: takes a String or a Symbol, got nil." => ->(s) { s.style(nil, bold: true) },
-      "the name of a protected range: takes a String or a Symbol, got true." => ->(s) { s.protected_range(true, "A1") },
-      "fit_to_page=: takes true or false, got \"no\"." => ->(s) { s.fit_to_page = "no" },
-      "the value of a defined name: takes a formula, a number, true, false, or a date, got 0..1." => ->(s) { s.defined_name("N", 0..1) }
-    }.each { |note, call| assert_equal(note, Array(sheet_notes(&call)).first) }
+      "row_break: takes a 0-based index, got \"x\"" => ->(s) { s.row_break("x") },
+      "row_break(1048576) is outside a worksheet and gives no page break" => ->(s) { s.row_break(1_048_576) },
+      "the name of a style: takes a String or a Symbol, got nil" => ->(s) { s.style(nil, bold: true) },
+      "the name of a protected range: takes a String or a Symbol, got true" => ->(s) { s.protected_range(true, "A1") },
+      "fit_to_page=: takes true or false, got \"no\"" => ->(s) { s.fit_to_page = "no" },
+      "the value of a defined name: takes a formula, a number, true, false, or a date, got 0..1" => ->(s) { s.defined_name("N", 0..1) }
+    }.each { |message, call| assert_rejected(message) { |s, _w| call.call(s) } }
     assert_equal(["The formula \" \" of the defined name N is empty."], sheet_notes { |s| s.defined_name("N", " ") })
     assert_equal([[], []], [sheet_notes { |s| s.defined_name(:N, 1) }, sheet_notes { |s| s.fit_to_page = nil }])
     assert_match(/sort_state ref|Invalid/, sheet_notes(before_rows: false) { |s| s.sort_state(Float::NAN, [{ ref: "A2:A3" }]) }.to_s)
@@ -9609,16 +9395,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     {
-      "tab_ratio=: takes an Integer in 0..1000, got \"a\"." => ->(w) { w.tab_ratio = "a" },
-      "tab_ratio=: takes an Integer in 0..1000, got -1." => ->(w) { w.tab_ratio = -1 },
+      "tab_ratio=: takes an Integer in 0..1000, got \"a\"" => ->(w) { w.tab_ratio = "a" },
+      "tab_ratio=: takes an Integer in 0..1000, got -1" => ->(w) { w.tab_ratio = -1 },
       "The tab_ratio 1001 is more than 1000." => ->(w) { w.tab_ratio = 1001 },
-      "show_sheet_tabs=: takes true or false, got \"no\"." => ->(w) { w.show_sheet_tabs = "no" },
-      "the name of a custom property: takes a String or a Symbol, got 1." => ->(w) { w.custom_property(1, "x") },
-      "the value of a custom property: takes a text, a number, true, false, or a date, got [1]." => ->(w) { w.custom_property("a", [1]) },
+      "show_sheet_tabs=: takes true or false, got \"no\"" => ->(w) { w.show_sheet_tabs = "no" },
+      "the name of a custom property: takes a String or a Symbol, got 1" => ->(w) { w.custom_property(1, "x") },
+      "the value of a custom property: takes a text, a number, true, false, or a date, got [1]" => ->(w) { w.custom_property("a", [1]) },
       "A custom property has an empty name." => ->(w) { w.custom_property("", "x") },
       "The font name \"\" is empty." => ->(w) { w.default_font("", 11) },
       "The font name \"#{"a" * 32}\" has 32 characters, more than 31." => ->(w) { w.default_font(name: "a" * 32) }
-    }.each { |note, call| assert_equal([note], workbook_notes(&call)) }
+    }.each { |note, call| assert_equal(note.end_with?(".") ? [note] : note, workbook_notes(&call)) }
     assert_equal(["The font name \"\" is empty."], workbook_notes { |w| w.style(:a, font_name: "") })
     assert_equal([[], [], []], [nil, 0, 1000].map { |ratio| workbook_notes { |w| w.tab_ratio = ratio } })
     [1, 1.5, "a", :a, true, Date.new(2026, 1, 2), Time.at(0)].each { |value| assert_equal([], workbook_notes { |w| w.custom_property("a", value) }) }
@@ -9658,7 +9444,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     pivot = ->(options) { sheet_notes(before_rows: false) { |s| s.pivot_table("A1:B3", row_fields: [0], data_fields: [1], **options) } }
     assert_equal([], pivot.call({ source_ref: :"A1:B3" }))
-    assert_equal(["pivot_table is given the range A1:B3 and the range A1:B2."], pivot.call({ source_ref: "A1:B2" }))
+    assert_equal("pivot_table is given the range A1:B3 and the range A1:B2; give one of them", pivot.call({ source_ref: "A1:B2" }))
     assert_equal("Invalid pivot_table source_ref: 1", pivot.call({ source_ref: 1 }))
     assert_match(/\Apivot_table fields: takes an Array of Hashes/, pivot.call({ fields: [nil] }))
   end
@@ -9902,7 +9688,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([30, 40], listener.images.first.values_at(:cx, :cy))
   end
 
-  test "a size of a drawing is checked and what a file cannot hold beside it warns" do
+  test "a size of a drawing is checked and what a file cannot hold beside it raises" do
     %i[image chart shape].each do |kind|
       draw = lambda do |options|
         ->(s) { kind == :image ? s.image(MINIMAL_PNG, **options) : s.public_send(kind, **options) }
@@ -9911,12 +9697,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(message, sheet_notes(&draw.call({ width_emu: -1, height_emu: 1 })))
       message = "#{kind} width_emu and height_emu must both be provided together"
       assert_equal(message, sheet_notes(&draw.call({ height_emu: 1 })))
-      notes = sheet_notes(&draw.call({ width_emu: 1, height_emu: 27_273_042_316_900, edit_as: :absolute, to_row_offset: 3 }))
-      assert_equal(
-        ["to_row_offset: 3", "edit_as: :absolute"].map do |given|
-          "#{given} of #{kind} is not written for a drawing with width_emu: and height_emu: and without to_column: and to_row:."
-        end, notes.grep(/is not written for/)
-      )
+      { to_row_offset: 3, edit_as: :absolute }.each do |key, value|
+        message = "#{key}: #{value.inspect} of #{kind} is not written for a drawing with width_emu: and height_emu: and without to_column: and to_row:"
+        assert_equal(message, sheet_notes(&draw.call({ width_emu: 1, height_emu: 27_273_042_316_900, key => value })))
+      end
       assert_empty(sheet_notes(&draw.call({ width_emu: 1, height_emu: 0, edit_as: :one_cell })).grep(/not written/))
     end
   end

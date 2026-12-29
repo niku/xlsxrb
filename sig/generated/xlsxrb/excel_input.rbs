@@ -207,7 +207,7 @@ module Xlsxrb
 
     # Excel opens such a file, so {problems} does not tell of it.
     # : (String cell, String other) -> void
-    def self.warn_hidden_thread: (String cell, String other) -> void
+    def self.check_thread_shown: (String cell, String other) -> void
 
     # : (untyped ratio) -> void
     def self.check_tab_ratio: (untyped ratio) -> void
@@ -253,7 +253,7 @@ module Xlsxrb
     def self.check_protected_range: (String name, Set[String] names) -> void
 
     # Checks the numbers of a chart, what its parts belong to, and what its type has no place for.
-    # A value of another type than the one of its keyword is left to {DslHelpers.warn_chart_values}.
+    # A value of another type than the one of its keyword is left to {DslHelpers.check_chart_values}.
     # : (Hash[Symbol, untyped] chart) -> void
     def self.check_chart: (Hash[Symbol, untyped] chart) -> void
 
@@ -270,7 +270,7 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] field, Hash[Symbol, untyped] pivot) -> void
     def self.check_pivot_base: (Hash[Symbol, untyped] field, Hash[Symbol, untyped] pivot) -> void
 
-    # Tells of a pivot table whose fields have no names, or others than +header+, the ones its source
+    # Rejects a pivot table whose fields have no names, or others than +header+, the ones its source
     # gives them, or nil if it is not known. Excel opens the file and shows such fields empty.
     # : (Hash[Symbol, untyped] pivot, Array[String]? header) -> void
     def self.check_pivot_names: (Hash[Symbol, untyped] pivot, Array[String]? header) -> void

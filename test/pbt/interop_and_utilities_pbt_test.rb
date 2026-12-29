@@ -633,7 +633,9 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
 
         m.command :define_style, weight: 2 do |c|
           c.arguments(name: Pbt.constant_from("s2", "s3"), italic: Pbt.boolean)
-          c.next_state { |s, args| s.with(styles: s.styles.merge(args[:name] => true)) }
+          # A second style of a name has the format of the first one.
+          c.precondition { |s, args| s.styles.fetch(args[:name], args[:italic]) == args[:italic] }
+          c.next_state { |s, args| s.with(styles: s.styles.merge(args[:name] => args[:italic])) }
           c.run { |sut, args| sut.record([:define_style, args[:name], { italic: args[:italic] }]) }
         end
 

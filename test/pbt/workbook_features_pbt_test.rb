@@ -324,6 +324,8 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
             text: Pbt.constant_from("Check value", "A < B & \"C\"", "Review needed"),
             done: Pbt.boolean
           )
+          # A cell has one thread.
+          c.precondition { |s, args| s.sheets[s.active_sheet_idx][:threaded_comments].none? { |comment| comment[:cell] == args[:cell] } }
           c.next_state do |s, args|
             id = format("{00000000-0000-0000-0000-%012d}", s.next_comment_seq)
             new_tc = { cell: args[:cell], text: args[:text], author: args[:author], id: id, parent_id: nil, done: args[:done] }

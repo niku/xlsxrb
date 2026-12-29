@@ -307,7 +307,7 @@ module Xlsxrb
         held = (cells[cell] ||= [])
         check_length("The comment on #{cell}", :comment, comment.text)
         refuse("A second comment on #{cell}", "is not possible") if (held - [true]).any?
-        warn_hidden_thread(cell, "a comment") if held.include?(true) && !thread_author?(comment.author)
+        check_thread_shown(cell, "a comment") if held.include?(true) && !thread_author?(comment.author)
         held << comment.author.to_s
       end
 
@@ -326,7 +326,7 @@ module Xlsxrb
 
         held = (cells[comment[:ref]] ||= [])
         other = held.include?(true) ? "another thread" : "a comment"
-        warn_hidden_thread(comment[:ref], other) unless held.all? { |author| thread_author?(author) }
+        check_thread_shown(comment[:ref], other) unless held.all? { |author| thread_author?(author) }
         held << true
       end
 
@@ -338,8 +338,8 @@ module Xlsxrb
 
       # Excel opens such a file, so {problems} does not tell of it.
       #: (String cell, String other) -> void
-      def warn_hidden_thread(cell, other)
-        DslHelpers.warn_unwritten_value("The threaded comment on #{cell} is not shown by Excel, as the cell has #{other}") unless collecting?
+      def check_thread_shown(cell, other)
+        raise ArgumentError, "The threaded comment on #{cell} is not shown by Excel, as the cell has #{other}" unless collecting?
       end
 
       #: (untyped ratio) -> void
@@ -374,7 +374,9 @@ module Xlsxrb
         outside = [] #: Array[String]
         outside << "print_titles rows: #{shown(rows)} is no range of rows of a sheet, such as \"1:2\"" unless rows.nil? || (rows.match?(ROW_RUN) && rows.split(":").all? { |row| row.to_i <= MAX_ROW })
         outside << "print_titles columns: #{shown(columns)} is no range of columns of a sheet, such as \"A:B\"" unless columns.nil? || (columns.match?(COLUMN_RUN) && columns.split(":").all? { |column| Elements::Cell._column_index(column) < MAX_COLUMN })
-        outside.each { |problem| collecting? ? refuse("The", problem) : DslHelpers.warn_unwritten_value(problem) }
+        raise ArgumentError, outside[0] if outside.any? && !collecting?
+
+        outside.each { |problem| refuse("The", problem) }
       end
 
       # Checks the number of copies and pages of a page setup.
@@ -427,7 +429,7 @@ module Xlsxrb
       end
 
       # Checks the numbers of a chart, what its parts belong to, and what its type has no place for.
-      # A value of another type than the one of its keyword is left to {DslHelpers.warn_chart_values}.
+      # A value of another type than the one of its keyword is left to {DslHelpers.check_chart_values}.
       #: (Hash[Symbol, untyped] chart) -> void
       def check_chart(chart)
         points = DslHelpers.chart_of_points?(chart)
@@ -486,16 +488,16 @@ module Xlsxrb
         refuse(what, "has base_item: #{item}, but items: gives #{count} items for the field #{base}; 1048828 is the previous item, and 1048829 the next one") unless item < count
       end
 
-      # Tells of a pivot table whose fields have no names, or others than +header+, the ones its source
+      # Rejects a pivot table whose fields have no names, or others than +header+, the ones its source
       # gives them, or nil if it is not known. Excel opens the file and shows such fields empty.
       #: (Hash[Symbol, untyped] pivot, Array[String]? header) -> void
       def check_pivot_names(pivot, header)
         names = pivot[:field_names]
         what = "The pivot table of #{pivot[:source_ref]}"
-        return DslHelpers.warn_unwritten_value("#{what} has no field_names:, and not every header cell of its source is known and has a text, so Excel shows it empty") unless names
+        raise ArgumentError, "#{what} has no field_names:, and not every header cell of its source is known and has a text, so Excel shows it empty" unless names
 
         name, wanted = names.zip(header || names).find { |given, text| !text.nil? && !given.to_s.casecmp?(text) }
-        DslHelpers.warn_unwritten_value("#{what} has the field name #{shown(name)}, but its source gives #{shown(wanted)}, so Excel shows the field empty") if wanted
+        raise ArgumentError, "#{what} has the field name #{shown(name)}, but its source gives #{shown(wanted)}, so Excel shows the field empty" if wanted
       end
 
       #: (StyleBuilder style) -> void
@@ -640,7 +642,9 @@ module Xlsxrb
           problem = "has #{wanted}, but the totals cell #{letter}#{row + 1} #{value.nil? ? "is empty" : "holds #{shown_value(value)}"}"
           return refuse(what, problem) if !value.nil? || column[:totals_row_formula]
 
-          return collecting? ? nil : DslHelpers.warn_unwritten_value("#{what} #{problem}, and Excel shows no total")
+          raise ArgumentError, "#{what} #{problem}, and Excel shows no total" unless collecting?
+
+          break
         end
       end
 

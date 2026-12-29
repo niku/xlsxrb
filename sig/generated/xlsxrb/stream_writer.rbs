@@ -475,6 +475,7 @@ module Xlsxrb
       # Sets filter criteria for a column in the auto-filter.
       #
       # @example Simple values filter
+      #   s.auto_filter = "A1:D10"
       #   s.filter_column(0, ["Active", "Pending"])
       #
       # @param col_id [Integer, String, Symbol] 0-based index of the column in the range of the auto-filter, or the letter

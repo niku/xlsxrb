@@ -529,8 +529,6 @@ module Xlsxrb
         entry[:alignment] = alignment if alignment
         entry[:protection] = protection if protection
         held = @cell_style_names.index { |style| style[:name].casecmp?(name) }
-        other = held && @cell_style_names[held][:name]
-        DslHelpers.warn_unwritten_value("The cell_style #{name.inspect} replaces #{other.inspect}, as Excel has one style of a name whatever its case; give it a name of its own") if other && other != name && !name.casecmp?("Normal")
         cell_style_format_id = held ? @cell_style_names[held][:cell_style_format_id] : @cell_style_formats.size
         @cell_style_formats[cell_style_format_id] = entry
         cs = { name: name, cell_style_format_id: cell_style_format_id }
@@ -590,12 +588,12 @@ module Xlsxrb
 
       # Sets the workbook-wide default font (font 0).
       #
-      # @param name [String, Hash, nil] Font name or font options Hash.
+      # @param name [String, Symbol, Hash, nil] Font name or font options Hash.
       # @param size [Float, Integer, nil] Font size in points.
       # @param opts [Hash] Additional font options (e.g. `bold:`, `italic:`, `family:`, `charset:`, `color:`).
       # @return [void]
       # @api private
-      #: (?String | Hash[Symbol, untyped]? name, ?Float | Integer | nil size, **untyped opts) -> void
+      #: (?String | Symbol | Hash[Symbol, untyped] | nil name, ?Float | Integer | nil size, **untyped opts) -> void
       def default_font(name = nil, size = nil, **opts)
         if name.is_a?(Hash)
           opts = name.merge(opts)

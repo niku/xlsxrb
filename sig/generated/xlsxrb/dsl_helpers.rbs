@@ -186,11 +186,12 @@ module Xlsxrb
     # : (Symbol kind, Symbol name, untyped value) -> Integer?
     def self.drawing_size!: (Symbol kind, Symbol name, untyped value) -> Integer?
 
-    # Warns about the options of the end of a drawing that has a size in place of an end.
+    # Rejects the options of the end of a drawing that has a size in place of an end.
     #
+    # @raise [ArgumentError] If one of them is given.
     # @api private
     # : (Symbol kind, Hash[Symbol, untyped] options) -> void
-    def self.warn_unplaced_end: (Symbol kind, Hash[Symbol, untyped] options) -> void
+    def self.check_placed_end: (Symbol kind, Hash[Symbol, untyped] options) -> void
 
     # Returns the +error+ that a value of a row raised, with the cell in its message unless it is there.
     #
@@ -297,16 +298,14 @@ module Xlsxrb
     SORT_CONDITION_VALUES: untyped
 
     # Returns what filter_column is given as the Hash that a worksheet is written with (see
-    # {Elements::FilterColumn.from_spec}), and warns about what of it is not written, or makes a file
-    # that breaks the schema.
+    # {Elements::FilterColumn.from_spec}).
     #
     # @param filter [Hash, Array, Elements::FilterColumn, Object] The criteria, the values that are shown, or one such value.
-    # @param streamed [Boolean] Whether a stream takes them, which wrote a filter without criteria for unknown ones in 0.3.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If the type is unknown, a key of a Hash without a type is, or a list is not one.
+    # @raise [ArgumentError] If the type or a key is unknown, or a value would not be written as given.
     # @api private
-    # : (untyped filter, ?streamed: bool) -> Hash[Symbol, untyped]
-    def self.filter_criteria: (untyped filter, ?streamed: bool) -> Hash[Symbol, untyped]
+    # : (untyped filter) -> Hash[Symbol, untyped]
+    def self.filter_criteria: (untyped filter) -> Hash[Symbol, untyped]
 
     # Returns the criteria of a filter column of one type, or the attributes of a {Elements::FilterColumn}
     # as a Hash without a type.
@@ -322,32 +321,31 @@ module Xlsxrb
     # Returns the criteria with their type as a Symbol. A Hash without a type holds the attributes
     # of a {Elements::FilterColumn}.
     #
-    # @raise [ArgumentError] If the type or a key is unknown, and the criteria are not +streamed+.
-    # : (Hash[Symbol, untyped] spec, bool streamed) -> Hash[Symbol, untyped]
-    def self.typed_filter: (Hash[Symbol, untyped] spec, bool streamed) -> Hash[Symbol, untyped]
+    # @raise [ArgumentError] If the type or a key is unknown.
+    # : (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
+    def self.typed_filter: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
 
-    # Returns the criteria that are written, as a worksheet holds them, with the lists as Arrays, and
-    # warns about the other ones.
+    # Returns the criteria as a worksheet holds them, with the lists as Arrays.
     #
-    # @raise [ArgumentError] If a list of Hashes is not one.
+    # @raise [ArgumentError] If a key is unknown, or a value is not of its type.
     # : (Hash[Symbol, untyped] spec, Symbol? type) -> Hash[Symbol, untyped]
     def self.checked_filter: (Hash[Symbol, untyped] spec, Symbol? type) -> Hash[Symbol, untyped]
 
-    # Returns the values that a filter shows as an Array, and warns if one of them is neither a text,
-    # a number, nor true or false.
+    # Returns the values that a filter shows as an Array.
+    #
+    # @raise [ArgumentError] If one of them is neither a text, a number, nor true or false.
     # : (untyped values, String context) -> Array[untyped]
     def self.filter_values: (untyped values, String context) -> Array[untyped]
 
-    # Returns the Hashes that a filter holds a list of with Symbol keys, and warns about what they
-    # hold that is not written as a file has it.
+    # Returns the Hashes that a filter holds a list of with Symbol keys.
     #
-    # @raise [ArgumentError] If +parts+ is not an Array of Hashes.
+    # @raise [ArgumentError] If +parts+ is not an Array of Hashes, or one holds what is not written.
     # : (untyped parts, Hash[Symbol, untyped] values, String context) -> Array[Hash[Symbol, untyped]]
     def self.filter_parts: (untyped parts, Hash[Symbol, untyped] values, String context) -> Array[Hash[Symbol, untyped]]
 
-    # Warns about each value of a filter or a sort condition that is not of its type.
+    # Raises for a value of a filter or a sort condition that is not of its type.
     # : (Hash[Symbol, untyped] held, Hash[Symbol, untyped] values, String context) -> void
-    def self.warn_criterion_values: (Hash[Symbol, untyped] held, Hash[Symbol, untyped] values, String context) -> void
+    def self.check_criterion_values: (Hash[Symbol, untyped] held, Hash[Symbol, untyped] values, String context) -> void
 
     # Adds the criteria of a filter column to +columns+, by the letter or the index that the column is given
     # by. A letter is a column of the sheet, and its place in the range of the auto_filter is known when the
@@ -378,15 +376,16 @@ module Xlsxrb
     # : (Integer | String key, Integer left) -> Integer
     def self.filter_column_place: (Integer | String key, Integer left) -> Integer
 
-    # Warns about the filter columns of a sheet that filter nothing: the ones of a sheet without an
+    # Rejects the filter columns of a sheet that filter nothing: the ones of a sheet without an
     # auto_filter, which are not written, and the ones beside its range.
     #
     # @param columns [Hash{Integer, String => Object}] The criteria by the index or the letter of their column.
     # @param range [String, nil] The auto_filter.
     # @return [void]
+    # @raise [ArgumentError] If a column filters nothing.
     # @api private
     # : (Hash[Integer | String, untyped] columns, String? range) -> void
-    def self.warn_filter_columns: (Hash[Integer | String, untyped] columns, String? range) -> void
+    def self.check_filter_columns: (Hash[Integer | String, untyped] columns, String? range) -> void
 
     # Returns the sort state that a call of sort_state gives, or nil if the call gives nothing and
     # so reads the sort state.
@@ -483,9 +482,9 @@ module Xlsxrb
     # : (untyped sparklines) -> untyped
     def self.sparkline_entries: (untyped sparklines) -> untyped
 
-    # Returns the cell and the data range of a sparkline, and warns for the other keywords.
+    # Returns the cell and the data range of a sparkline.
     #
-    # @raise [ArgumentError] If +sqref:+ is not a reference, or a keyword has the name that it had before 0.4.0.
+    # @raise [ArgumentError] If +sqref:+ is not a reference, or there is another keyword.
     # @api private
     # : (Hash[Symbol, untyped] entry) -> Hash[Symbol, untyped]
     def self.sparkline_parts: (Hash[Symbol, untyped] entry) -> Hash[Symbol, untyped]
@@ -972,36 +971,38 @@ module Xlsxrb
     def self.index_range: (untyped range, Integer limit) { (untyped) -> Integer } -> Range[Integer]
 
     # Returns +rows+ of a rule, the 0-based index of a row, a Range of them, or an Array of both, with
-    # the ends of each Range, and warns for what is neither.
+    # the ends of each Range.
     #
+    # @raise [ArgumentError] If one of them is neither.
     # @api private
     # : (untyped rows, String context) -> Array[Integer | Range[Integer]]
     def self.row_runs: (untyped rows, String context) -> Array[Integer | Range[Integer]]
 
-    # Returns the index of the row that group_rows is given, and warns for what is no Integer.
+    # Returns the index of the row that group_rows is given.
     #
-    # @raise [ArgumentError] If it is no number.
+    # @raise [ArgumentError] If it is no Integer.
     # @api private
     # : (untyped row) -> Integer
     def self.grouped_row: (untyped row) -> Integer
 
-    # Returns the indexes among +rows+ that a sheet can have, and warns about the first of the others.
+    # Returns +rows+, the indexes of rows.
     #
+    # @raise [ArgumentError] If a sheet cannot have one of them.
     # @api private
     # : (Array[Integer] rows, String context) -> Array[Integer]
     def self.rows_of_sheet: (Array[Integer] rows, String context) -> Array[Integer]
 
-    # Warns about rows that group_rows was given and that the sheet does not have.
+    # Raises for +rows+, the ones that group_rows was given and that the sheet does not have.
     #
+    # @raise [ArgumentError] If there is one.
     # @api private
     # : (Array[Integer] rows) -> void
-    def self.warn_unwritten_groups: (Array[Integer] rows) -> void
+    def self.check_grouped_rows: (Array[Integer] rows) -> void
 
-    # Warns about a sheet that has both kinds of panes.
-    #
+    # @raise [ArgumentError] If a sheet has both kinds of panes.
     # @api private
     # : (untyped freeze_pane, untyped split_pane) -> void
-    def self.warn_two_panes: (untyped freeze_pane, untyped split_pane) -> void
+    def self.check_panes: (untyped freeze_pane, untyped split_pane) -> void
 
     # Returns the panes that a sheet is divided into, as the file format names them. The top left one is there without any division.
     #
@@ -1030,8 +1031,9 @@ module Xlsxrb
     def self.normalize_page_margins: (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> Hash[Symbol, Float | Integer]
 
     # Returns the range that a keyword gives in place of +range+, the first argument of +context+, or
-    # +range+ when the keyword is not given. Two ranges that differ warn.
+    # +range+ when the keyword is not given.
     #
+    # @raise [ArgumentError] If the two ranges differ.
     # @api private
     # : (String range, untyped given, String context) { (untyped) -> String } -> String
     def self.second_range: (String range, untyped given, String context) { (untyped) -> String } -> String
@@ -1056,9 +1058,9 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] opts, String ref) -> void
     def self.table_filter_options!: (Hash[Symbol, untyped] opts, String ref) -> void
 
-    # Returns the options of a part given as a Hash with Symbol keys and without the ones that +klass+
-    # does not have, which it warns for, and another value as it is.
+    # Returns the options of a part given as a Hash with Symbol keys, and another value as it is.
     #
+    # @raise [ArgumentError] If +klass+ does not have one of them.
     # @api private
     # : (untyped options, Class klass, String context) -> untyped
     def self.written_options: (untyped options, Class klass, String context) -> untyped
@@ -1089,8 +1091,8 @@ module Xlsxrb
     def self.held_table_changes: (Hash[Symbol, untyped] changes, Elements::Table table) -> Hash[Symbol, untyped]
 
     # Returns the columns of a table with Symbol keys and without the numbers that the table gives them
-    # anew. A table takes its columns through this once, where the caller gives them, so that what a
-    # builder has stored does not warn again. A column that is a name is returned as it is.
+    # anew. A table takes its columns through this where the caller gives them. A column that is a name
+    # is returned as it is.
     #
     # @raise [ArgumentError] If a keyword has the name that it had before 0.4.0.
     # @api private
@@ -1099,8 +1101,9 @@ module Xlsxrb
 
     # Returns the name of a table column, or its options with names and formulas as Strings.
     # The formula of a calculated column given as formula is returned as calculated_column_formula,
-    # the name a table column has for it, and not under formula. Warns about values of other types.
+    # the name a table column has for it, and not under formula.
     #
+    # @raise [ArgumentError] If a keyword is unknown, or a value is of another type.
     # @api private
     # : (untyped column) -> (String | Hash[Symbol, untyped])
     def self.normalize_table_column: (untyped column) -> (String | Hash[Symbol, untyped])
@@ -1125,12 +1128,13 @@ module Xlsxrb
     def self.relative_reference: (untyped ref) -> String?
 
     # Returns the reference of the cell that a reader of a sheet is asked about, "A1" for "$a$1" and
-    # for row 0 and column "A". What names no cell finds nothing, with a warning.
+    # for row 0 and column "A".
     #
     # @param method [Symbol] The method that is asked.
     # @param ref_or_row [String, Symbol, Integer] The reference, or the 0-based index of a row with a column.
     # @param column [Integer, String, Symbol, nil]
     # @param ranges [Boolean] Whether a range is taken as well.
+    # @raise [ArgumentError] If they name no cell.
     # @api private
     # : (Symbol method, untyped ref_or_row, untyped column, ?ranges: bool) -> String
     def self.lookup_reference: (Symbol method, untyped ref_or_row, untyped column, ?ranges: bool) -> String
@@ -1219,12 +1223,13 @@ module Xlsxrb
     # : (untyped column, untyped style) -> void
     def self.check_column_style!: (untyped column, untyped style) -> void
 
-    # Warns when +style+ is not a style: a value of another kind was not written, and a negative index
+    # Rejects +style+ if it is not a style: a value of another kind cannot be written, and a negative index
     # makes a file that is not valid.
     #
     # @param key [Symbol] The keyword that was given.
     # @param style [Object] Its value, not nil.
     # @param context [String] The method that took it.
+    # @raise [ArgumentError] If +style+ is not a style.
     # @api private
     # : (Symbol key, untyped style, String context) -> void
     def self.check_style_value: (Symbol key, untyped style, String context) -> void
@@ -1485,11 +1490,10 @@ module Xlsxrb
     # rows in a formula.
     DATE_TEXT: ::Regexp
 
-    # Warns for a date or a time given as text to a rule that compares cells with a formula.
-    #
+    # @raise [ArgumentError] If a rule that compares cells with a formula is given a date or a time as text.
     # @api private
     # : (untyped formula, String where) -> void
-    def self.warn_date_text: (untyped formula, String where) -> void
+    def self.check_date_text: (untyped formula, String where) -> void
 
     # Returns {formula_text} of +formula+ as a String, whatever is given.
     #
@@ -1609,21 +1613,22 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] rule) -> String?
     def self.missing_in_data_validation: (Hash[Symbol, untyped] rule) -> String?
 
-    # Warns about an item of a data validation list that Excel takes for more than one: a file holds
+    # Rejects an item of a data validation list that Excel takes for more than one: a file holds
     # the items as one text with a comma between them.
     #
+    # @raise [ArgumentError] If an item has a comma.
     # @api private
     # : (Array[untyped] list) -> void
-    def self.warn_list_items: (Array[untyped] list) -> void
+    def self.check_list_items: (Array[untyped] list) -> void
 
     # The numbers of a sheet view that are not written when they are 0.
     VIEW_NUMBERS_WITHOUT_ZERO: untyped
 
-    # Returns the attributes of a sheet view, and warns for the ones that are not written.
+    # Returns the attributes of a sheet view.
     #
     # @param options [Hash{Symbol => Object}] The options of the view.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If an option is unknown or has a value of another type.
+    # @raise [ArgumentError] If an option is unknown, has a value of another type, or is not written.
     # @api private
     # : (Hash[untyped, untyped] options) -> Hash[Symbol, untyped]
     def self.sheet_view_attributes: (Hash[untyped, untyped] options) -> Hash[Symbol, untyped]
@@ -1634,18 +1639,12 @@ module Xlsxrb
     # : (Hash[untyped, untyped] options, Symbol key) -> Hash[untyped, untyped]
     def self.reference_text: (Hash[untyped, untyped] options, Symbol key) -> Hash[untyped, untyped]
 
-    # Replaces a reference among +options+ by its canonical form, which the block returns, or warns where that is nil.
-    # An empty text means none.
+    # Replaces a reference among +options+ by its canonical form, which the block returns. An empty text means none.
     #
+    # @raise [ArgumentError] If the block returns nil.
     # @api private
     # : (Hash[Symbol, untyped] options, Symbol key, String method, String kind) { (untyped) -> String? } -> void
     def self.canonical_option!: (Hash[Symbol, untyped] options, Symbol key, String method, String kind) { (untyped) -> String? } -> void
-
-    # Warns about a value that a caller gives and that is not written as given, which 0.4.0 rejects (ADR 0053).
-    #
-    # @api private
-    # : (String problem) -> void
-    def self.warn_unwritten_value: (String problem) -> void
 
     # Rejects a block given to a method that does not call it.
     #
@@ -1654,36 +1653,35 @@ module Xlsxrb
     # : (String method, String instead) -> bot
     def self.reject_unused_block: (String method, String instead) -> bot
 
-    # Warns about a page break whose place is no index, or is outside a worksheet, where it breaks nothing.
+    # Rejects a page break whose place is no index, or is outside a worksheet, where it breaks nothing.
     #
     # @param method [Symbol] :row_break or :column_break.
     # @param index [Object] The index given.
     # @param limit [Integer] The number of rows or columns of a sheet.
+    # @raise [ArgumentError] If it is one of these.
     # @api private
     # : (Symbol method, untyped index, Integer limit) -> void
-    def self.warn_break_outside: (Symbol method, untyped index, Integer limit) -> void
+    def self.check_break: (Symbol method, untyped index, Integer limit) -> void
 
-    # Warns about a comment without a text.
-    #
+    # @raise [ArgumentError] If a comment has no text.
     # @api private
     # : (String what, untyped text) -> void
-    def self.warn_missing_text: (String what, untyped text) -> void
+    def self.check_comment_text: (String what, untyped text) -> void
 
-    # Warns about an ignored error that names no error.
-    #
+    # @raise [ArgumentError] If an ignored error names no error.
     # @api private
     # : (String sqref, Hash[Symbol, untyped] flags) -> void
-    def self.warn_no_ignored_error: (String sqref, Hash[Symbol, untyped] flags) -> void
+    def self.check_ignored_error: (String sqref, Hash[Symbol, untyped] flags) -> void
 
-    # Warns for the keyword +key+ that gives what the first argument of +context+ gives, too, unless it
+    # Rejects the keyword +key+ that gives what the first argument of +context+ gives, too, unless it
     # is the same, as with the Hash of a value that was read.
     #
     # @api private
     # : (Symbol key, untyped argument, untyped given, String context) -> void
-    def self.warn_second_argument: (Symbol key, untyped argument, untyped given, String context) -> void
+    def self.check_second_argument: (Symbol key, untyped argument, untyped given, String context) -> void
 
-    # Returns the options of page_setup with Symbol keys and canonical values, and warns for the one
-    # that is not written: +id+ names a part with settings of a printer, which a new file does not have.
+    # Returns the options of page_setup with Symbol keys and canonical values. +id+ names a part with
+    # settings of a printer, which a new file does not have, so only a value object may hold it.
     #
     # @param opts [Hash, Elements::PageSetup, nil] The options; a value object is taken as it is.
     # @return [Hash{Symbol => Object}]
@@ -1692,12 +1690,13 @@ module Xlsxrb
     # : (untyped opts) -> Hash[Symbol, untyped]
     def self.page_setup_attributes: (untyped opts) -> Hash[Symbol, untyped]
 
-    # Warns about a sparkline without the range of its data, which draws nothing, or without a cell.
+    # Rejects a sparkline without the range of its data, which draws nothing, or without a cell.
     #
     # @param sparklines [Object] What {sparkline_entries} returns.
+    # @raise [ArgumentError] If one of them is missing.
     # @api private
     # : (untyped sparklines) -> void
-    def self.warn_sparklines_without_data: (untyped sparklines) -> void
+    def self.check_sparkline_parts: (untyped sparklines) -> void
 
     # A run of whole columns or rows, which the data of a chart or a sparkline can be.
     WHOLE_LINES: ::Regexp
@@ -1743,35 +1742,35 @@ module Xlsxrb
     # : (untyped bars, String? name) -> untyped
     def self.error_bar_references: (untyped bars, String? name) -> untyped
 
-    # Returns the link that hyperlink is given as it keeps it for a sheet, and warns for a value of
-    # a type that the link does not take. A link that is a value object gives the options as well.
+    # Returns the link that hyperlink is given as it keeps it for a sheet. A link that is a value
+    # object gives the options as well.
     #
-    # @raise [ArgumentError] If there is no target, or an empty one.
+    # @raise [ArgumentError] If there is no target, or an empty one, or a value is of a type that the link does not take.
     # @api private
     # : (String cell, untyped url, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.hyperlink_entry: (String cell, untyped url, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
-    # Returns the comment that comment is given, and warns for a value of a type that it does not
-    # take. A comment that is a value object gives the options as well.
+    # Returns the comment that comment is given. A comment that is a value object gives the options as well.
     #
+    # @raise [ArgumentError] If there is no text, or a value is of a type that the comment does not take.
     # @api private
     # : (String cell, untyped text, Hash[Symbol, untyped] options) -> Elements::Comment
     def self.comment_entry: (String cell, untyped text, Hash[Symbol, untyped] options) -> Elements::Comment
 
     # Returns the options of a part that is given as the value object +object+: those that it holds,
-    # and of +options+ those that it lacks. One that differs from what the object holds warns, unless
-    # it is the default, which stands for no value.
+    # and of +options+ those that it lacks. One that differs from what the object holds is rejected,
+    # unless it is the default, which stands for no value.
     #
     # @api private
     # : (untyped object, Hash[Symbol, untyped] options, Hash[Symbol, untyped] defaults, String context) -> Hash[Symbol, untyped]
     def self.object_options: (untyped object, Hash[Symbol, untyped] options, Hash[Symbol, untyped] defaults, String context) -> Hash[Symbol, untyped]
 
-    # Adds +link+ to +links+, the Hashes that hyperlink keeps for a sheet. A second link of a cell
-    # replaces the first with a warning; 0.4.0 rejects it (ADR 0053).
+    # Adds +link+ to +links+, the Hashes that hyperlink keeps for a sheet.
     #
     # @param links [Array<Hash>] The links of the sheet.
     # @param cells [Hash{String => Boolean}] The cells that have a link.
     # @param link [Hash] The link, with its cell under +cell:+.
+    # @raise [ArgumentError] If the cell has a link (ADR 0053).
     # @api private
     # : (Array[Hash[Symbol, untyped]] links, Hash[String, bool] cells, Hash[Symbol, untyped] link) -> void
     def self.add_hyperlink: (Array[Hash[Symbol, untyped]] links, Hash[String, bool] cells, Hash[Symbol, untyped] link) -> void
@@ -1783,36 +1782,42 @@ module Xlsxrb
     # : (String what, untyped value) -> Hash[untyped, untyped]
     def self.given_options: (String what, untyped value) -> Hash[untyped, untyped]
 
-    # Warns if +value+ is not what the attribute +name+ of +klass+ takes. nil gives no value.
-    #
+    # @raise [ArgumentError] If +value+ is not what the attribute +name+ of +klass+ takes. nil gives no value.
     # @api private
     # : (untyped klass, Symbol name, untyped value) -> void
-    def self.warn_attribute_value: (untyped klass, Symbol name, untyped value) -> void
+    def self.check_attribute_value: (untyped klass, Symbol name, untyped value) -> void
 
-    # Warns for the value of a custom property that is written with to_s though it is no text.
-    #
+    # @raise [ArgumentError] If the value of a custom property would be written with to_s though it is no text.
     # @api private
     # : (untyped value, untyped type) -> void
-    def self.warn_custom_property_value: (untyped value, untyped type) -> void
+    def self.check_custom_property_value: (untyped value, untyped type) -> void
 
-    # Returns the name of a style, a protected range, or a defined name as a String, and warns for
-    # one that is neither a String nor a Symbol.
+    # Returns the name of a style, a protected range, or a defined name as a String.
     #
+    # @raise [ArgumentError] If it is neither a String nor a Symbol.
     # @api private
     # : (String what, untyped name) -> String
     def self.given_name: (String what, untyped name) -> String
 
-    # Warns that a style replaces +held+, the one of the same name with another format. 0.4.0
-    # rejects it (ADR 0053). The same format again is the same style, so that code that sets up
-    # each sheet can give it each time.
+    # Rejects a style that would replace +held+, the one of the same name with another format
+    # (ADR 0053). The same format again is the same style, so that code that sets up each sheet can
+    # give it each time.
     #
+    # @raise [ArgumentError] If the formats differ.
     # @api private
     # : (String name, StyleBuilder? held, StyleBuilder given) -> void
-    def self.warn_replaced_style: (String name, StyleBuilder? held, StyleBuilder given) -> void
+    def self.check_replaced_style: (String name, StyleBuilder? held, StyleBuilder given) -> void
 
-    # Adds +property+ to the custom properties of a workbook. A second one of a name replaces the
-    # first with a warning; 0.4.0 rejects it (ADR 0053).
+    # @param names [Array<String>] The names of the cell styles that a workbook has.
+    # @raise [ArgumentError] If Excel takes +name+ for another one of them, as a name that differs by its
+    #   case is. "Normal" is there from the start.
+    # @api private
+    # : (Array[String] names, String name) -> void
+    def self.check_cell_style_name: (Array[String] names, String name) -> void
+
+    # Adds +property+ to the custom properties of a workbook.
     #
+    # @raise [ArgumentError] If they have one of the name (ADR 0053).
     # @api private
     # : (Hash[String, Elements::CustomProperty] properties, Elements::CustomProperty property) -> void
     def self.add_custom_property: (Hash[String, Elements::CustomProperty] properties, Elements::CustomProperty property) -> void
@@ -1834,7 +1839,7 @@ module Xlsxrb
 
     DV_MESSAGE_KEYS: untyped
 
-    # Returns the range that a rule is given as its first argument or as +sqref:+. Two that differ warn.
+    # Returns the range that a rule is given as its first argument or as +sqref:+. Two that differ are rejected.
     #
     # @api private
     # : (untyped sqref, Hash[Symbol, untyped] opts, String context) -> untyped
@@ -2776,12 +2781,11 @@ module Xlsxrb
     COLUMN_TYPES: untyped
 
     # Returns the keywords given to +chart+, checked against the keywords of a chart, with the +line:+ and the +fill:+ of each part as
-    # {chart_part_drawing} returns them and each enumeration value and color checked. Warns for
-    # a keyword of a part that is not written, as {warn_chart_part} describes.
+    # {chart_part_drawing} returns them and each enumeration value and color checked.
     #
     # @param options [Hash{Symbol => Object}] The keywords given to +chart+.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is unknown or a value is not one the keyword takes.
+    # @raise [ArgumentError] If a keyword is unknown or not written, or a value is not one the keyword takes.
     # @api private
     # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.chart_keywords: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
@@ -2797,12 +2801,12 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.held_chart_drawing: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
-    # Warns for each keyword in a part of a chart that is not written to the file, in the part
-    # and in the parts inside it. 0.4.0 rejects such a keyword.
+    # Raises for a keyword in a part of a chart that is not written to the file, in the part
+    # and in the parts inside it.
     #
     # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
     # @param value [Object] The value of the keyword that gives the part; a value that is neither a Hash nor an Array of Hashes has no keywords.
-    # @param context [String] What takes the part, for the warnings.
+    # @param context [String] What takes the part, for the messages.
     # @param old [Boolean] Whether to raise for the flat keywords of a line, a fill, and a marker
     #   that 0.4.0 removed. A loaded chart holds its parts with them, so that a part of it, which is
     #   frozen, and {Elements::Chart} take them.
@@ -2810,7 +2814,7 @@ module Xlsxrb
     # @raise [ArgumentError] If a part has such a keyword.
     # @api private
     # : (Symbol kind, untyped value, String context, ?old: bool) -> void
-    def self.warn_chart_part: (Symbol kind, untyped value, String context, ?old: bool) -> void
+    def self.check_chart_part: (Symbol kind, untyped value, String context, ?old: bool) -> void
 
     # @api private
     # : (Symbol key, String replacement, untyped value, String context) -> bot
@@ -2829,13 +2833,13 @@ module Xlsxrb
     # : (Symbol kind, Hash[untyped, untyped] value, Array[Symbol] allowed, String setter, ?aliases: Hash[Symbol, Symbol | String]) -> Hash[Symbol, untyped]
     def self.chart_part_keywords: (Symbol kind, Hash[untyped, untyped] value, Array[Symbol] allowed, String setter, ?aliases: Hash[Symbol, Symbol | String]) -> Hash[Symbol, untyped]
 
-    # Returns +value+, a part of a chart given to a setter of +ChartBuilder+, after the warnings
-    # of {warn_chart_part} and the checks of {chart_part} and {chart_part_drawing}. The builder
+    # Returns +value+, a part of a chart given to a setter of +ChartBuilder+, after the checks
+    # of {check_chart_part}, {chart_part}, and {chart_part_drawing}. The builder
     # keeps the part as it was given, which is what its readers return; +chart+ converts it.
     #
     # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
     # @param value [Object] The part.
-    # @param setter [String] The setter that takes the part, for the warnings.
+    # @param setter [String] The setter that takes the part, for the messages of the errors.
     # @param path [Array<Symbol>] The keywords that lead to the part in +chart+, for the messages of the errors.
     # @return [Object]
     # @raise [ArgumentError] As {chart_part} and {chart_part_drawing} describe.
@@ -2862,11 +2866,12 @@ module Xlsxrb
 
     # Returns the series of a chart with the +marker:+ of each, and of its data points, as
     # {held_chart_marker} returns it. A series of a type that has no marker in the file, such as
-    # +:column+, is returned without its +marker:+, after a warning; its data points have one.
+    # +:column+, takes none; its data points have one.
     #
     # @param value [Object] The value of +series:+, converted by {chart_part_drawing}; a value
     #   that is neither a Hash nor an Array of Hashes is returned as it is.
     # @param chart_type [Symbol, String, nil] The type of the chart.
+    # @raise [ArgumentError] If a series of such a type has a +marker:+.
     # @api private
     # : (untyped value, (Symbol | String)? chart_type) -> untyped
     def self.held_chart_markers: (untyped value, (Symbol | String)? chart_type) -> untyped
@@ -2935,12 +2940,13 @@ module Xlsxrb
     # : (Array[untyped] path) -> String
     def self.chart_context: (Array[untyped] path) -> String
 
-    # Warns that the keyword +key+ of +context+ is not written to the file and is rejected from
-    # 0.4.0, and names the keyword +written+ that is written in its place when there is one.
+    # Rejects the keyword +key+ of +context+, which is not written to the file, and names the keyword
+    # +written+ that is written in its place when there is one.
     #
+    # @raise [ArgumentError] Always.
     # @api private
-    # : (untyped key, String? written, String context) -> nil
-    def self.warn_unwritten_keyword: (untyped key, String? written, String context) -> nil
+    # : (untyped key, String? written, String context) -> bot
+    def self.reject_unwritten_keyword: (untyped key, String? written, String context) -> bot
 
     # The texts of a header or footer that Excel shows only with a flag, by the flag.
     HEADER_FOOTER_FLAGS: untyped
@@ -2968,7 +2974,7 @@ module Xlsxrb
     def self.held_chart_keywords: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
     # Returns the keywords given to new or with of a value object as the object holds them, for
-    # {Elements::OptionKeywords}, and warns for each one that is not written.
+    # {Elements::OptionKeywords}, and raises for one that is not written.
     #
     # @param klass [Class] The value object class.
     # @param given [Hash{Symbol => Object}] The keywords.
@@ -3006,7 +3012,7 @@ module Xlsxrb
 
     # Returns the keywords of a rule with a new color scale, data bar, or icon set in it as
     # +conditional_format+ of a builder holds it, and with the thresholds that fit a new number of
-    # colors or icons unless they are given too. What the builder raises for is held as it is after a warning.
+    # colors or icons unless they are given too.
     #
     # @api private
     # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
@@ -3022,7 +3028,13 @@ module Xlsxrb
 
     # @api private
     # : (Class klass, Hash[Symbol, untyped] options, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
-    def self.warn_object_options: (Class klass, Hash[Symbol, untyped] options, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
+    def self.check_object_options: (Class klass, Hash[Symbol, untyped] options, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
+
+    # Returns whether {Elements::Chart} raises for the keyword +key+ with the keyword to use for it.
+    #
+    # @api private
+    # : (Symbol key) -> bool
+    def self.named_chart_keyword?: (Symbol key) -> bool
 
     # Returns the keywords given to {Elements::Chart} as a chart holds them, which is what
     # +chart+ of a builder stores for them, and leaves out of the options of the chart, in
@@ -3057,16 +3069,11 @@ module Xlsxrb
     # : (Symbol kind, Symbol key) -> Array[Symbol]
     def self.stored_chart_names: (Symbol kind, Symbol key) -> Array[Symbol]
 
-    # Returns one keyword given to {Elements::Chart} as {held_chart_changes} describes. A value that
-    # +chart+ of a builder raises for is held as it is after a warning, since a value object takes any value until 0.4.0.
+    # Returns one keyword given to {Elements::Chart} as {held_chart_changes} describes.
     #
     # @api private
     # : (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
     def self.held_chart_change: (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
-
-    # @api private
-    # : (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
-    def self.converted_chart_keyword: (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
 
     # Returns whether the option +key+, which a chart holds for a title, an axis, or an area
     # besides the Hash of that part, is not in force any more with +changes+.
@@ -3146,20 +3153,20 @@ module Xlsxrb
     # of it, or the values themselves.
     CHART_DATA: ::Regexp
 
-    # Warns for the data of a series that does not name cells. Excel opens the chart without the series,
+    # Rejects the data of a series that does not name cells. Excel opens the chart without the series,
     # or without its categories, and says nothing.
     #
     # @param chart [Hash{Symbol => Object}] A chart as {chart_of_sheet} returns it.
     # @return [void]
+    # @raise [ArgumentError] If a reference names no cells, or error bars lack or do not use their amounts.
     # @api private
     # : (Hash[Symbol, untyped] chart) -> void
-    def self.warn_chart_references: (Hash[Symbol, untyped] chart) -> void
+    def self.check_chart_references: (Hash[Symbol, untyped] chart) -> void
 
-    # Warns for error bars whose amounts Excel does not show.
-    #
+    # @raise [ArgumentError] If Excel does not show the amounts of error bars.
     # @api private
     # : (Hash[Symbol, untyped] bars) -> void
-    def self.warn_error_bar_amounts: (Hash[Symbol, untyped] bars) -> void
+    def self.check_error_bar_amounts: (Hash[Symbol, untyped] bars) -> void
 
     # Returns the keywords of a chart with the overlap that puts the bars of a stacked chart on each
     # other, unless the caller gives one. Excel draws them next to each other without it, and writes it
@@ -3181,31 +3188,34 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.regrouped_chart: (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
 
-    # Warns for each number and flag of a chart that is given as a value of another type, and for
+    # Rejects a number or a flag of a chart that is given as a value of another type, and
     # a part that takes a Hash and is given as something that is not written.
     #
     # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
     # @return [void]
+    # @raise [ArgumentError] If there is one.
     # @api private
     # : (Hash[Symbol, untyped] chart) -> void
-    def self.warn_chart_values: (Hash[Symbol, untyped] chart) -> void
+    def self.check_chart_values: (Hash[Symbol, untyped] chart) -> void
 
-    # Warns for each keyword of a chart that its type, or another keyword, leaves nothing to write
+    # Rejects a keyword of a chart that its type, or another keyword, leaves nothing to write
     # for: the axes of a pie chart, a series axis without a surface, a value axis that no series
     # is drawn on, units of days without a date axis, the labels of categories on the axis of a scatter chart, which has numbers. What Excel ignores in a file is written, and not a part of this.
     #
     # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
     # @return [void]
+    # @raise [ArgumentError] If there is one.
     # @api private
     # : (Hash[Symbol, untyped] chart) -> void
-    def self.warn_unused_chart_keywords: (Hash[Symbol, untyped] chart) -> void
+    def self.check_chart_keywords: (Hash[Symbol, untyped] chart) -> void
 
-    # Warns for the grouping of columns that is given to a chart or a series of another type. Excel
+    # Rejects the grouping of columns that is given to a chart or a series of another type. Excel
     # opens no file with it.
     #
+    # @raise [ArgumentError] If there is one.
     # @api private
     # : (Hash[Symbol, untyped] chart, Array[untyped] types) -> void
-    def self.warn_clustered_lines: (Hash[Symbol, untyped] chart, Array[untyped] types) -> void
+    def self.check_clustered_lines: (Hash[Symbol, untyped] chart, Array[untyped] types) -> void
 
     # Returns +chart+ and +series+ without the options that the file has no place for in series of
     # +type+. A chart of more than one type has each of its options where the type takes it.
@@ -3214,11 +3224,12 @@ module Xlsxrb
     # : (Symbol type, Hash[Symbol, untyped] chart, Hash[Symbol, untyped] series) -> [Hash[Symbol, untyped], Hash[Symbol, untyped]]
     def self.chart_options_of_type: (Symbol type, Hash[Symbol, untyped] chart, Hash[Symbol, untyped] series) -> [ Hash[Symbol, untyped], Hash[Symbol, untyped] ]
 
-    # Warns for the value axis of a chart that none of its series with axes, at least one, is drawn on.
+    # Rejects the value axis of a chart that none of its series with axes, at least one, is drawn on.
     #
+    # @raise [ArgumentError] If there is one.
     # @api private
     # : (Hash[Symbol, untyped] chart, Array[Hash[Symbol, untyped]] series) -> void
-    def self.warn_unused_value_axis: (Hash[Symbol, untyped] chart, Array[Hash[Symbol, untyped]] series) -> void
+    def self.check_value_axes: (Hash[Symbol, untyped] chart, Array[Hash[Symbol, untyped]] series) -> void
 
     # Returns what the keyword +key+ of a chart part takes when +value+ is not that, or nil.
     #
@@ -3233,12 +3244,13 @@ module Xlsxrb
     # : (untyped type, untyped value) -> String?
     def self.value_form: (untyped type, untyped value) -> String?
 
-    # Warns for a flag of a whole file that is neither true nor false. nil warns too: it turns off
-    # what the default turns on.
+    # Rejects a flag of a whole file that is neither true nor false. nil is rejected too: it would
+    # turn off what the default turns on.
     #
+    # @raise [ArgumentError] If +value+ is one of these.
     # @api private
     # : (String name, untyped value) -> void
-    def self.warn_flag: (String name, untyped value) -> void
+    def self.check_flag: (String name, untyped value) -> void
 
     # Returns the type that a series of a chart is written as: its own, or the one of the chart. A
     # column chart is a bar chart with a direction, in 3-D too.
@@ -3260,12 +3272,6 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] chart) -> bool
     def self.chart_of_points?: (Hash[Symbol, untyped] chart) -> bool
 
-    # Warns that +what+ takes +form+ and was given +value+, which is written as it is or not at all.
-    #
-    # @api private
-    # : (String what, String form, untyped value) -> nil
-    def self.warn_value: (String what, String form, untyped value) -> nil
-
     # Raises because +what+ takes +form+ and was given +value+, which cannot be written.
     #
     # @raise [ArgumentError]
@@ -3273,10 +3279,9 @@ module Xlsxrb
     # : (String what, String form, untyped value) -> bot
     def self.reject_value: (String what, String form, untyped value) -> bot
 
-    # Returns the number that a setter of a builder is given. A value of another kind that has a
-    # number is taken with a warning, as the setters of 0.3 did.
+    # Returns the number that a setter of a builder is given.
     #
-    # @raise [ArgumentError] If the value has no number.
+    # @raise [ArgumentError] If it is no Integer.
     # @api private
     # : (String setter, untyped value) -> Integer?
     def self.integer_option: (String setter, untyped value) -> Integer?
@@ -3330,11 +3335,10 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] hash) -> Hash[Symbol, untyped]
     def self.validate_font_fill_enums!: (Hash[Symbol, untyped] hash) -> Hash[Symbol, untyped]
 
-    # Warns for a text that is to be above and below the line, of which a font has one.
-    #
+    # @raise [ArgumentError] If a text is to be above and below the line, of which a font has one.
     # @api private
     # : (Hash[Symbol, untyped] options) -> void
-    def self.warn_two_scripts: (Hash[Symbol, untyped] options) -> void
+    def self.check_scripts: (Hash[Symbol, untyped] options) -> void
 
     # Returns the font options of a rich text run as the keywords of {Elements::Font}:
     # +superscript: true+ and +subscript: true+ set +vertical_align+ unless it is given.
@@ -3473,7 +3477,7 @@ module Xlsxrb
     def self.normalize_colors: (Hash[Symbol, untyped] opts, Array[Symbol] keys) -> Hash[Symbol, untyped]
 
     # Returns a part of a conditional format with the colors that are given by name as those that they stand
-    # for. The format is made after the call, and a name whose color changes warns in the call.
+    # for.
     #
     # @api private
     # : (untyped part, ?(String | Symbol)? key) -> untyped
@@ -3497,12 +3501,13 @@ module Xlsxrb
     # : (untyped type, Hash[Symbol, untyped] opts) -> Array[Symbol]
     def self.misplaced_rule_keys: (untyped type, Hash[Symbol, untyped] opts) -> Array[Symbol]
 
-    # Warns about a conditional format or a data validation that lacks what it needs to work. Excel
+    # Rejects a conditional format or a data validation that lacks what it needs to work. Excel
     # opens a file with it, and the rule matches no cell, or every cell.
     #
+    # @raise [ArgumentError] If there is a +problem+.
     # @api private
     # : (String rule, String? problem) -> void
-    def self.warn_incomplete_rule: (String rule, String? problem) -> void
+    def self.check_rule: (String rule, String? problem) -> void
 
     # Returns what a conditional format lacks, or nil.
     #
@@ -3540,11 +3545,11 @@ module Xlsxrb
     def self.rule_formula: (Hash[Symbol, untyped] rule, String sqref) -> Hash[Symbol, untyped]?
 
     # Returns the format that +dxf:+ gives a conditional format, with its border as a style holds the
-    # same border, so that a side can be given by its line alone, as in <tt>{ top: :thin }</tt>. Warns about a
-    # value that a style does not take.
+    # same border, so that a side can be given by its line alone, as in <tt>{ top: :thin }</tt>.
     #
     # @api private
-    # @raise [ArgumentError] If a part of the format, or a side of its border, is not a Hash or what it is read as.
+    # @raise [ArgumentError] If a part of the format, or a side of its border, is not a Hash or what it is read as,
+    #   or a style does not take a value.
     # : (untyped dxf) -> untyped
     def self.conditional_format_dxf: (untyped dxf) -> untyped
 
@@ -3576,11 +3581,10 @@ module Xlsxrb
     # : (untyped degrees) -> untyped
     def self.stored_text_rotation: (untyped degrees) -> untyped
 
-    # Warns about the first value of a group of style options that a style does not take.
-    #
+    # @raise [ArgumentError] If a style does not take a value of a group of style options.
     # @api private
     # : (Symbol group, Hash[Symbol, untyped] options) -> void
-    def self.warn_untaken_style: (Symbol group, Hash[Symbol, untyped] options) -> void
+    def self.check_format_options: (Symbol group, Hash[Symbol, untyped] options) -> void
 
     # Raises for dxf: of a conditional format that holds a font, a fill, or both, which font: and fill:
     # take. A format with another part (a border, a number format, an alignment, or a protection) has
@@ -3790,13 +3794,13 @@ module Xlsxrb
 
     SORT_STATE_KEYS: untyped
 
-    # Returns a threaded comment as a sheet holds it and a loaded workbook has it, and warns for a
-    # value that is not what its keyword takes.
+    # Returns a threaded comment as a sheet holds it and a loaded workbook has it.
     #
     # @param ref [String] The cell of the comment.
     # @param text [String]
     # @param opts [Hash{Symbol => Object}] The keywords of threaded_comment.
     # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If there is no text, or a value is not what its keyword takes.
     # @api private
     # : (String ref, untyped text, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.threaded_comment_entry: (String ref, untyped text, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
@@ -3811,11 +3815,12 @@ module Xlsxrb
     def self.guid: (untyped id) -> String
 
     # Returns +created+ as the time that a threaded comment holds, the time of the call for nil. A Time is
-    # held to the second. A value that is no time warns and is not written.
+    # held to the second.
     #
+    # @raise [ArgumentError] If +created+ is no time.
     # @api private
-    # : (untyped created) -> Time?
-    def self.threaded_comment_time: (untyped created) -> Time?
+    # : (untyped created) -> Time
+    def self.threaded_comment_time: (untyped created) -> Time
 
     # Returns the keywords of a sort state with Symbol keys.
     #
@@ -3839,20 +3844,19 @@ module Xlsxrb
 
     DEFAULT_FONT_KEYS: untyped
 
-    # Returns the options of a default font with Symbol keys, and warns for each value that is not
-    # what its option takes: the file holds it as it is, and no color for one that is none.
+    # Returns the options of a default font with Symbol keys.
     #
     # @param name [String, nil] The name given as the first argument.
     # @param size [Numeric, nil] The size given as the second argument.
     # @param opts [Hash] Keywords of default_font.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is unknown, or an enum has a value that it does not take.
+    # @raise [ArgumentError] If a keyword is unknown, or a value is not what its option takes.
     # @api private
     # : (Hash[untyped, untyped] opts, ?name: untyped, ?size: untyped) -> Hash[Symbol, untyped]
     def self.default_font_options: (Hash[untyped, untyped] opts, ?name: untyped, ?size: untyped) -> Hash[Symbol, untyped]
 
     # Returns what +default_font:+ of a new workbook was given as the method +default_font+ takes it,
-    # and warns for what a file is written without, or with a name that names no font.
+    # and checks it.
     #
     # @param font [String, Symbol, Hash, Elements::Font, nil]
     # @return [Object]
@@ -3983,7 +3987,7 @@ module Xlsxrb
     # series or the data point that stores it.
     CHART_MARKER_NAMES: untyped
 
-    # The parts of a chart that {chart_part} and {warn_chart_part} look into, by kind, each as
+    # The parts of a chart that {chart_part} and {check_chart_part} look into, by kind, each as
     # the lambda above returns it. The keywords are those a chart holds. A series also
     # lists +categories_cache+ and +values_cache+, which a loaded series holds, and +line+, +fill+, and
     # +marker+, which +ChartBuilder::SeriesBuilder+ stores. An unknown keyword of a legend, of its
@@ -4392,20 +4396,23 @@ module Xlsxrb
 
     OPTION_TYPES: untyped
 
-    # The types of the options above that no method can write a value of another type for. A value
-    # that matches one of these and not its type warns, and any other raises.
-    WRITABLE_OPTION_TYPES: untyped
-
-    # Warns for each option of +method+ that is given as a value of another type, which the file
-    # then holds as it is, or not at all, and raises for one that cannot be written.
+    # Rejects an option of +method+ that is given as a value of another type.
     #
     # @param method [Symbol] A key of OPTION_TYPES.
     # @param options [Hash{Symbol => Object}] The options by the names they are held under.
     # @return [Hash{Symbol => Object}] +options+
-    # @raise [ArgumentError] If a value has a type that no file can be written with.
+    # @raise [ArgumentError] If there is one.
     # @api private
     # : (Symbol method, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.check_option_types: (Symbol method, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+
+    # The methods whose texts are written as those of cells, which hold every character.
+    ESCAPED_TEXTS: untyped
+
+    # @raise [ArgumentError] If a text among +options+ has characters that XML cannot hold.
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> void
+    def self.check_characters: (Hash[Symbol, untyped] options) -> void
 
     # Returns +options+ with a copy in UTF-8 of each String that the caller could change later, before
     # it is written.
@@ -4454,34 +4461,33 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> void
     def self.check_pivot_table_shapes!: (Hash[Symbol, untyped] options) -> void
 
-    # Returns the +cache:+ of a pivot table with Symbol keys, and warns for a key of it that is no setting.
+    # Returns the +cache:+ of a pivot table with Symbol keys, and raises for a key of it that is no setting.
     #
     # @api private
     # : (Hash[untyped, untyped] cache) -> Hash[Symbol, untyped]
     def self.pivot_cache: (Hash[untyped, untyped] cache) -> Hash[Symbol, untyped]
 
-    # Warns for each number and flag of a pivot table that is given as a value of another type, for
-    # a +show_data_as:+ that is not the Symbol of a value the file format has, and for items that
+    # Rejects a number or a flag of a pivot table that is given as a value of another type,
+    # a +show_data_as:+ that is not the Symbol of a value the file format has, and items that
     # belong to no field.
     #
     # @param pivot_table [Hash{Symbol => Object}] A pivot table as {normalize_pivot_table_options} returns it.
     # @return [void]
+    # @raise [ArgumentError] If there is one of these.
     # @api private
     # : (Hash[Symbol, untyped] pivot_table) -> void
-    def self.warn_pivot_table_values: (Hash[Symbol, untyped] pivot_table) -> void
+    def self.check_pivot_table_values: (Hash[Symbol, untyped] pivot_table) -> void
 
-    # Warns for a +show_data_as:+ of a data field that the file format does not have.
-    #
-    # @raise [ArgumentError] If it is the OOXML token of a value, which has a canonical Symbol.
+    # @raise [ArgumentError] If +shown+, the +show_data_as:+ of a data field, is not the Symbol of a value
+    #   that the file format has.
     # @api private
     # : (untyped shown) -> void
-    def self.warn_show_data_as: (untyped shown) -> void
+    def self.check_show_data_as: (untyped shown) -> void
 
-    # Warns for each value of a pivot table, or of a part of it, that is not of the type PIVOT_VALUE_TYPES gives.
-    #
+    # @raise [ArgumentError] If a value of a pivot table, or of a part of it, is not of the type PIVOT_VALUE_TYPES gives.
     # @api private
     # : (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
-    def self.warn_pivot_part_values: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
+    def self.check_pivot_part_values: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
 
     # Returns the +style_info:+ option of a pivot table as the value object that a pivot table holds.
     #

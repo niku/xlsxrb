@@ -467,66 +467,30 @@ class StyleTest < Test::Unit::TestCase
     end
   end
 
-  test "build styles cells with the definition made before each row, as stream does" do
-    date = Date.new(2026, 4, 1)
-    scenarios = {
-      "a sheet defines a workbook style again" => lambda do |w|
-        w.style(:b, bold: true)
-        w.sheet("A") { |s| s.row(["a"], cell_styles: :b) }
-        w.sheet("B") do |s|
-          s.style(:b, italic: true)
-          s.row(["b"], cell_styles: :b)
-        end
-        w.sheet("C") { |s| s.row(["c"], cell_styles: :b) }
-      end,
-      "a style defined again within a sheet" => lambda do |w|
-        w.style(:b, bold: true)
-        w.sheet("A") do |s|
-          s.row(["1", date], cell_styles: :b)
-          s.style(:b, italic: true)
-          s.row(["2", date], cell_styles: :b)
-        end
-      end,
-      "row and column styles defined again" => lambda do |w|
-        w.style(:b, bold: true)
-        w.sheet("A") do |s|
-          s.column(1, column_style: :b)
-          s.row(%w[r c], row_style: :b)
-        end
-        w.sheet("B") do |s|
-          s.style(:b, underline: true)
-          s.column(1, column_style: :b)
-          s.row(%w[r c], row_style: :b)
-        end
+  test "a style is defined once in a workbook, and the same definition again is taken" do
+    message = "A second style named \"b\" has another format; give it a name of its own"
+    assert_rejected(message, before: ->(_s, w) { w.style(:b, bold: true) }) { |s, _w| s.style(:b, italic: true) }
+    assert_rejected(message, before: ->(s, _w) { s.style(:b, bold: true) }) { |_s, w| w.style("b", underline: true) }
+    assert_rejected(message, before: ->(_s, w) { w.style(:b, bold: true) }) { |_s, w| w.style(:b) { |style| style.font(italic: true) } }
+
+    definition = lambda do |w|
+      w.style(:b, bold: true)
+      w.sheet("A") { |s| s.row(["a"], cell_styles: :b) }
+      w.sheet("B") do |s|
+        s.style(:b, bold: true)
+        s.row(["b"], cell_styles: :b)
       end
-    }
-    expected = {
-      "a sheet defines a workbook style again" => [[["B"]], [["I"]], [["I"]]],
-      "a style defined again within a sheet" => [[%w[B Byyyy-mm-dd], %w[I Iyyyy-mm-dd]]],
-      "row and column styles defined again" => [[%w[B B]], [%w[U U]]]
-    }
-
-    scenarios.each do |name, scenario|
-      stream = StringIO.new
-      Xlsxrb.write(stream) { |w| scenario.call(w) }
-      built = StringIO.new
-      Xlsxrb.write(built, Xlsxrb.build { |w| scenario.call(w) })
-
-      assert_equal(expected[name], describe_cell_formats(stream.string), "stream: #{name}")
-      assert_equal(expected[name], describe_cell_formats(built.string), "build: #{name}")
     end
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each { |bytes| assert_equal([[["B"]], [["B"]]], describe_cell_formats(bytes)) }
   end
 
-  test "build uses the first definition of a style for rows added before it" do
-    built = StringIO.new
+  test "build takes a style that is defined after the rows that have it" do
     workbook = Xlsxrb.build do |w|
       w.sheet("A") { |s| s.row(["a"], cell_styles: :b) }
       w.style(:b, bold: true)
-      w.style(:b, italic: true)
     end
-    Xlsxrb.write(built, workbook)
 
-    assert_equal([[["B"]]], describe_cell_formats(built.string))
+    assert_equal([[["B"]]], describe_cell_formats(Xlsxrb.write(workbook)))
   end
 
   test "inline Hash cell_styles match build and stream for regular, Date, Time, and post-flush rows" do

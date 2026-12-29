@@ -934,10 +934,12 @@ class PbtTest < Test::Unit::TestCase
   test "XmlBuilder escape and unescape roundtrip property" do
     Pbt.assert do
       Pbt.property(Pbt.ascii_string) do |str|
-        escaped = Xlsxrb::Ooxml::XmlBuilder.escape(str)
+        # escape raises for the control characters that XML 1.0 cannot hold.
+        text = str.delete("\x00-\x08\x0B\x0C\x0E-\x1F")
+        escaped = Xlsxrb::Ooxml::XmlBuilder.escape(text)
         unescaped = Xlsxrb::Ooxml::XmlBuilder.unescape(escaped)
-        # escape removes the control characters that XML 1.0 cannot hold.
-        assert_equal str.delete("\x00-\x08\x0B\x0C\x0E-\x1F"), unescaped
+        assert_equal text, unescaped
+        assert_equal(str == text, rejection { Xlsxrb::Ooxml::XmlBuilder.escape(str) }.nil?)
       end
     end
   end
@@ -1043,17 +1045,15 @@ class PbtTest < Test::Unit::TestCase
     end
 
     def define_workbook_style(name, **opts)
-      @builder.style(name, **opts)
-      @stream_writer.style(name, **opts)
-      @recorded_ops << [:define_workbook_style, name, opts]
-      nil
+      messages = PbtTest.style_messages([@builder, @stream_writer], name, opts)
+      @recorded_ops << [:define_workbook_style, name, opts] if messages == [nil, nil]
+      messages
     end
 
     def define_sheet_style(pair, name, **opts)
-      pair.builder_sheet.style(name, **opts)
-      pair.stream_proxy.style(name, **opts)
-      @recorded_ops << [:define_sheet_style, name, opts]
-      nil
+      messages = PbtTest.style_messages([pair.builder_sheet, pair.stream_proxy], name, opts)
+      @recorded_ops << [:define_sheet_style, name, opts] if messages == [nil, nil]
+      messages
     end
 
     def set_column_style(pair, col_idx, width:, style:, collapsed: false, best_fit: false)
@@ -1109,14 +1109,8 @@ class PbtTest < Test::Unit::TestCase
         pair.builder_sheet.comment(comment_ref, comment_text)
         pair.stream_proxy.comment(comment_ref, comment_text)
       end
-      if repeat_row
-        pair.builder_sheet.print_titles(rows: repeat_row..repeat_row)
-        pair.stream_proxy.print_titles(rows: repeat_row..repeat_row)
-      end
-      if repeat_col
-        pair.builder_sheet.print_titles(columns: repeat_col..repeat_col)
-        pair.stream_proxy.print_titles(columns: repeat_col..repeat_col)
-      end
+      titles = { rows: repeat_row, columns: repeat_col }.compact
+      [pair.builder_sheet, pair.stream_proxy].each { |sheet| sheet.print_titles(**titles) } if titles.any?
       @recorded_ops << [:set_sheet_features, auto_filter, effective_merge, comment_ref, comment_text, repeat_row, repeat_col]
       [pair.builder_sheet.print_titles, pair.stream_proxy.print_titles]
     end
@@ -1182,14 +1176,8 @@ class PbtTest < Test::Unit::TestCase
               b_sheet.comment(op[3], op[4])
               s_proxy.comment(op[3], op[4])
             end
-            if op[5]
-              b_sheet.print_titles(rows: op[5]..op[5])
-              s_proxy.print_titles(rows: op[5]..op[5])
-            end
-            if op[6]
-              b_sheet.print_titles(columns: op[6]..op[6])
-              s_proxy.print_titles(columns: op[6]..op[6])
-            end
+            titles = { rows: op[5], columns: op[6] }.compact
+            [b_sheet, s_proxy].each { |sheet| sheet.print_titles(**titles) } if titles.any?
           when :extended_features
             apply_extended_features_to(b_sheet)
             apply_extended_features_to(s_proxy)
@@ -1231,6 +1219,27 @@ class PbtTest < Test::Unit::TestCase
     ensure
       @active_fiber = nil
     end
+  end
+
+  # Defines a style in each target, and returns the message of the error that each of them raises.
+  def self.style_messages(targets, name, opts)
+    targets.map do |target|
+      target.style(name, **opts)
+      nil
+    rescue ArgumentError => e
+      e.message
+    end
+  end
+
+  def style_definition(args)
+    args.slice(:bold, :italic, :number_format)
+  end
+
+  # A name that has a style already takes the same format again, and raises for another one.
+  def assert_style_messages(context, styles)
+    name = context.args[:name]
+    message = "A second style named #{name.to_s.inspect} has another format; give it a name of its own" if styles.fetch(name, style_definition(context.args)) != style_definition(context.args)
+    assert_equal [message], context.result.uniq
   end
 
   def resolve_expected_cell_style(value, cell_style, row_style, col_info, styles_map)
@@ -1327,12 +1336,12 @@ class PbtTest < Test::Unit::TestCase
         m.command :define_workbook_style, weight: 2 do |c|
           c.arguments(name: style_name_arb, bold: Pbt.boolean, italic: Pbt.boolean, number_format: num_fmt_arb)
           c.next_state do |s, args|
-            style_def = { bold: args[:bold], italic: args[:italic], number_format: args[:number_format] }
-            s.with(styles: s.styles.merge(args[:name] => style_def))
+            s.with(styles: { args[:name] => style_definition(args) }.merge(s.styles))
           end
           c.run do |sut, args|
-            sut.define_workbook_style(args[:name], bold: args[:bold], italic: args[:italic], number_format: args[:number_format])
+            sut.define_workbook_style(args[:name], **style_definition(args))
           end
+          c.verify { |ctx| assert_style_messages(ctx, ctx.before.styles) }
         end
 
         m.command :define_sheet_style, weight: 2 do |c|
@@ -1347,12 +1356,12 @@ class PbtTest < Test::Unit::TestCase
             )
           end
           c.next_state do |s, args|
-            style_def = { bold: args[:bold], italic: args[:italic], number_format: args[:number_format] }
-            s.with(styles: s.styles.merge(args[:name] => style_def))
+            s.with(styles: { args[:name] => style_definition(args) }.merge(s.styles))
           end
           c.run do |sut, args|
-            sut.define_sheet_style(args[:sheet], args[:name], bold: args[:bold], italic: args[:italic], number_format: args[:number_format])
+            sut.define_sheet_style(args[:sheet], args[:name], **style_definition(args))
           end
+          c.verify { |ctx| assert_style_messages(ctx, ctx.before.styles) }
         end
 
         m.command :set_column_style, weight: 2 do |c|
@@ -1487,12 +1496,14 @@ class PbtTest < Test::Unit::TestCase
             existing_comments = s.comments.fetch(s.active_sheet_name).map { |entry| entry[:ref] }
             available_refs = %w[A1 B1 A2 B2] - existing_comments
             comment_ref_arb = available_refs.empty? ? Pbt.nil : Pbt.constant_from(*available_refs)
+            # The print titles of a sheet are given once.
+            title_arb = s.print_titles.fetch(s.active_sheet_name).values.any? ? Pbt.nil : Pbt.constant_from(nil, 0, 1)
             Pbt.fixed_hash(
               sheet: Pbt.constant(s.active_sheet_ref),
               comment_ref: comment_ref_arb,
               comment_text: Pbt.alphanumeric_string(min: 1, max: 12),
-              repeat_row: Pbt.constant_from(nil, 0, 1),
-              repeat_col: Pbt.constant_from(nil, 0, 1)
+              repeat_row: title_arb,
+              repeat_col: title_arb
             )
           end
           c.next_state do |s, args|
@@ -1660,10 +1671,10 @@ class PbtTest < Test::Unit::TestCase
     end
   end
 
-  TemporalStyleState = Data.define(:clock, :style_history, :rows)
+  LateStyleState = Data.define(:styles, :rows)
 
   # Drives a live WorkbookBuilder sheet via Fiber and replays ops for non-destructive snapshot checks.
-  class TemporalStyleSut
+  class LateStyleSut
     def initialize
       @builder = Xlsxrb::WorkbookBuilder.new
       @sheet = nil
@@ -1684,9 +1695,9 @@ class PbtTest < Test::Unit::TestCase
     end
 
     def define_style(name, **opts)
-      @sheet.style(name, **opts)
-      @ops << [:style, name, opts]
-      nil
+      messages = PbtTest.style_messages([@sheet], name, opts)
+      @ops << [:style, name, opts] if messages == [nil]
+      messages
     end
 
     def snapshot_bytes
@@ -1714,7 +1725,7 @@ class PbtTest < Test::Unit::TestCase
     end
   end
 
-  test "stateful PBT: WorkbookBuilder pre-definition style reference and StyleLog temporal resolution" do
+  test "stateful PBT: WorkbookBuilder resolves a style that is defined before or after the rows that use it" do
     style_name_arb = Pbt.constant_from(:s1, :s2)
     num_fmt_arb = Pbt.constant_from(nil, "0.00", "yyyy/mm/dd")
     val_arb = Pbt.one_of(
@@ -1726,14 +1737,14 @@ class PbtTest < Test::Unit::TestCase
 
     Pbt.assert(num_runs: 25) do
       Pbt.stateful(max_steps: 15) do |m|
-        m.initial_state { TemporalStyleState.new(clock: 0, style_history: {}, rows: []) }
-        m.sut { TemporalStyleSut.new }
+        m.initial_state { LateStyleState.new(styles: {}, rows: []) }
+        m.sut { LateStyleSut.new }
         m.teardown(&:cleanup!)
 
         m.command :write_row, weight: 4 do |c|
           c.arguments(value: val_arb, style_name: style_name_arb)
           c.next_state do |s, args|
-            entry = { row_index: s.rows.size, value: args[:value], style_name: args[:style_name], clock: s.clock }
+            entry = { row_index: s.rows.size, value: args[:value], style_name: args[:style_name] }
             s.with(rows: [*s.rows, entry])
           end
           c.run { |sut, args| sut.write_row(args[:value], args[:style_name]) }
@@ -1742,21 +1753,17 @@ class PbtTest < Test::Unit::TestCase
         m.command :define_style, weight: 3 do |c|
           c.arguments(name: style_name_arb, bold: Pbt.boolean, italic: Pbt.boolean, number_format: num_fmt_arb)
           c.next_state do |s, args|
-            new_clock = s.clock + 1
-            entry = { clock: new_clock, bold: args[:bold], italic: args[:italic], number_format: args[:number_format] }
-            history = s.style_history[args[:name]] || []
-            s.with(clock: new_clock, style_history: s.style_history.merge(args[:name] => [*history, entry]))
+            s.with(styles: { args[:name] => style_definition(args) }.merge(s.styles))
           end
-          c.run do |sut, args|
-            sut.define_style(args[:name], bold: args[:bold], italic: args[:italic], number_format: args[:number_format])
-          end
+          c.run { |sut, args| sut.define_style(args[:name], **style_definition(args)) }
+          c.verify { |ctx| assert_style_messages(ctx, ctx.before.styles) }
         end
 
-        m.invariant(:temporal_style_resolution) do |state, sut|
+        m.invariant(:style_resolution) do |state, sut|
           next if state.rows.empty?
 
           referenced = state.rows.map { |r| r[:style_name] }.uniq
-          next unless referenced.all? { |name| state.style_history.key?(name) }
+          next unless referenced.all? { |name| state.styles.key?(name) }
 
           bytes = sut.snapshot_bytes
           assert_empty ExcelRules.check(bytes).map(&:to_s)
@@ -1767,10 +1774,7 @@ class PbtTest < Test::Unit::TestCase
           assert_equal state.rows.size, loaded_rows.size
 
           state.rows.each_with_index do |exp_row, idx|
-            defs = state.style_history.fetch(exp_row[:style_name])
-            prior_defs = defs.select { |d| d[:clock] <= exp_row[:clock] }
-            resolved_def = prior_defs.empty? ? defs.first : prior_defs.last
-
+            resolved_def = state.styles.fetch(exp_row[:style_name])
             exp_fmt = resolved_def[:number_format]
             if exp_fmt.nil?
               exp_fmt = if exp_row[:value].is_a?(Time)
@@ -2121,7 +2125,7 @@ class PbtTest < Test::Unit::TestCase
             when :column
               sheet.column(op[1], width: op[2], hidden: op[3], outline_level: op[4], collapsed: op[5], best_fit: op[6])
             when :freeze_pane
-              sheet.freeze_pane(row: op[1], column: 0)
+              sheet.freeze_pane = { row: op[1], column: 0 }
             when :merge_filter
               sheet.auto_filter = op[1]
               sheet.merge(op[2]) if op[2]
@@ -3511,10 +3515,9 @@ class PbtTest < Test::Unit::TestCase
     end
 
     def define_style(name, **opts)
-      @builder.style(name, **opts)
-      @stream_writer.style(name, **opts)
-      @ops << [:style, name, opts]
-      nil
+      messages = PbtTest.style_messages([@builder, @stream_writer], name, opts)
+      @ops << [:style, name, opts] if messages == [nil, nil]
+      messages
     end
 
     def flush_past_64kb
@@ -3650,7 +3653,7 @@ class PbtTest < Test::Unit::TestCase
     [bold, italic, fmt]
   end
 
-  test "stateful PBT: StreamWriter 64KB flush boundary with style redefinition, precedence, and date variants" do
+  test "stateful PBT: StreamWriter 64KB flush boundary with later styles, precedence, and date variants" do
     init_arb = Pbt.fixed_hash(
       shared_strings: Pbt.boolean,
       default_font: Pbt.constant_from(nil, { name: "Arial", size: 12 })
@@ -3695,16 +3698,16 @@ class PbtTest < Test::Unit::TestCase
 
         m.command :define_style, weight: 3 do |c|
           c.arguments(
-            name: Pbt.constant_from(:s_a, :s_b),
+            name: Pbt.constant_from(:s_a, :s_c),
             bold: Pbt.boolean,
             italic: Pbt.boolean,
             number_format: Pbt.constant_from(nil, "#,##0", "0.00")
           )
           c.next_state do |s, args|
-            defn = { bold: args[:bold], italic: args[:italic], number_format: args[:number_format] }
-            s.with(styles: s.styles.merge(args[:name] => defn))
+            s.with(styles: { args[:name] => style_definition(args) }.merge(s.styles))
           end
-          c.run { |sut, args| sut.define_style(args[:name], bold: args[:bold], italic: args[:italic], number_format: args[:number_format]) }
+          c.run { |sut, args| sut.define_style(args[:name], **style_definition(args)) }
+          c.verify { |ctx| assert_style_messages(ctx, ctx.before.styles) }
         end
 
         m.command :flush_past_64kb, weight: 3 do |c|

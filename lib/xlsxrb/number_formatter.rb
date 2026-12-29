@@ -108,7 +108,7 @@ module Xlsxrb
         builtin = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[code]
         return builtin if builtin
 
-        DslHelpers.warn_value("The format of a value", "a format code or the number of a built-in format", code) unless code.nil? || code.is_a?(Symbol)
+        DslHelpers.reject_value("The format of a value", "a format code or the number of a built-in format", code) unless code.nil? || code.is_a?(Symbol)
         code.to_s
       end
       private :given_code
