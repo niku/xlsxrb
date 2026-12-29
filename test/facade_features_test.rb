@@ -8999,6 +8999,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     { -45 => "135", 45 => "45", 135 => "135", 255 => "255" }.each do |degrees, written|
       define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :expression, formulas: "TRUE", dxf: { alignment: { text_rotation: degrees } }) } }
       [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each { |bytes| assert_include(zip_entry(bytes, "xl/styles.xml"), %(<dxf><alignment textRotation="#{written}"/></dxf>)) }
+      loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(&define)))
+      assert_equal(degrees == 135 ? -45 : degrees, loaded.styles.differential_formats[0].alignment.text_rotation)
+      assert_include(zip_entry(Xlsxrb.write(loaded), "xl/styles.xml"), %(<alignment textRotation="#{written}"/>))
     end
   end
 

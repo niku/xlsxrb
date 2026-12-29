@@ -1365,8 +1365,7 @@ module Xlsxrb
       @alignment[:shrink_to_fit] ? true : false
     end
 
-    # Gets text rotation as the file holds it: 91 to 180 stand for -1 to -90 degrees.
-    # Version 0.4.0 returns -90 to -1 for them.
+    # Gets text rotation in degrees, from -90 to 90 as Excel shows it, or 255 for letters that are stacked.
     # @return [Numeric, nil]
     # @api public
     #: () -> (Numeric | nil)
@@ -1375,15 +1374,14 @@ module Xlsxrb
     end
 
     # Sets text rotation in degrees, as Excel shows it: 1 to 90 turns the text up, and -90 to -1
-    # turns it down. The values of the file are taken as well: 91 to 180 for -1 to -90, and 255 for
-    # letters that are stacked.
+    # turns it down. 255 stacks the letters. The values that a file has for -1 to -90, 91 to 180, are
+    # taken as well.
     # @param value [Integer, nil]
     # @return [Integer, nil]
     # @api public
     #: (Numeric? value) -> Numeric?
     def text_rotation=(value)
-      degrees = typed(:text_rotation, value)
-      @alignment[:text_rotation] = degrees&.negative? ? 90 - degrees : degrees
+      @alignment[:text_rotation] = DslHelpers.text_degrees(typed(:text_rotation, value))
     end
 
     # Gets text indent.

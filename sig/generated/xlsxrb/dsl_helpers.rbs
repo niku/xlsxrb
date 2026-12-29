@@ -3562,6 +3562,19 @@ module Xlsxrb
     # : (Symbol group, Hash[Symbol, untyped] options) -> untyped
     def self.conditional_format_style: (Symbol group, Hash[Symbol, untyped] options) -> untyped
 
+    # Returns the degrees that Excel shows for the rotation of a text in a file, where 91 to 180 stand for -1
+    # to -90. Any other value, such as 255 for stacked letters, is returned as it is.
+    #
+    # @api private
+    # : (untyped rotation) -> untyped
+    def self.text_degrees: (untyped rotation) -> untyped
+
+    # Returns the rotation that a file holds for the degrees of a text.
+    #
+    # @api private
+    # : (untyped degrees) -> untyped
+    def self.stored_text_rotation: (untyped degrees) -> untyped
+
     # Warns about the first value of a group of style options that a style does not take.
     #
     # @api private

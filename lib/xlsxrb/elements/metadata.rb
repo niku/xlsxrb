@@ -4662,8 +4662,7 @@ module Xlsxrb
       attr_reader :horizontal #: (String | Symbol)?
       # Vertical alignment (`top`, `center`, `bottom`, `justify`, `distributed`).
       attr_reader :vertical #: (String | Symbol)?
-      # Text rotation as the file has it: 0 to 90 degrees up, 91 to 180 for -1 to -90, or 255 for stacked letters.
-      # Version 0.4.0 returns -90 to -1 in place of 91 to 180.
+      # Text rotation in degrees: 1 to 90 turns the text up, -90 to -1 turns it down, and 255 stacks its letters.
       attr_reader :text_rotation #: Numeric?
       # Horizontal indentation level count.
       attr_reader :indent #: Integer?
@@ -4677,7 +4676,7 @@ module Xlsxrb
         @horizontal = Enums.from_xml(:horizontal_alignment, horizontal)
         @vertical = Enums.from_xml(:vertical_alignment, vertical)
         @wrap_text = wrap_text
-        @text_rotation = text_rotation
+        @text_rotation = DslHelpers.text_degrees(text_rotation)
         @indent = indent
         @relative_indent = relative_indent
         @shrink_to_fit = shrink_to_fit

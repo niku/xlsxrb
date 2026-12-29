@@ -4913,8 +4913,7 @@ class PublicApiTest < Test::Unit::TestCase
     builder.text_rotation = 45
     assert_equal 45, builder.text_rotation
     assert_equal 45, builder.alignment.text_rotation
-    # The file holds an angle below 0 as one above 90.
-    { -1 => 91, -45 => 135, -90 => 180, 0 => 0, 90 => 90, 91 => 91, 180 => 180, 255 => 255, nil => nil }.each do |given, held|
+    { -1 => -1, -45 => -45, -90 => -90, 0 => 0, 90 => 90, 91 => -1, 135 => -45, 180 => -90, 255 => 255, nil => nil }.each do |given, held|
       builder.text_rotation = given
       assert_equal(held, builder.text_rotation, given.inspect)
     end
@@ -4922,12 +4921,22 @@ class PublicApiTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.style(:down, text_rotation: -45)
       w.style(:nested, alignment: { text_rotation: -60 })
-      w.sheet("S") { |s| s.row(%w[a b], cell_styles: %i[down nested]) }
+      w.style(:stored, text_rotation: 180)
+      w.style(:block) { |style| style.text_rotation = -1 }
+      w.style(:stacked, text_rotation: 255)
+      w.sheet("S") { |s| s.row(%w[a b c d e], cell_styles: %i[down nested stored block stacked]) }
     end
-    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
-      formats = Xlsxrb.load(StringIO.new(bytes)).styles.cell_formats
-      assert_equal([135, 150], formats.filter_map { |format| format.alignment&.text_rotation })
+    read = ->(workbook) { workbook.styles.cell_formats.filter_map { |format| format.alignment&.text_rotation } }
+    built = Xlsxrb.build(&definition)
+    assert_equal([-45, -60, -90, -1, 255], read.call(built))
+    [Xlsxrb.write(built), Xlsxrb.write(&definition)].each do |bytes|
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      again = Xlsxrb.write(without_kept_parts(loaded))
+      [bytes, again].each { |file| assert_equal(%w[135 150 180 91 255], Xlsxrb::Ooxml::ZipReader.open(StringIO.new(file)) { |zip| zip.read_entry("xl/styles.xml") }.scan(/textRotation="(\d+)"/).flatten) }
+      assert_equal([[-45, -60, -90, -1, 255]] * 2, [read.call(loaded), read.call(Xlsxrb.load(StringIO.new(again)))])
     end
+    # A value that a file must not have stays what it is.
+    assert_equal([200, -100, 90.5], [200, -100, 90.5].map { |value| Xlsxrb::Elements::Alignment.new(text_rotation: value).text_rotation })
   end
 
   test "StyleBuilder#indent= method" do

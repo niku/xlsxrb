@@ -169,7 +169,7 @@ module Xlsxrb
                           horizontal: Elements::Enums.to_xml(:horizontal_alignment, alignment[:horizontal]),
                           vertical: Elements::Enums.to_xml(:vertical_alignment, alignment[:vertical]),
                           wrapText: alignment[:wrap_text] ? 1 : nil,
-                          textRotation: alignment[:text_rotation],
+                          textRotation: DslHelpers.stored_text_rotation(alignment[:text_rotation]),
                           indent: alignment[:indent],
                           relativeIndent: alignment[:relative_indent],
                           shrinkToFit: alignment[:shrink_to_fit] ? 1 : nil,

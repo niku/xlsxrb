@@ -6633,9 +6633,24 @@ module Xlsxrb
 
       # A problem is reported with those of the other parts. A format takes keys of a font, such as family:, that a style does not take.
       warn_untaken_style(group, options.slice(*taken)) unless problem || group == :fill
-      # A text that is turned down is given as in a style, by a number below 0, and written by one above 90.
-      degrees = options[:text_rotation] if group == :alignment
-      degrees.is_a?(Numeric) && degrees.negative? ? options.merge(text_rotation: 90 - degrees) : options
+      options
+    end
+
+    # Returns the degrees that Excel shows for the rotation of a text in a file, where 91 to 180 stand for -1
+    # to -90. Any other value, such as 255 for stacked letters, is returned as it is.
+    #
+    # @api private
+    #: (untyped rotation) -> untyped
+    def self.text_degrees(rotation)
+      rotation.is_a?(Integer) && rotation.between?(91, 180) ? 90 - rotation : rotation
+    end
+
+    # Returns the rotation that a file holds for the degrees of a text.
+    #
+    # @api private
+    #: (untyped degrees) -> untyped
+    def self.stored_text_rotation(degrees)
+      degrees.is_a?(Numeric) && degrees.negative? ? 90 - degrees : degrees
     end
 
     # Warns about the first value of a group of style options that a style does not take.
