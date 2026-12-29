@@ -30,6 +30,7 @@
   - An object with a relationship that xlsxrb does not write, such as an OLE object or an external connection, and one given to another workbook are written from their attributes.
   - A loaded workbook takes more memory, by the size of the XML of these parts.
 - The color `:green` is `008000`, as in CSS, at each place that takes a color name. Use `:lime` for `00FF00`, which `:green` was.
+- `group_rows` and `group_columns` hide the group for `collapsed: true`, which marked it only.
 
 ### Removed
 - `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:` of `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` raise `ArgumentError`; pass them to `each`, `each_row`, `each_cell`, or `each_row_values` ([ADR 0035](docs/adr/0035-row-iteration-options-belong-to-the-iteration.md)). `#trim_empty_rows?`, `#pad_empty_rows?`, and `#pad_empty_cells?` of `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?`, are removed, and `Elements::Worksheet#to_h` and pattern matching no longer have these keys.

@@ -356,8 +356,7 @@ module Xlsxrb
       #
       # @param index [Integer, String, Range, Array] Column index, letter, range, or array.
       # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
-      # @param collapsed [Boolean] Whether the columns are marked as the summary of a collapsed group one level deeper.
-      #   It hides no columns until 0.4.0, which it warns about: +hidden:+ does.
+      # @param collapsed [Boolean] Whether the group is collapsed: its columns are hidden, and marked as collapsed.
       # @param hidden [Boolean] Whether the columns are hidden.
       # @param width [Float, Integer, nil] Optional column width.
       # @param column_style [Integer, Symbol, String, Hash, nil] Optional style of the columns, as {#column} takes it.
@@ -386,8 +385,7 @@ module Xlsxrb
       #
       # @param rows [Range, Array, Integer, nil] Unused in streaming write.
       # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
-      # @param collapsed [Boolean] Whether the rows are marked as the summary of a collapsed group one level deeper.
-      #   It hides no rows until 0.4.0, which it warns about: +hidden:+ does.
+      # @param collapsed [Boolean] Whether the group is collapsed: its rows are hidden, and marked as collapsed.
       # @param hidden [Boolean] Whether the rows are hidden. The rows of a group in the block of a hidden one are hidden too.
       # @yield The block that writes the rows of the group.
       # @return [void]

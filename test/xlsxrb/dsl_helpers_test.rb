@@ -6484,13 +6484,6 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_raise_message('Defined name "Own" references unknown scope sheet "C"') { Xlsxrb::DslHelpers.resolve_defined_names([name.call("Own", "C")], %w[A B]) }
   end
 
-  test "warn_collapsed_group warns for a group that is collapsed and not hidden" do
-    ending = "visible, and will hide them in version 0.4.0. Add hidden: true to hide them, or pass collapsed: true to"
-    assert_deprecated("group_rows(collapsed: true) without hidden: true leaves the rows #{ending} row for the one that stands for a collapsed group.") { helpers.warn_collapsed_group(true, false, "rows") }
-    assert_deprecated("group_columns(collapsed: true) without hidden: true leaves the columns #{ending} column for the one that stands for a collapsed group.") { helpers.warn_collapsed_group(true, nil, "columns") }
-    assert_equal("", capture_warnings { [[true, true], [false, false], [nil, false], [1, false]].each { |collapsed, hidden| assert_nil(helpers.warn_collapsed_group(collapsed, hidden, "rows")) } })
-  end
-
   test "held_chart_series rejects data that is not the range of its cells, and a name that is not a text" do
     %i[categories values bubble_sizes].product([[1, 2], 1, true, "A1".."A3"]).each do |key, value|
       assert_raise(ArgumentError.new("a series #{key}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{value.inspect}")) do

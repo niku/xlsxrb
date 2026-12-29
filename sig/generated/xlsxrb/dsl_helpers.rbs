@@ -3806,16 +3806,6 @@ module Xlsxrb
     # : (untyped created) -> Time?
     def self.threaded_comment_time: (untyped created) -> Time?
 
-    # Warns for a group that is collapsed and not hidden, which 0.4.0 hides.
-    #
-    # @param collapsed [Object] What collapsed: was given.
-    # @param hidden [Object] Whether the group is hidden already.
-    # @param kind [String] What the group is of, "rows" or "columns".
-    # @return [void]
-    # @api private
-    # : (untyped collapsed, untyped hidden, String kind) -> void
-    def self.warn_collapsed_group: (untyped collapsed, untyped hidden, String kind) -> void
-
     # Returns the keywords of a sort state with Symbol keys.
     #
     # @param opts [Hash] Keywords of sort_state, or the Hash given to sort_state=.

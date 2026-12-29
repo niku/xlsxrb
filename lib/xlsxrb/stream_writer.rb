@@ -646,8 +646,7 @@ module Xlsxrb
       #
       # @param index [Integer, String, Range, Array] Column index, letter, range, or array.
       # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
-      # @param collapsed [Boolean] Whether the columns are marked as the summary of a collapsed group one level deeper.
-      #   It hides no columns until 0.4.0, which it warns about: +hidden:+ does.
+      # @param collapsed [Boolean] Whether the group is collapsed: its columns are hidden, and marked as collapsed.
       # @param hidden [Boolean] Whether the columns are hidden.
       # @param width [Float, Integer, nil] Optional column width.
       # @param column_style [Integer, Symbol, String, Hash, nil] Optional style of the columns, as {#column} takes it.
@@ -680,8 +679,7 @@ module Xlsxrb
       #
       # @param rows [Range, Array, Integer, nil] Unused in streaming write.
       # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
-      # @param collapsed [Boolean] Whether the rows are marked as the summary of a collapsed group one level deeper.
-      #   It hides no rows until 0.4.0, which it warns about: +hidden:+ does.
+      # @param collapsed [Boolean] Whether the group is collapsed: its rows are hidden, and marked as collapsed.
       # @param hidden [Boolean] Whether the rows are hidden. The rows of a group in the block of a hidden one are hidden too.
       # @yield The block that writes the rows of the group.
       # @return [void]
@@ -2643,14 +2641,14 @@ module Xlsxrb
     end
 
     def _sheet_group_columns(index, outline_level: 1, collapsed: false, hidden: false, width: nil, column_style: nil)
-      DslHelpers.warn_collapsed_group(collapsed, hidden, "columns")
+      hidden ||= true if true.equal?(collapsed)
       _sheet_column(index, outline_level: outline_level, collapsed: collapsed, hidden: hidden, width: width, column_style: column_style)
     end
 
     #: (?untyped rows, ?outline_level: untyped, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil
     def _sheet_group_rows(rows = nil, outline_level: 1, collapsed: false, hidden: false)
       Elements::AttributeTypes.check!(Elements::Row, { outline_level: outline_level, collapsed: collapsed, hidden: hidden })
-      DslHelpers.warn_collapsed_group(collapsed, hidden || (block_given? && @current_row_hidden), "rows")
+      hidden ||= true if true.equal?(collapsed)
       unless block_given?
         raise ArgumentError, "group_rows needs a block on a stream writer: rows are grouped as they are written. " \
                              "Write the rows of the group inside the block."

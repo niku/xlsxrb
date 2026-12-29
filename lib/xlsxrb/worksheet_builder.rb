@@ -422,8 +422,7 @@ module Xlsxrb
     #
     # @param index [Integer, String, Range, Array] Column index (0-based), letter, range, or array.
     # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
-    # @param collapsed [Boolean] Whether the columns are marked as the summary of a collapsed group one level deeper.
-    #   It hides no columns until 0.4.0, which it warns about: +hidden:+ does.
+    # @param collapsed [Boolean] Whether the group is collapsed: its columns are hidden, and marked as collapsed.
     # @param hidden [Boolean] Whether the columns are hidden.
     # @param width [Float, Integer, nil] Optional column width.
     # @param column_style [Integer, Symbol, String, Hash, nil] Optional style of the columns, as {#column} takes it.
@@ -432,7 +431,7 @@ module Xlsxrb
     #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?column_style: untyped) -> void
     def group_columns(index, outline_level: 1, collapsed: false, hidden: false, width: nil, column_style: nil)
       check_open!
-      DslHelpers.warn_collapsed_group(collapsed, hidden, "columns")
+      hidden ||= true if true.equal?(collapsed)
       column(index, outline_level: outline_level, collapsed: collapsed, hidden: hidden, width: width, column_style: column_style)
     end
 
@@ -457,8 +456,7 @@ module Xlsxrb
     #
     # @param rows [Range, Array, Integer, nil] 0-based row index or range.
     # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
-    # @param collapsed [Boolean] Whether the rows are marked as the summary of a collapsed group one level deeper.
-    #   It hides no rows until 0.4.0, which it warns about: +hidden:+ does.
+    # @param collapsed [Boolean] Whether the group is collapsed: its rows are hidden, and marked as collapsed.
     # @param hidden [Boolean] Whether the rows are hidden. The rows of a group in the block of a hidden one are hidden too.
     # @yield Optional block executed with active group outline settings.
     # @return [void]
@@ -467,7 +465,7 @@ module Xlsxrb
     def group_rows(rows = nil, outline_level: 1, collapsed: false, hidden: false)
       check_open!
       Elements::AttributeTypes.check!(Elements::Row, { outline_level: outline_level, collapsed: collapsed, hidden: hidden })
-      DslHelpers.warn_collapsed_group(collapsed, hidden || (block_given? && @current_row_hidden), "rows")
+      hidden ||= true if true.equal?(collapsed)
       if block_given?
         DslHelpers.warn_unwritten_value("group_rows with a block groups the rows written in it, and #{rows.inspect} is ignored") unless rows.nil?
         prev_level = @current_row_outline_level
