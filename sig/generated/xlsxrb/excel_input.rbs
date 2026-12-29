@@ -245,6 +245,9 @@ module Xlsxrb
     def self.check_breaks: (String kind, Integer count) -> void
 
     # : (Integer count) -> void
+    def self.check_styled_columns: (Integer count) -> void
+
+    # : (Integer count) -> void
     def self.check_links: (Integer count) -> void
 
     # : (untyped version) -> void

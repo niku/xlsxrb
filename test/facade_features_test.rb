@@ -9034,16 +9034,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([1234.5, Date.new(2026, 1, 2)], row.cells.map(&:typed_value))
   end
 
-  test "a style beside the last column of a sheet is rejected in a stream, as build does" do
-    message = "Row contains 16385 columns, exceeding Excel limit of 16_384 columns"
-    [{ 16_384 => { bold: true } }, { "XFE" => { bold: true } }, [{ bold: true }] * 16_385].each do |styles|
-      %i[build write].each do |entry|
-        assert_raise(ArgumentError.new(message)) { Xlsxrb.public_send(entry) { |w| w.sheet("S") { |s| s.row([1], cell_styles: styles) } } }
-      end
-    end
-    assert_nothing_raised { Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1], cell_styles: { "XFD" => { bold: true } }) } } }
-  end
-
   test "characters that XML cannot hold are left out with a warning, except in cells" do
     define = lambda do |w|
       w.core_properties(title: "a\u0001b")
@@ -9381,6 +9371,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     }.each { |code, type| assert_equal(type, Xlsxrb::NumberFormatter.format_type(code), code) }
     assert_equal(["45000.5", "45000.5円", "R"], ["G/標準", 'G/標準"円"', "g"].map { |code| Xlsxrb.format_value(45_000.5, code) })
     assert_equal(:number, Xlsxrb.build { |w| w.sheet("S") { |s| s.row([12.5], row_style: { number_format: 44 }) } }[0]["A1"].format_type)
+  end
+
+  test "styles beside the last column of a sheet warn in a stream" do
+    message = "A row with cell_styles: for 16385 columns has more than 16384. Excel does not open a file with it. It will raise ArgumentError in version 0.4.0"
+    written = ->(styles) { capture_warnings { Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1], cell_styles: styles) } } } }
+    [{ 16_384 => { bold: true } }, { "XFE" => { bold: true } }, [{ bold: true }] * 16_385].each { |styles| assert_include(written.call(styles), message) }
+    [{ "XFD" => { bold: true } }, [{ bold: true }, *([nil] * 17_000)]].each { |styles| assert_equal("", written.call(styles)) }
   end
 
   test "the rows of a sheet are found when its attributes hold the names of elements" do

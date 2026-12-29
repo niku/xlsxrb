@@ -2534,13 +2534,14 @@ module Xlsxrb
       check_style_name!(row_style, :row_style) unless row_style.nil?
 
       if @strict_excel_mode
+        raise ArgumentError, "Row contains #{values.length} columns, exceeding Excel limit of 16_384 columns" if values.length > 16_384
+
         styled = case cell_styles
-                 when Array then cell_styles.length
+                 when Array then cell_styles.length > 16_384 ? (cell_styles.rindex(&:itself) || -1) + 1 : 0
                  when Hash then (cell_styles.keys.grep(Integer).max || -1) + 1
                  else 0
                  end
-        width = [values.length, styled].max
-        raise ArgumentError, "Row contains #{width} columns, exceeding Excel limit of 16_384 columns" if width > 16_384
+        ExcelInput.check_styled_columns(styled)
       end
 
       row_style_id = if row_style.is_a?(Hash)

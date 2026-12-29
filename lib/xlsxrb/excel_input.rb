@@ -402,6 +402,11 @@ module Xlsxrb
       end
 
       #: (Integer count) -> void
+      def check_styled_columns(count)
+        refuse("A row with cell_styles: for #{count} columns", "has more than 16384") if count > 16_384
+      end
+
+      #: (Integer count) -> void
       def check_links(count)
         refuse("A sheet with #{count} hyperlinks", "has more than #{MAX_LINKS}") if count == MAX_LINKS + 1
       end
