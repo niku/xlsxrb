@@ -397,7 +397,7 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped part) -> void
         def write_shape_anchor_xml(xml, part)
           shape = part[:shape]
-          shape = shape.to_h if shape.is_a?(Elements::MetadataRecord)
+          shape = shape.to_ooxml if shape.is_a?(Elements::Shape)
           write_drawing_anchor_xml(xml, :shape, shape) do
             xml.tag("xdr:sp", { macro: shape[:macro], textlink: shape[:textlink], fLocksText: shape_lock_attr(shape[:f_locks_text]), fPublished: (1 if shape[:published]) }) do
               xml.tag("xdr:nvSpPr") do

@@ -81,6 +81,13 @@ module Xlsxrb
 
         include DrawingAnchor
 
+        # The attributes of a:rPr that are flags, numbers, and texts, each with the key a font is read under.
+        FONT_FLAGS: untyped
+
+        FONT_NUMBERS: untyped
+
+        FONT_TEXTS: untyped
+
         attr_reader shapes: untyped
 
         def initialize: () -> untyped
@@ -93,6 +100,10 @@ module Xlsxrb
 
         private
 
+        # Returns what the attributes of a:rPr, a:defRPr, or a:endParaRPr say of a font.
+        # : (Hash[String, String] attributes) -> Hash[Symbol, untyped]
+        def text_font: (Hash[String, String] attributes) -> Hash[Symbol, untyped]
+
         # Keeps an element of the outline of a freeform shape.
         # : (String name, Hash[String, String] attributes) -> void
         def start_geometry: (String name, Hash[String, String] attributes) -> void
@@ -101,6 +112,15 @@ module Xlsxrb
         def end_geometry: () -> void
 
         def assign_shape_color: (untyped color_value) -> untyped
+
+        # Adds a transform to the color that is read. The opacity of a shadow and of a glow, and that and the
+        # transforms of the color of the fill and of the line, are beside the color, and the others are in it.
+        # : (String name, String? value) -> void
+        def add_color_transform: (String name, String? value) -> void
+
+        # The shadow or the glow whose color is read.
+        # : () -> Hash[Symbol, untyped]?
+        def current_effect: () -> Hash[Symbol, untyped]?
 
         def finalize_paragraph_runs: (untyped para) -> untyped
 

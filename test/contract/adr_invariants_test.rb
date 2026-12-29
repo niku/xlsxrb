@@ -420,6 +420,59 @@ class AdrInvariantsTest < Test::Unit::TestCase
     )
   end
 
+  def test_adr_0057_a_shape_that_was_read_makes_the_shape_again
+    elements = Xlsxrb::Elements
+    scheme = { scheme: :accent1, alpha: 40, transforms: [{ type: :luminance_modulation, value: 75 }, { type: :gray }] }
+    effects = {
+      outer_shadow: { blur_radius: 4, distance: 3, direction: 45, alignment: :top_left, rotate_with_shape: false, color: { rgb: "000000", alpha: 40 } },
+      inner_shadow: { blur_radius: 1, distance: 1, direction: 90, color: scheme }, glow: { radius: 5, color: { scheme: :accent1, transforms: [{ type: :shade, value: 5 }] } },
+      soft_edge: { radius: 2.5 }, blur: { radius: 3, grow: false },
+      reflection: { blur_radius: 1, start_alpha: 50, end_alpha: 1, distance: 2, direction: 90, fade_direction: 45, scale_x: 100, scale_y: -100, skew_x: 5, skew_y: -5, alignment: :bottom_left, rotate_with_shape: true }
+    }
+    font = {
+      bold: true, italic: false, size: 10.5, underline: :single, strike: :single_strike, baseline: 30, spacing: 1.5, kerning: 12, capitals: :small, language: "en-US",
+      alternative_language: "ja-JP", no_proof: true, normalize_height: false, kumimoji: true, dirty: false, smart_tag_clean: true, error: false, bookmark: "b", color: scheme,
+      highlight: :yellow, name: "Arial", east_asian_font: "Meiryo", complex_script_font: "Tahoma", symbol_font: "Wingdings", underline_line_follows_text: true,
+      underline_fill_follows_text: true, line: { color: :red, width: 1, dash: :dash, cap: :flat, join: :miter, miter_limit: 800 }, effects: effects
+    }
+    paragraph = {
+      alignment: :center, font_alignment: :baseline, default_tab_size: 36, margin_left: 18, margin_right: 9, indent: -18, spacing: { line_percent: 150, before: 6, after: 3 },
+      rtl: false, east_asian_line_break: false, latin_line_break: true, hanging_punctuation: true, tab_stops: [{ position: 72, alignment: :right }],
+      bullet: { type: :auto_number, auto_type: :arabic_period, start_at: 3, color: scheme, size_percent: 80, font_name: "Arial" }, level: 2, default_font: { size: 8, italic: false }
+    }
+    body = {
+      rotation: 45, wrap: :none, anchor: :center, anchor_center: false, vertical_overflow: :ellipsis, horizontal_overflow: :clip, spacing_first_last_paragraph: true, column_count: 2,
+      column_spacing: 3, rtl_columns: true, from_word_art: false, upright: true, compatible_line_spacing: false, force_anti_alias: true, vertical: :vertical270,
+      insets: { left: 7.2, top: 1, right: 2, bottom: 0 }, warp: { preset: :text_arch_up }, autofit: { type: :normal, font_scale: 90, line_spacing_reduction: 10 }
+    }
+    line = {
+      color: scheme, width: 1.5, dash: :system_dash, cap: :round, compound: :double, alignment: :inset, join: :miter, miter_limit: 800,
+      head_end: { type: :triangle, width: :medium, length: :large }, tail_end: { type: :oval }
+    }
+    gradient = { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: scheme }], flip: :xy, rotate_with_shape: false, tile_rect: { left: 10, bottom: -5 } }
+    unwritten = %i[type width height left top]
+    assert_made_again(
+      :shape, :shapes,
+      { text: "x", id: 9, name: "All", preset: :round_rect, description: "d", title: "t", hidden: true, macro: "M", rotation: 30, published: true, edit_as: :one_cell, text_link: "$A$1",
+        from_column: 1, from_row: 2, to_column: 5, to_row: 6, from_column_offset: 1.5, from_row_offset: 2, to_column_offset: 3, to_row_offset: 4, locks_with_sheet: false,
+        prints_with_sheet: false, locks_text: false, no_group: true, no_rotation: true, adjust_values: [{ name: "adj", formula: "val 25000" }],
+        line: line, fill: { color: scheme }, effects: effects, font: font, paragraph: paragraph, end_paragraph_font: { italic: true, color: scheme }, text_body: body },
+      { width_emu: 952_500, height_emu: 476_250, id: 9, line: { custom_dash: [{ dash: 300, space: 100 }], color: { rgb: "FF0000", transforms: [{ type: :tint, value: 5 }] } } },
+      { paragraphs: [{ text: "a", font: font, paragraph: paragraph }, { runs: [{ text: "b " }, { text: "c", font: { size: 9 } }], end_paragraph_font: { size: 7 } }, {}], text_body: { autofit: :shape } },
+      { text: "x", paragraph: { bullet: { type: :character, character: "*", size: 12 }, spacing: { line: 12, before_percent: 50, after_percent: 0 } }, text_body: { autofit: { type: :none } } },
+      { font: { bold: true }, line: { none: true }, fill: { none: true } }, { paragraphs: [{ text: "only", paragraph: { bullet: { type: :none } } }], hidden: false, macro: "" },
+      { fill: { gradient: { **gradient, angle: 90, scaled: true } } }, { fill: { gradient: { **gradient, path: :circle } } },
+      { fill: { pattern: { preset: :percent5, foreground_color: scheme, background_color: { scheme: :background1 } } }, line: {}, effects: {}, text: "" },
+      classes: [
+        elements::Shape, elements::DrawingLine, elements::DrawingFill, elements::DrawingGradient, elements::DrawingPattern, elements::DrawingColor, elements::DrawingEffects,
+        elements::DrawingOuterShadow, elements::DrawingInnerShadow, elements::DrawingGlow, elements::DrawingSoftEdge, elements::DrawingReflection, elements::DrawingBlur,
+        elements::DrawingFont, elements::DrawingParagraph, elements::DrawingSpacing, elements::DrawingTabStop, elements::DrawingBullet, elements::DrawingTextBody,
+        elements::DrawingInsets, elements::DrawingTextWarp, elements::DrawingAutofit, elements::DrawingTextParagraph, elements::DrawingTextRun
+      ],
+      except: { elements::Shape => [*unwritten, :custom_geometry] }
+    )
+  end
+
   def test_adr_0057_a_stream_gives_the_filter_that_a_loaded_sheet_has
     definition = lambda do |w|
       w.sheet("S") do |s|
@@ -556,16 +609,15 @@ class AdrInvariantsTest < Test::Unit::TestCase
       end
     end
 
-    # Rule 5: a loaded workbook holds the tokens of the line options, and the writer writes them as they are.
+    # Rule 5: a loaded workbook holds the Symbols that were given.
     bytes = Xlsxrb.write(&definition.call(canonical.merge(size: :medium)))
     loaded = Xlsxrb.load(StringIO.new(bytes))
-    assert_equal({ line_cap: "rnd", line_dash: "sysDash", line_compound: "dbl", head_end: { type: "triangle", w: "med" } },
-                 loaded.sheet("S").shapes.first.to_h.slice(:line_cap, :line_dash, :line_compound, :head_end))
+    assert_equal({ cap: :round, dash: :system_dash, compound: :double, head_end: { type: :triangle, width: :medium } }, loaded.sheet("S").shapes.first.line.to_h)
     assert_equal("", capture_warnings { assert_equal(lines, written.call(Xlsxrb.write(loaded))) })
-    # A Symbol that is neither canonical nor a token is not written, whichever way it reaches the writer.
+    # A Symbol that is not canonical is not written, whichever way it reaches the writer.
     # A String the library does not know is what a file held, and is written back as it was read.
-    workbook_with = lambda do |line_dash|
-      shape = Xlsxrb::Elements::Shape.new(preset: :line, from_column: 0, from_row: 0, to_column: 1, to_row: 1, line_dash: line_dash)
+    workbook_with = lambda do |dash|
+      shape = Xlsxrb::Elements::Shape.from_ooxml({ preset: :line, from_column: 0, from_row: 0, to_column: 1, to_row: 1, line_dash: dash })
       Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", shapes: [shape])])
     end
     assert_raises(ArgumentError) { Xlsxrb.write(workbook_with.call(:sys_dash)) }

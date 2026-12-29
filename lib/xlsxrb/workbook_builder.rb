@@ -889,18 +889,9 @@ module Xlsxrb
         rule = DslHelpers.without_defaults(rule, WRITTEN_RULE_OPTIONS)
         rule.to_h[:above_average] ? rule.with(above_average: nil) : rule
       end
-      updates[:shapes] = sheet.shapes.map { |shape| written_shape(shape) }
       updates[:sheet_protection] = written_protection(sheet.sheet_protection) if sheet.sheet_protection
       updates[:sheet_properties] = written_sheet_properties(sheet.sheet_properties) if sheet.sheet_properties
       sheet.with(**updates)
-    end
-
-    # A shape without the options that are off or empty, which a loaded shape does not have.
-    #: (Elements::Shape shape) -> Elements::Shape
-    def written_shape(shape)
-      held = shape.to_h
-      written = DslHelpers.written_shape(held)
-      written == held ? shape : Elements::Shape.new(**written)
     end
 
     # A protection says whether it is on, so that flag stays; one that is off and says no more is none.

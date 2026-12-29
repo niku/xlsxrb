@@ -372,6 +372,15 @@ module Xlsxrb
         include REXML::SAX2Listener
         include DrawingAnchor
 
+        # The attributes of a:rPr that are flags, numbers, and texts, each with the key a font is read under.
+        FONT_FLAGS = {
+          "b" => :bold, "i" => :italic, "noProof" => :no_proof, "normalizeH" => :normalize_h, "kumimoji" => :kumimoji, "dirty" => :dirty,
+          "smtClean" => :smt_clean, "err" => :err
+        }.freeze
+        FONT_NUMBERS = { "sz" => :size, "baseline" => :baseline, "spc" => :spacing, "kern" => :kern }.freeze
+        FONT_TEXTS = { "strike" => :strike, "u" => :underline, "cap" => :cap, "lang" => :lang, "altLang" => :alt_lang, "bmk" => :bmk }.freeze
+        private_constant :FONT_FLAGS, :FONT_NUMBERS, :FONT_TEXTS
+
         attr_reader :shapes
 
         def initialize
@@ -409,6 +418,7 @@ module Xlsxrb
           @inside_patt_fill = false
           @inside_fg_clr = false
           @inside_bg_clr = false
+          @current_color = nil #: Hash[Symbol, untyped]?
           @current_gs_pos = nil
           @inside_spc_bef = false
           @inside_spc_aft = false
@@ -687,7 +697,7 @@ module Xlsxrb
             color = Utils.drawing_rgb(name, attributes)
             assign_shape_color(color) if color
           when "schemeClr"
-            assign_shape_color({ scheme: attributes["val"] }) if attributes["val"]
+            assign_shape_color(@current_color = { scheme: attributes["val"] }) if attributes["val"]
           when "noFill"
             if @inside_sp_pr && @current_shape
               if @inside_ln
@@ -696,30 +706,8 @@ module Xlsxrb
                 @current_shape[:no_fill] = true
               end
             end
-          when "alpha"
-            if @inside_sp && @current_shape && attributes["val"]
-              alpha_val = attributes["val"].to_i
-              if @inside_outer_shdw && !@inside_rpr_effect_lst
-                @current_shape[:outer_shadow][:alpha] = alpha_val if @current_shape[:outer_shadow]
-              elsif @inside_inner_shdw && !@inside_rpr_effect_lst
-                @current_shape[:inner_shadow][:alpha] = alpha_val if @current_shape[:inner_shadow]
-              elsif @inside_glow && !@inside_rpr_effect_lst
-                @current_shape[:glow][:alpha] = alpha_val if @current_shape[:glow]
-              elsif @inside_sp_pr && @inside_ln && @inside_solid_fill
-                @current_shape[:line_alpha] = alpha_val
-              elsif @inside_sp_pr && @inside_solid_fill && !@inside_ln
-                @current_shape[:fill_alpha] = alpha_val
-              end
-            end
-          when "tint", "shade", "lumMod", "lumOff", "satMod", "satOff", "hueMod", "hueOff"
-            if @inside_sp_pr && @current_shape && @inside_solid_fill && attributes["val"]
-              t = { type: name, val: attributes["val"].to_i }
-              if @inside_ln
-                (@current_shape[:line_color_transforms] ||= []) << t
-              else
-                (@current_shape[:fill_color_transforms] ||= []) << t
-              end
-            end
+          when *Writer::COLOR_TRANSFORMS
+            add_color_transform(name, attributes["val"]) if @inside_sp && @current_shape
           when "from"
             @inside_from = true if @inside_anchor
           when "to"
@@ -737,51 +725,13 @@ module Xlsxrb
           when "rPr"
             if @inside_tx_body && @inside_sp && @current_shape
               @inside_rpr = true
-              tf = {}
-              tf[:bold] = true if %w[1 true].include?(attributes["b"])
-              tf[:italic] = true if %w[1 true].include?(attributes["i"])
-              tf[:no_proof] = true if %w[1 true].include?(attributes["noProof"])
-              tf[:normalize_h] = true if %w[1 true].include?(attributes["normalizeH"])
-              tf[:kumimoji] = true if %w[1 true].include?(attributes["kumimoji"])
-              tf[:strike] = attributes["strike"] if attributes["strike"]
-              tf[:underline] = attributes["u"] if attributes["u"]
-              tf[:baseline] = attributes["baseline"].to_i if attributes["baseline"]
-              tf[:spacing] = attributes["spc"].to_i if attributes["spc"]
-              tf[:kern] = attributes["kern"].to_i if attributes["kern"]
-              tf[:cap] = attributes["cap"] if attributes["cap"]
-              tf[:lang] = attributes["lang"] if attributes["lang"]
-              tf[:alt_lang] = attributes["altLang"] if attributes["altLang"]
-              tf[:dirty] = true if %w[1 true].include?(attributes["dirty"])
-              tf[:smt_clean] = true if %w[1 true].include?(attributes["smtClean"])
-              tf[:err] = true if %w[1 true].include?(attributes["err"])
-              tf[:bmk] = attributes["bmk"] if attributes["bmk"]
-              tf[:size] = attributes["sz"].to_i if attributes["sz"]
-              @current_text_font = tf
+              @current_text_font = text_font(attributes)
             end
           when "endParaRPr"
             if @inside_tx_body && @inside_sp && @current_shape
               @inside_rpr = true
               @inside_end_para_rpr = true
-              tf = {}
-              tf[:bold] = true if %w[1 true].include?(attributes["b"])
-              tf[:italic] = true if %w[1 true].include?(attributes["i"])
-              tf[:no_proof] = true if %w[1 true].include?(attributes["noProof"])
-              tf[:normalize_h] = true if %w[1 true].include?(attributes["normalizeH"])
-              tf[:kumimoji] = true if %w[1 true].include?(attributes["kumimoji"])
-              tf[:strike] = attributes["strike"] if attributes["strike"]
-              tf[:underline] = attributes["u"] if attributes["u"]
-              tf[:baseline] = attributes["baseline"].to_i if attributes["baseline"]
-              tf[:spacing] = attributes["spc"].to_i if attributes["spc"]
-              tf[:kern] = attributes["kern"].to_i if attributes["kern"]
-              tf[:cap] = attributes["cap"] if attributes["cap"]
-              tf[:lang] = attributes["lang"] if attributes["lang"]
-              tf[:alt_lang] = attributes["altLang"] if attributes["altLang"]
-              tf[:dirty] = true if %w[1 true].include?(attributes["dirty"])
-              tf[:smt_clean] = true if %w[1 true].include?(attributes["smtClean"])
-              tf[:err] = true if %w[1 true].include?(attributes["err"])
-              tf[:bmk] = attributes["bmk"] if attributes["bmk"]
-              tf[:size] = attributes["sz"].to_i if attributes["sz"]
-              @current_text_font = tf
+              @current_text_font = text_font(attributes)
             end
           when "latin"
             @current_text_font[:name] = attributes["typeface"] if @inside_rpr && @current_text_font && attributes["typeface"]
@@ -815,26 +765,7 @@ module Xlsxrb
             if @inside_tx_body && @inside_sp && @current_shape
               @inside_rpr = true
               @inside_def_rpr = true
-              tf = {}
-              tf[:bold] = true if %w[1 true].include?(attributes["b"])
-              tf[:italic] = true if %w[1 true].include?(attributes["i"])
-              tf[:no_proof] = true if %w[1 true].include?(attributes["noProof"])
-              tf[:normalize_h] = true if %w[1 true].include?(attributes["normalizeH"])
-              tf[:kumimoji] = true if %w[1 true].include?(attributes["kumimoji"])
-              tf[:strike] = attributes["strike"] if attributes["strike"]
-              tf[:underline] = attributes["u"] if attributes["u"]
-              tf[:baseline] = attributes["baseline"].to_i if attributes["baseline"]
-              tf[:spacing] = attributes["spc"].to_i if attributes["spc"]
-              tf[:kern] = attributes["kern"].to_i if attributes["kern"]
-              tf[:cap] = attributes["cap"] if attributes["cap"]
-              tf[:lang] = attributes["lang"] if attributes["lang"]
-              tf[:alt_lang] = attributes["altLang"] if attributes["altLang"]
-              tf[:dirty] = true if %w[1 true].include?(attributes["dirty"])
-              tf[:smt_clean] = true if %w[1 true].include?(attributes["smtClean"])
-              tf[:err] = true if %w[1 true].include?(attributes["err"])
-              tf[:bmk] = attributes["bmk"] if attributes["bmk"]
-              tf[:size] = attributes["sz"].to_i if attributes["sz"]
-              @current_text_font = tf
+              @current_text_font = text_font(attributes)
             end
           when "spcBef"
             @inside_spc_bef = true if @inside_tx_body && @inside_sp
@@ -1007,6 +938,8 @@ module Xlsxrb
             @inside_sp_pr = false
           when "uLn", "uFill"
             @inside_underline = false
+          when "schemeClr"
+            @current_color = nil
           when "solidFill"
             @inside_solid_fill = false
           when "highlight"
@@ -1106,6 +1039,14 @@ module Xlsxrb
 
         private
 
+        # Returns what the attributes of a:rPr, a:defRPr, or a:endParaRPr say of a font.
+        #: (Hash[String, String] attributes) -> Hash[Symbol, untyped]
+        def text_font(attributes)
+          flags = FONT_FLAGS.to_h { |name, held| [held, (%w[1 true].include?(attributes[name]) if attributes[name])] }
+          numbers = FONT_NUMBERS.to_h { |name, held| [held, attributes[name]&.to_i] }
+          { **flags, **numbers, **FONT_TEXTS.to_h { |name, held| [held, attributes[name]] } }.compact
+        end
+
         # Keeps an element of the outline of a freeform shape.
         #: (String name, Hash[String, String] attributes) -> void
         def start_geometry(name, attributes)
@@ -1158,6 +1099,34 @@ module Xlsxrb
               @current_shape[:fill_color] = color_value
             end
           end
+        end
+
+        # Adds a transform to the color that is read. The opacity of a shadow and of a glow, and that and the
+        # transforms of the color of the fill and of the line, are beside the color, and the others are in it.
+        #: (String name, String? value) -> void
+        def add_color_transform(name, value)
+          valueless = Writer::VALUELESS_COLOR_TRANSFORMS.include?(name)
+          return if value.nil? && !valueless
+
+          transform = valueless ? { type: name } : { type: name, val: value.to_i }
+          part = @inside_ln ? "line" : "fill"
+          if name == "alpha" && (effect = current_effect)
+            effect[:alpha] = transform[:val]
+          elsif @inside_sp_pr && @inside_solid_fill
+            name == "alpha" ? @current_shape[:"#{part}_alpha"] = transform[:val] : (@current_shape[:"#{part}_color_transforms"] ||= []) << transform
+          elsif @current_color
+            (@current_color[:transforms] ||= []) << transform
+          end
+        end
+
+        # The shadow or the glow whose color is read.
+        #: () -> Hash[Symbol, untyped]?
+        def current_effect
+          name = if @inside_outer_shdw then :outer_shadow
+                 elsif @inside_inner_shdw then :inner_shadow
+                 elsif @inside_glow then :glow
+                 end
+          (@inside_rpr_effect_lst ? @current_text_font : @current_shape)&.fetch(name, nil) if name
         end
 
         def finalize_paragraph_runs(para)

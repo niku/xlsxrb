@@ -410,8 +410,12 @@ class SecurityResilienceTest < Test::Unit::TestCase
 
   def test_shape_color_transforms_are_checked
     write = lambda do |transforms|
-      shape = Xlsxrb::Elements::Shape.new(preset: :rect, from_column: 0, from_row: 0, to_column: 1, to_row: 1, fill_color: "FF0000", fill_color_transforms: transforms)
-      Xlsxrb.write(Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", shapes: [shape])]))
+      writer = Xlsxrb::Ooxml::Writer.new
+      writer.add_shape(preset: "rect", fill_color: "FF0000", fill_color_transforms: transforms)
+      Tempfile.create(["transforms", ".xlsx"]) do |file|
+        writer.write(file.path)
+        File.binread(file.path)
+      end
     end
 
     assert_raise_with_message(ArgumentError, /Unknown color transform/) { write.call([{ type: "tint/><injected/><a:tint", val: 1 }]) }

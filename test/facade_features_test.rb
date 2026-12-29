@@ -1813,7 +1813,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([true, false], ['<a:prstGeom prst="ellipse">', "custGeom"].map { |text| changed.include?(text) })
     assert_include(written.call(shape.with(custom_geometry: nil)), '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>')
 
-    options = shape.to_h.except(:id, :fill_color)
+    options = shape.to_h
+    assert_equal({ color: { rgb: "FF0000", transforms: [] } }, options[:fill])
     outputs = built_and_streamed(drawing) { |s| s.shape(**options) }
     outputs.each { |xml, warnings| assert_equal([true, []], [xml.include?(CUSTOM_GEOMETRY), warnings]) }
     assert_rejected("keyword :custom_geometry for shape with preset: is not written to the file") { |s, _w| s.shape(**options, preset: :ellipse) }
@@ -2128,6 +2129,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a shape takes only an outline that was read" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     part = ->(name, attributes = {}, children = []) { { name: name, attributes: attributes, children: children } }
     [5, {}, part["path"], part["custGeom", nil], part["custGeom", {}, nil]].each do |value|
       message = "Invalid shape custom_geometry: #{value.inspect} (expected the one of a shape that was read)"
@@ -3207,13 +3210,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "a loaded workbook holds the OOXML tokens of its line options and is written again without a warning" do
+  test "a loaded workbook holds the Symbols of its line options and is written again without a warning" do
     first = Xlsxrb.write(&LINE_OPTIONS_DEFINITION)
     loaded = Xlsxrb.load(StringIO.new(first))
-    shape = loaded.sheets.first.shapes.first.to_h
-    assert_equal({ line_dash: "sysDash", line_cap: "rnd", line_compound: "dbl", line_align: "ctr", line_join: "bevel",
-                   head_end: { type: "triangle", w: "med", len: "med" }, tail_end: { type: "arrow" } },
-                 shape.slice(:line_dash, :line_cap, :line_compound, :line_align, :line_join, :head_end, :tail_end))
+    assert_equal({ dash: :system_dash, cap: :round, compound: :double, alignment: :center, join: :bevel,
+                   head_end: { type: :triangle, width: :medium, length: :medium }, tail_end: { type: :arrow } }, loaded.sheets.first.shapes.first.line.to_h)
 
     second = nil
     assert_equal("", capture_warnings { second = Xlsxrb.write(without_kept_parts(loaded)) })
@@ -3221,12 +3222,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "the writer raises ArgumentError for a line option that reaches it as a Symbol or a number it cannot write" do
-    shape = Xlsxrb::Elements::Shape.new(preset: :line, from_column: 0, from_row: 0, to_column: 2, to_row: 2, line_cap: :rounded)
-    workbook = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", shapes: [shape])])
-    error = assert_raise(ArgumentError) { Xlsxrb.write(workbook) }
-    assert_equal("Invalid line_cap: :rounded (expected a canonical Symbol such as :round, :square, :flat); did you mean :round?", error.message)
+    error = assert_raise(ArgumentError) { Xlsxrb::Elements::Shape.new(preset: :line, line: { cap: :rounded }) }
+    assert_equal("Invalid Elements::Shape line: { cap: }: :rounded (expected a canonical Symbol such as :round, :square, :flat); did you mean :round?", error.message)
 
     {
+      { line_cap: :rounded } => /\AInvalid line_cap: :rounded /,
       { line_align: :middle } => /\AInvalid line_align: :middle /, { line_compound: :dbl2 } => /\AInvalid line_compound: :dbl2 /,
       { line_dash: :sys_dash } => /\AInvalid line_dash: :sys_dash /, { head_end: { type: :arow } } => /\AInvalid type: :arow /,
       { tail_end: { w: 5 } } => /\AInvalid w: 5 /, { head_end: { len: :huge } } => /\AInvalid len: :huge /,
@@ -6605,7 +6605,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       drawing = zip_entry(bytes, "xl/drawings/drawing1.xml")
       assert_equal(['<a:ln w="12700">', '<a:ln w="25400">'], drawing.scan(/<a:ln[^>]*>/).sort)
       sheet = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
-      assert_equal(12_700, sheet.shapes.first.to_h[:line_width])
+      assert_equal(Xlsxrb::Elements::DrawingLine.new(width: 1), sheet.shapes.first.line)
       assert_equal(Xlsxrb::Elements::DrawingLine.new(width: 2), sheet.images.first.line)
     end
   end
@@ -7971,19 +7971,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(["new", ["new"]], [changed.text, changed.paragraphs.map(&:text)])
     end
     changed = both.with(paragraphs: [{ text: "x" }])
-    assert_equal([nil, ["x"]], [changed.text, changed.paragraphs.map(&:text)])
+    assert_equal(["x", ["x"]], [changed.text, changed.paragraphs.map(&:text)])
     assert_equal(true, both.with(text: "new", font: { bold: true }).font.bold?)
     assert_raise(ArgumentError) { both.with(font: { bold: true }) }
 
     # A font replaces the ones of the parts, and the rest of the paragraph leaves them.
-    [{ font: { italic: true } }, { text_font: { italic: true } }].each do |font|
-      changed = runs.with(**font)
-      assert_equal([nil, "plain bold", true], [changed.to_h[:text_paragraphs], changed.text, changed.font.italic?])
-    end
+    changed = runs.with(font: { italic: true })
+    assert_equal([nil, "plain bold", true], [changed.to_h[:paragraphs], changed.text, changed.font.italic?])
     changed = runs.with(paragraph: { level: 2 })
     assert_equal([2, [nil, true]], [changed.paragraphs[0].paragraph.level, changed.paragraphs[0].runs.map { |run| run.font&.bold? }])
-    ended = runs.with(end_paragraph_font: { bold: true }).to_h[:text_paragraphs][0]
-    assert_equal([{ bold: true }, 2], [ended[:end_para_rpr], ended[:runs].size])
+    ended = runs.with(end_paragraph_font: { bold: true }).paragraphs[0]
+    assert_equal([true, 2], [ended.end_paragraph_font.bold?, ended.runs.size])
 
     broken = rewrite_entry(bytes, drawing) { |xml| xml.sub("<a:t>one</a:t></a:r>", "<a:t>one</a:t></a:r><a:br/><a:r><a:t>more</a:t></a:r>").sub("<a:r><a:t>plain ", "<a:br/><a:r><a:t>plain ") }
     first, second = Xlsxrb.load(StringIO.new(broken))[0].shapes
@@ -9758,6 +9756,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([2_147_483_647 / 60_000.0, -0.75], [sheet.images.first.rotation, sheet.images.first.from_row_offset])
     assert_equal(['Sheet "S" (index 0): Invalid image from_row_offset: -0.75 (expected a non-negative number of points)'], workbook.errors.map(&:to_s))
     assert_equal(*[file, Xlsxrb.write(workbook)].map { |bytes| read_part(bytes, "xl/drawings/drawing1.xml") })
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     turned = workbook.with(sheets: [sheet.with(images: [], charts: [], shapes: [sheet.shapes.first.with(rotation: "45")])])
     assert_equal(['Sheet "S" (index 0): shape rotation: takes a finite number, got "45"'], turned.errors.map(&:to_s))
   end

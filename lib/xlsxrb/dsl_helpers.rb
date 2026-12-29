@@ -2361,20 +2361,16 @@ module Xlsxrb
       reject_unwritten_keyword(:custom_geometry, nil, "shape with preset:")
     end
 
-    # The options of a shape that say no more than their absence when they are off or empty.
-    SHAPE_OPTIONS_OFF = %i[
-      hidden published macro textlink adjust_values text_font text_end_para_rpr
-    ].freeze
-    private_constant :SHAPE_OPTIONS_OFF
+    # The attributes of a shape that say no more than their absence when they are off or empty.
+    SHAPE_ATTRIBUTES_OFF = %i[hidden published macro text_link adjust_values].freeze
+    private_constant :SHAPE_ATTRIBUTES_OFF
 
-    # Returns the options of a shape without the ones that are off or empty, which a loaded shape does not have.
+    # Returns the attributes of a shape without the ones that are off or empty, which a file does not have.
     #
     # @api private
     #: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
     def self.written_shape(shape)
-      written = shape.reject { |name, value| SHAPE_OPTIONS_OFF.include?(name) && [false, "", {}, []].include?(value) }
-      %i[f_locks_text no_grp no_rot].each { |name| written[name] = false if written[name].eql?(0) }
-      written
+      shape.reject { |name, value| SHAPE_ATTRIBUTES_OFF.include?(name) && [false, "", []].include?(value) }
     end
 
     # Returns the core properties of a workbook without empty texts, which a loaded workbook does not have.
@@ -3619,18 +3615,13 @@ module Xlsxrb
       up_down_bars: { up_bars: CHART_LINE_ENUMS, down_bars: CHART_LINE_ENUMS }.freeze,
       series: CHART_SERIES_ENUMS
     }.freeze
-    SHAPE_LINE_END_ENUMS = { type: :line_end_type, w: :line_end_size, len: :line_end_size }.freeze
-    # The line options that a shape holds.
-    SHAPE_LINE_ENUMS = {
-      line_cap: :line_cap, line_align: :line_alignment, line_compound: :line_compound, line_join: :line_join,
-      head_end: SHAPE_LINE_END_ENUMS, tail_end: SHAPE_LINE_END_ENUMS, line_dash: :line_dash
-    }.freeze
+    DRAWING_LINE_END_VALUES = { type: :line_end_type, width: :line_end_size, length: :line_end_size }.freeze
     # The enumerations of the options of a line end, which a message names with the end that has them.
     LINE_END_CATEGORIES = %i[line_end_type line_end_size].freeze
     private_constant :DATA_VALIDATION_ENUMS, :CONDITIONAL_FORMAT_ENUMS, :FONT_FILL_STYLE_ENUMS,
                      :CHART_LINE_ENUMS, :CHART_LAYOUT_ENUMS, :CHART_LEGEND_ENUMS, :CHART_DATA_LABELS_ENUMS, :CHART_DISP_UNITS_ENUMS,
                      :CHART_AXIS_ENUMS, :CHART_TRENDLINE_ENUMS, :CHART_ERROR_BAR_ENUMS, :CHART_MARKER_ENUMS,
-                     :CHART_SERIES_ENUMS, :CHART_OPTION_ENUMS, :SHAPE_LINE_END_ENUMS, :SHAPE_LINE_ENUMS, :LINE_END_CATEGORIES
+                     :CHART_SERIES_ENUMS, :CHART_OPTION_ENUMS, :DRAWING_LINE_END_VALUES, :LINE_END_CATEGORIES
 
     # Raises ArgumentError unless the values in +value+ that +enums+ names are canonical Symbols.
     #
@@ -3691,7 +3682,11 @@ module Xlsxrb
       Chart: CHART_OPTION_ENUMS,
       ChartLegend: CHART_LEGEND_ENUMS,
       ChartLayout: CHART_LAYOUT_ENUMS,
-      Shape: { preset: :shape_preset, edit_as: :edit_as, **SHAPE_LINE_ENUMS }.freeze,
+      Shape: { preset: :shape_preset, edit_as: :edit_as }.freeze,
+      DrawingLine: {
+        cap: :line_cap, alignment: :line_alignment, compound: :line_compound, join: :line_join, dash: :line_dash,
+        head_end: DRAWING_LINE_END_VALUES, tail_end: DRAWING_LINE_END_VALUES
+      }.freeze,
       Image: { edit_as: :edit_as }.freeze,
       PivotDataField: { subtotal: :data_consolidate_function, show_data_as: :show_data_as }.freeze,
       HeaderFooterImage: { position: :header_footer_position }.freeze,
@@ -4319,7 +4314,7 @@ module Xlsxrb
       autofit: "text_body: { autofit: }", text_paragraphs: "paragraphs:",
       textlink: "text_link:", f_locks_text: "locks_text:", no_grp: "no_group:", no_rot: "no_rotation:"
     }.freeze
-    # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
+    # The nested keywords of a shape, each with the keys the reader of a drawing gives its parts under.
     SHAPE_NESTED_KEYWORDS = {
       line: %i[
         line_color line_alpha line_color_transforms line_width no_line line_dash line_custom_dash line_cap line_align
@@ -4337,7 +4332,8 @@ module Xlsxrb
         text_rtl_col text_from_word_art text_upright text_compat_ln_spc text_force_aa text_vertical text_insets text_warp autofit
       ].freeze,
       paragraphs: %i[text_paragraphs].freeze,
-      text_link: %i[textlink].freeze, locks_text: %i[f_locks_text].freeze, no_group: %i[no_grp].freeze, no_rotation: %i[no_rot].freeze
+      text_link: %i[textlink].freeze, locks_text: %i[f_locks_text].freeze, no_group: %i[no_grp].freeze, no_rotation: %i[no_rot].freeze,
+      adjust_values: %i[adjust_values].freeze
     }.freeze
     # The keywords of the one paragraph of a shape, which are not given beside +paragraphs:+.
     SHAPE_PARAGRAPH_KEYWORDS = %i[text paragraph font end_paragraph_font].freeze
@@ -4353,6 +4349,24 @@ module Xlsxrb
       width: :line_width, dash: :line_dash, custom_dash: :line_custom_dash, cap: :line_cap, compound: :line_compound,
       alignment: :line_align, join: :line_join, miter_limit: :line_miter_limit, head_end: :head_end, tail_end: :tail_end
     }.freeze
+    # The keys of the line and of the fill of a shape, the color aside, as those of a part below.
+    SHAPE_LINE_END = Ractor.make_shareable({ type: %i[type enum line_end_type], width: %i[w enum line_end_size], length: %i[len enum line_end_size] })
+    SHAPE_LINE = Ractor.make_shareable({
+                                         width: [:line_width, :number, LINE_WIDTH], dash: %i[line_dash enum line_dash],
+                                         custom_dash: [:line_custom_dash, :list, { dash: [:d, :number, POSITIVE_PERCENT], space: [:sp, :number, POSITIVE_PERCENT] }],
+                                         cap: %i[line_cap enum line_cap], compound: %i[line_compound enum line_compound], alignment: %i[line_align enum line_alignment],
+                                         join: %i[line_join enum line_join], miter_limit: [:line_miter_limit, :number, MITER_LIMIT],
+                                         head_end: [:head_end, :part, SHAPE_LINE_END], tail_end: [:tail_end, :part, SHAPE_LINE_END]
+                                       })
+    SHAPE_RECT = Ractor.make_shareable(DRAWING_RECT_NAMES.to_h { |side, name| [side, [name, :number, ANY_PERCENT]] })
+    SHAPE_FILL = Ractor.make_shareable({
+                                         gradient: [:gradient_fill, :part, {
+                                           stops: [:stops, :list, { position: [:pos, :number, FIXED_PERCENT], color: %i[color shape_held_color] }], angle: [:angle, :number, TURN],
+                                           scaled: %i[scaled bool], path: %i[path enum gradient_path], flip: %i[flip enum tile_flip], rotate_with_shape: %i[rot_with_shape bool],
+                                           tile_rect: [:tile_rect, :part, SHAPE_RECT]
+                                         }],
+                                         pattern: [:pattern_fill, :part, { preset: %i[preset enum pattern_preset], foreground_color: %i[foreground_color shape_held_color], background_color: %i[background_color shape_held_color] }]
+                                       })
     # The numbers of the nested keywords of a shape that {drawing_number} takes: a length in
     # points, and the skew of a reflection, which the schema takes between a quarter turn each way.
     SHAPE_LENGTH = LINE_WIDTH
@@ -4395,6 +4409,7 @@ module Xlsxrb
                                        })
     # The keys of the line of a font that a shape can hold, under the keys it holds them.
     SHAPE_FONT_LINE_NAMES = { width: :line_width, dash: :line_dash, cap: :line_cap, join: :line_join, miter_limit: :line_miter_limit }.freeze
+    SHAPE_FONT_LINE = Ractor.make_shareable({ color: %i[line_color shape_held_color], **SHAPE_LINE.slice(*SHAPE_FONT_LINE_NAMES.keys) })
     # The numbers of +paragraph:+ that {drawing_number} takes: a position, which the schema takes
     # as a 32-bit number of English Metric Units, a margin, an indent, and a spacing in percent.
     SHAPE_COORDINATE = [(-169_093..169_093), :points].freeze
@@ -4470,146 +4485,112 @@ module Xlsxrb
                      :SHAPE_INSETS, :SHAPE_WARP, :SHAPE_AUTOFIT, :SHAPE_TEXT_BODY, :SHAPE_PARAGRAPH_KEYWORDS, :SHAPE_RUN, :SHAPE_PARAGRAPHS,
                      :SHAPE_ADJUST_VALUE, :SHAPE_EFFECT_PARTS, :SHAPE_BULLET_KEYS, :SHAPE_AUTOFIT_KEYS,
                      :SHAPE_LENGTH, :SHAPE_SKEW, :SHAPE_OUTER_SHADOW, :SHAPE_INNER_SHADOW, :SHAPE_GLOW,
-                     :SHAPE_SOFT_EDGE, :SHAPE_REFLECTION, :SHAPE_BLUR, :SHAPE_EFFECTS, :SHAPE_PARTS
+                     :SHAPE_SOFT_EDGE, :SHAPE_REFLECTION, :SHAPE_BLUR, :SHAPE_EFFECTS, :SHAPE_PARTS,
+                     :SHAPE_LINE_END, :SHAPE_LINE, :SHAPE_RECT, :SHAPE_FILL, :SHAPE_FONT_LINE
 
-    # Returns the keywords of +shape+ with the names checked. +adjust_values:+ are returned as a shape
-    # holds them, and the nested keywords as they were given, for {held_shape_keywords} to convert.
+    # Returns the keywords of +shape+ with the names checked, and the values as they were given, for
+    # {given_shape} to convert.
     #
     # @param opts [Hash] The keywords of +shape+ other than the ones of its signature.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is unknown, or +edit_as:+ or an adjust value is not what its keyword takes.
+    # @raise [ArgumentError] If a keyword is unknown, or +edit_as:+ is not what its keyword takes.
     # @api private
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.shape_keywords(opts)
       opts = validate_allowed_keywords(opts, allowed: SHAPE_KEYS, context: "shape", aliases: REMOVED_SHAPE_KEYWORDS)
-      opts[:adjust_values] = shape_value(:list, SHAPE_ADJUST_VALUE, opts[:adjust_values], [:adjust_values], "shape") if opts[:adjust_values]
       validate_enum_fields!(opts, { edit_as: :edit_as })
     end
 
-    # Returns +opts+ with the nested keywords of a shape stored as a shape holds them today, in
-    # the units and tokens of DrawingML: +line:+ and +fill:+ as {shape_line} and {shape_fill}
-    # return them, and +effects:+ as {shape_part} returns it. A nested keyword that is nil is one that is not given; it takes the keywords
-    # it replaces that are nil with it. The other keys are returned as they are.
+    # Returns +opts+ with the nested keywords of a shape in the units and tokens of DrawingML, under the
+    # keys that the reader of a drawing gives them: +line:+ and +fill:+ as {shape_line} and {shape_fill}
+    # return them, +effects:+ as {shape_part} returns it, and the entries of +adjust_values:+ with
+    # +fmla+. A nested keyword that is nil is left out, and the other keys are returned as they are.
     #
     # @param opts [Hash{Symbol => Object}] Keywords of a shape.
     # @param context [String] What takes the keywords, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a nested keyword is given together with a keyword it replaces,
-    #   or a value is not what its keyword takes.
+    # @raise [ArgumentError] If a value is not what its keyword takes, or +paragraphs:+ is given with a keyword of
+    #   the one paragraph of a shape.
     # @api private
     #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
     def self.held_shape_keywords(opts, context)
       check_shape_paragraphs(opts, context)
-      held = SHAPE_NESTED_KEYWORDS.reduce(opts.except(*SHAPE_NESTED_KEYWORDS.keys)) do |held, (key, replaced)|
-        next held unless opts.key?(key)
-
-        kept = held.reject { |name, item| item.nil? && replaced.include?(name) }
-        value = opts.fetch(key)
-        next kept if value.nil?
-
-        both = replaced.find { |name| kept.key?(name) }
-        raise ArgumentError, "#{context} takes #{key.inspect} or #{both.inspect}, not both" if both
-
-        kept.update(shape_keyword(key, value, context))
-      end
-      shape_adjust_values(held, context)
+      nested, others = opts.partition { |key, _value| SHAPE_NESTED_KEYWORDS.key?(key) }.map(&:to_h)
+      nested.compact.reduce(others) { |held, (key, value)| held.merge(shape_keyword(key, value, context)) }
     end
 
-    # Returns +held+ with the entries of +adjust_values:+ as a shape holds them, when an entry
-    # gives its formula as +formula:+: each entry is then a Hash of +name:+ and +formula:+,
-    # both Strings, and is held as <tt>{ name:, fmla: }</tt>. Adjust values that give no
-    # +formula:+ are the ones of the 0.3 series and are returned as they are.
+    # Returns the keywords of a shape as {Elements::Shape} takes them, each checked: a part has the
+    # members that a file gives for it, and one that has none of them is nil.
     #
-    # @raise [ArgumentError] If an entry of such adjust values is not a Hash of the two Strings.
+    # @param opts [Hash{Symbol => Object}] The keywords.
+    # @param context [String] What takes the keywords, for messages.
+    # @return [Hash{Symbol => Object}] The keys of +opts+.
+    # @raise [ArgumentError] As {held_shape_keywords} raises.
     # @api private
-    #: (Hash[Symbol, untyped] held, String context) -> Hash[Symbol, untyped]
-    def self.shape_adjust_values(held, context)
-      values = held[:adjust_values]
-      return held unless values.is_a?(Array) && values.any? { |entry| entry.is_a?(Hash) && entry.key?(:formula) }
-
-      held.merge(adjust_values: shape_value(:list, SHAPE_ADJUST_VALUE, values, [:adjust_values], context))
+    #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.checked_shape(opts, context)
+      { **opts.transform_values { nil }, **nested_shape(held_shape_keywords(opts, context)) }
     end
 
-    # Raises if +opts+ gives a text of several paragraphs, as +paragraphs:+ or as the
-    # +text_paragraphs+ a shape holds, and a nested keyword of the one paragraph of a shape,
-    # which a shape with several paragraphs does not write. A loaded shape holds its text
-    # beside +text_paragraphs+, so +text:+ raises beside +paragraphs:+ only.
+    # Raises if +opts+ gives a text of several paragraphs, as +paragraphs:+, and a keyword of the one
+    # paragraph of a shape, which a shape with several paragraphs does not write.
     #
-    # @raise [ArgumentError] If +paragraph:+, +font:+, or +end_paragraph_font:+ is given beside the paragraphs, or
-    #   +text:+ beside +paragraphs:+.
+    # @raise [ArgumentError] If +text:+, +paragraph:+, +font:+, or +end_paragraph_font:+ is given beside the paragraphs.
     # @api private
     #: (Hash[Symbol, untyped] opts, String context) -> void
     def self.check_shape_paragraphs(opts, context)
-      given = %i[paragraphs text_paragraphs].find { |key| !opts[key].nil? }
-      return unless given
+      return if opts[:paragraphs].nil?
 
-      both = SHAPE_PARAGRAPH_KEYWORDS.find { |key| !opts[key].nil? && !(key.equal?(:text) && given.equal?(:text_paragraphs)) }
-      raise ArgumentError, "#{context} takes #{given.inspect} or #{both.inspect}, not both" if both
+      both = SHAPE_PARAGRAPH_KEYWORDS.find { |key| !opts[key].nil? }
+      raise ArgumentError, "#{context} takes :paragraphs or #{both.inspect}, not both" if both
     end
 
-    # Returns the keywords of a shape that a builder takes as the builder holds them: the
-    # nested keywords converted as {held_shape_keywords} describes, and the text that
-    # {shape_text} gives.
+    # Returns the attributes of the shape that the method of a builder makes from +opts+: the keywords
+    # as {checked_shape} returns them, without what is off or empty, and with the text that {shape_text} gives.
     #
     # @param opts [Hash{Symbol => Object}] The keywords of the shape, with +text:+ among them.
     # @param context [String] What takes the keywords, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] As {held_shape_keywords} raises.
+    # @raise [ArgumentError] As {held_shape_keywords} raises, or if a value is of another type.
     # @api private
     #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
-    def self.held_shape(opts, context)
-      held = check_option_types(:shape, held_shape_keywords(opts, context))
-      held.merge(text: shape_text(opts, held, held.fetch(:text))&.to_s)
+    def self.given_shape(opts, context)
+      written_shape(check_option_types(:shape, checked_shape({ **opts, text: shape_text(opts) }, context)))
     end
 
-    # Returns the text a shape holds: +text+, or an empty text when +opts+ gives a nested
-    # keyword of the text of a shape and the shape has no text. The writer writes the text
-    # body, and with it the font, the paragraph, and the body properties, for a shape that
-    # holds a text only.
+    # Returns the numbers of the shapes of a drawing: each has the one that it was given, unless an earlier
+    # one has it, and the others get the first free ones after those of the +others+ objects.
+    #
+    # @param given [Array<Integer, nil>]
+    # @param others [Integer] How many images and charts are in the drawing.
+    # @return [Array<Integer>]
+    # @api private
+    #: (Array[Integer?] given, Integer others) -> Array[Integer]
+    def self.shape_ids(given, others)
+      taken = {} #: Hash[Integer, bool]
+      kept = given.map { |id| id if id && !taken.key?(id) && (taken[id] = true) }
+      last = 1
+      following = lambda do
+        last += 1
+        last += 1 while taken.key?(last)
+        last
+      end
+      others.times { following.call }
+      kept.map { |id| id || following.call }
+    end
+
+    # Returns the text of the shape that +opts+ gives: +text:+, or an empty text when +opts+ gives no
+    # text and a keyword of the text of a shape. The text body is written, and with it the font, the
+    # paragraph, and the body properties, for a shape that has a text only.
     #
     # @param opts [Hash{Symbol => Object}] The keywords as they were given.
-    # @param held [Hash{Symbol => Object}] The keywords as the shape holds them.
-    # @param text [String, nil] The text of the shape.
-    # @return [String, nil]
+    # @return [Object]
     # @api private
-    #: (Hash[Symbol, untyped] opts, Hash[Symbol, untyped] held, untyped text) -> untyped
-    def self.shape_text(opts, held, text)
-      return text if text || held[:text] || held[:text_paragraphs] || SHAPE_TEXT_KEYWORDS.none? { |key| opts[key] }
+    #: (Hash[Symbol, untyped] opts) -> untyped
+    def self.shape_text(opts)
+      return opts[:text] if opts[:text] || opts[:paragraphs] || SHAPE_TEXT_KEYWORDS.none? { |key| opts[key] }
 
       ""
-    end
-
-    # Returns the keywords a shape holds that the nested keywords among +keys+ replace.
-    #
-    # @api private
-    #: (Array[Symbol] keys) -> Array[Symbol]
-    def self.replaced_shape_keywords(keys)
-      SHAPE_NESTED_KEYWORDS.slice(*keys).values.flatten
-    end
-
-    # Returns what the +changes+ of a shape that holds +held+ change of its text besides themselves. A
-    # text and paragraphs are two forms of what the shape says, and one replaces the other. A shape of
-    # one paragraph that was read holds both when parts of it have a font of their own: a font for
-    # the whole text replaces those, and the other keywords of the paragraph leave them.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
-    def self.changed_shape_text(changes, held)
-      return { text: nil } if changes.key?(:paragraphs) && held.key?(:text)
-
-      paragraphs = held[:text_paragraphs]
-      return {} if paragraphs.nil? || changes.key?(:paragraphs) || changes.key?(:text_paragraphs)
-      return { text_paragraphs: nil } if changes.key?(:text)
-      return {} if paragraphs.size != 1 || held[:text].nil?
-      return { text_paragraphs: nil } if changes.key?(:font) || changes.key?(:text_font)
-
-      nested = changes.slice(:paragraph, :end_paragraph_font)
-      names = replaced_shape_keywords(nested.keys)
-      given = { **names.to_h { |name| [name, nil] }, **held_shape_keywords(nested, "Elements::Shape"),
-                **changes.slice(*replaced_shape_keywords(%i[paragraph end_paragraph_font])) }
-      return {} if given.empty?
-
-      { **given, text_paragraphs: [paragraphs.fetch(0).merge(given.transform_keys { |name| name.name.delete_prefix("text_").to_sym }).compact] }
     end
 
     # Returns the keys a shape holds for the nested keyword +key+ and its +value+.
@@ -4621,6 +4602,7 @@ module Xlsxrb
       when :line then shape_line(value, context)
       when :fill then shape_fill(value, context)
       when :text_link then { textlink: shape_string(value, [key], context).delete_prefix("=") }
+      when :adjust_values then { adjust_values: shape_value(:list, SHAPE_ADJUST_VALUE, value, [key], context) }
       when :paragraph then shape_part(value, SHAPE_PARAGRAPH, [key], context).transform_keys { |name| :"text_#{name}" }
       else shape_field(SHAPE_PARTS.fetch(key), value, [key], context)
       end
@@ -4829,36 +4811,50 @@ module Xlsxrb
       { color: color.fetch(:rgb) { color.slice(:scheme, :transforms) }, alpha: color[:alpha] }.compact
     end
 
-    # Returns what a shape holds for the nested keyword +key+, one of +:effects+, +:text_body+,
-    # +:text_link+, +:locks_text+, +:no_group+, and +:no_rotation+, in the form of that
-    # keyword: the units, the names, and the Symbols it takes, and only what the writer writes.
+    # Returns the keywords of {Elements::Shape} for +held+, the nested keywords of a shape under the keys
+    # that {held_shape_keywords} returns them and that the reader of a drawing gives them. The other keys
+    # are returned as they are.
+    #
+    # @param held [Hash{Symbol => Object}]
+    # @return [Hash{Symbol => Object}] Without the nested keywords that +held+ has nothing for.
+    # @api private
+    #: (Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.nested_shape(held)
+      nested = SHAPE_NESTED_KEYWORDS.to_h { |key, _names| [key, nested_shape_keyword(key, held)] }.compact
+      { **held.except(*SHAPE_NESTED_KEYWORDS.values.flatten), **nested }
+    end
+
+    # Returns the nested keyword +key+ of a shape for +held+, in the units, the names, and the
+    # Symbols it takes, and only what the writer writes.
     #
     # @param key [Symbol] The nested keyword.
-    # @param held [Hash{Symbol => Object}, nil] The keywords a shape holds.
-    # @return [Object, nil] nil for a part the shape does not hold.
+    # @param held [Hash{Symbol => Object}] As {nested_shape} takes it.
+    # @return [Object, nil] nil for a part that +held+ does not have.
     # @api private
-    #: (Symbol key, Hash[Symbol, untyped]? held) -> untyped
+    #: (Symbol key, Hash[Symbol, untyped] held) -> untyped
     def self.nested_shape_keyword(key, held)
-      nested_shape_field(SHAPE_PARTS.fetch(key), held)
+      case key
+      when :line
+        names = { none: :no_line, color: :line_color, alpha: :line_alpha, transforms: :line_color_transforms, **SHAPE_LINE_NAMES }
+        Elements::DrawingLine.from_ooxml(**names.transform_values { |name| held[name] })
+      when :fill
+        names = { none: :no_fill, color: :fill_color, alpha: :fill_alpha, transforms: :fill_color_transforms, gradient: :gradient_fill, pattern: :pattern_fill }
+        Elements::DrawingFill.from_ooxml(**names.transform_values { |name| held[name] })
+      when :paragraph then nested_shape_hash(held.transform_keys { |name| name.name.delete_prefix("text_").to_sym }, SHAPE_PARAGRAPH)
+      when :adjust_values then nested_shape_value(:list, SHAPE_ADJUST_VALUE, held[key])
+      else nested_shape_field(SHAPE_PARTS.fetch(key), held)
+      end
     end
 
     # Returns the paragraphs of the text of a shape in the form of the entries of
-    # +paragraphs:+. A shape without +text_paragraphs+ has one, whose settings it holds as
-    # keywords of its own. An entry has its runs, or its text and font.
+    # +paragraphs:+. An entry has its runs, or its text and font.
     #
-    # @param text [String, nil] The text of the shape.
-    # @param held [Hash{Symbol => Object}] The other keywords the shape holds.
-    # @return [Array<Hash{Symbol => Object}>] Empty for a shape without a text.
+    # @param entries [Array<Hash{Symbol => Object}>] The paragraphs as {shape_paragraphs} returns them.
+    # @return [Array<Hash{Symbol => Object}>]
     # @api private
-    #: (String? text, Hash[Symbol, untyped] held) -> Array[Hash[Symbol, untyped]]
-    def self.nested_shape_paragraphs(text, held)
-      names = replaced_shape_keywords(%i[font paragraph end_paragraph_font])
-      entries = held[:text_paragraphs]
-      entries ||= text ? [held.slice(*names).transform_keys { |name| name.name.delete_prefix("text_").to_sym }.merge(text: text)] : []
-      entries.map do |entry|
-        entry = entry[:runs] ? entry.except(:text, :font) : { text: "" }.merge(entry.compact)
-        nested_shape_part(entry, SHAPE_PARAGRAPHS)
-      end
+    #: (Array[Hash[Symbol, untyped]] entries) -> Array[Hash[Symbol, untyped]]
+    def self.nested_shape_paragraphs(entries)
+      entries.map { |entry| nested_shape_part(entry[:runs] ? entry.except(:text, :font) : entry, SHAPE_PARAGRAPHS) }
     end
 
     # Returns a part a shape holds in the form of its nested keyword, the inverse of
@@ -4966,6 +4962,91 @@ module Xlsxrb
     #: (untyped part, Hash[String, Array[Symbol]] keys) -> Hash[Symbol, untyped]
     def self.shape_typed_part(part, keys)
       part.except(*(keys.values.flatten - keys[part[:type]].to_a))
+    end
+
+    # Returns the attributes of a shape as the writer of a drawing takes them, the inverse of
+    # {nested_shape}. The values are not checked: what a file held and xlsxrb does not know is written back.
+    #
+    # @param shape [Hash{Symbol => Object}] The attributes, with the parts as value objects.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    #: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
+    def self.ooxml_shape(shape)
+      parts = shape.slice(*SHAPE_PARTS.keys).except(*SHAPE_PARAGRAPH_KEYWORDS)
+      {
+        **shape.except(*SHAPE_NESTED_KEYWORDS.keys, :text).compact, **ooxml_shape_line(shape[:line]), **ooxml_shape_fill(shape[:fill]),
+        **ooxml_shape_part(parts, SHAPE_PARTS), **ooxml_shape_part(shape.slice(:adjust_values), { adjust_values: [:adjust_values, :list, SHAPE_ADJUST_VALUE] })
+      }
+    end
+
+    # @api private
+    #: (Elements::DrawingLine? line) -> Hash[Symbol, untyped]
+    def self.ooxml_shape_line(line)
+      return {} if line.nil?
+      return { no_line: true } if line.none?
+
+      held = ooxml_shape_part(line.deconstruct_keys(nil), SHAPE_LINE)
+      line.color ? held.merge(SHAPE_LINE_COLOR.zip(ooxml_color(line.color)).to_h.compact) : held
+    end
+
+    # @api private
+    #: (Elements::DrawingFill? fill) -> Hash[Symbol, untyped]
+    def self.ooxml_shape_fill(fill)
+      return {} if fill.nil?
+      return { no_fill: true } if fill.none?
+      return SHAPE_FILL_COLOR.zip(ooxml_color(fill.color)).to_h.compact if fill.color
+
+      ooxml_shape_part(fill.deconstruct_keys(nil), SHAPE_FILL)
+    end
+
+    # Returns a color in three parts, as the line, the fill, and an effect of a shape hold it: the color,
+    # its opacity in thousandths of a percent, and its other transforms.
+    #
+    # @api private
+    #: (Elements::DrawingColor color) -> [String | Hash[Symbol, untyped], Integer?, Array[Hash[Symbol, untyped]]?]
+    def self.ooxml_color(color)
+      transformed = color.with(alpha: nil).to_ooxml
+      [color.with(alpha: nil, transforms: nil).to_ooxml, ooxml_shape_value(:number, FIXED_PERCENT, color.alpha), (transformed[:transforms] if transformed.is_a?(Hash))]
+    end
+
+    # Returns a part of a shape as the writer of a drawing takes it, the inverse of {nested_shape_part}.
+    #
+    # @param part [Hash{Symbol => Object}] The attributes of the part.
+    # @param fields [Hash{Symbol => Array}] The keys of the part, as {shape_part} takes them.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    #: (Hash[Symbol, untyped] part, Hash[Symbol, Array[untyped]] fields) -> Hash[Symbol, untyped]
+    def self.ooxml_shape_part(part, fields)
+      part.reduce({}) do |held, (key, value)|
+        name, kind, argument = fields[key]
+        next held if kind.nil? || value.nil?
+
+        item = Array(name).reverse.reduce(ooxml_shape_value(kind, argument, value)) { |inner, outer| { outer => inner } }
+        held.merge(item) { |_name, first, second| first.merge(second) }
+      end
+    end
+
+    # Returns a value of a part of a shape as the writer of a drawing takes it, the inverse of
+    # {nested_shape_value}. A number that is not one, which a file held, is returned as it is.
+    #
+    # @api private
+    #: (Symbol kind, untyped argument, untyped value) -> untyped
+    def self.ooxml_shape_value(kind, argument, value)
+      case kind
+      when :flag then value ? true : 0
+      when :text_points then value.is_a?(Numeric) ? (value * 100).round : value
+      when :enum then value.is_a?(Symbol) ? Elements::Enums.to_xml!(argument, value) : value
+      when :number then value.is_a?(Numeric) ? Elements::DrawingUnits.to_ooxml(value, argument.fetch(1)) : value
+      when :list, :shape_paragraphs then value.map { |item| ooxml_shape_value(:part, argument || SHAPE_PARAGRAPHS, item) }
+      when :part then ooxml_shape_part(value.is_a?(Hash) ? value : value.deconstruct_keys(nil), argument)
+      when :shape_spacing then ooxml_shape_value(:part, SHAPE_SPACING, value)
+      when :shape_bullet then ooxml_shape_value(:part, SHAPE_BULLET, value)
+      when :shape_autofit then ooxml_shape_value(:part, SHAPE_AUTOFIT, value)
+      when :shape_held_color then value.to_ooxml
+      when :shape_effect_color then { color: value.with(alpha: nil).to_ooxml, alpha: ooxml_color(value).fetch(1) }.compact
+      when :shape_font_line then ooxml_shape_value(:part, SHAPE_FONT_LINE, value)
+      else value
+      end
     end
 
     # Returns the +line:+ of a shape as a shape holds it: +no_line+, or the color as
@@ -5469,8 +5550,19 @@ module Xlsxrb
       when :chart then held_chart_changes(given, held)
       when :pivot_table then held_pivot_changes(given, held)
       when :conditional_format then held_rule_changes(given, held)
-      else given.each { |key, value| reject_unwritten_shape_keyword(key, held) unless value.nil? || (held.key?(key) && held[key] == value) }
+      else held_shape_changes(given, held)
       end
+    end
+
+    # Returns the keywords given to {Elements::Shape} as {checked_shape} returns them. A shape
+    # that is given a keyword of its text and no text has an empty one, as with +shape+ of a builder.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.held_shape_changes(given, held)
+      given.each { |key, value| reject_unwritten_shape_keyword(key, held) unless value.nil? }
+      given = { **given, text: "" } if held.empty? && shape_text(given) == ""
+      checked_shape(given, "Elements::Shape")
     end
 
     # @raise [ArgumentError] If +key+ is an attribute of a shape that a file has no place for.
@@ -7312,7 +7404,7 @@ module Xlsxrb
       line source_rect alpha_modulation rotation locks_with_sheet prints_with_sheet
     ].freeze
     SHAPE_KEYS = %i[
-      preset text name description title hidden macro rotation adjust_values custom_geometry
+      id preset text name description title hidden macro rotation adjust_values custom_geometry
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
       width_emu height_emu
@@ -7489,7 +7581,7 @@ module Xlsxrb
     OBJECT_OPTIONS = {
       chart: { known: [*CHART_KEYS, *CHART_FLAT_KEYS].freeze, unwritten: {}.freeze }.freeze,
       shape: {
-        known: [*SHAPE_KEYS, *SHAPE_NESTED_KEYWORDS.values.flatten].freeze, unwritten: {}.freeze
+        known: SHAPE_KEYS, unwritten: {}.freeze
       }.freeze,
       conditional_format: {
         known: [].freeze, unwritten: {}.freeze
@@ -8508,7 +8600,7 @@ module Xlsxrb
       sheet: { **option_typed.call(:boolean, :active, :hidden), code_name: :text }.freeze,
       custom_property: { link_target: :string }.freeze,
       image: { **option_drawing, **option_typed.call(:boolean, :no_change_aspect, :no_crop) }.freeze,
-      shape: { **option_drawing, text: %i[text number].freeze }.freeze
+      shape: { id: Elements::AttributeTypes::UNSIGNED_INT, **option_drawing, text: %i[text number].freeze }.freeze
     }.freeze
     private_constant :OPTION_TYPES
 

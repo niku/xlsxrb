@@ -1336,7 +1336,7 @@ module Xlsxrb
         sd[:kept_pivot_tables] = Ooxml::KeptParts.pivot_sources(ws, file, workbook.styles)
         sd[:cells_changed] = !file.rows?(ws)
       end
-      sd[:shapes] = ws.shapes.map { |s| s.respond_to?(:to_h) ? s.to_h : s } if ws.respond_to?(:shapes) && ws.shapes && !ws.shapes.empty?
+      sd[:shapes] = ws.shapes if ws.respond_to?(:shapes) && ws.shapes && !ws.shapes.empty?
       sd[:threaded_comments] = ws.threaded_comments if ws.respond_to?(:threaded_comments) && ws.threaded_comments && !ws.threaded_comments.empty?
       sd[:header_footer_images] = ws.header_footer_images if ws.respond_to?(:header_footer_images) && ws.header_footer_images && !ws.header_footer_images.empty?
       if ws.respond_to?(:row_breaks) && ws.row_breaks && !ws.row_breaks.empty?
@@ -2430,7 +2430,7 @@ module Xlsxrb
       if kept_parts && places
         chart_parts = [] #: Array[Ooxml::KeptParts::ChartPart?]
         images = build_image_elements(zip_reader, drawing_dir, drawing_rels, img_listener.images)
-        shapes = shape_listener.shapes.map { |s| Elements::Shape.new(**normalize_drawing_anchor_keys(s)) }
+        shapes = shape_listener.shapes.map { |s| Elements::Shape.from_ooxml(normalize_drawing_anchor_keys(s)) }
         charts = build_chart_elements(zip_reader, drawing_dir, drawing_rels, chart_listener.charts) { |path, xml| chart_parts << (kept_parts.chart(path, xml) if path && xml) }
         source, sources = kept_parts.drawing(drawing_xml, drawing_path, places.counts, relationships, chart_listener.charts.map { |chart| chart[:rid] }, chart_parts)
         images, shapes, charts = [images, shapes, charts].zip(sources).map { |objects, kept| objects.zip(kept).map { |object, held| held ? Ooxml::KeptParts.keep(object, held) : object } }
@@ -2439,7 +2439,7 @@ module Xlsxrb
 
       {
         images: img_listener ? build_image_elements(zip_reader, drawing_dir, drawing_rels, img_listener.images) : [],
-        shapes: shape_listener ? shape_listener.shapes.map { |s| normalize_drawing_anchor_keys(s) } : [],
+        shapes: shape_listener ? shape_listener.shapes.map { |s| Elements::Shape.from_ooxml(normalize_drawing_anchor_keys(s)) } : [],
         charts: chart_listener ? build_chart_elements(zip_reader, drawing_dir, drawing_rels, chart_listener.charts) : []
       }
     end

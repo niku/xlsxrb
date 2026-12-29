@@ -401,10 +401,6 @@ module Xlsxrb
     # : (Elements::Worksheet sheet) -> Elements::Worksheet
     def with_written_settings: (Elements::Worksheet sheet) -> Elements::Worksheet
 
-    # A shape without the options that are off or empty, which a loaded shape does not have.
-    # : (Elements::Shape shape) -> Elements::Shape
-    def written_shape: (Elements::Shape shape) -> Elements::Shape
-
     # A protection says whether it is on, so that flag stays; one that is off and says no more is none.
     # : (Elements::SheetProtection protection) -> Elements::SheetProtection?
     def written_protection: (Elements::SheetProtection protection) -> Elements::SheetProtection?

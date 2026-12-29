@@ -4490,6 +4490,19 @@ class ElementsTest < Test::Unit::TestCase
         else return held
         end
       end
+      if klass == Xlsxrb::Elements::Shape
+        drawing_font = Xlsxrb::Elements::DrawingFont.new(size: seed)
+        case attr
+        when :line then return Xlsxrb::Elements::DrawingLine.new(width: seed)
+        when :fill then return Xlsxrb::Elements::DrawingFill.new(color: format("%06X", seed))
+        when :effects then return Xlsxrb::Elements::DrawingEffects.new(blur: { radius: seed })
+        when :text_body then return Xlsxrb::Elements::DrawingTextBody.new(column_count: seed)
+        when :paragraphs
+          return [Xlsxrb::Elements::DrawingTextParagraph.new(text: "v#{seed}", font: drawing_font, paragraph: { level: 1 }, end_paragraph_font: drawing_font)]
+        when :adjust_values then return [{ name: "adj", formula: "val #{seed}" }]
+        when :rotation then return seed.to_f
+        end
+      end
       return ["f#{seed}"] if attr == :formulas
       return [Xlsxrb::Elements::ConditionalFormatThreshold.new(value: seed)] if attr == :thresholds
       return [Xlsxrb::Elements::Color.new(rgb: format("FF%06X", seed))] if attr == :colors && klass == Xlsxrb::Elements::ColorScale
@@ -4613,10 +4626,15 @@ class ElementsTest < Test::Unit::TestCase
 
       kwargs = {}
       attrs.each_with_index do |attr, idx|
-        # A shape rejects the attributes that are not written.
-        next if klass == Xlsxrb::Elements::Shape && %i[width height left top type].include?(attr)
+        # A shape rejects the attributes that are not written. Its preset takes the place of an outline.
+        next if klass == Xlsxrb::Elements::Shape && %i[width height left top type custom_geometry].include?(attr)
 
         kwargs[attr] = sample_value_for.call(klass, attr, idx + 1)
+      end
+      if klass == Xlsxrb::Elements::Shape
+        # The text and the settings of the only paragraph are those of the paragraph.
+        only = kwargs[:paragraphs].first
+        kwargs.update(text: only.text, font: only.font, paragraph: only.paragraph, end_paragraph_font: only.end_paragraph_font)
       end
 
       obj = loaded_object(klass, **kwargs)
@@ -4773,7 +4791,6 @@ class ElementsTest < Test::Unit::TestCase
 
     extended = [
       loaded_object(Xlsxrb::Elements::Chart, type: "bar", custom_x: 1),
-      loaded_object(Xlsxrb::Elements::Shape, preset: "rect", custom_x: 1),
       loaded_object(Xlsxrb::Elements::ConditionalFormat, sqref: "A1", custom_x: 1),
       loaded_object(Xlsxrb::Elements::PivotTable, name: "PT1", custom_x: 1)
     ]
@@ -5969,8 +5986,7 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     point = Struct.new(:a)
-    assert_equal({ name: "n", text: { a: 1 }, bar: 2, foo: 1 }, loaded_object(Xlsxrb::Elements::Shape, name: "n", text: point.new(1), bar: 2, foo: 1).to_h)
-    assert_equal({ name: "n", text: { x: 1 } }, Xlsxrb::Elements::Shape.new(name: "n", text: { x: 1 }).to_h)
+    assert_equal({ name: "n", bar: 2, foo: 1 }, loaded_object(Xlsxrb::Elements::PivotTable, name: "n", bar: 2, foo: 1).to_h.slice(:name, :bar, :foo))
     assert_equal(
       { heading_pairs: [["Worksheets", 2], { a: 1 }], titles_of_parts: ["Sheet1"] },
       Xlsxrb::Elements::AppProperties.new(heading_pairs: [["Worksheets", 2], point.new(1)], titles_of_parts: ["Sheet1"]).to_h
@@ -5980,7 +5996,6 @@ class ElementsTest < Test::Unit::TestCase
       { heading_pairs: [["Worksheets", 2], { a: 1 }] },
       Xlsxrb::Elements::AppProperties.new(heading_pairs: pairs[pairs["Worksheets", 2].freeze, point.new(1)]).to_h
     )
-    assert_equal({ name: "n", k: 1 }, loaded_object(Xlsxrb::Elements::Shape, name: "n", k: 1).to_h)
     rich = Xlsxrb::Elements::RichText.new(runs: [Xlsxrb::Elements::RichTextRun.new(text: "x")])
     assert_same(rich, Xlsxrb::Elements::Comment.new(ref: "A1", text: rich).to_h[:text])
   end
@@ -7882,205 +7897,151 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
-  test "Shape takes effects: and holds it as the keywords of the 0.3 series" do
-    shape_class = Xlsxrb::Elements::Shape
-    effects = { glow: { radius: 5, color: { rgb: "ffc000", alpha: 40 } }, soft_edge: { radius: 2 }, blur: { grow: false } }
-    held = { glow: { rad: 63_500, color: "FFC000", alpha: 40_000 }, soft_edge: { rad: 25_400 }, blur: { grow: false } }
-    shape = nil
-    assert_equal("", capture_warnings { shape = shape_class.new(name: "n", effects: effects) })
-    assert_equal({ name: "n", **held }, shape.to_h)
-    assert_equal(shape_class.new(name: "n", **held), shape)
-    assert_equal({ name: "n", soft_edge: { rad: 12_700 } }, shape.with(effects: { soft_edge: { radius: 1 } }).to_h)
-    assert_equal({ name: "n" }, shape.with(effects: nil).to_h)
-    assert_raise(ArgumentError.new("Elements::Shape takes :effects or :glow, not both")) { shape_class.new(effects: effects, glow: { rad: 1, color: "FF0000" }) }
-    assert_raise(ArgumentError.new("Missing Elements::Shape effects: { glow: { color: } }")) { shape_class.new(effects: { glow: {} }) }
-  end
-
-  test "Shape takes font: and end_paragraph_font: and holds them as the keywords of the 0.3 series" do
-    shape_class = Xlsxrb::Elements::Shape
-    shape = nil
-    assert_equal("", capture_warnings { shape = shape_class.new(text: "x", font: { size: 10.5, bold: false, capitals: :all }, end_paragraph_font: { kerning: 12 }) })
-    assert_equal({ text: "x", text_font: { size: 1050, bold: 0, cap: "all" }, text_end_para_rpr: { kern: 1200 } }, shape.to_h)
-    assert_equal(shape, shape_class.new(**shape.to_h))
-    assert_equal({ text: "x", text_font: { italic: true } }, shape.with(font: { italic: true }, end_paragraph_font: nil).to_h)
-    # A shape that takes a font and no text holds an empty text, which the writer needs to write the font.
-    empty = shape_class.new(name: "n", font: { italic: true })
-    assert_equal({ name: "n", text: "", text_font: { italic: true } }, empty.to_h)
-    assert_equal("", empty.text)
-    assert_equal(empty, shape_class.new(**empty.to_h))
-    assert_equal("", shape_class.new(name: "n").with(end_paragraph_font: {}).text)
-    assert_nil(shape_class.new(name: "n", font: nil).text)
-    assert_nil(shape_class.new(name: "n", text_font: { italic: true }).text)
-    assert_raise(ArgumentError.new("Elements::Shape takes :font or :text_font, not both")) { shape_class.new(font: {}, text_font: {}) }
-    assert_raise(ArgumentError.new("Invalid Elements::Shape font: { size: }: 1400 (expected a number from 1 to 409, in points)")) { shape_class.new(font: { size: 1400 }) }
-  end
-
-  test "Shape takes paragraph: and holds it as the keywords of the 0.3 series" do
-    shape_class = Xlsxrb::Elements::Shape
-    shape = nil
-    assert_equal("", capture_warnings { shape = shape_class.new(text: "x", paragraph: { alignment: :center, margin_left: 27, rtl: false, bullet: { type: :none } }) })
-    held = { text: "x", text_align: "ctr", text_indent: { left: 342_900 }, text_rtl: 0, text_bullet: { type: "none" } }
-    assert_equal(held, shape.to_h)
-    assert_equal(shape, shape_class.new(**held))
-    assert_equal({ text: "x", text_level: 1 }, shape.with(paragraph: { level: 1 }).to_h)
-    assert_equal({ text: "x" }, shape.with(paragraph: nil).to_h)
-    assert_equal("", shape_class.new(paragraph: { level: 1 }).text)
-    assert_raise(ArgumentError.new("Elements::Shape takes :paragraph or :text_bullet, not both")) { shape_class.new(paragraph: {}, text_bullet: {}) }
-    assert_raise(ArgumentError.new("Invalid Elements::Shape paragraph: { level: }: 9 (expected an Integer from 0 to 8)")) { shape_class.new(paragraph: { level: 9 }) }
-  end
-
-  test "Shape takes text_body: and holds it as the keywords of the 0.3 series" do
-    shape_class = Xlsxrb::Elements::Shape
-    shape = nil
-    assert_equal("", capture_warnings { shape = shape_class.new(text: "x", text_body: { anchor: :center, upright: false, insets: { left: 7.2 }, autofit: :shape }) })
-    held = { text: "x", text_anchor: "ctr", text_upright: 0, text_insets: { left: 91_440 }, autofit: "shape" }
-    assert_equal(held, shape.to_h)
-    assert_equal(shape, shape_class.new(**held))
-    assert_equal({ text: "x", text_num_col: 2 }, shape.with(text_body: { column_count: 2 }).to_h)
-    assert_equal({ text: "x" }, shape.with(text_body: nil).to_h)
-    assert_equal("", shape_class.new(text_body: { wrap: :none }).text)
-    assert_raise(ArgumentError.new("Elements::Shape takes :text_body or :text_insets, not both")) { shape_class.new(text_body: {}, text_insets: {}) }
-    assert_raise(ArgumentError.new("Invalid Elements::Shape text_body: { column_count: }: 17 (expected an Integer from 1 to 16)")) { shape_class.new(text_body: { column_count: 17 }) }
-  end
-
-  test "Shape takes paragraphs: and holds it as text_paragraphs" do
-    shape_class = Xlsxrb::Elements::Shape
-    shape = nil
-    paragraphs = [{ text: "a", paragraph: { alignment: :right } }, { runs: [{ text: "b", font: { bold: false } }] }]
-    assert_equal("", capture_warnings { shape = shape_class.new(name: "n", paragraphs: paragraphs) })
-    held = { name: "n", text_paragraphs: [{ text: "a", align: "r" }, { runs: [{ text: "b", font: { bold: 0 } }] }] }
-    assert_equal(held, shape.to_h)
-    assert_equal(shape, shape_class.new(**held))
-    assert_nil(shape.text)
-    assert_equal({ name: "n", text_paragraphs: [{}] }, shape.with(paragraphs: [{}]).to_h)
-    assert_equal({ name: "n" }, shape.with(paragraphs: nil).to_h)
-    # A text and paragraphs replace each other.
-    assert_equal({ text: "y", text_paragraphs: nil }, shape_class.new(paragraphs: [{ text: "a" }]).with(text: "y").to_h)
-    assert_equal({ text_paragraphs: [{ text: "a" }] }, shape_class.new(text: "x").with(paragraphs: [{ text: "a" }]).to_h)
-    assert_raise(ArgumentError.new("Elements::Shape takes :paragraphs or :paragraph, not both")) { shape_class.new(paragraphs: [{}], paragraph: {}) }
-    assert_raise(ArgumentError.new("Elements::Shape paragraphs: takes one paragraph or more")) { shape_class.new(paragraphs: []) }
-    # A font given to a shape of several paragraphs has no paragraph to go to.
-    assert_raise(ArgumentError.new("Elements::Shape takes :text_paragraphs or :font, not both")) { shape.with(font: { bold: true }) }
-    assert_equal({ name: "n", text: "c", text_font: { bold: true } }, shape.with(paragraphs: nil, text: "c", font: { bold: true }).to_h)
-  end
-
-  test "Shape takes the renamed keywords and holds them as the keywords of the 0.3 series" do
-    shape_class = Xlsxrb::Elements::Shape
-    shape = nil
-    given = { text_link: "$A$1", locks_text: false, no_group: true, no_rotation: true, adjust_values: [{ name: "adj", formula: "val 1" }] }
-    assert_equal("", capture_warnings { shape = shape_class.new(name: "n", **given) })
-    held = { name: "n", adjust_values: [{ name: "adj", fmla: "val 1" }], textlink: "$A$1", f_locks_text: 0, no_grp: true, no_rot: true }
-    assert_equal(held, shape.to_h)
-    assert_equal(shape, shape_class.new(**held))
-    assert_equal("", capture_warnings { shape_class.new(**held) })
-    assert_equal({ name: "n", textlink: "$A$1", f_locks_text: 0, no_grp: true }, shape.with(no_rotation: nil).to_h.except(:adjust_values))
-    assert_raise(ArgumentError.new("Elements::Shape takes :no_group or :no_grp, not both")) { shape_class.new(no_group: true, no_grp: true) }
-    assert_raise(ArgumentError.new("Missing Elements::Shape adjust_values: [{ name: }]")) { shape_class.new(adjust_values: [{ formula: "val 1" }]) }
-  end
-
-  test "Shape reads its effects, its text body, and the renamed keywords from what it holds" do
+  test "Shape holds its line, fill, effects, and text body as value objects made from what new takes" do
     elements = Xlsxrb::Elements
-    shape = elements::Shape.new(
-      text: "x", glow: { rad: 63_500, color: { scheme: "accent1" }, alpha: 40_000 }, reflection: {}, text_wrap: "none", text_upright: 0, text_insets: { left: 91_440 },
-      autofit: "shape", textlink: "$A$1", f_locks_text: 0, no_grp: true, no_rot: false
-    )
-    effects = elements::DrawingEffects.new(glow: { radius: 5, color: { scheme: :accent1, alpha: 40 } }, reflection: {})
-    assert_equal(effects, shape.effects)
-    body = elements::DrawingTextBody.new(wrap: :none, upright: false, insets: { left: 7.2 }, autofit: { type: :shape })
-    assert_equal(body, shape.text_body)
-    assert_equal(["$A$1", false, true, false], [shape.text_link, shape.locks_text?, shape.no_group?, shape.no_rotation?])
-    assert_equal(shape, shape.with(effects: shape.effects, text_body: shape.text_body))
-
-    [elements::Shape.new, elements::Shape.new(title: "t"), elements::Shape.new(text: "x")].each do |plain|
-      %i[effects text_body font paragraph end_paragraph_font text_link].each { |name| assert_nil(plain.public_send(name), name) }
-      assert_equal([true, false, false], [plain.locks_text?, plain.no_group?, plain.no_rotation?])
-    end
-    # The writer writes the text body of a shape that holds a text only.
-    assert_nil(shape.with(text: nil).text_body)
-    assert_equal(body, elements::Shape.new(text_paragraphs: [{ text: "x" }], text_body: body).text_body)
-    assert_nil(elements::Shape.new(text_paragraphs: [], text_wrap: "none").text_body)
-  end
-
-  test "Shape reads the font and the settings of its one paragraph, and the paragraphs of a text of several" do
-    elements = Xlsxrb::Elements
-    font = elements::DrawingFont.new(bold: true, size: 10.5)
-    last = elements::DrawingFont.new(size: 9)
-    paragraph = elements::DrawingParagraph.new(alignment: :center, level: 1)
-    entry = elements::DrawingTextParagraph.new(text: "x", font: font, paragraph: paragraph, end_paragraph_font: last)
-    held = { text_font: { bold: true, size: 1050 }, text_align: "ctr", text_level: 1, text_end_para_rpr: { size: 900 } }
-    one = elements::Shape.new(text: "x", **held)
-    given_as_paragraphs = elements::Shape.new(paragraphs: [entry])
-    [one, given_as_paragraphs].each do |shape|
-      assert_equal([font, paragraph, last, [entry]], [shape.font, shape.paragraph, shape.end_paragraph_font, shape.paragraphs])
-      assert_true(shape.paragraphs.frozen?)
-    end
-    assert_equal(one, one.with(font: one.font, paragraph: one.paragraph, end_paragraph_font: one.end_paragraph_font))
-    assert_equal([elements::DrawingTextParagraph.new(text: "x")], elements::Shape.new(text: "x").paragraphs)
-    assert_equal([elements::DrawingTextParagraph.new(text: "")], elements::Shape.new(text: "", title: "t").paragraphs)
-    [elements::Shape.new, elements::Shape.new(text_paragraphs: []), elements::Shape.new(**held)].each { |shape| assert_nil(shape.paragraphs) }
-
-    run = { text: "bold", font: { bold: true } }
-    several = elements::Shape.new(paragraphs: [{ text: "x", font: font }, { runs: [{ text: "plain " }, run], paragraph: paragraph }])
-    assert_equal([nil, nil, nil], [several.font, several.paragraph, several.end_paragraph_font])
-    assert_equal([nil, true], [several.paragraphs[1].text, several.paragraphs[1].runs[1].font.bold?])
-    assert_equal(several, several.with(paragraphs: several.paragraphs))
-  end
-
-  test "Shape takes line: and fill: and holds them as the keywords of the 0.3 series" do
-    shape_class = Xlsxrb::Elements::Shape
-    elements = Xlsxrb::Elements
-    line = { color: { scheme: :accent1, alpha: 50 }, width: 1.5, dash: :system_dash, cap: :round, compound: :double, alignment: :inset, join: :miter, miter_limit: 800,
-             head_end: { type: :triangle, width: :small }, tail_end: { length: :large } }
-    held_line = { line_width: 19_050, line_dash: "sysDash", line_cap: "rnd", line_compound: "dbl", line_align: "in", line_join: "miter", line_miter_limit: 800_000,
-                  head_end: { type: "triangle", w: "sm" }, tail_end: { len: "lg" }, line_color: { scheme: "accent1" }, line_alpha: 50_000 }
+    shape_class = elements::Shape
+    given = {
+      line: { color: { scheme: :accent1, alpha: 50 }, width: 1.5, dash: :system_dash, cap: :round, compound: :double, alignment: :inset, join: :miter, miter_limit: 800,
+              head_end: { type: :triangle, width: :small }, tail_end: { length: :large } },
+      fill: { color: "ff0000" },
+      effects: { glow: { radius: 5, color: { rgb: "ffc000", alpha: 40 } }, soft_edge: { radius: 2 }, blur: { grow: false } },
+      text_body: { anchor: :center, upright: false, insets: { left: 7.2 }, autofit: :shape }
+    }
+    parts = {
+      line: elements::DrawingLine.new(**given[:line]), fill: elements::DrawingFill.new(color: "FF0000"), effects: elements::DrawingEffects.new(**given[:effects], glow: { radius: 5, color: { rgb: "FFC000", alpha: 40 } }),
+      text_body: elements::DrawingTextBody.new(**given[:text_body], autofit: { type: :shape })
+    }
     shape = nil
-    assert_equal("", capture_warnings { shape = shape_class.new(name: "n", line: line, fill: { color: "ff0000" }) })
-    assert_equal({ name: "n", **held_line, fill_color: "FF0000" }, shape.to_h)
-    assert_equal(shape_class.new(name: "n", **held_line, fill_color: "FF0000"), shape)
-    assert_equal(shape, shape_class.new(**shape.to_h))
-    assert_equal(shape, shape_class.new(name: "n", line: line, fill: elements::DrawingFill.new(color: "FF0000")))
-    assert_equal(elements::DrawingLine.new(**line), shape.line)
-    assert_equal(elements::DrawingFill.new(color: "FF0000"), shape.fill)
+    assert_equal("", capture_warnings { shape = shape_class.new(name: "n", text: "x", **given) })
+    parts.each { |name, part| assert_equal(part, shape.public_send(name), name) }
     assert_true(shape.frozen?)
+    assert_true(Ractor.shareable?(shape))
+    assert_equal({ name: "n", text: "x", **parts.transform_values(&:to_h) }, shape.to_h.slice(:name, :text, *parts.keys))
+    assert_equal([shape, shape], [shape_class.new(**shape.to_h), shape_class.new(name: "n", text: "x", **parts)])
+    assert_equal(shape, shape.with(**parts))
 
-    # Each reader gives what the shape holds, whatever keyword gave it, and nil for a shape that holds none.
-    assert_nil(shape_class.new(name: "n").line)
-    assert_nil(shape_class.new(name: "n").fill)
-    assert_nil(shape_class.new(name: "n", fill: {}, line: {}).fill)
-    assert_equal({ name: "n" }, shape_class.new(name: "n", fill: {}, line: {}).to_h)
-    assert_equal(elements::DrawingLine.new(none: true), shape_class.new(no_line: true, line_width: 5).line)
-    assert_equal(elements::DrawingLine.new(width: 1), shape_class.new(no_line: false, line_width: 12_700).line)
-    assert_equal(elements::DrawingFill.new(color: "FF0000"), shape_class.new(no_fill: false, fill_color: "FF0000").fill)
-    assert_equal(elements::DrawingLine.new(custom_dash: [{ dash: 300, space: 100 }]), shape_class.new(line_custom_dash: [{ d: 300_000, sp: 100_000 }], line_dash: "dash").line)
-    assert_equal(elements::DrawingLine.new(color: { rgb: "00FF00", transforms: [{ type: :tint, value: 10 }] }), shape_class.new(line_color: "00FF00", line_color_transforms: [{ type: "tint", val: 10_000 }]).line)
-    assert_equal(elements::DrawingFill.new(none: true), shape_class.new(no_fill: true, fill_color: "FF0000").fill)
-    color = { scheme: :accent2, alpha: 25, transforms: [{ type: :luminance_modulation, value: 75 }] }
-    assert_equal(elements::DrawingFill.new(color: color), shape_class.new(fill_color: { scheme: "accent2" }, fill_alpha: 25_000, fill_color_transforms: [{ type: "lumMod", val: 75_000 }]).fill)
-    gradient = { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: "0000FF" }], angle: 90, scaled: false }
-    assert_equal(elements::DrawingFill.new(gradient: gradient), shape_class.new(gradient_fill: { stops: [{ pos: 0, color: "FF0000" }, { pos: 100_000, color: "0000FF" }], angle: 5_400_000 }).fill)
-    assert_equal(elements::DrawingFill.new(pattern: { preset: :percent5, foreground_color: "FF0000" }), shape_class.new(pattern_fill: { preset: "pct5", foreground_color: "FF0000" }).fill)
-    assert_equal(shape_class.new(fill: { gradient: gradient }), shape_class.new(fill: shape_class.new(fill: { gradient: gradient }).fill))
-    assert_equal(shape, shape_class.new(name: "n", line: shape.line, fill: shape.fill))
+    # A part that says nothing is one that is not there.
+    [{}, given.transform_values { {} }, given.transform_values { nil }].each do |empty|
+      plain = shape_class.new(name: "n", text: "x", **empty)
+      parts.each_key { |name| assert_nil(plain.public_send(name), name) }
+      assert_equal({ name: "n", text: "x" }, plain.to_h)
+    end
 
-    # with replaces everything the shape holds for the part, and nil clears it.
+    # with replaces the whole part, and nil removes it.
     changed = shape.with(line: { width: 2 }, fill: { none: true })
-    assert_equal({ name: "n", line_width: 25_400, no_fill: true }, changed.to_h)
-    assert_equal({ name: "n", fill_color: "FF0000" }, shape.with(line: nil).to_h)
-    assert_equal({ name: "n", **held_line }, shape.with(fill: nil).to_h)
-    assert_equal({ name: "m", **held_line, fill_color: "FF0000" }, shape.with(name: "m").to_h)
-    assert_equal({ name: "n", **held_line, fill_color: "00FF00", no_fill: true }, shape.with(fill_color: "00FF00", no_fill: true).to_h)
+    assert_equal([elements::DrawingLine.new(width: 2), elements::DrawingFill.new(none: true), shape.effects], [changed.line, changed.fill, changed.effects])
+    assert_equal([nil, shape.fill, nil], shape.with(line: nil, effects: nil).then { |other| [other.line, other.fill, other.effects] })
+    assert_equal(["m", shape.line], shape.with(name: "m").then { |other| [other.name, other.line] })
+    assert_equal({ fill: { color: { rgb: "FF0000", transforms: [] } } }, shape_class.new.with(fill: { color: :red }).to_h)
     assert_same(shape, shape.with)
-    assert_equal({ fill_color: "FF0000" }, shape_class.new.with(fill: { color: :red }).to_h)
+  end
 
-    assert_raise(ArgumentError.new("Elements::Shape takes :line or :line_width, not both")) { shape_class.new(line: {}, line_width: 1) }
-    assert_raise(ArgumentError.new("Elements::Shape takes :fill or :fill_color, not both")) { shape.with(fill: {}, fill_color: "00FF00") }
-    assert_raise(ArgumentError.new("Invalid Elements::Shape line: { width: }: 12700 (expected a number from 0 to 1584, in points)")) { shape_class.new(line: { width: 12_700 }) }
-    assert_raise(ArgumentError.new("unknown keyword: :fill_color for Elements::Shape fill:; use :color")) { shape_class.new(fill: { fill_color: "FF0000" }) }
+  test "Shape raises for a value of a part that its keyword does not take, in new and with" do
+    shape_class = Xlsxrb::Elements::Shape
+    {
+      { line: { width: 12_700 } } => "Invalid Elements::Shape line: { width: }: 12700 (expected a number from 0 to 1584, in points)",
+      { fill: { fill_color: "FF0000" } } => "unknown keyword: :fill_color for Elements::Shape fill:; use :color",
+      { effects: { glow: {} } } => "Missing Elements::Shape effects: { glow: { color: } }",
+      { font: { size: 1400 } } => "Invalid Elements::Shape font: { size: }: 1400 (expected a number from 1 to 409, in points)",
+      { paragraph: { level: 9 } } => "Invalid Elements::Shape paragraph: { level: }: 9 (expected an Integer from 0 to 8)",
+      { text_body: { column_count: 17 } } => "Invalid Elements::Shape text_body: { column_count: }: 17 (expected an Integer from 1 to 16)",
+      { adjust_values: [{ formula: "val 1" }] } => "Missing Elements::Shape adjust_values: [{ name: }]",
+      { paragraphs: [] } => "Elements::Shape paragraphs: takes one paragraph or more",
+      { paragraphs: [{}], paragraph: {} } => "Elements::Shape takes :paragraphs or :paragraph, not both",
+      { line_width: 1 } => "unknown keyword: :line_width for Xlsxrb::Elements::Shape"
+    }.each do |given, message|
+      [-> { shape_class.new(**given) }, -> { shape_class.new(name: "n").with(**given) }].each do |call|
+        assert_true(assert_raise(ArgumentError, given.inspect, &call).message.start_with?(message), message)
+      end
+    end
+  end
+
+  test "Shape holds a text of one paragraph as that paragraph, its font, and its settings" do
+    elements = Xlsxrb::Elements
+    shape_class = elements::Shape
+    settings = { font: { size: 10.5, bold: false }, paragraph: { alignment: :center, level: 1, rtl: false }, end_paragraph_font: { size: 9 } }
+    entry = elements::DrawingTextParagraph.new(text: "x", **settings)
+    [shape_class.new(text: "x", **settings), shape_class.new(paragraphs: [entry]), shape_class.new(paragraphs: [{ runs: [{ text: "x", font: settings[:font] }], **settings.except(:font) }])].each do |shape|
+      assert_equal(["x", entry.font, entry.paragraph, entry.end_paragraph_font, [entry]], [shape.text, shape.font, shape.paragraph, shape.end_paragraph_font, shape.paragraphs])
+      assert_equal({ text: "x", **settings }, shape.to_h)
+      assert_true(shape.paragraphs.frozen?)
+      assert_equal(shape_class.new(text: "x", **settings), shape)
+    end
+    shape = shape_class.new(text: "x", **settings)
+    assert_equal({ text: "x", font: { italic: true }, paragraph: settings[:paragraph] }, shape.with(font: { italic: true }, end_paragraph_font: nil).to_h)
+    assert_equal({ text: "y", **settings }, shape.with(text: "y").to_h)
+    assert_equal({}, shape.with(text: nil).to_h)
+    assert_equal({ paragraphs: [{ text: "a" }, { text: "b" }] }, shape.with(paragraphs: [{ text: "a" }, { text: "b" }]).to_h)
+    assert_equal("5", shape_class.new(text: 5).text)
+
+    # A shape that takes a setting of a text and no text holds an empty text, which the writer needs to write it.
+    { font: { italic: true }, paragraph: { level: 1 }, end_paragraph_font: { size: 9 }, text_body: { wrap: :none } }.each do |name, value|
+      [shape_class.new(name => value), shape_class.new.with(name => value)].each do |empty|
+        assert_equal({ text: "", name => value }, empty.to_h)
+        assert_equal(empty, shape_class.new(**empty.to_h))
+      end
+      assert_nil(shape_class.new(name => nil).text)
+    end
+    plain = shape_class.new(title: "t")
+    %i[text text_body font paragraph end_paragraph_font paragraphs text_link].each { |name| assert_nil(plain.public_send(name), name) }
+  end
+
+  test "Shape holds a text of several paragraphs, or of several runs, as its paragraphs" do
+    elements = Xlsxrb::Elements
+    shape_class = elements::Shape
+    bold = { bold: true }
+    several = shape_class.new(name: "n", paragraphs: [{ text: "a", font: { size: 9 }, paragraph: { level: 1 } }, {}, { runs: [{ text: "b " }, { text: "c", font: bold }], paragraph: { alignment: :right } }])
+    assert_equal("a\n\nb c", several.text)
+    assert_equal([nil, nil, nil], [several.font, several.paragraph, several.end_paragraph_font])
+    assert_equal(["a", "", nil], several.paragraphs.map(&:text))
+    held = { name: "n", paragraphs: [{ text: "a", font: { size: 9.0 }, paragraph: { level: 1 } }, { text: "" }, { runs: [{ text: "b " }, { text: "c", font: bold }], paragraph: { alignment: :right } }] }
+    assert_equal(held, several.to_h)
+    assert_equal([several, several], [shape_class.new(**held), several.with(paragraphs: several.paragraphs)])
+    assert_equal([several.text, several.paragraphs], several.deconstruct_keys(%i[text paragraphs]).values)
+    assert_equal("m", several.with(name: "m").name)
+    assert_equal({ name: "n" }, several.with(paragraphs: nil).to_h)
+
+    # A new text has the settings that the paragraphs had.
+    assert_equal({ name: "n", text: "d", font: bold, paragraph: { alignment: :right, level: 1 } }, several.with(text: "d").to_h)
+    assert_equal({ name: "n", text: "d", font: { size: 8.0 }, paragraph: { alignment: :right, level: 1 } }, several.with(text: "d", font: { size: 8 }).to_h)
+    %i[font paragraph end_paragraph_font].each do |name|
+      assert_raise(ArgumentError.new("Elements::Shape takes :paragraphs or #{name.inspect}, not both")) { several.with(name => {}) }
+    end
+
+    # The settings of one paragraph with several runs change alone, and a font replaces those of the runs.
+    runs = shape_class.new(paragraphs: [{ runs: [{ text: "b " }, { text: "c", font: bold }], paragraph: { alignment: :right } }])
+    assert_equal({ paragraphs: [{ runs: [{ text: "b " }, { text: "c", font: bold }], paragraph: { level: 2 }, end_paragraph_font: bold }] }, runs.with(paragraph: { level: 2 }, end_paragraph_font: bold).to_h)
+    assert_equal({ text: "b c", font: { size: 8.0 }, paragraph: { alignment: :right } }, runs.with(font: { size: 8 }).to_h)
+  end
+
+  test "a shape of a file that has settings of a text and no text gives them to the text it gets" do
+    shape = Xlsxrb::Elements::Shape.from_ooxml({ name: "n", text_font: { bold: true }, text_wrap: "none" })
+    assert_equal({ name: "n" }, shape.to_h)
+    assert_equal([nil, nil, nil], [shape.text, shape.font, shape.text_body])
+    assert_equal({ name: "n", text: "x", font: { bold: true }, text_body: { wrap: :none } }, shape.with(text: "x").to_h)
+    assert_equal({ name: "n", text: "", font: { bold: true }, text_body: { wrap: :square } }, shape.with(text_body: { wrap: :square }).to_h)
+    assert_equal({ name: "m" }, shape.with(name: "m").to_h)
+  end
+
+  test "Shape reads its flags with the defaults of the schema" do
+    shape_class = Xlsxrb::Elements::Shape
+    flags = %i[hidden? published? locks_with_sheet? prints_with_sheet? locks_text? no_group? no_rotation?]
+    plain = shape_class.new(title: "t")
+    assert_equal([false, false, true, true, true, false, false], flags.map { |name| plain.public_send(name) })
+    { true => [true] * 7, false => [false] * 7 }.each do |value, read|
+      shape = shape_class.new(**flags.to_h { |name| [name.name.delete_suffix("?").to_sym, value] })
+      assert_equal(read, flags.map { |name| shape.public_send(name) })
+    end
+    others = { description: "d", title: "t", macro: "M", rotation: 45, edit_as: :one_cell, text_link: "$A$1", adjust_values: [{ name: "adj", formula: "val 1" }], id: 7 }
+    shape = shape_class.new(**others)
+    others.each { |name, value| assert_equal(value, shape.public_send(name), name) }
+    assert_equal(others.sort, shape.to_h.sort)
+    assert_nil(shape_class.new(adjust_values: []).adjust_values)
   end
 
   # The classes that hold options besides their attributes, each with one that is written. A rule has none.
   OPTIONS_CLASSES = {
-    Xlsxrb::Elements::Chart => :style, Xlsxrb::Elements::Shape => :rotation, Xlsxrb::Elements::PivotTable => :indent, Xlsxrb::Elements::ConditionalFormat => nil
+    Xlsxrb::Elements::Chart => :style, Xlsxrb::Elements::PivotTable => :indent, Xlsxrb::Elements::ConditionalFormat => nil
   }.freeze
 
   test "Chart, Shape, PivotTable, and ConditionalFormat raise for a keyword they do not have, given to new or with" do
@@ -8092,6 +8053,8 @@ class ElementsTest < Test::Unit::TestCase
     }.each do |klass, (misspelled, hint)|
       [-> { klass.new(misspelled => 1) }, -> { klass.new.with(misspelled => 1) }].each { |call| assert_equal(unknown.call(misspelled, klass, hint), rejection(&call)) }
       assert_equal(unknown.call(:zzzzzz, klass), rejection { klass.new.with(zzzzzz: 1) })
+      next unless OPTIONS_CLASSES.key?(klass)
+
       record = loaded_object(klass, zzzzzz: 1)
       assert_equal(record, record.with(zzzzzz: 1))
       assert_nil(rejection { klass.new(zzzzzz: nil) })
@@ -8283,8 +8246,6 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ a: 1, b: 2 }, options_of(pivot))
     assert_nil(options_of(Xlsxrb::Elements::PivotTable.new))
     assert_nil(Xlsxrb::Elements::PivotTable.new.data_fields)
-    assert_equal({ a: 1, b: 2 }, options_of(loaded_object(Xlsxrb::Elements::Shape, a: 1, b: 2)))
-    assert_nil(options_of(Xlsxrb::Elements::Shape.new))
   end
 
   test "SparklineGroup normalizes its colors and builds sparklines from hashes" do

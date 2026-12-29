@@ -1289,10 +1289,10 @@ module Xlsxrb
     # : (untyped preset, untyped geometry) -> Symbol?
     def self.shape_preset: (untyped preset, untyped geometry) -> Symbol?
 
-    # The options of a shape that say no more than their absence when they are off or empty.
-    SHAPE_OPTIONS_OFF: untyped
+    # The attributes of a shape that say no more than their absence when they are off or empty.
+    SHAPE_ATTRIBUTES_OFF: untyped
 
-    # Returns the options of a shape without the ones that are off or empty, which a loaded shape does not have.
+    # Returns the attributes of a shape without the ones that are off or empty, which a file does not have.
     #
     # @api private
     # : (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
@@ -1915,10 +1915,7 @@ module Xlsxrb
 
     CHART_OPTION_ENUMS: untyped
 
-    SHAPE_LINE_END_ENUMS: untyped
-
-    # The line options that a shape holds.
-    SHAPE_LINE_ENUMS: untyped
+    DRAWING_LINE_END_VALUES: untyped
 
     # The enumerations of the options of a line end, which a message names with the end that has them.
     LINE_END_CATEGORIES: untyped
@@ -2301,7 +2298,7 @@ module Xlsxrb
     # The keywords of +shape+ that were removed, each with what replaces it.
     REMOVED_SHAPE_KEYWORDS: untyped
 
-    # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
+    # The nested keywords of a shape, each with the keys the reader of a drawing gives its parts under.
     SHAPE_NESTED_KEYWORDS: untyped
 
     # The keywords of the one paragraph of a shape, which are not given beside +paragraphs:+.
@@ -2319,6 +2316,15 @@ module Xlsxrb
 
     # The key a shape holds each key of what {drawing_line} returns under, the color aside.
     SHAPE_LINE_NAMES: untyped
+
+    # The keys of the line and of the fill of a shape, the color aside, as those of a part below.
+    SHAPE_LINE_END: untyped
+
+    SHAPE_LINE: untyped
+
+    SHAPE_RECT: untyped
+
+    SHAPE_FILL: untyped
 
     # The numbers of the nested keywords of a shape that {drawing_number} takes: a length in
     # points, and the skew of a reflection, which the schema takes between a quarter turn each way.
@@ -2350,6 +2356,8 @@ module Xlsxrb
 
     # The keys of the line of a font that a shape can hold, under the keys it holds them.
     SHAPE_FONT_LINE_NAMES: untyped
+
+    SHAPE_FONT_LINE: untyped
 
     # The numbers of +paragraph:+ that {drawing_number} takes: a position, which the schema takes
     # as a 32-bit number of English Metric Units, a margin, an indent, and a spacing in percent.
@@ -2405,90 +2413,79 @@ module Xlsxrb
     # The keys of an entry of +adjust_values:+ that gives its formula as +formula:+.
     SHAPE_ADJUST_VALUE: untyped
 
-    # Returns the keywords of +shape+ with the names checked. +adjust_values:+ are returned as a shape
-    # holds them, and the nested keywords as they were given, for {held_shape_keywords} to convert.
+    # Returns the keywords of +shape+ with the names checked, and the values as they were given, for
+    # {given_shape} to convert.
     #
     # @param opts [Hash] The keywords of +shape+ other than the ones of its signature.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is unknown, or +edit_as:+ or an adjust value is not what its keyword takes.
+    # @raise [ArgumentError] If a keyword is unknown, or +edit_as:+ is not what its keyword takes.
     # @api private
     # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.shape_keywords: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
 
-    # Returns +opts+ with the nested keywords of a shape stored as a shape holds them today, in
-    # the units and tokens of DrawingML: +line:+ and +fill:+ as {shape_line} and {shape_fill}
-    # return them, and +effects:+ as {shape_part} returns it. A nested keyword that is nil is one that is not given; it takes the keywords
-    # it replaces that are nil with it. The other keys are returned as they are.
+    # Returns +opts+ with the nested keywords of a shape in the units and tokens of DrawingML, under the
+    # keys that the reader of a drawing gives them: +line:+ and +fill:+ as {shape_line} and {shape_fill}
+    # return them, +effects:+ as {shape_part} returns it, and the entries of +adjust_values:+ with
+    # +fmla+. A nested keyword that is nil is left out, and the other keys are returned as they are.
     #
     # @param opts [Hash{Symbol => Object}] Keywords of a shape.
     # @param context [String] What takes the keywords, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a nested keyword is given together with a keyword it replaces,
-    #   or a value is not what its keyword takes.
+    # @raise [ArgumentError] If a value is not what its keyword takes, or +paragraphs:+ is given with a keyword of
+    #   the one paragraph of a shape.
     # @api private
     # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
     def self.held_shape_keywords: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
 
-    # Returns +held+ with the entries of +adjust_values:+ as a shape holds them, when an entry
-    # gives its formula as +formula:+: each entry is then a Hash of +name:+ and +formula:+,
-    # both Strings, and is held as <tt>{ name:, fmla: }</tt>. Adjust values that give no
-    # +formula:+ are the ones of the 0.3 series and are returned as they are.
+    # Returns the keywords of a shape as {Elements::Shape} takes them, each checked: a part has the
+    # members that a file gives for it, and one that has none of them is nil.
     #
-    # @raise [ArgumentError] If an entry of such adjust values is not a Hash of the two Strings.
+    # @param opts [Hash{Symbol => Object}] The keywords.
+    # @param context [String] What takes the keywords, for messages.
+    # @return [Hash{Symbol => Object}] The keys of +opts+.
+    # @raise [ArgumentError] As {held_shape_keywords} raises.
     # @api private
-    # : (Hash[Symbol, untyped] held, String context) -> Hash[Symbol, untyped]
-    def self.shape_adjust_values: (Hash[Symbol, untyped] held, String context) -> Hash[Symbol, untyped]
+    # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.checked_shape: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
 
-    # Raises if +opts+ gives a text of several paragraphs, as +paragraphs:+ or as the
-    # +text_paragraphs+ a shape holds, and a nested keyword of the one paragraph of a shape,
-    # which a shape with several paragraphs does not write. A loaded shape holds its text
-    # beside +text_paragraphs+, so +text:+ raises beside +paragraphs:+ only.
+    # Raises if +opts+ gives a text of several paragraphs, as +paragraphs:+, and a keyword of the one
+    # paragraph of a shape, which a shape with several paragraphs does not write.
     #
-    # @raise [ArgumentError] If +paragraph:+, +font:+, or +end_paragraph_font:+ is given beside the paragraphs, or
-    #   +text:+ beside +paragraphs:+.
+    # @raise [ArgumentError] If +text:+, +paragraph:+, +font:+, or +end_paragraph_font:+ is given beside the paragraphs.
     # @api private
     # : (Hash[Symbol, untyped] opts, String context) -> void
     def self.check_shape_paragraphs: (Hash[Symbol, untyped] opts, String context) -> void
 
-    # Returns the keywords of a shape that a builder takes as the builder holds them: the
-    # nested keywords converted as {held_shape_keywords} describes, and the text that
-    # {shape_text} gives.
+    # Returns the attributes of the shape that the method of a builder makes from +opts+: the keywords
+    # as {checked_shape} returns them, without what is off or empty, and with the text that {shape_text} gives.
     #
     # @param opts [Hash{Symbol => Object}] The keywords of the shape, with +text:+ among them.
     # @param context [String] What takes the keywords, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] As {held_shape_keywords} raises.
+    # @raise [ArgumentError] As {held_shape_keywords} raises, or if a value is of another type.
     # @api private
     # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
-    def self.held_shape: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.given_shape: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
 
-    # Returns the text a shape holds: +text+, or an empty text when +opts+ gives a nested
-    # keyword of the text of a shape and the shape has no text. The writer writes the text
-    # body, and with it the font, the paragraph, and the body properties, for a shape that
-    # holds a text only.
+    # Returns the numbers of the shapes of a drawing: each has the one that it was given, unless an earlier
+    # one has it, and the others get the first free ones after those of the +others+ objects.
+    #
+    # @param given [Array<Integer, nil>]
+    # @param others [Integer] How many images and charts are in the drawing.
+    # @return [Array<Integer>]
+    # @api private
+    # : (Array[Integer?] given, Integer others) -> Array[Integer]
+    def self.shape_ids: (Array[Integer?] given, Integer others) -> Array[Integer]
+
+    # Returns the text of the shape that +opts+ gives: +text:+, or an empty text when +opts+ gives no
+    # text and a keyword of the text of a shape. The text body is written, and with it the font, the
+    # paragraph, and the body properties, for a shape that has a text only.
     #
     # @param opts [Hash{Symbol => Object}] The keywords as they were given.
-    # @param held [Hash{Symbol => Object}] The keywords as the shape holds them.
-    # @param text [String, nil] The text of the shape.
-    # @return [String, nil]
+    # @return [Object]
     # @api private
-    # : (Hash[Symbol, untyped] opts, Hash[Symbol, untyped] held, untyped text) -> untyped
-    def self.shape_text: (Hash[Symbol, untyped] opts, Hash[Symbol, untyped] held, untyped text) -> untyped
-
-    # Returns the keywords a shape holds that the nested keywords among +keys+ replace.
-    #
-    # @api private
-    # : (Array[Symbol] keys) -> Array[Symbol]
-    def self.replaced_shape_keywords: (Array[Symbol] keys) -> Array[Symbol]
-
-    # Returns what the +changes+ of a shape that holds +held+ change of its text besides themselves. A
-    # text and paragraphs are two forms of what the shape says, and one replaces the other. A shape of
-    # one paragraph that was read holds both when parts of it have a font of their own: a font for
-    # the whole text replaces those, and the other keywords of the paragraph leave them.
-    #
-    # @api private
-    # : (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
-    def self.changed_shape_text: (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    # : (Hash[Symbol, untyped] opts) -> untyped
+    def self.shape_text: (Hash[Symbol, untyped] opts) -> untyped
 
     # Returns the keys a shape holds for the nested keyword +key+ and its +value+.
     #
@@ -2615,27 +2612,34 @@ module Xlsxrb
     # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
     def self.shape_effect_color: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
 
-    # Returns what a shape holds for the nested keyword +key+, one of +:effects+, +:text_body+,
-    # +:text_link+, +:locks_text+, +:no_group+, and +:no_rotation+, in the form of that
-    # keyword: the units, the names, and the Symbols it takes, and only what the writer writes.
+    # Returns the keywords of {Elements::Shape} for +held+, the nested keywords of a shape under the keys
+    # that {held_shape_keywords} returns them and that the reader of a drawing gives them. The other keys
+    # are returned as they are.
+    #
+    # @param held [Hash{Symbol => Object}]
+    # @return [Hash{Symbol => Object}] Without the nested keywords that +held+ has nothing for.
+    # @api private
+    # : (Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.nested_shape: (Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+
+    # Returns the nested keyword +key+ of a shape for +held+, in the units, the names, and the
+    # Symbols it takes, and only what the writer writes.
     #
     # @param key [Symbol] The nested keyword.
-    # @param held [Hash{Symbol => Object}, nil] The keywords a shape holds.
-    # @return [Object, nil] nil for a part the shape does not hold.
+    # @param held [Hash{Symbol => Object}] As {nested_shape} takes it.
+    # @return [Object, nil] nil for a part that +held+ does not have.
     # @api private
-    # : (Symbol key, Hash[Symbol, untyped]? held) -> untyped
-    def self.nested_shape_keyword: (Symbol key, Hash[Symbol, untyped]? held) -> untyped
+    # : (Symbol key, Hash[Symbol, untyped] held) -> untyped
+    def self.nested_shape_keyword: (Symbol key, Hash[Symbol, untyped] held) -> untyped
 
     # Returns the paragraphs of the text of a shape in the form of the entries of
-    # +paragraphs:+. A shape without +text_paragraphs+ has one, whose settings it holds as
-    # keywords of its own. An entry has its runs, or its text and font.
+    # +paragraphs:+. An entry has its runs, or its text and font.
     #
-    # @param text [String, nil] The text of the shape.
-    # @param held [Hash{Symbol => Object}] The other keywords the shape holds.
-    # @return [Array<Hash{Symbol => Object}>] Empty for a shape without a text.
+    # @param entries [Array<Hash{Symbol => Object}>] The paragraphs as {shape_paragraphs} returns them.
+    # @return [Array<Hash{Symbol => Object}>]
     # @api private
-    # : (String? text, Hash[Symbol, untyped] held) -> Array[Hash[Symbol, untyped]]
-    def self.nested_shape_paragraphs: (String? text, Hash[Symbol, untyped] held) -> Array[Hash[Symbol, untyped]]
+    # : (Array[Hash[Symbol, untyped]] entries) -> Array[Hash[Symbol, untyped]]
+    def self.nested_shape_paragraphs: (Array[Hash[Symbol, untyped]] entries) -> Array[Hash[Symbol, untyped]]
 
     # Returns a part a shape holds in the form of its nested keyword, the inverse of
     # {shape_part}, without the keys the part does not hold.
@@ -2704,6 +2708,46 @@ module Xlsxrb
     # @api private
     # : (untyped part, Hash[String, Array[Symbol]] keys) -> Hash[Symbol, untyped]
     def self.shape_typed_part: (untyped part, Hash[String, Array[Symbol]] keys) -> Hash[Symbol, untyped]
+
+    # Returns the attributes of a shape as the writer of a drawing takes them, the inverse of
+    # {nested_shape}. The values are not checked: what a file held and xlsxrb does not know is written back.
+    #
+    # @param shape [Hash{Symbol => Object}] The attributes, with the parts as value objects.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    # : (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
+    def self.ooxml_shape: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (Elements::DrawingLine? line) -> Hash[Symbol, untyped]
+    def self.ooxml_shape_line: (Elements::DrawingLine? line) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (Elements::DrawingFill? fill) -> Hash[Symbol, untyped]
+    def self.ooxml_shape_fill: (Elements::DrawingFill? fill) -> Hash[Symbol, untyped]
+
+    # Returns a color in three parts, as the line, the fill, and an effect of a shape hold it: the color,
+    # its opacity in thousandths of a percent, and its other transforms.
+    #
+    # @api private
+    # : (Elements::DrawingColor color) -> [String | Hash[Symbol, untyped], Integer?, Array[Hash[Symbol, untyped]]?]
+    def self.ooxml_color: (Elements::DrawingColor color) -> [ String | Hash[Symbol, untyped], Integer?, Array[Hash[Symbol, untyped]]? ]
+
+    # Returns a part of a shape as the writer of a drawing takes it, the inverse of {nested_shape_part}.
+    #
+    # @param part [Hash{Symbol => Object}] The attributes of the part.
+    # @param fields [Hash{Symbol => Array}] The keys of the part, as {shape_part} takes them.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    # : (Hash[Symbol, untyped] part, Hash[Symbol, Array[untyped]] fields) -> Hash[Symbol, untyped]
+    def self.ooxml_shape_part: (Hash[Symbol, untyped] part, Hash[Symbol, Array[untyped]] fields) -> Hash[Symbol, untyped]
+
+    # Returns a value of a part of a shape as the writer of a drawing takes it, the inverse of
+    # {nested_shape_value}. A number that is not one, which a file held, is returned as it is.
+    #
+    # @api private
+    # : (Symbol kind, untyped argument, untyped value) -> untyped
+    def self.ooxml_shape_value: (Symbol kind, untyped argument, untyped value) -> untyped
 
     # Returns the +line:+ of a shape as a shape holds it: +no_line+, or the color as
     # {shape_color} returns it with +line_width+ in EMU, +line_dash+, +line_cap+,
@@ -3005,6 +3049,13 @@ module Xlsxrb
     # @api private
     # : (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_object_options: (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+
+    # Returns the keywords given to {Elements::Shape} as {checked_shape} returns them. A shape
+    # that is given a keyword of its text and no text has an empty one, as with +shape+ of a builder.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.held_shape_changes: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
 
     # @raise [ArgumentError] If +key+ is an attribute of a shape that a file has no place for.
     # @api private

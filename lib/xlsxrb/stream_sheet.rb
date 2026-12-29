@@ -657,12 +657,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::Shape]
     def shapes
-      @shapes ||= begin
-        raw = Xlsxrb.send(:resolve_shapes, zip_reader: @zip_reader, entry_name: @entry_name)
-        raw.map do |s|
-          s.is_a?(Elements::Shape) ? s : Elements::Shape.new(**s)
-        end.freeze
-      end
+      @shapes ||= Xlsxrb.send(:resolve_shapes, zip_reader: @zip_reader, entry_name: @entry_name).freeze
     end
 
     # Returns freeze pane settings for this worksheet, or nil if none.

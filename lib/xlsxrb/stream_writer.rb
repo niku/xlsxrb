@@ -3211,7 +3211,7 @@ module Xlsxrb
       }
       shape_data[:name] = opts.delete(:name) || "Shape #{@current_shapes.size + 1}"
       shape_data = DslHelpers.place_drawing!(:shape, shape_data.merge(opts))
-      @current_shapes << DslHelpers.written_shape(DslHelpers.held_shape(shape_data, "shape"))
+      @current_shapes << Elements::Shape.new(**DslHelpers.given_shape(shape_data, "shape"))
       nil
     end
 

@@ -1593,7 +1593,7 @@ module Xlsxrb
       }
       shape_data[:name] = opts.delete(:name) || "Shape #{@shapes.size + 1}"
       shape_data = DslHelpers.place_drawing!(:shape, shape_data.merge(opts))
-      @shapes << DslHelpers.held_shape(shape_data, "shape")
+      @shapes << Elements::Shape.new(**DslHelpers.given_shape(shape_data, "shape"))
       nil
     end
 
@@ -2176,16 +2176,8 @@ module Xlsxrb
         end
       end
 
-      shape_id_base = img_objects.size + @charts.size + 2
-      shape_objects = @shapes.map.with_index do |s, si|
-        if s.is_a?(Elements::Shape)
-          s.id.nil? ? s.with(id: shape_id_base + si) : s
-        elsif s[:id].nil?
-          s.merge(id: shape_id_base + si)
-        else
-          s
-        end
-      end
+      shape_ids = DslHelpers.shape_ids(@shapes.map(&:id), img_objects.size + @charts.size)
+      shape_objects = @shapes.zip(shape_ids).map { |shape, id| shape.with(id: id) }
 
       frame = Elements::Worksheet.new(
         name: @name, rows: [], columns: @columns, charts: @charts,

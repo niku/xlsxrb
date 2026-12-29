@@ -422,6 +422,9 @@ These attributes return value objects, or an Array of them, where 0.3.x returned
 | `column.top10[:val]`, `column.dynamic_filter[:type]`, `column.icon_filter[:icon_set] == "3Arrows"` | `column.top10.value`, `column.dynamic_filter.type`, `column.icon_filter.icon_set == :three_arrows` |
 | `column.custom_filters.map { \|filter\| filter[:val] }`, `column.date_group_items.first[:year]` | `column.custom_filters.map(&:value)`, `column.date_group_items.first.year` |
 | `column.custom_filters.first[:operator] == "greaterThan"`, `column.calendar_type == "gregorian"` | `column.custom_filters.first.operator == :greater_than`, `column.calendar_type == :gregorian` |
+| `shape.to_h[:line_width]`, `shape.to_h[:fill_color]`, `shape.to_h[:text_font]`, `shape in { line_dash: "dash" }` | `shape.line&.width` in points, `shape.fill&.color`, `shape.font`, `shape in { line: { dash: :dash } }` |
+| `shape.to_h[:text_paragraphs]`, and `shape.text.nil?` for a shape made with `paragraphs:` | `shape.paragraphs`, and `shape.paragraphs.size > 1` |
+| `Elements::Shape.new(line_width: 19_050)`, `shape.with(text_wrap: "none")` | `Elements::Shape.new(line: { width: 1.5 })`, `shape.with(text_body: { wrap: :none })` |
 
 ## Changed behavior
 

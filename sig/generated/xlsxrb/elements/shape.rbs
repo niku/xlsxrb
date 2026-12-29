@@ -2,14 +2,25 @@
 
 module Xlsxrb
   module Elements
-    # Drawing shape entry (<xdr:sp>).
+    # A shape of a worksheet, such as a rectangle with a text (<tt><xdr:sp></tt>).
+    #
+    # Its attributes have the names, the units, and the Symbols of the keywords of
+    # {WorksheetBuilder#shape}, which takes the {#to_h} of a shape.
+    #
+    # @example
+    #   shape = Elements::Shape.new(preset: :round_rect, text: "Total", font: { bold: true }, line: { color: "000000", width: 1.5 })
+    #   shape.font.bold?       #=> true
+    #   shape.line.width       #=> 1.5
+    #   shape.to_h.fetch(:line) #=> { color: { rgb: "000000", transforms: [] }, width: 1.5 }
+    #
     # @api public
     class Shape
       include MetadataRecord
 
       OPTIONS_OF: ::Symbol
 
-      include OptionKeywords::With
+      # The attributes of a text of one paragraph.
+      TEXT_KEYWORDS: untyped
 
       REMOVED_KEYWORDS: untyped
 
@@ -22,7 +33,7 @@ module Xlsxrb
       # Shape element type (`sp`, `cxnSp`, etc.).
       attr_reader type: String?
 
-      # Text content inside the shape.
+      # Text of the shape, with a line break between its paragraphs, or nil for a shape without a text.
       attr_reader text: String?
 
       # Preset geometry (:rect, :round_rect, :ellipse, etc.).
@@ -70,97 +81,116 @@ module Xlsxrb
       # Height in EMUs of a drawing that has no ending cell, or nil.
       attr_reader height_emu: Integer?
 
-      # : (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, **untyped) -> void
-      def initialize: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, **untyped) -> void
+      # How the shape follows its cells (+:two_cell+, +:one_cell+, or +:absolute+), or nil.
+      attr_reader edit_as: (Symbol | String)?
 
-      # Returns the outline of the shape, or nil for a shape that holds none.
-      #
-      # @return [Elements::DrawingLine, nil]
-      # @api public
-      # : () -> Elements::DrawingLine?
-      def line: () -> Elements::DrawingLine?
+      # Rotation in degrees, or nil.
+      attr_reader rotation: Float?
 
-      # Returns the fill of the shape, or nil for a shape that holds none.
-      #
-      # @return [Elements::DrawingFill, nil]
-      # @api public
-      # : () -> Elements::DrawingFill?
-      def fill: () -> Elements::DrawingFill?
+      # Alternative text, or nil.
+      attr_reader description: String?
 
-      # Returns the effects of the shape, or nil for a shape that holds none.
-      #
-      # @example
-      #   shape = Elements::Shape.new(effects: { outer_shadow: { blur_radius: 4, color: "000000" } })
-      #   shape.effects.outer_shadow.blur_radius #=> 4.0
-      #
-      # @return [Elements::DrawingEffects, nil]
-      # @api public
-      # : () -> Elements::DrawingEffects?
-      def effects: () -> Elements::DrawingEffects?
+      # Title of the alternative text, or nil.
+      attr_reader title: String?
 
-      # Returns the properties of the text body of the shape, or nil for a shape that holds no
-      # text or none of them.
-      #
-      # @example
-      #   shape = Elements::Shape.new(text: "Total", text_body: { insets: { left: 7.2 } })
-      #   shape.text_body.insets.left #=> 7.2
-      #
-      # @return [Elements::DrawingTextBody, nil]
-      # @api public
-      # : () -> Elements::DrawingTextBody?
-      def text_body: () -> Elements::DrawingTextBody?
+      # Name of the macro that a click runs, or nil.
+      attr_reader macro: String?
 
-      # Returns the paragraphs of the text of the shape, one for a text given with +text:+, or
-      # nil for a shape without a text. The runs of a text of one paragraph are not read from a
-      # file: such a paragraph has the whole text and one font.
-      #
-      # @example
-      #   shape = Elements::Shape.new(paragraphs: [{ runs: [{ text: "plain " }, { text: "bold", font: { bold: true } }] }])
-      #   shape.paragraphs[0].runs[1].font.bold? #=> true
-      #
-      # @return [Array<Elements::DrawingTextParagraph>, nil]
-      # @api public
-      # : () -> Array[Elements::DrawingTextParagraph]?
-      def paragraphs: () -> Array[Elements::DrawingTextParagraph]?
+      # Values that change the outline of the preset, each <tt>{ name:, formula: }</tt>, or nil.
+      attr_reader adjust_values: Array[Hash[Symbol, untyped]]?
 
-      # Returns the properties of the paragraph of a text of one paragraph, or nil when it
-      # holds none. A text of several paragraphs has them in {#paragraphs}.
-      #
-      # @example
-      #   shape = Elements::Shape.new(text: "Total", paragraph: { alignment: :center })
-      #   shape.paragraph.alignment #=> :center
-      #
-      # @return [Elements::DrawingParagraph, nil]
-      # @api public
-      # : () -> Elements::DrawingParagraph?
-      def paragraph: () -> Elements::DrawingParagraph?
+      # Outline of a freeform shape as a Hash of the element +a:custGeom+, or nil for a shape with a preset.
+      attr_reader custom_geometry: Hash[Symbol, untyped]?
 
-      # Returns the font of a text of one paragraph, or nil when it holds none. A text of
-      # several paragraphs has the fonts in {#paragraphs}.
-      #
-      # @example
-      #   shape = Elements::Shape.new(text: "Total", font: { size: 10.5 })
-      #   shape.font.size #=> 10.5
-      #
-      # @return [Elements::DrawingFont, nil]
-      # @api public
-      # : () -> Elements::DrawingFont?
-      def font: () -> Elements::DrawingFont?
+      # Fill, or nil for a shape that has none of its own.
+      attr_reader fill: Elements::DrawingFill?
 
-      # Returns the font of the end of the paragraph of a text of one paragraph, or nil when it
-      # holds none. A text of several paragraphs has the fonts in {#paragraphs}.
-      #
-      # @return [Elements::DrawingFont, nil]
-      # @api public
-      # : () -> Elements::DrawingFont?
-      def end_paragraph_font: () -> Elements::DrawingFont?
+      # Outline, or nil for a shape that has none of its own.
+      attr_reader line: Elements::DrawingLine?
 
-      # Returns the reference to the cell whose value the shape shows as its text, or nil.
+      # Effects, or nil.
+      attr_reader effects: Elements::DrawingEffects?
+
+      # Font of a text of one paragraph, or nil when it has none. A text of several paragraphs, or of a
+      # paragraph with several runs, has its fonts in {#paragraphs}.
+      attr_reader font: Elements::DrawingFont?
+
+      # Properties of the paragraph of a text of one paragraph, or nil when it has none. A text of
+      # several paragraphs has them in {#paragraphs}.
+      attr_reader paragraph: Elements::DrawingParagraph?
+
+      # Font of the end of the paragraph of a text of one paragraph, or nil when it has none.
+      attr_reader end_paragraph_font: Elements::DrawingFont?
+
+      # Paragraphs of the text, one for a text given with +text:+, or nil for a shape without a text. A
+      # paragraph with one run has the text and the font of the run.
+      attr_reader paragraphs: Array[Elements::DrawingTextParagraph]?
+
+      # Properties of the text body, or nil for a shape that has no text or none of them.
+      attr_reader text_body: Elements::DrawingTextBody?
+
+      # Reference to the cell whose value the shape shows as its text, or nil.
+      attr_reader text_link: String?
+
+      # @param given [Hash{Symbol => Object}] The attributes. A part of the shape is a value object, a Hash of
+      #   its keywords, or nil. +paragraphs:+ takes the place of +text:+, +font:+, +paragraph:+, and
+      #   +end_paragraph_font:+.
+      # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
+      # : (?id: Integer?, ?name: String?, ?type: String?, ?text: untyped, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?edit_as: (Symbol | String)?, ?rotation: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?published: bool?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?adjust_values: Array[Hash[Symbol, untyped]]?, ?custom_geometry: Hash[Symbol, untyped]?, ?fill: untyped, ?line: untyped, ?effects: untyped, ?font: untyped, ?paragraph: untyped, ?end_paragraph_font: untyped, ?paragraphs: Array[untyped]?, ?text_body: untyped, ?text_link: String?, ?locks_text: bool?, ?no_group: bool?, ?no_rotation: bool?) -> void
+      def initialize: (?id: Integer?, ?name: String?, ?type: String?, ?text: untyped, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?edit_as: (Symbol | String)?, ?rotation: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?published: bool?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?adjust_values: Array[Hash[Symbol, untyped]]?, ?custom_geometry: Hash[Symbol, untyped]?, ?fill: untyped, ?line: untyped, ?effects: untyped, ?font: untyped, ?paragraph: untyped, ?end_paragraph_font: untyped, ?paragraphs: Array[untyped]?, ?text_body: untyped, ?text_link: String?, ?locks_text: bool?, ?no_group: bool?, ?no_rotation: bool?) -> void
+
+      # Returns the shape that a drawing holds.
       #
-      # @return [String, nil]
+      # @api private
+      # @param held [Hash{Symbol => Object}] The shape as the reader of a drawing gives it, in the units
+      #   and tokens of DrawingML.
+      # @return [Elements::Shape]
+      # : (Hash[Symbol, untyped] held) -> Elements::Shape
+      def self.from_ooxml: (Hash[Symbol, untyped] held) -> Elements::Shape
+
+      # Returns the shape as the writer of a drawing takes it, in the units and tokens of DrawingML.
+      #
+      # @api private
+      # @return [Hash{Symbol => Object}]
+      # : () -> Hash[Symbol, untyped]
+      def to_ooxml: () -> Hash[Symbol, untyped]
+
+      # Returns a paragraph as a file gives it: one with a single run has the text and the font of the
+      # run, and a text that is not there is empty.
+      #
+      # @api private
+      # : (Elements::DrawingTextParagraph entry) -> Elements::DrawingTextParagraph
+      def self.paragraph: (Elements::DrawingTextParagraph entry) -> Elements::DrawingTextParagraph
+
+      # Returns whether the shape is hidden.
+      #
+      # @return [Boolean]
       # @api public
-      # : () -> String?
-      def text_link: () -> String?
+      # : () -> bool
+      def hidden?: () -> bool
+
+      # Returns whether the shape is published with the worksheet.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def published?: () -> bool
+
+      # Returns whether the shape is locked when the sheet is protected. true when the shape does not say
+      # so, as in ECMA-376.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def locks_with_sheet?: () -> bool
+
+      # Returns whether the shape is printed with the sheet. true when the shape does not say so, as in
+      # ECMA-376.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def prints_with_sheet?: () -> bool
 
       # Returns whether the text of the shape is locked when the sheet is protected. true when the shape does not say
       # so, as in ECMA-376.
@@ -184,12 +214,31 @@ module Xlsxrb
       # : () -> bool
       def no_rotation?: () -> bool
 
-      # Returns a new shape with the given attributes replaced. A nested keyword, such as
-      # +line:+ or +fill:+, replaces everything the shape holds for that part, and nil for one
-      # of them clears the part.
+      # Returns the shape as the keywords of {WorksheetBuilder#shape}, without the attributes that are nil. A
+      # text of one paragraph is given by +text:+, +font:+, +paragraph:+, and +end_paragraph_font:+, and one of
+      # several paragraphs, or of a paragraph with several runs, by +paragraphs:+.
+      #
+      # @example
+      #   shape = Elements::Shape.new(paragraphs: [{ text: "a" }, { text: "b" }])
+      #   shape.to_h #=> { paragraphs: [{ text: "a" }, { text: "b" }] }
+      #   shape.text #=> "a\nb"
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      # : () -> Hash[Symbol, untyped]
+      def to_h: () -> Hash[Symbol, untyped]
+
+      # Returns a new shape with the given attributes replaced. A part that is given, such as +line:+ or
+      # +fill:+, replaces the whole part that the shape has, and nil removes it. +text:+ and +paragraphs:+
+      # replace each other.
+      #
+      # @example
+      #   shape = Elements::Shape.new(text: "Total", line: { color: "000000", width: 1.5 })
+      #   shape.with(line: shape.line.with(width: 3)).line.width #=> 3.0
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Shape]
+      # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
       # @api public
       # @rbs %a{rbs:test:skip}
       # : (**untyped changes) -> self
@@ -198,14 +247,21 @@ module Xlsxrb
 
       private
 
-      # : (Symbol key) -> untyped
-      def nested_value: (Symbol key) -> untyped
+      # Holds the paragraphs of the text, and what they say in the attributes of a text.
+      # : (untyped given) -> void
+      def hold_text: (untyped given) -> void
 
-      # : (untyped klass, Symbol key) -> untyped
-      def nested: (untyped klass, Symbol key) -> untyped
+      # Returns whether the attributes of a text of one paragraph say all of the text.
+      # : () -> bool
+      def plain_text?: () -> bool
 
-      # : () -> Elements::DrawingTextParagraph?
-      def only_paragraph: () -> Elements::DrawingTextParagraph?
+      # Returns the attributes of the text after +changes+. A new text has the font and the settings
+      # that the paragraphs had, those of a later one before those of an earlier one.
+      # : (Hash[Symbol, untyped] changes) -> Hash[Symbol, untyped]
+      def changed_text: (Hash[Symbol, untyped] changes) -> Hash[Symbol, untyped]
+
+      # : () -> Hash[Symbol, untyped]
+      def settings_of_text: () -> Hash[Symbol, untyped]
     end
   end
 end
