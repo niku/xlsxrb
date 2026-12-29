@@ -14,6 +14,7 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     name: Unit, Contract & PBT Tests
+    timeout-minutes: 20
     strategy:
       matrix:
         ruby:
