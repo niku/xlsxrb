@@ -8233,9 +8233,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Table#style_info": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Elements::TableStyleInfo?"
+        "() -> Elements::TableStyleInfo?"
       ],
       "deprecated": false
     },

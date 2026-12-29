@@ -1383,6 +1383,10 @@ class PublicApiTest < Test::Unit::TestCase
     end
     cases.each { |keywords, xml| check.call(define.call(keywords), xml, keywords.to_s) }
 
+    # A table without a style reads nil, and keeps being one in with and in to_h.
+    plain = Xlsxrb::Elements::Table.new(ref: "A1:B2", style_info: false)
+    assert_equal([nil, false, false], [plain.style_info, plain.to_h[:style_info], plain.with(ref: "A1:B3").to_h[:style_info]])
+
     # The table of a built workbook holds a style given by name as the one read back does.
     built = Xlsxrb.build(&define.call({ style_info: "TableStyleLight1" }))
     assert_equal(info.new(name: "TableStyleLight1", show_row_stripes: true), built.sheets[0].tables[0].style_info)

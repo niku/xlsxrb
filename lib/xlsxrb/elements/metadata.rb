@@ -2857,8 +2857,6 @@ module Xlsxrb
       attr_reader :header_row_count #: Integer?
       # Column definitions within the table.
       attr_reader :columns #: Array[Elements::TableColumn]
-      # Table style configuration, or nil.
-      attr_reader :style_info #: Elements::TableStyleInfo?
       # AutoFilter settings scoped to the table, or nil.
       attr_reader :auto_filter #: (Hash[Symbol, untyped] | bool)?
       # Criteria of the filter by the 0-based index of their column in the table, as {Worksheet#filter_columns} holds them, or nil.
@@ -2885,6 +2883,17 @@ module Xlsxrb
       attr_reader :data_cell_style #: String?
       # Named cell style of the totals row.
       attr_reader :totals_row_cell_style #: String?
+
+      # Returns the style, or nil for a table without one. A table that was made without `style_info:`
+      # returns nil too, and is written with the default style; {#to_h} has `style_info: false` for a
+      # table that was made without a style.
+      #
+      # @return [Elements::TableStyleInfo, nil]
+      # @api public
+      #: () -> Elements::TableStyleInfo?
+      def style_info
+        @style_info || nil
+      end
 
       #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped] | String | Symbol]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped] | bool)?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, ?filter_columns: Hash[Integer, Elements::FilterColumn | Hash[Symbol, untyped] | Array[untyped]]?, ?sort_state: (Elements::SortState | Hash[Symbol, untyped])?, ?comment: String?, ?header_row_differential_format_id: Integer?, ?data_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_border_differential_format_id: Integer?, ?table_border_differential_format_id: Integer?, ?totals_row_border_differential_format_id: Integer?, ?header_row_cell_style: String?, ?data_cell_style: String?, ?totals_row_cell_style: String?) -> void
       def initialize(id: nil, name: nil, display_name: nil, ref: nil, totals_row_count: nil, header_row_count: nil, columns: nil, style_info: nil, auto_filter: nil, totals_row_shown: nil, header_row_shown: nil,

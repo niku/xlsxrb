@@ -912,7 +912,7 @@ module Xlsxrb
     # name when none is given, and row stripes unless they are turned off. false is a table without a style.
     #: (Elements::Table table) -> Elements::TableStyleInfo?
     def written_table_style_info(table)
-      return nil if table.style_info == false
+      return nil if table.deconstruct_keys(%i[style_info])[:style_info] == false
 
       given = table.style_info ? table.style_info.to_h.compact : {} #: Hash[Symbol, untyped]
       Elements::TableStyleInfo.new(name: Ooxml::WorkbookWriter::DEFAULT_TABLE_STYLE_NAME, show_row_stripes: true, **given)
