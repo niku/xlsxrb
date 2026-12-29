@@ -428,6 +428,7 @@ These calls exist in both versions and give another result in 0.4.0. 0.3.8 warns
 | Reading `alignment.text_rotation`, and `text_rotation` in the block of `style`, for text that is turned down | 91 to 180, as in the file; -1 to -90 in 0.4.0 | `degrees.negative? ? 90 - degrees : degrees` |
 | A `Time` or `DateTime` with a fraction of a second in a cell, and `Xlsxrb.time_to_serial` | The fraction is left out; kept to the millisecond in 0.4.0 | `time.floor` |
 | `cell.to_time`, `cell.typed_value`, and `Xlsxrb.serial_to_time` for a number with a fraction of a second | Rounded to the second; to the millisecond in 0.4.0 | `cell.to_time.round` |
+| `workbook.sheet(0).tables[0].columns[0].id` of a workbook made by `Xlsxrb.build`, for a column given as a Hash or in the block | `nil`; the number of the column in 0.4.0, as after `Xlsxrb.load` | Compare the columns by `name` |
 
 ## Changed units
 

@@ -827,6 +827,7 @@ module Xlsxrb
           updates[:display_name] = tbl.display_name || updates[:name]
           filter_ref = DslHelpers.table_filter_ref(tbl.ref, tbl.totals_row_count) if tbl.ref
           updates[:auto_filter] = ({ ref: filter_ref } if filter_ref && tbl.header_row_shown? && tbl.auto_filter != false) unless tbl.auto_filter.is_a?(Hash)
+          updates[:columns] = tbl.columns.map.with_index(1) { |column, number| column.id ? column : column.with(id: number) }
           updates[:header_row_count] = nil if tbl.header_row_count == 1
           updates[:totals_row_count] = nil if tbl.totals_row_count.eql?(0)
           updates[:style_info] = written_table_style_info(tbl)

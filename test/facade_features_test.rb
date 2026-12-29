@@ -4773,6 +4773,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(zip_entry(saved, "xl/worksheets/sheet2.xml"), '<pane xSplit="1200.5" ySplit="300" state="split"/>')
   end
 
+  test "a table that is built has the values of the one read from its file" do
+    workbook = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        [["a", "b", nil, "c", "d"], [1, 2, nil, 3, 4]].each { |values| s.row(values) }
+        s.table("A1:B2", columns: [{ name: "a" }, "b"], totals_row_count: 0, auto_filter: false)
+        s.table("D1:E2") do |t|
+          t.column("c")
+          t.column("d", totals_row_label: "x")
+        end
+        s.print_options(grid_lines: false)
+        s.sheet_protection(allow_select_locked_cells: true, allow_select_unlocked_cells: true)
+      end
+    end
+    held = [workbook, Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))].map { |book| book.sheet(0) }
+    assert_equal([[[1, 2], [1, 2]]] * 2, held.map { |sheet| sheet.tables.map { |table| table.columns.map(&:id) } })
+    assert_equal([[nil, nil]] * 2, held.map { |sheet| [sheet.tables[0].totals_row_count, sheet.tables[0].auto_filter] })
+    assert_equal([[nil, nil, nil]] * 2, held.map { |sheet| [sheet.print_options.to_h[:grid_lines], sheet.sheet_protection.to_h[:allow_select_locked_cells], sheet.sheet_protection.to_h[:allow_select_unlocked_cells]] })
+  end
+
   test "the distances of a split are in points in build, stream, load, and read" do
     { 33.3 => "666", 0.07 => "1.4", 100 => "2000", 12.345 => "246.9", 0.01 => "0.2", 1584.05 => "31681" }.each do |points, stored|
       definition = ->(w) { w.sheet("S") { |s| s.split_pane(x_split: points, y_split: points) } }
