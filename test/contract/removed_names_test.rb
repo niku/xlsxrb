@@ -275,8 +275,12 @@ class RemovedNamesTest < Test::Unit::TestCase
         calls["ChartBuilder##{setter}"] = ->(s) { s.chart(:line) { |chart| chart.public_send(setter, inner.fetch(path.first)) } } if Xlsxrb::ChartBuilder.method_defined?(setter)
         calls.each do |context, call|
           errors = %i[build write].map { |way| assert_raise(ArgumentError, "#{context} #{path} #{name}") { Xlsxrb.public_send(way) { |w| w.sheet("S") { |s| call.call(s) } } }.message }
-          part = context.include?("#") ? path.drop(1) : path
-          assert_equal([format(rest, [context, *part].join(" "))] * 2, errors)
+          # A part that is inside another one is named by its keywords, whatever takes them.
+          named = if path.empty? then context == "chart" ? context : E::Chart.name
+                  elsif context.include?("#") && path.one? then context
+                  else ["chart", *path].join(" ")
+                  end
+          assert_equal([format(rest, named)] * 2, errors)
         end
       end
     end

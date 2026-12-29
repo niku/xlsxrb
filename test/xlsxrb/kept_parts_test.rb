@@ -306,7 +306,7 @@ class KeptPartsTest < Test::Unit::TestCase
     assert_not_include titled["xl/charts/chart1.xml"], "<c:f>Data!$A$1</c:f>"
     assert_include titled["xl/drawings/drawing1.xml"], '<c:chart r:id="rId1"/>'
     # Each key of the frame is one that a chart has, so that a new name of it is not taken for content.
-    assert_empty Xlsxrb::Ooxml::KeptParts::CHART_FRAME_KEYS - Xlsxrb::DslHelpers::CHART_KEYS
+    assert_empty Xlsxrb::Ooxml::KeptParts::CHART_FRAME_KEYS - Xlsxrb::Elements::Chart.instance_methods(false).map { |name| name.to_s.delete_suffix("?").to_sym }
   end
 
   test "the pictures of a kept chart and of a kept drawing are written once, and those outside the file stay links" do

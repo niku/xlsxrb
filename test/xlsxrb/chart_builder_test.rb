@@ -66,29 +66,18 @@ class ChartBuilderTest < Test::Unit::TestCase
 
   test "chart_builder direct setters and title kwargs" do
     builder = Xlsxrb::ChartBuilder.new
-    builder.legend = "bottom"
-    builder.plot_area = "custom_plot_area"
-    builder.chart_space = "custom_space"
-    builder.category_axis = "cat_axis_spec"
-    builder.value_axis = "val_axis_spec"
-    builder.view_3d = "standard_3d"
-    builder.data_labels = "show_value"
-
-    opts = builder.options
-    assert_equal("bottom", opts[:legend])
-    assert_equal("bottom", builder.legend)
-    assert_equal("custom_plot_area", opts[:plot_area])
-    assert_equal("custom_plot_area", builder.plot_area)
-    assert_equal("custom_space", opts[:chart_space])
-    assert_equal("custom_space", builder.chart_space)
-    assert_equal("cat_axis_spec", opts[:category_axis])
-    assert_equal("cat_axis_spec", builder.category_axis)
-    assert_equal("val_axis_spec", opts[:value_axis])
-    assert_equal("val_axis_spec", builder.value_axis)
-    assert_equal("standard_3d", opts[:view_3d])
-    assert_equal("standard_3d", builder.view_3d)
-    assert_equal("show_value", opts[:data_labels])
-    assert_equal("show_value", builder.data_labels)
+    elements = Xlsxrb::Elements
+    given = {
+      legend: elements::ChartLegend.new(position: :bottom), plot_area: { fill: { none: true } }, chart_space: elements::ChartSpace.new(font: { bold: true }),
+      category_axis: elements::ChartAxis.new(title: "C"), value_axis: { title: "V" }, secondary_value_axis: elements::ChartAxis.new(title: "W"), series_axis: { delete: true },
+      view_3d: elements::ChartView3D.new(rotation_x: 10), data_labels: { show_value: true }, data_table: elements::ChartDataTable.new(show_keys: true)
+    }
+    given.each do |name, value|
+      assert_equal(value, builder.public_send(:"#{name}=", value))
+      assert_equal([value, value], [builder.options[name], builder.public_send(name)])
+      builder.public_send(:"#{name}=", nil)
+      assert_nil(builder.public_send(name))
+    end
 
     # title(**kwargs)
     assert_nil(builder.title(text: "Sales", font: { size: 14 }))
@@ -131,13 +120,13 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal(:scatter, opts[:type])
 
     # A setter takes what the keyword of a series takes.
-    { marker: "none", fill: "blue", line: "dashed" }.each do |name, value|
-      held = sb.options
-      assert_match(/\Akeyword :#{name} for ChartBuilder::SeriesBuilder is not written to the file; use #{name}: /, rejection { sb.public_send(:"#{name}=", value) })
+    { marker: "none", fill: "blue", line: "dashed", data_labels: "all" }.each do |name, value|
+      held = sb.options.dup
+      assert_match(/\A(?:Invalid )?chart series:? .*#{name}.*a Hash/, rejection { sb.public_send(:"#{name}=", value) })
       assert_equal(held, sb.options)
     end
-    sb.data_labels = "all"
-    assert_equal("all", sb.data_labels)
+    sb.data_labels = false
+    assert_equal(false, sb.data_labels)
   end
 
   test "chart_builder secondary value axis and series axis binding" do
@@ -173,9 +162,9 @@ class ChartBuilderTest < Test::Unit::TestCase
 
     # Direct setter test
     b2 = Xlsxrb::ChartBuilder.new
-    b2.secondary_value_axis = "sec_axis_spec"
-    assert_equal("sec_axis_spec", b2.options[:secondary_value_axis])
-    assert_equal("sec_axis_spec", b2.secondary_value_axis)
+    b2.secondary_value_axis = { title: "W" }
+    assert_equal({ title: "W" }, b2.options[:secondary_value_axis])
+    assert_equal({ title: "W" }, b2.secondary_value_axis)
   end
 
   test "chart_builder and series_builder reject unknown keyword arguments" do
@@ -189,7 +178,7 @@ class ChartBuilderTest < Test::Unit::TestCase
       err = assert_raise(ArgumentError, "ChartBuilder##{method_name}") do
         builder.public_send(method_name, __unknown_opt__: true)
       end
-      assert_match(/unknown keyword: :__unknown_opt__/, err.message)
+      assert_match(/keyword:? :__unknown_opt__ for /, err.message)
     end
 
     series_builder = Xlsxrb::ChartBuilder::SeriesBuilder.new
@@ -197,7 +186,7 @@ class ChartBuilderTest < Test::Unit::TestCase
       err = assert_raise(ArgumentError, "SeriesBuilder##{method_name}") do
         series_builder.public_send(method_name, __unknown_opt__: true)
       end
-      assert_match(/unknown keyword: :__unknown_opt__/, err.message)
+      assert_match(/keyword:? :__unknown_opt__ for /, err.message)
     end
   end
 
@@ -238,11 +227,11 @@ class ChartBuilderTest < Test::Unit::TestCase
       err = assert_raise(ArgumentError, "ChartBuilder##{setter}") do
         builder.public_send(setter, { __unknown_opt__: true })
       end
-      assert_match(/unknown keyword: :__unknown_opt__/, err.message)
+      assert_match(/keyword:? :__unknown_opt__ for /, err.message)
     end
 
     assert_match(
-      /unknown keyword: :__unknown_opt__/,
+      /keyword:? :__unknown_opt__ for /,
       assert_raise(ArgumentError) { builder.series = [{ name: "S1", __unknown_opt__: true }] }.message
     )
 
@@ -251,7 +240,7 @@ class ChartBuilderTest < Test::Unit::TestCase
       err = assert_raise(ArgumentError, "SeriesBuilder##{setter}") do
         series_builder.public_send(setter, { __unknown_opt__: true })
       end
-      assert_match(/unknown keyword: :__unknown_opt__/, err.message)
+      assert_match(/keyword:? :__unknown_opt__ for /, err.message)
     end
   end
 
@@ -278,26 +267,11 @@ class ChartBuilderTest < Test::Unit::TestCase
       end
     end
 
-    built_chart = wb.sheet("S").charts.first
-    built_ser = built_chart.series.first
-    assert_equal("S!$A$2:$A$2", built_ser[:categories])
-    assert_equal("S!$B$2:$B$2", built_ser[:values])
-    assert_false(built_ser.key?(:cat_ref))
-    assert_false(built_ser.key?(:val_ref))
-    assert_equal(:bottom, built_chart.category_axis[:position])
-    assert_equal(:left, built_chart.value_axis[:position])
-    assert_false(built_chart.category_axis.key?(:pos))
-    assert_false(built_chart.value_axis.key?(:pos))
-
-    loaded_chart = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb))).sheet("S").charts.first
-    loaded_ser = loaded_chart.series.first
-    assert_equal("S!$A$2:$A$2", loaded_ser[:categories])
-    assert_equal("S!$B$2:$B$2", loaded_ser[:values])
-    assert_false(loaded_ser.key?(:cat_ref))
-    assert_false(loaded_ser.key?(:val_ref))
-    assert_equal(:bottom, loaded_chart.category_axis[:position])
-    assert_equal(:left, loaded_chart.value_axis[:position])
-    assert_false(loaded_chart.category_axis.key?(:pos))
-    assert_false(loaded_chart.value_axis.key?(:pos))
+    [wb, Xlsxrb.load(StringIO.new(Xlsxrb.write(wb)))].each do |workbook|
+      chart = workbook.sheet("S").charts.first
+      series = chart.series.first
+      assert_equal(["S!$A$2:$A$2", "S!$B$2:$B$2"], [series.categories, series.values])
+      assert_equal(%i[bottom left], [chart.category_axis.position, chart.value_axis.position])
+    end
   end
 end

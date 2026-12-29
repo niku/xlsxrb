@@ -278,12 +278,12 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(:column, loaded_chart.to_h[:bar_direction])
     assert_equal(:right, loaded_chart.legend.position)
     assert_equal(:zero, loaded_chart.to_h[:display_blanks_as])
-    assert_equal(:bottom, loaded_chart.category_axis[:position])
-    assert_equal(:min_max, loaded_chart.to_h[:cat_axis_orientation])
-    assert_equal(:next_to, loaded_chart.to_h[:cat_axis_tick_lbl_pos])
-    assert_equal(:left, loaded_chart.value_axis[:position])
-    assert_equal(:mid_category, loaded_chart.to_h[:val_axis_cross_between])
-    assert_equal(:thousands, loaded_chart.to_h[:val_axis_disp_units])
+    assert_equal(:bottom, loaded_chart.category_axis.position)
+    assert_equal(:min_max, loaded_chart.category_axis.orientation)
+    assert_equal(:next_to, loaded_chart.category_axis.tick_label_position)
+    assert_equal(:left, loaded_chart.value_axis.position)
+    assert_equal(:mid_category, loaded_chart.value_axis.cross_between)
+    assert_equal(:thousands, loaded_chart.value_axis.display_units.built_in_unit)
   end
 
   def test_adr_0042_a_style_keyword_names_what_it_styles
@@ -667,8 +667,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
       series = sheet.charts.last.series.first
       [sheet.conditional_formats.map { |format| (format.color_scale || format.data_bar).thresholds.map(&:type) },
        sheet.tables.first.columns.map(&:totals_row_function), sheet.pivot_tables.first.data_fields.map(&:subtotal),
-       options_of(sheet.charts.first)[:split_type], sheet.charts.last.value_axis[:cross_between] || sheet.charts.last.to_h[:val_axis_cross_between],
-       series[:trendlines].map { |line| line[:type] }, series[:error_bars].map { |bars| bars[:value_type] }]
+       sheet.charts.first.split_type, sheet.charts.last.value_axis.cross_between,
+       series.trendlines.map(&:type), series.error_bars.map(&:value_type)]
     end
     values = [[%i[min number max], %i[number max]], [nil, :count_numbers, :variance], %i[standard_deviation_p variance_p count_numbers], :position, :mid_category,
               %i[polynomial moving_average], %i[standard_error fixed_value]]

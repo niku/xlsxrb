@@ -50,7 +50,7 @@ module Xlsxrb
       }.freeze,
       category_axis: category, axis_with_units: { **category, **units }.freeze, value_axis: { log_base: log_base, **units }.freeze,
       series_axis: category.slice(:tick_label_skip, :tick_mark_skip).freeze,
-      series: { marker_size: marker }.freeze, data_point: { marker_size: marker }.freeze, pivot_marker: { size: marker }.freeze,
+      marker: { size: marker }.freeze, pivot_marker: { size: marker }.freeze,
       trendline: { order: (2..6), period: (2..255) }.freeze,
       view_3d: { rotation_x: (-90..90), rotation_y: (0..360), height_percent: (5..500), depth_percent: (20..2000), perspective: (0..240) }.freeze
     }.freeze
@@ -150,7 +150,7 @@ module Xlsxrb
         sheet.conditional_formats.each { |rule| check_conditional_format([rule.to_h]) }
         sheet.sparkline_groups.each { |group| check_sparklines(group.to_h[:sparklines]) }
         sheet.hyperlinks.each { |link| check_length("The tooltip of the link on #{link.ref}", :tooltip, link.tooltip) }
-        sheet.charts.each { |chart| check_chart(nested_chart(chart.to_h)) }
+        sheet.charts.each { |chart| check_chart(chart.to_h) }
         sheet.pivot_tables.each { |pivot| check_held_pivot_table(pivot.to_h) }
         check_sheet_comments(sheet)
         check_sheet_settings(sheet)
@@ -430,7 +430,7 @@ module Xlsxrb
       end
 
       # Checks the numbers of a chart, what its parts belong to, and what its type has no place for.
-      # A value of another type than the one of its keyword is left to {DslHelpers.check_chart_values}.
+      # A value of another type than the one of its keyword is left to {DslHelpers.chart_members}.
       #: (Hash[Symbol, untyped] chart) -> void
       def check_chart(chart)
         points = DslHelpers.chart_of_points?(chart)
@@ -443,16 +443,6 @@ module Xlsxrb
           refuse(context, "has built_in_unit: and custom_unit:, which are two units") if kind.equal?(:display_units) && part[:built_in_unit] && part[:custom_unit]
         end
         check_chart_series(chart)
-      end
-
-      # Returns a chart of a workbook as {check_chart} takes it: one that was read holds settings of its
-      # titles, axes, and areas beside the Hashes of them.
-      #: (Hash[Symbol, untyped] chart) -> Hash[Symbol, untyped]
-      def nested_chart(chart)
-        chart.reduce(chart) do |held, (key, value)|
-          path, names = DslHelpers.chart_option_place(key)
-          path.empty? || value.nil? ? held : with_setting(held, path, names.last, value)
-        end
       end
 
       # Checks what a chart gives that depends on the type of its series, and the order of them.
@@ -793,17 +783,6 @@ module Xlsxrb
 
       private
 
-      # Returns +part+ of a chart, a Hash or the text of a title, with +value+ for +name+ in the part that
-      # +path+ leads to, unless that part has one.
-      #: (untyped part, Array[Symbol] path, Symbol? name, untyped value) -> Hash[Symbol?, untyped]
-      def with_setting(part, path, name, value)
-        part = { text: part } unless part.is_a?(Hash)
-        first, *rest = path
-        return { name => value, **part } if first.nil?
-
-        { **part, first => with_setting(part[first], rest, name, value) }
-      end
-
       #: (Hash[Symbol, untyped] pivot) -> void
       def check_pivot_fields(pivot)
         data = pivot.fetch(:data_fields).map { |field| field.fetch(:field) }
@@ -843,9 +822,9 @@ module Xlsxrb
       def check_chart_numbers(kind, limits, part, context)
         CHART_RANGES.fetch(limits, {}).each do |key, range|
           number = part[key]
-          next if number.nil? || range.cover?(number) || DslHelpers.chart_value_form(kind, key, number)
+          next if number.nil? || range.cover?(number) || DslHelpers.chart_keyword_form(kind, key, number)
 
-          refuse("#{context} #{DslHelpers.chart_value_name(key)}: #{number}", range.end ? "is not in #{range}" : "is less than #{range.begin}")
+          refuse("#{context} #{key}: #{number}", range.end ? "is not in #{range}" : "is less than #{range.begin}")
         end
       end
 

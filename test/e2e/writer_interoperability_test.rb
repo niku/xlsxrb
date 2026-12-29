@@ -690,7 +690,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("B1", "Value")
     writer.set_cell("A2", "X")
     writer.set_cell("B2", 10)
-    writer.add_chart(type: :bar, title: "Test Chart", cat_ref: "Sheet1!$A$2:$A$2", val_ref: "Sheet1!$B$2:$B$2")
+    writer.add_chart(type: :bar, series: [{ categories: "Sheet1!$A$2:$A$2", values: "Sheet1!$B$2:$B$2" }], title: "Test Chart")
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_chart_test", xlsx_path)
@@ -902,15 +902,14 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", "Cat")
     writer.set_cell("B1", 10)
     writer.set_cell("C1", 20)
-    writer.add_chart(type: :bar, title: "Multi",
-                     series: [
-                       { categories: "Sheet1!$A$1:$A$2", values: "Sheet1!$B$1:$B$2" },
-                       { categories: "Sheet1!$A$1:$A$2", values: "Sheet1!$C$1:$C$2" }
-                     ],
+    writer.add_chart(type: :bar,
+                     title: "Multi",
+                     series: [{ categories: "Sheet1!$A$1:$A$2", values: "Sheet1!$B$1:$B$2" },
+                              { categories: "Sheet1!$A$1:$A$2", values: "Sheet1!$C$1:$C$2" }],
                      legend: { position: "b" },
                      data_labels: { show_value: true },
-                     cat_axis_title: "Category",
-                     val_axis_title: "Value")
+                     category_axis: { title: "Category" },
+                     value_axis: { title: "Value" })
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-writer-e2e", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -948,8 +947,9 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
-    writer.add_chart(type: :line, title: "SeriesLine",
-                     series: [{ values: "Sheet1!$A$1:$A$2", line_color: "0000FF", line_width: 2 }])
+    writer.add_chart(type: :line,
+                     title: "SeriesLine",
+                     series: [{ values: "Sheet1!$A$1:$A$2", line: { color: "0000FF", width: 2 } }])
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-writer-e2e", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -965,8 +965,9 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
-    writer.add_chart(type: :line, title: "SeriesMarker",
-                     series: [{ values: "Sheet1!$A$1:$A$2", marker_symbol: "diamond", marker_size: 8 }])
+    writer.add_chart(type: :line,
+                     title: "SeriesMarker",
+                     series: [{ values: "Sheet1!$A$1:$A$2", marker: { symbol: "diamond", size: 8 } }])
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-writer-e2e", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -986,8 +987,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.add_chart(type: :line,
-                     series: [{ values: "Sheet1!$A$1", marker_symbol: "circle",
-                                marker_line_color: "000000", marker_line_dash: "dash" }])
+                     series: [{ values: "Sheet1!$A$1",
+                                marker: { symbol: "circle", line: { color: "000000", dash: :dash } } }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_marker_line_dash_test", xlsx_path)
@@ -1003,8 +1004,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.add_chart(type: :line,
-                     series: [{ values: "Sheet1!$A$1", marker_symbol: "circle",
-                                marker_no_fill: true }])
+                     series: [{ values: "Sheet1!$A$1",
+                                marker: { symbol: "circle", fill: { none: true } } }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_marker_no_fill_test", xlsx_path)
@@ -1020,8 +1021,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.add_chart(type: :line,
-                     series: [{ values: "Sheet1!$A$1", marker_symbol: "circle",
-                                marker_fill: "FF0000", marker_no_line: true }])
+                     series: [{ values: "Sheet1!$A$1",
+                                marker: { symbol: "circle", fill: { color: "FF0000" }, line: { none: true } } }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_marker_no_line_test", xlsx_path)
@@ -1988,7 +1989,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "a")
     %i[area scatter doughnut radar].each do |t|
-      writer.add_chart(type: t, cat_ref: "Sheet1!$A$1:$A$1", val_ref: "Sheet1!$A$1:$A$1")
+      writer.add_chart(type: t, series: [{ categories: "Sheet1!$A$1:$A$1", values: "Sheet1!$A$1:$A$1" }])
     end
     writer.write(xlsx_path)
 
@@ -2043,8 +2044,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     cat_axis_num_fmt: { format_code: "General", source_linked: true },
-                     val_axis_num_fmt: { format_code: "0.00", source_linked: false })
+                     category_axis: { number_format: { format_code: "General", source_linked: true } },
+                     value_axis: { number_format: { format_code: "0.00", source_linked: false } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_numfmt_test", xlsx_path)
@@ -2061,10 +2062,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     cat_axis_major_tick_mark: "cross",
-                     cat_axis_minor_tick_mark: "in",
-                     val_axis_major_tick_mark: "out",
-                     val_axis_minor_tick_mark: "none")
+                     category_axis: { major_tick_mark: "cross", minor_tick_mark: "in" },
+                     value_axis: { major_tick_mark: "out", minor_tick_mark: "none" })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_tickmark_test", xlsx_path)
@@ -2081,8 +2080,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     cat_axis_crosses: "autoZero",
-                     val_axis_crosses: "max")
+                     category_axis: { crosses: "autoZero" },
+                     value_axis: { crosses: "max" })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_crosses_test", xlsx_path)
@@ -2099,9 +2098,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     val_axis_cross_between: "between",
-                     val_axis_major_unit: 10,
-                     val_axis_minor_unit: 2)
+                     value_axis: { cross_between: "between", major_unit: 10, minor_unit: 2 })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_val_axis_units_test", xlsx_path)
@@ -2118,8 +2115,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     val_axis_scaling_max: 100,
-                     val_axis_scaling_min: 0)
+                     value_axis: { max: 100, min: 0 })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_scaling_test", xlsx_path)
@@ -2136,7 +2132,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     val_axis_log_base: 10)
+                     value_axis: { log_base: 10 })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_logbase_test", xlsx_path)
@@ -2275,7 +2271,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     val_axis_crosses_at: 5.0)
+                     value_axis: { crosses_at: 5.0 })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_crosses_at_test", xlsx_path)
@@ -2309,7 +2305,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     cat_axis_tick_lbl_skip: 2, cat_axis_tick_mark_skip: 3)
+                     category_axis: { tick_label_skip: 2, tick_mark_skip: 3 })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_tick_skip_test", xlsx_path)
@@ -2326,7 +2322,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     cat_axis_lbl_offset: 50, cat_axis_no_multi_lvl_lbl: true)
+                     category_axis: { label_offset: 50, no_multi_level_labels: true })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_lbl_offset_test", xlsx_path)
@@ -2343,7 +2339,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     val_axis_disp_units: "thousands")
+                     value_axis: { display_units: "thousands" })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_disp_units_test", xlsx_path)
@@ -2598,7 +2594,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
-                     series: [{ values: "Sheet1!$A$1", fill_color: "00FF00" }])
+                     series: [{ values: "Sheet1!$A$1", fill: { color: "00FF00" } }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_chart_series_fill_test", xlsx_path)
@@ -2615,7 +2611,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     plot_area_fill: "CCCCCC")
+                     plot_area: { fill: { color: "CCCCCC" } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_chart_plot_area_fill_test", xlsx_path)
@@ -2632,8 +2628,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     plot_area_line_color: "0000FF",
-                     plot_area_line_dash: "dash")
+                     plot_area: { line: { color: "0000FF", dash: :dash } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_plot_area_line_dash_test", xlsx_path)
@@ -2650,7 +2645,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     plot_area_no_fill: true)
+                     plot_area: { fill: { none: true } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_plot_area_no_fill_test", xlsx_path)
@@ -2667,9 +2662,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     chart_fill: "EEEEEE",
-                     chart_line_color: "333333",
-                     chart_line_width: 1.0)
+                     chart_space: { fill: { color: "EEEEEE" }, line: { color: "333333", width: 1.0 } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_chart_space_fill_test", xlsx_path)
@@ -2686,8 +2679,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     chart_line_color: "333333",
-                     chart_line_dash: "lgDash")
+                     chart_space: { line: { color: "333333", dash: :large_dash } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_chart_space_line_dash_test", xlsx_path)
@@ -2704,7 +2696,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     chart_no_fill: true)
+                     chart_space: { fill: { none: true } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_chart_space_no_fill_test", xlsx_path)
@@ -2723,9 +2715,9 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A3", 30)
     writer.add_chart(type: :pie,
                      series: [{ values: "Sheet1!$A$1:$A$3",
-                                data_points: [{ index: 0, fill_color: "FF0000" },
-                                              { index: 1, fill_color: "00FF00" },
-                                              { index: 2, fill_color: "0000FF" }] }])
+                                data_points: [{ index: 0, fill: { color: "FF0000" } },
+                                              { index: 1, fill: { color: "00FF00" } },
+                                              { index: 2, fill: { color: "0000FF" } }] }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_data_points_test", xlsx_path)
@@ -2743,7 +2735,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
                      series: [{ values: "Sheet1!$A$1:$A$2",
-                                data_points: [{ index: 0, fill_color: "FF0000", no_line: true }] }])
+                                data_points: [{ index: 0, fill: { color: "FF0000" }, line: { none: true } }] }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_dpt_no_line_test", xlsx_path)
@@ -2761,7 +2753,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
                      series: [{ values: "Sheet1!$A$1:$A$2",
-                                data_points: [{ index: 0, marker_symbol: "diamond", marker_size: 8 }] }])
+                                data_points: [{ index: 0, marker: { symbol: "diamond", size: 8 } }] }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_dpt_marker_test", xlsx_path)
@@ -2779,9 +2771,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
                      series: [{ values: "Sheet1!$A$1:$A$2",
-                                data_points: [{ index: 0, marker_symbol: "square", marker_size: 6,
-                                                marker_fill: "00FF00", marker_line_color: "0000FF",
-                                                marker_line_width: 1.5 }] }])
+                                data_points: [{ index: 0,
+                                                marker: { symbol: "square", size: 6, fill: { color: "00FF00" }, line: { color: "0000FF", width: 1.5 } } }] }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_dpt_marker_sp_pr_test", xlsx_path)
@@ -2799,8 +2790,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
                      series: [{ values: "Sheet1!$A$1:$A$2",
-                                data_points: [{ index: 0, marker_symbol: "circle",
-                                                marker_no_fill: true, marker_no_line: true }] }])
+                                data_points: [{ index: 0,
+                                                marker: { symbol: "circle", fill: { none: true }, line: { none: true } } }] }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_dpt_marker_no_fill_test", xlsx_path)
@@ -2921,8 +2912,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
                      series: [{ values: "Sheet1!$A$1:$A$2",
-                                line_color: "FF0000", line_width: 2,
-                                line_cap: "rnd", line_join: "round" }])
+                                line: { color: "FF0000", width: 2, cap: :round, join: :round } }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_series_line_cap_join_test", xlsx_path)
@@ -3082,8 +3072,9 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "Cat")
     writer.set_cell("B1", 10)
-    writer.add_chart(type: :bar, cat_ref: "Sheet1!A1", val_ref: "Sheet1!B1",
-                     cat_axis_label_rotation: -45)
+    writer.add_chart(type: :bar,
+                     series: [{ categories: "Sheet1!A1", values: "Sheet1!B1" }],
+                     category_axis: { label_rotation: -45 })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_label_rotation_test", xlsx_path)
@@ -3211,8 +3202,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     cat_axis_title: { text: "Category", fill_color: "FFEECC", line_color: "CC6600", line_width: 0.5 },
-                     val_axis_title: { text: "Value", fill_color: "EEFFEE", line_color: "006600", line_width: 1.0 },
+                     category_axis: { title: { text: "Category", fill: { color: "FFEECC" }, line: { color: "CC6600", width: 0.5 } } },
+                     value_axis: { title: { text: "Value", fill: { color: "EEFFEE" }, line: { color: "006600", width: 1.0 } } },
                      series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
@@ -3229,9 +3220,9 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     title: { text: "My Chart", line_color: "000000", line_dash: "dot" },
-                     cat_axis_title: { text: "Category", line_color: "FF0000", line_dash: "dash" },
-                     val_axis_title: { text: "Value", line_color: "00FF00", line_dash: "dashDot" },
+                     title: { text: "My Chart", line: { color: "000000", dash: :dot } },
+                     category_axis: { title: { text: "Category", line: { color: "FF0000", dash: :dash } } },
+                     value_axis: { title: { text: "Value", line: { color: "00FF00", dash: :dash_dot } } },
                      series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
@@ -3248,8 +3239,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     cat_axis_title: { text: "Category", no_fill: true },
-                     val_axis_title: { text: "Value", no_fill: true },
+                     category_axis: { title: { text: "Category", fill: { none: true } } },
+                     value_axis: { title: { text: "Value", fill: { none: true } } },
                      series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
@@ -3267,8 +3258,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :pie,
                      series: [{ values: "Sheet1!$A$1" }],
-                     data_labels: { show_value: true, show_leader_lines: true,
-                                    leader_lines: { line_color: "FF0000", line_width: 0.5 } })
+                     data_labels: { show_value: true, show_leader_lines: true, leader_lines: { line: { color: "FF0000", width: 0.5 } } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_leader_lines_test", xlsx_path)
@@ -3302,8 +3292,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     cat_axis_fill: "F0F0F0",
-                     val_axis_fill: "E0E0E0")
+                     category_axis: { fill: { color: "F0F0F0" } },
+                     value_axis: { fill: { color: "E0E0E0" } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_fill_test", xlsx_path)
@@ -3320,8 +3310,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     cat_axis_no_fill: true,
-                     val_axis_no_fill: true)
+                     category_axis: { fill: { none: true } },
+                     value_axis: { fill: { none: true } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_no_fill_test", xlsx_path)
@@ -3338,8 +3328,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     cat_axis_line_color: "FF0000", cat_axis_line_dash: "dot",
-                     val_axis_line_color: "00FF00", val_axis_line_dash: "dashDot")
+                     category_axis: { line: { color: "FF0000", dash: :dot } },
+                     value_axis: { line: { color: "00FF00", dash: :dash_dot } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_axis_line_dash_test", xlsx_path)
@@ -3356,7 +3346,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     plot_area_layout: { target: "inner", x: 0.1, y: 0.2, width: 0.7, height: 0.6 })
+                     plot_area: { layout: { target: "inner", x: 0.1, y: 0.2, width: 0.7, height: 0.6 } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_plot_area_layout_test", xlsx_path)
@@ -3391,7 +3381,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     legend: { position: "r", line_color: "000000", line_dash: "dash" })
+                     legend: { position: "r", line: { color: "000000", dash: :dash } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_legend_line_dash_test", xlsx_path)
@@ -3408,7 +3398,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     data_labels: { show_value: true, line_color: "333333", line_dash: "lgDash" })
+                     data_labels: { show_value: true, line: { color: "333333", dash: :large_dash } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_line_dash_extended_test", xlsx_path)
@@ -3502,9 +3492,9 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_value: true,
-                                    labels: [{ index: 0, fill_color: "AABB00",
-                                               line_color: "112233", line_width: 1.5 }] },
+                     data_labels: { show_value: true, labels: [{ index: 0,
+                                                                 fill: { color: "AABB00" },
+                                                                 line: { color: "112233", width: 1.5 } }] },
                      series: [{ values: "Sheet1!$A$1:$A$2" }])
     writer.write(xlsx_path)
 
@@ -3561,8 +3551,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :surface,
                      series: [{ values: "Sheet1!$A$1" }],
-                     band_formats: [{ index: 0, fill_color: "FF0000" },
-                                    { index: 1, fill_color: "00FF00" }])
+                     band_formats: [{ index: 0, fill: { color: "FF0000" } },
+                                    { index: 1, fill: { color: "00FF00" } }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_band_fmts_test", xlsx_path)
@@ -3597,8 +3587,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     val_axis_disp_units: { built_in_unit: "thousands",
-                                            label: { number_format: "#,##0" } })
+                     value_axis: { display_units: { built_in_unit: "thousands", label: { font: { size: 9 } } } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_disp_units_lbl_test", xlsx_path)
@@ -3740,12 +3729,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
-                     title: "Styled",
-                     title_font: { bold: true, size: 14, color: "FF0000", name: "Arial" },
-                     title_fill_color: "FFFF00",
-                     title_line_color: "000000",
-                     title_line_width: 1.0,
-                     title_line_dash: "dash",
+                     title: { text: "Styled", font: { bold: true, size: 14, color: "FF0000", name: "Arial" }, fill: { color: "FFFF00" }, line: { color: "000000", width: 1.0, dash: :dash } },
                      series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
@@ -3762,15 +3746,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
-                     cat_axis_title: "Category",
-                     cat_axis_title_font: { bold: true, size: 12, color: "0000FF" },
-                     cat_axis_title_fill: "EEEEFF",
-                     cat_axis_title_line_color: "0000CC",
-                     cat_axis_title_line_width: 0.5,
-                     cat_axis_title_line_dash: "dot",
-                     val_axis_title: "Value",
-                     val_axis_title_font: { italic: true, size: 10 },
-                     val_axis_title_no_fill: true,
+                     category_axis: { title: { text: "Category", font: { bold: true, size: 12, color: "0000FF" }, fill: { color: "EEEEFF" }, line: { color: "0000CC", width: 0.5, dash: :dot } } },
+                     value_axis: { title: { text: "Value", font: { italic: true, size: 10 }, fill: { none: true } } },
                      series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
@@ -3802,13 +3779,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :line,
                      series: [{ values: "Sheet1!$A$1",
-                                trendlines: { type: "linear", display_equation: true,
-                                              label: { number_format: "0.00%",
-                                                       fill_color: "FFFF00",
-                                                       line_color: "0000FF",
-                                                       line_width: 1.5,
-                                                       line_dash: "dash",
-                                                       font: { size: 10, bold: true, color: "FF0000" } } } }])
+                                trendlines: { type: "linear", display_equation: true, label: { number_format: "0.00%", fill: { color: "FFFF00" }, line: { color: "0000FF", width: 1.5, dash: :dash }, font: { size: 10, bold: true, color: "FF0000" } } } }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_trendline_lbl_styling_test", xlsx_path)
@@ -3822,12 +3793,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     val_axis_disp_units: { built_in_unit: "thousands",
-                                            label: { fill_color: "FFFF00",
-                                                     line_color: "0000FF",
-                                                     line_width: 1.5,
-                                                     line_dash: "dash",
-                                                     font: { size: 10, bold: true, color: "FF0000" } } })
+                     value_axis: { display_units: { built_in_unit: "thousands", label: { fill: { color: "FFFF00" }, line: { color: "0000FF", width: 1.5, dash: :dash }, font: { size: 10, bold: true, color: "FF0000" } } } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_disp_units_lbl_styling_test", xlsx_path)
@@ -3889,7 +3855,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     chart_font: { size: 12, bold: true, name: "Arial", color: "333333" })
+                     chart_space: { font: { size: 12, bold: true, name: "Arial", color: "333333" } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_chart_font_test", xlsx_path)
@@ -3904,7 +3870,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
                      title: { text: "Custom Position", layout: { x: 0.1, y: 0.02, width: 0.8, height: 0.05 } },
-                     cat_axis_title: { text: "X Axis", layout: { x: 0.3, y: 0.9 } })
+                     category_axis: { title: { text: "X Axis", layout: { x: 0.3, y: 0.9 } } })
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_title_layout_test", xlsx_path)
@@ -3934,8 +3900,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1",
-                                error_bars: { value_type: "fixedVal", value: 5,
-                                              fill_color: "FF0000", line_color: "0000FF" } }])
+                                error_bars: { value_type: "fixedVal", value: 5, fill: { color: "FF0000" }, line: { color: "0000FF" } } }])
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_err_bars_fill_test", xlsx_path)
@@ -3948,10 +3913,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     title: "Rotated",
-                     title_rotation: -90,
-                     cat_axis_title: "Category",
-                     cat_axis_title_rotation: -90,
+                     title: { text: "Rotated", rotation: -90 },
+                     category_axis: { title: { text: "Category", rotation: -90 } },
                      series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 

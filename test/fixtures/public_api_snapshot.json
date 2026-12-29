@@ -80,6 +80,42 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::ChartAxis": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartBandFormat": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataPoint": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataTable": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDisplayUnits": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDisplayUnitsLabel": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartErrorBars": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::ChartLayout": {
       "kind": "class",
       "deprecated": false
@@ -89,6 +125,66 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ChartLegendEntry": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartLines": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartMarker": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPivotFormat": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPlotArea": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPrintSettings": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartProtection": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSpace": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTitle": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendline": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendlineLabel": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartUpDownBar": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartUpDownBars": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartView3D": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartWall": {
       "kind": "class",
       "deprecated": false
     },
@@ -2832,24 +2928,164 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Chart#auto_title_deleted?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#back_wall": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartWall?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#band_formats": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::ChartBandFormat]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#bar_direction": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#bar_shape": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#bubble_3d?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#bubble_scale": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Chart#category_axis": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Elements::ChartAxis?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#chart_space": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartSpace?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#custom_split": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Integer]?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Chart#data_labels": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Elements::ChartDataLabels?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#data_table": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartDataTable?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#description": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#display_blanks_as": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#drop_lines": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartLines?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#edit_as": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#first_slice_angle": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#floor": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartWall?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#frame_hidden?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#frame_macro": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#frame_no_group?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#frame_title": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Chart#from_column": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -2863,7 +3099,7 @@
     "Xlsxrb::Elements::Chart#from_row": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -2874,21 +3110,42 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Chart#gap_depth": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Chart#gap_width": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Integer?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Chart#grouping": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "(Symbol | String)?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Chart#height_emu": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#high_low_lines": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartLines?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#hole_size": {
       "kind": "attr_reader",
       "signatures": [
         "Integer?"
@@ -2902,6 +3159,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Chart#locks_with_sheet?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#marker?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Chart#name": {
       "kind": "attr_reader",
       "signatures": [
@@ -2909,38 +3180,192 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Chart#of_pie_type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Chart#overlap": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#pivot_formats": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::ChartPivotFormat]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#plot_area": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartPlotArea?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#plot_visible_only?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#print_settings": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartPrintSettings?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#prints_with_sheet?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#protection": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartProtection?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#published?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#radar_style": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#rounded_corners?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#scatter_style": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#second_pie_size": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Chart#secondary_value_axis": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Elements::ChartAxis?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Chart#series": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[untyped]?"
+        "Array[Elements::ChartSeries]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#series_axis": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartAxis?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#series_lines": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartLines?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#show_data_labels_over_max?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#show_negative_bubbles?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#side_wall": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartWall?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#size_represents": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#smooth?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#split_position": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#split_type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#style": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Chart#title": {
       "kind": "attr_reader",
       "signatures": [
-        "(String | Hash[Symbol, untyped])?"
+        "Elements::ChartTitle?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Chart#to_column": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -2954,7 +3379,7 @@
     "Xlsxrb::Elements::Chart#to_row": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -2968,14 +3393,35 @@
     "Xlsxrb::Elements::Chart#type": {
       "kind": "attr_reader",
       "signatures": [
-        "(String | Symbol)?"
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#up_down_bars": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartUpDownBars?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::Chart#value_axis": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Elements::ChartAxis?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#vary_colors?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Chart#view_3d": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartView3D?"
       ],
       "deprecated": false
     },
@@ -2986,10 +3432,689 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Chart#wireframe?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Chart#with": {
       "kind": "method",
       "signatures": [
         "(**untyped changes) -> self"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#auto?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#base_time_unit": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#cross_between": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#crosses": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#crosses_at": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#delete?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#display_units": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartDisplayUnits?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#label_alignment": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#label_offset": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#label_rotation": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#log_base": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#major_gridlines": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartLines?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#major_tick_mark": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#major_time_unit": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#major_unit": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#max": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#min": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#minor_gridlines": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartLines?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#minor_tick_mark": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#minor_time_unit": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#minor_unit": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#no_multi_level_labels?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#number_format": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#orientation": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#position": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#tick_label_position": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#tick_label_skip": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#tick_mark_skip": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#title": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartTitle?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartAxis#type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Symbol?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartBandFormat#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartBandFormat#index": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartBandFormat#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#delete?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#index": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#layout": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartLayout?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#number_format": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#position": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#separator": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#show_bubble_size?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#show_category_name?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#show_legend_key?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#show_percent?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#show_series_name?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#show_value?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabel#text": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#labels": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::ChartDataLabel]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#leader_lines": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartLines?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#number_format": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#position": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#separator": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#show_bubble_size?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#show_category_name?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#show_leader_lines?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#show_legend_key?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#show_percent?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#show_series_name?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataLabels#show_value?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataPoint#bubble_3d?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataPoint#explosion": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataPoint#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataPoint#index": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataPoint#invert_if_negative?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataPoint#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataPoint#marker": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartMarker?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataTable#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataTable#font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataTable#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataTable#show_horizontal_border?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataTable#show_keys?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataTable#show_outline?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDataTable#show_vertical_border?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDisplayUnits#built_in_unit": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDisplayUnits#custom_unit": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDisplayUnits#label": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartDisplayUnitsLabel?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDisplayUnitsLabel#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDisplayUnitsLabel#font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartDisplayUnitsLabel#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartErrorBars#bar_type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartErrorBars#direction": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartErrorBars#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartErrorBars#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartErrorBars#minus": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartErrorBars#no_end_cap?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartErrorBars#plus": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartErrorBars#value": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartErrorBars#value_type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
       ],
       "deprecated": false
     },
@@ -3073,7 +4198,7 @@
     "Xlsxrb::Elements::ChartLegend#font": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::DrawingFont?"
       ],
       "deprecated": false
     },
@@ -3105,13 +4230,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ChartLegend#with": {
-      "kind": "method",
-      "signatures": [
-        "(**untyped changes) -> self"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::ChartLegendEntry#delete?": {
       "kind": "method",
       "signatures": [
@@ -3122,7 +4240,7 @@
     "Xlsxrb::Elements::ChartLegendEntry#font": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::DrawingFont?"
       ],
       "deprecated": false
     },
@@ -3130,6 +4248,601 @@
       "kind": "attr_reader",
       "signatures": [
         "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartLines#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartMarker#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartMarker#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartMarker#size": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartMarker#symbol": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPivotFormat#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPivotFormat#index": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPivotFormat#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPivotFormat#marker": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartMarker?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPlotArea#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPlotArea#layout": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartLayout?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPlotArea#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPrintSettings#header_footer": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::HeaderFooter?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPrintSettings#page_margins": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::PageMargins?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartPrintSettings#page_setup": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::PageSetup?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartProtection#chart_object?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartProtection#data?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartProtection#formatting?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartProtection#selection?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartProtection#user_interface?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartRecord#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#bubble_sizes": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#bubble_sizes_cache": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[String?]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#categories": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#categories_cache": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[String?]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#category_ref_type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#data_labels": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::ChartDataLabels?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#data_points": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::ChartDataPoint]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#error_bars": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::ChartErrorBars]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#explosion": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#grouping": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#invert_if_negative?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#marker": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartMarker?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#name_cache": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[String?]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#order": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#secondary_axis?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#shape": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#smooth?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#trendlines": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::ChartTrendline]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#values": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSeries#values_cache": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[String?]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSpace#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSpace#font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartSpace#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTitle#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTitle#font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTitle#layout": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartLayout?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTitle#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTitle#overlay?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTitle#rotation": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTitle#text": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendline#backward": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendline#display_equation?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendline#display_r_squared?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendline#forward": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendline#intercept": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendline#label": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartTrendlineLabel?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendline#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendline#name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendline#order": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendline#period": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendline#type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendlineLabel#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendlineLabel#font": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFont?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendlineLabel#layout": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartLayout?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendlineLabel#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendlineLabel#number_format": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartTrendlineLabel#text": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartUpDownBar#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartUpDownBar#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartUpDownBars#down_bars": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartUpDownBar?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartUpDownBars#gap_width": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartUpDownBars#up_bars": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::ChartUpDownBar?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartView3D#depth_percent": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartView3D#height_percent": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartView3D#perspective": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartView3D#right_angle_axes?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartView3D#rotation_x": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartView3D#rotation_y": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartWall#fill": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingFill?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartWall#line": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::DrawingLine?"
       ],
       "deprecated": false
     },

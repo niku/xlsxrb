@@ -253,14 +253,9 @@ module Xlsxrb
     def self.check_protected_range: (String name, Set[String] names) -> void
 
     # Checks the numbers of a chart, what its parts belong to, and what its type has no place for.
-    # A value of another type than the one of its keyword is left to {DslHelpers.check_chart_values}.
+    # A value of another type than the one of its keyword is left to {DslHelpers.chart_members}.
     # : (Hash[Symbol, untyped] chart) -> void
     def self.check_chart: (Hash[Symbol, untyped] chart) -> void
-
-    # Returns a chart of a workbook as {check_chart} takes it: one that was read holds settings of its
-    # titles, axes, and areas beside the Hashes of them.
-    # : (Hash[Symbol, untyped] chart) -> Hash[Symbol, untyped]
-    def self.nested_chart: (Hash[Symbol, untyped] chart) -> Hash[Symbol, untyped]
 
     # Checks what a chart gives that depends on the type of its series, and the order of them.
     # : (Hash[Symbol, untyped] chart) -> void
@@ -368,11 +363,6 @@ module Xlsxrb
     # Returns what is wrong with a number format code, or nil.
     # : (untyped code) -> String?
     def self.number_format_problem: (untyped code) -> String?
-
-    # Returns +part+ of a chart, a Hash or the text of a title, with +value+ for +name+ in the part that
-    # +path+ leads to, unless that part has one.
-    # : (untyped part, Array[Symbol] path, Symbol? name, untyped value) -> Hash[Symbol?, untyped]
-    private def self.with_setting: (untyped part, Array[Symbol] path, Symbol? name, untyped value) -> Hash[Symbol?, untyped]
 
     # : (Hash[Symbol, untyped] pivot) -> void
     private def self.check_pivot_fields: (Hash[Symbol, untyped] pivot) -> void

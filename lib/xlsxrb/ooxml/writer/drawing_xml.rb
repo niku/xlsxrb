@@ -43,53 +43,65 @@ module Xlsxrb
           end
         end
 
-        # : (untyped chart) -> ::String
+        # : (Elements::Chart chart) -> ::String
         def generate_chart_xml(chart)
-          # Charts read from files carry the element name ("lineChart") as their type.
+          XmlBuilder.build(declaration: :plain) { |xml| write_chart_space_xml(xml, chart) }
+        end
+
+        # Returns the chart as it is read from the part and the frame that are written for it. A type that is not
+        # known is written as another one, and such a chart is returned as it is.
+        # : (Elements::Chart chart) -> Elements::Chart
+        def completed_chart(chart)
+          return chart unless chart.type.nil? || CHART_TYPE_MAP.key?(chart.type)
+
+          frame = chart.deconstruct_keys(KeptParts::CHART_FRAME_KEYS)
+          texts = { **frame, name: chart_frame_name(chart) }.transform_values { |value| value.is_a?(String) ? Reader::ChartListener::Builder.parsed(value) : value }
+          set = %i[frame_hidden frame_no_group published].to_h { |key| [key, frame[key] || nil] }
+          Elements::Chart.holding({ **Reader::ChartListener.read_written { |xml| write_chart_space_xml(xml, chart) }, **texts, **set })
+        end
+
+        # : (Elements::Chart chart) -> ::String
+        def chart_frame_name(chart)
+          chart.name || chart.title&.text || "Chart"
+        end
+
+        # : (untyped xml, Elements::Chart chart) -> void
+        def write_chart_space_xml(xml, chart)
+          chart = attributes_of(chart)
+          # A type that is not known is one of a file, as its text.
           chart_type = CHART_TYPE_MAP[chart[:type]] || CHART_TYPE_MAP.values.find { |element| element == chart[:type].to_s } || "barChart"
-          XmlBuilder.build(declaration: :plain) do |xml|
-            xml.tag("c:chartSpace", { "xmlns:c": C_NS, "xmlns:a": A_NS, "xmlns:r": DOC_REL_NS }) do
-              xml.empty_tag("c:roundedCorners", { val: chart[:rounded_corners] ? 1 : 0 }) unless chart[:rounded_corners].nil?
-              xml.empty_tag("c:style", { val: chart[:style] }) if chart[:style]
-              if (prot = chart[:protection])
-                xml.tag("c:protection") do
-                  xml.empty_tag("c:chartObject", { val: prot[:chart_object] ? 1 : 0 }) unless prot[:chart_object].nil?
-                  xml.empty_tag("c:data", { val: prot[:data] ? 1 : 0 }) unless prot[:data].nil?
-                  xml.empty_tag("c:formatting", { val: prot[:formatting] ? 1 : 0 }) unless prot[:formatting].nil?
-                  xml.empty_tag("c:selection", { val: prot[:selection] ? 1 : 0 }) unless prot[:selection].nil?
-                  xml.empty_tag("c:userInterface", { val: prot[:user_interface] ? 1 : 0 }) unless prot[:user_interface].nil?
-                end
-              end
-
-              xml.tag("c:chart") do
-                write_chart_top_title_xml(xml, chart)
-                xml.empty_tag("c:autoTitleDeleted", { val: chart[:auto_title_deleted] ? 1 : 0 }) unless chart[:auto_title_deleted].nil?
-                write_chart_pivot_fmts_xml(xml, chart[:pivot_formats]) if chart[:pivot_formats] && !chart[:pivot_formats].empty?
-                write_view_3d_xml(xml, chart[:view_3d]) if chart[:view_3d]
-                write_chart_walls_xml(xml, chart)
-
-                write_plot_area_xml(xml, chart, chart_type)
-
-                write_chart_legend_xml(xml, chart[:legend]) unless chart[:legend].equal?(false)
-                xml.empty_tag("c:plotVisOnly", { val: chart[:plot_visible_only] ? 1 : 0 }) unless chart[:plot_visible_only].nil?
-                xml.empty_tag("c:dispBlanksAs", { val: Elements::Enums.to_xml(:chart_display_blanks_as, chart[:display_blanks_as]) }) if chart[:display_blanks_as]
-                xml.empty_tag("c:showDLblsOverMax", { val: chart[:show_data_labels_over_max] ? 1 : 0 }) unless chart[:show_data_labels_over_max].nil?
-              end
-
-              if chart[:chart_fill] || chart[:chart_no_fill] || chart[:chart_line_color] || chart[:chart_line_dash] || chart[:chart_no_line]
-                write_simple_sp_pr(
-                  xml,
-                  fill_color: chart[:chart_fill],
-                  no_fill: chart[:chart_no_fill],
-                  line_color: chart[:chart_line_color],
-                  line_width: chart[:chart_line_width],
-                  line_dash: chart[:chart_line_dash],
-                  no_line: chart[:chart_no_line]
-                )
-              end
-              write_axis_txpr(xml, nil, chart[:chart_font]) if chart[:chart_font]
-              write_chart_print_settings_xml(xml, chart[:print_settings]) if chart[:print_settings]
+          xml.tag("c:chartSpace", { "xmlns:c": C_NS, "xmlns:a": A_NS, "xmlns:r": DOC_REL_NS }) do
+            write_flag_xml(xml, "c:roundedCorners", chart[:rounded_corners])
+            write_val_xml(xml, "c:style", chart[:style])
+            write_chart_protection_xml(xml, chart[:protection]) if chart[:protection]
+            xml.tag("c:chart") do
+              write_chart_title_xml(xml, chart[:title]) if chart[:title]
+              write_flag_xml(xml, "c:autoTitleDeleted", chart[:auto_title_deleted])
+              write_chart_pivot_fmts_xml(xml, chart[:pivot_formats]) if chart[:pivot_formats]&.any?
+              write_view_3d_xml(xml, chart[:view_3d]) if chart[:view_3d]
+              write_chart_walls_xml(xml, chart)
+              write_plot_area_xml(xml, chart, chart_type)
+              write_chart_legend_xml(xml, chart[:legend]) unless chart[:legend].equal?(false)
+              write_flag_xml(xml, "c:plotVisOnly", chart[:plot_visible_only])
+              write_enum_xml(xml, "c:dispBlanksAs", :chart_display_blanks_as, chart[:display_blanks_as])
+              write_flag_xml(xml, "c:showDLblsOverMax", chart[:show_data_labels_over_max])
             end
+            space = attributes_of(chart[:chart_space])
+            write_box_xml(xml, space)
+            write_text_properties_xml(xml, space[:font])
+            write_chart_print_settings_xml(xml, chart[:print_settings]) if chart[:print_settings]
+          end
+        end
+
+        # : (untyped xml, Elements::ChartProtection protection) -> void
+        def write_chart_protection_xml(xml, protection)
+          protection = attributes_of(protection)
+          xml.tag("c:protection") do
+            write_flag_xml(xml, "c:chartObject", protection[:chart_object])
+            write_flag_xml(xml, "c:data", protection[:data])
+            write_flag_xml(xml, "c:formatting", protection[:formatting])
+            write_flag_xml(xml, "c:selection", protection[:selection])
+            write_flag_xml(xml, "c:userInterface", protection[:user_interface])
           end
         end
 
@@ -355,20 +367,17 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped part) -> void
         def write_chart_anchor_xml(xml, part)
-          chart = part[:chart]
+          name = chart_frame_name(part[:chart])
+          chart = part[:chart].deconstruct_keys(nil)
           rid = "rId#{part[:rid_index]}"
           write_drawing_anchor_xml(xml, :chart, chart) do
             xml.tag("xdr:graphicFrame", { macro: chart[:frame_macro] || "", fPublished: (1 if chart[:published]) }) do
-              # A title given with its formatting is a Hash; its text names the frame.
-              chart_title = chart[:title]
-              chart_title = chart_title[:text] if chart_title.is_a?(Hash)
-              chart_frame_name = chart[:name] || chart_title || "Chart"
               xml.tag("xdr:nvGraphicFramePr") do
                 xml.empty_tag(
                   "xdr:cNvPr",
                   {
                     id: part[:id],
-                    name: chart_frame_name,
+                    name: name,
                     descr: chart[:description],
                     title: chart[:frame_title],
                     hidden: (1 if chart[:frame_hidden])
@@ -933,85 +942,90 @@ module Xlsxrb
           xml.empty_tag("xdr:clientData", { fLocksWithSheet: locks, fPrintsWithSheet: prints })
         end
 
-        # : (XmlBuilder xml, untyped title_spec, ?overlay: bool) -> void
-        def write_chart_title_xml(xml, title_spec, overlay: false)
-          overlay_val = overlay ? 1 : 0
-          xml.tag("c:title") do
-            if title_spec.is_a?(Hash)
-              text = title_spec[:text].to_s
-              rotation = title_spec[:rotation]
-              font = title_spec[:font] || {}
-              xml.tag("c:tx") do
-                xml.tag("c:rich") do
-                  xml.empty_tag("a:bodyPr", { rot: stored_number(rotation, :degrees) })
-                  xml.empty_tag("a:lstStyle")
-                  xml.tag("a:p") do
-                    xml.tag("a:r") do
-                      rpr_attrs = { b: (1 if font[:bold]), i: (1 if font[:italic]), sz: stored_font_size(font[:size]) }
-                      if font[:color] || font[:name]
-                        xml.tag("a:rPr", rpr_attrs) do
-                          xml.tag("a:solidFill") { write_drawing_color_xml(xml, font[:color]) } if font[:color]
-                          xml.empty_tag("a:latin", { typeface: font[:name] }) if font[:name]
-                        end
-                      else
-                        xml.empty_tag("a:rPr", rpr_attrs)
-                      end
-                      xml.text_tag("a:t", text)
-                    end
-                  end
+        # Writes +value+, an attribute +val+, unless it is nil.
+        # : (untyped xml, ::String tag, untyped value) -> void
+        def write_val_xml(xml, tag, value)
+          xml.empty_tag(tag, { val: value }) unless value.nil?
+        end
+
+        # Writes a flag as Excel does, unless it is nil.
+        # : (untyped xml, ::String tag, bool? value) -> void
+        def write_flag_xml(xml, tag, value)
+          xml.empty_tag(tag, { val: value ? 1 : 0 }) unless value.nil?
+        end
+
+        # Writes a number, unless it is nil: a whole one without decimal places, as Excel does.
+        # : (untyped xml, ::String tag, untyped value) -> void
+        def write_number_xml(xml, tag, value)
+          xml.empty_tag(tag, { val: number_text(value) }) unless value.nil?
+        end
+
+        # : (untyped value) -> untyped
+        def number_text(value)
+          value.is_a?(Float) && value.abs < 1e15 && value == value.to_i ? value.to_i : value
+        end
+
+        # Writes an enumeration value, or +default+ for nil, unless that is nil too.
+        # : (untyped xml, ::String tag, ::Symbol category, untyped value, ?untyped default) -> void
+        def write_enum_xml(xml, tag, category, value, default = nil)
+          write_val_xml(xml, tag, Elements::Enums.to_xml(category, value) || default)
+        end
+
+        # Returns the attributes of a part of a chart by name, with the parts in it as they are, or an empty Hash for nil.
+        # : (untyped part) -> ::Hash[::Symbol, untyped]
+        def attributes_of(part)
+          part ? part.deconstruct_keys(nil) : XmlBuilder::EMPTY_HASH
+        end
+
+        # Writes the text of a title or of a label. A run has its properties if +font+ or +styled+ is given.
+        # : (untyped xml, ::String text, ?rotation: untyped, ?font: untyped, ?styled: bool) -> void
+        def write_chart_text_xml(xml, text, rotation: nil, font: nil, styled: false)
+          xml.tag("c:tx") do
+            xml.tag("c:rich") do
+              xml.empty_tag("a:bodyPr", { rot: stored_number(rotation, :degrees) })
+              xml.empty_tag("a:lstStyle")
+              xml.tag("a:p") do
+                xml.tag("a:r") do
+                  write_run_properties_xml(xml, "a:rPr", font) if styled
+                  xml.text_tag("a:t", text)
                 end
               end
-              write_layout_xml(xml, title_spec[:layout], keys: TITLE_LAYOUT_KEYS)
-              xml.empty_tag("c:overlay", { val: overlay_val })
-              write_title_sp_pr(xml, title_spec)
-            else
-              xml.tag("c:tx") do
-                xml.tag("c:rich") do
-                  xml.empty_tag("a:bodyPr")
-                  xml.empty_tag("a:lstStyle")
-                  xml.tag("a:p") { xml.tag("a:r") { xml.text_tag("a:t", title_spec || "") } }
-                end
-              end
-              xml.empty_tag("c:overlay", { val: overlay_val })
             end
           end
         end
 
-        # : (untyped title_spec, untyped chart, untyped prefix) -> untyped
-        def merge_flat_title_styling(title_spec, chart, prefix)
-          font_key = :"#{prefix}_font"
-          fill_key = :"#{prefix}_fill"
-          no_fill_key = :"#{prefix}_no_fill"
-          lc_key = :"#{prefix}_line_color"
-          lw_key = :"#{prefix}_line_width"
-          ld_key = :"#{prefix}_line_dash"
-          no_line_key = :"#{prefix}_no_line"
-          rot_key = :"#{prefix}_rotation"
-          layout_key = :"#{prefix}_layout"
-          return title_spec unless chart[font_key] || chart[fill_key] || chart[no_fill_key] ||
-                                   chart[lc_key] || chart[lw_key] || chart[ld_key] || chart[no_line_key] || chart[rot_key] || chart[layout_key]
+        # : (untyped xml, ::String tag, untyped font) -> void
+        def write_run_properties_xml(xml, tag, font)
+          font = attributes_of(font)
+          size = { sz: stored_font_size(font[:size]) }
+          flags = { b: flag_value(font[:bold]), i: flag_value(font[:italic]) }
+          attributes = tag == "a:rPr" ? { **flags, **size } : { **size, **flags }
+          return xml.empty_tag(tag, attributes) unless font[:color] || font[:name]
 
-          spec = title_spec.is_a?(Hash) ? title_spec.dup : { text: title_spec }
-          spec[:font] ||= chart[font_key] if chart[font_key]
-          spec[:fill_color] ||= chart[fill_key] if chart[fill_key]
-          spec[:no_fill] = chart[no_fill_key] if spec[:no_fill].nil? && !chart[no_fill_key].nil?
-          spec[:line_color] ||= chart[lc_key] if chart[lc_key]
-          spec[:line_width] ||= chart[lw_key] if chart[lw_key]
-          spec[:line_dash] ||= chart[ld_key] if chart[ld_key]
-          spec[:no_line] = chart[no_line_key] if spec[:no_line].nil? && !chart[no_line_key].nil?
-          spec[:rotation] ||= chart[rot_key] if chart[rot_key]
-          spec[:layout] ||= chart[layout_key] if chart[layout_key]
-          spec
+          xml.tag(tag, attributes) do
+            xml.tag("a:solidFill") { write_drawing_color_xml(xml, font[:color].to_ooxml) } if font[:color]
+            xml.empty_tag("a:latin", { typeface: font[:name] }) if font[:name]
+          end
         end
 
-        # : (XmlBuilder xml, untyped spec) -> void
-        def write_title_sp_pr(xml, spec)
-          write_simple_sp_pr_from_hash(xml, spec)
+        # : (bool? value) -> ::Integer?
+        def flag_value(value)
+          return if value.nil?
+
+          value ? 1 : 0
         end
 
-        # : (XmlBuilder xml, ::String tag, untyped spec) -> void
-        def write_gridlines_xml(xml, tag, spec)
-          write_line_sp_tag(xml, "c:#{tag}", spec)
+        # Writes a title. One without a text is that which Excel makes from the data, such as the name of the only series.
+        # : (untyped xml, untyped title) -> void
+        def write_chart_title_xml(xml, title)
+          title = attributes_of(title)
+          xml.tag("c:title") do
+            write_chart_text_xml(xml, title[:text], rotation: title[:rotation], font: title[:font], styled: title.except(:text, :overlay).any? { |_, value| value }) if title[:text]
+            write_layout_xml(xml, title[:layout], keys: TITLE_LAYOUT_KEYS)
+            xml.empty_tag("c:overlay", { val: title[:overlay] ? 1 : 0 })
+            write_box_xml(xml, title)
+            write_text_properties_xml(xml, title[:font], title[:rotation]) unless title[:text]
+          end
         end
 
         # The number of points that a cache can state.
@@ -1076,36 +1090,48 @@ module Xlsxrb
           [column_letter_to_index(place[1]), place[2].to_i] if place
         end
 
+        # Returns the number of points of a cache, and its values with their places: those of the cells of +ref+, or +cached+,
+        # what the chart holds for cells that are not known here, such as those of another workbook.
+        # : (::String ref, ::Array[untyped]? cached) -> [::Integer, ::Array[[::Integer, untyped]]]?
+        def cached_points(ref, cached)
+          found = resolve_sheet_ref(ref)
+          return found if cached.nil? || cached.empty? || found&.last&.any? { |_, value| value }
+
+          [[found ? found.first : 0, cached.size].max, cached.each_with_index.map { |value, index| [index, value] }]
+        end
+
         # Writes the numbers of the cells of a reference. Excel does not open a file with a text, a
         # flag, or an error here, such as that of the header above the values. A cell without a number
         # has no point, as an empty one, and Excel reads all of them again from the sheet.
-        # : (XmlBuilder xml, untyped ref) -> void
-        def write_num_cache_xml(xml, ref)
-          count, values = resolve_sheet_ref(ref)
+        # : (untyped xml, ::String ref, ::Array[untyped]? cached) -> void
+        def write_num_cache_xml(xml, ref, cached)
+          count, values = cached_points(ref, cached)
           return unless values
 
           xml.tag("c:numCache") do
             xml.text_tag("c:formatCode", "General")
             xml.empty_tag("c:ptCount", { val: count })
-            values.each do |i, v|
-              next unless v.is_a?(Numeric)
+            values.each do |index, value|
+              next unless value.is_a?(Numeric) || (value.equal?(cached&.at(index)) && value.is_a?(String) && value.match?(CACHED_NUMBER))
 
-              xml.tag("c:pt", { idx: i }) { xml.text_tag("c:v", v.to_s) }
+              xml.tag("c:pt", { idx: index }) { xml.text_tag("c:v", value.to_s) }
             end
           end
         end
 
-        # : (XmlBuilder xml, untyped ref) -> void
-        def write_str_cache_xml(xml, ref)
-          count, values = resolve_sheet_ref(ref)
+        # The text of a number in a file.
+        CACHED_NUMBER = /\A[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?\z/
+        private_constant :CACHED_NUMBER
+
+        # : (untyped xml, ::String ref, ::Array[untyped]? cached) -> void
+        def write_str_cache_xml(xml, ref, cached)
+          count, values = cached_points(ref, cached)
           return unless values
 
           xml.tag("c:strCache") do
             xml.empty_tag("c:ptCount", { val: count })
-            values.each do |i, v|
-              next unless v
-
-              xml.tag("c:pt", { idx: i }) { xml.text_tag("c:v", v.to_s) }
+            values.each do |index, value|
+              xml.tag("c:pt", { idx: index }) { xml.text_tag("c:v", value.to_s) } if value
             end
           end
         end
@@ -1155,270 +1181,208 @@ module Xlsxrb
           str
         end
 
-        # : (XmlBuilder xml, untyped rotation, untyped font) -> void
-        def write_axis_txpr(xml, rotation, font)
+        # Writes the text properties of a part of a chart, unless there are none.
+        # : (untyped xml, untyped font, ?untyped rotation) -> void
+        def write_text_properties_xml(xml, font, rotation = nil)
           return unless rotation || font
 
           xml.tag("c:txPr") do
             xml.empty_tag("a:bodyPr", { rot: stored_number(rotation, :degrees) })
             xml.empty_tag("a:lstStyle")
             xml.tag("a:p") do
-              xml.tag("a:pPr") do
-                rpr_attrs = if font
-                              {
-                                sz: stored_font_size(font[:size]),
-                                b: (1 if font[:bold]),
-                                i: (1 if font[:italic])
-                              }
-                            else
-                              XmlBuilder::EMPTY_HASH
-                            end
-                if font && (font[:color] || font[:name])
-                  xml.tag("a:defRPr", rpr_attrs) do
-                    xml.tag("a:solidFill") { write_drawing_color_xml(xml, font[:color]) } if font[:color]
-                    xml.empty_tag("a:latin", { typeface: font[:name] }) if font[:name]
-                  end
-                else
-                  xml.empty_tag("a:defRPr", rpr_attrs)
-                end
-              end
+              xml.tag("a:pPr") { write_run_properties_xml(xml, "a:defRPr", font) }
               xml.empty_tag("a:endParaRPr")
             end
           end
         end
 
-        # : (XmlBuilder xml, ax_id: ::Integer, prefix: ::Symbol, chart: untyped, ?default_pos: ::String, ?default_crosses: ::String?, ?cross_ax_id: ::Integer) -> void
-        def write_val_ax_xml(xml, ax_id:, prefix:, chart:, default_pos: "l", default_crosses: nil, cross_ax_id: 1)
-          del_key = :"#{prefix}_delete"
-          orient_key = :"#{prefix}_orientation"
-          log_key = :"#{prefix}_log_base"
-          max_key = :"#{prefix}_scaling_max"
-          min_key = :"#{prefix}_scaling_min"
-          pos_key = :"#{prefix}_pos"
-          major_grid_key = :"#{prefix}_major_gridlines"
-          minor_grid_key = :"#{prefix}_minor_gridlines"
-          title_key = :"#{prefix}_title"
-          num_fmt_key = :"#{prefix}_num_fmt"
-          major_tick_key = :"#{prefix}_major_tick_mark"
-          minor_tick_key = :"#{prefix}_minor_tick_mark"
-          tick_lbl_pos_key = :"#{prefix}_tick_lbl_pos"
-          line_color_key = :"#{prefix}_line_color"
-          fill_key = :"#{prefix}_fill"
-          no_fill_key = :"#{prefix}_no_fill"
-          line_dash_key = :"#{prefix}_line_dash"
-          line_width_key = :"#{prefix}_line_width"
-          no_line_key = :"#{prefix}_no_line"
-          rotation_key = :"#{prefix}_label_rotation"
-          font_key = :"#{prefix}_font"
-          crosses_key = :"#{prefix}_crosses"
-          crosses_at_key = :"#{prefix}_crosses_at"
-          cross_between_key = :"#{prefix}_cross_between"
-          major_unit_key = :"#{prefix}_major_unit"
-          minor_unit_key = :"#{prefix}_minor_unit"
-          disp_units_key = :"#{prefix}_disp_units"
-
+        # Writes a value axis, which the horizontal axis of a chart of points is too.
+        # : (untyped xml, untyped axis, ax_id: ::Integer, ?default_pos: ::String, ?default_crosses: ::String?, ?cross_ax_id: ::Integer) -> void
+        def write_val_ax_xml(xml, axis, ax_id:, default_pos: "l", default_crosses: nil, cross_ax_id: 1)
+          axis = attributes_of(axis)
           xml.tag("c:valAx") do
-            xml.empty_tag("c:axId", { val: ax_id })
-            xml.tag("c:scaling") do
-              xml.empty_tag("c:logBase", { val: chart[log_key] }) if chart[log_key]
-              xml.empty_tag("c:orientation", { val: Elements::Enums.to_xml(:chart_axis_orientation, chart[orient_key]) || "minMax" })
-              xml.empty_tag("c:max", { val: chart[max_key] }) if chart[max_key]
-              xml.empty_tag("c:min", { val: chart[min_key] }) if chart[min_key]
-            end
-            xml.empty_tag("c:delete", { val: chart[del_key] ? 1 : 0 })
-            xml.empty_tag("c:axPos", { val: Elements::Enums.to_xml(:chart_axis_position, chart[pos_key]) || default_pos })
-            write_gridlines_xml(xml, "majorGridlines", chart[major_grid_key]) if chart[major_grid_key]
-            write_gridlines_xml(xml, "minorGridlines", chart[minor_grid_key]) if chart[minor_grid_key]
-            if chart[title_key]
-              val_title_spec = merge_flat_title_styling(chart[title_key], chart, title_key)
-              write_chart_title_xml(xml, val_title_spec)
-            end
-            if (vnf = chart[num_fmt_key])
-              vnf_hash = vnf.is_a?(Hash) ? vnf : { format_code: vnf }
-              xml.empty_tag("c:numFmt", { formatCode: vnf_hash[:format_code] || "", sourceLinked: vnf_hash[:source_linked] ? 1 : 0 })
-            end
-            xml.empty_tag("c:majorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[major_tick_key]) }) if chart[major_tick_key]
-            xml.empty_tag("c:minorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[minor_tick_key]) }) if chart[minor_tick_key]
-            xml.empty_tag("c:tickLblPos", { val: Elements::Enums.to_xml(:chart_tick_label_position, chart[tick_lbl_pos_key]) }) if chart[tick_lbl_pos_key]
-            if chart[line_color_key] || chart[fill_key] || chart[no_fill_key] || chart[line_dash_key] || chart[no_line_key]
-              xml.tag("c:spPr") do
-                xml.empty_tag("a:noFill") if chart[no_fill_key]
-                xml.tag("a:solidFill") { write_drawing_color_xml(xml, chart[fill_key]) } if chart[fill_key]
-                if chart[line_color_key] || chart[line_dash_key] || chart[no_line_key]
-                  write_ln_xml(
-                    xml, line_color: chart[line_color_key], line_width: chart[line_width_key], line_dash: chart[line_dash_key], no_line: chart[no_line_key], emu: false
-                  )
-                end
-              end
-            end
-            write_axis_txpr(xml, chart[rotation_key], chart[font_key])
+            write_axis_start_xml(xml, axis, ax_id, default_pos)
             xml.empty_tag("c:crossAx", { val: cross_ax_id })
-            crosses_val = Elements::Enums.to_xml(:chart_axis_crosses, chart[crosses_key])
-            crosses_val ||= default_crosses unless chart[crosses_at_key]
-            xml.empty_tag("c:crosses", { val: crosses_val }) if crosses_val
-            xml.empty_tag("c:crossesAt", { val: chart[crosses_at_key] }) if !crosses_val && chart[crosses_at_key]
-            xml.empty_tag("c:crossBetween", { val: Elements::Enums.to_xml(:chart_axis_cross_between, chart[cross_between_key]) }) if chart[cross_between_key]
-            xml.empty_tag("c:majorUnit", { val: chart[major_unit_key] }) if chart[major_unit_key]
-            xml.empty_tag("c:minorUnit", { val: chart[minor_unit_key] }) if chart[minor_unit_key]
-            write_disp_units_xml(xml, chart[disp_units_key]) if chart[disp_units_key]
+            write_crosses_xml(xml, axis, default_crosses)
+            write_enum_xml(xml, "c:crossBetween", :chart_axis_cross_between, axis[:cross_between])
+            write_number_xml(xml, "c:majorUnit", axis[:major_unit])
+            write_number_xml(xml, "c:minorUnit", axis[:minor_unit])
+            write_disp_units_xml(xml, axis[:display_units]) if axis[:display_units]
           end
         end
 
-        # : (XmlBuilder xml, untyped display_units) -> void
+        # Writes the category or date axis of a chart.
+        # : (untyped xml, untyped axis) -> void
+        def write_cat_ax_xml(xml, axis)
+          axis = attributes_of(axis)
+          dates = axis[:type] == :date
+          xml.tag(dates ? "c:dateAx" : "c:catAx") do
+            write_axis_start_xml(xml, axis, 1, "b")
+            xml.empty_tag("c:crossAx", { val: 2 })
+            write_crosses_xml(xml, axis, nil)
+            write_flag_xml(xml, "c:auto", axis[:auto])
+            write_enum_xml(xml, "c:lblAlgn", :chart_label_alignment, axis[:label_alignment])
+            write_val_xml(xml, "c:lblOffset", axis[:label_offset])
+            write_val_xml(xml, "c:tickLblSkip", axis[:tick_label_skip])
+            write_val_xml(xml, "c:tickMarkSkip", axis[:tick_mark_skip])
+            write_flag_xml(xml, "c:noMultiLvlLbl", axis[:no_multi_level_labels])
+            if dates
+              write_enum_xml(xml, "c:baseTimeUnit", :chart_time_unit, axis[:base_time_unit])
+              write_number_xml(xml, "c:majorUnit", axis[:major_unit])
+              write_enum_xml(xml, "c:majorTimeUnit", :chart_time_unit, axis[:major_time_unit])
+              write_number_xml(xml, "c:minorUnit", axis[:minor_unit])
+              write_enum_xml(xml, "c:minorTimeUnit", :chart_time_unit, axis[:minor_time_unit])
+            end
+          end
+        end
+
+        # Writes what every axis but the series axis begins with.
+        # : (untyped xml, ::Hash[::Symbol, untyped] axis, ::Integer ax_id, ::String default_pos) -> void
+        def write_axis_start_xml(xml, axis, ax_id, default_pos)
+          xml.empty_tag("c:axId", { val: ax_id })
+          xml.tag("c:scaling") do
+            write_number_xml(xml, "c:logBase", axis[:log_base])
+            write_enum_xml(xml, "c:orientation", :chart_axis_orientation, axis[:orientation], "minMax")
+            write_number_xml(xml, "c:max", axis[:max])
+            write_number_xml(xml, "c:min", axis[:min])
+          end
+          xml.empty_tag("c:delete", { val: axis[:delete] ? 1 : 0 })
+          write_enum_xml(xml, "c:axPos", :chart_axis_position, axis[:position], default_pos)
+          write_lines_xml(xml, "c:majorGridlines", axis[:major_gridlines])
+          write_lines_xml(xml, "c:minorGridlines", axis[:minor_gridlines])
+          write_chart_title_xml(xml, axis[:title]) if axis[:title]
+          write_chart_num_fmt_xml(xml, axis[:number_format], unlinked: 0)
+          write_tick_marks_xml(xml, axis)
+          write_box_xml(xml, axis)
+          write_text_properties_xml(xml, axis[:font], axis[:label_rotation])
+        end
+
+        # : (untyped xml, ::Hash[::Symbol, untyped] axis) -> void
+        def write_tick_marks_xml(xml, axis)
+          write_enum_xml(xml, "c:majorTickMark", :chart_tick_mark, axis[:major_tick_mark])
+          write_enum_xml(xml, "c:minorTickMark", :chart_tick_mark, axis[:minor_tick_mark])
+          write_enum_xml(xml, "c:tickLblPos", :chart_tick_label_position, axis[:tick_label_position])
+        end
+
+        # : (untyped xml, ::Hash[::Symbol, untyped] axis, ::String? default) -> void
+        def write_crosses_xml(xml, axis, default)
+          crosses = Elements::Enums.to_xml(:chart_axis_crosses, axis[:crosses])
+          crosses ||= default unless axis[:crosses_at]
+          write_val_xml(xml, "c:crosses", crosses)
+          write_number_xml(xml, "c:crossesAt", axis[:crosses_at]) unless crosses
+        end
+
+        # Writes the number format of a part of a chart. +unlinked+ is what the part has for a format that is not that of the cells.
+        # : (untyped xml, ::Hash[::Symbol, untyped]? format, ?unlinked: ::Integer?) -> void
+        def write_chart_num_fmt_xml(xml, format, unlinked: nil)
+          xml.empty_tag("c:numFmt", { formatCode: format[:format_code] || "", sourceLinked: format[:source_linked] ? 1 : unlinked }) if format
+        end
+
+        # : (untyped xml, untyped display_units) -> void
         def write_disp_units_xml(xml, display_units)
-          return if display_units.is_a?(Hash) && !display_units[:built_in_unit] && !display_units[:custom_unit]
+          units = attributes_of(display_units)
+          return if !units[:built_in_unit] && !units[:custom_unit]
 
           xml.tag("c:dispUnits") do
-            if display_units.is_a?(Hash)
-              xml.empty_tag("c:builtInUnit", { val: Elements::Enums.to_xml(:chart_built_in_unit, display_units[:built_in_unit]) }) if display_units[:built_in_unit]
-              xml.empty_tag("c:custUnit", { val: display_units[:custom_unit] }) if display_units[:custom_unit]
-              if (dul = display_units[:label])
-                xml.tag("c:dispUnitsLbl") do
-                  write_simple_sp_pr_from_hash(xml, dul)
-                  write_axis_txpr(xml, nil, dul[:font]) if dul[:font]
-                end
+            write_enum_xml(xml, "c:builtInUnit", :chart_built_in_unit, units[:built_in_unit])
+            write_number_xml(xml, "c:custUnit", units[:custom_unit])
+            if units[:label]
+              xml.tag("c:dispUnitsLbl") do
+                write_box_xml(xml, units[:label])
+                write_text_properties_xml(xml, units[:label].font)
               end
-            else
-              xml.empty_tag("c:builtInUnit", { val: Elements::Enums.to_xml(:chart_built_in_unit, display_units) })
             end
           end
         end
 
-        # : (XmlBuilder xml, untyped chart) -> void
-        def write_chart_top_title_xml(xml, chart)
-          return unless chart[:title]
-
-          title_spec = chart[:title]
-          if chart[:title_font] || chart[:title_fill_color] || chart[:title_no_fill] ||
-             chart[:title_line_color] || chart[:title_line_width] || chart[:title_line_dash] || chart[:title_no_line] ||
-             chart[:title_rotation] || chart[:title_layout]
-            title_spec = title_spec.is_a?(Hash) ? title_spec.dup : { text: title_spec }
-            title_spec[:font] ||= chart[:title_font] if chart[:title_font]
-            title_spec[:fill_color] ||= chart[:title_fill_color] if chart[:title_fill_color]
-            title_spec[:no_fill] = chart[:title_no_fill] if title_spec[:no_fill].nil? && !chart[:title_no_fill].nil?
-            title_spec[:line_color] ||= chart[:title_line_color] if chart[:title_line_color]
-            title_spec[:line_width] ||= chart[:title_line_width] if chart[:title_line_width]
-            title_spec[:line_dash] ||= chart[:title_line_dash] if chart[:title_line_dash]
-            title_spec[:no_line] = chart[:title_no_line] if title_spec[:no_line].nil? && !chart[:title_no_line].nil?
-            title_spec[:rotation] ||= chart[:title_rotation] if chart[:title_rotation]
-            title_spec[:layout] ||= chart[:title_layout] if chart[:title_layout]
-          end
-          write_chart_title_xml(xml, title_spec, overlay: chart[:title_overlay])
-        end
-
-        # : (XmlBuilder xml, untyped v3d) -> void
-        def write_view_3d_xml(xml, v3d)
+        # : (untyped xml, untyped view) -> void
+        def write_view_3d_xml(xml, view)
+          view = attributes_of(view)
           xml.tag("c:view3D") do
-            xml.empty_tag("c:rotX", { val: v3d[:rotation_x] }) if v3d[:rotation_x]
-            xml.empty_tag("c:hPercent", { val: v3d[:height_percent] }) if v3d[:height_percent]
-            xml.empty_tag("c:rotY", { val: v3d[:rotation_y] }) if v3d[:rotation_y]
-            xml.empty_tag("c:depthPercent", { val: v3d[:depth_percent] }) if v3d[:depth_percent]
-            xml.empty_tag("c:rAngAx", { val: v3d[:right_angle_axes] ? 1 : 0 }) unless v3d[:right_angle_axes].nil?
-            xml.empty_tag("c:perspective", { val: v3d[:perspective] }) if v3d[:perspective]
+            write_val_xml(xml, "c:rotX", view[:rotation_x])
+            write_val_xml(xml, "c:hPercent", view[:height_percent])
+            write_val_xml(xml, "c:rotY", view[:rotation_y])
+            write_val_xml(xml, "c:depthPercent", view[:depth_percent])
+            write_flag_xml(xml, "c:rAngAx", view[:right_angle_axes])
+            write_val_xml(xml, "c:perspective", view[:perspective])
           end
         end
 
-        # : (XmlBuilder xml, untyped chart) -> void
+        # : (untyped xml, ::Hash[::Symbol, untyped] chart) -> void
         def write_chart_walls_xml(xml, chart)
-          { floor: "floor", side_wall: "sideWall", back_wall: "backWall" }.each do |wall_key, tag|
-            next unless (wall = chart[wall_key])
-
-            xml.tag("c:#{tag}") do
-              xml.tag("c:spPr") do
-                xml.tag("a:solidFill") { write_drawing_color_xml(xml, wall[:fill_color]) } if wall[:fill_color]
-                xml.empty_tag("a:noFill") if wall[:no_fill]
-                write_ln_xml(xml, line_color: wall[:line_color], line_width: wall[:line_width], line_dash: wall[:line_dash], no_line: wall[:no_line], emu: false) if wall[:line_color] || wall[:line_dash] || wall[:no_line]
-              end
-            end
+          { floor: "c:floor", side_wall: "c:sideWall", back_wall: "c:backWall" }.each do |name, tag|
+            wall = chart[name]
+            xml.tag(tag) { write_box_xml(xml, wall) { xml.tag("c:spPr") { nil } } } if wall
           end
         end
 
-        # : (XmlBuilder xml, untyped chart, ::String chart_type) -> void
+        # : (untyped xml, ::Hash[::Symbol, untyped] chart, ::String chart_type) -> void
         def write_plot_area_xml(xml, chart, chart_type)
+          area = attributes_of(chart[:plot_area])
           xml.tag("c:plotArea") do
-            write_layout_xml(xml, chart[:plot_area_layout], emit_empty: true)
-            all_series = chart[:series] || []
-
-            groups = group_chart_series(all_series, chart_type)
-            groups.each { |grp| write_chart_group_xml(xml, grp, chart) }
+            write_layout_xml(xml, area[:layout], emit_empty: true)
+            # A chart that names no series has an empty one, which Excel shows as a chart without data.
+            groups = group_chart_series(chart[:series] || [Elements::ChartSeries.new], chart_type)
+            groups.each { |group| write_chart_group_xml(xml, group, chart) }
 
             with_axes = groups.reject { |group| NO_AXIS_CHARTS.include?(group[:type]) }
             write_chart_axes_xml(xml, chart, with_axes) unless with_axes.empty?
             write_chart_data_table_xml(xml, chart[:data_table]) if chart[:data_table]
-
-            if chart[:plot_area_fill] || chart[:plot_area_no_fill] || chart[:plot_area_line_color] || chart[:plot_area_line_dash] || chart[:plot_area_no_line]
-              write_simple_sp_pr(
-                xml,
-                fill_color: chart[:plot_area_fill],
-                no_fill: chart[:plot_area_no_fill],
-                line_color: chart[:plot_area_line_color],
-                line_width: chart[:plot_area_line_width],
-                line_dash: chart[:plot_area_line_dash],
-                no_line: chart[:plot_area_no_line],
-                emu: false
-              )
-            end
+            write_box_xml(xml, area)
           end
         end
 
         # Writes the +keys+ of a layout that a part of a chart has, or nothing for a part without one
         # unless +emit_empty+ is true.
-        # : (XmlBuilder xml, untyped layout, ?keys: ::Array[::Symbol], ?emit_empty: bool) -> void
+        # : (untyped xml, untyped layout, ?keys: ::Array[::Symbol], ?emit_empty: bool) -> void
         def write_layout_xml(xml, layout, keys: LAYOUT_ELEMENTS.keys, emit_empty: false)
-          ml_entries = (layout.is_a?(Hash) ? keys : []).filter_map do |key|
-            tag_name, enum = LAYOUT_ELEMENTS.fetch(key)
-            value = enum ? Elements::Enums.to_xml(enum, layout[key]) : layout[key]
-            [tag_name, value] if value
+          layout = attributes_of(layout)
+          places = keys.filter_map do |key|
+            tag, enum = LAYOUT_ELEMENTS.fetch(key)
+            value = enum ? Elements::Enums.to_xml(enum, layout[key]) : number_text(layout[key])
+            [tag, value] if value
           end
-          if ml_entries.empty?
+          if places.empty?
             xml.empty_tag("c:layout") if emit_empty
           else
             xml.tag("c:layout") do
-              xml.tag("c:manualLayout") do
-                ml_entries.each { |tag_name, val| xml.empty_tag(tag_name, { val: val }) }
-              end
+              xml.tag("c:manualLayout") { places.each { |tag, value| xml.empty_tag(tag, { val: value }) } }
             end
           end
         end
 
-        # : (untyped all_series, ::String chart_type) -> ::Array[untyped]
+        # : (::Array[Elements::ChartSeries] all_series, ::String chart_type) -> ::Array[untyped]
         def group_chart_series(all_series, chart_type)
-          groups = []
-          all_series.each_with_index do |ser, idx|
-            raw_type = ser[:type]
-            s_type = if raw_type
-                       # The type is written as an element name, so only known types are accepted.
-                       CHART_TYPE_MAP[raw_type] || CHART_TYPE_MAP.values.find { |element| element == raw_type.to_s } ||
-                         raise(ArgumentError, "Unknown chart series type: #{raw_type.inspect}. Use one of: #{CHART_TYPE_MAP.keys.map(&:inspect).join(", ")}.")
-                     elsif chart_type == "comboChart"
-                       "barChart"
-                     else
-                       chart_type
-                     end
-            s_sec = ser[:secondary_axis]
-            s_val_ax = s_sec ? 3 : 2
+          groups = [] #: Array[Hash[Symbol, untyped]]
+          chart_type = "barChart" if chart_type == "comboChart"
+          all_series.each_with_index do |item, index|
+            series = attributes_of(item)
+            type = series[:type]
+            # The type is written as an element name, so only known types are accepted.
+            name = type ? CHART_TYPE_MAP[type] || CHART_TYPE_MAP.values.find { |element| element == type.to_s } : chart_type
+            raise ArgumentError, "Unknown chart series type: #{type.inspect}. Use one of: #{CHART_TYPE_MAP.keys.map(&:inspect).join(", ")}." unless name
 
-            group = groups.find { |g| g[:type] == s_type && g[:val_ax_id] == s_val_ax }
-            if group
-              group[:series] << [ser, idx]
-            else
-              groups << { type: s_type, val_ax_id: s_val_ax, series: [[ser, idx]] }
-            end
+            value_axis = series[:secondary_axis] ? 3 : 2
+            group = groups.find { |held| held[:type] == name && held[:val_ax_id] == value_axis }
+            groups << (group = { type: name, val_ax_id: value_axis, series: [] }) unless group
+            group[:series] << [series, index]
           end
-
-          if groups.empty?
-            groups << { type: (chart_type == "comboChart" ? "barChart" : chart_type), val_ax_id: 2, series: [] }
-          end
+          groups << { type: chart_type, val_ax_id: 2, series: [] } if groups.empty?
           assign_horizontal_axes(groups)
         end
 
         # Gives each group the id of its horizontal axis. Excel draws a group on the secondary value
         # axis only if the group has a horizontal axis of its own, next to a group on the primary axes.
+        # Without such a group, the secondary value axis is the only one of the chart and has the id of the primary one.
         # : (::Array[untyped] groups) -> ::Array[untyped]
         def assign_horizontal_axes(groups)
           with_axes = groups.reject { |group| NO_AXIS_CHARTS.include?(group[:type]) }
           paired = with_axes.any? { |group| group[:val_ax_id] == 2 }
-          groups.each { |group| group[:cat_ax_id] = paired && group[:val_ax_id] == 3 ? 4 : 1 }
+          groups.each do |group|
+            secondary = group[:val_ax_id] == 3
+            group[:cat_ax_id] = paired && secondary ? 4 : 1
+            group.update(val_ax_id: 2, only_secondary: true) if secondary && !paired
+          end
         end
 
         # Returns the direction of the bars of a chart. The type +:bar+ is the one of horizontal bars, as in
@@ -1428,78 +1392,74 @@ module Xlsxrb
           Elements::Enums.to_xml(:chart_bar_direction, chart[:bar_direction]) || (%i[bar bar3d].include?(chart[:type]) ? "bar" : "col")
         end
 
-        # : (XmlBuilder xml, untyped grp, untyped chart) -> void
-        def write_chart_group_xml(xml, grp, chart)
-          g_type = grp[:type]
-          g_val_ax = grp[:val_ax_id]
-          g_no_axes = NO_AXIS_CHARTS.include?(g_type)
-          type = CHART_TYPE_MAP.key(g_type)
-          grouping = grp[:series].filter_map { |ser, _| ser[:grouping] }.first || chart[:grouping]
+        # : (untyped xml, untyped group, ::Hash[::Symbol, untyped] chart) -> void
+        def write_chart_group_xml(xml, group, chart)
+          type = group[:type]
+          grouping = group[:series].filter_map { |series, _| series[:grouping] }.first || chart[:grouping]
           direction = bar_direction(chart)
-          chart, = DslHelpers.chart_options_of_type(type, chart, {})
+          chart, = DslHelpers.chart_options_of_type(CHART_TYPE_MAP.key(type), chart, {})
 
-          xml.tag("c:#{g_type}") do
-            xml.empty_tag("c:ofPieType", { val: Elements::Enums.to_xml(:chart_of_pie_type, chart[:of_pie_type]) || "pie" }) if g_type == "ofPieChart"
-            if %w[barChart bar3DChart].include?(g_type)
+          xml.tag("c:#{type}") do
+            write_enum_xml(xml, "c:ofPieType", :chart_of_pie_type, chart[:of_pie_type], "pie") if type == "ofPieChart"
+            if %w[barChart bar3DChart].include?(type)
               xml.empty_tag("c:barDir", { val: direction })
-              xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, grouping) || "clustered" })
-            elsif GROUPING_CHARTS.include?(g_type)
+              write_enum_xml(xml, "c:grouping", :chart_grouping, grouping, "clustered")
+            elsif GROUPING_CHARTS.include?(type)
               # Lines over clustered columns stand on their own, and the schema has no clustered ones.
-              grouping = nil if grouping.to_s == "clustered"
-              xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, grouping) || "standard" })
+              write_enum_xml(xml, "c:grouping", :chart_grouping, (grouping unless grouping.to_s == "clustered"), "standard")
             end
-            xml.empty_tag("c:scatterStyle", { val: Elements::Enums.to_xml(:chart_scatter_style, chart[:scatter_style]) || "lineMarker" }) if g_type == "scatterChart"
-            xml.empty_tag("c:radarStyle", { val: Elements::Enums.to_xml(:chart_radar_style, chart[:radar_style]) || "standard" }) if g_type == "radarChart"
-            xml.empty_tag("c:varyColors", { val: chart[:vary_colors] ? 1 : 0 }) unless chart[:vary_colors].nil?
-            xml.empty_tag("c:wireframe", { val: chart[:wireframe] ? 1 : 0 }) unless chart[:wireframe].nil?
+            write_enum_xml(xml, "c:scatterStyle", :chart_scatter_style, chart[:scatter_style], "lineMarker") if type == "scatterChart"
+            write_enum_xml(xml, "c:radarStyle", :chart_radar_style, chart[:radar_style], "standard") if type == "radarChart"
+            write_flag_xml(xml, "c:varyColors", chart[:vary_colors])
+            write_flag_xml(xml, "c:wireframe", chart[:wireframe])
 
-            grp[:series].each { |ser, idx| write_chart_series_xml(xml, ser, idx, g_type, chart) }
+            group[:series].each { |series, index| write_chart_series_xml(xml, series, index, type, chart) }
 
             write_band_fmts_xml(xml, chart[:band_formats]) if chart[:band_formats]
-            xml.empty_tag("c:gapWidth", { val: chart[:gap_width] }) if chart[:gap_width]
-            xml.empty_tag("c:splitType", { val: Elements::Enums.to_xml(:chart_split_type, chart[:split_type]) }) if chart[:split_type]
-            xml.empty_tag("c:splitPos", { val: chart[:split_position] }) if chart[:split_position]
+            write_val_xml(xml, "c:gapWidth", chart[:gap_width])
+            write_enum_xml(xml, "c:splitType", :chart_split_type, chart[:split_type])
+            write_number_xml(xml, "c:splitPos", chart[:split_position])
             if chart[:custom_split]&.any?
               xml.tag("c:custSplit") do
-                chart[:custom_split].each { |idx| xml.empty_tag("c:secondPiePt", { val: idx || "" }) }
+                chart[:custom_split].each { |index| xml.empty_tag("c:secondPiePt", { val: index }) }
               end
             end
-            xml.empty_tag("c:secondPieSize", { val: chart[:second_pie_size] }) if chart[:second_pie_size]
-            write_line_sp_tag(xml, "c:dropLines", chart[:drop_lines]) if chart[:drop_lines]
-            xml.empty_tag("c:gapDepth", { val: chart[:gap_depth] }) if chart[:gap_depth]
-            xml.empty_tag("c:overlap", { val: chart[:overlap] }) if chart[:overlap]
-            xml.empty_tag("c:shape", { val: Elements::Enums.to_xml(:chart_bar_shape, chart[:bar_shape]) }) if chart[:bar_shape]
-            xml.empty_tag("c:bubbleScale", { val: chart[:bubble_scale] }) if chart[:bubble_scale]
-            xml.empty_tag("c:showNegBubbles", { val: chart[:show_negative_bubbles] ? 1 : 0 }) unless chart[:show_negative_bubbles].nil?
-            xml.empty_tag("c:sizeRepresents", { val: Elements::Enums.to_xml(:chart_size_represents, chart[:size_represents]) }) if chart[:size_represents]
+            write_val_xml(xml, "c:secondPieSize", chart[:second_pie_size])
+            write_lines_xml(xml, "c:dropLines", chart[:drop_lines])
+            write_val_xml(xml, "c:gapDepth", chart[:gap_depth])
+            write_val_xml(xml, "c:overlap", chart[:overlap])
+            write_enum_xml(xml, "c:shape", :chart_bar_shape, chart[:bar_shape])
+            write_val_xml(xml, "c:bubbleScale", chart[:bubble_scale])
+            write_flag_xml(xml, "c:showNegBubbles", chart[:show_negative_bubbles])
+            write_enum_xml(xml, "c:sizeRepresents", :chart_size_represents, chart[:size_represents])
             # Doughnut charts carry both; Excel's defaults are 0 and 50.
-            first_slice_angle = chart[:first_slice_angle] || (0 if g_type == "doughnutChart")
-            hole_size = chart[:hole_size] || (50 if g_type == "doughnutChart")
-            xml.empty_tag("c:firstSliceAng", { val: first_slice_angle }) if first_slice_angle
-            xml.empty_tag("c:holeSize", { val: hole_size }) if hole_size
-            write_line_sp_tag(xml, "c:serLines", chart[:series_lines]) if chart[:series_lines]
-            write_line_sp_tag(xml, "c:hiLowLines", chart[:high_low_lines]) if chart[:high_low_lines]
+            doughnut = type == "doughnutChart"
+            write_val_xml(xml, "c:firstSliceAng", chart[:first_slice_angle] || (0 if doughnut))
+            write_val_xml(xml, "c:holeSize", chart[:hole_size] || (50 if doughnut))
+            write_lines_xml(xml, "c:serLines", chart[:series_lines])
+            write_lines_xml(xml, "c:hiLowLines", chart[:high_low_lines])
             write_up_down_bars_xml(xml, chart[:up_down_bars]) if chart[:up_down_bars]
-            xml.empty_tag("c:marker", { val: chart[:marker] ? 1 : 0 }) unless chart[:marker].nil?
-            xml.empty_tag("c:smooth", { val: chart[:smooth] ? 1 : 0 }) unless chart[:smooth].nil?
-            unless g_no_axes
-              xml.empty_tag("c:axId", { val: grp[:cat_ax_id] })
-              xml.empty_tag("c:axId", { val: g_val_ax })
-              xml.empty_tag("c:axId", { val: 3 }) if series_axis?(g_type, chart)
+            write_flag_xml(xml, "c:marker", chart[:marker])
+            write_flag_xml(xml, "c:smooth", chart[:smooth])
+            unless NO_AXIS_CHARTS.include?(type)
+              xml.empty_tag("c:axId", { val: group[:cat_ax_id] })
+              xml.empty_tag("c:axId", { val: group[:val_ax_id] })
+              xml.empty_tag("c:axId", { val: 3 }) if series_axis?(type, chart)
             end
           end
         end
 
         # Writes a name that refers to a cell as a reference, and any other as the text it is. Excel shows
-        # neither a text nor a name of its own for a reference it cannot read.
-        # : (XmlBuilder xml, ::String name) -> void
-        def write_series_name_xml(xml, name)
+        # neither a text nor a name of its own for a reference it cannot read. A name with the text of its cell
+        # is that of a file, which has it as a reference.
+        # : (untyped xml, ::String name, ::String? cached) -> void
+        def write_series_name_xml(xml, name, cached)
           xml.tag("c:tx") do
             ref = name.delete_prefix("=")
-            if series_name_reference?(ref)
+            if series_name_reference?(ref) || (cached && ref.include?("!"))
               xml.tag("c:strRef") do
                 xml.text_tag("c:f", ref)
-                write_str_cache_xml(xml, ref)
+                write_str_cache_xml(xml, ref, cached)
               end
             else
               xml.text_tag("c:v", name)
@@ -1519,350 +1479,259 @@ module Xlsxrb
           defined_name.match?(/\A[^\s!]+\z/) && !DslHelpers.sheet_place(@sheets.keys, sheet).nil?
         end
 
-        # : (XmlBuilder xml, untyped ser, ::Integer idx, ::String g_type, untyped chart) -> void
-        def write_chart_series_xml(xml, ser, idx, g_type, chart)
-          _, ser = DslHelpers.chart_options_of_type(CHART_TYPE_MAP.key(g_type), {}, ser)
-          ser_order = ser[:order] || idx
+        # : (untyped xml, ::Hash[::Symbol, untyped] series, ::Integer index, ::String type, ::Hash[::Symbol, untyped] chart) -> void
+        def write_chart_series_xml(xml, series, index, type, chart)
+          _, series = DslHelpers.chart_options_of_type(CHART_TYPE_MAP.key(type), {}, series)
           xml.tag("c:ser") do
-            xml.empty_tag("c:idx", { val: idx })
-            xml.empty_tag("c:order", { val: ser_order })
-            write_series_name_xml(xml, ser[:name].to_s) if ser[:name]
+            xml.empty_tag("c:idx", { val: index })
+            xml.empty_tag("c:order", { val: series[:order] || index })
+            write_series_name_xml(xml, series[:name], series[:name_cache]) if series[:name]
 
             # The series schemas order these children spPr, then invertIfNegative, marker, or
             # explosion (by chart type), then dPt.
-            write_series_sp_pr_xml(xml, ser)
-            xml.empty_tag("c:invertIfNegative", { val: ser[:invert_if_negative] ? 1 : 0 }) unless ser[:invert_if_negative].nil?
-            xml.empty_tag("c:explosion", { val: ser[:explosion] }) if ser[:explosion]
-            write_marker_xml(xml, ser)
-            ser[:data_points]&.each { |dp| write_data_point_xml(xml, dp) }
+            write_box_xml(xml, series)
+            write_flag_xml(xml, "c:invertIfNegative", series[:invert_if_negative])
+            write_val_xml(xml, "c:explosion", series[:explosion])
+            write_marker_xml(xml, series[:marker])
+            series[:data_points]&.each { |point| write_data_point_xml(xml, point) }
+            labels = series[:data_labels].nil? ? chart[:data_labels] : series[:data_labels]
+            write_data_labels_xml(xml, labels) if labels
+            series[:trendlines]&.each { |trendline| write_trendline_xml(xml, trendline) }
+            series[:error_bars]&.each { |bars| write_error_bars_xml(xml, bars) }
 
-            if (dl = ser[:data_labels].nil? ? chart[:data_labels] : ser[:data_labels])
-              write_data_labels_xml(xml, dl)
-            end
-            part_list(ser[:trendlines]).each { |tl| write_trendline_xml(xml, tl) }
-            part_list(ser[:error_bars]).each { |eb| write_error_bars_xml(xml, eb) }
-
-            uses_xy = XY_CHARTS.include?(g_type)
-            cat_tag = uses_xy ? "xVal" : "cat"
-            val_tag = uses_xy ? "yVal" : "val"
-            cat_ref = ser[:categories]
-            if cat_ref
-              xml.tag("c:#{cat_tag}") do
-                if uses_xy || ser[:category_ref_type] == :num
-                  xml.tag("c:numRef") do
-                    xml.text_tag("c:f", cat_ref)
-                    write_num_cache_xml(xml, cat_ref)
-                  end
-                else
-                  xml.tag("c:strRef") do
-                    xml.text_tag("c:f", cat_ref)
-                    write_str_cache_xml(xml, cat_ref)
-                  end
-                end
-              end
-            end
-            val_ref = ser[:values]
-            if val_ref
-              xml.tag("c:#{val_tag}") do
-                xml.tag("c:numRef") do
-                  xml.text_tag("c:f", val_ref)
-                  write_num_cache_xml(xml, val_ref)
-                end
-              end
-            end
-            if ser[:bubble_sizes]
-              xml.tag("c:bubbleSize") do
-                xml.tag("c:numRef") do
-                  xml.text_tag("c:f", ser[:bubble_sizes])
-                  write_num_cache_xml(xml, ser[:bubble_sizes])
-                end
-              end
-            end
+            points = XY_CHARTS.include?(type)
+            numbers = points || series[:category_ref_type] == :num
+            write_series_data_xml(xml, points ? "c:xVal" : "c:cat", series[:categories], series[:categories_cache], numbers: numbers)
+            write_series_data_xml(xml, points ? "c:yVal" : "c:val", series[:values], series[:values_cache])
+            write_series_data_xml(xml, "c:bubbleSize", series[:bubble_sizes], series[:bubble_sizes_cache])
             # Excel does not open a file with this element of the chart itself, which the schema has too.
-            xml.empty_tag("c:bubble3D", { val: chart[:bubble_3d] ? 1 : 0 }) if g_type == "bubbleChart" && !chart[:bubble_3d].nil?
-            xml.empty_tag("c:smooth", { val: ser[:smooth] ? 1 : 0 }) unless ser[:smooth].nil?
-            xml.empty_tag("c:shape", { val: Elements::Enums.to_xml(:chart_bar_shape, ser[:shape]) }) if ser[:shape]
+            write_flag_xml(xml, "c:bubble3D", chart[:bubble_3d]) if type == "bubbleChart"
+            write_flag_xml(xml, "c:smooth", series[:smooth])
+            write_enum_xml(xml, "c:shape", :chart_bar_shape, series[:shape])
           end
         end
 
-        # : (XmlBuilder xml, untyped ser) -> void
-        def write_series_sp_pr_xml(xml, ser)
-          has_ln = ser[:line_color] || ser[:no_line] || ser[:line_width] || ser[:line_cap] || ser[:line_join] || ser[:line_dash]
-          return unless ser[:fill_color] || ser[:no_fill] || has_ln
+        # Writes the reference to the cells of the data of a series, with the values that they have.
+        # : (untyped xml, ::String tag, ::String? ref, ::Array[untyped]? cached, ?numbers: bool) -> void
+        def write_series_data_xml(xml, tag, ref, cached, numbers: true)
+          return unless ref
 
-          xml.tag("c:spPr") do
-            xml.tag("a:solidFill") { write_drawing_color_xml(xml, ser[:fill_color]) } if ser[:fill_color]
-            xml.empty_tag("a:noFill") if ser[:no_fill]
-            if has_ln
-              lw = ser[:line_width] ? (ser[:line_width] * 12_700).to_i : nil
-              xml.tag("a:ln", { w: lw, cap: line_token(:line_cap, ser[:line_cap]) }) do
-                xml.empty_tag("a:noFill") if ser[:no_line]
-                xml.tag("a:solidFill") { write_drawing_color_xml(xml, ser[:line_color]) } if ser[:line_color]
-                write_preset_dash_xml(xml, ser[:line_dash])
-                write_line_join_xml(xml, ser[:line_join], ser[:line_miter_limit])
-              end
+          xml.tag(tag) do
+            xml.tag(numbers ? "c:numRef" : "c:strRef") do
+              xml.text_tag("c:f", ref)
+              numbers ? write_num_cache_xml(xml, ref, cached) : write_str_cache_xml(xml, ref, cached)
             end
           end
         end
 
-        # : (XmlBuilder xml, untyped source) -> void
-        def write_marker_xml(xml, source)
-          has_sp = source[:marker_fill] || source[:marker_no_fill] || source[:marker_line_color] || source[:marker_line_dash] || source[:marker_no_line]
-          return unless source[:marker_symbol] || source[:marker_size] || has_sp
+        # : (untyped xml, untyped marker) -> void
+        def write_marker_xml(xml, marker)
+          return if marker.nil? || marker.empty?
 
+          marker = attributes_of(marker)
           xml.tag("c:marker") do
-            xml.empty_tag("c:symbol", { val: Elements::Enums.to_xml(:chart_marker_style, source[:marker_symbol]) }) if source[:marker_symbol]
-            xml.empty_tag("c:size", { val: source[:marker_size] }) if source[:marker_size]
-            if has_sp
-              xml.tag("c:spPr") do
-                xml.empty_tag("a:noFill") if source[:marker_no_fill]
-                xml.tag("a:solidFill") { write_drawing_color_xml(xml, source[:marker_fill]) } if source[:marker_fill]
-                if source[:marker_no_line]
-                  xml.tag("a:ln") { xml.empty_tag("a:noFill") }
-                elsif source[:marker_line_color] || source[:marker_line_dash]
-                  lw = source[:marker_line_width] ? (source[:marker_line_width] * 12_700).to_i : nil
-                  xml.tag("a:ln", { w: lw }) do
-                    xml.tag("a:solidFill") { write_drawing_color_xml(xml, source[:marker_line_color]) } if source[:marker_line_color]
-                    write_preset_dash_xml(xml, source[:marker_line_dash])
-                  end
-                end
-              end
-            end
+            write_enum_xml(xml, "c:symbol", :chart_marker_style, marker[:symbol])
+            write_val_xml(xml, "c:size", marker[:size])
+            write_box_xml(xml, marker)
           end
         end
 
-        # : (XmlBuilder xml, untyped data_point) -> void
-        def write_data_point_xml(xml, data_point)
+        # : (untyped xml, untyped point) -> void
+        def write_data_point_xml(xml, point)
+          point = attributes_of(point)
           xml.tag("c:dPt") do
-            xml.empty_tag("c:idx", { val: data_point[:index] || "" })
-            xml.empty_tag("c:invertIfNegative", { val: data_point[:invert_if_negative] ? 1 : 0 }) unless data_point[:invert_if_negative].nil?
-            write_marker_xml(xml, data_point)
-            xml.empty_tag("c:bubble3D", { val: data_point[:bubble_3d] ? 1 : 0 }) unless data_point[:bubble_3d].nil?
-            xml.empty_tag("c:explosion", { val: data_point[:explosion] }) if data_point[:explosion]
-            has_ln = data_point[:no_line] || data_point[:line_color] || data_point[:line_width] || data_point[:line_dash]
-            if data_point[:fill_color] || data_point[:no_fill] || has_ln
-              xml.tag("c:spPr") do
-                xml.tag("a:solidFill") { write_drawing_color_xml(xml, data_point[:fill_color]) } if data_point[:fill_color]
-                xml.empty_tag("a:noFill") if data_point[:no_fill]
-                write_ln_xml(xml, line_color: data_point[:line_color], line_width: data_point[:line_width], line_dash: data_point[:line_dash], no_line: data_point[:no_line])
-              end
-            end
+            xml.empty_tag("c:idx", { val: point[:index] || "" })
+            write_flag_xml(xml, "c:invertIfNegative", point[:invert_if_negative])
+            write_marker_xml(xml, point[:marker])
+            write_flag_xml(xml, "c:bubble3D", point[:bubble_3d])
+            write_val_xml(xml, "c:explosion", point[:explosion])
+            write_box_xml(xml, point)
           end
         end
 
-        # : (XmlBuilder xml, untyped data_labels) -> void
-        def write_data_labels_xml(xml, data_labels)
+        # : (untyped xml, untyped labels) -> void
+        def write_data_labels_xml(xml, labels)
+          labels = attributes_of(labels)
           xml.tag("c:dLbls") do
-            data_labels[:labels]&.each do |lbl|
-              xml.tag("c:dLbl") do
-                xml.empty_tag("c:idx", { val: lbl[:index] || "" })
-                if lbl[:delete]
-                  xml.empty_tag("c:delete", { val: 1 })
-                else
-                  write_layout_xml(xml, lbl[:layout], keys: LABEL_LAYOUT_KEYS, emit_empty: true) if lbl[:layout]
-                  if lbl[:text]
-                    xml.tag("c:tx") do
-                      xml.tag("c:rich") do
-                        xml.empty_tag("a:bodyPr")
-                        xml.empty_tag("a:lstStyle")
-                        xml.tag("a:p") { xml.tag("a:r") { xml.text_tag("a:t", lbl[:text]) } }
-                      end
-                    end
-                  end
-                  if (lnf = lbl[:number_format])
-                    lnf = { format_code: lnf } unless lnf.is_a?(Hash)
-                    xml.empty_tag("c:numFmt", { formatCode: lnf[:format_code] || "", sourceLinked: (1 if lnf[:source_linked]) })
-                  end
-                  write_simple_sp_pr_from_hash(xml, lbl)
-                  write_axis_txpr(xml, nil, lbl[:font]) if lbl[:font]
-                  write_data_label_flags_xml(xml, lbl)
-                end
-              end
-            end
-            if (nf = data_labels[:number_format])
-              nf = { format_code: nf } unless nf.is_a?(Hash)
-              xml.empty_tag("c:numFmt", { formatCode: nf[:format_code] || "", sourceLinked: (1 if nf[:source_linked]) })
-            end
-            write_simple_sp_pr_from_hash(xml, data_labels)
-            write_axis_txpr(xml, nil, data_labels[:font]) if data_labels[:font]
-            write_data_label_flags_xml(xml, data_labels)
-            xml.empty_tag("c:showLeaderLines", { val: data_labels[:show_leader_lines] ? 1 : 0 }) unless data_labels[:show_leader_lines].nil?
-            write_line_sp_tag(xml, "c:leaderLines", data_labels[:leader_lines]) if data_labels[:leader_lines]
+            labels[:labels]&.each { |label| write_data_label_xml(xml, attributes_of(label)) }
+            write_data_label_look_xml(xml, labels)
+            write_flag_xml(xml, "c:showLeaderLines", labels[:show_leader_lines])
+            write_lines_xml(xml, "c:leaderLines", labels[:leader_lines])
           end
         end
 
-        # : (XmlBuilder xml, untyped lbl) -> void
-        def write_data_label_flags_xml(xml, lbl)
-          xml.empty_tag("c:dLblPos", { val: Elements::Enums.to_xml(:chart_data_label_position, lbl[:position]) }) if lbl[:position]
-          xml.empty_tag("c:showLegendKey", { val: lbl[:show_legend_key] ? 1 : 0 }) unless lbl[:show_legend_key].nil?
-          xml.empty_tag("c:showVal", { val: lbl[:show_value] ? 1 : 0 }) unless lbl[:show_value].nil?
-          xml.empty_tag("c:showCatName", { val: lbl[:show_category_name] ? 1 : 0 }) unless lbl[:show_category_name].nil?
-          xml.empty_tag("c:showSerName", { val: lbl[:show_series_name] ? 1 : 0 }) unless lbl[:show_series_name].nil?
-          xml.empty_tag("c:showPercent", { val: lbl[:show_percent] ? 1 : 0 }) unless lbl[:show_percent].nil?
-          xml.empty_tag("c:showBubbleSize", { val: lbl[:show_bubble_size] ? 1 : 0 }) unless lbl[:show_bubble_size].nil?
-          xml.text_tag("c:separator", lbl[:separator]) if lbl[:separator]
+        # : (untyped xml, ::Hash[::Symbol, untyped] label) -> void
+        def write_data_label_xml(xml, label)
+          xml.tag("c:dLbl") do
+            xml.empty_tag("c:idx", { val: label[:index] || "" })
+            next xml.empty_tag("c:delete", { val: 1 }) if label[:delete]
+
+            write_layout_xml(xml, label[:layout], keys: LABEL_LAYOUT_KEYS, emit_empty: true) if label[:layout]
+            write_chart_text_xml(xml, label[:text]) if label[:text]
+            write_data_label_look_xml(xml, label)
+          end
         end
 
-        # Returns the parts of a series that are given as one Hash or as an Array of them.
-        # : (untyped value) -> untyped
-        def part_list(value)
-          value.is_a?(Hash) ? [value] : value || []
+        # Writes what the labels of a series and the one of a point have in common.
+        # : (untyped xml, ::Hash[::Symbol, untyped] label) -> void
+        def write_data_label_look_xml(xml, label)
+          write_chart_num_fmt_xml(xml, label[:number_format])
+          write_box_xml(xml, label)
+          write_text_properties_xml(xml, label[:font])
+          write_enum_xml(xml, "c:dLblPos", :chart_data_label_position, label[:position])
+          write_flag_xml(xml, "c:showLegendKey", label[:show_legend_key])
+          write_flag_xml(xml, "c:showVal", label[:show_value])
+          write_flag_xml(xml, "c:showCatName", label[:show_category_name])
+          write_flag_xml(xml, "c:showSerName", label[:show_series_name])
+          write_flag_xml(xml, "c:showPercent", label[:show_percent])
+          write_flag_xml(xml, "c:showBubbleSize", label[:show_bubble_size])
+          xml.text_tag("c:separator", label[:separator]) if label[:separator]
         end
 
-        # : (XmlBuilder xml, untyped trendline) -> void
+        # : (untyped xml, untyped trendline) -> void
         def write_trendline_xml(xml, trendline)
+          trendline = attributes_of(trendline)
           xml.tag("c:trendline") do
             xml.text_tag("c:name", trendline[:name]) if trendline[:name]
-            if trendline[:line_color] || trendline[:line_width] || trendline[:line_dash] || trendline[:no_line]
-              xml.tag("c:spPr") do
-                write_ln_xml(xml, line_color: trendline[:line_color], line_width: trendline[:line_width], line_dash: trendline[:line_dash], no_line: trendline[:no_line])
-              end
-            end
-            xml.empty_tag("c:trendlineType", { val: Elements::Enums.to_xml(:chart_trendline_type, trendline[:type]) || "linear" })
-            xml.empty_tag("c:order", { val: trendline[:order] }) if trendline[:order]
-            xml.empty_tag("c:period", { val: trendline[:period] }) if trendline[:period]
-            xml.empty_tag("c:forward", { val: trendline[:forward] }) if trendline[:forward]
-            xml.empty_tag("c:backward", { val: trendline[:backward] }) if trendline[:backward]
-            xml.empty_tag("c:intercept", { val: trendline[:intercept] }) if trendline[:intercept]
-            xml.empty_tag("c:dispRSqr", { val: trendline[:display_r_squared] ? 1 : 0 }) unless trendline[:display_r_squared].nil?
-            xml.empty_tag("c:dispEq", { val: trendline[:display_equation] ? 1 : 0 }) unless trendline[:display_equation].nil?
-            if (lbl = trendline[:label])
-              xml.tag("c:trendlineLbl") do
-                write_layout_xml(xml, lbl[:layout], keys: TITLE_LAYOUT_KEYS)
-                if lbl[:text]
-                  xml.tag("c:tx") do
-                    xml.tag("c:rich") do
-                      xml.empty_tag("a:bodyPr")
-                      xml.empty_tag("a:lstStyle")
-                      xml.tag("a:p") { xml.tag("a:r") { xml.text_tag("a:t", lbl[:text]) } }
-                    end
-                  end
-                end
-                if (nf = lbl[:number_format])
-                  nf_src = nf.is_a?(Hash) ? nf : { format_code: nf }
-                  nf_linked = nf_src[:source_linked] ? 1 : 0
-                  xml.empty_tag("c:numFmt", { formatCode: nf_src[:format_code] || "", sourceLinked: nf_linked })
-                end
-                write_simple_sp_pr_from_hash(xml, lbl)
-                write_axis_txpr(xml, nil, lbl[:font]) if lbl[:font]
-              end
-            end
+            write_box_xml(xml, trendline)
+            write_enum_xml(xml, "c:trendlineType", :chart_trendline_type, trendline[:type], "linear")
+            write_val_xml(xml, "c:order", trendline[:order])
+            write_val_xml(xml, "c:period", trendline[:period])
+            write_number_xml(xml, "c:forward", trendline[:forward])
+            write_number_xml(xml, "c:backward", trendline[:backward])
+            write_number_xml(xml, "c:intercept", trendline[:intercept])
+            write_flag_xml(xml, "c:dispRSqr", trendline[:display_r_squared])
+            write_flag_xml(xml, "c:dispEq", trendline[:display_equation])
+            write_trendline_label_xml(xml, attributes_of(trendline[:label])) if trendline[:label]
           end
         end
 
-        # : (XmlBuilder xml, untyped err_bars) -> void
-        def write_error_bars_xml(xml, err_bars)
+        # : (untyped xml, ::Hash[::Symbol, untyped] label) -> void
+        def write_trendline_label_xml(xml, label)
+          xml.tag("c:trendlineLbl") do
+            write_layout_xml(xml, label[:layout], keys: TITLE_LAYOUT_KEYS)
+            write_chart_text_xml(xml, label[:text]) if label[:text]
+            write_chart_num_fmt_xml(xml, label[:number_format], unlinked: 0)
+            write_box_xml(xml, label)
+            write_text_properties_xml(xml, label[:font])
+          end
+        end
+
+        # : (untyped xml, untyped bars) -> void
+        def write_error_bars_xml(xml, bars)
+          bars = attributes_of(bars)
           xml.tag("c:errBars") do
-            xml.empty_tag("c:errDir", { val: Elements::Enums.to_xml(:chart_error_direction, err_bars[:direction]) }) if err_bars[:direction]
-            xml.empty_tag("c:errBarType", { val: Elements::Enums.to_xml(:chart_error_bar_type, err_bars[:bar_type]) || "both" })
-            xml.empty_tag("c:errValType", { val: Elements::Enums.to_xml(:chart_error_value_type, err_bars[:value_type]) || "fixedVal" })
-            xml.empty_tag("c:noEndCap", { val: err_bars[:no_end_cap] ? 1 : 0 }) unless err_bars[:no_end_cap].nil?
-            xml.tag("c:plus") { xml.tag("c:numRef") { xml.text_tag("c:f", err_bars[:plus]) } } if err_bars[:plus]
-            xml.tag("c:minus") { xml.tag("c:numRef") { xml.text_tag("c:f", err_bars[:minus]) } } if err_bars[:minus]
-            xml.empty_tag("c:val", { val: err_bars[:value] }) if err_bars[:value]
-            write_simple_sp_pr_from_hash(xml, err_bars)
+            write_enum_xml(xml, "c:errDir", :chart_error_direction, bars[:direction])
+            write_enum_xml(xml, "c:errBarType", :chart_error_bar_type, bars[:bar_type], "both")
+            write_enum_xml(xml, "c:errValType", :chart_error_value_type, bars[:value_type], "fixedVal")
+            write_flag_xml(xml, "c:noEndCap", bars[:no_end_cap])
+            xml.tag("c:plus") { xml.tag("c:numRef") { xml.text_tag("c:f", bars[:plus]) } } if bars[:plus]
+            xml.tag("c:minus") { xml.tag("c:numRef") { xml.text_tag("c:f", bars[:minus]) } } if bars[:minus]
+            write_number_xml(xml, "c:val", bars[:value])
+            write_box_xml(xml, bars)
           end
         end
 
-        # : (XmlBuilder xml, untyped pivot_formats) -> void
+        # : (untyped xml, ::Array[Elements::ChartPivotFormat] pivot_formats) -> void
         def write_chart_pivot_fmts_xml(xml, pivot_formats)
           xml.tag("c:pivotFmts") do
-            pivot_formats.each do |pf|
+            pivot_formats.each do |format|
               xml.tag("c:pivotFmt") do
-                xml.empty_tag("c:idx", { val: pf[:index] || 0 })
-                write_simple_sp_pr_from_hash(xml, pf)
-                if (m = pf[:marker])
-                  xml.tag("c:marker") do
-                    xml.empty_tag("c:symbol", { val: Elements::Enums.to_xml(:chart_marker_style, m[:symbol]) }) if m[:symbol]
-                    xml.empty_tag("c:size", { val: m[:size] }) if m[:size]
-                  end
+                xml.empty_tag("c:idx", { val: format.index || 0 })
+                write_box_xml(xml, format)
+                marker = format.marker or next
+                xml.tag("c:marker") do
+                  write_enum_xml(xml, "c:symbol", :chart_marker_style, marker.symbol)
+                  write_val_xml(xml, "c:size", marker.size)
                 end
               end
             end
           end
         end
 
-        # : (XmlBuilder xml, untyped band_formats) -> void
+        # : (untyped xml, ::Array[Elements::ChartBandFormat] band_formats) -> void
         def write_band_fmts_xml(xml, band_formats)
           xml.tag("c:bandFmts") do
-            band_formats.each do |bf|
+            band_formats.each do |format|
               xml.tag("c:bandFmt") do
-                xml.empty_tag("c:idx", { val: bf[:index] || "" })
-                write_simple_sp_pr_from_hash(xml, bf)
+                xml.empty_tag("c:idx", { val: format.index || "" })
+                write_box_xml(xml, format)
               end
             end
           end
         end
 
-        # : (XmlBuilder xml, untyped udb) -> void
-        def write_up_down_bars_xml(xml, udb)
+        # : (untyped xml, Elements::ChartUpDownBars bars) -> void
+        def write_up_down_bars_xml(xml, bars)
           xml.tag("c:upDownBars") do
-            xml.empty_tag("c:gapWidth", { val: udb[:gap_width] }) if udb.is_a?(Hash) && udb[:gap_width]
-            %i[up_bars down_bars].each do |bar_key|
-              tag = bar_key == :up_bars ? "c:upBars" : "c:downBars"
-              bar = udb.is_a?(Hash) ? udb[bar_key] : nil
-              if bar && (bar[:fill_color] || bar[:no_fill] || bar[:line_color] || bar[:line_width] || bar[:line_dash] || bar[:no_line])
-                xml.tag(tag) { write_simple_sp_pr_from_hash(xml, bar) }
-              else
-                xml.empty_tag(tag)
-              end
+            write_val_xml(xml, "c:gapWidth", bars.gap_width)
+            { "c:upBars" => bars.up_bars, "c:downBars" => bars.down_bars }.each do |tag, bar|
+              bar.nil? || bar.empty? ? xml.empty_tag(tag) : xml.tag(tag) { write_box_xml(xml, bar) }
             end
           end
         end
 
         # Writes the axes that the groups name, and no other: Excel does not open a file with an axis
         # that no group uses.
-        # : (XmlBuilder xml, untyped chart, ::Array[untyped] groups) -> void
+        # : (untyped xml, ::Hash[::Symbol, untyped] chart, ::Array[untyped] groups) -> void
         def write_chart_axes_xml(xml, chart, groups)
           secondary, primary = groups.partition { |group| group[:cat_ax_id] == 4 }
-          value_axes = groups.map { |group| group[:val_ax_id] }.uniq
-          cross_ax_id = value_axes.min
+          category_axis = chart[:category_axis]
           if value_axis_across?(primary, chart)
-            write_val_ax_xml(xml, ax_id: 1, prefix: :cat_axis, chart: chart, default_pos: "b", cross_ax_id: cross_ax_id)
+            write_val_ax_xml(xml, category_axis, ax_id: 1, default_pos: "b", cross_ax_id: 2)
           else
-            write_cat_ax_xml(xml, chart, cross_ax_id)
+            write_cat_ax_xml(xml, category_axis)
           end
-          write_val_ax_xml(xml, ax_id: 2, prefix: :val_axis, chart: chart, default_pos: "l") if value_axes.include?(2)
-          write_val_ax_xml(xml, ax_id: 3, prefix: :sec_val_axis, chart: chart, default_pos: "r", default_crosses: "max", cross_ax_id: secondary.empty? ? 1 : 4) if value_axes.include?(3)
-          write_secondary_horizontal_axis_xml(xml, secondary, chart) unless secondary.empty?
+          beside = { default_pos: "r", default_crosses: "max" }
+          if groups.any? { |group| group[:only_secondary] }
+            write_val_ax_xml(xml, chart[:secondary_value_axis], ax_id: 2, **beside)
+          else
+            write_val_ax_xml(xml, chart[:value_axis], ax_id: 2)
+          end
+          unless secondary.empty?
+            write_val_ax_xml(xml, chart[:secondary_value_axis], ax_id: 3, cross_ax_id: 4, **beside)
+            write_secondary_horizontal_axis_xml(xml, secondary, chart)
+          end
 
           with_series = groups.select { |group| series_axis?(group[:type], chart) }
-          return if with_series.empty?
+          write_series_axis_xml(xml, chart[:series_axis], with_series) unless with_series.empty?
+        end
 
+        # : (untyped xml, Elements::ChartAxis? series_axis, ::Array[untyped] groups) -> void
+        def write_series_axis_xml(xml, series_axis, groups)
+          axis = attributes_of(series_axis)
           # The axis that only the schema asks for is hidden.
-          hidden = chart.fetch(:ser_axis_delete) { !chart[:series_axis] && with_series.all? { |group| group[:type] == "line3DChart" } }
+          hidden = axis[:delete].nil? ? series_axis.nil? && groups.all? { |group| group[:type] == "line3DChart" } : axis[:delete]
           xml.tag("c:serAx") do
             xml.empty_tag("c:axId", { val: 3 })
-            xml.tag("c:scaling") { xml.empty_tag("c:orientation", { val: Elements::Enums.to_xml(:chart_axis_orientation, chart[:ser_axis_orientation]) || "minMax" }) }
+            xml.tag("c:scaling") { write_enum_xml(xml, "c:orientation", :chart_axis_orientation, axis[:orientation], "minMax") }
             xml.empty_tag("c:delete", { val: hidden ? 1 : 0 })
-            xml.empty_tag("c:axPos", { val: Elements::Enums.to_xml(:chart_axis_position, chart[:ser_axis_pos]) || "b" })
-            xml.empty_tag("c:majorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:ser_axis_major_tick_mark]) }) if chart[:ser_axis_major_tick_mark]
-            xml.empty_tag("c:minorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:ser_axis_minor_tick_mark]) }) if chart[:ser_axis_minor_tick_mark]
-            xml.empty_tag("c:tickLblPos", { val: Elements::Enums.to_xml(:chart_tick_label_position, chart[:ser_axis_tick_lbl_pos]) }) if chart[:ser_axis_tick_lbl_pos]
+            write_enum_xml(xml, "c:axPos", :chart_axis_position, axis[:position], "b")
+            write_tick_marks_xml(xml, axis)
             xml.empty_tag("c:crossAx", { val: 2 })
-            xml.empty_tag("c:tickLblSkip", { val: chart[:ser_axis_tick_lbl_skip] }) if chart[:ser_axis_tick_lbl_skip]
-            xml.empty_tag("c:tickMarkSkip", { val: chart[:ser_axis_tick_mark_skip] }) if chart[:ser_axis_tick_mark_skip]
+            write_val_xml(xml, "c:tickLblSkip", axis[:tick_label_skip])
+            write_val_xml(xml, "c:tickMarkSkip", axis[:tick_mark_skip])
           end
         end
 
         # Returns whether a group of the type has a series axis: the schema asks for one, or the
         # type can have one and the chart gives its settings.
-        # : (::String type, untyped chart) -> bool
+        # : (::String type, ::Hash[::Symbol, untyped] chart) -> bool
         def series_axis?(type, chart)
-          THREE_AXIS_CHARTS.include?(type) || (DEPTH_AXIS_CHARTS.include?(type) && chart.any? { |key, value| value && key.start_with?("ser_axis_", "series_axis") })
+          THREE_AXIS_CHARTS.include?(type) || (DEPTH_AXIS_CHARTS.include?(type) && !chart[:series_axis].nil?)
         end
 
         # Returns whether the horizontal axis of the groups is a value axis.
-        # : (::Array[untyped] groups, untyped chart) -> bool
+        # : (::Array[untyped] groups, ::Hash[::Symbol, untyped] chart) -> bool
         def value_axis_across?(groups, chart)
-          chart[:cat_axis_type] != :date && groups.all? { |group| XY_CHARTS.include?(group[:type]) }
+          chart[:category_axis]&.type != :date && groups.all? { |group| XY_CHARTS.include?(group[:type]) }
         end
 
         # Writes the horizontal axis that belongs to the secondary value axis. It is hidden, as in the
         # files of Excel, which then places the series along the primary one.
-        # : (XmlBuilder xml, ::Array[untyped] groups, untyped chart) -> void
+        # : (untyped xml, ::Array[untyped] groups, ::Hash[::Symbol, untyped] chart) -> void
         def write_secondary_horizontal_axis_xml(xml, groups, chart)
-          category_axis = chart[:cat_axis_type] == :date ? "c:dateAx" : "c:catAx"
+          category_axis = chart[:category_axis]&.type == :date ? "c:dateAx" : "c:catAx"
           xml.tag(value_axis_across?(groups, chart) ? "c:valAx" : category_axis) do
             xml.empty_tag("c:axId", { val: 4 })
             xml.tag("c:scaling") { xml.empty_tag("c:orientation", { val: "minMax" }) }
@@ -1872,113 +1741,37 @@ module Xlsxrb
           end
         end
 
-        # Writes the category or date axis of a chart.
-        # : (XmlBuilder xml, untyped chart, ::Integer cross_ax_id) -> void
-        def write_cat_ax_xml(xml, chart, cross_ax_id)
-          el_name = chart[:cat_axis_type] == :date ? "c:dateAx" : "c:catAx"
-          xml.tag(el_name) do
-            xml.empty_tag("c:axId", { val: 1 })
-            xml.tag("c:scaling") do
-              xml.empty_tag("c:logBase", { val: chart[:cat_axis_log_base] }) if chart[:cat_axis_log_base]
-              xml.empty_tag("c:orientation", { val: Elements::Enums.to_xml(:chart_axis_orientation, chart[:cat_axis_orientation]) || "minMax" })
-              xml.empty_tag("c:max", { val: chart[:cat_axis_scaling_max] }) if chart[:cat_axis_scaling_max]
-              xml.empty_tag("c:min", { val: chart[:cat_axis_scaling_min] }) if chart[:cat_axis_scaling_min]
-            end
-            xml.empty_tag("c:delete", { val: chart[:cat_axis_delete] ? 1 : 0 })
-            xml.empty_tag("c:axPos", { val: Elements::Enums.to_xml(:chart_axis_position, chart[:cat_axis_pos]) || "b" })
-            write_gridlines_xml(xml, "majorGridlines", chart[:cat_axis_major_gridlines]) if chart[:cat_axis_major_gridlines]
-            write_gridlines_xml(xml, "minorGridlines", chart[:cat_axis_minor_gridlines]) if chart[:cat_axis_minor_gridlines]
-            if chart[:cat_axis_title]
-              cat_title_spec = merge_flat_title_styling(chart[:cat_axis_title], chart, :cat_axis_title)
-              write_chart_title_xml(xml, cat_title_spec)
-            end
-            if (cnf = chart[:cat_axis_num_fmt])
-              # A String is the format code, as for the value axis.
-              cnf = { format_code: cnf } unless cnf.is_a?(Hash)
-              xml.empty_tag("c:numFmt", { formatCode: cnf[:format_code] || "", sourceLinked: cnf[:source_linked] ? 1 : 0 })
-            end
-            xml.empty_tag("c:majorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:cat_axis_major_tick_mark]) }) if chart[:cat_axis_major_tick_mark]
-            xml.empty_tag("c:minorTickMark", { val: Elements::Enums.to_xml(:chart_tick_mark, chart[:cat_axis_minor_tick_mark]) }) if chart[:cat_axis_minor_tick_mark]
-            xml.empty_tag("c:tickLblPos", { val: Elements::Enums.to_xml(:chart_tick_label_position, chart[:cat_axis_tick_lbl_pos]) }) if chart[:cat_axis_tick_lbl_pos]
-            if chart[:cat_axis_line_color] || chart[:cat_axis_fill] || chart[:cat_axis_no_fill] || chart[:cat_axis_line_dash] || chart[:cat_axis_no_line]
-              xml.tag("c:spPr") do
-                xml.empty_tag("a:noFill") if chart[:cat_axis_no_fill]
-                xml.tag("a:solidFill") { write_drawing_color_xml(xml, chart[:cat_axis_fill]) } if chart[:cat_axis_fill]
-                if chart[:cat_axis_line_color] || chart[:cat_axis_line_dash] || chart[:cat_axis_no_line]
-                  write_ln_xml(
-                    xml,
-                    line_color: chart[:cat_axis_line_color], line_width: chart[:cat_axis_line_width], line_dash: chart[:cat_axis_line_dash],
-                    no_line: chart[:cat_axis_no_line], emu: false
-                  )
-                end
-              end
-            end
-            write_axis_txpr(xml, chart[:cat_axis_label_rotation], chart[:cat_axis_font])
-            xml.empty_tag("c:crossAx", { val: cross_ax_id })
-            xml.empty_tag("c:crosses", { val: Elements::Enums.to_xml(:chart_axis_crosses, chart[:cat_axis_crosses]) }) if chart[:cat_axis_crosses]
-            xml.empty_tag("c:crossesAt", { val: chart[:cat_axis_crosses_at] }) if !chart[:cat_axis_crosses] && chart[:cat_axis_crosses_at]
-            xml.empty_tag("c:auto", { val: chart[:cat_axis_auto] ? 1 : 0 }) unless chart[:cat_axis_auto].nil?
-            xml.empty_tag("c:lblAlgn", { val: Elements::Enums.to_xml(:chart_label_alignment, chart[:cat_axis_lbl_algn]) }) if chart[:cat_axis_lbl_algn]
-            xml.empty_tag("c:lblOffset", { val: chart[:cat_axis_lbl_offset] }) if chart[:cat_axis_lbl_offset]
-            xml.empty_tag("c:tickLblSkip", { val: chart[:cat_axis_tick_lbl_skip] }) if chart[:cat_axis_tick_lbl_skip]
-            xml.empty_tag("c:tickMarkSkip", { val: chart[:cat_axis_tick_mark_skip] }) if chart[:cat_axis_tick_mark_skip]
-            xml.empty_tag("c:noMultiLvlLbl", { val: chart[:cat_axis_no_multi_lvl_lbl] ? 1 : 0 }) unless chart[:cat_axis_no_multi_lvl_lbl].nil?
-            if el_name == "c:dateAx"
-              xml.empty_tag("c:baseTimeUnit", { val: Elements::Enums.to_xml(:chart_time_unit, chart[:cat_axis_base_time_unit]) }) if chart[:cat_axis_base_time_unit]
-              xml.empty_tag("c:majorUnit", { val: chart[:cat_axis_major_unit] }) if chart[:cat_axis_major_unit]
-              xml.empty_tag("c:majorTimeUnit", { val: Elements::Enums.to_xml(:chart_time_unit, chart[:cat_axis_major_time_unit]) }) if chart[:cat_axis_major_time_unit]
-              xml.empty_tag("c:minorUnit", { val: chart[:cat_axis_minor_unit] }) if chart[:cat_axis_minor_unit]
-              xml.empty_tag("c:minorTimeUnit", { val: Elements::Enums.to_xml(:chart_time_unit, chart[:cat_axis_minor_time_unit]) }) if chart[:cat_axis_minor_time_unit]
-            end
-          end
-        end
-
-        # : (XmlBuilder xml, untyped data_table) -> void
+        # : (untyped xml, Elements::ChartDataTable data_table) -> void
         def write_chart_data_table_xml(xml, data_table)
+          table = attributes_of(data_table)
           xml.tag("c:dTable") do
-            xml.empty_tag("c:showHorzBorder", { val: data_table[:show_horizontal_border] ? 1 : 0 }) unless data_table[:show_horizontal_border].nil?
-            xml.empty_tag("c:showVertBorder", { val: data_table[:show_vertical_border] ? 1 : 0 }) unless data_table[:show_vertical_border].nil?
-            xml.empty_tag("c:showOutline", { val: data_table[:show_outline] ? 1 : 0 }) unless data_table[:show_outline].nil?
-            xml.empty_tag("c:showKeys", { val: data_table[:show_keys] ? 1 : 0 }) unless data_table[:show_keys].nil?
-            write_simple_sp_pr_from_hash(xml, data_table)
-            write_axis_txpr(xml, nil, data_table[:font]) if data_table[:font]
+            write_flag_xml(xml, "c:showHorzBorder", table[:show_horizontal_border])
+            write_flag_xml(xml, "c:showVertBorder", table[:show_vertical_border])
+            write_flag_xml(xml, "c:showOutline", table[:show_outline])
+            write_flag_xml(xml, "c:showKeys", table[:show_keys])
+            write_box_xml(xml, table)
+            write_text_properties_xml(xml, table[:font])
           end
         end
 
-        # : (XmlBuilder xml, untyped legend) -> void
+        # : (untyped xml, Elements::ChartLegend? legend) -> void
         def write_chart_legend_xml(xml, legend)
-          legend = legend.to_h if legend.is_a?(Elements::MetadataRecord)
-          legend_pos = Elements::Enums.to_xml(:chart_legend_position, legend&.[](:position)) || "r"
-          legend_overlay = legend&.[](:overlay)
+          legend = attributes_of(legend)
           xml.tag("c:legend") do
-            xml.empty_tag("c:legendPos", { val: legend_pos })
-            legend&.[](:entries)&.each do |entry|
+            write_enum_xml(xml, "c:legendPos", :chart_legend_position, legend[:position], "r")
+            legend[:entries]&.each do |item|
+              entry = attributes_of(item)
               xml.tag("c:legendEntry") do
                 xml.empty_tag("c:idx", { val: entry[:index] || "" })
-                if !entry[:delete].nil?
-                  xml.empty_tag("c:delete", { val: entry[:delete] ? 1 : 0 })
-                elsif entry[:font]
-                  write_axis_txpr(xml, nil, entry[:font])
-                end
+                write_flag_xml(xml, "c:delete", entry[:delete])
+                write_text_properties_xml(xml, entry[:font]) if entry[:delete].nil?
               end
             end
-            write_layout_xml(xml, legend&.[](:layout))
-            xml.empty_tag("c:overlay", { val: legend_overlay ? 1 : 0 }) unless legend_overlay.nil?
-            write_simple_sp_pr_from_hash(xml, legend_box(legend)) if legend
-            write_axis_txpr(xml, nil, legend[:font]) if legend&.[](:font)
+            write_layout_xml(xml, legend[:layout])
+            write_flag_xml(xml, "c:overlay", legend[:overlay])
+            write_box_xml(xml, legend)
+            write_text_properties_xml(xml, legend[:font])
           end
-        end
-
-        # Returns the line and the fill of a legend as the other parts of a chart hold them.
-        #: (Hash[Symbol, untyped] legend) -> Hash[Symbol, untyped]
-        def legend_box(legend)
-          line = legend[:line] && Elements::DrawingLine.new(**legend[:line])
-          fill = legend[:fill] && Elements::DrawingFill.new(**legend[:fill])
-          {
-            **legend,
-            **(line ? { no_line: line.none?, line_color: line.color&.to_ooxml, line_width: line.width, line_dash: line.dash } : {}),
-            **(fill ? { no_fill: fill.none?, fill_color: fill.color&.to_ooxml } : {})
-          }
         end
 
         # The margins of a printed chart, all of which the file needs, with what Excel writes for them.
@@ -1986,92 +1779,69 @@ module Xlsxrb
           b: [:bottom, 0.75].freeze, l: [:left, 0.7].freeze, r: [:right, 0.7].freeze, t: [:top, 0.75].freeze,
           header: [:header, 0.3].freeze, footer: [:footer, 0.3].freeze
         }.freeze #: Hash[Symbol, [Symbol, Float]]
-        private_constant :PRINT_MARGINS
+        PRINT_TEXTS = {
+          odd_header: "c:oddHeader", odd_footer: "c:oddFooter", even_header: "c:evenHeader", even_footer: "c:evenFooter", first_header: "c:firstHeader", first_footer: "c:firstFooter"
+        }.freeze #: Hash[Symbol, String]
+        private_constant :PRINT_MARGINS, :PRINT_TEXTS
 
-        # : (XmlBuilder xml, untyped print_settings) -> void
+        # : (untyped xml, Elements::ChartPrintSettings print_settings) -> void
         def write_chart_print_settings_xml(xml, print_settings)
+          texts, margins, setup = [print_settings.header_footer, print_settings.page_margins, print_settings.page_setup].map { |part| part&.deconstruct_keys(nil) }
           xml.tag("c:printSettings") do
-            if (hf = print_settings[:header_footer])
-              xml.tag("c:headerFooter") do
-                xml.text_tag("c:oddHeader", hf[:odd_header]) if hf[:odd_header]
-                xml.text_tag("c:oddFooter", hf[:odd_footer]) if hf[:odd_footer]
-                xml.text_tag("c:evenHeader", hf[:even_header]) if hf[:even_header]
-                xml.text_tag("c:evenFooter", hf[:even_footer]) if hf[:even_footer]
-                xml.text_tag("c:firstHeader", hf[:first_header]) if hf[:first_header]
-                xml.text_tag("c:firstFooter", hf[:first_footer]) if hf[:first_footer]
-              end
-            end
-            if (pm = print_settings[:page_margins])
-              xml.empty_tag("c:pageMargins", PRINT_MARGINS.to_h { |name, (side, margin)| [name, pm[side] || margin] })
-            end
-            if (psu = print_settings[:page_setup])
+            xml.tag("c:headerFooter") { PRINT_TEXTS.each { |name, tag| xml.text_tag(tag, texts[name]) if texts[name] } } if texts
+            xml.empty_tag("c:pageMargins", PRINT_MARGINS.to_h { |name, (side, margin)| [name, number_text(margins[side]) || margin] }) if margins
+            if setup
               xml.empty_tag(
                 "c:pageSetup",
                 {
-                  paperSize: psu[:paper_size],
-                  firstPageNumber: psu[:first_page_number],
-                  orientation: Elements::Enums.to_xml(:orientation, psu[:orientation]),
-                  horizontalDpi: psu[:horizontal_dpi],
-                  verticalDpi: psu[:vertical_dpi],
-                  copies: psu[:copies]
+                  paperSize: setup[:paper_size], firstPageNumber: setup[:first_page_number], orientation: Elements::Enums.to_xml(:orientation, setup[:orientation]),
+                  horizontalDpi: setup[:horizontal_dpi], verticalDpi: setup[:vertical_dpi], copies: setup[:copies]
                 }
               )
             end
           end
         end
 
-        # : (XmlBuilder xml, untyped hash) -> void
-        def write_simple_sp_pr_from_hash(xml, hash)
-          return unless hash[:fill_color] || hash[:no_fill] || hash[:line_color] || hash[:line_width] || hash[:line_dash] || hash[:no_line]
+        # Writes the fill and the line of a part of a chart, or what the block writes for a part with neither.
+        #: (untyped xml, untyped part) ?{ () -> void } -> void
+        def write_box_xml(xml, part)
+          line, fill = part.is_a?(Hash) ? part.values_at(:line, :fill) : part.deconstruct_keys(%i[line fill]).values_at(:line, :fill)
+          line = nil if line && line.empty?
+          fill = nil if fill && fill.empty?
+          if line.nil? && fill.nil?
+            yield if block_given?
+            return
+          end
 
-          write_simple_sp_pr(
-            xml,
-            fill_color: hash[:fill_color],
-            no_fill: hash[:no_fill],
-            line_color: hash[:line_color],
-            line_width: hash[:line_width],
-            line_dash: hash[:line_dash],
-            no_line: hash[:no_line]
-          )
-        end
-
-        # : (XmlBuilder xml, ?fill_color: untyped?, ?no_fill: untyped?, ?line_color: untyped?, ?line_width: untyped?, ?line_dash: untyped?, ?no_line: untyped?, ?emu: bool) -> void
-        def write_simple_sp_pr(xml, fill_color: nil, no_fill: false, line_color: nil, line_width: nil, line_dash: nil, no_line: nil, emu: true)
           xml.tag("c:spPr") do
-            xml.tag("a:solidFill") { write_drawing_color_xml(xml, fill_color) } if fill_color
-            xml.empty_tag("a:noFill") if no_fill
-            write_ln_xml(xml, line_color: line_color, line_width: line_width, line_dash: line_dash, no_line: no_line, emu: emu)
-          end
-        end
-
-        # : (XmlBuilder xml, ?line_color: untyped?, ?line_width: untyped?, ?line_dash: untyped?, ?no_line: untyped?, ?emu: bool) -> void
-        def write_ln_xml(xml, line_color: nil, line_width: nil, line_dash: nil, no_line: nil, emu: true)
-          return unless line_color || line_width || line_dash || no_line
-
-          w = if line_width
-                emu ? (line_width * 12_700).to_i : line_width.to_i
-              end
-          xml.tag("a:ln", { w: w }) do
-            if no_line
+            if fill&.none?
               xml.empty_tag("a:noFill")
-            elsif line_color
-              xml.tag("a:solidFill") { write_drawing_color_xml(xml, line_color) }
+            elsif fill&.color
+              xml.tag("a:solidFill") { write_drawing_color_xml(xml, fill.color.to_ooxml) }
             end
-            write_preset_dash_xml(xml, line_dash)
+            write_chart_line_xml(xml, line) if line
           end
         end
 
-        # : (XmlBuilder xml, ::String tag, untyped spec) -> void
-        def write_line_sp_tag(xml, tag, spec)
-          if spec.is_a?(Hash) && (spec[:line_color] || spec[:line_width] || spec[:line_dash] || spec[:no_line])
-            xml.tag(tag) do
-              xml.tag("c:spPr") do
-                write_ln_xml(xml, line_color: spec[:line_color], line_width: spec[:line_width], line_dash: spec[:line_dash], no_line: spec[:no_line])
-              end
+        # : (untyped xml, Elements::DrawingLine line) -> void
+        def write_chart_line_xml(xml, line)
+          xml.tag("a:ln", { w: stored_number(line.width, :points), cap: line_token(:line_cap, line.cap) }) do
+            if line.none?
+              xml.empty_tag("a:noFill")
+            elsif line.color
+              xml.tag("a:solidFill") { write_drawing_color_xml(xml, line.color.to_ooxml) }
             end
-          else
-            xml.empty_tag(tag)
+            write_preset_dash_xml(xml, line.dash)
+            write_line_join_xml(xml, line.join, stored_number(line.miter_limit, :percent))
           end
+        end
+
+        # Writes lines that have nothing but their look, unless there are none.
+        # : (untyped xml, ::String tag, Elements::ChartLines? lines) -> void
+        def write_lines_xml(xml, tag, lines)
+          return if lines.nil?
+
+          lines.empty? ? xml.empty_tag(tag) : xml.tag(tag) { write_box_xml(xml, lines) }
         end
       end
     end

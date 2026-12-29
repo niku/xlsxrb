@@ -180,8 +180,8 @@ class ExcelRulesTest < Test::Unit::TestCase
       assert_include(entry_names, "xl/charts/chart2.xml", "#{mode}: missing chart2.xml")
 
       wb = Xlsxrb.load(StringIO.new(data))
-      assert_equal("ChartA", wb.sheet(0).charts.first.title)
-      assert_equal("ChartB", wb.sheet(1).charts.first.title)
+      assert_equal("ChartA", wb.sheet(0).charts.first.title.text)
+      assert_equal("ChartB", wb.sheet(1).charts.first.title.text)
     end
   end
 
@@ -220,7 +220,7 @@ class ExcelRulesTest < Test::Unit::TestCase
       wb = Xlsxrb.load(StringIO.new(data))
       assert_equal(1, wb.sheet(0).images.size)
       assert_equal(1, wb.sheet(0).charts.size)
-      assert_equal("MixedChart", wb.sheet(0).charts.first.title)
+      assert_equal("MixedChart", wb.sheet(0).charts.first.title.text)
     end
   end
 

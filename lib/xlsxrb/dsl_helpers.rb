@@ -3203,57 +3203,6 @@ module Xlsxrb
       end
     end
 
-    # Returns the keywords of a chart, as {held_chart_keywords} returned them, with the sheet of the
-    # data of each series, as {cells_of_sheet} does.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] options, String? name) -> Hash[Symbol, untyped]
-    def self.chart_of_sheet(options, name)
-      series = options[:series]
-      return options unless series.is_a?(Array)
-
-      options.merge(series: series.map { |entry| entry.to_h { |key, value| [key, series_reference(key, value, name)] } })
-    end
-
-    # Returns the value of a keyword of a chart series with the sheet of the cells that it names. The
-    # name of a series is a text, and names a cell when it is given as a formula, such as "=B1".
-    #
-    # @api private
-    #: (Symbol key, untyped value, String? name) -> untyped
-    def self.series_reference(key, value, name)
-      case key
-      when *CHART_REFERENCES then cells_of_sheet(value, name)
-      when :name then named_cell(value, name) || value
-      when :error_bars then value.is_a?(Array) ? value.map { |bars| error_bar_references(bars, name) } : value
-      else value
-      end
-    end
-
-    # Returns the reference to the cell that the name of a series gives as a formula, or nil for a text.
-    #
-    # @api private
-    #: (untyped value, String? name) -> String?
-    def self.named_cell(value, name)
-      return unless text?(value) && value.start_with?("=") && !value.to_s.include?("!")
-
-      cell = cells_of_sheet(value, name)
-      cell if cell.to_s.include?("!")
-    end
-
-    # Returns error bars with the sheet of their amounts. Amounts that are given as cells are read by
-    # Excel for the type :custom alone, which is the type of such error bars when none is given.
-    #
-    # @api private
-    #: (untyped bars, String? name) -> untyped
-    def self.error_bar_references(bars, name)
-      return bars unless bars.is_a?(Hash)
-
-      amounts = bars.slice(:plus, :minus).compact.transform_values { |cells| cells_of_sheet(cells, name) }
-      return bars if amounts.empty?
-
-      { **bars, **amounts, value_type: bars[:value_type] || :custom }
-    end
-
     # Returns the link that hyperlink is given as it keeps it for a sheet. A link that is a value
     # object gives the options as well.
     #
@@ -3490,165 +3439,11 @@ module Xlsxrb
       min_axis_type: :sparkline_axis_type,
       max_axis_type: :sparkline_axis_type
     }.freeze
-    CHART_ENUMS = {
-      type: :chart_type,
-      grouping: :chart_grouping,
-      edit_as: :edit_as,
-      bar_direction: :chart_bar_direction,
-      display_blanks_as: :chart_display_blanks_as,
-      scatter_style: :chart_scatter_style,
-      radar_style: :chart_radar_style,
-      bar_shape: :chart_bar_shape,
-      size_represents: :chart_size_represents,
-      of_pie_type: :chart_of_pie_type,
-      split_type: :chart_split_type,
-      cat_axis_orientation: :chart_axis_orientation,
-      val_axis_orientation: :chart_axis_orientation,
-      sec_val_axis_orientation: :chart_axis_orientation,
-      ser_axis_orientation: :chart_axis_orientation,
-      cat_axis_pos: :chart_axis_position,
-      val_axis_pos: :chart_axis_position,
-      sec_val_axis_pos: :chart_axis_position,
-      ser_axis_pos: :chart_axis_position,
-      cat_axis_tick_lbl_pos: :chart_tick_label_position,
-      val_axis_tick_lbl_pos: :chart_tick_label_position,
-      sec_val_axis_tick_lbl_pos: :chart_tick_label_position,
-      ser_axis_tick_lbl_pos: :chart_tick_label_position,
-      cat_axis_major_tick_mark: :chart_tick_mark,
-      cat_axis_minor_tick_mark: :chart_tick_mark,
-      val_axis_major_tick_mark: :chart_tick_mark,
-      val_axis_minor_tick_mark: :chart_tick_mark,
-      sec_val_axis_major_tick_mark: :chart_tick_mark,
-      sec_val_axis_minor_tick_mark: :chart_tick_mark,
-      ser_axis_major_tick_mark: :chart_tick_mark,
-      ser_axis_minor_tick_mark: :chart_tick_mark,
-      cat_axis_crosses: :chart_axis_crosses,
-      val_axis_crosses: :chart_axis_crosses,
-      sec_val_axis_crosses: :chart_axis_crosses,
-      cat_axis_lbl_algn: :chart_label_alignment,
-      val_axis_cross_between: :chart_axis_cross_between,
-      sec_val_axis_cross_between: :chart_axis_cross_between,
-      cat_axis_base_time_unit: :chart_time_unit,
-      cat_axis_major_time_unit: :chart_time_unit,
-      cat_axis_minor_time_unit: :chart_time_unit,
-      title_line_dash: :line_dash,
-      cat_axis_title_line_dash: :line_dash,
-      val_axis_title_line_dash: :line_dash,
-      sec_val_axis_title_line_dash: :line_dash,
-      cat_axis_line_dash: :line_dash,
-      val_axis_line_dash: :line_dash,
-      sec_val_axis_line_dash: :line_dash,
-      plot_area_line_dash: :line_dash,
-      chart_line_dash: :line_dash
-    }.freeze
-    # The line of a part of a chart: its title, an axis, the gridlines, a wall, and so on.
-    CHART_LINE_ENUMS = { line_dash: :line_dash }.freeze
-    CHART_LAYOUT_ENUMS = {
-      target: :chart_layout_target,
-      x_mode: :chart_layout_mode,
-      y_mode: :chart_layout_mode,
-      width_mode: :chart_layout_mode,
-      height_mode: :chart_layout_mode
-    }.freeze
-    CHART_LEGEND_ENUMS = { position: :chart_legend_position, layout: CHART_LAYOUT_ENUMS }.freeze
-    CHART_DATA_LABELS_ENUMS = {
-      position: :chart_data_label_position,
-      labels: { position: :chart_data_label_position, layout: CHART_LAYOUT_ENUMS, **CHART_LINE_ENUMS }.freeze,
-      leader_lines: CHART_LINE_ENUMS,
-      **CHART_LINE_ENUMS
-    }.freeze
-    CHART_DISP_UNITS_ENUMS = { nil => :chart_built_in_unit, built_in_unit: :chart_built_in_unit, label: CHART_LINE_ENUMS }.freeze
-    CHART_AXIS_ENUMS = {
-      pos: "unknown keyword: :pos for chart axis; use :position",
-      display_units: CHART_DISP_UNITS_ENUMS,
-      title: CHART_LINE_ENUMS,
-      major_gridlines: CHART_LINE_ENUMS,
-      minor_gridlines: CHART_LINE_ENUMS,
-      **CHART_LINE_ENUMS,
-      orientation: :chart_axis_orientation,
-      position: :chart_axis_position,
-      tick_label_position: :chart_tick_label_position,
-      major_tick_mark: :chart_tick_mark,
-      minor_tick_mark: :chart_tick_mark,
-      crosses: :chart_axis_crosses,
-      cross_between: :chart_axis_cross_between,
-      label_alignment: :chart_label_alignment,
-      base_time_unit: :chart_time_unit,
-      major_time_unit: :chart_time_unit,
-      minor_time_unit: :chart_time_unit
-    }.freeze
-    CHART_TRENDLINE_ENUMS = {
-      type: :chart_trendline_type, label: { layout: CHART_LAYOUT_ENUMS, **CHART_LINE_ENUMS }.freeze, **CHART_LINE_ENUMS
-    }.freeze
-    CHART_ERROR_BAR_ENUMS = {
-      direction: :chart_error_direction,
-      bar_type: :chart_error_bar_type,
-      value_type: :chart_error_value_type,
-      **CHART_LINE_ENUMS
-    }.freeze
-    CHART_MARKER_ENUMS = { symbol: :chart_marker_style }.freeze
-    CHART_SERIES_MARKER_ENUMS = { **CHART_MARKER_ENUMS, line_dash: :line_dash }.freeze
-    CHART_SERIES_ENUMS = {
-      cat_ref: "unknown keyword: :cat_ref for chart series; use :categories",
-      val_ref: "unknown keyword: :val_ref for chart series; use :values",
-      type: :chart_type,
-      grouping: :chart_grouping,
-      shape: :chart_bar_shape,
-      marker_symbol: :chart_marker_style,
-      marker_line_dash: :line_dash,
-      line_cap: :line_cap,
-      line_join: :line_join,
-      **CHART_LINE_ENUMS,
-      marker: CHART_SERIES_MARKER_ENUMS,
-      data_labels: CHART_DATA_LABELS_ENUMS,
-      data_points: { marker: CHART_SERIES_MARKER_ENUMS, marker_symbol: :chart_marker_style, marker_line_dash: :line_dash, **CHART_LINE_ENUMS }.freeze,
-      trendlines: CHART_TRENDLINE_ENUMS,
-      error_bars: CHART_ERROR_BAR_ENUMS
-    }.freeze
-    CHART_OPTION_ENUMS = {
-      **CHART_ENUMS,
-      legend: CHART_LEGEND_ENUMS,
-      data_labels: CHART_DATA_LABELS_ENUMS,
-      val_axis_disp_units: CHART_DISP_UNITS_ENUMS,
-      sec_val_axis_disp_units: CHART_DISP_UNITS_ENUMS,
-      category_axis: CHART_AXIS_ENUMS,
-      value_axis: CHART_AXIS_ENUMS,
-      secondary_value_axis: CHART_AXIS_ENUMS,
-      series_axis: CHART_AXIS_ENUMS,
-      cat_axis_title: CHART_LINE_ENUMS,
-      val_axis_title: CHART_LINE_ENUMS,
-      sec_val_axis_title: CHART_LINE_ENUMS,
-      cat_axis_major_gridlines: CHART_LINE_ENUMS,
-      cat_axis_minor_gridlines: CHART_LINE_ENUMS,
-      val_axis_major_gridlines: CHART_LINE_ENUMS,
-      val_axis_minor_gridlines: CHART_LINE_ENUMS,
-      sec_val_axis_major_gridlines: CHART_LINE_ENUMS,
-      sec_val_axis_minor_gridlines: CHART_LINE_ENUMS,
-      plot_area_layout: CHART_LAYOUT_ENUMS,
-      plot_area: { layout: CHART_LAYOUT_ENUMS, **CHART_LINE_ENUMS }.freeze,
-      chart_space: CHART_LINE_ENUMS,
-      title_layout: CHART_LAYOUT_ENUMS,
-      title: { layout: CHART_LAYOUT_ENUMS, **CHART_LINE_ENUMS }.freeze,
-      print_settings: { page_setup: { orientation: :orientation }.freeze }.freeze,
-      pivot_formats: { marker: CHART_MARKER_ENUMS, **CHART_LINE_ENUMS }.freeze,
-      band_formats: CHART_LINE_ENUMS,
-      data_table: CHART_LINE_ENUMS,
-      floor: CHART_LINE_ENUMS,
-      side_wall: CHART_LINE_ENUMS,
-      back_wall: CHART_LINE_ENUMS,
-      drop_lines: CHART_LINE_ENUMS,
-      high_low_lines: CHART_LINE_ENUMS,
-      series_lines: CHART_LINE_ENUMS,
-      up_down_bars: { up_bars: CHART_LINE_ENUMS, down_bars: CHART_LINE_ENUMS }.freeze,
-      series: CHART_SERIES_ENUMS
-    }.freeze
     DRAWING_LINE_END_VALUES = { type: :line_end_type, width: :line_end_size, length: :line_end_size }.freeze
     # The enumerations of the options of a line end, which a message names with the end that has them.
     LINE_END_CATEGORIES = %i[line_end_type line_end_size].freeze
     private_constant :DATA_VALIDATION_ENUMS, :CONDITIONAL_FORMAT_ENUMS, :FONT_FILL_STYLE_ENUMS,
-                     :CHART_LINE_ENUMS, :CHART_LAYOUT_ENUMS, :CHART_LEGEND_ENUMS, :CHART_DATA_LABELS_ENUMS, :CHART_DISP_UNITS_ENUMS,
-                     :CHART_AXIS_ENUMS, :CHART_TRENDLINE_ENUMS, :CHART_ERROR_BAR_ENUMS, :CHART_MARKER_ENUMS,
-                     :CHART_SERIES_ENUMS, :CHART_OPTION_ENUMS, :DRAWING_LINE_END_VALUES, :LINE_END_CATEGORIES
+                     :DRAWING_LINE_END_VALUES, :LINE_END_CATEGORIES
 
     # Raises ArgumentError unless the values in +value+ that +enums+ names are canonical Symbols.
     #
@@ -3706,9 +3501,6 @@ module Xlsxrb
       }.freeze,
       TableColumn: { totals_row_function: :totals_row_function }.freeze,
       SparklineGroup: SPARKLINE_GROUP_ENUMS,
-      Chart: CHART_OPTION_ENUMS,
-      ChartLegend: CHART_LEGEND_ENUMS,
-      ChartLayout: CHART_LAYOUT_ENUMS,
       Shape: { preset: :shape_preset, edit_as: :edit_as }.freeze,
       DrawingLine: {
         cap: :line_cap, alignment: :line_alignment, compound: :line_compound, join: :line_join, dash: :line_dash,
@@ -3740,7 +3532,12 @@ module Xlsxrb
 
       problems = [] #: Array[String]
       begin
-        each_nested_enum(item.to_h, OBJECT_ENUMS[item.class.name.to_s.delete_prefix("Xlsxrb::Elements::").to_sym]) do |category, value, name, holder|
+        enums = case item
+                when Elements::ChartRecord then chart_enums(item.class)
+                when Elements::DrawingLine then DRAWING_LINE_ENUMS
+                else OBJECT_ENUMS[item.class.name.to_s.delete_prefix("Xlsxrb::Elements::").to_sym]
+                end
+        each_nested_enum(item.to_h, enums) do |category, value, name, holder|
           # nil and false stand for a value that is not given, and true for the default of an underline.
           next if [nil, false, true].include?(value)
 
@@ -3756,49 +3553,15 @@ module Xlsxrb
       (problems + enum_problems(parts)).uniq
     end
 
-    # Returns +value+ with the DrawingML colors that +contexts+ names converted by {normalize_drawing_color!}.
-    #
-    # +contexts+ maps an option to the text that names it in error messages, or to the table of a
-    # nested Hash or Array of Hashes.
+    # Returns the categories of the enumeration values that a value object of a chart holds, by attribute.
     #
     # @api private
-    #: (untyped value, untyped contexts) -> untyped
-    def self.normalize_drawing_colors(value, contexts)
-      case contexts
-      when String then normalize_drawing_color!(value, context: contexts)
-      when Hash
-        case value
-        when Hash then value.to_h { |key, item| [key, normalize_drawing_colors(item, contexts[key])] }
-        when Array then value.map { |item| normalize_drawing_colors(item, contexts) }
-        else value
-        end
-      else value
-      end
+    #: (untyped klass) -> Hash[Symbol, Symbol]
+    def self.chart_enums(klass)
+      values = CHART_PARTS.fetch(klass.const_get(:PART)).fetch(:values)
+      values.filter_map { |name, type| [name, type.fetch(:enum)] if type.is_a?(Hash) }.to_h
     end
-
-    CHART_SERIES_COLORS = {
-      fill_color: "chart series fill_color",
-      line_color: "chart series line_color",
-      marker_fill: "chart series marker_fill",
-      marker_line_color: "chart series marker_line_color",
-      data_points: { fill_color: "chart data_point fill_color" }.freeze
-    }.freeze
-    CHART_COLOR_KEYS = %i[
-      title_fill_color title_line_color cat_axis_fill cat_axis_line_color val_axis_fill val_axis_line_color
-      cat_axis_title_fill cat_axis_title_line_color val_axis_title_fill val_axis_title_line_color
-    ].freeze
-    CHART_BOX_KEYS = %i[
-      title legend category_axis value_axis secondary_value_axis series_axis plot_area chart_space
-    ].freeze
-    private_constant :CHART_SERIES_COLORS, :CHART_COLOR_KEYS, :CHART_BOX_KEYS
-
-    # Validates nested chart layout enums in-place/shallowly.
-    #
-    # @api private
-    #: (untyped layout) -> untyped
-    def self.validate_chart_layout!(layout)
-      validate_nested_enums!(layout, CHART_LAYOUT_ENUMS)
-    end
+    private_class_method :chart_enums
 
     # Validates and normalizes a DrawingML color specification to a 6-digit uppercase RGB hex string
     # or preserves a scheme color hash (`{ scheme: ..., transforms: ... }`).
@@ -5143,365 +4906,512 @@ module Xlsxrb
       end
     end
 
-    # Normalizes color fields inside a chart sub-hash (axis, title, legend, plot_area, chart_space, wall) in-place.
-    #
-    # @api private
-    #: (untyped obj, String context) -> untyped
-    def self.normalize_drawing_box_colors!(obj, context)
-      normalize_drawing_colors(obj, { fill_color: "#{context} fill_color", line_color: "#{context} line_color", font: { color: "#{context} font color" } })
-    end
-
-    # Normalizes color fields inside a chart series hash.
-    #
-    # @api private
-    #: (untyped series) -> untyped
-    def self.normalize_chart_series_colors!(series)
-      normalize_drawing_colors(series, CHART_SERIES_COLORS)
-    end
-
-    # Validates the enums of a chart legend and that it is what {Elements::ChartLegend} takes:
-    # a Hash of its keywords with entries and a layout of theirs, the value object, false for a
-    # chart without a legend, or nil.
-    #
-    # @api private
-    # @raise [ArgumentError] If an enum is not a canonical Symbol, the legend is of another kind,
-    #   or it, an entry, or the layout has an unknown key.
-    #: (untyped legend) -> untyped
-    def self.validate_chart_legend!(legend)
-      validate_nested_enums!(legend, CHART_LEGEND_ENUMS)
-      Elements::MetadataRecord.part(Elements::ChartLegend, :legend, legend, removable: true)
-      legend
-    end
-
-    # Validates nested chart data label enums.
-    #
-    # @api private
-    #: (untyped data_labels) -> untyped
-    def self.validate_chart_data_labels!(data_labels)
-      validate_nested_enums!(data_labels, CHART_DATA_LABELS_ENUMS)
-    end
-
-    # Validates nested chart axis enums.
-    #
-    # @api private
-    #: (untyped axis) -> untyped
-    def self.validate_chart_axis!(axis)
-      validate_nested_enums!(axis, CHART_AXIS_ENUMS)
-    end
-
-    # Validates nested chart marker enums.
-    #
-    # @api private
-    #: (untyped marker) -> untyped
-    def self.validate_chart_marker!(marker)
-      validate_nested_enums!(marker, CHART_MARKER_ENUMS)
-    end
-
-    # Validates nested chart series enums.
-    #
-    # @api private
-    #: (untyped series) -> untyped
-    def self.validate_chart_series!(series)
-      validate_nested_enums!(series, CHART_SERIES_ENUMS)
-    end
-
-    # Validates all flat and nested chart enum options.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def self.validate_chart_options!(opts)
-      validate_nested_enums!(opts, CHART_OPTION_ENUMS)
-      validate_chart_legend!(opts[:legend])
-      opts.to_h do |key, value|
-        [key, case key
-              when *CHART_COLOR_KEYS then normalize_drawing_color!(value, context: "chart #{key}")
-              when *CHART_BOX_KEYS then normalize_drawing_box_colors!(value, "chart #{key}")
-              when :title_font then normalize_drawing_colors(value, { color: "chart title_font color" })
-              when :series then normalize_chart_series_colors!(value)
-              else value
-              end]
-      end
-    end
-
     # The types of a chart with vertical bars, by the type that takes a direction.
     COLUMN_TYPES = { bar: :column, bar3d: :column3d }.freeze
     private_constant :COLUMN_TYPES
 
-    # Returns the keywords given to +chart+, checked against the keywords of a chart, with the +line:+ and the +fill:+ of each part as
-    # {chart_part_drawing} returns them and each enumeration value and color checked.
+    # Returns the chart that the +chart+ method of a sheet is given, which the workbook and the
+    # stream hold in the same way.
     #
+    # @param type [Symbol, nil] The type of the chart.
     # @param options [Hash{Symbol => Object}] The keywords given to +chart+.
+    # @param sheet [String, nil] The name of the sheet, for the references without one.
+    # @param strict [Boolean] Whether to check what Excel does not open a file with.
+    # @yield [ChartBuilder] It has the options of the keywords, and changes them.
+    # @return [Elements::Chart]
+    # @raise [ArgumentError] If a keyword is unknown or not written, or a value is not one the keyword takes.
+    # @api private
+    #: (Symbol? type, Hash[Symbol, untyped] options, sheet: String?, strict: bool) ?{ (ChartBuilder) -> void } -> Elements::Chart
+    def self.chart_entry(type, options, sheet:, strict:)
+      type = Elements::Enums.normalize_input!(:chart_type, type, name: :type) unless type.nil?
+      options = symbol_keys(options)
+      options = { **options, type: type } if type
+      if block_given?
+        chart_members(:chart, options, [], strict: true)
+        builder = ChartBuilder.new
+        builder.options.update(options.transform_values { |value| value.is_a?(Array) ? value.dup : value })
+        builder.options[:series] = chart_series_list(options[:series]).dup if options[:series]
+        yield builder
+        options = builder.options
+      end
+      held = chart_members(:chart, options, [], strict: true)
+      check_chart_markers(held[:series], held[:type])
+      held[:series] = held[:series].map { |series| series_of_sheet(series, sheet) }.freeze if held[:series]
+      chart = Elements::Chart.holding(held).to_h
+      check_chart_references(chart)
+      check_chart_keywords(chart)
+      stacked = stacked_chart(chart).slice(:overlap)
+      ExcelInput.check_chart({ **chart, **stacked }) if strict
+      offsets = options.slice(*CHART_OFFSET_KEYS).compact
+      placed = place_drawing!(:chart, { **CHART_OFFSET_KEYS.to_h { |key| [key, 0.0] }, **held, **offsets, **stacked })
+      Elements::Chart.holding({ **placed, **placed.slice(*offsets.keys).transform_values(&:to_f) })
+    end
+
+    # Returns the values and the parts that the keywords of a part of a chart give, by the attribute that
+    # holds each: a part as the value object of its kind, an enumeration value as its Symbol, and a
+    # number as the Float or the Integer that a file gives for it. A keyword that is nil is left out.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param given [Hash{Symbol => Object}] The keywords.
+    # @param path [Array<Symbol, Array<Symbol>>] The keywords that lead to the part in +chart+, for messages,
+    #   as {drawing_line} takes them.
+    # @param strict [Boolean] Whether the method of a sheet is given the keywords, which takes the
+    #   canonical Symbols of an enumeration only. A value object also takes the names of the file format, and keeps
+    #   a text that names nothing, which a file can have.
+    # @param setter [String, nil] What takes the keywords in place of the part, for messages.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If a keyword is unknown or not written, or a value is not one the keyword takes.
     # @api private
-    #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
-    def self.chart_keywords(options)
-      options = validate_allowed_keywords(options, allowed: CHART_KEYS, context: "chart", changes: CHART_DSL_KEYWORDS)
-      check_chart_part(:chart, options, "chart")
-      held_chart_drawing(options)
+    #: (Symbol kind, Hash[untyped, untyped] given, Array[untyped] path, ?strict: bool, ?setter: String?) -> Hash[Symbol, untyped]
+    def self.chart_members(kind, given, path, strict: false, setter: nil)
+      spec = CHART_PARTS.fetch(kind)
+      values = spec.fetch(:values)
+      members = {} #: Hash[Symbol, untyped]
+      given.each do |key, value|
+        reject_chart_keyword(kind, key, path, setter) unless spec.fetch(:keys).include?(key)
+        next if value.nil?
+
+        held = if values.key?(key)
+                 chart_value(kind, key, values.fetch(key), value, path, strict)
+               else
+                 chart_part_member(spec, key, value, path, strict)
+               end
+        members[key] = held unless held.nil?
+      end
+      members
     end
 
-    # Returns the keywords of a chart with the +line:+ and the +fill:+ of each part as
-    # {chart_part_drawing} returns them, and each enumeration value and color checked. The
-    # builders call this again with what the block of +chart+ set.
+    # Rejects a keyword that a part of a chart does not have, and names the one that replaces it.
     #
-    # @param options [Hash{Symbol => Object}] The keywords of a chart.
-    # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] As {chart_part_drawing} and {validate_chart_options!} describe.
+    # @raise [ArgumentError] Always.
     # @api private
-    #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
-    def self.held_chart_drawing(options)
-      validate_chart_options!(chart_part_drawing(:chart, options, []))
+    #: (Symbol kind, untyped key, Array[untyped] path, String? setter) -> bot
+    def self.reject_chart_keyword(kind, key, path, setter)
+      spec = CHART_PARTS.fetch(kind)
+      context = setter || chart_context(path)
+      raise ArgumentError, "#{drawing_label([*path, :fill], "chart")} is not a keyword of that part, which has no fill" if key.equal?(:fill) && spec[:line]
+
+      replacement = removed_chart_keyword(kind, key)
+      raise ArgumentError, "unknown keyword: #{key.inspect} for #{context}; use #{replacement}" if replacement
+
+      reject_unwritten_keyword(key, nil, context) unless path.empty? || setter
+
+      suggestion = closest_name(key, spec.fetch(:keys))
+      raise ArgumentError, "unknown keyword: #{key.inspect} for #{context}#{"; did you mean #{suggestion.to_sym.inspect}?" if suggestion}"
+    end
+    private_class_method :reject_chart_keyword
+
+    # Returns what replaces the keyword +key+ of a part of a chart that 0.4.0 removed, or nil for one that
+    # there never was: another name, a key of the +line:+, the +fill:+, or the +marker:+ of the part, or, for
+    # the chart, the keyword of its title, of an axis, or of an area.
+    #
+    # @api private
+    #: (Symbol kind, untyped key) -> String?
+    def self.removed_chart_keyword(kind, key)
+      spec = CHART_PARTS.fetch(kind)
+      replacement = spec.fetch(:removed)[key]
+      return replacement.is_a?(Symbol) ? replacement.inspect : replacement if replacement
+
+      name = key.to_s
+      return removed_flat_keyword(name) if kind.equal?(:chart)
+
+      if name.start_with?("marker_") && spec.fetch(:parts).key?(:marker)
+        inner = removed_drawing_keyword(name.delete_prefix("marker_"), CHART_PARTS.fetch(:marker)) || "#{name.delete_prefix("marker_")}:"
+        return "marker: { #{inner} }"
+      end
+      replacement = removed_drawing_keyword(name, spec)
+      # These widths were in EMU.
+      replacement && name == "line_width" && %i[category_axis value_axis axis plot_area wall].include?(kind) ? "#{replacement}, which takes points" : replacement
     end
 
-    # Raises for a keyword in a part of a chart that is not written to the file, in the part
-    # and in the parts inside it.
-    #
-    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
-    # @param value [Object] The value of the keyword that gives the part; a value that is neither a Hash nor an Array of Hashes has no keywords.
-    # @param context [String] What takes the part, for the messages.
-    # @param old [Boolean] Whether to raise for the flat keywords of a line, a fill, and a marker
-    #   that 0.4.0 removed. A loaded chart holds its parts with them, so that a part of it, which is
-    #   frozen, and {Elements::Chart} take them.
-    # @return [void]
-    # @raise [ArgumentError] If a part has such a keyword.
     # @api private
-    #: (Symbol kind, untyped value, String context, ?old: bool) -> void
-    def self.check_chart_part(kind, value, context, old: true)
-      if value.is_a?(Array)
-        value.each { |item| check_chart_part(kind, item, context, old: old) }
-      elsif value.is_a?(Hash)
-        spec = CHART_PARTS.fetch(kind)
-        old &&= !value.frozen?
-        taken = spec.fetch(:taken)
-        parts = spec.fetch(:parts)
-        value.each do |key, item|
-          replacement = spec.fetch(:old)[key]
-          if replacement && !(key.equal?(:fill) && (item.nil? || chart_fill?(item)))
-            reject_flat_keyword(key, replacement, item, context) if old
-          elsif spec.fetch(:hashes).key?(key) && !written_chart_value?(key, item)
-            reject_unwritten_keyword(key, spec.fetch(:hashes).fetch(key), context)
-          elsif !(taken.nil? || taken.include?(key))
-            reject_unwritten_keyword(key, spec.fetch(:misplaced)[key], context)
-          end
-          check_chart_part(parts.fetch(key), item, "#{context} #{key}", old: old) if parts.key?(key)
-        end
+    #: (String name, Hash[Symbol, untyped] spec) -> String?
+    def self.removed_drawing_keyword(name, spec)
+      part, key = CHART_DRAWING_NAMES[name]
+      keys = spec[part] if part
+      "#{part}: { #{key}: #{"true " if key.equal?(:none)}}#{", which takes percent" if key.equal?(:miter_limit)}" if keys&.include?(key)
+    end
+    private_class_method :removed_drawing_keyword
+
+    # Returns the nested keywords that replace a flat one of a chart, such as +cat_axis_title_font+.
+    #
+    # @api private
+    #: (String name) -> String?
+    def self.removed_flat_keyword(name)
+      prefix, path = CHART_FLAT_PREFIXES.find { |start, _| name.start_with?(start) }
+      return unless prefix && path
+
+      name = name.delete_prefix(prefix)
+      kind = path.reduce(:chart) { |outer, part| CHART_PARTS.fetch(outer).fetch(:parts).fetch(part) }
+      spec = CHART_PARTS.fetch(kind)
+      name = CHART_FLAT_NAMES.fetch(name, name)
+      renamed = spec.fetch(:removed)[name.to_sym]
+      name = renamed.name if renamed.is_a?(Symbol)
+      nested = removed_drawing_keyword(name == "fill" ? "fill_color" : name, spec) || ("#{name}:" if spec.fetch(:keys).include?(name.to_sym))
+      points = ", which takes points" if name == "line_width" && !prefix.end_with?("title_") && prefix != "chart_"
+      "#{path.reverse.reduce(nested) { |inner, outer| "#{outer}: { #{inner} }" }}#{points}" if nested
+    end
+    private_class_method :removed_flat_keyword
+
+    # Returns a value of a part of a chart, which is no part itself, as the part holds it.
+    #
+    # @raise [ArgumentError] If +value+ is not of the type of the keyword.
+    # @api private
+    #: (Symbol kind, Symbol key, untyped type, untyped value, Array[untyped] path, bool strict) -> untyped
+    def self.chart_value(kind, key, type, value, path, strict)
+      return chart_enum_value(kind, key, type.fetch(:enum), value, path, strict) if type.is_a?(Hash)
+
+      case type
+      when :any then return value
+      when :reference
+        raise ArgumentError, "#{chart_context(path)} #{key}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{value.inspect}" unless text?(value)
+      when :series_name
+        raise ArgumentError, "#{chart_context(path)} name: takes a String, such as \"Sheet1!$B$1\", got #{value.inspect}" unless text?(value)
+      when :number_format then return chart_number_format(value, "#{chart_context(path)} #{key}")
+      else
+        form = chart_value_form(type, value)
+        reject_value("#{chart_context(path)} #{key}", form, value) if form
+      end
+      # What a file has no element for is its default.
+      return (:num if value.equal?(:num)) if type.equal?(:numbers)
+      return value if type.equal?(:date)
+
+      # A Symbol stands for its text, which is what a file has.
+      value = value.name if value.is_a?(Symbol) && !type.is_a?(Array)
+      case type
+      when :number, :degrees, :title_size, :offset then Elements::MetadataRecord.float(value)
+      else own_value(value)
+      end
+    end
+    private_class_method :chart_value
+
+    # Returns what the keyword of a chart part with values of +type+ takes when +value+ is not that, or nil.
+    #
+    # @api private
+    #: (untyped type, untyped value) -> String?
+    def self.chart_value_form(type, value)
+      case type
+      # Another method checks these.
+      when nil, Hash, :any, :offset, :reference, :series_name, :number_format then nil
+      when :degrees then "a number from -360 to 360, in degrees" unless Elements::AttributeTypes.match?(-360.0..360.0, value)
+      when :title_size then "a number from 1 to 409, in points" unless Elements::AttributeTypes.match?(1.0..409.0, value)
+      when :date then ":date" unless value.equal?(:date)
+      when :numbers then ":num, or nil for texts" unless [:num, :str, false].include?(value)
+      when :indexes
+        return "an Array of the indexes of data points" unless value.is_a?(Array)
+
+        "an Array of Integers of at least 0" unless value.all? { |index| Elements::AttributeTypes.match?(0.., index) }
+      when :cache then "an Array of the texts of the cells" unless value.is_a?(Array) && value.all? { |text| text.nil? || text.is_a?(String) || text.is_a?(Numeric) }
+      else value_form(type, value)
       end
     end
 
-    # @api private
-    #: (Symbol key, String replacement, untyped value, String context) -> bot
-    def self.reject_flat_keyword(key, replacement, value, context)
-      raise ArgumentError, "#{context} fill: takes a Hash, got #{value.inspect}; use #{replacement}" if key.equal?(:fill)
-
-      raise ArgumentError, "unknown keyword: #{key.inspect} for #{context}; use #{replacement}"
-    end
-    private_class_method :reject_flat_keyword
-
-    # Returns the keywords of a part of a chart that is given to a setter of +ChartBuilder+, checked
-    # against +allowed+.
+    # Returns what the keyword +key+ of a part of a chart takes when +value+ is not that, or nil.
     #
-    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
-    # @param value [Hash] The part.
-    # @param allowed [Array<Symbol>] The keywords that the setter takes.
-    # @param setter [String] The setter, for the messages.
-    # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is unknown; the message names what replaces one that 0.4.0 removed.
     # @api private
-    #: (Symbol kind, Hash[untyped, untyped] value, Array[Symbol] allowed, String setter, ?aliases: Hash[Symbol, Symbol | String]) -> Hash[Symbol, untyped]
-    def self.chart_part_keywords(kind, value, allowed, setter, aliases: {})
-      validate_allowed_keywords(value, allowed: allowed, context: setter, aliases: aliases, changes: CHART_SETTER_KEYWORDS.fetch(kind))
+    #: (Symbol kind, Symbol key, untyped value) -> String?
+    def self.chart_keyword_form(kind, key, value)
+      chart_value_form(CHART_PARTS.fetch(kind).fetch(:values)[key], value)
     end
 
-    # Returns +value+, a part of a chart given to a setter of +ChartBuilder+, after the checks
-    # of {check_chart_part}, {chart_part}, and {chart_part_drawing}. The builder
-    # keeps the part as it was given, which is what its readers return; +chart+ converts it.
+    # Returns an enumeration value of a chart part as the part holds it.
+    #
+    # @raise [ArgumentError] If +value+ is no value of the enumeration.
+    # @api private
+    #: (Symbol kind, Symbol key, Symbol category, untyped value, Array[untyped] path, bool strict) -> untyped
+    def self.chart_enum_value(kind, key, category, value, path, strict)
+      return Elements::Enums.normalize_input!(category, value, name: key) if strict
+
+      held = Elements::Enums.from_xml(category, value)
+      reject_value("#{chart_context(path)} #{key}", "a Symbol", value) unless text?(value)
+      # A text that names nothing can come from a file. A chart, its legend, and a layout took any Symbol
+      # before 0.4.0, and Workbook#errors names it.
+      return held if held.is_a?(String) || CHART_OPEN_ENUMS.include?(kind)
+
+      Elements::Enums.normalize_input!(category, held, name: key)
+    end
+    private_class_method :chart_enum_value
+
+    # Returns the number format of a chart part: the code, and whether it is that of the cells.
+    #
+    # @raise [ArgumentError] If +value+ is neither a code nor such a Hash.
+    # @api private
+    #: (untyped value, String context) -> Hash[Symbol, untyped]
+    def self.chart_number_format(value, context)
+      return { format_code: own_text(value) }.freeze if value.is_a?(String)
+
+      reject_value(context, "a String or a Hash", value) unless value.is_a?(Hash)
+      validate_allowed_keywords(value, allowed: %i[format_code source_linked], context: context)
+      check_flag("#{context} source_linked", value[:source_linked]) unless value[:source_linked].nil?
+      own_value(value.compact).freeze
+    end
+    private_class_method :chart_number_format
+
+    # Returns a part of a part of a chart as the value object of its kind, an Array of them for a keyword
+    # that takes a list, or nil for a part that is turned off.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] spec, Symbol key, untyped value, Array[untyped] path, bool strict) -> untyped
+    def self.chart_part_member(spec, key, value, path, strict)
+      return chart_line(value, spec.fetch(:line), path) if key.equal?(:line)
+      return chart_fill(value, spec.fetch(:fill), path) if key.equal?(:fill)
+
+      kind = spec.fetch(:parts).fetch(key)
+      list = CHART_LISTS[key]
+      return chart_part(kind, value, [*path, key], strict: strict) unless list
+
+      items = key.equal?(:series) ? chart_series_list(value) : chart_part_list(value, list, "#{chart_context(path)} #{key}")
+      items&.map { |item| chart_part(kind, item, [*path, [key]], strict: strict) }&.freeze
+    end
+    private_class_method :chart_part_member
+
+    # Returns the value of +series:+ of a chart as a list: one series needs no Array.
+    #
+    # @raise [ArgumentError] If the value is neither a series nor a list of them.
+    # @api private
+    #: (untyped value) -> untyped
+    def self.chart_series_list(value)
+      return [value] if value.is_a?(Hash) || value.is_a?(Elements::ChartSeries)
+      return value.to_a if value.nil? || (value.is_a?(Enumerable) && value.all? { |item| item.is_a?(Hash) || item.is_a?(Elements::ChartSeries) })
+
+      reject_value("chart series", "a Hash, or an Array of them for more than one series", value)
+    end
+
+    # Returns the value of a keyword that takes a list of parts as a list.
+    #
+    # @raise [ArgumentError] If the value is no such list.
+    # @api private
+    #: (untyped value, Symbol list, String context) -> Array[untyped]?
+    def self.chart_part_list(value, list, context)
+      part = ->(item) { item.is_a?(Hash) || item.is_a?(Elements::MetadataRecord) }
+      return value if value.is_a?(Array) && value.all?(&part)
+
+      if list.equal?(:or_one)
+        return if value.equal?(false)
+        return [value] if part.call(value)
+      end
+      raise ArgumentError, "#{context}: takes #{list.equal?(:or_one) ? "a Hash or an Array of Hashes" : "an Array of Hashes"}, got #{value.inspect}"
+    end
+    private_class_method :chart_part_list
+
+    # Returns the value object of a part of a chart, for that object, a Hash of its keywords, or one of the
+    # short forms that some parts have: the text of a title, the name of a display unit, and true for a
+    # part that is drawn as Excel draws it.
     #
     # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
-    # @param value [Object] The part.
-    # @param setter [String] The setter that takes the part, for the messages of the errors.
-    # @param path [Array<Symbol>] The keywords that lead to the part in +chart+, for the messages of the errors.
-    # @return [Object]
-    # @raise [ArgumentError] As {chart_part} and {chart_part_drawing} describe.
+    # @param value [Object]
+    # @param path [Array<Symbol, Array<Symbol>>] The keywords that lead to the part, as {chart_members} takes them.
+    # @param strict [Boolean] As {chart_members} takes it.
+    # @param setter [String, nil] As {chart_members} takes it.
+    # @return [Object, false, nil] The value object, nil for a part that is turned off, and false for a legend and for
+    #   the data labels of a series that are.
+    # @raise [ArgumentError] If +value+ is not one of these.
     # @api private
-    #: (Symbol kind, untyped value, String setter, Array[Symbol] path) -> untyped
-    def self.checked_chart_part(kind, value, setter, path)
-      check_chart_shapes!(kind, value, chart_context(path))
-      check_chart_part(kind, value, setter)
-      chart_part(kind, value, chart_context(path))
-      chart_part_drawing(kind, value, path)
+    #: (Symbol kind, untyped value, Array[untyped] path, ?strict: bool, ?setter: String?) -> untyped
+    def self.chart_part(kind, value, path, strict: false, setter: nil)
+      return chart_font(kind, value, path) if %i[font title_font].include?(kind)
+
+      klass = Elements.const_get(CHART_PARTS.fetch(kind).fetch(:class))
+      if value.is_a?(klass)
+        check_chart_object(kind, value, path)
+        return value
+      end
+      value = chart_short_form(kind, value, path)
+      return value unless value.is_a?(Hash)
+
+      members = chart_members(kind, symbol_keys(value), path, strict: strict, setter: setter)
+      # The parts of the print settings are those of a sheet.
+      klass.include?(Elements::ChartRecord) ? klass.holding(members) : klass.new(**members)
+    end
+
+    # Returns a part of a chart that +setter+ of a builder is given as it was given, which is what the readers of the
+    # builder return, after the checks of {chart_part}; +chart+ converts it.
+    #
+    # @raise [ArgumentError] If +value+ is not one the keyword takes in +chart+.
+    # @api private
+    #: (Symbol kind, untyped value, Array[untyped] path, String setter) -> untyped
+    def self.checked_chart_part(kind, value, path, setter)
+      value = symbol_keys(value) if value.is_a?(Hash)
+      chart_part(kind, value, path, strict: true, setter: setter)
       value
     end
 
-    # Returns a part of a chart with the +line:+ and the +fill:+ of the part, and of the parts
-    # inside it, as the flat keywords a chart holds (+line_color+, +line_width+,
-    # +fill_color+, +no_fill+, ...), which the writer reads. A part that was converted is
-    # returned as it is.
+    # Returns the Hash that a short form of a part of a chart stands for, and nil or false for a part that is turned off.
     #
-    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
-    # @param value [Object] The value of the keyword that gives the part; a value that is neither
-    #   a Hash nor an Array of Hashes is returned as it is.
-    # @param path [Array<Symbol, Array<Symbol>>] The keys that lead to the part, as {drawing_line} takes them.
-    # @return [Object]
-    # @raise [ArgumentError] If {drawing_line} or {drawing_fill} rejects a value, a key is one
-    #   the part cannot write yet, +fill:+ is given to a part without a fill, or +line:+ or
-    #   +fill:+ is given together with a flat keyword it replaces.
+    # @raise [ArgumentError] If the part has no such form.
     # @api private
     #: (Symbol kind, untyped value, Array[untyped] path) -> untyped
-    def self.chart_part_drawing(kind, value, path)
-      return value.map { |item| chart_part_drawing(kind, item, path) } if value.is_a?(Array)
-      return value unless value.is_a?(Hash)
+    def self.chart_short_form(kind, value, path)
+      return value if value.nil? || value.is_a?(Hash)
 
+      off = value.equal?(false)
+      form = case kind
+             when :title, :axis_title
+               return if off
+               return { text: value } if text?(value)
+
+               "a String, a Symbol, or a Hash"
+             when :display_units
+               return if off
+               return { built_in_unit: value } if text?(value)
+
+               "a Symbol or a Hash"
+             when :legend
+               return false if off
+
+               raise ArgumentError, "legend must be an Elements::ChartLegend, a Hash, false, or nil (got #{value.inspect})"
+             when :data_labels
+               # The labels of the chart are not shown for a series with false.
+               return (false if path.size > 1) if off
+             when :data_table
+               return if off
+               return CHART_DATA_TABLE if value.equal?(true)
+             when :category_axis, :value_axis, :series_axis, :axis
+               secondary = path.last.equal?(:secondary_value_axis)
+               return (off ? nil : {}) if secondary && (off || value.equal?(true))
+
+               "true, false, or a Hash" if secondary
+             when :rule, :up_down_bars
+               return (off ? nil : {}) if off || value.equal?(true)
+
+               "true, false, or a Hash"
+             when :plot_area, :chart_space, :layout, :title_layout then nil
+             else
+               return if off
+             end
+      reject_value(chart_context(path), form || "a Hash", value)
+    end
+    private_class_method :chart_short_form
+
+    # Raises for a value object that has what the part of a chart it is given for does not take: an axis with the units of
+    # a value axis for the categories, or an axis title that overlaps the chart.
+    #
+    # @raise [ArgumentError]
+    # @api private
+    #: (Symbol kind, untyped object, Array[untyped] path) -> void
+    def self.check_chart_object(kind, object, path)
       spec = CHART_PARTS.fetch(kind)
-      parts = spec.fetch(:parts)
-      held = value.to_h do |key, item|
-        [key, if parts.key?(key)
-                chart_part_drawing(parts.fetch(key), item, path + [item.is_a?(Array) ? [key] : key])
-              else
-                item
-              end]
-      end
-      held_chart_fill(held_chart_line(held, spec.fetch(:line), path), spec.fetch(:fill), path)
-    end
+      object.to_h.each_key do |key|
+        next if spec.fetch(:keys).include?(key) && spec[key] != []
 
-    # Returns the series of a chart with the +marker:+ of each, and of its data points, as
-    # {held_chart_marker} returns it. A series of a type that has no marker in the file, such as
-    # +:column+, takes none; its data points have one.
-    #
-    # @param value [Object] The value of +series:+, converted by {chart_part_drawing}; a value
-    #   that is neither a Hash nor an Array of Hashes is returned as it is.
-    # @param chart_type [Symbol, String, nil] The type of the chart.
-    # @raise [ArgumentError] If a series of such a type has a +marker:+.
-    # @api private
-    #: (untyped value, (Symbol | String)? chart_type) -> untyped
-    def self.held_chart_markers(value, chart_type)
-      return value.map { |series| held_chart_markers(series, chart_type) } if value.is_a?(Array)
-      return value unless value.is_a?(Hash)
-
-      held = held_chart_marker(value, "chart series")
-      points = value[:data_points]
-      held = held.merge(data_points: points.map { |point| point.is_a?(Hash) ? held_chart_marker(point, "chart series data_points") : point }) if points.is_a?(Array)
-      type = value[:type] || chart_type || :bar
-      marker = value[:marker]
-      return held if CHART_MARKER_TYPES.include?(type) || !marker.is_a?(Hash) || marker.empty?
-
-      reject_unwritten_keyword(:marker, nil, "a series of type #{type.inspect}")
-    end
-
-    # Returns +part+, a series or a data point of a chart, with its +marker:+ as the flat
-    # keywords a chart holds (+marker_symbol+, +marker_fill+, +marker_line_color+, ...).
-    # A key of the marker that is not written is left out, and a +marker:+ that is not a Hash stays.
-    #
-    # @raise [ArgumentError] If +marker:+ is given together with a keyword it replaces.
-    # @api private
-    #: (Hash[untyped, untyped] part, String context) -> Hash[untyped, untyped]
-    def self.held_chart_marker(part, context)
-      marker = part[:marker]
-      return part unless marker.is_a?(Hash)
-
-      old = (CHART_MARKER_NAMES.values & part.keys).first
-      raise ArgumentError, "#{context} takes :marker or #{old.inspect}, not both" if old
-
-      held = marker.slice(*CHART_MARKER_NAMES.keys).to_h { |key, item| [CHART_MARKER_NAMES.fetch(key), item] }
-      part.except(:marker).merge(normalize_drawing_colors(held, { marker_fill: "chart marker fill", marker_line_color: "chart marker line_color" }))
-    end
-
-    # Returns +part+ with its +line:+ as the flat keywords that +profile+ names.
-    #
-    # @api private
-    #: (Hash[untyped, untyped] part, Hash[Symbol, untyped]? profile, Array[untyped] path) -> Hash[untyped, untyped]
-    def self.held_chart_line(part, profile, path)
-      given = part[:line]
-      return part if profile.nil? || given.nil? || (profile.fetch(:loose) && !chart_line?(given))
-
-      names = profile.fetch(:names)
-      old = (names.values & part.keys).first
-      raise ArgumentError, "#{chart_context(path)} takes :line or #{old.inspect}, not both" if old
-
-      line = drawing_line(given, path + [:line], "chart")
-      unavailable = (line.keys - names.keys - [:width_points]).first
-      raise ArgumentError, unavailable_chart_key([*path, :line, unavailable], names) if unavailable
-      raise ArgumentError, "#{drawing_label([*path, :line, :width], "chart")} is not available without color: or dash: for that part yet" if !profile.fetch(:alone) && line.key?(:width) && !line.key?(:color) && !line.key?(:dash)
-
-      part.except(:line).merge(names.slice(*line.keys).to_h { |name, held| [held, held_chart_line_value(name, line, profile.fetch(:points), path)] })
-    end
-
-    # Returns the value of the key +name+ of +line+, which {drawing_line} returned, as a chart
-    # part holds it: the color as {held_drawing_color} returns it, the width in points for a part
-    # that stores points, and the canonical Symbol of a dash, a cap, or a join.
-    #
-    # @api private
-    #: (Symbol name, Hash[Symbol, untyped] line, bool points, Array[untyped] path) -> untyped
-    def self.held_chart_line_value(name, line, points, path)
-      case name
-      when :color then held_drawing_color(line.fetch(:color), [*path, :line, :color], "chart")
-      when :width then line.fetch(points ? :width_points : :width)
-      when :dash, :cap, :join then Elements::Enums.from_xml(:"line_#{name}", line.fetch(name))
-      else line.fetch(name)
+        reject_chart_keyword(kind, key, path, nil) unless spec[key] == []
+        raise ArgumentError, unavailable_chart_key([*path, key], [])
       end
     end
+    private_class_method :check_chart_object
 
-    # Returns +part+ with its +fill:+ as the flat keywords that +profile+ names. A color given
-    # directly as +fill:+, which the plot area, the chart space, and an axis take, stays.
+    # Returns the line of a part of a chart.
     #
+    # @param value [Hash, Elements::DrawingLine] The value of +line:+, as {drawing_line} takes it.
+    # @param keys [Array<Symbol>] The keys of it that the part can write.
+    # @param path [Array<Symbol, Array<Symbol>>] The keywords that lead to the part.
+    # @return [Elements::DrawingLine, nil]
+    # @raise [ArgumentError] If {drawing_line} rejects +value+, or the part cannot write a key of it.
     # @api private
-    #: (Hash[untyped, untyped] part, (Hash[Symbol, untyped] | false)? profile, Array[untyped] path) -> Hash[untyped, untyped]
-    def self.held_chart_fill(part, profile, path)
-      given = part[:fill]
-      return part if profile.nil? || given.nil?
-      raise ArgumentError, "#{drawing_label([*path, :fill], "chart")} is not a keyword of that part, which has no fill" unless profile
-      return part unless chart_fill?(given)
+    #: (untyped value, Array[Symbol] keys, Array[untyped] path) -> Elements::DrawingLine?
+    def self.chart_line(value, keys, path)
+      path = [*path, :line]
+      unless value.is_a?(Elements::DrawingLine)
+        given = drawing_line(value, path, "chart")
+        return if given.empty?
 
-      names = profile.fetch(:names)
-      old = (names.values & part.except(:fill).keys).first
-      raise ArgumentError, "#{chart_context(path)} takes :fill or #{old.inspect}, not both" if old
-
-      fill = drawing_fill(given, [*path, :fill], "chart")
-      unavailable = (fill.keys - names.keys).first
-      raise ArgumentError, unavailable_chart_key([*path, :fill, unavailable], names) if unavailable
-
-      held = fill.to_h { |name, item| [names.fetch(name), name.equal?(:color) ? held_drawing_color(item, [*path, :fill, :color], "chart") : item] }
-      part.except(:fill).merge(held)
-    end
-
-    # Whether +value+ is the nested +fill:+ of a chart part and not a color given directly: an
-    # {Elements::DrawingFill}, or a Hash that is not a scheme color.
-    #
-    # @api private
-    #: (untyped value) -> bool
-    def self.chart_fill?(value)
-      value.is_a?(Elements::DrawingFill) || (value.is_a?(Hash) && !value.key?(:scheme))
-    end
-
-    # Whether +value+ is the nested +line:+ of a chart part: an {Elements::DrawingLine} or a Hash.
-    #
-    # @api private
-    #: (untyped value) -> bool
-    def self.chart_line?(value)
-      value.is_a?(Elements::DrawingLine) || value.is_a?(Hash)
-    end
-
-    # Whether +value+, given as +key+ to a series or a data point of a chart, is of a kind that is
-    # written: a +line:+ as {chart_line?} and a +fill:+ as {chart_fill?} describe, a Hash for
-    # +marker:+, and nil, which stands for a keyword that is not given.
-    #
-    # @api private
-    #: (Symbol key, untyped value) -> bool
-    def self.written_chart_value?(key, value)
-      case key
-      when :line then value.nil? || chart_line?(value)
-      when :fill then value.nil? || chart_fill?(value)
-      else value.nil? || value.is_a?(Hash)
+        value = Elements::DrawingLine.new(**chart_drawing(value, given))
       end
+      check_chart_drawing(value, keys, path)
+      value
+    end
+
+    # Returns the fill of a part of a chart, as {chart_line} does the line.
+    #
+    # @api private
+    #: (untyped value, Array[Symbol] keys, Array[untyped] path) -> Elements::DrawingFill?
+    def self.chart_fill(value, keys, path)
+      unless value.is_a?(Elements::DrawingFill)
+        path_of_part = chart_context(path)
+        reject_value("#{path_of_part} fill", "a Hash", value) unless value.is_a?(Hash) || text?(value)
+        raise ArgumentError, "#{path_of_part} fill: takes a Hash, got #{value.inspect}; use fill: { color: }" if text?(value) || value.key?(:scheme)
+
+        given = drawing_fill(value, [*path, :fill], "chart")
+        return if given.empty?
+
+        value = Elements::DrawingFill.new(**chart_drawing(value, given))
+      end
+      check_chart_drawing(value, keys, [*path, :fill])
+      value
+    end
+
+    # Returns the keywords of a line or a fill: those of +value+, with the color of +given+, which {drawing_line} or
+    # {drawing_fill} returned for them.
+    #
+    # @api private
+    #: (Hash[untyped, untyped] value, Hash[Symbol, untyped] given) -> Hash[Symbol, untyped]
+    def self.chart_drawing(value, given)
+      held = symbol_keys(value).compact
+      held.delete(:none) unless held[:none]
+      held[:color] = chart_color(given.fetch(:color)) if given[:color]
+      held
+    end
+    private_class_method :chart_drawing
+
+    # Returns a color that {drawing_color} returned as the value object of it.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] color) -> Elements::DrawingColor
+    def self.chart_color(color)
+      Elements::DrawingColor.from_ooxml(color.except(:alpha), alpha: color[:alpha]) || Elements::DrawingColor.new
+    end
+    private_class_method :chart_color
+
+    # Raises for what a chart part cannot write yet of a line, a fill, or a font.
+    #
+    # @raise [ArgumentError]
+    # @api private
+    #: (untyped value, Array[Symbol] keys, Array[untyped] path) -> void
+    def self.check_chart_drawing(value, keys, path)
+      unavailable = (value.to_h.keys - keys).first
+      raise ArgumentError, unavailable_chart_key([*path, unavailable], keys) if unavailable
+      return unless value.color&.rgb && (value.color.alpha || value.color.transforms.any?)
+
+      raise ArgumentError, "#{drawing_label([*path, :color], "chart")} takes alpha: and transforms: with scheme: only; with rgb: they are not available for chart yet"
+    end
+    private_class_method :check_chart_drawing
+
+    # Returns the font of a part of a chart.
+    #
+    # @param kind [Symbol] :font, or :title_font for the font of a title.
+    # @param value [Hash, Elements::DrawingFont] The value of +font:+.
+    # @return [Elements::DrawingFont, nil]
+    # @raise [ArgumentError] If the font has a key that a chart does not write yet, or a value is not one the key takes.
+    # @api private
+    #: (Symbol kind, untyped value, Array[untyped] path) -> Elements::DrawingFont?
+    def self.chart_font(kind, value, path)
+      spec = CHART_PARTS.fetch(kind)
+      if value.is_a?(Elements::DrawingFont)
+        unwritten = (value.to_h.keys - spec.fetch(:keys)).first
+        reject_unwritten_keyword(unwritten, nil, chart_context(path)) if unwritten
+        check_chart_drawing(value, spec.fetch(:keys), path)
+        return value
+      end
+      return if value.equal?(false)
+
+      reject_value(chart_context(path), "a Hash", value) unless value.is_a?(Hash)
+      given = symbol_keys(value)
+      members = chart_members(kind, given.except(:color), path)
+      members[:color] = chart_color(drawing_color(given[:color], [*path, :color], "chart")) unless given[:color].nil?
+      return if members.empty?
+
+      font = Elements::DrawingFont.new(**members)
+      check_chart_drawing(font, spec.fetch(:keys), path)
+      font
     end
 
     # The message for a key of +line:+ or +fill:+ that a chart part cannot write yet, with the
     # keys that the part takes when there are any.
     #
     # @api private
-    #: (Array[untyped] path, Hash[Symbol, Symbol] names) -> String
-    def self.unavailable_chart_key(path, names)
-      taken = "; that part takes #{names.keys.map { |name| "#{name}:" }.join(", ")}" unless names.empty?
+    #: (Array[untyped] path, Array[Symbol] keys) -> String
+    def self.unavailable_chart_key(path, keys)
+      taken = "; that part takes #{keys.map { |name| "#{name}:" }.join(", ")}" unless keys.empty?
       "#{drawing_label(path, "chart")} is not available for that part yet#{taken}"
     end
 
@@ -5511,6 +5421,101 @@ module Xlsxrb
     #: (Array[untyped] path) -> String
     def self.chart_context(path)
       ["chart", *path].join(" ")
+    end
+
+    # Raises for a series with a marker whose type has none in the file, such as +:column+. Its data points have one.
+    #
+    # @param series [Array<Elements::ChartSeries>, nil]
+    # @param chart_type [Symbol, String, nil] The type of the chart.
+    # @raise [ArgumentError] If there is one.
+    # @api private
+    #: (Array[Elements::ChartSeries]? series, (Symbol | String)? chart_type) -> void
+    def self.check_chart_markers(series, chart_type)
+      series&.each do |item|
+        type = item.type || chart_type || :bar
+        next if item.marker.nil? || item.marker.empty? || CHART_MARKER_TYPES.include?(type)
+
+        reject_unwritten_keyword(:marker, nil, "a series of type #{type.inspect}")
+      end
+    end
+
+    # Returns a series with the sheet of the cells that it names, as {cells_of_sheet} does. The name of a
+    # series is a text, and names a cell when it is given as a formula, such as "=B1".
+    #
+    # @api private
+    #: (Elements::ChartSeries series, String? name) -> Elements::ChartSeries
+    def self.series_of_sheet(series, name)
+      held = series.deconstruct_keys(nil)
+      placed = held.slice(*CHART_REFERENCES).compact.transform_values { |cells| cells_of_sheet(cells, name) }
+      text = held[:name]
+      if text&.start_with?("=") && !text.include?("!")
+        cell = cells_of_sheet(text, name)
+        placed[:name] = cell if cell.include?("!")
+      end
+      placed[:error_bars] = held[:error_bars].map { |bars| error_bars_of_sheet(bars, name) }.freeze if held[:error_bars]
+      placed == held.slice(*placed.keys) ? series : Elements::ChartSeries.holding({ **held, **placed })
+    end
+
+    # Returns error bars with the sheet of their amounts. Amounts that are given as cells are read by
+    # Excel for the type :custom alone, which is the type of such error bars when none is given.
+    #
+    # @api private
+    #: (Elements::ChartErrorBars bars, String? name) -> Elements::ChartErrorBars
+    def self.error_bars_of_sheet(bars, name)
+      held = bars.deconstruct_keys(nil)
+      amounts = held.slice(:plus, :minus).compact.transform_values { |cells| cells_of_sheet(cells, name) }
+      return bars if amounts.empty?
+
+      Elements::ChartErrorBars.holding({ **held, **amounts, value_type: held[:value_type] || :custom })
+    end
+    private_class_method :error_bars_of_sheet
+
+    # Returns the attributes that change with +changes+, which with of a chart is given: a size takes the place of the end,
+    # a new grouping sets the overlap, and the data labels of the chart stay apart from those of its series.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] changes, Elements::Chart chart) -> Hash[Symbol, untyped]
+    def self.chart_changes(changes, chart)
+      held = chart.to_h
+      given = changes[:series] ? { **changes, series: chart_series_list(changes[:series]).map(&:to_h) } : changes
+      changes = { **resized_drawing(changes, held), **regrouped_chart(given, held), **changes }
+      labels = held[:data_labels]
+      return changes unless labels
+
+      if changes[:series]
+        kept = [labels, chart.data_labels].include?(changes.fetch(:data_labels, labels))
+        changes[:series] = unlabeled_series(changes[:series], chart.series) if kept && chart.series
+      elsif !changes.key?(:series) && changes.key?(:data_labels)
+        # A file repeats the data labels of the chart in each series that has none of its own.
+        changes[:series] = chart.series&.map { |series| series.data_labels == chart.data_labels ? series.with(data_labels: nil) : series }
+      end
+      changes
+    end
+
+    # Returns +series+ with +false+ for the data labels that were taken away from one of them, which
+    # without it would show those of the chart.
+    #
+    # @api private
+    #: (untyped series, Array[Elements::ChartSeries] held) -> Array[untyped]
+    def self.unlabeled_series(series, held)
+      chart_series_list(series).zip(held).map do |item, before|
+        before&.data_labels && item.to_h[:data_labels].nil? ? { **item.to_h, data_labels: false } : item
+      end
+    end
+    private_class_method :unlabeled_series
+
+    # Raises for a keyword given to a value object of a chart that 0.4.0 removed, with the one that replaces it.
+    #
+    # @raise [ArgumentError] If there is one.
+    # @api private
+    #: (untyped klass, Hash[Symbol, untyped] given) -> void
+    def self.reject_removed_chart_keywords(klass, given)
+      raise ArgumentError, "unknown keyword: :options for #{klass}; pass its keys as keywords" if given.key?(:options)
+
+      (given.keys - klass.const_get(:ALLOWED_KEYWORDS)).each do |key|
+        replacement = removed_chart_keyword(klass.const_get(:PART), key)
+        raise ArgumentError, "unknown keyword: #{key.inspect} for #{klass}; use #{replacement}" if replacement
+      end
     end
 
     # Rejects the keyword +key+ of +context+, which is not written to the file, and names the keyword
@@ -5545,22 +5550,6 @@ module Xlsxrb
       end
     end
 
-    # Returns the keywords of a chart as a chart holds them, with its parts as {chart_part}
-    # returns them. The builders call this with the keywords of +chart+, and again with those
-    # and what its block set; what it returns it takes again without a change.
-    #
-    # @param options [Hash{Symbol => Object}] The keywords of a chart.
-    # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] As {held_chart_series} and {held_chart_marker} describe.
-    # @api private
-    #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
-    def self.held_chart_keywords(options)
-      options = own_value(options)
-      check_chart_shapes!(:chart, options, "chart")
-      held = chart_part(:chart, options, "chart")
-      held.key?(:series) ? held.merge(series: held_chart_markers(chart_series_list(held.fetch(:series)), held[:type])) : held
-    end
-
     # Returns the keywords given to new or with of a value object as the object holds them, for
     # {Elements::OptionKeywords}, and raises for one that is not written.
     #
@@ -5574,7 +5563,6 @@ module Xlsxrb
       kind = klass.const_get(:OPTIONS_OF)
       check_object_options(klass, OBJECT_OPTIONS.fetch(kind), given, held)
       case kind
-      when :chart then held_chart_changes(given, held)
       when :pivot_table then held_pivot_changes(given, held)
       when :conditional_format then held_rule_changes(given, held)
       else held_shape_changes(given, held)
@@ -5692,238 +5680,11 @@ module Xlsxrb
         if unwritten.key?(key)
           name = klass.name.delete_prefix("Xlsxrb::")
           reject_unwritten_keyword(key, unwritten.fetch(key), "#{name}#with") unless held.empty?
-        elsif !known.include?(key) && !klass::REMOVED_KEYWORDS.key?(key) && !(klass == Elements::Chart && named_chart_keyword?(key))
+        elsif !known.include?(key) && !klass::REMOVED_KEYWORDS.key?(key)
           suggestion = closest_name(key, known)
           raise ArgumentError, "unknown keyword: #{key.inspect} for #{klass}#{"; did you mean #{suggestion.to_sym.inspect}?" if suggestion}"
         end
       end
-    end
-
-    # Returns whether {Elements::Chart} raises for the keyword +key+ with the keyword to use for it.
-    #
-    # @api private
-    #: (Symbol key) -> bool
-    def self.named_chart_keyword?(key)
-      CHART_KEYWORDS.fetch(:removed).key?(key) || key.start_with?(*CHART_FLAT_PREFIXES)
-    end
-
-    # Returns the keywords given to {Elements::Chart} as a chart holds them, which is what
-    # +chart+ of a builder stores for them, and leaves out of the options of the chart, in
-    # +options:+, those that a given part replaces. What is given as the chart has it is left as it is.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
-    def self.held_chart_changes(given, held)
-      reject_removed_keywords(given, CHART_KEYWORDS, "Elements::Chart")
-      type = given.fetch(:type, held[:type])
-      given = changed_chart_part(:chart, given, [held]) unless held.empty?
-      changes = given.each_with_object({}) do |(key, value), changed|
-        same = key.equal?(:legend) || (held.key?(key) && held[key] == value)
-        same ? changed[key] = value : changed.update(held_chart_change(key, value, type))
-      end
-      return changes if held.empty?
-
-      labels = held[:data_labels]
-      if labels && changes.fetch(:data_labels, labels) == labels
-        changes[:series] = unlabeled_series(changes[:series], held[:series]) if changes[:series] && held[:series]
-      elsif labels && !changes.key?(:series)
-        # A file repeats the data labels of the chart in each series that has none of its own.
-        changes[:series] = held[:series]&.map { |series| series[:data_labels] == labels ? series.except(:data_labels) : series }
-      end
-      { options: held.except(*Elements::Chart.const_get(:ALLOWED_KEYWORDS)).reject { |key, _value| replaced_chart_option?(key, changes, held) }, **changes }
-    end
-
-    # Returns +series+ with +false+ for the data labels that were taken away from one of them, which
-    # without it would show those of the chart.
-    #
-    # @api private
-    #: (Array[Hash[Symbol, untyped]] series, Array[Hash[Symbol, untyped]] held) -> Array[Hash[Symbol, untyped]]
-    def self.unlabeled_series(series, held)
-      series.zip(held).map { |item, before| before && before[:data_labels] && item[:data_labels].nil? ? item.merge(data_labels: false) : item }
-    end
-
-    # Returns a part of a chart without what a new keyword in it replaces. The parts of a loaded chart hold
-    # the line and the fill as flat keywords, so that a Hash of it to which +line:+ was added has
-    # the +line_color+ of the file beside the new value. A value that is not the one of the file is
-    # left in the part, where the two are refused together.
-    #
-    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
-    # @param value [Object] The part, or an Array of parts.
-    # @param held [Array<Hash>] The parts of this kind that the chart holds.
-    # @api private
-    #: (Symbol kind, untyped value, Array[Hash[Symbol, untyped]] held) -> untyped
-    def self.changed_chart_part(kind, value, held)
-      return value.map { |item| changed_chart_part(kind, item, held) } if value.is_a?(Array)
-      return value unless value.is_a?(Hash)
-
-      replaced = value.keys.flat_map { |key| held.any? { |part| part.key?(key) } ? [] : stored_chart_names(kind, key) }
-      value = value.reject { |key, item| replaced.include?(key) && held.any? { |part| part.key?(key) && part[key] == item } }
-      parts = CHART_PARTS.fetch(kind).fetch(:parts)
-      value.to_h do |key, item|
-        next [key, item] unless parts.key?(key)
-
-        inner = held.flat_map { |part| part[key].is_a?(Array) ? part[key] : [part[key]] }.grep(Hash)
-        [key, changed_chart_part(parts.fetch(key), item, inner)]
-      end
-    end
-
-    # Returns the names under which a part of a chart holds what its keyword +key+ gives.
-    #
-    # @api private
-    #: (Symbol kind, Symbol key) -> Array[Symbol]
-    def self.stored_chart_names(kind, key)
-      spec = CHART_PARTS.fetch(kind)
-      case key
-      when :line, :fill then (spec.fetch(key) || {}).fetch(:names, {}).values
-      when :marker then spec.fetch(:parts).key?(key) ? CHART_MARKER_NAMES.values : []
-      else []
-      end
-    end
-
-    # Returns one keyword given to {Elements::Chart} as {held_chart_changes} describes.
-    #
-    # @api private
-    #: (Symbol key, untyped value, untyped type) -> Hash[Symbol, untyped]
-    def self.held_chart_change(key, value, type)
-      part = { key => value }
-      check_chart_shapes!(:chart, part, "chart")
-      check_chart_part(:chart, part, "chart", old: false)
-      part = held_chart_keywords({ type: type, **chart_part_drawing(:chart, part, []) }).slice(*part.keys)
-      check_chart_values(part)
-      part
-    end
-
-    # Returns whether the option +key+, which a chart holds for a title, an axis, or an area
-    # besides the Hash of that part, is not in force any more with +changes+.
-    #
-    # @api private
-    #: (Symbol key, Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> bool
-    def self.replaced_chart_option?(key, changes, held)
-      path, names = chart_option_place(key)
-      part = path.first
-      return false unless part && changes.key?(part) && !changes.key?(key)
-      return true if changes[part].nil?
-
-      before, after = [held, changes].map do |options|
-        item = path.reduce(options) { |hash, name| hash[name] if hash.is_a?(Hash) }
-        item.values_at(*names) if item.is_a?(Hash)
-      end
-      # A title given as a String keeps the font of the title it replaces.
-      !after.nil? && before != after
-    end
-
-    # Returns where the Hash of a title, an axis, or an area holds what the option +key+ of a chart
-    # gives: the keys that lead to the Hash, and the keywords in it that are replaced together, as
-    # the color and the +none:+ of a fill are. Both are empty for an option of the chart itself.
-    #
-    # @api private
-    #: (Symbol key) -> [Array[Symbol], Array[Symbol]]
-    def self.chart_option_place(key)
-      prefix = CHART_FLAT_PREFIXES.find { |start| key.start_with?(start) }
-      return [[], []] unless prefix
-
-      name = key.name.delete_prefix(prefix)
-      path = [(CHART_AXIS_PREFIXES[prefix] || CHART_AREA_PREFIXES[prefix] || "title").to_sym]
-      path << :title if path != [:title] && name.delete_prefix!("title_")
-      [path, CHART_OPTION_GROUPS.find { |group| group.include?(name.to_sym) } || [name.to_sym, CHART_NESTED_NAMES.fetch(name, name).to_sym].uniq]
-    end
-
-    # Returns the value of +series:+ of a chart as a list: one series, a Hash, needs no Array.
-    #
-    # @raise [ArgumentError] If the value is neither a Hash nor a list.
-    # @api private
-    #: (untyped value) -> untyped
-    def self.chart_series_list(value)
-      return [value] if value.is_a?(Hash)
-      return value if value.nil? || (value.is_a?(Enumerable) && value.all?(Hash))
-
-      reject_value("chart series", "a Hash, or an Array of them for more than one series", value)
-    end
-
-    # Returns a part of a chart as a chart holds it: a Hash, or each Hash of an Array, with the
-    # parts inside it converted in the same way, and a series as {held_chart_series} returns it.
-    # A value that is neither is returned as it is.
-    #
-    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
-    # @param value [Object] The value of the keyword that gives the part.
-    # @param context [String] What takes the part, for messages: +chart+ and the keywords that
-    #   lead to the part.
-    # @return [Object]
-    # @raise [ArgumentError] As {held_chart_series} describes.
-    # @api private
-    #: (Symbol kind, untyped value, String context) -> untyped
-    def self.chart_part(kind, value, context)
-      return value.map { |item| chart_part(kind, item, context) } if value.is_a?(Array)
-      return value unless value.is_a?(Hash)
-
-      parts = CHART_PARTS.fetch(kind).fetch(:parts)
-      held = value.to_h { |key, item| [key, parts.key?(key) ? chart_part(parts.fetch(key), item, "#{context} #{key}") : item] }
-      kind.equal?(:series) ? held_chart_series(held, context) : held
-    end
-
-    # Raises for a part of a chart that is given as something its keywords cannot be read from,
-    # in the part and in the parts inside it. Such a value has nothing to write.
-    #
-    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
-    # @param value [Object] The part; a value that is neither a Hash nor an Array is not looked into.
-    # @param context [String] What takes the part, for the messages.
-    # @return [void]
-    # @raise [ArgumentError] As {check_chart_shape!} describes.
-    # @api private
-    #: (Symbol kind, untyped value, String context) -> void
-    def self.check_chart_shapes!(kind, value, context)
-      value.each { |item| check_chart_shapes!(kind, item, context) } if value.is_a?(Array)
-      return unless value.is_a?(Hash)
-
-      value.each { |key, font| reject_value("#{context} #{key}", "a Hash", font) if key.end_with?("_font") && font && !font.is_a?(Hash) }
-      check_chart_units!(value, context)
-      size = value[:font][:size] if value[:font].is_a?(Hash)
-      sizes, form = CHART_TITLES.include?(kind) ? [(1.0..409.0), "a number from 1 to 409, in points"] : [:number, "a number"]
-      reject_value("#{context} font size", form, size) unless size.nil? || Elements::AttributeTypes.match?(sizes, size)
-      %i[rotation label_rotation].each do |key|
-        turn = value[key] if CHART_VALUE_TYPES.fetch(kind, {}).key?(key)
-        reject_value("#{context} #{key}", "a number from -360 to 360, in degrees", turn) unless turn.nil? || Elements::AttributeTypes.match?(-360.0..360.0, turn)
-      end
-      split = value[:custom_split]
-      raise ArgumentError, "#{context} custom_split: takes an Array of the indexes of data points, got #{split.inspect}" if split && !split.is_a?(Array)
-
-      parts = CHART_PARTS.fetch(kind).fetch(:parts)
-      value.each do |key, item|
-        part = parts[key] or next
-        inner = "#{context} #{key}"
-        check_chart_shape!(key, item, inner) if CHART_HASHES.include?(part)
-        check_chart_shapes!(part, item, inner)
-      end
-    end
-
-    # Raises for display units of an axis that are no name and no Hash.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] axis, String context) -> void
-    def self.check_chart_units!(axis, context)
-      units = axis[:display_units]
-      return if !units || units.is_a?(Hash) || Elements::AttributeTypes.match?(:text, units)
-
-      reject_value("#{context} #{chart_value_name(:display_units)}", "a Symbol or a Hash", units)
-    end
-
-    # Raises unless +value+, a part of a chart given as +key+, is a Hash, or an Array of Hashes
-    # for a keyword that takes a list. nil stands for a part that is not given, and so does false
-    # except for the lists that the writer goes through as they are.
-    #
-    # @api private
-    #: (Symbol key, untyped value, String context) -> void
-    def self.check_chart_shape!(key, value, context)
-      list = CHART_LISTS[key]
-      return if value.nil? || (value.equal?(false) && !list.equal?(:only)) || (value.equal?(true) && key.equal?(:data_table))
-      return if list && value.is_a?(Array) && value.all?(Hash)
-      return if !list.equal?(:only) && value.is_a?(Hash)
-
-      # What gives the series of a chart need not be an Array; {chart_series_list} checks it.
-      return if key.equal?(:series) && !value.is_a?(Array)
-
-      expected = { nil => "a Hash", only: "an Array of Hashes", or_one: "a Hash or an Array of Hashes" }.fetch(list)
-      raise ArgumentError, "#{context}: takes #{expected}, got #{value.inspect}"
     end
 
     # Yields a part of a chart and each part inside it that is a Hash: its kind, a key of
@@ -5987,7 +5748,7 @@ module Xlsxrb
     # other, unless the caller gives one. Excel draws them next to each other without it, and writes it
     # for each stacked chart that is made in Excel.
     #
-    # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
+    # @param chart [Hash{Symbol => Object}] The keywords of a chart, with its parts as Hashes.
     # @return [Hash{Symbol => Object}]
     # @api private
     #: (Hash[Symbol, untyped] chart) -> Hash[Symbol, untyped]
@@ -6018,28 +5779,11 @@ module Xlsxrb
       { overlap: after }
     end
 
-    # Rejects a number or a flag of a chart that is given as a value of another type, and
-    # a part that takes a Hash and is given as something that is not written.
-    #
-    # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
-    # @return [void]
-    # @raise [ArgumentError] If there is one.
-    # @api private
-    #: (Hash[Symbol, untyped] chart) -> void
-    def self.check_chart_values(chart)
-      each_chart_part(:chart, chart, "chart") do |kind, part, context|
-        part.each do |key, value|
-          form = chart_value_form(kind, key, value)
-          reject_value("#{context} #{chart_value_name(key)}", form, value) if form
-        end
-      end
-    end
-
     # Rejects a keyword of a chart that its type, or another keyword, leaves nothing to write
     # for: the axes of a pie chart, a series axis without a surface, a value axis that no series
     # is drawn on, units of days without a date axis, the labels of categories on the axis of a scatter chart, which has numbers. What Excel ignores in a file is written, and not a part of this.
     #
-    # @param chart [Hash{Symbol => Object}] A chart as {held_chart_keywords} returns it.
+    # @param chart [Hash{Symbol => Object}] The keywords of a chart, with its parts as Hashes.
     # @return [void]
     # @raise [ArgumentError] If there is one.
     # @api private
@@ -6052,8 +5796,8 @@ module Xlsxrb
         reject_unwritten_keyword(key, nil, "chart with series of type #{types.uniq.map(&:inspect).join(", ")}") unless chart[key].nil? || types.intersect?(uses)
       end
       series.zip(types) do |item, type|
-        unused = CHART_SERIES_TYPE_KEYWORDS.filter_map { |key, uses| (key[/\A(?:marker(?=_)|error_bars)/] || key).to_sym if item[key] && !uses.include?(type) }
-        unused.uniq.each { |key| reject_unwritten_keyword(key, nil, "chart series of type #{type.inspect}") }
+        unused = CHART_SERIES_TYPE_KEYWORDS.filter_map { |key, uses| key if item[key] && !uses.include?(type) }
+        unused.each { |key| reject_unwritten_keyword(key, nil, "chart series of type #{type.inspect}") }
       end
       with_axes = (series.empty? ? [{}] : series).zip(types).reject { |_, type| CHART_SLICES.include?(type) }.map(&:first)
       check_value_axes(chart, with_axes) unless with_axes.empty?
@@ -6104,30 +5848,6 @@ module Xlsxrb
     def self.check_value_axes(chart, series)
       reject_unwritten_keyword(:secondary_value_axis, nil, "chart without a series with secondary_axis: true") if chart[:secondary_value_axis] && series.none? { |item| item[:secondary_axis] }
       reject_unwritten_keyword(:value_axis, nil, "chart whose series all have secondary_axis: true") if chart[:value_axis] && series.all? { |item| item[:secondary_axis] }
-    end
-
-    # Returns what the keyword +key+ of a chart part takes when +value+ is not that, or nil.
-    #
-    # @api private
-    #: (Symbol kind, untyped key, untyped value) -> String?
-    def self.chart_value_form(kind, key, value)
-      return if value.nil?
-
-      type = CHART_VALUE_TYPES.fetch(kind, {})[key]
-      return value_form(type, value) if type
-      return ("an Array of Integers of at least 0" unless value.all? { |index| Elements::AttributeTypes.match?(0.., index) }) if key.equal?(:custom_split) && value
-
-      spec = CHART_PARTS.fetch(kind)
-      part = spec.fetch(:parts)[key]
-      return if value.is_a?(Hash)
-      return ("a String or a Hash" unless value.is_a?(String)) if key.equal?(:number_format)
-      return ("a String, a Symbol, or a Hash" unless Elements::AttributeTypes.match?(:text, value)) if CHART_TITLES.include?(part) && value
-      return "a Hash" if key.equal?(:fill) && spec.fetch(:fill) && [*spec.fetch(:old).keys, *spec.fetch(:hashes).keys].none?(:fill)
-      return (":date" unless value.equal?(:date)) if kind.equal?(:category_axis) && key.equal?(:type)
-      return (":num, or nil for texts" unless %i[num str].include?(value)) if key.equal?(:category_ref_type) && value
-      return ("true, false, or a Hash" unless Elements::AttributeTypes.match?(:boolean, value)) if CHART_SWITCHES.include?(part) || key.equal?(:secondary_value_axis)
-
-      "a Hash" if CHART_SETTINGS.include?(part)
     end
 
     # Returns the description of +type+, one of {Elements::AttributeTypes}, when +value+ does not
@@ -6197,15 +5917,6 @@ module Xlsxrb
       reject_value(setter, "an Integer", value)
     end
 
-    # Returns the name of a keyword of a chart part for messages: the one that 0.4.0 keeps, with
-    # the keyword of the +marker:+ that a series or a data point holds as one of its own.
-    #
-    # @api private
-    #: (untyped key) -> String
-    def self.chart_value_name(key)
-      key.to_s.sub("marker_", "marker ")
-    end
-
     # The types whose series stand beside each other.
     CLUSTERED_TYPES = %i[bar column bar3d column3d].freeze
     private_constant :CLUSTERED_TYPES
@@ -6213,28 +5924,6 @@ module Xlsxrb
     # The keywords of a series that name the cells of its data.
     CHART_REFERENCES = %i[categories values bubble_sizes].freeze
     private_constant :CHART_REFERENCES
-
-    # Returns a series of a chart as a chart holds it: +trendlines:+ and +error_bars:+ given as one
-    # Hash become an Array of it.
-    #
-    # @param series [Hash{Symbol => Object}] The keywords of a series.
-    # @param context [String] What takes the series, for messages.
-    # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If the data is given as something else than the range of its cells, or if
-    #   the name is neither a String nor a Symbol.
-    # @api private
-    #: (Hash[Symbol, untyped] series, String context) -> Hash[Symbol, untyped]
-    def self.held_chart_series(series, context)
-      CHART_REFERENCES.each do |key|
-        cells = series[key]
-        raise ArgumentError, "#{context} #{key}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{cells.inspect}" if cells && !text?(cells)
-      end
-
-      name = series[:name]
-      raise ArgumentError, "#{context} name: takes a String, such as \"Sheet1!$B$1\", got #{name.inspect}" if name && !text?(name)
-
-      series.merge(series.slice(:trendlines, :error_bars).transform_values { |parts| parts.is_a?(Hash) ? [parts] : parts })
-    end
 
     # Whether +value+ is a String or a Symbol.
     #
@@ -7439,174 +7128,16 @@ module Xlsxrb
       line fill effects font end_paragraph_font paragraph text_body paragraphs
       text_link locks_text no_group no_rotation
     ].freeze
-    CHART_KEYS = %i[
-      type title auto_title_deleted pivot_formats series legend data_labels gap_width gap_depth
-      overlap first_slice_angle hole_size smooth marker scatter_style radar_style bar_shape
-      bubble_3d bubble_scale show_negative_bubbles size_represents wireframe grouping bar_direction
-      vary_colors style rounded_corners view_3d name description frame_title frame_hidden
-      frame_macro frame_no_group from_column from_row to_column to_row from_column_offset
-      from_row_offset to_column_offset to_row_offset width_emu height_emu edit_as published
-      locks_with_sheet prints_with_sheet plot_visible_only display_blanks_as
-      show_data_labels_over_max data_table floor side_wall back_wall drop_lines high_low_lines
-      series_lines up_down_bars band_formats of_pie_type split_type split_position custom_split
-      second_pie_size protection print_settings secondary_value_axis category_axis value_axis
-      series_axis plot_area chart_space
-    ].freeze
+    # The place and the size of a chart, which {place_drawing!} checks.
+    CHART_PLACE_KEYS = %i[from_column from_row to_column to_row width_emu height_emu].freeze
+    CHART_OFFSET_KEYS = %i[from_column_offset from_row_offset to_column_offset to_row_offset].freeze
+    private_constant :CHART_PLACE_KEYS, :CHART_OFFSET_KEYS
 
-    # The names under which a loaded chart holds the options of its title, its axes, its plot area, and its
-    # chart space. +chart+ takes each in the Hash of the part.
-    CHART_FLAT_KEYS = %i[
-      title_overlay title_font title_fill_color title_no_fill title_line_color title_line_width
-      title_line_dash title_rotation cat_axis_title val_axis_title cat_axis_title_font
-      cat_axis_title_fill cat_axis_title_no_fill cat_axis_title_line_color cat_axis_title_line_width
-      cat_axis_title_line_dash cat_axis_title_rotation val_axis_title_font val_axis_title_fill
-      val_axis_title_no_fill val_axis_title_line_color val_axis_title_line_width
-      val_axis_title_line_dash val_axis_title_rotation cat_axis_tick_lbl_pos val_axis_tick_lbl_pos
-      cat_axis_major_gridlines val_axis_major_gridlines cat_axis_minor_gridlines
-      val_axis_minor_gridlines cat_axis_delete val_axis_delete cat_axis_orientation
-      val_axis_orientation cat_axis_num_fmt val_axis_num_fmt cat_axis_major_tick_mark
-      cat_axis_minor_tick_mark val_axis_major_tick_mark val_axis_minor_tick_mark cat_axis_crosses
-      val_axis_crosses cat_axis_crosses_at val_axis_crosses_at cat_axis_tick_lbl_skip
-      cat_axis_tick_mark_skip cat_axis_lbl_offset cat_axis_auto cat_axis_lbl_algn
-      cat_axis_no_multi_lvl_lbl val_axis_cross_between val_axis_major_unit val_axis_minor_unit
-      cat_axis_scaling_max cat_axis_scaling_min val_axis_scaling_max val_axis_scaling_min
-      cat_axis_log_base val_axis_log_base val_axis_disp_units cat_axis_pos val_axis_pos
-      plot_area_fill plot_area_no_fill plot_area_line_color plot_area_line_width plot_area_line_dash
-      plot_area_layout cat_axis_label_rotation val_axis_label_rotation cat_axis_font val_axis_font
-      cat_axis_line_color cat_axis_line_width cat_axis_line_dash val_axis_line_color
-      val_axis_line_width val_axis_line_dash cat_axis_fill cat_axis_no_fill val_axis_fill
-      val_axis_no_fill cat_axis_type cat_axis_base_time_unit cat_axis_major_time_unit
-      cat_axis_minor_time_unit cat_axis_major_unit cat_axis_minor_unit chart_fill chart_no_fill
-      chart_line_color chart_line_width chart_line_dash chart_font sec_val_axis_delete
-      sec_val_axis_orientation sec_val_axis_log_base sec_val_axis_scaling_max
-      sec_val_axis_scaling_min sec_val_axis_pos sec_val_axis_major_gridlines
-      sec_val_axis_minor_gridlines sec_val_axis_title sec_val_axis_num_fmt sec_val_axis_title_font
-      sec_val_axis_title_fill sec_val_axis_title_no_fill sec_val_axis_title_line_color
-      sec_val_axis_title_line_width sec_val_axis_title_line_dash sec_val_axis_title_rotation
-      sec_val_axis_major_tick_mark sec_val_axis_minor_tick_mark sec_val_axis_tick_lbl_pos
-      sec_val_axis_line_color sec_val_axis_fill sec_val_axis_no_fill sec_val_axis_line_dash
-      sec_val_axis_line_width sec_val_axis_label_rotation sec_val_axis_font sec_val_axis_crosses
-      sec_val_axis_crosses_at sec_val_axis_cross_between sec_val_axis_major_unit
-      sec_val_axis_minor_unit sec_val_axis_disp_units ser_axis_orientation ser_axis_delete
-      ser_axis_pos ser_axis_major_tick_mark ser_axis_minor_tick_mark ser_axis_tick_lbl_pos
-      ser_axis_tick_lbl_skip ser_axis_tick_mark_skip
-    ].freeze
-
-    # The chart keywords that 0.4.0 removed, for {reject_removed_keywords}: +removed+ maps a name to
-    # what replaces it, and +nested+ maps the keyword of a Hash, or of an Array of Hashes, to the table
-    # for it.
-    CHART_NUMBER_FORMAT_KEYWORDS = { removed: { num_fmt: :number_format }.freeze }.freeze
-    CHART_LAYOUT_KEYWORDS = { removed: { w: :width, h: :height, w_mode: :width_mode, h_mode: :height_mode }.freeze }.freeze
-    # The keywords of an entry that names what it formats by its index: a data point, a legend
-    # entry, a pivot format, a band format.
-    CHART_INDEX_KEYWORDS = { removed: { idx: :index }.freeze }.freeze
-    CHART_TITLE_KEYWORDS = { nested: { layout: CHART_LAYOUT_KEYWORDS }.freeze }.freeze
-    CHART_LEGEND_KEYWORDS = { nested: { layout: CHART_LAYOUT_KEYWORDS, entries: CHART_INDEX_KEYWORDS }.freeze }.freeze
-    CHART_PLOT_AREA_KEYWORDS = { nested: { layout: CHART_LAYOUT_KEYWORDS }.freeze }.freeze
-    CHART_LABEL_KEYWORDS = {
-      removed: {
-        num_fmt: :number_format, show_val: :show_value, show_cat_name: :show_category_name, show_ser_name: :show_series_name
-      }.freeze
-    }.freeze
-    CHART_DATA_LABELS_KEYWORDS = {
-      **CHART_LABEL_KEYWORDS,
-      nested: { labels: { removed: { **CHART_LABEL_KEYWORDS.fetch(:removed), **CHART_INDEX_KEYWORDS.fetch(:removed) }.freeze }.freeze }.freeze
-    }.freeze
-    CHART_AXIS_KEYWORDS = {
-      removed: {
-        num_fmt: :number_format, tick_lbl_pos: :tick_label_position, tick_lbl_skip: :tick_label_skip,
-        lbl_algn: :label_alignment, lbl_offset: :label_offset, no_multi_lvl_lbl: :no_multi_level_labels,
-        disp_units: :display_units, rotation: :label_rotation, pos: :position
-      }.freeze,
-      nested: { display_units: { removed: { cust_unit: :custom_unit }.freeze }.freeze, title: CHART_TITLE_KEYWORDS }.freeze
-    }.freeze
-    # The chart keywords that give one option of the title or of an axis outside the Hash of the title
-    # or of the axis (+cat_axis_num_fmt+, +title_font+), each with the nested form that replaces it.
-    CHART_AXIS_PREFIXES = {
-      "cat_axis_" => "category_axis", "val_axis_" => "value_axis", "sec_val_axis_" => "secondary_value_axis", "ser_axis_" => "series_axis"
-    }.freeze
-    CHART_NESTED_NAMES = { "pos" => "position", "scaling_max" => "max", "scaling_min" => "min", "title_fill" => "title_fill_color" }
-                         .merge(CHART_AXIS_KEYWORDS.fetch(:removed).to_h { |old, name| [old.name, name.name] }).freeze
-    # The flat keywords of the line and the fill of a chart part, each with the nested keyword
-    # that replaces it.
-    CHART_DRAWING_NAMES = {
-      "fill_color" => "fill: { color: }", "fill" => "fill: { color: }", "no_fill" => "fill: { none: true }",
-      "line_color" => "line: { color: }", "line_width" => "line: { width: }", "line_dash" => "line: { dash: }"
-    }.freeze
-    # The chart keywords that give the line or the fill of the plot area or of the chart space
-    # outside its Hash, by their prefix, each with the keyword of the Hash.
-    CHART_AREA_PREFIXES = { "plot_area_" => "plot_area", "chart_" => "chart_space" }.freeze
-    # The parts whose +line_width+ is in EMU, where the +width:+ of +line:+ is in points.
-    CHART_EMU_WIDTHS = %i[cat_axis_line_width val_axis_line_width sec_val_axis_line_width plot_area_line_width].freeze
-    # The keywords of a chart that give one keyword of the plot area or of the chart space.
-    CHART_AREA_KEYWORDS = { plot_area_layout: "plot_area: { layout: }", chart_font: "chart_space: { font: }" }.freeze
-    CHART_FLAT_KEYWORDS = CHART_FLAT_KEYS.to_h do |key|
-      prefix, part = CHART_AXIS_PREFIXES.merge(CHART_AREA_PREFIXES).find { |start, _| key.start_with?(start) }
-      name = key.to_s.delete_prefix(prefix.to_s)
-      name = CHART_NESTED_NAMES.fetch(name, name)
-      titled = name.start_with?("title_")
-      name = name.delete_prefix("title_")
-      nested = [part, ("title" if titled), CHART_DRAWING_NAMES.fetch(name, "#{name}:")].compact.reverse.reduce { |inner, outer| "#{outer}: { #{inner} }" }
-      [key, "#{nested}#{", which takes points" if CHART_EMU_WIDTHS.include?(key)}".freeze]
-    end.merge(CHART_AREA_KEYWORDS).freeze
-    private_constant :CHART_AXIS_PREFIXES, :CHART_NESTED_NAMES, :CHART_FLAT_KEYWORDS, :CHART_DRAWING_NAMES, :CHART_AREA_PREFIXES,
-                     :CHART_EMU_WIDTHS, :CHART_AREA_KEYWORDS
-    CHART_TRENDLINE_KEYWORDS = {
-      removed: { disp_r_sqr: :display_r_squared, disp_eq: :display_equation }.freeze,
-      nested: { label: CHART_NUMBER_FORMAT_KEYWORDS }.freeze
-    }.freeze
-    CHART_ERROR_BARS_KEYWORDS = { removed: { val_type: :value_type, val: :value }.freeze }.freeze
-    CHART_PRINT_KEYWORDS = {
-      nested: { page_margins: { removed: { l: :left, r: :right, t: :top, b: :bottom }.freeze }.freeze }.freeze
-    }.freeze
-    CHART_SERIES_KEYWORDS = {
-      removed: {
-        cat_ref: :categories, val_ref: :values, cat_ref_type: :category_ref_type, bubble_size_ref: :bubble_sizes,
-        cat_cache: :categories_cache, val_cache: :values_cache, bubble_size_cache: :bubble_sizes_cache,
-        trendline: :trendlines, error_bars_list: :error_bars, axis: "secondary_axis: true", chart_type: :type
-      }.freeze,
-      nested: {
-        data_labels: CHART_DATA_LABELS_KEYWORDS, trendlines: CHART_TRENDLINE_KEYWORDS,
-        data_points: CHART_INDEX_KEYWORDS, error_bars: CHART_ERROR_BARS_KEYWORDS
-      }.freeze
-    }.freeze
-    CHART_VIEW3D_KEYWORDS = {
-      removed: { rot_x: :rotation_x, rot_y: :rotation_y, h_percent: :height_percent, r_ang_ax: :right_angle_axes }.freeze
-    }.freeze
-    CHART_DATA_TABLE_KEYWORDS = {
-      removed: { show_horz_border: :show_horizontal_border, show_vert_border: :show_vertical_border }.freeze
-    }.freeze
-    # The keywords of +chart_space:+ that belong to the whole chart and are keywords of +chart+.
-    CHART_SPACE_KEYWORDS = {
-      removed: {
-        style: "style: as a keyword of chart", rounded_corners: "rounded_corners: as a keyword of chart",
-        protection: "protection: as a keyword of chart", print_settings: "print_settings: as a keyword of chart"
-      }.freeze
-    }.freeze
-    CHART_KEYWORDS = {
-      removed: {
-        bar_dir: :bar_direction, show_neg_bubbles: :show_negative_bubbles, ser_lines: :series_lines,
-        band_fmts: :band_formats, pivot_fmts: :pivot_formats, split_pos: :split_position, cust_split: :custom_split,
-        hi_low_lines: :high_low_lines, show_d_lbls_over_max: :show_data_labels_over_max, frame_no_grp: :frame_no_group,
-        first_slice_ang: :first_slice_angle, disp_blanks_as: :display_blanks_as, plot_vis_only: :plot_visible_only,
-        view3d: :view_3d, secondary_axis: :secondary_value_axis,
-        cat_ref: "series: [{ categories: }]", val_ref: "series: [{ values: }]",
-        show_legend_key: "data_labels: { show_legend_key: }"
-      }.freeze,
-      nested: {
-        series: CHART_SERIES_KEYWORDS, data_labels: CHART_DATA_LABELS_KEYWORDS, data_table: CHART_DATA_TABLE_KEYWORDS,
-        category_axis: CHART_AXIS_KEYWORDS, value_axis: CHART_AXIS_KEYWORDS, secondary_value_axis: CHART_AXIS_KEYWORDS,
-        series_axis: CHART_AXIS_KEYWORDS, view_3d: CHART_VIEW3D_KEYWORDS, chart_space: CHART_SPACE_KEYWORDS,
-        title: CHART_TITLE_KEYWORDS, legend: CHART_LEGEND_KEYWORDS, plot_area: CHART_PLOT_AREA_KEYWORDS, plot_area_layout: CHART_LAYOUT_KEYWORDS,
-        pivot_formats: CHART_INDEX_KEYWORDS, band_formats: CHART_INDEX_KEYWORDS, print_settings: CHART_PRINT_KEYWORDS
-      }.freeze
-    }.freeze
     # The options of the value objects that hold what a builder call takes, by the call: +known+
     # are the ones that are written besides the attributes of the object, and +unwritten+ the ones that a
     # file gives and that change nothing, each with the keyword to use where there is one. A file gives
     # none of them for a call that has +unread+.
     OBJECT_OPTIONS = {
-      chart: { known: [*CHART_KEYS, *CHART_FLAT_KEYS].freeze, unwritten: {}.freeze }.freeze,
       shape: {
         known: SHAPE_KEYS, unwritten: {}.freeze
       }.freeze,
@@ -7621,238 +7152,246 @@ module Xlsxrb
     # The attributes of a shape that no file holds, each with the keyword that is written.
     UNWRITTEN_SHAPE_KEYWORDS = { width: :width_emu, height: :height_emu, left: :from_column, top: :from_row, type: nil }.freeze
     private_constant :UNWRITTEN_SHAPE_KEYWORDS
-    # What the name of an option starts with that a chart holds for a title, an axis, or an area.
-    CHART_FLAT_PREFIXES = [*CHART_AXIS_PREFIXES.keys, *CHART_AREA_PREFIXES.keys, "title_"].freeze
-    # The options of the line and of the fill, which one Hash gives together.
-    CHART_OPTION_GROUPS = [
-      %i[fill fill_color no_fill].freeze, %i[line_color line_width line_dash no_line].freeze
-    ].freeze
-    private_constant :OBJECT_OPTIONS, :CHART_FLAT_PREFIXES, :CHART_OPTION_GROUPS
+    private_constant :OBJECT_OPTIONS
 
-    # Returns how a kind of chart part holds its +line:+: +names+ maps a key of +line:+ to the
-    # keyword the part stores it under, +points+ says whether the part stores the width in points
-    # and not in EMU, +alone+ whether the part writes a width given without a color or a dash,
-    # +loose+ whether a +line:+ that is neither a Hash nor a line is left in the part, not written,
-    # and +old+ maps each keyword the part stores to the key of +line:+ that replaces it.
-    chart_line = lambda do |names, points: true, alone: true, loose: false|
-      old = names.to_h do |name, held|
-        unit = { width: (", which takes points" unless points), miter_limit: ", which takes percent" }[name]
-        [held, name.equal?(:none) ? "line: { none: true }" : "line: { #{name}: }#{unit}"]
-      end
-      { names: names.freeze, points: points, alone: alone, loose: loose, old: old.freeze }.freeze
+    # The keywords of a line and a fill that stood beside those of the part before 0.4.0, each with the
+    # keyword and the key that replace it.
+    CHART_DRAWING_NAMES = {
+      "fill_color" => %i[fill color], "no_fill" => %i[fill none], "no_line" => %i[line none], "line_color" => %i[line color], "line_width" => %i[line width],
+      "line_dash" => %i[line dash], "line_cap" => %i[line cap], "line_join" => %i[line join], "line_miter_limit" => %i[line miter_limit],
+      # Those of a marker.
+      "fill" => %i[fill color]
+    }.each_value(&:freeze).freeze
+    # What the name of a chart keyword that 0.4.0 removed starts with when it gave an option of a title, an
+    # axis, or an area, with the keywords that lead to that part.
+    CHART_FLAT_PREFIXES = {
+      "cat_axis_title_" => %i[category_axis title], "val_axis_title_" => %i[value_axis title], "sec_val_axis_title_" => %i[secondary_value_axis title],
+      "cat_axis_" => %i[category_axis], "val_axis_" => %i[value_axis], "sec_val_axis_" => %i[secondary_value_axis], "ser_axis_" => %i[series_axis],
+      "plot_area_" => %i[plot_area], "chart_" => %i[chart_space], "title_" => %i[title]
+    }.each_value(&:freeze).freeze
+    # The names of these options that are neither in the table of the part nor its keywords.
+    CHART_FLAT_NAMES = { "scaling_max" => "max", "scaling_min" => "min" }.freeze
+
+    # The keywords of the parts of a chart that 0.4.0 removed, each with the name of the one that replaces
+    # it or the text that says how to give it.
+    chart_removed = {
+      chart: {
+        bar_dir: :bar_direction, show_neg_bubbles: :show_negative_bubbles, ser_lines: :series_lines,
+        band_fmts: :band_formats, pivot_fmts: :pivot_formats, split_pos: :split_position, cust_split: :custom_split,
+        hi_low_lines: :high_low_lines, show_d_lbls_over_max: :show_data_labels_over_max, frame_no_grp: :frame_no_group,
+        first_slice_ang: :first_slice_angle, disp_blanks_as: :display_blanks_as, plot_vis_only: :plot_visible_only,
+        view3d: :view_3d, secondary_axis: :secondary_value_axis,
+        cat_ref: "series: [{ categories: }]", val_ref: "series: [{ values: }]",
+        show_legend_key: "data_labels: { show_legend_key: }"
+      },
+      axis: {
+        num_fmt: :number_format, tick_lbl_pos: :tick_label_position, tick_lbl_skip: :tick_label_skip,
+        lbl_algn: :label_alignment, lbl_offset: :label_offset, no_multi_lvl_lbl: :no_multi_level_labels,
+        disp_units: :display_units, rotation: :label_rotation, pos: :position
+      },
+      layout: { w: :width, h: :height, w_mode: :width_mode, h_mode: :height_mode },
+      legend: { pos: :position },
+      # What names what it formats by its index: a data point, a legend entry, a pivot format, a band format.
+      indexed: { idx: :index },
+      labels: { num_fmt: :number_format, show_val: :show_value, show_cat_name: :show_category_name, show_ser_name: :show_series_name },
+      trendline: { disp_r_sqr: :display_r_squared, disp_eq: :display_equation },
+      error_bars: { val_type: :value_type, val: :value },
+      series: {
+        cat_ref: :categories, val_ref: :values, cat_ref_type: :category_ref_type, bubble_size_ref: :bubble_sizes,
+        cat_cache: :categories_cache, val_cache: :values_cache, bubble_size_cache: :bubble_sizes_cache,
+        trendline: :trendlines, error_bars_list: :error_bars, axis: "secondary_axis: true", chart_type: :type
+      },
+      view_3d: { rot_x: :rotation_x, rot_y: :rotation_y, h_percent: :height_percent, r_ang_ax: :right_angle_axes },
+      data_table: { show_horz_border: :show_horizontal_border, show_vert_border: :show_vertical_border },
+      # The keywords of +chart_space:+ that belong to the whole chart.
+      chart_space: {
+        style: "style: as a keyword of chart", rounded_corners: "rounded_corners: as a keyword of chart",
+        protection: "protection: as a keyword of chart", print_settings: "print_settings: as a keyword of chart"
+      },
+      margins: { l: :left, r: :right, t: :top, b: :bottom }
+    }.each_value(&:freeze).freeze
+
+    # Returns the entry of CHART_PARTS for one kind of part: +klass+ is the name of its class in
+    # {Elements}; +values+ maps each keyword with a value to its type, which is one of
+    # {Elements::AttributeTypes}, <tt>{ enum: }</tt> with a category of {Elements::Enums}, or one that
+    # {chart_value} knows; +parts+ maps each keyword that takes a part, or a list of them, to its kind; +line+
+    # and +fill+ are the keys of +line:+ and +fill:+ that the part can write, nil for a part without one; and
+    # +removed+ is as above. +keys+ lists every keyword that is written.
+    chart_part_spec = lambda do |klass, values = {}, parts: {}, line: nil, fill: nil, removed: {}|
+      drawing = { line: line, fill: fill }.compact
+      { class: klass, values: values.freeze, parts: parts.freeze, **drawing, removed: removed.freeze, keys: [*values.keys, *parts.keys, *drawing.keys].freeze }.freeze
     end
-    # Returns how a kind of chart part holds its +fill:+, as the lambda above does for a line.
-    chart_fill = lambda do |names|
-      { names: names.freeze, old: names.to_h { |name, held| [held, name.equal?(:none) ? "fill: { none: true }" : "fill: { color: }"] }.freeze }.freeze
-    end
-    chart_line_names = { none: :no_line, color: :line_color, width: :line_width, dash: :line_dash }.freeze
-    chart_points_line = chart_line.call(chart_line_names)
-    chart_emu_line = chart_line.call(chart_line_names, points: false, alone: false)
-    chart_space_line = chart_line.call(chart_line_names, alone: false)
-    chart_color_fill = chart_fill.call({ color: :fill_color, none: :no_fill })
-    chart_axis_fill = chart_fill.call({ color: :fill, none: :no_fill })
-    # The line and the fill of a part that has a +c:spPr+ in the schema and none in the writer.
-    chart_no_line = chart_line.call({})
-    chart_no_fill = chart_fill.call({})
-    # Returns the entry of CHART_PARTS for one kind of part: +known+ are the keywords the writer
-    # reads from the Hash of the part besides those of its parts, or nil for a part whose
-    # keywords are checked elsewhere; +parts+ maps a keyword to the kind of the Hash, or of each
-    # Hash of the Array, that it takes; +misplaced+ maps a keyword that is not written to
-    # the keyword of the same Hash that is; +line+ and +fill+ are how the part holds
-    # its +line:+ and its +fill:+ as the lambdas above return it, nil for a part that takes no
-    # such keyword, and +fill+ false for a part with a line and no fill; +old+ adds keywords that
-    # 0.4.0 rejects to those of +line+ and +fill+, each with what replaces it; +hashes+ maps a
-    # keyword whose value is written only where {written_chart_value?} says so to what is
-    # written. +taken+ lists every keyword that is written.
-    chart_part_spec = lambda do |known, parts: {}, misplaced: {}, line: nil, fill: nil, old: {}, hashes: {}|
-      drawing = [(:line if line), (:fill unless fill.nil?)].compact
-      taken = known && (known | parts.keys | drawing).freeze
-      old = { **(line || {}).fetch(:old, {}), **(fill || {}).fetch(:old, {}), **old }.freeze
-      { parts: parts.freeze, misplaced: misplaced.freeze, line: line, fill: fill, old: old, hashes: hashes.freeze, taken: taken }.freeze
-    end
-    # Returns the entry of CHART_PARTS for the +line:+ or the +fill:+ of a series, whose keys are checked
-    # where it is converted, from the flat keywords, each with the key of the Hash.
-    chart_long_keys = lambda do |names|
-      chart_part_spec.call(nil, old: names.to_h { |name, long| [long, "#{name}:#{", which takes percent" if name.equal?(:miter_limit)}"] })
-    end
-    chart_boxed = { line: chart_points_line, fill: chart_color_fill }.freeze
-    chart_ruled = { line: chart_points_line, fill: false }.freeze
-    chart_area_fill = { fill: "fill: { color: }" }.freeze
-    chart_rule = %i[no_line line_color line_width line_dash].freeze
-    chart_box = %i[fill_color no_fill].concat(chart_rule).freeze
-    chart_flags = %i[position show_legend_key show_value show_category_name show_series_name show_percent show_bubble_size separator].freeze
-    # The types of a series that has a marker in the file.
-    CHART_MARKER_TYPES = %i[line line3d scatter radar stock].freeze
-    chart_marker_old = {
-      marker_symbol: "marker: { symbol: }", marker_size: "marker: { size: }",
-      marker_fill: "marker: { fill: { color: } }", marker_no_fill: "marker: { fill: { none: true } }",
-      marker_line_color: "marker: { line: { color: } }", marker_line_width: "marker: { line: { width: } }",
-      marker_line_dash: "marker: { line: { dash: } }", marker_no_line: "marker: { line: { none: true } }"
-    }.freeze
-    chart_series_hashes = { line: "line: { color: }", fill: "fill: { color: }", marker: "marker: { symbol: }" }.freeze
-    chart_series_line_names = { **chart_line_names, cap: :line_cap, join: :line_join, miter_limit: :line_miter_limit }.freeze
-    # The keywords of a marker, converted by {chart_part_drawing}, each with the keyword of the
-    # series or the data point that stores it.
-    CHART_MARKER_NAMES = {
-      symbol: :marker_symbol, size: :marker_size, fill: :marker_fill, fill_color: :marker_fill, no_fill: :marker_no_fill,
-      line_color: :marker_line_color, line_width: :marker_line_width, line_dash: :marker_line_dash, no_line: :marker_no_line
-    }.freeze
-    chart_axis = %i[
-      title number_format position major_gridlines minor_gridlines no_line line_color line_width line_dash fill no_fill min max
-      label_rotation orientation delete major_tick_mark minor_tick_mark tick_label_position crosses crosses_at log_base major_unit minor_unit
-    ].freeze
-    chart_text = { font: :font }.freeze
-    chart_axis_parts = { **chart_text, title: :axis_title, major_gridlines: :rule, minor_gridlines: :rule, display_units: :display_units }.freeze
-    chart_axis_drawing = { misplaced: { fill_color: "fill: { color: }" }.freeze, line: chart_emu_line, fill: chart_axis_fill }.freeze
-    chart_value_axis = chart_part_spec.call(
-      [*chart_axis, :cross_between, :display_units], parts: chart_axis_parts, **chart_axis_drawing
-    )
-    # The parts of a chart that {chart_part} and {check_chart_part} look into, by kind, each as
-    # the lambda above returns it. The keywords are those a chart holds. A series also
-    # lists +categories_cache+ and +values_cache+, which a loaded series holds, and +line+, +fill+, and
-    # +marker+, which +ChartBuilder::SeriesBuilder+ stores. An unknown keyword of a legend, of its
-    # layout, or of one of its entries raises where {validate_chart_legend!} checks it. The
-    # +line:+ and the +fill:+ of a series are parts for the flat names of their keys only. A legend
-    # holds its +line:+ and its +fill:+ as they are, and +legend_box+ says which keys of them it can write.
-    CHART_PARTS = Ractor.make_shareable({
-                                          chart: chart_part_spec.call(
-                                            nil,
-                                            parts: {
-                                              series: :series, category_axis: :category_axis, value_axis: :value_axis, secondary_value_axis: :value_axis,
-                                              series_axis: :series_axis, title: :title, legend: :legend, plot_area: :plot_area, plot_area_layout: :layout, chart_space: :chart_space,
-                                              data_labels: :data_labels, data_table: :data_table, floor: :wall, side_wall: :wall, back_wall: :wall,
-                                              drop_lines: :rule, high_low_lines: :rule, series_lines: :rule, up_down_bars: :up_down_bars,
-                                              pivot_formats: :pivot_format, band_formats: :band_format, view_3d: :view_3d, protection: :protection, print_settings: :print_settings
-                                            }
-                                          ),
-                                          category_axis: chart_part_spec.call(
-                                            [*chart_axis, :auto, :label_alignment, :label_offset, :tick_label_skip, :tick_mark_skip, :no_multi_level_labels, :type, :base_time_unit, :major_time_unit, :minor_time_unit],
-                                            parts: chart_axis_parts.except(:display_units), **chart_axis_drawing
-                                          ),
-                                          value_axis: chart_value_axis,
-                                          series_axis: chart_part_spec.call(
-                                            %i[orientation delete position major_tick_mark minor_tick_mark tick_label_position tick_label_skip tick_mark_skip], line: chart_no_line, fill: chart_no_fill
-                                          ),
-                                          title: chart_part_spec.call([:text, :rotation, :overlay, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
-                                          axis_title: chart_part_spec.call([:text, :rotation, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
-                                          title_layout: chart_part_spec.call(%i[x_mode y_mode width_mode height_mode x y width height]),
-                                          layout: chart_part_spec.call(%i[target x_mode y_mode width_mode height_mode x y width height]),
-                                          legend: chart_part_spec.call(nil, parts: { **chart_text, entries: :legend_entry }, old: { **chart_points_line.fetch(:old), **chart_color_fill.fetch(:old) }),
-                                          legend_box: chart_part_spec.call(nil, **chart_boxed),
-                                          legend_entry: chart_part_spec.call(nil, parts: chart_text),
-                                          font: chart_part_spec.call(%i[name size bold italic color]),
-                                          plot_area: chart_part_spec.call([:fill, *chart_box], parts: { layout: :layout }, line: chart_emu_line, fill: chart_color_fill, old: chart_area_fill),
-                                          chart_space: chart_part_spec.call(
-                                            [:fill, *chart_box],
-                                            parts: chart_text, line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
-                                          ),
-                                          series: chart_part_spec.call(
-                                            %i[name categories values category_ref_type bubble_sizes type grouping order smooth shape invert_if_negative explosion secondary_axis categories_cache values_cache name_cache bubble_sizes_cache],
-                                            parts: {
-                                              line: :series_line, fill: :series_fill, marker: :marker,
-                                              data_points: :data_point, data_labels: :data_labels, trendlines: :trendline,
-                                              error_bars: :error_bars
-                                            },
-                                            line: chart_line.call(chart_series_line_names, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
-                                          ),
-                                          series_line: chart_long_keys.call(chart_series_line_names),
-                                          series_fill: chart_long_keys.call({ color: :fill_color, none: :no_fill }),
-                                          data_point: chart_part_spec.call(
-                                            %i[index invert_if_negative bubble_3d explosion], parts: { marker: :marker },
-                                                                                              line: chart_line.call(chart_line_names, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
-                                          ),
-                                          marker: chart_part_spec.call(
-                                            %i[symbol size], line: chart_space_line, fill: chart_color_fill, old: chart_area_fill
-                                          ),
-                                          data_labels: chart_part_spec.call(
-                                            [:number_format, :show_leader_lines, *chart_flags, *chart_box], parts: { **chart_text, labels: :data_label, leader_lines: :rule }, **chart_boxed
-                                          ),
-                                          data_label: chart_part_spec.call([:index, :delete, :text, :number_format, *chart_flags, *chart_box], parts: { **chart_text, layout: :label_layout }, **chart_boxed),
-                                          label_layout: chart_part_spec.call(%i[x_mode y_mode x y]),
-                                          trendline: chart_part_spec.call(
-                                            [:name, :type, :order, :period, :forward, :backward, :intercept, :display_r_squared, :display_equation, *chart_rule], parts: { label: :trendline_label }, **chart_ruled
-                                          ),
-                                          trendline_label: chart_part_spec.call([:text, :number_format, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
-                                          error_bars: chart_part_spec.call(
-                                            [:direction, :bar_type, :value_type, :no_end_cap, :plus, :minus, :value, *chart_box], **chart_boxed
-                                          ),
-                                          data_table: chart_part_spec.call([:show_horizontal_border, :show_vertical_border, :show_outline, :show_keys, *chart_box], parts: chart_text, **chart_boxed),
-                                          wall: chart_part_spec.call(chart_box, line: chart_emu_line, fill: chart_color_fill),
-                                          rule: chart_part_spec.call(chart_rule, **chart_ruled),
-                                          up_down_bars: chart_part_spec.call([:gap_width], parts: { up_bars: :bar, down_bars: :bar }),
-                                          bar: chart_part_spec.call(chart_box, **chart_boxed),
-                                          pivot_format: chart_part_spec.call([:index, *chart_box], parts: { marker: :pivot_marker }, **chart_boxed),
-                                          pivot_marker: chart_part_spec.call(%i[symbol size], line: chart_no_line, fill: chart_no_fill),
-                                          band_format: chart_part_spec.call([:index, *chart_box], **chart_boxed),
-                                          display_units: chart_part_spec.call(%i[built_in_unit custom_unit], parts: { label: :display_units_label }),
-                                          display_units_label: chart_part_spec.call(chart_box, parts: chart_text, **chart_boxed),
-                                          view_3d: chart_part_spec.call(%i[rotation_x height_percent rotation_y depth_percent right_angle_axes perspective]),
-                                          protection: chart_part_spec.call(%i[chart_object data formatting selection user_interface]),
-                                          print_settings: chart_part_spec.call([], parts: { header_footer: :print_header_footer, page_margins: :print_margins, page_setup: :print_setup }),
-                                          print_header_footer: chart_part_spec.call(%i[odd_header odd_footer even_header even_footer first_header first_footer]),
-                                          print_margins: chart_part_spec.call(%i[left right top bottom header footer]),
-                                          print_setup: chart_part_spec.call(%i[paper_size first_page_number orientation horizontal_dpi vertical_dpi copies])
-                                        })
-    # The kinds of chart parts that are written from their keywords only.
-    CHART_HASHES = %i[
-      series data_point data_labels data_label label_layout trendline trendline_label error_bars data_table wall bar
-      pivot_format pivot_marker band_format display_units_label view_3d protection font
-      print_settings print_header_footer print_margins print_setup
-    ].freeze
-    # The kinds of chart parts that true turns on, and the ones whose Hash gives settings of what
-    # the chart has anyway, for which another value does nothing.
-    CHART_SWITCHES = %i[rule up_down_bars].freeze
-    CHART_TITLES = %i[title axis_title].freeze
-    CHART_SETTINGS = %i[category_axis value_axis series_axis plot_area layout title_layout chart_space].freeze
-    # The types of the numbers and the flags of each kind of chart part, as {Elements::AttributeTypes}
-    # takes them: the types of the schema. {ExcelInput} knows the ranges that Excel opens.
+    chart_typed = ->(type, *names) { names.to_h { |name| [name, type] } }
+    chart_enums = ->(names) { names.transform_values { |category| { enum: category }.freeze } }
     chart_index = Elements::AttributeTypes::UNSIGNED_INT
     chart_integer = (-2_147_483_648..2_147_483_647)
-    chart_typed = ->(type, *names) { names.to_h { |name| [name, type] } }
-    chart_axis_types = {
-      **chart_typed.call(:number, :min, :max, :crosses_at, :log_base, :major_unit, :minor_unit, :label_rotation),
-      **chart_typed.call(:boolean, :delete, :auto, :no_multi_level_labels),
-      **chart_typed.call(chart_index, :label_offset, :tick_label_skip, :tick_mark_skip)
+    chart_line = { line: %i[none color width dash].freeze }.freeze
+    chart_box = { **chart_line, fill: %i[color none].freeze }.freeze
+    chart_series_box = { **chart_box, line: %i[none color width dash cap join miter_limit].freeze }.freeze
+    # An axis and a marker whose line and fill are not written yet.
+    chart_no_box = { line: [].freeze, fill: [].freeze }.freeze
+    chart_text = { font: :font }.freeze
+    chart_axis_places = {
+      **chart_typed.call(:boolean, :delete),
+      **chart_enums.call(
+        { orientation: :chart_axis_orientation, position: :chart_axis_position, tick_label_position: :chart_tick_label_position, major_tick_mark: :chart_tick_mark, minor_tick_mark: :chart_tick_mark }
+      )
     }.freeze
-    chart_box_types = chart_typed.call(:number, :x, :y, :width, :height).freeze
-    chart_title_types = { rotation: :number, overlay: :boolean, text: :text }.freeze
-    chart_label_types = chart_typed.call(
-      :boolean, :show_legend_key, :show_value, :show_category_name, :show_series_name, :show_percent, :show_bubble_size, :show_leader_lines, :delete
-    ).merge(index: chart_index, text: :text, separator: :text).freeze
-    chart_point_types = {
-      **chart_typed.call(:boolean, :smooth, :invert_if_negative, :bubble_3d, :secondary_axis),
-      **chart_typed.call(chart_index, :order, :index, :explosion, :marker_size)
+    chart_axis_skips = chart_typed.call(chart_index, :tick_label_skip, :tick_mark_skip).freeze
+    chart_axis_scale = {
+      **chart_axis_places, number_format: :number_format, label_rotation: :degrees, crosses: { enum: :chart_axis_crosses }.freeze,
+                           **chart_typed.call(:number, :min, :max, :crosses_at, :log_base, :major_unit, :minor_unit)
     }.freeze
-    CHART_VALUE_TYPES = {
-      chart: {
-                                                                                      **chart_typed.call(
-                                                                                        :boolean, :smooth, :marker, :bubble_3d, :show_negative_bubbles, :wireframe, :vary_colors, :rounded_corners, :plot_visible_only,
-                                                                                        :show_data_labels_over_max, :auto_title_deleted, :frame_hidden, :frame_no_group, :published, :locks_with_sheet, :prints_with_sheet
-                                                                                      ),
-                                                                                      **chart_typed.call(chart_index, :gap_width, :gap_depth, :first_slice_angle, :hole_size, :second_pie_size, :bubble_scale, :style),
-        **chart_typed.call(:string, :name, :description, :frame_title, :frame_macro), overlap: chart_integer, split_position: :number
-      },
-      category_axis: chart_axis_types, value_axis: chart_axis_types.except(:auto, :no_multi_level_labels, :label_offset, :tick_label_skip, :tick_mark_skip),
-      series_axis: chart_axis_types.slice(:delete, :tick_label_skip, :tick_mark_skip),
-      title: chart_title_types, axis_title: chart_title_types, legend: chart_title_types, legend_entry: chart_label_types,
-      title_layout: chart_box_types, layout: chart_box_types, label_layout: chart_box_types.slice(:x, :y).freeze,
-      font: { name: :text, size: :number, bold: :boolean, italic: :boolean },
-      series: chart_point_types, data_point: chart_point_types, data_labels: chart_label_types, data_label: chart_label_types,
-      trendline: {
-                                                                             **chart_typed.call(chart_index, :order, :period), **chart_typed.call(:number, :forward, :backward, :intercept),
-        **chart_typed.call(:boolean, :display_r_squared, :display_equation), name: :text
-      },
-      trendline_label: { text: :text },
-      error_bars: { no_end_cap: :boolean, value: :number, plus: :text, minus: :text },
-      data_table: chart_typed.call(:boolean, :show_horizontal_border, :show_vertical_border, :show_outline, :show_keys),
-      up_down_bars: { gap_width: (0..500) }, pivot_format: { index: chart_index }, pivot_marker: { size: chart_index }, band_format: { index: chart_index },
-      display_units: { custom_unit: :number },
-      view_3d: { rotation_x: chart_integer, **chart_typed.call(chart_index, :rotation_y, :height_percent, :depth_percent, :perspective), right_angle_axes: :boolean },
-      protection: chart_typed.call(:boolean, :chart_object, :data, :formatting, :selection, :user_interface),
-      print_header_footer: chart_typed.call(:string, :odd_header, :odd_footer, :even_header, :even_footer, :first_header, :first_footer),
-      print_margins: chart_typed.call(:number, :left, :right, :top, :bottom, :header, :footer),
-      print_setup: chart_typed.call(chart_index, :paper_size, :first_page_number, :horizontal_dpi, :vertical_dpi, :copies)
-    }.each_value(&:freeze).freeze
+    chart_category_values = {
+      **chart_axis_scale, **chart_axis_skips, **chart_typed.call(:boolean, :auto, :no_multi_level_labels), label_offset: chart_index, type: :date,
+                                                                                                           **chart_enums.call({ label_alignment: :chart_label_alignment, base_time_unit: :chart_time_unit, major_time_unit: :chart_time_unit, minor_time_unit: :chart_time_unit })
+    }.freeze
+    chart_value_values = { **chart_axis_scale, cross_between: { enum: :chart_axis_cross_between }.freeze }.freeze
+    chart_axis_parts = { **chart_text, title: :axis_title, major_gridlines: :rule, minor_gridlines: :rule }.freeze
+    chart_value_parts = { **chart_axis_parts, display_units: :display_units }.freeze
+    chart_title_parts = { font: :title_font, layout: :title_layout }.freeze
+    chart_modes = chart_enums.call({ x_mode: :chart_layout_mode, y_mode: :chart_layout_mode, width_mode: :chart_layout_mode, height_mode: :chart_layout_mode }).freeze
+    chart_sizes = chart_typed.call(:number, :x, :y, :width, :height).freeze
+    chart_label_values = {
+      position: { enum: :chart_data_label_position }.freeze, separator: :text, number_format: :number_format,
+      **chart_typed.call(:boolean, :show_legend_key, :show_value, :show_category_name, :show_series_name, :show_percent, :show_bubble_size)
+    }.freeze
+    chart_font = { name: :text, size: :number, bold: :boolean, italic: :boolean, color: :any }.freeze
+    chart_axis_spec = lambda do |values, parts|
+      chart_part_spec.call(:ChartAxis, values, parts: parts, **chart_box, removed: chart_removed.fetch(:axis))
+    end
+
+    chart_values = {
+      overlap: chart_integer, split_position: :number, custom_split: :indexes,
+      **chart_enums.call(
+        {
+          type: :chart_type, grouping: :chart_grouping, edit_as: :edit_as, bar_direction: :chart_bar_direction, display_blanks_as: :chart_display_blanks_as,
+          scatter_style: :chart_scatter_style, radar_style: :chart_radar_style, bar_shape: :chart_bar_shape, size_represents: :chart_size_represents,
+          of_pie_type: :chart_of_pie_type, split_type: :chart_split_type
+        }
+      ),
+      **chart_typed.call(
+        :boolean, :smooth, :marker, :bubble_3d, :show_negative_bubbles, :wireframe, :vary_colors, :rounded_corners, :plot_visible_only,
+        :show_data_labels_over_max, :auto_title_deleted, :frame_hidden, :frame_no_group, :published, :locks_with_sheet, :prints_with_sheet
+      ),
+      **chart_typed.call(chart_index, :gap_width, :gap_depth, :first_slice_angle, :hole_size, :second_pie_size, :bubble_scale, :style),
+      **chart_typed.call(:string, :name, :description, :frame_title, :frame_macro),
+      # {place_drawing!} checks the place.
+      **chart_typed.call(:any, *CHART_PLACE_KEYS), **chart_typed.call(:offset, *CHART_OFFSET_KEYS)
+    }.freeze
+
+    # The parts of a chart by kind, each as the lambda above returns it. It is the one place that says which
+    # keywords the parts take: +chart+, the setters of {ChartBuilder}, and the constructors of the value
+    # objects check what they are given by it, and the attributes of the classes are the keywords it lists.
+    CHART_PARTS = Ractor.make_shareable(
+      {
+        chart: chart_part_spec.call(
+          :Chart, chart_values,
+          parts: {
+            title: :title, legend: :legend, plot_area: :plot_area, chart_space: :chart_space,
+            category_axis: :category_axis, value_axis: :value_axis, secondary_value_axis: :value_axis, series_axis: :series_axis,
+            series: :series, data_labels: :data_labels, data_table: :data_table, floor: :wall, side_wall: :wall, back_wall: :wall,
+            drop_lines: :rule, high_low_lines: :rule, series_lines: :rule, up_down_bars: :up_down_bars,
+            pivot_formats: :pivot_format, band_formats: :band_format, view_3d: :view_3d, protection: :protection, print_settings: :print_settings
+          },
+          removed: chart_removed.fetch(:chart)
+        ),
+        category_axis: chart_axis_spec.call(chart_category_values, chart_axis_parts),
+        value_axis: chart_axis_spec.call(chart_value_values, chart_value_parts),
+        series_axis: chart_part_spec.call(:ChartAxis, { **chart_axis_places, **chart_axis_skips }, **chart_no_box, removed: chart_removed.fetch(:axis)),
+        # An axis that is made apart from a chart, which can be any of the three.
+        axis: chart_axis_spec.call({ **chart_category_values, **chart_value_values }, chart_value_parts),
+        title: chart_part_spec.call(:ChartTitle, { text: :text, rotation: :degrees, overlay: :boolean }, parts: chart_title_parts, **chart_box),
+        axis_title: chart_part_spec.call(:ChartTitle, { text: :text, rotation: :degrees }, parts: chart_title_parts, **chart_box),
+        layout: chart_part_spec.call(:ChartLayout, { target: { enum: :chart_layout_target }, **chart_modes, **chart_sizes }, removed: chart_removed.fetch(:layout)),
+        title_layout: chart_part_spec.call(:ChartLayout, { **chart_modes, **chart_sizes }, removed: chart_removed.fetch(:layout)),
+        label_layout: chart_part_spec.call(:ChartLayout, { **chart_modes.slice(:x_mode, :y_mode), **chart_sizes.slice(:x, :y) }),
+        legend: chart_part_spec.call(
+          :ChartLegend, { position: { enum: :chart_legend_position }, overlay: :boolean }, parts: { **chart_text, entries: :legend_entry, layout: :layout }, **chart_box, removed: chart_removed.fetch(:legend)
+        ),
+        legend_entry: chart_part_spec.call(:ChartLegendEntry, { index: chart_index, delete: :boolean }, parts: chart_text, removed: chart_removed.fetch(:indexed)),
+        font: chart_part_spec.call(:DrawingFont, chart_font),
+        title_font: chart_part_spec.call(:DrawingFont, { **chart_font, size: :title_size }),
+        plot_area: chart_part_spec.call(:ChartPlotArea, parts: { layout: :layout }, **chart_box),
+        chart_space: chart_part_spec.call(:ChartSpace, parts: chart_text, **chart_box, removed: chart_removed.fetch(:chart_space)),
+        series: chart_part_spec.call(
+          :ChartSeries,
+          {
+            name: :series_name, **chart_typed.call(:reference, :categories, :values, :bubble_sizes), category_ref_type: :numbers,
+            **chart_enums.call({ type: :chart_type, grouping: :chart_grouping, shape: :chart_bar_shape }),
+            **chart_typed.call(:boolean, :smooth, :invert_if_negative, :secondary_axis), **chart_typed.call(chart_index, :order, :explosion),
+            **chart_typed.call(:cache, :categories_cache, :values_cache, :name_cache, :bubble_sizes_cache)
+          },
+          parts: { marker: :marker, data_points: :data_point, data_labels: :data_labels, trendlines: :trendline, error_bars: :error_bars }, **chart_series_box, removed: chart_removed.fetch(:series)
+        ),
+        data_point: chart_part_spec.call(
+          :ChartDataPoint, { **chart_typed.call(:boolean, :invert_if_negative, :bubble_3d), **chart_typed.call(chart_index, :index, :explosion) },
+          parts: { marker: :marker }, **chart_box, removed: chart_removed.fetch(:indexed)
+        ),
+        marker: chart_part_spec.call(:ChartMarker, { symbol: { enum: :chart_marker_style }, size: chart_index }, **chart_box),
+        data_labels: chart_part_spec.call(
+          :ChartDataLabels, { **chart_label_values, show_leader_lines: :boolean }, parts: { **chart_text, labels: :data_label, leader_lines: :rule }, **chart_box, removed: chart_removed.fetch(:labels)
+        ),
+        data_label: chart_part_spec.call(
+          :ChartDataLabel, { index: chart_index, delete: :boolean, text: :text, **chart_label_values }, parts: { **chart_text, layout: :label_layout }, **chart_box,
+                                                                                                        removed: { **chart_removed.fetch(:labels), **chart_removed.fetch(:indexed) }
+        ),
+        trendline: chart_part_spec.call(
+          :ChartTrendline,
+          {
+            name: :text, type: { enum: :chart_trendline_type }, **chart_typed.call(chart_index, :order, :period), **chart_typed.call(:number, :forward, :backward, :intercept),
+            **chart_typed.call(:boolean, :display_r_squared, :display_equation)
+          },
+          parts: { label: :trendline_label }, **chart_line, removed: chart_removed.fetch(:trendline)
+        ),
+        trendline_label: chart_part_spec.call(
+          :ChartTrendlineLabel, { text: :text, number_format: :number_format }, parts: { **chart_text, layout: :title_layout }, **chart_box, removed: chart_removed.fetch(:labels).slice(:num_fmt)
+        ),
+        error_bars: chart_part_spec.call(
+          :ChartErrorBars,
+          {
+            **chart_enums.call({ direction: :chart_error_direction, bar_type: :chart_error_bar_type, value_type: :chart_error_value_type }),
+            no_end_cap: :boolean, value: :number, plus: :text, minus: :text
+          },
+          **chart_box, removed: chart_removed.fetch(:error_bars)
+        ),
+        data_table: chart_part_spec.call(
+          :ChartDataTable, chart_typed.call(:boolean, :show_horizontal_border, :show_vertical_border, :show_outline, :show_keys), parts: chart_text, **chart_box, removed: chart_removed.fetch(:data_table)
+        ),
+        wall: chart_part_spec.call(:ChartWall, **chart_box),
+        rule: chart_part_spec.call(:ChartLines, **chart_line),
+        up_down_bars: chart_part_spec.call(:ChartUpDownBars, { gap_width: (0..500) }, parts: { up_bars: :bar, down_bars: :bar }),
+        bar: chart_part_spec.call(:ChartUpDownBar, **chart_box),
+        pivot_format: chart_part_spec.call(:ChartPivotFormat, { index: chart_index }, parts: { marker: :pivot_marker }, **chart_box, removed: chart_removed.fetch(:indexed)),
+        pivot_marker: chart_part_spec.call(:ChartMarker, { symbol: { enum: :chart_marker_style }, size: chart_index }, **chart_no_box),
+        band_format: chart_part_spec.call(:ChartBandFormat, { index: chart_index }, **chart_box, removed: chart_removed.fetch(:indexed)),
+        display_units: chart_part_spec.call(
+          :ChartDisplayUnits, { built_in_unit: { enum: :chart_built_in_unit }, custom_unit: :number }, parts: { label: :display_units_label }, removed: { cust_unit: :custom_unit }
+        ),
+        display_units_label: chart_part_spec.call(:ChartDisplayUnitsLabel, parts: chart_text, **chart_box),
+        view_3d: chart_part_spec.call(
+          :ChartView3D, { rotation_x: chart_integer, **chart_typed.call(chart_index, :rotation_y, :height_percent, :depth_percent, :perspective), right_angle_axes: :boolean }, removed: chart_removed.fetch(:view_3d)
+        ),
+        protection: chart_part_spec.call(:ChartProtection, chart_typed.call(:boolean, :chart_object, :data, :formatting, :selection, :user_interface)),
+        print_settings: chart_part_spec.call(:ChartPrintSettings, parts: { header_footer: :print_header_footer, page_margins: :print_margins, page_setup: :print_setup }),
+        print_header_footer: chart_part_spec.call(:HeaderFooter, chart_typed.call(:string, :odd_header, :odd_footer, :even_header, :even_footer, :first_header, :first_footer)),
+        print_margins: chart_part_spec.call(:PageMargins, chart_typed.call(:number, :left, :right, :top, :bottom, :header, :footer), removed: chart_removed.fetch(:margins)),
+        print_setup: chart_part_spec.call(
+          :PageSetup, { orientation: { enum: :orientation }, **chart_typed.call(chart_index, :paper_size, :first_page_number, :horizontal_dpi, :vertical_dpi, :copies) }
+        )
+      }
+    )
+    # The parts whose constructor kept an unknown Symbol of an enumeration before 0.4.0.
+    CHART_OPEN_ENUMS = %i[chart legend layout].freeze
+    # What true gives for the data table of a chart.
+    CHART_DATA_TABLE = { show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true }.freeze
+    # The keywords that take a list of parts: +:only+ a list, or +:or_one+ one part too.
+    CHART_LISTS = {
+      series: :or_one, trendlines: :or_one, error_bars: :or_one,
+      data_points: :only, labels: :only, pivot_formats: :only, band_formats: :only, entries: :only
+    }.freeze
+    # The types of a series that has a marker in the file.
+    CHART_MARKER_TYPES = %i[line line3d scatter radar stock].freeze
     # The types without axes, the keywords that a chart and a series have in the file for a series of
     # these types only, and the keywords of a date axis only. A column chart counts as a bar chart.
     CHART_SLICES = %i[pie pie3d doughnut of_pie].freeze
@@ -7874,8 +7413,7 @@ module Xlsxrb
     chart_with_trends = %i[bar line area scatter bar3d line3d area3d stock bubble].freeze
     CHART_SERIES_TYPE_KEYWORDS = {
       secondary_axis: chart_with_axes, data_labels: CHART_TYPE_KEYWORDS.fetch(:data_labels), data_points: CHART_TYPE_KEYWORDS.fetch(:data_labels),
-      **chart_typed.call(chart_with_trends, :trendlines, :error_bars),
-      **chart_typed.call([*chart_lines, :scatter, :radar].freeze, *CHART_MARKER_NAMES.values),
+      **chart_typed.call(chart_with_trends, :trendlines, :error_bars), marker: [*chart_lines, :scatter, :radar].freeze,
       smooth: [*chart_lines, :scatter].freeze, invert_if_negative: %i[bar bar3d bubble].freeze, shape: %i[bar bar3d].freeze,
       explosion: CHART_SLICES, bubble_sizes: %i[bubble].freeze
     }.freeze
@@ -7885,28 +7423,8 @@ module Xlsxrb
     CHART_XY_TYPES = %i[scatter bubble].freeze
     CHART_UNIT_KEYWORDS = %i[major_unit minor_unit].freeze
     CHART_CATEGORY_KEYWORDS = %i[auto label_alignment label_offset tick_label_skip tick_mark_skip no_multi_level_labels].freeze
-    # The keywords that take a list of parts: +:only+ a list, or +:or_one+ one part too.
-    CHART_LISTS = {
-      series: :or_one, trendlines: :or_one, error_bars: :or_one,
-      data_points: :only, labels: :only, pivot_formats: :only, band_formats: :only
-    }.freeze
-    # The chart keywords that 0.4.0 removed, for {reject_removed_keywords}, with the flat ones that a
-    # loaded chart holds: those of +chart+, and those of each part that a setter of +ChartBuilder+ takes.
-    CHART_DSL_KEYWORDS = { removed: { **CHART_KEYWORDS.fetch(:removed), **CHART_FLAT_KEYWORDS }.freeze, nested: CHART_KEYWORDS.fetch(:nested) }.freeze
-    CHART_SETTER_KEYWORDS = Ractor.make_shareable(
-      {
-        title: CHART_TITLE_KEYWORDS, series: CHART_SERIES_KEYWORDS, plot_area: CHART_PLOT_AREA_KEYWORDS, chart_space: CHART_SPACE_KEYWORDS,
-        legend: CHART_LEGEND_KEYWORDS, data_labels: CHART_DATA_LABELS_KEYWORDS, data_table: CHART_DATA_TABLE_KEYWORDS, view_3d: CHART_VIEW3D_KEYWORDS,
-        category_axis: CHART_AXIS_KEYWORDS, value_axis: CHART_AXIS_KEYWORDS, series_axis: CHART_AXIS_KEYWORDS,
-        series_line: {}, series_fill: {}, marker: {}
-      }.to_h do |kind, changes|
-        flat = CHART_PARTS.fetch(kind).fetch(:old).except(:fill)
-        [kind, { removed: { **changes.fetch(:removed, {}), **flat }, nested: changes.fetch(:nested, {}) }]
-      end
-    )
-    private_constant :CHART_DSL_KEYWORDS, :CHART_SETTER_KEYWORDS
-    private_constant :CHART_PARTS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES, :CHART_HASHES, :CHART_LISTS,
-                     :CHART_SWITCHES, :CHART_SETTINGS, :CHART_TITLES, :CHART_VALUE_TYPES, :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_SERIES_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS, :CHART_XY_TYPES, :CHART_UNIT_KEYWORDS, :CHART_CATEGORY_KEYWORDS
+    private_constant :CHART_PARTS, :CHART_DRAWING_NAMES, :CHART_FLAT_PREFIXES, :CHART_FLAT_NAMES, :CHART_OPEN_ENUMS, :CHART_LISTS, :CHART_MARKER_TYPES,
+                     :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_SERIES_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS, :CHART_XY_TYPES, :CHART_UNIT_KEYWORDS, :CHART_CATEGORY_KEYWORDS
 
     # The width and the height in points of the box that an image of a header or a footer fits into.
     HEADER_IMAGE_BOX = [72, 36].freeze
@@ -8717,15 +8235,20 @@ module Xlsxrb
     end
 
     # Returns one message for each number and flag of a chart that is held as a value of another type.
+    # A rotation and a font size of a file outside the ranges of the keywords are written as they are.
     #
     # @api private
     #: (Elements::Chart chart) -> Array[String]
     def self.chart_type_problems(chart)
       problems = [] #: Array[String]
       each_chart_part(:chart, chart.to_h, "chart") do |kind, part, context|
+        values = CHART_PARTS.fetch(kind).fetch(:values)
         part.each do |key, value|
-          form = chart_value_form(kind, key, value)
-          problems << "#{context} #{chart_value_name(key)}: takes #{form}, got #{value.inspect}" if form
+          type = values[key]
+          next if value.is_a?(Numeric) && %i[degrees title_size].include?(type)
+
+          form = chart_value_form(type, value)
+          problems << "#{context} #{key}: takes #{form}, got #{value.inspect}" if form
         end
       end
       problems

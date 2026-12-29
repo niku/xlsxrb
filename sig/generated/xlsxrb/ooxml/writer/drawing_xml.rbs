@@ -11,8 +11,22 @@ module Xlsxrb
         # : (untyped rels_data) -> ::String
         def generate_drawing_rels: (untyped rels_data) -> untyped
 
-        # : (untyped chart) -> ::String
+        # : (Elements::Chart chart) -> ::String
         def generate_chart_xml: (untyped chart) -> untyped
+
+        # Returns the chart as it is read from the part and the frame that are written for it. A type that is not
+        # known is written as another one, and such a chart is returned as it is.
+        # : (Elements::Chart chart) -> Elements::Chart
+        def completed_chart: (untyped chart) -> untyped
+
+        # : (Elements::Chart chart) -> ::String
+        def chart_frame_name: (untyped chart) -> untyped
+
+        # : (untyped xml, Elements::Chart chart) -> void
+        def write_chart_space_xml: (untyped xml, untyped chart) -> untyped
+
+        # : (untyped xml, Elements::ChartProtection protection) -> void
+        def write_chart_protection_xml: (untyped xml, untyped protection) -> untyped
 
         # : (untyped sheet_comments) -> ::String
         def generate_comments_xml: (untyped sheet_comments) -> untyped
@@ -139,17 +153,42 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped obj) -> void
         def write_client_data_xml: (untyped xml, untyped obj) -> untyped
 
-        # : (XmlBuilder xml, untyped title_spec, ?overlay: bool) -> void
-        def write_chart_title_xml: (untyped xml, untyped title_spec, ?overlay: untyped) -> untyped
+        # Writes +value+, an attribute +val+, unless it is nil.
+        # : (untyped xml, ::String tag, untyped value) -> void
+        def write_val_xml: (untyped xml, untyped tag, untyped value) -> untyped
 
-        # : (untyped title_spec, untyped chart, untyped prefix) -> untyped
-        def merge_flat_title_styling: (untyped title_spec, untyped chart, untyped prefix) -> untyped
+        # Writes a flag as Excel does, unless it is nil.
+        # : (untyped xml, ::String tag, bool? value) -> void
+        def write_flag_xml: (untyped xml, untyped tag, untyped value) -> untyped
 
-        # : (XmlBuilder xml, untyped spec) -> void
-        def write_title_sp_pr: (untyped xml, untyped spec) -> untyped
+        # Writes a number, unless it is nil: a whole one without decimal places, as Excel does.
+        # : (untyped xml, ::String tag, untyped value) -> void
+        def write_number_xml: (untyped xml, untyped tag, untyped value) -> untyped
 
-        # : (XmlBuilder xml, ::String tag, untyped spec) -> void
-        def write_gridlines_xml: (untyped xml, untyped tag, untyped spec) -> untyped
+        # : (untyped value) -> untyped
+        def number_text: (untyped value) -> untyped
+
+        # Writes an enumeration value, or +default+ for nil, unless that is nil too.
+        # : (untyped xml, ::String tag, ::Symbol category, untyped value, ?untyped default) -> void
+        def write_enum_xml: (untyped xml, untyped tag, untyped category, untyped value, ?untyped default) -> untyped
+
+        # Returns the attributes of a part of a chart by name, with the parts in it as they are, or an empty Hash for nil.
+        # : (untyped part) -> ::Hash[::Symbol, untyped]
+        def attributes_of: (untyped part) -> untyped
+
+        # Writes the text of a title or of a label. A run has its properties if +font+ or +styled+ is given.
+        # : (untyped xml, ::String text, ?rotation: untyped, ?font: untyped, ?styled: bool) -> void
+        def write_chart_text_xml: (untyped xml, untyped text, ?rotation: untyped, ?font: untyped, ?styled: untyped) -> untyped
+
+        # : (untyped xml, ::String tag, untyped font) -> void
+        def write_run_properties_xml: (untyped xml, untyped tag, untyped font) -> untyped
+
+        # : (bool? value) -> ::Integer?
+        def flag_value: (untyped value) -> untyped
+
+        # Writes a title. One without a text is that which Excel makes from the data, such as the name of the only series.
+        # : (untyped xml, untyped title) -> void
+        def write_chart_title_xml: (untyped xml, untyped title) -> untyped
 
         # The number of points that a cache can state.
         MAX_CACHE_POINTS: ::Integer
@@ -173,14 +212,22 @@ module Xlsxrb
         # : (::String address) -> ::Array[::Integer]?
         def cell_place: (untyped address) -> untyped
 
+        # Returns the number of points of a cache, and its values with their places: those of the cells of +ref+, or +cached+,
+        # what the chart holds for cells that are not known here, such as those of another workbook.
+        # : (::String ref, ::Array[untyped]? cached) -> [::Integer, ::Array[[::Integer, untyped]]]?
+        def cached_points: (untyped ref, untyped cached) -> untyped
+
         # Writes the numbers of the cells of a reference. Excel does not open a file with a text, a
         # flag, or an error here, such as that of the header above the values. A cell without a number
         # has no point, as an empty one, and Excel reads all of them again from the sheet.
-        # : (XmlBuilder xml, untyped ref) -> void
-        def write_num_cache_xml: (untyped xml, untyped ref) -> untyped
+        # : (untyped xml, ::String ref, ::Array[untyped]? cached) -> void
+        def write_num_cache_xml: (untyped xml, untyped ref, untyped cached) -> untyped
 
-        # : (XmlBuilder xml, untyped ref) -> void
-        def write_str_cache_xml: (untyped xml, untyped ref) -> untyped
+        # The text of a number in a file.
+        CACHED_NUMBER: ::Regexp
+
+        # : (untyped xml, ::String ref, ::Array[untyped]? cached) -> void
+        def write_str_cache_xml: (untyped xml, untyped ref, untyped cached) -> untyped
 
         # : (XmlBuilder xml, untyped color, ?alpha: untyped?, ?transforms: untyped?) -> void
         def write_drawing_color_xml: (untyped xml, untyped color, ?alpha: untyped, ?transforms: untyped) -> untyped
@@ -188,37 +235,55 @@ module Xlsxrb
         # : (untyped color) -> untyped
         def normalize_drawing_rgb: (untyped color) -> untyped
 
-        # : (XmlBuilder xml, untyped rotation, untyped font) -> void
-        def write_axis_txpr: (untyped xml, untyped rotation, untyped font) -> untyped
+        # Writes the text properties of a part of a chart, unless there are none.
+        # : (untyped xml, untyped font, ?untyped rotation) -> void
+        def write_text_properties_xml: (untyped xml, untyped font, ?untyped rotation) -> untyped
 
-        # : (XmlBuilder xml, ax_id: ::Integer, prefix: ::Symbol, chart: untyped, ?default_pos: ::String, ?default_crosses: ::String?, ?cross_ax_id: ::Integer) -> void
-        def write_val_ax_xml: (untyped xml, ax_id: untyped, prefix: untyped, chart: untyped, ?default_pos: untyped, ?default_crosses: untyped, ?cross_ax_id: untyped) -> untyped
+        # Writes a value axis, which the horizontal axis of a chart of points is too.
+        # : (untyped xml, untyped axis, ax_id: ::Integer, ?default_pos: ::String, ?default_crosses: ::String?, ?cross_ax_id: ::Integer) -> void
+        def write_val_ax_xml: (untyped xml, untyped axis, ax_id: untyped, ?default_pos: untyped, ?default_crosses: untyped, ?cross_ax_id: untyped) -> untyped
 
-        # : (XmlBuilder xml, untyped display_units) -> void
+        # Writes the category or date axis of a chart.
+        # : (untyped xml, untyped axis) -> void
+        def write_cat_ax_xml: (untyped xml, untyped axis) -> untyped
+
+        # Writes what every axis but the series axis begins with.
+        # : (untyped xml, ::Hash[::Symbol, untyped] axis, ::Integer ax_id, ::String default_pos) -> void
+        def write_axis_start_xml: (untyped xml, untyped axis, untyped ax_id, untyped default_pos) -> untyped
+
+        # : (untyped xml, ::Hash[::Symbol, untyped] axis) -> void
+        def write_tick_marks_xml: (untyped xml, untyped axis) -> untyped
+
+        # : (untyped xml, ::Hash[::Symbol, untyped] axis, ::String? default) -> void
+        def write_crosses_xml: (untyped xml, untyped axis, untyped default) -> untyped
+
+        # Writes the number format of a part of a chart. +unlinked+ is what the part has for a format that is not that of the cells.
+        # : (untyped xml, ::Hash[::Symbol, untyped]? format, ?unlinked: ::Integer?) -> void
+        def write_chart_num_fmt_xml: (untyped xml, untyped format, ?unlinked: untyped) -> untyped
+
+        # : (untyped xml, untyped display_units) -> void
         def write_disp_units_xml: (untyped xml, untyped display_units) -> untyped
 
-        # : (XmlBuilder xml, untyped chart) -> void
-        def write_chart_top_title_xml: (untyped xml, untyped chart) -> untyped
+        # : (untyped xml, untyped view) -> void
+        def write_view_3d_xml: (untyped xml, untyped view) -> untyped
 
-        # : (XmlBuilder xml, untyped v3d) -> void
-        def write_view_3d_xml: (untyped xml, untyped v3d) -> untyped
-
-        # : (XmlBuilder xml, untyped chart) -> void
+        # : (untyped xml, ::Hash[::Symbol, untyped] chart) -> void
         def write_chart_walls_xml: (untyped xml, untyped chart) -> untyped
 
-        # : (XmlBuilder xml, untyped chart, ::String chart_type) -> void
+        # : (untyped xml, ::Hash[::Symbol, untyped] chart, ::String chart_type) -> void
         def write_plot_area_xml: (untyped xml, untyped chart, untyped chart_type) -> untyped
 
         # Writes the +keys+ of a layout that a part of a chart has, or nothing for a part without one
         # unless +emit_empty+ is true.
-        # : (XmlBuilder xml, untyped layout, ?keys: ::Array[::Symbol], ?emit_empty: bool) -> void
+        # : (untyped xml, untyped layout, ?keys: ::Array[::Symbol], ?emit_empty: bool) -> void
         def write_layout_xml: (untyped xml, untyped layout, ?keys: untyped, ?emit_empty: untyped) -> untyped
 
-        # : (untyped all_series, ::String chart_type) -> ::Array[untyped]
+        # : (::Array[Elements::ChartSeries] all_series, ::String chart_type) -> ::Array[untyped]
         def group_chart_series: (untyped all_series, untyped chart_type) -> untyped
 
         # Gives each group the id of its horizontal axis. Excel draws a group on the secondary value
         # axis only if the group has a horizontal axis of its own, next to a group on the primary axes.
+        # Without such a group, the secondary value axis is the only one of the chart and has the id of the primary one.
         # : (::Array[untyped] groups) -> ::Array[untyped]
         def assign_horizontal_axes: (untyped groups) -> untyped
 
@@ -227,106 +292,107 @@ module Xlsxrb
         # : (untyped chart) -> ::String
         def bar_direction: (untyped chart) -> untyped
 
-        # : (XmlBuilder xml, untyped grp, untyped chart) -> void
-        def write_chart_group_xml: (untyped xml, untyped grp, untyped chart) -> untyped
+        # : (untyped xml, untyped group, ::Hash[::Symbol, untyped] chart) -> void
+        def write_chart_group_xml: (untyped xml, untyped group, untyped chart) -> untyped
 
         # Writes a name that refers to a cell as a reference, and any other as the text it is. Excel shows
-        # neither a text nor a name of its own for a reference it cannot read.
-        # : (XmlBuilder xml, ::String name) -> void
-        def write_series_name_xml: (untyped xml, untyped name) -> untyped
+        # neither a text nor a name of its own for a reference it cannot read. A name with the text of its cell
+        # is that of a file, which has it as a reference.
+        # : (untyped xml, ::String name, ::String? cached) -> void
+        def write_series_name_xml: (untyped xml, untyped name, untyped cached) -> untyped
 
         # Whether the name of a series refers to cells: "S!$B$1", "'My Sheet'!B1", or a defined name with a
         # sheet of this workbook, "S!Total", or with the workbook, "[0]!Total".
         # : (::String name) -> bool
         def series_name_reference?: (untyped name) -> untyped
 
-        # : (XmlBuilder xml, untyped ser, ::Integer idx, ::String g_type, untyped chart) -> void
-        def write_chart_series_xml: (untyped xml, untyped ser, untyped idx, untyped g_type, untyped chart) -> untyped
+        # : (untyped xml, ::Hash[::Symbol, untyped] series, ::Integer index, ::String type, ::Hash[::Symbol, untyped] chart) -> void
+        def write_chart_series_xml: (untyped xml, untyped series, untyped index, untyped type, untyped chart) -> untyped
 
-        # : (XmlBuilder xml, untyped ser) -> void
-        def write_series_sp_pr_xml: (untyped xml, untyped ser) -> untyped
+        # Writes the reference to the cells of the data of a series, with the values that they have.
+        # : (untyped xml, ::String tag, ::String? ref, ::Array[untyped]? cached, ?numbers: bool) -> void
+        def write_series_data_xml: (untyped xml, untyped tag, untyped ref, untyped cached, ?numbers: untyped) -> untyped
 
-        # : (XmlBuilder xml, untyped source) -> void
-        def write_marker_xml: (untyped xml, untyped source) -> untyped
+        # : (untyped xml, untyped marker) -> void
+        def write_marker_xml: (untyped xml, untyped marker) -> untyped
 
-        # : (XmlBuilder xml, untyped data_point) -> void
-        def write_data_point_xml: (untyped xml, untyped data_point) -> untyped
+        # : (untyped xml, untyped point) -> void
+        def write_data_point_xml: (untyped xml, untyped point) -> untyped
 
-        # : (XmlBuilder xml, untyped data_labels) -> void
-        def write_data_labels_xml: (untyped xml, untyped data_labels) -> untyped
+        # : (untyped xml, untyped labels) -> void
+        def write_data_labels_xml: (untyped xml, untyped labels) -> untyped
 
-        # : (XmlBuilder xml, untyped lbl) -> void
-        def write_data_label_flags_xml: (untyped xml, untyped lbl) -> untyped
+        # : (untyped xml, ::Hash[::Symbol, untyped] label) -> void
+        def write_data_label_xml: (untyped xml, untyped label) -> untyped
 
-        # Returns the parts of a series that are given as one Hash or as an Array of them.
-        # : (untyped value) -> untyped
-        def part_list: (untyped value) -> untyped
+        # Writes what the labels of a series and the one of a point have in common.
+        # : (untyped xml, ::Hash[::Symbol, untyped] label) -> void
+        def write_data_label_look_xml: (untyped xml, untyped label) -> untyped
 
-        # : (XmlBuilder xml, untyped trendline) -> void
+        # : (untyped xml, untyped trendline) -> void
         def write_trendline_xml: (untyped xml, untyped trendline) -> untyped
 
-        # : (XmlBuilder xml, untyped err_bars) -> void
-        def write_error_bars_xml: (untyped xml, untyped err_bars) -> untyped
+        # : (untyped xml, ::Hash[::Symbol, untyped] label) -> void
+        def write_trendline_label_xml: (untyped xml, untyped label) -> untyped
 
-        # : (XmlBuilder xml, untyped pivot_formats) -> void
+        # : (untyped xml, untyped bars) -> void
+        def write_error_bars_xml: (untyped xml, untyped bars) -> untyped
+
+        # : (untyped xml, ::Array[Elements::ChartPivotFormat] pivot_formats) -> void
         def write_chart_pivot_fmts_xml: (untyped xml, untyped pivot_formats) -> untyped
 
-        # : (XmlBuilder xml, untyped band_formats) -> void
+        # : (untyped xml, ::Array[Elements::ChartBandFormat] band_formats) -> void
         def write_band_fmts_xml: (untyped xml, untyped band_formats) -> untyped
 
-        # : (XmlBuilder xml, untyped udb) -> void
-        def write_up_down_bars_xml: (untyped xml, untyped udb) -> untyped
+        # : (untyped xml, Elements::ChartUpDownBars bars) -> void
+        def write_up_down_bars_xml: (untyped xml, untyped bars) -> untyped
 
         # Writes the axes that the groups name, and no other: Excel does not open a file with an axis
         # that no group uses.
-        # : (XmlBuilder xml, untyped chart, ::Array[untyped] groups) -> void
+        # : (untyped xml, ::Hash[::Symbol, untyped] chart, ::Array[untyped] groups) -> void
         def write_chart_axes_xml: (untyped xml, untyped chart, untyped groups) -> untyped
+
+        # : (untyped xml, Elements::ChartAxis? series_axis, ::Array[untyped] groups) -> void
+        def write_series_axis_xml: (untyped xml, untyped series_axis, untyped groups) -> untyped
 
         # Returns whether a group of the type has a series axis: the schema asks for one, or the
         # type can have one and the chart gives its settings.
-        # : (::String type, untyped chart) -> bool
+        # : (::String type, ::Hash[::Symbol, untyped] chart) -> bool
         def series_axis?: (untyped type, untyped chart) -> untyped
 
         # Returns whether the horizontal axis of the groups is a value axis.
-        # : (::Array[untyped] groups, untyped chart) -> bool
+        # : (::Array[untyped] groups, ::Hash[::Symbol, untyped] chart) -> bool
         def value_axis_across?: (untyped groups, untyped chart) -> untyped
 
         # Writes the horizontal axis that belongs to the secondary value axis. It is hidden, as in the
         # files of Excel, which then places the series along the primary one.
-        # : (XmlBuilder xml, ::Array[untyped] groups, untyped chart) -> void
+        # : (untyped xml, ::Array[untyped] groups, ::Hash[::Symbol, untyped] chart) -> void
         def write_secondary_horizontal_axis_xml: (untyped xml, untyped groups, untyped chart) -> untyped
 
-        # Writes the category or date axis of a chart.
-        # : (XmlBuilder xml, untyped chart, ::Integer cross_ax_id) -> void
-        def write_cat_ax_xml: (untyped xml, untyped chart, untyped cross_ax_id) -> untyped
-
-        # : (XmlBuilder xml, untyped data_table) -> void
+        # : (untyped xml, Elements::ChartDataTable data_table) -> void
         def write_chart_data_table_xml: (untyped xml, untyped data_table) -> untyped
 
-        # : (XmlBuilder xml, untyped legend) -> void
+        # : (untyped xml, Elements::ChartLegend? legend) -> void
         def write_chart_legend_xml: (untyped xml, untyped legend) -> untyped
-
-        # Returns the line and the fill of a legend as the other parts of a chart hold them.
-        # : (Hash[Symbol, untyped] legend) -> Hash[Symbol, untyped]
-        def legend_box: (Hash[Symbol, untyped] legend) -> Hash[Symbol, untyped]
 
         # The margins of a printed chart, all of which the file needs, with what Excel writes for them.
         PRINT_MARGINS: Hash[Symbol, [ Symbol, Float ]]
 
-        # : (XmlBuilder xml, untyped print_settings) -> void
+        PRINT_TEXTS: Hash[Symbol, String]
+
+        # : (untyped xml, Elements::ChartPrintSettings print_settings) -> void
         def write_chart_print_settings_xml: (untyped xml, untyped print_settings) -> untyped
 
-        # : (XmlBuilder xml, untyped hash) -> void
-        def write_simple_sp_pr_from_hash: (untyped xml, untyped hash) -> untyped
+        # Writes the fill and the line of a part of a chart, or what the block writes for a part with neither.
+        # : (untyped xml, untyped part) ?{ () -> void } -> void
+        def write_box_xml: (untyped xml, untyped part) ?{ () -> void } -> void
 
-        # : (XmlBuilder xml, ?fill_color: untyped?, ?no_fill: untyped?, ?line_color: untyped?, ?line_width: untyped?, ?line_dash: untyped?, ?no_line: untyped?, ?emu: bool) -> void
-        def write_simple_sp_pr: (untyped xml, ?fill_color: untyped, ?no_fill: untyped, ?line_color: untyped, ?line_width: untyped, ?line_dash: untyped, ?no_line: untyped, ?emu: untyped) -> untyped
+        # : (untyped xml, Elements::DrawingLine line) -> void
+        def write_chart_line_xml: (untyped xml, untyped line) -> untyped
 
-        # : (XmlBuilder xml, ?line_color: untyped?, ?line_width: untyped?, ?line_dash: untyped?, ?no_line: untyped?, ?emu: bool) -> void
-        def write_ln_xml: (untyped xml, ?line_color: untyped, ?line_width: untyped, ?line_dash: untyped, ?no_line: untyped, ?emu: untyped) -> untyped
-
-        # : (XmlBuilder xml, ::String tag, untyped spec) -> void
-        def write_line_sp_tag: (untyped xml, untyped tag, untyped spec) -> untyped
+        # Writes lines that have nothing but their look, unless there are none.
+        # : (untyped xml, ::String tag, Elements::ChartLines? lines) -> void
+        def write_lines_xml: (untyped xml, untyped tag, untyped lines) -> untyped
       end
     end
   end

@@ -1,6 +1,6 @@
 # Upgrading from 0.3.x to 0.4.0
 
-This guide lists the breaking changes in 0.4.0. The tables up to "Enumeration values" list the calls that 0.3.x reported with a `[Xlsxrb DEPRECATION]` warning (written with `Kernel.warn` by `Xlsxrb::Deprecation.warn`) and that 0.4.0 removes. "Changed behavior" lists the calls that stay and do something else, "Changed units" the numbers that have another unit, and "Calls that raise" the calls that 0.3.x carried out with a warning.
+This guide lists the breaking changes in 0.4.0. The tables up to "Enumeration values" list the calls that 0.3.x reported with a `[Xlsxrb DEPRECATION]` warning (written with `Kernel.warn` by `Xlsxrb::Deprecation.warn`) and that 0.4.0 removes. "Changed behavior" lists the calls that stay and do something else, "Changed units" the numbers that have another unit, "Value objects in place of Hashes" the attributes that return an object, and "Calls that raise" the calls that 0.3.x carried out with a warning.
 
 To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning the test suite prints, and then move to 0.4.0.
 
@@ -244,7 +244,7 @@ The old keywords took English Metric Units, thousandths of a percent, 60,000ths 
 
 ## Charts
 
-The options of the title, of an axis, of the plot area, and of the chart space are given in the Hash of that part, and the line, the fill, and the marker of a part as `line:`, `fill:`, and `marker:`. The widths of `line:` are in points: divide an old width of an axis, the plot area, a wall, or the floor by 12,700. A part of a loaded chart still has the flat keys, and `chart` takes such a part as it was read.
+The options of the title, of an axis, of the plot area, and of the chart space are given in the Hash of that part, and the line, the fill, and the marker of a part as `line:`, `fill:`, and `marker:`. The widths of `line:` are in points: divide an old width of an axis, the plot area, a wall, or the floor by 12,700. The parts of a chart that was read have these names too, see "Value objects in place of Hashes".
 
 | 0.3.x | 0.4.0 | What happens to the old name |
 | :--- | :--- | :--- |
@@ -425,6 +425,19 @@ These attributes return value objects, or an Array of them, where 0.3.x returned
 | `shape.to_h[:line_width]`, `shape.to_h[:fill_color]`, `shape.to_h[:text_font]`, `shape in { line_dash: "dash" }` | `shape.line&.width` in points, `shape.fill&.color`, `shape.font`, `shape in { line: { dash: :dash } }` |
 | `shape.to_h[:text_paragraphs]`, and `shape.text.nil?` for a shape made with `paragraphs:` | `shape.paragraphs`, and `shape.paragraphs.size > 1` |
 | `Elements::Shape.new(line_width: 19_050)`, `shape.with(text_wrap: "none")` | `Elements::Shape.new(line: { width: 1.5 })`, `shape.with(text_body: { wrap: :none })` |
+| `chart.title == "Sales"`, `chart.to_h[:title_font]`, `chart.to_h[:title_overlay]` | `chart.title&.text == "Sales"`, `chart.title&.font`, `chart.title&.overlay?` |
+| `chart.title` of a chart whose title Excel makes, which was nil | An `Elements::ChartTitle` whose `text` is nil |
+| `chart.series.first[:values]`, `chart.series.first[:val_cache]` | `chart.series.first.values`, `chart.series.first.values_cache` |
+| `chart.series.first[:marker_symbol]`, `[:fill_color]`, `[:line_width]` | `chart.series.first.marker&.symbol`, `.fill&.color`, `.line&.width` |
+| `chart.series.map { \|series\| series.merge(smooth: true) }` | `chart.series.map { \|series\| series.with(smooth: true) }` |
+| `chart.category_axis[:number_format]`, `chart.to_h[:cat_axis_num_fmt]`, `chart.to_h[:cat_axis_title]` | `chart.category_axis&.number_format`, `chart.category_axis&.title&.text` |
+| `chart.to_h[:val_axis_scaling_min]`, `chart.to_h[:val_axis_line_width]` in English Metric Units | `chart.value_axis&.min`, `chart.value_axis&.line&.width` in points |
+| `chart.value_axis[:major_gridlines] == true` | `chart.value_axis&.major_gridlines`, an `Elements::ChartLines` or nil |
+| `chart.data_labels[:show_value]` | `chart.data_labels&.show_value?` |
+| `chart.legend.font[:bold]` | `chart.legend.font&.bold?` |
+| `chart.to_h[:plot_area_fill]`, `chart.to_h[:chart_line_color]` | `chart.plot_area&.fill&.color`, `chart.chart_space&.line&.color` |
+| `chart.type == :column` of a chart made by `Xlsxrb.build` | `chart.type == :bar && chart.bar_direction == :column`, as after `Xlsxrb.load` |
+| `chart in { series: [{ values: String }] }` | The same; a pattern gets the value objects, which match by their attributes |
 
 ## Changed behavior
 
@@ -464,7 +477,7 @@ These keywords and readers keep their names and take and return another unit in 
 | `title: { text: "T", rotation: -5_400_000 }` of `chart`, and in `category_axis:`, `value_axis:`, and `secondary_value_axis:` | `title: { text: "T", rotation: -90 }` | Degrees, -360 to 360; divide by 60,000 |
 | `category_axis: { label_rotation: -2_700_000 }` of `chart`, and in the other axes | `category_axis: { label_rotation: -45 }` | Degrees, -360 to 360; divide by 60,000 |
 | `title: { text: "T", font: { size: 1400 } }` of `chart`, and in the axes | `title: { text: "T", font: { size: 14 } }` | Points, 1 to 409; divide by 100. The `font:` of the legend, of an axis, and of the data labels was in points before |
-| `title_rotation`, `cat_axis_label_rotation`, `title_font[:size]`, and the same options of the other axes in `Elements::Chart#to_h` of a workbook that was read | The same names | Degrees and points, as Floats |
+| `title_rotation`, `cat_axis_label_rotation`, `title_font[:size]`, and the same options of the other axes in `Elements::Chart#to_h` of a workbook that was read | `chart.title.rotation`, `chart.category_axis.label_rotation`, `chart.title.font.size` | Degrees and points, as Floats |
 | `split_pane(x_split: 2000, y_split: 1000)`, `split_pane = { x_split: 2000 }` | `split_pane(x_split: 100, y_split: 50)`, `split_pane = { x_split: 100 }` | Points, 0 or more; divide by 20. No old value is rejected: `x_split: 2000` splits at 2000 points |
 | `Elements::SplitPane#x_split`, `#y_split`, and the same keywords of `new` and `with` | The same names | Points, as a Float |
 
@@ -483,6 +496,7 @@ These keywords and readers keep their names and take and return another unit in 
 | A column given as digits in a text, as `row({ "1" => 5 })` or `column("1", width: 5)` | The letters (`"B"`) or the Integer index (`1`) |
 | `reading_order:` over 2, or `justify_last_line: "yes"`, in the alignment of a style | 0, 1, or 2, and `true` or `false` |
 | `s.header_footer(first_header: "a")`, a text of the first page or of even pages without the flag that shows it | `s.header_footer(first_header: "a", different_first: true)`, or `different_odd_even: true` for even pages |
+| `Elements::ChartLegend.new(overlay: 1)`, or another value of a part of a chart that `chart` rejects, given to a constructor or to `with` | A value that the message names |
 | A block given to `Xlsxrb.load` or `Elements::Workbook#sheet` | `Xlsxrb.read(source) { \|sheet\| ... }`, or the call without the block |
 | A keyword that is not written, as `table("A1:B9", connection_id: 3)`, `chart(:column, hole_size: 40)`, or `Elements::Chart.new(titel: "x")` ([ADR 0053](adr/0053-a-value-that-is-given-is-written-or-rejected.md)) | Leave it out, or use the one that the message names |
 | An option with a value of another type, as `conditional_format(..., bold: 1)` or `comment("A1", ["text"])` | A value of the type that the message names |

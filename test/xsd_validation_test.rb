@@ -420,10 +420,10 @@ class XsdValidationTest < Test::Unit::TestCase
       charts = doc.charts(sheet: "Sales")
       assert_equal(1, charts.size)
       chart = charts.first
-      assert_equal("comboChart", chart[:type])
+      assert_equal(:combo, chart[:type])
       assert_equal(2, chart[:series].size)
-      assert_equal("Revenue ($)", chart[:val_axis_title])
-      assert_equal("Units Sold", chart[:sec_val_axis_title])
+      assert_equal("Revenue ($)", chart[:value_axis][:title][:text])
+      assert_equal("Units Sold", chart[:secondary_value_axis][:title][:text])
       assert_equal(true, chart[:series][1][:secondary_axis])
     ensure
       tmp.close!
@@ -1112,19 +1112,12 @@ class XsdValidationTest < Test::Unit::TestCase
 
       writer.add_chart(
         type: :bar,
+        series: [{ categories: "Sheet1!$A$2:$A$3", values: "Sheet1!$B$2:$B$3" }],
         title: "Regional Pivot Chart",
-        cat_ref: "Sheet1!$A$2:$A$3",
-        val_ref: "Sheet1!$B$2:$B$3",
-        pivot_formats: [
-          {
-            index: 0,
-            fill_color: "4F81BD",
-            line_color: "1F497D",
-            line_width: 1.5,
-            line_dash: "solid",
-            marker: { symbol: "circle", size: 7 }
-          }
-        ]
+        pivot_formats: [{ index: 0,
+                          fill: { color: "4F81BD" },
+                          line: { color: "1F497D", width: 1.5, dash: :solid },
+                          marker: { symbol: "circle", size: 7 } }]
       )
 
       writer.write(tmp.path)
@@ -1153,10 +1146,10 @@ class XsdValidationTest < Test::Unit::TestCase
       pfs = charts.first[:pivot_formats]
       assert_equal 1, pfs.size
       assert_equal 0, pfs.first[:index]
-      assert_equal "4F81BD", pfs.first[:fill_color]
-      assert_equal "1F497D", pfs.first[:line_color]
-      assert_equal :solid, pfs.first[:line_dash]
-      assert_equal({ symbol: "circle", size: 7 }, pfs.first[:marker])
+      assert_equal "4F81BD", pfs.first[:fill][:color][:rgb]
+      assert_equal "1F497D", pfs.first[:line][:color][:rgb]
+      assert_equal :solid, pfs.first[:line][:dash]
+      assert_equal({ symbol: :circle, size: 7 }, pfs.first[:marker])
     ensure
       tmp.close!
     end

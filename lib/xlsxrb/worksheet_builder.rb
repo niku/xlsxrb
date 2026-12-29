@@ -573,25 +573,9 @@ module Xlsxrb
     # @return [void]
     # @api public
     #: (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
-    def chart(type = nil, **options)
+    def chart(type = nil, **options, &)
       check_open!
-      type = Elements::Enums.normalize_input!(:chart_type, type, name: :type) unless type.nil?
-      options = options.empty? ? {} : DslHelpers.chart_keywords(options)
-      options = options.merge(type: type) if type
-      if block_given?
-        builder = ChartBuilder.new
-        builder.options.update(options.transform_values(&:dup))
-        yield builder
-        options = DslHelpers.held_chart_drawing(builder.options)
-      end
-      options = DslHelpers.chart_of_sheet(DslHelpers.held_chart_keywords(options), @name)
-      DslHelpers.check_chart_references(options)
-      DslHelpers.check_chart_values(options)
-      DslHelpers.check_chart_keywords(options)
-      options = DslHelpers.stacked_chart(options)
-      ExcelInput.check_chart(options) if @strict_excel_mode
-      options = DslHelpers.place_drawing!(:chart, { from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0 }.merge(options))
-      @charts << options
+      @charts << DslHelpers.chart_entry(type, options, sheet: @name, strict: @strict_excel_mode, &)
       nil
     end
 

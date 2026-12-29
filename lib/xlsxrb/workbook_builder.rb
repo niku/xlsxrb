@@ -849,8 +849,10 @@ module Xlsxrb
       # The stylesheet of the workbook is read from the stylesheet part the workbook is written with,
       # so it is the stylesheet of the workbook that is loaded from the written file (ADR 0010).
       styles = Ooxml::StylesParser.parse(Ooxml::WorkbookWriter.styles_xml(styles_definition))
+      # The charts are read from what is written for them in the same way.
+      charts = Ooxml::WorkbookWriter.completed_charts(final_sheets, @workbook_properties)
       # Each sheet refers to that stylesheet, as a loaded sheet refers to the stylesheet of its workbook.
-      final_sheets = final_sheets.map { |ws| ws.with(styles: styles) }
+      final_sheets = final_sheets.map { |ws| ws.with(styles: styles, charts: charts.fetch(ws.name, ws.charts)) }
 
       Elements::Workbook.new(
         sheets: final_sheets,

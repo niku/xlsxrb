@@ -231,7 +231,7 @@ module Xlsxrb
       def images: (?sheet: untyped) -> untyped
 
       # Returns charts for the given sheet as an array of hashes.
-      # Each hash: { name:, rid:, target:, chart_type:, title: }
+      # Each hash: { name:, rid:, target:, type:, title:, ... }, the parts as Elements::Chart#to_h has them.
       def charts: (?sheet: untyped) -> untyped
 
       # Returns shapes for the given sheet as an array of hashes.

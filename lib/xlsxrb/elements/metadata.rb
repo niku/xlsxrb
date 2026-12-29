@@ -104,7 +104,7 @@ module Xlsxrb
       def self.plain(value)
         case value
         when Struct then value.to_h
-        when Enumerable then value
+        when Enumerable, nil then value
         else value.respond_to?(:to_h) ? value.to_h : value
         end
       end

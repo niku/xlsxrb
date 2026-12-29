@@ -71,8 +71,16 @@ module Xlsxrb
       # : (Hash[Symbol, untyped] sheet) -> ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer
       def chart_writer_for: (Hash[Symbol, untyped] sheet) -> ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer
 
+      # Returns the charts of the sheets as a workbook has them that is loaded from the written file, by the name of the
+      # sheet: with the defaults that are written, and with the values of the cells that they name.
+      # : (Array[Elements::Worksheet] sheets, untyped workbook_properties) -> Hash[String, Array[Elements::Chart]]
+      def self.completed_charts: (Array[Elements::Worksheet] sheets, untyped workbook_properties) -> Hash[String, Array[Elements::Chart]]
+
+      # : () -> Hash[String, Array[Elements::Chart]]
+      def completed_charts: () -> Hash[String, Array[Elements::Chart]]
+
       # Writes the part of a chart, as it was read if +entry+ has it, and returns the target of the relationship
-      # to it. The chart as the writer of its frame takes it is added to the entry.
+      # to it. The chart, which the writer of its frame takes, is added to the entry.
       # : (ZipWriter zip, Hash[Symbol, untyped] sheet, Hash[Symbol, untyped] entry, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer, Hash[[String, String], String] media_names) -> String
       def write_chart_part: (ZipWriter zip, Hash[Symbol, untyped] sheet, Hash[Symbol, untyped] entry, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer, Hash[[ String, String ], String] media_names) -> String
 
@@ -174,8 +182,8 @@ module Xlsxrb
       def write_xf: (untyped builder, untyped format, style_xf_count: untyped) -> untyped
 
       # The other sheets that a reference of +charts+ names, as "Name!$A$1" or "'Name'!$A$1".
-      # : (Hash[Symbol, untyped] sheet, Array[untyped] charts) -> Array[Hash[Symbol, untyped]]
-      def chart_source_sheets: (Hash[Symbol, untyped] sheet, Array[untyped] charts) -> Array[Hash[Symbol, untyped]]
+      # : (Hash[Symbol, untyped] sheet, Array[Elements::Chart] charts) -> Array[Hash[Symbol, untyped]]
+      def chart_source_sheets: (Hash[Symbol, untyped] sheet, Array[Elements::Chart] charts) -> Array[Hash[Symbol, untyped]]
 
       # Gives each object of a drawing a number of its own, as the file format asks for. An object of a
       # loaded file keeps the number it was read with, unless an earlier one has it. The number of an
@@ -183,13 +191,44 @@ module Xlsxrb
       # : (Array[Hash[Symbol, untyped]] parts) -> Array[Hash[Symbol, untyped]]
       def number_drawing_parts: (Array[Hash[Symbol, untyped]] parts) -> Array[Hash[Symbol, untyped]]
 
-      # Appends every String under +value+ that names a sheet (has a "!") to +found+.
-      # : (untyped value, Array[String] found) -> Array[String]
-      def chart_reference_strings: (untyped value, Array[String] found) -> Array[String]
+      # Returns the references of the series of +charts+ whose cells the file has too, without a repeated one.
+      # : (Array[Elements::Chart] charts) -> Array[String]
+      def chart_references: (Array[Elements::Chart] charts) -> Array[String]
 
       # Gives the cells of +sheet+ to the writer of the charts, under the name of the sheet.
       # : (Xlsxrb::Ooxml::Writer chart_writer, Hash[Symbol, untyped] sheet) -> void
       def add_chart_source_cells: (Xlsxrb::Ooxml::Writer chart_writer, Hash[Symbol, untyped] sheet) -> void
+
+      # The values of the cells of a sheet by their address, as the caches of a chart take them. A row is read when
+      # one of its cells is asked for, since most charts name a few of the cells of a sheet.
+      class SourceCells
+        # : (Array[untyped] rows, Hash[String, untyped]? cells) { (untyped) -> untyped } -> void
+        def initialize: (Array[untyped] rows, Hash[String, untyped]? cells) { (untyped) -> untyped } -> void
+
+        # : (String address) -> untyped
+        def []: (String address) -> untyped
+
+        # : () -> Integer
+        def size: () -> Integer
+
+        # : () { ([String, untyped]) -> untyped } -> Array[untyped]
+        def filter_map: () { ([ String, untyped ]) -> untyped } -> Array[untyped]
+
+        private
+
+        # The rows by their number.
+        # : () -> Hash[Integer, Array[untyped]]
+        def places: () -> Hash[Integer, Array[untyped]]
+
+        # : (untyped row) -> Array[untyped]
+        def cells_of: (untyped row) -> Array[untyped]
+
+        # : (untyped cell) -> String
+        def address_of: (untyped cell) -> String
+
+        # : (untyped row) -> Hash[String, untyped]
+        def values_of: (untyped row) -> Hash[String, untyped]
+      end
 
       # Returns the value of a cell as the cache of a chart has it: a date or a time, given or cached by a
       # formula, as the number that the cell is written with.

@@ -27,7 +27,6 @@ class RoundTripFidelityTest < Test::Unit::TestCase
   # Between a workbook that was built and the one that is loaded from its file:
   BUILT_AND_LOADED = {
     # A built chart and a built pivot table hold what the call gave, and hold what the file has in 0.4.0 (ADR 0010).
-    /\Asheets\[\]\.charts\[\]/ => GALLERY_CHARTS,
     /\Asheets\[\]\.pivot_tables\[\]/ => %w[pivot_table]
   }.freeze
 
@@ -57,6 +56,16 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       assert_equal([], differing_attributes(attributes_of(loaded), attributes_of(again)), example)
       assert_equal([], differing_attributes(attributes_of(loaded), attributes_of(Xlsxrb.load(StringIO.new(Xlsxrb.write(without_kept_parts(loaded)))))), "#{example} from the attributes")
     end
+  end
+
+  def test_gallery_charts_are_made_again_from_their_to_h
+    charts = self.class.gallery_workbooks.values_at(*GALLERY_CHARTS).flat_map { |workbooks| workbooks.values_at(:loaded, :streamed).flat_map { |workbook| workbook.sheets.flat_map(&:charts) } }
+    assert_operator(charts.size, :>=, 2 * GALLERY_CHARTS.size)
+    content = ->(workbook) { workbook.sheet("Other") { |sheet| charts.each { |chart| sheet.chart(**chart.to_h) } } }
+    built = Xlsxrb.build(&content)
+    streamed = Xlsxrb.load(StringIO.new(Xlsxrb.write(&content)))
+    [built, streamed].each { |workbook| assert_equal([], differing_attributes(attributes_of(charts), attributes_of(workbook.sheet(0).charts))) }
+    assert_equal([charts] * 2, [built, streamed].map { |workbook| workbook.sheet(0).charts })
   end
 
   def test_round_trip_preserves_workbook_and_worksheet_attributes
@@ -214,7 +223,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       ch = ws.charts.first
       assert_instance_of(Xlsxrb::Elements::Chart, ch)
       assert_equal(:bar, ch.type)
-      assert_equal("Quarterly Sales", ch.title)
+      assert_equal("Quarterly Sales", ch.title.text)
 
       # 2. Test via Xlsxrb.read (StreamSheet streaming mode)
       read_sheets = []
@@ -241,7 +250,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         st_ch = stream_sheet.charts.first
         assert_instance_of(Xlsxrb::Elements::Chart, st_ch)
         assert_equal(:bar, st_ch.type)
-        assert_equal("Quarterly Sales", st_ch.title)
+        assert_equal("Quarterly Sales", st_ch.title.text)
 
         # 3. Test StreamSheet#load materialization preserving all Phase 3 properties
         mat_ws = stream_sheet.load

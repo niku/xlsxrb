@@ -1102,7 +1102,7 @@ class PublicApiTest < Test::Unit::TestCase
       bytes = Xlsxrb.write(&define.call(type, [given]))
       read = Xlsxrb.load(StringIO.new(bytes))[0].charts[0].series
       # A stream writes the references of a chart without the values of their cells.
-      references = ->(series) { series.map { |part| part.reject { |key, _value| key.end_with?("_cache") } } }
+      references = ->(series) { series.map { |part| part.to_h.reject { |key, _value| key.end_with?("_cache") } } }
       warnings = capture_warnings do
         [Xlsxrb.write(Xlsxrb.build(&define.call(type, read))), Xlsxrb.write(&define.call(type, read))].each do |again|
           assert_equal(references.call(read), references.call(Xlsxrb.load(StringIO.new(again))[0].charts[0].series), type)
@@ -2120,20 +2120,17 @@ class PublicApiTest < Test::Unit::TestCase
         </c:plotArea></c:chart>
       </c:chartSpace>
     XML
-    listener = Xlsxrb::Ooxml::Reader::ChartTypeListener.new
-    parser = REXML::Parsers::SAX2Parser.new(xml)
-    parser.listen(listener)
-    parser.parse
-    assert_equal({ built_in_unit: "thousands", label: { line_width: 1.5 } }, listener.val_axis_disp_units)
+    units = Xlsxrb::Ooxml::Reader::ChartListener.read(xml)[:value_axis].display_units
+    assert_equal({ built_in_unit: :thousands, label: { line: { width: 1.5 } } }, units.to_h)
   end
 
   test "chart series write spPr before invertIfNegative, markers, and data points" do
     writer = Xlsxrb::Ooxml::Writer.new
-    bar = { type: :bar, series: [{ values: "S!$A$1:$A$2", name: "S!$B$1", fill_color: "FF0000", invert_if_negative: false, data_points: [{ index: 0, fill_color: "00FF00" }] }] }
-    ser = writer.send(:generate_chart_xml, bar)[%r{<c:ser>.*?</c:ser>}m]
+    bar = { type: :bar, series: [{ values: "S!$A$1:$A$2", name: "S!$B$1", fill: { color: "FF0000" }, invert_if_negative: false, data_points: [{ index: 0, fill: { color: "00FF00" } }] }] }
+    ser = writer.send(:generate_chart_xml, Xlsxrb::Elements::Chart.new(**bar))[%r{<c:ser>.*?</c:ser>}m]
     assert_equal(%w[idx order tx spPr invertIfNegative dPt], ser.scan(/<c:(idx|order|tx|spPr|invertIfNegative|dPt|marker)\b/).flatten.uniq)
-    line = { type: :line, series: [{ values: "S!$A$1:$A$2", line_color: "FF0000", marker_symbol: "circle", data_points: [{ index: 0, marker_symbol: "square" }] }] }
-    ser = writer.send(:generate_chart_xml, line)[%r{<c:ser>.*?</c:ser>}m]
+    line = { type: :line, series: [{ values: "S!$A$1:$A$2", line: { color: "FF0000" }, marker: { symbol: :circle }, data_points: [{ index: 0, marker: { symbol: :square } }] }] }
+    ser = writer.send(:generate_chart_xml, Xlsxrb::Elements::Chart.new(**line))[%r{<c:ser>.*?</c:ser>}m]
     assert_equal(%w[idx order spPr marker dPt], ser.scan(/<c:(idx|order|spPr|marker|dPt)\b/).flatten.uniq)
   end
 
@@ -2388,7 +2385,7 @@ class PublicApiTest < Test::Unit::TestCase
     reloaded = Xlsxrb.load(StringIO.new(resaved))
     reloaded_chart = reloaded.sheet(0).charts.first
     assert_equal(:combo, reloaded_chart.type)
-    assert_equal(%i[bar line], reloaded_chart.series.map { |ser| ser[:type] })
+    assert_equal(%i[bar line], reloaded_chart.series.map(&:type))
   end
 
   test "sheet tab colors accept color names and hex" do
@@ -2954,8 +2951,8 @@ class PublicApiTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(tmp.path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal("barChart", charts[0][:chart_type])
-    assert_equal("Sales Data", charts[0][:title])
+    assert_equal(:bar, charts[0][:type])
+    assert_equal("Sales Data", charts[0][:title][:text])
   ensure
     tmp&.close
     tmp&.unlink
@@ -2978,8 +2975,8 @@ class PublicApiTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(tmp.path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal("pieChart", charts[0][:chart_type])
-    assert_equal("Sales Pie", charts[0][:title])
+    assert_equal(:pie, charts[0][:type])
+    assert_equal("Sales Pie", charts[0][:title][:text])
   ensure
     tmp&.close
     tmp&.unlink
@@ -3023,8 +3020,8 @@ class PublicApiTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(tmp.path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal("barChart", charts[0][:chart_type])
-    assert_equal("Sales Data", charts[0][:title])
+    assert_equal(:bar, charts[0][:type])
+    assert_equal("Sales Data", charts[0][:title][:text])
   ensure
     tmp&.close
     tmp&.unlink
@@ -3300,8 +3297,7 @@ class PublicApiTest < Test::Unit::TestCase
       read = nil
       Xlsxrb.read(StringIO.new(bytes)) { |sheet| read = sheet.charts }
       assert_equal(loaded.sheet("S").charts.map(&:to_h), read.map(&:to_h))
-      primary = loaded.sheet("S").charts.first.to_h.select { |key, _| key.start_with?("val_axis_") }
-      assert_equal({ val_axis_delete: false, val_axis_orientation: :min_max, val_axis_pos: :left }, primary)
+      assert_equal({ delete: false, orientation: :min_max, position: :left }, loaded.sheet("S").charts.first.value_axis.to_h)
     end
   end
 
@@ -3355,12 +3351,12 @@ class PublicApiTest < Test::Unit::TestCase
     loaded = Xlsxrb.load(StringIO.new(bytes))
     read = nil
     Xlsxrb.read(StringIO.new(bytes)) { |sheet| read = sheet.charts.first }
+    axis = Xlsxrb::Elements::ChartAxis
     [loaded.sheet("S").charts.first, read].each do |chart|
-      assert_equal([nil, true], chart.series.map { |series| series[:secondary_axis] })
+      assert_equal([false, true], chart.series.map(&:secondary_axis?))
       assert_nil(chart.title)
-      assert_equal({ title: "Month", position: :bottom, delete: false }, chart.category_axis.except(:major_gridlines, :minor_gridlines))
-      assert_equal(%w[Left Right], [chart.value_axis, chart.secondary_value_axis].map { |axis| axis[:title] })
-      assert_not_include(chart.to_h.keys, :cat_axis_label_rotation)
+      assert_equal(axis.new(title: { text: "Month" }, position: :bottom, orientation: :min_max, delete: false), chart.category_axis)
+      assert_equal(%w[Left Right], [chart.value_axis, chart.secondary_value_axis].map { |side| side.title.text })
     end
     written = chart_part(Xlsxrb.write(without_kept_parts(loaded)))
     assert_equal([%w[1 2], %w[4 3]], written.scan(%r{<c:axId val="(\d)"/><c:axId val="(\d)"/></c:(?:bar|line)Chart>}))
@@ -3390,7 +3386,7 @@ class PublicApiTest < Test::Unit::TestCase
                    written.scan(%r{<c:(\w+Ax)><c:axId val="(\d)"/>.*?<c:crossAx val="(\d)"/>}))
       assert_include(written, "<c:#{second_across}><c:axId val=\"4\"/>#{hidden}</c:#{second_across}>")
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      assert_equal([nil, true], loaded.sheet("S").charts.first.series.map { |series| series[:secondary_axis] })
+      assert_equal([false, true], loaded.sheet("S").charts.first.series.map(&:secondary_axis?))
       assert_equal(written, chart_part(Xlsxrb.write(without_kept_parts(loaded))))
     end
   end
@@ -3399,14 +3395,13 @@ class PublicApiTest < Test::Unit::TestCase
     data = { categories: "S!$A$1:$A$3", values: "S!$A$1:$A$3" }
     second = { **data, secondary_axis: true }
     left = [%w[catAx 1 2], %w[valAx 2 1]]
-    right = [%w[catAx 1 3], %w[valAx 3 1]]
     no_second = "keyword :secondary_value_axis for chart without a series with secondary_axis: true is not written to the file"
     all_second = "keyword :value_axis for chart whose series all have secondary_axis: true is not written to the file"
     [
       [:line, [data], left, :value_axis, :secondary_value_axis, no_second],
-      [:line, [second, second], right, :secondary_value_axis, :value_axis, all_second],
-      [:scatter, [second], [%w[valAx 1 3], %w[valAx 3 1]], :secondary_value_axis, :value_axis, all_second],
-      [:combo, [{ **data, type: :pie }, { **second, type: :line }], right, :secondary_value_axis, :value_axis, all_second]
+      [:line, [second, second], left, :secondary_value_axis, :value_axis, all_second],
+      [:scatter, [second], [%w[valAx 1 2], %w[valAx 2 1]], :secondary_value_axis, :value_axis, all_second],
+      [:combo, [{ **data, type: :pie }, { **second, type: :line }], left, :secondary_value_axis, :value_axis, all_second]
     ].each do |type, series, written_axes, axis, other_axis, message|
       assert_rejected(message) { |s, _w| s.chart(type, series: series, axis => { title: "Title" }, other_axis => { title: "Other" }) }
       definition = lambda do |w|
@@ -3421,20 +3416,18 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(*parts.map { |part| part[%r{</c:\w+Chart><c:\w+Ax>.*}] })
       assert_equal(written_axes, parts.first.scan(%r{<c:(\w+Ax)><c:axId val="(\d)"/>.*?<c:crossAx val="(\d)"/>}))
       loaded = Xlsxrb.load(StringIO.new(bytes.first))
-      assert_equal("Title", loaded.sheet("S").charts.first.value_axis[:title])
+      assert_equal("Title", loaded.sheet("S").charts.first.value_axis.title.text)
       assert_nil(loaded.sheet("S").charts.first.secondary_value_axis)
-      again = chart_part(Xlsxrb.write(without_kept_parts(loaded)))
-      assert_equal(%w[1 2], again.scan(%r{<c:\w+Ax><c:axId val="(\d)"/>}).flatten)
-      assert_equal(parts.first[/<c:axPos val="[lr]"/], again[/<c:axPos val="[lr]"/])
-      assert_equal(parts.first.scan('<c:crosses val="max"/>'), again.scan('<c:crosses val="max"/>'))
+      assert_equal([axis == :secondary_value_axis] * 2, parts.map { |part| part.include?('<c:axPos val="r"/>') && part.include?('<c:crosses val="max"/>') })
+      assert_equal(parts.first, chart_part(Xlsxrb.write(without_kept_parts(loaded))))
     end
   end
 
   test "a loaded chart whose value axis has the id 3 has no secondary axis" do
     axes = "#{chart_axis("catAx", 1, 3, "b")}#{chart_axis("valAx", 3, 1, "l", chart_axis_title("V"))}"
     chart = Xlsxrb.load(StringIO.new(workbook_with_chart("<c:plotArea>#{chart_group("barChart", "", "A", [1, 3])}#{axes}</c:plotArea>"))).sheet("S").charts.first
-    assert_equal([nil], chart.series.map { |series| series[:secondary_axis] })
-    assert_equal("V", chart.value_axis[:title])
+    assert_equal([false], chart.series.map(&:secondary_axis?))
+    assert_equal("V", chart.value_axis.title.text)
     assert_nil(chart.secondary_value_axis)
   end
 
@@ -3445,15 +3438,15 @@ class PublicApiTest < Test::Unit::TestCase
     %w[scatterChart bubbleChart].each do |type|
       plot = "<c:plotArea>#{chart_group(type, "", "A", [504, 505])}#{axes}</c:plotArea>"
       chart = Xlsxrb.load(StringIO.new(workbook_with_chart(plot))).sheet("S").charts.first
-      assert_equal({ title: "X", position: :bottom, max: 9.0, min: 1.0, delete: false }, chart.category_axis.except(:major_gridlines, :minor_gridlines))
-      assert_equal({ title: "Y", position: :left, delete: false }, chart.value_axis.except(:major_gridlines, :minor_gridlines))
+      assert_equal({ title: { text: "X" }, position: :bottom, max: 9.0, min: 1.0, orientation: :min_max, delete: false }, chart.category_axis.to_h.except(:fill))
+      assert_equal({ title: { text: "Y" }, position: :left, orientation: :min_max, delete: false }, chart.value_axis.to_h)
       assert_nil(chart.secondary_value_axis)
-      assert_equal("FF0000", chart.to_h[:cat_axis_fill])
+      assert_equal("FF0000", chart.category_axis.fill.color.rgb)
 
       both = "<c:plotArea>#{chart_group(type, "", "A", [504, 505])}#{chart_group(type, "", "B", [604, 605])}#{axes}#{second}</c:plotArea>"
       chart = Xlsxrb.load(StringIO.new(workbook_with_chart(both))).sheet("S").charts.first
-      assert_equal([nil, true], chart.series.map { |series| series[:secondary_axis] })
-      assert_equal(%w[X Y Right], [chart.category_axis, chart.value_axis, chart.secondary_value_axis].map { |axis| axis[:title] })
+      assert_equal([false, true], chart.series.map(&:secondary_axis?))
+      assert_equal(%w[X Y Right], [chart.category_axis, chart.value_axis, chart.secondary_value_axis].map { |axis| axis.title.text })
     end
   end
 
@@ -3479,15 +3472,15 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "a loaded scatter chart is written back with the settings of its horizontal axis" do
-    settings = '<c:crosses val="autoZero"/><c:crossBetween val="midCat"/><c:majorUnit val="2.0"/><c:minorUnit val="1.0"/><c:dispUnits><c:builtInUnit val="thousands"/>' \
+    settings = '<c:crosses val="autoZero"/><c:crossBetween val="midCat"/><c:majorUnit val="2"/><c:minorUnit val="1"/><c:dispUnits><c:builtInUnit val="thousands"/>' \
                '<c:dispUnitsLbl><c:spPr><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></c:spPr></c:dispUnitsLbl></c:dispUnits>'
     axes = [chart_axis("valAx", 504, 505, "b"), chart_axis("valAx", 505, 504, "l")].map { |axis| axis.sub("</c:valAx>", "#{settings}</c:valAx>") }.join
     bytes = workbook_with_chart("<c:plotArea>#{chart_group("scatterChart", "", "A", [504, 505])}#{axes}</c:plotArea>")
     loaded = Xlsxrb.load(StringIO.new(bytes))
     written = chart_part(Xlsxrb.write(without_kept_parts(loaded)))
     assert_equal([[%w[1 2], settings], [%w[2 1], settings]], written.scan(%r{<c:valAx><c:axId val="(\d)"/>.*?<c:crossAx val="(\d)"/>(.*?)</c:valAx>}).map { |id, crossing, rest| [[id, crossing], rest] })
-    options = loaded.sheet("S").charts.first.to_h
-    assert_equal(%i[mid_category thousands], [options[:cat_axis_cross_between], options.dig(:cat_axis_disp_units, :built_in_unit)])
+    axis = loaded.sheet("S").charts.first.category_axis
+    assert_equal(%i[mid_category thousands], [axis.cross_between, axis.display_units.built_in_unit])
   end
 
   test "a loaded chart keeps the data labels of a series, of a group of series, and of the chart apart" do
@@ -3525,7 +3518,7 @@ class PublicApiTest < Test::Unit::TestCase
       Xlsxrb.read(StringIO.new(bytes)) { |sheet| read = sheet.charts.first }
       [loaded.sheet("S").charts.first, read].each do |chart|
         assert_equal(held[chart_labels], chart.to_h[:data_labels], groups.inspect)
-        assert_equal(held.values_at(*series_labels), chart.series.map { |item| item[:data_labels] }, groups.inspect)
+        assert_equal(held.values_at(*series_labels), chart.series.map { |item| item.data_labels&.to_h }, groups.inspect)
       end
       parts = chart_part(Xlsxrb.write(without_kept_parts(loaded))).scan(%r{<c:ser>.*?</c:ser>}).map { |text| text[%r{<c:dLbls>.*</c:dLbls>}] }
       assert_equal(written, parts, groups.inspect)
@@ -3537,9 +3530,9 @@ class PublicApiTest < Test::Unit::TestCase
     font = '<c:txPr><a:bodyPr/><a:p><a:pPr><a:defRPr sz="900"/></a:pPr></a:p></c:txPr>'
     {
       "" => [nil, false, nil],
-      "<c:legend/>" => [nil, {}, '<c:legend><c:legendPos val="r"/></c:legend>'],
+      "<c:legend/>" => [:right, { position: :right }, '<c:legend><c:legendPos val="r"/></c:legend>'],
       '<c:legend><c:legendPos val="t"/></c:legend>' => [:top, { position: :top }, '<c:legend><c:legendPos val="t"/></c:legend>'],
-      "<c:legend>#{font}</c:legend>" => [nil, { font: { size: 9.0 } }, %r{\A<c:legend><c:legendPos val="r"/>.*sz="900"}]
+      "<c:legend>#{font}</c:legend>" => [:right, { position: :right, font: { size: 9.0 } }, %r{\A<c:legend><c:legendPos val="r"/>.*sz="900"}]
     }.each do |legend, (position, held, written)|
       bytes = workbook_with_chart("#{plot}#{legend}")
       loaded = Xlsxrb.load(StringIO.new(bytes))
@@ -3578,9 +3571,9 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal([0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08], written.scan(/<c:x val="([^"]+)"/).flatten.map(&:to_f).uniq.sort)
     assert_equal(9, written.scan('<c:xMode val="edge"/><c:yMode val="edge"/><c:x ').size)
     assert_equal(written, chart_xml.call(Xlsxrb.write(without_kept_parts(loaded))))
-    options = loaded.sheet("S").charts.first.to_h
-    places = { title_layout: 0.01, plot_area_layout: 0.03, cat_axis_title_layout: 0.04, val_axis_title_layout: 0.05, sec_val_axis_title_layout: 0.06 }
-    assert_equal(places.transform_values { |x| { x_mode: :edge, y_mode: :edge, x: x, y: 0.2, width: 0.5, height: 0.4 } }, options.slice(*places.keys))
+    chart = loaded.sheet("S").charts.first
+    parts = [chart.title, chart.legend, chart.plot_area, chart.category_axis.title, chart.value_axis.title, chart.secondary_value_axis.title]
+    assert_equal([0.01, 0.02, 0.03, 0.04, 0.05, 0.06].map { |x| Xlsxrb::Elements::ChartLayout.new(**place.call(x)) }, parts.map(&:layout))
   end
 
   test "a chart keeps the modes of the layout of a title, and a display-unit label does not move the plot area" do
@@ -3592,14 +3585,11 @@ class PublicApiTest < Test::Unit::TestCase
         </c:plotArea></c:chart>
       </c:chartSpace>
     XML
-    listener = Xlsxrb::Ooxml::Reader::ChartTypeListener.new
-    parser = Xlsxrb::Ooxml::XmlParser.sax2_parser(xml)
-    parser.listen(listener)
-    parser.parse
-    assert_nil(listener.plot_area_layout)
-    assert_equal({ x_mode: "edge", y_mode: "edge", x: 0.1, y: 0.2 }, listener.title_layout)
-    chart = Xlsxrb::Elements::Chart.new(type: :bar, title: "T", title_layout: listener.title_layout, series: [{ values: "S!$A$1:$A$3" }])
-    assert_include(Xlsxrb::Ooxml::Writer.new.send(:generate_chart_xml, chart.to_h), layout)
+    read = Xlsxrb::Ooxml::Reader::ChartListener.read(xml)
+    assert_nil(read[:plot_area])
+    assert_equal({ x_mode: :edge, y_mode: :edge, x: 0.1, y: 0.2 }, read[:title].layout.to_h)
+    chart = Xlsxrb::Elements::Chart.new(type: :bar, title: read[:title].with(text: "T"), series: [{ values: "S!$A$1:$A$3" }])
+    assert_include(Xlsxrb::Ooxml::Writer.new.send(:generate_chart_xml, chart), layout)
   end
 
   test "a loaded combination chart keeps the grouping of each of its groups" do
@@ -3614,7 +3604,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(%w[barChart clustered lineChart standard], groupings.call(clustered))
     loaded = Xlsxrb.load(StringIO.new(clustered))
     chart = loaded.sheet("S").charts.first
-    assert_equal([:clustered, nil, :standard], [chart.grouping, *chart.series.map { |series| series[:grouping] }])
+    assert_equal([:clustered, nil, :standard], [chart.grouping, *chart.series.map(&:grouping)])
     assert_equal(chart_xml.call(clustered), chart_xml.call(Xlsxrb.write(without_kept_parts(loaded))))
 
     # Excel writes stacked columns under a line that is not stacked, on the same axes.
@@ -3631,9 +3621,9 @@ class PublicApiTest < Test::Unit::TestCase
     end
     loaded = Xlsxrb.load(StringIO.new(edited.string))
     chart = loaded.sheet("S").charts.first
-    assert_equal([:stacked, nil, :standard, :standard, nil], [chart.grouping, *chart.series.map { |series| series[:grouping] }])
+    assert_equal([:stacked, nil, :standard, :standard, nil], [chart.grouping, *chart.series.map(&:grouping)])
     assert_equal(%w[barChart stacked lineChart standard areaChart standard scatterChart], groupings.call(Xlsxrb.write(without_kept_parts(loaded))))
-    assert_empty(capture_output { build.call(**chart.to_h.slice(:grouping), series: chart.series.map { |series| series.slice(:values, :type, :grouping) }) }.last)
+    assert_empty(capture_output { build.call(**chart.to_h.slice(:grouping), series: chart.series.map { |series| series.to_h.slice(:values, :type, :grouping) }) }.last)
   end
 
   test "a loaded chart keeps its pivot formats, plain up-down bars, and the box of its data labels" do
@@ -3650,10 +3640,8 @@ class PublicApiTest < Test::Unit::TestCase
       loaded.sheet("S").charts.first.to_h
     end
     chart = load_chart.call(series: [values], pivot_formats: pivot_formats, up_down_bars: true)
-    marker = { symbol: :circle, size: 9 }
-    assert_equal([{ index: 0, fill_color: "FF0000", line_color: "00FF00", line_width: 2.0, line_dash: :dash, marker: marker }, { index: 1, no_fill: true }],
-                 chart[:pivot_formats].map { |format| format.merge(format.slice(:line_dash).transform_values(&:to_sym)) })
-    assert_equal(true, chart[:up_down_bars])
+    assert_equal(pivot_formats.map { |format| Xlsxrb::Elements::ChartPivotFormat.new(**format).to_h }, chart[:pivot_formats])
+    assert_equal({}, chart[:up_down_bars])
     [{ fill: { none: true } }, { line: { dash: :dash } }].each do |box|
       load_chart.call(series: [{ **values, data_labels: { show_value: true, **box } }])
       load_chart.call(series: [values, values], data_labels: { show_value: true, **box })
@@ -3666,11 +3654,9 @@ class PublicApiTest < Test::Unit::TestCase
         <c:chart><c:plotArea><c:barChart><c:ser><c:idx val="0"/><c:dLbls><c:spPr><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr></c:dLbls></c:ser></c:barChart></c:plotArea></c:chart>
       </c:chartSpace>
     XML
-    listener = Xlsxrb::Ooxml::Reader::ChartTypeListener.new
-    parser = Xlsxrb::Ooxml::XmlParser.sax2_parser(xml)
-    parser.listen(listener)
-    parser.parse
-    assert_equal([{ fill_color: "FF0000", no_line: true }] * 2, [listener.series.first[:data_labels], listener.data_labels])
+    read = Xlsxrb::Ooxml::Reader::ChartListener.read(xml)
+    labels = Xlsxrb::Elements::ChartDataLabels.new(fill: { color: "FF0000" }, line: { none: true })
+    assert_equal([labels] * 2, [read[:series].first.data_labels, read[:data_labels]])
   end
 
   test "load and read find the settings of a worksheet whose elements have a namespace prefix" do
@@ -4083,7 +4069,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     c = wb.sheet(0).charts.first
-    assert_equal [{ values: "Sheet1!$B$1:$B$5" }], c.series
+    assert_equal ["Sheet1!$B$1:$B$5"], c.series.map(&:values)
   end
 
   test "WorksheetBuilder#hyperlink captures options properly" do
@@ -4357,7 +4343,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     chart = wb.sheet(0).charts.first
-    assert_equal({ text: "My Chart" }, chart.title)
+    assert_equal("My Chart", chart.title.text)
   end
 
   test "ChartBuilder#legend works via method_missing" do
@@ -4381,7 +4367,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     chart = wb.sheet(0).charts.first
-    assert_equal({ title: "X Axis" }, chart.category_axis)
+    assert_equal("X Axis", chart.category_axis.title.text)
   end
 
   test "ChartBuilder#value_axis works via method_missing" do
@@ -4393,7 +4379,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     chart = wb.sheet(0).charts.first
-    assert_equal({ title: "Y Axis" }, chart.value_axis)
+    assert_equal("Y Axis", chart.value_axis.title.text)
   end
 
   test "WorksheetBuilder#chart without block" do
@@ -4403,7 +4389,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     chart = wb.sheet(0).charts.first
-    assert_equal({ text: "No Block" }, chart.title)
+    assert_equal("No Block", chart.title.text)
   end
 
   test "Xlsxrb.write writes string directly" do
@@ -5194,7 +5180,7 @@ class PublicApiTest < Test::Unit::TestCase
     cb.type = :line
     cb.title = "Sales"
     cb.legend position: :bottom
-    cb.plot_area(layout: "default")
+    cb.plot_area(layout: { target: :inner })
     cb.chart_space(font: { bold: true })
     cb.style = 2
     cb.data_labels(show_value: true)
@@ -8374,13 +8360,13 @@ class PublicApiTest < Test::Unit::TestCase
       [loaded, resaved].each do |wb|
         charts = wb.sheet("Charts").charts
         assert_equal(75, charts[0].gap_width)
-        assert_equal({ show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true }, options_of(charts[0])[:data_table])
-        assert_equal(60, options_of(charts[1])[:hole_size])
-        assert_equal(90, options_of(charts[1])[:first_slice_angle])
-        assert_nil(options_of(charts[1])[:data_table])
-        assert_equal(:max_min, options_of(charts[2])[:ser_axis_orientation])
-        assert_equal(:next_to, options_of(charts[2])[:ser_axis_tick_lbl_pos])
-        assert_equal(2, options_of(charts[2])[:ser_axis_tick_lbl_skip])
+        assert_equal({ show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true }, charts[0].data_table.to_h)
+        assert_equal(60, charts[1].hole_size)
+        assert_equal(90, charts[1].first_slice_angle)
+        assert_nil(charts[1].data_table)
+        assert_equal(:max_min, charts[2].series_axis.orientation)
+        assert_equal(:next_to, charts[2].series_axis.tick_label_position)
+        assert_equal(2, charts[2].series_axis.tick_label_skip)
       end
     end
 

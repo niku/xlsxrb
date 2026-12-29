@@ -450,7 +450,7 @@ class ExcelInputTest < Test::Unit::TestCase
 
   # Returns the problems that the parts of a chart have.
   def chart_problems(**options)
-    chart = Xlsxrb::DslHelpers.held_chart_keywords(Xlsxrb::DslHelpers.chart_keywords({ type: :line, series: [{ values: "S!$A$1:$A$2" }], **options }))
+    chart = { type: :line, series: [{ values: "S!$A$1:$A$2" }], **options }
     Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_chart(chart) }
   end
 
@@ -520,7 +520,6 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_equal(problem.call(1), chart_problems(series: [{ **series, order: 1 }, series]))
     assert_equal(problem.call(5), chart_problems(series: [{ **series, order: 5 }, series, { **series, order: 5 }, { **series, type: :area, order: 5 }]))
     [[series, series], [{ **series, order: 1 }, { **series, order: 0 }], [{ **series, order: 5 }, series], []].each { |list| assert_equal([], chart_problems(series: list)) }
-    assert_equal([], chart_problems(series: series))
   end
 
   test "check_chart knows the types that have band formats" do

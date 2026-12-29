@@ -132,501 +132,287 @@ module Xlsxrb
         def element_name: (untyped local_name, untyped qname) -> untyped
       end
 
-      # SAX2 listener for parsing chart XML to identify chart type and title.
-      class ChartTypeListener
+      # Reads the part of a chart into the attributes of an {Elements::Chart}. The elements are held until the
+      # part ends, since what a group of series, its data labels, and an axis mean depends on the other groups.
+      class ChartListener
         include REXML::SAX2Listener
+
+        # An element with its name without a prefix, its attributes, its elements, and the text in it.
+        class Node
+          attr_reader name: String
+
+          attr_reader attributes: Hash[String, String]
+
+          attr_reader children: Array[Node]
+
+          attr_accessor text: String?
+
+          # : (String name, Hash[String, String] attributes, ?String? text) -> void
+          def initialize: (String name, Hash[String, String] attributes, ?String? text) -> void
+
+          # Returns the first element with the given name in this one, or nil.
+          # : (String name) -> Node?
+          def child: (String name) -> Node?
+
+          # : (String name) -> Array[Node]
+          def all: (String name) -> Array[Node]
+
+          # Returns the attribute +val+ of the element with the given name in this one, or nil.
+          # : (String name) -> String?
+          def value: (String name) -> String?
+        end
+
+        # Takes what the writer of a chart writes, as {XmlBuilder} does, and holds it as the elements that a
+        # listener of the written part gets.
+        class Builder
+          attr_reader root: Node?
+
+          # : () -> void
+          def initialize: () -> void
+
+          # : (String name, ?Hash[untyped, untyped] attributes) ?{ (self) -> void } -> self
+          def tag: (String name, ?Hash[untyped, untyped] attributes) ?{ (self) -> void } -> self
+
+          alias empty_tag tag
+
+          # : (String name, untyped text, ?Hash[untyped, untyped] attributes) -> self
+          def text_tag: (String name, untyped text, ?Hash[untyped, untyped] attributes) -> self
+
+          # Returns +text+ as a parser gives it, with one character for each end of a line.
+          # : (String text) -> String
+          def self.parsed: (String text) -> String
+
+          private
+
+          # : (String name, Hash[untyped, untyped] attributes, ?String? text) -> Node
+          def add: (String name, Hash[untyped, untyped] attributes, ?String? text) -> Node
+        end
+
+        # The elements whose text is read.
+        TEXTS: untyped
+
+        TYPES: untyped
+
+        # The charts whose horizontal axis is a value axis (+valAx+) too, the first one they name.
+        XY_TYPES: untyped
+
+        BAR_TYPES: untyped
+
+        GROUPINGS: untyped
+
+        COLORS: untyped
 
         # The empty places that the cached ranges of a chart can have beside one for each value.
         MAX_CACHE_GAPS: ::Integer
 
-        GROUPING_DEFAULTS: untyped
+        # The attributes of the parts of a chart that are the +val+ of an element: the element, and what the value
+        # is, +:flag+, +:integer+, +:number+, or the name of an enumeration.
+        VALUES: untyped
 
-        MANUAL_LAYOUT_KEYS: untyped
+        # The same by the name of the element, with the attribute and what the value is.
+        ELEMENTS: untyped
 
-        PAGE_MARGIN_KEYS: untyped
+        # The attributes of the parts of the print settings, which are attributes of an element.
+        PRINT_MARGINS: untyped
 
-        SECONDARY_VALUE_AXIS_SETTINGS: untyped
+        PRINT_SETUP: untyped
 
-        attr_reader title: untyped
+        PRINT_TEXTS: untyped
 
-        attr_reader title_overlay: untyped
+        # Returns the attributes that the part +xml+ gives a chart.
+        # : (String xml) -> Hash[Symbol, untyped]
+        def self.read: (String xml) -> Hash[Symbol, untyped]
 
-        attr_reader title_font: untyped
+        # Returns the attributes that the part which the block writes gives a chart.
+        # : () { (Builder) -> void } -> Hash[Symbol, untyped]
+        def self.read_written: () { (Builder) -> void } -> Hash[Symbol, untyped]
 
-        attr_reader title_fill_color: untyped
+        # : (?Node? root) -> void
+        def initialize: (?Node? root) -> void
 
-        attr_reader title_no_fill: untyped
+        # : (String? uri, String local_name, String qname, Hash[String, String] attributes) -> void
+        def start_element: (String? uri, String local_name, String qname, Hash[String, String] attributes) -> void
 
-        attr_reader title_line_color: untyped
+        # : (String text) -> void
+        def characters: (String text) -> void
 
-        attr_reader title_line_width: untyped
+        # : (String? uri, String local_name, String qname) -> void
+        def end_element: (String? uri, String local_name, String qname) -> void
 
-        attr_reader title_line_dash: untyped
-
-        attr_reader title_no_line: untyped
-
-        attr_reader series: untyped
-
-        attr_reader legend: untyped
-
-        attr_reader data_labels: untyped
-
-        attr_reader cat_axis_title: untyped
-
-        attr_reader val_axis_title: untyped
-
-        attr_reader secondary_value_axis: untyped
-
-        attr_reader sec_val_axis_title: untyped
-
-        attr_reader chart_types: untyped
-
-        attr_reader sec_val_axis_major_gridlines: untyped
-
-        attr_reader sec_val_axis_minor_gridlines: untyped
-
-        attr_reader sec_val_axis_delete: untyped
-
-        attr_reader sec_val_axis_orientation: untyped
-
-        attr_reader sec_val_axis_num_fmt: untyped
-
-        attr_reader sec_val_axis_major_tick_mark: untyped
-
-        attr_reader sec_val_axis_minor_tick_mark: untyped
-
-        attr_reader sec_val_axis_crosses: untyped
-
-        attr_reader sec_val_axis_crosses_at: untyped
-
-        attr_reader sec_val_axis_cross_between: untyped
-
-        attr_reader sec_val_axis_major_unit: untyped
-
-        attr_reader sec_val_axis_minor_unit: untyped
-
-        attr_reader sec_val_axis_disp_units: untyped
-
-        attr_reader sec_val_axis_scaling_max: untyped
-
-        attr_reader sec_val_axis_scaling_min: untyped
-
-        attr_reader sec_val_axis_log_base: untyped
-
-        attr_reader sec_val_axis_pos: untyped
-
-        attr_reader sec_val_axis_label_rotation: untyped
-
-        attr_reader sec_val_axis_font: untyped
-
-        attr_reader sec_val_axis_fill: untyped
-
-        attr_reader sec_val_axis_no_fill: untyped
-
-        attr_reader sec_val_axis_line_color: untyped
-
-        attr_reader sec_val_axis_line_width: untyped
-
-        attr_reader sec_val_axis_line_dash: untyped
-
-        attr_reader sec_val_axis_no_line: untyped
-
-        attr_reader sec_val_axis_tick_lbl_pos: untyped
-
-        attr_reader sec_val_axis_title_font: untyped
-
-        attr_reader sec_val_axis_title_fill: untyped
-
-        attr_reader sec_val_axis_title_no_fill: untyped
-
-        attr_reader sec_val_axis_title_line_color: untyped
-
-        attr_reader sec_val_axis_title_line_width: untyped
-
-        attr_reader sec_val_axis_title_line_dash: untyped
-
-        attr_reader sec_val_axis_title_no_line: untyped
-
-        attr_reader sec_val_axis_title_layout: untyped
-
-        attr_reader sec_val_axis_title_rotation: untyped
-
-        attr_reader grouping: untyped
-
-        attr_reader bar_direction: untyped
-
-        attr_reader vary_colors: untyped
-
-        attr_reader plot_visible_only: untyped
-
-        attr_reader display_blanks_as: untyped
-
-        attr_reader style: untyped
-
-        attr_reader auto_title_deleted: untyped
-
-        attr_reader rounded_corners: untyped
-
-        attr_reader cat_axis_tick_lbl_pos: untyped
-
-        attr_reader val_axis_tick_lbl_pos: untyped
-
-        attr_reader cat_axis_major_gridlines: untyped
-
-        attr_reader val_axis_major_gridlines: untyped
-
-        attr_reader cat_axis_minor_gridlines: untyped
-
-        attr_reader val_axis_minor_gridlines: untyped
-
-        attr_reader show_data_labels_over_max: untyped
-
-        attr_reader cat_axis_delete: untyped
-
-        attr_reader val_axis_delete: untyped
-
-        attr_reader cat_axis_orientation: untyped
-
-        attr_reader val_axis_orientation: untyped
-
-        attr_reader gap_width: untyped
-
-        attr_reader overlap: untyped
-
-        attr_reader view_3d: untyped
-
-        attr_reader gap_depth: untyped
-
-        attr_reader bar_shape: untyped
-
-        attr_reader bubble_3d: untyped
-
-        attr_reader bubble_scale: untyped
-
-        attr_reader show_negative_bubbles: untyped
-
-        attr_reader size_represents: untyped
-
-        attr_reader cat_axis_num_fmt: untyped
-
-        attr_reader val_axis_num_fmt: untyped
-
-        attr_reader cat_axis_major_tick_mark: untyped
-
-        attr_reader cat_axis_minor_tick_mark: untyped
-
-        attr_reader val_axis_major_tick_mark: untyped
-
-        attr_reader val_axis_minor_tick_mark: untyped
-
-        attr_reader cat_axis_crosses: untyped
-
-        attr_reader val_axis_crosses: untyped
-
-        attr_reader cat_axis_crosses_at: untyped
-
-        attr_reader val_axis_crosses_at: untyped
-
-        attr_reader cat_axis_tick_lbl_skip: untyped
-
-        attr_reader cat_axis_tick_mark_skip: untyped
-
-        attr_reader cat_axis_lbl_offset: untyped
-
-        attr_reader cat_axis_auto: untyped
-
-        attr_reader cat_axis_lbl_algn: untyped
-
-        attr_reader cat_axis_no_multi_lvl_lbl: untyped
-
-        attr_reader val_axis_cross_between: untyped
-
-        attr_reader val_axis_major_unit: untyped
-
-        attr_reader val_axis_minor_unit: untyped
-
-        attr_reader val_axis_disp_units: untyped
-
-        attr_reader cat_axis_scaling_max: untyped
-
-        attr_reader cat_axis_scaling_min: untyped
-
-        attr_reader val_axis_scaling_max: untyped
-
-        attr_reader val_axis_scaling_min: untyped
-
-        attr_reader cat_axis_log_base: untyped
-
-        attr_reader val_axis_log_base: untyped
-
-        attr_reader first_slice_angle: untyped
-
-        attr_reader hole_size: untyped
-
-        attr_reader smooth: untyped
-
-        attr_reader marker: untyped
-
-        attr_reader drop_lines: untyped
-
-        attr_reader high_low_lines: untyped
-
-        attr_reader series_lines: untyped
-
-        attr_reader up_down_bars: untyped
-
-        attr_reader scatter_style: untyped
-
-        attr_reader radar_style: untyped
-
-        attr_reader cat_axis_pos: untyped
-
-        attr_reader val_axis_pos: untyped
-
-        attr_reader wireframe: untyped
-
-        attr_reader band_formats: untyped
-
-        attr_reader pivot_formats: untyped
-
-        attr_reader of_pie_type: untyped
-
-        attr_reader split_type: untyped
-
-        attr_reader split_position: untyped
-
-        attr_reader custom_split: untyped
-
-        attr_reader second_pie_size: untyped
-
-        attr_reader data_table: untyped
-
-        attr_reader plot_area_fill: untyped
-
-        attr_reader plot_area_no_fill: untyped
-
-        attr_reader plot_area_line_color: untyped
-
-        attr_reader plot_area_line_width: untyped
-
-        attr_reader plot_area_line_dash: untyped
-
-        attr_reader plot_area_no_line: untyped
-
-        attr_reader plot_area_layout: untyped
-
-        attr_reader cat_axis_label_rotation: untyped
-
-        attr_reader val_axis_label_rotation: untyped
-
-        attr_reader cat_axis_font: untyped
-
-        attr_reader val_axis_font: untyped
-
-        attr_reader cat_axis_fill: untyped
-
-        attr_reader cat_axis_no_fill: untyped
-
-        attr_reader val_axis_fill: untyped
-
-        attr_reader val_axis_no_fill: untyped
-
-        attr_reader cat_axis_line_color: untyped
-
-        attr_reader cat_axis_line_width: untyped
-
-        attr_reader cat_axis_line_dash: untyped
-
-        attr_reader cat_axis_no_line: untyped
-
-        attr_reader val_axis_line_color: untyped
-
-        attr_reader val_axis_line_width: untyped
-
-        attr_reader val_axis_line_dash: untyped
-
-        attr_reader val_axis_no_line: untyped
-
-        attr_reader floor: untyped
-
-        attr_reader side_wall: untyped
-
-        attr_reader back_wall: untyped
-
-        attr_reader legend_font: untyped
-
-        attr_reader cat_axis_type: untyped
-
-        attr_reader cat_axis_base_time_unit: untyped
-
-        attr_reader cat_axis_major_time_unit: untyped
-
-        attr_reader cat_axis_minor_time_unit: untyped
-
-        attr_reader cat_axis_major_unit: untyped
-
-        attr_reader cat_axis_minor_unit: untyped
-
-        attr_reader cat_axis_cross_between: untyped
-
-        attr_reader cat_axis_disp_units: untyped
-
-        attr_reader cat_axis_title_font: untyped
-
-        attr_reader val_axis_title_font: untyped
-
-        attr_reader cat_axis_title_fill: untyped
-
-        attr_reader cat_axis_title_no_fill: untyped
-
-        attr_reader cat_axis_title_line_color: untyped
-
-        attr_reader cat_axis_title_line_width: untyped
-
-        attr_reader cat_axis_title_line_dash: untyped
-
-        attr_reader cat_axis_title_no_line: untyped
-
-        attr_reader val_axis_title_fill: untyped
-
-        attr_reader val_axis_title_no_fill: untyped
-
-        attr_reader val_axis_title_line_color: untyped
-
-        attr_reader val_axis_title_line_width: untyped
-
-        attr_reader val_axis_title_line_dash: untyped
-
-        attr_reader val_axis_title_no_line: untyped
-
-        attr_reader title_layout: untyped
-
-        attr_reader cat_axis_title_layout: untyped
-
-        attr_reader val_axis_title_layout: untyped
-
-        attr_reader title_rotation: untyped
-
-        attr_reader cat_axis_title_rotation: untyped
-
-        attr_reader val_axis_title_rotation: untyped
-
-        attr_reader chart_fill: untyped
-
-        attr_reader chart_no_fill: untyped
-
-        attr_reader chart_line_color: untyped
-
-        attr_reader chart_line_width: untyped
-
-        attr_reader chart_line_dash: untyped
-
-        attr_reader chart_no_line: untyped
-
-        attr_reader protection: untyped
-
-        attr_reader print_settings: untyped
-
-        attr_reader chart_font: untyped
-
-        attr_reader ser_axis_orientation: untyped
-
-        attr_reader ser_axis_delete: untyped
-
-        attr_reader ser_axis_pos: untyped
-
-        attr_reader ser_axis_tick_lbl_pos: untyped
-
-        attr_reader ser_axis_major_tick_mark: untyped
-
-        attr_reader ser_axis_minor_tick_mark: untyped
-
-        attr_reader ser_axis_tick_lbl_skip: untyped
-
-        attr_reader ser_axis_tick_mark_skip: untyped
-
-        CHART_TYPES: untyped
-
-        # The charts whose horizontal axis is a value axis (+valAx+) too, the first one they name.
-        XY_CHARTS: untyped
-
-        def chart_type: () -> untyped
-
-        def initialize: () -> untyped
-
-        # Returns the settings of the secondary value axis that the chart holds, by the keyword of
-        # the writer. A setting that is not in the file is left out.
-        def secondary_value_axis_settings: () -> untyped
-
-        def start_element: (untyped _uri, untyped local_name, untyped qname, untyped attributes) -> untyped
-
-        def characters: (untyped text) -> untyped
-
-        def end_element: (untyped _uri, untyped local_name, untyped qname) -> untyped
+        # Returns the attributes of the chart that are not nil, its parts as value objects.
+        # : () -> Hash[Symbol, untyped]
+        def chart_members: () -> Hash[Symbol, untyped]
 
         private
 
-        # Keeps a value of a cached range at its number in the range. A number that would leave more empty
-        # places than the values of the file and MAX_CACHE_GAPS together is ignored, since each place
+        # : (**untyped members) -> Hash[Symbol, untyped]
+        def given: (**untyped members) -> Hash[Symbol, untyped]
+
+        # Returns a value object of a chart with the members that are not nil.
+        # : (Symbol name, *Hash[Symbol, untyped] held, **untyped members) -> untyped
+        def part: (Symbol name, *Hash[Symbol, untyped] held, **untyped members) -> untyped
+
+        # Returns such an object, or nil if all its members are nil.
+        # : (Symbol name, *Hash[Symbol, untyped] held, **untyped members) -> untyped
+        def filled: (Symbol name, *Hash[Symbol, untyped] held, **untyped members) -> untyped
+
+        # Returns the object that has nothing but values, or nil without the element.
+        # : (Symbol name, Node? node, Symbol table) -> untyped
+        def look: (Symbol name, Node? node, Symbol table) -> untyped
+
+        # Returns the values of the element, by the table in {VALUES}.
+        # : (Symbol table, Node node) -> Hash[Symbol, untyped]
+        def values: (Symbol table, Node node) -> Hash[Symbol, untyped]
+
+        # Returns the values that are attributes of the element, by the table.
+        # : (Node node, Hash[Symbol, [String, Symbol]] entries) -> Hash[Symbol, untyped]
+        def attribute_values: (Node node, Hash[Symbol, [ String, Symbol ]] entries) -> Hash[Symbol, untyped]
+
+        # A flag without a value is set, and any other element without one gives nothing.
+        # : (String? value, Symbol type) -> untyped
+        def converted: (String? value, Symbol type) -> untyped
+
+        # : (Node? node, String name) { (Node) -> untyped } -> Array[untyped]?
+        def list: (Node? node, String name) { (Node) -> untyped } -> Array[untyped]?
+
+        # Returns the line and the fill of a part, without the ones that it does not have.
+        # : (Node? node, ?ends: bool) -> Hash[Symbol, untyped]
+        def box: (Node? node, ?ends: bool) -> Hash[Symbol, untyped]
+
+        # Returns whether an element has no fill, and its color.
+        # : (Node node) -> [bool?, Elements::DrawingColor?]
+        def paint: (Node node) -> [ bool?, Elements::DrawingColor? ]
+
+        # : (Node? node) -> Elements::DrawingColor?
+        def color: (Node? node) -> Elements::DrawingColor?
+
+        # Returns a line, or nil if it says nothing. Only the line of a series has +ends+: a cap and a join.
+        # : (Node? node, ?ends: bool) -> Elements::DrawingLine?
+        def line: (Node? node, ?ends: bool) -> Elements::DrawingLine?
+
+        # : (Node? node) -> Elements::ChartLines?
+        def lines: (Node? node) -> Elements::ChartLines?
+
+        # : (Node? node) -> Elements::ChartWall?
+        def wall: (Node? node) -> Elements::ChartWall?
+
+        # Returns the font of the text of a part, from its text properties (<c:txPr>), or nil.
+        # : (Node? node) -> Elements::DrawingFont?
+        def font: (Node? node) -> Elements::DrawingFont?
+
+        # : (Hash[Symbol, untyped] held) -> Elements::DrawingFont?
+        def drawing_font: (Hash[Symbol, untyped] held) -> Elements::DrawingFont?
+
+        # : (Node node) -> Hash[Symbol, untyped]
+        def run_font: (Node node) -> Hash[Symbol, untyped]
+
+        # : (String? value) -> bool?
+        def flag: (String? value) -> bool?
+
+        # : (Node? node) -> Float?
+        def rotation: (Node? node) -> Float?
+
+        # : (Node? node) -> Elements::ChartLayout?
+        def layout: (Node? node) -> Elements::ChartLayout?
+
+        # : (Node node) -> Hash[Symbol, untyped]?
+        def number_format: (Node node) -> Hash[Symbol, untyped]?
+
+        # Returns the text of a title or a label, or nil if it has none of its own. Each paragraph and each break
+        # in one starts a line, and the texts of the cells that it refers to follow one another.
+        # : (Node? node) -> String?
+        def text: (Node? node) -> String?
+
+        # : (Node node, Array[String] parts) -> void
+        def collect_text: (Node node, Array[String] parts) -> void
+
+        # Returns the texts that a reference holds of its cells as one, or nil.
+        # : (Node node) -> String?
+        def cached_text: (Node node) -> String?
+
+        # Returns the title, or nil without one.
+        # : (Node? node, ?overlay: bool) -> Elements::ChartTitle?
+        def title: (Node? node, ?overlay: bool) -> Elements::ChartTitle?
+
+        # Returns the font of a title, which is that of its first text: from the paragraph, where Excel writes
+        # it, and from the run, which comes after it.
+        # : (Node rich) -> Elements::DrawingFont?
+        def title_font: (Node rich) -> Elements::DrawingFont?
+
+        # : (Node? node) -> Elements::ChartLegend?
+        def legend: (Node? node) -> Elements::ChartLegend?
+
+        # : (Node? node) -> Elements::ChartPrintSettings?
+        def print_settings: (Node? node) -> Elements::ChartPrintSettings?
+
+        # Returns what the groups of series give the chart. A chart has one of each setting, the last one of the file.
+        # The series of a group with one of the axes +secondary+ are drawn on the secondary value axis.
+        # : (Array[Node] groups, Array[String?] secondary) -> Hash[Symbol, untyped]
+        def group_members: (Array[Node] groups, Array[String?] secondary) -> Hash[Symbol, untyped]
+
+        # : (Node? node) -> Elements::ChartUpDownBars?
+        def up_down_bars: (Node? node) -> Elements::ChartUpDownBars?
+
+        # Returns the series of the groups, with the data labels that they have in common. A series says which
+        # type it has only in a chart with more than one.
+        # : (Array[Node] groups, untyped grouping, Array[String?] secondary) -> Hash[Symbol, untyped]
+        def series_members: (Array[Node] groups, untyped grouping, Array[String?] secondary) -> Hash[Symbol, untyped]
+
+        # Returns the grouping of a group if it is not that of the chart, such as that of the lines over the
+        # stacked columns of a combination chart.
+        # : (Node group, untyped grouping) -> untyped
+        def grouping_of: (Node group, untyped grouping) -> untyped
+
+        # Returns the data labels that hold for all series, or nil: those of the only group, or those that every
+        # series has. +labels+ has false for a series that says that it has none.
+        # : (Array[untyped] shared, Array[untyped] labels) -> Elements::ChartDataLabels?
+        def common_labels: (Array[untyped] shared, Array[untyped] labels) -> Elements::ChartDataLabels?
+
+        # Returns the data labels, false for labels that are taken away, or nil for none.
+        # : (Node? node) -> untyped
+        def data_labels: (Node? node) -> untyped
+
+        # : (Node node) -> Elements::ChartDataLabel
+        def data_label: (Node node) -> Elements::ChartDataLabel
+
+        # : (Node node) -> Hash[Symbol, untyped]
+        def series_values: (Node node) -> Hash[Symbol, untyped]
+
+        # Returns the reference to the cells of a part of a series, or nil.
+        # : (Node? node) -> String?
+        def reference: (Node? node) -> String?
+
+        # Returns the values that a reference holds of its cells, each at its place, or nil. A place that would
+        # leave more empty ones than the values of the file and MAX_CACHE_GAPS together is ignored, since each
         # takes memory, and one value is enough to ask for any number of them.
-        # : (Integer index, String text) -> void
-        def keep_cached_value: (Integer index, String text) -> void
+        # : (Node? node, ?String? kind) -> Array[String?]?
+        def cached: (Node? node, ?String? kind) -> Array[String?]?
 
-        # Starts to read an axis along the bottom of the plot area. A chart has one here; the
-        # second one of a file, which Excel writes along with the secondary value axis, is skipped.
-        def start_horizontal_axis: (untyped name) -> untyped
+        # : (Node? node, ?look: bool) -> Elements::ChartMarker?
+        def marker: (Node? node, ?look: bool) -> Elements::ChartMarker?
 
-        # Tells which axis the value axis with the given id is: the horizontal one of a scatter or
-        # bubble chart, the value axis (the first one), or the secondary value axis.
-        def start_value_axis: (untyped id) -> untyped
+        # : (Node node) -> Elements::ChartTrendline
+        def trendline: (Node node) -> Elements::ChartTrendline
 
-        # Marks the series of the groups that are drawn on the secondary value axis.
-        def assign_secondary_axis: () -> untyped
+        # : (Node node) -> Elements::ChartErrorBars
+        def error_bars: (Node node) -> Elements::ChartErrorBars
 
-        # Gives the chart the data labels that hold for all its series, and leaves the others to the
-        # series that has them. A group has labels for its series without own ones, and a series can
-        # say that it has none where its group has some.
-        def assign_group_data_labels: () -> untyped
+        # Returns the horizontal axes and the value axes of the chart. A chart has one horizontal axis here; the second
+        # one of a file, which Excel writes along with the secondary value axis, is left out.
+        # : (Node plot_area, Array[Node] groups) -> [Array[Node], Array[Node]]
+        def axes: (Node plot_area, Array[Node] groups) -> [ Array[Node], Array[Node] ]
 
-        # Returns the variable that holds a setting of the axis being read.
-        def axis_variable: (untyped name) -> untyped
+        # : (Node? node) -> Elements::ChartAxis?
+        def series_axis: (Node? node) -> Elements::ChartAxis?
 
-        def assign_axis: (untyped name, untyped value) -> untyped
+        # : (Node group) -> Array[String?]
+        def axis_ids: (Node group) -> Array[String?]
 
-        # Whether the title of the chart or of an axis is being read.
-        def in_title?: () -> untyped
+        # : (Node? node) -> Elements::ChartAxis?
+        def axis: (Node? node) -> Elements::ChartAxis?
 
-        # Returns the text that was read so far of the title being read, or nil.
-        def title_text: () -> untyped
-
-        # Adds text to the title being read. Excel cuts a title into runs where its format changes.
-        def add_title_text: (untyped text) -> untyped
-
-        # Reads the font of the title being read, which is that of its first text: from the paragraph
-        # (a:defRPr), where Excel writes it, and from the run (a:rPr), which comes after it.
-        def read_title_font: (untyped attributes) -> untyped
-
-        # Returns the Hash that holds a part of the axis being read, such as its font.
-        def axis_part: (untyped name) -> untyped
-
-        # Returns the Hash of the display-unit label of the axis being read.
-        def axis_disp_units_label: () -> untyped
-
-        # The grouping of the chart is that of its first group. The series of a group with another
-        # one hold their own, such as the lines over the stacked columns of a combination chart.
-        def assign_group_grouping: (untyped type) -> untyped
-
-        # Sets +:line_dash+ or +:no_line+ of the line being read in the part that has the line. Returns
-        # +name+, or nil when no line is being read, which tells a missing line from a missing fill.
-        def assign_line_setting: (untyped name, untyped value) -> untyped
-
-        # Gives a layout to the innermost part it is in. The parts of a chart nest: the label of a
-        # trendline, a data label, and the title of an axis are all in the plot area.
-        def assign_manual_layout: (untyped layout) -> untyped
-
-        def assign_chart_color: (untyped color_value) -> untyped
-
-        def element_name: (untyped local_name, untyped qname) -> untyped
+        # : (Node node) -> Elements::ChartDisplayUnits
+        def display_units: (Node node) -> Elements::ChartDisplayUnits
       end
 
       # SAX2 listener for parsing comments XML.

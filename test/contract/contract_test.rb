@@ -73,9 +73,9 @@ class ContractTest < Test::Unit::TestCase
 
     charts = reader.charts
     assert_equal(1, charts.size, "Expected exactly 1 chart [chart count]")
-    assert_equal("barChart", charts[0][:chart_type],
-                 "Expected barChart type [chart_type]. Check Writer#chart type mapping.")
-    assert_equal("Quarterly Revenue", charts[0][:title],
+    assert_equal(:bar, charts[0][:type],
+                 "Expected barChart type [type]. Check Writer#chart type mapping.")
+    assert_equal("Quarterly Revenue", charts[0][:title][:text],
                  "Chart title mismatch [title]. Check Writer#generate_chart_xml title element.")
     assert_equal(1, charts[0][:series].size,
                  "Expected 1 series [series count]. Check Writer#chart series handling.")
@@ -97,9 +97,9 @@ class ContractTest < Test::Unit::TestCase
 
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal("pieChart", charts[0][:chart_type],
-                 "Expected pieChart type [chart_type]. Check Writer#chart_type_element.")
-    assert_equal("Distribution", charts[0][:title])
+    assert_equal(:pie, charts[0][:type],
+                 "Expected pieChart type [type]. Check Writer#chart_type_element.")
+    assert_equal("Distribution", charts[0][:title][:text])
   ensure
     tmp&.close!
   end
@@ -121,8 +121,8 @@ class ContractTest < Test::Unit::TestCase
 
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal("lineChart", charts[0][:chart_type])
-    assert_equal("Trend Lines", charts[0][:title])
+    assert_equal(:line, charts[0][:type])
+    assert_equal("Trend Lines", charts[0][:title][:text])
     assert_equal(2, charts[0][:series].size,
                  "Expected 2 series for multi-series line chart [series count].")
   ensure
@@ -145,13 +145,13 @@ class ContractTest < Test::Unit::TestCase
 
     charts = reader.charts
     chart = charts[0]
-    assert_equal("Axes Test", chart[:title])
+    assert_equal("Axes Test", chart[:title][:text])
     assert_not_nil(chart[:legend], "Legend should be present [legend]. Check Writer#generate_chart_xml legend element.")
-    assert_equal("b", chart[:legend][:position],
+    assert_equal(:bottom, chart[:legend][:position],
                  "Legend position mismatch [legend.position].")
-    assert_equal("Categories", chart[:cat_axis_title],
+    assert_equal("Categories", chart[:category_axis][:title][:text],
                  "Category axis title mismatch [cat_axis_title].")
-    assert_equal("Values", chart[:val_axis_title],
+    assert_equal("Values", chart[:value_axis][:title][:text],
                  "Value axis title mismatch [val_axis_title].")
   ensure
     tmp&.close!
@@ -194,8 +194,8 @@ class ContractTest < Test::Unit::TestCase
     charts = reader.charts
     assert_equal(2, charts.size,
                  "Expected 2 charts on same sheet [chart count]. Check WorkbookWriter chart loop.")
-    types = charts.map { |c| c[:chart_type] }.sort
-    assert_equal(%w[barChart pieChart], types,
+    types = charts.map { |c| c[:type] }.sort
+    assert_equal(%i[bar pie], types,
                  "Chart types mismatch [chart_types].")
   ensure
     tmp&.close!
@@ -228,22 +228,16 @@ class ContractTest < Test::Unit::TestCase
   # Chart type coverage
   # =====================================================
 
-  CHART_TYPE_MAP = {
-    "area" => { input: :area, expected: "areaChart" },
-    "scatter" => { input: :scatter, expected: "scatterChart" },
-    "radar" => { input: :radar, expected: "radarChart" },
-    "doughnut" => { input: :doughnut, expected: "doughnutChart" },
-    "bar3d" => { input: :bar3d, expected: "bar3DChart" }
-  }.freeze
+  CHART_TYPES = %i[area scatter radar doughnut bar3d].to_h { |type| [type.name, type] }.freeze
 
-  data(CHART_TYPE_MAP)
-  test "chart: type mapping is correct" do |spec|
+  data(CHART_TYPES)
+  test "chart: type mapping is correct" do |type|
     tmp = Tempfile.new(["contract_charttype", ".xlsx"])
     Xlsxrb.write(tmp.path) do |w|
       w.sheet("S") do |s|
         s.row(%w[X Y])
         s.row([1, 10])
-        s.chart(type: spec[:input], title: "Type Test",
+        s.chart(type: type, title: "Type Test",
                 series: [{ categories: "S!$A$2:$A$2", values: "S!$B$2:$B$2" }])
       end
     end
@@ -251,8 +245,8 @@ class ContractTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(tmp.path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal(spec[:expected], charts[0][:chart_type],
-                 "Chart type mapping for :#{spec[:input]} [chart_type]. " \
+    assert_equal(type, charts[0][:type],
+                 "Chart type mapping for :#{type} [type]. " \
                  "Check Writer#chart_type_element.")
   ensure
     tmp&.close!

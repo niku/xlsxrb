@@ -521,13 +521,28 @@ module Xlsxrb
         end
       end
 
+      # Returns the charts of the sheets as a workbook has them that is loaded from the written file, by the name of the
+      # sheet: with the defaults that are written, and with the values of the cells that they name.
+      #: (Array[Elements::Worksheet] sheets, untyped workbook_properties) -> Hash[String, Array[Elements::Chart]]
+      def self.completed_charts(sheets, workbook_properties)
+        return {} if sheets.all? { |sheet| sheet.charts.empty? }
+
+        new(sheets: sheets.map { |sheet| { name: sheet.name, rows: sheet.rows, charts: sheet.charts } }, workbook_properties: workbook_properties).completed_charts
+      end
+
+      #: () -> Hash[String, Array[Elements::Chart]]
+      def completed_charts
+        @sheets.reject { |sheet| sheet[:charts].empty? }.to_h do |sheet|
+          writer = chart_writer_for(sheet).call
+          [sheet[:name], sheet[:charts].map { |chart| writer.completed_chart(chart) }]
+        end
+      end
+
       # Writes the part of a chart, as it was read if +entry+ has it, and returns the target of the relationship
-      # to it. The chart as the writer of its frame takes it is added to the entry.
+      # to it. The chart, which the writer of its frame takes, is added to the entry.
       #: (ZipWriter zip, Hash[Symbol, untyped] sheet, Hash[Symbol, untyped] entry, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer, Hash[[String, String], String] media_names) -> String
       def write_chart_part(zip, sheet, entry, chart_writer, media_names)
-        frames = Xlsxrb::Ooxml::Writer.new
-        frames.add_chart(**sheet[:charts][entry[:index]].to_h)
-        entry[:chart] = frames.charts.last
+        entry[:chart] = sheet[:charts][entry[:index]]
         number = @chart_number = (@chart_number || 0) + 1
         name = "chart#{number}.xml"
         @chart_overrides["/xl/charts/#{name}"] = CHART_CONTENT_TYPE
@@ -1495,9 +1510,9 @@ module Xlsxrb
       end
 
       # The other sheets that a reference of +charts+ names, as "Name!$A$1" or "'Name'!$A$1".
-      #: (Hash[Symbol, untyped] sheet, Array[untyped] charts) -> Array[Hash[Symbol, untyped]]
+      #: (Hash[Symbol, untyped] sheet, Array[Elements::Chart] charts) -> Array[Hash[Symbol, untyped]]
       def chart_source_sheets(sheet, charts)
-        references = chart_reference_strings(charts, [])
+        references = chart_references(charts)
         return [] if references.empty?
 
         @sheets.select do |other|
@@ -1537,33 +1552,77 @@ module Xlsxrb
         parts.each { |part| part[:id] ||= next_number.call unless part[:kind] == :kept }
       end
 
-      # Appends every String under +value+ that names a sheet (has a "!") to +found+.
-      #: (untyped value, Array[String] found) -> Array[String]
-      def chart_reference_strings(value, found)
-        case value
-        when String then found << value if value.include?("!")
-        when Hash then value.each_value { |nested| chart_reference_strings(nested, found) }
-        when Array then value.each { |nested| chart_reference_strings(nested, found) }
-        when Elements::MetadataRecord then chart_reference_strings(value.to_h, found)
+      # Returns the references of the series of +charts+ whose cells the file has too, without a repeated one.
+      #: (Array[Elements::Chart] charts) -> Array[String]
+      def chart_references(charts)
+        found = {} #: Hash[String, bool]
+        charts.each do |chart|
+          chart.series&.each do |series|
+            [series.name, series.categories, series.values, series.bubble_sizes].each { |reference| found[reference] = true if reference&.include?("!") }
+          end
         end
-        found
+        found.keys
       end
 
       # Gives the cells of +sheet+ to the writer of the charts, under the name of the sheet.
       #: (Xlsxrb::Ooxml::Writer chart_writer, Hash[Symbol, untyped] sheet) -> void
       def add_chart_source_cells(chart_writer, sheet)
-        name = sheet[:name]
-        chart_writer.add_sheet(name) unless name == "Sheet1"
-        (sheet[:rows] || []).each do |row|
-          cells = row.is_a?(Hash) ? row[:cells] : row.cells
-          (cells || []).each do |cell|
-            ref = cell.is_a?(Hash) ? cell[:ref] : cell.ref
-            value = cell.is_a?(Hash) ? cell[:value] : cell.value
-            chart_writer.set_cell(ref, chart_source_value(value), sheet: name)
-          end
-        end
-        sheet[:cells]&.each { |ref, value| chart_writer.set_cell(ref, chart_source_value(value), sheet: name) }
+        chart_writer.add_source_cells(sheet[:name], SourceCells.new(sheet[:rows] || [], sheet[:cells]) { |value| chart_source_value(value) })
       end
+
+      # The values of the cells of a sheet by their address, as the caches of a chart take them. A row is read when
+      # one of its cells is asked for, since most charts name a few of the cells of a sheet.
+      class SourceCells
+        #: (Array[untyped] rows, Hash[String, untyped]? cells) { (untyped) -> untyped } -> void
+        def initialize(rows, cells, &convert)
+          @rows = rows
+          @cells = cells || {}
+          @convert = convert
+          @held = {} #: Hash[Integer, Hash[String, untyped]]
+        end
+
+        #: (String address) -> untyped
+        def [](address)
+          return @convert.call(@cells[address]) if @cells.key?(address)
+
+          number = address[/\d+\z/].to_i
+          (@held[number] ||= places.fetch(number, []).reduce({}) { |held, row| held.update(values_of(row)) })[address]
+        end
+
+        #: () -> Integer
+        def size
+          @size ||= @cells.size + @rows.sum { |row| cells_of(row).size }
+        end
+
+        #: () { ([String, untyped]) -> untyped } -> Array[untyped]
+        def filter_map(&)
+          @rows.reduce({}) { |held, row| held.update(values_of(row)) }.update(@cells.transform_values(&@convert)).filter_map(&)
+        end
+
+        private
+
+        # The rows by their number.
+        #: () -> Hash[Integer, Array[untyped]]
+        def places
+          @places ||= @rows.group_by { |row| (cell = cells_of(row).first) ? address_of(cell)[/\d+\z/].to_i : 0 }
+        end
+
+        #: (untyped row) -> Array[untyped]
+        def cells_of(row)
+          (row.is_a?(Hash) ? row[:cells] : row.cells) || []
+        end
+
+        #: (untyped cell) -> String
+        def address_of(cell)
+          cell.is_a?(Hash) ? cell[:ref] : cell.ref
+        end
+
+        #: (untyped row) -> Hash[String, untyped]
+        def values_of(row)
+          cells_of(row).to_h { |cell| [address_of(cell), @convert.call(cell.is_a?(Hash) ? cell[:value] : cell.value)] }
+        end
+      end
+      private_constant :SourceCells
 
       # Returns the value of a cell as the cache of a chart has it: a date or a time, given or cached by a
       # formula, as the number that the cell is written with.

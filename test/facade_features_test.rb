@@ -1638,24 +1638,24 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     series = chart.series[0]
     write = ->(changed) { read_part(Xlsxrb.write(workbook.with(sheets: [sheet.with(charts: [changed])])), "xl/charts/chart1.xml") }
     change = lambda do |part, **changes|
-      held = series[part]
-      chart.with(series: [series.merge(part => held.is_a?(Array) ? held.map { |item| item.merge(changes) } : held.merge(changes))])
+      held = series.public_send(part)
+      chart.with(series: [series.with(part => held.is_a?(Array) ? held.map { |item| item.with(**changes) } : held.with(**changes))])
     end
     blue = { color: "0000FF" }
     blue_line = '<a:ln><a:solidFill><a:srgbClr val="0000FF"/></a:solidFill></a:ln>'
     {
-      chart.with(value_axis: chart.value_axis.merge(number_format: "0.0")) => '<c:numFmt formatCode="0.0" sourceLinked="0"/>',
+      chart.with(value_axis: chart.value_axis.with(number_format: "0.0")) => '<c:numFmt formatCode="0.0" sourceLinked="0"/>',
       chart.with(value_axis: { number_format: "0.0" }) => '<c:numFmt formatCode="0.0" sourceLinked="0"/>',
       chart.with(value_axis: { number_format: { format_code: "0.0" } }) => '<c:numFmt formatCode="0.0"',
-      chart.with(value_axis: chart.value_axis.merge(display_units: :millions)) => '<c:builtInUnit val="millions"/>',
-      chart.with(category_axis: chart.category_axis.merge(label_offset: 60)) => '<c:lblOffset val="60"/>',
-      chart.with(category_axis: chart.category_axis.merge(tick_label_position: :high)) => '<c:tickLblPos val="high"/>',
-      chart.with(series: [series.merge(line: blue)]) => blue_line,
-      chart.with(series: series.merge(marker: { symbol: :square })) => '<c:marker><c:symbol val="square"/></c:marker>',
-      chart.with(series: [series.merge(trendlines: { type: :logarithmic })]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
-      chart.with(series: [series.merge(trendlines: [{ type: :logarithmic }])]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
-      chart.with(series: [series.merge(error_bars: { value_type: :percentage, value: 7 })]) => '<c:val val="7"/></c:errBars>',
-      chart.with(series: [series.merge(error_bars: [{ value_type: :percentage, value: 7 }])]) => '<c:val val="7"/></c:errBars>',
+      chart.with(value_axis: chart.value_axis.with(display_units: :millions)) => '<c:builtInUnit val="millions"/>',
+      chart.with(category_axis: chart.category_axis.with(label_offset: 60)) => '<c:lblOffset val="60"/>',
+      chart.with(category_axis: chart.category_axis.with(tick_label_position: :high)) => '<c:tickLblPos val="high"/>',
+      chart.with(series: [series.with(line: blue)]) => blue_line,
+      chart.with(series: series.with(marker: { symbol: :square })) => '<c:marker><c:symbol val="square"/></c:marker>',
+      chart.with(series: [series.with(trendlines: { type: :logarithmic })]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
+      chart.with(series: [series.with(trendlines: [{ type: :logarithmic }])]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
+      chart.with(series: [series.with(error_bars: { value_type: :percentage, value: 7 })]) => '<c:val val="7"/></c:errBars>',
+      chart.with(series: [series.with(error_bars: [{ value_type: :percentage, value: 7 }])]) => '<c:val val="7"/></c:errBars>',
       change.call(:trendlines, line: blue) => blue_line,
       change.call(:error_bars, value: 8) => '<c:val val="8"/>',
       change.call(:error_bars, line: blue) => blue_line,
@@ -1668,11 +1668,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       "<c:trendline>" => %i[trendlines], "<c:errBars>" => %i[error_bars], "<c:dLbls>" => %i[data_labels]
     }.each do |tag, keys|
       assert_include(write.call(chart), tag)
-      keys.each { |key| assert_not_include(write.call(chart.with(series: [series.merge(key => nil)])), tag, key) }
+      keys.each { |key| assert_not_include(write.call(chart.with(series: [series.with(key => nil)])), tag, key) }
     end
-    assert_not_include(write.call(chart.with(series: [series.except(:data_labels)])), "<c:dLbls>")
+    assert_not_include(write.call(chart.with(series: [series.with(data_labels: nil)])), "<c:dLbls>")
     assert_include(write.call(chart.with(data_labels: { show_percent: true })), '<c:dLbls><c:showPercent val="1"/></c:dLbls>')
-    assert_equal("chart series takes :line or :line_color, not both", rejection { chart.with(series: [series.merge(line: blue, line_color: "00FF00")]) })
+    assert_equal("unknown keyword: :line_color for Xlsxrb::Elements::ChartSeries; use line: { color: }", rejection { series.with(line: blue, line_color: "00FF00") })
   end
 
   test "data_labels: false of a series leaves out the labels of the chart" do
@@ -3185,7 +3185,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       [string, token].each do |value|
         {
           ->(s) { s.chart(:line, series: [{ values: "S!$B$1:$B$1", line: { key => value } }]) } => "Invalid chart series: [{ line: { #{key}: } }]",
-          ->(s) { s.chart(:line) { |c| c.series(values: "S!$B$1:$B$1") { |series| series.line(key => value) } } } => "Invalid chart series: { line: { #{key}: } }",
+          ->(s) { s.chart(:line) { |c| c.series(values: "S!$B$1:$B$1") { |series| series.line(key => value) } } } => "Invalid chart series: [{ line: { #{key}: } }]",
           ->(s) { s.shape(line: { key => value }) } => "Invalid shape line: { #{key}: }"
         }.each do |call, name|
           %i[build write].each do |way|
@@ -3201,12 +3201,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "a chart that is read holds the line options as Symbols, and gives them back to chart" do
     [->(d) { Xlsxrb.write(Xlsxrb.build(&d)) }, ->(d) { Xlsxrb.write(&d) }].each do |write|
       chart = Xlsxrb.load(StringIO.new(write.call(LINE_OPTIONS_DEFINITION))).sheets.first.charts.first
-      assert_equal(%i[system_dash round bevel dash], chart.series.first.values_at(:line_dash, :line_cap, :line_join, :marker_line_dash))
-      assert_equal(%i[system_dash dash], [chart.to_h[:title_line_dash], chart.value_axis.dig(:major_gridlines, :line_dash)])
+      assert_equal(%i[system_dash round bevel dash], chart.series.first.then { |series| [series.line.dash, series.line.cap, series.line.join, series.marker.line.dash] })
+      assert_equal(%i[system_dash dash], [chart.title.line.dash, chart.value_axis.major_gridlines.line.dash])
       given = ->(w) { w.sheet("Lines") { |s| s.chart(:line, series: chart.series, value_axis: chart.value_axis) } }
       again = Xlsxrb.load(StringIO.new(write.call(given))).sheets.first.charts.first
-      caches = %i[categories_cache values_cache]
-      assert_equal([chart.series.first.except(*caches), chart.value_axis], [again.series.first.except(*caches), again.value_axis])
+      caches = { categories_cache: nil, values_cache: nil }
+      assert_equal([chart.series.first.with(**caches), chart.value_axis], [again.series.first.with(**caches), again.value_axis])
     end
   end
 
@@ -3238,9 +3238,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_match(message, error.message)
     end
     writer = Xlsxrb::Ooxml::Writer.new
-    writer.add_chart(type: :line, series: [{ cat_ref: "Sheet1!$A$1:$A$1", val_ref: "Sheet1!$B$1:$B$1", line_dash: :sys_dash }])
-    error = assert_raise(ArgumentError) { writer.write(StringIO.new) }
-    assert_match(/\AInvalid line_dash: :sys_dash .*; did you mean :system_dash\?\z/, error.message)
+    error = assert_raise(ArgumentError) { writer.add_chart(type: :line, series: [{ values: "Sheet1!$B$1:$B$1", line: { dash: :sys_dash } }]) }
+    assert_match(/\AInvalid chart series: \[\{ line: \{ dash: \} \}\]: :sys_dash .*; did you mean :system_dash\?\z/, error.message)
   end
 
   # =====================================================
@@ -4361,7 +4360,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(['name="Bar &lt;Title&gt;"', 'name="Chart"'], drawing.scan(/<xdr:cNvPr [^>]*>/).map { |tag| tag[/name="[^"]*"/] })
       charts = Xlsxrb.load(StringIO.new(bytes)).sheet(0).charts
       assert_equal(["Bar <Title>", "Chart"], charts.map(&:name))
-      assert_equal("Bar <Title>", charts.first.title)
+      assert_equal("Bar <Title>", charts.first.title.text)
     end
   end
 
@@ -4384,7 +4383,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(['formatCode="0.00"', 'formatCode="0.0&quot;&lt;kg&gt;&quot;"', 'formatCode="General"', 'formatCode="0.0"'],
                    chart.scan(/<c:numFmt [^>]*>/).map { |tag| tag[/formatCode="[^"]*"/] })
       loaded = Xlsxrb.load(StringIO.new(bytes)).sheet(0).charts.first
-      assert_equal("General", loaded.category_axis[:number_format][:format_code])
+      assert_equal("General", loaded.category_axis.number_format[:format_code])
     end
   end
 
@@ -4505,8 +4504,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(texts.map { |text| "<c:v>#{text.to_s.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;").gsub("'", "&apos;")}</c:v>" }, series.drop(references.size))
       expected = references.values + texts.map(&:to_s)
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      assert_equal(expected, loaded.sheets.first.charts.first.series.map { |ser| ser[:name] })
-      assert_equal(expected, Xlsxrb.read(StringIO.new(bytes)) { |sheet| break sheet.charts.first.series.map { |ser| ser[:name] } })
+      assert_equal(expected, loaded.sheets.first.charts.first.series.map(&:name))
+      assert_equal(expected, Xlsxrb.read(StringIO.new(bytes)) { |sheet| break sheet.charts.first.series.map(&:name) })
       again = zip_entry(Xlsxrb.write(without_kept_parts(loaded)), "xl/charts/chart1.xml").scan(%r{<c:tx>(.*?)</c:tx>}m).flatten
       assert_equal(series.map { |tx| tx[%r{<c:(?:f|v)>.*?</c:(?:f|v)>}] }, again.map { |tx| tx[%r{<c:(?:f|v)>.*?</c:(?:f|v)>}] })
     end
@@ -5434,9 +5433,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(value, read, key) unless value.is_a?(Hash) || value.is_a?(Array)
     end
     # Every other keyword of a series is part of one of these.
-    keys = Xlsxrb::ChartBuilder.const_get(:SERIES_KEYS)
-    old = keys.grep(/\A(?:no_|fill_|line_|marker_)/)
-    assert_equal([[], []], [keys - old - [:values] - values.keys, values.keys - keys])
+    keys = Xlsxrb::DslHelpers.const_get(:CHART_PARTS).fetch(:series).fetch(:keys)
+    caches = keys.grep(/_cache\z/)
+    assert_equal([[], []], [keys - caches - [:values] - values.keys, values.keys - keys])
   end
 
   test "the block of a chart reads the keywords and changes what they give" do
@@ -5863,6 +5862,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  # Asserts that +held+, the Hash of a part of a chart, has what +given+ has. A chart also holds what is written for
+  # an option that is not given.
+  def assert_held(given, held, path = [])
+    case given
+    when Hash
+      given.each { |key, value| key == :number_format ? assert_equal(value, held.dig(key, :format_code), path.inspect) : assert_held(value, held && held[key], [*path, key]) }
+    when Array
+      assert_equal(given.size, held&.size, path.inspect)
+      given.each_index { |index| assert_held(given[index], held[index], [*path, index]) }
+    when true then assert_true(held == true || held.is_a?(Hash), path.inspect)
+    else assert_equal(given, held, path.inspect)
+    end
+  end
+
   test "a chart takes each keyword under its spelled-out name in build and stream" do
     options = chart_keywords_with_spelled_out_names
     definition = one_sheet_with_chart { |s| s.chart(:combo, **options) }
@@ -5871,14 +5884,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     chart_keywords_of_other_types.each do |type, given|
       given.each_key { |key| assert_rejected("keyword #{key.inspect} for chart with series of type :bar is not written to the file") { |s, _w| s.chart(:combo, **options, key => given.fetch(key)) } unless key == :split_type }
       other = one_sheet_with_chart { |s| s.chart(type, series: [{ values: "S!$B$1:$C$1" }], **given) }
-      assert_equal(given, Xlsxrb.build(&other).sheet(0).charts.first.to_h.slice(*given.keys))
+      assert_held(given, Xlsxrb.build(&other).sheet(0).charts.first.to_h)
       assert_nil(rejection { Xlsxrb.write(&other) })
     end
     # One Hash of error bars is held as an Array of it.
     options[:series].first[:error_bars] = [options[:series].first[:error_bars]]
     held = built.sheet(0).charts.first.to_h
-    assert_equal(options.except(:legend), held.slice(*options.except(:legend).keys))
-    assert_equal({ layout: { x: 0.7, width: 0.2, height_mode: :edge }, entries: [{ index: 1, delete: true }] }, held[:legend])
+    # The labels of the chart are written into each series without labels of its own.
+    assert_held(options.except(:legend, :data_labels), held)
+    assert_held(options[:data_labels], held[:series].last[:data_labels])
+    assert_equal({ position: :right, layout: { x: 0.7, width: 0.2, height_mode: :edge }, entries: [{ index: 1, delete: true }] }, held[:legend])
     ["<c:barDir val=\"bar\"/>", "<c:showVal val=\"1\"/><c:showCatName val=\"1\"/><c:showSerName val=\"1\"/>", "<c:tickLblPos val=\"low\"/>",
      "<c:lblAlgn val=\"l\"/><c:lblOffset val=\"50\"/><c:tickLblSkip val=\"2\"/><c:noMultiLvlLbl val=\"1\"/>",
      "<c:builtInUnit val=\"thousands\"/>", "<c:custUnit val=\"500\"/>", "<c:dispRSqr val=\"1\"/><c:dispEq val=\"1\"/>",
@@ -5924,9 +5939,30 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   # Options that are written only together with another option of the same Hash.
   CHART_NESTED_OPTION_COMPANIONS = { base_time_unit: { type: :date }, major_time_unit: { type: :date }, minor_time_unit: { type: :date } }.freeze
 
+  # The keywords of the options of the parts of a chart, which 0.4.0 removed.
+  CHART_FLAT_KEYWORDS = %i[
+    title_overlay title_font title_fill_color title_no_fill title_line_color title_line_width title_line_dash title_rotation cat_axis_title val_axis_title
+    cat_axis_title_font cat_axis_title_fill cat_axis_title_no_fill cat_axis_title_line_color cat_axis_title_line_width cat_axis_title_line_dash cat_axis_title_rotation
+    val_axis_title_font val_axis_title_fill val_axis_title_no_fill val_axis_title_line_color val_axis_title_line_width val_axis_title_line_dash val_axis_title_rotation
+    cat_axis_tick_lbl_pos val_axis_tick_lbl_pos cat_axis_major_gridlines val_axis_major_gridlines cat_axis_minor_gridlines val_axis_minor_gridlines cat_axis_delete
+    val_axis_delete cat_axis_orientation val_axis_orientation cat_axis_num_fmt val_axis_num_fmt cat_axis_major_tick_mark cat_axis_minor_tick_mark
+    val_axis_major_tick_mark val_axis_minor_tick_mark cat_axis_crosses val_axis_crosses cat_axis_crosses_at val_axis_crosses_at cat_axis_tick_lbl_skip
+    cat_axis_tick_mark_skip cat_axis_lbl_offset cat_axis_auto cat_axis_lbl_algn cat_axis_no_multi_lvl_lbl val_axis_cross_between val_axis_major_unit val_axis_minor_unit
+    cat_axis_scaling_max cat_axis_scaling_min val_axis_scaling_max val_axis_scaling_min cat_axis_log_base val_axis_log_base val_axis_disp_units cat_axis_pos val_axis_pos
+    plot_area_fill plot_area_no_fill plot_area_line_color plot_area_line_width plot_area_line_dash plot_area_layout cat_axis_label_rotation val_axis_label_rotation
+    cat_axis_font val_axis_font cat_axis_line_color cat_axis_line_width cat_axis_line_dash val_axis_line_color val_axis_line_width val_axis_line_dash cat_axis_fill
+    cat_axis_no_fill val_axis_fill val_axis_no_fill cat_axis_type cat_axis_base_time_unit cat_axis_major_time_unit cat_axis_minor_time_unit cat_axis_major_unit
+    cat_axis_minor_unit chart_fill chart_no_fill chart_line_color chart_line_width chart_line_dash chart_font sec_val_axis_delete sec_val_axis_orientation
+    sec_val_axis_log_base sec_val_axis_scaling_max sec_val_axis_scaling_min sec_val_axis_pos sec_val_axis_major_gridlines sec_val_axis_minor_gridlines sec_val_axis_title
+    sec_val_axis_num_fmt sec_val_axis_title_font sec_val_axis_title_fill sec_val_axis_title_no_fill sec_val_axis_title_line_color sec_val_axis_title_line_width
+    sec_val_axis_title_line_dash sec_val_axis_title_rotation sec_val_axis_major_tick_mark sec_val_axis_minor_tick_mark sec_val_axis_tick_lbl_pos sec_val_axis_line_color
+    sec_val_axis_fill sec_val_axis_no_fill sec_val_axis_line_dash sec_val_axis_line_width sec_val_axis_label_rotation sec_val_axis_font sec_val_axis_crosses
+    sec_val_axis_crosses_at sec_val_axis_cross_between sec_val_axis_major_unit sec_val_axis_minor_unit sec_val_axis_disp_units ser_axis_orientation ser_axis_delete
+    ser_axis_pos ser_axis_major_tick_mark ser_axis_minor_tick_mark ser_axis_tick_lbl_pos ser_axis_tick_lbl_skip ser_axis_tick_mark_skip
+  ].freeze
+
   test "every chart keyword that gives an option of a part outside its Hash raises and names a Hash form that is written" do
-    flat_keywords = Xlsxrb::DslHelpers.const_get(:CHART_FLAT_KEYWORDS)
-    assert_equal(135, flat_keywords.size)
+    flat_keywords = CHART_FLAT_KEYWORDS.to_h { |key| [key, Xlsxrb::DslHelpers.removed_chart_keyword(:chart, key)] }
     assert_equal("plot_area: { layout: }", flat_keywords.fetch(:plot_area_layout))
     assert_equal("chart_space: { font: }", flat_keywords.fetch(:chart_font))
     assert_equal("title: { font: }", flat_keywords.fetch(:title_font))
@@ -6024,7 +6060,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(written[0][0], "<c:bar3DChart>")
     book = Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:column3d, **options) })
     read = Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))
-    assert_equal(%i[column3d bar3d], [book, read].map { |workbook| workbook[0].charts[0].type })
+    assert_equal(%i[bar3d bar3d], [book, read].map { |workbook| workbook[0].charts[0].type })
     # A chart that was read has its direction, so that it does not warn.
     chart = read[0].charts[0]
     assert_equal("", capture_warnings { Xlsxrb.write(without_kept_parts(read)) })
@@ -6051,9 +6087,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     built = Xlsxrb.build(&definition.call)
     options[:series].first[:error_bars] = [options[:series].first[:error_bars]]
     stored = built.sheet(0).charts.first.to_h
-    assert_equal(options.slice(*builders).except(:series), stored.slice(*builders).except(:series))
-    assert_equal(options[:series].first, stored[:series].first)
-    assert_equal({ data_labels: options[:series].first[:data_labels], trendlines: options[:series].first[:trendlines] }, stored[:series].last.slice(:data_labels, :trendlines))
+    assert_held(options.slice(*builders - %i[data_labels series]), stored)
+    assert_held(options[:data_labels].except(:labels), stored[:data_labels])
+    assert_held(options[:series].first, stored[:series].first)
+    assert_held(options[:series].first.slice(:data_labels, :trendlines), stored[:series].last)
   end
 
   # The keywords of a chart that took the place of a second one in 0.4.0.
@@ -6074,7 +6111,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       written = [Xlsxrb.write(built), Xlsxrb.write(&definition)].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
     end)
     series = built.sheet(0).charts.first.to_h[:series].last
-    assert_equal([[{ type: :linear }], options[:series].last[:error_bars], true], series.values_at(:trendlines, :error_bars, :secondary_axis))
+    assert_held({ trendlines: [{ type: :linear }], error_bars: options[:series].last[:error_bars], secondary_axis: true }, series)
     ['<c:style val="5"/>', '<c:roundedCorners val="1"/>', '<c:rotX val="10"/>', '<c:protection><c:chartObject val="1"/></c:protection>',
      '<c:pageSetup orientation="landscape"/>', '<c:x val="0.1"/>', '<a:defRPr b="1"/>', '<a:bodyPr rot="60000"/>', '<c:trendlineType val="linear"/>',
      '<c:errDir val="x"/>', '<c:errDir val="y"/>', '<c:delete val="1"/>'].each { |xml| written.each { |chart| assert_include(chart, xml) } }
@@ -6098,8 +6135,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       written = [Xlsxrb.write(built), Xlsxrb.write(&definition)].map { |bytes| zip_entry(bytes, "xl/charts/chart1.xml") }
     end)
     held = built.sheet(0).charts.first.to_h
-    assert_equal([{ rotation_x: 10 }, options[:category_axis], [{ type: :linear }]], [held[:view_3d], held[:category_axis], held[:series].first[:trendlines]])
-    assert_equal(options[:series].last[:error_bars], held[:series].first[:error_bars])
+    assert_held({ view_3d: { rotation_x: 10 }, category_axis: options[:category_axis] }, held)
+    assert_held({ trendlines: [{ type: :linear }], error_bars: options[:series].last[:error_bars] }, held[:series].first)
     written.each { |xml| assert_equal([2, 4], [xml.scan("<c:ser>").size, xml.scan("<c:errBars>").size * 2]) }
   end
 
@@ -6116,13 +6153,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_include(xml, '<c:showLegendKey val="1"/><c:showVal val="1"/>')
       assert_equal(1, xml.scan("<c:lineChart>").size)
     end
-    unwritten = ->(key, part, hint = "") { "keyword #{key.inspect} for chart #{part} is not written to the file#{hint}" }
+    unwritten = ->(key, part) { "keyword #{key.inspect} for chart #{part} is not written to the file" }
     axis = written.fetch(:category_axis)
     {
       { series: [{ **series, bogus: 1 }, line] } => unwritten.call(:bogus, "series"), { series: [{ **series, error_bars: { **bars, scale: 2 } }, line] } => unwritten.call(:scale, "series error_bars"),
       { series: [{ **series, data_points: [{ index: 0, explosion: 5, position: :top }] }, line] } => unwritten.call(:position, "series data_points"),
       { title: { text: "T", bogus: 1 } } => unwritten.call(:bogus, "title"), { title: { text: "T", layout: { x: 0.1, target: :inner } } } => unwritten.call(:target, "title layout"),
-      { category_axis: { **axis, fill_color: "0000FF" } } => unwritten.call(:fill_color, "category_axis", "; use fill: { color: }"),
+      { category_axis: { **axis, fill_color: "0000FF" } } => "unknown keyword: :fill_color for chart category_axis; use fill: { color: }",
       { category_axis: { **axis, title: { text: "X", overlay: true } } } => unwritten.call(:overlay, "category_axis title"),
       { category_axis: { **axis, major_gridlines: { fill_color: "0000FF" } } } => unwritten.call(:fill_color, "category_axis major_gridlines"),
       { data_labels: { show_value: true, bogus: 1 } } => unwritten.call(:bogus, "data_labels"),
@@ -6159,14 +6196,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "ChartBuilder raises for a keyword of a part that is not written, and keeps the part as it was" do
-    unwritten = ->(key, part) { "keyword #{key.inspect} for ChartBuilder#{part} is not written to the file" }
+    unwritten = ->(key, part) { "keyword #{key.inspect} for chart #{part} is not written to the file" }
     bars = { direction: :y, value_type: :fixed_value, value: 1 }
     {
-      unwritten.call(:target, "#title layout") => ->(chart) { chart.title(text: "U", layout: { target: :inner }) },
-      unwritten.call(:overlay, "#category_axis title") => ->(chart) { chart.category_axis(title: { text: "X", overlay: true }) },
-      unwritten.call(:height, "#data_labels= labels layout") => ->(chart) { chart.data_labels = { show_value: true, labels: [{ index: 0, layout: { x: 0.1, height: 0.5 } }] } },
-      unwritten.call(:scale, "#series error_bars") => ->(chart) { chart.series(values: "S!$C$1:$C$1", error_bars: { **bars, scale: 2 }) },
-      unwritten.call(:position, "::SeriesBuilder trendlines label") => ->(chart) { chart.series(values: "S!$C$1:$C$1") { |series| series.trendlines = { type: :linear, label: { number_format: "0.0", position: :top } } } }
+      unwritten.call(:target, "title layout") => ->(chart) { chart.title(text: "U", layout: { target: :inner }) },
+      unwritten.call(:overlay, "category_axis title") => ->(chart) { chart.category_axis(title: { text: "X", overlay: true }) },
+      unwritten.call(:height, "data_labels labels layout") => ->(chart) { chart.data_labels = { show_value: true, labels: [{ index: 0, layout: { x: 0.1, height: 0.5 } }] } },
+      unwritten.call(:scale, "series error_bars") => ->(chart) { chart.series(values: "S!$C$1:$C$1", error_bars: { **bars, scale: 2 }) },
+      unwritten.call(:position, "series trendlines label") => ->(chart) { chart.series(values: "S!$C$1:$C$1") { |series| series.trendlines = { type: :linear, label: { number_format: "0.0", position: :top } } } }
     }.each do |message, call|
       files = [true, false].map do |with_call|
         definition = one_sheet_with_chart do |s|
@@ -6291,7 +6328,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     charts = loaded.sheets.flat_map(&:charts)
     assert_equal(charts.map(&:to_h), read.map(&:to_h))
     assert_equal([true, Xlsxrb::Elements::DrawingFill.new(color: "00FF00")], [charts.first.legend.line.none?, charts.first.legend.fill])
-    assert_equal([true, "00FF00"], charts.first.to_h.values_at(:plot_area_no_line, :plot_area_fill))
+    assert_equal([true, "00FF00"], charts.first.plot_area.then { |area| [area.line.none?, area.fill.color.rgb] })
   end
 
   test "ChartBuilder takes line: and fill: in the setters of the chart parts, and raises for the flat keywords" do
@@ -6379,16 +6416,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { index: 1, line: { none: true }, fill: { none: true }, marker: { size: 9 } }
     ]
   }.freeze
-  # What a chart holds for NESTED_CHART_SERIES.
-  FLAT_CHART_SERIES = {
-    line_color: "FF0000", line_width: 1.5, line_dash: :system_dash, line_cap: :round, line_join: :miter, line_miter_limit: 800_000,
-    fill_color: { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }] },
-    marker_symbol: :circle, marker_size: 7, marker_line_color: "0000FF", marker_line_width: 1, marker_line_dash: :dash, marker_fill: "00FF00",
-    data_points: [
-      { index: 0, line_color: "FF0000", line_width: 2, line_dash: :dot, fill_color: "00FF00", marker_symbol: :square, marker_size: 5, marker_no_line: true, marker_no_fill: true },
-      { index: 1, no_line: true, no_fill: true, marker_size: 9 }
-    ]
-  }.freeze
 
   test "a series and a data point take line:, fill:, and marker:, in build, stream, and ChartBuilder, and raise for the flat keywords" do
     data = { categories: "Data!$A$1:$A$1", values: "Data!$B$1:$C$1" }
@@ -6435,20 +6462,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         series = given.empty? ? { **data, key => 1 } : { **data, data_points: [{ index: 0, key => 1 }] }
         %i[build write].each do |way|
           assert_raise(ArgumentError.new("unknown keyword: #{key.inspect} for chart #{part}; use #{replacement}")) { Xlsxrb.public_send(way, &one_sheet_with_chart { |s| s.chart(:line, series: [series]) }) }
-          context = given.empty? ? "ChartBuilder#series" : "ChartBuilder#series data_points"
+          context = given.empty? ? "ChartBuilder#series" : "chart series data_points"
           assert_raise(ArgumentError.new("unknown keyword: #{key.inspect} for #{context}; use #{replacement}")) { Xlsxrb.public_send(way, &one_sheet_with_chart { |s| s.chart(:line) { |c| c.series(**series) } }) }
         end
       end
     end
   end
 
-  test "a chart holds the line, the fill, and the marker of a series as the flat keywords, and a loaded chart is equal to the built one" do
+  test "a chart holds the line, the fill, and the marker of a series as value objects, and a loaded chart is equal to the built one" do
     data = { categories: "S!$A$1:$A$1", values: "S!$B$1:$C$1" }
-    held = lambda do |series|
-      Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:line, series: [{ **data, **series }]) }).sheets.first.charts.first.series
-    end
-    assert_equal([{ **data, **FLAT_CHART_SERIES }], held.call(NESTED_CHART_SERIES))
-    assert_equal({ marker_symbol: :circle, marker_line_color: "0000FF" }, held.call({ marker: { symbol: :circle, line: { color: "#0000ff" } } }).first.except(*data.keys))
+    built = Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:line, series: [{ **data, **NESTED_CHART_SERIES }]) })
+    held = built.sheets.first.charts.first.series.first
+    elements = Xlsxrb::Elements
+    assert_equal(elements::DrawingLine.new(**NESTED_CHART_SERIES.fetch(:line)), held.line)
+    assert_equal(elements::DrawingFill.new(**NESTED_CHART_SERIES.fetch(:fill)), held.fill)
+    assert_equal(elements::ChartMarker.new(**NESTED_CHART_SERIES.fetch(:marker)), held.marker)
+    assert_equal(NESTED_CHART_SERIES.fetch(:data_points).map { |point| elements::ChartDataPoint.new(**point) }, held.data_points)
+    assert_equal(built.sheets.first.charts, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheets.first.charts)
   end
 
   test "the setters of a series write what they are given, and raise for the flat names of the keys" do
@@ -6462,25 +6492,28 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     line = '<a:ln w="25400" cap="flat"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill><a:prstDash val="dash"/><a:miter lim="800000"/></a:ln>'
     assert_equal([1, 1], short.map { |charts| charts.first.scan(line).size })
     {
-      line: { line_color: "color:", line_width: "width:", line_dash: "dash:", line_cap: "cap:", line_join: "join:", line_miter_limit: "miter_limit:, which takes percent", no_line: "none:" },
-      fill: { fill_color: "color:", no_fill: "none:" },
+      line: { line_color: ":color", line_width: ":width", line_dash: ":dash", line_cap: ":cap", line_join: ":join", line_miter_limit: ":miter_limit", no_line: ":none" },
+      fill: { fill_color: ":color", no_fill: ":none" },
       marker: { line_color: "line: { color: }", line_width: "line: { width: }", line_dash: "line: { dash: }", no_line: "line: { none: true }", fill_color: "fill: { color: }", no_fill: "fill: { none: true }" }
     }.each do |setter, names|
       names.each do |key, replacement|
         series = Xlsxrb::ChartBuilder::SeriesBuilder.new
-        { "" => -> { series.public_send(setter, key => 1) }, "=" => -> { series.public_send(:"#{setter}=", { key => 1 }) } }.each do |ending, call|
-          assert_raise(ArgumentError.new("unknown keyword: #{key.inspect} for ChartBuilder::SeriesBuilder##{setter}#{ending}; use #{replacement}"), &call)
+        part = setter == :marker ? "chart series marker" : "chart series: [{ #{setter}: }]"
+        [-> { series.public_send(setter, key => 1) }, -> { series.public_send(:"#{setter}=", { key => 1 }) }].each do |call|
+          assert_raise(ArgumentError.new("unknown keyword: #{key.inspect} for #{part}; use #{replacement}"), &call)
         end
       end
     end
-    assert_raise(ArgumentError.new('ChartBuilder::SeriesBuilder marker fill: takes a Hash, got "#00FF00"; use fill: { color: }')) { Xlsxrb::ChartBuilder::SeriesBuilder.new.marker = { fill: "#00FF00" } }
+    assert_raise(ArgumentError.new('chart series marker fill: takes a Hash, got "#00FF00"; use fill: { color: }')) { Xlsxrb::ChartBuilder::SeriesBuilder.new.marker = { fill: "#00FF00" } }
 
     # A value of another kind is not written.
-    { line: ["dashed", "line: { color: }"], fill: ["FF0000", "fill: { color: }"], marker: ["none", "marker: { symbol: }"] }.each do |key, (value, replacement)|
-      message = ->(context) { "keyword #{key.inspect} for #{context} is not written to the file; use #{replacement}" }
-      left = configured.call { |series| assert_equal(message.call("ChartBuilder::SeriesBuilder"), rejection { series.public_send(:"#{key}=", value) }) }
+    {
+      line: ["dashed", 'Invalid chart series: [{ line: }] "dashed" (expected a Hash)'], fill: ["FF0000", 'chart series fill: takes a Hash, got "FF0000"; use fill: { color: }'],
+      marker: ["none", 'chart series marker: takes a Hash, got "none"']
+    }.each do |key, (value, message)|
+      left = configured.call { |series| assert_equal(message, rejection { series.public_send(:"#{key}=", value) }) }
       assert_equal(configured.call { |series| series.public_send(:"#{key}=", nil) }, left)
-      assert_rejected(message.call("chart series")) { |s, _w| s.chart(:line, series: [{ **data, key => value }]) }
+      assert_rejected(message) { |s, _w| s.chart(:line, series: [{ **data, key => value }]) }
     end
   end
 
@@ -6505,7 +6538,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     {
       { line: { color: "FF0000", compound: :double } } => "chart series: [{ line: { compound: } }] is not available for that part yet; that part takes none:, color:, width:, dash:, cap:, join:, miter_limit:",
       { fill: { pattern: { preset: :percent5 } } } => "chart series: [{ fill: { pattern: } }] is not available for that part yet; that part takes color:, none:",
-      { marker: { line: { width: 1 } } } => "chart series: [{ marker: { line: { width: } } }] is not available without color: or dash: for that part yet",
       { marker: { line: { color: "FF0000", cap: :round } } } => "chart series: [{ marker: { line: { cap: } } }] is not available for that part yet; that part takes none:, color:, width:, dash:",
       { data_points: [{ line: { color: "FF0000", cap: :round } }] } => "chart series: [{ data_points: [{ line: { cap: } }] }] is not available for that part yet; that part takes none:, color:, width:, dash:",
       { marker: { symbol: :bogus } } => "Invalid symbol: :bogus"
@@ -6516,8 +6548,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       end
     end
     Xlsxrb::ChartBuilder.new.series do |series|
-      assert_raise(ArgumentError.new("chart series: { line: { compound: } } is not available for that part yet; that part takes none:, color:, width:, dash:, cap:, join:, miter_limit:")) { series.line(color: "FF0000", compound: :double) }
-      assert_raise(ArgumentError.new("unknown keyword: :bogus for ChartBuilder::SeriesBuilder#marker=")) { series.marker = { bogus: 1 } }
+      assert_raise(ArgumentError.new("chart series: [{ line: { compound: } }] is not available for that part yet; that part takes none:, color:, width:, dash:, cap:, join:, miter_limit:")) { series.line(color: "FF0000", compound: :double) }
+      assert_raise(ArgumentError.new("keyword :bogus for chart series marker is not written to the file")) { series.marker = { bogus: 1 } }
       assert_raise(ArgumentError) { series.marker(symbol: :bogus) }
       assert_equal([nil, nil], [series.line, series.marker])
     end
@@ -6536,10 +6568,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { legend: { line: { color: "FF0000", cap: :round } } } => "chart legend: { line: { cap: } } is not available for that part yet; that part takes none:, color:, width:, dash:",
       { data_table: { line: { compound: :double } } } => "chart data_table: { line: { compound: } } is not available for that part yet; that part takes none:, color:, width:, dash:",
       { plot_area: { fill: { pattern: { preset: :percent5 } } } } => "chart plot_area: { fill: { pattern: } } is not available for that part yet; that part takes color:, none:",
-      { plot_area: { line: { width: 1 } } } => "chart plot_area: { line: { width: } } is not available without color: or dash: for that part yet",
-      { chart_space: { line: { width: 1 } } } => "chart chart_space: { line: { width: } } is not available without color: or dash: for that part yet",
-      { value_axis: { line: { width: 1 } } } => "chart value_axis: { line: { width: } } is not available without color: or dash: for that part yet",
-      { floor: { line: { width: 1 } } } => "chart floor: { line: { width: } } is not available without color: or dash: for that part yet",
       { series_axis: { line: { color: "FF0000" } } } => "chart series_axis: { line: { color: } } is not available for that part yet",
       { series_axis: { fill: { none: true } } } => "chart series_axis: { fill: { none: } } is not available for that part yet",
       { pivot_formats: [{ index: 0, marker: { line: { color: "FF0000" } } }] } => "chart pivot_formats: [{ marker: { line: { color: } } }] is not available for that part yet",
@@ -6555,7 +6583,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("chart legend: { fill: { gradient: } } is not available for that part yet; that part takes color:, none:")) do
       builder.legend = { fill: { gradient: { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: "00FF00" }] } } }
     end
-    assert_raise(ArgumentError.new("unknown keyword: :line for ChartBuilder#series_axis")) { builder.series_axis(line: {}) }
+    assert_raise(ArgumentError.new("chart series_axis: { line: { color: } } is not available for that part yet")) { builder.series_axis(line: { color: "FF0000" }) }
   end
 
   test "ChartBuilder takes width, height, their modes, and index in a layout and an entry" do
@@ -7050,17 +7078,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     {
       { title: 2024 } => warned.call("title:", title, 2024), { title: { text: 1 } } => warned.call("title text:", text, 1), { value_axis: { title: [1] } } => warned.call("value_axis title:", title, [1]),
       { value_axis: { number_format: 1 } } => warned.call("value_axis number_format:", "a String or a Hash", 1), { category_axis: { type: "date" } } => warned.call("category_axis type:", ":date", "date"),
-      { title: { text: label, fill: "FF0000" } } => warned.call("title fill:", "a Hash", "FF0000"), { name: 1 } => warned.call("name:", "a String", 1), { description: :x } => warned.call("description:", "a String", :x),
+      { title: { text: label, fill: "FF0000" } } => "#{warned.call("title fill:", "a Hash", "FF0000")}; use fill: { color: }", { name: 1 } => warned.call("name:", "a String", 1), { description: :x } => warned.call("description:", "a String", :x),
       { data_labels: { show_value: true, separator: 1 } } => warned.call("data_labels separator:", text, 1),
       { series: [{ **series, trendlines: { type: :linear, name: 1 } }] } => warned.call("series trendlines name:", text, 1),
       { print_settings: { header_footer: { odd_header: 1 } } } => warned.call("print_settings header_footer odd_header:", "a String", 1),
-      { type: :line, up_down_bars: { gap_width: 501 } } => warned.call("up_down_bars gap_width:", "an Integer in 0..500", 501), { legend: { font: { size: "x" } } } => 'chart legend font size: takes a number, got "x"',
+      { type: :line, up_down_bars: { gap_width: 501 } } => warned.call("up_down_bars gap_width:", "an Integer in 0..500", 501), { legend: { font: { size: "x" } } } => 'chart legend font size: takes a finite number, got "x"',
       { value_axis: { display_units: { label: { font: { bold: true } } } } } => "chart value_axis display_units has no built_in_unit: and no custom_unit:, and is not written to the file",
       { value_axis: { display_units: [] } } => "chart value_axis display_units: takes a Symbol or a Hash, got []",
       { value_axis: { display_units: { built_in_unit: :thousands, label: { number_format: "0" } } } } => "keyword :number_format for chart value_axis display_units label is not written to the file"
     }.each { |options, message| assert_rejected(message) { |s, _w| s.chart(type: :column, series: [series], **options) } }
-    # One of the two units is read from a file.
-    assert_refused_by_excel("chart value_axis display_units has built_in_unit: and custom_unit:, which are two units", loaded: nil) do |s, _w|
+    assert_refused_by_excel("chart value_axis display_units has built_in_unit: and custom_unit:, which are two units") do |s, _w|
       s.chart(type: :column, series: [series], value_axis: { display_units: { built_in_unit: :thousands, custom_unit: 5 } })
     end
     [{ legend: { font: false } }, { title: :Sales }, { title: false }].each do |options|
@@ -7174,20 +7201,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(built, changed, key)
     end
     # A title given as a String keeps the font, and one of nil takes all of it away.
-    chart = Xlsxrb::Elements::Chart.new(type: :line, title: "T", title_font: { bold: true }, cat_axis_title: "C", category_axis: { title: "C" })
-    assert_equal({ title: "U", title_font: { bold: true } }, chart.with(title: "U").to_h.slice(:title, :title_font))
-    assert_equal({}, chart.with(title: nil).to_h.slice(:title, :title_font))
-    assert_equal([{ title: "C" }, "D"], chart.with(cat_axis_title: "D").to_h.values_at(:category_axis, :cat_axis_title))
-    assert_equal({}, chart.with(category_axis: nil).to_h.slice(:category_axis, :cat_axis_title))
+    chart = Xlsxrb::Elements::Chart.new(type: :line, title: { text: "T", font: { bold: true } }, category_axis: { title: "C" })
+    assert_equal({ text: "U", font: { bold: true } }, chart.with(title: "U").title.to_h)
+    assert_equal({ text: "U" }, chart.with(title: { text: "U" }).title.to_h)
+    assert_equal([nil, nil], chart.with(title: nil, category_axis: nil).then { |changed| [changed.title, changed.category_axis] })
   end
 
   test "Elements::Chart raises for what a builder does not write or refuses" do
     chart = Xlsxrb::Elements::Chart
     assert_equal("keyword :minimum for chart value_axis is not written to the file", rejection { chart.new(value_axis: { minimum: 1 }) })
     assert_equal('chart gap_width: takes an Integer in 0..4294967295, got "a"', rejection { chart.new.with(gap_width: "a") })
-    assert_equal("chart series: takes a Hash or an Array of Hashes, got [1]", rejection { chart.new(series: [1]) })
-    # The names and the caches that a loaded chart has are not reported.
-    loaded = { value_axis: { number_format: "0", line_color: "FF0000" }, cat_axis_no_line: true, series: [{ name: "n", name_cache: ["n"], bubble_sizes_cache: ["1"] }], bar_direction: :bar }
+    # The signature of the constructor rejects the list first under the RBS runtime checks.
+    assert_equal("chart series: takes a Hash, or an Array of them for more than one series, got [1]", rejection { chart.new(series: [1]) }) unless defined?(RBS::Test)
+    # The caches that a loaded chart has are keywords too.
+    loaded = { value_axis: { number_format: "0", line: { color: "FF0000" } }, series: [{ name: "n", name_cache: ["n"], bubble_sizes_cache: ["1"] }], bar_direction: :bar }
     assert_nil(rejection { chart.new(**loaded) })
   end
 
@@ -7825,10 +7852,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     gray = '<a:schemeClr val="tx1"><a:lumMod val="15000"/><a:lumOff val="85000"/><a:gray/></a:schemeClr>'
     bytes = rewrite_entry(built, "xl/charts/chart1.xml") { |xml| xml.gsub(%r{<a:srgbClr val="(?:112233|445566)"/>}, gray).sub('<a:srgbClr val="778899"/>', '<a:schemeClr val="accent1"/>') }
     loaded = Xlsxrb.load(StringIO.new(bytes))
-    color = { scheme: "tx1", transforms: [{ type: "lumMod", val: 15_000 }, { type: "lumOff", val: 85_000 }, { type: "gray" }] }
+    color, accent = [{ scheme: :text1, transforms: [{ type: :luminance_modulation, value: 15 }, { type: :luminance_offset, value: 85 }, { type: :gray }] }, { scheme: :accent1 }].map { |given| Xlsxrb::Elements::DrawingColor.new(**given) }
     [loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(without_kept_parts(loaded))))].each do |workbook|
       chart = workbook[0].charts[0]
-      assert_equal([color, color, { scheme: "accent1" }], [chart.to_h[:title_font][:color], chart.to_h[:chart_line_color], chart.series[0][:line_color]])
+      assert_equal([color, color, accent], [chart.title.font.color, chart.chart_space.line.color, chart.series[0].line.color])
     end
   end
 
@@ -7857,16 +7884,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     whole = rich.call("<a:p>#{font}#{run.call("Sales ")}#{run.call("2026", ' sz="900" b="0"')}</a:p><a:p>#{run.call("in")}<a:br/>#{run.call("EUR")}</a:p>")
     read.call("TITLE" => whole, "CATEGORY" => whole, "VALUE" => whole, "LABEL" => whole).each do |chart|
       text = "Sales 2026\nin\nEUR"
-      assert_equal([text] * 4, [chart.title, chart.category_axis[:title], chart.value_axis[:title], chart.series[0][:data_labels][:labels][0][:text]])
-      assert_equal([{ size: 14.0, bold: true, color: "FF0000", name: "Arial" }] * 3, chart.to_h.values_at(:title_font, :cat_axis_title_font, :val_axis_title_font))
+      assert_equal([text] * 4, [chart.title, chart.category_axis.title, chart.value_axis.title, chart.series[0].data_labels.labels[0]].map(&:text))
+      held = Xlsxrb::Elements::DrawingFont.new(size: 14, bold: true, color: "FF0000", name: "Arial")
+      assert_equal([held] * 3, [chart.title, chart.category_axis.title, chart.value_axis.title].map(&:font))
     end
     read.call("TITLE" => linked, "CATEGORY" => linked, "VALUE" => linked, "LABEL" => linked).each do |chart|
-      assert_equal(["a 1"] * 4, [chart.title, chart.category_axis[:title], chart.value_axis[:title], chart.series[0][:data_labels][:labels][0][:text]])
-      assert_equal("N", chart.series[0][:name])
+      assert_equal(["a 1"] * 4, [chart.title, chart.category_axis.title, chart.value_axis.title, chart.series[0].data_labels.labels[0]].map(&:text))
+      assert_equal("N", chart.series[0].name)
     end
     # The run after the paragraph font can take a part of it away.
     chart, = read.call("TITLE" => rich.call("<a:p>#{font}#{run.call("x", ' b="0" i="1"')}</a:p>"))
-    assert_equal({ size: 14.0, italic: true, color: "FF0000", name: "Arial" }, chart.to_h[:title_font])
+    assert_equal(Xlsxrb::Elements::DrawingFont.new(size: 14, bold: false, italic: true, color: "FF0000", name: "Arial"), chart.title.font)
   end
 
   test "dates among the items of a pivot table are written and read as dates" do
@@ -8865,7 +8893,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each do |bytes|
       sheet = Xlsxrb.load(StringIO.new(bytes))[0]
       comment = sheet.threaded_comments[0]
-      found = [*sheet.charts.map { |chart| chart.title.is_a?(Hash) ? chart.title[:text] : chart.title }, comment.text, comment.author, sheet.tables[0].columns[0].then { |column| column.is_a?(String) ? column : column.name }, sheet.conditional_formats[0].text]
+      found = [*sheet.charts.map { |chart| chart.title.text }, comment.text, comment.author, sheet.tables[0].columns[0].then { |column| column.is_a?(String) ? column : column.name }, sheet.conditional_formats[0].text]
       assert_equal(["first"] * 6, found)
       assert_include(zip_entry(bytes, "xl/drawings/drawing1.xml"), "first")
       styles = zip_entry(bytes, "xl/styles.xml")
@@ -9700,10 +9728,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     Xlsxrb.read(StringIO.new(files.first)) do |streamed|
       [Xlsxrb.load(StringIO.new(files.last)).sheet(0), streamed].each do |sheet|
-        held = sheet.charts.first.to_h
-        turns = %i[title_rotation cat_axis_title_rotation cat_axis_label_rotation val_axis_title_rotation val_axis_label_rotation sec_val_axis_title_rotation sec_val_axis_label_rotation]
-        assert_equal([12.3, -90, -45, 0.7, 360, 1.0 / 3, 0.1], held.values_at(*turns))
-        assert_equal([14, 10.5, 409, 1, 8.7], %i[title_font cat_axis_title_font val_axis_title_font sec_val_axis_title_font cat_axis_font].map { |name| held.fetch(name).fetch(:size) })
+        chart = sheet.charts.first
+        axes = [chart.category_axis, chart.value_axis, chart.secondary_value_axis]
+        titles = [chart.title, *axes.map(&:title)]
+        assert_equal([[12.3, -90, 0.7, 1.0 / 3], [-45, 360, 0.1]], [titles.map(&:rotation), axes.map(&:label_rotation)])
+        assert_equal([14, 10.5, 409, 1, 8.7], [*titles, axes.first].map { |part| part.font.size })
       end
     end
   end
@@ -9728,7 +9757,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     built = one_sheet_with_chart { |s| s.chart(:line, series: [{ values: "S!B1:B1" }], title: { text: "T", rotation: 1, font: { size: 9 } }, value_axis: { label_rotation: 2 }) }
     file = rewrite_entry(Xlsxrb.write(&built), "xl/charts/chart1.xml") { |xml| xml.sub('rot="60000"', 'rot="99999999"').sub('rot="120000"', 'rot="-99999999"').sub('sz="900"', 'sz="400000"') }
     workbook = Xlsxrb.load(StringIO.new(file))
-    assert_equal([4000.0, 99_999_999 / 60_000.0], workbook.sheet(0).charts.first.to_h.then { |held| [held[:title_font][:size], held[:title_rotation]] })
+    assert_equal([4000.0, 99_999_999 / 60_000.0], workbook.sheet(0).charts.first.title.then { |title| [title.font.size, title.rotation] })
     assert_equal([], workbook.errors)
     assert_equal([%w[99999999 -99999999 400000]] * 2, [file, Xlsxrb.write(workbook)].map { |bytes| read_part(bytes, "xl/charts/chart1.xml").scan(/(?:rot|sz)="(-?\d+)"/).flatten.sort_by { |number| %w[99999999 -99999999 400000].index(number) } })
   end

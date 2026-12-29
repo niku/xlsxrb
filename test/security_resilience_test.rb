@@ -553,13 +553,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
         {
           kind: :chart,
           rid_index: 1,
-          chart: {
-            from_column: 0,
-            from_row: 0,
-            to_column: 5,
-            to_row: 10,
-            frame_macro: ATTRIBUTE_BREAKOUT
-          }
+          chart: Xlsxrb::Elements::Chart.new(from_column: 0, from_row: 0, to_column: 5, to_row: 10, frame_macro: ATTRIBUTE_BREAKOUT)
         }
       ]
     )
@@ -569,19 +563,10 @@ class SecurityResilienceTest < Test::Unit::TestCase
     assert_empty REXML::XPath.match(drawing_doc, "//*[local-name()='injected']")
     assert_equal ATTRIBUTE_BREAKOUT, REXML::XPath.first(drawing_doc, "//*[local-name()='graphicFrame']").attributes["macro"]
 
-    chart_xml = writer.generate_chart_xml(
-      {
-        type: :bar,
-        title: { text: ATTRIBUTE_BREAKOUT },
-        series: [
-          {
-            name: "S1",
-            fill_color: ATTRIBUTE_BREAKOUT,
-            line_color: { scheme: ATTRIBUTE_BREAKOUT }
-          }
-        ]
-      }
-    )
+    fill, line = [{ rgb: ATTRIBUTE_BREAKOUT }, { scheme: ATTRIBUTE_BREAKOUT }].map { |color| { color: Xlsxrb::Elements::DrawingColor.new(**color) } }
+    series = { name: "S1", fill: Xlsxrb::Elements::DrawingFill.new(**fill), line: Xlsxrb::Elements::DrawingLine.new(**line) }
+    chart = Xlsxrb::Elements::Chart.new(type: :bar, title: { text: ATTRIBUTE_BREAKOUT }, series: [series])
+    chart_xml = writer.generate_chart_xml(chart)
     refute_includes chart_xml, "&amp;quot;"
     refute_includes chart_xml, "&amp;lt;"
     chart_doc = REXML::Document.new(chart_xml)
