@@ -8370,7 +8370,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :bar,
-                     title: { text: "My Chart", font: { bold: true, italic: true, size: 1400, color: "FF0000", name: "Arial" } },
+                     title: { text: "My Chart", font: { bold: true, italic: true, size: 14, color: "FF0000", name: "Arial" } },
                      series: [{ values: "Sheet1!$A$1:$A$2" }])
     writer.write(xlsx_path)
 
@@ -8381,7 +8381,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_not_nil(tf)
     assert_equal(true, tf[:bold])
     assert_equal(true, tf[:italic])
-    assert_equal(1400, tf[:size])
+    assert_equal(14, tf[:size])
     assert_equal("FF0000", tf[:color])
     assert_equal("Arial", tf[:name])
   ensure
@@ -9895,14 +9895,14 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "Cat")
     writer.set_cell("B1", 10)
     writer.add_chart(type: :bar, cat_ref: "Sheet1!A1", val_ref: "Sheet1!B1",
-                     cat_axis_label_rotation: -2_700_000, val_axis_label_rotation: -5_400_000)
+                     cat_axis_label_rotation: -45, val_axis_label_rotation: -90)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal(-2_700_000, charts[0][:cat_axis_label_rotation])
-    assert_equal(-5_400_000, charts[0][:val_axis_label_rotation])
+    assert_equal(-45, charts[0][:cat_axis_label_rotation])
+    assert_equal(-90, charts[0][:val_axis_label_rotation])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10392,7 +10392,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     cat_axis_title: { text: "Cats", font: { bold: true, size: 1400, name: "Calibri" } },
+                     cat_axis_title: { text: "Cats", font: { bold: true, size: 14, name: "Calibri" } },
                      val_axis_title: { text: "Vals", font: { italic: true, color: "00FF00" } },
                      series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
@@ -10401,7 +10401,7 @@ class ReaderTest < Test::Unit::TestCase
     charts = reader.charts
     assert_equal("Cats", charts[0][:cat_axis_title])
     assert_equal(true, charts[0][:cat_axis_title_font][:bold])
-    assert_equal(1400, charts[0][:cat_axis_title_font][:size])
+    assert_equal(14, charts[0][:cat_axis_title_font][:size])
     assert_equal("Calibri", charts[0][:cat_axis_title_font][:name])
     assert_equal("Vals", charts[0][:val_axis_title])
     assert_equal(true, charts[0][:val_axis_title_font][:italic])
@@ -10461,7 +10461,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      title: "Flat Title",
-                     title_font: { bold: true, size: 1400, color: "FF0000", name: "Arial" },
+                     title_font: { bold: true, size: 14, color: "FF0000", name: "Arial" },
                      title_fill_color: "FFFF00",
                      title_line_color: "000000",
                      title_line_width: 1.0,
@@ -10473,7 +10473,7 @@ class ReaderTest < Test::Unit::TestCase
     chart = reader.charts.first
     assert_equal("Flat Title", chart[:title])
     assert_equal(true, chart[:title_font][:bold])
-    assert_equal(1400, chart[:title_font][:size])
+    assert_equal(14, chart[:title_font][:size])
     assert_equal("FF0000", chart[:title_font][:color])
     assert_equal("Arial", chart[:title_font][:name])
     assert_equal("FFFF00", chart[:title_fill_color])
@@ -11136,13 +11136,13 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      cat_axis_title: "Category",
-                     cat_axis_title_font: { bold: true, size: 1200, color: "0000FF" },
+                     cat_axis_title_font: { bold: true, size: 12, color: "0000FF" },
                      cat_axis_title_fill: "EEEEFF",
                      cat_axis_title_line_color: "0000CC",
                      cat_axis_title_line_width: 0.5,
                      cat_axis_title_line_dash: "dot",
                      val_axis_title: "Value",
-                     val_axis_title_font: { italic: true, size: 1000 },
+                     val_axis_title_font: { italic: true, size: 10 },
                      val_axis_title_no_fill: true,
                      series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
@@ -11151,7 +11151,7 @@ class ReaderTest < Test::Unit::TestCase
     chart = reader.charts.first
     assert_equal("Category", chart[:cat_axis_title])
     assert_equal(true, chart[:cat_axis_title_font][:bold])
-    assert_equal(1200, chart[:cat_axis_title_font][:size])
+    assert_equal(12, chart[:cat_axis_title_font][:size])
     assert_equal("0000FF", chart[:cat_axis_title_font][:color])
     assert_equal("EEEEFF", chart[:cat_axis_title_fill])
     assert_equal("0000CC", chart[:cat_axis_title_line_color])
@@ -11159,7 +11159,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(:dot, chart[:cat_axis_title_line_dash])
     assert_equal("Value", chart[:val_axis_title])
     assert_equal(true, chart[:val_axis_title_font][:italic])
-    assert_equal(1000, chart[:val_axis_title_font][:size])
+    assert_equal(10, chart[:val_axis_title_font][:size])
     assert_equal(true, chart[:val_axis_title_no_fill])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -11461,13 +11461,13 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      title: "Rotated",
-                     title_rotation: -5_400_000,
+                     title_rotation: -90,
                      series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    assert_equal(-5_400_000, chart[:title_rotation])
+    assert_equal(-90, chart[:title_rotation])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -11478,7 +11478,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      cat_axis_title: "Category",
-                     cat_axis_title_rotation: -5_400_000,
+                     cat_axis_title_rotation: -90,
                      val_axis_title: "Value",
                      val_axis_title_rotation: 0,
                      series: [{ values: "Sheet1!$A$1" }])
@@ -11486,7 +11486,7 @@ class ReaderTest < Test::Unit::TestCase
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    assert_equal(-5_400_000, chart[:cat_axis_title_rotation])
+    assert_equal(-90, chart[:cat_axis_title_rotation])
     assert_equal(0, chart[:val_axis_title_rotation])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)

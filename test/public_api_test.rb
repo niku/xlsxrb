@@ -3303,7 +3303,7 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "a loaded chart keeps the settings of its secondary value axis apart from the primary one" do
     settings = {
-      title: { text: "Rate", rotation: 45, fill: { color: "FF0000" }, line: { color: "00FF00", width: 2, dash: :dash }, font: { name: "Arial", size: 1200, bold: true, italic: true, color: "0000FF" } },
+      title: { text: "Rate", rotation: 45, fill: { color: "FF0000" }, line: { color: "00FF00", width: 2, dash: :dash }, font: { name: "Arial", size: 12, bold: true, italic: true, color: "0000FF" } },
       position: :right, major_gridlines: true, minor_gridlines: true, number_format: "0.0", orientation: :max_min, delete: true,
       min: 1.0, max: 9.0, major_unit: 2.0, minor_unit: 1.0, log_base: 10.0, crosses: :min, cross_between: :mid_category,
       major_tick_mark: :cross, minor_tick_mark: :in, tick_label_position: :high, label_rotation: 30,

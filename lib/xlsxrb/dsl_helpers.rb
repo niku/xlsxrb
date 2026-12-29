@@ -5741,8 +5741,13 @@ module Xlsxrb
 
       value.each { |key, font| reject_value("#{context} #{key}", "a Hash", font) if key.end_with?("_font") && font && !font.is_a?(Hash) }
       check_chart_units!(value, context)
-      size = value[:font][:size] if value[:font].is_a?(Hash) && !CHART_TITLES.include?(kind)
-      reject_value("#{context} font size", "a number", size) unless size.nil? || Elements::AttributeTypes.match?(:number, size)
+      size = value[:font][:size] if value[:font].is_a?(Hash)
+      sizes, form = CHART_TITLES.include?(kind) ? [(1.0..409.0), "a number from 1 to 409, in points"] : [:number, "a number"]
+      reject_value("#{context} font size", form, size) unless size.nil? || Elements::AttributeTypes.match?(sizes, size)
+      %i[rotation label_rotation].each do |key|
+        turn = value[key] if CHART_VALUE_TYPES.fetch(kind, {}).key?(key)
+        reject_value("#{context} #{key}", "a number from -360 to 360, in degrees", turn) unless turn.nil? || Elements::AttributeTypes.match?(-360.0..360.0, turn)
+      end
       split = value[:custom_split]
       raise ArgumentError, "#{context} custom_split: takes an Array of the indexes of data points, got #{split.inspect}" if split && !split.is_a?(Array)
 
@@ -7603,7 +7608,6 @@ module Xlsxrb
     CHART_SETTINGS = %i[category_axis value_axis series_axis plot_area layout title_layout chart_space].freeze
     # The types of the numbers and the flags of each kind of chart part, as {Elements::AttributeTypes}
     # takes them: the types of the schema. {ExcelInput} knows the ranges that Excel opens.
-    # A rotation is a number here, as 0.4.0 takes it in degrees.
     chart_index = Elements::AttributeTypes::UNSIGNED_INT
     chart_integer = (-2_147_483_648..2_147_483_647)
     chart_typed = ->(type, *names) { names.to_h { |name| [name, type] } }

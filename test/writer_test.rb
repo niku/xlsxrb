@@ -6447,7 +6447,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :bar,
-                     title: { text: "My Chart", font: { bold: true, italic: true, size: 1400, color: "FF0000", name: "Arial" } },
+                     title: { text: "My Chart", font: { bold: true, italic: true, size: 14, color: "FF0000", name: "Arial" } },
                      series: [{ values: "Sheet1!$A$1:$A$2" }])
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-chart-title", ".xlsx"])
@@ -7624,7 +7624,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", "Cat")
     writer.set_cell("B1", 10)
     writer.add_chart(type: :bar, cat_ref: "Sheet1!A1", val_ref: "Sheet1!B1",
-                     cat_axis_label_rotation: -2_700_000)
+                     cat_axis_label_rotation: -45)
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-axis-rot", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -7989,7 +7989,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     cat_axis_title: { text: "Category", font: { bold: true, size: 1400, name: "Arial" } },
+                     cat_axis_title: { text: "Category", font: { bold: true, size: 14, name: "Arial" } },
                      val_axis_title: { text: "Value", font: { italic: true, color: "FF0000" } },
                      series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-axtitle", ".xlsx"])
@@ -8068,7 +8068,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      title: "Flat Styled",
-                     title_font: { bold: true, size: 1400, color: "FF0000", name: "Arial" },
+                     title_font: { bold: true, size: 14, color: "FF0000", name: "Arial" },
                      title_fill_color: "FFFF00",
                      title_line_color: "000000",
                      title_line_width: 1.0,
@@ -8109,13 +8109,13 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      cat_axis_title: "Category",
-                     cat_axis_title_font: { bold: true, size: 1200, color: "0000FF", name: "Calibri" },
+                     cat_axis_title_font: { bold: true, size: 12, color: "0000FF", name: "Calibri" },
                      cat_axis_title_fill: "EEEEFF",
                      cat_axis_title_line_color: "0000CC",
                      cat_axis_title_line_width: 0.5,
                      cat_axis_title_line_dash: "dot",
                      val_axis_title: "Value",
-                     val_axis_title_font: { italic: true, size: 1000 },
+                     val_axis_title_font: { italic: true, size: 10 },
                      val_axis_title_no_fill: true,
                      series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-axtitleflat", ".xlsx"])
@@ -8441,7 +8441,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      title: "Rotated",
-                     title_rotation: -5_400_000,
+                     title_rotation: -90,
                      series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-titlerot", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -8459,7 +8459,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      cat_axis_title: "Category",
-                     cat_axis_title_rotation: -5_400_000,
+                     cat_axis_title_rotation: -90,
                      val_axis_title: "Value",
                      val_axis_title_rotation: 0,
                      series: [{ values: "Sheet1!$A$1" }])

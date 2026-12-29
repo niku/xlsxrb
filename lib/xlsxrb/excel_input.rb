@@ -54,11 +54,8 @@ module Xlsxrb
       trendline: { order: (2..6), period: (2..255) }.freeze,
       view_3d: { rotation_x: (-90..90), rotation_y: (0..360), height_percent: (5..500), depth_percent: (20..2000), perspective: (0..240) }.freeze
     }.freeze
-    # The sizes of a font in points, and the ones of a title in the hundredths of a point it is stored in.
+    # The sizes of a font in points.
     FONT_SIZES = (1..4000)
-    TITLE_FONT_SIZES = (100..400_000)
-    ROTATIONS = (-2_147_483_648..2_147_483_647)
-    TITLES = %i[title axis_title].freeze
     # The parts of a chart that name what they belong to by its index.
     INDEXED = %i[data_point data_label legend_entry band_format].freeze
     # Where a chart of a type has its data labels, for the types that Excel opens with a position.
@@ -73,7 +70,7 @@ module Xlsxrb
     # that stand for the item before and after each one.
     SHOWN_BY_ITEM = %i[difference percent percent_difference].freeze
     NEAR_ITEMS = (1_048_828..1_048_829)
-    private_constant :CHART_RANGES, :FONT_SIZES, :TITLE_FONT_SIZES, :ROTATIONS, :TITLES, :INDEXED, :LABEL_POSITIONS, :STACKED, :SURFACES, :SHOWN_BY_ITEM, :NEAR_ITEMS
+    private_constant :CHART_RANGES, :FONT_SIZES, :INDEXED, :LABEL_POSITIONS, :STACKED, :SURFACES, :SHOWN_BY_ITEM, :NEAR_ITEMS
 
     # What most formulas with a mistake have and few without: an operator without a value on one
     # of its sides, a "$" that no reference follows, a range of rows, or a word that starts with a digit.
@@ -437,7 +434,7 @@ module Xlsxrb
         DslHelpers.each_chart_part(:chart, chart, "chart") do |kind, part, context|
           units = kind.equal?(:category_axis) && (points || part[:type].equal?(:date))
           check_chart_numbers(kind, units ? :axis_with_units : kind, part, context)
-          check_chart_fonts(kind, part, context)
+          check_chart_font(part, context)
           refuse(context, "has an entry without index:") if INDEXED.include?(kind) && part[:index].nil?
           check_log_axis(part, context) if part[:log_base]
           refuse(context, "has built_in_unit: and custom_unit:, which are two units") if kind.equal?(:display_units) && part[:built_in_unit] && part[:custom_unit]
@@ -799,25 +796,11 @@ module Xlsxrb
         end
       end
 
-      # The text of a title has its rotation and the size of its font in the units of the file until 0.4.0.
-      #: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
-      def check_chart_fonts(kind, part, context)
+      #: (Hash[Symbol, untyped] part, String context) -> void
+      def check_chart_font(part, context)
         font = part[:font]
         size = font[:size] if font.is_a?(Hash)
-        if TITLES.include?(kind)
-          check_stored("#{context} font size", size, TITLE_FONT_SIZES, "hundredths of a point")
-        elsif size.is_a?(Numeric) && !FONT_SIZES.cover?(size)
-          refuse("#{context} font size: #{size}", "is not in #{FONT_SIZES}")
-        end
-        %i[rotation label_rotation].each { |key| check_stored("#{context} #{key}", part[key], ROTATIONS, "60,000ths of a degree") }
-      end
-
-      #: (String what, untyped number, Range[Integer] range, String unit) -> void
-      def check_stored(what, number, range, unit)
-        return if !number.is_a?(Numeric) || Elements::AttributeTypes.match?(range, number)
-
-        Deprecation.warn("#{what}: #{number} is not an Integer in #{range}, and Excel does not open a file with it. " \
-                         "It is in #{unit} until version 0.4.0, which takes #{unit[/point|degree/]}s.", uplevel: nil)
+        refuse("#{context} font size: #{size}", "is not in #{FONT_SIZES}") if size.is_a?(Numeric) && !FONT_SIZES.cover?(size)
       end
 
       #: (String what, Hash[Symbol, untyped] item) -> void

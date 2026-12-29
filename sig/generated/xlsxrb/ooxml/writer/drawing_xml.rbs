@@ -128,6 +128,10 @@ module Xlsxrb
         # : (untyped value, ::Symbol unit) -> untyped
         def stored_number: (untyped value, untyped unit) -> untyped
 
+        # Returns +points+, the size of a font of a chart, in the hundredths of a point that the file has, and nil for nil.
+        # : (untyped points) -> untyped
+        def stored_font_size: (untyped points) -> untyped
+
         # Writes an end of an anchor, with its offsets as the file has them.
         # : (XmlBuilder xml, ::String tag, untyped col, untyped row, ?col_off: untyped, ?row_off: untyped) -> void
         def write_anchor_xml: (untyped xml, untyped tag, untyped col, untyped row, ?col_off: untyped, ?row_off: untyped) -> untyped

@@ -2676,20 +2676,21 @@ module Xlsxrb
             end
           when "bodyPr"
             if attributes["rot"]
+              rotation = Elements::DrawingUnits.from_ooxml(attributes["rot"].to_i, :degrees)
               if @inside_axis_tx_pr
                 if @inside_cat_ax
-                  @cat_axis_label_rotation = attributes["rot"].to_i
+                  @cat_axis_label_rotation = rotation
                 elsif @inside_val_ax
-                  assign_axis(:label_rotation, attributes["rot"].to_i)
+                  assign_axis(:label_rotation, rotation)
                 end
               elsif @inside_ax_title
                 if @inside_cat_ax
-                  @cat_axis_title_rotation = attributes["rot"].to_i
+                  @cat_axis_title_rotation = rotation
                 elsif @inside_val_ax
-                  assign_axis(:title_rotation, attributes["rot"].to_i)
+                  assign_axis(:title_rotation, rotation)
                 end
               elsif @inside_title && @title_depth == 1
-                @title_rotation = attributes["rot"].to_i
+                @title_rotation = rotation
               end
             end
           when "defRPr"
@@ -3540,7 +3541,7 @@ module Xlsxrb
             font[key] = true if Utils.true_text?(attributes[attribute])
             font.delete(key) if Utils.false_text?(attributes[attribute])
           end
-          font[:size] = attributes["sz"].to_i if attributes["sz"]
+          font[:size] = attributes["sz"].to_i / 100.0 if attributes["sz"]
           @inside_ax_title ? @inside_ax_title_rpr = true : @inside_title_rpr = true
         end
 

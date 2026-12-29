@@ -440,3 +440,7 @@ These keywords and readers keep their names and take and return another unit in 
 | `from_row_offset: 127_000`, `to_row_offset: 127_000` of `image`, `shape`, and `chart` | `from_row_offset: 10`, `to_row_offset: 10` | Points, 0 to 409.5; divide by 12,700 |
 | `Elements::Image#rotation`, `rotation` in `Elements::Shape#to_h`, and `rotation:` of `new` and `with` of both | The same names | Degrees, as a Float |
 | `#from_column_offset`, `#from_row_offset`, `#to_column_offset`, and `#to_row_offset` of `Elements::Image`, `Elements::Shape`, and `Elements::Chart`, and the same keywords of `new` and `with` | The same names | Points, as a Float. The offsets of `Elements::Comment` stay in pixels |
+| `title: { text: "T", rotation: -5_400_000 }` of `chart`, and in `category_axis:`, `value_axis:`, and `secondary_value_axis:` | `title: { text: "T", rotation: -90 }` | Degrees, -360 to 360; divide by 60,000 |
+| `category_axis: { label_rotation: -2_700_000 }` of `chart`, and in the other axes | `category_axis: { label_rotation: -45 }` | Degrees, -360 to 360; divide by 60,000 |
+| `title: { text: "T", font: { size: 1400 } }` of `chart`, and in the axes | `title: { text: "T", font: { size: 14 } }` | Points, 1 to 409; divide by 100. The `font:` of the legend, of an axis, and of the data labels was in points before |
+| `title_rotation`, `cat_axis_label_rotation`, `title_font[:size]`, and the same options of the other axes in `Elements::Chart#to_h` of a workbook that was read | The same names | Degrees and points, as Floats |

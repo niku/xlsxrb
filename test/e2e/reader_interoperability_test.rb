@@ -1288,7 +1288,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal(-2_700_000, charts[0][:cat_axis_label_rotation])
+    assert_equal(-45, charts[0][:cat_axis_label_rotation])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3599,7 +3599,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     chart = reader.charts.first
     assert_equal("SDK Title", chart[:title])
     assert_equal(true, chart[:title_font][:bold])
-    assert_equal(1400, chart[:title_font][:size])
+    assert_equal(14, chart[:title_font][:size])
     assert_equal("FF0000", chart[:title_font][:color])
     assert_equal("Arial", chart[:title_font][:name])
     assert_equal("FFFF00", chart[:title_fill_color])
@@ -3620,7 +3620,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     chart = reader.charts.first
     assert_equal("Category", chart[:cat_axis_title])
     assert_equal(true, chart[:cat_axis_title_font][:bold])
-    assert_equal(1200, chart[:cat_axis_title_font][:size])
+    assert_equal(12, chart[:cat_axis_title_font][:size])
     assert_equal("0000FF", chart[:cat_axis_title_font][:color])
     assert_equal("EEEEFF", chart[:cat_axis_title_fill])
     assert_equal("0000CC", chart[:cat_axis_title_line_color])
@@ -3628,7 +3628,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal("dot", chart[:cat_axis_title_line_dash])
     assert_equal("Value", chart[:val_axis_title])
     assert_equal(true, chart[:val_axis_title_font][:italic])
-    assert_equal(1000, chart[:val_axis_title_font][:size])
+    assert_equal(10, chart[:val_axis_title_font][:size])
     assert_equal(true, chart[:val_axis_title_no_fill])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -3838,8 +3838,8 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal(-5_400_000, charts[0][:title_rotation])
-    assert_equal(-2_700_000, charts[0][:cat_axis_title_rotation])
+    assert_equal(-90, charts[0][:title_rotation])
+    assert_equal(-45, charts[0][:cat_axis_title_rotation])
     assert_equal(0, charts[0][:val_axis_title_rotation])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)

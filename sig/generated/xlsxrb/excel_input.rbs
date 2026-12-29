@@ -42,14 +42,8 @@ module Xlsxrb
 
     CHART_RANGES: untyped
 
-    # The sizes of a font in points, and the ones of a title in the hundredths of a point it is stored in.
+    # The sizes of a font in points.
     FONT_SIZES: untyped
-
-    TITLE_FONT_SIZES: untyped
-
-    ROTATIONS: untyped
-
-    TITLES: untyped
 
     # The parts of a chart that name what they belong to by its index.
     INDEXED: untyped
@@ -375,12 +369,8 @@ module Xlsxrb
     # : (Symbol kind, Symbol limits, Hash[Symbol, untyped] part, String context) -> void
     private def self.check_chart_numbers: (Symbol kind, Symbol limits, Hash[Symbol, untyped] part, String context) -> void
 
-    # The text of a title has its rotation and the size of its font in the units of the file until 0.4.0.
-    # : (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
-    private def self.check_chart_fonts: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
-
-    # : (String what, untyped number, Range[Integer] range, String unit) -> void
-    private def self.check_stored: (String what, untyped number, Range[Integer] range, String unit) -> void
+    # : (Hash[Symbol, untyped] part, String context) -> void
+    private def self.check_chart_font: (Hash[Symbol, untyped] part, String context) -> void
 
     # : (String what, Hash[Symbol, untyped] item) -> void
     private def self.check_date_group: (String what, Hash[Symbol, untyped] item) -> void

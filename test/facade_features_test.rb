@@ -6027,11 +6027,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   # A value for each option of a chart title or axis, by the name the option has in the Hash of the title or of the axis.
   CHART_NESTED_OPTION_VALUES = {
     title: "T", font: { bold: true }, layout: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 }, color: "FF0000", none: true, width: 2, dash: :dash,
-    rotation: -5_400_000, overlay: true, tick_label_position: :low, major_gridlines: true, minor_gridlines: true,
+    rotation: -90, overlay: true, tick_label_position: :low, major_gridlines: true, minor_gridlines: true,
     delete: true, orientation: :max_min, number_format: "0.00", major_tick_mark: :cross, minor_tick_mark: :in, crosses: :min,
     crosses_at: 2, tick_label_skip: 2, tick_mark_skip: 3, label_offset: 50, auto: false, label_alignment: :left,
     no_multi_level_labels: true, cross_between: :mid_category, major_unit: 5, minor_unit: 1, max: 100, min: 1, log_base: 10,
-    display_units: :thousands, position: :top, label_rotation: -2_700_000, type: :date, base_time_unit: :days,
+    display_units: :thousands, position: :top, label_rotation: -45, type: :date, base_time_unit: :days,
     major_time_unit: :months, minor_time_unit: :days
   }.freeze
   # Options that are written only together with another option of the same Hash.
@@ -6180,7 +6180,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     bars = [{ direction: :x, value_type: :percentage, value: 1 }, { direction: :y, value_type: :percentage, value: 5 }]
     { view_3d: { rotation_x: 10 }, secondary_value_axis: { delete: true }, style: 5, rounded_corners: true, protection: { chart_object: true },
       print_settings: { page_setup: { orientation: :landscape } }, plot_area: { layout: { x: 0.1, y: 0.1 } }, chart_space: { font: { bold: true } },
-      category_axis: { label_rotation: 60_000 }, series: [data, { **data, trendlines: { type: :linear }, error_bars: bars, secondary_axis: true }] }
+      category_axis: { label_rotation: 1 }, series: [data, { **data, trendlines: { type: :linear }, error_bars: bars, secondary_axis: true }] }
   end
 
   test "chart takes its settings, its plot area, and the trendlines and error bars of a series in build and stream" do
@@ -6252,7 +6252,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "chart warns for a keyword of a font and of the print settings that is not written, in build and stream" do
     omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-    font = { name: "Arial", size: 900, bold: true, italic: true, color: "FF0000" }
+    font = { name: "Arial", size: 9, bold: true, italic: true, color: "FF0000" }
     charts = lambda do |extra|
       a_font = { font: { **font, **extra } }
       {
@@ -8041,7 +8041,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     read.call("TITLE" => whole, "CATEGORY" => whole, "VALUE" => whole, "LABEL" => whole).each do |chart|
       text = "Sales 2026\nin\nEUR"
       assert_equal([text] * 4, [chart.title, chart.category_axis[:title], chart.value_axis[:title], chart.series[0][:data_labels][:labels][0][:text]])
-      assert_equal([{ size: 1400, bold: true, color: "FF0000", name: "Arial" }] * 3, chart.to_h.values_at(:title_font, :cat_axis_title_font, :val_axis_title_font))
+      assert_equal([{ size: 14.0, bold: true, color: "FF0000", name: "Arial" }] * 3, chart.to_h.values_at(:title_font, :cat_axis_title_font, :val_axis_title_font))
     end
     read.call("TITLE" => linked, "CATEGORY" => linked, "VALUE" => linked, "LABEL" => linked).each do |chart|
       assert_equal(["a 1"] * 4, [chart.title, chart.category_axis[:title], chart.value_axis[:title], chart.series[0][:data_labels][:labels][0][:text]])
@@ -8049,7 +8049,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     # The run after the paragraph font can take a part of it away.
     chart, = read.call("TITLE" => rich.call("<a:p>#{font}#{run.call("x", ' b="0" i="1"')}</a:p>"))
-    assert_equal({ size: 1400, italic: true, color: "FF0000", name: "Arial" }, chart.to_h[:title_font])
+    assert_equal({ size: 14.0, italic: true, color: "FF0000", name: "Arial" }, chart.to_h[:title_font])
   end
 
   test "dates among the items of a pivot table are written and read as dates" do
@@ -9788,6 +9788,65 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       end
     end
     assert_equal([12.0, 1.0], Xlsxrb::Elements::Image.new(filename: "a.png", rotation: 12, to_row_offset: 1).then { |image| [image.rotation, image.to_row_offset] })
+  end
+
+  test "the titles and the axes of a chart have rotations in degrees and font sizes in points" do
+    title = ->(turn, size) { { text: "T", rotation: turn, font: { size: size } } }
+    given = {
+      title: title.call(12.3, 14), category_axis: { title: title.call(-90, 10.5), label_rotation: -45, font: { size: 8.7 } },
+      value_axis: { title: title.call(0.7, 409), label_rotation: 360 }, secondary_value_axis: { title: title.call(1.0 / 3, 1), label_rotation: 0.1 }
+    }
+    series = [{ values: "S!B1:B1" }, { values: "S!B1:B1", secondary_axis: true }]
+    draw = ->(options) { ->(w) { w.sheet("S") { |s| s.chart(:line, series: series, **options) } } }
+    in_block = lambda do |w|
+      w.sheet("S") do |s|
+        s.chart(:line) do |c|
+          series.each { |item| c.series(**item) }
+          given.each { |name, value| c.public_send(:"#{name}=", value) }
+        end
+      end
+    end
+    built = Xlsxrb.build(&draw.call(given))
+    files = [Xlsxrb.write(built), Xlsxrb.write(&draw.call(given)), Xlsxrb.write(&in_block)]
+    files << Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(files.first))))
+    xml = files.map { |file| read_part(file, "xl/charts/chart1.xml") }
+    assert_equal(xml[1], xml[2])
+    assert_equal([%w[-2700000 -5400000 20000 21600000 42000 6000 738000]] * 4, xml.map { |part| part.scan(/rot="(-?\d+)"/).flatten.sort })
+    assert_equal([%w[100 1050 1400 40900 870]] * 4, xml.map { |part| part.scan(/sz="(\d+)"/).flatten.sort })
+
+    Xlsxrb.read(StringIO.new(files.first)) do |streamed|
+      [Xlsxrb.load(StringIO.new(files.last)).sheet(0), streamed].each do |sheet|
+        held = sheet.charts.first.to_h
+        turns = %i[title_rotation cat_axis_title_rotation cat_axis_label_rotation val_axis_title_rotation val_axis_label_rotation sec_val_axis_title_rotation sec_val_axis_label_rotation]
+        assert_equal([12.3, -90, -45, 0.7, 360, 1.0 / 3, 0.1], held.values_at(*turns))
+        assert_equal([14, 10.5, 409, 1, 8.7], %i[title_font cat_axis_title_font val_axis_title_font sec_val_axis_title_font cat_axis_font].map { |name| held.fetch(name).fetch(:size) })
+      end
+    end
+  end
+
+  test "a rotation or a font size of a chart in the unit of the file is rejected, and kept when a file has it" do
+    { rotation: 2_700_000, label_rotation: -360.5 }.each do |key, turn|
+      { category_axis: "chart category_axis", value_axis: "chart value_axis" }.each do |axis, name|
+        options = key == :rotation ? { axis => { title: { text: "T", key => turn } } } : { axis => { key => turn } }
+        expected = "#{name}#{" title" if key == :rotation} #{key}: takes a number from -360 to 360, in degrees, got #{turn}"
+        assert_equal(expected, sheet_notes { |s| s.chart(:line, **options) })
+        assert_equal(expected, sheet_notes { |s| s.chart(:line) { |c| c.public_send(:"#{axis}=", options.fetch(axis)) } })
+      end
+    end
+    [1400, 0.5, "14"].each do |size|
+      { title: "chart title", value_axis: "chart value_axis title" }.each do |part, name|
+        title = { text: "T", font: { size: size } }
+        message = "#{name} font size: takes a number from 1 to 409, in points, got #{size.inspect}"
+        assert_equal(message, sheet_notes { |s| s.chart(:line, part => part == :title ? title : { title: title }) })
+      end
+    end
+
+    built = one_sheet_with_chart { |s| s.chart(:line, series: [{ values: "S!B1:B1" }], title: { text: "T", rotation: 1, font: { size: 9 } }, value_axis: { label_rotation: 2 }) }
+    file = rewrite_entry(Xlsxrb.write(&built), "xl/charts/chart1.xml") { |xml| xml.sub('rot="60000"', 'rot="99999999"').sub('rot="120000"', 'rot="-99999999"').sub('sz="900"', 'sz="400000"') }
+    workbook = Xlsxrb.load(StringIO.new(file))
+    assert_equal([4000.0, 99_999_999 / 60_000.0], workbook.sheet(0).charts.first.to_h.then { |held| [held[:title_font][:size], held[:title_rotation]] })
+    assert_equal([], workbook.errors)
+    assert_equal([%w[99999999 -99999999 400000]] * 2, [file, Xlsxrb.write(workbook)].map { |bytes| read_part(bytes, "xl/charts/chart1.xml").scan(/(?:rot|sz)="(-?\d+)"/).flatten.sort_by { |number| %w[99999999 -99999999 400000].index(number) } })
   end
 
   test "an offset or a rotation in the unit of the file is rejected" do

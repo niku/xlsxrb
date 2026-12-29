@@ -464,28 +464,10 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_equal([], chart_problems(pivot_formats: [{ marker: { size: 72 } }]))
   end
 
-  test "check_chart knows the units of the fonts and the rotations" do
+  test "check_chart knows the sizes of the fonts" do
     [1, 4000, 10.5].each { |size| assert_equal([], chart_problems(legend: { font: { size: size } })) }
     { 0.5 => 0.5, 4001 => 4001 }.each { |size, shown| assert_equal(["chart legend font size: #{shown} is not in 1..4000"], chart_problems(legend: { font: { size: size } })) }
-    stored = lambda do |what, number, range, unit, now|
-      ["#{what}: #{number} is not an Integer in #{range}, and Excel does not open a file with it. It is in #{unit} until version 0.4.0, which takes #{now}."]
-    end
-    text = ->(size) { { text: "T", font: { size: size } } }
-    [100, 400_000, "x"].each { |size| assert_equal([], chart_problems(title: text.call(size), value_axis: { title: text.call(size) })) }
-    [14, 1050.5, 400_001].each do |size|
-      { "chart title" => { title: text.call(size) }, "chart value_axis title" => { value_axis: { title: text.call(size) } } }.each do |what, options|
-        assert_equal(stored.call("#{what} font size", size, "100..400000", "hundredths of a point", "points"), chart_problems(**options))
-      end
-    end
-    title = { title: { text: "T", font: { size: 14 } } }
-    assert_equal([__FILE__], capture_warnings { Xlsxrb::ExcelInput.check_chart(title) }.lines.map { |line| line[/\A(.*?):\d+: warning/, 1] }) unless defined?(RBS::Test)
-    limit = 2_147_483_647
-    [limit, -limit - 1, "x"].each { |number| assert_equal([], chart_problems(title: { text: "T", rotation: number }, value_axis: { label_rotation: number })) }
-    [22.5, limit + 1, -limit - 2].each do |number|
-      expected = ->(what) { stored.call(what, number, "-2147483648..2147483647", "60,000ths of a degree", "degrees") }
-      assert_equal(expected.call("chart title rotation"), chart_problems(title: { text: "T", rotation: number }))
-      assert_equal(expected.call("chart value_axis label_rotation"), chart_problems(value_axis: { label_rotation: number }))
-    end
+    [1, 409].each { |size| assert_equal([], chart_problems(title: { text: "T", font: { size: size } })) }
   end
 
   test "check_chart knows what an axis with a logarithmic scale needs" do

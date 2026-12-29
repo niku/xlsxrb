@@ -899,6 +899,12 @@ module Xlsxrb
           Elements::DrawingUnits.to_ooxml(value.is_a?(Numeric) ? value : value.to_f, unit)
         end
 
+        # Returns +points+, the size of a font of a chart, in the hundredths of a point that the file has, and nil for nil.
+        # : (untyped points) -> untyped
+        def stored_font_size(points)
+          (points.to_f * 100).round if points
+        end
+
         # Writes an end of an anchor, with its offsets as the file has them.
         # : (XmlBuilder xml, ::String tag, untyped col, untyped row, ?col_off: untyped, ?row_off: untyped) -> void
         def write_anchor_xml(xml, tag, col, row, col_off: 0, row_off: 0)
@@ -937,11 +943,11 @@ module Xlsxrb
               font = title_spec[:font] || {}
               xml.tag("c:tx") do
                 xml.tag("c:rich") do
-                  xml.empty_tag("a:bodyPr", { rot: rotation })
+                  xml.empty_tag("a:bodyPr", { rot: stored_number(rotation, :degrees) })
                   xml.empty_tag("a:lstStyle")
                   xml.tag("a:p") do
                     xml.tag("a:r") do
-                      rpr_attrs = { b: (1 if font[:bold]), i: (1 if font[:italic]), sz: font[:size] }
+                      rpr_attrs = { b: (1 if font[:bold]), i: (1 if font[:italic]), sz: stored_font_size(font[:size]) }
                       if font[:color] || font[:name]
                         xml.tag("a:rPr", rpr_attrs) do
                           xml.tag("a:solidFill") { write_drawing_color_xml(xml, font[:color]) } if font[:color]
@@ -1154,13 +1160,13 @@ module Xlsxrb
           return unless rotation || font
 
           xml.tag("c:txPr") do
-            xml.empty_tag("a:bodyPr", { rot: rotation })
+            xml.empty_tag("a:bodyPr", { rot: stored_number(rotation, :degrees) })
             xml.empty_tag("a:lstStyle")
             xml.tag("a:p") do
               xml.tag("a:pPr") do
                 rpr_attrs = if font
                               {
-                                sz: (font[:size] ? (font[:size] * 100).to_i : nil),
+                                sz: stored_font_size(font[:size]),
                                 b: (1 if font[:bold]),
                                 i: (1 if font[:italic])
                               }

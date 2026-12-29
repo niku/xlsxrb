@@ -91,8 +91,8 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal("show_value", builder.data_labels)
 
     # title(**kwargs)
-    assert_nil(builder.title(text: "Sales", font: { size: 1400 }))
-    assert_equal({ text: "Sales", font: { size: 1400 } }, builder.title)
+    assert_nil(builder.title(text: "Sales", font: { size: 14 }))
+    assert_equal({ text: "Sales", font: { size: 14 } }, builder.title)
 
     # series= direct array assignment
     builder.series = [{ name: "S1" }]
