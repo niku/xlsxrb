@@ -6944,8 +6944,8 @@ module Xlsxrb
       "{#{id.to_s.strip.delete_prefix("{").delete_suffix("}").upcase}}"
     end
 
-    # Returns +created+ as the time that a threaded comment holds, the time of the call for nil. A Time is
-    # held to the second.
+    # Returns +created+ as the time that a threaded comment holds, the time of the call to the second for
+    # nil. A time that is given is held to the millisecond, as it is written.
     #
     # @raise [ArgumentError] If +created+ is no time.
     # @api private
@@ -6953,7 +6953,7 @@ module Xlsxrb
     def self.threaded_comment_time(created)
       time = Elements::ThreadedComment.time(created.nil? ? Time.now : created)
       reject_value("threaded_comment created", "a Time, a Date, or a String in ISO 8601", created) unless time
-      created.is_a?(String) ? time : time.floor
+      created.nil? ? time.floor : time.floor(3)
     end
 
     # Returns the keywords of a sort state with Symbol keys.

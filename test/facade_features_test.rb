@@ -8502,6 +8502,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([1234.5, Date.new(2026, 1, 2)], row.cells.map(&:typed_value))
   end
 
+  test "a threaded comment that was read is made again with the time it has" do
+    time = Time.utc(2026, 1, 2, 3, 4, Rational(5678, 1000))
+    [->(&block) { Xlsxrb.write(Xlsxrb.build(&block)) }, ->(&block) { Xlsxrb.write(&block) }].each do |write|
+      read = [time, nil].reduce(nil) do |comment, given|
+        bytes = write.call { |w| w.sheet("S") { |s| s.threaded_comment("A1", "x", created: given || comment.to_h.fetch(:created)) } }
+        Xlsxrb.load(StringIO.new(bytes)).sheet("S").threaded_comments.first.tap { |loaded| assert_equal(time, loaded.created) }
+      end
+      assert_equal("x", read.text)
+    end
+  end
+
   test "characters that XML cannot hold raise, except in cells" do
     message = ->(text, character) { "The text #{text} has #{character}, which XML cannot hold; leave it out" }
     assert_rejected(message.call('"a\\u0001b"', "U+0001")) { |_s, w| w.core_properties(title: "a\u0001b") }

@@ -3744,8 +3744,8 @@ module Xlsxrb
     # : (untyped id) -> String
     def self.guid: (untyped id) -> String
 
-    # Returns +created+ as the time that a threaded comment holds, the time of the call for nil. A Time is
-    # held to the second.
+    # Returns +created+ as the time that a threaded comment holds, the time of the call to the second for
+    # nil. A time that is given is held to the millisecond, as it is written.
     #
     # @raise [ArgumentError] If +created+ is no time.
     # @api private

@@ -2047,8 +2047,9 @@ class DslHelpersTest < Test::Unit::TestCase
   test "threaded_comment_time returns the time that a comment holds, and raises for a value that is no time" do
     helpers = Xlsxrb::DslHelpers
     fraction = Rational(2652, 100)
-    assert_equal(Time.utc(2026, 1, 2, 3, 4, 26), helpers.threaded_comment_time(Time.utc(2026, 1, 2, 3, 4, fraction)))
-    assert_equal(Time.utc(2026, 1, 2, 3, 4, fraction), helpers.threaded_comment_time("2026-01-02T03:04:26.52"))
+    [Time.utc(2026, 1, 2, 3, 4, fraction + Rational(9, 10_000)), DateTime.new(2026, 1, 2, 3, 4, fraction), "2026-01-02T03:04:26.52", "2026-01-02T03:04:26.5209"].each do |given|
+      assert_equal(Time.utc(2026, 1, 2, 3, 4, fraction), helpers.threaded_comment_time(given))
+    end
     assert_equal(Time.utc(2026, 1, 2), helpers.threaded_comment_time(Date.new(2026, 1, 2)))
     now = helpers.threaded_comment_time(nil)
     assert_equal([0, true, true], [now.nsec, now.utc?, (Time.now - now).between?(0, 60)])
@@ -7382,7 +7383,7 @@ class DslHelpersSheetPartsTest < Test::Unit::TestCase
     time = Time.utc(2026, 1, 2, 3, 4, 5)
     held = { ref: "A1", text: "hi", author: "Author", created: time, id: id, author_id: "AD:Author", provider_id: "AD" }
     other = @elements::ThreadedComment.new(ref: "B2", text: "hi", author: "Author", created: time, id: id, resolved: true)
-    given = { **plain, created: time + 0.5, id: small }
+    given = { **plain, created: time + Rational(9, 10_000), id: small }
     assert_results(:threaded_comment_entry, {
                      ["A1", "hi", given] => held, ["A1", :hi, { **given, id: " #{id} ", created: "2026-01-02T03:04:05Z" }] => held, ["A1", "hi", { **given, created: "2026-01-02T03:04:05.5Z" }] => { **held, created: time + 0.5 },
                      ["A1", "hi", { **given, resolved: true, parent_id: small, author_id: "i", provider_id: "p" }] => { **held, parent_id: id, resolved: true, author_id: "i", provider_id: "p" },
