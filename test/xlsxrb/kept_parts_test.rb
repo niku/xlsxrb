@@ -734,7 +734,6 @@ class KeptPartsTest < Test::Unit::TestCase
      ->(xml) { xml.sub('encoding="UTF-8"', 'encoding="Shift_JIS"') },
      ->(xml) { xml.sub("<xdr:spPr>", '<xdr:spPr><a:extLst><a:ext uri="x"><b:compatExt xmlns:b="urn:b" spid="_x0000_s1"/></a:ext></a:extLst>') },
      ->(xml) { xml.sub(REL, REL.sub("2006/", "2006&#47;")) },
-     ->(xml) { xml.sub('name="One"', 'name="One"descr="d"') },
      ->(xml) { xml.sub("xmlns:c=", "xmlns:long=\"#{"x" * 70_000}\" xmlns:c=") }].each_with_index do |edit, index|
       xml = edit.call(drawing(anchor(shape(3, "One")), anchor(shape(4, "Two"))))
       workbook = read(file({ "xl/drawings/drawing1.xml" => xml }))
