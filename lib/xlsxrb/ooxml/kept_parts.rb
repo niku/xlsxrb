@@ -1,0 +1,936 @@
+# frozen_string_literal: true
+
+# rbs_inline: enabled
+
+require_relative "utils"
+require_relative "xml_builder"
+require_relative "xml_parser"
+
+module Xlsxrb
+  module Ooxml
+    # What Xlsxrb.load keeps of the drawings, the charts, and the pivot tables of a file, so that
+    # Xlsxrb.write can write each object that is not changed as it was read (ADR 0056).
+    #
+    # A workbook, a sheet, an image, a shape, a chart, and a pivot table that were loaded hold it in the
+    # instance variable @kept, which is no attribute: it is not in ==, hash, to_h, inspect, or a pattern.
+    #
+    # Nothing of a file is written under a name or to a place that the file gives. The parts get the
+    # names of the writer, and a relationship is kept only if it is of one of the kinds below.
+    #
+    # @api private
+    module KeptParts
+      RELATIONSHIPS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+      CHART_NAMESPACE = "http://schemas.openxmlformats.org/drawingml/2006/chart"
+      CHART_STYLE = "http://schemas.microsoft.com/office/2011/relationships/chartStyle"
+      CHART_COLORS = "http://schemas.microsoft.com/office/2011/relationships/chartColorStyle"
+      # The namespaces that the writer declares on the root of a drawing.
+      DRAWING_NAMESPACES = {
+        "xmlns:xdr" => "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing",
+        "xmlns:a" => "http://schemas.openxmlformats.org/drawingml/2006/main",
+        "xmlns:r" => RELATIONSHIPS
+      }.freeze
+      # The namespaces of a Strict file, and the ones that a file of this library has.
+      STRICT_NAMESPACES = {
+        "http://purl.oclc.org/ooxml/spreadsheetml/main" => "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "http://purl.oclc.org/ooxml/officeDocument/relationships" => RELATIONSHIPS,
+        "http://purl.oclc.org/ooxml/drawingml/main" => "http://schemas.openxmlformats.org/drawingml/2006/main",
+        "http://purl.oclc.org/ooxml/drawingml/chart" => CHART_NAMESPACE,
+        "http://purl.oclc.org/ooxml/drawingml/spreadsheetDrawing" => "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+      }.freeze
+      STRICT_NAMESPACE = Regexp.union(STRICT_NAMESPACES.keys.sort_by { |uri| -uri.size }).freeze
+      STRICT_PREFIX = "http://purl.oclc.org/ooxml/"
+      DECLARATION = /\A\s*+<\?xml\s([^?]*+)\?>\s*+/
+      # What XML does not have, and the parser of this library takes: a character, or a reference to none.
+      NO_XML = /[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]|
+        &(?!(?:amp|lt|gt|quot|apos|\#0*+(?:9|10|13|3[2-9]|[4-9]\d|\d{3,})|\#x0*+(?:[9aAdD]|[2-9a-fA-F]\h|\h{3,}));)/x
+      # What the parser of this library reads, and the search for the relationships of a part would miss: a
+      # declaration of a namespace with a reference in it, and an attribute without a space before it. The
+      # second is also found in a text, so the tags are read to tell.
+      SPELLED_NAMESPACE = /\sxmlns(?::[^\s=]++)?+\s*+=\s*+(?:"[^"&]*+&|'[^'&]*+&)/
+      ATTACHED_ATTRIBUTE = /["'][^\s<>"'=]++\s*+=\s*+["']/
+      # The attributes of a chart that its frame in the drawing holds, and not the part of the chart.
+      CHART_FRAME_KEYS = %i[
+        name description frame_title frame_hidden frame_macro frame_no_group published edit_as locks_with_sheet prints_with_sheet
+        from_column from_row to_column to_row from_column_offset from_row_offset to_column_offset to_row_offset width_emu height_emu
+      ].freeze
+      private_constant :STRICT_NAMESPACES, :STRICT_NAMESPACE, :STRICT_PREFIX, :DECLARATION, :NO_XML, :SPELLED_NAMESPACE, :ATTACHED_ATTRIBUTE
+
+      # Returns what +object+ holds of the file it was loaded from, or nil.
+      #: (untyped object) -> untyped
+      def self.of(object)
+        object.instance_variable_get(:@kept)
+      end
+
+      # Returns a copy of +object+, a frozen value object, that holds +kept+.
+      #: [T] (T object, untyped kept) -> T
+      def self.keep(object, kept)
+        copy = object.dup #: untyped
+        copy.instance_variable_set(:@kept, kept)
+        copy.freeze
+      end
+
+      # Returns the text of an XML part without its declaration, with the namespaces that a file of this
+      # library has, or nil for a part that cannot be written into another file as it is: one with a
+      # document type, in another version of XML or another encoding, with more than one root element, with
+      # a character or a reference that XML does not have, with a name that is written in a way that the
+      # search for relationships would miss, or of the Strict kind with a namespace that has no counterpart here.
+      #: (String xml) -> String?
+      def self.body(xml)
+        return nil unless xml.valid_encoding?
+
+        declaration = xml.match(DECLARATION)
+        if declaration
+          given = declaration[1].to_s
+          return nil unless given.match?(/version\s*=\s*["']1\.0["']/)
+          return nil if given.include?("encoding") && !given.match?(/encoding\s*=\s*["']utf-(?:8|16)["']/i)
+
+          xml = declaration.post_match
+        end
+        return nil if xml.include?("<!DOCTYPE") || xml.match?(NO_XML) || xml.match?(SPELLED_NAMESPACE) || !Markup.one_root?(xml)
+        return nil if xml.match?(ATTACHED_ATTRIBUTE) && Markup.each_tag(xml.b.freeze) { nil }.nil?
+
+        if xml.include?(STRICT_PREFIX)
+          xml = xml.gsub(STRICT_NAMESPACE, STRICT_NAMESPACES)
+          return nil if xml.include?(STRICT_PREFIX)
+        end
+        xml.dup.freeze
+      end
+
+      # Returns the type of a relationship with the namespace that a file of this library has.
+      #: (String? type) -> String
+      def self.relationship_type(type)
+        type.to_s.gsub(STRICT_NAMESPACE, STRICT_NAMESPACES)
+      end
+
+      # Reads the tags of a part that a parser has read before.
+      class Markup
+        TAG = %r{\G<(/?)([^\s<>"'=/]++)((?:\s++[^\s<>"'=/]++\s*+=\s*+(?:"[^"<]*+"|'[^'<]*+'))*+\s*+/?+)>}n
+        ATTRIBUTE = /\G\s++([^\s<>"'=]++)\s*+=\s*+(?:"([^"]*+)"|'([^']*+)')/n
+        private_constant :TAG, :ATTRIBUTE
+
+        # An element name with its attributes: the name without its prefix, the bytes from the "<" to the
+        # ">", the place after the name, and each attribute with the bytes of its value.
+        class Tag
+          attr_reader :name #: String
+          attr_reader :first #: Integer
+          attr_reader :stop #: Integer
+          attr_reader :name_stop #: Integer
+          attr_reader :kind #: Symbol
+          attr_reader :prefix #: String
+
+          #: (String text, String name, Symbol kind, Integer first, Integer stop, Integer name_stop) -> void
+          def initialize(text, name, kind, first, stop, name_stop)
+            @text = text
+            @prefix, _, @name = name.rpartition(":")
+            @kind = kind
+            @first = first
+            @stop = stop
+            @name_stop = name_stop
+          end
+
+          # Returns the name, the value, and the first byte of the value of each attribute.
+          #: () -> Array[[String, String, Integer]]
+          def attributes
+            @attributes ||= begin
+              found = [] #: Array[[String, String, Integer]]
+              position = 0
+              while (match = @text.match(ATTRIBUTE, position))
+                group = match[2] ? 2 : 3
+                found << [match[1].to_s.force_encoding(Encoding::UTF_8), match[group].to_s.force_encoding(Encoding::UTF_8), @name_stop + match.begin(group).to_i]
+                position = match.end(0).to_i
+              end
+              found
+            end
+          end
+
+          #: (String name) -> String?
+          def [](name)
+            attributes.each { |key, value, _| return value if key == name }
+            nil
+          end
+        end
+
+        # Returns the tag of the root element.
+        #: (String xml) -> Tag?
+        def self.root(xml)
+          enum_for(:each_tag, xml.b.freeze).first
+        end
+
+        # Returns whether there is one root element, which is all there is but for what comes before it. The
+        # parser takes a part with two or with none. No element in the parts that are kept has the name of the root.
+        #: (String xml) -> bool
+        def self.one_root?(xml)
+          bytes = xml.b.freeze
+          tag = root(bytes) or return false
+          return false unless bytes.byteslice(0, tag.first).to_s.gsub(/<!--.*?-->|<\?.*?\?>/mn, "").strip.empty?
+          return bytes.byteslice(tag.stop..).to_s.strip.empty? if tag.kind == :empty
+
+          name = [tag.prefix, tag.name].reject(&:empty?).join(":")
+          bytes.byteindex("<#{name}", tag.stop).nil? && bytes.rstrip.end_with?("</#{name}>")
+        end
+
+        # Yields each tag of +bytes+. Returns their size, or nil if one of the tags cannot be read.
+        #: (String bytes) { (Tag) -> void } -> Integer?
+        def self.each_tag(bytes)
+          position = 0
+          while (position = bytes.byteindex("<", position))
+            head = bytes.byteslice(position, 9).to_s
+            if head.start_with?("<!--") then stop = bytes.byteindex("-->", position + 4)&.+(3)
+            elsif head == "<![CDATA[" then stop = bytes.byteindex("]]>", position)&.+(3)
+            elsif head.start_with?("<?") then stop = bytes.byteindex("?>", position)&.+(2)
+            else
+              match = bytes.match(TAG, position) or return
+              stop = match.end(0).to_i
+              text = match[3].to_s
+              kind = if match[1] == "/" then :close
+                     elsif text.end_with?("/") then :empty
+                     else :open
+                     end
+              yield Tag.new(text, match[2].to_s, kind, position, stop, match.end(2).to_i)
+            end
+            return unless stop
+
+            position = stop
+          end
+          bytes.bytesize
+        end
+      end
+
+      # A relationship of a kept part: its id in the file, what it is to, and what is written for it. The
+      # value is the text of the target of a :hyperlink, a :place, and an :image_link, the extension and
+      # the bytes of an :image, the number of the object of a :chart among those of its anchor, and the
+      # text of the part for the :style and the :colors of a chart.
+      class Link
+        attr_reader :id #: String
+        attr_reader :kind #: Symbol
+        attr_reader :value #: untyped
+
+        #: (String id, Symbol kind, untyped value) -> void
+        def initialize(id, kind, value)
+          @id = id
+          @kind = kind
+          @value = value
+          freeze
+        end
+      end
+
+      # An anchor of a drawing with what is in it, as pieces of its text and, between them, the places of
+      # the ids that are different in another drawing.
+      class Anchor
+        # The place of the id of an object, of the id of a relationship, or a tag that connects a line
+        # with an object of the drawing, which is left out when the object is not written.
+        class Place
+          attr_reader :kind #: Symbol
+          attr_reader :value #: untyped
+          attr_reader :before #: String
+          attr_reader :after #: String
+
+          #: (Symbol kind, untyped value, ?before: String, ?after: String) -> void
+          def initialize(kind, value, before: "", after: "")
+            @kind = kind
+            @value = value
+            @before = before
+            @after = after
+            freeze
+          end
+        end
+
+        attr_reader :links #: Array[Link]
+        # The numbers of the objects in the anchor.
+        attr_reader :ids #: Array[Integer]
+        # The numbers of the objects that the lines in the anchor are connected with.
+        attr_reader :connected_ids #: Array[Integer]
+        # How many images, charts, and shapes were read from the anchor.
+        attr_reader :object_count #: Integer
+
+        #: (Array[String | Place] pieces, Array[Link] links, Integer object_count) -> void
+        def initialize(pieces, links, object_count)
+          @pieces = pieces.freeze
+          @links = links.freeze
+          places = pieces.grep(Place)
+          @ids = places.filter_map { |place| place.value if place.kind == :object }.freeze
+          @connected_ids = places.filter_map { |place| place.value if place.kind == :connection }.freeze
+          @object_count = object_count
+          freeze
+        end
+
+        # Returns the text of the anchor.
+        #
+        # @param numbers [Hash] The number that each object of the anchor is written with.
+        # @param written [Hash] The numbers of the objects of the drawing.
+        # @param relationship_ids [Hash] The id that each relationship is written with.
+        #: (numbers: Hash[Integer, Integer], written: Hash[Integer, bool], relationship_ids: Hash[String, String]) -> String
+        def to_xml(numbers:, written:, relationship_ids:)
+          @pieces.map do |piece|
+            next piece if piece.is_a?(String)
+            next relationship_ids.fetch(piece.value) if piece.kind == :relationship
+
+            number = numbers.fetch(piece.value) { piece.value if written.key?(piece.value) }
+            "#{piece.before}#{number}#{piece.after}" if number
+          end.join
+        end
+      end
+
+      # Splits the text of a drawing into its anchors.
+      class DrawingMarkup
+        # An anchor while it is read.
+        class Part
+          attr_reader :relationship_ids #: Array[String]
+
+          #: (String bytes, Markup::Tag tag, Hash[String, String] uris, String declarations) -> void
+          def initialize(bytes, tag, uris, declarations)
+            @bytes = bytes
+            @position = tag.first
+            @uris = uris
+            @pieces = [] #: Array[String | Anchor::Place]
+            @relationship_ids = [] #: Array[String]
+            @refused = false
+            cut(tag.name_stop, tag.name_stop)
+            @pieces << declarations
+          end
+
+          #: (Markup::Tag tag) -> void
+          def tag(tag)
+            return if tag.kind == :close
+
+            attributes = tag.attributes
+            attributes.each { |key, value, _| declare(key, value) if key.start_with?("xmlns:") }
+            case tag.name
+            # Another graphic than a chart is described in parts, or by a name, that the new file does not have.
+            when "graphicData" then @refused = true unless tag["uri"] == CHART_NAMESPACE
+            when "stCxn", "endCxn" then return connection(tag)
+            end
+            attributes.each do |key, value, first|
+              if key == "id" && tag.name == "cNvPr"
+                place(:object, value, first)
+              elsif key == "spid"
+                # The number of an object in the VML drawing of the sheet, which is not written.
+                @refused = true
+              elsif key.include?(":") && !key.start_with?("xmlns:", "xml:")
+                reference(@uris[key[/\A[^:]*/]], value, first)
+              end
+            end
+          end
+
+          # Returns the pieces of the anchor, which ends before the byte +stop+, or nil if it cannot be kept.
+          #: (Integer stop) -> Array[String | Anchor::Place]?
+          def finish(stop)
+            cut(stop, stop)
+            @pieces unless @refused
+          end
+
+          private
+
+          # A prefix that stands for two namespaces would have to be looked up by its place. An attribute without
+          # a prefix is in no namespace, so the default namespace can change.
+          #: (String key, String uri) -> void
+          def declare(key, uri)
+            @refused = true unless (@uris[key.delete_prefix("xmlns:")] ||= uri) == uri
+          end
+
+          #: (String? uri, String value, Integer first) -> void
+          def reference(uri, value, first)
+            return @refused = true if uri.nil?
+            return unless uri == RELATIONSHIPS
+            return @refused = true if value.empty? || value.include?("&")
+
+            @relationship_ids << value
+            cut(first, first + value.bytesize)
+            @pieces << Anchor::Place.new(:relationship, value.freeze)
+          end
+
+          #: (Symbol kind, String value, Integer first) -> void
+          def place(kind, value, first)
+            return @refused = true unless value.match?(/\A\d{1,10}\z/)
+
+            cut(first, first + value.bytesize)
+            @pieces << Anchor::Place.new(kind, value.to_i)
+          end
+
+          #: (Markup::Tag tag) -> void
+          def connection(tag)
+            _, id, first = tag.attributes.find { |key, _, _| key == "id" }
+            return @refused = true unless tag.kind == :empty && id && first && id.match?(/\A\d{1,10}\z/)
+
+            cut(tag.first, tag.stop)
+            @pieces << Anchor::Place.new(:connection, id.to_i, before: slice(tag.first, first), after: slice(first + id.bytesize, tag.stop))
+          end
+
+          # Takes the text up to the byte +first+, and goes on at the byte +stop+.
+          #: (Integer first, Integer stop) -> void
+          def cut(first, stop)
+            @pieces << slice(@position, first)
+            @position = stop
+          end
+
+          #: (Integer first, Integer stop) -> String
+          def slice(first, stop)
+            @bytes.byteslice(first, stop - first).to_s.force_encoding(Encoding::UTF_8).freeze
+          end
+        end
+        private_constant :Part
+
+        # Returns the pieces of each child of the root with the ids of its relationships, or nil in the
+        # place of one that cannot be kept. Returns nil for a drawing that cannot be read this way.
+        #: (String xml) -> Array[[Array[String | Anchor::Place], Array[String]]?]?
+        def self.parts(xml)
+          bytes = xml.b.freeze
+          parts = [] #: Array[[Array[String | Anchor::Place], Array[String]]?]
+          declarations = [] #: Array[[String, String]]
+          # What the declarations of the root add to the anchors is limited to the size of the drawing.
+          room = [bytes.bytesize, MIN_DECLARATIONS_SIZE].max
+          uris = {} #: Hash[String, String]
+          root = nil #: Markup::Tag?
+          part = nil #: Part?
+          depth = 0
+          Markup.each_tag(bytes) do |tag|
+            depth -= 1 if tag.kind == :close
+            if root.nil?
+              root = tag
+              tag.attributes.each { |key, value, _| uris[key.delete_prefix("xmlns:")] = value if key.start_with?("xmlns:") }
+              declarations = declarations_of(tag)
+            elsif depth == 1 && tag.kind != :close
+              inherited = missing_declarations(declarations, tag)
+              room -= inherited.bytesize
+              return nil if room.negative?
+
+              part = Part.new(bytes, tag, uris.dup, inherited)
+            end
+            part&.tag(tag)
+            depth += 1 if tag.kind == :open
+            next unless part && depth == 1
+
+            pieces = part.finish(tag.stop)
+            parts << (pieces && [pieces, part.relationship_ids])
+            part = nil
+          end
+          # The root is still open when a tag in it cannot be read.
+          parts if depth.zero?
+        end
+
+        # Returns what the root declares for the elements in it, beyond the namespaces that the writer
+        # declares: the name of each attribute with the text of the attribute.
+        #: (Markup::Tag root) -> Array[[String, String]]
+        def self.declarations_of(root)
+          root.attributes.filter_map do |key, value, _|
+            next unless key == "xmlns" || key.start_with?("xmlns:") || key.end_with?(":Ignorable")
+            next if DRAWING_NAMESPACES[key] == value
+
+            # The value is written as it was, in quotes that it does not have.
+            quote = value.include?('"') ? "'" : '"'
+            [key, [" ", key, "=", quote, value, quote].join]
+          end
+        end
+
+        # Returns the declarations of the root that +tag+ does not have itself.
+        #: (Array[[String, String]] declarations, Markup::Tag tag) -> String
+        def self.missing_declarations(declarations, tag)
+          own = tag.attributes.to_h { |key, _, _| [key, true] }
+          declarations.reject { |key, _| own.key?(key) }.map(&:last).join.freeze
+        end
+        MIN_DECLARATIONS_SIZE = 65_536
+        private_class_method :declarations_of, :missing_declarations
+        private_constant :MIN_DECLARATIONS_SIZE
+      end
+
+      # Counts what the listeners have read when an element below the root of a drawing ends.
+      class DrawingPlaces
+        attr_reader :counts #: Array[Array[Integer]]
+
+        #: (*Proc sizes) -> void
+        def initialize(*sizes)
+          @sizes = sizes
+          @counts = []
+          @depth = 0
+        end
+
+        #: (String? uri, String local_name, String qname, Hash[String, String] attributes) -> void
+        def start_element(_uri, _local_name, _qname, _attributes)
+          @depth += 1
+        end
+
+        #: (String text) -> void
+        def characters(_text); end
+
+        #: (String? uri, String local_name, String qname) -> void
+        def end_element(_uri, _local_name, _qname)
+          @depth -= 1
+          @counts << @sizes.map(&:call) if @depth == 1
+        end
+      end
+
+      # What a loaded workbook holds: what its objects are recognized by, and what their parts refer to.
+      class WorkbookSource
+        attr_reader :file #: Object
+
+        #: (Object file, Elements::Workbook workbook) -> void
+        def initialize(file, workbook)
+          @file = file
+          # The rows are not held here, so that those of a changed sheet are not kept in memory.
+          @rows = workbook.sheets.to_h { |sheet| [sheet.name, sheet.rows.object_id] }.freeze
+          @styles = workbook.styles
+          freeze
+        end
+
+        # Returns whether +sheet+ has the rows that the sheet of its name was loaded with.
+        #: (untyped sheet) -> bool
+        def rows?(sheet)
+          @rows[sheet.name] == sheet.rows.object_id
+        end
+
+        # Returns whether the numbers of the differential formats and of the number formats, which the
+        # parts of a pivot table use, stand for what they did.
+        #: (Elements::Styles styles) -> bool
+        def formats?(styles)
+          return true if styles.equal?(@styles)
+
+          formats = @styles.differential_formats
+          styles.differential_formats.first(formats.size) == formats && @styles.number_formats.all? { |id, code| styles.number_formats[id] == code }
+        end
+
+        #: (Elements::Workbook original, Elements::Workbook changed) -> Elements::Workbook
+        def carry(_original, changed)
+          KeptParts.keep(changed, self)
+        end
+      end
+
+      # What a loaded sheet holds of its drawing: the anchors without an image, a chart, or a shape, such
+      # as those of a line that connects two shapes, each with its place among the anchors.
+      class DrawingSource
+        attr_reader :file #: Object
+        attr_reader :others #: Array[[Integer, Anchor]]
+
+        #: (Object file, Array[[Integer, Anchor]] others) -> void
+        def initialize(file, others)
+          @file = file
+          @others = others.each(&:freeze).freeze
+          freeze
+        end
+
+        #: (Elements::Worksheet original, Elements::Worksheet changed) -> Elements::Worksheet
+        def carry(_original, changed)
+          KeptParts.keep(changed, self)
+        end
+      end
+
+      # What a loaded image, chart, or shape holds: its anchor with its place in the drawing and its
+      # place among the objects of the anchor, and the part of a chart.
+      class ObjectSource
+        attr_reader :drawing #: DrawingSource
+        # The number of the anchor in the drawing.
+        attr_reader :place #: Integer
+        # The number of the object in the anchor: the images are before the shapes, and those before the charts.
+        attr_reader :member #: Integer
+        attr_reader :id #: Integer?
+        attr_reader :anchor #: Anchor?
+        attr_reader :part #: ChartPart?
+
+        #: (drawing: DrawingSource, place: Integer, member: Integer, id: Integer?, anchor: Anchor?, ?part: ChartPart?) -> void
+        def initialize(drawing:, place:, member:, id:, anchor:, part: nil)
+          @drawing = drawing
+          @place = place
+          @member = member
+          @id = id
+          @anchor = anchor
+          @part = part
+          freeze
+        end
+
+        #: () -> Object
+        def file = @drawing.file
+
+        # Returns +original+ if +changed+ is equal to it, and otherwise +changed+ with what still holds:
+        # the anchor of a chart with a new title, the part of a chart in another place.
+        #: (untyped original, untyped changed) -> untyped
+        def carry(original, changed)
+          return original if changed.eql?(original)
+
+          framed = false
+          content = false
+          if original.is_a?(Elements::Chart)
+            before = original.to_h
+            after = changed.to_h
+            framed = before.slice(*CHART_FRAME_KEYS) == after.slice(*CHART_FRAME_KEYS)
+            content = before.except(*CHART_FRAME_KEYS) == after.except(*CHART_FRAME_KEYS)
+          end
+          source = self.class.new(drawing: @drawing, place: @place, member: @member, id: @id, anchor: (@anchor if framed), part: (@part if content))
+          KeptParts.keep(changed, source)
+        end
+      end
+
+      # The part of a chart, with the relationships that are written with it.
+      class ChartPart
+        attr_reader :xml #: String
+        attr_reader :links #: Array[Link]
+
+        #: (String xml, Array[Link] links) -> void
+        def initialize(xml, links)
+          @xml = xml
+          @links = links.freeze
+          freeze
+        end
+
+        REFERENCE = %r{(<((?:[\w.-]++:)?)f(?:\s[^<>]*+)?>([^<]++)</\2f>\s*+)<\2(num|str|multiLvlStr)Cache>(.*?)</\2\4Cache>}m
+        POINT = %r{<((?:[\w.-]++:)?)pt\s[^<>]*?\bidx\s*+=\s*+["'](\d++)["'][^<>]*+>\s*+<\1v>([^<]*+)</\1v>}
+        FORMAT_CODE = %r{<((?:[\w.-]++:)?)formatCode>[^<]*+</\1formatCode>}
+        private_constant :REFERENCE, :POINT, :FORMAT_CODE
+
+        # Returns the text of the part with the values that the cells have now. The part holds a copy of the
+        # values of the cells it names. The block returns how many cells a reference names, with the value of
+        # each, or nil for a reference that is not to a changed sheet.
+        #: () { (String) -> [Integer, Array[[Integer, untyped]]]? } -> String
+        def with_values
+          @xml.gsub(REFERENCE) do |text|
+            match = Regexp.last_match #: MatchData
+            count, values = yield XmlBuilder.unescape(match[3].to_s)
+            next text unless count && values
+
+            # Excel reads the labels of several levels again from the cells when it has none.
+            next match[1].to_s.rstrip if match[4] == "multiLvlStr"
+
+            numbers = match[4] == "num"
+            points = values.select { |_, value| numbers ? value.is_a?(Numeric) : value }
+            held = match[5].to_s.scan(POINT).to_h { |_, index, value| [index.to_i, value_of(XmlBuilder.unescape(value), numbers)] }
+            next text if held == points.to_h { |index, value| [index, value_of(value.to_s, numbers)] }
+
+            [match[1], cache(match[2].to_s, match[4].to_s, match[5].to_s[FORMAT_CODE], count, points)].join
+          end
+        end
+
+        private
+
+        #: (String text, bool number) -> (String | Float)
+        def value_of(text, number)
+          number ? text.to_f : text
+        end
+
+        #: (String prefix, String kind, String? format_code, Integer count, Array[[Integer, untyped]] points) -> String
+        def cache(prefix, kind, format_code, count, points)
+          XmlBuilder.build do |xml|
+            xml.tag("#{prefix}#{kind}Cache") do
+              xml.raw(format_code) if format_code
+              xml.empty_tag("#{prefix}ptCount", { val: count })
+              points.each do |index, value|
+                xml.tag("#{prefix}pt", { idx: index }) { xml.text_tag("#{prefix}v", value.to_s) }
+              end
+            end
+          end
+        end
+      end
+
+      # Returns the name of the pivot table that a chart shows, as "[Book.xlsx]Sheet!Name", or nil.
+      #: (String xml) -> String?
+      def self.pivot_source_name(xml)
+        return unless xml.include?("pivotSource")
+
+        XmlBuilder.unescape(xml[/<(?:[\w.-]++:)?pivotSource(?:\s[^<>]*+)?>\s*+<(?:[\w.-]++:)?name>([^<]*+)</, 1].to_s)
+      end
+
+      # The parts of the cache of a pivot table, which several pivot tables can share.
+      class PivotCachePart
+        attr_reader :xml #: String
+        attr_reader :records #: String?
+        attr_reader :records_id #: String?
+        # The sheet of the source, or nil if the part does not state it.
+        attr_reader :source_sheet #: String?
+
+        #: (String xml, records: String?, records_id: String?, source_sheet: String?) -> void
+        def initialize(xml, records:, records_id:, source_sheet:)
+          @xml = xml
+          @records = records
+          @records_id = records_id
+          @source_sheet = source_sheet&.dup&.freeze
+          freeze
+        end
+      end
+
+      # What a loaded pivot table holds.
+      class PivotSource
+        attr_reader :file #: Object
+        attr_reader :xml #: String
+        attr_reader :cache #: PivotCachePart
+
+        #: (Object file, String xml, PivotCachePart cache) -> void
+        def initialize(file, xml, cache)
+          @file = file
+          @xml = xml
+          @cache = cache
+          freeze
+        end
+
+        # Returns whether the pivot table names a differential format or a number format of the workbook.
+        #: () -> bool
+        def formats?
+          [@xml, @cache.xml].any? { |xml| xml.match?(WORKBOOK_FORMAT) }
+        end
+
+        WORKBOOK_FORMAT = /\s(?:dxfId|numFmtId\s*+=\s*+["'](?!\d{1,2}["']|1[0-5]\d["']))/
+        private_constant :WORKBOOK_FORMAT
+
+        #: (Elements::PivotTable original, Elements::PivotTable changed) -> Elements::PivotTable
+        def carry(original, changed)
+          changed.eql?(original) ? original : changed
+        end
+      end
+
+      # Collects what is kept while a file is loaded.
+      class Collector
+        attr_reader :file #: Object
+
+        #: (ZipReader zip_reader) -> void
+        def initialize(zip_reader)
+          @zip_reader = zip_reader
+          @file = Object.new.freeze
+          @chart_xml_parts = {} #: Hash[String, String?]
+          @pivot_caches = {} #: Hash[String, PivotCachePart?]
+        end
+
+        # Returns the source of the drawing of a sheet, and one for each of its images, shapes, and charts.
+        #
+        # @param counts [Array<Array<Integer>>] How many images, shapes, and charts were read up to the end of each anchor.
+        # @param chart_ids [Array<String>] The id of the relationship of each chart.
+        # @param chart_parts [Array<ChartPart, nil>]
+        #: (String xml, String path, Array[Array[Integer]] counts, Array[Hash[Symbol, untyped]] relationships, Array[String?] chart_ids, Array[ChartPart?] chart_parts) -> [DrawingSource, Array[Array[ObjectSource]]]
+        def drawing(xml, path, counts, relationships, chart_ids, chart_parts)
+          text = KeptParts.body(xml)
+          parts = text && DrawingMarkup.parts(text)
+          parts = [] unless parts && parts.size == counts.size
+          entries = relationships.to_h { |entry| [entry[:id], entry] }
+          before = [0, 0, 0]
+          anchors = counts.each_with_index.map do |after, place|
+            pieces, ids = parts[place]
+            charts = chart_ids[before[2]...after[2]] || []
+            first = after[0] - before[0] + after[1] - before[1]
+            members = after.zip(before).sum { |stop, start| stop - start.to_i }
+            before = after
+            next [nil, members] unless pieces && ids
+
+            links = links_of(path, entries.values_at(*ids.uniq)) { |id| charts.index(id)&.+(first) }
+            [links && Anchor.new(pieces, links, members), members]
+          end
+          others = anchors.each_with_index.filter_map { |(anchor, members), place| [place, anchor] if anchor && members.zero? } #: Array[[Integer, Anchor]]
+          drawing = DrawingSource.new(@file, others)
+          [drawing, object_sources(drawing, anchors, counts, chart_parts)]
+        end
+
+        # Returns what is kept of the part of a chart, or nil if its attributes have to give the new one.
+        #: (String path, String xml) -> ChartPart?
+        def chart(path, xml)
+          text = KeptParts.body(xml) or return
+          links = links_of(path, relationships_of(path)) or return
+          images = links.filter_map { |link| link.id if %i[image image_link].include?(link.kind) }
+          return unless (relationship_ids_in(text) - images).empty?
+          return unless links.map(&:id).uniq.size == links.size && %i[style colors].all? { |kind| links.count { |link| link.kind == kind } < 2 }
+
+          ChartPart.new(text, links)
+        end
+
+        # Returns what is kept of a pivot table, or nil if its attributes have to give the new one.
+        #
+        # @param cache [Hash] The cache as it was read, for the place of its source.
+        #: (String path, String xml, String cache_path, String cache_xml, String? records_xml, Hash[Symbol, untyped] cache) -> PivotSource?
+        def pivot_table(path, xml, cache_path, cache_xml, records_xml, cache)
+          text = KeptParts.body(xml) or return
+          return unless relationships_of(path).size == 1 && relationship_ids_in(text).empty? && KeptParts.root_attribute(text, "cacheId")
+
+          part = @pivot_caches.fetch(cache_path) { @pivot_caches[cache_path] = pivot_cache(cache_path, cache_xml, records_xml, cache) } or return
+          PivotSource.new(@file, text, part)
+        end
+
+        # Returns the relationships of a part. One to something outside the file has the key :external.
+        #: (String path) -> Array[Hash[Symbol, untyped]]
+        def relationships_of(path)
+          RelationshipsParser.parse_with_modes(@zip_reader.read_entry(path.sub(%r{([^/]+)\z}, '_rels/\1.rels')))
+        end
+
+        private
+
+        #: (DrawingSource drawing, Array[[Anchor?, Integer]] anchors, Array[Array[Integer]] counts, Array[ChartPart?] chart_parts) -> Array[Array[ObjectSource]]
+        def object_sources(drawing, anchors, counts, chart_parts)
+          sources = [[], [], []] #: Array[Array[ObjectSource]]
+          before = [0, 0, 0]
+          counts.each_with_index do |after, place|
+            anchor, members = anchors.fetch(place)
+            id = anchor.ids.first if anchor && members == 1
+            member = 0
+            after.each_with_index do |stop, kind|
+              (before.fetch(kind)...stop).each do |index|
+                sources.fetch(kind) << ObjectSource.new(drawing: drawing, place: place, member: member, id: id, anchor: anchor, part: (chart_parts[index] if kind == 2))
+                member += 1
+              end
+            end
+            before = after
+          end
+          sources
+        end
+
+        # A cache with a source outside the workbook refers to a connection or to a part that is not written.
+        #: (String path, String xml, String? records_xml, Hash[Symbol, untyped] cache) -> PivotCachePart?
+        def pivot_cache(path, xml, records_xml, cache)
+          text = KeptParts.body(xml) or return
+          relationships = relationships_of(path)
+          ids = relationship_ids_in(text)
+          return unless pivot_source_in_workbook?(text)
+          return unless ids == relationships.map { |entry| entry[:id] } && relationships.size < 2 && relationships.none? { |entry| entry[:external] }
+
+          records = records_xml && KeptParts.body(records_xml)
+          return unless ids.empty? || (records && relationship_ids_in(records).empty?)
+
+          PivotCachePart.new(text, records: records, records_id: ids.first&.freeze, source_sheet: cache[:source_sheet])
+        end
+
+        #: (String xml) -> bool
+        def pivot_source_in_workbook?(xml)
+          Markup.each_tag(xml.b.freeze) do |tag|
+            return tag["type"] == "worksheet" && tag["connectionId"].to_s.delete("0").empty? if tag.name == "cacheSource"
+          end
+          false
+        end
+
+        # Returns the links for the relationships of a part, or nil if one of them is missing or of a kind that
+        # is not kept. For a drawing, the block gives the number of the chart with an id.
+        #: (String path, Array[Hash[Symbol, untyped]?] entries) ?{ (String) -> Integer? } -> Array[Link]?
+        def links_of(path, entries)
+          entries.map do |entry|
+            return nil unless entry
+
+            id = entry[:id].dup.freeze
+            target = entry[:target].dup.freeze
+            kind, value = case KeptParts.relationship_type(entry[:type])
+                          when "#{RELATIONSHIPS}/image" then entry[:external] ? [:image_link, target] : [:image, image(path, target)]
+                          when "#{RELATIONSHIPS}/hyperlink" then hyperlink(target, entry[:external])
+                          when "#{RELATIONSHIPS}/chart" then [:chart, (yield id if block_given? && !entry[:external])]
+                          when CHART_STYLE then [:style, (chart_xml_part(path, target) unless block_given? || entry[:external])]
+                          when CHART_COLORS then [:colors, (chart_xml_part(path, target) unless block_given? || entry[:external])]
+                          end
+            return nil if value.nil?
+
+            Link.new(id, kind, value)
+          end
+        end
+
+        # A link inside the workbook has the place in its target. Any other target of a relationship that is
+        # not external is a part.
+        #: (String target, bool? external) -> [Symbol, String]?
+        def hyperlink(target, external)
+          if external then [:hyperlink, target]
+          elsif target.start_with?("#") then [:place, target]
+          end
+        end
+
+        # Returns the extension and the bytes of a picture, or nil for a part that is no picture.
+        #: (String path, String target) -> Array[String]?
+        def image(path, target)
+          media = Xlsxrb.send(:resolve_relative_path, File.dirname(path), target)
+          extension = File.extname(media).delete_prefix(".").downcase
+          return unless Elements::Image::MIME_TYPES.key?(extension)
+
+          data = @zip_reader.read_shared_entry(media)
+          [extension.freeze, data].freeze if data
+        end
+
+        # Returns the text of the style or the colors of a chart. The charts of a file mostly have the same.
+        #: (String path, String target) -> String?
+        def chart_xml_part(path, target)
+          name = Xlsxrb.send(:resolve_relative_path, File.dirname(path), target)
+          xml = @zip_reader.read_entry(name)
+          return if xml.nil? || relationships_of(name).any?
+
+          @chart_xml_parts.fetch(xml) { @chart_xml_parts[xml] = checked_part(xml) }
+        end
+
+        # Nothing else reads these parts, so whether they are XML is checked here.
+        #: (String xml) -> String?
+        def checked_part(xml)
+          XmlParser.parse_listeners(xml, [DrawingPlaces.new])
+          text = KeptParts.body(xml)
+          text if text && relationship_ids_in(text).empty?
+        rescue Xlsxrb::ParseError
+          nil
+        end
+
+        # Returns the ids that attributes of a part name.
+        #: (String text) -> Array[String]
+        def relationship_ids_in(text)
+          prefixes = text.scan(/\sxmlns:([^\s=<>"']++)\s*+=\s*+["']#{Regexp.escape(RELATIONSHIPS)}["']/o).flatten
+          text.scan(/\s(?:#{Regexp.union(prefixes)}):[^\s=<>"']++\s*+=\s*+["']([^"']*+)["']/).flatten
+        end
+      end
+
+      # Returns the value of an attribute of the first element of a part.
+      #: (String xml, String name) -> String?
+      def self.root_attribute(xml, name)
+        Markup.root(xml)&.[](name)
+      end
+
+      # Returns +xml+ with other values, which are numbers, of attributes of its first element.
+      #: (String xml, Hash[String, Integer] values) -> String
+      def self.with_root_attributes(xml, values)
+        bytes = xml.b
+        tag = Markup.root(xml) or return xml
+        edits = values.map do |name, number|
+          _, value, first = tag.attributes.find { |key, _, _| key == name }
+          value && first ? [first, value.bytesize, number.to_s] : [tag.name_stop, 0, [" ", name, '="', number.to_s, '"'].join]
+        end
+        edits.sort_by { |first, _, _| -first }.each { |first, size, text| bytes[first, size] = text.b }
+        bytes.force_encoding(Encoding::UTF_8)
+      end
+
+      # Returns what the drawing of +sheet+ is written from, in its order: a Hash with the :kind and
+      # the :index for each image, chart, and shape, and one with the :anchor for each anchor that is
+      # written as it was read.
+      #: (Elements::Worksheet sheet, WorkbookSource workbook) -> Array[Hash[Symbol, untyped]]
+      def self.drawing_entries(sheet, workbook)
+        drawing = of(sheet)
+        drawing = nil unless drawing&.file.equal?(workbook.file)
+        kinds = { pic: sheet.images, chart: sheet.charts, sp: sheet.shapes } #: Hash[Symbol, Array[untyped]]
+        objects = kinds.flat_map do |kind, list|
+          list.each_with_index.map do |object, index|
+            source = of(object)
+            source = nil unless source&.file.equal?(workbook.file)
+            { kind: kind, index: index, source: source, id: source&.id, part: source&.part, place: (source.place if source && source.drawing.equal?(drawing)) }
+          end
+        end
+
+        entries = with_whole_anchors(objects)
+        drawing&.others&.each { |place, anchor| entries << { kind: :kept, anchor: anchor, place: place } }
+        entries.each_with_index.sort_by { |entry, index| [entry[:place] || Float::INFINITY, index] }.map(&:first)
+      end
+
+      # Returns what each pivot table of +sheet+ is written from, with nil for one that is written from its
+      # attributes.
+      #: (Elements::Worksheet sheet, WorkbookSource workbook, Elements::Styles styles) -> Array[PivotSource?]
+      def self.pivot_sources(sheet, workbook, styles)
+        sheet.pivot_tables.map do |pivot_table|
+          source = of(pivot_table)
+          source if source && source.file.equal?(workbook.file) && (workbook.formats?(styles) || !source.formats?)
+        end
+      end
+
+      # Puts an entry with the anchor in the place of the objects that are all there is in it.
+      #: (Array[Hash[Symbol, untyped]] objects) -> Array[Hash[Symbol, untyped]]
+      def self.with_whole_anchors(objects)
+        shared = {} #: Hash[Anchor, Array[Hash[Symbol, untyped]]]
+        objects.each do |entry|
+          anchor = entry[:source]&.anchor
+          (shared[anchor] ||= []) << entry if anchor
+        end
+        shared.select! { |anchor, members| members.map { |entry| entry[:source].member }.sort == (0...anchor.object_count).to_a }
+        objects.filter_map do |entry|
+          anchor = entry[:source]&.anchor or next entry
+          next kept_entry(anchor, [entry]) if anchor.object_count == 1
+
+          members = shared[anchor] or next entry
+          kept_entry(anchor, members.sort_by { |member| member[:source].member }) if members.first.equal?(entry)
+        end
+      end
+      private_class_method :with_whole_anchors
+
+      #: (Anchor anchor, Array[Hash[Symbol, untyped]] members) -> Hash[Symbol, untyped]
+      def self.kept_entry(anchor, members)
+        { kind: :kept, anchor: anchor, objects: members, place: members.first&.fetch(:place) }
+      end
+      private_class_method :kept_entry
+    end
+  end
+end

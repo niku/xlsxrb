@@ -426,6 +426,8 @@ When the Ooxml layer encounters an XML element or attribute not in its recognize
 
 Note: `unmapped_data` is reserved for unknown XML preservation; internal `:facade` build state is no longer stored there ([docs/UPGRADING-0.3.md](UPGRADING-0.3.md)).
 
+The images, shapes, charts, and pivot tables of a loaded workbook have no `unmapped_data` for what their classes do not hold. `Ooxml::KeptParts` keeps their source next to the attributes, and `Ooxml::WorkbookWriter` writes it for those that are not changed ([ADR 0056](adr/0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md)). The source is no attribute: `==`, `to_h`, and `inspect` do not show it.
+
 ---
 
 ## Error Handling & Validation Boundaries

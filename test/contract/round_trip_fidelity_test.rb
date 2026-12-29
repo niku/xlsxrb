@@ -50,6 +50,15 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_gallery_differences(BUILT_AND_STREAMED) { |workbooks| workbooks.values_at(:loaded, :streamed) }
   end
 
+  def test_gallery_workbooks_are_written_again_as_they_were_read
+    self.class.gallery_workbooks.each do |example, workbooks|
+      loaded = workbooks.fetch(:loaded)
+      again = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
+      assert_equal([], differing_attributes(attributes_of(loaded), attributes_of(again)), example)
+      assert_equal([], differing_attributes(attributes_of(loaded), attributes_of(Xlsxrb.load(StringIO.new(Xlsxrb.write(without_kept_parts(loaded)))))), "#{example} from the attributes")
+    end
+  end
+
   def test_round_trip_preserves_workbook_and_worksheet_attributes
     wb = Xlsxrb.build do |b|
       b.core_properties(creator: "Author One", title: "Comprehensive Round-Trip")
@@ -101,12 +110,12 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       read1 = Xlsxrb.load(tmp1.path)
 
       # 2. Round-trip
-      Xlsxrb.write(tmp2.path, read1)
+      Xlsxrb.write(tmp2.path, without_kept_parts(read1))
       read_from_stream = Xlsxrb.load(tmp2.path)
 
       # 3. Round-trip via loaded in-memory Worksheet
       loaded_wb = Xlsxrb.load(tmp1.path)
-      Xlsxrb.write(tmp3.path, loaded_wb)
+      Xlsxrb.write(tmp3.path, without_kept_parts(loaded_wb))
       read_from_loaded = Xlsxrb.load(tmp3.path)
 
       [read_from_stream, read_from_loaded].each do |roundtrip_wb|
@@ -617,7 +626,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       definition = pivot_table_with_style(style)
       built = Xlsxrb.build(&definition)
       written = Xlsxrb.write(built)
-      [written, Xlsxrb.write(&definition), Xlsxrb.write(Xlsxrb.load(StringIO.new(written)))].each do |bytes|
+      [written, Xlsxrb.write(&definition), Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(written))))].each do |bytes|
         assert_equal([expected], sheet_xml(bytes, "xl/pivotTables/pivotTable1.xml").scan(/<pivotTableStyleInfo[^>]*>/), style.inspect)
       end
       loaded = Xlsxrb.load(StringIO.new(written)).sheet(0).pivot_tables.first.style_info
@@ -664,7 +673,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal({ "&apos;My Data&apos;!$B$1" => ["Sales"], "&apos;My Data&apos;!$A$2:$A$3" => %w[Q1 Q2], "&apos;My Data&apos;!$B$2:$B$3" => %w[10 20],
                    "Charts!$A$1:$A$1" => ["own"], "Sheet1!$B$1:$B$1" => ["9"] }, caches)
     assert_equal(5, chart_xml.scan("<c:f>").size)
-    assert_equal(chart_xml, sheet_xml(Xlsxrb.write(Xlsxrb.load(StringIO.new(written))), "xl/charts/chart1.xml"))
+    assert_equal(chart_xml, sheet_xml(Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(written)))), "xl/charts/chart1.xml"))
   end
 
   def test_sizes_given_as_integers_are_the_floats_of_the_loaded_workbook

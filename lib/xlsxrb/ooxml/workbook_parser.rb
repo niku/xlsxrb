@@ -218,6 +218,21 @@ module Xlsxrb
       def self.parse_all(xml_string)
         return EMPTY_PARSED_RELS if xml_string.nil? || xml_string.empty?
 
+        listener = listen(xml_string)
+        { entries: listener.entries, targets: listener.relationships, types: listener.types }
+      end
+
+      # Returns the entries, with +external: true+ in one to something outside the file.
+      #: (String? xml_string) -> Array[Hash[Symbol, untyped]]
+      def self.parse_with_modes(xml_string)
+        return [] if xml_string.nil? || xml_string.empty?
+
+        listener = listen(xml_string)
+        listener.entries.zip(listener.modes).map { |entry, mode| mode == "External" ? { **entry, external: true } : entry }
+      end
+
+      #: (String xml_string) -> Listener
+      def self.listen(xml_string)
         sanitized = sanitize_xml_declarations(xml_string)
         listener = Listener.new
         begin
@@ -232,11 +247,12 @@ module Xlsxrb
             id = attrs_str[/\bId=["']([^"']+)["']/i, 1]
             type = attrs_str[/\bType=["']([^"']+)["']/i, 1]
             target = attrs_str[/\bTarget=["']([^"']+)["']/i, 1]
-            listener.record(id, target, type)
+            listener.record(id, target, type, attrs_str[/\bTargetMode=["']([^"']+)["']/i, 1])
           end
         end
-        { entries: listener.entries, targets: listener.relationships, types: listener.types }
+        listener
       end
+      private_class_method :listen
 
       def self.parse(xml_string)
         parse_all(xml_string)[:targets]
@@ -268,27 +284,29 @@ module Xlsxrb
       class Listener
         include REXML::SAX2Listener
 
-        attr_reader :relationships, :types, :entries
+        attr_reader :relationships, :types, :entries, :modes
 
         def initialize
           @relationships = {}
           @types = {}
           @entries = []
+          @modes = [] #: Array[String?]
         end
 
         def start_element(_uri, localname, _qname, attrs)
           return unless localname == "Relationship"
 
-          record(attrs["Id"], attrs["Target"], attrs["Type"])
+          record(attrs["Id"], attrs["Target"], attrs["Type"], attrs["TargetMode"])
         end
 
-        #: (String? rid, String? target, String? rel_type) -> void
-        def record(rid, target, rel_type)
+        #: (String? rid, String? target, String? rel_type, ?String? mode) -> void
+        def record(rid, target, rel_type, mode = nil)
           return unless rid && target
 
           @relationships[rid] = target
           @types[rid] = rel_type if rel_type
           @entries << { id: rid, type: rel_type, target: target }
+          @modes << mode
         end
 
         def end_element(_uri, _localname, _qname); end

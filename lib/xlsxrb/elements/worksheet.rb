@@ -674,7 +674,8 @@ module Xlsxrb
         current[:errors] = nil if changes.key?(:name) || changes.key?(:rows)
         # A key that is not an attribute reaches the constructor, which raises ArgumentError for it.
         sheet = self.class.new(**current, **scaled_by_page_setup(changes))
-        !changes.key?(:rows) && CELL_ATTRIBUTES.any? { |name| changes.key?(name) } ? sheet.send(:with_linked_cells) : sheet
+        sheet = sheet.send(:with_linked_cells) if !changes.key?(:rows) && CELL_ATTRIBUTES.any? { |name| changes.key?(name) }
+        @kept ? @kept.carry(self, sheet) : sheet
       end
 
       # What a worksheet holds that its cells show too.

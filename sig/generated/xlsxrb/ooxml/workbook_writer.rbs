@@ -54,7 +54,68 @@ module Xlsxrb
 
       def prepare_sheet_auxiliary: (untyped sheet, untyped idx) -> untyped
 
+      # Returns whether +sheet+ has a drawing: an object, or an anchor of a loaded file without one.
+      # : (Hash[Symbol, untyped] sheet) -> bool
+      def drawing?: (Hash[Symbol, untyped] sheet) -> bool
+
       def write_auxiliary_parts: (untyped zip) -> untyped
+
+      # Writes the drawing of a sheet with its charts and pictures.
+      # : (ZipWriter zip, Hash[Symbol, untyped] sheet, Integer drawing_idx, Hash[[String, String], String] media_names) -> void
+      def write_drawing: (ZipWriter zip, Hash[Symbol, untyped] sheet, Integer drawing_idx, Hash[[ String, String ], String] media_names) -> void
+
+      # Returns a function that gives the writer of the charts of a sheet, which has the cells that their
+      # caches are filled from: the ones of the sheet, and the ones of the other sheets that a reference
+      # of a chart names. The function is given a sheet that a part of a loaded file names beside them. The
+      # cells are not read for a sheet whose charts are all written as they were read.
+      # : (Hash[Symbol, untyped] sheet) -> ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer
+      def chart_writer_for: (Hash[Symbol, untyped] sheet) -> ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer
+
+      # Writes the part of a chart, as it was read if +entry+ has it, and returns the target of the relationship
+      # to it. The chart as the writer of its frame takes it is added to the entry.
+      # : (ZipWriter zip, Hash[Symbol, untyped] sheet, Hash[Symbol, untyped] entry, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer, Hash[[String, String], String] media_names) -> String
+      def write_chart_part: (ZipWriter zip, Hash[Symbol, untyped] sheet, Hash[Symbol, untyped] entry, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer, Hash[[ String, String ], String] media_names) -> String
+
+      CHART_CONTENT_TYPE: ::String
+
+      PIVOT_CONTENT_TYPE: ::String
+
+      # : (ZipWriter zip, KeptParts::ChartPart part, String name, Integer number, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer, Hash[[String, String], String] media_names) -> void
+      def write_kept_chart: (ZipWriter zip, KeptParts::ChartPart part, String name, Integer number, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer, Hash[[ String, String ], String] media_names) -> void
+
+      # Writes a picture once however often it is shown, and returns its name.
+      # : (ZipWriter zip, Hash[[String, String], String] media_names, String extension, String data) -> String
+      def add_media: (ZipWriter zip, Hash[[ String, String ], String] media_names, String extension, String data) -> String
+
+      # : (ZipWriter zip, Hash[[String, String], String] media_names, KeptParts::Link link) -> String
+      def add_kept_media: (ZipWriter zip, Hash[[ String, String ], String] media_names, KeptParts::Link link) -> String
+
+      # Writes the pivot tables of a sheet. Those that are written as they were read share a cache as they did.
+      # : (ZipWriter zip, Hash[Symbol, untyped] sheet) -> void
+      def write_pivot_tables: (ZipWriter zip, Hash[Symbol, untyped] sheet) -> void
+
+      # : (ZipWriter zip, String path, String kind, String xml) -> void
+      def add_pivot_part: (ZipWriter zip, String path, String kind, String xml) -> void
+
+      # The number of each cache of a pivot table that is written.
+      # : () -> Hash[untyped, Integer]
+      def pivot_cache_numbers: () -> Hash[untyped, Integer]
+
+      # Writes the cache of a pivot table as it was read, once, and returns its number.
+      # : (ZipWriter zip, KeptParts::PivotCachePart cache) -> Integer
+      def write_kept_pivot_cache: (ZipWriter zip, KeptParts::PivotCachePart cache) -> Integer
+
+      # Returns whether the pivot table that a chart shows, if it shows one, is in the workbook.
+      # : (String xml) -> bool
+      def pivot_source_written?: (String xml) -> bool
+
+      # Returns how many cells a reference of a chart names, with the value of each, or nil for a reference
+      # that is not to one of the sheets +changed+.
+      # : (String reference, Array[Hash[Symbol, untyped]] changed, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer) -> [Integer, Array[[Integer, untyped]]]?
+      def chart_values: (String reference, Array[Hash[Symbol, untyped]] changed, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer) -> [ Integer, Array[[ Integer, untyped ]] ]?
+
+      # : (String reference, String name) -> bool
+      def sheet_reference?: (String reference, String name) -> bool
 
       def write_package_metadata: (untyped zip) -> untyped
 
@@ -86,9 +147,6 @@ module Xlsxrb
 
       def build_root_rels: () -> untyped
 
-      # : () -> Integer
-      def total_pivots: () -> Integer
-
       def build_workbook_xml: () -> untyped
 
       def build_workbook_rels: () -> untyped
@@ -119,8 +177,9 @@ module Xlsxrb
       # : (Hash[Symbol, untyped] sheet, Array[untyped] charts) -> Array[Hash[Symbol, untyped]]
       def chart_source_sheets: (Hash[Symbol, untyped] sheet, Array[untyped] charts) -> Array[Hash[Symbol, untyped]]
 
-      # Gives each object of a drawing a number of its own, as the file format asks for. A shape keeps the
-      # number it was read with, unless an earlier shape has it.
+      # Gives each object of a drawing a number of its own, as the file format asks for. An object of a
+      # loaded file keeps the number it was read with, unless an earlier one has it. The number of an
+      # object that a line was connected with is not given to a new one.
       # : (Array[Hash[Symbol, untyped]] parts) -> Array[Hash[Symbol, untyped]]
       def number_drawing_parts: (Array[Hash[Symbol, untyped]] parts) -> Array[Hash[Symbol, untyped]]
 

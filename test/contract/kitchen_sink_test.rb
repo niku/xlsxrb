@@ -61,9 +61,11 @@ class KitchenSinkTest < Test::Unit::TestCase
       )
 
       # Load -> write round-trip also conforms to XSD and ExcelRules.
-      resaved = Xlsxrb.write(wb)
-      assert_empty XsdValidator.check(resaved), "#{mode} resaved: XSD validation failed"
-      assert_empty ExcelRules.check(resaved), "#{mode} resaved: ExcelRules validation failed"
+      [wb, without_kept_parts(wb)].each do |workbook|
+        resaved = Xlsxrb.write(workbook)
+        assert_empty XsdValidator.check(resaved), "#{mode} resaved: XSD validation failed"
+        assert_empty ExcelRules.check(resaved), "#{mode} resaved: ExcelRules validation failed"
+      end
     end
   end
 

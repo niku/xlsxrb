@@ -1562,7 +1562,7 @@ class XsdValidationTest < Test::Unit::TestCase
     drawing_of = ->(bytes) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_all.fetch("xl/drawings/drawing1.xml") }
     bytes = Xlsxrb.write(&definition)
     assert_equal([sizes, [5_400_000, nil]], read.call(bytes))
-    assert_equal(drawing_of.call(bytes), drawing_of.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))
+    assert_equal(drawing_of.call(bytes), drawing_of.call(Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(bytes))))))
 
     # A file written by an earlier version has zeros beside the rotation. They are not a size.
     earlier = with_part(bytes, "xl/drawings/drawing1.xml") do |xml|
@@ -1570,7 +1570,7 @@ class XsdValidationTest < Test::Unit::TestCase
     end
     assert_equal(2, drawing_of.call(earlier).scan('<a:ext cx="0" cy="0"/>').size)
     assert_equal([sizes, [5_400_000, nil]], read.call(earlier))
-    assert_equal(drawing_of.call(bytes), drawing_of.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(earlier)))))
+    assert_equal(drawing_of.call(bytes), drawing_of.call(Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(earlier))))))
   end
 
   # The effects of a shape and of a font in it are written in the order of CT_EffectList,
@@ -1716,7 +1716,7 @@ class XsdValidationTest < Test::Unit::TestCase
       # The reader does not give the alpha of a gradient stop.
       assert_equal(fills.values_at(0, 1, 4, 5), shapes.values_at(0, 1, 4, 5).map(&:fill))
       assert_equal(built.sheet(0).shapes.values_at(1, 4, 5), shapes.values_at(1, 4, 5))
-      assert_equal(shapes, Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook))).sheet(0).shapes)
+      assert_equal(shapes, Xlsxrb.load(StringIO.new(Xlsxrb.write(without_kept_parts(workbook)))).sheet(0).shapes)
     end
   end
 

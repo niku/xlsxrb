@@ -126,6 +126,12 @@ Warning.singleton_class.prepend(XlsxrbThreadLocalWarningCapture)
 module Test
   module Unit
     class TestCase
+      # Returns a loaded workbook that is written from the attributes of its images, shapes, charts, and pivot
+      # tables, for a test of what the attributes hold. Those that are not changed are written as they were read otherwise.
+      def without_kept_parts(workbook)
+        Xlsxrb::Ooxml::KeptParts.keep(workbook, nil)
+      end
+
       def capture_warnings
         old_verbose = $VERBOSE
         $VERBOSE = false if old_verbose.nil?

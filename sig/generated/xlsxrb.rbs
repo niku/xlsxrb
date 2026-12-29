@@ -563,6 +563,11 @@ module Xlsxrb
   # The theme, the settings of the workbook that have no attribute here, and the links that formulas have to
   # other workbooks are kept, in {Elements::Workbook#unmapped_data}.
   #
+  # An image, a shape, a chart, and a pivot table that are not changed are written as they were read, with what
+  # their classes do not hold, such as the theme style of a shape; connectors and groups stay with them. One
+  # that +with+ has given another attribute is written from its attributes, and the rest of it is lost. See
+  # docs/adr/0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md.
+  #
   # @example
   #   wb = Xlsxrb.load("report.xlsx")
   #   puts wb["Sheet1"]["A1"].value
@@ -605,7 +610,9 @@ module Xlsxrb
   #   Serializes the workbook as provided; build-only options (`strict_excel_mode:`, `default_font:`)
   #   raise `ArgumentError`. Validate manually constructed or edited workbooks beforehand via
   #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
-  #   Parts of a loaded file that the workbook does not hold, such as macros, are not written; see {Xlsxrb.load}.
+  #   Parts of a loaded file that the workbook does not hold, such as macros, are not written. The images, shapes,
+  #   charts, and pivot tables of a loaded workbook are written as they were read unless they are changed; see
+  #   {Xlsxrb.load}.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the binary string.
   #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password. Only `:agile` (AES-256, with an
@@ -619,7 +626,9 @@ module Xlsxrb
   #   Serializes the workbook as provided; build-only options (`strict_excel_mode:`, `default_font:`)
   #   raise `ArgumentError`. Validate manually constructed or edited workbooks beforehand via
   #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
-  #   Parts of a loaded file that the workbook does not hold, such as macros, are not written; see {Xlsxrb.load}.
+  #   Parts of a loaded file that the workbook does not hold, such as macros, are not written. The images, shapes,
+  #   charts, and pivot tables of a loaded workbook are written as they were read unless they are changed; see
+  #   {Xlsxrb.load}.
   #   A path is replaced by a new file, so an object that has the old file open, such as a Tempfile, does not
   #   see what is written. Pass the object itself, or open the path again.
   #   @param target [String, Pathname, IO, StringIO] Destination file path or writable IO object.
@@ -784,8 +793,8 @@ module Xlsxrb
   # : (Elements::Formula? formula) -> Integer
   private def self.expanded_formula_size: (Elements::Formula? formula) -> Integer
 
-  # : (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calculation_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?max_cells: Integer?, ?cell_counter: untyped) -> Elements::Worksheet
-  private def self.build_worksheet: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calculation_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?max_cells: Integer?, ?cell_counter: untyped) -> Elements::Worksheet
+  # : (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calculation_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?max_cells: Integer?, ?cell_counter: untyped, ?kept_parts: Ooxml::KeptParts::Collector?) -> Elements::Worksheet
+  private def self.build_worksheet: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calculation_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?max_cells: Integer?, ?cell_counter: untyped, ?kept_parts: Ooxml::KeptParts::Collector?) -> Elements::Worksheet
 
   # : (String xml_src) -> String
   private def self.strip_sheet_data: (String xml_src) -> String
@@ -821,8 +830,8 @@ module Xlsxrb
   # : (?zip_reader: Ooxml::ZipReader?, ?workbook_rels: Array[Hash[Symbol, untyped]]?) -> Hash[String, Hash[Symbol, String]]
   private def self.resolve_persons_map: (?zip_reader: Ooxml::ZipReader?, ?workbook_rels: Array[Hash[Symbol, untyped]]?) -> Hash[String, Hash[Symbol, String]]
 
-  # : (Ooxml::ZipReader? zip_reader, String? entry_name, Array[Hash[Symbol, untyped]] relationships, need_images: bool, need_shapes: bool, need_charts: bool) -> Hash[Symbol, untyped]
-  private def self.resolve_sheet_drawings: (Ooxml::ZipReader? zip_reader, String? entry_name, Array[Hash[Symbol, untyped]] relationships, need_images: bool, need_shapes: bool, need_charts: bool) -> Hash[Symbol, untyped]
+  # : (Ooxml::ZipReader? zip_reader, String? entry_name, Array[Hash[Symbol, untyped]] relationships, need_images: bool, need_shapes: bool, need_charts: bool, ?kept_parts: Ooxml::KeptParts::Collector?) -> Hash[Symbol, untyped]
+  private def self.resolve_sheet_drawings: (Ooxml::ZipReader? zip_reader, String? entry_name, Array[Hash[Symbol, untyped]] relationships, need_images: bool, need_shapes: bool, need_charts: bool, ?kept_parts: Ooxml::KeptParts::Collector?) -> Hash[Symbol, untyped]
 
   # : (Hash[Symbol, untyped] raw) -> Hash[Symbol, untyped]
   private def self.normalize_drawing_anchor_keys: (Hash[Symbol, untyped] raw) -> Hash[Symbol, untyped]
@@ -842,14 +851,14 @@ module Xlsxrb
   # : (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?) -> Array[Hash[Symbol, untyped]]
   private def self.resolve_shapes: (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?) -> Array[Hash[Symbol, untyped]]
 
-  # : (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?relationships: Array[Hash[Symbol, untyped]]?) -> Array[Hash[Symbol, untyped]]
-  private def self.resolve_pivot_tables: (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?relationships: Array[Hash[Symbol, untyped]]?) -> Array[Hash[Symbol, untyped]]
+  # : (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?relationships: Array[Hash[Symbol, untyped]]?, ?kept_parts: Ooxml::KeptParts::Collector?) -> Array[untyped]
+  private def self.resolve_pivot_tables: (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?relationships: Array[Hash[Symbol, untyped]]?, ?kept_parts: Ooxml::KeptParts::Collector?) -> Array[untyped]
 
   # : (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?) -> Array[Elements::Chart]
   private def self.resolve_charts: (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?) -> Array[Elements::Chart]
 
-  # : (Ooxml::ZipReader zip_reader, String drawing_dir, Hash[String, String] drawing_rels, Array[Hash[Symbol, untyped]] raw_charts) -> Array[Elements::Chart]
-  private def self.build_chart_elements: (Ooxml::ZipReader zip_reader, String drawing_dir, Hash[String, String] drawing_rels, Array[Hash[Symbol, untyped]] raw_charts) -> Array[Elements::Chart]
+  # : (Ooxml::ZipReader zip_reader, String drawing_dir, Hash[String, String] drawing_rels, Array[Hash[Symbol, untyped]] raw_charts) ?{ (String?, String?) -> void } -> Array[Elements::Chart]
+  private def self.build_chart_elements: (Ooxml::ZipReader zip_reader, String drawing_dir, Hash[String, String] drawing_rels, Array[Hash[Symbol, untyped]] raw_charts) ?{ (String?, String?) -> void } -> Array[Elements::Chart]
 
   # : (String? sheet_xml) -> Array[Elements::SparklineGroup]
   private def self.resolve_sparkline_groups: (String? sheet_xml) -> Array[Elements::SparklineGroup]

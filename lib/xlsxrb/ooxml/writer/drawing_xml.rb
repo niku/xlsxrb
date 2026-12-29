@@ -19,6 +19,8 @@ module Xlsxrb
                   write_chart_anchor_xml(xml, dp)
                 when :sp
                   write_shape_anchor_xml(xml, dp)
+                when :kept
+                  xml.raw(dp[:anchor].to_xml(numbers: dp[:numbers], written: dp[:written], relationship_ids: dp[:relationship_ids]))
                 end
               end
             end
@@ -33,6 +35,7 @@ module Xlsxrb
                 rel_type = case rel[:type]
                            when :image then "#{DOC_REL_NS}/image"
                            when :chart then "#{DOC_REL_NS}/chart"
+                           when :hyperlink then "#{DOC_REL_NS}/hyperlink"
                            end
                 xml.empty_tag("Relationship", { Id: "rId#{i + 1}", Type: rel_type || "", Target: rel[:target] || "", TargetMode: ("External" if rel[:external]) })
               end

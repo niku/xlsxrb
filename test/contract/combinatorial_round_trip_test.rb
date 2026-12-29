@@ -65,7 +65,7 @@ class CombinatorialRoundTripTest < Test::Unit::TestCase
       # 2-stage round trip: load -> write -> load
       loaded = Xlsxrb.load(StringIO.new(stream_out[:bytes]), password: stream_out[:password])
       resaved_io = StringIO.new
-      Xlsxrb.write(resaved_io, loaded, password: stream_out[:password])
+      Xlsxrb.write(resaved_io, without_kept_parts(loaded), password: stream_out[:password])
       resaved_bytes = resaved_io.string.b
       resaved_snap = Matrix.semantic_snapshot(resaved_bytes, password: stream_out[:password])
 

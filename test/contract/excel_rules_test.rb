@@ -146,7 +146,9 @@ class ExcelRulesTest < Test::Unit::TestCase
         files.each do |file|
           data = File.binread(file)
           assert_no_violations(data, "#{mode} #{File.basename(file)}")
-          assert_no_violations(Xlsxrb.write(Xlsxrb.load(StringIO.new(data))), "#{mode} #{File.basename(file)} loaded and written")
+          loaded = Xlsxrb.load(StringIO.new(data))
+          assert_no_violations(Xlsxrb.write(loaded), "#{mode} #{File.basename(file)} loaded and written")
+          assert_no_violations(Xlsxrb.write(without_kept_parts(loaded)), "#{mode} #{File.basename(file)} loaded and written from the attributes")
         end
       end
     end
@@ -339,7 +341,7 @@ class ExcelRulesTest < Test::Unit::TestCase
         end
       end
       built = Xlsxrb.write(Xlsxrb.build(&definition))
-      [built, Xlsxrb.write(&definition), Xlsxrb.write(Xlsxrb.load(StringIO.new(built)))].each { |data| assert_no_violations(data, type.inspect) }
+      [built, Xlsxrb.write(&definition), Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(built))))].each { |data| assert_no_violations(data, type.inspect) }
 
       parts = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(built)).read_all
       check = lambda do |pattern|

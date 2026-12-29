@@ -1507,7 +1507,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     written = lambda do |*steps|
       pivot = steps.reduce(loaded.sheet(1).pivot_tables[0]) { |table, changes| table.with(**changes) }
       changed = loaded.with(sheets: [loaded.sheet(0), loaded.sheet(1).with(pivot_tables: [pivot])])
-      read_part(Xlsxrb.write(changed), "xl/pivotTables/pivotTable1.xml")[/<pivotTableStyleInfo[^>]*>/]
+      read_part(Xlsxrb.write(without_kept_parts(changed)), "xl/pivotTables/pivotTable1.xml")[/<pivotTableStyleInfo[^>]*>/]
     end
     assert_nil(written.call({}))
     style = Xlsxrb::Elements::PivotTableStyleInfo.new(name: "PivotStyleLight16")
@@ -1828,7 +1828,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_nil(shape.preset)
     assert_equal([], book.errors)
     assert_true(Ractor.shareable?(book))
-    written = ->(new_shape) { read_part(Xlsxrb.write(book.with(sheets: [book.sheet(0).with(shapes: [new_shape])])), drawing) }
+    written = ->(new_shape) { read_part(Xlsxrb.write(without_kept_parts(book.with(sheets: [book.sheet(0).with(shapes: [new_shape])]))), drawing) }
     assert_include(written.call(shape), "<xdr:spPr>#{CUSTOM_GEOMETRY}<a:solidFill>")
     assert_include(written.call(shape.with(text: "y")), CUSTOM_GEOMETRY)
     changed = written.call(shape.with(preset: :ellipse))
@@ -2017,7 +2017,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       changed = %w[xl/drawings/drawing1.xml xl/charts/chart1.xml].reduce(built) do |bytes, name|
         rewrite_entry(bytes, name) { |part| part.gsub('<a:srgbClr val="123456"/>', xml).tap { |new_part| assert_not_equal(part, new_part) } }
       end
-      again = Xlsxrb.write(Xlsxrb.load(StringIO.new(changed)))
+      again = Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(changed))))
       parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(again), &:read_all)
       assert_equal([2, 1], %w[xl/drawings/drawing1.xml xl/charts/chart1.xml].map { |name| parts[name].scan(%(<a:srgbClr val="#{rgb}"/>)).size })
     end
@@ -2073,7 +2073,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     { '<xdr:twoCellAnchor editAs="oneCell">' => :one_cell, "<xdr:twoCellAnchor>" => :two_cell, '<xdr:twoCellAnchor editAs="absolute">' => :absolute }.each do |anchor, edit_as|
       book = Xlsxrb.load(StringIO.new(rewrite_entry(built, drawing) { |xml| xml.sub('<xdr:twoCellAnchor editAs="oneCell">', anchor) }))
       assert_equal(edit_as, book.images[0].edit_as)
-      again = Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))
+      again = Xlsxrb.load(StringIO.new(Xlsxrb.write(without_kept_parts(book))))
       assert_equal(edit_as, again.images[0].edit_as)
     end
     one_cell = Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| s.image(MINIMAL_PNG, width_emu: 9525, height_emu: 9525) } })
@@ -2087,7 +2087,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     linked = rewrite_entry(built, rels) { |xml| xml.sub("</Relationships>", '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="file:///pictures/a.png" TargetMode="External"/></Relationships>') }
     load = ->(source) { Xlsxrb.load(StringIO.new(rewrite_entry(linked, drawing) { |xml| xml.sub('<a:blip r:embed="rId1"/>', source) })) }
     link = 'Target="file:///pictures/a.png" TargetMode="External"'
-    parts = ->(book) { (bytes = Xlsxrb.write(book)) && [drawing, rels].map { |name| read_part(bytes, name) } }
+    parts = ->(book) { (bytes = Xlsxrb.write(without_kept_parts(book))) && [drawing, rels].map { |name| read_part(bytes, name) } }
     blips = ->(xml) { [xml.scan(/<a:blip[^>]*>/), xml.scan(/<xdr:cNvPr id="(\d+)"/).flatten] }
 
     book = load.call('<a:blip r:link="rId9"/>')
@@ -3262,7 +3262,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
                  shape.slice(:line_dash, :line_cap, :line_compound, :line_align, :line_join, :head_end, :tail_end))
 
     second = nil
-    assert_equal("", capture_warnings { second = Xlsxrb.write(loaded) })
+    assert_equal("", capture_warnings { second = Xlsxrb.write(without_kept_parts(loaded)) })
     assert_equal(written_lines(first), written_lines(second))
   end
 
@@ -4546,7 +4546,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       loaded = Xlsxrb.load(StringIO.new(bytes))
       assert_equal(expected, loaded.sheets.first.charts.first.series.map { |ser| ser[:name] })
       assert_equal(expected, Xlsxrb.read(StringIO.new(bytes)) { |sheet| break sheet.charts.first.series.map { |ser| ser[:name] } })
-      again = zip_entry(Xlsxrb.write(loaded), "xl/charts/chart1.xml").scan(%r{<c:tx>(.*?)</c:tx>}m).flatten
+      again = zip_entry(Xlsxrb.write(without_kept_parts(loaded)), "xl/charts/chart1.xml").scan(%r{<c:tx>(.*?)</c:tx>}m).flatten
       assert_equal(series.map { |tx| tx[%r{<c:(?:f|v)>.*?</c:(?:f|v)>}] }, again.map { |tx| tx[%r{<c:(?:f|v)>.*?</c:(?:f|v)>}] })
     end
   end
@@ -4674,7 +4674,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         assert_equal("", capture_warnings { bytes = written.call(form, symbol) })
         assert_equal(token, shown.call(bytes))
         again = nil
-        assert_equal("", capture_warnings { again = Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes))) })
+        assert_equal("", capture_warnings { again = Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(bytes)))) })
         assert_equal(token, shown.call(again))
       end
       assert_raise(ArgumentError.new('Invalid show_data_as: "runTotal" of pivot_table data_fields; use :run_total')) { written.call(form, "runTotal") }
@@ -5887,7 +5887,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       warnings = capture_warnings do
         [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each do |bytes|
           assert_equal(expected, axis.call(bytes), [type, options].inspect)
-          assert_equal(expected, axis.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))), [type, options].inspect)
+          assert_equal(expected, axis.call(Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(bytes))))), [type, options].inspect)
         end
       end
       assert_equal("", warnings)
@@ -6064,10 +6064,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(%i[column3d bar3d], [book, read].map { |workbook| workbook[0].charts[0].type })
     # A chart that was read has its direction, so that it does not warn.
     chart = read[0].charts[0]
-    assert_equal("", capture_warnings { Xlsxrb.write(read) })
+    assert_equal("", capture_warnings { Xlsxrb.write(without_kept_parts(read)) })
     omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
 
-    assert_equal("", capture_warnings { Xlsxrb.write(read.with(sheets: [read[0].with(charts: [chart.with(title: "T")])])) })
+    assert_equal("", capture_warnings { Xlsxrb.write(without_kept_parts(read.with(sheets: [read[0].with(charts: [chart.with(title: "T")])]))) })
   end
 
   test "ChartBuilder accepts chart keywords under their spelled-out names" do
@@ -6337,7 +6337,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = one_sheet_with_chart { |s| charts_with_every_drawing_part(forms).each { |type, options| s.chart(type, **options) } }
     bytes = Xlsxrb.write(Xlsxrb.build(&definition))
     loaded = Xlsxrb.load(StringIO.new(bytes))
-    rewritten = Xlsxrb.write(loaded)
+    rewritten = Xlsxrb.write(without_kept_parts(loaded))
     # The value of the error bars is read as a Float.
     chart_xml = ->(file) { (1..nested.first.size).map { |index| zip_entry(file, "xl/charts/chart#{index}.xml").sub('<c:val val="1.0"/>', '<c:val val="1"/>') } }
     assert_equal(chart_xml.call(bytes), chart_xml.call(rewritten))
@@ -6711,7 +6711,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_include(zip_entry(bytes, "xl/drawings/drawing1.xml"), expected_xml)
       loaded = Xlsxrb.load(StringIO.new(bytes))
       assert_equal([color, { scheme: :accent2 }, "FF0000"].map { |given| Xlsxrb::Elements::DrawingColor.normalize(given) }, loaded.sheet(0).images.map { |image| image.line.color })
-      assert_include(zip_entry(Xlsxrb.write(loaded), "xl/drawings/drawing1.xml"), expected_xml)
+      assert_include(zip_entry(Xlsxrb.write(without_kept_parts(loaded)), "xl/drawings/drawing1.xml"), expected_xml)
     end
   end
 
@@ -6731,7 +6731,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_include(zip_entry(bytes, "xl/drawings/drawing1.xml"), expected_xml)
       loaded = Xlsxrb.load(StringIO.new(bytes))
       assert_equal([Xlsxrb::Elements::DrawingColor.new(**color)], loaded.sheet(0).images.map { |image| image.line.color })
-      assert_include(zip_entry(Xlsxrb.write(loaded), "xl/drawings/drawing1.xml"), expected_xml)
+      assert_include(zip_entry(Xlsxrb.write(without_kept_parts(loaded)), "xl/drawings/drawing1.xml"), expected_xml)
     end
   end
 
@@ -6756,7 +6756,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_include(drawing, '<a:schemeClr val="accent3"><a:inv/></a:schemeClr>')
       loaded = Xlsxrb.load(StringIO.new(bytes))
       assert_equal([color, { scheme: :accent2, transforms: [{ type: :gray }] }].map { |given| Xlsxrb::Elements::DrawingColor.new(**given) }, loaded.sheet(0).images.map { |image| image.line.color })
-      assert_include(zip_entry(Xlsxrb.write(loaded), "xl/drawings/drawing1.xml"), expected_xml)
+      assert_include(zip_entry(Xlsxrb.write(without_kept_parts(loaded)), "xl/drawings/drawing1.xml"), expected_xml)
     end
   end
 
@@ -7024,7 +7024,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       drawing = zip_entry(bytes, "xl/drawings/drawing1.xml")
       assert_include(drawing, 'fLocksText="0"')
       assert_include(drawing, '<a:spLocks noGrp="0" noRot="0"/>')
-      bytes = Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))
+      bytes = Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(bytes))))
     end
   end
 
@@ -7933,7 +7933,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     bytes = rewrite_entry(built, "xl/charts/chart1.xml") { |xml| xml.gsub(%r{<a:srgbClr val="(?:112233|445566)"/>}, gray).sub('<a:srgbClr val="778899"/>', '<a:schemeClr val="accent1"/>') }
     loaded = Xlsxrb.load(StringIO.new(bytes))
     color = { scheme: "tx1", transforms: [{ type: "lumMod", val: 15_000 }, { type: "lumOff", val: 85_000 }, { type: "gray" }] }
-    [loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))].each do |workbook|
+    [loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(without_kept_parts(loaded))))].each do |workbook|
       chart = workbook[0].charts[0]
       assert_equal([color, color, { scheme: "accent1" }], [chart.to_h[:title_font][:color], chart.to_h[:chart_line_color], chart.series[0][:line_color]])
     end
@@ -7958,7 +7958,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         xml
       end
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      [loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))].map { |workbook| workbook[0].charts[0] }
+      [loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(without_kept_parts(loaded))))].map { |workbook| workbook[0].charts[0] }
     end
 
     whole = rich.call("<a:p>#{font}#{run.call("Sales ")}#{run.call("2026", ' sz="900" b="0"')}</a:p><a:p>#{run.call("in")}<a:br/>#{run.call("EUR")}</a:p>")
@@ -7995,7 +7995,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
                  '<d v="2026-01-02T00:00:00"/><d v="2026-01-05T03:04:05"/></sharedItems>', shared.call(bytes))
     loaded = Xlsxrb.load(StringIO.new(bytes))
     assert_equal([date, time], loaded[0].pivot_tables[0].to_h[:cache][:fields][0][:shared_items])
-    assert_equal(shared.call(bytes), shared.call(Xlsxrb.write(loaded)))
+    assert_equal(shared.call(bytes), shared.call(Xlsxrb.write(without_kept_parts(loaded))))
     assert_include(shared.call(file.call([date, "x", nil, 1])), 'containsDate="1" containsBlank="1" containsMixedTypes="1" containsNumber="1" containsInteger="1" minValue="1" maxValue="1" ')
     odd = rewrite_entry(bytes, part) { |xml| xml.sub('<d v="2026-01-02T00:00:00"/>', '<d v="2026-02-30T00:00:00"/>') }
     assert_equal(["2026-02-30T00:00:00", time], Xlsxrb.load(StringIO.new(odd))[0].pivot_tables[0].to_h[:cache][:fields][0][:shared_items])
@@ -8081,7 +8081,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     runs, both = Xlsxrb.load(StringIO.new(bytes))[0].shapes
     assert_equal([["plain ", nil], ["bold", true]], runs.paragraphs[0].runs.map { |run| [run.text, run.font&.bold?] })
     assert_equal("plain bold", runs.text)
-    assert_equal(zip_entry(bytes, drawing), zip_entry(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes))), drawing))
+    assert_equal(zip_entry(bytes, drawing), zip_entry(Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(bytes)))), drawing))
 
     [runs, both].each do |shape|
       changed = shape.with(text: "new")
@@ -9622,7 +9622,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     built = Xlsxrb.build(&write)
     [Xlsxrb.write(built), Xlsxrb.write(&write)].each do |file|
       assert_equal([held] * 6, texts.call(file))
-      assert_equal([held] * 6, texts.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(file)))))
+      assert_equal([held] * 6, texts.call(Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(file))))))
       sheet = read_part(file, "xl/worksheets/sheet1.xml")
       ['tooltip="a&#10;b&#9;c"', 'prompt="a_x000a_b&#9;c"', '<filter val="a&#10;b&#9;c"/>'].each { |written| assert_include(sheet, written) }
       assert_include(read_part(file, "xl/pivotCache/pivotCacheDefinition1.xml"), 'cacheField name="h&#10;x"')
@@ -9658,7 +9658,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     built = Xlsxrb.build { |w| w.sheet("S", &drawing) }
     files = [Xlsxrb.write(built), Xlsxrb.write { |w| w.sheet("S", &drawing) }]
-    files << Xlsxrb.write(Xlsxrb.load(StringIO.new(files.first)))
+    files << Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(files.first))))
     anchors = files.map do |file|
       read_part(file, "xl/drawings/drawing1.xml").scan(%r{<xdr:(\w+)Anchor><xdr:from><xdr:col>(\d+)</xdr:col><xdr:colOff>(\d+)</xdr:colOff><xdr:row>(\d+)</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="(\d+)" cy="(\d+)"/>})
     end

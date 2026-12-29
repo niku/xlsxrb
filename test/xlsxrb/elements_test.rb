@@ -2287,7 +2287,7 @@ class ElementsTest < Test::Unit::TestCase
 
     [build_bytes, stream_bytes].each do |initial_bytes|
       wb1 = Xlsxrb.load(StringIO.new(initial_bytes))
-      resaved_bytes = Xlsxrb.write(wb1)
+      resaved_bytes = Xlsxrb.write(without_kept_parts(wb1))
       wb2 = Xlsxrb.load(StringIO.new(resaved_bytes))
 
       [wb1.sheet(0).images.first, wb2.sheet(0).images.first].each do |loaded|

@@ -7133,7 +7133,7 @@ class ReaderTest < Test::Unit::TestCase
     end
 
     loaded = Xlsxrb.load(StringIO.new(xlsx_bytes))
-    resaved = Xlsxrb.write(loaded)
+    resaved = Xlsxrb.write(without_kept_parts(loaded))
     reloaded = Xlsxrb.load(StringIO.new(resaved))
 
     [loaded, reloaded].each do |wb|

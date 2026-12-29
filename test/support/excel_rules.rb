@@ -68,6 +68,8 @@ module ExcelRules
       source_dir = File.dirname(rels, 2)
       elements(docs[rels], "Relationship").filter_map do |rel|
         next if rel.attributes["TargetMode"] == "External"
+        # The link of a drawing object to a place in the workbook has no part.
+        next if rel.attributes["Type"].end_with?("/hyperlink") && rel.attributes["Target"].start_with?("#")
 
         target = resolve(source_dir, rel.attributes["Target"])
         Violation.new(:relationship_target, rels, "#{rel.attributes["Id"]} points to missing #{target}") unless parts.key?(target)

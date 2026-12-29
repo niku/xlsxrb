@@ -77,6 +77,13 @@ module Xlsxrb
       # : (String? xml_string) -> Hash[Symbol, untyped]
       def self.parse_all: (String? xml_string) -> Hash[Symbol, untyped]
 
+      # Returns the entries, with +external: true+ in one to something outside the file.
+      # : (String? xml_string) -> Array[Hash[Symbol, untyped]]
+      def self.parse_with_modes: (String? xml_string) -> Array[Hash[Symbol, untyped]]
+
+      # : (String xml_string) -> Listener
+      def self.listen: (String xml_string) -> Listener
+
       def self.parse: (untyped xml_string) -> untyped
 
       # Parses .rels files to return array of relationship hashes with id, type, and target.
@@ -95,12 +102,14 @@ module Xlsxrb
 
         attr_reader entries: untyped
 
+        attr_reader modes: untyped
+
         def initialize: () -> untyped
 
         def start_element: (untyped _uri, untyped localname, untyped _qname, untyped attrs) -> untyped
 
-        # : (String? rid, String? target, String? rel_type) -> void
-        def record: (String? rid, String? target, String? rel_type) -> void
+        # : (String? rid, String? target, String? rel_type, ?String? mode) -> void
+        def record: (String? rid, String? target, String? rel_type, ?String? mode) -> void
 
         def end_element: (untyped _uri, untyped _localname, untyped _qname) -> untyped
 

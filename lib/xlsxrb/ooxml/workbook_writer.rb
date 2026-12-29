@@ -97,11 +97,14 @@ module Xlsxrb
         @workbook_attributes = Hash.new { {} }.merge!(workbook_attributes || {})
         @compression_level = compression_level || DEFAULT_COMPRESSION_LEVEL
         @drawing_count = 0
-        @chart_count = 0
+        # The content type of each part of a chart and of a pivot table, and the extensions of the pictures
+        # that are written for the parts of a loaded file.
+        @chart_overrides = {} #: Hash[String, String]
+        @pivot_overrides = {} #: Hash[String, String]
+        @kept_media_extensions = [] #: Array[String]
         @comment_count = 0
         @vml_hf_count = 0
         @table_count = 0
-        @pivot_cache_count = 0
         @pivot_table_count = 0
         @threaded_comment_count = 0
         @persons = []
@@ -180,14 +183,11 @@ module Xlsxrb
 
       def prepare_sheet_auxiliary(sheet, idx)
         add_thread_comments(sheet) if sheet[:threaded_comments]&.any?
-        sheet_images = sheet[:images] || []
-        sheet_charts = sheet[:charts] || []
-        sheet_shapes = sheet[:shapes] || []
         sheet_comments = sheet[:comments] || []
         sheet_threaded_comments = sheet[:threaded_comments] || []
         sheet_tables = sheet[:tables] || []
         sheet_hyperlinks = sheet[:hyperlinks] || []
-        has_drawing = sheet_images.any? || sheet_charts.any? || sheet_shapes.any?
+        has_drawing = drawing?(sheet)
         has_comments = sheet_comments.any?
         has_threaded_comments = sheet_threaded_comments.any?
 
@@ -252,7 +252,6 @@ module Xlsxrb
         sheet_pivot_tables = sheet[:pivot_tables] || []
         unless sheet_pivot_tables.empty?
           sheet_pivot_tables.each do
-            @pivot_cache_count += 1
             @pivot_table_count += 1
             pt_rid_num = sheet_rels.size + 1
             sheet_rels << { id: "rId#{pt_rid_num}", type: "#{DOC_REL}/pivotTable", target: "../pivotTables/pivotTable#{@pivot_table_count}.xml" }
@@ -331,9 +330,14 @@ module Xlsxrb
         }
       end
 
+      # Returns whether +sheet+ has a drawing: an object, or an anchor of a loaded file without one.
+      #: (Hash[Symbol, untyped] sheet) -> bool
+      def drawing?(sheet)
+        %i[images charts shapes kept_drawing].any? { |key| sheet[key]&.any? }
+      end
+
       def write_auxiliary_parts(zip)
         drawing_idx = 0
-        chart_idx = 0
         # The name of each picture, which is in the file once however often it is shown.
         media_names = {} #: Hash[[String, String], String]
         hf_media_idx = 0
@@ -341,70 +345,16 @@ module Xlsxrb
         tc_idx = 0
         tc_writer = nil
         table_idx = 0
-        pivot_cache_idx = 0
-        pivot_table_idx = 0
 
         @sheets.each_with_index do |sheet, idx|
-          sheet_images = sheet[:images] || []
-          sheet_charts = sheet[:charts] || []
-          sheet_shapes = sheet[:shapes] || []
           sheet_comments = sheet[:comments] || []
           sheet_tables = sheet[:tables] || []
-          has_drawing = sheet_images.any? || sheet_charts.any? || sheet_shapes.any?
           has_comments = sheet_comments.any?
           sheet_rels = sheet[:_prepared_rels] || []
 
-          if has_drawing
+          if drawing?(sheet)
             drawing_idx += 1
-            drawing_rels_data = []
-            drawing_parts = []
-
-            chart_writer = Xlsxrb::Ooxml::Writer.new
-            # The cells the caches of the charts are filled from: the ones of this sheet, and the
-            # ones of the other sheets that a reference of a chart names.
-            [sheet, *chart_source_sheets(sheet, sheet_charts)].each { |source| add_chart_source_cells(chart_writer, source) }
-
-            sheet_images.each do |img|
-              part = { kind: :pic, img: img }
-              # A picture of a loaded workbook has no data when the file has a link to it only.
-              if img[:file_data]
-                extension = media_extension(img[:extension] || img[:ext])
-                media_name = media_names[[extension, img[:file_data]]] ||= "image#{media_names.size + 1}.#{extension}".tap do |name|
-                  zip.add_binary_entry("xl/media/#{name}", img[:file_data])
-                end
-                drawing_rels_data << { type: :image, target: "../media/#{media_name}" }
-                part[:rid_index] = drawing_rels_data.size
-              end
-              if img[:link]
-                drawing_rels_data << { type: :image, target: img[:link], external: true }
-                part[:link_index] = drawing_rels_data.size
-              end
-              drawing_parts << part
-            end
-
-            sheet_charts.each do |chart_options|
-              chart_writer.add_chart(**chart_options.to_h)
-            end
-
-            processed_charts = chart_writer.charts
-            processed_charts.each do |chart|
-              chart_idx += 1
-              chart_path = "xl/charts/chart#{chart_idx}.xml"
-              zip.add_entry(chart_path, chart_writer.send(:generate_chart_xml, chart))
-              drawing_rels_data << { type: :chart, target: "../charts/chart#{chart_idx}.xml" }
-              drawing_parts << { kind: :chart, chart: chart, rid_index: drawing_rels_data.size }
-            end
-
-            sheet_shapes.each do |shape|
-              drawing_parts << { kind: :sp, shape: shape, id: (shape.respond_to?(:id) ? shape.id : shape[:id]) }
-            end
-
-            drawing_xml = chart_writer.send(:generate_drawing_xml, number_drawing_parts(drawing_parts))
-            zip.add_entry("xl/drawings/drawing#{drawing_idx}.xml", drawing_xml)
-            unless drawing_rels_data.empty?
-              drawing_rels_xml = chart_writer.send(:generate_drawing_rels, drawing_rels_data)
-              zip.add_entry("xl/drawings/_rels/drawing#{drawing_idx}.xml.rels", drawing_rels_xml)
-            end
+            write_drawing(zip, sheet, drawing_idx, media_names)
           end
 
           if has_comments
@@ -459,32 +409,7 @@ module Xlsxrb
             zip.add_entry("xl/tables/table#{table_idx}.xml", build_table_xml(tbl, table_idx))
           end
 
-          sheet_pivot_tables = sheet[:pivot_tables] || []
-          unless sheet_pivot_tables.empty?
-            # The writer only collects the definitions here, so its default sheet holds them
-            # whatever the worksheet is called; source ranges name their own sheet.
-            pivot_writer = Xlsxrb::Ooxml::Writer.new
-            sheet_pivot_tables.each do |pt|
-              source_ref, args = pivot_table_arguments(pt, sheet[:name])
-              pivot_writer.add_pivot_table(source_ref, **args)
-            end
-
-            pivot_data = pivot_writer.pivot_tables
-            pivot_data.each do |pt_data|
-              pivot_cache_idx += 1
-              pivot_table_idx += 1
-              zip.add_entry("xl/pivotCache/pivotCacheDefinition#{pivot_cache_idx}.xml",
-                            pivot_writer.send(:generate_pivot_cache_definition_xml, pt_data, pivot_cache_idx))
-              zip.add_entry("xl/pivotCache/pivotCacheRecords#{pivot_cache_idx}.xml",
-                            pivot_writer.send(:generate_pivot_cache_records_xml, pt_data))
-              zip.add_entry("xl/pivotTables/pivotTable#{pivot_table_idx}.xml",
-                            pivot_writer.send(:generate_pivot_table_xml, pt_data, pivot_cache_idx))
-              zip.add_entry("xl/pivotCache/_rels/pivotCacheDefinition#{pivot_cache_idx}.xml.rels",
-                            pivot_writer.send(:generate_pivot_cache_rels, pivot_cache_idx))
-              zip.add_entry("xl/pivotTables/_rels/pivotTable#{pivot_table_idx}.xml.rels",
-                            pivot_writer.send(:generate_pivot_table_rels, pivot_cache_idx))
-            end
-          end
+          write_pivot_tables(zip, sheet)
 
           zip.add_binary_entry(sheet[:_bg_media][:path], sheet[:_bg_media][:data]) if sheet[:_bg_media]
 
@@ -519,6 +444,224 @@ module Xlsxrb
         return unless @persons.any?
 
         zip.add_entry("xl/persons/person.xml", tc_writer.send(:generate_persons_xml, @persons))
+      end
+
+      # Writes the drawing of a sheet with its charts and pictures.
+      #: (ZipWriter zip, Hash[Symbol, untyped] sheet, Integer drawing_idx, Hash[[String, String], String] media_names) -> void
+      def write_drawing(zip, sheet, drawing_idx, media_names)
+        drawing_rels_data = [] #: Array[Hash[Symbol, untyped]]
+        chart_writer = chart_writer_for(sheet)
+        relate = lambda do |relationship|
+          drawing_rels_data << relationship
+          drawing_rels_data.size
+        end
+
+        entries = sheet[:kept_drawing] || { images: :pic, charts: :chart, shapes: :sp }.flat_map do |key, kind|
+          (sheet[key] || []).each_index.map { |index| { kind: kind, index: index } }
+        end
+        drawing_parts = entries.map do |entry|
+          case entry[:kind]
+          when :kept
+            relationship_ids = entry[:anchor].links.to_h do |link|
+              relationship = case link.kind
+                             when :image then { type: :image, target: "../media/#{add_kept_media(zip, media_names, link)}" }
+                             when :image_link then { type: :image, target: link.value, external: true }
+                             when :hyperlink then { type: :hyperlink, target: link.value, external: true }
+                             when :place then { type: :hyperlink, target: link.value }
+                             else { type: :chart, target: write_chart_part(zip, sheet, entry[:objects].fetch(link.value), chart_writer, media_names) }
+                             end
+              [link.id, "rId#{relate.call(relationship)}"]
+            end
+            { kind: :kept, anchor: entry[:anchor], relationship_ids: relationship_ids, place: entry[:place] }
+          when :pic
+            img = sheet[:images][entry[:index]]
+            part = { kind: :pic, img: img, id: entry[:id], place: entry[:place] }
+            # A picture of a loaded workbook has no data when the file has a link to it only.
+            part[:rid_index] = relate.call({ type: :image, target: "../media/#{add_media(zip, media_names, media_extension(img[:extension] || img[:ext]), img[:file_data])}" }) if img[:file_data]
+            part[:link_index] = relate.call({ type: :image, target: img[:link], external: true }) if img[:link]
+            part
+          when :chart
+            target = write_chart_part(zip, sheet, entry, chart_writer, media_names)
+            { kind: :chart, chart: entry[:chart], rid_index: relate.call({ type: :chart, target: target }), id: entry[:id], place: entry[:place] }
+          else
+            shape = sheet[:shapes][entry[:index]]
+            { kind: :sp, shape: shape, id: shape.respond_to?(:id) ? shape.id : shape[:id], place: entry[:place] }
+          end
+        end
+
+        writer = Xlsxrb::Ooxml::Writer.new
+        zip.add_entry("xl/drawings/drawing#{drawing_idx}.xml", writer.send(:generate_drawing_xml, number_drawing_parts(drawing_parts)))
+        return if drawing_rels_data.empty?
+
+        zip.add_entry("xl/drawings/_rels/drawing#{drawing_idx}.xml.rels", writer.send(:generate_drawing_rels, drawing_rels_data))
+      end
+
+      # Returns a function that gives the writer of the charts of a sheet, which has the cells that their
+      # caches are filled from: the ones of the sheet, and the ones of the other sheets that a reference
+      # of a chart names. The function is given a sheet that a part of a loaded file names beside them. The
+      # cells are not read for a sheet whose charts are all written as they were read.
+      #: (Hash[Symbol, untyped] sheet) -> ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer
+      def chart_writer_for(sheet)
+        writer = Xlsxrb::Ooxml::Writer.new
+        held = [] #: Array[Hash[Symbol, untyped]]
+        filled = false
+        lambda do |named = nil|
+          next writer if filled && named.nil?
+
+          wanted = named ? [named] : [sheet, *chart_source_sheets(sheet, sheet[:charts] || [])]
+          filled = true unless named
+          wanted.each do |source|
+            next if held.any? { |other| other.equal?(source) }
+
+            held << source
+            add_chart_source_cells(writer, source)
+          end
+          writer
+        end
+      end
+
+      # Writes the part of a chart, as it was read if +entry+ has it, and returns the target of the relationship
+      # to it. The chart as the writer of its frame takes it is added to the entry.
+      #: (ZipWriter zip, Hash[Symbol, untyped] sheet, Hash[Symbol, untyped] entry, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer, Hash[[String, String], String] media_names) -> String
+      def write_chart_part(zip, sheet, entry, chart_writer, media_names)
+        frames = Xlsxrb::Ooxml::Writer.new
+        frames.add_chart(**sheet[:charts][entry[:index]].to_h)
+        entry[:chart] = frames.charts.last
+        number = @chart_number = (@chart_number || 0) + 1
+        name = "chart#{number}.xml"
+        @chart_overrides["/xl/charts/#{name}"] = CHART_CONTENT_TYPE
+        part = entry[:part]
+        if part && pivot_source_written?(part.xml)
+          write_kept_chart(zip, part, name, number, chart_writer, media_names)
+        else
+          zip.add_entry("xl/charts/#{name}", chart_writer.call.send(:generate_chart_xml, entry[:chart]))
+        end
+        "../charts/#{name}"
+      end
+
+      CHART_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.drawingml.chart+xml"
+      PIVOT_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.pivot"
+      private_constant :CHART_CONTENT_TYPE, :PIVOT_CONTENT_TYPE
+
+      #: (ZipWriter zip, KeptParts::ChartPart part, String name, Integer number, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer, Hash[[String, String], String] media_names) -> void
+      def write_kept_chart(zip, part, name, number, chart_writer, media_names)
+        relationships = part.links.map do |link|
+          case link.kind
+          when :image then { id: link.id, type: "#{DOC_REL}/image", target: "../media/#{add_kept_media(zip, media_names, link)}" }
+          when :image_link then { id: link.id, type: "#{DOC_REL}/image", target: link.value, target_mode: "External" }
+          else
+            style = link.kind == :style
+            target = "#{style ? "style" : "colors"}#{number}.xml"
+            zip.add_entry("xl/charts/#{target}", XmlBuilder::XML_HEADER + link.value)
+            @chart_overrides["/xl/charts/#{target}"] = style ? "application/vnd.ms-office.chartstyle+xml" : "application/vnd.ms-office.chartcolorstyle+xml"
+            { id: link.id, type: style ? KeptParts::CHART_STYLE : KeptParts::CHART_COLORS, target: target }
+          end
+        end
+        changed = @changed_sheets ||= @sheets.select { |sheet| sheet[:cells_changed] }
+        xml = changed.empty? ? part.xml : part.with_values { |reference| chart_values(reference, changed, chart_writer) }
+        zip.add_entry("xl/charts/#{name}", XmlBuilder::XML_HEADER + xml)
+        zip.add_entry("xl/charts/_rels/#{name}.rels", build_sheet_rels_from_list(relationships)) unless relationships.empty?
+      end
+
+      # Writes a picture once however often it is shown, and returns its name.
+      #: (ZipWriter zip, Hash[[String, String], String] media_names, String extension, String data) -> String
+      def add_media(zip, media_names, extension, data)
+        media_names[[extension, data]] ||= "image#{media_names.size + 1}.#{extension}".tap do |name|
+          zip.add_binary_entry("xl/media/#{name}", data)
+        end
+      end
+
+      #: (ZipWriter zip, Hash[[String, String], String] media_names, KeptParts::Link link) -> String
+      def add_kept_media(zip, media_names, link)
+        extension, data = link.value
+        @kept_media_extensions |= [extension]
+        add_media(zip, media_names, extension, data)
+      end
+
+      # Writes the pivot tables of a sheet. Those that are written as they were read share a cache as they did.
+      #: (ZipWriter zip, Hash[Symbol, untyped] sheet) -> void
+      def write_pivot_tables(zip, sheet)
+        sheet_pivot_tables = sheet[:pivot_tables] || []
+        return if sheet_pivot_tables.empty?
+
+        # The writer only collects the definitions here, so its default sheet holds them
+        # whatever the worksheet is called; source ranges name their own sheet.
+        pivot_writer = Xlsxrb::Ooxml::Writer.new
+        sheet_pivot_tables.each_with_index do |pt, index|
+          @pivot_table_parts = (@pivot_table_parts || 0) + 1
+          table_name = "pivotTable#{@pivot_table_parts}.xml"
+          kept = sheet[:kept_pivot_tables]&.at(index)
+          if kept
+            cache_number = write_kept_pivot_cache(zip, kept.cache)
+            xml = XmlBuilder::XML_HEADER + KeptParts.with_root_attributes(kept.xml, { "cacheId" => cache_number })
+          else
+            source_ref, args = pivot_table_arguments(pt, sheet[:name])
+            pivot_writer.add_pivot_table(source_ref, **args)
+            data = pivot_writer.pivot_tables.last
+            cache_number = pivot_cache_numbers[data] = pivot_cache_numbers.size + 1
+            add_pivot_part(zip, "pivotCache/pivotCacheDefinition#{cache_number}.xml", "CacheDefinition", pivot_writer.send(:generate_pivot_cache_definition_xml, data, cache_number))
+            add_pivot_part(zip, "pivotCache/pivotCacheRecords#{cache_number}.xml", "CacheRecords", pivot_writer.send(:generate_pivot_cache_records_xml, data))
+            zip.add_entry("xl/pivotCache/_rels/pivotCacheDefinition#{cache_number}.xml.rels", pivot_writer.send(:generate_pivot_cache_rels, cache_number))
+            xml = pivot_writer.send(:generate_pivot_table_xml, data, cache_number)
+          end
+          add_pivot_part(zip, "pivotTables/#{table_name}", "Table", xml)
+          zip.add_entry("xl/pivotTables/_rels/#{table_name}.rels", pivot_writer.send(:generate_pivot_table_rels, cache_number))
+        end
+      end
+
+      #: (ZipWriter zip, String path, String kind, String xml) -> void
+      def add_pivot_part(zip, path, kind, xml)
+        zip.add_entry("xl/#{path}", xml)
+        @pivot_overrides["/xl/#{path}"] = "#{PIVOT_CONTENT_TYPE}#{kind}+xml"
+      end
+
+      # The number of each cache of a pivot table that is written.
+      #: () -> Hash[untyped, Integer]
+      def pivot_cache_numbers
+        @pivot_cache_numbers ||= {}.compare_by_identity
+      end
+
+      # Writes the cache of a pivot table as it was read, once, and returns its number.
+      #: (ZipWriter zip, KeptParts::PivotCachePart cache) -> Integer
+      def write_kept_pivot_cache(zip, cache)
+        pivot_cache_numbers.fetch(cache) do
+          number = pivot_cache_numbers[cache] = pivot_cache_numbers.size + 1
+          # Excel reads the values of the source again when the cells have changed since the cache was made.
+          sources = cache.source_sheet ? @sheets.select { |sheet| sheet[:name] == cache.source_sheet } : @sheets
+          xml = sources.any? { |sheet| sheet[:cells_changed] } ? KeptParts.with_root_attributes(cache.xml, { "refreshOnLoad" => 1 }) : cache.xml
+          add_pivot_part(zip, "pivotCache/pivotCacheDefinition#{number}.xml", "CacheDefinition", XmlBuilder::XML_HEADER + xml)
+          if cache.records
+            add_pivot_part(zip, "pivotCache/pivotCacheRecords#{number}.xml", "CacheRecords", XmlBuilder::XML_HEADER + cache.records)
+            zip.add_entry("xl/pivotCache/_rels/pivotCacheDefinition#{number}.xml.rels",
+                          build_sheet_rels_from_list([{ id: cache.records_id, type: "#{DOC_REL}/pivotCacheRecords", target: "pivotCacheRecords#{number}.xml" }]))
+          end
+          number
+        end
+      end
+
+      # Returns whether the pivot table that a chart shows, if it shows one, is in the workbook.
+      #: (String xml) -> bool
+      def pivot_source_written?(xml)
+        name = KeptParts.pivot_source_name(xml) or return true
+        @pivot_table_names ||= @sheets.each_with_object({}) do |sheet, names|
+          (sheet[:pivot_tables] || []).each do |pivot_table|
+            [sheet[:name], "'#{sheet[:name].gsub("'", "''")}'"].each { |sheet_name| names["#{sheet_name}!#{pivot_table[:name]}"] = true }
+          end
+        end
+        @pivot_table_names.key?(name.split("]", 2).last)
+      end
+
+      # Returns how many cells a reference of a chart names, with the value of each, or nil for a reference
+      # that is not to one of the sheets +changed+.
+      #: (String reference, Array[Hash[Symbol, untyped]] changed, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer) -> [Integer, Array[[Integer, untyped]]]?
+      def chart_values(reference, changed, chart_writer)
+        named = changed.find { |sheet| sheet_reference?(reference, sheet[:name]) } or return
+        chart_writer.call(named).send(:resolve_sheet_ref, reference)
+      end
+
+      #: (String reference, String name) -> bool
+      def sheet_reference?(reference, name)
+        reference.start_with?("#{name}!", "'#{name.gsub("'", "''")}'!")
       end
 
       def write_package_metadata(zip)
@@ -666,30 +809,20 @@ module Xlsxrb
         b.empty_tag("Override", { PartName: "/docProps/custom.xml", ContentType: "application/vnd.openxmlformats-officedocument.custom-properties+xml" }) unless @custom_properties.empty?
 
         drawing_count = 0
-        chart_count = 0
         comment_count = 0
         threaded_comment_count = 0
         table_count = 0
-        pivot_cache_count = 0
-        pivot_table_count = 0
         image_exts = {}
         @sheets.each_with_index do |sheet, idx|
           b.empty_tag("Override", { PartName: "/xl/worksheets/sheet#{idx + 1}.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml" })
 
           sheet_images = sheet[:images] || []
-          sheet_charts = sheet[:charts] || []
-          sheet_shapes = sheet[:shapes] || []
           sheet_comments = sheet[:comments] || []
           sheet_tables = sheet[:tables] || []
-          has_drawing = sheet_images.any? || sheet_charts.any? || sheet_shapes.any?
 
-          if has_drawing
+          if drawing?(sheet)
             drawing_count += 1
             b.empty_tag("Override", { PartName: "/xl/drawings/drawing#{drawing_count}.xml", ContentType: "application/vnd.openxmlformats-officedocument.drawing+xml" })
-            sheet_charts.each do |_chart|
-              chart_count += 1
-              b.empty_tag("Override", { PartName: "/xl/charts/chart#{chart_count}.xml", ContentType: "application/vnd.openxmlformats-officedocument.drawingml.chart+xml" })
-            end
             sheet_images.each do |img|
               ext = img[:extension] || img[:ext] || "png"
               next if image_exts[ext]
@@ -729,15 +862,11 @@ module Xlsxrb
             table_count += 1
             b.empty_tag("Override", { PartName: "/xl/tables/table#{table_count}.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml" })
           end
-
-          sheet_pivots = sheet[:pivot_tables] || []
-          sheet_pivots.each do |_pt|
-            pivot_cache_count += 1
-            pivot_table_count += 1
-            b.empty_tag("Override", { PartName: "/xl/pivotCache/pivotCacheDefinition#{pivot_cache_count}.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.pivotCacheDefinition+xml" })
-            b.empty_tag("Override", { PartName: "/xl/pivotCache/pivotCacheRecords#{pivot_cache_count}.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.pivotCacheRecords+xml" })
-            b.empty_tag("Override", { PartName: "/xl/pivotTables/pivotTable#{pivot_table_count}.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.pivotTable+xml" })
-          end
+        end
+        { **@chart_overrides, **@pivot_overrides }.each { |name, type| b.empty_tag("Override", { PartName: name, ContentType: type }) }
+        (@kept_media_extensions - image_exts.keys).each do |ext|
+          b.empty_tag("Default", { Extension: ext, ContentType: media_content_type(ext) })
+          image_exts[ext] = true
         end
 
         if @theme
@@ -793,11 +922,6 @@ module Xlsxrb
         end
         b.close_tag("Relationships")
         io.string
-      end
-
-      #: () -> Integer
-      def total_pivots
-        @sheets.sum { |s| (s[:pivot_tables] || []).size }
       end
 
       def build_workbook_xml
@@ -890,7 +1014,7 @@ module Xlsxrb
         unless @external_links.empty?
           # The rIds of the links are the last ones in build_workbook_rels.
           b.open_tag("externalReferences")
-          first_rid = @sheets.size + 2 + (@shared_strings.empty? ? 0 : 1) + total_pivots + (@persons.empty? ? 0 : 1)
+          first_rid = @sheets.size + 2 + (@shared_strings.empty? ? 0 : 1) + pivot_cache_numbers.size + (@persons.empty? ? 0 : 1)
           @external_links.each_index { |idx| b.empty_tag("externalReference", { "r:id": "rId#{first_rid + idx}" }) }
           b.close_tag("externalReferences")
         end
@@ -923,12 +1047,12 @@ module Xlsxrb
         b.empty_tag("calcPr", calc_attrs) unless calc_attrs.empty?
 
         # Pivot caches
-        if total_pivots.positive?
+        if pivot_cache_numbers.size.positive?
           # rId for pivot caches starts after sheets + styles + sharedStrings
           # In build_workbook_rels: sheets(1..N), styles(N+1), sharedStrings(N+2 if present)
           pivot_rid_base = @sheets.size + 1 + (@shared_strings.empty? ? 0 : 1)
           b.open_tag("pivotCaches")
-          total_pivots.times do |i|
+          pivot_cache_numbers.size.times do |i|
             b.empty_tag("pivotCache", { cacheId: (i + 1).to_s, "r:id": "rId#{pivot_rid_base + i + 1}" })
           end
           b.close_tag("pivotCaches")
@@ -967,7 +1091,7 @@ module Xlsxrb
         end
 
         # Pivot cache relationships
-        total_pivots.times do |i|
+        pivot_cache_numbers.size.times do |i|
           rid += 1
           b.empty_tag("Relationship", {
                         Id: "rId#{rid}",
@@ -1376,29 +1500,40 @@ module Xlsxrb
         return [] if references.empty?
 
         @sheets.select do |other|
-          !other.equal?(sheet) && references.any? { |reference| reference.start_with?("#{other[:name]}!", "'#{other[:name].gsub("'", "''")}'!") }
+          !other.equal?(sheet) && references.any? { |reference| sheet_reference?(reference, other[:name]) }
         end
       end
 
-      # Gives each object of a drawing a number of its own, as the file format asks for. A shape keeps the
-      # number it was read with, unless an earlier shape has it.
+      # Gives each object of a drawing a number of its own, as the file format asks for. An object of a
+      # loaded file keeps the number it was read with, unless an earlier one has it. The number of an
+      # object that a line was connected with is not given to a new one.
       #: (Array[Hash[Symbol, untyped]] parts) -> Array[Hash[Symbol, untyped]]
       def number_drawing_parts(parts)
+        kept = parts.select { |part| part[:kind] == :kept }
+        connected = kept.flat_map { |part| part[:anchor].connected_ids }.to_h { |id| [id, true] }
         taken = {} #: Hash[untyped, bool]
+        kept.each do |part|
+          part[:numbers] = part[:anchor].ids.to_h { |id| [id, (id unless taken.key?(id))] }
+          part[:numbers].each_value { |id| taken[id] = true if id }
+        end
         parts.each do |part|
           id = part[:id]
-          if id
-            taken.key?(id) ? part.delete(:id) : taken[id] = true
-          end
-        end
-        free = 1
-        parts.each do |part|
-          next if part[:id]
+          next if id.nil?
 
-          free += 1
-          free += 1 while taken.key?(free)
-          part[:id] = free
+          taken.key?(id) || (connected.key?(id) && part[:place].nil?) ? part.delete(:id) : taken[id] = true
         end
+        written = taken.dup
+        free = 1
+        next_number = lambda do
+          free += 1
+          free += 1 while taken.key?(free) || connected.key?(free)
+          free
+        end
+        kept.each do |part|
+          part[:numbers].transform_values! { |id| id || next_number.call }
+          part[:written] = part[:place] ? written : {}
+        end
+        parts.each { |part| part[:id] ||= next_number.call unless part[:kind] == :kept }
       end
 
       # Appends every String under +value+ that names a sheet (has a "!") to +found+.

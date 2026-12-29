@@ -505,7 +505,7 @@ class DosProtectionTest < Test::Unit::TestCase
   test "a chart cache is written from the cells of a sheet, not from the size of the range" do
     written = lambda do |formula|
       book = Xlsxrb.load(StringIO.new(workbook_with_chart(formula, "")))
-      bytes = Xlsxrb.write(book)
+      bytes = Xlsxrb.write(without_kept_parts(book))
       Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/charts/chart1.xml") }[%r{<c:ptCount.*(?=</c:numCache>)}]
     end
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)

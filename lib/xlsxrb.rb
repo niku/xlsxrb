@@ -935,6 +935,11 @@ module Xlsxrb
   # The theme, the settings of the workbook that have no attribute here, and the links that formulas have to
   # other workbooks are kept, in {Elements::Workbook#unmapped_data}.
   #
+  # An image, a shape, a chart, and a pivot table that are not changed are written as they were read, with what
+  # their classes do not hold, such as the theme style of a shape; connectors and groups stay with them. One
+  # that +with+ has given another attribute is written from its attributes, and the rest of it is lost. See
+  # docs/adr/0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md.
+  #
   # @example
   #   wb = Xlsxrb.load("report.xlsx")
   #   puts wb["Sheet1"]["A1"].value
@@ -963,6 +968,7 @@ module Xlsxrb
     zip_options[:max_uncompressed_size] = max_uncompressed_size if max_uncompressed_size
     zip_reader = Ooxml::ZipReader.open(prepared_source, **zip_options)
     cell_counter = max_cells ? [0] : nil
+    kept_parts = Ooxml::KeptParts::Collector.new(zip_reader)
 
     begin
       workbook_path = resolve_workbook_entry(zip_reader)
@@ -1018,7 +1024,8 @@ module Xlsxrb
           print_titles: pt,
           persons_resolver: persons_resolver,
           max_cells: max_cells,
-          cell_counter: cell_counter
+          cell_counter: cell_counter,
+          kept_parts: kept_parts
         )
       end
 
@@ -1057,7 +1064,7 @@ module Xlsxrb
       app_props = read_properties(zip_reader, root_entries, "extended", Ooxml::Reader::AppPropertiesListener.new)
       custom_props = read_properties(zip_reader, root_entries, "custom", Ooxml::Reader::CustomPropertiesListener.new)
 
-      Elements::Workbook.new(
+      workbook = Elements::Workbook.new(
         sheets: sheets,
         shared_strings: shared_strings,
         styles: styles,
@@ -1071,6 +1078,7 @@ module Xlsxrb
         app_properties: app_props,
         custom_properties: custom_props
       )
+      Ooxml::KeptParts.keep(workbook, Ooxml::KeptParts::WorkbookSource.new(kept_parts.file, workbook))
     ensure
       zip_reader&.close
       prepared_source.close if prepared_source.is_a?(File) && !prepared_source.equal?(source)
@@ -1099,7 +1107,9 @@ module Xlsxrb
   #   Serializes the workbook as provided; build-only options (`strict_excel_mode:`, `default_font:`)
   #   raise `ArgumentError`. Validate manually constructed or edited workbooks beforehand via
   #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
-  #   Parts of a loaded file that the workbook does not hold, such as macros, are not written; see {Xlsxrb.load}.
+  #   Parts of a loaded file that the workbook does not hold, such as macros, are not written. The images, shapes,
+  #   charts, and pivot tables of a loaded workbook are written as they were read unless they are changed; see
+  #   {Xlsxrb.load}.
   #   @param workbook [Elements::Workbook] The workbook to write.
   #   @param password [String, nil] Optional password to encrypt the binary string.
   #   @param encryption_mode [Symbol, nil] Encryption scheme used with a password. Only `:agile` (AES-256, with an
@@ -1113,7 +1123,9 @@ module Xlsxrb
   #   Serializes the workbook as provided; build-only options (`strict_excel_mode:`, `default_font:`)
   #   raise `ArgumentError`. Validate manually constructed or edited workbooks beforehand via
   #   {Elements::Workbook#valid?} / {Elements::Workbook#errors}.
-  #   Parts of a loaded file that the workbook does not hold, such as macros, are not written; see {Xlsxrb.load}.
+  #   Parts of a loaded file that the workbook does not hold, such as macros, are not written. The images, shapes,
+  #   charts, and pivot tables of a loaded workbook are written as they were read unless they are changed; see
+  #   {Xlsxrb.load}.
   #   A path is replaced by a new file, so an object that has the old file open, such as a Tempfile, does not
   #   see what is written. Pass the object itself, or open the path again.
   #   @param target [String, Pathname, IO, StringIO] Destination file path or writable IO object.
@@ -1332,6 +1344,11 @@ module Xlsxrb
       sd[:filter_columns] = ws.filter_columns.transform_values { |fc| fc.respond_to?(:to_spec) ? fc.to_spec : fc } if ws.respond_to?(:filter_columns) && ws.filter_columns && !ws.filter_columns.empty?
       sd[:sort_state] = ws.sort_state.respond_to?(:to_h) ? ws.sort_state.to_h : ws.sort_state if ws.respond_to?(:sort_state) && ws.sort_state
       sd[:pivot_tables] = ws.pivot_tables.map { |pt| pt.respond_to?(:to_h) ? pt.to_h : pt } if ws.respond_to?(:pivot_tables) && ws.pivot_tables && !ws.pivot_tables.empty?
+      if (file = Ooxml::KeptParts.of(workbook))
+        sd[:kept_drawing] = Ooxml::KeptParts.drawing_entries(ws, file)
+        sd[:kept_pivot_tables] = Ooxml::KeptParts.pivot_sources(ws, file, workbook.styles)
+        sd[:cells_changed] = !file.rows?(ws)
+      end
       sd[:shapes] = ws.shapes.map { |s| s.respond_to?(:to_h) ? s.to_h : s } if ws.respond_to?(:shapes) && ws.shapes && !ws.shapes.empty?
       sd[:threaded_comments] = ws.threaded_comments if ws.respond_to?(:threaded_comments) && ws.threaded_comments && !ws.threaded_comments.empty?
       sd[:header_footer_images] = ws.header_footer_images if ws.respond_to?(:header_footer_images) && ws.header_footer_images && !ws.header_footer_images.empty?
@@ -1859,8 +1876,8 @@ module Xlsxrb
       formula && formula.type == :shared && formula.ref.nil? ? formula.expression.bytesize : 0
     end
 
-    #: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calculation_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?max_cells: Integer?, ?cell_counter: untyped) -> Elements::Worksheet
-    def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selections: nil, sheet_calculation_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil, max_cells: nil, cell_counter: nil)
+    #: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calculation_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?max_cells: Integer?, ?cell_counter: untyped, ?kept_parts: Ooxml::KeptParts::Collector?) -> Elements::Worksheet
+    def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selections: nil, sheet_calculation_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil, max_cells: nil, cell_counter: nil, kept_parts: nil)
       sheet_dimension = dimension || sheet_xml&.slice(/<(?:[a-zA-Z0-9_.-]+:)?dimension\b[^>]*\bref=["']([^"']+)["']/, 1)
       if sheet_xml.nil?
         return Elements::Worksheet.new(
@@ -1907,7 +1924,7 @@ module Xlsxrb
       drawing_bundle = if images.nil? || shapes.nil? || charts.nil?
                          resolve_sheet_drawings(
                            zip_reader, entry_name, load_sheet_rels.call[:entries],
-                           need_images: images.nil?, need_shapes: shapes.nil?, need_charts: charts.nil?
+                           need_images: images.nil?, need_shapes: shapes.nil?, need_charts: charts.nil?, kept_parts: kept_parts
                          )
                        else
                          { images: [], shapes: [], charts: [] }
@@ -1963,7 +1980,7 @@ module Xlsxrb
 
       rows = build_rows_from_raw(raw_rows, sheet_hyperlinks, sheet_comments, sheet_threaded_comments, styles, date1904: date1904)
       sheet_tables = tables || resolve_tables(zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries])
-      sheet_pivot_tables = pivot_tables || resolve_pivot_tables(zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries])
+      sheet_pivot_tables = pivot_tables || resolve_pivot_tables(zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries], kept_parts: kept_parts)
       sheet_hf_images = header_footer_images || if metadata_xml.include?("legacyDrawingHF")
                                                   resolve_header_footer_images(metadata_xml, zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries])
                                                 else
@@ -1971,7 +1988,7 @@ module Xlsxrb
                                                 end
       sheet_bg_image = background_image || (resolve_background_image(metadata_xml, zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries]) if Ooxml::Utils.element?(metadata_xml, "picture"))
 
-      Elements::Worksheet.new(
+      sheet = Elements::Worksheet.new(
         name: name,
         rows: rows,
         columns: meta[:columns],
@@ -2018,6 +2035,7 @@ module Xlsxrb
         background_image: sheet_bg_image,
         threaded_comments: sheet_threaded_comments
       )
+      drawing_bundle[:source] ? Ooxml::KeptParts.keep(sheet, drawing_bundle[:source]) : sheet
     end
 
     #: (String xml_src) -> String
@@ -2408,8 +2426,8 @@ module Xlsxrb
       p_listener.persons.to_h { |p| [p[:id], p] }
     end
 
-    #: (Ooxml::ZipReader? zip_reader, String? entry_name, Array[Hash[Symbol, untyped]] relationships, need_images: bool, need_shapes: bool, need_charts: bool) -> Hash[Symbol, untyped]
-    def resolve_sheet_drawings(zip_reader, entry_name, relationships, need_images:, need_shapes:, need_charts:)
+    #: (Ooxml::ZipReader? zip_reader, String? entry_name, Array[Hash[Symbol, untyped]] relationships, need_images: bool, need_shapes: bool, need_charts: bool, ?kept_parts: Ooxml::KeptParts::Collector?) -> Hash[Symbol, untyped]
+    def resolve_sheet_drawings(zip_reader, entry_name, relationships, need_images:, need_shapes:, need_charts:, kept_parts: nil)
       empty = { images: [], shapes: [], charts: [] }
       return empty unless zip_reader && entry_name
 
@@ -2426,18 +2444,36 @@ module Xlsxrb
       img_listener = Ooxml::Reader::DrawingImagesListener.new if need_images || versions
       shape_listener = Ooxml::Reader::DrawingShapesListener.new if need_shapes || versions
       chart_listener = Ooxml::Reader::DrawingChartsListener.new if need_charts || versions
-      if versions
-        Ooxml::XmlParser.parse(drawing_xml, Ooxml::Reader::DrawingListener.new(images: img_listener, charts: chart_listener, shapes: shape_listener))
-      else
-        Ooxml::XmlParser.parse_listeners(drawing_xml, [img_listener, shape_listener, chart_listener].compact)
+      listeners = if versions
+                    [Ooxml::Reader::DrawingListener.new(images: img_listener, charts: chart_listener, shapes: shape_listener)]
+                  else
+                    [img_listener, shape_listener, chart_listener].compact
+                  end
+      if kept_parts
+        places = Ooxml::KeptParts::DrawingPlaces.new(-> { img_listener.images.size }, -> { shape_listener.shapes.size }, -> { chart_listener.charts.size })
+        listeners << places
       end
+      Ooxml::XmlParser.parse_listeners(drawing_xml, listeners)
       img_listener = nil unless need_images
       shape_listener = nil unless need_shapes
       chart_listener = nil unless need_charts
 
       need_drawing_rels = (img_listener && !img_listener.images.empty?) || (chart_listener && !chart_listener.charts.empty?)
-      drawing_rels = need_drawing_rels ? read_relationships(zip_reader, drawing_path)[:targets] : {}
+      # A drawing that was loaded needs to know which of them are to something outside the file.
+      relationships = kept_parts ? kept_parts.relationships_of(drawing_path) : [] #: Array[Hash[Symbol, untyped]]
+      drawing_rels = if kept_parts then relationships.to_h { |entry| [entry[:id], entry[:target]] }
+                     else need_drawing_rels ? read_relationships(zip_reader, drawing_path)[:targets] : {}
+                     end
       drawing_dir = File.dirname(drawing_path)
+      if kept_parts && places
+        chart_parts = [] #: Array[Ooxml::KeptParts::ChartPart?]
+        images = build_image_elements(zip_reader, drawing_dir, drawing_rels, img_listener.images)
+        shapes = shape_listener.shapes.map { |s| Elements::Shape.new(**normalize_drawing_anchor_keys(s)) }
+        charts = build_chart_elements(zip_reader, drawing_dir, drawing_rels, chart_listener.charts) { |path, xml| chart_parts << (kept_parts.chart(path, xml) if path && xml) }
+        source, sources = kept_parts.drawing(drawing_xml, drawing_path, places.counts, relationships, chart_listener.charts.map { |chart| chart[:rid] }, chart_parts)
+        images, shapes, charts = [images, shapes, charts].zip(sources).map { |objects, kept| objects.zip(kept).map { |object, held| held ? Ooxml::KeptParts.keep(object, held) : object } }
+        return { images: images, shapes: shapes, charts: charts, source: source }
+      end
 
       {
         images: img_listener ? build_image_elements(zip_reader, drawing_dir, drawing_rels, img_listener.images) : [],
@@ -2607,8 +2643,8 @@ module Xlsxrb
       )[:shapes]
     end
 
-    #: (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?relationships: Array[Hash[Symbol, untyped]]?) -> Array[Hash[Symbol, untyped]]
-    def resolve_pivot_tables(zip_reader: nil, entry_name: nil, relationships: nil)
+    #: (?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?relationships: Array[Hash[Symbol, untyped]]?, ?kept_parts: Ooxml::KeptParts::Collector?) -> Array[untyped]
+    def resolve_pivot_tables(zip_reader: nil, entry_name: nil, relationships: nil, kept_parts: nil)
       return [] unless zip_reader && entry_name
 
       rels = relationships || read_relationships(zip_reader, entry_name)[:entries]
@@ -2667,11 +2703,12 @@ module Xlsxrb
                   end
                 end
                 pt[:cache] = cache_info
+                source = kept_parts&.pivot_table(pt_path, pt_xml, c_path, c_xml, rec_xml, cache_info)
               end
             end
           end
         end
-        pt
+        source ? Ooxml::KeptParts.keep(Elements::PivotTable.new(**pt), source) : pt
       end
     end
 
@@ -2685,10 +2722,11 @@ module Xlsxrb
       )[:charts]
     end
 
-    #: (Ooxml::ZipReader zip_reader, String drawing_dir, Hash[String, String] drawing_rels, Array[Hash[Symbol, untyped]] raw_charts) -> Array[Elements::Chart]
+    #: (Ooxml::ZipReader zip_reader, String drawing_dir, Hash[String, String] drawing_rels, Array[Hash[Symbol, untyped]] raw_charts) ?{ (String?, String?) -> void } -> Array[Elements::Chart]
     def build_chart_elements(zip_reader, drawing_dir, drawing_rels, raw_charts)
       raw_charts.map do |raw_chart|
         chart = raw_chart.dup
+        chart_path = chart_xml = nil
         target = drawing_rels[chart.delete(:rid)]
         if target
           chart_path = resolve_relative_path(drawing_dir, target)
@@ -2911,6 +2949,7 @@ module Xlsxrb
         chart.delete(:rid)
         ctype = chart.delete(:chart_type)
         chart[:type] ||= ctype if ctype
+        yield chart_path, chart_xml if block_given?
         Elements::Chart.new(**chart)
       end
     end
