@@ -7369,6 +7369,170 @@ class DslHelpersChartOfSheetTest < Test::Unit::TestCase
   end
 end
 
+class DslHelpersImageSizeTest < Test::Unit::TestCase
+  %w[image_pixels jpeg_pixels header_image_size].each { |name| cover "Xlsxrb::DslHelpers.#{name}" }
+
+  PNG = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A].pack("C*").freeze
+
+  def png(*sides) = "#{PNG}#{"\0" * 8}".b + sides.pack("N*")
+  def jpeg(*segments) = [0xFF, 0xD8].pack("C*") + segments.join.b
+  def segment(marker, content) = [0xFF, marker, content.bytesize + 2].pack("CCn") + content
+  def frame(marker, down, across) = segment(marker, [8, down, across].pack("Cnn"))
+  def pixels(data) = Xlsxrb::DslHelpers.image_pixels(data)
+
+  test "the pixels of an image are read from its header" do
+    assert_equal([[300, 200], [3, 2], [5, 4], [5, 4]], [png(300, 200), "GIF89a".b + [3, 2].pack("v2"), "BM#{"\0" * 16}".b + [5, 4].pack("l<2"), "BM#{"\0" * 16}".b + [5, -4].pack("l<2")].map { |data| pixels(data) })
+    assert_equal([7, 6], pixels((+"").force_encoding(Encoding::UTF_8) << jpeg(frame(0xC0, 6, 7)).force_encoding(Encoding::UTF_8)))
+    [png, png(1), png(0, 2), png(2, 0), "GIF89a", "GIF89a\1\0", "BM#{"\0" * 14}", "BM#{"\0" * 16}\1\0\0\0", "text", ""].each { |data| assert_nil(pixels(data), data.inspect) }
+  end
+
+  test "the pixels of a JPEG are those of its frame, after the segments before it" do
+    found = {
+      jpeg(segment(0xE0, "JFIF\0"), segment(0xDB, "x" * 300), frame(0xC0, 6, 7)) => [7, 6], jpeg("\xFF".b, frame(0xC2, 600, 700)) => [700, 600], jpeg("\xFF\xFF".b, frame(0xC2, 600, 700)) => [700, 600], jpeg(segment(0xBF, "\0" * 8), frame(0xC0, 6, 7)) => [7, 6],
+      jpeg(segment(0xC4, "\0" * 8), frame(0xC1, 6, 7)) => [7, 6], jpeg(segment(0xC8, "\0" * 8), frame(0xC1, 6, 7)) => [7, 6], jpeg(segment(0xCC, "\0" * 8), frame(0xCF, 6, 7)) => [7, 6], jpeg(segment(0xE0, ""), frame(0xC0, 6, 7)) => [7, 6]
+    }
+    found.each { |data, size| assert_equal(size, pixels(data), data.inspect) }
+    unread = [jpeg, jpeg([0xFF].pack("C")), jpeg(segment(0xE0, "JFIF\0")), jpeg([0xFF, 0xE0].pack("C*")), jpeg([0xFF, 0xE0, 0, 1].pack("C*"), frame(0xC0, 6, 7)), jpeg("x", frame(0xC0, 6, 7)), jpeg(frame(0xC0, 6, 7)[0, 7]), jpeg(segment(0xD0, "\0" * 8))]
+    unread.each { |data| assert_nil(pixels(data), data.inspect) }
+  end
+
+  test "an image of a header has the size that is given, with its proportions, or fits into the box" do
+    size = ->(data, **given) { Xlsxrb::DslHelpers.header_image_size(data, **given) }
+    assert_equal([[72.0, 24.0], [24.0, 36.0], [72.0, 36.0], [18.0, 36.0]], [png(300, 100), png(200, 300), "text", png(1, 2)].map { |data| size.call(data) })
+    assert_equal([[30.0, 10.0], [30.0, 10.0], [5.0, 6.0], [10.0, 3.33]], [{ width: 30 }, { height: 10 }, { width: 5, height: 6 }, { width: 10 }].map { |given| size.call(png(300, 100), **given) })
+    assert_equal([0.75, 75.0], size.call(png(1, 100), height: 75))
+    assert_equal([[20.0, 10.0], [0.5r.to_f + 0.25, 1.0]], [size.call("text", width: 20), size.call(png(1, 2), width: 1r / 2)])
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    [["width", 0], ["width", -1], %w[width 3], ["height", Float::NAN], ["height", Float::INFINITY], ["height", 1i]].each do |name, given|
+      error = assert_raise(ArgumentError) { size.call("text", name.to_sym => given) }
+      assert_equal("header_footer_image #{name}: must be a positive number of points, got #{given.inspect}", error.message)
+    end
+  end
+end
+
+class DslHelpersHeldValuesTest < Test::Unit::TestCase
+  %w[
+    canonical_option! check_attribute_value check_date_text check_pivot_parts check_style_value enum_problems held_pivot_table normalize_table_options option_type_problems own_text own_texts
+    reject_repeated_column shape_preset without_defaults
+  ].each { |name| cover "Xlsxrb::DslHelpers.#{name}" }
+
+  setup do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    @elements = Xlsxrb::Elements
+  end
+
+  # What the helper returns, or the message of the ArgumentError that it raises.
+  def result(name, ...)
+    Xlsxrb::DslHelpers.__send__(name, ...)
+  rescue ArgumentError => e
+    e.message
+  end
+
+  # Checks the result for each list of arguments.
+  def assert_results(name, results)
+    results.each { |given, expected| assert_equal([expected], [result(name, *given)], "#{name} #{given.inspect}") }
+  end
+
+  test "a table has the filter and the style of a new one, and those that are given" do
+    table = ->(**given) { result(:normalize_table_options, "A1:B3", columns: "a", **given) }
+    plain = { ref: "A1:B3", columns: ["a"] }
+    medium = { name: "TableStyleMedium2" }
+    held = @elements::TableStyleInfo.new(name: "Z")
+    form = "table style_info: takes the name of a table style, or a Hash of name: and the flags of the style, got 1"
+    {
+      {} => plain, { ref: "$a$1:B3" } => plain, { style_info: nil } => plain, { totals_row_shown: true } => { **plain, totals_row_shown: true, totals_row_count: 1 }, { totals_row_shown: true, totals_row_count: 2 } => { **plain, totals_row_shown: true, totals_row_count: 2 },
+      { totals_row_shown: false } => { **plain, totals_row_shown: false }, { id: 3 } => { **plain, id: 3, auto_filter: true, style_info: medium }, { id: 3, header_row_count: 0 } => { **plain, id: 3, header_row_count: 0, auto_filter: false, style_info: medium },
+      { id: 3, auto_filter: false, style_info: false } => { **plain, id: 3, auto_filter: false, style_info: false }, { style_info: false } => { **plain, style_info: false }, { style_info: :X } => { **plain, style_info: { name: "X" } }, { style_info: "X", id: 1 } => { **plain, id: 1, auto_filter: true, style_info: { name: "X" } },
+      { style_info: { show_row_stripes: true }, id: 1 } => { **plain, id: 1, auto_filter: true, style_info: { **medium, show_row_stripes: true } }, { style_info: { name: nil }, id: 1 } => { **plain, id: 1, auto_filter: true, style_info: medium },
+      { style_info: held } => { **plain, style_info: held }, { style_info: held, id: 1 } => { **plain, id: 1, auto_filter: true, style_info: { name: "Z" } }, { name: :n, display_name: "d" } => { **plain, name: "n", display_name: "d" },
+      { name: "é".encode("ISO-8859-1"), display_name: "é".encode("UTF-16LE") } => { **plain, name: "é", display_name: "é" },
+      { auto_filter: true } => { **plain, auto_filter: true }, { sort_state: { ref: "A2:A3" } } => { **plain, sort_state: { ref: "A2:A3", conditions: [] } },
+      { auto_filter: "A1:B3" } => 'table auto_filter: takes true, false, an Elements::AutoFilter, or a Hash of ref:, got "A1:B3"', { ref: "A1:B4" } => "table is given the range A1:B3 and the range A1:B4; give one of them", { style_info: 1 } => form, { style_info: { x: 1 } } => "keyword :x for table style_info is not written to the file", { name: 1 } => "table name: takes a String or a Symbol, got 1", { x: 1 } => "unknown keyword: :x for table",
+      { display_name: 1 } => "table display_name: takes a String or a Symbol, got 1", { id: "x" } => "table id: takes an Integer in 1..4294967295, got \"x\"", { published: true } => "keyword :published for table is not written to the file",
+      { style_info: { name: 1 } } => "table style_info name: takes a String or a Symbol, got 1"
+    }.each { |given, expected| assert_equal(expected, table.call(**given), given.inspect) }
+    assert_equal([%w[a b], 'Invalid table range: "x"'], [result(:normalize_table_options, "A1:B3", columns: %w[a b])[:columns], result(:normalize_table_options, "x", columns: "a")])
+  end
+
+  test "a value that is not what an attribute or a style takes is named with it" do
+    assert_results(:check_attribute_value, { [@elements::PageSetup, :scale, 80] => nil, [@elements::PageSetup, :scale, "x"] => 'scale=: takes an Integer in 10..400, got "x"' })
+    style = "the name of a style, its index, or a Hash of its options, got 1.5"
+    assert_results(:check_style_value, { [:style, :a, "row"] => nil, [:style, 1.5, "row"] => "row style: takes #{style}", [:cell_styles, 1.5, "row"] => "row cell_styles: takes a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options, got 1.5" })
+    assert_results(:reject_repeated_column, { ["columns", 27] => "columns has two keys for column AB; give each column once" })
+    assert_results(:shape_preset, { [:rect, nil] => :rect, [:ellipse, nil] => :ellipse, [nil, nil] => "Invalid preset: nil (expected a canonical Symbol)", [:rect, 1] => "Invalid shape custom_geometry: 1 (expected the one of a shape that was read)" })
+    outline = { name: "custGeom", attributes: {}, children: [] }
+    assert_results(:shape_preset, { [:rect, outline] => nil, [:ellipse, outline] => "keyword :custom_geometry for shape with preset: is not written to the file" })
+    reads = ->(options) { [result(:canonical_option!, options, :ref, "it", "cell") { |ref| ref.upcase if ref == "a1" }, options] }
+    assert_equal([[nil, {}], [nil, { ref: nil }], ["", {}], ["A1", { ref: "A1" }], ['it ref: "x" is no cell of a sheet', { ref: "x" }]], [{}, { ref: nil }, { ref: "" }, { ref: "a1" }, { ref: "x" }].map(&reads))
+  end
+
+  test "the fields and the records of a pivot table are those of its source" do
+    base = { source_ref: "A1:B3", destination: "D1", row_fields: [0], data_fields: [{ field: 1, subtotal: :sum }], field_names: %w[a b] }
+    other = ->(index, given) { "pivot_table fields: the field #{index} has #{given}, which is not what row_fields:, column_fields:, page_fields:, and data_fields: say" }
+    {
+      {} => nil, { fields: nil } => nil, { fields: [] } => nil, { fields: [{}, {}] } => nil, { fields: [{ axis: :row }, { data_field: true }], cache_id: 1, sheet: "x" } => nil,
+      { fields: [{}] } => "pivot_table fields: takes a Hash for each of the 2 fields of the source, got [{}]", { fields: [{ axis: :column, items: [] }, {}] } => other.call(0, { axis: :column }), { fields: [{}, { data_field: false }] } => other.call(1, { data_field: false }),
+      { cache: { records: [[1, 2]] } } => [[1, 2]], { cache: { records: [[1, 2], [1]] }, cache_id: 1, sheet: "x" } => "pivot_table cache records: takes an Array of 2 values for each record, got [1]"
+    }.each { |given, expected| assert_equal([expected], [result(:check_pivot_parts, { **base, **given })], given.inspect) }
+    held = [{ **base, cache_id: 1, sheet: "x" }, @elements::PivotTable.new(**base)].map { |entry| result(:held_pivot_table, entry, "S", 2) }
+    assert_equal([["PivotTable2", "S", { name: "Sum of b", field: 1, subtotal: :sum }]] * 2, held.map { |table| [table.name, table.to_h.dig(:cache, :source_sheet), table.to_h[:data_fields][0]] })
+  end
+
+  test "a date or a time in a formula is told from a calculation and from cells" do
+    message = ->(text, kind) { "#{text.inspect} in a rule is no date or time but #{kind}; give a Date or a Time" }
+    {
+      "2026-01-02" => "a calculation", "2026/1/2" => "a calculation", "1/2/2026" => "a calculation", "12:30" => "a range of rows"
+    }.each { |text, kind| assert_equal(message.call(text, kind), result(:check_date_text, text, "a rule")) }
+    ["1:2", "A1", "2026-01/02", 5, nil, "=2026-01-02"].each { |text| assert_nil(result(:check_date_text, text, "a rule")) }
+  end
+
+  test "a text is held as a frozen copy in UTF-8, and binary data as it is" do
+    given = +"é"
+    held = Xlsxrb::DslHelpers.own_text(given)
+    given << "x"
+    assert_equal(["é", true, "é", "\xE9"], [held, held.frozen?, Xlsxrb::DslHelpers.own_text("é".encode("ISO-8859-1")), Xlsxrb::DslHelpers.own_text("\xE9".b)])
+    data = "\xE9".b
+    options = { name: +"a", old: "é".encode("ISO-8859-1"), data: data, count: 1 }
+    texts = Xlsxrb::DslHelpers.own_texts(options)
+    assert_equal([{ name: "a", old: "é", data: data, count: 1 }, true], [texts, texts[:name].frozen?])
+    assert_same(data, texts[:data])
+    [{ a: +"a" }, { a: -"é".encode("ISO-8859-1") }].each { |unlike| assert_true(Xlsxrb::DslHelpers.own_texts(unlike)[:a].then { |text| text.frozen? && text.encoding == Encoding::UTF_8 }) }
+    broken = (+"\x00\xD8").force_encoding("UTF-16LE")
+    assert_equal([broken, true], Xlsxrb::DslHelpers.own_text(broken).then { |text| [text, text.frozen?] })
+    [{ count: 1, name: "a" }, {}].each { |kept| assert_same(kept, Xlsxrb::DslHelpers.own_texts(kept)) }
+  end
+
+  test "an element says which of its values Excel does not know, also in its parts" do
+    position = "Invalid position: \"zz\" (expected a canonical Symbol such as :bottom, :top_right, :left, :right, :top)"
+    legend = @elements::ChartLegend.holding(position: "zz")
+    chart = @elements::Chart.holding(type: :bar, legend: legend)
+    assert_results(:enum_problems, { [legend] => [position], [chart] => [position], [[legend, { a: legend }]] => [position] * 2, [{ a: [legend] }] => [position], [@elements::ChartLegend.holding(position: :left)] => [], [1] => [], [nil] => [], [[]] => [] })
+    known = [@elements::PageSetup.new(orientation: :landscape), @elements::PageSetup.new(draft: true), @elements::Font.new(underline: true), @elements::DrawingLine.new(dash: :dot)]
+    unknown = { orientation: @elements::PageSetup.new(orientation: "zz"), underline: @elements::Font.new(underline: "zz"), dash: @elements::DrawingLine.new(dash: "zz") }
+    assert_equal([[]] * 4, known.map { |item| result(:enum_problems, item) })
+    line = @elements::DrawingLine.new(dash: "zz", cap: :flat, join: "yy", head_end: { type: "xx" }, tail_end: { width: "ww" })
+    assert_equal(["dash", "join", "head_end type", "tail_end width"], result(:enum_problems, line).map { |text| text[/\AInvalid (.*?):/, 1] })
+    unknown.each { |name, item| assert_equal(["Invalid #{name}: \"zz\" (expected a canonical Symbol"], result(:enum_problems, item).map { |text| text[/\A.*Symbol/] }) }
+    rich = @elements::RichText.new(runs: [{ text: "a" }])
+    assert_results(:option_type_problems, {
+                     [:comment, { author: 1, text: rich, visible: 3 }] => ["comment author: takes a String or a Symbol, got 1", "comment visible: takes true or false, got 3"], [:comment, { author: "a" }] => []
+                   })
+  end
+
+  test "a value that a reader returns without the attribute is not written" do
+    setup = @elements::PageSetup.new(scale: 80, draft: false, black_and_white: true)
+    assert_equal({ scale: 80, black_and_white: true }, Xlsxrb::DslHelpers.without_defaults(setup).to_h.compact)
+    assert_equal({ scale: 80, draft: false, black_and_white: true }, Xlsxrb::DslHelpers.without_defaults(setup, [:scale]).to_h.compact)
+    format = @elements::ConditionalFormat.new(type: :top10, sqref: "A1", rank: 1, percent: false, bottom: true, formulas: [])
+    assert_equal({ bottom: true }, Xlsxrb::DslHelpers.without_defaults(format, %i[percent bottom formulas]).to_h.slice(:percent, :bottom, :formulas).compact)
+    scale = @elements::ConditionalFormat.new(type: :color_scale, sqref: "A1", color_scale: { colors: %w[FF0000 00FF00] })
+    assert_not_nil(Xlsxrb::DslHelpers.without_defaults(scale, %i[color_scale]).color_scale)
+    texts = @elements::HeaderFooter.new(odd_header: "", odd_footer: "a", align_with_margins: true, scale_with_document: false)
+    assert_equal({ odd_footer: "a", scale_with_document: false }, Xlsxrb::DslHelpers.without_defaults(texts).to_h.compact)
+  end
+end
+
 class DslHelpersPivotNamesTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.pivot_source_header"
   cover "Xlsxrb::DslHelpers.pivot_header_names"
