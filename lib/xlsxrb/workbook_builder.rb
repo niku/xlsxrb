@@ -1349,14 +1349,14 @@ module Xlsxrb
             data_bar = default_bar.merge(data_bar.compact)
           end
 
-          cf.with(
+          Elements::ConditionalFormat.new(
+            **cf.deconstruct_keys(nil), **opts,
             priority: priority,
             differential_format_id: dxf_id,
             formulas: formulas,
             color_scale: color_scale,
             data_bar: data_bar,
-            icon_set: cf.icon_set || (DslHelpers.normalize_icon_set({ icon_style: :three_arrows }) if cf.type == :icon_set),
-            options: opts.empty? ? nil : opts
+            icon_set: cf.icon_set || (DslHelpers.normalize_icon_set({ icon_style: :three_arrows }) if cf.type == :icon_set)
           )
         end
         ws.with(conditional_formats: norm_cfs)

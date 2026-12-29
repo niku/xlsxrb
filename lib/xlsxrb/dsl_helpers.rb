@@ -5521,7 +5521,7 @@ module Xlsxrb
       type = given.fetch(:type, held[:type])
       given = changed_chart_part(:chart, given, [held]) unless held.empty?
       changes = given.each_with_object({}) do |(key, value), changed|
-        same = %i[legend options].include?(key) || (held.key?(key) && held[key] == value)
+        same = key.equal?(:legend) || (held.key?(key) && held[key] == value)
         same ? changed[key] = value : changed.update(held_chart_change(key, value, type))
       end
       return changes if held.empty?

@@ -456,7 +456,11 @@ module Xlsxrb
 
         ivars = self.class.const_get(:VALUE_IVARS)
         current = ivars.transform_values { |ivar| instance_variable_get(ivar) }
-        self.class.new(**current, **changes)
+        return self.class.new(**current, **changes) unless current.key?(:options)
+
+        # What an object holds besides its attributes is given to new as keywords, as a caller gives it.
+        options = changes.key?(:options) ? changes.delete(:options) : current[:options]
+        self.class.new(**current.except(:options), **options, **changes)
       end
 
       # Returns a Hash mapping every declared value attribute name to its value.
