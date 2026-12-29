@@ -94,12 +94,23 @@ class FormulaNamesTest < Test::Unit::TestCase
     assert_same(long, Xlsxrb::Ooxml::FormulaNames.from_file(long))
   end
 
-  test "from_file takes a bounded time" do
-    { "calls" => "_xlfn.LET(" * 819, "quotes" => "#{'"' * 8001}_xl", "brackets" => "#{"[" * 8000}_xl", "parentheses" => "_xl#{"(" * 8000}IFS(LET(", "parameters" => "_xlop." * 1300 }.each do |label, formula|
-      started = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID)
-      Xlsxrb::Ooxml::FormulaNames.from_file(formula)
-      assert_operator(Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) - started, :<, 2.0, label) unless defined?(RBS::Test)
+  test "a formula with many parentheses, names, or brackets takes a bounded time" do
+    {
+      "calls" => "_xlfn.LET(" * 819, "quotes" => "#{'"' * 8001}_xl", "brackets" => "#{"[" * 8000}_xl", "parentheses" => "_xl#{"(" * 8000}IFS(LET(", "parameters" => "_xlop." * 1300,
+      "unclosed brackets" => "_xlfn.LET(#{"['" * 4000}", "unclosed brackets before a bracket" => "_xlfn.LET(#[@#{"['" * 4000}[", "names" => "#{"_xlfn.LET(a,1," * 120}#{"b," * 3000}"
+    }.each do |label, formula|
+      %i[from_file to_file].each do |direction|
+        started = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID)
+        Xlsxrb::Ooxml::FormulaNames.public_send(direction, formula)
+        assert_operator(Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) - started, :<, 0.4, "#{label} #{direction}") unless defined?(RBS::Test)
+      end
     end
+  end
+
+  test "a formula with more calls in one another than Excel takes is left as it is" do
+    nested = ->(depth, name) { "#{"#{name}(" * depth}1#{")" * depth}" }
+    assert_equal(nested.call(128, "_xlfn.IFS"), to_file(nested.call(128, "IFS")))
+    assert_equal(nested.call(129, "IFS"), to_file(nested.call(129, "IFS")))
   end
 
   test "to_file spells a reference to the row of the formula" do

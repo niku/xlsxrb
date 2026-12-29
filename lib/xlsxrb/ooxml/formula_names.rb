@@ -51,24 +51,28 @@ module Xlsxrb
       # The length up to which Excel takes a formula. A longer one is not read here, so that the time
       # it takes has a bound.
       MAX_LENGTH = 8192
-      private_constant :MAX_LENGTH
+      # How many parentheses in one another are read. Excel takes functions 64 deep.
+      MAX_DEPTH = 128
+      private_constant :MAX_LENGTH, :MAX_DEPTH
 
       # A String, a quoted sheet name, the brackets of a structured reference, a name, or one other character.
-      TOKEN = /"(?:[^"]|"")*+"|'(?:[^']|'')*+'|\[(?:[^\[\]']|'.|\[(?:[^\[\]']|'.)*+\])*+\]|[\p{L}_\\][\p{L}\p{N}_.\\?]*+|./m
+      # Brackets that are not closed are one token too: searched again from each "[", they would take a time
+      # that grows with the square of their number.
+      TOKEN = /"(?:[^"]|"")*+"|'(?:[^']|'')*+'|\[(?:[^\[\]']|'.|\[(?:[^\[\]']|'.)*+\])*+\]?+|[\p{L}_\\][\p{L}\p{N}_.\\?]*+|./m
       NAME = /\A[\p{L}_\\]/
       OPTIONAL_PARAMETER = /\A\[([\p{L}_][\p{L}\p{N}_.]*)\]\z/
       private_constant :TOKEN, :NAME, :OPTIONAL_PARAMETER
 
       # A String, the brackets of a structured reference, a cell or a name with its sheet, a quoted
       # sheet name, a number, or one other character.
-      REFERENCE_TOKEN = /"(?:[^"]|"")*+"|\[(?:[^\[\]']|'.|\[(?:[^\[\]']|'.)*+\])*+\]|(?:(?:'(?:[^']|'')*+'|[\p{L}_\\][\p{L}\p{N}_.\\]*+)!)?\$?[\p{L}_\\][\p{L}\p{N}_.\\?$]*+|'(?:[^']|'')*+'|[\p{N}.]++|./m
+      REFERENCE_TOKEN = /"(?:[^"]|"")*+"|\[(?:[^\[\]']|'.|\[(?:[^\[\]']|'.)*+\])*+\]?+|(?:(?:'(?:[^']|'')*+'|[\p{L}_\\][\p{L}\p{N}_.\\]*+)!)?\$?[\p{L}_\\][\p{L}\p{N}_.\\?$]*+|'(?:[^']|'')*+'|[\p{N}.]++|./m
       # A cell or a name, and a function with its arguments, which can stand before a "#".
       SPILLING = /[\p{L}\p{N}_.\\?]\z/
       LITERAL = /\A["\p{N}.]/
       private_constant :REFERENCE_TOKEN, :SPILLING, :LITERAL
 
       # A call in a formula: the name of its function, the positions of the tokens of each of its
-      # arguments, and the names it declares.
+      # arguments, and the names it declares, as the keys of a Hash.
       Call = Struct.new(:function, :arguments, :parameters)
       private_constant :Call
 
@@ -88,7 +92,7 @@ module Xlsxrb
 
           tokens = formula.scan(TOKEN) #: Array[String]
           names = {} #: Hash[Integer, String]
-          calls_by_token = calls(tokens, names)
+          calls_by_token = calls(tokens, names) or return formula
           tokens.each_with_index.map { |_token, index| names[index] || spelled(tokens, index, calls_by_token[index]) }.join
         end
 
@@ -159,16 +163,19 @@ module Xlsxrb
         end
 
         # Returns the calls around each token, the innermost last, and adds to +names+ the names
-        # that are spelled by their position in a call.
-        #: (Array[String] tokens, Hash[Integer, String] names) -> Array[Array[Call]]
+        # that are spelled by their position in a call. Returns nil for a formula with more calls in one
+        # another than Excel takes, whose time would grow with the square of its length.
+        #: (Array[String] tokens, Hash[Integer, String] names) -> Array[Array[Call]]?
         def calls(tokens, names)
           open = [] #: Array[Call]
           tokens.each_with_index.map do |token, index|
             argument = open.last.arguments.last unless open.empty?
             case token
             when "("
+              return nil if open.size == MAX_DEPTH
+
               argument&.push(index)
-              open += [Call.new((tokens[index - 1] if index.positive?).to_s.upcase.delete_prefix("_XLFN."), [[]], [])]
+              open += [Call.new((tokens[index - 1] if index.positive?).to_s.upcase.delete_prefix("_XLFN."), [[]], {})]
             when ")"
               finish(open.last, tokens, names) unless open.empty?
               open = open[0...-1] || []
@@ -196,9 +203,9 @@ module Xlsxrb
             token = tokens[index]
             if (optional = token[OPTIONAL_PARAMETER, 1])
               names[index] = "_xlop.#{optional}"
-              call.parameters << optional.downcase
+              call.parameters[optional.downcase] = true
             elsif token.match?(NAME) && !token.start_with?("_xl")
-              call.parameters << token.downcase
+              call.parameters[token.downcase] = true
             end
           end
         end
@@ -218,7 +225,7 @@ module Xlsxrb
           token = tokens[index].to_s
           return token unless token.match?(NAME)
 
-          if calls.any? { |call| call.parameters.include?(token.downcase) } && tokens[index + 1] != "!"
+          if calls.any? { |call| call.parameters.key?(token.downcase) } && tokens[index + 1] != "!"
             "_xlpm.#{token}"
           elsif tokens[index + 1] == "("
             PREFIXED.fetch(token.upcase, token)
