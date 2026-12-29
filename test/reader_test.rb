@@ -55,18 +55,11 @@ end
 # the comments of a sheet to its cells.
 class CellAttachmentTest < Test::Unit::TestCase
   cover "Xlsxrb.build_rows_from_raw"
-  cover "Xlsxrb.hyperlinks_by_cell"
   cover "Xlsxrb.comments_by_cell"
   cover "Xlsxrb.threaded_comments_by_cell"
 
-  test "hyperlinks and comments are kept under the upper-case reference of their cell" do
+  test "comments are kept under the upper-case reference of their cell" do
     elements = Xlsxrb::Elements
-    link = elements::Hyperlink.new(url: "https://example.com/a")
-    assert_equal({}, Xlsxrb.send(:hyperlinks_by_cell, nil))
-    links = Xlsxrb.send(:hyperlinks_by_cell, { "a1" => link, B2: { url: "https://example.com/b" } })
-    assert_equal({ "A1" => link, "B2" => elements::Hyperlink.new(url: "https://example.com/b") }, links)
-    assert_same(link, links["A1"])
-
     comment = elements::Comment.new(ref: "a1", text: "first")
     by_cell = Xlsxrb.send(:comments_by_cell, [comment, { ref: "b2", text: "second" }, { text: "nowhere" }])
     assert_equal({ "A1" => comment, "B2" => elements::Comment.new(ref: "b2", text: "second") }, by_cell)
@@ -89,8 +82,9 @@ class CellAttachmentTest < Test::Unit::TestCase
       bytes = xml.gsub("1\" ", "#{index + 1}\" ").b
       Xlsxrb::StreamRow.fast_create(index, bytes, 0, bytes.bytesize, ["text"], "", 20.0, true, true, 2, 3, styles, date1904, true)
     end
+    links = [["A2", "https://example.com/"], ["bad", "https://example.com/bad"]].map { |ref, url| Xlsxrb::Elements::Hyperlink.new(ref: ref, url: url) }
     build = lambda do |raw_rows, date1904: false|
-      Xlsxrb.send(:build_rows_from_raw, raw_rows, { "a2" => { url: "https://example.com/" }, "bad" => { url: "https://example.com/bad" } }, [{ ref: "B3", text: "note" }],
+      Xlsxrb.send(:build_rows_from_raw, raw_rows, links, [{ ref: "B3", text: "note" }],
                   [{ ref: "A4", text: "reply" }], styles, date1904: date1904)
     end
 
@@ -447,16 +441,17 @@ class ReaderTest < Test::Unit::TestCase
 
     # Also verify via Xlsxrb.read (StreamSheet and loaded Elements::Worksheet)
     Xlsxrb.read(xlsx_path) do |sheet|
-      assert_equal(expected, sheet.hyperlinks.transform_values(&:to_h))
-      assert_equal(expected["A1"], sheet.hyperlink("A1").to_h)
-      assert_equal(expected["B1"], sheet.hyperlink("B1").to_h)
+      held = expected.map { |ref, link| { **link, ref: ref } }
+      assert_equal(held, sheet.hyperlinks.map(&:to_h))
+      assert_equal(held[0], sheet.hyperlink("A1").to_h)
+      assert_equal(held[1], sheet.hyperlink("B1").to_h)
       assert_nil(sheet.hyperlink("D1"))
 
       doc = sheet.load
-      assert_equal(expected, doc.hyperlinks.transform_values(&:to_h))
+      assert_equal(held, doc.hyperlinks.map(&:to_h))
       assert_true(doc["A1"].hyperlink?)
       assert_equal("https://example.com", doc["A1"].url)
-      assert_equal(expected["A1"], doc["A1"].hyperlink.to_h)
+      assert_equal(held[0], doc["A1"].hyperlink.to_h)
       assert_true(doc["B1"].hyperlink?)
       assert_equal("https://example.com/page", doc["B1"].url)
       assert_true(doc["C1"].hyperlink?)
@@ -12035,7 +12030,7 @@ class ReaderTest < Test::Unit::TestCase
 
     s1 = wb.sheet("First")
     s2 = wb.sheet("Second")
-    assert_equal("https://example.com", s1.hyperlinks["A1"].url)
+    assert_equal("https://example.com", s1.hyperlinks[0].url)
     assert_equal(["legacy note"], s1.comments.map(&:text))
     assert_equal(["thread 1"], s1.threaded_comments.map(&:text))
     assert_equal(["Alice"], s1.threaded_comments.map(&:author))

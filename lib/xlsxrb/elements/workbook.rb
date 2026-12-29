@@ -698,7 +698,7 @@ module Xlsxrb
           end
           sheet.comments.each { |comment| errs << error("a comment has no ref", **at) if comment.ref.nil? }
           sheet.images.each { |image| errs << error("an image has no data", **at) unless image.data.is_a?(String) || (image.data.nil? && image.unmapped_data[:link]) }
-          sheet.hyperlinks.each_value { |link| DslHelpers.option_type_problems(:hyperlink, link.to_h).each { |problem| errs << error(problem, **at) } }
+          sheet.hyperlinks.each { |link| DslHelpers.option_type_problems(:hyperlink, link.to_h).each { |problem| errs << error(problem, **at) } }
           sheet.charts.each { |chart| DslHelpers.chart_type_problems(chart).each { |problem| errs << error(problem, **at) } }
         end
 
@@ -723,8 +723,8 @@ module Xlsxrb
 
             errs << error("protected_range legacy_password_hash must be a 4-character hexadecimal string (got #{pr_hash.inspect})", **at)
           end
-          sheet.hyperlinks.each_key do |ref|
-            DslHelpers.validate_cell_range!(ref, context: "hyperlink")
+          sheet.hyperlinks.each do |link|
+            DslHelpers.validate_cell_range!(link.ref, context: "hyperlink")
           rescue ArgumentError => e
             errs << error(e.message, **at)
           end

@@ -1654,13 +1654,12 @@ module Xlsxrb
         @writer.__send__(:_sheet_held_as, :merged_cells)
       end
 
-      # Returns the hyperlinks, by the uppercase reference of their cell defined for this worksheet so far, as a built worksheet holds them.
-      # In 0.4.0 this is an Array of the hyperlinks, each with its {Elements::Hyperlink#ref}; {#hyperlinks_by_ref} is the Hash.
+      # Returns the hyperlinks defined for this worksheet so far, as a built worksheet holds them.
       #
-      # @return [Hash{String => Elements::Hyperlink}] A frozen copy; {#hyperlink} adds to the sheet.
+      # @return [Array<Elements::Hyperlink>] A frozen copy; {#hyperlink} adds to the sheet.
       # @raise [Xlsxrb::Error] If the sheet is no longer the one being written: a stream keeps them only until then.
       # @api public
-      #: () -> Hash[String, Elements::Hyperlink]
+      #: () -> Array[Elements::Hyperlink]
       def hyperlinks
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1675,9 +1674,7 @@ module Xlsxrb
       # @api public
       #: () -> Hash[String, Elements::Hyperlink]
       def hyperlinks_by_ref
-        raise inactive_sheet_error if @writer.current_sheet != @sheet_name
-
-        @writer.__send__(:_sheet_held_as, :hyperlinks)
+        DslHelpers.hyperlinks_by_ref(hyperlinks)
       end
 
       # Returns the tables defined for this worksheet so far, as a built worksheet holds them.
@@ -3342,7 +3339,7 @@ module Xlsxrb
     def _sheet_held_as(reader)
       held = case reader
              when :merged_cells then @current_merge_cells
-             when :hyperlinks then DslHelpers.hyperlinks_by_ref(@current_hyperlinks)
+             when :hyperlinks then DslHelpers.held_hyperlinks(@current_hyperlinks)
              when :tables then @current_tables
              when :data_validations then @current_data_validations
              when :conditional_formats then @current_conditional_formats

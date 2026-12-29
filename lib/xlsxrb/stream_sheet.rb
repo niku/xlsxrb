@@ -370,23 +370,23 @@ module Xlsxrb
       )
     end
 
-    # Returns hyperlinks configured for this worksheet as a Hash of cell references to {Elements::Hyperlink} objects.
-    # In 0.4.0 this is an Array of the hyperlinks, each with its {Elements::Hyperlink#ref}; {#hyperlinks_by_ref} is the Hash.
+    # Returns the hyperlinks of the sheet, each with the reference of its cell or range ({Elements::Hyperlink#ref}).
     #
-    # @return [Hash<String, Elements::Hyperlink>]
+    # @return [Array<Elements::Hyperlink>]
     # @api public
-    #: () -> Hash[String, Elements::Hyperlink]
+    #: () -> Array[Elements::Hyperlink]
     def hyperlinks
       @hyperlinks ||= Xlsxrb.send(:resolve_hyperlinks, raw_sheet_xml, zip_reader: @zip_reader, entry_name: @entry_name).freeze
     end
 
     # Returns the hyperlinks of the sheet by the reference of their cell or range (e.g. "A1").
+    # Of two hyperlinks with the same reference it has the later one.
     #
     # @return [Hash<String, Elements::Hyperlink>]
     # @api public
     #: () -> Hash[String, Elements::Hyperlink]
     def hyperlinks_by_ref
-      hyperlinks
+      @hyperlinks_by_ref ||= DslHelpers.hyperlinks_by_ref(hyperlinks)
     end
 
     # Returns the hyperlink of the given cell, or nil. A link on a range is that of each cell in it, and its
@@ -399,7 +399,7 @@ module Xlsxrb
     #: (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Hyperlink?
     def hyperlink(ref_or_row, col = nil)
       ref = DslHelpers.lookup_reference(:hyperlink, ref_or_row, col, ranges: true)
-      hyperlinks[ref] || DslHelpers.covering_link(@range_links ||= DslHelpers.range_links(hyperlinks), ref)
+      hyperlinks_by_ref[ref] || DslHelpers.covering_link(@range_links ||= DslHelpers.range_links(hyperlinks_by_ref), ref)
     end
 
     # Returns comments configured for this worksheet as an Array of {Elements::Comment} objects.

@@ -48,9 +48,9 @@ module Xlsxrb
       attr_reader :errors #: Array[Elements::ValidationError]
       # Sheet visibility state (:visible, :hidden, or :very_hidden).
       attr_reader :state #: (Symbol | String)
-      # Hyperlinks keyed by uppercase cell reference (e.g. "A1"). In 0.4.0 this is an Array of the
-      # hyperlinks, each with its {Elements::Hyperlink#ref}; {#hyperlinks_by_ref} is the Hash.
-      attr_reader :hyperlinks #: Hash[String, Elements::Hyperlink]
+      # Hyperlinks of this worksheet, each with the reference of its cell or range in capitals
+      # ({Elements::Hyperlink#ref}). {#hyperlinks_by_ref} gives them by that reference.
+      attr_reader :hyperlinks #: Array[Elements::Hyperlink]
       # Legacy cell note comments in this worksheet.
       attr_reader :comments #: Array[Elements::Comment]
       # Embedded images anchored in this worksheet.
@@ -146,7 +146,8 @@ module Xlsxrb
       # @param unmapped_data [Hash] Additional metadata for round-tripping.
       # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
       # @param state [Symbol] Sheet visibility state (:visible, :hidden, or :very_hidden).
-      # @param hyperlinks [Hash{String => Hash}, Array<Elements::Hyperlink>] Hyperlinks by cell reference, or a list of them.
+      # @param hyperlinks [Array<Elements::Hyperlink, Hash>, Hash{String => Object}] Hyperlinks with their +ref+. A Hash
+      #   of hyperlinks, their Hashes, or their URLs by cell reference is turned into the list.
       # @param comments [Array<Hash>] Comments and notes in the sheet.
       # @param images [Array<Elements::Image>] Embedded images in the sheet.
       # @param styles [Hash, nil] Optional parsed styles hash.
@@ -192,26 +193,9 @@ module Xlsxrb
         computed_errors = errors ? ValidationError.list(errors) : self.class.validate(@name, @rows)
         @errors = computed_errors.freeze
         @state = Enums.from_xml(:sheet_state, state || :visible)
-        # Links are also taken as a list, as comments are, since each can hold its place.
-        hyperlinks = hyperlinks.map { |link| link.is_a?(Array) ? link : [self.class.element(Hyperlink, link).ref, link] } if hyperlinks.is_a?(Array)
-        raise ArgumentError, "hyperlinks must be a Hash with cell references as keys, or an Array of links (got #{hyperlinks.inspect})" unless hyperlinks.nil? || hyperlinks.is_a?(Hash) || hyperlinks.is_a?(Array)
-
-        @hyperlinks = hyperlinks.to_h do |ref, hl|
-          # A cell looks its link up by the reference in capitals.
-          ref = ref.to_s.delete("$").upcase
-          hl_obj = case hl
-                   when Hash
-                     Hyperlink.new(**hl, ref: ref)
-                   when String
-                     Hyperlink.new(url: hl, ref: ref)
-                   when Hyperlink
-                     hl.ref == ref ? hl : hl.with(ref: ref)
-                   else
-                     hl
-                   end
-          [ref, hl_obj]
-        end
-        @range_links = DslHelpers.range_links(@hyperlinks)
+        @hyperlinks = self.class.hyperlinks_of(hyperlinks)
+        @hyperlinks_by_ref = DslHelpers.hyperlinks_by_ref(@hyperlinks)
+        @range_links = DslHelpers.range_links(@hyperlinks_by_ref)
         @comments = self.class.elements_of(Comment, comments).map do |comment|
           # A builder takes "a2" and "$A$2" as well, and a cell looks its comment up by the reference in capitals.
           ref = comment.ref.is_a?(String) ? comment.ref.delete("$").upcase : comment.ref
@@ -560,13 +544,11 @@ module Xlsxrb
       end
 
       # Returns the hyperlinks of the sheet by the reference of their cell or range (e.g. "A1").
+      # Of two hyperlinks with the same reference it has the later one.
       #
       # @return [Hash{String => Elements::Hyperlink}]
       # @api public
-      #: () -> Hash[String, Elements::Hyperlink]
-      def hyperlinks_by_ref
-        @hyperlinks
-      end
+      attr_reader :hyperlinks_by_ref #: Hash[String, Elements::Hyperlink]
 
       # Returns the hyperlink of the given cell, or nil. A link on a range is that of each cell in it, and its
       # range gives it too.
@@ -578,7 +560,7 @@ module Xlsxrb
       #: (String | Symbol | Integer | nil ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Hyperlink?
       def hyperlink(ref_or_row, col = nil)
         ref = DslHelpers.lookup_reference(:hyperlink, ref_or_row, col, ranges: true)
-        @hyperlinks[ref] || DslHelpers.covering_link(@range_links, ref)
+        @hyperlinks_by_ref[ref] || DslHelpers.covering_link(@range_links, ref)
       end
 
       # Returns comment metadata for the given cell reference, or nil.
@@ -688,7 +670,7 @@ module Xlsxrb
         changed = false
         linked = rows.map do |row|
           cells = row.cells.map do |cell|
-            shown = { hyperlink: hyperlinks[cell.ref], comment: comments_by_ref[cell.ref], threaded_comments: threaded_comments_by_ref[cell.ref] || EMPTY_ARRAY }
+            shown = { hyperlink: hyperlinks_by_ref[cell.ref], comment: comments_by_ref[cell.ref], threaded_comments: threaded_comments_by_ref[cell.ref] || EMPTY_ARRAY }
             shown.all? { |name, value| cell.public_send(name) == value } ? cell : cell.with(**shown)
           end
           next row if cells.zip(row.cells).all? { |new_cell, cell| new_cell.equal?(cell) }
@@ -805,6 +787,26 @@ module Xlsxrb
         raise ArgumentError, "expected an Array of #{klass} objects or Hashes (got #{values.inspect})" unless values.nil? || values.respond_to?(:to_ary)
 
         (values || []).map { |value| element(klass, value) }.freeze
+      end
+
+      # Returns the hyperlinks of a sheet, each with its reference in capitals and without "$", by which
+      # a cell looks its link up. The key of a Hash is the reference of the link under it.
+      #
+      # @param links [Array, Hash, nil]
+      # @return [Array<Elements::Hyperlink>]
+      # @raise [ArgumentError] If links is a single object, or holds one that is no hyperlink.
+      # @api private
+      #: (untyped links) -> Array[Elements::Hyperlink]
+      def self.hyperlinks_of(links)
+        raise ArgumentError, "hyperlinks must be an Array of links, or a Hash with cell references as keys (got #{links.inspect})" unless links.nil? || links.is_a?(Hash) || links.is_a?(Array)
+
+        (links || []).map do |entry|
+          given, link = entry if entry.is_a?(Array)
+          link = element(Hyperlink, link.is_a?(String) ? { url: link } : link || entry)
+          ref = given || link.ref
+          ref = ref.to_s.delete("$").upcase if ref
+          ref == link.ref ? link : link.with(ref: ref)
+        end
       end
 
       # Returns the given list of parts of a sheet, or an empty Array for nil.

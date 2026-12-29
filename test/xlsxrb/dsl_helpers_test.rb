@@ -1502,27 +1502,27 @@ class DslHelpersTest < Test::Unit::TestCase
     }.each { |given, expected| assert_equal(expected, cf.call(**given), given.inspect) }
   end
 
-  test "hyperlinks_by_ref returns the links by the reference of their cell, the last one of a cell" do
+  test "held_hyperlinks returns the links as a sheet holds them, each with its reference" do
     link = Xlsxrb::Elements::Hyperlink
     links = [
       { cell: "A1", url: "https://example.com", display: "d", tooltip: "t", location: "S!A1" },
       { cell: "B2", location: "S!B2" },
-      { cell: "A1", url: "https://example.org" },
       { cell: "C3:D4", url: "https://example.net", other: 1 }
     ]
+    assert_equal(
+      [
+        link.new(url: "https://example.com", display: "d", tooltip: "t", location: "S!A1", ref: "A1"),
+        link.new(location: "S!B2", ref: "B2"), link.new(url: "https://example.net", ref: "C3:D4")
+      ],
+      Xlsxrb::DslHelpers.held_hyperlinks(links)
+    )
+    assert_equal([], Xlsxrb::DslHelpers.held_hyperlinks([]))
+  end
+
+  test "hyperlinks_by_ref returns the links that have a reference by it, the last one of a cell" do
+    links = [%w[A1 u1], %w[B2:C3 u2], ["A1", "u3"], [nil, "u4"]].map { |ref, url| Xlsxrb::Elements::Hyperlink.new(ref: ref, url: url) }
     by_ref = Xlsxrb::DslHelpers.hyperlinks_by_ref(links)
-    assert_equal(
-      { "A1" => link.new(url: "https://example.org"), "B2" => link.new(location: "S!B2"), "C3:D4" => link.new(url: "https://example.net") },
-      by_ref
-    )
-    assert_equal(%w[A1 B2 C3:D4], by_ref.keys)
-    # Each link holds the reference it is kept by.
-    assert_equal(%w[A1 B2 C3:D4], by_ref.values.map(&:ref))
-    assert_equal(
-      { "A1" => link.new(url: "https://example.com", display: "d", tooltip: "t", location: "S!A1") },
-      Xlsxrb::DslHelpers.hyperlinks_by_ref(links.first(1))
-    )
-    assert_equal({}, Xlsxrb::DslHelpers.hyperlinks_by_ref([]))
+    assert_equal([{ "A1" => links[2], "B2:C3" => links[1] }, true], [by_ref, by_ref.frozen?])
   end
 
   test "this_row_references writes each short reference to the row of a formula in the form a file holds" do

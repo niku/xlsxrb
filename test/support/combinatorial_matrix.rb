@@ -161,7 +161,7 @@ module Xlsxrb
               cells: extract_cells_snapshot(ws),
               merged_cells: ws.merged_cells.sort,
               comments: ws.comments.map { |c| [c.ref, c.text, c.author] }.sort,
-              hyperlinks: ws.hyperlinks.transform_values { |h| [h.url, h.location, h.tooltip] },
+              hyperlinks: ws.hyperlinks.map { |h| [h.ref, h.url, h.location, h.tooltip] },
               tables: ws.tables.map(&:name).sort,
               charts: ws.charts.size,
               shapes: ws.shapes.size,

@@ -328,7 +328,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     [-> { { **font } }, -> { {}.merge(font) }].each { |convert| assert_raise(TypeError, &convert) }
   end
 
-  def test_adr_0044_a_hyperlink_holds_its_reference_and_the_reader_by_reference_is_named_for_its_key
+  def test_adr_0057_a_hyperlink_holds_its_reference_and_the_reader_by_reference_is_named_for_its_key
     definition = lambda do |w|
       w.sheet("S") do |s|
         s.row(%w[a b c])
@@ -345,8 +345,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       # Rule 3: each hyperlink holds the reference of its cell or range.
       assert_equal([%w[A1 B1:C1], %w[A1 B1:C1]], [by_ref.keys, by_ref.values.map(&:ref)])
       assert_equal(["https://example.com", "S!A1"], by_ref.values.map(&:to_s))
-      # Rule 8: the collection still is the Hash by reference, and lags behind rule 3.
-      assert_equal(by_ref, sheet.hyperlinks)
+      assert_equal(by_ref.values, sheet.hyperlinks)
     end
     built = Xlsxrb.build(&definition)
     check.call(built.sheets[0])

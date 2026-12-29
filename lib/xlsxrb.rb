@@ -1306,21 +1306,7 @@ module Xlsxrb
 
       sd[:state] = ws.state if ws.respond_to?(:state) && ws.state && ws.state != :visible
       sd[:comments] = ws.comments if ws.respond_to?(:comments) && !ws.comments.empty?
-      if ws.respond_to?(:hyperlinks) && !ws.hyperlinks.empty?
-        sd[:hyperlinks] = if ws.hyperlinks.is_a?(Hash)
-                            ws.hyperlinks.map do |cell_ref, link|
-                              entry = if link.is_a?(Hash)
-                                        link.dup
-                                      else
-                                        (link.respond_to?(:to_h) ? link.to_h.dup : { url: link })
-                                      end
-                              entry[:ref] ||= cell_ref
-                              entry
-                            end
-                          else
-                            ws.hyperlinks
-                          end
-      end
+      sd[:hyperlinks] = ws.hyperlinks.map(&:to_h) unless ws.hyperlinks.empty?
       sd[:sparkline_groups] = ws.sparkline_groups if ws.respond_to?(:sparkline_groups) && !ws.sparkline_groups.empty?
       sd[:sheet_properties] = ws.sheet_properties if ws.respond_to?(:sheet_properties) && ws.sheet_properties && !ws.sheet_properties.empty?
       sd[:sheet_format] = ws.sheet_format if ws.respond_to?(:sheet_format) && ws.sheet_format && !ws.sheet_format.empty?
@@ -1868,7 +1854,7 @@ module Xlsxrb
       formula && formula.type == :shared && formula.ref.nil? ? formula.expression.bytesize : 0
     end
 
-    #: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calculation_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?max_cells: Integer?, ?cell_counter: untyped, ?kept_parts: Ooxml::KeptParts::Collector?) -> Elements::Worksheet
+    #: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Array[Elements::Hyperlink]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calculation_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?max_cells: Integer?, ?cell_counter: untyped, ?kept_parts: Ooxml::KeptParts::Collector?) -> Elements::Worksheet
     def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selections: nil, sheet_calculation_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil, max_cells: nil, cell_counter: nil, kept_parts: nil)
       sheet_dimension = dimension || sheet_xml&.slice(/<(?:[a-zA-Z0-9_.-]+:)?dimension\b[^>]*\bref=["']([^"']+)["']/, 1)
       if sheet_xml.nil?
@@ -2235,12 +2221,12 @@ module Xlsxrb
       Ooxml::RelationshipsParser.parse_all(rels_xml)
     end
 
-    #: (String? sheet_xml, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?rels_xml: String?, ?relationships_targets: untyped?) -> Hash[String, Hash[Symbol, untyped]]
+    #: (String? sheet_xml, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?rels_xml: String?, ?relationships_targets: untyped?) -> Array[Elements::Hyperlink]
     def resolve_hyperlinks(sheet_xml, zip_reader: nil, entry_name: nil, rels_xml: nil, relationships_targets: nil)
-      return {} if sheet_xml.nil? || !sheet_xml.include?("hyperlink")
+      return [] if sheet_xml.nil? || !sheet_xml.include?("hyperlink")
 
       links = Ooxml::WorksheetParser.parse_hyperlinks(sheet_xml)
-      return {} if links.empty?
+      return [] if links.empty?
 
       rid_to_url = {}
       if rels_xml && !rels_xml.empty?
@@ -2251,27 +2237,11 @@ module Xlsxrb
         rid_to_url = read_relationships(zip_reader, entry_name)[:targets]
       end
 
-      result = {}
-      links.each do |link|
-        entry = {}
-        if link[:rid]
-          url = rid_to_url[link[:rid]]
-          entry[:url] = url if url
-        end
-        entry[:display] = link[:display] if link[:display]
-        entry[:tooltip] = link[:tooltip] if link[:tooltip]
-        entry[:location] = link[:location] if link[:location]
-        next if entry.empty?
-
-        result[link[:ref]] = Elements::Hyperlink.new(
-          url: entry[:url],
-          location: entry[:location],
-          tooltip: entry[:tooltip],
-          display: entry[:display],
-          ref: link[:ref]
-        )
+      links.filter_map do |link|
+        url = rid_to_url[link[:rid]] if link[:rid]
+        entry = Elements::Hyperlink.new(url: url, **link.slice(:display, :tooltip, :location), ref: link[:ref]&.delete("$")&.upcase)
+        entry unless entry.empty?
       end
-      result
     end
 
     #: (String base_dir, String target) -> String
@@ -3074,9 +3044,9 @@ module Xlsxrb
     end
 
     # Builds the rows of a sheet, and attaches the hyperlinks and the comments to their cells.
-    #: (Array[untyped] raw_rows, Hash[String, untyped]? hyperlinks, (Array[untyped] | Hash[String, untyped]) comments, (Array[untyped] | Hash[String, untyped]) threaded_comments, untyped styles, date1904: bool) -> Array[Elements::Row]
+    #: (Array[untyped] raw_rows, Array[Elements::Hyperlink] hyperlinks, (Array[untyped] | Hash[String, untyped]) comments, (Array[untyped] | Hash[String, untyped]) threaded_comments, untyped styles, date1904: bool) -> Array[Elements::Row]
     def build_rows_from_raw(raw_rows, hyperlinks, comments, threaded_comments, styles, date1904:)
-      attachments = [hyperlinks_by_cell(hyperlinks), comments_by_cell(comments), threaded_comments_by_cell(threaded_comments)]
+      attachments = [DslHelpers.hyperlinks_by_ref(hyperlinks), comments_by_cell(comments), threaded_comments_by_cell(threaded_comments)]
       attachment_rows = attachments.flat_map(&:keys).to_h { |ref| [Elements::Cell._parse_ref(ref)&.first, true] }
 
       raw_rows.map do |raw_row|
@@ -3087,11 +3057,6 @@ module Xlsxrb
           build_row_from_raw(raw_row, *attachments, styles, date1904: date1904)
         end
       end
-    end
-
-    #: (Hash[String, untyped]? hyperlinks) -> Hash[String, Elements::Hyperlink]
-    def hyperlinks_by_cell(hyperlinks)
-      (hyperlinks || {}).to_h { |ref, link| [ref.to_s.upcase, link.is_a?(Elements::Hyperlink) ? link : Elements::Hyperlink.new(**link)] }
     end
 
     #: ((Array[untyped] | Hash[String, untyped]) comments) -> Hash[String, Elements::Comment]

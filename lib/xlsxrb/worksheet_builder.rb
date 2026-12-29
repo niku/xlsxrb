@@ -1824,14 +1824,13 @@ module Xlsxrb
       held_as(:merged_cells, @merge_cells_ranges)
     end
 
-    # Returns the hyperlinks, by the uppercase reference of their cell defined for this worksheet so far, as the built worksheet holds them.
-    # In 0.4.0 this is an Array of the hyperlinks, each with its {Elements::Hyperlink#ref}; {#hyperlinks_by_ref} is the Hash.
+    # Returns the hyperlinks defined for this worksheet so far, as the built worksheet holds them.
     #
-    # @return [Hash{String => Elements::Hyperlink}] A frozen copy; {#hyperlink} adds to the sheet.
+    # @return [Array<Elements::Hyperlink>] A frozen copy; {#hyperlink} adds to the sheet.
     # @api public
-    #: () -> Hash[String, Elements::Hyperlink]
+    #: () -> Array[Elements::Hyperlink]
     def hyperlinks
-      held_as(:hyperlinks, DslHelpers.hyperlinks_by_ref(@hyperlinks))
+      held_as(:hyperlinks, DslHelpers.held_hyperlinks(@hyperlinks))
     end
 
     # Returns the hyperlinks defined for this worksheet so far by the uppercase reference of their cell,
@@ -1841,7 +1840,7 @@ module Xlsxrb
     # @api public
     #: () -> Hash[String, Elements::Hyperlink]
     def hyperlinks_by_ref
-      held_as(:hyperlinks, DslHelpers.hyperlinks_by_ref(@hyperlinks))
+      DslHelpers.hyperlinks_by_ref(hyperlinks)
     end
 
     # Returns the tables defined for this worksheet so far, as the built worksheet holds them.
@@ -2128,23 +2127,7 @@ module Xlsxrb
     #: () -> Snapshot
     def snapshot
       ExcelInput.check_selections(@selection, @freeze_pane, @split_pane) if @strict_excel_mode
-      hl_hash = {}
-      @hyperlinks.each do |h|
-        if h.is_a?(Elements::Hyperlink)
-          ref_val = h.ref if h.respond_to?(:ref)
-          ref_val ||= h.cell if h.respond_to?(:cell)
-          ref = ref_val.to_s.upcase
-          hl_hash[ref] = h unless ref.empty?
-        else
-          ref = (h[:cell] || h[:ref]).to_s.upcase
-          entry = {}
-          entry[:url] = h[:url] if h[:url]
-          entry[:display] = h[:display] if h[:display]
-          entry[:tooltip] = h[:tooltip] if h[:tooltip]
-          entry[:location] = h[:location] if h[:location]
-          hl_hash[ref] = Elements::Hyperlink.new(**entry, ref: ref) unless entry.empty?
-        end
-      end
+      links = DslHelpers.held_hyperlinks(@hyperlinks)
 
       cm_hash = {}
       @comments.each do |c|
@@ -2193,7 +2176,7 @@ module Xlsxrb
         data_validations: @data_validations,
         unmapped_data: {},
         state: @state,
-        hyperlinks: hl_hash,
+        hyperlinks: links,
         comments: @comments,
         threaded_comments: @threaded_comments,
         images: img_objects,
@@ -2228,7 +2211,7 @@ module Xlsxrb
         header_footer_images: @header_footer_images,
         pivot_tables: @pivot_tables
       )
-      Snapshot.new(frame, @rows, hl_hash, cm_hash, tc_hash, @column_styles.dup, @column_style_clocks.dup, @inline_styles)
+      Snapshot.new(frame, @rows, DslHelpers.hyperlinks_by_ref(links), cm_hash, tc_hash, @column_styles.dup, @column_style_clocks.dup, @inline_styles)
     end
 
     # Internal: returns styles for later processing by WorkbookBuilder

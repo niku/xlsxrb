@@ -190,23 +190,23 @@ class StreamSheetTest < Test::Unit::TestCase
 
     sheet = Xlsxrb::StreamSheet.new("Links", xml.b, [])
     assert_equal(2, sheet.hyperlinks.size)
-    assert_equal({ location: "Sheet2!A1", display: "Go to Sheet2", tooltip: "Click" }, sheet.hyperlink("A1").to_h)
-    assert_equal({ location: "Sheet1!C3" }, sheet.hyperlink("B2").to_h)
+    assert_equal({ location: "Sheet2!A1", display: "Go to Sheet2", tooltip: "Click", ref: "A1" }, sheet.hyperlink("A1").to_h)
+    assert_equal({ location: "Sheet1!C3", ref: "B2" }, sheet.hyperlink("B2").to_h)
     assert_nil(sheet.hyperlink("C3"))
 
     # A column is read as Elements::Worksheet reads it.
     ws = sheet.load
     [sheet, ws].each do |source|
-      assert_equal({ location: "Sheet1!C3" }, source.hyperlink(1, "B").to_h)
+      assert_equal({ location: "Sheet1!C3", ref: "B2" }, source.hyperlink(1, "B").to_h)
       assert_nil(source.hyperlink(0, 16_384))
       assert_raise(ArgumentError.new('Invalid column letter: "1"; pass an Integer for a column index')) { source.hyperlink(1, "1") }
     end
 
     assert_equal(2, ws.hyperlinks.size)
-    assert_equal({ location: "Sheet2!A1", display: "Go to Sheet2", tooltip: "Click" }, ws.hyperlink("A1").to_h)
+    assert_equal({ location: "Sheet2!A1", display: "Go to Sheet2", tooltip: "Click", ref: "A1" }, ws.hyperlink("A1").to_h)
     assert_true(ws["A1"].hyperlink?)
     assert_equal("Sheet2!A1", ws["A1"].url)
-    assert_equal({ location: "Sheet2!A1", display: "Go to Sheet2", tooltip: "Click" }, ws["A1"].hyperlink.to_h)
+    assert_equal({ location: "Sheet2!A1", display: "Go to Sheet2", tooltip: "Click", ref: "A1" }, ws["A1"].hyperlink.to_h)
   end
 
   test "stream_sheet comments without zip_reader returns empty and nil lookup" do
@@ -769,7 +769,7 @@ class StreamSheetTest < Test::Unit::TestCase
       next unless sheet.name == "Data"
 
       assert_equal([["A1"], ["C1:D1"], "A1:B2", Xlsxrb::Elements::OutlineProperties.new(summary_below: false), ["A1"], "A1:B2"],
-                   [sheet.hyperlinks.keys, sheet.merged_cells, sheet.auto_filter, sheet.outline_properties, sheet.cell_watches, sheet.print_area])
+                   [sheet.hyperlinks.map(&:ref), sheet.merged_cells, sheet.auto_filter, sheet.outline_properties, sheet.cell_watches, sheet.print_area])
       assert_equal([[0], 1, 1, ["one"], ["B2"], []],
                    [sheet.columns.map(&:index), sheet.images.size, sheet.images_at("G1").size, sheet.threaded_comments_at("B2").map(&:text), sheet.threaded_comments_by_ref.keys, sheet.threaded_comments_at("Z9")])
     end

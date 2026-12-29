@@ -406,6 +406,15 @@ These Symbols were given to `conditional_format`, `table`, `pivot_table`, and `c
 | `:exp`, `:log`, `:moving_avg`, `:poly` as the `type:` of a trendline | `:exponential`, `:logarithmic`, `:moving_average`, `:polynomial` | Raises |
 | `:cust`, `:fixed_val`, `:std_dev`, `:std_err` as the `value_type:` of error bars | `:custom`, `:fixed_value`, `:standard_deviation`, `:standard_error` | Raises |
 
+## Value objects in place of Hashes
+
+These attributes return value objects, or an Array of them, where 0.3.x returned a Hash or a String. The changelog of 0.3.x announced them, and no warning can show them. The Hash is still taken where the part is given ([ADR 0057](adr/0057-to-h-of-a-value-object-is-taken-by-the-method-that-makes-it.md)).
+
+| 0.3.x | 0.4.0 |
+| :--- | :--- |
+| `sheet.hyperlinks["A1"]`, `sheet.hyperlinks.each { \|ref, link\| ... }` | `sheet.hyperlink("A1")` or `sheet.hyperlinks_by_ref["A1"]`, `sheet.hyperlinks.each { \|link\| link.ref ... }` |
+| `link.to_h` without the reference, and `link == other` for the same target on different cells | `link.to_h.except(:ref)`, `link.with(ref: nil) == other.with(ref: nil)` |
+
 ## Changed behavior
 
 These calls exist in both versions and give another result in 0.4.0. 0.3.8 warns for the ones marked "warned"; the others were announced in the changelog of 0.3.x, and no warning can show them. The third column has the call that gives the result of 0.3.x in 0.4.0.

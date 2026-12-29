@@ -501,8 +501,7 @@ class ElementsTest < Test::Unit::TestCase
     links = { "A1" => { url: "https://example.com" }, "B2" => { location: "Sheet2!A1" } }
     ws = Xlsxrb::Elements::Worksheet.new(name: "Sheet1", hyperlinks: links)
 
-    wrapped_links = links.transform_values { |h| Xlsxrb::Elements::Hyperlink.new(**h) }
-    assert_equal(wrapped_links, ws.hyperlinks)
+    assert_equal(links.map { |ref, h| Xlsxrb::Elements::Hyperlink.new(**h, ref: ref) }, ws.hyperlinks)
     assert_equal("https://example.com", ws.hyperlink("A1").url)
     assert_equal("https://example.com", ws.hyperlink("a1").url)
     assert_equal("https://example.com", ws.hyperlink(:A1).url)
@@ -1838,7 +1837,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_predicate(hl, :frozen?)
     refute_kind_of(Data, hl)
     assert_equal({ url: "https://example.com", tooltip: "Tip" }, hl.to_h)
-    assert_equal({ url: "https://example.com", display: nil, tooltip: "Tip", location: nil }, hl.deconstruct_keys(nil))
+    assert_equal({ url: "https://example.com", display: nil, tooltip: "Tip", location: nil, ref: nil }, hl.deconstruct_keys(nil))
     assert_equal("NewTip", hl.with(tooltip: "NewTip").tooltip)
     refute_equal(hl, "not a hyperlink")
   end
@@ -2669,25 +2668,20 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([column.hash, 4], [column.with(width: nil).hash, column.with(style_index: 4).style_index])
   end
 
-  test "Hyperlink knows the reference it is given, and leaves it out of its attributes" do
+  test "Hyperlink holds the reference it is given as one of its attributes" do
     klass = Xlsxrb::Elements::Hyperlink
     link = klass.new(url: "https://example.com", ref: "A1")
     assert_equal(["A1", true, nil], [link.ref, link.ref.frozen?, klass.new(url: "https://example.com").ref])
-    # In the 0.3 series the reference is not an attribute.
-    assert_equal({ url: "https://example.com" }, link.to_h)
-    assert_equal([klass.new(url: "https://example.com"), klass.new(url: "https://example.com").hash], [link, link.hash])
-    assert_true(link.eql?(klass.new(url: "https://example.com", ref: "B2")))
-    assert_equal('#<Xlsxrb::Elements::Hyperlink url="https://example.com", display=nil, tooltip=nil, location=nil>', link.inspect)
-    assert_equal([true, false], [klass.new(ref: "A1").empty?, link.empty?])
+    assert_equal({ url: "https://example.com", ref: "A1" }, link.to_h)
+    assert_equal([klass.new(**link.to_h), klass.new(**link.to_h).hash], [link, link.hash])
+    assert_equal([false, false], [link.eql?(klass.new(url: "https://example.com", ref: "B2")), link == klass.new(url: "https://example.com")])
+    assert_equal('#<Xlsxrb::Elements::Hyperlink url="https://example.com", display=nil, tooltip=nil, location=nil, ref="A1">', link.inspect)
+    # A link with a reference alone leads nowhere.
+    parts = [{ ref: "A1" }, { url: "u" }, { display: "d" }, { tooltip: "t" }, { location: "S!A1" }]
+    assert_equal([true, false, false, false, false], parts.map { |part| klass.new(**part).empty? })
     assert_equal(["https://example.com", "S!A1", "https://example.com", nil], [link.to_s, klass.new(location: "S!A1").to_s, klass.new(url: "https://example.com", location: "S!A1").to_s, klass.new.to_s])
-    # A copy keeps the reference unless it is given another.
-    assert_same(link, link.with)
     assert_equal([["A1", "t"], ["B2", "https://example.com"], [nil, "https://example.com"]], [link.with(tooltip: "t"), link.with(ref: "B2"), link.with(ref: nil)].map { |copy| [copy.ref, copy.tooltip || copy.url] })
-    # A pattern gets the reference when it asks for it.
-    assert_equal({ ref: "A1", url: "https://example.com" }, link.deconstruct_keys(%i[url ref]).sort.to_h)
-    assert_true(link.deconstruct_keys(%i[ref]).frozen?)
-    assert_equal([{ url: "https://example.com" }, { ref: nil }], [link.deconstruct_keys(%i[url]), klass.new.deconstruct_keys(%i[ref])])
-    assert_equal({ url: "https://example.com", display: nil, tooltip: nil, location: nil }, link.deconstruct_keys(nil))
+    assert_equal({ url: "https://example.com", display: nil, tooltip: nil, location: nil, ref: "A1" }, link.deconstruct_keys(nil))
     matched = case link
               in { ref: String => ref, url: } then [ref, url]
               end
@@ -9402,8 +9396,8 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     ws = Xlsxrb::Elements::Worksheet.new(name: "S")
-    assert_equal([[], [], [], [], [], [], {}, {}, :visible], [ws.rows, ws.columns, ws.images, ws.merged_cells, ws.cell_watches, ws.conditional_formats, ws.hyperlinks, ws.unmapped_data, ws.state])
-    assert_true([ws.rows, ws.columns, ws.images, ws.merged_cells, ws.cell_watches, ws.conditional_formats, ws.hyperlinks, ws.errors].all?(&:frozen?))
+    assert_equal([[], [], [], [], [], [], [], {}, {}, :visible], [ws.rows, ws.columns, ws.images, ws.merged_cells, ws.cell_watches, ws.conditional_formats, ws.hyperlinks, ws.hyperlinks_by_ref, ws.unmapped_data, ws.state])
+    assert_true([ws.rows, ws.columns, ws.images, ws.merged_cells, ws.cell_watches, ws.conditional_formats, ws.hyperlinks, ws.hyperlinks_by_ref, ws.errors].all?(&:frozen?))
     assert_equal(false, ws.date1904?)
     %i[trim_empty_rows pad_empty_rows pad_empty_cells].each { |key| assert_not_include(ws.to_h, key) }
     assert_equal([Xlsxrb::Elements::SheetProperties.new, Xlsxrb::Elements::PageSetup.new], [ws.sheet_properties, ws.page_setup])
@@ -9432,21 +9426,22 @@ class ElementsTest < Test::Unit::TestCase
 
     link = Xlsxrb::Elements::Hyperlink.new(location: "S!A1")
     links = Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: { A1: { url: "https://a.example" }, "B2" => "https://b.example", "C3" => link }).hyperlinks
-    assert_equal({ "A1" => Xlsxrb::Elements::Hyperlink.new(url: "https://a.example"), "B2" => Xlsxrb::Elements::Hyperlink.new(url: "https://b.example"), "C3" => link }, links)
-    assert_instance_of(Xlsxrb::Elements::Hyperlink, links["A1"])
-    assert_instance_of(Xlsxrb::Elements::Hyperlink, links["B2"])
+    assert_equal([[Xlsxrb::Elements::Hyperlink] * 3, %w[A1 B2 C3]], [links.map(&:class), links.map(&:ref)])
     # A worksheet gives each hyperlink the reference it holds it at, and keeps one that has it as given.
-    assert_equal(%w[A1 B2 C3], links.values.map(&:ref))
-    assert_equal([nil, link], [link.ref, links["C3"]])
+    assert_equal(["https://a.example", "https://b.example", nil, link.with(ref: "C3")], [*links.map(&:url), links[2]])
     placed = Xlsxrb::Elements::Hyperlink.new(location: "S!A1", ref: "C3")
     held = Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: { "C3" => placed, D4: placed, "E5" => { url: "https://e.example", ref: "Z9" } })
-    assert_same(placed, held.hyperlinks["C3"])
-    assert_equal([%w[C3 D4 E5], placed], [held.hyperlinks.values.map(&:ref), held.hyperlinks["D4"]])
-    assert_same(held.hyperlinks, held.hyperlinks_by_ref)
-    assert_true(held.hyperlinks_by_ref.frozen?)
-    # A value of another kind is held as it is given.
-    other = Struct.new(:url).new("https://f.example").freeze
-    assert_same(other, Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: { "F6" => other }).hyperlinks["F6"])
+    listed = Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: [placed, { location: "S!A1", ref: "$d$4" }, { url: "https://e.example", ref: "e5" }, link])
+    assert_equal([[placed, placed.with(ref: "D4")], %w[C3 D4 E5]], [held.hyperlinks.first(2), held.hyperlinks.map(&:ref)])
+    assert_equal([*held.hyperlinks, link], listed.hyperlinks)
+    [held, listed].each { |sheet| assert_same(placed, sheet.hyperlinks[0]) }
+    assert_equal(held.hyperlinks_by_ref, listed.hyperlinks_by_ref)
+    assert_equal([held.hyperlinks, %w[C3 D4 E5]], [held.hyperlinks_by_ref.values, held.hyperlinks_by_ref.keys])
+    assert_true([held.hyperlinks, held.hyperlinks_by_ref].all?(&:frozen?))
+    unless defined?(RBS::Test)
+      other = "expected a Xlsxrb::Elements::Hyperlink or a Hash of its attributes (got 6)"
+      [[6], { "F6" => 6 }].each { |links_given| assert_raise(ArgumentError.new(other)) { Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: links_given) } }
+    end
 
     tabbed = Xlsxrb::Elements::Worksheet.new(name: "S", sheet_properties: { tab_color_theme: 4, code_name: "Code" }).sheet_properties
     assert_equal(Xlsxrb::Elements::SheetProperties.new(tab_color: Xlsxrb::Elements::Color.new(theme: 4), code_name: "Code"), tabbed)
@@ -9545,7 +9540,7 @@ class ElementsTest < Test::Unit::TestCase
     errors: ["given"],
     conditional_formats: [Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :expression, formulas: ["TRUE"])],
     state: :hidden,
-    hyperlinks: { "A1" => Xlsxrb::Elements::Hyperlink.new(url: "https://a.example") },
+    hyperlinks: [Xlsxrb::Elements::Hyperlink.new(url: "https://a.example", ref: "A1")],
     images: [Xlsxrb::Elements::Image.new(filename: "a.png")],
     styles: Xlsxrb::Elements::Styles.new,
     date1904: true,
@@ -10146,7 +10141,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(given.slice(:columns, :images, :merged_cells, :cell_watches, :unmapped_data), read.slice(:columns, :images, :merged_cells, :cell_watches, :unmapped_data))
     assert_equal(
       [types::ConditionalFormat, types::Hyperlink, types::SparklineGroup, types::Table, types::PageBreak, types::PageBreak, types::FilterColumn],
-      [read[:conditional_formats][0], read[:hyperlinks]["A1"], read[:sparkline_groups][0], read[:tables][0], read[:row_breaks][0], read[:column_breaks][0], read[:filter_columns][0]].map(&:class)
+      [read[:conditional_formats][0], read[:hyperlinks][0], read[:sparkline_groups][0], read[:tables][0], read[:row_breaks][0], read[:column_breaks][0], read[:filter_columns][0]].map(&:class)
     )
     assert_equal(["S", [], [column]], types::Worksheet.new(name: "S", columns: [column]).deconstruct)
     row = types::Row.new(index: 0, cells: [])

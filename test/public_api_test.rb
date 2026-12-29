@@ -719,7 +719,7 @@ class PublicApiTest < Test::Unit::TestCase
       w.style(:bold, bold: true)
       w.sheet("S") do |s|
         key = w.class
-        empty = { hyperlinks: {}, hyperlinks_by_ref: {}, filter_columns: {} }
+        empty = { hyperlinks_by_ref: {}, filter_columns: {} }
         read[[key, :empty]] = SHEET_COLLECTION_READERS.to_h { |name| [name, s.public_send(name)] }
         assert_equal(SHEET_COLLECTION_READERS.to_h { |name| [name, empty.fetch(name, [])] }, read[[key, :empty]])
 
@@ -753,7 +753,7 @@ class PublicApiTest < Test::Unit::TestCase
       w.sheet("Next") do |s|
         s.merge("A1:B1")
         assert_equal(["A1:B1"], s.merged_cells)
-        assert_equal({}, s.hyperlinks)
+        assert_equal([[], {}], [s.hyperlinks, s.hyperlinks_by_ref])
       end
     end
     built = Xlsxrb.build(&definition)
@@ -779,16 +779,13 @@ class PublicApiTest < Test::Unit::TestCase
       held = held.map(&:to_h) if name == :conditional_formats
       assert_equal(assigned.fetch(name) { sheet.public_send(name) }, held, name.to_s)
     end
-    assert_equal(%w[A1 B1:C1], from_builder[:hyperlinks].keys)
-    assert_equal("https://example.org", from_builder[:hyperlinks]["A1"].url)
-    # The hyperlinks by reference are what hyperlinks returns in the 0.3 series, and each knows its reference.
-    assert_equal([from_builder[:hyperlinks], %w[A1 B1:C1]], [from_builder[:hyperlinks_by_ref], from_builder[:hyperlinks_by_ref].values.map(&:ref)])
+    assert_equal([%w[A1 B1:C1], "https://example.org"], [from_builder[:hyperlinks].map(&:ref), from_builder[:hyperlinks_by_ref]["A1"].url])
+    assert_equal(from_builder[:hyperlinks].to_h { |link| [link.ref, link] }, from_builder[:hyperlinks_by_ref])
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheet("S")
     streamed = nil
     Xlsxrb.read(StringIO.new(Xlsxrb.write(built))) { |stream_sheet| streamed ||= [stream_sheet.hyperlinks, stream_sheet.hyperlinks_by_ref] }
     [[sheet.hyperlinks, sheet.hyperlinks_by_ref], [loaded.hyperlinks, loaded.hyperlinks_by_ref], streamed].each do |links, by_ref|
-      assert_same(links, by_ref)
-      assert_equal([%w[A1 B1:C1], %w[A1 B1:C1], true], [by_ref.keys, by_ref.values.map(&:ref), Ractor.shareable?(by_ref)])
+      assert_equal([from_builder[:hyperlinks], from_builder[:hyperlinks_by_ref], true], [links, by_ref, Ractor.shareable?([links, by_ref].freeze)])
     end
     # The hyperlink of a cell is the one the worksheet holds for it.
     assert_equal(%w[A1 A1], [sheet, loaded].map { |worksheet| worksheet.rows[0].cells[0].hyperlink.ref })
@@ -2293,11 +2290,11 @@ class PublicApiTest < Test::Unit::TestCase
     loaded = Xlsxrb.load(StringIO.new(data))
     sheet = loaded.sheets.first
     assert_equal('"Q"0 & "x"', loaded.styles.number_formats.to_h.values.last)
-    assert_equal({ "A1" => { url: "https://example.com/?a=1&b=2", tooltip: "x & y" }, "A2" => { display: "<go>", location: "'R&D'!B1" } },
-                 sheet.hyperlinks.transform_values(&:to_h))
+    assert_equal([{ ref: "A1", url: "https://example.com/?a=1&b=2", tooltip: "x & y" }, { ref: "A2", display: "<go>", location: "'R&D'!B1" }],
+                 sheet.hyperlinks.map(&:to_h))
     assert_equal(["a & b"], sheet.tables.first.columns.map(&:name))
     assert_equal(['<bad> & "x"'], sheet.data_validations.map { |dv| dv.to_h[:error_title] })
-    Xlsxrb.read(StringIO.new(data)) { |s| assert_equal("x & y", s.hyperlinks["A1"].tooltip) }
+    Xlsxrb.read(StringIO.new(data)) { |s| assert_equal("x & y", s.hyperlinks[0].tooltip) }
 
     styles = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(loaded))).read_entry("xl/styles.xml")
     assert_include(styles, 'formatCode="&quot;Q&quot;0 &amp; &quot;x&quot;"')
@@ -4095,8 +4092,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.hyperlink("A1", "https://example.com", tooltip: "Example")
       end
     end
-    links = wb.sheet(0).hyperlinks
-    assert_equal "Example", links["A1"].tooltip
+    assert_equal "Example", wb.sheet(0).hyperlinks_by_ref["A1"].tooltip
   end
 
   test "WorksheetBuilder#pivot_table captures options properly" do

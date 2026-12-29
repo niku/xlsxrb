@@ -5010,7 +5010,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       file = nil
       warnings = capture_warnings { file = call.call }.scan(/DEPRECATION\] (.*)/).flatten
       sheet = Xlsxrb.load(StringIO.new(file)).sheet(0)
-      [sheet.hyperlinks.values, sheet.comments, sheet.threaded_comments, warnings]
+      [sheet.hyperlinks, sheet.comments, sheet.threaded_comments, warnings]
     end
   end
 
@@ -5056,7 +5056,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_equal([["https://example.com/", "5", ["5"], ["word"], []]] * 2, taken.map { |links, comments, threads, warnings| [links[0].url, links[0].display, comments.map(&:text), threads.map(&:text), warnings] })
     built = Xlsxrb.build { |w| w.sheet("S") { |s| s.hyperlink("A1", URI("https://example.com/"), display: 5) } }
-    assert_equal(["https://example.com/", "5"], [built.sheets[0].hyperlinks["A1"].url, built.sheets[0].hyperlinks["A1"].display])
+    assert_equal(["https://example.com/", "5"], built.sheets[0].hyperlinks.flat_map { |link| [link.url, link.display] })
   end
 
   test "a comment, a link, and an image are found by each form of the reference of their cell" do
@@ -5247,7 +5247,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { rows: [header, data.with(style_index: 99)] } => ", row 1: #{style}",
       { columns: [Xlsxrb::Elements::Column.new(index: 3, style_index: 99)] } => ", column 3: #{style}",
       { rows: [header, data.with(cells: [held.with(value: Xlsxrb.formula("SUM("))])] } => ", row 1, column 0: The formula \"SUM(\" has a \"(\" that is not closed",
-      { hyperlinks: { "D2" => sheet.hyperlinks["D2"].with(tooltip: "t" * 300) } } => ": The tooltip of the link on D2 has 300 characters, more than 255",
+      { hyperlinks: [sheet.hyperlinks_by_ref["D2"].with(tooltip: "t" * 300)] } => ": The tooltip of the link on D2 has 300 characters, more than 255",
       { sparkline_groups: [group] } => ": A sparkline_group has no sparklines",
       { auto_filter: "A1:B2" } => ": The auto_filter on A1:B2 is on the table on A1:B2, which has its own filter"
     }.each do |change, message|
@@ -7693,7 +7693,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "the links of a sheet are found whatever way their cells are written" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     sheet = Xlsxrb.build { |w| w.sheet("S") { |s| s.row(%w[a b]) } }[0].with(hyperlinks: { "a1" => "https://example.com/a", "$B$1": "https://example.com/b" })
-    assert_equal(%w[A1 B1], sheet.hyperlinks.keys)
+    assert_equal(%w[A1 B1], sheet.hyperlinks.map(&:ref))
     assert_equal(%w[https://example.com/a https://example.com/b], %w[A1 B1].map { |ref| sheet[ref].hyperlink.url })
   end
 
@@ -7734,7 +7734,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         assert_raise(ArgumentError.new("#{name} must be an Array (got #{value.inspect})")) { sheet.with(name => value) }
       end
     end
-    assert_raise(ArgumentError.new('hyperlinks must be a Hash with cell references as keys, or an Array of links (got "A1")')) { sheet.with(hyperlinks: "A1") }
+    assert_raise(ArgumentError.new('hyperlinks must be an Array of links, or a Hash with cell references as keys (got "A1")')) { sheet.with(hyperlinks: "A1") }
   end
 
   test "expand_formula takes the references that parse_ref takes, and whole numbers of rows and columns" do
@@ -8544,7 +8544,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       message = rejection { Xlsxrb.public_send(way) { |w| w.sheet("S") { |s| (1..65_531).each { |row| s.hyperlink("A#{held = row}", location: "S!A1") } } } }
       assert_equal(["A sheet with 65531 hyperlinks has more than 65530. Excel does not open a file with it", 65_531], [message, held], way.to_s)
     end
-    sheet = Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: (1..65_531).to_h { |row| ["A#{row}", { location: "S!A1" }] })
+    sheet = Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: (1..65_531).map { |row| { ref: "A#{row}", location: "S!A1" } })
     assert_include(Xlsxrb.build { |w| w.sheet("S") }.with(sheets: [sheet]).errors.map(&:message).join, "A sheet with 65531 hyperlinks")
   end
 
@@ -8673,6 +8673,31 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     sheet = Xlsxrb::Elements::Worksheet.new(name: "S", hyperlinks: links)
     found = %w[A1 B2 C3 D3 D9 E9 A2].map { |ref| sheet.hyperlink(ref)&.url }
     assert_equal(["http://e/3", "http://e/1", "http://e/1", "http://e/2", "http://e/2", nil, nil], found)
+  end
+
+  test "two hyperlinks of a file with the same reference both stay" do
+    book = Xlsxrb.build { |w| w.sheet("S") { |s| s.row(["a"]) } }
+    links = [{ ref: "a1", url: "https://example.com/1" }, { ref: "$A$1", url: "https://example.com/2", tooltip: "t" }, { ref: "B2:C3", location: "S!A1" }]
+    sheet = book[0].with(hyperlinks: links)
+    assert_equal([%w[A1 A1 B2:C3], %w[A1 B2:C3]], [sheet.hyperlinks.map(&:ref), sheet.hyperlinks_by_ref.keys])
+    file = Xlsxrb.write(book.with(sheets: [sheet]))
+    loaded = Xlsxrb.load(StringIO.new(file))[0]
+    read = nil
+    Xlsxrb.read(StringIO.new(file)) { |s| read = [s.hyperlinks, s.hyperlinks_by_ref, s.hyperlink("A1"), s.hyperlink("B3")] }
+    [sheet, loaded].each { |held| assert_equal(read, [held.hyperlinks, held.hyperlinks_by_ref, held.hyperlink("A1"), held.hyperlink("B3")]) }
+    assert_equal([sheet.hyperlinks, sheet.hyperlinks[1], sheet.hyperlinks[1], sheet.hyperlinks[2]], [read[0], read[1]["A1"], *read[2..]])
+    assert_equal(sheet.hyperlinks[1], loaded["A1"].hyperlink)
+  end
+
+  test "a hyperlink holds its reference as one of its attributes" do
+    link = Xlsxrb.hyperlink("https://example.com", tooltip: "t")
+    held = Xlsxrb.build { |w| w.sheet("S") { |s| %w[A1 A2].each { |ref| s.hyperlink(ref, link) } } }[0].hyperlinks
+    assert_equal([{ url: "https://example.com", tooltip: "t", ref: "A1" }, false, true], [held[0].to_h, held[0] == held[1], held[0] == held[1].with(ref: "A1")])
+    assert_equal([link, link], held.map { |one| one.with(ref: nil) })
+    assert_equal(held, held.map { |one| Xlsxrb::Elements::Hyperlink.new(**one.to_h) })
+    held => [{ ref: "A1", url: }, *]
+    assert_equal("https://example.com", url)
+    assert_equal([true, false], [{ ref: "A1" }, { location: "S!A1" }].map { |parts| Xlsxrb::Elements::Hyperlink.new(**parts).empty? })
   end
 
   test "a comment that a sheet is given is on the cell whatever the case of the reference" do
@@ -8933,7 +8958,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         links = stream_sheet.hyperlinks
       end
       assert_equal([[[1, 2], %w[a b]]] * 2, [sheet.rows.map(&:values), rows])
-      assert_equal([["/hyperlinks", "<hyperlink"]] * 2, [sheet.hyperlinks, links].map { |found| found.values.map(&:tooltip) })
+      assert_equal([["/hyperlinks", "<hyperlink"]] * 2, [sheet.hyperlinks, links].map { |found| found.map(&:tooltip) })
     end
   end
 
@@ -9096,7 +9121,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     written = Xlsxrb.load(StringIO.new(Xlsxrb.write(book.with(sheets: [changed])))).sheet("S")
     assert_equal(expected, shown.call(written))
     assert_equal(changed.rows, written.rows)
-    assert_equal(changed.hyperlinks.keys, %w[A3 B3])
+    assert_equal([%w[A3 B3], %w[A3 B3]], [changed.hyperlinks.map(&:ref), changed.hyperlinks_by_ref.keys])
 
     assert_same(sheet.rows, sheet.with(comments: sheet.comments, hyperlinks: sheet.hyperlinks).rows)
     assert_equal([sheet.dimension, sheet.selections], [changed.dimension, changed.selections])

@@ -142,7 +142,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal "F1:G2", s.auto_filter
         assert_equal [{ id: 5, max: 16_383, manual: true }], s.row_breaks.map(&:to_h)
         assert_equal [{ id: 3, max: 1_048_575, manual: true }], s.column_breaks.map(&:to_h)
-        assert_equal({ "A2" => { url: "https://example.com", tooltip: "Example" } }, s.hyperlinks.transform_values(&:to_h))
+        assert_equal([{ ref: "A2", url: "https://example.com", tooltip: "Example" }], s.hyperlinks.map(&:to_h))
         assert_equal [{ ref: "B2", text: "Audited cell", author: "QA", visible: false }], s.comments.map(&:to_h)
         assert_equal 1, s.images.size
         assert_equal 1, s.tables.size

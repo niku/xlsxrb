@@ -192,16 +192,20 @@ module Xlsxrb
       sqref
     end
 
-    # Returns the hyperlinks of +links+, the Hashes that hyperlink keeps for a sheet, by the
-    # reference of their cell, as a worksheet holds them. A later link of a cell replaces an earlier one.
+    # Returns the hyperlinks of +links+, the Hashes that hyperlink keeps for a sheet, as a worksheet holds them.
     #
     # @api private
-    #: (Array[Hash[Symbol, untyped]] links) -> Hash[String, Elements::Hyperlink]
+    #: (Array[Hash[Symbol, untyped]] links) -> Array[Elements::Hyperlink]
+    def self.held_hyperlinks(links)
+      links.map { |link| Elements::Hyperlink.new(**link.slice(:url, :display, :tooltip, :location), ref: link.fetch(:cell)) }
+    end
+
+    # Returns the hyperlinks of a sheet by their reference, and of two with the same one the later.
+    #
+    # @api private
+    #: (untyped links) -> Hash[String, Elements::Hyperlink]
     def self.hyperlinks_by_ref(links)
-      links.to_h do |link|
-        ref = link.fetch(:cell)
-        [ref, Elements::Hyperlink.new(**link.slice(:url, :display, :tooltip, :location), ref: ref)]
-      end
+      links.select(&:ref).to_h { |link| [link.ref, link] }.freeze
     end
 
     # Validates a hyperlink defines at least one non-empty target (url or location).

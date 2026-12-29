@@ -149,7 +149,7 @@ module Xlsxrb
         sheet.data_validations.each { |rule| check_data_validation([rule.to_h]) }
         sheet.conditional_formats.each { |rule| check_conditional_format([rule.to_h]) }
         sheet.sparkline_groups.each { |group| check_sparklines(group.to_h[:sparklines]) }
-        sheet.hyperlinks.each { |ref, link| check_length("The tooltip of the link on #{ref}", :tooltip, link.tooltip) if link.is_a?(Elements::Hyperlink) }
+        sheet.hyperlinks.each { |link| check_length("The tooltip of the link on #{link.ref}", :tooltip, link.tooltip) }
         sheet.charts.each { |chart| check_chart(nested_chart(chart.to_h)) }
         sheet.pivot_tables.each { |pivot| check_held_pivot_table(pivot.to_h) }
         check_sheet_comments(sheet)
