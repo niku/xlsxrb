@@ -2668,6 +2668,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ created: Time.utc(2026, 1, 1) }, tc5.to_h)
     assert_equal([tc5, tc5.hash], [klass.new(**tc5.to_h), klass.new(created: Time.utc(2026, 1, 1)).hash])
     assert_equal(Time.utc(2026, 1, 2), tc5.with(created: "2026-01-02").created)
+    assert_equal([Time.utc(2026, 2, 3), true], tc5.with(created: Date.new(2026, 2, 3)).created.then { |time| [time, time.frozen?] })
     # created is a Time in UTC. A time without a zone is UTC, and a value that is no time is nil.
     created = ->(held) { Xlsxrb::Elements::ThreadedComment.new(created: held).created }
     quiet = capture_warnings do
@@ -8208,6 +8209,37 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(expected, unset.with(**changes).custom_height?, changes.inspect)
     end
     assert_false(set.with(height: nil).custom_height?)
+  end
+
+  test "a worksheet and its styles take a list of value objects or Hashes" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    elements = Xlsxrb::Elements
+    sheet = ->(**parts) { elements::Worksheet.new(name: "A", **parts) }
+    comment = elements::Comment.new(ref: "A1", text: "a")
+    assert_equal([[comment, comment], []], [sheet.call(comments: [comment, comment.to_h]), sheet.call(comments: nil)].map(&:comments))
+    assert_equal('expected an Array of Xlsxrb::Elements::Comment objects or Hashes (got "a")', rejection { sheet.call(comments: "a") })
+    assert_equal('expected a Xlsxrb::Elements::Comment or a Hash of its attributes (got "a")', rejection { sheet.call(comments: ["a"]) })
+    assert_equal("expected an Array of Xlsxrb::Elements::Border objects or Hashes (got {left: nil})", rejection { elements::Styles.new({ borders: { left: nil } }).borders })
+  end
+
+  test "a worksheet takes its parts as the methods of a builder do" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    sheet = ->(**parts) { Xlsxrb::Elements::Worksheet.new(name: "A", **parts) }
+    assert_equal(%w[A2 B3], sheet.call(comments: [{ ref: "$a$2", text: "a" }, { ref: "b3", text: "b" }]).comments.map(&:ref))
+    titles = [{ rows: 0..1, columns: 0 }, { rows: "$1:$2", cols: "a" }].map { |given| sheet.call(print_titles: given).print_titles.then { |held| [held.rows, held.columns] } }
+    assert_equal([["1:2", "A:A"]] * 2, titles)
+    groups = ->(*sparklines) { sheet.call(sparkline_groups: [{ sparklines: sparklines }]).sparkline_groups[0].sparklines.map { |line| [line.sqref, line.formula] } }
+    assert_equal([%w[A1 B1], ["C1", nil]], groups.call({ sqref: :A1, formula: :B1 }, "C1"))
+    assert_equal("unknown keyword: :x for Xlsxrb::Elements::Sparkline", rejection { groups.call({ sqref: "A1", x: 1 }) })
+    assert_equal(%w[a b 3], sheet.call(tables: [{ name: "T", columns: ["a", { name: "b" }, 3] }]).tables[0].columns.map(&:name))
+    [{ a: 1 }, "A1"].each { |given| assert_equal("merged_cells must be an Array (got #{given.inspect})", rejection { sheet.call(merged_cells: given) }) }
+  end
+
+  test "a sort condition holds what it sorts by as a file names it" do
+    held = %w[cellColor icon].zip(%i[cell_color icon]).map { |given| given.map { |name| Xlsxrb::Elements::SortCondition.new(ref: "A1", sort_by: name).sort_by } }
+    assert_equal([%w[cellColor cellColor], %w[icon icon]], held)
   end
 
   test "a protected range holds its security descriptors as texts" do
