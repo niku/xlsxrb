@@ -1091,7 +1091,7 @@ module Xlsxrb
           next entry unless index.is_a?(Integer) && index.between?(0, places.size - 1)
 
           place = places[index]
-          place == index ? entry : (entry.with(local_sheet_id: place) if place)
+          entry.with(local_sheet_id: place) if place
         end
         new_sheets.each_with_index { |sheet, index| place_print_names(names, sheet, index, places.index(index)&.then { |old| sheets[old] }) }
         names
