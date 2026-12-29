@@ -1460,7 +1460,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
   test "writer output stores split pane correctly" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "test")
-    writer.set_split_pane(x_split: 2400, y_split: 1800, top_left_cell: "C4")
+    writer.set_split_pane(x_split: 120, y_split: 90, top_left_cell: "C4")
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-writer-e2e", ".xlsx"])
     xlsx_path = xlsx_tempfile.path

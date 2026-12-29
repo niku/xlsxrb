@@ -952,11 +952,8 @@ module Xlsxrb
                   }
                 else
                   {
-                    row: row_val,
-                    column: col_val,
-                    col: col_val,
-                    x_split: split_distance(xs),
-                    y_split: split_distance(ys),
+                    x_split: Utils.split_points(xs),
+                    y_split: Utils.split_points(ys),
                     top_left_cell: tlc,
                     state: :split
                   }
@@ -1043,13 +1040,6 @@ module Xlsxrb
         end
 
         private
-
-        # The distance of a split, an xsd:double.
-        #: (String? text) -> (Integer | Float)
-        def split_distance(text)
-          distance = text.to_f
-          distance == distance.to_i ? distance.to_i : distance
-        end
 
         def element_name(local_name, qname)
           if local_name.nil? || local_name.empty?

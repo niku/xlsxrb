@@ -431,7 +431,7 @@ These calls exist in both versions and give another result in 0.4.0. 0.3.8 warns
 
 ## Changed units
 
-These keywords and readers keep their names and take and return another unit in 0.4.0. No warning can show them, because the old and the new value are both numbers. A number outside the range raises `ArgumentError`, which catches most of the old values, but not a small one: `rotation: 0` means the same in both versions, and `rotation: 300`, no visible turn in 0.3.x, is a turn of 300 degrees in 0.4.0.
+These keywords and readers keep their names and take and return another unit in 0.4.0. No warning can show them, because the old and the new value are both numbers. A number outside the range raises `ArgumentError`, which catches most of the old values, but not a small one, and not those of `split_pane`: `rotation: 0` means the same in both versions, and `rotation: 300`, no visible turn in 0.3.x, is a turn of 300 degrees in 0.4.0.
 
 | 0.3.x | 0.4.0 | Unit and range in 0.4.0 |
 | :--- | :--- | :--- |
@@ -444,3 +444,5 @@ These keywords and readers keep their names and take and return another unit in 
 | `category_axis: { label_rotation: -2_700_000 }` of `chart`, and in the other axes | `category_axis: { label_rotation: -45 }` | Degrees, -360 to 360; divide by 60,000 |
 | `title: { text: "T", font: { size: 1400 } }` of `chart`, and in the axes | `title: { text: "T", font: { size: 14 } }` | Points, 1 to 409; divide by 100. The `font:` of the legend, of an axis, and of the data labels was in points before |
 | `title_rotation`, `cat_axis_label_rotation`, `title_font[:size]`, and the same options of the other axes in `Elements::Chart#to_h` of a workbook that was read | The same names | Degrees and points, as Floats |
+| `split_pane(x_split: 2000, y_split: 1000)`, `split_pane = { x_split: 2000 }` | `split_pane(x_split: 100, y_split: 50)`, `split_pane = { x_split: 100 }` | Points, 0 or more; divide by 20. No old value is rejected: `x_split: 2000` splits at 2000 points |
+| `Elements::SplitPane#x_split`, `#y_split`, and the same keywords of `new` and `with` | The same names | Points, as a Float |

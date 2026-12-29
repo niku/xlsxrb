@@ -4756,7 +4756,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "a pane that was split before it was frozen is read as frozen, and a split keeps its fraction" do
     bytes = Xlsxrb.write do |w|
       w.sheet("F") { |s| s.freeze_pane(row: 1, column: 2) }
-      w.sheet("S") { |s| s.split_pane(x_split: 1200.5, y_split: 300) }
+      w.sheet("S") { |s| s.split_pane(x_split: 60.025, y_split: 15) }
     end
     frozen = rewrite_entry(bytes, "xl/worksheets/sheet1.xml") { |xml| xml.sub('state="frozen"', 'state="frozenSplit"') }
     read = lambda do |file, &block|
@@ -4765,12 +4765,26 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       Xlsxrb.load(StringIO.new(file)).sheets.map { |sheet| block.call(sheet) }.tap { |loaded| assert_equal(loaded, streamed) }
     end
     panes = ->(sheet) { [sheet.freeze_pane&.then { |pane| [pane.row, pane.column, pane.state] }, sheet.split_pane&.then { |pane| [pane.x_split, pane.y_split, pane.state] }] }
-    assert_equal([[[1, 2, :frozen], nil], [nil, [1200.5, 300, :split]]], read.call(bytes, &panes))
+    assert_equal([[[1, 2, :frozen], nil], [nil, [60.025, 15, :split]]], read.call(bytes, &panes))
     # It was read as a split at 2 and 1 twentieths of a point.
     assert_equal([[1, 2, :frozen_split], nil], read.call(frozen, &panes)[0])
     saved = Xlsxrb.write(Xlsxrb.load(StringIO.new(frozen)))
     assert_include(zip_entry(saved, "xl/worksheets/sheet1.xml"), 'state="frozenSplit"')
     assert_include(zip_entry(saved, "xl/worksheets/sheet2.xml"), '<pane xSplit="1200.5" ySplit="300" state="split"/>')
+  end
+
+  test "the distances of a split are in points in build, stream, load, and read" do
+    { 33.3 => "666", 0.07 => "1.4", 100 => "2000", 12.345 => "246.9", 0.01 => "0.2", 1584.05 => "31681" }.each do |points, stored|
+      definition = ->(w) { w.sheet("S") { |s| s.split_pane(x_split: points, y_split: points) } }
+      assigned = ->(w) { w.sheet("S") { |s| s.split_pane = Xlsxrb::Elements::SplitPane.new(x_split: points, y_split: points) } }
+      built = Xlsxrb.build(&definition)
+      files = [built, Xlsxrb.build(&assigned)].map { |workbook| Xlsxrb.write(workbook) } + [definition, assigned].map { |block| Xlsxrb.write(&block) }
+      files << Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(files.first))))
+      assert_equal([%(<pane xSplit="#{stored}" ySplit="#{stored}" state="split"/>)] * 5, files.map { |file| zip_entry(file, "xl/worksheets/sheet1.xml")[%r{<pane[^>]*/>}] })
+      Xlsxrb.read(StringIO.new(files.first)) do |streamed|
+        [built.sheet(0), Xlsxrb.load(StringIO.new(files.last)).sheet(0), streamed].each { |sheet| assert_equal([points.to_f] * 2, [sheet.split_pane.x_split, sheet.split_pane.y_split]) }
+      end
+    end
   end
 
   test "print_options writes that the grid lines are not set" do

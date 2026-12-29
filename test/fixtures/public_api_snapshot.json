@@ -7871,14 +7871,14 @@
     "Xlsxrb::Elements::SplitPane#x_split": {
       "kind": "attr_reader",
       "signatures": [
-        "(Integer | Float)?"
+        "Float?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::SplitPane#y_split": {
       "kind": "attr_reader",
       "signatures": [
-        "(Integer | Float)?"
+        "Float?"
       ],
       "deprecated": false
     },

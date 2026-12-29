@@ -797,9 +797,8 @@ module Xlsxrb
       # When called with no arguments, returns the {Elements::SplitPane} value object or nil.
       # When called with arguments, configures the split pane and returns nil.
       #
-      # @param x_split [Integer, nil] Distance of the split from the left edge, in twentieths of a point
-      #   (2000 is 100 points). In 0.4.0 it is in points.
-      # @param y_split [Integer, nil] Distance of the split from the top edge, in the same unit.
+      # @param x_split [Integer, Float, nil] Distance of the split from the left edge in points.
+      # @param y_split [Integer, Float, nil] Distance of the split from the top edge in points.
       # @param top_left_cell [String, Symbol, nil] Top-left visible cell in bottom-right pane.
       # @param active_pane [String, Symbol, nil] Active pane identifier.
       # @param state [String, Symbol, nil] Split state.

@@ -2999,7 +2999,7 @@ class WriterTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "test")
-    writer.set_split_pane(x_split: 2400, y_split: 1800, top_left_cell: "C4")
+    writer.set_split_pane(x_split: 120, y_split: 90, top_left_cell: "C4")
     writer.write(xlsx_path)
 
     xml = read_xml_from_xlsx(xlsx_path, "xl/worksheets/sheet1.xml")

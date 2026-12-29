@@ -3077,9 +3077,9 @@ puts "Sheet properties workbook generated!"`
                   {
                     label: 's.split_pane',
                     kind: monaco.languages.CompletionItemKind.Snippet,
-                    insertText: 's.split_pane(x_split: ${1:2000}, y_split: ${2:2000})',
+                    insertText: 's.split_pane(x_split: ${1:100}, y_split: ${2:100})',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-                    documentation: 'Split the worksheet pane at pixel/twip offsets',
+                    documentation: 'Split the worksheet pane at distances in points',
                     detail: 'xlsxrb split pane',
                     range: range
                   },

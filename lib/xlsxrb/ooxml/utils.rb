@@ -214,6 +214,19 @@ module Xlsxrb
           time.respond_to?(:sec_fraction) ? time.sec_fraction : 0
         end
 
+        # Returns the distance of a split, which a file has in twentieths of a point, in points. The digits of
+        # the numbers are taken here and in {split_twips}, so that 33.3 points are read as 33.3.
+        #: (String? text) -> Float
+        def split_points(text)
+          (text.to_f.to_s.to_r / 20).to_f
+        end
+
+        # Returns the text that a file has for the distance of a split in points.
+        #: (Numeric points) -> String
+        def split_twips(points)
+          (points.to_s.to_r * 20).to_f.to_s.delete_suffix(".0")
+        end
+
         # Converts a fractional Excel serial number to a Time (1900 or 1904 system, UTC), to the millisecond.
         # Excel serial numbers carry no timezone metadata; returned Time objects are in UTC.
         #: (Numeric serial, ?date1904: bool) -> Time

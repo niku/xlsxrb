@@ -108,6 +108,15 @@ module Xlsxrb
       # : (untyped time) -> (Integer | Rational)
       def self.second_fraction: (untyped time) -> (Integer | Rational)
 
+      # Returns the distance of a split, which a file has in twentieths of a point, in points. The digits of
+      # the numbers are taken here and in {split_twips}, so that 33.3 points are read as 33.3.
+      # : (String? text) -> Float
+      def self.split_points: (String? text) -> Float
+
+      # Returns the text that a file has for the distance of a split in points.
+      # : (Numeric points) -> String
+      def self.split_twips: (Numeric points) -> String
+
       # Converts a fractional Excel serial number to a Time (1900 or 1904 system, UTC), to the millisecond.
       # Excel serial numbers carry no timezone metadata; returned Time objects are in UTC.
       # : (Numeric serial, ?date1904: bool) -> Time

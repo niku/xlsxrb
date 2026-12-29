@@ -848,10 +848,10 @@ module Xlsxrb
 
       value_attributes :x_split, :y_split, :top_left_cell, :active_pane, :state
 
-      # Distance of the split from the left edge, in twentieths of a point. In 0.4.0 it is in points.
-      attr_reader :x_split #: (Integer | Float)?
-      # Distance of the split from the top edge, in the same unit.
-      attr_reader :y_split #: (Integer | Float)?
+      # Distance of the split from the left edge in points.
+      attr_reader :x_split #: Float?
+      # Distance of the split from the top edge in points.
+      attr_reader :y_split #: Float?
       # Top-left visible cell of the bottom-right pane.
       attr_reader :top_left_cell #: String?
       # Active pane name (:bottom_right, :top_right, :bottom_left, :top_left).
@@ -861,8 +861,8 @@ module Xlsxrb
 
       #: (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (String | Symbol)?) -> void
       def initialize(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil, state: nil)
-        @x_split = x_split
-        @y_split = y_split
+        @x_split = MetadataRecord.float(x_split)
+        @y_split = MetadataRecord.float(y_split)
         @top_left_cell = top_left_cell
         @active_pane = Enums.from_xml(:pane, active_pane)
         @state = Enums.from_xml(:pane_state, state)

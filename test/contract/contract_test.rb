@@ -848,8 +848,8 @@ class ContractTest < Test::Unit::TestCase
     pane = reader.freeze_pane
     assert_not_nil(pane)
     assert_equal(:split, pane[:state])
-    assert_equal(1, pane[:col])
-    assert_equal(2, pane[:row])
+    assert_equal(1, pane[:x_split])
+    assert_equal(2, pane[:y_split])
     assert_equal("B3", pane[:top_left_cell])
 
     sel = reader.selection

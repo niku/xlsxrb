@@ -1228,8 +1228,8 @@ module Xlsxrb
           @builder.empty_tag("pane", pane_attrs)
         elsif split_pane
           pane_attrs = {}
-          pane_attrs[:xSplit] = split_pane[:x_split].to_s if split_pane[:x_split]&.positive?
-          pane_attrs[:ySplit] = split_pane[:y_split].to_s if split_pane[:y_split]&.positive?
+          pane_attrs[:xSplit] = Utils.split_twips(split_pane[:x_split]) if split_pane[:x_split]&.positive?
+          pane_attrs[:ySplit] = Utils.split_twips(split_pane[:y_split]) if split_pane[:y_split]&.positive?
           pane_attrs[:topLeftCell] = split_pane[:top_left_cell] if split_pane[:top_left_cell]
           pane_attrs[:activePane] = Elements::Enums.to_xml(:pane, split_pane[:active_pane]) if split_pane[:active_pane]
           pane_attrs[:state] = Elements::Enums.to_xml(:pane_state, split_pane[:state]) if split_pane[:state]

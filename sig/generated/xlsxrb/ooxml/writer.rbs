@@ -331,9 +331,9 @@ module Xlsxrb
       # : (?row: ::Integer, ?col: ::Integer?, ?column: ::Integer?, ?sheet: untyped?) -> untyped
       def set_freeze_pane: (?row: untyped, ?col: untyped, ?column: untyped, ?sheet: untyped) -> untyped
 
-      # Sets a split pane (non-frozen). x_split/y_split are in 1/20th of a point (twips).
+      # Sets a split pane (non-frozen). x_split and y_split are in points.
       # top_left_cell: the cell at top-left of the bottom-right pane.
-      # : (?x_split: ::Integer, ?y_split: ::Integer, ?top_left_cell: untyped?, ?sheet: untyped?) -> untyped
+      # : (?x_split: ::Numeric, ?y_split: ::Numeric, ?top_left_cell: untyped?, ?sheet: untyped?) -> untyped
       def set_split_pane: (?x_split: untyped, ?y_split: untyped, ?top_left_cell: untyped, ?sheet: untyped) -> untyped
 
       # Returns freeze pane settings for the first (or given) sheet.

@@ -255,7 +255,7 @@ module RubyLsp
         {
           label: "split_pane",
           detail: "(x_split: nil, y_split: nil, top_left_cell: nil, active_pane: nil) -> Elements::SplitPane | nil | void",
-          documentation: "Splits worksheet view into independent scrollable panes."
+          documentation: "Splits worksheet view into independent scrollable panes, at distances in points."
         },
         {
           label: "filter_column",

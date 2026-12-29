@@ -596,11 +596,11 @@ module Xlsxrb
     class SplitPane
       include MetadataRecord
 
-      # Distance of the split from the left edge, in twentieths of a point. In 0.4.0 it is in points.
-      attr_reader x_split: (Integer | Float)?
+      # Distance of the split from the left edge in points.
+      attr_reader x_split: Float?
 
-      # Distance of the split from the top edge, in the same unit.
-      attr_reader y_split: (Integer | Float)?
+      # Distance of the split from the top edge in points.
+      attr_reader y_split: Float?
 
       # Top-left visible cell of the bottom-right pane.
       attr_reader top_left_cell: String?

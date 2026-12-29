@@ -1880,8 +1880,8 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     pane = reader.freeze_pane
 
     assert_equal(:split, pane[:state])
-    assert_equal(3000, pane[:x_split])
-    assert_equal(2000, pane[:y_split])
+    assert_equal(150, pane[:x_split])
+    assert_equal(100, pane[:y_split])
     assert_equal("D5", pane[:top_left_cell])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)

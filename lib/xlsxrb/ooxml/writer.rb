@@ -797,9 +797,9 @@ module Xlsxrb
         @freeze_panes[sheet_name] = { row: row, column: col_val, state: :frozen }
       end
 
-      # Sets a split pane (non-frozen). x_split/y_split are in 1/20th of a point (twips).
+      # Sets a split pane (non-frozen). x_split and y_split are in points.
       # top_left_cell: the cell at top-left of the bottom-right pane.
-      # : (?x_split: ::Integer, ?y_split: ::Integer, ?top_left_cell: untyped?, ?sheet: untyped?) -> untyped
+      # : (?x_split: ::Numeric, ?y_split: ::Numeric, ?top_left_cell: untyped?, ?sheet: untyped?) -> untyped
       def set_split_pane(x_split: 0, y_split: 0, top_left_cell: nil, sheet: nil)
         sheet_name = sheet || @sheet_order.first
         raise ArgumentError, "unknown sheet: #{sheet_name}" unless @freeze_panes.key?(sheet_name)
@@ -3208,8 +3208,8 @@ module Xlsxrb
             }
           ) do
             if sheet_fp && sheet_fp[:state] == :split
-              has_x = sheet_fp[:x_split].to_i.positive?
-              has_y = sheet_fp[:y_split].to_i.positive?
+              has_x = sheet_fp[:x_split].positive?
+              has_y = sheet_fp[:y_split].positive?
               active_pane = if has_y && has_x
                               "bottomRight"
                             elsif has_y
@@ -3220,8 +3220,8 @@ module Xlsxrb
               xml.empty_tag(
                 "pane",
                 {
-                  xSplit: (sheet_fp[:x_split] if has_x),
-                  ySplit: (sheet_fp[:y_split] if has_y),
+                  xSplit: (Utils.split_twips(sheet_fp[:x_split]) if has_x),
+                  ySplit: (Utils.split_twips(sheet_fp[:y_split]) if has_y),
                   topLeftCell: sheet_fp[:top_left_cell],
                   activePane: active_pane
                 }

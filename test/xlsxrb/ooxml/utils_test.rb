@@ -3,6 +3,16 @@
 require "test_helper"
 
 class UtilsTest < Test::Unit::TestCase
+  test "the distance of a split keeps its digits between points and the twentieths of a file" do
+    utils = Xlsxrb::Ooxml::Utils
+    { "666" => 33.3, "1.4" => 0.07, "2000" => 100.0, "0.2" => 0.01, "123456.789" => 6172.83945, "31681" => 1584.05 }.each do |text, points|
+      assert_equal([points, text], [utils.split_points(text), utils.split_twips(points)])
+      assert_instance_of(Float, utils.split_points(text))
+    end
+    assert_equal(%w[2000 25], [100, 5r / 4].map { |points| utils.split_twips(points) })
+    [nil, "", "x", "1e999"].each { |text| assert_equal(0.0, utils.split_points(text)) }
+  end
+
   cover Xlsxrb::Ooxml::Utils
 
   # --- date_to_serial and serial_to_date ---
