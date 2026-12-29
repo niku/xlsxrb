@@ -534,7 +534,7 @@ module Xlsxrb
         DslHelpers.enum_problems(workbook_properties).each { |problem| errs << error("workbook_properties: #{problem}") }
         validate_style_values_into(styles, errs) if styles
         styled = [styles ? styles.cell_formats.size : 0, 1].max
-        sheets.each_with_index { |sheet, idx| validate_sheet_into(sheet, idx, errs, styled) }
+        sheets.each_with_index { |sheet, idx| validate_sheet_into(sheet, idx, errs, styled, workbook_properties&.date1904? || false) }
         errs
       end
 
@@ -672,8 +672,8 @@ module Xlsxrb
           end
         end
 
-        #: (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs, Integer styled) -> void
-        def validate_sheet_into(sheet, idx, errs, styled)
+        #: (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs, Integer styled, bool date1904) -> void
+        def validate_sheet_into(sheet, idx, errs, styled, date1904)
           at = { sheet_index: idx, sheet_name: sheet.name }
           sheet.errors.each { |err| errs << err.with(**at) }
           errs << error("invalid sheet state #{sheet.state.inspect} — allowed states are :visible, :hidden, :very_hidden", **at) unless VALID_SHEET_STATES.include?(sheet.state)
@@ -698,7 +698,7 @@ module Xlsxrb
           validate_sheet_refs_into(sheet, at, errs, merge_index: merge_index)
           validate_sheet_drawing_anchors_into(sheet, at, errs)
           validate_sheet_columns_into(sheet.columns, at, errs, styled)
-          validate_sheet_rows_into(sheet.rows, at, errs, styled)
+          validate_sheet_rows_into(sheet.rows, at, errs, styled, date1904)
           ExcelInput.problems { ExcelInput.check_sheet(sheet) }.each { |problem| errs << error(problem, **at) }
         end
 
@@ -895,8 +895,8 @@ module Xlsxrb
           errs << error("outline_level #{level.inspect} must be an Integer between 0 and 7", **at)
         end
 
-        #: (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled) -> void
-        def validate_sheet_rows_into(rows, at, errs, styled)
+        #: (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled, bool date1904) -> void
+        def validate_sheet_rows_into(rows, at, errs, styled, date1904)
           case rows
           when Array
             last = -1
@@ -917,10 +917,27 @@ module Xlsxrb
               case cells = row.cells
               when Array
                 validate_cell_places_into(row.index, cells, at_row, errs)
-                cells.each { |cell| validate_cell_into(cell, at_row, errs, styled, shared, rich_texts) }
+                cells.each do |cell|
+                  validate_cell_into(cell, at_row, errs, styled, shared, rich_texts)
+                  problem = date_problem(cell.value, date1904)
+                  errs << error(problem, **at_row, column_index: cell.column_index) if problem
+                end
               end
             end
           end
+        end
+
+        # Returns why no file holds +value+, a date before or after those of the date system, or nil.
+        #: (untyped value, bool date1904) -> String?
+        def date_problem(value, date1904)
+          case value
+          when String, Numeric, nil then nil
+          when Date, Time
+            Ooxml::Utils.date_to_serial(value.is_a?(Time) ? Date.new(value.year, value.month, value.day) : value, date1904: date1904)
+            nil
+          end
+        rescue ArgumentError => e
+          e.message
         end
 
         # Reports the first cell of a row that names another row, and the first that is not after the one

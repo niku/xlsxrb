@@ -405,8 +405,8 @@ module Xlsxrb
       # : (Hash[String, Elements::CustomProperty] custom_properties, Array[Elements::ValidationError] errs) -> void
       private def self.validate_custom_property_names_into: (Hash[String, Elements::CustomProperty] custom_properties, Array[Elements::ValidationError] errs) -> void
 
-      # : (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs, Integer styled) -> void
-      private def self.validate_sheet_into: (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs, Integer styled) -> void
+      # : (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs, Integer styled, bool date1904) -> void
+      private def self.validate_sheet_into: (Elements::Worksheet sheet, Integer idx, Array[Elements::ValidationError] errs, Integer styled, bool date1904) -> void
 
       # Reports the sheet settings whose values do not match their declared types; see {AttributeTypes}.
       # : (Elements::Worksheet sheet, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
@@ -434,8 +434,12 @@ module Xlsxrb
       # : (untyped level, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
       private def self.validate_outline_level_into: (untyped level, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
 
-      # : (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled) -> void
-      private def self.validate_sheet_rows_into: (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled) -> void
+      # : (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled, bool date1904) -> void
+      private def self.validate_sheet_rows_into: (untyped rows, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs, Integer styled, bool date1904) -> void
+
+      # Returns why no file holds +value+, a date before or after those of the date system, or nil.
+      # : (untyped value, bool date1904) -> String?
+      private def self.date_problem: (untyped value, bool date1904) -> String?
 
       # Reports the first cell of a row that names another row, and the first that is not after the one
       # before it. Excel does not open a file with either.

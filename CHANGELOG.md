@@ -337,6 +337,7 @@
 - A `conditional_format` without a `priority:` gets a number that no other rule of the sheet has. A rule given `priority: 1` after it had the same one.
 - A String that is filled again after it is given to a chart, a table, a pivot table, a `conditional_format`, a `threaded_comment`, a shape, or a style no longer changes what is written.
 - A built-in `number_format_id:` in `dxf:` of a `conditional_format` is written with its code. The code was empty. A number without a code that is no built-in one warns, and will raise `ArgumentError` in 0.4.0.
+- `errors` reports a `Date` or a `Time` in a cell that no file holds, such as one of the year 1800. `errors` was empty, and `Xlsxrb.write` raised an error that did not name the cell.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

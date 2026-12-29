@@ -9431,6 +9431,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(capture_warnings { written.call({ number_format_id: 170 }) }, "number_format of a conditional format has no format_code:, and 170 is not the number of a built-in format")
   end
 
+  test "errors tells of a date in a cell that no file holds" do
+    workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1, 2]) } }
+    errors = lambda do |value, **changes|
+      row = workbook[0].rows[0]
+      sheet = workbook[0].with(rows: [row.with(cells: [row.cells[0], row.cells[1].with(value: value)])])
+      workbook.with(sheets: [sheet], **changes).errors.map { |error| [error.message, error.row_index, error.column_index] }
+    end
+    early = ["Date is before the 1900 date system epoch (1899-12-31)", 0, 1]
+    [Date.new(1800, 1, 1), Time.utc(1800, 1, 1), DateTime.new(1800, 1, 1)].each { |value| assert_equal([early], errors.call(value), value.class.name) }
+    assert_equal([["Date exceeds the maximum supported date (9999-12-31)", 0, 1]], errors.call(Date.new(12_000, 1, 1)))
+    assert_equal([[], [], []], [Date.new(1900, 1, 1), Date.new(9999, 12, 31), Time.utc(2026, 1, 1)].map { |value| errors.call(value) })
+    assert_equal([["Date is before the 1904 date system epoch (1904-01-01)", 0, 1]], errors.call(Date.new(1903, 1, 1), workbook_properties: { date1904: true }))
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
