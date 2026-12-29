@@ -8,6 +8,7 @@
 - `type_cast:` of `Xlsxrb.load` and `Xlsxrb.read` raises `ArgumentError`, and `StreamSheet#type_cast?` is removed; call `Elements::Cell#typed_value`, or pass `type_cast: true` to `values` of a row or to `each_row_values` ([ADR 0036](docs/adr/0036-date-and-time-conversion-is-chosen-where-a-value-is-read.md)).
 - `Xlsxrb.valid_excel_date?` is removed; use `Xlsxrb.valid_serial?`.
 - `page_setup_properties:` and `outline_properties:` of `sheet_properties`, `Elements::SheetProperties.new`, and `#with` raise `ArgumentError`; use `fit_to_page:`, `auto_page_breaks:`, `apply_styles:`, `summary_below:`, `summary_right:`, and `show_outline_symbols:`. The readers `Elements::SheetProperties#page_setup_properties` and `#outline_properties` are removed, and `to_h` no longer has these keys. `outline_properties` of a sheet stays.
+- `to_hash` of the value objects in `Elements` is removed; use `to_h` ([ADR 0043](docs/adr/0043-a-value-object-is-converted-to-a-hash-with-to-h.md)). Ruby calls `to_hash` for `**object` and `Hash#merge(object)`, which raise `TypeError` now: write `**object.to_h`.
 
 ## [0.3.8] - 2026-12-29
 

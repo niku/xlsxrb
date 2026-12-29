@@ -21,6 +21,9 @@ class RemovedNamesTest < Test::Unit::TestCase
     Xlsxrb::StreamSheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? type_cast?],
     Xlsxrb::StreamRow => %i[pad_empty_cells?],
     E::Worksheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells?],
+    E::MetadataRecord => %i[to_hash],
+    E::Hyperlink => %i[to_hash],
+    E::Styles => %i[to_hash],
     E::SheetProperties => %i[page_setup_properties outline_properties]
   }.freeze
 

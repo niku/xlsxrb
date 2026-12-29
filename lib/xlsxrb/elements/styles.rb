@@ -377,17 +377,6 @@ module Xlsxrb
         @data
       end
 
-      # Returns what {#to_h} returns.
-      #
-      # @return [Hash{Symbol => Object}]
-      # @deprecated Removed in 0.4.0. Use {#to_h}, also where Ruby converts for itself, as in +**object+ and +Hash#merge(object)+.
-      # @api public
-      #: () -> Hash[Symbol, untyped]
-      def to_hash
-        Deprecation.warn(Elements.to_hash_deprecation(self.class))
-        to_h
-      end
-
       # Returns the entries of {#to_h} for keyword pattern matching (`in { fonts: }`). An entry that
       # version 0.4.0 renames is given under the name the pattern asks by.
       #

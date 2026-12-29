@@ -103,19 +103,6 @@ module Xlsxrb
                        "give the Integer index of a style in the styles of the workbook, or nil. It will be rejected in version 0.4.0.", uplevel: nil)
     end
 
-    # Returns the warning for +to_hash+ of +klass+, which 0.4.0 removes. The method warns for
-    # itself, so that the warning names the line that called it, or that had Ruby call it, as
-    # +**object+ and +Hash#merge(object)+ do.
-    #
-    # @api private
-    # @param klass [Class] The class of the value object.
-    # @return [String]
-    #: (Class klass) -> String
-    def self.to_hash_deprecation(klass)
-      "#{klass.name.delete_prefix("Xlsxrb::")}#to_hash is deprecated and will be removed in 0.4.0; use to_h. " \
-        "Ruby calls to_hash for **object and Hash#merge(object): write **object.to_h."
-    end
-
     # Makes +freeze+, which ends the constructor of a value object, also freeze what the
     # attributes hold (ADR 0015): an attribute that is not deeply frozen is replaced by the
     # copy {Elements.frozen_value} gives, so the object the caller gave is left as it was.
@@ -1256,17 +1243,6 @@ module Xlsxrb
         h[:tooltip] = tooltip if tooltip
         h[:location] = location if location
         h.freeze
-      end
-
-      # Returns what {#to_h} returns.
-      #
-      # @return [Hash{Symbol => String}]
-      # @deprecated Removed in 0.4.0. Use {#to_h}, also where Ruby converts for itself, as in +**object+ and +Hash#merge(object)+.
-      # @api public
-      #: () -> Hash[Symbol, String]
-      def to_hash
-        Deprecation.warn(Elements.to_hash_deprecation(self.class))
-        to_h
       end
 
       # Returns the target URL or location string.

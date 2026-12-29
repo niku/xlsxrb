@@ -23,3 +23,9 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `page_setup_properties: { fit_to_page:, auto_page_breaks: }` of `sheet_properties` and `Elements::SheetProperties` | `fit_to_page:` and `auto_page_breaks:` | Raises |
 | `outline_properties: { apply_styles:, summary_below:, summary_right:, show_outline_symbols: }` of `sheet_properties` and `Elements::SheetProperties` | The same options without the Hash, or `outline_properties` of a sheet | Raises |
 | `Elements::SheetProperties#page_setup_properties`, `#outline_properties` | `#fit_to_page?`, `#auto_page_breaks?`, `#apply_styles?`, `#summary_below?`, `#summary_right?`, `#show_outline_symbols?` | Removed; `to_h` has no such keys |
+
+## Value objects
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `to_hash` of a value object, `**object`, `Hash#merge(object)` | `to_h`, `**object.to_h`, `Hash#merge(object.to_h)` ([ADR 0043](adr/0043-a-value-object-is-converted-to-a-hash-with-to-h.md)) | Removed; the implicit forms raise `TypeError` |

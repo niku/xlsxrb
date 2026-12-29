@@ -6381,13 +6381,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Hyperlink#to_hash": {
-      "kind": "method",
-      "signatures": [
-        "() -> Hash[Symbol, String]"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Hyperlink#to_s": {
       "kind": "method",
       "signatures": [
@@ -6800,13 +6793,6 @@
         "() -> Hash[Symbol, untyped]"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::MetadataRecord#to_hash": {
-      "kind": "method",
-      "signatures": [
-        "() -> Hash[Symbol, untyped]"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::NumberFormat#format_code": {
       "kind": "attr_reader",
@@ -9115,13 +9101,6 @@
         "() -> Hash[Symbol, untyped]"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Styles#to_hash": {
-      "kind": "method",
-      "signatures": [
-        "() -> Hash[Symbol, untyped]"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#with": {
       "kind": "method",

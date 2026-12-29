@@ -6630,13 +6630,13 @@ module Xlsxrb
     private_constant :OPTION_GROUP_FORMS
 
     # Returns +value+, a group of style options, when it is a Hash, or nil for nil and false. A group
-    # that was read, such as an {Elements::Font}, converts to a Hash.
+    # that was read, such as an {Elements::Font}, is taken too.
     #
     # @api private
     # @raise [ArgumentError] If it is a value of another kind.
     #: (Symbol group, untyped value) -> untyped
     def self.option_group!(group, value)
-      return value if value.respond_to?(:to_hash)
+      return value if value.is_a?(Elements::MetadataRecord) || value.respond_to?(:to_hash)
       return if [nil, false].include?(value)
 
       raise ArgumentError, "Invalid #{group}: #{value.inspect} (expected a Hash such as #{OPTION_GROUP_FORMS.fetch(group)})"

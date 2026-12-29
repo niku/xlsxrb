@@ -156,17 +156,6 @@ module Xlsxrb
         res.delete(:options)&.each { |ok, ov| res[ok] ||= ov }
         res.freeze
       end
-
-      # Returns what {#to_h} returns.
-      #
-      # @return [Hash{Symbol => Object}]
-      # @deprecated Removed in 0.4.0. Use {#to_h}, also where Ruby converts for itself, as in +**object+ and +Hash#merge(object)+.
-      # @api public
-      #: () -> Hash[Symbol, untyped]
-      def to_hash
-        Deprecation.warn(Elements.to_hash_deprecation(self.class))
-        to_h
-      end
     end
 
     # Core document properties (docProps/core.xml).

@@ -3579,7 +3579,7 @@ module Xlsxrb
     OPTION_GROUP_FORMS: untyped
 
     # Returns +value+, a group of style options, when it is a Hash, or nil for nil and false. A group
-    # that was read, such as an {Elements::Font}, converts to a Hash.
+    # that was read, such as an {Elements::Font}, is taken too.
     #
     # @api private
     # @raise [ArgumentError] If it is a value of another kind.

@@ -2663,35 +2663,6 @@ class ElementsTest < Test::Unit::TestCase
 
   # --- Comment ---
 
-  def to_hash_warning(class_name)
-    "#{class_name}#to_hash is deprecated and will be removed in 0.4.0; use to_h. Ruby calls to_hash for **object and Hash#merge(object): write **object.to_h."
-  end
-
-  test "to_hash of a value object warns where it is called and where Ruby calls it, and to_h does not" do
-    font = Xlsxrb::Elements::Font.new(bold: true, name: "Arial")
-    link = Xlsxrb::Elements::Hyperlink.new(url: "https://example.com")
-    styles = Xlsxrb::Elements::Styles.new({ fonts: [{ name: "Arial" }] })
-    font_warning = to_hash_warning("Elements::Font")
-    assert_deprecated(font_warning) { assert_equal({ bold: true, name: "Arial" }, font.to_hash) }
-    assert_deprecated(to_hash_warning("Elements::Hyperlink")) { assert_equal({ url: "https://example.com" }, link.to_hash) }
-    assert_deprecated(to_hash_warning("Elements::Styles")) { assert_equal({ fonts: [{ name: "Arial" }] }, styles.to_hash) }
-    assert_same(styles.to_h, without_warnings { styles.to_hash })
-    # Ruby calls to_hash to spread an object into keywords and to merge it into a Hash.
-    assert_deprecated(font_warning) { assert_equal(font, Xlsxrb::Elements::Font.new(**font)) }
-    assert_deprecated(font_warning) { assert_equal({ size: 11, bold: true, name: "Arial" }, { size: 11 }.merge(font)) }
-    assert_deprecated(font_warning) { assert_equal({ bold: true, name: "Arial" }, Hash(font)) }
-
-    # The explicit conversion and the rest of a value object do not warn.
-    quiet = capture_warnings do
-      assert_equal(font, Xlsxrb::Elements::Font.new(**font.to_h))
-      assert_equal({ size: 11, bold: true, name: "Arial" }, { size: 11 }.merge(font.to_h))
-      assert_equal([false, true, false, true, false], [font.empty?, Xlsxrb::Elements::Font.new.empty?, link.empty?, Xlsxrb::Elements::Hyperlink.new.empty?, styles.empty?])
-      assert_equal([font, font.hash, { bold: true }], [font.with, font.with.hash, font.deconstruct_keys([:bold])])
-      assert_include(font.inspect, "Arial")
-    end
-    assert_equal("", quiet)
-  end
-
   test "the library reads a value object as a Hash through to_h" do
     elements = Xlsxrb::Elements
     font = elements::Font.new(bold: true)
@@ -4738,10 +4709,6 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(updated_val, updated.deconstruct_keys([first_attr])[first_attr]) unless klass == Xlsxrb::Elements::FreezePane && updated_val == :frozen
       refute_equal(obj, updated)
 
-      as_h = obj.to_h
-      # to_hash returns the same Hash and warns: 0.4.0 removes it.
-      warnings = capture_warnings { assert_equal(as_h, obj.to_hash) }
-      assert_match(/\A.*: warning: \[Xlsxrb DEPRECATION\] #{Regexp.escape(klass.name.delete_prefix("Xlsxrb::"))}#to_hash is deprecated and will be removed in 0\.4\.0; use to_h\. /, warnings)
       assert_match(/\A#<#{Regexp.escape(klass.name)} /, obj.inspect)
     end
   end
@@ -5313,7 +5280,6 @@ class ElementsTest < Test::Unit::TestCase
     styles = Xlsxrb::Elements::Styles.new(data)
     data[:fills] = []
     assert_equal({ fonts: [{ name: "Arial" }] }, styles.to_h)
-    assert_deprecated(to_hash_warning("Elements::Styles")) { assert_equal(styles.to_h, styles.to_hash) }
     assert_false(styles.empty?)
 
     assert_false(data.frozen?)
