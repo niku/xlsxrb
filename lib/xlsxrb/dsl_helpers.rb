@@ -2999,7 +2999,7 @@ module Xlsxrb
 
       # Show the messages that are given unless the caller says otherwise.
       opts = { **opts, show_input_message: true } if opts[:show_input_message].nil? && (opts[:prompt] || opts[:prompt_title])
-      opts = { **opts, show_error_message: true } if opts[:show_error_message].nil? && refuses_values?(opts)
+      opts = { **opts, show_error_message: true } if refuses_values?(opts)
 
       validate_enum_fields!(opts, DATA_VALIDATION_ENUMS)
       opts = validate_strict_keywords(Elements::DataValidation, opts)
