@@ -6715,6 +6715,97 @@ class DslHelpersConditionalFormatTest < Test::Unit::TestCase
   end
 end
 
+class DslHelpersDifferentialFormatTest < Test::Unit::TestCase
+  %w[rule_priorities misplaced_rule_keys rule_format_problem conditional_format_dxf conditional_format_style dxf_number_format differential_fill gradient_only integer_option check_flag].each do |name|
+    cover "Xlsxrb::DslHelpers.#{name}"
+  end
+
+  setup do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    @helpers = Xlsxrb::DslHelpers
+    @elements = Xlsxrb::Elements
+  end
+
+  # Checks what the helper returns, or the message of the ArgumentError that it raises, for each argument.
+  def assert_results(name, results)
+    results.each do |given, expected|
+      result = begin
+        @helpers.public_send(name, given)
+      rescue ArgumentError => e
+        e.message
+      end
+      assert_equal([expected], [result], given.inspect)
+    end
+  end
+
+  test "a rule without a priority gets its position, or the next number that no other rule has" do
+    assert_results(:rule_priorities, {
+                     [] => [], [nil, nil] => [1, 2], [nil, 1] => [2, 1], [3, nil, nil] => [3, 2, 4], [5, nil, 2, nil] => [5, 3, 2, 4], [2, nil, 3, nil] => [2, 4, 3, 5], [1, 1, nil] => [1, 1, 3]
+                   })
+  end
+
+  test "misplaced_rule_keys names what a rule of the type is written without" do
+    {
+      [nil, { data_bar: {} }] => [], [:cell_is, { color_scale: {}, data_bar: {}, icon_set: {} }] => %i[color_scale data_bar icon_set], [:data_bar, { data_bar: {}, icon_set: {}, color_scale: nil }] => %i[icon_set],
+      [:data_bar, { formulas: ["1"] }] => %i[formulas], [:icon_set, { formulas: [] }] => [], [:data_bar, { formulas: nil }] => [], [:cell_is, { formulas: ["1"] }] => [],
+      [:cell_is, { above_average: false }] => %i[above_average], [:cell_is, { above_average: true }] => [], [:above_average, { above_average: false }] => [], [:cell_is, {}] => []
+    }.each { |given, keys| assert_equal(keys, @helpers.misplaced_rule_keys(*given), given.inspect) }
+  end
+
+  test "rule_format_problem says what a format cannot hold, and changes nothing" do
+    number_format = "conditional_format dxf number_format: takes a Hash of number_format_id: and format_code:, got 1"
+    percent = { number_format_id: 9, format_code: "0%" }
+    results = {
+      {} => nil, { bold: true } => nil, { differential_format_id: 0, dxf: { bogus: 1 } } => nil, { dxf: 1 } => nil, { dxf: { number_format: 1 } } => number_format,
+      { dxf: { number_format: percent } } => nil, { dxf: { number_format: @elements::NumberFormat.new(**percent) } } => nil, { dxf: { number_format: nil } } => nil,
+      { dxf: { bogus: 1 } } => "unknown keyword: :bogus for Xlsxrb::Elements::DifferentialFormat", { font: { bogus: 1 } } => "unknown keyword: :bogus for Xlsxrb::Elements::Font", { fill_color: "zz" } => 'invalid color rgb: "zz"'
+    }
+    assert_results(:rule_format_problem, results)
+    assert_equal([{ bold: true }, { font: { bogus: 1 } }], results.keys.values_at(1, 9))
+  end
+
+  test "a differential format holds a border as a style does, and the options of the other parts as they are given" do
+    thin = @elements::Border.new(top: { style: :thin })
+    alignment = @elements::Alignment.new(horizontal: :center)
+    same = [nil, 1, {}, { bogus: 1 }, { number_format: 1 }, { number_format: nil }, { border: { top: { style: :thin } } }, { border: { bogus: 1 } }, { font: { family: 2, bold: nil } }, { font: { bold: 1, bogus: 1 } }, { fill: { pattern_type: :bogus } }, { alignment: alignment }]
+    assert_results(:conditional_format_dxf, same.to_h { |given| [given, given] })
+    assert_results(:conditional_format_dxf, {
+                     { border: { top: :thin } } => { border: thin }, { border: { top: { style: 1 } } } => { border: thin }, { border: { top: { style: 1 }, bottom: nil } } => { border: thin }, { border: false } => { border: nil }, { number_format: { number_format_id: 9 } } => { number_format: { number_format_id: 9, format_code: "0%" } },
+                     { border: 1 } => "Invalid border: 1 (expected a Hash such as { top: :thin }, or border_all: :thin)", { font: { bold: 1 } } => "conditional_format font: Invalid bold: 1 (expected true or false)",
+                     { border: { top: { style: 1, bogus: 1 }, bogus: 1 } } => { border: { top: { style: 1, bogus: 1 }, bogus: 1 } }, { protection: { locked: 1 } } => "conditional_format protection: Invalid locked: 1 (expected true or false)"
+                   })
+  end
+
+  test "a number format of a rule has a number and a code, of which one can be left out" do
+    percent = { number_format_id: 9, format_code: "0%" }
+    assert_results(:dxf_number_format, {
+                     { format_code: "0" } => { number_format_id: 164, format_code: "0" }, { number_format_id: nil, format_code: "0" } => { number_format_id: 164, format_code: "0" }, { number_format_id: 5, format_code: "0" } => { number_format_id: 5, format_code: "0" },
+                     { number_format_id: 9 } => percent, { number_format_id: 9, format_code: nil } => percent,
+                     { number_format_id: 200 } => "number_format of a conditional format has no format_code:, and 200 is not the number of a built-in format"
+                   })
+  end
+
+  test "a solid fill of a rule has its color as the background color too, and a gradient nothing beside it" do
+    format = @elements::DifferentialFormat
+    solid = { foreground_color: "FF0000", pattern_type: :solid }
+    gradient = @elements::GradientFill.new(type: :linear, stops: [{ position: 0, color: "FF0000" }, { position: 1, color: "00FF00" }])
+    [{}, { fill: { **solid, pattern_type: :gray125 } }, { fill: { **solid, background_color: "00FF00" } }, { fill: { pattern_type: :solid } }, format.new(font: { bold: true })].each { |given| assert_same(given, @helpers.differential_fill(given)) }
+    assert_results(:differential_fill, {
+                     { fill: { foreground_color: "FF0000" } } => { fill: { **solid, background_color: "FF0000" } }, { font: { bold: true }, fill: solid } => { font: { bold: true }, fill: { **solid, background_color: "FF0000" } },
+                     format.new(font: { bold: true }, fill: solid) => format.new(font: { bold: true }, fill: { **solid, background_color: "FF0000" }), format.new(fill: { gradient: gradient }) => format.new(fill: { gradient: gradient }),
+                     { fill: { gradient: gradient.to_h, pattern_type: nil } } => { fill: { gradient: gradient } }, { fill: { gradient: gradient, pattern_type: :solid } } => "keyword :pattern_type for a conditional_format fill with a gradient is not written to the file"
+                   })
+    assert_match(/\AInvalid type: :liner .* did you mean :linear\?\z/, rejection { @helpers.differential_fill({ fill: { gradient: { type: :liner } } }) })
+  end
+
+  test "integer_option takes an Integer or nil, and check_flag true or false" do
+    assert_equal([nil, 1], [nil, 1].map { |value| @helpers.integer_option("setter", value) })
+    assert_equal("setter: takes an Integer, got 1.0", rejection { @helpers.integer_option("setter", 1.0) })
+    assert_equal([nil, nil], [true, false].map { |value| @helpers.check_flag("flag", value) })
+    assert_equal(["flag: takes true or false, got nil", "flag: takes true or false, got 1"], [nil, 1].map { |value| rejection { @helpers.check_flag("flag", value) } })
+  end
+end
+
 class DslHelpersHeldChangesTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.held_table_changes"
   cover "Xlsxrb::DslHelpers.held_object_options"
