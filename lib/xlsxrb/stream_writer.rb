@@ -1538,7 +1538,7 @@ module Xlsxrb
       # @param extension [String, Symbol, nil] Optional expected image format extension; auto-detected from bytes when nil.
       # @return [void]
       # @api public
-      #: (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void
+      #: (String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?, ?width: Numeric?, ?height: Numeric?) -> void
       def header_footer_image(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2379,7 +2379,7 @@ module Xlsxrb
     # @raise [ArgumentError] In +strict_excel_mode+, if +name+ differs only by letter case from the
     #   name of a property given earlier. Excel takes the two for one name and does not open the file.
     # @api public
-    #: (String name, String | Integer | Float | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void
+    #: (String name, String | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void
     def custom_property(name, value, type: nil, link_target: nil)
       check_open!
       raise ArgumentError, "custom property value must not be nil" if value.nil?

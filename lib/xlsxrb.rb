@@ -1196,9 +1196,9 @@ module Xlsxrb
   #   for zlib's level 6). Defaults to {DEFAULT_COMPRESSION_LEVEL}. Higher levels write smaller files more slowly;
   #   level 0 stores entries without compression. See docs/adr/0009-default-zip-compression-level.md.
   #: (?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String
-  #: (String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> Integer
+  #: (String | Pathname | IO | StringIO | _Writable | Enumerator::Yielder target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> Integer
   #: (Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String
-  #: (String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> Integer
+  #: (String | Pathname | IO | StringIO | _Writable | Enumerator::Yielder target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> Integer
   def self.write(target_or_workbook = OMITTED_TARGET, workbook_or_nil = nil, password: nil, encryption_mode: nil, strict_excel_mode: OMITTED_OPTION, default_font: OMITTED_OPTION, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL, &)
     raise ArgumentError, "password must be a non-empty String" if !password.nil? && !(password.is_a?(String) && !password.empty?)
 

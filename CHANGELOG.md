@@ -324,7 +324,7 @@
 - A formula with a text such as `"_x0041_"` is read back as it was given. Excel and `load` took it as the letter A.
 - A String that is filled again after it is given to a link, a sheet name, a property, a header, or another option no longer changes what is written. All of them got the last text, and a sheet of a stream could get a name that is not allowed.
 - `Xlsxrb.rich_text` takes runs in different encodings, such as Shift_JIS next to UTF-8, as cells do. It raised `Encoding::CompatibilityError`.
-- `custom_property` writes a `BigDecimal` or a `Rational` as a number. It wrote the text `0.12345e4`.
+- `custom_property` writes a `BigDecimal` or a `Rational` as a number. It wrote the text `0.12345e4`. The signatures allow these numbers, the size of a header image in a stream, and an `Enumerator::Yielder`.
 - The built-in formats 5 to 8 and 41 to 44, those of currencies and accounts, are known: `Cell#number_format`, `Cell#formatted_value`, and `Xlsxrb.format_value` use them. A number given as `number_format:` that is no built-in format warns, as Excel shows the General format for it. The numbers 27 to 81 do not warn, as their formats depend on the language of Excel.
 - `Elements::Workbook#defined_name` with a `scope:` gives no name of another scope: `:workbook` gives only those of the whole workbook, and an unknown sheet gives nil. A sheet is found whatever the case of its name. An unknown sheet given as `sheet:` warns, as the name of the workbook is returned for it.
 - `errors` reports filter columns of a sheet without an auto filter, which are not written, and those beside its range, which filter nothing. The builders warn for both.

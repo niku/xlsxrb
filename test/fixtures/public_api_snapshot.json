@@ -709,8 +709,8 @@
       "signatures": [
         "(?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String",
         "(Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String",
-        "(String | Pathname | IO | StringIO | _Writable target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> Integer",
-        "(String | Pathname | IO | StringIO | _Writable target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> Integer"
+        "(String | Pathname | IO | StringIO | _Writable | Enumerator::Yielder target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> Integer",
+        "(String | Pathname | IO | StringIO | _Writable | Enumerator::Yielder target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> Integer"
       ],
       "deprecated": false
     },
@@ -11555,7 +11555,7 @@
     "Xlsxrb::StreamWriter#custom_property": {
       "kind": "method",
       "signatures": [
-        "(String name, String | Integer | Float | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void"
+        "(String name, String | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void"
       ],
       "deprecated": false
     },
@@ -11916,7 +11916,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#header_footer_image": {
       "kind": "method",
       "signatures": [
-        "(String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?) -> void"
+        "(String | Pathname | IO | StringIO data, ?position: Symbol, ?extension: (String | Symbol)?, ?width: Numeric?, ?height: Numeric?) -> void"
       ],
       "deprecated": false
     },
@@ -13306,7 +13306,7 @@
     "Xlsxrb::WorkbookBuilder#custom_property": {
       "kind": "method",
       "signatures": [
-        "(String name, String | Integer | Float | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void"
+        "(String name, String | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void"
       ],
       "deprecated": false
     },

@@ -8721,6 +8721,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a block that is given to load or to the sheet of a workbook that was read warns" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }
     workbook = nil
     warnings = capture_warnings { workbook = Xlsxrb.load(StringIO.new(bytes)) { |_| flunk } }
@@ -8985,6 +8987,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "rows: without columns: warns, as it means column A today" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+
     message = "without columns: means the cells of column A. It will mean whole rows in version 0.4.0"
     define = lambda do |w, places|
       w.sheet("S") do |s|
@@ -9106,6 +9110,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a font of a rich text with a value of another type warns" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     { size: "abc", bold: "no", family: "x" }.each do |name, value|
       [["a", { name => value }], { text: "a", font: { name => value } }].each do |run|
         assert_include(capture_warnings { Xlsxrb.rich_text(run) }, "rich_text #{name}: takes ", name.to_s)
@@ -9307,7 +9313,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :cell_is, operator: :equal, formulas: 1, **options) } }
       [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].map { |bytes| zip_entry(bytes, "xl/styles.xml")[%r{<dxfs.*</dxfs>}m] }
     end
-    border = { border: { top: :thin } }
+    border = { border: { top: { style: :thin } } }
     [{ bold: true, fill_color: "FF0000", dxf: border }, { font: { bold: true }, fill: { pattern_type: :solid, foreground_color: "FF0000" }, dxf: Xlsxrb::Elements::DifferentialFormat.new(border: { top: { style: "thin" } }) }].each do |options|
       warnings = capture_warnings do
         styles.call(**options).each { |xml| assert_match(%r{<font><b/></font><fill>.*FFFF0000.*</fill><border><top style="thin"/></border>}m, xml) }
@@ -9382,6 +9388,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a shared formula without a text of its own is built" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
     formula = Xlsxrb::Elements::Formula
     define = lambda do |w|
       w.sheet("S") do |s|
