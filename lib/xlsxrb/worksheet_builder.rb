@@ -534,20 +534,13 @@ module Xlsxrb
     #: () -> Elements::OutlineProperties
     #: (?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void
     def outline_properties(summary_below: nil, summary_right: nil, show_outline_symbols: nil, apply_styles: nil, **opts)
-      return Elements::OutlineProperties.new(**(@sheet_properties[:outline_properties] || {}), **@sheet_properties.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS)) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
+      return Elements::OutlineProperties.new(**@sheet_properties.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS)) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
       check_open!
       validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
-      props = (@sheet_properties[:outline_properties] || {}).dup
-      props[:summary_below] = summary_below unless summary_below.nil?
-      props[:summary_right] = summary_right unless summary_right.nil?
-      props[:show_outline_symbols] = show_outline_symbols unless show_outline_symbols.nil?
-      props[:apply_styles] = apply_styles unless apply_styles.nil?
-      props.merge!(validated)
+      props = { summary_below: summary_below, summary_right: summary_right, show_outline_symbols: show_outline_symbols, apply_styles: apply_styles }.compact.merge(validated)
       DslHelpers.check_option_types(:outline_properties, props)
-      @sheet_properties[:outline_properties] = props
-      @sheet_properties[:summary_below] = props[:summary_below] unless props[:summary_below].nil?
-      @sheet_properties[:summary_right] = props[:summary_right] unless props[:summary_right].nil?
+      @sheet_properties.merge!(props)
       @settings.called(:outline_properties)
       nil
     end
@@ -562,7 +555,7 @@ module Xlsxrb
       check_open!
       h = DslHelpers.given_options("outline_properties=", opts)
       validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
-      @settings.merged(:outline_properties, @sheet_properties[:outline_properties], validated)
+      @settings.merged(:outline_properties, @sheet_properties.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS), validated)
       outline_properties(**validated)
       @settings.assigned(:outline_properties, opts)
       nil
@@ -1236,11 +1229,6 @@ module Xlsxrb
       DslHelpers.warn_flag("fit_to_page=", enabled) unless enabled.nil?
       val = enabled ? true : false
       @sheet_properties[:fit_to_page] = val
-      if val
-        @sheet_properties[:page_setup_properties] = (@sheet_properties[:page_setup_properties] || {}).merge(fit_to_page: true)
-      elsif @sheet_properties[:page_setup_properties].is_a?(Hash)
-        @sheet_properties[:page_setup_properties] = @sheet_properties[:page_setup_properties].merge(fit_to_page: false)
-      end
       val
     end
 
@@ -1673,7 +1661,6 @@ module Xlsxrb
       check_open!
       validated = DslHelpers.normalize_sheet_properties_options(opts)
       @sheet_properties.merge!(validated)
-      @sheet_properties[:page_setup_properties] = (@sheet_properties[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
       @settings.called(:sheet_properties)
       nil
     end
@@ -1688,7 +1675,6 @@ module Xlsxrb
       check_open!
       h = DslHelpers.given_options("sheet_properties=", opts)
       validated = DslHelpers.normalize_sheet_properties_options(h)
-      validated[:page_setup_properties] = (validated[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
       @sheet_properties = validated
       @settings.assigned(:sheet_properties, opts)
       nil

@@ -431,7 +431,7 @@ module Xlsxrb
     # : (Elements::SheetProtection protection) -> Elements::SheetProtection?
     def written_protection: (Elements::SheetProtection protection) -> Elements::SheetProtection?
 
-    # A loaded sheet has these flags one by one and in the Hashes that leave in 0.4.0.
+    # A text that is empty is not written, so a loaded sheet does not have it.
     # : (Elements::SheetProperties properties) -> Elements::SheetProperties
     def written_sheet_properties: (Elements::SheetProperties properties) -> Elements::SheetProperties
 

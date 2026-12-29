@@ -2252,14 +2252,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(1, changed.errors.map(&:message).grep(/print_titles rows: "0:1" is no range of rows/).size)
   end
 
-  test "a Hash of page setup or outline properties given to with replaces what the sheet properties hold" do
-    properties = Xlsxrb::Elements::SheetProperties.new(fit_to_page: true, summary_below: false, summary_right: false)
-    changed = without_warnings { properties.with(page_setup_properties: { fit_to_page: false }, outline_properties: { summary_below: true }) }
-    assert_equal([false, true, false], [changed.fit_to_page?, changed.summary_below?, changed.summary_right?])
-    assert_equal([true, false], without_warnings { properties.with(page_setup_properties: nil).then { |same| [same.fit_to_page?, same.summary_below?] } })
-    assert_true(without_warnings { properties.with(page_setup_properties: { fit_to_page: false }, fit_to_page: true) }.fit_to_page?)
-  end
-
   # Excel shows the theme color of a color that has an RGB value too.
   test "a color given another way takes away the old one" do
     color = Xlsxrb::Elements::Color.new(theme: 4, tint: 0.5)
@@ -6055,8 +6047,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(messages, option_warnings { Xlsxrb.build(&define) }, "build #{index}")
       assert_equal(messages, option_warnings { Xlsxrb.write(&define) }, "stream #{index}")
     end
-    nested = ->(w) { w.sheet("S", outline_properties: { summary_below: false, bogus: 1 }) { |s| s.row([1]) } }
-    [-> { Xlsxrb.build(&nested) }, -> { Xlsxrb.write(&nested) }].each { |write| assert_include(option_warnings(&write), unwritten.call(:bogus, "outline_properties: of sheet_properties")) }
   end
 
   test "sheet_format writes the row height that a file needs, and custom_height for one that is given" do
@@ -7221,7 +7211,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     of_sheet = {
       [:freeze_pane, { row: "1" }] => 'freeze_pane row: takes a number of rows, an Integer, got "1"', [:freeze_pane, { row: 1.5 }] => "freeze_pane row: takes a number of rows, an Integer, got 1.5",
       [:split_pane, { x_split: "9" }] => 'split_pane x_split: takes a number of at least 0.0, got "9"', [:split_pane, { y_split: true }] => "split_pane y_split: takes a number of at least 0.0, got true",
-      [:sheet_properties, { outline_properties: 1 }] => "sheet_properties outline_properties: takes a Hash, got 1", [:sheet_properties, { page_setup_properties: [1] }] => "sheet_properties page_setup_properties: takes a Hash, got [1]",
       [:sparkline_group, { sparklines: 5 }] => "sparkline_group sparklines: takes an Array of Hashes of formula: and sqref:, got 5",
       [:table, "A1:B2", { columns: %w[a b], style_info: [1] }] => "table style_info: takes the name of a table style, or a Hash of name: and the flags of the style, got [1]",
       [:pivot_table, "A1:B2", { row_fields: ["a"], data_fields: ["b"], field_names: 5 }] => "pivot_table field_names: takes an Array of names, got 5",
@@ -7421,7 +7410,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(loaded.core_properties, built.core_properties)
     parts = %i[print_options page_setup header_footer sheet_format sheet_view sheet_protection sheet_properties tables data_validations conditional_formats shapes]
     parts.each { |part| assert_equal(loaded.sheet(0).public_send(part), built.sheet(0).public_send(part), part.to_s) }
-    assert_equal({ summary_below: false, summary_right: true }, built.sheet(0).sheet_properties.to_h[:outline_properties])
+    assert_equal([false, true], built.sheet(0).sheet_properties.to_h.values_at(:summary_below, :summary_right))
     assert_nil(built.sheet(0).print_options.to_h[:grid_lines])
     assert_false(built.styles.dxfs[0].font.to_h[:bold], "a rule may make the text of a cell regular")
   end

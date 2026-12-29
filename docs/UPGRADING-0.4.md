@@ -15,3 +15,11 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `type_cast:` of `Xlsxrb.load` and `Xlsxrb.read` | `Elements::Cell#typed_value`, or `type_cast: true` for `values` of a row and `each_row_values` ([ADR 0036](adr/0036-date-and-time-conversion-is-chosen-where-a-value-is-read.md)) | Raises |
 | `StreamSheet#type_cast?` | Nothing; the caller that reads a value chooses | Removed |
 | `Xlsxrb.valid_excel_date?(serial)` | `Xlsxrb.valid_serial?(serial)` | Removed |
+
+## Sheets
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `page_setup_properties: { fit_to_page:, auto_page_breaks: }` of `sheet_properties` and `Elements::SheetProperties` | `fit_to_page:` and `auto_page_breaks:` | Raises |
+| `outline_properties: { apply_styles:, summary_below:, summary_right:, show_outline_symbols: }` of `sheet_properties` and `Elements::SheetProperties` | The same options without the Hash, or `outline_properties` of a sheet | Raises |
+| `Elements::SheetProperties#page_setup_properties`, `#outline_properties` | `#fit_to_page?`, `#auto_page_breaks?`, `#apply_styles?`, `#summary_below?`, `#summary_right?`, `#show_outline_symbols?` | Removed; `to_h` has no such keys |

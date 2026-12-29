@@ -8143,20 +8143,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::SheetProperties#outline_properties": {
-      "kind": "method",
-      "signatures": [
-        "() -> Hash[Symbol, untyped]?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::SheetProperties#page_setup_properties": {
-      "kind": "method",
-      "signatures": [
-        "() -> Hash[Symbol, untyped]?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::SheetProperties#published?": {
       "kind": "method",
       "signatures": [
@@ -8224,13 +8210,6 @@
       "kind": "method",
       "signatures": [
         "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::SheetProperties#with": {
-      "kind": "method",
-      "signatures": [
-        "(**untyped changes) -> self"
       ],
       "deprecated": false
     },

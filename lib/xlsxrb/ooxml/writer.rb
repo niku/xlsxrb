@@ -3149,11 +3149,8 @@ module Xlsxrb
         sos = sheet_props[:show_outline_symbols]
         has_outline = !(sb.nil? && sr.nil? && as.nil? && sos.nil?)
 
-        psp = sheet_props[:page_setup_properties] || sheet_props[:page_setup_pr]
         ftp = sheet_props[:fit_to_page]
-        ftp = psp[:fit_to_page] if ftp.nil? && psp.is_a?(Hash)
         apb = sheet_props[:auto_page_breaks]
-        apb = psp[:auto_page_breaks] if apb.nil? && psp.is_a?(Hash)
         has_psp = !(ftp.nil? && apb.nil?)
 
         return if sp_attrs.empty? && tab_color_attrs.nil? && !has_outline && !has_psp

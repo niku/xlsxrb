@@ -2742,19 +2742,12 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       check_sheet_setting_before_rows!("outline_properties") unless summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
-      return Elements::OutlineProperties.new(**(@current_sheet_properties[:outline_properties] || {}), **@current_sheet_properties.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS)) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
+      return Elements::OutlineProperties.new(**@current_sheet_properties.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS)) if summary_below.nil? && summary_right.nil? && show_outline_symbols.nil? && apply_styles.nil? && opts.empty?
 
       validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
-      props = (@current_sheet_properties[:outline_properties] || {}).dup
-      props[:summary_below] = summary_below unless summary_below.nil?
-      props[:summary_right] = summary_right unless summary_right.nil?
-      props[:show_outline_symbols] = show_outline_symbols unless show_outline_symbols.nil?
-      props[:apply_styles] = apply_styles unless apply_styles.nil?
-      props.merge!(validated)
+      props = { summary_below: summary_below, summary_right: summary_right, show_outline_symbols: show_outline_symbols, apply_styles: apply_styles }.compact.merge(validated)
       DslHelpers.check_option_types(:outline_properties, props)
-      @current_sheet_properties[:outline_properties] = props
-      @current_sheet_properties[:summary_below] = props[:summary_below] unless props[:summary_below].nil?
-      @current_sheet_properties[:summary_right] = props[:summary_right] unless props[:summary_right].nil?
+      @current_sheet_properties.merge!(props)
       @current_settings.called(:outline_properties)
       nil
     end
@@ -2763,7 +2756,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       h = DslHelpers.given_options("outline_properties=", opts)
       validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
-      @current_settings.merged(:outline_properties, @current_sheet_properties[:outline_properties], validated)
+      @current_settings.merged(:outline_properties, @current_sheet_properties.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS), validated)
       _sheet_outline_properties(**validated)
       @current_settings.assigned(:outline_properties, opts)
       nil
@@ -3313,7 +3306,6 @@ module Xlsxrb
 
       validated = DslHelpers.normalize_sheet_properties_options(opts)
       @current_sheet_properties.merge!(validated)
-      @current_sheet_properties[:page_setup_properties] = (@current_sheet_properties[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
       @current_settings.called(:sheet_properties)
       nil
     end
@@ -3323,7 +3315,6 @@ module Xlsxrb
       check_sheet_setting_before_rows!("sheet_properties=")
       h = DslHelpers.given_options("sheet_properties=", opts)
       validated = DslHelpers.normalize_sheet_properties_options(h)
-      validated[:page_setup_properties] = (validated[:page_setup_properties] || {}).merge(fit_to_page: true) if validated[:fit_to_page] && !validated.key?(:page_setup_properties)
       @current_sheet_properties = validated
       @current_settings.assigned(:sheet_properties, opts)
       nil
@@ -3467,11 +3458,6 @@ module Xlsxrb
       DslHelpers.warn_flag("fit_to_page=", enabled) unless enabled.nil?
       val = enabled ? true : false
       @current_sheet_properties[:fit_to_page] = val
-      if val
-        @current_sheet_properties[:page_setup_properties] = (@current_sheet_properties[:page_setup_properties] || {}).merge(fit_to_page: true)
-      elsif @current_sheet_properties[:page_setup_properties].is_a?(Hash)
-        @current_sheet_properties[:page_setup_properties] = @current_sheet_properties[:page_setup_properties].merge(fit_to_page: false)
-      end
       val
     end
 

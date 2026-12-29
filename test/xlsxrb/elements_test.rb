@@ -4564,7 +4564,7 @@ class ElementsTest < Test::Unit::TestCase
       min_row max_row min_column max_column
     ].freeze
     hash_attrs = %i[
-      page_setup_properties outline_properties dynamic_filter top10 color_filter icon_filter
+      dynamic_filter top10 color_filter icon_filter
       color_scale data_bar icon_set auto_filter options cache color fg_color bg_color gradient
       protection
     ].freeze
@@ -7875,28 +7875,6 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
-  test "SheetProperties reads flags from the nested property hashes unless they are given directly" do
-    nested = {
-      page_setup_properties: %i[fit_to_page auto_page_breaks],
-      outline_properties: %i[apply_styles summary_below summary_right show_outline_symbols]
-    }
-    nested.each do |group, flags|
-      flags.each do |flag|
-        klass = Xlsxrb::Elements::SheetProperties
-        assert_not_include(klass.new.to_h, flag)
-        assert_not_include(klass.new(group => {}).to_h, flag)
-        assert_equal(false, klass.new(flag => false).to_h[flag])
-        [true, false].each do |value|
-          properties = without_warnings { klass.new(group => { flag => value }) }
-          assert_equal(value, properties.to_h[flag], flag)
-          assert_equal({ flag => value }, properties.to_h[group])
-          assert_equal(value, klass.new(group => { flag => !value }, flag => value).to_h[flag], flag)
-        end
-      end
-    end
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), Xlsxrb::Elements::SheetProperties.new(tab_color: :red).tab_color)
-  end
-
   test "Shape takes effects: and holds it as the keywords of the 0.3 series" do
     shape_class = Xlsxrb::Elements::Shape
     effects = { glow: { radius: 5, color: { rgb: "ffc000", alpha: 40 } }, soft_edge: { radius: 2 }, blur: { grow: false } }
@@ -8387,119 +8365,6 @@ class ElementsTest < Test::Unit::TestCase
       Xlsxrb.write(StringIO.new, built)
     end
     assert_equal("", warnings)
-  end
-
-  test "SheetProperties warns for a nested property Hash given to new or with that says what its own keywords do not, at the line that gives it" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
-    # Under RBS runtime checks the caller of a method is the wrapper, so the line is compared without them.
-    place = ->(warnings) { defined?(RBS::Test) ? nil : warnings[/\A(.*?): warning: /, 1] }
-    klass = Xlsxrb::Elements::SheetProperties
-    page = "[Xlsxrb DEPRECATION] page_setup_properties: for Elements::SheetProperties is deprecated and will be removed in 0.4.0; " \
-           "give fit_to_page: and auto_page_breaks: instead.\n"
-    outline = "[Xlsxrb DEPRECATION] outline_properties: for Elements::SheetProperties is deprecated and will be removed in 0.4.0; " \
-              "give apply_styles:, summary_below:, summary_right:, and show_outline_symbols: instead.\n"
-    messages = ->(warnings) { warnings.lines.map { |line| line.sub(/\A.*?: warning: /, "") } }
-    properties = nil
-    line = __LINE__ + 1
-    warnings = capture_warnings { properties = klass.new(page_setup_properties: { fit_to_page: true }, outline_properties: { summary_below: false }) }
-    assert_equal([page, outline], messages.call(warnings))
-    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-    assert_equal([true, false], [properties.fit_to_page?, properties.summary_below?])
-    line = __LINE__ + 1
-    warnings = capture_warnings { klass.new.with(outline_properties: Class.new(Hash)[summary_right: false]) }
-    assert_equal([outline], messages.call(warnings))
-    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-    # One property that the keywords of its own do not give is enough.
-    assert_equal([page], messages.call(capture_warnings { klass.new(page_setup_properties: { fit_to_page: true, auto_page_breaks: false }, fit_to_page: true) }))
-    assert_equal([page], messages.call(capture_warnings { klass.new(page_setup_properties: { fit_to_page: true, auto_page_breaks: false }, auto_page_breaks: false) }))
-    # A Hash that repeats the keywords of its own is what to_h returns, and it does not warn. Neither
-    # do nil, an empty Hash, the keywords alone, and a change of another attribute.
-    quiet = capture_warnings do
-      assert_equal(properties, klass.new(**properties.to_h))
-      assert_equal(properties, properties.with(**properties.to_h))
-      assert_equal(klass.new(fit_to_page: true, summary_below: false), klass.new(page_setup_properties: nil, fit_to_page: true, summary_below: false, outline_properties: {}).with(outline_properties: nil))
-      assert_equal([Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), true], properties.with(tab_color: "FF0000").then { |changed| [changed.tab_color, changed.fit_to_page?] })
-    end
-    assert_equal("", quiet)
-    # Something other than a Hash is not looked into, and the constructor raises for it as before.
-    # RBS runtime checks reject it first, by the signature.
-    assert_equal("", capture_warnings { assert_raise(TypeError) { klass.new(outline_properties: 5) } }) unless defined?(RBS::Test)
-  end
-
-  test "sheet_properties of a built workbook and of a stream warns once for a nested property Hash, at the line that gives it" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
-    place = ->(warnings) { defined?(RBS::Test) ? nil : warnings[/\A(.*?): warning: /, 1] }
-    message = "[Xlsxrb DEPRECATION] page_setup_properties: for sheet_properties is deprecated and will be removed in 0.4.0; " \
-              "give fit_to_page: and auto_page_breaks: instead.\n"
-    line = nil
-    built = nil
-    warnings = capture_warnings do
-      built = Xlsxrb.build do |b|
-        b.sheet("S") do |s|
-          line = __LINE__ + 1
-          s.sheet_properties(page_setup_properties: { fit_to_page: true })
-          s.row([1])
-        end
-      end
-    end
-    assert_equal([message], warnings.lines.map { |text| text.sub(/\A.*?: warning: /, "") })
-    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-    assert_true(built.sheets.first.sheet_properties.fit_to_page?)
-    warnings = capture_warnings do
-      Xlsxrb.write(StringIO.new) do |w|
-        w.sheet("S") do |s|
-          line = __LINE__ + 1
-          s.sheet_properties = { page_setup_properties: { fit_to_page: true } }
-          s.row([1])
-        end
-      end
-    end
-    assert_equal([message], warnings.lines.map { |text| text.sub(/\A.*?: warning: /, "") })
-    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-    # The keywords alone do not warn, and neither do the sheet properties of another sheet.
-    quiet = capture_warnings do
-      Xlsxrb.build do |b|
-        b.sheet("S") do |s|
-          s.sheet_properties(fit_to_page: true, summary_below: false)
-          s.sheet_properties = built.sheets.first.sheet_properties
-          s.row([1])
-        end
-      end
-    end
-    assert_equal("", quiet)
-  end
-
-  test "SheetProperties warns for the nested property hashes, which leave in 0.4.0, at the line that reads them" do
-    page = { fit_to_page: true }
-    outline = { summary_below: false }
-    properties = without_warnings { Xlsxrb::Elements::SheetProperties.new(page_setup_properties: page, outline_properties: outline) }
-    # Under RBS runtime checks the caller of a method is the wrapper, so the line is compared without them.
-    place = ->(warnings) { defined?(RBS::Test) ? nil : warnings[/\A(.*?): warning: /, 1] }
-    read = nil
-    line = __LINE__ + 1
-    warnings = capture_warnings { read = properties.page_setup_properties }
-    assert_equal([page, true, false], [read, read.frozen?, page.frozen?])
-    assert_equal("[Xlsxrb DEPRECATION] Elements::SheetProperties#page_setup_properties is deprecated and will be removed in 0.4.0; " \
-                 "read fit_to_page? and auto_page_breaks? instead.\n", warnings.sub(/\A.*?: warning: /, ""))
-    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-    line = __LINE__ + 1
-    warnings = capture_warnings { read = properties.outline_properties }
-    assert_equal([outline, true, false], [read, read.frozen?, outline.frozen?])
-    assert_equal("[Xlsxrb DEPRECATION] Elements::SheetProperties#outline_properties is deprecated and will be removed in 0.4.0; " \
-                 "read apply_styles?, summary_below?, summary_right?, and show_outline_symbols? instead.\n", warnings.sub(/\A.*?: warning: /, ""))
-    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-    # The flat attributes hold the same values and do not warn, and neither do to_h, ==, and inspect.
-    quiet = capture_warnings do
-      assert_equal([true, false], [properties.fit_to_page?, properties.summary_below?])
-      assert_equal({ page_setup_properties: page, fit_to_page: true, outline_properties: outline, summary_below: false }, properties.to_h)
-      assert_equal(properties, Xlsxrb::Elements::SheetProperties.new(**properties.to_h))
-      properties.inspect
-      properties.hash
-    end
-    assert_equal("", quiet)
-    assert_equal([nil, nil], capture_warnings { read = Xlsxrb::Elements::SheetProperties.new.then { |empty| [empty.page_setup_properties, empty.outline_properties] } }.then { read })
   end
 
   test "PivotTableStyleInfo holds the name and the flags of the style of a pivot table" do
@@ -9228,7 +9093,7 @@ class ElementsTest < Test::Unit::TestCase
       elements::SheetProperties => [
         { filter_mode: true, enable_format_conditions_calculation: false, code_name: "Sheet1", fit_to_page: true, auto_page_breaks: false,
           sync_horizontal: true, sync_vertical: false, sync_ref: "A1", transition_evaluation: true, transition_entry: false, published: true,
-          apply_styles: false, summary_below: true, summary_right: false, show_outline_symbols: true, tab_color: 1, outline_properties: 1 },
+          apply_styles: false, summary_below: true, summary_right: false, show_outline_symbols: true, tab_color: 1 },
         { filter_mode: 1, enable_format_conditions_calculation: 0, code_name: :a, fit_to_page: "yes", auto_page_breaks: "no", sync_horizontal: 1,
           sync_vertical: 0, sync_ref: 1, transition_evaluation: 1, transition_entry: 0, published: 1, apply_styles: 0, summary_below: 1,
           summary_right: 0, show_outline_symbols: 1 }
@@ -10819,14 +10684,6 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([false, true, false, true], [read.summary_below?, read.summary_right?, read.show_outline_symbols?, read.apply_styles?])
     assert_equal(types::OutlineProperties.new, sheet.call(code_name: "Sheet").outline_properties)
     assert_equal(types::OutlineProperties.new, types::Worksheet.new(name: "S").outline_properties)
-
-    # An attribute given on its own takes precedence over the same key of the nested Hash, as in the predicates of SheetProperties.
-    nested = nil
-    capture_warnings { nested = sheet.call(outline_properties: { summary_below: true, apply_styles: true }, summary_below: false, summary_right: true) }
-    read = nil
-    assert_equal("", capture_warnings { read = nested.outline_properties })
-    assert_equal(types::OutlineProperties.new(summary_below: false, summary_right: true, apply_styles: true), read)
-    assert_equal([nested.sheet_properties.summary_below?, nested.sheet_properties.apply_styles?], [read.summary_below?, read.apply_styles?])
   end
 
   test "Styles builds each collection from elements or from the keywords for them" do

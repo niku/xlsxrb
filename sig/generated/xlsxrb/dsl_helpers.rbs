@@ -3972,9 +3972,6 @@ module Xlsxrb
 
     OUTLINE_PROPERTY_KEYS: untyped
 
-    # The deprecated keywords of sheet_properties that hold others, and what each holds.
-    SHEET_PROPERTY_PARTS: untyped
-
     SORT_STATE_KEYS: untyped
 
     # The keyword of sort_state that 0.4.0 rejects because conditions: takes the same value.

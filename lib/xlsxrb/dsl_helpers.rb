@@ -7433,21 +7433,12 @@ module Xlsxrb
     #   that {Elements::SheetProperties} declares for it.
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_sheet_properties_options(opts)
-      Elements::SheetProperties.warn_nested_keywords(opts, "sheet_properties")
       validated = Elements::AttributeTypes.check!(Elements::SheetProperties, Elements::StrictKeywords.normalize(Elements::SheetProperties, reference_text(opts, :sync_ref)))
-      SHEET_PROPERTY_PARTS.each_key do |key|
-        part = validated[key]
-        reject_value("sheet_properties #{key}", "a Hash", part) unless !part || part.is_a?(Hash) || part.is_a?(Elements::MetadataRecord)
-        part.each_key { |name| warn_unwritten_keyword(name, nil, "#{key}: of sheet_properties") unless SHEET_PROPERTY_PARTS.fetch(key).include?(name.to_sym) } if part.is_a?(Hash)
-      end
       canonical_option!(validated, :sync_ref, "sheet_properties", "cell or range") { |ref| canonical_range(ref) }
       normalize_colors(validated, %i[tab_color])
     end
 
     OUTLINE_PROPERTY_KEYS = %i[summary_below summary_right show_outline_symbols apply_styles].freeze
-    # The deprecated keywords of sheet_properties that hold others, and what each holds.
-    SHEET_PROPERTY_PARTS = { outline_properties: OUTLINE_PROPERTY_KEYS, page_setup_properties: %i[fit_to_page auto_page_breaks].freeze }.freeze
-    private_constant :SHEET_PROPERTY_PARTS
     SORT_STATE_KEYS = %i[ref sort_conditions conditions column_sort case_sensitive sort_method].freeze
     # The keyword of sort_state that 0.4.0 rejects because conditions: takes the same value.
     SORT_STATE_KEYWORDS = { deprecated: { sort_conditions: :conditions }.freeze }.freeze

@@ -930,14 +930,10 @@ module Xlsxrb
       held unless held.to_h.compact == { sheet: false }
     end
 
-    # A loaded sheet has these flags one by one and in the Hashes that leave in 0.4.0.
+    # A text that is empty is not written, so a loaded sheet does not have it.
     #: (Elements::SheetProperties properties) -> Elements::SheetProperties
     def written_sheet_properties(properties)
-      flags = properties.to_h.compact
-      outline = flags.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS)
-      page = flags.slice(:fit_to_page, :auto_page_breaks)
-      flags.delete_if { |_name, value| value == "" }
-      Elements::SheetProperties.new(**flags, outline_properties: (outline unless outline.empty?), page_setup_properties: (page unless page.empty?))
+      Elements::SheetProperties.new(**properties.to_h.compact.delete_if { |_name, value| value == "" })
     end
 
     # The style of a table as the writer writes it and a loaded table reports it: the default style

@@ -344,12 +344,7 @@ module Xlsxrb
       # Returns outline and grouping properties (<outlinePr>) for the given sheet.
       def outline_properties(sheet: nil)
         props = sheet_properties(sheet: sheet)
-        props[:outline_properties] || {
-          apply_styles: props[:apply_styles],
-          summary_below: props[:summary_below],
-          summary_right: props[:summary_right],
-          show_outline_symbols: props[:show_outline_symbols]
-        }.compact
+        props.slice(:apply_styles, :summary_below, :summary_right, :show_outline_symbols)
       end
 
       # Returns phonetic properties for the given sheet, or nil if not present.

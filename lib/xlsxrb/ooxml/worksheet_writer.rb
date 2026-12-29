@@ -1121,18 +1121,11 @@ module Xlsxrb
         attrs[:enableFormatConditionsCalculation] = props[:enable_format_conditions_calculation] ? "1" : "0" unless props[:enable_format_conditions_calculation].nil?
         tc_attrs = build_tab_color_attrs(props)
 
-        outline_props = props[:outline_properties] || props[:outline_pr] || props
-        apply_styles = props.fetch(:apply_styles, outline_props[:apply_styles])
-        summary_below = props.fetch(:summary_below, props.fetch(:outline_below, outline_props[:summary_below]))
-        summary_right = props.fetch(:summary_right, props.fetch(:outline_right, outline_props[:summary_right]))
-        show_outline_symbols = props.fetch(:show_outline_symbols, outline_props[:show_outline_symbols])
+        apply_styles, summary_below, summary_right, show_outline_symbols = props.values_at(:apply_styles, :summary_below, :summary_right, :show_outline_symbols)
         has_outline = !apply_styles.nil? || !summary_below.nil? || !summary_right.nil? || !show_outline_symbols.nil?
 
-        psp = props[:page_setup_properties] || props[:page_setup_pr]
         fit_to_page = props[:fit_to_page]
-        fit_to_page = psp[:fit_to_page] if fit_to_page.nil? && psp.is_a?(Hash)
         auto_page_breaks = props[:auto_page_breaks]
-        auto_page_breaks = psp[:auto_page_breaks] if auto_page_breaks.nil? && psp.is_a?(Hash)
 
         has_children = tc_attrs || !fit_to_page.nil? || !auto_page_breaks.nil? || has_outline
         if has_children

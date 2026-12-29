@@ -1180,50 +1180,14 @@ module Xlsxrb
     class SheetProperties
       include MetadataRecord
 
-      # The keywords that take as a Hash what other keywords take one by one, each with what to
-      # do instead. They leave in 0.4.0.
-      NESTED_KEYWORDS = {
-        page_setup_properties: "give fit_to_page: and auto_page_breaks: instead",
-        outline_properties: "give apply_styles:, summary_below:, summary_right:, and show_outline_symbols: instead"
-      }.freeze
-      private_constant :NESTED_KEYWORDS
-
-      # Warns for the nested keywords given to new from outside this library.
-      #
-      # @api private
-      module NestedKeywords # :nodoc: all
-        # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
-        # @rbs %a{rbs:test:skip}
-        #: (*untyped args, **untyped kwargs) -> untyped
-        def new(*args, **kwargs)
-          warn_nested_keywords(kwargs, "Elements::SheetProperties") unless Deprecation.called_from_library?
-          super
-        end
-      end
-      singleton_class.prepend(NestedKeywords)
-
-      # Warns, at the first caller outside this library, for each Hash of page setup or outline
-      # properties among +kwargs+ that gives a property the keywords of its own do not give.
-      # A Hash that only repeats those keywords, as the one in what {#to_h} returns does, is
-      # not warned for, so that new(**to_h) stays quiet. +context+ names what took the keywords.
-      #
-      # @api private
-      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new, with, or sheet_properties.
-      # @param context [String] The class or the method that took them, for the message.
-      # @return [void]
-      #: (Hash[Symbol, untyped] kwargs, String context) -> void
-      def self.warn_nested_keywords(kwargs, context)
-        NESTED_KEYWORDS.each do |keyword, advice|
-          nested = kwargs[keyword]
-          next unless nested.is_a?(Hash) && nested.any? { |key, _value| kwargs[key].nil? }
-
-          Deprecation.warn("#{keyword}: for #{context} is deprecated and will be removed in 0.4.0; #{advice}.", uplevel: nil)
-        end
-      end
+      REMOVED_KEYWORDS = {
+        page_setup_properties: "use :fit_to_page and :auto_page_breaks",
+        outline_properties: "use :apply_styles, :summary_below, :summary_right, and :show_outline_symbols"
+      }.freeze # :nodoc:
 
       value_attributes(
-        :tab_color, :filter_mode, :enable_format_conditions_calculation, :page_setup_properties,
-        :code_name, :fit_to_page, :outline_properties, :auto_page_breaks, :sync_horizontal, :sync_vertical, :sync_ref,
+        :tab_color, :filter_mode, :enable_format_conditions_calculation,
+        :code_name, :fit_to_page, :auto_page_breaks, :sync_horizontal, :sync_vertical, :sync_ref,
         :transition_evaluation, :transition_entry, :published,
         :apply_styles, :summary_below, :summary_right, :show_outline_symbols
       )
@@ -1242,66 +1206,25 @@ module Xlsxrb
       # Anchor cell reference for horizontal/vertical scroll synchronization.
       attr_reader :sync_ref #: String?
 
-      #: (?tab_color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?page_setup_properties: Hash[Symbol, untyped]?, ?code_name: String?, ?fit_to_page: bool?, ?outline_properties: Hash[Symbol, untyped]?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
-      def initialize(tab_color: nil, filter_mode: nil, enable_format_conditions_calculation: nil, page_setup_properties: nil, code_name: nil, fit_to_page: nil, outline_properties: nil, auto_page_breaks: nil, sync_horizontal: nil, sync_vertical: nil, sync_ref: nil, transition_evaluation: nil, transition_entry: nil, published: nil, apply_styles: nil, summary_below: nil, summary_right: nil, show_outline_symbols: nil)
-        page = page_setup_properties || {}
-        outline = outline_properties || {}
+      #: (?tab_color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?code_name: String?, ?fit_to_page: bool?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+      def initialize(tab_color: nil, filter_mode: nil, enable_format_conditions_calculation: nil, code_name: nil, fit_to_page: nil, auto_page_breaks: nil, sync_horizontal: nil, sync_vertical: nil, sync_ref: nil, transition_evaluation: nil, transition_entry: nil, published: nil, apply_styles: nil, summary_below: nil, summary_right: nil, show_outline_symbols: nil)
         @tab_color = Color.normalize(tab_color)
         @filter_mode = filter_mode
         @enable_format_conditions_calculation = enable_format_conditions_calculation
-        @page_setup_properties = page_setup_properties
         @code_name = code_name
-        @fit_to_page = fit_to_page.nil? ? page[:fit_to_page] : fit_to_page
-        @outline_properties = outline_properties
-        @auto_page_breaks = auto_page_breaks.nil? ? page[:auto_page_breaks] : auto_page_breaks
+        @fit_to_page = fit_to_page
+        @auto_page_breaks = auto_page_breaks
         @sync_horizontal = sync_horizontal
         @sync_vertical = sync_vertical
         @sync_ref = sync_ref
         @transition_evaluation = transition_evaluation
         @transition_entry = transition_entry
         @published = published
-        @apply_styles = apply_styles.nil? ? outline[:apply_styles] : apply_styles
-        @summary_below = summary_below.nil? ? outline[:summary_below] : summary_below
-        @summary_right = summary_right.nil? ? outline[:summary_right] : summary_right
-        @show_outline_symbols = show_outline_symbols.nil? ? outline[:show_outline_symbols] : show_outline_symbols
+        @apply_styles = apply_styles
+        @summary_below = summary_below
+        @summary_right = summary_right
+        @show_outline_symbols = show_outline_symbols
         freeze
-      end
-
-      # Returns new sheet properties with the given attributes replaced.
-      #
-      # @param changes [Hash{Symbol => Object}] Attribute overrides.
-      # @return [SheetProperties]
-      # @api public
-      #: (**untyped changes) -> self
-      def with(**changes)
-        self.class.warn_nested_keywords(changes, "Elements::SheetProperties")
-        # What a nested Hash gives replaces the attribute that the object holds.
-        given = NESTED_KEYWORDS.keys.filter_map { |keyword| changes[keyword] }.grep(Hash).reduce({}, :merge)
-        super(**given.slice(*ATTRIBUTE_TYPES.keys), **changes)
-      end
-
-      # Returns the Hash of page setup properties the sheet properties were made with, or nil.
-      #
-      # @return [Hash{Symbol => Object}, nil]
-      # @deprecated Removed in 0.4.0. Read {#fit_to_page?} and {#auto_page_breaks?}, which hold the same values.
-      # @api public
-      #: () -> Hash[Symbol, untyped]?
-      def page_setup_properties
-        Deprecation.warn("Elements::SheetProperties#page_setup_properties is deprecated and will be removed in 0.4.0; read fit_to_page? and auto_page_breaks? instead.")
-        @page_setup_properties
-      end
-
-      # Returns the Hash of outline properties the sheet properties were made with, or nil.
-      #
-      # @return [Hash{Symbol => Object}, nil]
-      # @deprecated Removed in 0.4.0. Read {#apply_styles?}, {#summary_below?}, {#summary_right?}, and
-      #   {#show_outline_symbols?}, which hold the same values.
-      # @api public
-      #: () -> Hash[Symbol, untyped]?
-      def outline_properties
-        Deprecation.warn("Elements::SheetProperties#outline_properties is deprecated and will be removed in 0.4.0; " \
-                         "read apply_styles?, summary_below?, summary_right?, and show_outline_symbols? instead.")
-        @outline_properties
       end
 
       # Returns whether filter mode is enabled.
