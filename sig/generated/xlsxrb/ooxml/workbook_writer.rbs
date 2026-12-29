@@ -191,6 +191,11 @@ module Xlsxrb
       # : (Xlsxrb::Ooxml::Writer chart_writer, Hash[Symbol, untyped] sheet) -> void
       def add_chart_source_cells: (Xlsxrb::Ooxml::Writer chart_writer, Hash[Symbol, untyped] sheet) -> void
 
+      # Returns the value of a cell as the cache of a chart has it: a date or a time, given or cached by a
+      # formula, as the number that the cell is written with.
+      # : (untyped value) -> untyped
+      def chart_source_value: (untyped value) -> untyped
+
       def write_dxf_font: (untyped builder, untyped font) -> untyped
 
       # The text of an xsd:boolean attribute that was set, false as well as true.

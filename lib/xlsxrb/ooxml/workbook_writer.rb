@@ -1558,10 +1558,23 @@ module Xlsxrb
           (cells || []).each do |cell|
             ref = cell.is_a?(Hash) ? cell[:ref] : cell.ref
             value = cell.is_a?(Hash) ? cell[:value] : cell.value
-            chart_writer.set_cell(ref, value, sheet: name)
+            chart_writer.set_cell(ref, chart_source_value(value), sheet: name)
           end
         end
-        sheet[:cells]&.each { |ref, value| chart_writer.set_cell(ref, value, sheet: name) }
+        sheet[:cells]&.each { |ref, value| chart_writer.set_cell(ref, chart_source_value(value), sheet: name) }
+      end
+
+      # Returns the value of a cell as the cache of a chart has it: a date or a time, given or cached by a
+      # formula, as the number that the cell is written with.
+      #: (untyped value) -> untyped
+      def chart_source_value(value)
+        held = value.is_a?(Elements::Formula) ? value.cached_value : value
+        date1904 = @workbook_properties&.[](:date1904) ? true : false
+        case held
+        when Time, DateTime then Utils.datetime_to_serial(held, date1904: date1904)
+        when Date then Utils.date_to_serial(held, date1904: date1904)
+        else value
+        end
       end
 
       def write_dxf_font(builder, font)

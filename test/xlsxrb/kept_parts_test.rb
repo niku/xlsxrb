@@ -791,4 +791,27 @@ class KeptPartsTest < Test::Unit::TestCase
     assert_include parts["xl/drawings/drawing1.xml"], %(<xdr:twoCellAnchor xmlns:c="#{Xlsxrb::Ooxml::KeptParts::CHART_NAMESPACE}">)
     assert_empty(parts.values.select { |data| data.b.include?("purl.oclc.org/ooxml") })
   end
+
+  test "the cached values of a chart have a date and a time as the number of the cell" do
+    { false => 0, true => 1462 }.each do |date1904, offset|
+      built = Xlsxrb.build do |workbook|
+        workbook.workbook_properties(date1904: date1904)
+        workbook.sheet("D") do |sheet|
+          sheet.row([1, 2])
+          sheet.chart(type: :line, series: [{ categories: "D!$A$1:$A$1", values: "D!$B$1:$B$1" }])
+        end
+      end
+      loaded = read(Xlsxrb.write(built))
+      formula = Xlsxrb.formula("TODAY()", cached_value: Date.new(2027, 3, 4))
+      { Date.new(2027, 3, 4) => 46_450, Time.utc(2027, 3, 4, 12) => 46_450.5, DateTime.new(2027, 3, 4, 12) => 46_450.5, formula => 46_450 }.each do |value, serial|
+        sheet = loaded.sheets[0]
+        row = sheet.rows[0]
+        changed = loaded.with(sheets: [sheet.with(rows: [row.with(cells: row.cells.map { |cell| cell.with(value: value) })])])
+        [changed, without_kept_parts(changed)].each do |workbook|
+          cached = parts_of(Xlsxrb.write(workbook)).fetch("xl/charts/chart1.xml").scan(%r{<c:v>([^<]*)</c:v>}).flatten.last(2)
+          assert_equal([serial - offset] * 2, cached.map(&:to_f), value.inspect)
+        end
+      end
+    end
+  end
 end
