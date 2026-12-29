@@ -5604,7 +5604,8 @@ module Xlsxrb
       attr_reader :horizontal #: (String | Symbol)?
       # Vertical alignment (`top`, `center`, `bottom`, `justify`, `distributed`).
       attr_reader :vertical #: (String | Symbol)?
-      # Text rotation angle in degrees (0..180, or 255 for vertical text).
+      # Text rotation as the file has it: 0 to 90 degrees up, 91 to 180 for -1 to -90, or 255 for stacked letters.
+      # Version 0.4.0 returns -90 to -1 in place of 91 to 180.
       attr_reader :text_rotation #: Numeric?
       # Horizontal indentation level count.
       attr_reader :indent #: Integer?

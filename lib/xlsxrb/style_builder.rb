@@ -1396,6 +1396,7 @@ module Xlsxrb
     end
 
     # Gets text rotation as the file holds it: 91 to 180 stand for -1 to -90 degrees.
+    # Version 0.4.0 returns -90 to -1 for them.
     # @return [Numeric, nil]
     # @api public
     #: () -> (Numeric | nil)
