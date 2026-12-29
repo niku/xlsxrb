@@ -16,7 +16,7 @@ module Xlsxrb
     #
     # @api private
     class SharedStringsWriter
-      # Whether String#hash has the 63 bits of a 64-bit Ruby. In a 32-bit one, as in WebAssembly, it has 31.
+      # Whether String#hash has the 62 or 63 bits of a 64-bit Ruby. In a 32-bit one, as in WebAssembly, it has 31.
       WIDE_HASH = (0...64).any? { |number| number.to_s.hash.bit_length > 48 }
       # How many bytes the texts that are held themselves may take. A Hash finds one of them sooner than its
       # fingerprint is made, so a workbook of few texts is written as fast as one that holds all of them.

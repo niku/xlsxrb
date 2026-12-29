@@ -45,14 +45,14 @@ Rejected for the reason ADR 0022 gives: how a file stores its texts is a detail 
 
 ## Probability of a Wrong Text
 
-Two texts are taken for one if both their `String#hash` and their CRC-32 are equal. In a 64-bit Ruby the hash is an Integer of 63 bits, and with the 32 bits of the checksum a fingerprint has 95. The hash is keyed anew in each process, so texts that collide cannot be prepared.
+Two texts are taken for one if both their `String#hash` and their CRC-32 are equal. In a 64-bit Ruby the hash is an Integer of 63 bits, or of 62 in Ruby 4.1, where it is not negative. With the 32 bits of the checksum a fingerprint has at least 94. The hash is keyed anew in each process, so texts that collide cannot be prepared.
 
 For a table of n = 1,048,576 fingerprints:
 
-* That any two of them are equal: n² / 2 / 2⁹⁵ = 2⁻⁵⁶, about 1.4 × 10⁻¹⁷.
-* That a further text is equal to one of them: n / 2⁹⁵ = 2⁻⁷⁵, about 2.6 × 10⁻²³ for each such text. For a file of 4,000,000 different texts the sum is about 9 × 10⁻¹⁷.
+* That any two of them are equal: n² / 2 / 2⁹⁴ = 2⁻⁵⁵, about 2.8 × 10⁻¹⁷.
+* That a further text is equal to one of them: n / 2⁹⁴ = 2⁻⁷⁴, about 5.3 × 10⁻²³ for each such text. For a file of 4,000,000 different texts the sum is about 1.9 × 10⁻¹⁶.
 
-A program that writes one file of 4,000,000 different texts each second would write one wrong text in about 300 million years. These numbers assume that the hash is distributed evenly.
+A program that writes one file of 4,000,000 different texts each second would write one wrong text in about 170 million years. These numbers assume that the hash is distributed evenly.
 
 ## Principles and Rules
 

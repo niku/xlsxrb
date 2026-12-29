@@ -276,7 +276,8 @@ class SharedStringsWriterTest < Test::Unit::TestCase
   test "the hash of a text has the bits that ADR 0055 counts on" do
     omit "a 32-bit Ruby keeps the texts themselves" unless Xlsxrb::Ooxml::SharedStringsWriter::WIDE_HASH
     hashes = Array.new(10_000) { |i| "text #{i}".hash }
-    counts = Array.new(63) { |bit| hashes.count { |hash| hash[bit] == 1 } }
+    # The highest bit is the sign, which no hash has in Ruby 4.1.
+    counts = Array.new(62) { |bit| hashes.count { |hash| hash[bit] == 1 } }
     assert_operator(counts.min, :>, 4_500)
     assert_operator(counts.max, :<, 5_500)
   end
