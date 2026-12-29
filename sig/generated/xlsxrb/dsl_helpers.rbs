@@ -1894,8 +1894,7 @@ module Xlsxrb
     def self.validate_nested_enums!: (untyped value, untyped enums, ?untyped name) -> untyped
 
     # Yields the {Elements::Enums} category, the value, and the name of each option in +value+
-    # that +enums+ names, with the name of the option whose Hash holds it, and raises
-    # ArgumentError for an option that +enums+ does not accept.
+    # that +enums+ names, with the name of the option whose Hash holds it.
     #
     # @api private
     # : (untyped value, untyped enums, ?untyped name, ?untyped holder) { (Symbol, untyped, untyped, untyped) -> void } -> void

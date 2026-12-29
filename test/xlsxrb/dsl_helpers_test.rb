@@ -2152,15 +2152,13 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/\AInvalid kind: "x" /, error.message)
     error = assert_raise(ArgumentError) { helpers.validate_font_fill_enums!({ underline: "x" }) }
     assert_match(/\AInvalid underline: "x" /, error.message)
-    error = assert_raise(ArgumentError) { helpers.validate_nested_enums!([:hundreds, "x"], { nil => :chart_built_in_unit }, :units) }
-    assert_match(/\AInvalid units: "x" /, error.message)
   end
 
   LINE_DASHES = ":solid, :dot, :dash, :large_dash, :dash_dot, :large_dash_dot, :large_dash_dot_dot, :system_dash, :system_dot, :system_dash_dot, :system_dash_dot_dot"
 
   test "each_nested_enum yields the category, the value, the name, and the holder of every option the table names" do
     helpers = Xlsxrb::DslHelpers
-    table = { kind: :line_dash, nested: { cap: :line_cap, deeper: { join: :line_join }.freeze }.freeze, nil => :line_end_size, bad: "bad is not taken" }.freeze
+    table = { kind: :line_dash, nested: { cap: :line_cap, deeper: { join: :line_join }.freeze }.freeze }.freeze
     seen = ->(*arguments) { [].tap { |found| helpers.each_nested_enum(*arguments) { |*yielded| found << yielded } } }
 
     assert_equal([[:line_dash, :dash, :kind, nil], [:line_cap, "rnd", :cap, :nested], [:line_join, nil, :join, :deeper]],
@@ -2168,14 +2166,11 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([%i[line_cap flat cap nested], %i[line_cap round cap nested]], seen.call({ nested: [{ cap: :flat }, { cap: :round }] }, table))
     assert_equal([%i[line_dash dot kind series], %i[line_dash dash kind series]], seen.call([{ kind: :dot }, { kind: :dash }], table, :series))
     assert_equal([%i[line_dash dot kind series]], seen.call({ kind: :dot }, table, :series, :chart))
-    assert_equal([%i[line_end_size small size holder]], seen.call(:small, table, :size, :holder))
-    assert_equal([%i[line_end_size small size holder], [:line_end_size, 5, :size, :holder]], seen.call([:small, 5], table, :size, :holder))
     assert_equal([[:line_dash, { kind: 1 }, nil, nil]], seen.call({ kind: 1 }, :line_dash))
     assert_equal([[:line_dash, 5, :dash, :holder]], seen.call(5, :line_dash, :dash, :holder))
     assert_equal([], seen.call({ kind: :dash }, nil))
     assert_equal([], seen.call(5, { kind: :line_dash }))
     assert_equal([], seen.call({ unknown: { kind: :dash } }, table))
-    assert_raise(ArgumentError.new("bad is not taken")) { seen.call({ bad: nil }, table) }
   end
 
   test "validate_nested_enums! takes the canonical Symbols, and names an option of a line end with the end" do

@@ -2324,8 +2324,7 @@ module Xlsxrb
       unwritten = part.to_h.slice(*names).select do |name, value|
         case value
         when true, false
-          predicate = :"#{name}?"
-          part.respond_to?(predicate) ? part.with(name => nil).public_send(predicate) == value : !value
+          part.with(name => nil).public_send(:"#{name}?") == value
         when String, Hash, Array then value.empty?
         end
       end
@@ -3463,20 +3462,17 @@ module Xlsxrb
     end
 
     # Yields the {Elements::Enums} category, the value, and the name of each option in +value+
-    # that +enums+ names, with the name of the option whose Hash holds it, and raises
-    # ArgumentError for an option that +enums+ does not accept.
+    # that +enums+ names, with the name of the option whose Hash holds it.
     #
     # @api private
     #: (untyped value, untyped enums, ?untyped name, ?untyped holder) { (Symbol, untyped, untyped, untyped) -> void } -> void
     def self.each_nested_enum(value, enums, name = nil, holder = nil, &)
       case enums
       when Symbol then yield enums, value, name, holder
-      when String then raise ArgumentError, enums
       when Hash
         case value
         when Hash then value.each { |key, item| each_nested_enum(item, enums[key], key, name, &) }
         when Array then value.each { |item| each_nested_enum(item, enums, name, holder, &) }
-        else each_nested_enum(value, enums[nil], name, holder, &)
         end
       end
     end
@@ -3536,21 +3532,13 @@ module Xlsxrb
       return [] unless item.is_a?(Elements::ValueObject)
 
       problems = [] #: Array[String]
-      begin
-        enums = case item
-                when Elements::ChartRecord then chart_enums(item.class)
-                when Elements::DrawingLine then DRAWING_LINE_ENUMS
-                else OBJECT_ENUMS[item.class.name.to_s.delete_prefix("Xlsxrb::Elements::").to_sym]
-                end
-        each_nested_enum(item.to_h, enums) do |category, value, name, holder|
-          # nil and false stand for a value that is not given, and true for the default of an underline.
-          next if [nil, false, true].include?(value)
+      enums = item.is_a?(Elements::ChartRecord) ? chart_enums(item.class) : OBJECT_ENUMS[item.class.name.to_s.delete_prefix("Xlsxrb::Elements::").to_sym]
+      each_nested_enum(item.to_h, enums) do |category, value, name, holder|
+        # nil and false stand for a value that is not given, and true for the default of an underline.
+        next if [nil, false, true].include?(value)
 
-          validate_nested_enums!({ name => Elements::Enums.from_xml(category, value) }, { name => category }, holder)
-        rescue ArgumentError => e
-          problems << e.message
-        end
-      rescue ArgumentError => e # an option that a chart does not have
+        validate_nested_enums!({ name => Elements::Enums.from_xml(category, value) }, { name => category }, holder)
+      rescue ArgumentError => e
         problems << e.message
       end
       # The Hash of a value object holds its parts as Hashes, so they are taken from the attributes.
@@ -7529,7 +7517,7 @@ module Xlsxrb
         return bytes.byteslice(place + 5, 4)&.unpack("n2")&.reverse if marker.between?(0xC0, 0xCF) && (marker % 4 != 0 || marker == 0xC0)
 
         length = bytes.byteslice(place + 2, 2)&.unpack1("n")
-        return if length.nil? || length < 2
+        return unless length
 
         place += 2 + length
       end
