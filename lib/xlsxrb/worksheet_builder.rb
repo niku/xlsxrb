@@ -339,15 +339,13 @@ module Xlsxrb
     # @param width [Float, Integer, nil] Column width in character units (0 to 255).
     # @param collapsed [Boolean] Whether the column is collapsed.
     # @param column_style [Integer, Symbol, String, Hash, nil] The style of the column: the name of a style, a Hash of a style, or the index of a cell format.
-    # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
     # @return [void]
-    # @raise [ArgumentError] If width exceeds 256 in strict mode, or if both +column_style:+ and +style:+ are given.
+    # @raise [ArgumentError] If width exceeds 256 in strict mode.
     # @api public
-    #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
-    def column(index, width: nil, hidden: false, custom_width: nil, outline_level: nil, collapsed: false, style: nil, best_fit: false, column_style: nil)
+    #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?collapsed: bool, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
+    def column(index, width: nil, hidden: false, custom_width: nil, outline_level: nil, collapsed: false, best_fit: false, column_style: nil)
       check_open!
-      style = DslHelpers.column_style(column_style, style, "column")
-      style = given_style(:column_style, style, "column") unless style.nil?
+      style = given_style(:column_style, column_style, "column") unless column_style.nil?
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
       DslHelpers.warn_unwritten_value("column custom_width: true is not written without width:") if custom_width && width.nil?
       raise ArgumentError, "Column width #{width} must be between 0 and 256 characters (Excel limitation)" if @strict_excel_mode && width && (width.negative? || width > 256)
@@ -424,21 +422,18 @@ module Xlsxrb
     #
     # @param index [Integer, String, Range, Array] Column index (0-based), letter, range, or array.
     # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
-    # @param level [Integer] Deprecated; rejected in 0.4.0. Use +outline_level:+.
     # @param collapsed [Boolean] Whether the columns are marked as the summary of a collapsed group one level deeper.
     #   It hides no columns until 0.4.0, which it warns about: +hidden:+ does.
     # @param hidden [Boolean] Whether the columns are hidden.
     # @param width [Float, Integer, nil] Optional column width.
     # @param column_style [Integer, Symbol, String, Hash, nil] Optional style of the columns, as {#column} takes it.
-    # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
     # @return [void]
     # @api public
-    #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
-    def group_columns(index, outline_level: DslHelpers::OMITTED, level: DslHelpers::OMITTED, collapsed: false, hidden: false, width: nil, style: nil, column_style: nil)
+    #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?column_style: untyped) -> void
+    def group_columns(index, outline_level: 1, collapsed: false, hidden: false, width: nil, column_style: nil)
       check_open!
-      style = DslHelpers.column_style(column_style, style, "group_columns")
       DslHelpers.warn_collapsed_group(collapsed, hidden, "columns")
-      column(index, outline_level: DslHelpers.group_outline_level(outline_level, level, "group_columns"), collapsed: collapsed, hidden: hidden, width: width, column_style: style)
+      column(index, outline_level: outline_level, collapsed: collapsed, hidden: hidden, width: width, column_style: column_style)
     end
 
     # Groups multiple rows with outline hierarchy, either by range or with a block.
@@ -462,17 +457,15 @@ module Xlsxrb
     #
     # @param rows [Range, Array, Integer, nil] 0-based row index or range.
     # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
-    # @param level [Integer] Deprecated; rejected in 0.4.0. Use +outline_level:+.
     # @param collapsed [Boolean] Whether the rows are marked as the summary of a collapsed group one level deeper.
     #   It hides no rows until 0.4.0, which it warns about: +hidden:+ does.
     # @param hidden [Boolean] Whether the rows are hidden. The rows of a group in the block of a hidden one are hidden too.
     # @yield Optional block executed with active group outline settings.
     # @return [void]
     # @api public
-    #: (?untyped rows, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void
-    def group_rows(rows = nil, outline_level: DslHelpers::OMITTED, level: DslHelpers::OMITTED, collapsed: false, hidden: false)
+    #: (?untyped rows, ?outline_level: Integer?, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void
+    def group_rows(rows = nil, outline_level: 1, collapsed: false, hidden: false)
       check_open!
-      outline_level = DslHelpers.group_outline_level(outline_level, level, "group_rows")
       Elements::AttributeTypes.check!(Elements::Row, { outline_level: outline_level, collapsed: collapsed, hidden: hidden })
       DslHelpers.warn_collapsed_group(collapsed, hidden || (block_given? && @current_row_hidden), "rows")
       if block_given?

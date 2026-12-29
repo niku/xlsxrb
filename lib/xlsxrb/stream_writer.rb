@@ -660,12 +660,10 @@ module Xlsxrb
       # @param outline_level [Integer, nil] Grouping/outline level (0 - 7).
       # @param collapsed [Boolean] Whether the outline group is collapsed.
       # @param column_style [Integer, Symbol, String, Hash, nil] The style of the column: the name of a style, a Hash of a style, or the index of a cell format.
-      # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
       # @param best_fit [Boolean] Whether the column automatically fits content.
       # @return [void]
-      # @raise [ArgumentError] If both +column_style:+ and +style:+ are given.
       # @api public
-      #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
+      #: (Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?collapsed: bool, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void
       def column(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -676,16 +674,14 @@ module Xlsxrb
       #
       # @param index [Integer, String, Range, Array] Column index, letter, range, or array.
       # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
-      # @param level [Integer] Deprecated; rejected in 0.4.0. Use +outline_level:+.
       # @param collapsed [Boolean] Whether the columns are marked as the summary of a collapsed group one level deeper.
       #   It hides no columns until 0.4.0, which it warns about: +hidden:+ does.
       # @param hidden [Boolean] Whether the columns are hidden.
       # @param width [Float, Integer, nil] Optional column width.
       # @param column_style [Integer, Symbol, String, Hash, nil] Optional style of the columns, as {#column} takes it.
-      # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
       # @return [void]
       # @api public
-      #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
+      #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?column_style: untyped) -> void
       def group_columns(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -712,7 +708,6 @@ module Xlsxrb
       #
       # @param rows [Range, Array, Integer, nil] Unused in streaming write.
       # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
-      # @param level [Integer] Deprecated; rejected in 0.4.0. Use +outline_level:+.
       # @param collapsed [Boolean] Whether the rows are marked as the summary of a collapsed group one level deeper.
       #   It hides no rows until 0.4.0, which it warns about: +hidden:+ does.
       # @param hidden [Boolean] Whether the rows are hidden. The rows of a group in the block of a hidden one are hidden too.
@@ -720,16 +715,16 @@ module Xlsxrb
       # @return [void]
       # @raise [ArgumentError] If no block is given.
       # @api public
-      #: (?untyped rows, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool) { (self) -> void } -> void
-      def group_rows(rows = nil, outline_level: DslHelpers::OMITTED, level: DslHelpers::OMITTED, collapsed: false, hidden: false)
+      #: (?untyped rows, ?outline_level: Integer?, ?collapsed: bool, ?hidden: bool) { (self) -> void } -> void
+      def group_rows(rows = nil, outline_level: 1, collapsed: false, hidden: false)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
         if block_given?
-          @writer.__send__(:_sheet_group_rows, rows, outline_level: outline_level, level: level, collapsed: collapsed, hidden: hidden) do
+          @writer.__send__(:_sheet_group_rows, rows, outline_level: outline_level, collapsed: collapsed, hidden: hidden) do
             yield self
           end
         else
-          @writer.__send__(:_sheet_group_rows, rows, outline_level: outline_level, level: level, collapsed: collapsed, hidden: hidden)
+          @writer.__send__(:_sheet_group_rows, rows, outline_level: outline_level, collapsed: collapsed, hidden: hidden)
         end
       end
 
@@ -2617,8 +2612,8 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_column(index, width: nil, hidden: false, custom_width: nil, outline_level: nil, collapsed: false, style: nil, best_fit: false, column_style: nil)
-      style = DslHelpers.column_style(column_style, style, "column")
+    def _sheet_column(index, width: nil, hidden: false, custom_width: nil, outline_level: nil, collapsed: false, best_fit: false, column_style: nil)
+      style = column_style
       DslHelpers.check_style_value(:column_style, style, "column") unless style.nil?
       Elements::AttributeTypes.check!(Elements::Column, { width: width, hidden: hidden, custom_width: custom_width, outline_level: outline_level, collapsed: collapsed, best_fit: best_fit })
       DslHelpers.warn_unwritten_value("column custom_width: true is not written without width:") if custom_width && width.nil?
@@ -2703,15 +2698,13 @@ module Xlsxrb
       end.freeze
     end
 
-    def _sheet_group_columns(index, outline_level: DslHelpers::OMITTED, level: DslHelpers::OMITTED, collapsed: false, hidden: false, width: nil, style: nil, column_style: nil)
-      style = DslHelpers.column_style(column_style, style, "group_columns")
+    def _sheet_group_columns(index, outline_level: 1, collapsed: false, hidden: false, width: nil, column_style: nil)
       DslHelpers.warn_collapsed_group(collapsed, hidden, "columns")
-      _sheet_column(index, outline_level: DslHelpers.group_outline_level(outline_level, level, "group_columns"), collapsed: collapsed, hidden: hidden, width: width, column_style: style)
+      _sheet_column(index, outline_level: outline_level, collapsed: collapsed, hidden: hidden, width: width, column_style: column_style)
     end
 
-    #: (?untyped rows, ?outline_level: untyped, ?level: untyped, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil
-    def _sheet_group_rows(rows = nil, outline_level: DslHelpers::OMITTED, level: DslHelpers::OMITTED, collapsed: false, hidden: false)
-      outline_level = DslHelpers.group_outline_level(outline_level, level, "group_rows")
+    #: (?untyped rows, ?outline_level: untyped, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil
+    def _sheet_group_rows(rows = nil, outline_level: 1, collapsed: false, hidden: false)
       Elements::AttributeTypes.check!(Elements::Row, { outline_level: outline_level, collapsed: collapsed, hidden: hidden })
       DslHelpers.warn_collapsed_group(collapsed, hidden || (block_given? && @current_row_hidden), "rows")
       unless block_given?

@@ -2679,16 +2679,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", quiet)
   end
 
-  test "Column reads its style as style_index, and style warns" do
+  test "Column reads its style as style_index" do
     column = Xlsxrb::Elements::Column.new(index: 1, style_index: 3)
-    assert_deprecated("Elements::Column#style is deprecated and will be removed in 0.4.0; use style_index.") { assert_equal(3, column.style) }
-    assert_nil(without_warnings { Xlsxrb::Elements::Column.new(index: 1).style })
-    quiet = capture_warnings do
-      assert_equal([3, 3, 3], [column.style_index, column.to_h[:style_index], column.deconstruct_keys(nil)[:style_index]])
-      assert_equal(column, Xlsxrb::Elements::Column.new(**column.to_h))
-      assert_equal([column.hash, 4], [column.with(width: nil).hash, column.with(style_index: 4).style_index])
-    end
-    assert_equal("", quiet)
+    assert_equal([3, 3, 3], [column.style_index, column.to_h[:style_index], column.deconstruct_keys(nil)[:style_index]])
+    assert_equal(column, Xlsxrb::Elements::Column.new(**column.to_h))
+    assert_equal([column.hash, 4], [column.with(width: nil).hash, column.with(style_index: 4).style_index])
   end
 
   test "Hyperlink knows the reference it is given, and leaves it out of its attributes" do

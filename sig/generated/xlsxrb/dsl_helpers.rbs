@@ -4014,21 +4014,6 @@ module Xlsxrb
     # : (untyped created) -> String
     def self.threaded_comment_time: (untyped created) -> String
 
-    # What a keyword has as its value when the caller leaves it out, where nil is a value it takes.
-    OMITTED: untyped
-
-    # Returns the outline level given to group_rows or group_columns, 1 without one, and warns for the
-    # keyword that 0.4.0 rejects.
-    #
-    # @param outline_level [Object] What outline_level: was given, or OMITTED.
-    # @param level [Object] What level: was given, or OMITTED.
-    # @param context [String] The method that took the keywords.
-    # @return [Object]
-    # @raise [ArgumentError] If both keywords are given.
-    # @api private
-    # : (untyped outline_level, untyped level, String context) -> untyped
-    def self.group_outline_level: (untyped outline_level, untyped level, String context) -> untyped
-
     # Warns for a group that is collapsed and not hidden, which 0.4.0 hides.
     #
     # @param collapsed [Object] What collapsed: was given.
@@ -4038,17 +4023,6 @@ module Xlsxrb
     # @api private
     # : (untyped collapsed, untyped hidden, String kind) -> void
     def self.warn_collapsed_group: (untyped collapsed, untyped hidden, String kind) -> void
-
-    # Returns the style given to column or group_columns, and warns for the keyword that 0.4.0 rejects.
-    #
-    # @param column_style [Object] What column_style: was given.
-    # @param style [Object] What style: was given.
-    # @param context [String] The method that took the keywords.
-    # @return [Object]
-    # @raise [ArgumentError] If both keywords are given.
-    # @api private
-    # : (untyped column_style, untyped style, String context) -> untyped
-    def self.column_style: (untyped column_style, untyped style, String context) -> untyped
 
     # Returns the keywords of a sort state with Symbol keys, and warns for the one that 0.4.0 rejects.
     #

@@ -3502,13 +3502,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Column#style": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Column#style_index": {
       "kind": "attr_reader",
       "signatures": [
@@ -11286,7 +11279,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#column": {
       "kind": "method",
       "signatures": [
-        "(Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void"
+        "(Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?collapsed: bool, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void"
       ],
       "deprecated": false
     },
@@ -11406,14 +11399,14 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#group_columns": {
       "kind": "method",
       "signatures": [
-        "(Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void"
+        "(Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?column_style: untyped) -> void"
       ],
       "deprecated": false
     },
     "Xlsxrb::StreamWriter::WorksheetProxy#group_rows": {
       "kind": "method",
       "signatures": [
-        "(?untyped rows, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool) { (self) -> void } -> void"
+        "(?untyped rows, ?outline_level: Integer?, ?collapsed: bool, ?hidden: bool) { (self) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -13029,7 +13022,7 @@
     "Xlsxrb::WorksheetBuilder#column": {
       "kind": "method",
       "signatures": [
-        "(Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?collapsed: bool, ?style: (Integer | Symbol | String | Hash[Symbol, untyped])?, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void"
+        "(Integer | String | Symbol | Range[Integer | String | Symbol] | Array[Integer | String | Symbol] index, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?collapsed: bool, ?best_fit: bool, ?column_style: (Integer | Symbol | String | Hash[Symbol, untyped])?) -> void"
       ],
       "deprecated": false
     },
@@ -13149,14 +13142,14 @@
     "Xlsxrb::WorksheetBuilder#group_columns": {
       "kind": "method",
       "signatures": [
-        "(Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void"
+        "(Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?column_style: untyped) -> void"
       ],
       "deprecated": false
     },
     "Xlsxrb::WorksheetBuilder#group_rows": {
       "kind": "method",
       "signatures": [
-        "(?untyped rows, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void"
+        "(?untyped rows, ?outline_level: Integer?, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void"
       ],
       "deprecated": false
     },

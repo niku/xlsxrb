@@ -1269,28 +1269,20 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "column and group_columns take the style of a column as column_style, and style warns" do
+  test "column and group_columns take the style of a column as column_style" do
     write = lambda do |mode, &columns|
       definition = ->(w) { [w.style(:money, number_format: "0.00"), w.sheet("S") { |s| columns.call(s) || s.row([1, 2]) }] }
       bytes = mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition)
       Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml") }[%r{<cols>.*</cols>}]
     end
-    rejected = "is deprecated; use :column_style. It will be rejected in version 0.4.0."
-    # Under RBS runtime checks a call inside the library warns for the style name that a column being built holds.
-    quiet = ->(warnings) { defined?(RBS::Test) ? assert_not_include(warnings, "keyword") : assert_equal("", warnings) }
-    warned = ->(message, &block) { defined?(RBS::Test) ? assert_include(capture_warnings(&block), message) : assert_deprecated(message, &block) }
     %i[build stream].each do |mode|
       styled = write.call(mode) { |s| s.column(1, width: 12, column_style: :money) }
       assert_match(%r{\A<cols><col min="2" max="2" [^>]*style="1"[^>]*></cols>\z}, styled, mode.to_s)
-      quiet.call(capture_warnings { assert_equal(styled, write.call(mode) { |s| s.column(1, width: 12, column_style: "money") }) })
-      warned.call("keyword :style for column #{rejected}") { assert_equal(styled, write.call(mode) { |s| s.column(1, width: 12, style: :money) }) }
-      assert_raise(ArgumentError.new("column takes :column_style or :style, not both")) { without_warnings { write.call(mode) { |s| s.column(1, column_style: :money, style: :money) } } }
+      assert_equal(styled, write.call(mode) { |s| s.column(1, width: 12, column_style: "money") })
 
       grouped = write.call(mode) { |s| s.group_columns(1, column_style: :money) }
       assert_equal('<cols><col min="2" max="2" outlineLevel="1" style="1"/></cols>', grouped, mode.to_s)
-      quiet.call(capture_warnings { assert_equal(grouped, write.call(mode) { |s| s.group_columns(1, column_style: { number_format: "0.00" }) }) })
-      warned.call("keyword :style for group_columns #{rejected}") { assert_equal(grouped, write.call(mode) { |s| s.group_columns(1, style: :money) }) }
-      assert_raise(ArgumentError.new("group_columns takes :column_style or :style, not both")) { without_warnings { write.call(mode) { |s| s.group_columns(1, column_style: :money, style: :money) } } }
+      assert_equal(grouped, write.call(mode) { |s| s.group_columns(1, column_style: { number_format: "0.00" }) })
     end
   end
 
@@ -1349,10 +1341,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "group_rows and group_columns take outline_level and warn for level" do
-    sheet = { scope: :workbook, part: "xl/worksheets/sheet1.xml" }
-    assert_renamed_keyword(:outline_level, :level, 2, **sheet, context: "group_rows", xml: '<row r="1" outlineLevel="2">') { |w, level| w.sheet("T") { |s| s.group_rows(**level) { s.row([1]) } } }
-    assert_renamed_keyword(:outline_level, :level, 2, **sheet, context: "group_columns", xml: '<col min="2" max="2" outlineLevel="2"/>') { |w, level| w.sheet("T") { |s| s.group_columns(1, **level) } }
+  test "group_rows and group_columns take outline_level" do
     outlines = lambda do |**options|
       define = ->(w) { w.sheet("S") { |s| s.group_columns(1, **options) || s.group_rows(**options) { s.row([1]) } } }
       [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].flat_map do |bytes|
@@ -1361,7 +1350,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     assert_equal([[1]] * 4, outlines.call)
-    assert_equal(outlines.call(outline_level: nil), without_warnings { outlines.call(level: nil) })
+    assert_equal([[2]] * 4, outlines.call(outline_level: 2))
     assert_not_include(outlines.call(outline_level: nil).flatten, 1)
     built = ->(**options) { Xlsxrb.build { |w| w.sheet("S") { |s| 2.times { |i| s.row([i]) } && s.group_rows(1, **options) } }[0].rows.map(&:outline_level) }
     assert_equal([nil, 3], built.call(outline_level: 3))

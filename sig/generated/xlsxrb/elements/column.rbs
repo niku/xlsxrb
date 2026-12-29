@@ -110,14 +110,6 @@ module Xlsxrb
       # : () -> String
       def column_letter: () -> String
 
-      # Returns the style identifier or inline style.
-      #
-      # @return [Integer, String, Symbol, Hash, nil]
-      # @deprecated Removed in 0.4.0. Use {#style_index}.
-      # @api public
-      # : () -> Integer?
-      def style: () -> Integer?
-
       # Returns a Hash mapping column attributes to their values (excluding internal `:errors` and `:unmapped_data`).
       #
       # @return [Hash{Symbol => Object}]

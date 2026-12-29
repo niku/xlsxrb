@@ -183,16 +183,6 @@ class DslHelpersTest < Test::Unit::TestCase
 
   # --- normalize_table_options ---
 
-  test "column_style returns the style of a column, and warns for the keyword that 0.4.0 rejects" do
-    helpers = Xlsxrb::DslHelpers
-    assert_equal("", capture_warnings { assert_equal([:money, nil, false], [helpers.column_style(:money, nil, "column"), helpers.column_style(nil, nil, "column"), helpers.column_style(false, nil, "column")]) })
-    assert_deprecated("keyword :style for column is deprecated; use :column_style. It will be rejected in version 0.4.0.") { assert_equal(:money, helpers.column_style(nil, :money, "column")) }
-    assert_deprecated("keyword :style for group_columns is deprecated; use :column_style. It will be rejected in version 0.4.0.") { assert_equal(false, helpers.column_style(nil, false, "group_columns")) }
-    assert_raise(ArgumentError.new("column takes :column_style or :style, not both")) { without_warnings { helpers.column_style(:money, :money, "column") } }
-    assert_raise(ArgumentError.new("group_columns takes :column_style or :style, not both")) { without_warnings { helpers.column_style(false, 1, "group_columns") } }
-    assert_include(capture_warnings { assert_raise(ArgumentError) { helpers.column_style(1, 2, "column") } }, "keyword :style for column is deprecated")
-  end
-
   test "normalize_table_options takes a style name as style_info, with the flags next to it" do
     helpers = Xlsxrb::DslHelpers
     normalize = ->(**keywords) { helpers.normalize_table_options("A1:B2", columns: %w[A B], **keywords).except(:ref, :columns) }
@@ -7028,16 +7018,6 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_deprecated("group_rows(collapsed: true) without hidden: true leaves the rows #{ending} row for the one that stands for a collapsed group.") { helpers.warn_collapsed_group(true, false, "rows") }
     assert_deprecated("group_columns(collapsed: true) without hidden: true leaves the columns #{ending} column for the one that stands for a collapsed group.") { helpers.warn_collapsed_group(true, nil, "columns") }
     assert_equal("", capture_warnings { [[true, true], [false, false], [nil, false], [1, false]].each { |collapsed, hidden| assert_nil(helpers.warn_collapsed_group(collapsed, hidden, "rows")) } })
-  end
-
-  test "group_outline_level is 1 without a keyword, and takes the one that is given" do
-    omitted = helpers::OMITTED
-    assert_equal("", capture_warnings { assert_equal([1, 3, nil], [omitted, 3, nil].map { |level| helpers.group_outline_level(level, omitted, "group_rows") }) })
-    assert_deprecated("keyword :level for group_rows is deprecated; use :outline_level. It will be rejected in version 0.4.0.") { assert_equal(2, helpers.group_outline_level(omitted, 2, "group_rows")) }
-    without_warnings do
-      assert_nil(helpers.group_outline_level(omitted, nil, "group_rows"))
-      [nil, 1].each { |level| assert_raise(ArgumentError.new("group_rows takes :outline_level or :level, not both")) { helpers.group_outline_level(level, 1, "group_rows") } }
-    end
   end
 
   test "read_part? knows a part of a loaded workbook, whose names do not warn" do

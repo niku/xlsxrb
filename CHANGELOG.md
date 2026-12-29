@@ -15,6 +15,8 @@
 - `options` of `Elements::Chart`, `Elements::Shape`, `Elements::PivotTable`, and `Elements::ConditionalFormat` is removed, and `options:` of their `new` and `with` raises `ArgumentError`. Read an option from `to_h`, which has each one under its own key (`chart.to_h[:gap_depth]`), and give the keys as keywords (`Elements::Chart.new(gap_depth: 100)`).
 - `Elements::Cell#style` is removed, and `style:` of `Elements::Cell.new` and `#with` raises `ArgumentError`. The style of a cell is `style_index`, the index of a cell format in the styles of the workbook; `to_h` has no key `:style`.
 - A `style_index:` of `Elements::Cell`, `Elements::Row`, or `Elements::Column` that is neither an Integer nor `nil` raises `ArgumentError`. `row_style:`, `cell_styles:`, and `column_style:` in `Xlsxrb.build` and in a stream take style names and Hashes as before. The columns that `columns` of a sheet block returns have a `style_index` only for a style that was given as an index, until the workbook is built.
+- `style:` of `column` and `group_columns` raises `ArgumentError`; use `column_style:` ([ADR 0042](docs/adr/0042-a-style-keyword-names-what-it-styles.md)). `Elements::Column#style` is removed; use `style_index`.
+- `level:` of `group_rows` and `group_columns` raises `ArgumentError`; use `outline_level:`.
 
 ## [0.3.8] - 2026-12-29
 

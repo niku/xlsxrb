@@ -3086,7 +3086,7 @@ puts "Sheet properties workbook generated!"`
                   {
                     label: 's.group_rows',
                     kind: monaco.languages.CompletionItemKind.Snippet,
-                    insertText: 's.group_rows(${1:2..5}, level: ${2:1})',
+                    insertText: 's.group_rows(${1:2..5}, outline_level: ${2:1})',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Create an outline group over a range of 0-based rows',
                     detail: 'xlsxrb row grouping',
@@ -3095,7 +3095,7 @@ puts "Sheet properties workbook generated!"`
                   {
                     label: 's.group_columns',
                     kind: monaco.languages.CompletionItemKind.Snippet,
-                    insertText: 's.group_columns(${1:1..3}, level: ${2:1})',
+                    insertText: 's.group_columns(${1:1..3}, outline_level: ${2:1})',
                     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                     documentation: 'Create an outline group over a range of 0-based columns',
                     detail: 'xlsxrb column grouping',

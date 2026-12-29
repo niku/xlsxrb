@@ -48,3 +48,6 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `Elements::Cell#style`, and `style:` of `Elements::Cell.new` and `#with` | `style_index`, the index of a cell format in `workbook.styles` | Removed; the keyword raises `ArgumentError` |
 | `style_index: "title"` (a name or a Hash) of `Elements::Cell`, `Row`, and `Column` | The Integer index, or nil | Raises `ArgumentError` |
 | `columns` of a sheet block, with the name or the Hash given as a style in `style_index` | The `style_index` of the built workbook | nil for a name or a Hash until the workbook is built |
+| `style:` of `column` and `group_columns` | `column_style:` ([ADR 0042](adr/0042-a-style-keyword-names-what-it-styles.md)) | Raises `ArgumentError` |
+| `Elements::Column#style` | `#style_index` | Removed |
+| `level:` of `group_rows` and `group_columns` | `outline_level:` | Raises `ArgumentError` |

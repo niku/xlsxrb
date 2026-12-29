@@ -149,7 +149,7 @@ module RubyLsp
         },
         {
           label: "column",
-          detail: "(index, width: nil, hidden: false, custom_width: nil, outline_level: nil, collapsed: false, style: nil, best_fit: false) -> void",
+          detail: "(index, width: nil, hidden: false, custom_width: nil, outline_level: nil, collapsed: false, column_style: nil, best_fit: false) -> void",
           documentation: "Configures one column, a Range, or an Array of columns, each a 0-based index or a letter (width in characters, visibility, grouping, style).\n\n```ruby\ns.column(\"A\", width: 20)\n```"
         },
         {

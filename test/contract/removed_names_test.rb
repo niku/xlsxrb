@@ -29,6 +29,7 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::MetadataRecord => %i[to_hash],
     E::Hyperlink => %i[to_hash],
     E::Cell => %i[style],
+    E::Column => %i[style],
     E::Chart => %i[options],
     E::Shape => %i[options],
     E::PivotTable => %i[options],
@@ -45,7 +46,11 @@ class RemovedNamesTest < Test::Unit::TestCase
     [->(s) { s.sheet_properties(page_setup_properties: { fit_to_page: true }) },
      "unknown keyword: :page_setup_properties for Xlsxrb::Elements::SheetProperties; use :fit_to_page and :auto_page_breaks"],
     [->(s) { s.sheet_properties = { outline_properties: { summary_below: false } } },
-     "unknown keyword: :outline_properties for Xlsxrb::Elements::SheetProperties; use :apply_styles, :summary_below, :summary_right, and :show_outline_symbols"]
+     "unknown keyword: :outline_properties for Xlsxrb::Elements::SheetProperties; use :apply_styles, :summary_below, :summary_right, and :show_outline_symbols"],
+    [->(s) { s.column(0, style: 1) }, "unknown keyword: :style"],
+    [->(s) { s.group_columns(0, style: 1) }, "unknown keyword: :style"],
+    [->(s) { s.group_columns(0, level: 1) }, "unknown keyword: :level"],
+    [->(s) { s.group_rows(level: 1) { s.row([1]) } }, "unknown keyword: :level"]
   ].freeze
 
   setup { omit "Passes names the signatures do not have, which RBS runtime checks reject first" if defined?(RBS::Test) }

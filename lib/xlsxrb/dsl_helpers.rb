@@ -7524,29 +7524,6 @@ module Xlsxrb
       held
     end
 
-    # What a keyword has as its value when the caller leaves it out, where nil is a value it takes.
-    OMITTED = Object.new.freeze #: untyped
-
-    # Returns the outline level given to group_rows or group_columns, 1 without one, and warns for the
-    # keyword that 0.4.0 rejects.
-    #
-    # @param outline_level [Object] What outline_level: was given, or OMITTED.
-    # @param level [Object] What level: was given, or OMITTED.
-    # @param context [String] The method that took the keywords.
-    # @return [Object]
-    # @raise [ArgumentError] If both keywords are given.
-    # @api private
-    #: (untyped outline_level, untyped level, String context) -> untyped
-    def self.group_outline_level(outline_level, level, context)
-      omitted = outline_level.equal?(OMITTED)
-      return omitted ? 1 : outline_level if level.equal?(OMITTED)
-
-      warn_deprecated_keyword(:level, :outline_level, context)
-      raise ArgumentError, "#{context} takes :outline_level or :level, not both" unless omitted
-
-      level
-    end
-
     # Warns for a group that is collapsed and not hidden, which 0.4.0 hides.
     #
     # @param collapsed [Object] What collapsed: was given.
@@ -7560,24 +7537,6 @@ module Xlsxrb
 
       Deprecation.warn("group_#{kind}(collapsed: true) without hidden: true leaves the #{kind} visible, and will hide them in version 0.4.0. " \
                        "Add hidden: true to hide them, or pass collapsed: true to #{kind.delete_suffix("s")} for the one that stands for a collapsed group.", uplevel: nil)
-    end
-
-    # Returns the style given to column or group_columns, and warns for the keyword that 0.4.0 rejects.
-    #
-    # @param column_style [Object] What column_style: was given.
-    # @param style [Object] What style: was given.
-    # @param context [String] The method that took the keywords.
-    # @return [Object]
-    # @raise [ArgumentError] If both keywords are given.
-    # @api private
-    #: (untyped column_style, untyped style, String context) -> untyped
-    def self.column_style(column_style, style, context)
-      return column_style if style.nil?
-
-      warn_deprecated_keyword(:style, :column_style, context)
-      raise ArgumentError, "#{context} takes :column_style or :style, not both" unless column_style.nil?
-
-      style
     end
 
     # Returns the keywords of a sort state with Symbol keys, and warns for the one that 0.4.0 rejects.
