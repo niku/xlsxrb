@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "delegate"
 require "tempfile"
 
 class RoundTripFidelityTest < Test::Unit::TestCase
@@ -15,6 +16,42 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     0x33, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E,
     0x44, 0xAE, 0x42, 0x60, 0x82
   ].pack("C*").freeze
+
+  GALLERY = Dir[File.expand_path("../../examples/visual/*.rb", __dir__)].to_h { |path| [File.basename(path, ".rb"), path] }.freeze
+
+  GALLERY_CHARTS = [*GALLERY.keys.grep(/\Achart_/), "report_sales_dashboard"].freeze
+
+  # What the workbooks of the gallery are not equal in yet, by the attribute that differs: the examples, and why.
+  # An example that has become equal, and an attribute that starts to differ, fail the test.
+  #
+  # Between a workbook that was built and the one that is loaded from its file:
+  BUILT_AND_LOADED = {
+    # A built chart and a built pivot table hold what the call gave, and hold what the file has in 0.4.0 (ADR 0010).
+    /\Asheets\[\]\.charts\[\]/ => GALLERY_CHARTS,
+    /\Asheets\[\]\.pivot_tables\[\]/ => %w[pivot_table],
+    # The columns that the block of a table gives have no id until they are written.
+    /\Asheets\[\]\.tables\[\]\.columns\[\]\.id\z/ => %w[table_header_and_totals]
+  }.freeze
+
+  # Between the workbook loaded from the file of a built one and the one loaded from the file of a stream:
+  BUILT_AND_STREAMED = {
+    # Only the file of a built workbook marks the first sheet as selected if the caller marks none.
+    /\Asheets\[\]\.sheet_view\.tab_selected\z/ => GALLERY.keys,
+    # A stream has no cells left to take the cached values of a chart from.
+    /\Asheets\[\]\.charts\[\]\.series\[\]\.\w+_cache\z/ => GALLERY_CHARTS,
+    # A stream writes the print titles and the print area in the order of the calls.
+    /\Adefined_names\[\]\.(name|value)\z/ => %w[report_multipage_ja],
+    # A password gets a new salt each time the block runs. This difference stays.
+    /\Asheets\[\]\.sheet_protection\.(hash|salt)_value\z/ => %w[sheet_protection]
+  }.freeze
+
+  def test_gallery_workbooks_equal_the_ones_loaded_from_their_files
+    assert_gallery_differences(BUILT_AND_LOADED) { |workbooks| workbooks.values_at(:built, :loaded) }
+  end
+
+  def test_gallery_workbooks_loaded_from_a_stream_equal_the_built_ones
+    assert_gallery_differences(BUILT_AND_STREAMED) { |workbooks| workbooks.values_at(:loaded, :streamed) }
+  end
 
   def test_round_trip_preserves_workbook_and_worksheet_attributes
     wb = Xlsxrb.build do |b|
@@ -947,7 +984,66 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal(%w[b c], comment.call("<r><t>b</t></r><r><rPr><b/></rPr><t>c</t></r>#{furigana}")[0].map(&:text))
   end
 
+  # The workbook of each example of the gallery: built, loaded from its file, and loaded from the file of a stream.
+  def self.gallery_workbooks
+    @gallery_workbooks ||= GALLERY.transform_values do |path|
+      content = gallery_block(path)
+      built = Xlsxrb.build(&content)
+      files = { loaded: Xlsxrb.write(built), streamed: Xlsxrb.write(&content) }
+      { built: built, **files.transform_values { |bytes| Xlsxrb.load(StringIO.new(bytes)) } }
+    end
+  end
+
+  # Runs an example with an Xlsxrb whose write keeps the block in place of writing a file, and returns the block.
+  def self.gallery_block(path)
+    content = nil
+    library = SimpleDelegator.new(Xlsxrb)
+    library.define_singleton_method(:write) { |_path, &block| content = block }
+    example = Object.new
+    example.singleton_class.const_set(:Xlsxrb, library)
+    example.instance_eval(File.read(path, encoding: Encoding::UTF_8), path)
+    content
+  end
+  private_class_method :gallery_block
+
   private
+
+  # Compares two workbooks of each example, which the block picks, by == and by every attribute, and checks that
+  # they differ in the attributes and for the examples of +expected+, and in nothing else.
+  def assert_gallery_differences(expected)
+    differing = Hash.new { |examples, attribute| examples[attribute] = [] }
+    self.class.gallery_workbooks.each do |example, workbooks|
+      one, other = yield(workbooks)
+      attributes = differing_attributes(attributes_of(one), attributes_of(other))
+      # What == compares and what to_h returns agree, so neither hides a difference that the other shows.
+      assert_equal(attributes.empty?, one == other, "#{example}: == of the workbooks, which differ in #{attributes.uniq.inspect}")
+      assert_equal(attributes.grep(/\Asheets/).empty?, one.sheets == other.sheets, "#{example}: == of the sheets")
+      attributes.each { |attribute| differing[expected.keys.find { |known| known.match?(attribute) } || attribute] |= [example] }
+    end
+
+    expected.each { |attribute, examples| assert_equal(examples, differing.delete(attribute) || [], "the examples that differ in #{attribute.source}; take one that is equal now off the list") }
+    assert_equal({}, differing, "attributes that differ and are not on the list")
+  end
+
+  # Returns a value with each object of the library in it as its to_h.
+  def attributes_of(value)
+    case value
+    when Array then value.map { |item| attributes_of(item) }
+    when Hash then value.transform_values { |item| attributes_of(item) }
+    else value.class.name.start_with?("Xlsxrb::") ? attributes_of(value.to_h) : value
+    end
+  end
+
+  # Returns the places at which two values differ, such as "sheets[].charts[].legend".
+  def differing_attributes(one, other, place = "")
+    if one.is_a?(Hash) && other.is_a?(Hash)
+      (one.keys | other.keys).flat_map { |key| differing_attributes(one[key], other[key], place.empty? ? key.to_s : "#{place}.#{key}") }
+    elsif one.is_a?(Array) && other.is_a?(Array) && one.size == other.size
+      one.zip(other).flat_map { |pair| differing_attributes(*pair, "#{place}[]") }
+    else
+      one == other ? [] : [place]
+    end
+  end
 
   def assert_filter_shorthand_written_alike(shorthand, expected)
     definition = lambda do |w|
