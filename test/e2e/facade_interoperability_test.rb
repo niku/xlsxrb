@@ -66,7 +66,7 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(["Jan", 100])
         s.row(["Feb", 200])
         s.row(["Mar", 300])
-        s.chart(type: :bar, title: "Quarterly Revenue",
+        s.chart(type: :column, title: "Quarterly Revenue",
                 series: [{ categories: "Sales!$A$2:$A$4", values: "Sales!$B$2:$B$4" }])
       end
     end
@@ -116,7 +116,7 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
       w.sheet("Multi") do |s|
         s.row(%w[X Y Z])
         s.row([1, 10, 20])
-        s.chart(type: :bar, title: "Chart1",
+        s.chart(type: :column, title: "Chart1",
                 series: [{ categories: "Multi!$A$2:$A$2", values: "Multi!$B$2:$B$2" }])
         s.chart(type: :pie, title: "Chart2",
                 series: [{ categories: "Multi!$A$2:$A$2", values: "Multi!$C$2:$C$2" }])
@@ -134,11 +134,11 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(%w[X Y])
         s.row([1, 10])
         s.row([2, 20])
-        s.chart(type: :bar, title: "Axes",
+        s.chart(type: :column, title: "Axes",
                 series: [{ categories: "S1!$A$2:$A$3", values: "S1!$B$2:$B$3" }],
                 legend: { position: :bottom },
-                cat_axis_title: "Categories",
-                val_axis_title: "Values")
+                category_axis: { title: "Categories" },
+                value_axis: { title: "Values" })
       end
     end
 
@@ -172,7 +172,7 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(["Jan", 100])
         s.row(["Feb", 200])
         s.row(["Mar", 300])
-        s.chart(type: :bar, title: "Quarterly Revenue",
+        s.chart(type: :column, title: "Quarterly Revenue",
                 series: [{ categories: "Sales!$A$2:$A$4", values: "Sales!$B$2:$B$4" }])
       end
     end
@@ -222,7 +222,7 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
       w.sheet("Multi") do |s|
         s.row(%w[X Y Z])
         s.row([1, 10, 20])
-        s.chart(type: :bar, title: "Chart1",
+        s.chart(type: :column, title: "Chart1",
                 series: [{ categories: "Multi!$A$2:$A$2", values: "Multi!$B$2:$B$2" }])
         s.chart(type: :pie, title: "Chart2",
                 series: [{ categories: "Multi!$A$2:$A$2", values: "Multi!$C$2:$C$2" }])
@@ -240,11 +240,11 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.row(%w[X Y])
         s.row([1, 10])
         s.row([2, 20])
-        s.chart(type: :bar, title: "Axes",
+        s.chart(type: :column, title: "Axes",
                 series: [{ categories: "S1!$A$2:$A$3", values: "S1!$B$2:$B$3" }],
                 legend: { position: :bottom },
-                cat_axis_title: "Categories",
-                val_axis_title: "Values")
+                category_axis: { title: "Categories" },
+                value_axis: { title: "Values" })
       end
     end
 
@@ -317,8 +317,8 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.conditional_format("B2:B4",
                              type: :cell_is,
                              operator: :greater_than,
-                             formula: ["40"],
-                             dxf: { font: { bold: true, color: "FF006100" } })
+                             formulas: ["40"],
+                             font: { bold: true, color: "FF006100" })
       end
     end
 
@@ -337,8 +337,8 @@ class FacadeInteroperabilityTest < Test::Unit::TestCase
         s.conditional_format("B2:B4",
                              type: :cell_is,
                              operator: :greater_than,
-                             formula: ["40"],
-                             dxf: { font: { bold: true, color: "FF006100" } })
+                             formulas: ["40"],
+                             font: { bold: true, color: "FF006100" })
       end
     end
 

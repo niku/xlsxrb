@@ -1030,7 +1030,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     ser = chart[:series][0]
     assert_equal("FF0000", ser[:marker_fill])
     assert_equal("000000", ser[:marker_line_color])
-    assert_equal("dash", ser[:marker_line_dash])
+    assert_equal(:dash, ser[:marker_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -2793,7 +2793,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal("EEEEEE", charts[0][:plot_area_fill])
     assert_equal("0000FF", charts[0][:plot_area_line_color])
     assert_equal(12_700, charts[0][:plot_area_line_width])
-    assert_equal("dashDot", charts[0][:plot_area_line_dash])
+    assert_equal(:dash_dot, charts[0][:plot_area_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3018,7 +3018,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_not_nil(tf)
     assert_equal(true, tf[:bold])
     assert_equal(true, tf[:italic])
-    assert_equal(1800, tf[:size])
+    assert_equal(18.0, tf[:size])
     assert_equal("0000FF", tf[:color])
     assert_equal("Calibri", tf[:name])
   ensure
@@ -3034,8 +3034,8 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     ser = chart[:series].first
-    assert_equal("sq", ser[:line_cap])
-    assert_equal("bevel", ser[:line_join])
+    assert_equal(:square, ser[:line_cap])
+    assert_equal(:bevel, ser[:line_join])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3064,7 +3064,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     assert_equal("333333", chart[:chart_line_color])
-    assert_equal("lgDash", chart[:chart_line_dash])
+    assert_equal(:large_dash, chart[:chart_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3110,9 +3110,9 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_openxml_sdk_scenario_passes("reader_title_line_dash_generated_by_sdk", xlsx_path)
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    assert_equal("dot", chart[:title_line_dash])
-    assert_equal("dash", chart[:cat_axis_title_line_dash])
-    assert_equal("dashDot", chart[:val_axis_title_line_dash])
+    assert_equal(:dot, chart[:title_line_dash])
+    assert_equal(:dash, chart[:cat_axis_title_line_dash])
+    assert_equal(:dash_dot, chart[:val_axis_title_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3145,7 +3145,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_not_nil(ll)
     assert_equal("FF0000", ll[:line_color])
     assert_in_delta(0.5, ll[:line_width], 0.01)
-    assert_equal("dash", ll[:line_dash])
+    assert_equal(:dash, ll[:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3208,9 +3208,9 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     assert_equal("FF0000", chart[:cat_axis_line_color])
-    assert_equal("dot", chart[:cat_axis_line_dash])
+    assert_equal(:dot, chart[:cat_axis_line_dash])
     assert_equal("00FF00", chart[:val_axis_line_color])
-    assert_equal("dashDot", chart[:val_axis_line_dash])
+    assert_equal(:dash_dot, chart[:val_axis_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3298,8 +3298,8 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_openxml_sdk_scenario_passes("reader_line_dash_extended_generated_by_sdk", xlsx_path)
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    assert_equal("dash", chart[:legend][:line_dash])
-    assert_equal("dot", chart[:data_table][:line_dash])
+    assert_equal(:dash, chart[:legend][:line_dash])
+    assert_equal(:dot, chart[:data_table][:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3422,7 +3422,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_instance_of(Hash, series_lines)
     assert_equal("888888", series_lines[:line_color])
     assert_equal(1.0, series_lines[:line_width])
-    assert_equal("dash", series_lines[:line_dash])
+    assert_equal(:dash, series_lines[:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3442,7 +3442,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal("FF0000", bf[0][:fill_color])
     assert_equal("333333", bf[0][:line_color])
     assert_equal(1.5, bf[0][:line_width])
-    assert_equal("lgDash", bf[0][:line_dash])
+    assert_equal(:large_dash, bf[0][:line_dash])
     assert_equal(1, bf[1][:index])
     assert_equal("00FF00", bf[1][:fill_color])
   ensure
@@ -3605,7 +3605,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal("FFFF00", chart[:title_fill_color])
     assert_equal("000000", chart[:title_line_color])
     assert_in_delta(1.0, chart[:title_line_width], 0.01)
-    assert_equal("dash", chart[:title_line_dash])
+    assert_equal(:dash, chart[:title_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3625,7 +3625,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal("EEEEFF", chart[:cat_axis_title_fill])
     assert_equal("0000CC", chart[:cat_axis_title_line_color])
     assert_in_delta(0.5, chart[:cat_axis_title_line_width], 0.01)
-    assert_equal("dot", chart[:cat_axis_title_line_dash])
+    assert_equal(:dot, chart[:cat_axis_title_line_dash])
     assert_equal("Value", chart[:val_axis_title])
     assert_equal(true, chart[:val_axis_title_font][:italic])
     assert_equal(10, chart[:val_axis_title_font][:size])
@@ -3661,7 +3661,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     lbl = tl[:label]
     assert_equal("FFFF00", lbl[:fill_color])
     assert_equal("0000FF", lbl[:line_color])
-    assert_equal("dash", lbl[:line_dash])
+    assert_equal(:dash, lbl[:line_dash])
     assert_equal(10, lbl[:font][:size])
     assert_equal(true, lbl[:font][:bold])
     assert_equal("FF0000", lbl[:font][:color])
@@ -3683,7 +3683,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_not_nil(lbl)
     assert_equal("FFFF00", lbl[:fill_color])
     assert_equal("0000FF", lbl[:line_color])
-    assert_equal("dash", lbl[:line_dash])
+    assert_equal(:dash, lbl[:line_dash])
     assert_equal(10, lbl[:font][:size])
     assert_equal(true, lbl[:font][:bold])
     assert_equal("FF0000", lbl[:font][:color])

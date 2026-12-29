@@ -75,12 +75,12 @@ class WriteOracleTest < Test::Unit::TestCase
         s.row(["Array", nil, nil, Xlsxrb.array_formula("SUM(B3:B5*C3:C5)", ref: "D6", cached_value: 1450)])
 
         s.table("A2:D5", columns: %w[Date Qty Price Total], name: "Orders1904", style_info: "TableStyleMedium4")
-        s.conditional_format("D3:D5", type: :cell_is, operator: :greater_than, formula: "300", priority: 1, fill_color: "FFE2EFDA")
+        s.conditional_format("D3:D5", type: :cell_is, operator: :greater_than, formulas: "300", priority: 1, fill_color: "FFE2EFDA")
         s.data_validation("B3:B5", type: :whole, operator: :greater_than, formula1: "0")
         s.comment("A3", "First 1904 order", author: "Oracle")
         s.hyperlink("A6", "https://example.com/1904", tooltip: "1904 reference")
         s.print_titles(rows: "1:2")
-        s.chart(type: :bar, title: "Order Totals", from_column: 5, from_row: 1, to_column: 10, to_row: 12,
+        s.chart(type: :column, title: "Order Totals", from_column: 5, from_row: 1, to_column: 10, to_row: 12,
                 series: [{ name: "Total", categories: "'Main 1904'!$A$3:$A$5", values: "'Main 1904'!$D$3:$D$5" }])
       end
     end
