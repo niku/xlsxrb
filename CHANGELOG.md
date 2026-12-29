@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.4.0] - 2026-12-30
 
 ### Added
 - `page_fields:` of `pivot_table` gives the fields that filter a pivot table, by name, by index, or as `{ field: "Region", item: 0 }`, and they are read and written. They were lost when a loaded pivot table was changed. The place that a pivot table has without `destination:` leaves room for them above it.
