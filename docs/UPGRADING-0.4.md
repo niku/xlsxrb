@@ -424,3 +424,4 @@ These calls exist in both versions and give another result in 0.4.0. 0.3.8 warns
 | `cell.to_time` for text without a time zone (warned) | The local time zone; UTC in 0.4.0 | `Time.parse(cell.to_s)` |
 | `workbook["sales"]`, `workbook.sheet("sales")` of a workbook with a sheet `Sales` (warned) | `nil`; the sheet in 0.4.0 | `workbook.sheets.find { \|sheet\| sheet.name == "sales" }` |
 | `w["Missing"]` in `Xlsxrb.build` and in a stream, without a block | `ArgumentError`; `nil` in 0.4.0 | `w["Missing"] \|\| raise(ArgumentError, "no sheet")` |
+| Reading a formula with a newer function: `cell.formula.expression`, `defined_name.value`, `rule.formulas`, `validation.formula1`, `column.calculated_column_formula` | `_xlfn.XLOOKUP(1,A:A,B:B)`; `XLOOKUP(1,A:A,B:B)` in 0.4.0 | Compare with the name that Excel shows. A formula that is given with its prefixes is written as before |

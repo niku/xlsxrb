@@ -129,7 +129,7 @@ class ConcurrentTest < Test::Unit::TestCase
         [sheet.charts.size, sheet.pivot_tables.size, sheet.sparkline_groups.size, sheet.shapes.size, sheet["B3"].formula_expression]
       end
     end.value
-    assert_equal([[1, 1, 1, 1, "_xlfn.XLOOKUP(1,B1:B2,B1:B2)"]] * 2, result)
+    assert_equal([[1, 1, 1, 1, "XLOOKUP(1,B1:B2,B1:B2)"]] * 2, result)
   end
 
   def test_full_pipeline_ractor_parallelism

@@ -1122,10 +1122,10 @@ module Xlsxrb
           name = element_name(local_name, qname)
           case name
           when "formula1"
-            @current_dv[:formula1] = @text_buffer.dup if @current_dv
+            @current_dv[:formula1] = FormulaNames.from_file(@text_buffer.dup) if @current_dv
             @inside_formula1 = false
           when "formula2"
-            @current_dv[:formula2] = @text_buffer.dup if @current_dv
+            @current_dv[:formula2] = FormulaNames.from_file(@text_buffer.dup) if @current_dv
             @inside_formula2 = false
           when "sqref"
             @current_dv[:sqref] = @text_buffer.strip if @current_dv && (@current_dv[:sqref].nil? || @current_dv[:sqref].empty?)
@@ -1249,10 +1249,7 @@ module Xlsxrb
 
           case name
           when "formula"
-            if @current_rule
-              val = @text_buffer.dup
-              (@current_rule[:formulas] ||= []) << val
-            end
+            (@current_rule[:formulas] ||= []) << FormulaNames.from_file(@text_buffer.dup) if @current_rule
             @inside_formula = false
           when "cfRule"
             @rules << @current_rule if @current_rule
@@ -1571,13 +1568,10 @@ module Xlsxrb
 
           case name
           when "calculatedColumnFormula"
-            if @current_column
-              val = @text_buffer.dup
-              @current_column[:calculated_column_formula] = val
-            end
+            @current_column[:calculated_column_formula] = FormulaNames.from_file(@text_buffer.dup) if @current_column
             @inside_calc_formula = false
           when "totalsRowFormula"
-            @current_column[:totals_row_formula] = @text_buffer.dup if @current_column
+            @current_column[:totals_row_formula] = FormulaNames.from_file(@text_buffer.dup) if @current_column
             @inside_totals_formula = false
           when "tableColumn"
             @columns << @current_column if @current_column

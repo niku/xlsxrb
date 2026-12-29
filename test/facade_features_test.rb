@@ -2584,6 +2584,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(StringIO.new, &block)
   end
 
+  def formulas_of(xml)
+    xml.scan(%r{<(?:f|formula\d?|definedName|\w+Formula)\b[^>]*>[^<]*</}).map(&:to_s)
+  end
+
+  test "a shared formula with a newer function is read with the names that Excel shows in every cell" do
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| (1..3).each { |n| s.row([n, Xlsxrb.formula("IFS(A#{n}>1,2)")]) } } }
+    file = rewrite_entry(bytes, "xl/worksheets/sheet1.xml") do |xml|
+      xml.sub(%r{<f>_xlfn\.IFS\(A1&gt;1,2\)</f>}, '<f t="shared" ref="B1:B3" si="0">_xlfn.IFS(A1&gt;1,2)</f>')
+         .gsub(%r{<f>_xlfn\.IFS\(A[23]&gt;1,2\)</f>}, '<f t="shared" si="0"/>')
+    end
+    assert_equal(["IFS(A1>1,2)", "IFS(A2>1,2)", "IFS(A3>1,2)"], Xlsxrb.load(StringIO.new(file)).sheet(0).rows.map { |row| row.cells[1].formula.expression })
+  end
+
   test "a newer function is written with the prefix of the file wherever a formula goes" do
     formula = "IFS(TRUE,1)"
     block = lambda do |w|
@@ -2611,9 +2624,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(7, xml.scan("_xlfn.IFS(TRUE,1)").size)
       assert_equal(7, xml.scan("IFS(").size)
       assert_include(xml, "_xlfn._xlws.SORT(A2:A2)")
-      again = StringIO.new
-      Xlsxrb.write(again, Xlsxrb.load(StringIO.new(io.string)))
-      assert_equal("_xlfn.IFS(TRUE,1)", Xlsxrb.load(StringIO.new(again.string)).sheet(0).rows[1].cells[1].formula.expression)
+      loaded = Xlsxrb.load(StringIO.new(io.string))
+      again = Xlsxrb.write(without_kept_parts(loaded))
+      %w[xl/workbook.xml xl/worksheets/sheet1.xml xl/tables/table1.xml].each { |name| assert_equal(formulas_of(parts[name]), formulas_of(zip_entry(again, name)), name) }
+      [loaded, Xlsxrb.load(StringIO.new(again))].each do |book|
+        sheet = book.sheet(0)
+        dv = sheet.data_validations[0]
+        read = [sheet["B2"].formula.expression, sheet["A3"].formula.expression, book.defined_name("Pick").value, sheet.tables[0].columns[1].calculated_column_formula, *sheet.conditional_formats[0].formulas, dv.formula1, dv.formula2]
+        assert_equal([formula] * 7, read)
+        assert_equal("SORT(A2:A2)", sheet["B3"].formula.expression)
+      end
+      cells = Xlsxrb.read(StringIO.new(io.string)) { |sheet| break sheet.each.flat_map(&:cells).filter_map(&:formula).map(&:expression) }
+      assert_equal([formula, formula, "SORT(A2:A2)"], cells)
     end
   end
 

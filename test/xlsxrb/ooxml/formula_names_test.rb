@@ -64,6 +64,44 @@ class FormulaNamesTest < Test::Unit::TestCase
     end
   end
 
+  test "from_file gives a formula the names that Excel shows" do
+    {
+      "older function" => ["SUM(A1:A9)", "SUM(A1:A9)"],
+      "newer function" => ["_xlfn.XLOOKUP(1,A:A,B:B)", "XLOOKUP(1,A:A,B:B)"],
+      "function with a dot" => ["1+_xlfn.STDEV.S(A1:A9)", "1+STDEV.S(A1:A9)"],
+      "worksheet function" => ["_xlfn._xlws.SORT(_xlfn._xlws.FILTER(A1:A9,B1:B9))", "SORT(FILTER(A1:A9,B1:B9))"],
+      "lower case" => ["_xlfn.xlookup(1,A:A,B:B)", "XLOOKUP(1,A:A,B:B)"],
+      "names of LET" => ["_xlfn.LET(_xlpm.x, 1, _xlpm.y, _xlpm.X+1, _xlpm.x*_xlpm.y)", "LET(x, 1, y, X+1, x*y)"],
+      "name of LET that is called" => ["_xlfn.LET(_xlpm.f,_xlfn.LAMBDA(_xlpm.x,_xlpm.x+1),_xlpm.f(2))", "LET(f,LAMBDA(x,x+1),f(2))"],
+      "optional parameter" => ["_xlfn.LAMBDA(_xlpm.x,_xlop.y,_xlpm.x+_xlpm.y)(1)", "LAMBDA(x,[y],x+y)(1)"],
+      "function given by its name" => ["_xlfn.BYROW(A1:B9,_xleta.SUM)", "BYROW(A1:B9,SUM)"],
+      "string" => ['"_xlfn.IFS("&_xlfn.IFS(TRUE,"_xlpm.x")', '"_xlfn.IFS("&IFS(TRUE,"_xlpm.x")'],
+      "sheet" => ["'_xlfn.IFS('!A1+_xlpm.x!A1", "'_xlfn.IFS('!A1+_xlpm.x!A1"],
+      "table column" => ["T[_xlfn.IFS(1)]", "T[_xlfn.IFS(1)]"],
+      "function that is not known" => ["_xlfn.IFS(_xlfn.NEWER(1),_xlfn.SINGLE(A1:A3))", "IFS(_xlfn.NEWER(1),_xlfn.SINGLE(A1:A3))"],
+      "spilled range" => ["_xlfn.UNIQUE(_xlfn.ANCHORARRAY(A1))", "UNIQUE(_xlfn.ANCHORARRAY(A1))"],
+      "name without a call" => ["_xlfn.IFS+1", "_xlfn.IFS+1"],
+      "parameter that no function declares" => ["_xlpm.x+1", "_xlpm.x+1"],
+      "parameter outside its LET" => ["_xlfn.LET(_xlpm.x,1,_xlpm.x)+_xlpm.x", "_xlfn.LET(_xlpm.x,1,_xlpm.x)+_xlpm.x"],
+      "parameter that is a name of the workbook elsewhere" => ["_xlfn.LET(_xlpm.x,1,x)", "_xlfn.LET(_xlpm.x,1,x)"],
+      "empty" => ["", ""]
+    }.each do |label, (formula, expected)|
+      shown = Xlsxrb::Ooxml::FormulaNames.from_file(formula)
+      assert_equal(expected, shown, label)
+      assert_equal(formula.gsub("xlookup", "XLOOKUP"), to_file(shown), label) unless label.start_with?("parameter that is")
+    end
+    long = "_xlfn.IFS(#{"1" * 8188})"
+    assert_same(long, Xlsxrb::Ooxml::FormulaNames.from_file(long))
+  end
+
+  test "from_file takes a bounded time" do
+    { "calls" => "_xlfn.LET(" * 819, "quotes" => "#{'"' * 8001}_xl", "brackets" => "#{"[" * 8000}_xl", "parentheses" => "_xl#{"(" * 8000}IFS(LET(", "parameters" => "_xlop." * 1300 }.each do |label, formula|
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      Xlsxrb::Ooxml::FormulaNames.from_file(formula)
+      assert_operator(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2.0, label) unless defined?(RBS::Test)
+    end
+  end
+
   test "to_file spells a reference to the row of the formula" do
     {
       "column" => ["T[@x]*[@y]", "T[[#This Row],[x]]*[[#This Row],[y]]"],

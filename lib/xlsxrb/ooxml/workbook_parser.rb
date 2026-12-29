@@ -193,7 +193,7 @@ module Xlsxrb
         def end_element(_uri, localname, _qname)
           return unless localname == "definedName" && @in_defined_name
 
-          @current_dn[:value] = @dn_text.strip
+          @current_dn[:value] = FormulaNames.from_file(@dn_text.strip)
           @defined_names << @current_dn
           @in_defined_name = false
           @current_dn = nil

@@ -333,7 +333,7 @@ module Xlsxrb
                        @value_buffer.dup
                      end
             f_type = { "shared" => :shared, "array" => :array, "dataTable" => :data_table }[@formula_type]
-            expr = @formula_buffer.dup
+            expr = FormulaNames.from_file(@formula_buffer.dup)
             if f_type == :shared && @formula_si
               if !expr.empty?
                 @shared_formula_masters[@formula_si] = { cell: @current_cell_ref, expression: expr }
@@ -633,7 +633,7 @@ module Xlsxrb
           name = element_name(local_name, qname)
           return unless name == "definedName" && @inside_defined_name
 
-          @current_dn_attrs[:value] = @dn_text_buffer.dup
+          @current_dn_attrs[:value] = FormulaNames.from_file(@dn_text_buffer.dup)
           @defined_names << @current_dn_attrs
           @inside_defined_name = false
           @current_dn_attrs = nil

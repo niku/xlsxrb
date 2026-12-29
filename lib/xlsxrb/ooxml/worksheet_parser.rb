@@ -5,6 +5,7 @@
 require_relative "xml_parser"
 require_relative "xml_builder"
 require_relative "shared_strings_parser"
+require_relative "formula_names"
 require_relative "formula_template"
 
 module Xlsxrb
@@ -1258,7 +1259,7 @@ module Xlsxrb
         f_ref = decoded_attr(attrs_padded, ' ref="')
         si_str = tag_attr(attrs_padded, ' si="') || tag_attr(attrs_padded, " si='")
         f_si = si_str&.to_i
-        expr = raw_f ? normalize_text(utf8!(strip_ws(raw_f))) : +""
+        expr = raw_f ? FormulaNames.from_file(normalize_text(utf8!(strip_ws(raw_f)))) : +""
         if f_type == :shared && f_si && shared_formulas
           if !expr.empty?
             shared_formulas[f_si] = { place: cell_ref && Elements::Cell._parse_ref(cell_ref), expression: expr }
@@ -1510,7 +1511,7 @@ module Xlsxrb
                           cell_ref = ref || "#{COL_LETTERS[c_idx]}#{row_idx + 1}"
                           build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas, cached_value: cached_formula_value(val), cell_attrs: attrs_str)
                         elsif f
-                          expr = normalize_text(f)
+                          expr = FormulaNames.from_file(normalize_text(f))
                           expr.empty? ? nil : Elements::Formula.new(expression: expr, cached_value: cached_formula_value(val))
                         end
           fmt_code = NumberFormatter._format_code_for(style_idx, styles) if styles && style_idx
@@ -1548,7 +1549,7 @@ module Xlsxrb
                           cell_ref = r || "#{COL_LETTERS[c_idx]}#{row_idx + 1}"
                           build_formula_from_attrs(f_attrs, f, cell_ref, shared_formulas, cached_value: cached_formula_value(val), cell_attrs: attrs)
                         elsif f
-                          expr = normalize_text(f)
+                          expr = FormulaNames.from_file(normalize_text(f))
                           expr.empty? ? nil : Elements::Formula.new(expression: expr, cached_value: cached_formula_value(val))
                         end
           fmt_code = NumberFormatter._format_code_for(style_idx, styles) if styles && style_idx

@@ -4,7 +4,8 @@
 
 module Xlsxrb
   module Ooxml
-    # Spells the functions and references of a formula as a file holds them (ADR 0049).
+    # Spells the functions and references of a formula as a file holds them, and the functions and
+    # parameters of one that is read as Excel shows them (ADR 0049).
     #
     # Excel stores a function that was added after the file format, such as XLOOKUP, with a prefix
     # (_xlfn.XLOOKUP) and shows it without. A file that holds XLOOKUP as it is shown gives #NAME?,
@@ -33,6 +34,14 @@ module Xlsxrb
         WRAPROWS XLOOKUP XMATCH XOR Z.TEST
       ].to_h { |name| [name, "_xlfn.#{name}"] }.merge("FILTER" => "_xlfn._xlws.FILTER", "SORT" => "_xlfn._xlws.SORT"))
       private_constant :PREFIXED
+
+      # The functions by the names that a file holds.
+      SHOWN = Ractor.make_shareable(PREFIXED.to_h { |name, stored| [stored.upcase, name] })
+      # What begins every prefix that a file holds.
+      PREFIX = "_xl"
+      # What a formula has that takes parameters, or the name of a function without a call.
+      PARAMETERS = /_xl(?:pm|op|eta)\.|LET|LAMBDA/i
+      private_constant :SHOWN, :PREFIX, :PARAMETERS
 
       # The functions that take a function, and those that are often given to them by name alone.
       TAKES_FUNCTION = %w[BYCOL BYROW MAKEARRAY MAP REDUCE SCAN].freeze
@@ -83,7 +92,27 @@ module Xlsxrb
           tokens.each_with_index.map { |_token, index| names[index] || spelled(tokens, index, calls_by_token[index]) }.join
         end
 
+        # Returns +formula+, as a file holds it, without the prefixes of the functions and parameters that
+        # {to_file} gives them. A function that it does not know keeps its prefix, and so does a whole
+        # formula that would be written as another one without them.
+        #: (String formula) -> String
+        def from_file(formula)
+          return formula if !formula.include?(PREFIX) || formula.length > MAX_LENGTH
+
+          tokens = formula.scan(TOKEN) #: Array[String]
+          shown = tokens.each_with_index.map { |token, index| token.start_with?("_") ? shown(token, tokens[index + 1]) : token }.join
+          return shown unless formula.match?(PARAMETERS) # A function alone gets the prefix that it had.
+
+          to_file(shown).casecmp?(to_file(formula)) ? shown : formula
+        end
+
         private
+
+        #: (String token, String? following) -> String
+        def shown(token, following)
+          name = SHOWN[token.upcase] if following == "("
+          name || token.sub(/\A_xl(?:pm|eta)\./, "").sub(/\A_xlop\.(.+)\z/m, '[\1]')
+        end
 
         # Returns +formula+ with "_xlfn.ANCHORARRAY(A1)" in the place of "A1#", for a cell, a name, or
         # the call of a function. Any other "#", such as the one of an error value, stays.
