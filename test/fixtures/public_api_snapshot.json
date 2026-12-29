@@ -5847,17 +5847,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Image#alpha_mod_fix": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Image#alpha_modulation": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Float?"
+        "Float?"
       ],
       "deprecated": false
     },
@@ -5946,25 +5939,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Image#line": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Elements::DrawingLine?"
+        "Elements::DrawingLine?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Image#line_color": {
-      "kind": "method",
-      "signatures": [
-        "() -> (String | Hash[Symbol, untyped])?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Image#line_width": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Image#locks_with_sheet?": {
       "kind": "method",
@@ -6037,18 +6016,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Image#source_rect": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Elements::SourceRect?"
+        "Elements::SourceRect?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Image#src_rect": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::SourceRect?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Image#title": {
       "kind": "attr_reader",

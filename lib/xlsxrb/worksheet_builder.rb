@@ -2171,11 +2171,12 @@ module Xlsxrb
         else
           ext = (img[:extension] || img[:ext] || "png").to_s.downcase
           img_opts = img.except(:file_data, :extension, :ext)
-          Elements::Image.new(
+          Elements::Image.from_ooxml(
+            img_opts,
             filename: "image#{idx + 1}.#{ext}",
             content_type: Elements::Image::MIME_TYPES.fetch(ext, "application/octet-stream"),
             data: img[:file_data]&.b,
-            **img_opts
+            **img_opts.except(:line_color, :line_width, :src_rect, :alpha_mod_fix)
           )
         end
       end

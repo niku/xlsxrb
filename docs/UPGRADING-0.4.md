@@ -149,3 +149,9 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `created_at:` of `threaded_comment` and `Elements::ThreadedComment`; `Elements::ThreadedComment#created_at` | `created:`; `created`, which is a `Time` | Raises; the method is removed |
 | `path:` and `#path` of `Elements::BackgroundImage` and `Elements::HeaderFooterImage` | `filename:`; `filename`, the name without the directory | Raises; the method is removed |
 | `background_image = { file_data: bytes }` | `background_image = { data: bytes }` | Raises |
+| `line_color:` and `line_width:` of `image` and of `Elements::Image` | `line: { color:, width: }`, the width in points (English Metric Units / 12,700) | Raises |
+| `src_rect:` of `image` and of `Elements::Image` | `source_rect:`, the sides in percent (thousandths of a percent / 1,000) | Raises |
+| `alpha_mod_fix:` of `image` and of `Elements::Image` | `alpha_modulation:` in percent | Raises |
+| `Elements::Image#line_color`, `#line_width` | `line.color`, `line.width` | `NoMethodError` |
+| `Elements::Image#src_rect`, `#alpha_mod_fix` | `source_rect`, `alpha_modulation` | `NoMethodError` |
+| `line_color`, `line_width`, `src_rect`, and `alpha_mod_fix` in `Elements::Image#to_h` and in patterns | `line`, `source_rect`, `alpha_modulation` | The keys are absent |

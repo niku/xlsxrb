@@ -166,6 +166,27 @@ module Xlsxrb
         new(rgb: held[:rgb], scheme: held[:scheme], alpha: DrawingUnits.from_ooxml(alpha, :percent), transforms: list.map { |transform| transform_from_ooxml(transform) })
       end
 
+      # Returns the color as the writer takes it: 6 hex digits, or a Hash of +scheme:+ or +rgb:+ and
+      # +transforms:+, the opacity as the first of them. It is what {.from_ooxml} takes.
+      #
+      # @api private
+      # @return [String, Hash{Symbol => Object}]
+      #: () -> (String | Hash[Symbol, untyped])
+      def to_ooxml
+        list = transforms.map do |transform|
+          type = transform[:type]
+          value = transform[:value]
+          held = { type: Enums.to_xml(:color_transform, type) } #: Hash[Symbol, untyped]
+          held[:val] = DrawingUnits.to_ooxml(value, DEGREE_TRANSFORMS.include?(type) ? :degrees : :percent) if value
+          held
+        end
+        list = [{ type: "alpha", val: DrawingUnits.to_ooxml(alpha, :percent) }, *list] if alpha
+        color = scheme ? { scheme: Enums.to_xml(:scheme_color, scheme) } : rgb
+        return color || "" if list.empty?
+
+        { **(color.is_a?(Hash) ? color : { rgb: color }), transforms: list }
+      end
+
       # @api private
       #: (Hash[Symbol, untyped] transform) -> Hash[Symbol, untyped]
       def self.transform_from_ooxml(transform)

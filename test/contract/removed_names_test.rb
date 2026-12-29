@@ -8,6 +8,8 @@ class RemovedNamesTest < Test::Unit::TestCase
   E = Xlsxrb::Elements
 
   # The class, the keywords for an object of it, and what the message says about each removed keyword.
+  PNG = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde".b.freeze
+
   CLASS_KEYWORDS = [
     [E::SheetProperties, {}, {
       page_setup_properties: "use :fit_to_page and :auto_page_breaks",
@@ -47,6 +49,10 @@ class RemovedNamesTest < Test::Unit::TestCase
     [E::ThreadedComment, {}, { created_at: "use :created" }],
     [E::BackgroundImage, {}, { path: "use :filename" }],
     [E::HeaderFooterImage, {}, { path: "use :filename" }],
+    [E::Image, { filename: "a.png" }, {
+      line_color: "use line: { color: }", line_width: "use line: { width: } in points",
+      src_rect: "use source_rect: in percent", alpha_mod_fix: "use alpha_modulation: in percent"
+    }],
     [E::ColorPalette, {}, { mru: "use :recent" }],
     [E::PivotDataField, {}, { num_fmt_id: "use :number_format_id" }],
     [E::AppProperties, {}, { doc_security: "use :document_security", shared_doc: "use :shared_document" }],
@@ -91,6 +97,7 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::ThreadedComment => %i[created_at],
     E::BackgroundImage => %i[path],
     E::HeaderFooterImage => %i[path],
+    E::Image => %i[line_color line_width src_rect alpha_mod_fix],
     E::ColorPalette => %i[mru],
     E::PivotDataField => %i[num_fmt_id],
     E::AppProperties => %i[doc_security shared_doc?],
@@ -161,7 +168,9 @@ class RemovedNamesTest < Test::Unit::TestCase
     [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], cache_save_data: false) }, "unknown keyword: :cache_save_data for pivot_table; use cache: { save_data: }"],
     [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], style_info: { show_col_stripes: true }) }, "unknown keyword: :show_col_stripes for pivot_table style_info; use :show_column_stripes"],
     [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], fields: [{ items: [{ x: 0 }] }, {}]) }, "unknown keyword: :x for pivot_table fields items; use :index"],
-    [->(s) { s.threaded_comment("A1", "t", created_at: Time.now) }, "unknown keyword: :created_at"]
+    [->(s) { s.threaded_comment("A1", "t", created_at: Time.now) }, "unknown keyword: :created_at"],
+    [->(s) { s.image(PNG, line_color: "FF0000") }, "unknown keyword: :line_color for image; use line: { color: }"],
+    [->(s) { s.image(PNG, src_rect: { top: 10_000 }) }, "unknown keyword: :src_rect for image; use source_rect: in percent"]
   ].freeze
 
   setup { omit "Passes names the signatures do not have, which RBS runtime checks reject first" if defined?(RBS::Test) }

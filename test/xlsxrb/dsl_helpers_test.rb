@@ -5085,7 +5085,7 @@ class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("Invalid image line: 1 (expected a Hash)")) { helpers.image_line(1) }
   end
 
-  test "held_image_keywords stores the keywords of an image that 0.4.0 adds as an image holds them" do
+  test "held_image_keywords gives the nested keywords of an image in the units and tokens of DrawingML" do
     assert_equal({}, helpers.held_image_keywords({}, "image"))
     assert_equal({ title: "t", line_width: 5 }, helpers.held_image_keywords({ title: "t", line_width: 5 }, "image"))
     given = { title: "t", line: { color: "FF0000", width: 1 }, source_rect: { top: 10, left: -2.5 }, alpha_modulation: 75.5 }
@@ -5110,14 +5110,9 @@ class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
       { line: { width: -1 } } => "Invalid image line: { width: }: -1 (expected a number from 0 to 1584, in points)"
     }.each { |value, message| assert_raise(ArgumentError.new(message), value.inspect) { helpers.held_image_keywords(value, "image") } }
     assert_equal({ src_rect: { top: 100_000, bottom: -100_000 }, alpha_mod_fix: 100_000 }, helpers.held_image_keywords({ source_rect: { top: 100, bottom: -100 }, alpha_modulation: 100 }, "image"))
-    # A keyword and the one it replaces are not taken together, whatever their values.
-    { line_color: :line, line_width: :line, src_rect: :source_rect, alpha_mod_fix: :alpha_modulation }.each do |held, replacement|
-      error = assert_raise(ArgumentError) { helpers.held_image_keywords({ held => nil, replacement => nil }, "Elements::Image") }
-      assert_equal("Elements::Image takes #{replacement.inspect} or #{held.inspect}, not both", error.message)
-    end
   end
 
-  test "image_keywords checks the keywords of image, warns for the ones that 0.4.0 rejects, and gives what an image holds" do
+  test "image_keywords checks the keywords of image and gives them as the writer takes them" do
     quiet = capture_warnings do
       assert_equal({}, helpers.image_keywords({}))
       assert_equal({ title: "t", edit_as: :absolute, line_color: "FF0000", line_width: 12_700, src_rect: Xlsxrb::Elements::SourceRect.new(top: 10_000), alpha_mod_fix: 75_000 },
@@ -5127,22 +5122,12 @@ class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
       assert_equal({ title: nil }, helpers.image_keywords({ title: nil }))
     end
     assert_equal("", quiet)
-    held = nil
-    warnings = capture_warnings { held = helpers.image_keywords({ line_color: :red, line_width: 12_700, src_rect: { top: 10_000 }, alpha_mod_fix: 75_000 }) }
-    assert_equal({ line_color: "FF0000", line_width: 12_700, src_rect: Xlsxrb::Elements::SourceRect.new(top: 10_000), alpha_mod_fix: 75_000 }, held)
-    assert_equal(["keyword :line_color for image is deprecated; use line: { color: }.", "keyword :line_width for image is deprecated; use line: { width: } in points.",
-                  "keyword :src_rect for image is deprecated; use source_rect: in percent.", "keyword :alpha_mod_fix for image is deprecated; use alpha_modulation: in percent."],
-                 warnings.lines.map { |line| line[/DEPRECATION\] (.*) It will be rejected in version 0\.4\.0\.$/, 1] })
-    without_warnings do
-      assert_equal({ src_rect: nil }, helpers.image_keywords({ src_rect: {} }))
-      assert_equal({ line_color: { scheme: "accent1" } }, helpers.image_keywords({ line_color: { scheme: "accent1" } }))
-      assert_raise(ArgumentError.new("image takes :line or :line_color, not both")) { helpers.image_keywords({ line: { width: 1 }, line_color: "FF0000" }) }
-      error = assert_raise(ArgumentError) { helpers.image_keywords({ line_color: "nope" }) }
-      assert_true(error.message.start_with?("Invalid image line_color color: \"nope\""), error.message)
-    end
+    {
+      line_color: "line: { color: }", line_width: "line: { width: } in points", src_rect: "source_rect: in percent", alpha_mod_fix: "alpha_modulation: in percent"
+    }.each { |old, new| assert_raise(ArgumentError.new("unknown keyword: #{old.inspect} for image; use #{new}")) { helpers.image_keywords({ old => 1 }) } }
     assert_raise(ArgumentError.new("unknown keyword: :ext for image; use :extension")) { helpers.image_keywords({ ext: "png" }) }
     assert_raise(ArgumentError.new("unknown keyword: :sorce_rect for image; did you mean :source_rect?")) { helpers.image_keywords({ sorce_rect: {} }) }
-    # A keyword that 0.4.0 rejects is not suggested.
+    # A removed keyword is not suggested.
     assert_raise(ArgumentError.new("unknown keyword: :alpha_mod_fx for image; did you mean :alpha_modulation?")) { helpers.image_keywords({ alpha_mod_fx: 1 }) }
     error = assert_raise(ArgumentError) { helpers.image_keywords({ edit_as: :nope }) }
     assert_true(error.message.start_with?("Invalid edit_as: :nope"), error.message)

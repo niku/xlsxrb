@@ -1156,25 +1156,22 @@ class AdrInvariantsTest < Test::Unit::TestCase
 
   def test_adr_0037_the_source_rectangle_of_an_image_is_a_value_object
     png = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde".b
-    dsl = ->(rect) { ->(w) { w.sheet("S") { |s| s.image(png, src_rect: rect) } } }
+    dsl = ->(rect) { ->(w) { w.sheet("S") { |s| s.image(png, source_rect: rect) } } }
     holder = ->(workbook) { workbook.sheet(0).images.first }
-    rect = Xlsxrb::Elements::SourceRect.new(top: 10_000, left: 0)
-    read = ->(image) { held(image, :src_rect) }
-    # src_rect: is the keyword of what an image holds, and warns where image takes it.
-    without_warnings do
-      assert_adr_0037_part(rect, :src_rect, dsl.call({ top: 10_000, left: 0 }), holder: holder, read: read)
-      assert_adr_0037_part(rect, :src_rect, dsl.call(rect), holder: holder, read: read)
-      # A rectangle without a side is read back as no rectangle, so a built image has none either.
-      empty = dsl.call({})
-      [Xlsxrb.build(&empty), Xlsxrb.load(StringIO.new(Xlsxrb.write(&empty))), Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build(&empty))))].each do |workbook|
-        assert_nil(read.call(holder.call(workbook)))
-      end
+    rect = Xlsxrb::Elements::SourceRect.new(top: 10.0, left: 0.0)
+    read = lambda(&:source_rect)
+    assert_adr_0037_part(rect, :source_rect, dsl.call({ top: 10, left: 0 }), holder: holder, read: read)
+    assert_adr_0037_part(rect, :source_rect, dsl.call(rect), holder: holder, read: read)
+    # A rectangle without a side is read back as no rectangle, so a built image has none either.
+    empty = dsl.call({})
+    [Xlsxrb.build(&empty), Xlsxrb.load(StringIO.new(Xlsxrb.write(&empty))), Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build(&empty))))].each do |workbook|
+      assert_nil(read.call(holder.call(workbook)))
+    end
 
-      # A rectangle with an unknown key, or of another kind, raises where it is given, in both modes.
-      [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry|
-        assert_raise(ArgumentError) { entry.call(&dsl.call({ l: 1 })) }
-        assert_raise(ArgumentError) { entry.call(&dsl.call("A1")) }
-      end
+    # A rectangle with an unknown key, or of another kind, raises where it is given, in both modes.
+    [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry|
+      assert_raise(ArgumentError) { entry.call(&dsl.call({ l: 1 })) }
+      assert_raise(ArgumentError) { entry.call(&dsl.call("A1")) }
     end
   end
 
@@ -1247,19 +1244,11 @@ class AdrInvariantsTest < Test::Unit::TestCase
       # Rule 7: a key is named by its path.
       assert_raise(ArgumentError.new("unknown keyword: :colour for image line:; did you mean :color?")) { entry.call(&image.call(line: { colour: "FF0000" })) }
       assert_raise(ArgumentError.new("Invalid image line: { width: }: 12700 (expected a number from 0 to 1584, in points)")) { entry.call(&image.call(line: { width: 12_700 })) }
-      # Rule 9: a flat keyword and the nested keyword that replaces it are not given together.
-      without_warnings do
-        assert_raise(ArgumentError.new("image takes :line or :line_width, not both")) { entry.call(&image.call(line: { color: "FF0000" }, line_width: 12_700)) }
-      end
+      # Rule 9: a flat keyword is rejected, and the message names the nested one.
+      assert_raise(ArgumentError.new("unknown keyword: :line_width for image; use line: { width: } in points")) { entry.call(&image.call(line: { color: "FF0000" }, line_width: 12_700)) }
       # Rule 10: a key that a holder cannot write yet is rejected, not dropped.
       assert_raise(ArgumentError.new("image line: { dash: } is not available for an image yet; its line takes color: and width:")) { entry.call(&image.call(line: { dash: :dash })) }
     end
-    # Rule 9: the flat keywords warn, and hold what the nested keyword holds.
-    flat = nil
-    warnings = capture_warnings { flat = Xlsxrb.build(&image.call(line_color: "FF0000", line_width: 19_050)) }
-    assert_equal(["keyword :line_color for image is deprecated; use line: { color: }.", "keyword :line_width for image is deprecated; use line: { width: } in points."],
-                 warnings.lines.map { |text| text[/DEPRECATION\] (.*) It will be rejected in version 0\.4\.0\.$/, 1] })
-    assert_equal(Xlsxrb.build(&image.call(line: { color: "FF0000", width: 1.5 })), flat)
   end
 
   def test_adr_0047_a_drawing_number_is_in_points_percent_or_degrees

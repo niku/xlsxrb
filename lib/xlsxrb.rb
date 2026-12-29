@@ -91,8 +91,7 @@ module Xlsxrb
   private_constant :KNOWN_RAW_IMAGE_KEYS
 
   IMAGE_WRITE_OPTION_KEYS = %i[
-    description title hidden macro no_change_aspect no_crop line_color line_width rotation
-    src_rect alpha_mod_fix edit_as locks_with_sheet prints_with_sheet published
+    description title hidden macro no_change_aspect no_crop rotation edit_as locks_with_sheet prints_with_sheet published
   ].freeze
   private_constant :IMAGE_WRITE_OPTION_KEYS
 
@@ -1355,6 +1354,7 @@ module Xlsxrb
               val = img_hash[key]
               opts[key] = val unless val.nil?
             end
+            opts.update(img.ooxml_parts)
             opts[:from_col_off] = img.from_column_offset if img.from_column_offset
             opts[:from_row_off] = img.from_row_offset if img.from_row_offset
             opts[:to_col_off] = img.to_column_offset if img.to_column_offset
@@ -2507,7 +2507,8 @@ module Xlsxrb
         # A picture that is linked to its file, or to an address, names it with or without a copy of the picture.
         link = drawing_rels[raw_img[:link_rid]]
         remaining[:link] = link if link
-        Elements::Image.new(
+        Elements::Image.from_ooxml(
+          raw_img,
           filename: filename || "image.png",
           name: name,
           data: img_data,
@@ -2527,11 +2528,7 @@ module Xlsxrb
           macro: raw_img[:macro],
           no_change_aspect: raw_img[:no_change_aspect],
           no_crop: raw_img[:no_crop],
-          line_color: raw_img[:line_color],
-          line_width: raw_img[:line_width],
           rotation: raw_img[:rotation],
-          src_rect: raw_img[:src_rect],
-          alpha_mod_fix: raw_img[:alpha_mod_fix],
           # An anchor with two cells and no editAs moves and sizes with them. An image without edit_as is
           # written as one that only moves, which is what the builders give an image.
           edit_as: raw_img[:edit_as] || (:two_cell if to_col && to_row),

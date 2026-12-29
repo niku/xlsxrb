@@ -125,6 +125,14 @@ module Xlsxrb
       # : (untyped color, ?alpha: untyped, ?transforms: untyped) -> Elements::DrawingColor?
       def self.from_ooxml: (untyped color, ?alpha: untyped, ?transforms: untyped) -> Elements::DrawingColor?
 
+      # Returns the color as the writer takes it: 6 hex digits, or a Hash of +scheme:+ or +rgb:+ and
+      # +transforms:+, the opacity as the first of them. It is what {.from_ooxml} takes.
+      #
+      # @api private
+      # @return [String, Hash{Symbol => Object}]
+      # : () -> (String | Hash[Symbol, untyped])
+      def to_ooxml: () -> (String | Hash[Symbol, untyped])
+
       # @api private
       # : (Hash[Symbol, untyped] transform) -> Hash[Symbol, untyped]
       def self.transform_from_ooxml: (Hash[Symbol, untyped] transform) -> Hash[Symbol, untyped]

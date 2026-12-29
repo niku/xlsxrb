@@ -380,18 +380,13 @@ module Xlsxrb
     # : (untyped ref, untyped conditions, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]?
     def self.given_sort_state: (untyped ref, untyped conditions, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]?
 
-    # The keywords of +image+ that 0.4.0 rejects, each with what replaces it, as {rename_keywords}
-    # takes them.
-    IMAGE_KEYWORDS: untyped
-
-    # The keyword of an image that takes the place of each keyword an image holds.
-    IMAGE_KEYWORD_PAIRS: untyped
+    # The keywords of +image+ that were removed, each with what replaces it.
+    REMOVED_IMAGE_KEYWORDS: untyped
 
     # The keys of what {drawing_line} returns that the line of an image can hold.
     IMAGE_LINE_KEYS: untyped
 
-    # Returns the keywords of +image+ as an image holds them, and warns for each keyword that
-    # 0.4.0 rejects. +line:+, +source_rect:+, and +alpha_modulation:+ are converted as
+    # Returns the keywords of +image+ as the writer takes them. +line:+, +source_rect:+, and +alpha_modulation:+ are converted as
     # {held_image_keywords} describes, and a rectangle without a side is no rectangle.
     #
     # @param opts [Hash] The keywords of +image+ other than the ones of its signature.
@@ -401,17 +396,16 @@ module Xlsxrb
     # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.image_keywords: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
 
-    # Returns +opts+ with the keywords of an image that 0.4.0 adds stored as an image holds them
-    # today: +line:+ (<tt>{ color:, width: }</tt>, the width in points) as +line_color+ and
+    # Returns +opts+ with the nested keywords of an image in the units and tokens of DrawingML:
+    # +line:+ (<tt>{ color:, width: }</tt>, the width in points) as +line_color+ and
     # +line_width+ in EMU, +source_rect:+ (sides in percent, -100 to 100) as +src_rect+ in
     # thousandths of a percent, and +alpha_modulation:+ (percent, 0 to 100) as +alpha_mod_fix+ in
     # thousandths of a percent. The other keys are returned as they are.
     #
     # @param opts [Hash{Symbol => Object}] Keywords of an image.
-    # @param context [String] What takes the keywords, for the message of a keyword given twice.
+    # @param context [String] What takes the keywords, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is given together with the one it replaces, or a value
-    #   is not what its keyword takes.
+    # @raise [ArgumentError] If a value is not what its keyword takes.
     # @api private
     # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
     def self.held_image_keywords: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]

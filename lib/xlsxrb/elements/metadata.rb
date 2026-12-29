@@ -5071,8 +5071,7 @@ module Xlsxrb
     end
 
     # Part of an image that is shown (<a:srcRect>): how much of each side is cropped, as a
-    # share of the width or height of the image. {Image#source_rect} gives the sides in percent,
-    # and {Image#src_rect}, which 0.4.0 removes, in thousandths of a percent.
+    # share of the width or height of the image. {Image#source_rect} gives the sides in percent.
     #
     # @example
     #   rect = Elements::SourceRect.new(top: 10, left: 5)

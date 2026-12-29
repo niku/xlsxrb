@@ -718,22 +718,16 @@ module Xlsxrb
       sort_state_options({ ref: ref, conditions: conditions }.compact.merge(opts))
     end
 
-    # The keywords of +image+ that 0.4.0 rejects, each with what replaces it, as {rename_keywords}
-    # takes them.
-    IMAGE_KEYWORDS = {
-      deprecated: {
-        line_color: "line: { color: }", line_width: "line: { width: } in points",
-        src_rect: "source_rect: in percent", alpha_mod_fix: "alpha_modulation: in percent"
-      }.freeze
+    # The keywords of +image+ that were removed, each with what replaces it.
+    REMOVED_IMAGE_KEYWORDS = {
+      ext: :extension, line_color: "line: { color: }", line_width: "line: { width: } in points",
+      src_rect: "source_rect: in percent", alpha_mod_fix: "alpha_modulation: in percent"
     }.freeze
-    # The keyword of an image that takes the place of each keyword an image holds.
-    IMAGE_KEYWORD_PAIRS = { line_color: :line, line_width: :line, src_rect: :source_rect, alpha_mod_fix: :alpha_modulation }.freeze
     # The keys of what {drawing_line} returns that the line of an image can hold.
     IMAGE_LINE_KEYS = %i[color width width_points].freeze
-    private_constant :IMAGE_KEYWORDS, :IMAGE_KEYWORD_PAIRS, :IMAGE_LINE_KEYS
+    private_constant :REMOVED_IMAGE_KEYWORDS, :IMAGE_LINE_KEYS
 
-    # Returns the keywords of +image+ as an image holds them, and warns for each keyword that
-    # 0.4.0 rejects. +line:+, +source_rect:+, and +alpha_modulation:+ are converted as
+    # Returns the keywords of +image+ as the writer takes them. +line:+, +source_rect:+, and +alpha_modulation:+ are converted as
     # {held_image_keywords} describes, and a rectangle without a side is no rectangle.
     #
     # @param opts [Hash] The keywords of +image+ other than the ones of its signature.
@@ -742,31 +736,26 @@ module Xlsxrb
     # @api private
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.image_keywords(opts)
-      opts = validate_allowed_keywords(opts, allowed: IMAGE_KEYS, context: "image", aliases: { ext: :extension }, changes: IMAGE_KEYWORDS)
+      opts = validate_allowed_keywords(opts, allowed: IMAGE_KEYS, context: "image", aliases: REMOVED_IMAGE_KEYWORDS)
       validate_enum_fields!(opts, { edit_as: :edit_as })
-      opts[:line_color] = normalize_drawing_color!(opts.fetch(:line_color), context: "image line_color") if opts.key?(:line_color)
       held = check_option_types(:image, held_image_keywords(opts, "image"))
       held[:src_rect] = image_source_rect(held.fetch(:src_rect)) if held.key?(:src_rect)
       held
     end
 
-    # Returns +opts+ with the keywords of an image that 0.4.0 adds stored as an image holds them
-    # today: +line:+ (<tt>{ color:, width: }</tt>, the width in points) as +line_color+ and
+    # Returns +opts+ with the nested keywords of an image in the units and tokens of DrawingML:
+    # +line:+ (<tt>{ color:, width: }</tt>, the width in points) as +line_color+ and
     # +line_width+ in EMU, +source_rect:+ (sides in percent, -100 to 100) as +src_rect+ in
     # thousandths of a percent, and +alpha_modulation:+ (percent, 0 to 100) as +alpha_mod_fix+ in
     # thousandths of a percent. The other keys are returned as they are.
     #
     # @param opts [Hash{Symbol => Object}] Keywords of an image.
-    # @param context [String] What takes the keywords, for the message of a keyword given twice.
+    # @param context [String] What takes the keywords, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is given together with the one it replaces, or a value
-    #   is not what its keyword takes.
+    # @raise [ArgumentError] If a value is not what its keyword takes.
     # @api private
     #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
-    def self.held_image_keywords(opts, context)
-      IMAGE_KEYWORD_PAIRS.each do |held, replacement|
-        raise ArgumentError, "#{context} takes #{replacement.inspect} or #{held.inspect}, not both" if opts.key?(replacement) && opts.key?(held)
-      end
+    def self.held_image_keywords(opts, _context)
       held = opts.except(:line, :source_rect, :alpha_modulation)
       line = opts[:line]
       held.update(image_line(line)) unless line.nil?
@@ -7536,8 +7525,7 @@ module Xlsxrb
       from_column_offset from_row_offset to_column_offset to_row_offset
       width_emu height_emu
       edit_as published macro name description title hidden no_change_aspect no_crop
-      alpha_mod_fix src_rect rotation line_color line_width locks_with_sheet prints_with_sheet
-      line source_rect alpha_modulation
+      line source_rect alpha_modulation rotation locks_with_sheet prints_with_sheet
     ].freeze
     SHAPE_KEYS = %i[
       preset text name description title hidden macro textlink f_locks_text no_grp no_rot
