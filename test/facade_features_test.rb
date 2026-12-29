@@ -9365,6 +9365,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a rule with a number that is none warns" do
+    [Float::NAN, -Float::INFINITY].each do |number|
+      %i[build write].each do |entry|
+        warnings = capture_warnings { Xlsxrb.public_send(entry) { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :cell_is, operator: :equal, formulas: number, bold: true) } } }
+        assert_include(warnings, "formulas: of a conditional format has #{number}, which is no number of a sheet")
+      end
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

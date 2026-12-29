@@ -6777,7 +6777,10 @@ module Xlsxrb
       formulas = opts.delete(:formulas) { formula }
       # Array() takes a Time apart.
       formulas = [formulas] if date?(formulas)
-      Array(formulas).each { |text| warn_date_text(text, "formulas: of a conditional format") }
+      Array(formulas).each do |text|
+        warn_date_text(text, "formulas: of a conditional format")
+        warn_unwritten_value("formulas: of a conditional format has #{text}, which is no number of a sheet") if text.is_a?(Float) && !text.finite?
+      end
       opts[:formulas] = Array(formulas).map { |text| formula_string(text) } unless formulas.nil?
       format_id = opts.delete(:format_id)
       opts[:dxf_id] ||= format_id if format_id
