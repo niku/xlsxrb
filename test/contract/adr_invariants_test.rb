@@ -460,7 +460,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       { width_emu: 952_500, height_emu: 476_250, id: 9, line: { custom_dash: [{ dash: 300, space: 100 }], color: { rgb: "FF0000", transforms: [{ type: :tint, value: 5 }] } } },
       { paragraphs: [{ text: "a", font: font, paragraph: paragraph }, { runs: [{ text: "b " }, { text: "c", font: { size: 9 } }], end_paragraph_font: { size: 7 } }, {}], text_body: { autofit: :shape } },
       { text: "x", paragraph: { bullet: { type: :character, character: "*", size: 12 }, spacing: { line: 12, before_percent: 50, after_percent: 0 } }, text_body: { autofit: { type: :none } } },
-      { font: { bold: true }, line: { none: true }, fill: { none: true } }, { paragraphs: [{ text: "only", paragraph: { bullet: { type: :none } } }], hidden: false, macro: "" },
+      { font: { bold: true }, line: { none: true }, fill: { none: true } }, { paragraphs: [{ text: "only", paragraph: { bullet: { type: :none } } }], hidden: false, published: false, macro: "", edit_as: nil, from_row_offset: nil, name: nil },
       { fill: { gradient: { **gradient, angle: 90, scaled: true } } }, { fill: { gradient: { **gradient, path: :circle } } },
       { fill: { pattern: { preset: :percent5, foreground_color: scheme, background_color: { scheme: :background1 } } }, line: {}, effects: {}, text: "" },
       classes: [
@@ -470,6 +470,21 @@ class AdrInvariantsTest < Test::Unit::TestCase
         elements::DrawingInsets, elements::DrawingTextWarp, elements::DrawingAutofit, elements::DrawingTextParagraph, elements::DrawingTextRun
       ],
       except: { elements::Shape => [*unwritten, :custom_geometry] }
+    )
+  end
+
+  def test_adr_0057_an_image_that_was_read_makes_the_image_again
+    elements = Xlsxrb::Elements
+    png = KitchenSinkWorkbook::MINIMAL_PNG
+    assert_made_again(
+      :image, :images,
+      { data: png },
+      { data: png, name: "All", filename: "logo.png", content_type: "image/png", from_column: 1, from_row: 2, to_column: 5, to_row: 6, from_column_offset: 1.5, from_row_offset: 2,
+        to_column_offset: 3, to_row_offset: 4, description: "d", title: "t", hidden: true, macro: "M", no_change_aspect: true, no_crop: true, line: { color: { scheme: :accent1 }, width: 1.5 },
+        rotation: 30, source_rect: { left: 1, top: 2.5, right: -3, bottom: 4 }, alpha_modulation: 75, edit_as: :two_cell, locks_with_sheet: false, prints_with_sheet: false, published: true },
+      { data: "GIF89a".b, width_emu: 952_500, height_emu: 476_250, source_rect: {}, line: {}, filename: "a.gif" }, { data: png, hidden: false, macro: "", no_crop: false, no_change_aspect: false, published: false, title: "", name: nil, edit_as: nil, from_row_offset: nil },
+      { data: "\xFF\xD8\xFF\xE0".b, filename: "photo.JPEG" }, { data: "\xFF\xD8\xFF\xE1".b },
+      classes: [elements::Image, elements::SourceRect], positional: [:data], except: { elements::Image => [:unmapped_data] }
     )
   end
 
@@ -1954,15 +1969,20 @@ class AdrInvariantsTest < Test::Unit::TestCase
 
   # Checks that the elements which +method+ makes of each of +given+ are equal when they are built, streamed, and
   # loaded, and that +method+ makes an equal one of the to_h of each (rule 8 of ADR 0057). Every attribute of +classes+ has
-  # to be given in at least one of them. A setter gets each of +given+ on a sheet of its own.
-  def assert_made_again(method, reader, *given, classes:, except: {}, rows: [%w[a b c d e f]])
+  # to be given in at least one of them. A setter gets each of +given+ on a sheet of its own, and a method the keywords
+  # named by +positional+ also as its first arguments.
+  def assert_made_again(method, reader, *given, classes:, except: {}, positional: [], rows: [%w[a b c d e f]])
     setter = method.end_with?("=")
     make = lambda do |calls|
       lambda do |w|
         (setter ? calls.zip : [calls]).each_with_index do |calls_of_sheet, index|
           w.sheet("S#{index}") do |s|
             rows.each { |row| s.row(row) }
-            calls_of_sheet.each { |keywords| setter ? s.public_send(method, keywords) : s.public_send(method, **keywords) }
+            calls_of_sheet.each do |keywords|
+              next s.public_send(method, keywords) if setter
+
+              s.public_send(method, *positional.map { |name| keywords.fetch(name) }, **keywords)
+            end
           end
         end
       end

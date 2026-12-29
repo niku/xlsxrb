@@ -1439,7 +1439,8 @@ module Xlsxrb
       nil
     end
 
-    # Inserts an embedded image from raw binary data.
+    # Inserts an embedded image from raw binary data. An image of another workbook is inserted by its data
+    # and its +to_h+: <tt>s.image(image.data, **image.to_h, from_row: 20, to_row: 30)</tt>.
     #
     # @param file_data [String] Binary image data.
     # @param extension [String, Symbol, nil] Optional expected image extension; auto-detected from bytes when nil.
@@ -1462,14 +1463,15 @@ module Xlsxrb
     #   0 to 1584. +:to_column_offset+ is that in the last column.
     # @option opts [Integer, Float] :from_row_offset Distance in points from the top edge of the first row, 0 to
     #   409.5. +:to_row_offset+ is that in the last row.
+    # @option opts [String] :filename Name of the file that an image which was read came from. Its extension is the
+    #   one of the format of the image; the file gets its name when the workbook is written.
     # @return [void]
     # @api public
     #: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer?, ?to_column: ::Integer?, ?to_row: ::Integer?, **untyped opts) -> void
     def image(file_data, extension: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, **opts)
       check_open!
       bytes = DslHelpers.read_image_bytes(file_data, context: "image")
-      final_ext, _mime = DslHelpers.normalize_image_format(bytes, extension: extension, context: "image")
-      opts = opts.empty? ? {} : DslHelpers.image_keywords(opts)
+      final_ext, opts = DslHelpers.image_file(bytes, extension, opts)
       img = {
         file_data: bytes, extension: final_ext, name: "",
         from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row,
@@ -1477,9 +1479,6 @@ module Xlsxrb
         edit_as: :one_cell
       }
       img = DslHelpers.place_drawing!(:image, img.merge(opts))
-      # The image is the first argument, whose bytes and format are checked above.
-      DslHelpers.check_second_argument(:file_data, bytes, opts[:file_data], "image")
-      img[:file_data] = bytes
       @images << img
       nil
     end
@@ -1592,7 +1591,7 @@ module Xlsxrb
         from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0
       }
       shape_data[:name] = opts.delete(:name) || "Shape #{@shapes.size + 1}"
-      shape_data = DslHelpers.place_drawing!(:shape, shape_data.merge(opts))
+      shape_data = DslHelpers.place_drawing!(:shape, shape_data.merge(opts.compact))
       @shapes << Elements::Shape.new(**DslHelpers.given_shape(shape_data, "shape"))
       nil
     end

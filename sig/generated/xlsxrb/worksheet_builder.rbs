@@ -692,7 +692,8 @@ module Xlsxrb
     # : (Elements::SheetProtection | Hash[Symbol, untyped] | bool | nil opts) -> void
     def sheet_protection=: (Elements::SheetProtection | Hash[Symbol, untyped] | bool | nil opts) -> void
 
-    # Inserts an embedded image from raw binary data.
+    # Inserts an embedded image from raw binary data. An image of another workbook is inserted by its data
+    # and its +to_h+: <tt>s.image(image.data, **image.to_h, from_row: 20, to_row: 30)</tt>.
     #
     # @param file_data [String] Binary image data.
     # @param extension [String, Symbol, nil] Optional expected image extension; auto-detected from bytes when nil.
@@ -715,6 +716,8 @@ module Xlsxrb
     #   0 to 1584. +:to_column_offset+ is that in the last column.
     # @option opts [Integer, Float] :from_row_offset Distance in points from the top edge of the first row, 0 to
     #   409.5. +:to_row_offset+ is that in the last row.
+    # @option opts [String] :filename Name of the file that an image which was read came from. Its extension is the
+    #   one of the format of the image; the file gets its name when the workbook is written.
     # @return [void]
     # @api public
     # : (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: ::Integer?, ?from_row: ::Integer?, ?to_column: ::Integer?, ?to_row: ::Integer?, **untyped opts) -> void

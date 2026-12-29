@@ -56,7 +56,7 @@ Rejected. It is a second way to make each part, and it cannot be combined with t
    The `Hash` has the form that the constructor of the holder takes, so an element made from the `to_h` of another is equal to it.
 8. The method of a sheet that makes a part from keywords takes the `to_h` of the value object that a workbook holds for it:
    The part it makes is equal to the one the Hash came from, in `Xlsxrb.build` and in a stream, whether that one was built or read from a file.
-   What the method takes by position and does not take as a keyword is given by position: the data of an image is.
+   What the method takes by position is given by position, also when the Hash has it: the data of an image is.
 9. The rules are applied to one group of attributes at a time:
    An attribute that still returns a `Hash`, or a collection that is still a `Hash`, lags behind these rules and is not an exception to them. A reader named by rule 4 is added before the collection changes, so that a caller can move to it first.
 
@@ -64,6 +64,7 @@ Rejected. It is a second way to make each part, and it cannot be combined with t
 
 * What the workbook holds beside the part. The index of a format, such as `differential_format_id`, belongs to the styles of the workbook that was read, and another workbook does not have that format.
 * A number that another part has. The `id` of a table is its own in the workbook, and that of a drawing in the sheet. The part gets another one when the number is taken.
+* The name of the file of an image. The workbook that is written counts its images; the extension is that of the format.
 * The place of a part whose method takes it by position. `hyperlink`, `comment`, and `threaded_comment` take the cell first, and `protected_range` and `ignored_error` take the range. `hyperlink` and `comment` take the value object after the cell.
 * A value that xlsxrb does not write or that Excel does not open. It was kept when the file was read, and the method raises for it as for any other call ([ADR 0051](0051-input-excel-cannot-open-is-rejected-where-it-is-given.md), [ADR 0053](0053-a-value-that-is-given-is-written-or-rejected.md)).
 * What a file holds of a drawing, a chart, or a pivot table and the element does not. It is written with the element that was read as long as that one is not changed ([ADR 0056](0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md)), and is not in its `to_h`.

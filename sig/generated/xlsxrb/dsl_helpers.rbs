@@ -420,6 +420,9 @@ module Xlsxrb
     # The keys of what {drawing_line} returns that the line of an image can hold.
     IMAGE_LINE_KEYS: untyped
 
+    # The attributes of an image that say no more than their absence when they are off or empty.
+    IMAGE_ATTRIBUTES_OFF: untyped
+
     # Returns the keywords of +image+ as the writer takes them. +line:+, +source_rect:+, and +alpha_modulation:+ are converted as
     # {held_image_keywords} describes, and a rectangle without a side is no rectangle.
     #
@@ -429,6 +432,20 @@ module Xlsxrb
     # @api private
     # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.image_keywords: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+
+    # Returns the extension that an image is written with, and its keywords as {image_keywords} returns
+    # them without the ones that say what the file of the image is. The format of the data gives the
+    # extension, and +extension:+, +filename:+, and +content_type:+ agree with it. The file is
+    # named when the workbook is written.
+    #
+    # @param bytes [String] The data of the image, which +image+ takes first.
+    # @param extension [String, Symbol, nil]
+    # @param opts [Hash] The keywords of +image+ other than the ones of its signature.
+    # @return [Array(String, Hash{Symbol => Object})]
+    # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes or is of another image.
+    # @api private
+    # : (String bytes, (String | Symbol)? extension, Hash[untyped, untyped] opts) -> [String, Hash[Symbol, untyped]]
+    def self.image_file: (String bytes, (String | Symbol)? extension, Hash[untyped, untyped] opts) -> [ String, Hash[Symbol, untyped] ]
 
     # Returns +opts+ with the nested keywords of an image in the units and tokens of DrawingML:
     # +line:+ (<tt>{ color:, width: }</tt>, the width in points) as +line_color+ and

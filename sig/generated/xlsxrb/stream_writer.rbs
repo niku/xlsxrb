@@ -998,6 +998,8 @@ module Xlsxrb
       #   0 to 1584. +:to_column_offset+ is that in the last column.
       # @option opts [Integer, Float] :from_row_offset Distance in points from the top edge of the first row, 0 to
       #   409.5. +:to_row_offset+ is that in the last row.
+      # @option opts [String] :filename Name of the file that an image which was read came from. Its extension is the
+      #   one of the format of the image; the file gets its name when the workbook is written.
       # @return [void]
       # @api public
       # : (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void

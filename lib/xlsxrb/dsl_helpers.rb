@@ -783,7 +783,9 @@ module Xlsxrb
     }.freeze
     # The keys of what {drawing_line} returns that the line of an image can hold.
     IMAGE_LINE_KEYS = %i[color width width_points].freeze
-    private_constant :REMOVED_IMAGE_KEYWORDS, :IMAGE_LINE_KEYS
+    # The attributes of an image that say no more than their absence when they are off or empty.
+    IMAGE_ATTRIBUTES_OFF = %i[hidden published macro no_change_aspect no_crop].freeze
+    private_constant :REMOVED_IMAGE_KEYWORDS, :IMAGE_LINE_KEYS, :IMAGE_ATTRIBUTES_OFF
 
     # Returns the keywords of +image+ as the writer takes them. +line:+, +source_rect:+, and +alpha_modulation:+ are converted as
     # {held_image_keywords} describes, and a rectangle without a side is no rectangle.
@@ -799,6 +801,31 @@ module Xlsxrb
       held = check_option_types(:image, held_image_keywords(opts, "image"))
       held[:src_rect] = image_source_rect(held.fetch(:src_rect)) if held.key?(:src_rect)
       held
+    end
+
+    # Returns the extension that an image is written with, and its keywords as {image_keywords} returns
+    # them without the ones that say what the file of the image is. The format of the data gives the
+    # extension, and +extension:+, +filename:+, and +content_type:+ agree with it. The file is
+    # named when the workbook is written.
+    #
+    # @param bytes [String] The data of the image, which +image+ takes first.
+    # @param extension [String, Symbol, nil]
+    # @param opts [Hash] The keywords of +image+ other than the ones of its signature.
+    # @return [Array(String, Hash{Symbol => Object})]
+    # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes or is of another image.
+    # @api private
+    #: (String bytes, (String | Symbol)? extension, Hash[untyped, untyped] opts) -> [String, Hash[Symbol, untyped]]
+    def self.image_file(bytes, extension, opts)
+      opts = opts.empty? ? {} : image_keywords(opts)
+      named = File.extname(opts[:filename].to_s).delete_prefix(".").downcase
+      named = nil if named.empty?
+      final, content_type = normalize_image_format(bytes, extension: extension || named, context: "image")
+      reject_unwritten_keyword(:filename, "extension: #{final.inspect}", "image") unless [nil, final].include?(named)
+      reject_unwritten_keyword(:content_type, "the first argument", "image") unless [nil, content_type].include?(opts[:content_type])
+      %i[data file_data].each { |key| check_second_argument(key, bytes, opts[key], "image") }
+      # What is off or empty is not written, so an image that is read does not have it.
+      held = opts.reject { |name, value| value.nil? || (IMAGE_ATTRIBUTES_OFF.include?(name) && [false, ""].include?(value)) }
+      [final, held.except(:data, :file_data, :filename, :content_type)]
     end
 
     # Returns +opts+ with the nested keywords of an image in the units and tokens of DrawingML:
@@ -7397,7 +7424,7 @@ module Xlsxrb
       edit_data disable_field_list visual_totals print_drill
     ].freeze
     IMAGE_KEYS = %i[
-      file_data extension from_column from_row to_column to_row
+      file_data data filename content_type extension from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
       width_emu height_emu
       edit_as published macro name description title hidden no_change_aspect no_crop
@@ -8599,7 +8626,7 @@ module Xlsxrb
       sort_state: option_typed.call(:boolean, *SORT_STATE_FLAGS),
       sheet: { **option_typed.call(:boolean, :active, :hidden), code_name: :text }.freeze,
       custom_property: { link_target: :string }.freeze,
-      image: { **option_drawing, **option_typed.call(:boolean, :no_change_aspect, :no_crop) }.freeze,
+      image: { **option_drawing, **option_typed.call(:string, :filename, :content_type), **option_typed.call(:boolean, :no_change_aspect, :no_crop) }.freeze,
       shape: { id: Elements::AttributeTypes::UNSIGNED_INT, **option_drawing, text: %i[text number].freeze }.freeze
     }.freeze
     private_constant :OPTION_TYPES

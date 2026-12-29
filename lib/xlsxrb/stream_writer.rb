@@ -1474,6 +1474,8 @@ module Xlsxrb
       #   0 to 1584. +:to_column_offset+ is that in the last column.
       # @option opts [Integer, Float] :from_row_offset Distance in points from the top edge of the first row, 0 to
       #   409.5. +:to_row_offset+ is that in the last row.
+      # @option opts [String] :filename Name of the file that an image which was read came from. Its extension is the
+      #   one of the format of the image; the file gets its name when the workbook is written.
       # @return [void]
       # @api public
       #: (String | Pathname | IO | StringIO file_data, ?extension: (String | Symbol)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void
@@ -3134,8 +3136,7 @@ module Xlsxrb
 
     def _sheet_image(file_data, extension: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, **opts)
       bytes = DslHelpers.read_image_bytes(file_data, context: "image")
-      final_ext, _mime = DslHelpers.normalize_image_format(bytes, extension: extension, context: "image")
-      opts = opts.empty? ? {} : DslHelpers.image_keywords(opts)
+      final_ext, opts = DslHelpers.image_file(bytes, extension, opts)
       opts[:src_rect] = opts[:src_rect]&.to_h if opts.key?(:src_rect)
       sheet if @current_sheet.nil?
       img = {
@@ -3145,9 +3146,6 @@ module Xlsxrb
         edit_as: :one_cell
       }
       img = DslHelpers.place_drawing!(:image, img.merge(opts))
-      # The image is the first argument, whose bytes and format are checked above.
-      img[:file_data] = bytes
-      DslHelpers.check_second_argument(:file_data, bytes, opts[:file_data], "image")
       @current_images << img
       nil
     end
@@ -3210,7 +3208,7 @@ module Xlsxrb
         from_column_offset: 0, from_row_offset: 0, to_column_offset: 0, to_row_offset: 0
       }
       shape_data[:name] = opts.delete(:name) || "Shape #{@current_shapes.size + 1}"
-      shape_data = DslHelpers.place_drawing!(:shape, shape_data.merge(opts))
+      shape_data = DslHelpers.place_drawing!(:shape, shape_data.merge(opts.compact))
       @current_shapes << Elements::Shape.new(**DslHelpers.given_shape(shape_data, "shape"))
       nil
     end
