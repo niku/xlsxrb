@@ -1974,7 +1974,7 @@ module Xlsxrb
 
     # The numbers of a nested color, line, or fill: the range of each in the unit it is given in,
     # and for an angle that the schema takes from 0 up to a full turn, the 60,000ths of a degree
-    # in a turn, so that -90 is written as 270. Where the plan for 0.4.0 names no range, the range
+    # in a turn, so that -90 is written as 270. Where no narrower range applies, the range
     # is that of the schema type: a percentage is an xsd:int of thousandths of a percent, an angle
     # an xsd:int of 60,000ths of a degree.
     MAX_PERCENT: ::Float
