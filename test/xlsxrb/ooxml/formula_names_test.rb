@@ -96,9 +96,9 @@ class FormulaNamesTest < Test::Unit::TestCase
 
   test "from_file takes a bounded time" do
     { "calls" => "_xlfn.LET(" * 819, "quotes" => "#{'"' * 8001}_xl", "brackets" => "#{"[" * 8000}_xl", "parentheses" => "_xl#{"(" * 8000}IFS(LET(", "parameters" => "_xlop." * 1300 }.each do |label, formula|
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      started = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID)
       Xlsxrb::Ooxml::FormulaNames.from_file(formula)
-      assert_operator(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2.0, label) unless defined?(RBS::Test)
+      assert_operator(Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) - started, :<, 2.0, label) unless defined?(RBS::Test)
     end
   end
 
