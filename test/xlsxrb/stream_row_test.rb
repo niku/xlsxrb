@@ -18,20 +18,16 @@ class StreamRowTest < Test::Unit::TestCase
     end
   end
 
-  test "pad_empty_cells? tells whether the row pads its cells and warns until 0.4.0" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
+  test "StreamRow does not define pad_empty_cells? while internal pad_empty_cells still pads cells" do
     xml = %(<c r="B1"><v>1</v></c>).b
     rows = [true, false].map do |flag|
       Xlsxrb::StreamRow.new(index: 0, xml_bytes: xml, from: 0, to: xml.bytesize, shared_strings: [], pad_empty_cells: flag)
     end
-    asked = nil
-    line = __LINE__ + 1
-    warnings = capture_warnings { asked = rows.map(&:pad_empty_cells?) }
-    message = "[Xlsxrb DEPRECATION] StreamRow#pad_empty_cells? is deprecated and will be removed in 0.4.0; pass pad_empty_cells: to each, each_row, each_cell, or each_row_values of the sheet.\n"
-    assert_equal("#{__FILE__}:#{line}: warning: #{message}" * 2, warnings)
-    assert_equal([true, false], asked)
+    rows.each { |row| assert_false(row.respond_to?(:pad_empty_cells?)) }
     assert_equal([[nil, 1], [1]], rows.map { |row| row.cells.map(&:value) })
+    streamed = []
+    rows.first.each_cell { |cell| streamed << cell.value }
+    assert_equal([nil, 1], streamed)
   end
 
   test "fast_create sets what new sets" do

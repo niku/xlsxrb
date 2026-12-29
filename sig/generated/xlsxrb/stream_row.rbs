@@ -106,14 +106,6 @@ module Xlsxrb
     # : () -> bool
     def date1904?: () -> bool
 
-    # Returns whether missing cells in this row are padded.
-    #
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. The row is padded when +pad_empty_cells: true+ was passed to the method that yielded it.
-    # @api public
-    # : () -> bool
-    def pad_empty_cells?: () -> bool
-
     # Iterate over cells in this streaming row one by one.
     #
     # @yield [cell]

@@ -56,9 +56,6 @@ module Xlsxrb
     # @param entry_name [String, nil] Archive entry name for this sheet.
     # @param date1904 [Boolean] Whether the 1904 date system is active.
     # @param dimension [String, nil] Sheet dimension reference string (e.g. "A1:Z50000").
-    # @param trim_empty_rows [Boolean] Whether to omit trailing empty rows during iteration.
-    # @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
-    # @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
     # @param images [Array<Elements::Image>, nil] Optional preloaded images array.
     # @param defined_names [Array<Hash, Elements::DefinedName>, nil] Optional workbook defined names.
     # @param sheet_index [Integer, nil] 0-based worksheet index.
@@ -69,8 +66,8 @@ module Xlsxrb
     # @param header_footer_images [Array<Elements::HeaderFooterImage>, nil] Optional preloaded header/footer images.
     # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
     # @api private
-    # : (String name, untyped sheet_source, Array[String | Elements::RichText] shared_strings, ?(Elements::Styles | Hash[untyped, untyped])? styles, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?state: Symbol, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?images: Array[Elements::Image]?, ?defined_names: Array[untyped]?, ?sheet_index: Integer?, ?charts: Array[Elements::Chart]?, ?sparkline_groups: Array[Elements::SparklineGroup]?, ?print_area: String?, ?print_titles: Elements::PrintTitles?, ?header_footer_images: Array[Elements::HeaderFooterImage]?, ?type_cast: bool, ?max_cells: Integer?, ?cell_counter: Array[Integer]?) -> void
-    def initialize: (String name, untyped sheet_source, Array[String | Elements::RichText] shared_strings, ?(Elements::Styles | Hash[untyped, untyped])? styles, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?state: Symbol, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?images: Array[Elements::Image]?, ?defined_names: Array[untyped]?, ?sheet_index: Integer?, ?charts: Array[Elements::Chart]?, ?sparkline_groups: Array[Elements::SparklineGroup]?, ?print_area: String?, ?print_titles: Elements::PrintTitles?, ?header_footer_images: Array[Elements::HeaderFooterImage]?, ?type_cast: bool, ?max_cells: Integer?, ?cell_counter: Array[Integer]?) -> void
+    # : (String name, untyped sheet_source, Array[String | Elements::RichText] shared_strings, ?(Elements::Styles | Hash[untyped, untyped])? styles, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?state: Symbol, ?date1904: bool, ?dimension: String?, ?images: Array[Elements::Image]?, ?defined_names: Array[untyped]?, ?sheet_index: Integer?, ?charts: Array[Elements::Chart]?, ?sparkline_groups: Array[Elements::SparklineGroup]?, ?print_area: String?, ?print_titles: Elements::PrintTitles?, ?header_footer_images: Array[Elements::HeaderFooterImage]?, ?type_cast: bool, ?max_cells: Integer?, ?cell_counter: Array[Integer]?) -> void
+    def initialize: (String name, untyped sheet_source, Array[String | Elements::RichText] shared_strings, ?(Elements::Styles | Hash[untyped, untyped])? styles, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?state: Symbol, ?date1904: bool, ?dimension: String?, ?images: Array[Elements::Image]?, ?defined_names: Array[untyped]?, ?sheet_index: Integer?, ?charts: Array[Elements::Chart]?, ?sparkline_groups: Array[Elements::SparklineGroup]?, ?print_area: String?, ?print_titles: Elements::PrintTitles?, ?header_footer_images: Array[Elements::HeaderFooterImage]?, ?type_cast: bool, ?max_cells: Integer?, ?cell_counter: Array[Integer]?) -> void
 
     # Returns a one-line summary. The rows are not read for it.
     #
@@ -86,30 +83,6 @@ module Xlsxrb
     # @api public
     # : () -> bool
     def type_cast?: () -> bool
-
-    # Returns whether trailing empty rows are omitted during iteration.
-    #
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Pass +trim_empty_rows:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
-    # @api public
-    # : () -> bool
-    def trim_empty_rows?: () -> bool
-
-    # Returns whether skipped rows are padded during iteration.
-    #
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Pass +pad_empty_rows:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
-    # @api public
-    # : () -> bool
-    def pad_empty_rows?: () -> bool
-
-    # Returns whether missing cells within rows are padded during iteration.
-    #
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Pass +pad_empty_cells:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
-    # @api public
-    # : () -> bool
-    def pad_empty_cells?: () -> bool
 
     # Returns the dimension reference string (e.g. "A1:Z50000"), or nil if not present.
     #
@@ -171,93 +144,93 @@ module Xlsxrb
     # @overload each_row(&block)
     #   @yield [row]
     #   @yieldparam row [StreamRow, Elements::Row] The current row.
-    # @overload each_row(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
-    #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
-    #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
-    #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
+    # @overload each_row(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
+    #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+    #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+    #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
     #   @yield [row]
     #   @yieldparam row [StreamRow, Elements::Row] The current row.
     #   @return [void]
     #
-    # @overload each_row(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
-    #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
-    #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
-    #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
+    # @overload each_row(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
+    #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+    #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+    #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
     #   @return [Enumerator<StreamRow | Elements::Row, void>]
     #
     # @api public
-    # : (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (StreamRow | Elements::Row) -> void } -> void
-    # : (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[StreamRow | Elements::Row, void]
-    def each_row: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (StreamRow | Elements::Row) -> void } -> void
-                | (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[StreamRow | Elements::Row, void]
+    # : (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (StreamRow | Elements::Row) -> void } -> void
+    # : (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[StreamRow | Elements::Row, void]
+    def each_row: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (StreamRow | Elements::Row) -> void } -> void
+                | (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[StreamRow | Elements::Row, void]
 
     # Iterates over all cells across all rows continuously with O(1) memory.
     #
-    # @overload each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
-    #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
-    #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
-    #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
+    # @overload each_cell(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
+    #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+    #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+    #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
     #   @yield [cell]
     #   @yieldparam cell [Elements::Cell] The current cell.
     #   @return [void]
     #
-    # @overload each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
-    #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
-    #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
-    #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
+    # @overload each_cell(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
+    #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+    #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+    #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
     #   @return [Enumerator<Elements::Cell, void>]
     #
     # @api public
-    # : (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Cell) -> void } -> void
-    # : (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Cell, void]
-    def each_cell: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Cell) -> void } -> void
-                 | (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Cell, void]
+    # : (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Elements::Cell) -> void } -> void
+    # : (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Elements::Cell, void]
+    def each_cell: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Elements::Cell) -> void } -> void
+                 | (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Elements::Cell, void]
 
     # Iterates over row values directly as Arrays without wrapping cells in Elements::Cell objects.
     #
-    # @overload each_row_values(type_cast: false, trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
+    # @overload each_row_values(type_cast: false, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
     #   @param type_cast [Boolean] Whether to coerce date/time serial numbers into Date/Time instances.
-    #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
-    #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
-    #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
+    #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+    #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+    #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
     #   @yield [values]
     #   @yieldparam values [Array<Object>] Row values array.
     #   @return [void]
     #
-    # @overload each_row_values(type_cast: false, trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
+    # @overload each_row_values(type_cast: false, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
     #   @param type_cast [Boolean] Whether to coerce date/time serial numbers into Date/Time instances.
-    #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
-    #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
-    #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
+    #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+    #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+    #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
     #   @return [Enumerator<Array<Object>, void>]
     #
     # @api public
-    # : (?type_cast: bool?, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Array[untyped]) -> void } -> void
-    # : (?type_cast: bool?, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Array[untyped], void]
-    def each_row_values: (?type_cast: bool?, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Array[untyped]) -> void } -> void
-                       | (?type_cast: bool?, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Array[untyped], void]
+    # : (?type_cast: bool?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Array[untyped]) -> void } -> void
+    # : (?type_cast: bool?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Array[untyped], void]
+    def each_row_values: (?type_cast: bool?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Array[untyped]) -> void } -> void
+                       | (?type_cast: bool?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Array[untyped], void]
 
     # Default Enumerable iteration delegates to {#each_row}.
     #
-    # @overload each(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
-    #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows.
-    #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers.
-    #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows.
+    # @overload each(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
+    #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+    #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+    #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
     #   @yield [row]
     #   @yieldparam row [StreamRow, Elements::Row]
     #   @return [void]
     #
-    # @overload each(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
-    #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows.
-    #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers.
-    #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows.
+    # @overload each(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
+    #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+    #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+    #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
     #   @return [Enumerator<StreamRow | Elements::Row, void>]
     #
     # @api public
-    # : (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (StreamRow | Elements::Row) -> void } -> void
-    # : (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[StreamRow | Elements::Row, void]
-    def each: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (StreamRow | Elements::Row) -> void } -> void
-            | (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[StreamRow | Elements::Row, void]
+    # : (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (StreamRow | Elements::Row) -> void } -> void
+    # : (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[StreamRow | Elements::Row, void]
+    def each: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (StreamRow | Elements::Row) -> void } -> void
+            | (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[StreamRow | Elements::Row, void]
 
     # Loads this sheet completely into an in-memory {Elements::Worksheet},
     # enabling coordinate random access (`sheet["A1"]`) and row lookups (`row_at`).

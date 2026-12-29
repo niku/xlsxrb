@@ -3,6 +3,9 @@
 ### Changed
 - The memory that a streamed workbook takes for its shared strings has a fixed limit, whatever the number of different texts: with 1,000,000 rows of four different texts a process grew by about 900 MB and now grows by 70 to 100 MB, and the file is written in less time. Large tables go to a temporary file without a name, unless the target is in memory or the workbook is encrypted. Two texts are taken for one when their hash and their checksum are equal, with a probability of about 10⁻¹⁷ for a large file, and the `sst` element has no `count` and `uniqueCount` ([ADR 0055](docs/adr/0055-streamed-shared-strings-are-held-in-bounded-memory.md)).
 
+### Removed
+- `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:` of `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` raise `ArgumentError`; pass them to `each`, `each_row`, `each_cell`, or `each_row_values` ([ADR 0035](docs/adr/0035-row-iteration-options-belong-to-the-iteration.md)). `#trim_empty_rows?`, `#pad_empty_rows?`, and `#pad_empty_cells?` of `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?`, are removed, and `Elements::Worksheet#to_h` and pattern matching no longer have these keys.
+
 ## [0.3.8] - 2026-12-29
 
 ### Added

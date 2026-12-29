@@ -146,8 +146,8 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(["first", first.cell_at(0).value], [sheet["$b$2"].value, sheet["A5"].value])
       assert_equal(["first", first.cell_at(0).value, "c", "d"], sheet.cells.map(&:value))
     end
-    padded = without_warnings { elements::Worksheet.new(name: "S", rows: [make.call(elements::Row, 0, [2, "c"])], pad_empty_cells: true) }
-    assert_equal(["c"], padded.cells.map(&:value))
+    sparse = elements::Worksheet.new(name: "S", rows: [make.call(elements::Row, 0, [2, "c"])])
+    assert_equal([["c"], [nil, nil, "c"]], [sparse.cells.map(&:value), sparse.each_cell(pad_empty_cells: true).map(&:value)])
   end
 
   test "cell creates a valid cell" do
@@ -2068,49 +2068,21 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([["R1"], [], ["R3"]], ws.each_row_values(trim_empty_rows: true).to_a)
   end
 
-  test "Worksheet keeps the row iteration options until 0.4.0 and warns where they are given or asked for" do
-    omit "Passes values the signatures do not allow, and compares the line a warning names, which RBS runtime checks change" if defined?(RBS::Test)
-
+  test "Worksheet rejects row iteration options on new and with and omits them from predicates, to_h, and deconstruct_keys" do
     worksheet = Xlsxrb::Elements::Worksheet
     options = %i[trim_empty_rows pad_empty_rows pad_empty_cells]
-    attributes = "[Xlsxrb DEPRECATION] Elements::Worksheet stops keeping trim_empty_rows, pad_empty_rows, and pad_empty_cells in 0.4.0, " \
-                 "where passing them to new or with raises ArgumentError; pass them to each, each_row, each_cell, or each_row_values.\n"
-    here = "#{__FILE__}:"
-    kept = ->(sheet) { sheet.to_h.values_at(*options) }
+    plain = worksheet.new(name: "S")
 
-    plain = nil
-    assert_equal("", capture_warnings { plain = worksheet.new(name: "S", trim_empty_rows: false, pad_empty_rows: nil) })
-    assert_equal([false, false, false], kept.call(plain))
-
-    options.each_with_index do |name, position|
-      expected = Array.new(3) { |index| index == position }
-      [true, 1].each do |value|
-        sheet = nil
-        line = __LINE__ + 1
-        warnings = capture_warnings { sheet = worksheet.new(name: "S", name => value) }
-        assert_equal("#{here}#{line}: warning: #{attributes}", warnings, name.inspect)
-        assert_equal(expected, kept.call(sheet))
+    options.each do |name|
+      unless defined?(RBS::Test)
+        [true, false].each do |value|
+          assert_raise(ArgumentError, "new #{name}: #{value}") { worksheet.new(name: "S", name => value) }
+          assert_raise(ArgumentError, "with #{name}: #{value}") { plain.with(name => value) }
+        end
       end
-
-      sheet = nil
-      line = __LINE__ + 1
-      warnings = capture_warnings { sheet = plain.with(name => true) }
-      assert_equal("#{here}#{line}: warning: #{attributes}", warnings, name.inspect)
-      assert_equal(expected, kept.call(sheet))
-      # A copy that changes something else keeps the options and says nothing.
-      renamed = nil
-      assert_equal("", capture_warnings { renamed = sheet.with(name: "T") })
-      assert_equal(["T", *expected], [renamed.name, *kept.call(renamed)])
-      # The key is what goes away, so a false value warns too.
-      assert_equal("#{here}#{__LINE__}: warning: #{attributes}", capture_warnings { renamed = sheet.with(name => false) })
-      assert_equal([false, false, false], kept.call(renamed))
-
-      asked = nil
-      line = __LINE__ + 1
-      warnings = capture_warnings { asked = [sheet.public_send(:"#{name}?"), plain.public_send(:"#{name}?")] }
-      message = "[Xlsxrb DEPRECATION] Elements::Worksheet##{name}? is deprecated and will be removed in 0.4.0; pass #{name}: to each, each_row, each_cell, or each_row_values.\n"
-      assert_equal("#{here}#{line}: warning: #{message}" * 2, warnings)
-      assert_equal([true, false], asked)
+      assert_false(plain.respond_to?(:"#{name}?"), "Worksheet##{name}?")
+      assert_not_include(plain.to_h, name)
+      assert_not_include(plain.deconstruct_keys(nil), name)
     end
   end
 
@@ -7534,35 +7506,37 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(lookup.call("Missing"))
   end
 
-  test "Worksheet#each_row and #each_cell trim, pad, and follow the sheet unless an option is given" do
+  test "Worksheet#each_row and #each_cell trim and pad according to the call options and default to false" do
     elements = Xlsxrb::Elements
     row = lambda do |index, *cells|
       elements::Row.new(index: index, cells: cells.map { |column, value| elements::Cell.new(row_index: index, column_index: column, value: value) })
     end
     rows = [row.call(1, [0, "a"]), row.call(2, [0, nil]), row.call(4, [1, "b"]), row.call(5, [0, ""]), row.call(7)]
     options = %i[trim_empty_rows pad_empty_rows pad_empty_cells]
+    sheet = elements::Worksheet.new(name: "S", rows: rows)
+
+    default_expected = [[1, [[0, "a"]]], [2, [[0, nil]]], [4, [[1, "b"]]], [5, [[0, ""]]], [7, []]]
+    assert_equal(default_expected, sheet.each_row.map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] })
+    assert_equal(default_expected, sheet.each.map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] })
+
     [false, true].repeated_permutation(3) do |trim, pad_rows, pad_cells|
       expected = [[1, [[0, "a"]]], [2, [[0, nil]]], [4, pad_cells ? [[0, nil], [1, "b"]] : [[1, "b"]]]]
       expected.push([5, [[0, ""]]], [7, []]) unless trim
       expected.push([0, []], [3, []], *([[6, []]] unless trim)).sort_by!(&:first) if pad_rows
       cells = expected.flat_map { |index, pairs| pairs.map { |column, value| [index, column, value] } }
+      values = expected.map { |_index, pairs| pairs.each_with_object([]) { |(column, value), acc| acc[column] = value } }
 
-      given = options.zip([trim, pad_rows, pad_cells]).to_h
-      opposite = given.transform_values(&:!)
-      # The options come from the sheet, from the call, or from the call against the sheet.
-      [[given, {}], [{}, given], [opposite, given]].each do |sheet_options, call_options|
-        sheet = nil
-        capture_warnings { sheet = elements::Worksheet.new(name: "S", rows: rows, **sheet_options) }
-        listed = []
-        sheet.each_row(**call_options) { |r| listed << r }
-        [listed, sheet.each_row(**call_options).to_a].each do |result|
-          assert_equal(expected, result.map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] }, [sheet_options, call_options].inspect)
-        end
-        listed = []
-        sheet.each_cell(**call_options) { |c| listed << c }
-        [listed, sheet.each_cell(**call_options).to_a].each do |result|
-          assert_equal(cells, result.map { |c| [c.row_index, c.column_index, c.value] }, [sheet_options, call_options].inspect)
-        end
+      call_options = options.zip([trim, pad_rows, pad_cells]).to_h
+      listed = []
+      sheet.each_row(**call_options) { |r| listed << r }
+      [listed, sheet.each_row(**call_options).to_a, sheet.each(**call_options).to_a].each do |result|
+        assert_equal(expected, result.map { |r| [r.index, r.cells.map { |c| [c.column_index, c.value] }] }, call_options.inspect)
+      end
+      assert_equal(values, sheet.each_row_values(**call_options).to_a, call_options.inspect)
+      listed = []
+      sheet.each_cell(**call_options) { |c| listed << c }
+      [listed, sheet.each_cell(**call_options).to_a].each do |result|
+        assert_equal(cells, result.map { |c| [c.row_index, c.column_index, c.value] }, call_options.inspect)
       end
     end
 
@@ -7578,7 +7552,7 @@ class ElementsTest < Test::Unit::TestCase
     end
     sheet = recorder.new(name: "S")
     %i[trim_empty_rows pad_empty_rows pad_empty_cells].each do |name|
-      options = { trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, name => true }
+      options = { trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, name => true }
       assert_equal([options], sheet.each_cell(name => true).map(&:value))
     end
   end
@@ -10049,7 +10023,8 @@ class ElementsTest < Test::Unit::TestCase
     ws = Xlsxrb::Elements::Worksheet.new(name: "S")
     assert_equal([[], [], [], [], [], [], {}, {}, :visible], [ws.rows, ws.columns, ws.images, ws.merged_cells, ws.cell_watches, ws.conditional_formats, ws.hyperlinks, ws.unmapped_data, ws.state])
     assert_true([ws.rows, ws.columns, ws.images, ws.merged_cells, ws.cell_watches, ws.conditional_formats, ws.hyperlinks, ws.errors].all?(&:frozen?))
-    assert_equal([false, false, false, false], [ws.date1904?, *ws.to_h.values_at(:trim_empty_rows, :pad_empty_rows, :pad_empty_cells)])
+    assert_equal(false, ws.date1904?)
+    %i[trim_empty_rows pad_empty_rows pad_empty_cells].each { |key| assert_not_include(ws.to_h, key) }
     assert_equal([Xlsxrb::Elements::SheetProperties.new, Xlsxrb::Elements::PageSetup.new], [ws.sheet_properties, ws.page_setup])
 
     flagged = Xlsxrb::Elements::Worksheet.new(name: "S", date1904: 1, state: "hidden")
@@ -10194,9 +10169,6 @@ class ElementsTest < Test::Unit::TestCase
     styles: Xlsxrb::Elements::Styles.new,
     date1904: true,
     dimension: "A1:C3",
-    trim_empty_rows: true,
-    pad_empty_rows: true,
-    pad_empty_cells: true,
     print_area: "A1:B2",
     print_titles: Xlsxrb::Elements::PrintTitles.new(rows: "1:1"),
     sparkline_groups: [Xlsxrb::Elements::SparklineGroup.new(type: :column)],
@@ -10221,23 +10193,17 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(keywords.sort, values.keys.sort)
 
     read = ->(ws) { { **ws.to_h, unmapped_data: ws.unmapped_data, errors: ws.errors.map(&:to_s) } }
-    # The row iteration options among the keywords warn until they are removed in 0.4.0.
-    quietly = lambda do |&block|
-      result = nil
-      capture_warnings { result = block.call }
-      result
-    end
-    full = quietly.call { Xlsxrb::Elements::Worksheet.new(**values) }
+    full = Xlsxrb::Elements::Worksheet.new(**values)
     blank = Xlsxrb::Elements::Worksheet.new(name: "Blank", dimension: "Z9")
     assert_equal(values, read.call(full))
     assert_equal(values, read.call(full.with))
-    assert_equal(values, read.call(quietly.call { blank.with(**values) }))
+    assert_equal(values, read.call(blank.with(**values)))
 
     values.each do |key, value|
       expected = read.call(blank).merge(key => value)
       expected[:dimension] = nil if key == :rows
       assert_not_equal(read.call(blank)[key], value, key)
-      assert_equal(expected, read.call(quietly.call { blank.with(key => value) }), key)
+      assert_equal(expected, read.call(blank.with(key => value)), key)
     end
   end
 
@@ -10841,9 +10807,8 @@ class ElementsTest < Test::Unit::TestCase
   test "Worksheet works its dimension out from the cells it holds, whatever its iteration pads" do
     types = Xlsxrb::Elements
     rows = [types::Row.new(index: 0, cells: []), types::Row.new(index: 2, cells: [types::Cell.new(row_index: 2, column_index: 2, value: 1)])]
-    padded = nil
-    capture_warnings { padded = types::Worksheet.new(name: "S", rows: rows, pad_empty_cells: true) }
-    assert_equal([[0, 3], "C3"], [padded.map { |row| row.cells.size }, padded.dimension])
+    sheet = types::Worksheet.new(name: "S", rows: rows)
+    assert_equal([[0, 3], "C3"], [sheet.each_row(pad_empty_cells: true).map { |row| row.cells.size }, sheet.dimension])
   end
 
   test "Worksheet#outline_properties gives the outline attributes of the sheet properties as an OutlineProperties, without a warning" do

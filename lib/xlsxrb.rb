@@ -862,9 +862,6 @@ module Xlsxrb
   #
   # @param source [String, Pathname, IO, StringIO, Enumerable<String>] Path to the .xlsx file, readable IO-like stream, or chunk-yielding enumerable.
   # @param password [String, nil] Password for decrypting password-protected (ECMA-376 Standard/Agile) workbooks.
-  # @param trim_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to {StreamSheet#each_row}, {StreamSheet#each_cell}, or {StreamSheet#each_row_values}.
-  # @param pad_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
-  # @param pad_empty_cells [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
   # @param max_uncompressed_size [Integer, nil] Maximum allowed uncompressed size in bytes per entry (ZIP bomb defense).
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across the archive entries
   #   that are read, counting an entry again each time it is read. Defaults to 1 GiB; +nil+ turns the limit off.
@@ -881,8 +878,8 @@ module Xlsxrb
   # @raise [InvalidPasswordError] If the supplied password is incorrect.
   # @raise [ParseError] If the spreadsheet XML structure is invalid.
   # @api public
-  #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
-  def self.read(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: Ooxml::ZipReader::DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, max_cells: nil, type_cast: OMITTED_OPTION, &)
+  #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void
+  def self.read(source, password: nil, max_uncompressed_size: nil, max_total_uncompressed_size: Ooxml::ZipReader::DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, max_cells: nil, type_cast: OMITTED_OPTION, &)
     # The archive is open only while the block runs (ADR 0016), so there is nothing to return without one.
     raise ArgumentError, "Xlsxrb.read requires a block; pass a block, or use Xlsxrb.load to get the whole workbook" unless block_given?
 
@@ -890,7 +887,6 @@ module Xlsxrb
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
     prepared_source = prepare_source_io(source, password)
-    trim_empty_rows, pad_empty_rows, pad_empty_cells = row_iteration_options("Xlsxrb.read", trim_empty_rows, pad_empty_rows, pad_empty_cells)
     warn_for_type_cast("Xlsxrb.read", type_cast)
     type_cast = false if type_cast.equal?(OMITTED_OPTION)
     zip_options = { max_total_uncompressed_size: max_total_uncompressed_size } #: Hash[Symbol, Integer?]
@@ -931,9 +927,6 @@ module Xlsxrb
           entry_name: sheet_path,
           state: sheet_info[:state] || :visible,
           date1904: is_date1904,
-          trim_empty_rows: trim_empty_rows,
-          pad_empty_rows: pad_empty_rows,
-          pad_empty_cells: pad_empty_cells,
           defined_names: wb_parsed[:defined_names] || [],
           sheet_index: current_sheet_idx,
           type_cast: type_cast,
@@ -966,9 +959,6 @@ module Xlsxrb
   #
   # @param source [String, Pathname, IO, StringIO, Enumerable<String>] Path to the .xlsx file, readable IO-like stream, or chunk-yielding enumerable.
   # @param password [String, nil] Password for decrypting password-protected (ECMA-376 Standard/Agile) workbooks.
-  # @param trim_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to {Elements::Worksheet#each_row}, {Elements::Worksheet#each_cell}, or {Elements::Worksheet#each_row_values}.
-  # @param pad_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
-  # @param pad_empty_cells [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
   # @param max_uncompressed_size [Integer, nil] Maximum uncompressed file size threshold in bytes for zip bomb protection.
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries,
   #   with the text that shared formulas get in their cells. Defaults to 1 GiB; +nil+ turns the limit off.
@@ -981,13 +971,12 @@ module Xlsxrb
   # @raise [ZipBombError] If an uncompressed entry exceeds max_uncompressed_size, or the entries together exceed max_total_uncompressed_size.
   # @raise [ResourceLimitError] If the workbook holds more cells than max_cells.
   # @api public
-  #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Elements::Workbook
-  def self.load(source, password: nil, trim_empty_rows: OMITTED_OPTION, pad_empty_rows: OMITTED_OPTION, pad_empty_cells: OMITTED_OPTION, max_uncompressed_size: nil, max_total_uncompressed_size: Ooxml::ZipReader::DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, max_cells: DEFAULT_MAX_CELLS, type_cast: OMITTED_OPTION)
+  #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Elements::Workbook
+  def self.load(source, password: nil, max_uncompressed_size: nil, max_total_uncompressed_size: Ooxml::ZipReader::DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, max_cells: DEFAULT_MAX_CELLS, type_cast: OMITTED_OPTION)
     DslHelpers.warn_unused_block("Xlsxrb.load", "it returns the workbook, and Xlsxrb.read yields the sheets to a block") if block_given?
     max_uncompressed_size = entry_size_limit(max_uncompressed_size)
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
-    trim_empty_rows, pad_empty_rows, pad_empty_cells = row_iteration_options("Xlsxrb.load", trim_empty_rows, pad_empty_rows, pad_empty_cells)
     warn_for_type_cast("Xlsxrb.load", type_cast)
     type_cast = false if type_cast.equal?(OMITTED_OPTION)
     prepared_source = prepare_source_io(source, password)
@@ -1046,9 +1035,6 @@ module Xlsxrb
           zip_reader: zip_reader,
           entry_name: sheet_path,
           date1904: is_date1904,
-          trim_empty_rows: trim_empty_rows,
-          pad_empty_rows: pad_empty_rows,
-          pad_empty_cells: pad_empty_cells,
           print_area: pa,
           print_titles: pt,
           persons_resolver: persons_resolver,
@@ -1575,20 +1561,6 @@ module Xlsxrb
       raise ArgumentError, "#{context} expression must not be empty (got #{expression.inspect})"
     end
 
-    # Warns when a row iteration option was given to an entry point, where it is deprecated (ADR 0035),
-    # and returns the three options as true or false.
-    #: (String entry_point, *untyped options) -> Array[bool]
-    def row_iteration_options(entry_point, *options)
-      unless options.all? { |option| option.equal?(OMITTED_OPTION) }
-        Deprecation.warn(
-          "Passing trim_empty_rows:, pad_empty_rows:, or pad_empty_cells: to #{entry_point} is deprecated and will raise ArgumentError in 0.4.0; " \
-          "pass them to each, each_row, each_cell, or each_row_values of a sheet.",
-          uplevel: nil
-        )
-      end
-      options.map { |option| !option.equal?(OMITTED_OPTION) && option ? true : false }
-    end
-
     # Makes a run of Xlsxrb.rich_text, whose font options are those of DslHelpers.run_font_options.
     #: (String text, untyped font) -> Elements::RichTextRun
     def rich_text_run(text, font)
@@ -1920,13 +1892,13 @@ module Xlsxrb
       formula && formula.type == :shared && formula.ref.nil? ? formula.expression.bytesize : 0
     end
 
-    #: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calc_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?type_cast: bool, ?max_cells: Integer?, ?cell_counter: untyped) -> Elements::Worksheet
-    def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selections: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil, type_cast: false, max_cells: nil, cell_counter: nil)
+    #: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calc_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?type_cast: bool, ?max_cells: Integer?, ?cell_counter: untyped) -> Elements::Worksheet
+    def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selections: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil, type_cast: false, max_cells: nil, cell_counter: nil)
       sheet_dimension = dimension || sheet_xml&.slice(/<(?:[a-zA-Z0-9_.-]+:)?dimension\b[^>]*\bref=["']([^"']+)["']/, 1)
       if sheet_xml.nil?
         return Elements::Worksheet.new(
           name: name, state: state, styles: styles, images: images || [], date1904: date1904,
-          dimension: sheet_dimension, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells,
+          dimension: sheet_dimension,
           columns: columns || [],
           charts: charts || [],
           sparkline_groups: sparkline_groups || [],
@@ -2049,9 +2021,6 @@ module Xlsxrb
         styles: styles,
         date1904: date1904,
         dimension: sheet_dimension,
-        trim_empty_rows: trim_empty_rows,
-        pad_empty_rows: pad_empty_rows,
-        pad_empty_cells: pad_empty_cells,
         merged_cells: meta[:merged_cells],
         auto_filter: meta[:auto_filter],
         unmapped_data: meta[:unmapped_data],

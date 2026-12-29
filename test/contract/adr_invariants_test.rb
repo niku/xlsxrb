@@ -897,12 +897,21 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal([[0, []], [1, [nil, "a"]]], read.call(sheet, **given))
     Xlsxrb.read(StringIO.new(bytes)) { |streamed| assert_equal(read.call(sheet, **given), read.call(streamed, **given)) }
 
-    # Until 0.4.0 removes them, the same options given anywhere else warn.
+    # The options are accepted only on the iteration methods; entry points, Worksheet, and predicates no longer expose them (ADR 0035).
     options.each do |name|
-      [-> { Xlsxrb.load(StringIO.new(bytes), name => true) }, -> { Xlsxrb.read(StringIO.new(bytes), name => true) { |streamed| streamed } },
-       -> { Xlsxrb::Elements::Worksheet.new(name: "S", name => true) }, -> { sheet.with(name => true) }, -> { sheet.public_send(:"#{name}?") }].each do |call|
-        assert_match(/\[Xlsxrb DEPRECATION\].*0\.4\.0/, capture_warnings(&call), name.inspect)
+      unless defined?(RBS::Test)
+        assert_raise(ArgumentError, "Xlsxrb.load #{name}") { Xlsxrb.load(StringIO.new(bytes), name => true) }
+        assert_raise(ArgumentError, "Xlsxrb.read #{name}") { Xlsxrb.read(StringIO.new(bytes), name => true) { |streamed| streamed } }
+        assert_raise(ArgumentError, "Worksheet.new #{name}") { Xlsxrb::Elements::Worksheet.new(name: "S", name => true) }
+        assert_raise(ArgumentError, "Worksheet#with #{name}") { sheet.with(name => true) }
       end
+      assert_false(sheet.respond_to?(:"#{name}?"), "Worksheet##{name}?")
+      Xlsxrb.read(StringIO.new(bytes)) do |streamed|
+        assert_false(streamed.respond_to?(:"#{name}?"), "StreamSheet##{name}?")
+        assert_false(streamed.each_row.first.respond_to?(:"#{name}?"), "StreamRow##{name}?") if name == :pad_empty_cells
+      end
+      assert_not_include(sheet.to_h, name)
+      assert_not_include(sheet.deconstruct_keys(nil), name)
     end
   end
 

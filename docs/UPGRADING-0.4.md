@@ -1,0 +1,14 @@
+# Upgrading from 0.3.x to 0.4.0
+
+This guide lists the breaking changes in 0.4.0. The tables list the calls that 0.3.x reported with a `[Xlsxrb DEPRECATION]` warning (written with `Kernel.warn` by `Xlsxrb::Deprecation.warn`) and that 0.4.0 removes.
+
+To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning the test suite prints, and then move to 0.4.0.
+
+"Raises" in the last column means `ArgumentError`. "Removed" means that the method no longer exists, so a call raises `NoMethodError`.
+
+## Reading
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `trim_empty_rows:`, `pad_empty_rows:`, `pad_empty_cells:` of `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` | The same options of `each`, `each_row`, `each_cell`, and `each_row_values` ([ADR 0035](adr/0035-row-iteration-options-belong-to-the-iteration.md)) | Raises |
+| `#trim_empty_rows?`, `#pad_empty_rows?`, `#pad_empty_cells?` of `Elements::Worksheet` and `StreamSheet`; `StreamRow#pad_empty_cells?` | Nothing; an iteration gets its options in the call | Removed; `Elements::Worksheet#to_h` has no such keys |

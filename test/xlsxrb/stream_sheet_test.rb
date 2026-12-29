@@ -486,17 +486,13 @@ class StreamSheetTest < Test::Unit::TestCase
     assert_equal(5, sheet_default.each_row.to_a.size)
     assert_equal([["Row1"], [nil], ["Row3"], [nil], []], sheet_default.each_row_values.to_a)
 
-    sheet_trimmed = Xlsxrb::StreamSheet.new("Data", xml.b, [], trim_empty_rows: true)
-    rows_trimmed = sheet_trimmed.each_row.to_a
+    rows_trimmed = sheet_default.each_row(trim_empty_rows: true).to_a
     assert_equal(3, rows_trimmed.size)
     assert_equal(0, rows_trimmed[0].index)
     assert_equal(1, rows_trimmed[1].index)
     assert_equal(2, rows_trimmed[2].index)
-    assert_equal([["Row1"], [nil], ["Row3"]], sheet_trimmed.each_row_values.to_a)
-
-    assert_equal(5, sheet_trimmed.each_row(trim_empty_rows: false).to_a.size)
-    assert_equal(3, sheet_default.each_row(trim_empty_rows: true).to_a.size)
     assert_equal([["Row1"], [nil], ["Row3"]], sheet_default.each_row_values(trim_empty_rows: true).to_a)
+    assert_equal(5, sheet_default.each_row(trim_empty_rows: false).to_a.size)
   end
 
   test "stream_sheet trim_empty_rows on sheet with only empty rows yields empty array" do
@@ -511,9 +507,9 @@ class StreamSheetTest < Test::Unit::TestCase
       </worksheet>
     XML
 
-    sheet = Xlsxrb::StreamSheet.new("Empty", xml.b, [], trim_empty_rows: true)
-    assert_equal([], sheet.each_row.to_a)
-    assert_equal([], sheet.each_row_values.to_a)
+    sheet = Xlsxrb::StreamSheet.new("Empty", xml.b, [])
+    assert_equal([], sheet.each_row(trim_empty_rows: true).to_a)
+    assert_equal([], sheet.each_row_values(trim_empty_rows: true).to_a)
   end
 
   test "stream_sheet parses row metadata attributes collapsed, hidden, customHeight, outlineLevel" do
@@ -618,8 +614,7 @@ class StreamSheetTest < Test::Unit::TestCase
     assert_equal([], padded_rows[1].cells)
 
     # 3. Padded cells only
-    sheet_padded_cells = Xlsxrb::StreamSheet.new("PaddedCells", xml.b, ["Hello"], pad_empty_cells: true)
-    p_rows = sheet_padded_cells.each_row.to_a
+    p_rows = sheet.each_row(pad_empty_cells: true).to_a
     assert_equal(2, p_rows.size)
     assert_equal(3, p_rows[0].cells.size) # A1, B1 (nil), C1
     assert_equal(10, p_rows[0].cells[0].value)
@@ -636,9 +631,11 @@ class StreamSheetTest < Test::Unit::TestCase
     assert_equal(0, both_rows[1].cells.size)
     assert_equal(2, both_rows[2].cells.size)
 
-    # 5. elements Worksheet load inherits and respects padding
-    ws = sheet_padded_cells.load
-    assert_equal([true, false], ws.to_h.values_at(:pad_empty_cells, :pad_empty_rows))
+    # 5. elements Worksheet load omits iteration options from to_h and iterates sparsely by default
+    ws = sheet.load
+    assert_not_include(ws.to_h, :pad_empty_cells)
+    assert_not_include(ws.to_h, :pad_empty_rows)
+    assert_equal(2, ws.each_row.map { |r| r.cells.size }.first)
 
     ws_both = ws.each_row(pad_empty_rows: true, pad_empty_cells: true).to_a
     assert_equal(3, ws_both.size)
@@ -659,19 +656,12 @@ class StreamSheetTest < Test::Unit::TestCase
     assert_equal([nil, "Hello"], vals[2])
   end
 
-  test "StreamSheet reports the row iteration options until 0.4.0 and warns when asked" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
+  test "StreamSheet rejects row iteration options on new and omits their predicates" do
     xml = %(<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="B1"><v>1</v></c></row></sheetData></worksheet>)
     plain = Xlsxrb::StreamSheet.new("S", xml.b, [])
     %i[trim_empty_rows pad_empty_rows pad_empty_cells].each do |name|
-      sheet = Xlsxrb::StreamSheet.new("S", xml.b, [], name => true)
-      asked = nil
-      line = __LINE__ + 1
-      warnings = capture_warnings { asked = [sheet.public_send(:"#{name}?"), plain.public_send(:"#{name}?")] }
-      message = "[Xlsxrb DEPRECATION] StreamSheet##{name}? is deprecated and will be removed in 0.4.0; pass #{name}: to each, each_row, each_cell, or each_row_values.\n"
-      assert_equal("#{__FILE__}:#{line}: warning: #{message}" * 2, warnings)
-      assert_equal([true, false], asked)
+      assert_raise(ArgumentError, "StreamSheet.new #{name}") { Xlsxrb::StreamSheet.new("S", xml.b, [], name => true) }
+      assert_false(plain.respond_to?(:"#{name}?"), "StreamSheet##{name}?")
     end
   end
 

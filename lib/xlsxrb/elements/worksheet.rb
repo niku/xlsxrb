@@ -174,9 +174,6 @@ module Xlsxrb
       # @param images [Array<Elements::Image>] Embedded images in the sheet.
       # @param styles [Hash, nil] Optional parsed styles hash.
       # @param dimension [String, nil] Sheet dimension reference string (e.g. "A1:Z50000").
-      # @param trim_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to {#each_row}, {#each_cell}, or {#each_row_values}.
-      # @param pad_empty_rows [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
-      # @param pad_empty_cells [Boolean] Deprecated and removed in 0.4.0; pass it to the same methods.
       # @param print_area [String, nil] Sheet print area range (e.g. "A1:H50").
       # @param print_titles [Hash, nil] Repeating print title rows/cols (e.g. { rows: "1:2", cols: "A:B" }).
       # @param sparkline_groups [Array<Hash>] Sparkline groups in the sheet.
@@ -206,8 +203,8 @@ module Xlsxrb
       #   giving both raises ArgumentError.
       # @param background_image [Hash, nil] Worksheet background image specification.
       # @param threaded_comments [Array<Hash>] Threaded comments in the sheet.
-      #: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column | Hash[Symbol, untyped]]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: (Hash[String, untyped] | Array[untyped])?, ?comments: Array[untyped]?, ?images: Array[Elements::Image | Hash[Symbol, untyped]]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?selections: Array[untyped]?, ?sheet_calc_properties: untyped, ?sheet_calculation_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
-      def initialize(name:, rows: nil, columns: nil, charts: nil, data_validations: nil, unmapped_data: nil, errors: nil, conditional_formats: nil, state: nil, hyperlinks: nil, comments: nil, images: nil, styles: nil, date1904: false, dimension: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, print_area: nil, print_titles: nil, sparkline_groups: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, selections: nil, sheet_calc_properties: nil, sheet_calculation_properties: nil, background_image: nil, threaded_comments: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil)
+      #: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column | Hash[Symbol, untyped]]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: (Hash[String, untyped] | Array[untyped])?, ?comments: Array[untyped]?, ?images: Array[Elements::Image | Hash[Symbol, untyped]]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?selections: Array[untyped]?, ?sheet_calc_properties: untyped, ?sheet_calculation_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
+      def initialize(name:, rows: nil, columns: nil, charts: nil, data_validations: nil, unmapped_data: nil, errors: nil, conditional_formats: nil, state: nil, hyperlinks: nil, comments: nil, images: nil, styles: nil, date1904: false, dimension: nil, print_area: nil, print_titles: nil, sparkline_groups: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, selections: nil, sheet_calc_properties: nil, sheet_calculation_properties: nil, background_image: nil, threaded_comments: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil)
         @name = name
         @rows = (rows || []).freeze
         previous = -1
@@ -273,11 +270,6 @@ module Xlsxrb
           else sg
           end
         end
-        @trim_empty_rows = trim_empty_rows ? true : false
-        @pad_empty_rows = pad_empty_rows ? true : false
-        @pad_empty_cells = pad_empty_cells ? true : false
-        # A worksheet stops keeping these in 0.4.0 (ADR 0035). The entry points warn for the ones they pass on.
-        Deprecation.warn(ROW_ITERATION_ATTRIBUTES_MESSAGE) if (@trim_empty_rows || @pad_empty_rows || @pad_empty_cells) && !Deprecation.called_from_library?
         @threaded_comments = self.class.elements_of(ThreadedComment, threaded_comments)
         @merged_cells = self.class.list(:merged_cells, merged_cells)
         @auto_filter = auto_filter
@@ -345,39 +337,6 @@ module Xlsxrb
         # the caller gave an object that is not frozen (ADR 0015).
         (instance_variables - ROW_ATTRIBUTES).each { |name| instance_variable_set(name, Elements.frozen_value(instance_variable_get(name))) }
         freeze
-      end
-
-      # Returns whether trailing empty rows are omitted during iteration.
-      #
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Pass +trim_empty_rows:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
-      # @api public
-      #: () -> bool
-      def trim_empty_rows?
-        Deprecation.warn("Elements::Worksheet#trim_empty_rows? is deprecated and will be removed in 0.4.0; pass trim_empty_rows: to each, each_row, each_cell, or each_row_values.", uplevel: nil)
-        @trim_empty_rows
-      end
-
-      # Returns whether empty rows are yielded for skipped row numbers during iteration.
-      #
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Pass +pad_empty_rows:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
-      # @api public
-      #: () -> bool
-      def pad_empty_rows?
-        Deprecation.warn("Elements::Worksheet#pad_empty_rows? is deprecated and will be removed in 0.4.0; pass pad_empty_rows: to each, each_row, each_cell, or each_row_values.", uplevel: nil)
-        @pad_empty_rows
-      end
-
-      # Returns whether missing cells within rows are padded during iteration.
-      #
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Pass +pad_empty_cells:+ to {#each_row}, {#each_cell}, or {#each_row_values}.
-      # @api public
-      #: () -> bool
-      def pad_empty_cells?
-        Deprecation.warn("Elements::Worksheet#pad_empty_cells? is deprecated and will be removed in 0.4.0; pass pad_empty_cells: to each, each_row, each_cell, or each_row_values.", uplevel: nil)
-        @pad_empty_cells
       end
 
       # Returns whether the worksheet uses the 1904 date system.
@@ -472,24 +431,24 @@ module Xlsxrb
       #     puts row.to_a.inspect
       #   end
       #
-      # @overload each(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
-      #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows.
-      #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers.
-      #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows.
+      # @overload each(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
+      #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+      #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+      #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
       #   @yield [row]
       #   @yieldparam row [Elements::Row]
       #   @return [void]
       #
-      # @overload each(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
-      #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows.
-      #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers.
-      #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows.
+      # @overload each(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
+      #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+      #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+      #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
       #   @return [Enumerator<Elements::Row, void>]
       #
       # @api public
-      #: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Row) -> void } -> void
-      #: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Row, void]
-      def each(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &)
+      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Elements::Row) -> void } -> void
+      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Elements::Row, void]
+      def each(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &)
         return to_enum(:each, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block_given?
 
         each_row(trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells, &)
@@ -504,60 +463,56 @@ module Xlsxrb
       #     puts "Row #{row.index}: #{row.to_a.inspect}"
       #   end
       #
-      # @overload each_row(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
-      #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows.
-      #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers.
-      #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows.
+      # @overload each_row(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
+      #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+      #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+      #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
       #   @yield [row]
       #   @yieldparam row [Elements::Row]
       #   @return [void]
       #
-      # @overload each_row(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
-      #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows.
-      #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers.
-      #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows.
+      # @overload each_row(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
+      #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+      #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+      #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
       #   @return [Enumerator<Elements::Row, void>]
       #
       # @api public
-      #: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Row) -> void } -> void
-      #: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Row, void]
-      def each_row(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
+      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Elements::Row) -> void } -> void
+      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Elements::Row, void]
+      def each_row(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
         return to_enum(:each_row, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block_given?
 
-        trim = trim_empty_rows.nil? ? @trim_empty_rows : trim_empty_rows
-        pad_rows = pad_empty_rows.nil? ? @pad_empty_rows : pad_empty_rows
-        pad_cells = pad_empty_cells.nil? ? @pad_empty_cells : pad_empty_cells
-
         next_index = 0
-        (trim ? rows.reverse.drop_while(&:empty?).reverse : rows).each do |row|
-          (next_index...row.index).each { |index| yield Row.new(index: index) } if pad_rows
-          yield(pad_cells ? row.padded : row)
+        (trim_empty_rows ? rows.reverse.drop_while(&:empty?).reverse : rows).each do |row|
+          (next_index...row.index).each { |index| yield Row.new(index: index) } if pad_empty_rows
+          yield(pad_empty_cells ? row.padded : row)
           next_index = row.index + 1
         end
       end
 
       # Iterates over row values as Arrays.
       #
-      # @overload each_row_values(type_cast: false, trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
+      # @overload each_row_values(type_cast: false, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
       #   @param type_cast [Boolean] Whether to coerce date/time serial numbers into Date/Time instances.
-      #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows.
-      #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers.
-      #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows.
+      #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+      #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+      #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
       #   @yield [values]
       #   @yieldparam values [Array<Object>] Row values array.
       #   @return [void]
       #
-      # @overload each_row_values(type_cast: false, trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
+      # @overload each_row_values(type_cast: false, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
       #   @param type_cast [Boolean] Whether to coerce date/time serial numbers into Date/Time instances.
-      #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows.
-      #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers.
-      #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows.
+      #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+      #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+      #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
       #   @return [Enumerator<Array<Object>, void>]
       #
       # @api public
-      #: (?type_cast: bool, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Array[untyped]) -> void } -> void
-      #: (?type_cast: bool, ?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Array[untyped], void]
-      def each_row_values(type_cast: false, trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
+      #: (?type_cast: bool, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Array[untyped]) -> void } -> void
+      #: (?type_cast: bool, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Array[untyped], void]
+      def each_row_values(type_cast: false, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
         return to_enum(:each_row_values, type_cast: type_cast, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block
 
         each_row(trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) do |row|
@@ -565,27 +520,26 @@ module Xlsxrb
         end
       end
 
-      # Iterate over all cells across rows, applying sheet or per-call read options
-      # (+trim_empty_rows+, +pad_empty_rows+, +pad_empty_cells+).
+      # Iterate over all cells across rows.
       #
-      # @overload each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &block)
-      #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
-      #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
-      #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
+      # @overload each_cell(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
+      #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+      #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+      #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
       #   @yield [cell]
       #   @yieldparam cell [Elements::Cell]
       #   @return [void]
       #
-      # @overload each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil)
-      #   @param trim_empty_rows [Boolean, nil] Whether to omit trailing empty rows (defaults to sheet setting).
-      #   @param pad_empty_rows [Boolean, nil] Whether to yield empty rows for skipped row numbers (defaults to sheet setting).
-      #   @param pad_empty_cells [Boolean, nil] Whether to pad missing cells within rows (defaults to sheet setting).
+      # @overload each_cell(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
+      #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
+      #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
+      #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
       #   @return [Enumerator<Elements::Cell, void>]
       #
       # @api public
-      #: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) { (Elements::Cell) -> void } -> void
-      #: (?trim_empty_rows: bool?, ?pad_empty_rows: bool?, ?pad_empty_cells: bool?) -> Enumerator[Elements::Cell, void]
-      def each_cell(trim_empty_rows: nil, pad_empty_rows: nil, pad_empty_cells: nil, &)
+      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Elements::Cell) -> void } -> void
+      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Elements::Cell, void]
+      def each_cell(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &)
         return to_enum(:each_cell, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block_given?
 
         each_row(trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) do |row|
@@ -752,7 +706,6 @@ module Xlsxrb
       #: (**untyped) -> Elements::Worksheet
       def with(**changes)
         changes = RenamedAttributes.held(self.class, changes)
-        Deprecation.warn(ROW_ITERATION_ATTRIBUTES_MESSAGE) if ROW_ITERATION_OPTIONS.any? { |name| changes.key?(name) }
         current = { **to_h, unmapped_data: unmapped_data, errors: errors }
         # New rows can cover another range, so the dimension is computed again unless it is given.
         current[:dimension] = nil if changes.key?(:rows)
@@ -822,15 +775,8 @@ module Xlsxrb
         attributes.freeze
       end
 
-      ROW_ITERATION_OPTIONS = %i[trim_empty_rows pad_empty_rows pad_empty_cells].freeze
-      private_constant :ROW_ITERATION_OPTIONS
       ROW_ATTRIBUTES = %i[@rows].freeze
       private_constant :ROW_ATTRIBUTES
-
-      ROW_ITERATION_ATTRIBUTES_MESSAGE =
-        "Elements::Worksheet stops keeping trim_empty_rows, pad_empty_rows, and pad_empty_cells in 0.4.0, where passing them to new or with raises ArgumentError; " \
-        "pass them to each, each_row, each_cell, or each_row_values."
-      private_constant :ROW_ITERATION_ATTRIBUTES_MESSAGE
 
       EQUALITY_ATTRIBUTES = %i[
         name rows columns charts conditional_formats data_validations
@@ -1006,8 +952,7 @@ module Xlsxrb
           data_validations: @data_validations, conditional_formats: @conditional_formats,
           state: @state, hyperlinks: @hyperlinks, comments: @comments,
           images: @images, styles: @styles, date1904: @date1904,
-          dimension: @dimension, trim_empty_rows: @trim_empty_rows,
-          pad_empty_rows: @pad_empty_rows, pad_empty_cells: @pad_empty_cells,
+          dimension: @dimension,
           print_area: @print_area, print_titles: @print_titles,
           sparkline_groups: @sparkline_groups, merged_cells: @merged_cells,
           auto_filter: @auto_filter, tables: @tables, shapes: @shapes,
