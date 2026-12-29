@@ -1176,6 +1176,9 @@ class ElementsTest < Test::Unit::TestCase
     r_mid = Xlsxrb::Elements::Row.new(index: 2, cells: [])
     host = custom_class.new([r_mid, r2, r1], "A2:C4")
 
+    # The cells come from rows, in their order, and each does not have to be there.
+    every_cell = Xlsxrb::Elements::CoordinateAccess.instance_method(:cells).bind_call(host)
+    assert_equal([c_a, c_b], every_cell)
     assert_equal(r1, host.row_at(1))
     assert_nil(host.row_at(99))
     assert_equal(r1, host.first_row)
