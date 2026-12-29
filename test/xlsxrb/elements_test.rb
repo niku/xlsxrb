@@ -6184,7 +6184,11 @@ class ElementsTest < Test::Unit::TestCase
       [cell.call(value: 1, raw_value: "1.0").with(value: 1), [1, nil, nil, "1.0"]], [cell.call(value: 1, raw_value: "1.0").with(value: 1.0), [1.0, nil, nil, nil]],
       [cell.call(value: 1, raw_value: "1.0").with(value: 2), [2, nil, nil, nil]], [cell.call(value: 1, raw_value: "1.0").with(value: 2, raw_value: "2.0"), [2, nil, nil, "2.0"]]
     ].each { |made, expected| assert_equal(expected, held.call(made)) }
-    assert_equal([nil, nil], [cell.call(value: 1).formula_expression, cell.call(formula: "").formula_expression])
+    shared = cell.call(value: 1, formula: { type: :shared, shared_index: 0 })
+    assert_equal(:shared, shared.formula.type)
+    without = [cell.call(value: 1), cell.call(formula: ""), shared, cell.call(formula: formula.new(expression: nil, type: :shared, shared_index: 0))]
+    assert_equal([[nil, false]] * 4, without.map { |made| [made.formula_expression, made.formula?] })
+    assert_equal(["A1", true], cell.call(formula: "=A1").then { |made| [made.formula_expression, made.formula?] })
   end
 
   test "Cell#with takes a number format next to the index of a style, and names the keyword of a style" do
@@ -7563,6 +7567,64 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ tab_color: nil }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_tint: 0.5 }))
     existing = Xlsxrb::Elements::Color.new(rgb: "FF000000")
     assert_equal({ tab_color: existing }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color: existing, tab_color_theme: 1 }))
+  end
+
+  test "a font with a new name leaves out what the old name came with" do
+    font = Xlsxrb::Elements::Font.new(name: "a", family: 2, charset: 128, scheme: :minor, size: 10)
+    held = ->(**changes) { font.with(**changes).then { |changed| [changed.name, changed.family, changed.charset, changed.scheme, changed.size] } }
+    {
+      { name: "b" } => ["b", nil, nil, nil, 10], { name: nil } => [nil, nil, nil, nil, 10], { name: "a" } => ["a", 2, 128, :minor, 10], { size: 12 } => ["a", 2, 128, :minor, 12],
+      { name: "b", family: 3, size: 12 } => ["b", 3, nil, nil, 12]
+    }.each { |changes, expected| assert_equal(expected, held.call(**changes), changes.inspect) }
+  end
+
+  test "a fill has a pattern or a gradient, the one that is given last" do
+    gradient = { stops: [{ position: 0, color: "FF0000" }] }
+    red = Xlsxrb::Elements::Color.new(rgb: "FF0000")
+    solid = Xlsxrb::Elements::Fill.new(pattern_type: :solid, foreground_color: "FF0000", background_color: "FF0000")
+    blend = Xlsxrb::Elements::Fill.new(gradient: gradient)
+    held = ->(fill) { [fill.pattern_type, fill.foreground_color, fill.background_color, !fill.gradient.nil?] }
+    assert_equal([nil, nil, nil, true], held.call(solid.with(gradient: gradient)))
+    { pattern_type: [:solid, nil, nil, false], foreground_color: [nil, red, nil, false], background_color: [nil, nil, red, false] }.each do |key, expected|
+      assert_equal(expected, held.call(blend.with(key => key == :pattern_type ? :solid : "FF0000")), key)
+    end
+    # What is cleared takes nothing away, and a call that gives both keeps both.
+    assert_equal([[:solid, red, red, false], [nil, nil, nil, true]], [held.call(solid.with(gradient: nil)), held.call(blend.with(pattern_type: nil))])
+    assert_equal([[:solid, nil, nil, true], [:solid, red, red, true]], [held.call(blend.with(pattern_type: :solid, gradient: gradient)), held.call(solid.with(pattern_type: :solid, gradient: gradient))])
+    assert_equal([:solid, nil, nil, false], held.call(blend.with(pattern_type: :solid, gradient: nil)))
+  end
+
+  test "to_ooxml of a drawing color gives what the writer writes" do
+    {
+      {} => "", { rgb: "FF0000" } => "FF0000", { scheme: :accent1 } => { scheme: "accent1" }, { rgb: "FF0000", alpha: 50 } => { rgb: "FF0000", transforms: [{ type: "alpha", val: 50_000 }] },
+      { scheme: :accent1, alpha: 50, transforms: [{ type: :tint, value: 10 }, { type: :hue_offset, value: 10 }, { type: :gray }] } =>
+        { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }, { type: "tint", val: 10_000 }, { type: "hueOff", val: 600_000 }, { type: "gray" }] },
+      { rgb: "FF0000", transforms: [{ type: :hue, value: 1 }] } => { rgb: "FF0000", transforms: [{ type: "hue", val: 60_000 }] }
+    }.each { |given, written| assert_equal(written, Xlsxrb::Elements::DrawingColor.new(**given).to_ooxml, given.inspect) }
+  end
+
+  test "a formula of a value object is held as a file holds it, in new and in with" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    noon = Time.utc(2024, 1, 1, 12)
+    rule = ->(**given) { Xlsxrb::Elements::DataValidation.new(sqref: "A1", **given) }
+    {
+      { formula1: "=A1", formula2: "a=b" } => ["A1", "a=b"], { formula1: 1, formula2: true } => %w[1 TRUE], { formula1: 1.5, formula2: false } => ["1.5", "FALSE"], { formula1: nil, formula2: "=B1" } => [nil, "B1"],
+      { type: :date, formula1: noon } => ["DATE(2024,1,1)+TIME(12,0,0)", nil], { type: :time, formula1: noon } => ["TIME(12,0,0)", nil], { formula1: Date.new(2024, 1, 1) } => ["DATE(2024,1,1)", nil]
+    }.each do |given, held|
+      [rule.call(**given), rule.call.with(**given)].each { |made| assert_equal(held, [made.formula1, made.formula2], given.inspect) }
+    end
+    # The type is that of the object, unless with gives another.
+    assert_equal(["TIME(12,0,0)", "DATE(2024,1,1)+TIME(12,0,0)"], [rule.call(type: :time).with(formula1: noon), rule.call(type: :time).with(type: :date, formula1: noon)].map(&:formula1))
+    assert_equal("=a", rule.call(formula1: 1, prompt: "=a").prompt)
+    formats = Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :expression, formulas: ["=A1", 2, "B1"])
+    assert_equal([%w[A1 2 B1], ["B1", "DATE(2024,1,1)"]], [formats.formulas, formats.with(formulas: ["=B1", Date.new(2024, 1, 1)]).formulas])
+  end
+
+  test "Chart#with puts a size in the place of the end, and stacked bars on each other" do
+    chart = Xlsxrb::Elements::Chart.new(type: :bar, from_column: 1, from_row: 1, to_column: 4, to_row: 9)
+    assert_equal([nil, nil, 5, 6], chart.with(width_emu: 5, height_emu: 6).then { |changed| [changed.to_column, changed.to_row, changed.width_emu, changed.height_emu] })
+    assert_equal([4, 9, nil], chart.with(from_column: 2).then { |changed| [changed.to_column, changed.to_row, changed.width_emu] })
+    assert_equal([:stacked, 100], chart.with(grouping: :stacked).then { |changed| [changed.grouping, changed.overlap] })
   end
 
   test "Font carries its charset as a keyword, a reader and a part of its value" do
