@@ -7032,6 +7032,13 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal([:red, "FFFF0000", nil], [helpers.named_colors(:red), helpers.named_colors(:red, :font_color), helpers.named_colors(nil, :font_color)])
   end
 
+  test "warn_collapsed_group warns for a group that is collapsed and not hidden" do
+    ending = "visible, and will hide them in version 0.4.0. Add hidden: true to hide them, or pass collapsed: true to"
+    assert_deprecated("group_rows(collapsed: true) without hidden: true leaves the rows #{ending} row for the one that stands for a collapsed group.") { helpers.warn_collapsed_group(true, false, "rows") }
+    assert_deprecated("group_columns(collapsed: true) without hidden: true leaves the columns #{ending} column for the one that stands for a collapsed group.") { helpers.warn_collapsed_group(true, nil, "columns") }
+    assert_equal("", capture_warnings { [[true, true], [false, false], [nil, false], [1, false]].each { |collapsed, hidden| assert_nil(helpers.warn_collapsed_group(collapsed, hidden, "rows")) } })
+  end
+
   test "group_outline_level is 1 without a keyword, and takes the one that is given" do
     omitted = helpers::OMITTED
     assert_equal("", capture_warnings { assert_equal([1, 3, nil], [omitted, 3, nil].map { |level| helpers.group_outline_level(level, omitted, "group_rows") }) })

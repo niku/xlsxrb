@@ -4032,6 +4032,16 @@ module Xlsxrb
     # : (untyped outline_level, untyped level, String context) -> untyped
     def self.group_outline_level: (untyped outline_level, untyped level, String context) -> untyped
 
+    # Warns for a group that is collapsed and not hidden, which 0.4.0 hides.
+    #
+    # @param collapsed [Object] What collapsed: was given.
+    # @param hidden [Object] Whether the group is hidden already.
+    # @param kind [String] What the group is of, "rows" or "columns".
+    # @return [void]
+    # @api private
+    # : (untyped collapsed, untyped hidden, String kind) -> void
+    def self.warn_collapsed_group: (untyped collapsed, untyped hidden, String kind) -> void
+
     # Returns the style given to column or group_columns, and warns for the keyword that 0.4.0 rejects.
     #
     # @param column_style [Object] What column_style: was given.

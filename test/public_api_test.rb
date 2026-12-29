@@ -1294,6 +1294,38 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "group_rows and group_columns warn for collapsed: true without hidden: true, and hide nothing until 0.4.0" do
+    message = lambda do |kind|
+      "group_#{kind}(collapsed: true) without hidden: true leaves the #{kind} visible, and will hide them in version 0.4.0. " \
+        "Add hidden: true to hide them, or pass collapsed: true to #{kind.chop} for the one that stands for a collapsed group."
+    end
+    rows = message.call("rows")
+    columns = message.call("columns")
+    {
+      ->(s) { s.group_rows(collapsed: true) { s.row([1]) } } => [[rows], [false]],
+      ->(s) { s.group_rows(collapsed: true, hidden: true) { s.row([1]) } } => [[], [true]],
+      ->(s) { s.group_rows(hidden: true) { s.group_rows(outline_level: 2, collapsed: true) { s.row([1]) } } } => [[], [true]],
+      ->(s) { s.group_rows { s.row([1]) } || s.row([2], collapsed: true) } => [[], [false, false]],
+      ->(s) { s.group_columns(1..2, collapsed: true) || s.row([1]) } => [[columns], [false], [false, false]],
+      ->(s) { s.group_columns(1..2, collapsed: true, hidden: true) || s.row([1]) } => [[], [false], [true, true]],
+      ->(s) { s.group_columns(1, hidden: true) || s.column(2, collapsed: true) || s.row([1]) } => [[], [false], [true, false]]
+    }.each do |define, (expected, hidden_rows, hidden_columns)|
+      block = ->(w) { w.sheet("S", &define) }
+      [-> { Xlsxrb.write(Xlsxrb.build(&block)) }, -> { Xlsxrb.write(&block) }].each do |write|
+        bytes = nil
+        warnings = capture_warnings { bytes = write.call }
+        assert_equal(expected, warnings.scan(/DEPRECATION\] (.*)\n/).flatten.uniq)
+        sheet = nil
+        assert_equal("", capture_warnings { sheet = Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))[0] })
+        assert_equal([hidden_rows, hidden_columns || []], [sheet.rows.map(&:hidden?), sheet.columns.map(&:hidden?)])
+      end
+    end
+    # Rows that are grouped by their index, which a stream does not do.
+    built = nil
+    assert_deprecated(rows) { built = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) || s.group_rows(0, collapsed: true) } } }
+    assert_false(built[0].rows[0].hidden?)
+  end
+
   test "the color :green warns once at each place of a build and a stream that takes it" do
     omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
 

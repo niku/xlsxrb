@@ -7556,6 +7556,21 @@ module Xlsxrb
       level
     end
 
+    # Warns for a group that is collapsed and not hidden, which 0.4.0 hides.
+    #
+    # @param collapsed [Object] What collapsed: was given.
+    # @param hidden [Object] Whether the group is hidden already.
+    # @param kind [String] What the group is of, "rows" or "columns".
+    # @return [void]
+    # @api private
+    #: (untyped collapsed, untyped hidden, String kind) -> void
+    def self.warn_collapsed_group(collapsed, hidden, kind)
+      return if hidden || !true.equal?(collapsed)
+
+      Deprecation.warn("group_#{kind}(collapsed: true) without hidden: true leaves the #{kind} visible, and will hide them in version 0.4.0. " \
+                       "Add hidden: true to hide them, or pass collapsed: true to #{kind.delete_suffix("s")} for the one that stands for a collapsed group.", uplevel: nil)
+    end
+
     # Returns the style given to column or group_columns, and warns for the keyword that 0.4.0 rejects.
     #
     # @param column_style [Object] What column_style: was given.

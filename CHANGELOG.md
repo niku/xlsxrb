@@ -23,6 +23,7 @@
 - `level:` of `group_rows` and `group_columns` warns and is rejected in 0.4.0; use `outline_level:`.
 - `chart(:bar3d)` without `bar_direction:` warns: it writes vertical bars, and writes horizontal ones in 0.4.0, as `chart(:bar)` does. Use `:column3d` for vertical bars, or pass `bar_direction: :bar`.
 - The color `:green` warns: it is `00FF00`, and is `008000` in 0.4.0, as in CSS. Use `:lime` for `00FF00`, or `"008000"`.
+- `group_rows` and `group_columns` warn for `collapsed: true` without `hidden: true`. It marks the group and leaves it visible, and hides it in 0.4.0. Add `hidden: true` to hide the group, or give `collapsed: true` to the `row` or the `column` that stands for a collapsed group.
 
 ### Fixed
 - The criteria given to `filter_column` without `type:`, such as `{ top10: { value: 5 } }`, take the full names too. They were not written under these.

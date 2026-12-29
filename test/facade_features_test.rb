@@ -4350,10 +4350,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(tmp.path) do |w|
       w.sheet("GroupSheet") do |s|
         s.outline_properties(summary_below: true, summary_right: false, show_outline_symbols: true, apply_styles: true)
-        s.group_columns("B".."D", outline_level: 1, collapsed: true)
+        s.group_columns("B".."D", outline_level: 1, collapsed: true, hidden: true)
 
         s.row(["Header A", "B", "C", "D"])
-        s.group_rows(outline_level: 1, collapsed: true) do
+        s.group_rows(outline_level: 1, collapsed: true, hidden: true) do
           s.row(["Detail 1", 10, 20, 30])
           s.row(["Detail 2", 40, 50, 60])
         end
@@ -4401,7 +4401,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.group_columns(0..2, outline_level: 2, collapsed: false)
 
         s.row(["Header 1", "Header 2", "Header 3"])
-        s.group_rows(outline_level: 1, collapsed: true) do
+        s.group_rows(outline_level: 1, collapsed: true, hidden: true) do
           s.row(["Row 1", "R1C2", "R1C3"])
           s.row(["Row 2", "R2C2", "R2C3"])
         end

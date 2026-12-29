@@ -129,7 +129,7 @@ module Xlsxrb
     # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
     # @param level [Integer] Deprecated; rejected in 0.4.0. Use +outline_level:+.
     # @param collapsed [Boolean] Whether the columns are marked as the summary of a collapsed group one level deeper.
-    #   It hides no columns: +hidden:+ does.
+    #   It hides no columns until 0.4.0, which it warns about: +hidden:+ does.
     # @param hidden [Boolean] Whether the columns are hidden.
     # @param width [Float, Integer, nil] Optional column width.
     # @param column_style [Integer, Symbol, String, Hash, nil] Optional style of the columns, as {#column} takes it.
@@ -162,7 +162,7 @@ module Xlsxrb
     # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
     # @param level [Integer] Deprecated; rejected in 0.4.0. Use +outline_level:+.
     # @param collapsed [Boolean] Whether the rows are marked as the summary of a collapsed group one level deeper.
-    #   It hides no rows: +hidden:+ does.
+    #   It hides no rows until 0.4.0, which it warns about: +hidden:+ does.
     # @param hidden [Boolean] Whether the rows are hidden. The rows of a group in the block of a hidden one are hidden too.
     # @yield Optional block executed with active group outline settings.
     # @return [void]
