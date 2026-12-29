@@ -655,49 +655,68 @@ module Xlsxrb
     end
     private_class_method :typed_filter, :checked_filter, :filter_values, :filter_parts, :warn_criterion_values
 
-    # Notes in +letters+ the letter that the filter column with an index is given by, if it is given by one.
+    # Adds the criteria of a filter column to +columns+, by the letter or the index that the column is given
+    # by. A letter is a column of the sheet, and its place in the range of the auto_filter is known when the
+    # sheet has one. What is given later replaces what is given earlier for the same column.
     #
     # @api private
-    #: (Hash[Integer, String] letters, Integer index, Integer | String | Symbol column) -> void
-    def self.hold_filter_letter(letters, index, column)
-      letters.delete(index)
-      letters[index] = column.to_s.upcase if column.to_s.match?(/\A[A-Za-z]/)
+    #: (Hash[Integer | String, untyped] columns, Integer | String | Symbol column, untyped criteria) -> void
+    def self.hold_filter_column(columns, column, criteria)
+      key = filter_column_key(column)
+      columns.delete(key)
+      columns[key] = criteria
     end
 
-    # Warns about the filter columns of a sheet that filter nothing: the ones of a sheet without an
-    # auto_filter, which are not written, and the ones beside its range. A column given by its
-    # letter is counted from the first column of the range until 0.4.0, and is warned about
-    # if the range does not start in column A.
+    # Returns the capital letter of a filter column that is given by one, and the index of another.
     #
-    # @param columns [Hash{Integer => Object}] The criteria by the index of their column in the range.
-    # @param letters [Hash{Integer => String}] The letters that the columns were given by.
+    # @raise [ArgumentError] If +column+ is no column.
+    # @api private
+    #: (Integer | String | Symbol column) -> (Integer | String)
+    def self.filter_column_key(column)
+      index = Elements::Cell._column_index(column)
+      column.to_s.match?(/\A[A-Za-z]/) ? column.to_s.upcase : index
+    end
+
+    # Returns the filter columns that a sheet is given by the index of each in the range of the
+    # auto_filter, without the ones on the left of it.
+    #
+    # @param columns [Hash{Integer, String => Object}] The criteria by the index or the letter of their column.
+    # @param range [String, nil] The auto_filter.
+    # @return [Hash{Integer => Object}]
+    # @api private
+    #: (Hash[Integer | String, untyped] columns, String? range) -> Hash[Integer, untyped]
+    def self.placed_filter_columns(columns, range)
+      left = parse_merge_bounds(range)&.at(1) || 0
+      columns.transform_keys { |key| filter_column_place(key, left) }.reject { |index, _| index.negative? }
+    end
+
+    # Returns the index in a range whose first column is +left+ of a column given by its index in it or by its letter.
+    #: (Integer | String key, Integer left) -> Integer
+    def self.filter_column_place(key, left)
+      key.is_a?(String) ? Elements::Cell._column_index(key) - left : key
+    end
+    private_class_method :filter_column_place
+
+    # Warns about the filter columns of a sheet that filter nothing: the ones of a sheet without an
+    # auto_filter, which are not written, and the ones beside its range.
+    #
+    # @param columns [Hash{Integer, String => Object}] The criteria by the index or the letter of their column.
     # @param range [String, nil] The auto_filter.
     # @return [void]
     # @api private
-    #: (Hash[Integer, untyped] columns, Hash[Integer, String] letters, String? range) -> void
-    def self.warn_filter_columns(columns, letters, range)
+    #: (Hash[Integer | String, untyped] columns, String? range) -> void
+    def self.warn_filter_columns(columns, range)
       return if columns.empty?
       return warn_unwritten_value("filter_column is given on a sheet without an auto_filter, and is not written") if range.nil?
 
       _top, left, _bottom, right = parse_merge_bounds(range) || return
-      columns.each_key do |index|
-        letter = letters[index]
-        if letter && left.positive?
-          warn_moved_filter_column(index, letter, left, range)
-        elsif index > right - left
-          warn_unwritten_value("filter_column #{index} filters nothing; the auto_filter on #{range} has #{right - left + 1} columns, counted from 0")
-        end
+      columns.each_key do |key|
+        next if filter_column_place(key, left).between?(0, right - left)
+
+        has = key.is_a?(String) ? "the columns #{Elements::Cell._column_letter(left)} to #{Elements::Cell._column_letter(right)}" : "#{right - left + 1} columns, counted from 0"
+        warn_unwritten_value("filter_column #{key.is_a?(String) ? key.inspect : key} filters nothing; the auto_filter on #{range} has #{has}")
       end
     end
-
-    # Warns that a filter column given by a letter is another column from 0.4.0.
-    #: (Integer index, String letter, Integer left, String range) -> void
-    def self.warn_moved_filter_column(index, letter, left, range)
-      column = Elements::Cell._column_letter(left + index)
-      Deprecation.warn("filter_column #{letter.inspect} filters column #{column}, counted from the first column of the auto_filter on #{range}. " \
-                       "It will filter column #{letter} in version 0.4.0; use #{index} to filter column #{column}#{", or #{index - left} for column #{letter}" if index >= left}.", uplevel: nil)
-    end
-    private_class_method :warn_moved_filter_column
 
     # Returns the sort state that a call of sort_state gives, or nil if the call gives nothing and
     # so reads the sort state.

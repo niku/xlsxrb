@@ -102,8 +102,7 @@ module Xlsxrb
       @current_charts = []
       @current_hyperlinks = []
       @current_auto_filter = nil
-      @current_filter_columns = {}
-      @current_filter_letters = {} #: Hash[Integer, String]
+      @current_filter_columns = {} #: Hash[Integer | String, untyped]
       @current_sort_state = nil
       @current_data_validations = []
       @current_conditional_formats = []
@@ -803,8 +802,8 @@ module Xlsxrb
       # @example Simple values filter
       #   s.filter_column(0, ["Active", "Pending"])
       #
-      # @param col_id [Integer, String, Symbol] 0-based index of the column in the range of the auto-filter, or a column
-      #   letter, which stands for its own index until 0.4.0 and is warned about if the range does not start in column A.
+      # @param col_id [Integer, String, Symbol] 0-based index of the column in the range of the auto-filter, or the letter
+      #   of a column of the sheet.
       # @param filter [Hash, Array, Elements::FilterColumn] Filter criteria with their +type:+, the values that are shown,
       #   or a filter column of another sheet.
       # @return [void]
@@ -2043,8 +2042,7 @@ module Xlsxrb
       @current_charts = []
       @current_hyperlinks = []
       @current_auto_filter = nil
-      @current_filter_columns = {}
-      @current_filter_letters = {} #: Hash[Integer, String]
+      @current_filter_columns = {} #: Hash[Integer | String, untyped]
       @current_sort_state = nil
       @current_data_validations = []
       @current_conditional_formats = []
@@ -2747,11 +2745,9 @@ module Xlsxrb
 
     def _sheet_filter_column(col_id, filter)
       sheet if @current_sheet.nil?
-      index = Elements::Cell._column_index(col_id)
       criteria = DslHelpers.filter_criteria(filter, streamed: true)
-      ExcelInput.check_filter_column(index, criteria) if @strict_excel_mode
-      DslHelpers.hold_filter_letter(@current_filter_letters, index, col_id)
-      @current_filter_columns[index] = criteria
+      ExcelInput.check_filter_column(DslHelpers.filter_column_key(col_id), criteria) if @strict_excel_mode
+      DslHelpers.hold_filter_column(@current_filter_columns, col_id, criteria)
       nil
     end
 
@@ -3340,7 +3336,7 @@ module Xlsxrb
              when :column_breaks then @current_col_breaks
              when :protected_ranges then @current_protected_ranges
              when :cell_watches then @current_cell_watches
-             when :filter_columns then @current_filter_columns
+             when :filter_columns then DslHelpers.placed_filter_columns(@current_filter_columns, @current_auto_filter)
              when :selections then [@current_selection].flatten.compact
              end
       Elements::Worksheet.new(name: @current_sheet, reader => held).public_send(reader)
@@ -3664,11 +3660,12 @@ module Xlsxrb
     def flush_current_sheet
       return unless @current_sheet
 
-      DslHelpers.warn_filter_columns(@current_filter_columns, @current_filter_letters, @current_auto_filter)
+      DslHelpers.warn_filter_columns(@current_filter_columns, @current_auto_filter)
+      filter_columns = DslHelpers.placed_filter_columns(@current_filter_columns, @current_auto_filter)
       if @strict_excel_mode
         check_table_cells
         @format_indexes.concat(
-          ExcelInput.format_indexes(rules: @current_conditional_formats, tables: @current_tables, filters: @current_filter_columns, sort_state: @current_sort_state)
+          ExcelInput.format_indexes(rules: @current_conditional_formats, tables: @current_tables, filters: filter_columns, sort_state: @current_sort_state)
         )
       end
       # Normalize conditional formatting rules and record differential_formats in @differential_formats
@@ -3702,7 +3699,7 @@ module Xlsxrb
         charts: @current_charts,
         hyperlinks: @current_hyperlinks,
         auto_filter: @current_auto_filter,
-        filter_columns: @current_filter_columns,
+        filter_columns: filter_columns,
         sort_state: @current_sort_state,
         data_validations: @current_data_validations,
         conditional_formats: @current_conditional_formats,
@@ -3749,7 +3746,7 @@ module Xlsxrb
         sheet_protection: @current_sheet_protection,
         protected_ranges: @current_protected_ranges.empty? ? nil : @current_protected_ranges,
         auto_filter: @current_auto_filter,
-        filter_columns: @current_filter_columns.empty? ? nil : @current_filter_columns,
+        filter_columns: filter_columns.empty? ? nil : filter_columns,
         sort_state: @current_sort_state,
         merge_cells: @current_merge_cells.empty? ? nil : @current_merge_cells,
         conditional_formats: @current_conditional_formats.empty? ? nil : @current_conditional_formats,

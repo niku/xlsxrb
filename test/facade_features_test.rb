@@ -5732,15 +5732,43 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "filter_column warns for a column that filters nothing, and for a letter that 0.4.0 counts from column A" do
+  test "filter_column takes the letter of a column of the sheet, wherever the auto_filter starts" do
+    filters = lambda do |range, &setup|
+      define = ->(w) { w.sheet("S") { |s| (s.auto_filter = range) && setup.call(s) } }
+      %i[build write].map do |way|
+        made = nil
+        assert_equal("", capture_warnings { made = Xlsxrb.public_send(way, &define) })
+        sheet = Xlsxrb.load(StringIO.new(way == :build ? Xlsxrb.write(made) : made))[0]
+        assert_equal(made[0].filter_columns, sheet.filter_columns) if way == :build
+        sheet.filter_columns.to_h { |index, filter| [index, filter.filters] }
+      end
+    end
+    assert_equal([{ 1 => ["1"] }] * 2, filters.call("B1:C3") { |s| s.filter_column("C", ["1"]) })
+    assert_equal([{ 0 => ["1"] }] * 2, filters.call("B1:C3") { |s| s.filter_column(:b, ["1"]) })
+    assert_equal([{ 2 => ["1"] }] * 2, filters.call("A1:C3") { |s| s.filter_column("C", ["1"]) })
+    # The column is the same one, whichever way it is given, and the last call for it counts.
+    assert_equal([{ 1 => ["3"] }] * 2, filters.call("B1:C3") { |s| s.filter_column("C", ["1"]) || s.filter_column(1, ["2"]) || s.filter_column("C", ["3"]) })
+    assert_equal([{ 1 => ["2"], 0 => ["3"] }] * 2, filters.call("B1:C3") { |s| s.filter_column("C", ["1"]) || s.filter_column(1, ["2"]) || s.filter_column("B", ["3"]) })
+    # The range may be given after the column, and be another one at the end.
+    seen = []
+    moved = filters.call("A1:C3") do |s|
+      s.filter_column("C", ["1"])
+      seen << s.filter_columns.keys
+      s.auto_filter = nil
+      seen << s.filter_columns.keys
+      s.auto_filter = "C1:D3"
+      seen << s.filter_columns.keys
+    end
+    assert_equal([[{ 0 => ["1"] }] * 2, [[2], [2], [0]] * 2], [moved, seen])
+  end
+
+  test "filter_column warns for a column that filters nothing" do
     ending = "It will raise ArgumentError in version 0.4.0."
     assert_equal(["filter_column 2 filters nothing; the auto_filter on B1:C3 has 2 columns, counted from 0. #{ending}"], filter_results(auto_filter: "B1:C3") { |s| s.filter_column(2, ["1"]) }.first)
     assert_equal([], filter_results(auto_filter: "B1:C3") { |s| s.filter_column(1, ["1"]) }.first)
-    assert_equal([], filter_results { |s| s.filter_column(:c, ["1"]) }.first)
-    moved = "counted from the first column of the auto_filter on B1:C3. It will filter column"
-    assert_equal(["filter_column \"B\" filters column C, #{moved} B in version 0.4.0; use 1 to filter column C, or 0 for column B."], filter_results(auto_filter: "B1:C3") { |s| s.filter_column(:b, ["1"]) }.first)
-    assert_equal(["filter_column \"A\" filters column B, #{moved} A in version 0.4.0; use 0 to filter column B."], filter_results(auto_filter: "B1:C3") { |s| s.filter_column("A", ["1"]) }.first)
-    assert_equal([], filter_results(auto_filter: "B1:C3") { |s| s.filter_column("A", ["1"]) || s.filter_column(0, ["2"]) }.first)
+    %w[A D].each do |letter|
+      assert_equal(["filter_column \"#{letter}\" filters nothing; the auto_filter on B1:C3 has the columns B to C. #{ending}"], filter_results(auto_filter: "B1:C3") { |s| s.filter_column(letter.downcase.to_sym, ["1"]) }.first)
+    end
 
     block = lambda do |w|
       w.sheet("S") { |s| s.row([1]) || s.filter_column(0, ["1"]) }

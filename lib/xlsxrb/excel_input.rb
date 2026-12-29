@@ -574,7 +574,7 @@ module Xlsxrb
         refuse("The auto_filter on #{auto_filter}", "is on the table on #{table[:ref]}, which has its own filter") if bounds && DslHelpers.ranges_overlap?(filter, bounds)
       end
 
-      #: (Integer index, Hash[Symbol, untyped] filter) -> void
+      #: (Integer | String index, Hash[Symbol, untyped] filter) -> void
       def check_filter_column(index, filter)
         what = "The filter of column #{index}"
         need = FILTER_NEEDS[filter[:type]]

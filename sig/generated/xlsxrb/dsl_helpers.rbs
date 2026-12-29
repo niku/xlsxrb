@@ -345,28 +345,44 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] held, Hash[Symbol, untyped] values, String context) -> void
     def self.warn_criterion_values: (Hash[Symbol, untyped] held, Hash[Symbol, untyped] values, String context) -> void
 
-    # Notes in +letters+ the letter that the filter column with an index is given by, if it is given by one.
+    # Adds the criteria of a filter column to +columns+, by the letter or the index that the column is given
+    # by. A letter is a column of the sheet, and its place in the range of the auto_filter is known when the
+    # sheet has one. What is given later replaces what is given earlier for the same column.
     #
     # @api private
-    # : (Hash[Integer, String] letters, Integer index, Integer | String | Symbol column) -> void
-    def self.hold_filter_letter: (Hash[Integer, String] letters, Integer index, Integer | String | Symbol column) -> void
+    # : (Hash[Integer | String, untyped] columns, Integer | String | Symbol column, untyped criteria) -> void
+    def self.hold_filter_column: (Hash[Integer | String, untyped] columns, Integer | String | Symbol column, untyped criteria) -> void
+
+    # Returns the capital letter of a filter column that is given by one, and the index of another.
+    #
+    # @raise [ArgumentError] If +column+ is no column.
+    # @api private
+    # : (Integer | String | Symbol column) -> (Integer | String)
+    def self.filter_column_key: (Integer | String | Symbol column) -> (Integer | String)
+
+    # Returns the filter columns that a sheet is given by the index of each in the range of the
+    # auto_filter, without the ones on the left of it.
+    #
+    # @param columns [Hash{Integer, String => Object}] The criteria by the index or the letter of their column.
+    # @param range [String, nil] The auto_filter.
+    # @return [Hash{Integer => Object}]
+    # @api private
+    # : (Hash[Integer | String, untyped] columns, String? range) -> Hash[Integer, untyped]
+    def self.placed_filter_columns: (Hash[Integer | String, untyped] columns, String? range) -> Hash[Integer, untyped]
+
+    # Returns the index in a range whose first column is +left+ of a column given by its index in it or by its letter.
+    # : (Integer | String key, Integer left) -> Integer
+    def self.filter_column_place: (Integer | String key, Integer left) -> Integer
 
     # Warns about the filter columns of a sheet that filter nothing: the ones of a sheet without an
-    # auto_filter, which are not written, and the ones beside its range. A column given by its
-    # letter is counted from the first column of the range until 0.4.0, and is warned about
-    # if the range does not start in column A.
+    # auto_filter, which are not written, and the ones beside its range.
     #
-    # @param columns [Hash{Integer => Object}] The criteria by the index of their column in the range.
-    # @param letters [Hash{Integer => String}] The letters that the columns were given by.
+    # @param columns [Hash{Integer, String => Object}] The criteria by the index or the letter of their column.
     # @param range [String, nil] The auto_filter.
     # @return [void]
     # @api private
-    # : (Hash[Integer, untyped] columns, Hash[Integer, String] letters, String? range) -> void
-    def self.warn_filter_columns: (Hash[Integer, untyped] columns, Hash[Integer, String] letters, String? range) -> void
-
-    # Warns that a filter column given by a letter is another column from 0.4.0.
-    # : (Integer index, String letter, Integer left, String range) -> void
-    def self.warn_moved_filter_column: (Integer index, String letter, Integer left, String range) -> void
+    # : (Hash[Integer | String, untyped] columns, String? range) -> void
+    def self.warn_filter_columns: (Hash[Integer | String, untyped] columns, String? range) -> void
 
     # Returns the sort state that a call of sort_state gives, or nil if the call gives nothing and
     # so reads the sort state.

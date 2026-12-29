@@ -309,8 +309,8 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] table, String? auto_filter) -> void
     def self.check_filter: (Hash[Symbol, untyped] table, String? auto_filter) -> void
 
-    # : (Integer index, Hash[Symbol, untyped] filter) -> void
-    def self.check_filter_column: (Integer index, Hash[Symbol, untyped] filter) -> void
+    # : (Integer | String index, Hash[Symbol, untyped] filter) -> void
+    def self.check_filter_column: (Integer | String index, Hash[Symbol, untyped] filter) -> void
 
     # Checks a sort state against what a sheet can be sorted by: each condition is one column of the
     # range, or one row if columns are sorted, which a sheet with an auto_filter does not do.

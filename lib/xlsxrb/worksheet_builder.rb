@@ -41,8 +41,7 @@ module Xlsxrb
       @style_index_map = {} # { style_name => xf_index } (populated at build time)
       @hyperlinks = []
       @auto_filter = nil
-      @filter_columns = {}
-      @filter_letters = {} #: Hash[Integer, String]
+      @filter_columns = {} #: Hash[Integer | String, untyped]
       @sort_state = nil
       @data_validations = []
       @conditional_formats = []
@@ -640,8 +639,8 @@ module Xlsxrb
 
     # Configures filtering rules on a specific column of an auto-filter.
     #
-    # @param col_id [Integer, String, Symbol] 0-based index of the column in the range of the auto-filter, or a column
-    #   letter ("A", :B), which stands for its own index until 0.4.0 and is warned about if the range does not start in column A.
+    # @param col_id [Integer, String, Symbol] 0-based index of the column in the range of the auto-filter, or the letter
+    #   of a column of the sheet ("A", :B).
     # @param filter [Hash, Array, Elements::FilterColumn] Filter criteria with their +type:+ (e.g. <tt>{ type: :custom,
     #   operator: :greater_than, value: 5 }</tt>), the values that are shown, or a filter column of another sheet.
     # @return [void]
@@ -649,11 +648,9 @@ module Xlsxrb
     #: (Integer | String | Symbol col_id, (Hash[untyped, untyped] | Array[untyped] | Elements::FilterColumn | String | Numeric) filter) -> void
     def filter_column(col_id, filter)
       check_open!
-      index = Elements::Cell._column_index(col_id)
       criteria = DslHelpers.filter_criteria(filter)
-      ExcelInput.check_filter_column(index, criteria) if @strict_excel_mode
-      DslHelpers.hold_filter_letter(@filter_letters, index, col_id)
-      @filter_columns[index] = criteria
+      ExcelInput.check_filter_column(DslHelpers.filter_column_key(col_id), criteria) if @strict_excel_mode
+      DslHelpers.hold_filter_column(@filter_columns, col_id, criteria)
       nil
     end
 
@@ -1942,7 +1939,7 @@ module Xlsxrb
     # @api public
     #: () -> Hash[Integer, Elements::FilterColumn]
     def filter_columns
-      held_as(:filter_columns, @filter_columns)
+      held_as(:filter_columns, DslHelpers.placed_filter_columns(@filter_columns, @auto_filter))
     end
 
     # Gets phonetic (furigana) guide properties for the sheet.
@@ -2060,7 +2057,7 @@ module Xlsxrb
     #: () -> void
     def close
       unless @closed
-        DslHelpers.warn_filter_columns(@filter_columns, @filter_letters, @auto_filter)
+        DslHelpers.warn_filter_columns(@filter_columns, @auto_filter)
         DslHelpers.warn_unwritten_groups(@pending_row_attributes.keys)
         check_table_cells if @strict_excel_mode
         @pivot_tables&.each { |pivot| ExcelInput.check_pivot_names(pivot, pivot_field_names(pivot)) } if @strict_excel_mode
@@ -2195,7 +2192,7 @@ module Xlsxrb
         shapes: shape_objects,
         freeze_pane: @freeze_pane,
         split_pane: @split_pane,
-        filter_columns: @filter_columns,
+        filter_columns: DslHelpers.placed_filter_columns(@filter_columns, @auto_filter),
         sort_state: @sort_state,
         page_setup: @page_setup,
         page_margins: @page_margins,

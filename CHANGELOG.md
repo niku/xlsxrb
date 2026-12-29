@@ -33,6 +33,7 @@
 - `group_rows` and `group_columns` hide the group for `collapsed: true`, which marked it only.
 - `print_titles=` and `outline_properties=` of a sheet replace the whole setting, as the other assignments do, also with `{}` and `nil` ([ADR 0050](docs/adr/0050-a-setting-is-given-once-and-an-assignment-replaces-it.md)). They kept the options that were not given.
 - `rows:` without `columns:` of `conditional_format`, `data_validation`, and `defined_name` means whole rows, as `columns:` without `rows:` means whole columns: `rows: 1..3` is `A2:XFD4`. It meant the cells of column A.
+- A letter given to `filter_column` is a column of the sheet: with `auto_filter = "B1:C3"`, `filter_column("B", ...)` filters column B. It was counted from the first column of the range, and filtered column C. An index is counted from the first column of the range, as before.
 
 ### Removed
 - `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:` of `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` raise `ArgumentError`; pass them to `each`, `each_row`, `each_cell`, or `each_row_values` ([ADR 0035](docs/adr/0035-row-iteration-options-belong-to-the-iteration.md)). `#trim_empty_rows?`, `#pad_empty_rows?`, and `#pad_empty_cells?` of `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?`, are removed, and `Elements::Worksheet#to_h` and pattern matching no longer have these keys.
