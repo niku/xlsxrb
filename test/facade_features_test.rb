@@ -9594,6 +9594,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_raise(Zlib::BufError) { Xlsxrb::Ooxml::ZlibStream.finish(inflater) }
   end
 
+  test "a zlib stream that returns its output in parts is read to its end" do
+    # Ruby 3.4 returns a part without an error when a signal arrives.
+    parts = Class.new(Zlib::Deflate) do
+      def finish
+        @rest ||= super
+        @rest.slice!(0, 10)
+      end
+
+      def finished? = @rest&.empty? || false
+    end
+    stream = parts.new
+    bytes = Xlsxrb::Ooxml::ZlibStream.run(stream, (0..500).to_a.join(" ")) << Xlsxrb::Ooxml::ZlibStream.finish(stream)
+    assert_equal((0..500).to_a.join(" "), Zlib::Inflate.inflate(bytes))
+  end
+
   test "Xlsxrb.load and Xlsxrb.read take streams that are read once, with a password too" do
     plain = Xlsxrb.write { |w| w.sheet("S") { |s| 300.times { |i| s.row([i, "text #{i}"]) } } }
     encrypted = Xlsxrb.write(password: "secret") { |w| w.sheet("S") { |s| s.row([1]) } }

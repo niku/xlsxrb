@@ -4,7 +4,8 @@ module Xlsxrb
   module Ooxml
     # Runs zlib streams in a process that receives signals. Ruby raises Zlib::BufError when a signal, such
     # as the one for the end of a child process, arrives while a stream works on its last input. The
-    # stream is intact then: it has taken the input, and it holds the output that was not returned.
+    # stream is intact then: it has taken the input, and it holds the output that was not returned. In
+    # Ruby 3.4 a stream that is ended can also return a part of its output without an error.
     #
     # @api private
     module ZlibStream

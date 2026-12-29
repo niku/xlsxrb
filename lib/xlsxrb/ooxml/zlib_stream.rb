@@ -8,7 +8,8 @@ module Xlsxrb
   module Ooxml
     # Runs zlib streams in a process that receives signals. Ruby raises Zlib::BufError when a signal, such
     # as the one for the end of a child process, arrives while a stream works on its last input. The
-    # stream is intact then: it has taken the input, and it holds the output that was not returned.
+    # stream is intact then: it has taken the input, and it holds the output that was not returned. In
+    # Ruby 3.4 a stream that is ended can also return a part of its output without an error.
     #
     # @api private
     module ZlibStream
@@ -33,14 +34,18 @@ module Xlsxrb
           rest = +"".b
           place = nil
           attempts = 0
-          begin
-            rest << stream.finish
-          rescue Zlib::BufError
-            rest << stream.flush_next_out
-            attempts = place == (place = [stream.total_in, stream.total_out]) ? attempts + 1 : 0
-            raise if attempts >= ATTEMPTS
+          loop do
+            error = nil
+            begin
+              rest << stream.finish
+            rescue Zlib::BufError => e
+              error = e
+              rest << stream.flush_next_out
+            end
+            return rest if stream.finished?
 
-            retry
+            attempts = place == (place = [stream.total_in, stream.total_out, rest.bytesize]) ? attempts + 1 : 0
+            raise error || Zlib::BufError, "buffer error" if attempts >= ATTEMPTS
           end
         end
 
