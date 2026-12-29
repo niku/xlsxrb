@@ -3534,8 +3534,8 @@ module Xlsxrb
       problems = [] #: Array[String]
       enums = item.is_a?(Elements::ChartRecord) ? chart_enums(item.class) : OBJECT_ENUMS[item.class.name.to_s.delete_prefix("Xlsxrb::Elements::").to_sym]
       each_nested_enum(item.to_h, enums) do |category, value, name, holder|
-        # nil and false stand for a value that is not given, and true for the default of an underline.
-        next if [nil, false, true].include?(value)
+        # Like nil, false stands for a value that is not given. It is not written.
+        next if value.equal?(false)
 
         validate_nested_enums!({ name => Elements::Enums.from_xml(category, value) }, { name => category }, holder)
       rescue ArgumentError => e

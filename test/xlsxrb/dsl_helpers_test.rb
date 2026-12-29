@@ -7508,11 +7508,12 @@ class DslHelpersHeldValuesTest < Test::Unit::TestCase
     legend = @elements::ChartLegend.holding(position: "zz")
     chart = @elements::Chart.holding(type: :bar, legend: legend)
     assert_results(:enum_problems, { [legend] => [position], [chart] => [position], [[legend, { a: legend }]] => [position] * 2, [{ a: [legend] }] => [position], [@elements::ChartLegend.holding(position: :left)] => [], [1] => [], [nil] => [], [[]] => [] })
-    known = [@elements::PageSetup.new(orientation: :landscape), @elements::PageSetup.new(draft: true), @elements::Font.new(underline: true), @elements::DrawingLine.new(dash: :dot)]
+    known = [@elements::PageSetup.new(orientation: :landscape), @elements::PageSetup.new(draft: true, orientation: false), @elements::Font.new(underline: true), @elements::DrawingLine.new(dash: :dot)]
     unknown = { orientation: @elements::PageSetup.new(orientation: "zz"), underline: @elements::Font.new(underline: "zz"), dash: @elements::DrawingLine.new(dash: "zz") }
     assert_equal([[]] * 4, known.map { |item| result(:enum_problems, item) })
     line = @elements::DrawingLine.new(dash: "zz", cap: :flat, join: "yy", head_end: { type: "xx" }, tail_end: { width: "ww" })
     assert_equal(["dash", "join", "head_end type", "tail_end width"], result(:enum_problems, line).map { |text| text[/\AInvalid (.*?):/, 1] })
+    assert_equal(["Invalid orientation: true (expected a canonical Symbol such as :default, :portrait, :landscape)"], result(:enum_problems, @elements::PageSetup.new(orientation: true)))
     unknown.each { |name, item| assert_equal(["Invalid #{name}: \"zz\" (expected a canonical Symbol"], result(:enum_problems, item).map { |text| text[/\A.*Symbol/] }) }
     rich = @elements::RichText.new(runs: [{ text: "a" }])
     assert_results(:option_type_problems, {
