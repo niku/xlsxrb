@@ -394,11 +394,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def formula?
-        if formula.is_a?(Formula)
-          !formula.expression.nil? && !formula.expression.empty?
-        else
-          !formula.nil? && !formula.to_s.empty?
-        end
+        !formula_expression.nil?
       end
 
       # Returns the formula expression string without leading '=', or nil.
@@ -407,11 +403,9 @@ module Xlsxrb
       # @api public
       #: () -> String?
       def formula_expression
-        expr = formula.is_a?(Formula) ? formula.expression : formula
-        return nil if expr.nil?
-
-        str = expr.to_s
-        str.empty? ? nil : str
+        # A shared formula has its text in the first of its cells.
+        text = formula&.expression.to_s
+        text unless text.empty?
       end
 
       # Returns whether the cell contains a hyperlink.
