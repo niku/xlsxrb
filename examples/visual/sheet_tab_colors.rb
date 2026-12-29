@@ -9,7 +9,7 @@ Xlsxrb.write(output_path) do |wb|
     s.row(["Red tab sheet"])
   end
   wb.sheet("Green Tab") do |s|
-    s.sheet_properties(tab_color: :green)
+    s.sheet_properties(tab_color: :lime)
     s.row(["Green tab sheet"])
   end
 end

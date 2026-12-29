@@ -1294,6 +1294,29 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "the color :green warns once at each place of a build and a stream that takes it" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    rule = { type: :cell_is, operator: :equal, formulas: ["1"] }
+    chart = { type: :column, series: [{ values: "S!$A$1", fill: { color: :green } }] }
+    {
+      ->(w) { w.style(:a, font_color: :green).then { w.sheet("S") } } => __LINE__,
+      ->(w) { w.sheet("S") { |s| s.row([1], cell_styles: [{ fill: { foreground_color: :green } }]) } } => __LINE__,
+      ->(w) { w.sheet("S") { |s| s.tab_color = :green } } => __LINE__,
+      ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", fill_color: :green, **rule) } } => __LINE__,
+      ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", font: { color: :green }, **rule) } } => __LINE__,
+      ->(w) { w.sheet("S") { |s| s.row([1]) || s.chart(**chart) } } => __LINE__,
+      ->(w) { w.sheet("S") { |s| s.row([Xlsxrb.rich_text([{ text: "a", font: { color: :green } }])]) } } => __LINE__
+    }.each do |define, line|
+      [-> { Xlsxrb.write(Xlsxrb.build(&define)) }, -> { Xlsxrb.write(&define) }].each do |write|
+        bytes = nil
+        warnings = capture_warnings { bytes = write.call }
+        assert_match(/\A#{Regexp.escape(__FILE__)}:#{line}: warning: \[Xlsxrb DEPRECATION\] The color :green .*\n\z/, warnings, line.to_s)
+        assert_equal("", capture_warnings { Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes))) }, line.to_s)
+      end
+    end
+  end
+
   test "group_rows and group_columns take outline_level and warn for level" do
     sheet = { scope: :workbook, part: "xl/worksheets/sheet1.xml" }
     assert_renamed_keyword(:outline_level, :level, 2, **sheet, context: "group_rows", xml: '<row r="1" outlineLevel="2">') { |w, level| w.sheet("T") { |s| s.group_rows(**level) { s.row([1]) } } }

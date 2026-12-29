@@ -789,7 +789,7 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
 
     color_input_arb = Pbt.one_of(
       Pbt.integer(min: 0, max: 63),
-      Pbt.constant_from(:red, :navy, :blue, :green, :orange, :purple, :white, :black),
+      Pbt.constant_from(:red, :navy, :blue, :lime, :orange, :purple, :white, :black),
       Pbt.constant_from("#F00", "#0aB", "#112233", "AABBCC", "#80FF1122", "FF00AAFF"),
       Pbt.integer(min: 0, max: 0xFF_FF_FF)
     )

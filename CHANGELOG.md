@@ -22,6 +22,7 @@
 - The short names of the criteria of `filter_column` warn and are rejected in 0.4.0: `val:`, `val_iso:`, `max_val:`, `max_val_iso:`, `filter_val:`, and `dxf_id:`. Use `value:`, `value_iso:`, `max_value:`, `max_value_iso:`, `filter_value:`, and `differential_format_id:`, which 0.3.7 added.
 - `level:` of `group_rows` and `group_columns` warns and is rejected in 0.4.0; use `outline_level:`.
 - `chart(:bar3d)` without `bar_direction:` warns: it writes vertical bars, and writes horizontal ones in 0.4.0, as `chart(:bar)` does. Use `:column3d` for vertical bars, or pass `bar_direction: :bar`.
+- The color `:green` warns: it is `00FF00`, and is `008000` in 0.4.0, as in CSS. Use `:lime` for `00FF00`, or `"008000"`.
 
 ### Fixed
 - The criteria given to `filter_column` without `type:`, such as `{ top10: { value: 5 } }`, take the full names too. They were not written under these.

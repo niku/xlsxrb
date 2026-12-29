@@ -6822,6 +6822,19 @@ module Xlsxrb
       opts.to_h { |key, value| [key, keys.include?(key) ? Elements::Color.normalize(value) : value] }
     end
 
+    # Returns a part of a conditional format with the colors that are given by name as those that they stand
+    # for. The format is made after the call, and a name whose color changes warns in the call.
+    #
+    # @api private
+    #: (untyped part, ?(String | Symbol)? key) -> untyped
+    def self.named_colors(part, key = nil)
+      case part
+      when Hash then part.to_h { |name, value| [name, named_colors(value, name)] }
+      when Symbol then (StyleBuilder.named_color_rgb(part) if key&.end_with?("color")) || part
+      else part
+      end
+    end
+
     # Normalizes conditional format arguments (sqref, coordinate targeting, types, operators, color scales, icon sets).
     #
     # @param sqref [String, nil]
@@ -6838,6 +6851,7 @@ module Xlsxrb
       else
         opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", aliases: CONDITIONAL_FORMAT_HINTS, changes: CONDITIONAL_FORMAT_KEYWORDS)
       end
+      opts = opts.merge(named_colors(opts.slice(:fill_color, :font_color, :font, :fill, :dxf)))
       # A format is made for each of them that is held.
       opts = opts.reject { |key, value| (value.nil? && (key == :fill_color || DXF_FONT_KEYS.key?(key))) || (value == false && %i[font fill].include?(key)) }
       sqrefs = target_sqrefs(sqref, opts, "conditional format")

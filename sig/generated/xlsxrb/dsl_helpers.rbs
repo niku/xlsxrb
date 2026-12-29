@@ -3666,6 +3666,13 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] opts, Array[Symbol] keys) -> Hash[Symbol, untyped]
     def self.normalize_colors: (Hash[Symbol, untyped] opts, Array[Symbol] keys) -> Hash[Symbol, untyped]
 
+    # Returns a part of a conditional format with the colors that are given by name as those that they stand
+    # for. The format is made after the call, and a name whose color changes warns in the call.
+    #
+    # @api private
+    # : (untyped part, ?(String | Symbol)? key) -> untyped
+    def self.named_colors: (untyped part, ?(String | Symbol)? key) -> untyped
+
     # Normalizes conditional format arguments (sqref, coordinate targeting, types, operators, color scales, icon sets).
     #
     # @param sqref [String, nil]

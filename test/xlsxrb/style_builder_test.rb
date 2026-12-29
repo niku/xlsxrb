@@ -5,6 +5,21 @@ require "test_helper"
 class StyleBuilderTest < Test::Unit::TestCase
   cover Xlsxrb::StyleBuilder
 
+  test "the color :green warns, wherever its name is resolved, and the other names do not" do
+    builder = Xlsxrb::StyleBuilder
+    message = 'The color :green is 00FF00, and will be 008000, as in CSS, in version 0.4.0. Use :lime for 00FF00, or "008000" for the green of CSS.'
+    assert_deprecated(message) { assert_equal("FF00FF00", builder.named_color_rgb(:green)) }
+    assert_deprecated(message) { assert_equal("FF00FF00", builder.resolve_color(:green)) }
+    assert_deprecated(message) { assert_equal("FF00FF00", builder.resolve_color(":green")) }
+    assert_deprecated(message) { assert_equal("FF00FF00", builder.normalize_color("green")) }
+    assert_deprecated(message) { assert_equal("00FF00", Xlsxrb::Colors.to_hex(:green)) }
+    assert_equal("", capture_warnings do
+      assert_equal(%w[FF00FF00 FF006400 FF00FF00], [:lime, :darkgreen, "00FF00"].map { |color| builder.normalize_color(color) })
+      assert_equal(%w[FF00FF00 FFFF0000], %i[lime red].map { |color| builder.named_color_rgb(color) })
+      assert_equal(%w[FF00FF00 FFFF0000 008000], [:lime, :red, "008000"].map { |color| builder.resolve_color(color) })
+    end)
+  end
+
   # --- resolve_color ---
 
   test "resolve_color resolves symbols, prefixed strings, hex, and nil" do
@@ -675,7 +690,7 @@ class StyleBuilderTest < Test::Unit::TestCase
       assert_nil(b.border_props[:left])
 
       b.border_right = :dashed
-      b.border_top = { color: :green }
+      b.border_top = { color: :lime }
       b.border_bottom = 1
       b.border_diagonal = { style: :medium, color: :black, up: true, down: false }
       b.border_start = :thin

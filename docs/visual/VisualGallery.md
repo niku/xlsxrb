@@ -1677,7 +1677,7 @@ Xlsxrb.write("sheet_tab_colors.xlsx") do |wb|
     s.row(["Red tab sheet"])
   end
   wb.sheet("Green Tab") do |s|
-    s.sheet_properties(tab_color: :green)
+    s.sheet_properties(tab_color: :lime)
     s.row(["Green tab sheet"])
   end
 end
@@ -2490,7 +2490,7 @@ Xlsxrb.write("cf_cell_between.xlsx") do |wb|
     s.row([15], cell_styles: "center")
     s.row([25], cell_styles: "center")
     s.row([5], cell_styles: "center")
-    s.conditional_format("A2:A4", type: :cell_is, operator: :between, formulas: %w[10 20], fill_color: :green)
+    s.conditional_format("A2:A4", type: :cell_is, operator: :between, formulas: %w[10 20], fill_color: :lime)
   end
 end
 ```

@@ -7024,6 +7024,14 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_raise(KeyError) { helpers.chart_part(:bogus, {}, "chart") }
   end
 
+  test "named_colors resolves the names of colors in the parts of a format, and nothing else" do
+    part = { color: :red, "color" => :blue, fg_color: "00FF00", pattern: :solid, color_x: :red, border: { top: { style: :thin, color: :unknown } }, bold: true, bg_color: nil }
+    expected = { **part, color: "FFFF0000", "color" => "FF0000FF" }
+    assert_equal(expected, helpers.named_colors(part))
+    assert_equal({ fill_color: "FFFF0000" }, helpers.named_colors({ fill_color: :red }))
+    assert_equal([:red, "FFFF0000", nil], [helpers.named_colors(:red), helpers.named_colors(:red, :font_color), helpers.named_colors(nil, :font_color)])
+  end
+
   test "group_outline_level is 1 without a keyword, and takes the one that is given" do
     omitted = helpers::OMITTED
     assert_equal("", capture_warnings { assert_equal([1, 3, nil], [omitted, 3, nil].map { |level| helpers.group_outline_level(level, omitted, "group_rows") }) })
