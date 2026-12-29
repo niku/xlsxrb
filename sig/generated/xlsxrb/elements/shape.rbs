@@ -1,0 +1,211 @@
+# Generated from lib/xlsxrb/elements/shape.rb with RBS::Inline
+
+module Xlsxrb
+  module Elements
+    # Drawing shape entry (<xdr:sp>).
+    # @api public
+    class Shape
+      include MetadataRecord
+
+      OPTIONS_OF: ::Symbol
+
+      include OptionKeywords::With
+
+      REMOVED_KEYWORDS: untyped
+
+      # Drawing shape identifier.
+      attr_reader id: Integer?
+
+      # Shape name.
+      attr_reader name: String?
+
+      # Shape element type (`sp`, `cxnSp`, etc.).
+      attr_reader type: String?
+
+      # Text content inside the shape.
+      attr_reader text: String?
+
+      # Preset geometry (:rect, :round_rect, :ellipse, etc.).
+      attr_reader preset: (Symbol | String)?
+
+      # Extent width in EMUs or points.
+      attr_reader width: (Float | Integer)?
+
+      # Extent height in EMUs or points.
+      attr_reader height: (Float | Integer)?
+
+      # Absolute left offset.
+      attr_reader left: (Float | Integer)?
+
+      # Absolute top offset.
+      attr_reader top: (Float | Integer)?
+
+      # 0-based starting column index.
+      attr_reader from_column: Integer?
+
+      # 0-based starting row index.
+      attr_reader from_row: Integer?
+
+      # 0-based ending column index.
+      attr_reader to_column: Integer?
+
+      # 0-based ending row index.
+      attr_reader to_row: Integer?
+
+      # Starting column offset in points.
+      attr_reader from_column_offset: Float?
+
+      # Starting row offset in points.
+      attr_reader from_row_offset: Float?
+
+      # Ending column offset in points.
+      attr_reader to_column_offset: Float?
+
+      # Ending row offset in points.
+      attr_reader to_row_offset: Float?
+
+      # Width in EMUs (English Metric Units) of a drawing that has no ending cell, or nil.
+      attr_reader width_emu: Integer?
+
+      # Height in EMUs of a drawing that has no ending cell, or nil.
+      attr_reader height_emu: Integer?
+
+      # : (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, **untyped) -> void
+      def initialize: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, **untyped) -> void
+
+      # Returns the outline of the shape, or nil for a shape that holds none.
+      #
+      # @return [Elements::DrawingLine, nil]
+      # @api public
+      # : () -> Elements::DrawingLine?
+      def line: () -> Elements::DrawingLine?
+
+      # Returns the fill of the shape, or nil for a shape that holds none.
+      #
+      # @return [Elements::DrawingFill, nil]
+      # @api public
+      # : () -> Elements::DrawingFill?
+      def fill: () -> Elements::DrawingFill?
+
+      # Returns the effects of the shape, or nil for a shape that holds none.
+      #
+      # @example
+      #   shape = Elements::Shape.new(effects: { outer_shadow: { blur_radius: 4, color: "000000" } })
+      #   shape.effects.outer_shadow.blur_radius #=> 4.0
+      #
+      # @return [Elements::DrawingEffects, nil]
+      # @api public
+      # : () -> Elements::DrawingEffects?
+      def effects: () -> Elements::DrawingEffects?
+
+      # Returns the properties of the text body of the shape, or nil for a shape that holds no
+      # text or none of them.
+      #
+      # @example
+      #   shape = Elements::Shape.new(text: "Total", text_body: { insets: { left: 7.2 } })
+      #   shape.text_body.insets.left #=> 7.2
+      #
+      # @return [Elements::DrawingTextBody, nil]
+      # @api public
+      # : () -> Elements::DrawingTextBody?
+      def text_body: () -> Elements::DrawingTextBody?
+
+      # Returns the paragraphs of the text of the shape, one for a text given with +text:+, or
+      # nil for a shape without a text. The runs of a text of one paragraph are not read from a
+      # file: such a paragraph has the whole text and one font.
+      #
+      # @example
+      #   shape = Elements::Shape.new(paragraphs: [{ runs: [{ text: "plain " }, { text: "bold", font: { bold: true } }] }])
+      #   shape.paragraphs[0].runs[1].font.bold? #=> true
+      #
+      # @return [Array<Elements::DrawingTextParagraph>, nil]
+      # @api public
+      # : () -> Array[Elements::DrawingTextParagraph]?
+      def paragraphs: () -> Array[Elements::DrawingTextParagraph]?
+
+      # Returns the properties of the paragraph of a text of one paragraph, or nil when it
+      # holds none. A text of several paragraphs has them in {#paragraphs}.
+      #
+      # @example
+      #   shape = Elements::Shape.new(text: "Total", paragraph: { alignment: :center })
+      #   shape.paragraph.alignment #=> :center
+      #
+      # @return [Elements::DrawingParagraph, nil]
+      # @api public
+      # : () -> Elements::DrawingParagraph?
+      def paragraph: () -> Elements::DrawingParagraph?
+
+      # Returns the font of a text of one paragraph, or nil when it holds none. A text of
+      # several paragraphs has the fonts in {#paragraphs}.
+      #
+      # @example
+      #   shape = Elements::Shape.new(text: "Total", font: { size: 10.5 })
+      #   shape.font.size #=> 10.5
+      #
+      # @return [Elements::DrawingFont, nil]
+      # @api public
+      # : () -> Elements::DrawingFont?
+      def font: () -> Elements::DrawingFont?
+
+      # Returns the font of the end of the paragraph of a text of one paragraph, or nil when it
+      # holds none. A text of several paragraphs has the fonts in {#paragraphs}.
+      #
+      # @return [Elements::DrawingFont, nil]
+      # @api public
+      # : () -> Elements::DrawingFont?
+      def end_paragraph_font: () -> Elements::DrawingFont?
+
+      # Returns the reference to the cell whose value the shape shows as its text, or nil.
+      #
+      # @return [String, nil]
+      # @api public
+      # : () -> String?
+      def text_link: () -> String?
+
+      # Returns whether the text of the shape is locked when the sheet is protected. true when the shape does not say
+      # so, as in ECMA-376.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def locks_text?: () -> bool
+
+      # Returns whether the shape cannot be grouped with others.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def no_group?: () -> bool
+
+      # Returns whether the shape cannot be rotated.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def no_rotation?: () -> bool
+
+      # Returns a new shape with the given attributes replaced. A nested keyword, such as
+      # +line:+ or +fill:+, replaces everything the shape holds for that part, and nil for one
+      # of them clears the part.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Shape]
+      # @api public
+      # @rbs %a{rbs:test:skip}
+      # : (**untyped changes) -> self
+      %a{rbs:test:skip}
+      def with: (**untyped changes) -> self
+
+      private
+
+      # : (Symbol key) -> untyped
+      def nested_value: (Symbol key) -> untyped
+
+      # : (untyped klass, Symbol key) -> untyped
+      def nested: (untyped klass, Symbol key) -> untyped
+
+      # : () -> Elements::DrawingTextParagraph?
+      def only_paragraph: () -> Elements::DrawingTextParagraph?
+    end
+  end
+end

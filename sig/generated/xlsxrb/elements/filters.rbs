@@ -1,0 +1,182 @@
+# Generated from lib/xlsxrb/elements/filters.rb with RBS::Inline
+
+module Xlsxrb
+  module Elements
+    # One condition of a sort state (<sortCondition>): a range and the way to order it.
+    #
+    # @example
+    #   condition = Elements::SortCondition.new(ref: "B2:B10", descending: true)
+    #   condition.descending? #=> true
+    #
+    # @api public
+    class SortCondition
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      # Range that the condition orders.
+      attr_reader ref: String?
+
+      # What the condition orders by (`sortBy`: "value", "cellColor", "fontColor", or "icon"), or nil.
+      attr_reader sort_by: String?
+
+      # Custom list that gives the order (`customList`), or nil.
+      attr_reader custom_list: String?
+
+      # Icon set to order by (`:three_arrows`, etc.), or nil.
+      attr_reader icon_set: (Symbol | String)?
+
+      # Index of the icon in the icon set (`iconId`), or nil.
+      attr_reader icon_id: Integer?
+
+      # @param ref [String, nil] Range that the condition orders.
+      # @param descending [Boolean, nil] Whether the order is descending.
+      # @param sort_by [Symbol, String, nil] What the condition orders by: :value, :cell_color, :font_color, or :icon. It is held as its OOXML name.
+      # @param custom_list [String, nil] Custom list that gives the order.
+      # @param differential_format_id [Integer, nil] Index of the differential format to order by.
+      # @param icon_set [Symbol, String, nil] Icon set to order by; an OOXML name such as "3Arrows" becomes its Symbol.
+      # @param icon_id [Integer, nil] Index of the icon in the icon set.
+      #
+      # : (?ref: String?, ?descending: bool?, ?sort_by: (String | Symbol)?, ?custom_list: String?, ?differential_format_id: Integer?, ?icon_set: (Symbol | String)?, ?icon_id: Integer?) -> void
+      def initialize: (?ref: String?, ?descending: bool?, ?sort_by: (String | Symbol)?, ?custom_list: String?, ?differential_format_id: Integer?, ?icon_set: (Symbol | String)?, ?icon_id: Integer?) -> void
+
+      # Returns the index of the differential format to order by (`dxfId`), or nil.
+      attr_reader differential_format_id: Integer?
+
+      # Returns whether the order is descending.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def descending?: () -> bool
+    end
+
+    # Sort state configuration (<sortState>).
+    # @api public
+    class SortState
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      # Sorted range reference.
+      attr_reader ref: String?
+
+      # Sort method (:pin_yin, :stroke, or :none).
+      attr_reader sort_method: (Symbol | String)?
+
+      # Sort conditions, in the order they apply.
+      attr_reader conditions: Array[Elements::SortCondition]?
+
+      # @param ref [String, nil] Sorted range reference.
+      # @param column_sort [Boolean, nil] Whether the sort orders columns, not rows.
+      # @param case_sensitive [Boolean, nil] Whether sorting is case sensitive.
+      # @param sort_method [Symbol, String, nil] Sort method.
+      # @param conditions [Array<Elements::SortCondition, Hash>, nil] Sort conditions: each an
+      #   {Elements::SortCondition}, or a Hash of its keywords (+{ ref: "B2:B10", descending: true }+).
+      # @raise [ArgumentError] If +conditions+ is not an Array of these, or a Hash has an unknown key.
+      # : (?ref: String?, ?column_sort: bool?, ?case_sensitive: bool?, ?sort_method: (Symbol | String)?, ?conditions: Array[Elements::SortCondition | Hash[Symbol, untyped]]?) -> void
+      def initialize: (?ref: String?, ?column_sort: bool?, ?case_sensitive: bool?, ?sort_method: (Symbol | String)?, ?conditions: Array[Elements::SortCondition | Hash[Symbol, untyped]]?) -> void
+
+      # Returns whether the sort orders columns, not rows.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def column_sort?: () -> bool
+
+      # Returns whether sorting is case sensitive.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def case_sensitive?: () -> bool
+    end
+
+    # AutoFilter column configuration (<filterColumn>).
+    # @api public
+    class FilterColumn
+      include MetadataRecord
+
+      # 0-based column index within the autoFilter range.
+      attr_reader column_id: Integer?
+
+      # Discrete filter values.
+      attr_reader filters: Array[untyped]?
+
+      # Custom filter condition entries.
+      attr_reader custom_filters: Array[untyped]?
+
+      # Dynamic date filter specification.
+      attr_reader dynamic_filter: Hash[Symbol, untyped]?
+
+      # Top/bottom N filter specification.
+      attr_reader top10: Hash[Symbol, untyped]?
+
+      # Color filter specification.
+      attr_reader color_filter: Hash[Symbol, untyped]?
+
+      # Icon filter specification.
+      attr_reader icon_filter: Hash[Symbol, untyped]?
+
+      # Calendar of the discrete filter values and date groups (calendarType of <filters>), such as "gregorian".
+      attr_reader calendar_type: (String | Symbol)?
+
+      # Date groups of a discrete filter (<dateGroupItem>): Hashes with :date_time_grouping and,
+      # down to that grouping, :year, :month, :day, :hour, :minute, and :second.
+      attr_reader date_group_items: Array[Hash[Symbol, untyped]]?
+
+      # : (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?, ?calendar_type: (String | Symbol)?, ?date_group_items: Array[Hash[Symbol, untyped]]?) -> void
+      def initialize: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?, ?calendar_type: (String | Symbol)?, ?date_group_items: Array[Hash[Symbol, untyped]]?) -> void
+
+      # Returns the criteria of a filter by the index of their column, each as a FilterColumn.
+      # @api private
+      # : (Hash[untyped, untyped] columns) -> Hash[Integer, Elements::FilterColumn]
+      def self.by_index: (Hash[untyped, untyped] columns) -> Hash[Integer, Elements::FilterColumn]
+
+      # Returns whether the AutoFilter button for this column is hidden.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def hidden_button?: () -> bool
+
+      # Returns whether the filter dropdown button is shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_button?: () -> bool
+
+      # Returns whether blank cells match the filter.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def blank?: () -> bool
+
+      # Returns whether both conditions of a custom filter have to match, and not one of them.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def custom_filters_and?: () -> bool
+
+      # Builds a FilterColumn from the filter Hash that the reader and Worksheet#filter_column
+      # use: { type: :filters, values: [...], calendar_type:, date_group_items: [...] },
+      # { type: :custom, operator:, value: } or
+      # { type: :custom, filters: [...] }, { type: :dynamic, ... }, { type: :top10, ... },
+      # { type: :color_filter, ... }, or { type: :icon_filter, ... }. A Hash with member
+      # keys and no :type is passed to new as is.
+      #
+      # @param column_id [Integer] 0-based column within the filter range.
+      # @param spec [Hash]
+      # @return [FilterColumn]
+      # @raise [ArgumentError] for an unknown :type.
+      # @api private
+      # : (Integer column_id, Hash[Symbol, untyped] spec) -> FilterColumn
+      def self.from_spec: (Integer column_id, Hash[Symbol, untyped] spec) -> FilterColumn
+
+      # Returns the filter Hash that the worksheet writer emits (see .from_spec).
+      #
+      # @return [Hash{Symbol => Object}]
+      # @api private
+      # : () -> Hash[Symbol, untyped]
+      def to_spec: () -> Hash[Symbol, untyped]
+    end
+  end
+end

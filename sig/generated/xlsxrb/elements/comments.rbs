@@ -1,0 +1,161 @@
+# Generated from lib/xlsxrb/elements/comments.rb with RBS::Inline
+
+module Xlsxrb
+  module Elements
+    # Cell comment or note (<comment>).
+    #
+    # +anchor+ places the comment box: the eight integers of the VML note's <x:Anchor>, that is
+    # the left column, x offset, top row, y offset, right column, x offset, bottom row, and
+    # y offset (0-based columns and rows, offsets in pixels). Without it, the box is placed
+    # next to the cell.
+    # @api public
+    class Comment
+      include MetadataRecord
+
+      KEY_ALIASES: untyped
+
+      # Target cell coordinate reference (e.g. "A1").
+      attr_reader ref: String?
+
+      # Comment text or rich text content.
+      attr_reader text: untyped
+
+      # Comment author display name.
+      attr_reader author: String?
+
+      # Zero-based author index in `<authors>`.
+      attr_reader author_id: Integer?
+
+      # Starting column index of the comment box (0-based), or nil for default placement.
+      attr_reader from_column: Integer?
+
+      # Starting column offset in pixels, or nil.
+      attr_reader from_column_offset: Integer?
+
+      # Starting row index of the comment box (0-based), or nil for default placement.
+      attr_reader from_row: Integer?
+
+      # Starting row offset in pixels, or nil.
+      attr_reader from_row_offset: Integer?
+
+      # Ending column index of the comment box (0-based), or nil for default placement.
+      attr_reader to_column: Integer?
+
+      # Ending column offset in pixels, or nil.
+      attr_reader to_column_offset: Integer?
+
+      # Ending row index of the comment box (0-based), or nil for default placement.
+      attr_reader to_row: Integer?
+
+      # Ending row offset in pixels, or nil.
+      attr_reader to_row_offset: Integer?
+
+      # : (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+      def initialize: (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+
+      # Raises ArgumentError unless the anchor coordinate +value+ is an Integer.
+      #
+      # @api private
+      # : (Symbol name, untyped value, ?String? context) -> void
+      def self.check_integer!: (Symbol name, untyped value, ?String? context) -> void
+
+      # Returns the 8-integer VML `<x:Anchor>` array when positioned, or nil.
+      #
+      # @api private
+      # : () -> Array[Integer]?
+      def vml_anchor: () -> Array[Integer]?
+
+      # Returns whether the comment is visible by default.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def visible?: () -> bool
+
+      # The anchor of a comment box without an explicit anchor: next to the cell at the
+      # 0-based +column+ and +row+, two columns wide and four rows high. Next to the last cells of
+      # a sheet it starts so much earlier that it ends in the sheet, as Excel opens no other file.
+      #
+      # @param column [Integer]
+      # @param row [Integer]
+      # @return [Array<Integer>]
+      # @api private
+      # : (Integer column, Integer row) -> Array[Integer]
+      def self.default_anchor: (Integer column, Integer row) -> Array[Integer]
+
+      # Returns whether the comment has no text.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def empty?: () -> bool
+
+      # Returns the comment text as a string.
+      #
+      # @return [String]
+      # @api public
+      # : () -> String
+      def to_s: () -> String
+    end
+
+    # Threaded comment (<threadedComment>).
+    # @api public
+    class ThreadedComment
+      include MetadataRecord
+
+      # Old key names that readers and builders still emit next to the member they were renamed to
+      # (see StrictKeywords).
+      KEY_ALIASES: untyped
+
+      REMOVED_KEYWORDS: untyped
+
+      # Unique threaded comment identifier GUID.
+      attr_reader id: String?
+
+      # Target cell coordinate reference (e.g. "A1").
+      attr_reader ref: String?
+
+      # Comment text content.
+      attr_reader text: String?
+
+      # Author display name.
+      attr_reader author: String?
+
+      # Person identifier GUID referencing `<personList>`.
+      attr_reader author_id: String?
+
+      # Parent threaded comment identifier for replies.
+      attr_reader parent_id: String?
+
+      # Provider identifier string.
+      attr_reader provider_id: String?
+
+      # The time the comment was created (`dT`), in UTC, or nil for a comment without one.
+      attr_reader created: Time?
+
+      # @param created [Time, Date, String, nil] When the comment was created. A String is in ISO 8601: one without a time
+      #   zone, as Excel writes it, is in UTC, and one with only a date is the start of that day. A String that is no
+      #   time is held as nil.
+      # : (?id: String?, ?ref: String?, ?text: String?, ?author: String?, ?author_id: String?, ?created: untyped, ?parent_id: String?, ?resolved: bool?, ?provider_id: String?) -> void
+      def initialize: (?id: String?, ?ref: String?, ?text: String?, ?author: String?, ?author_id: String?, ?created: untyped, ?parent_id: String?, ?resolved: bool?, ?provider_id: String?) -> void
+
+      # Returns +created+ as a Time in UTC, and nil for a value that is no time.
+      #
+      # @api private
+      # : (untyped created) -> Time?
+      def self.time: (untyped created) -> Time?
+
+      # Returns whether the threaded comment is resolved.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def resolved?: () -> bool
+
+      # Returns the threaded comment text as a string.
+      #
+      # @return [String]
+      # @api public
+      # : () -> String
+      def to_s: () -> String
+    end
+  end
+end

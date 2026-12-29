@@ -1,0 +1,294 @@
+# Generated from lib/xlsxrb/elements/page_setup.rb with RBS::Inline
+
+module Xlsxrb
+  module Elements
+    # Worksheet page setup properties (<pageSetup>).
+    # @api public
+    class PageSetup
+      include MetadataRecord
+
+      ATTRIBUTE_TYPES: untyped
+
+      # Paper size code (e.g. 9 for A4, 1 for Letter).
+      attr_reader paper_size: Integer?
+
+      # Page orientation (:default, :portrait, :landscape).
+      attr_reader orientation: (Symbol | String)?
+
+      # Print scaling percentage (10..400).
+      attr_reader scale: Integer?
+
+      # Number of horizontal pages to fit onto.
+      attr_reader fit_to_width: Integer?
+
+      # Number of vertical pages to fit onto.
+      attr_reader fit_to_height: Integer?
+
+      # Starting page number.
+      attr_reader first_page_number: Integer?
+
+      # Cell comment printing mode (:none, :as_displayed, :at_end).
+      attr_reader cell_comments: (Symbol | String)?
+
+      # Number of copies to print.
+      attr_reader copies: Integer?
+
+      # Relationship ID referencing a binary printer settings part.
+      attr_reader id: String?
+
+      # Page numbering order (:down_then_over, :over_then_down).
+      attr_reader page_order: (Symbol | String)?
+
+      # Horizontal print resolution in DPI.
+      attr_reader horizontal_dpi: Integer?
+
+      # Vertical print resolution in DPI.
+      attr_reader vertical_dpi: Integer?
+
+      # How cells with an error are printed (:displayed, :blank, :dash, or :na for "#N/A").
+      attr_reader cell_errors: (Symbol | String)?
+
+      # Width of a paper that has no paper size code, with its unit (e.g. "210mm").
+      attr_reader paper_width: String?
+
+      # Height of a paper that has no paper size code, with its unit (e.g. "297mm").
+      attr_reader paper_height: String?
+
+      # : (?paper_size: Integer?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?, ?cell_errors: (Symbol | String)?, ?paper_width: String?, ?paper_height: String?) -> void
+      def initialize: (?paper_size: Integer?, ?orientation: (Symbol | String)?, ?scale: Integer?, ?fit_to_width: Integer?, ?fit_to_height: Integer?, ?first_page_number: Integer?, ?use_first_page_number: bool?, ?black_and_white: bool?, ?draft: bool?, ?cell_comments: (Symbol | String)?, ?use_printer_defaults: bool?, ?copies: Integer?, ?id: String?, ?page_order: (Symbol | String)?, ?horizontal_dpi: Integer?, ?vertical_dpi: Integer?, ?cell_errors: (Symbol | String)?, ?paper_width: String?, ?paper_height: String?) -> void
+
+      # Returns whether black and white print mode is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def black_and_white?: () -> bool
+
+      # Returns whether draft print mode is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def draft?: () -> bool
+
+      # Returns whether first page number is used.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def use_first_page_number?: () -> bool
+
+      # Returns whether printer defaults are used (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def use_printer_defaults?: () -> bool
+    end
+
+    # Worksheet page margins (<pageMargins>).
+    # @api public
+    class PageMargins
+      include MetadataRecord
+
+      ATTRIBUTE_TYPES: untyped
+
+      # Left margin in inches.
+      attr_reader left: (Float | Integer)?
+
+      # Right margin in inches.
+      attr_reader right: (Float | Integer)?
+
+      # Top margin in inches.
+      attr_reader top: (Float | Integer)?
+
+      # Bottom margin in inches.
+      attr_reader bottom: (Float | Integer)?
+
+      # Header margin in inches.
+      attr_reader header: (Float | Integer)?
+
+      # Footer margin in inches.
+      attr_reader footer: (Float | Integer)?
+
+      # A margin given as an Integer is held as the Float that a file gives for it.
+      #
+      # : (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> void
+      def initialize: (?left: (Float | Integer)?, ?right: (Float | Integer)?, ?top: (Float | Integer)?, ?bottom: (Float | Integer)?, ?header: (Float | Integer)?, ?footer: (Float | Integer)?) -> void
+    end
+
+    # Worksheet header and footer (<headerFooter>).
+    # @api public
+    class HeaderFooter
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      ATTRIBUTE_TYPES: untyped
+
+      # Header text for odd pages.
+      attr_reader odd_header: String?
+
+      # Footer text for odd pages.
+      attr_reader odd_footer: String?
+
+      # Header text for even pages.
+      attr_reader even_header: String?
+
+      # Footer text for even pages.
+      attr_reader even_footer: String?
+
+      # Header text for the first page.
+      attr_reader first_header: String?
+
+      # Footer text for the first page.
+      attr_reader first_footer: String?
+
+      # : (?odd_header: String?, ?odd_footer: String?, ?even_header: String?, ?even_footer: String?, ?first_header: String?, ?first_footer: String?, ?different_odd_even: bool?, ?different_first: bool?, ?scale_with_document: bool?, ?align_with_margins: bool?) -> void
+      def initialize: (?odd_header: String?, ?odd_footer: String?, ?even_header: String?, ?even_footer: String?, ?first_header: String?, ?first_footer: String?, ?different_odd_even: bool?, ?different_first: bool?, ?scale_with_document: bool?, ?align_with_margins: bool?) -> void
+
+      # Returns whether different first page header/footer is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def different_first?: () -> bool
+
+      # Returns whether different odd and even page header/footer is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def different_odd_even?: () -> bool
+
+      # Returns whether header and footer scale with document (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def scale_with_document?: () -> bool
+
+      # Returns whether header and footer align with page margins (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def align_with_margins?: () -> bool
+    end
+
+    # Worksheet print options (<printOptions>).
+    # @api public
+    class PrintOptions
+      include MetadataRecord
+
+      ATTRIBUTE_TYPES: untyped
+
+      # : (?grid_lines: bool?, ?grid_lines_set: bool?, ?headings: bool?, ?horizontal_centered: bool?, ?vertical_centered: bool?) -> void
+      def initialize: (?grid_lines: bool?, ?grid_lines_set: bool?, ?headings: bool?, ?horizontal_centered: bool?, ?vertical_centered: bool?) -> void
+
+      # Returns whether grid lines are printed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def grid_lines?: () -> bool
+
+      # Returns whether the grid lines setting was explicitly set (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def grid_lines_set?: () -> bool
+
+      # Returns whether row and column headings are printed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def headings?: () -> bool
+
+      # Returns whether printing is centered horizontally.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def horizontal_centered?: () -> bool
+
+      # Returns whether printing is centered vertically.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def vertical_centered?: () -> bool
+    end
+
+    # Worksheet repeating print titles.
+    # @api public
+    class PrintTitles
+      include MetadataRecord
+
+      # Repeating row range (e.g. "1:2"), or nil.
+      attr_reader rows: String?
+
+      # Repeating column range (e.g. "A:B"), or nil.
+      attr_reader columns: String?
+
+      # : (?rows: String?, ?columns: String?) -> void
+      def initialize: (?rows: String?, ?columns: String?) -> void
+    end
+
+    # Explicit page row or column break (<brk>).
+    # @api public
+    class PageBreak
+      include MetadataRecord
+
+      KEY_ALIASES: untyped
+
+      # Zero-based row or column break index.
+      attr_reader id: Integer?
+
+      # Maximum row or column index affected by the break.
+      attr_reader max: Integer?
+
+      # Minimum row or column index affected by the break.
+      attr_reader min: Integer?
+
+      # : (?id: Integer?, ?max: Integer?, ?min: Integer?, ?manual: (Integer | bool)?, ?pivot_table: bool?) -> void
+      def initialize: (?id: Integer?, ?max: Integer?, ?min: Integer?, ?manual: (Integer | bool)?, ?pivot_table: bool?) -> void
+
+      # Returns whether the page break is a manual break.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def manual?: () -> bool
+
+      # Returns whether the page break is a PivotTable automatic break.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def pivot_table?: () -> bool
+    end
+
+    # Header or footer embedded image.
+    # @api public
+    class HeaderFooterImage
+      include MetadataRecord
+
+      include ImageFormat
+
+      REMOVED_KEYWORDS: untyped
+
+      # Header/footer slot (:left_header, :center_header, :right_header, :left_footer, etc.).
+      attr_reader position: (Symbol | String)?
+
+      # Name of the image file, without its directory in the archive (e.g. "hf_image1.png").
+      attr_reader filename: String?
+
+      # Image file extension without leading dot.
+      attr_reader extension: String?
+
+      # Raw binary image bytes.
+      attr_reader data: String?
+
+      # MIME content type.
+      attr_reader content_type: String?
+
+      # Width in points. nil is written with the proportions of the image, in a box of 72 by 36 points.
+      attr_reader width: Float?
+
+      # Height in points, as `width`.
+      attr_reader height: Float?
+
+      # @param filename [String, nil] Name of the image file. The directory of a path is dropped.
+      # : (?position: (Symbol | String)?, ?filename: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?width: Numeric?, ?height: Numeric?) -> void
+      def initialize: (?position: (Symbol | String)?, ?filename: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?width: Numeric?, ?height: Numeric?) -> void
+    end
+  end
+end

@@ -1,0 +1,140 @@
+# Generated from lib/xlsxrb/elements/sparklines.rb with RBS::Inline
+
+module Xlsxrb
+  module Elements
+    # Single sparkline definition (<x14:sparkline>).
+    # @api public
+    class Sparkline
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      FORMULA_ATTRIBUTES: untyped
+
+      include FormulaValues::With
+
+      # Target cell reference displaying the sparkline.
+      attr_reader sqref: String?
+
+      # Data source formula range reference.
+      attr_reader formula: String?
+
+      # : (?sqref: String?, ?formula: String?) -> void
+      def initialize: (?sqref: String?, ?formula: String?) -> void
+    end
+
+    # Sparkline group (<x14:sparklineGroup>).
+    # @api public
+    class SparklineGroup
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      # Sparkline type (`line`, `column`, or `stacked`).
+      attr_reader type: (String | Symbol)?
+
+      # Main series color specification.
+      attr_reader color_series: Elements::Color?
+
+      # Negative point color specification.
+      attr_reader color_negative: Elements::Color?
+
+      # Horizontal axis color specification.
+      attr_reader color_axis: Elements::Color?
+
+      # Data marker color specification.
+      attr_reader color_markers: Elements::Color?
+
+      # First point color specification.
+      attr_reader color_first: Elements::Color?
+
+      # Last point color specification.
+      attr_reader color_last: Elements::Color?
+
+      # High point color specification.
+      attr_reader color_high: Elements::Color?
+
+      # Low point color specification.
+      attr_reader color_low: Elements::Color?
+
+      # Individual sparklines belonging to this group.
+      attr_reader sparklines: Array[Elements::Sparkline]
+
+      # How empty cells are plotted (`gap`, `zero`, or `span`).
+      attr_reader display_empty_cells_as: (String | Symbol)?
+
+      # Explicit vertical axis maximum value.
+      attr_reader manual_max: (Integer | Float)?
+
+      # Explicit vertical axis minimum value.
+      attr_reader manual_min: (Integer | Float)?
+
+      # Sparkline stroke weight in points.
+      attr_reader line_weight: (Integer | Float)?
+
+      # What the vertical axis starts at: the least value of each sparkline (`individual`), of the
+      # group (`group`), or `manual_min` (`custom`). nil is `individual`.
+      attr_reader min_axis_type: (String | Symbol)?
+
+      # What the vertical axis ends at, as `min_axis_type`, with the greatest value and `manual_max`.
+      attr_reader max_axis_type: (String | Symbol)?
+
+      # : (?type: (String | Symbol)?, ?color_series: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_negative: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_axis: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_markers: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_first: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_last: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_high: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_low: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, ?min_axis_type: (String | Symbol)?, ?max_axis_type: (String | Symbol)?, ?display_x_axis: bool?, ?display_hidden: bool?, ?right_to_left: bool?) -> void
+      def initialize: (?type: (String | Symbol)?, ?color_series: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_negative: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_axis: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_markers: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_first: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_last: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_high: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_low: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, ?min_axis_type: (String | Symbol)?, ?max_axis_type: (String | Symbol)?, ?display_x_axis: bool?, ?display_hidden: bool?, ?right_to_left: bool?) -> void
+
+      # Returns whether the horizontal axis is drawn.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def display_x_axis?: () -> bool
+
+      # Returns whether the values of hidden rows and columns are drawn.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def display_hidden?: () -> bool
+
+      # Returns whether the values are drawn from right to left.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def right_to_left?: () -> bool
+
+      # Returns whether data markers are displayed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def markers?: () -> bool
+
+      # Returns whether high point markers are highlighted.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def high?: () -> bool
+
+      # Returns whether low point markers are highlighted.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def low?: () -> bool
+
+      # Returns whether first point markers are highlighted.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def first?: () -> bool
+
+      # Returns whether last point markers are highlighted.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def last?: () -> bool
+
+      # Returns whether negative point markers are highlighted.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def negative?: () -> bool
+    end
+  end
+end

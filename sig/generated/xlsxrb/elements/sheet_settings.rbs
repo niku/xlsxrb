@@ -1,0 +1,708 @@
+# Generated from lib/xlsxrb/elements/sheet_settings.rb with RBS::Inline
+
+module Xlsxrb
+  module Elements
+    # Worksheet freeze pane settings (<pane>).
+    # @api public
+    #
+    # +top_left_cell+ is the first visible cell of the bottom-right pane (the topLeftCell
+    # attribute). When nil, the writer uses the cell just past the frozen rows and columns.
+    class FreezePane
+      include MetadataRecord
+
+      # Old key names that readers and builders still emit next to the member they were renamed to
+      # (see StrictKeywords).
+      KEY_ALIASES: untyped
+
+      # 0-based count of frozen top rows.
+      attr_reader row: Integer?
+
+      # 0-based count of frozen left columns or column reference.
+      attr_reader column: (Integer | String | Symbol)?
+
+      # Top-left visible cell of the bottom-right pane.
+      attr_reader top_left_cell: String?
+
+      # Active pane name (:bottom_right, :top_right, :bottom_left, :top_left).
+      attr_reader active_pane: (Symbol | String)?
+
+      # Pane state symbol (:frozen or :frozen_split).
+      attr_reader state: Symbol | String
+
+      # : (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> void
+      def initialize: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> void
+    end
+
+    # Worksheet split pane settings (<pane>).
+    # @api public
+    #
+    # +top_left_cell+ is the first visible cell of the bottom-right pane (the topLeftCell attribute).
+    class SplitPane
+      include MetadataRecord
+
+      # Old key names that readers and builders still emit next to the member they were renamed to
+      # (see StrictKeywords).
+      KEY_ALIASES: untyped
+
+      # Distance of the split from the left edge in points.
+      attr_reader x_split: Float?
+
+      # Distance of the split from the top edge in points.
+      attr_reader y_split: Float?
+
+      # Top-left visible cell of the bottom-right pane.
+      attr_reader top_left_cell: String?
+
+      # Active pane name (:bottom_right, :top_right, :bottom_left, :top_left).
+      attr_reader active_pane: (Symbol | String)?
+
+      # Pane state symbol (:split, :frozen, :frozen_split) or unknown string.
+      attr_reader state: (String | Symbol)?
+
+      # : (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (String | Symbol)?) -> void
+      def initialize: (?x_split: (Integer | Float)?, ?y_split: (Integer | Float)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (String | Symbol)?) -> void
+    end
+
+    # Worksheet selection / active cell (<selection>).
+    # @api public
+    class Selection
+      include MetadataRecord
+
+      # Target pane identifier (:bottom_right, :top_right, :bottom_left, :top_left).
+      attr_reader pane: (String | Symbol)?
+
+      # Active cell coordinate reference (e.g. "A1").
+      attr_reader active_cell: String?
+
+      # 0-based active cell index within +sqref+.
+      attr_reader active_cell_id: Integer?
+
+      # Selected range sequence reference.
+      attr_reader sqref: String?
+
+      # : (?pane: (String | Symbol)?, ?active_cell: String?, ?active_cell_id: Integer?, ?sqref: String?) -> void
+      def initialize: (?pane: (String | Symbol)?, ?active_cell: String?, ?active_cell_id: Integer?, ?sqref: String?) -> void
+    end
+
+    # Worksheet protection options (<sheetProtection>).
+    # @api public
+    class SheetProtection
+      include MetadataRecord
+
+      # Old key names that readers and builders still emit next to the member they were renamed to
+      # (see StrictKeywords).
+      KEY_ALIASES: untyped
+
+      # Legacy 16-bit XOR sheet password hash.
+      attr_reader legacy_password_hash: String?
+
+      # Password hash algorithm name (e.g. "SHA-512").
+      attr_reader algorithm_name: String?
+
+      # Base64-encoded password hash value.
+      attr_reader hash_value: String?
+
+      # Base64-encoded password salt value.
+      attr_reader salt_value: String?
+
+      # Password hash iteration spin count.
+      attr_reader spin_count: Integer?
+
+      # : (?legacy_password_hash: String?, ?sheet: bool?, ?allow_objects: bool?, ?allow_scenarios: bool?, ?allow_format_cells: bool?, ?allow_format_columns: bool?, ?allow_format_rows: bool?, ?allow_insert_columns: bool?, ?allow_insert_rows: bool?, ?allow_insert_hyperlinks: bool?, ?allow_delete_columns: bool?, ?allow_delete_rows: bool?, ?allow_select_locked_cells: bool?, ?allow_select_unlocked_cells: bool?, ?allow_sort: bool?, ?allow_auto_filter: bool?, ?allow_pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
+      def initialize: (?legacy_password_hash: String?, ?sheet: bool?, ?allow_objects: bool?, ?allow_scenarios: bool?, ?allow_format_cells: bool?, ?allow_format_columns: bool?, ?allow_format_rows: bool?, ?allow_insert_columns: bool?, ?allow_insert_rows: bool?, ?allow_insert_hyperlinks: bool?, ?allow_delete_columns: bool?, ?allow_delete_rows: bool?, ?allow_select_locked_cells: bool?, ?allow_select_unlocked_cells: bool?, ?allow_sort: bool?, ?allow_auto_filter: bool?, ?allow_pivot_tables: bool?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?) -> void
+
+      # Returns whether worksheet protection is enabled (ECMA-376 default: false).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def sheet?: () -> bool
+
+      # Returns whether editing objects is allowed on a protected sheet (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_objects?: () -> bool
+
+      # Returns whether editing scenarios is allowed on a protected sheet (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_scenarios?: () -> bool
+
+      # Returns whether formatting cells is allowed on a protected sheet (ECMA-376 default: false).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_format_cells?: () -> bool
+
+      # Returns whether formatting columns is allowed on a protected sheet (ECMA-376 default: false).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_format_columns?: () -> bool
+
+      # Returns whether formatting rows is allowed on a protected sheet (ECMA-376 default: false).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_format_rows?: () -> bool
+
+      # Returns whether inserting columns is allowed on a protected sheet (ECMA-376 default: false).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_insert_columns?: () -> bool
+
+      # Returns whether inserting rows is allowed on a protected sheet (ECMA-376 default: false).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_insert_rows?: () -> bool
+
+      # Returns whether inserting hyperlinks is allowed on a protected sheet (ECMA-376 default: false).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_insert_hyperlinks?: () -> bool
+
+      # Returns whether deleting columns is allowed on a protected sheet (ECMA-376 default: false).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_delete_columns?: () -> bool
+
+      # Returns whether deleting rows is allowed on a protected sheet (ECMA-376 default: false).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_delete_rows?: () -> bool
+
+      # Returns whether selecting locked cells is allowed on a protected sheet (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_select_locked_cells?: () -> bool
+
+      # Returns whether selecting unlocked cells is allowed on a protected sheet (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_select_unlocked_cells?: () -> bool
+
+      # Returns whether sorting is allowed on a protected sheet (ECMA-376 default: false).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_sort?: () -> bool
+
+      # Returns whether auto filtering is allowed on a protected sheet (ECMA-376 default: false).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_auto_filter?: () -> bool
+
+      # Returns whether using pivot tables is allowed on a protected sheet (ECMA-376 default: false).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def allow_pivot_tables?: () -> bool
+    end
+
+    # Worksheet properties (<sheetPr>).
+    # @api public
+    class SheetProperties
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      ATTRIBUTE_TYPES: untyped
+
+      # Worksheet tab color.
+      attr_reader tab_color: Elements::Color?
+
+      # Worksheet VBA or application code name.
+      attr_reader code_name: String?
+
+      # Anchor cell reference for horizontal/vertical scroll synchronization.
+      attr_reader sync_ref: String?
+
+      # : (?tab_color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?code_name: String?, ?fit_to_page: bool?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+      def initialize: (?tab_color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?filter_mode: bool?, ?enable_format_conditions_calculation: bool?, ?code_name: String?, ?fit_to_page: bool?, ?auto_page_breaks: bool?, ?sync_horizontal: bool?, ?sync_vertical: bool?, ?sync_ref: String?, ?transition_evaluation: bool?, ?transition_entry: bool?, ?published: bool?, ?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+
+      # Returns whether filter mode is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def filter_mode?: () -> bool
+
+      # Returns whether format conditions calculation is enabled (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def enable_format_conditions_calculation?: () -> bool
+
+      # Returns whether automatic page breaks are enabled (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def auto_page_breaks?: () -> bool
+
+      # Returns whether horizontal scrolling is synced.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def sync_horizontal?: () -> bool
+
+      # Returns whether vertical scrolling is synced.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def sync_vertical?: () -> bool
+
+      # Returns whether transition evaluation is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def transition_evaluation?: () -> bool
+
+      # Returns whether transition entry is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def transition_entry?: () -> bool
+
+      # Returns whether sheet is published (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def published?: () -> bool
+
+      # Returns whether fit to page is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def fit_to_page?: () -> bool
+
+      # Returns whether outline styles are applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_styles?: () -> bool
+
+      # Returns whether summary rows appear below detail rows (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def summary_below?: () -> bool
+
+      # Returns whether summary columns appear to the right of detail columns (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def summary_right?: () -> bool
+
+      # Returns whether outline symbols are shown (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_outline_symbols?: () -> bool
+    end
+
+    # Outline settings of a worksheet (<outlinePr>): where the summary rows and columns of
+    # grouped rows and columns sit, and whether outline symbols and outline styles are used.
+    #
+    # @example
+    #   outline = Elements::OutlineProperties.new(summary_below: false)
+    #   outline.summary_below? #=> false
+    #   outline.summary_right? #=> true
+    #
+    # @api public
+    class OutlineProperties
+      include MetadataRecord
+
+      # : (?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+      def initialize: (?apply_styles: bool?, ?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?) -> void
+
+      # Returns whether outline styles are applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_styles?: () -> bool
+
+      # Returns whether summary rows appear below detail rows (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def summary_below?: () -> bool
+
+      # Returns whether summary columns appear to the right of detail columns (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def summary_right?: () -> bool
+
+      # Returns whether outline symbols are shown (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_outline_symbols?: () -> bool
+    end
+
+    # Worksheet format properties (<sheetFormatPr>).
+    # @api public
+    class SheetFormat
+      include MetadataRecord
+
+      # Old key names that readers and builders still emit next to the member they were renamed to
+      # (see StrictKeywords).
+      KEY_ALIASES: untyped
+
+      ATTRIBUTE_TYPES: untyped
+
+      # Default row height in points.
+      attr_reader default_row_height: (Float | Integer)?
+
+      # Default column width in characters.
+      attr_reader default_column_width: (Float | Integer)?
+
+      # Maximum row outline grouping level.
+      attr_reader outline_level_row: Integer?
+
+      # Maximum column outline grouping level.
+      attr_reader outline_level_column: Integer?
+
+      # Base column width in characters of the Normal font's digit width.
+      attr_reader base_column_width: (Float | Integer)?
+
+      # A default row height or default column width given as an Integer is held as the Float
+      # that a file gives for it.
+      #
+      # : (?default_row_height: (Float | Integer)?, ?default_column_width: (Float | Integer)?, ?custom_height: bool?, ?zero_height: bool?, ?thick_top: bool?, ?thick_bottom: bool?, ?outline_level_row: Integer?, ?outline_level_column: Integer?, ?base_column_width: (Float | Integer)?) -> void
+      def initialize: (?default_row_height: (Float | Integer)?, ?default_column_width: (Float | Integer)?, ?custom_height: bool?, ?zero_height: bool?, ?thick_top: bool?, ?thick_bottom: bool?, ?outline_level_row: Integer?, ?outline_level_column: Integer?, ?base_column_width: (Float | Integer)?) -> void
+
+      # Returns whether custom row height is set.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def custom_height?: () -> bool
+
+      # Returns whether zero row height is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def zero_height?: () -> bool
+
+      # Returns whether thick top border is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def thick_top?: () -> bool
+
+      # Returns whether thick bottom border is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def thick_bottom?: () -> bool
+    end
+
+    # Worksheet view configuration (<sheetView>).
+    # @api public
+    class SheetView
+      include MetadataRecord
+
+      KEY_ALIASES: untyped
+
+      # Zoom percentages are 10..400. The three per-view percentages also allow 0, which some
+      # generators write to mean that the view has no zoom of its own.
+      ATTRIBUTE_TYPES: untyped
+
+      # Index of the workbookView that this sheetView belongs to.
+      attr_reader workbook_view_id: Integer?
+
+      # Active view zoom percentage (10..400).
+      attr_reader zoom_scale: Integer?
+
+      # Normal view zoom percentage.
+      attr_reader zoom_scale_normal: Integer?
+
+      # Page layout view zoom percentage.
+      attr_reader zoom_scale_page_layout_view: Integer?
+
+      # Page break preview zoom percentage.
+      attr_reader zoom_scale_sheet_layout_view: Integer?
+
+      # View type (:normal, :page_break_preview, :page_layout).
+      attr_reader view: (Symbol | String)?
+
+      # Top-left visible cell coordinate.
+      attr_reader top_left_cell: String?
+
+      # Grid line color palette index.
+      attr_reader color_id: Integer?
+
+      # : (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_column_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: (Symbol | String)?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
+      def initialize: (?workbook_view_id: Integer?, ?show_grid_lines: bool?, ?show_row_column_headers: bool?, ?show_ruler: bool?, ?show_zeros: bool?, ?right_to_left: bool?, ?tab_selected: bool?, ?zoom_scale: Integer?, ?zoom_scale_normal: Integer?, ?zoom_scale_page_layout_view: Integer?, ?zoom_scale_sheet_layout_view: Integer?, ?view: (Symbol | String)?, ?window_protection: bool?, ?show_formulas: bool?, ?show_outline_symbols: bool?, ?default_grid_color: bool?, ?show_white_space: bool?, ?top_left_cell: String?, ?color_id: Integer?) -> void
+
+      # Returns whether window protection is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def window_protection?: () -> bool
+
+      # Returns whether formulas are displayed instead of calculated values.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_formulas?: () -> bool
+
+      # Returns whether grid lines are shown in the view (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_grid_lines?: () -> bool
+
+      # Returns whether row and column headers are shown (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_row_column_headers?: () -> bool
+
+      # Returns whether zero values are displayed (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_zeros?: () -> bool
+
+      # Returns whether right-to-left layout is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def right_to_left?: () -> bool
+
+      # Returns whether this sheet tab is selected.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def tab_selected?: () -> bool
+
+      # Returns whether the ruler is shown in page layout view (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_ruler?: () -> bool
+
+      # Returns whether outline symbols are shown (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_outline_symbols?: () -> bool
+
+      # Returns whether the default grid line color is used (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def default_grid_color?: () -> bool
+
+      # Returns whether white space is displayed in page layout view (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_white_space?: () -> bool
+    end
+
+    # Phonetic text properties (<phoneticPr>).
+    # @api public
+    class PhoneticProperties
+      include MetadataRecord
+
+      # Zero-based font index for phonetic text.
+      attr_reader font_id: Integer?
+
+      # Phonetic character type (:halfwidth_katakana, :fullwidth_katakana, :hiragana, :no_conversion).
+      attr_reader type: (Symbol | String)?
+
+      # Phonetic text alignment (:no_control, :left, :center, :distributed).
+      attr_reader alignment: (Symbol | String)?
+
+      # : (?font_id: Integer?, ?type: (Symbol | String)?, ?alignment: (Symbol | String)?) -> void
+      def initialize: (?font_id: Integer?, ?type: (Symbol | String)?, ?alignment: (Symbol | String)?) -> void
+    end
+
+    # Worksheet calculation properties (<sheetCalcPr>).
+    # @api public
+    class SheetCalculationProperties
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      ATTRIBUTE_TYPES: untyped
+
+      # : (?full_calculation_on_load: bool?) -> void
+      def initialize: (?full_calculation_on_load: bool?) -> void
+
+      # Returns whether full calculation is performed on load.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def full_calculation_on_load?: () -> bool
+    end
+
+    # Lets the format of the image of a sheet that is no drawing follow a new file name, as {Image#with} does.
+    #
+    # @api private
+    module ImageFormat
+      # Returns a copy with the given attributes replaced. The extension follows the one of a new +filename:+, and the
+      # content type follows the extension.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [self]
+      # @api public
+      # @rbs %a{rbs:test:skip}
+      # : (**untyped changes) -> self
+      %a{rbs:test:skip}
+      def with: (**untyped changes) -> self
+    end
+
+    # Worksheet background image (<picture>).
+    # @api public
+    class BackgroundImage
+      include MetadataRecord
+
+      # Old key names that readers and builders still emit next to the member they were renamed to
+      # (see StrictKeywords).
+      KEY_ALIASES: untyped
+
+      include ImageFormat
+
+      REMOVED_KEYWORDS: untyped
+
+      # Name of the image file, without its directory in the archive (e.g. "sheet1_bg.png").
+      attr_reader filename: String?
+
+      # Image file extension without leading dot.
+      attr_reader extension: String?
+
+      # Raw binary image bytes.
+      attr_reader data: String?
+
+      # MIME content type.
+      attr_reader content_type: String?
+
+      # @param filename [String, nil] Name of the image file. The directory of a path is dropped.
+      # : (?filename: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      def initialize: (?filename: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+    end
+
+    # Protected range configuration (<protectedRange>).
+    # @api public
+    class ProtectedRange
+      include MetadataRecord
+
+      # Old key names that readers and builders still emit next to the member they were renamed to
+      # (see StrictKeywords).
+      KEY_ALIASES: untyped
+
+      # Protected range title.
+      attr_reader name: String?
+
+      # Protected cell or range sequence reference.
+      attr_reader sqref: String?
+
+      # Windows SDDL security descriptor string.
+      attr_reader security_descriptor: String?
+
+      # Legacy 16-bit XOR password hash.
+      attr_reader legacy_password_hash: String?
+
+      # Password hash algorithm name (e.g. "SHA-512").
+      attr_reader algorithm_name: String?
+
+      # Base64-encoded password hash value.
+      attr_reader hash_value: String?
+
+      # Base64-encoded password salt value.
+      attr_reader salt_value: String?
+
+      # Password hash iteration spin count.
+      attr_reader spin_count: Integer?
+
+      # Returns the security descriptors that a file holds as elements of the range, beside {#security_descriptor}.
+      #
+      # @return [Array<String>]
+      # @api public
+      # : () -> Array[String]
+      def security_descriptors: () -> Array[String]
+
+      # : (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?security_descriptors: Array[String]?) -> void
+      def initialize: (?name: String?, ?sqref: String?, ?security_descriptor: String?, ?legacy_password_hash: String?, ?algorithm_name: String?, ?hash_value: String?, ?salt_value: String?, ?spin_count: Integer?, ?security_descriptors: Array[String]?) -> void
+    end
+
+    # Ignored error rule (<ignoredError>).
+    # @api public
+    class IgnoredError
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      # Cell or range sequence reference where error checks are suppressed.
+      attr_reader sqref: String?
+
+      # : (?sqref: String?, ?evaluation_error: bool?, ?two_digit_text_year: bool?, ?number_stored_as_text: bool?, ?formula: bool?, ?formula_range: bool?, ?unlocked_formula: bool?, ?empty_cell_reference: bool?, ?list_data_validation: bool?, ?calculated_column: bool?) -> void
+      def initialize: (?sqref: String?, ?evaluation_error: bool?, ?two_digit_text_year: bool?, ?number_stored_as_text: bool?, ?formula: bool?, ?formula_range: bool?, ?unlocked_formula: bool?, ?empty_cell_reference: bool?, ?list_data_validation: bool?, ?calculated_column: bool?) -> void
+
+      # Returns whether evaluation error check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def evaluation_error?: () -> bool
+
+      # Returns whether two-digit text year check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def two_digit_text_year?: () -> bool
+
+      # Returns whether number stored as text check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def number_stored_as_text?: () -> bool
+
+      # Returns whether formula syntax check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def formula?: () -> bool
+
+      # Returns whether formula range check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def formula_range?: () -> bool
+
+      # Returns whether unlocked formula check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def unlocked_formula?: () -> bool
+
+      # Returns whether empty cell reference check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def empty_cell_reference?: () -> bool
+
+      # Returns whether list data validation error check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def list_data_validation?: () -> bool
+
+      # Returns whether calculated column error check is ignored.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def calculated_column?: () -> bool
+    end
+  end
+end

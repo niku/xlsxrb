@@ -1,0 +1,298 @@
+# Generated from lib/xlsxrb/elements/chart.rb with RBS::Inline
+
+module Xlsxrb
+  module Elements
+    # Manual layout of a part of a chart (<c:manualLayout> in <c:layout>): where the part is
+    # and how large, as fractions of the chart.
+    #
+    # @example
+    #   layout = Elements::ChartLayout.new(x_mode: :edge, y_mode: :edge, x: 0.7, y: 0.1, width: 0.25)
+    #   layout.x #=> 0.7
+    #   layout.width #=> 0.25
+    #
+    # @api public
+    class ChartLayout
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      # What the layout places (`:inner` or `:outer`), or nil.
+      attr_reader target: (Symbol | String)?
+
+      # How +x+ is read (`:edge` or `:factor`), or nil.
+      attr_reader x_mode: (Symbol | String)?
+
+      # How +y+ is read (`:edge` or `:factor`), or nil.
+      attr_reader y_mode: (Symbol | String)?
+
+      # Horizontal position as a fraction of the chart width, or nil.
+      attr_reader x: Float?
+
+      # Vertical position as a fraction of the chart height, or nil.
+      attr_reader y: Float?
+
+      # Width as a fraction of the chart width, or nil.
+      attr_reader width: Float?
+
+      # Height as a fraction of the chart height, or nil.
+      attr_reader height: Float?
+
+      # How +width+ is read (`:edge` or `:factor`), or nil.
+      attr_reader width_mode: (Symbol | String)?
+
+      # How +height+ is read (`:edge` or `:factor`), or nil.
+      attr_reader height_mode: (Symbol | String)?
+
+      # @param target [Symbol, String, nil] What the layout places; an OOXML name such as "inner" becomes its Symbol.
+      # @param x_mode [Symbol, String, nil] How +x+ is read.
+      # @param y_mode [Symbol, String, nil] How +y+ is read.
+      # @param width_mode [Symbol, String, nil] How the width is read.
+      # @param height_mode [Symbol, String, nil] How the height is read.
+      # @param x [Numeric, nil] Horizontal position; kept as a Float.
+      # @param y [Numeric, nil] Vertical position; kept as a Float.
+      # @param width [Numeric, nil] Width; kept as a Float.
+      # @param height [Numeric, nil] Height; kept as a Float.
+      # : (?target: (Symbol | String)?, ?x_mode: (Symbol | String)?, ?y_mode: (Symbol | String)?, ?width_mode: (Symbol | String)?, ?height_mode: (Symbol | String)?, ?x: Numeric?, ?y: Numeric?, ?width: Numeric?, ?height: Numeric?) -> void
+      def initialize: (?target: (Symbol | String)?, ?x_mode: (Symbol | String)?, ?y_mode: (Symbol | String)?, ?width_mode: (Symbol | String)?, ?height_mode: (Symbol | String)?, ?x: Numeric?, ?y: Numeric?, ?width: Numeric?, ?height: Numeric?) -> void
+    end
+
+    # Entry of a chart legend that is formatted or removed (<c:legendEntry>).
+    #
+    # @example
+    #   entry = Elements::ChartLegendEntry.new(index: 1, delete: true)
+    #   entry.index #=> 1
+    #   entry.delete? #=> true
+    #
+    # @api public
+    class ChartLegendEntry
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      # 0-based index of the entry in the legend, or nil.
+      attr_reader index: Integer?
+
+      # Font options of the entry, or nil.
+      attr_reader font: Hash[Symbol, untyped]?
+
+      # @param index [Integer, nil] 0-based index of the entry in the legend.
+      # @param delete [Boolean, nil] Whether the entry is removed from the legend.
+      # @param font [Hash, nil] Font options of the entry; a file holds them only for an entry that is not removed.
+      # : (?index: Integer?, ?delete: bool?, ?font: Hash[Symbol, untyped]?) -> void
+      def initialize: (?index: Integer?, ?delete: bool?, ?font: Hash[Symbol, untyped]?) -> void
+
+      # Returns whether the entry is removed from the legend.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def delete?: () -> bool
+    end
+
+    # Legend of a chart (<c:legend>).
+    #
+    # @example
+    #   legend = Elements::ChartLegend.new(position: :bottom, entries: [{ index: 0, delete: true }])
+    #   legend.position        #=> :bottom
+    #   legend.entries.first   #=> #<Xlsxrb::Elements::ChartLegendEntry index=0, delete=true, font=nil>
+    #
+    # @example Read the border and the fill of a legend
+    #   legend = Elements::ChartLegend.new(line: { color: "FF0000", width: 1.5 }, fill: { none: true })
+    #   legend.line.width      #=> 1.5
+    #   legend.line.color.rgb  #=> "FF0000"
+    #   legend.fill.none?      #=> true
+    #
+    # @api public
+    class ChartLegend
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      # Where the legend is (`:right`, `:left`, `:top`, `:bottom`, or `:top_right`), or nil.
+      attr_reader position: (Symbol | String)?
+
+      # Entries that are formatted or removed, or nil.
+      attr_reader entries: Array[Elements::ChartLegendEntry]?
+
+      # Manual layout of the legend, or nil.
+      attr_reader layout: Elements::ChartLayout?
+
+      # Border line, or nil for a legend without one.
+      attr_reader line: Elements::DrawingLine?
+
+      # Fill, or nil for a legend that states none.
+      attr_reader fill: Elements::DrawingFill?
+
+      # Font options of the legend text, or nil.
+      attr_reader font: Hash[Symbol, untyped]?
+
+      # @param position [Symbol, String, nil] Where the legend is; an OOXML name such as "tr" becomes its Symbol.
+      # @param overlay [Boolean, nil] Whether the legend overlaps the plot area.
+      # @param entries [Array<Elements::ChartLegendEntry, Hash>, nil] Entries that are formatted or removed: each an
+      #   {Elements::ChartLegendEntry}, or a Hash of its keywords.
+      # @param layout [Elements::ChartLayout, Hash, nil] Manual layout: an {Elements::ChartLayout}, or a Hash of its keywords.
+      # @param line [Elements::DrawingLine, Hash, nil] Border line: `{ color:, width:, dash: }`, the width in points, or
+      #   `{ none: true }`.
+      # @param fill [Elements::DrawingFill, Hash, nil] Fill: `{ color: }` or `{ none: true }`.
+      # @param font [Hash, nil] Font options of the legend text.
+      # @raise [ArgumentError] If +entries+ or +layout+ is of another kind, a Hash has an unknown key, or +line:+ or
+      #   +fill:+ has a value that the keyword of the legend of +chart+ rejects.
+      # : (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?, ?font: Hash[Symbol, untyped]?) -> void
+      def initialize: (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?, ?font: Hash[Symbol, untyped]?) -> void
+
+      # Returns the border line and the fill of a legend that a file has.
+      #
+      # @api private
+      # : (Hash[Symbol, untyped] held) -> { line: Elements::DrawingLine?, fill: Elements::DrawingFill? }
+      def self.box_from_ooxml: (Hash[Symbol, untyped] held) -> { line: Elements::DrawingLine?, fill: Elements::DrawingFill? }
+
+      # Returns the legend that a file has. Unlike {.new}, it takes a width outside the range of +line:+.
+      #
+      # @api private
+      # : (Hash[Symbol, untyped] held) -> ChartLegend
+      def self.from_ooxml: (Hash[Symbol, untyped] held) -> ChartLegend
+
+      # Returns the legend with +box+, its line and its fill, as they are.
+      #
+      # @api private
+      # : (Hash[Symbol, untyped] box) -> self
+      def holding: (Hash[Symbol, untyped] box) -> self
+
+      # Returns a new legend with the given attributes replaced; nil clears an attribute.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [ChartLegend]
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
+
+      # Returns whether the legend overlaps the plot area.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def overlay?: () -> bool
+    end
+
+    # Drawing chart entry (<c:chart>).
+    # @api public
+    class Chart
+      include MetadataRecord
+
+      OPTIONS_OF: ::Symbol
+
+      include OptionKeywords::With
+
+      REMOVED_KEYWORDS: untyped
+
+      # Chart object name.
+      attr_reader name: String?
+
+      # Chart title text or options hash.
+      attr_reader title: (String | Hash[Symbol, untyped])?
+
+      # Chart type (`bar`, `column`, `line`, `pie`, etc.).
+      attr_reader type: (String | Symbol)?
+
+      # Chart data series specifications.
+      attr_reader series: Array[untyped]?
+
+      # Primary category axis configuration.
+      attr_reader category_axis: untyped
+
+      # Primary value axis configuration.
+      attr_reader value_axis: untyped
+
+      # Secondary value axis configuration.
+      attr_reader secondary_value_axis: untyped
+
+      # Bar/column grouping mode.
+      attr_reader grouping: untyped
+
+      # Bar/column gap width percentage.
+      attr_reader gap_width: untyped
+
+      # Bar/column overlap percentage.
+      attr_reader overlap: untyped
+
+      # 0-based starting column index.
+      attr_reader from_column: untyped
+
+      # 0-based starting row index.
+      attr_reader from_row: untyped
+
+      # 0-based ending column index.
+      attr_reader to_column: untyped
+
+      # 0-based ending row index.
+      attr_reader to_row: untyped
+
+      # Starting column offset in points.
+      attr_reader from_column_offset: Float?
+
+      # Starting row offset in points.
+      attr_reader from_row_offset: Float?
+
+      # Ending column offset in points.
+      attr_reader to_column_offset: Float?
+
+      # Ending row offset in points.
+      attr_reader to_row_offset: Float?
+
+      # Width in EMUs (English Metric Units) of a drawing that has no ending cell, or nil.
+      attr_reader width_emu: Integer?
+
+      # Height in EMUs of a drawing that has no ending cell, or nil.
+      attr_reader height_emu: Integer?
+
+      # Data labels configuration.
+      attr_reader data_labels: untyped
+
+      # Returns the legend, or nil for a chart without one. A chart that was made without `legend:`
+      # returns nil too, and is written with a legend at the right; {#to_h} has `legend: false` for a
+      # chart without a legend.
+      #
+      # @return [Elements::ChartLegend, nil]
+      # @api public
+      # : () -> Elements::ChartLegend?
+      def legend: () -> Elements::ChartLegend?
+
+      # : (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?data_labels: untyped?, **untyped) -> void
+      def initialize: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?data_labels: untyped?, **untyped) -> void
+
+      # Returns a copy with the given attributes replaced. A size takes the place of the end of the
+      # chart, and bars that a new +grouping:+ stacks get the overlap that puts them on each other.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Chart]
+      # @api public
+      # @rbs %a{rbs:test:skip}
+      # : (**untyped changes) -> self
+      %a{rbs:test:skip}
+      def with: (**untyped changes) -> self
+
+      # Which enum category each chart option holds, by key. A nested Hash describes the option
+      # Hash, or each Hash in the Array, found under that key. The entry under nil applies when
+      # something other than a Hash or an Array is given there.
+      LAYOUT_ENUMS: untyped
+
+      DATA_LABELS_ENUMS: untyped
+
+      DISP_UNITS_ENUMS: untyped
+
+      AXIS_ENUMS: untyped
+
+      TRENDLINE_ENUMS: untyped
+
+      ERROR_BARS_ENUMS: untyped
+
+      SERIES_ENUMS: untyped
+
+      OPTION_ENUMS: untyped
+
+      private
+
+      # Returns +value+ with the enum values that +enums+ names converted through {Enums}.
+      # : (untyped value, untyped enums) -> untyped
+      def normalize_enums: (untyped value, untyped enums) -> untyped
+    end
+  end
+end

@@ -1,0 +1,680 @@
+# Generated from lib/xlsxrb/elements/formats.rb with RBS::Inline
+
+module Xlsxrb
+  module Elements
+    # Table styles configuration in stylesheet (<tableStyles>).
+    # @api public
+    class TableStyles
+      include MetadataRecord
+
+      # Default table style name.
+      attr_reader default_table_style: String?
+
+      # Default PivotTable style name.
+      attr_reader default_pivot_style: String?
+
+      # Custom tableStyle entries.
+      attr_reader styles: Array[Hash[Symbol, untyped]]?
+
+      # : (?default_table_style: String?, ?default_pivot_style: String?, ?styles: Array[Hash[Symbol, untyped]]?) -> void
+      def initialize: (?default_table_style: String?, ?default_pivot_style: String?, ?styles: Array[Hash[Symbol, untyped]]?) -> void
+    end
+
+    # Color palette of a stylesheet (<colors>).
+    #
+    # @api public
+    class ColorPalette
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      # Indexed RGB hex color entries.
+      attr_reader indexed: Array[String]?
+
+      # : (?indexed: Array[String]?, ?recent: Array[Color | Hash[Symbol, untyped]]?) -> void
+      def initialize: (?indexed: Array[String]?, ?recent: Array[Color | Hash[Symbol, untyped]]?) -> void
+
+      # Returns the most recently used colors (<mruColors>), or nil.
+      attr_reader recent: Array[Color | Hash[Symbol, untyped]]?
+    end
+
+    # Font definition: a font of the stylesheet (<font>), or the font of a rich text run (<rPr>).
+    # @api public
+    class Font
+      include MetadataRecord
+
+      # Old key names that readers and builders still emit next to the member they were renamed to
+      # (see StrictKeywords).
+      KEY_ALIASES: untyped
+
+      # Typeface name (e.g. "Calibri").
+      attr_reader name: String?
+
+      # Font size in points.
+      attr_reader size: (Integer | Float | String)?
+
+      # Underline style (:single, :double, :single_accounting, :double_accounting, :none).
+      attr_reader underline: (Symbol | String | bool)?
+
+      # Font color specification.
+      attr_reader color: Elements::Color?
+
+      # Font family numeric identifier.
+      attr_reader family: Integer?
+
+      # Theme font scheme (:major, :minor, :none).
+      attr_reader scheme: (Symbol | String)?
+
+      # Vertical alignment mode (:superscript, :subscript, :baseline).
+      attr_reader vertical_align: (Symbol | String)?
+
+      # Character set numeric identifier (e.g. 128 for Shift JIS).
+      attr_reader charset: Integer?
+
+      # : (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?, ?charset: Integer?) -> void
+      def initialize: (?name: String?, ?size: (Integer | Float | String)?, ?bold: bool?, ?italic: bool?, ?underline: (Symbol | String | bool)?, ?strike: bool?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?family: Integer?, ?scheme: (Symbol | String)?, ?outline: bool?, ?shadow: bool?, ?condense: bool?, ?extend: bool?, ?vertical_align: (Symbol | String)?, ?charset: Integer?) -> void
+
+      # Returns a copy with the given attributes replaced. A new name takes away the scheme, the family, and the
+      # charset that are not given beside it: they tell of the old name, and Excel shows the font of a scheme in place
+      # of the name.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Font]
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
+
+      # Returns whether the font is bold.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def bold?: () -> bool
+
+      # Returns whether the font is italic.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def italic?: () -> bool
+
+      # Returns whether the font has strikethrough.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def strike?: () -> bool
+
+      # Returns whether the font has outline effect.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def outline?: () -> bool
+
+      # Returns whether the font has shadow effect.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def shadow?: () -> bool
+
+      # Returns whether the font is condensed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def condense?: () -> bool
+
+      # Returns whether the font is extended.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def extend?: () -> bool
+    end
+
+    # One stop of a gradient fill (<stop>): a position along the gradient and the color there.
+    #
+    # @example
+    #   stop = Elements::GradientStop.new(position: 0.5, color: "FF0000")
+    #   stop.color #=> #<Xlsxrb::Elements::Color rgb="FFFF0000", ...>
+    #
+    # @api public
+    class GradientStop
+      include MetadataRecord
+
+      # Position along the gradient, from 0.0 to 1.0.
+      attr_reader position: Float?
+
+      # Color at the position, or nil.
+      attr_reader color: Elements::Color?
+
+      # @param position [Numeric, nil] Position along the gradient, from 0 to 1; kept as a Float.
+      # @param color [Elements::Color, Hash, String, Symbol, nil] Color at the position.
+      # @raise [ArgumentError] If +color+ is not a color.
+      # : (?position: Numeric?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?) -> void
+      def initialize: (?position: Numeric?, ?color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?) -> void
+    end
+
+    # Gradient of a fill (<gradientFill>): its kind, its direction or bounds, and its stops.
+    #
+    # The gradient of a cell and the one of a shape or a chart ({DrawingGradient}) have the names and the units of
+    # their own elements. This one has its direction as +degree+ and the positions of its stops from 0 to 1; the
+    # other has +angle+ and positions from 0 to 100, in percent. The Hash of one does not make the other.
+    #
+    # @example
+    #   gradient = Elements::GradientFill.new(type: :linear, degree: 90, stops: [{ position: 0, color: "FFFFFF" }, { position: 1, color: "4F81BD" }])
+    #   gradient.degree        #=> 90.0
+    #   gradient.stops.size    #=> 2
+    #
+    # @api public
+    class GradientFill
+      include MetadataRecord
+
+      # Kind of gradient (`:linear` or `:path`), or nil.
+      attr_reader type: (Symbol | String)?
+
+      # Angle of a linear gradient in degrees, or nil.
+      attr_reader degree: Float?
+
+      # Left bound of the inner rectangle of a path gradient, from 0.0 to 1.0, or nil.
+      attr_reader left: Float?
+
+      # Right bound of the inner rectangle of a path gradient, or nil.
+      attr_reader right: Float?
+
+      # Top bound of the inner rectangle of a path gradient, or nil.
+      attr_reader top: Float?
+
+      # Bottom bound of the inner rectangle of a path gradient, or nil.
+      attr_reader bottom: Float?
+
+      # Stops of the gradient, in the order the file has them; empty without stops.
+      attr_reader stops: Array[Elements::GradientStop]
+
+      # @param type [Symbol, String, nil] Kind of gradient; an OOXML name such as "linear" becomes its Symbol.
+      # @param degree [Numeric, nil] Angle of a linear gradient in degrees; kept as a Float.
+      # @param left [Numeric, nil] Left bound of a path gradient; kept as a Float.
+      # @param right [Numeric, nil] Right bound of a path gradient; kept as a Float.
+      # @param top [Numeric, nil] Top bound of a path gradient; kept as a Float.
+      # @param bottom [Numeric, nil] Bottom bound of a path gradient; kept as a Float.
+      # @param stops [Array<Elements::GradientStop, Hash>, nil] Stops: each an {Elements::GradientStop}, or a Hash of its
+      #   keywords (+{ position: 0, color: "FFFFFF" }+).
+      # @raise [ArgumentError] If +stops+ is not an Array of these, or a Hash has an unknown key.
+      # : (?type: (Symbol | String)?, ?degree: Numeric?, ?left: Numeric?, ?right: Numeric?, ?top: Numeric?, ?bottom: Numeric?, ?stops: Array[Elements::GradientStop | Hash[Symbol, untyped]]?) -> void
+      def initialize: (?type: (Symbol | String)?, ?degree: Numeric?, ?left: Numeric?, ?right: Numeric?, ?top: Numeric?, ?bottom: Numeric?, ?stops: Array[Elements::GradientStop | Hash[Symbol, untyped]]?) -> void
+    end
+
+    # Fill style definition in stylesheet (<fill>).
+    #
+    # +gradient+ describes a <gradientFill> in place of a pattern: an {Elements::GradientFill}, or a
+    # Hash of its keywords, { type:, degree:, left:, right:, top:, bottom:, stops: [{ position:, color: }] }.
+    # @api public
+    class Fill
+      include MetadataRecord
+
+      # Old key names that readers and builders still emit next to the member they were renamed to
+      # (see StrictKeywords).
+      KEY_ALIASES: untyped
+
+      REMOVED_KEYWORDS: untyped
+
+      # Fill pattern type (:solid, :gray125, :none, etc.).
+      attr_reader pattern_type: (Symbol | String)?
+
+      # Gradient that the fill has in place of a pattern, or nil.
+      attr_reader gradient: Elements::GradientFill?
+
+      # : (?pattern_type: (Symbol | String)?, ?foreground_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?background_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: (Elements::GradientFill | Hash[Symbol, untyped])?) -> void
+      def initialize: (?pattern_type: (Symbol | String)?, ?foreground_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?background_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: (Elements::GradientFill | Hash[Symbol, untyped])?) -> void
+
+      # The attributes of a pattern.
+      PATTERN_ATTRIBUTES: untyped
+
+      # Returns a copy with the given attributes replaced. A pattern or its color takes away a gradient, and a gradient
+      # takes away a pattern, as a fill has one of them.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Fill]
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
+
+      # Returns the foreground color of the pattern (<fgColor>), or nil.
+      attr_reader foreground_color: Elements::Color?
+
+      # Returns the background color of the pattern (<bgColor>), or nil.
+      attr_reader background_color: Elements::Color?
+    end
+
+    # One side of a border in the stylesheet (<left>, <right>, <top>, <bottom>, <diagonal>,
+    # <start>, <end>, <vertical>, or <horizontal>): a line style and a color.
+    #
+    # @example
+    #   side = Elements::BorderSide.new(style: :thin, color: "FF0000")
+    #   side.style #=> :thin
+    #   side.color #=> #<Xlsxrb::Elements::Color rgb="FFFF0000" ...>
+    #
+    # @api public
+    class BorderSide
+      include MetadataRecord
+
+      # Line style (`:thin`, `:medium`, `:dashed`, `:double`, etc.), or nil.
+      attr_reader style: (Symbol | String | Integer)?
+
+      # Line color, or nil.
+      attr_reader color: Elements::Color?
+
+      # Returns +side+ as a BorderSide: nil and a BorderSide as they are, and a Hash of the
+      # keywords of {#initialize} as a new BorderSide.
+      #
+      # @api private
+      # @param name [Symbol] The attribute that holds the side, for the error message.
+      # @param side [Elements::BorderSide, Hash, nil]
+      # @return [Elements::BorderSide, nil]
+      # @raise [ArgumentError] If +side+ is none of these, or the Hash has an unknown key.
+      # : (Symbol name, untyped side) -> Elements::BorderSide?
+      def self.normalize: (Symbol name, untyped side) -> Elements::BorderSide?
+
+      # @param style [Symbol, String, nil] Line style; an OOXML name such as "mediumDashed" becomes its Symbol.
+      # @param color [Elements::Color, String, Symbol, Hash, nil] Line color in any form {Elements::Color.normalize} takes.
+      # : (?style: (Symbol | String | Integer)?, ?color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?) -> void
+      def initialize: (?style: (Symbol | String | Integer)?, ?color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?) -> void
+    end
+
+    # Border style definition in stylesheet (<border>).
+    # @api public
+    class Border
+      include MetadataRecord
+
+      # Left side.
+      attr_reader left: Elements::BorderSide?
+
+      # Right side.
+      attr_reader right: Elements::BorderSide?
+
+      # Top side.
+      attr_reader top: Elements::BorderSide?
+
+      # Bottom side.
+      attr_reader bottom: Elements::BorderSide?
+
+      # Diagonal line.
+      attr_reader diagonal: Elements::BorderSide?
+
+      # Leading side in the reading direction.
+      attr_reader start: Elements::BorderSide?
+
+      # Trailing side in the reading direction.
+      attr_reader end: Elements::BorderSide?
+
+      # Inner vertical line of a range.
+      attr_reader vertical: Elements::BorderSide?
+
+      # Inner horizontal line of a range.
+      attr_reader horizontal: Elements::BorderSide?
+
+      # Each side is an {Elements::BorderSide}, a Hash of its keywords (+{ style: :thin, color: "FF0000" }+), or nil.
+      #
+      # @raise [ArgumentError] If a side is something else, or its Hash has an unknown key.
+      # : (?left: (Elements::BorderSide | Hash[Symbol, untyped])?, ?right: (Elements::BorderSide | Hash[Symbol, untyped])?, ?top: (Elements::BorderSide | Hash[Symbol, untyped])?, ?bottom: (Elements::BorderSide | Hash[Symbol, untyped])?, ?diagonal: (Elements::BorderSide | Hash[Symbol, untyped])?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: (Elements::BorderSide | Hash[Symbol, untyped])?, ?end: (Elements::BorderSide | Hash[Symbol, untyped])?, ?vertical: (Elements::BorderSide | Hash[Symbol, untyped])?, ?horizontal: (Elements::BorderSide | Hash[Symbol, untyped])?, ?outline: bool?) -> void
+      def initialize: (?left: (Elements::BorderSide | Hash[Symbol, untyped])?, ?right: (Elements::BorderSide | Hash[Symbol, untyped])?, ?top: (Elements::BorderSide | Hash[Symbol, untyped])?, ?bottom: (Elements::BorderSide | Hash[Symbol, untyped])?, ?diagonal: (Elements::BorderSide | Hash[Symbol, untyped])?, ?diagonal_up: bool?, ?diagonal_down: bool?, ?start: (Elements::BorderSide | Hash[Symbol, untyped])?, ?end: (Elements::BorderSide | Hash[Symbol, untyped])?, ?vertical: (Elements::BorderSide | Hash[Symbol, untyped])?, ?horizontal: (Elements::BorderSide | Hash[Symbol, untyped])?, ?outline: bool?) -> void
+
+      # Returns whether diagonal up border is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def diagonal_up?: () -> bool
+
+      # Returns whether diagonal down border is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def diagonal_down?: () -> bool
+
+      # Returns whether outline borders are enabled (defaults to true per ECMA-376).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def outline?: () -> bool
+    end
+
+    # Alignment style definition in stylesheet (<alignment>).
+    # @api public
+    class Alignment
+      include MetadataRecord
+
+      # Horizontal alignment (`left`, `center`, `right`, `fill`, `justify`, etc.).
+      attr_reader horizontal: (String | Symbol)?
+
+      # Vertical alignment (`top`, `center`, `bottom`, `justify`, `distributed`).
+      attr_reader vertical: (String | Symbol)?
+
+      # Text rotation in degrees: 1 to 90 turns the text up, -90 to -1 turns it down, and 255 stacks its letters.
+      attr_reader text_rotation: Numeric?
+
+      # Horizontal indentation level count.
+      attr_reader indent: Integer?
+
+      # Additional indentation delta in differential formats.
+      attr_reader relative_indent: Integer?
+
+      # Reading order (`0` context, `1` left-to-right, `2` right-to-left).
+      attr_reader reading_order: Integer?
+
+      # : (?horizontal: (String | Symbol)?, ?vertical: (String | Symbol)?, ?wrap_text: bool?, ?text_rotation: Numeric?, ?indent: Integer?, ?relative_indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?) -> void
+      def initialize: (?horizontal: (String | Symbol)?, ?vertical: (String | Symbol)?, ?wrap_text: bool?, ?text_rotation: Numeric?, ?indent: Integer?, ?relative_indent: Integer?, ?shrink_to_fit: bool?, ?reading_order: Integer?, ?justify_last_line: bool?) -> void
+
+      # Returns whether text wrapping is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def wrap_text?: () -> bool
+
+      # Returns whether shrink to fit is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def shrink_to_fit?: () -> bool
+
+      # Returns whether justify last line is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def justify_last_line?: () -> bool
+    end
+
+    # Cell protection style definition in stylesheet (<protection>, CT_CellProtection).
+    # @api public
+    class CellProtection
+      include MetadataRecord
+
+      # : (?locked: bool?, ?hidden: bool?) -> void
+      def initialize: (?locked: bool?, ?hidden: bool?) -> void
+
+      # Returns whether the cell is locked (ECMA-376 default: true).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def locked?: () -> bool
+
+      # Returns whether the cell formula is hidden.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def hidden?: () -> bool
+    end
+
+    # Cell format record in stylesheet (<xf> in <cellXfs> or <cellStyleXfs>).
+    # @api public
+    class CellFormat
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      # Zero-based font index (`fontId`).
+      attr_reader font_id: Integer?
+
+      # Zero-based fill index (`fillId`).
+      attr_reader fill_id: Integer?
+
+      # Zero-based border index (`borderId`).
+      attr_reader border_id: Integer?
+
+      # Cell alignment configuration, or nil.
+      attr_reader alignment: Elements::Alignment?
+
+      # Cell protection configuration, or nil.
+      attr_reader protection: Elements::CellProtection?
+
+      # : (?number_format_id: Integer?, ?font_id: Integer?, ?fill_id: Integer?, ?border_id: Integer?, ?cell_style_format_id: Integer?, ?apply_number_format: bool?, ?apply_font: bool?, ?apply_fill: bool?, ?apply_border: bool?, ?apply_alignment: bool?, ?apply_protection: bool?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?, ?quote_prefix: bool?, ?pivot_button: bool?) -> void
+      def initialize: (?number_format_id: Integer?, ?font_id: Integer?, ?fill_id: Integer?, ?border_id: Integer?, ?cell_style_format_id: Integer?, ?apply_number_format: bool?, ?apply_font: bool?, ?apply_fill: bool?, ?apply_border: bool?, ?apply_alignment: bool?, ?apply_protection: bool?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?, ?quote_prefix: bool?, ?pivot_button: bool?) -> void
+
+      # Returns the index of the cell style format that the format is based on (`xfId`), or nil.
+      attr_reader cell_style_format_id: Integer?
+
+      # Returns the id of the number format (`numFmtId`), or nil.
+      attr_reader number_format_id: Integer?
+
+      # Returns whether quote prefix is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def quote_prefix?: () -> bool
+
+      # Returns whether pivot button is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def pivot_button?: () -> bool
+
+      # Returns whether number format is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_number_format?: () -> bool
+
+      # Returns whether font is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_font?: () -> bool
+
+      # Returns whether fill is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_fill?: () -> bool
+
+      # Returns whether border is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_border?: () -> bool
+
+      # Returns whether alignment is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_alignment?: () -> bool
+
+      # Returns whether protection is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_protection?: () -> bool
+    end
+
+    # Part of an image that is shown (<a:srcRect>): how much of each side is cropped, as a
+    # share of the width or height of the image. {Image#source_rect} gives the sides in percent.
+    #
+    # @example
+    #   rect = Elements::SourceRect.new(top: 10, left: 5)
+    #   rect.top #=> 10
+    #
+    # @api public
+    class SourceRect
+      include MetadataRecord
+
+      # Crop from the top edge (`t`), or nil.
+      attr_reader top: (Integer | Float)?
+
+      # Crop from the bottom edge (`b`), or nil.
+      attr_reader bottom: (Integer | Float)?
+
+      # Crop from the left edge (`l`), or nil.
+      attr_reader left: (Integer | Float)?
+
+      # Crop from the right edge (`r`), or nil.
+      attr_reader right: (Integer | Float)?
+
+      # @param top [Integer, Float, nil] Crop from the top edge.
+      # @param bottom [Integer, Float, nil] Crop from the bottom edge.
+      # @param left [Integer, Float, nil] Crop from the left edge.
+      # @param right [Integer, Float, nil] Crop from the right edge.
+      # : (?top: (Integer | Float)?, ?bottom: (Integer | Float)?, ?left: (Integer | Float)?, ?right: (Integer | Float)?) -> void
+      def initialize: (?top: (Integer | Float)?, ?bottom: (Integer | Float)?, ?left: (Integer | Float)?, ?right: (Integer | Float)?) -> void
+    end
+
+    # Number format of a differential format (<numFmt> in <dxf>): an id and a format code.
+    #
+    # @example
+    #   format = Elements::NumberFormat.new(number_format_id: 164, format_code: "0.00")
+    #   format.format_code #=> "0.00"
+    #
+    # @api public
+    class NumberFormat
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      # Number format code (`formatCode`), or nil.
+      attr_reader format_code: String?
+
+      # @param number_format_id [Integer, nil] Number format id; 164 and above for a custom format.
+      # @param format_code [String, nil] Number format code, such as "0.00".
+      #
+      # : (?number_format_id: Integer?, ?format_code: String?) -> void
+      def initialize: (?number_format_id: Integer?, ?format_code: String?) -> void
+
+      # Returns the number format id (`numFmtId`), or nil.
+      attr_reader number_format_id: Integer?
+    end
+
+    # Differential format in stylesheet (<dxf> in <dxfs>).
+    # @api public
+    class DifferentialFormat
+      include MetadataRecord
+
+      # Differential font override, or nil.
+      attr_reader font: Elements::Font?
+
+      # Differential fill override, or nil.
+      attr_reader fill: Elements::Fill?
+
+      # Differential border override, or nil.
+      attr_reader border: Elements::Border?
+
+      # Differential number format, or nil.
+      attr_reader number_format: Elements::NumberFormat?
+
+      # Differential alignment override, or nil.
+      attr_reader alignment: Elements::Alignment?
+
+      # Differential protection override, or nil.
+      attr_reader protection: Elements::CellProtection?
+
+      # @param font [Elements::Font, Hash, nil] Differential font.
+      # @param fill [Elements::Fill, Hash, nil] Differential fill.
+      # @param border [Elements::Border, Hash, nil] Differential border.
+      # @param number_format [Elements::NumberFormat, Hash, nil] Differential number format: an
+      #   {Elements::NumberFormat}, or a Hash of its keywords (+{ number_format_id: 164, format_code: "0.00" }+).
+      # @param alignment [Elements::Alignment, Hash, nil] Differential alignment.
+      # @param protection [Elements::CellProtection, Hash, nil] Differential protection.
+      # @raise [ArgumentError] If +number_format+ is none of these, or the Hash has an unknown key.
+      # : (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: (Elements::NumberFormat | Hash[Symbol, untyped])?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?) -> void
+      def initialize: (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: (Elements::NumberFormat | Hash[Symbol, untyped])?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?) -> void
+    end
+
+    # Named cell style in stylesheet (<cellStyle> in <cellStyles>).
+    # @api public
+    class CellStyle
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      # Named cell style title (e.g. "Normal").
+      attr_reader name: String?
+
+      # Built-in style index (`builtinId`).
+      attr_reader builtin_id: Integer?
+
+      # : (?name: String?, ?cell_style_format_id: Integer?, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> void
+      def initialize: (?name: String?, ?cell_style_format_id: Integer?, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> void
+
+      # Returns the index of the cell style format of the style (`xfId`), or nil.
+      attr_reader cell_style_format_id: Integer?
+
+      # Returns the outline level that the style is for (`iLevel`), or nil.
+      attr_reader outline_level: Integer?
+
+      # Returns whether the cell style is hidden from Excel's style gallery UI.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def hidden?: () -> bool
+
+      # Returns whether this built-in cell style definition has been customized.
+      #
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def custom_builtin?: () -> bool
+    end
+
+    # Color definition in stylesheet (<color>, CT_Color).
+    # @api public
+    class Color
+      include MetadataRecord
+
+      # Uppercase 8-digit ARGB hex string (e.g. "FFFF0000"), or nil.
+      attr_reader rgb: String?
+
+      # Indexed color table entry.
+      attr_reader indexed: Integer?
+
+      # Theme color slot index.
+      attr_reader theme: Integer?
+
+      # Color tint adjustment (-1.0..1.0).
+      attr_reader tint: Float?
+
+      # : (?rgb: (String | Symbol)?, ?indexed: Integer?, ?theme: Integer?, ?tint: Numeric?, ?auto: bool?) -> void
+      def initialize: (?rgb: (String | Symbol)?, ?indexed: Integer?, ?theme: Integer?, ?tint: Numeric?, ?auto: bool?) -> void
+
+      # What a color is given by, one of them for each color.
+      KINDS: untyped
+
+      # Returns a copy with the given attributes replaced. A color given another way takes away what gave the old one,
+      # with its tint, as Excel shows the theme color of a color that has an RGB value too.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [Color]
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
+
+      # Returns whether automatic color is enabled.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def auto?: () -> bool
+
+      # Returns whether +value+ can be an indexed or theme color number: nil or a non-negative Integer.
+      #
+      # @api private
+      # : (untyped value) -> bool?
+      def self.valid_index?: (untyped value) -> bool?
+
+      # Normalizes any supported SpreadsheetML color input to an {Elements::Color}, or returns nil.
+      # Raises ArgumentError for unrecognized inputs per ADR 0032.
+      #
+      # @param spec [Elements::Color, String, Symbol, Hash, nil]
+      # @return [Elements::Color, nil]
+      # @api private
+      # : (untyped spec) -> Elements::Color?
+      def self.normalize: (untyped spec) -> Elements::Color?
+
+      # Normalizes a hex String or named color Symbol to uppercase 8-character AARRGGBB.
+      #
+      # @param rgb [String, Symbol, nil]
+      # @return [String, nil]
+      # @api private
+      # : (untyped rgb) -> String?
+      def self.normalize_rgb: (untyped rgb) -> String?
+
+      # Folds legacy flat listener tab_color_* keys into a single :tab_color Elements::Color entry.
+      #
+      # @param props [Hash]
+      # @return [Hash]
+      # @api private
+      # : (Hash[Symbol, untyped] props) -> Hash[Symbol, untyped]
+      def self.fold_tab_color: (Hash[Symbol, untyped] props) -> Hash[Symbol, untyped]
+    end
+  end
+end
