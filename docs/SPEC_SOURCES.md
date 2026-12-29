@@ -40,7 +40,7 @@ When implementing features or fixing bugs that depend on specific behaviors defi
 | Feature | Primary Standard | Specification Section | Notes |
 | :--- | :--- | :--- | :--- |
 | Cell Value Types | ECMA-376 Part 1 | §18.18.11 (ST_CellType) | Defines cell data types (boolean, number, string, formula, etc.) |
-| Shared Strings | ECMA-376 Part 1 | §18.4 (Shared String Table) | Handling of `<sst>` and `<si>` for cell value reuse |
+| Shared Strings | ECMA-376 Part 1 | §18.4 (Shared String Table) | Handling of `<sst>` and `<si>` for cell value reuse; a stream leaves out `count` and `uniqueCount`, which are optional ([ADR 0055](adr/0055-streamed-shared-strings-are-held-in-bounded-memory.md)) |
 | White Space of Texts | XML 1.0 | §2.10 (White Space Handling) | `xml:space="preserve"` on a `<t>` that starts or ends with white space, which Excel drops without it; the ECMA-376 schema does not declare the attribute there |
 | Styles & Formatting | ECMA-376 Part 1 | §18.8 (Styles) | Cell style XF indexes, font, fill, border mappings |
 | Hyperlinks | ECMA-376 Part 1 | §18.3.1.48 (hyperlink) | Worksheet hyperlinks referencing external URLs or internal targets |

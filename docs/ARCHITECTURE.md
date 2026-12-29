@@ -57,9 +57,9 @@ lib/
   xlsxrb/
     version.rb                       # Xlsxrb::VERSION
     dsl_helpers.rb                   # DSL normalization and validation helpers
+    excel_input.rb                   # Finds input with which Excel does not open a file (ADR 0051)
     number_formatter.rb              # Custom number format parsing and formatting
     colors.rb                        # Standard and theme color utilities
-    utils.rb                         # Range and coordinate conversion utilities
     chart_builder.rb                 # DSL context for building charts
     style_builder.rb                 # DSL context for cell styling
     workbook_builder.rb              # DSL context for in-memory workbooks
@@ -69,15 +69,30 @@ lib/
     stream_row.rb                    # Lazy/streaming row and cell reader (O(1) memory)
     elements.rb                      # Requires for Elements layer
     elements/                        # Layer 2 – Domain model
-      types.rb                       #   Xlsxrb::Elements::Formula, CellError, RichText
-      cell.rb                        #   Xlsxrb::Elements::Cell
-      row.rb                         #   Xlsxrb::Elements::Row
-      column.rb                      #   Xlsxrb::Elements::Column
-      coordinate_access.rb           #   Xlsxrb::Elements::CoordinateAccess
-      image.rb                       #   Xlsxrb::Elements::Image
-      styles.rb                      #   Xlsxrb::Elements::Styles
-      worksheet.rb                   #   Xlsxrb::Elements::Worksheet
-      workbook.rb                    #   Xlsxrb::Elements::Workbook
+      types.rb                       #   ValueObject, Formula, RichText, CellError, Hyperlink, ValidationError
+      enums.rb                       #   Enumeration values of the file and their Symbols
+      workbook.rb                    #   Workbook
+      metadata.rb                    #   MetadataRecord, document and workbook properties, DefinedName
+      worksheet.rb                   #   Worksheet
+      sheet_settings.rb              #   Panes, selection, view, protection, and other settings of a sheet
+      page_setup.rb                  #   PageSetup, margins, header and footer, print options, page breaks
+      coordinate_access.rb           #   CoordinateAccess
+      row.rb                         #   Row
+      column.rb                      #   Column
+      cell.rb                        #   Cell
+      styles.rb                      #   Styles
+      formats.rb                     #   Font, Fill, Border, Alignment, CellFormat, Color, and others of a style
+      conditional_format.rb          #   ConditionalFormat with ColorScale, DataBar, IconSet
+      data_validation.rb             #   DataValidation
+      filters.rb                     #   AutoFilter, FilterColumn and its criteria, SortState
+      table.rb                       #   Table, TableColumn, TableStyleInfo
+      pivot_table.rb                 #   PivotTable with its fields and its PivotCache
+      sparklines.rb                  #   SparklineGroup, Sparkline
+      comments.rb                    #   Comment, ThreadedComment
+      drawing.rb                     #   Line, fill, effects, font, and text of a drawing or a chart (Drawing...)
+      image.rb                       #   Image
+      shape.rb                       #   Shape
+      chart.rb                       #   Chart and its parts (ChartSeries, ChartAxis, ...)
     ooxml.rb                         # Requires for Ooxml layer
     ooxml/                           # Layer 1 – Low-level OOXML
       reader.rb                      #   Xlsxrb::Ooxml::Reader (core reading logic)
@@ -85,6 +100,11 @@ lib/
       reader/                        #   SAX2 listener implementations
       writer/                        #   Sub-writers (drawing, features, styles)
       cfb.rb                         #   Compound File Binary (CFB) format parser
+      formula_names.rb               #   Function names of a file and those that Excel shows (ADR 0049)
+      formula_template.rb            #   Formulas of the cells of a shared formula
+      kept_parts.rb                  #   Source of unchanged drawings, charts, and pivot tables (ADR 0056)
+      plain_markup.rb                #   Brings the markup of a sheet to the spelling that the scanners read
+      zlib_stream.rb                 #   Deflate and inflate in a process that receives signals
       crypto.rb                      #   Password encryption and agile/standard crypto
       zip_generator.rb               #   Pure ZIP binary generation
       utils.rb                       #   Xlsxrb::Ooxml::Utils (date/time/hash helpers)
@@ -93,6 +113,7 @@ lib/
       xml_parser.rb                  #   Xlsxrb::Ooxml::XmlParser
       xml_builder.rb                 #   Xlsxrb::Ooxml::XmlBuilder
       shared_strings_parser.rb       #   Streaming SST reader
+      shared_strings_writer.rb       #   SST writer of a stream, with a fixed memory limit (ADR 0055)
       styles_parser.rb               #   styles.xml reader
       worksheet_parser.rb            #   Streaming sheetN.xml reader
       worksheet_writer.rb            #   Streaming sheetN.xml writer
@@ -132,12 +153,13 @@ Core objects:
 * `Xlsxrb::Elements::Row`: Represents one in-memory row (frozen class). Contains `index` (0-based), `cells` (Array of Cell), and row-level attributes.
 * `Xlsxrb::StreamRow`: Represents a streaming row with lazy cell parsing. Provides `row.each_cell` / `row.each` for $O(1)$ constant memory streaming, caching cells on-demand if indexed or converted to an array.
 * `Xlsxrb::Elements::Column`: Represents column formatting (frozen class). Contains `index` (0-based), `width`, and column-level attributes.
-* `Xlsxrb::Elements::Cell`: Represents a single cell (frozen class). Contains `row_index`, `column_index` (both 0-based), `value` (Ruby native type), `formula`, `style`, and `unmapped_data`.
+* `Xlsxrb::Elements::Cell`: Represents a single cell (frozen class). Contains `row_index`, `column_index` (both 0-based), `value` (Ruby native type), `formula`, `style_index`, and `unmapped_data`.
+* The settings and the parts of a sheet, such as `Xlsxrb::Elements::AutoFilter`, `ConditionalFormat`, `Table`, `PivotTable`, `Shape`, and `Chart`: value objects, whose own parts are value objects too ([ADR 0037](adr/0037-structured-attributes-of-elements-are-value-objects.md)). `to_h` returns the keywords of the method that makes such an object, with nested Hashes ([ADR 0057](adr/0057-to-h-of-a-value-object-is-taken-by-the-method-that-makes-it.md)).
 
 Design principles:
 * Zero-based indexing: To maintain consistency with Ruby's core language (Arrays/Enumerable), all indices (rows, columns, and worksheets) are 0-based. For Excel-style coordination, use string references like `cell("A1")`.
 * Fail-safe design (lazy validation): Exceptions are not raised during XML parsing. The core structural classes (`Workbook`, `Worksheet`, `Row`, `Column`, `Cell`) each have an `errors` property (Array of `Elements::ValidationError`) and a `valid?` method that returns `errors.empty?`.
-* Forward compatibility: All classes have an `unmapped_data` property (Hash) to ensure that any unknown XML attributes or elements are retained, preserving file integrity during round-trips.
+* Forward compatibility: The core structural classes have an `unmapped_data` property (Hash), which retains elements and attributes that the library does not know. See "`unmapped_data` & Forward-Compatibility" below for what is written back, also of drawings, charts, and pivot tables.
 
 ### 3. The Facade / Entrypoint Layer
 
@@ -224,8 +246,8 @@ The options form should stay compact. The block form should become the preferred
 
 Use naming by intent:
 
-* `add_*` for adding a new object or definition
-* `set_*` for mutating a single property or replacing a single setting
+* a method that gives an object or a setting has its name, without `add_` or `set_` (`chart`, `table`, `page_setup`)
+* `name=` replaces a setting, and a second call of its method raises ([ADR 0050](adr/0050-a-setting-is-given-once-and-an-assignment-replaces-it.md))
 * builder methods inside a block should use the domain name directly where possible (`title`, `series`, `bold`, `fill_color`, etc.)
 
 Do not introduce one-off verbs for similar concepts unless the low-level feature truly behaves differently.
@@ -284,26 +306,6 @@ When promoting a low-level feature into the high-level DSL, use this order of op
 
 This keeps the public API coherent as coverage grows.
 
-### High-Priority Features For Facade Promotion
-
-The following low-level features are especially strong candidates for high-level exposure because they are common, composable, and fit the chart/style pattern well:
-
-* hyperlinks
-* auto filters and sort state
-* data validation
-* conditional formatting
-* tables
-* comments
-* freeze/split panes and selection
-* page setup, margins, header/footer, print options
-* workbook and sheet protection
-* defined names, print area, print titles
-* shapes and images
-* pivot tables
-* document properties
-
-These should be treated as backlog for Facade parity, not as permanently low-level-only features.
-
 ---
 
 ## Data-Flow & Lifecycle
@@ -330,6 +332,8 @@ Elements::Cell / Row / Column / Worksheet
   ▼
 Elements::Workbook          ◄── assembled from all worksheets
 ```
+
+`Ooxml::KeptParts` keeps the source of the drawings, the charts, and the pivot tables that were read, next to the objects.
 
 ### `Xlsxrb.write(target, workbook)` — In-Memory Write
 
@@ -409,7 +413,7 @@ The streaming parser `each_row` (or `parse`) consumes the event stream and folds
 
 ### ZIP Streaming
 
-`Ooxml::ZipReader` scans local file headers sequentially using `Zlib::Inflate`. It does not seek to the central directory — this allows reading from non-seekable IO (pipes, HTTP streams).
+`Ooxml::ZipReader` finds the entries of an archive through its central directory, and scans the local file headers when the archive has no readable one. A source that cannot go back, such as a pipe or an HTTP stream, is written to a temporary file first. Entries are decompressed with `Zlib::Inflate` as they are read.
 
 `Ooxml::ZipWriter` writes local file headers immediately, accumulates a central directory index in memory (entry names + offsets only), and writes the central directory + EOCD at `#close`.
 
@@ -439,7 +443,7 @@ The images, shapes, charts, and pivot tables of a loaded workbook have no `unmap
 
 ### Elements Layer (model-time)
 
-* Each frozen value object exposes `errors` (frozen Array of `Elements::ValidationError`) and `valid?` (`errors.empty?`). An error has the `message` and, from `Workbook#errors`, the `sheet_index`, `sheet_name`, `row_index`, and `column_index` it was found at; `to_s` gives both as text ([ADR 0034](adr/0034-validation-errors-carry-their-location.md)).
+* `Workbook`, `Worksheet`, `Row`, `Column`, and `Cell` expose `errors` (frozen Array of `Elements::ValidationError`) and `valid?` (`errors.empty?`). An error has the `message` and, from `Workbook#errors`, the `sheet_index`, `sheet_name`, `row_index`, and `column_index` it was found at; `to_s` gives both as text ([ADR 0034](adr/0034-validation-errors-carry-their-location.md)).
 * Structural validation rules:
   - `Cell`: value type check, column/row index range, UTF-16 text length limit (`<= 32,767`)
   - `Row`: index >= 0 and `< 1,048,576`, cells array consistency
@@ -494,7 +498,7 @@ then Facade tests should exercise both forms at least once.
 
 ### 3. Facade tests are mandatory
 
-Add or extend tests in `test/facade_test.rb` so the feature is validated at the public API level.
+Add or extend tests in `test/facade_features_test.rb` so the feature is validated at the public API level.
 
 These tests should verify:
 
@@ -504,7 +508,7 @@ These tests should verify:
 
 ### 4. Contract tests are preferred when structure parity matters
 
-If the feature should produce equivalent OOXML across streaming and in-memory modes, add or extend `test/contract_test.rb`.
+If the feature should produce equivalent OOXML across streaming and in-memory modes, add or extend `test/contract/contract_test.rb`.
 
 This is especially important for:
 
