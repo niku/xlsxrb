@@ -3112,21 +3112,6 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_pivot_changes: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
 
-    # The attributes of a pivot table that are flags of its style, with the names that the style has for them.
-    PIVOT_STYLE_ATTRIBUTES: untyped
-
-    # Returns the style of a pivot table as a value object, from the style and the flags that it holds, or nil.
-    #
-    # @api private
-    # : (untyped style, Hash[Symbol, untyped] pivot_table) -> Elements::PivotTableStyleInfo?
-    def self.pivot_style_info: (untyped style, Hash[Symbol, untyped] pivot_table) -> Elements::PivotTableStyleInfo?
-
-    # Returns the flags of the style that +pivot_table+ has as attributes, under the names of the style.
-    #
-    # @api private
-    # : (Hash[Symbol, untyped] pivot_table) -> Hash[Symbol, untyped]
-    def self.pivot_style_flags: (Hash[Symbol, untyped] pivot_table) -> Hash[Symbol, untyped]
-
     # Returns a data field as a pivot table holds it, for one given by its name or its index.
     #
     # @api private
@@ -4581,36 +4566,27 @@ module Xlsxrb
     # : (untyped fields) -> bool
     def self.pivot_field_list?: (untyped fields) -> bool
 
-    # Returns the data fields of a pivot table with the keywords that 0.4.0 renames under the names in
-    # use, and warns for each one given under the name that 0.4.0 rejects. The DSL takes its data
-    # fields through this; the writer resolves the fields a workbook holds without it.
-    #
-    # @api private
-    # : (Array[untyped] data_fields) -> Array[untyped]
-    def self.rename_pivot_data_fields: (Array[untyped] data_fields) -> Array[untyped]
-
     PIVOT_TABLE_STYLE_KEYS: untyped
-
-    # Pivot table keywords whose names change in 0.4.0 (ADR 0039), as {rename_keywords} takes them.
-    PIVOT_TABLE_STYLE_KEYWORDS: untyped
 
     # The settings of the cache of a pivot table, which +cache:+ takes, and what the cache of a loaded one has besides them.
     PIVOT_CACHE_SETTINGS: untyped
 
     PIVOT_CACHE_CONTENTS: untyped
 
-    PIVOT_TABLE_KEYWORDS: untyped
-
-    # An item of a field of a pivot table, whose names in the file are letters (ADR 0054).
-    PIVOT_ITEM_KEYWORDS: untyped
-
-    # Returns the +fields:+ of a pivot table with the keywords of their items under the names in use,
-    # and warns for the names that 0.4.0 rejects. An item that is frozen is one of a workbook that was
-    # read, whose names its caller did not choose.
+    # The keywords of a pivot table that 0.4.0 removed, each with what replaces it.
     #
     # @api private
-    # : (untyped fields) -> untyped
-    def self.rename_pivot_items: (untyped fields) -> untyped
+    REMOVED_PIVOT_KEYWORDS: untyped
+
+    # The names that the keywords of the parts of a pivot table had before 0.4.0, as {reject_removed_keywords} takes them.
+    PIVOT_PART_CHANGES: untyped
+
+    # Returns the keywords of a pivot table with Symbol keys, in its data fields and its style too.
+    #
+    # @raise [ArgumentError] If a part has a keyword under the name that it had before 0.4.0.
+    # @api private
+    # : (Hash[Symbol, untyped] keywords, String context) -> Hash[Symbol, untyped]
+    def self.reject_removed_pivot_keywords: (Hash[Symbol, untyped] keywords, String context) -> Hash[Symbol, untyped]
 
     OPTION_TYPES: untyped
 
@@ -4667,8 +4643,6 @@ module Xlsxrb
 
     PIVOT_VALUE_TYPES: untyped
 
-    PIVOT_KEYWORD_NAMES: untyped
-
     # Raises for an option of a pivot table that is not of the kind the writer reads.
     #
     # @param options [Hash{Symbol => Object}] The options of a pivot table; nil stands for one that is not given.
@@ -4678,14 +4652,11 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> void
     def self.check_pivot_table_shapes!: (Hash[Symbol, untyped] options) -> void
 
-    # Returns the options of a pivot table with the settings in +cache:+ also under the names that the
-    # 0.3 series holds them, and warns for a key of it that is no setting. The number of records of
-    # a cache that was read counts the records of its own file, so it is left out.
+    # Returns the +cache:+ of a pivot table with Symbol keys, and warns for a key of it that is no setting.
     #
-    # @raise [ArgumentError] If a setting is given in +cache:+ and beside it.
     # @api private
-    # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
-    def self.with_pivot_cache_settings: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    # : (Hash[untyped, untyped] cache) -> Hash[Symbol, untyped]
+    def self.pivot_cache: (Hash[untyped, untyped] cache) -> Hash[Symbol, untyped]
 
     # Warns for each number and flag of a pivot table that is given as a value of another type, for
     # a +show_data_as:+ that is not the Symbol of a value the file format has, and for items that
@@ -4697,9 +4668,9 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] pivot_table) -> void
     def self.warn_pivot_table_values: (Hash[Symbol, untyped] pivot_table) -> void
 
-    # Warns for a +show_data_as:+ of a data field that 0.4.0 rejects: an OOXML token given in place
-    # of the canonical Symbol, and a value that the file format does not have.
+    # Warns for a +show_data_as:+ of a data field that the file format does not have.
     #
+    # @raise [ArgumentError] If it is the OOXML token of a value, which has a canonical Symbol.
     # @api private
     # : (untyped shown) -> void
     def self.warn_show_data_as: (untyped shown) -> void
@@ -4710,14 +4681,14 @@ module Xlsxrb
     # : (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
     def self.warn_pivot_part_values: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
 
-    # Normalizes the +style_info:+ option of a pivot table to the Hash the writer reads.
+    # Returns the +style_info:+ option of a pivot table as the value object that a pivot table holds.
     #
     # @param style [String, Hash, Elements::PivotTableStyleInfo, nil] Style name, or a Hash of the name and the flags of +<pivotTableStyleInfo>+.
-    # @return [Hash{Symbol => Object}, nil]
+    # @return [Elements::PivotTableStyleInfo, nil]
     # @raise [ArgumentError] If +style+ is neither, or the Hash has a key that is not written.
     # @api private
-    # : (untyped style) -> Hash[Symbol, untyped]?
-    def self.normalize_pivot_table_style: (untyped style) -> Hash[Symbol, untyped]?
+    # : (untyped style) -> Elements::PivotTableStyleInfo?
+    def self.normalize_pivot_table_style: (untyped style) -> Elements::PivotTableStyleInfo?
 
     # Normalizes and validates pivot table options, resolving field names to 0-based indices.
     #
@@ -4725,14 +4696,14 @@ module Xlsxrb
     # @param row_fields [Array] Row axis field indices or names.
     # @param data_fields [Array] Data aggregation field hashes or names.
     # @param column_fields [Array, nil] Column axis field indices or names.
-    # @param ref [String, nil] Target cell for pivot table top-left corner.
+    # @param destination [String, nil] Target cell for pivot table top-left corner.
     # @param name [String, nil] Pivot table name.
     # @param field_names [Array<String>, nil] Optional field names list.
     # @param items [Hash, nil] Optional field items map.
     # @param opts [Hash] Additional pivot table options.
     # @yield [sheet, row] Asks for the header of the source where no names are given, as {pivot_header_names} does.
     # @return [Hash{Symbol => Object}]
-    # : (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
-    def self.normalize_pivot_table_options: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
+    # : (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
+    def self.normalize_pivot_table_options: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
   end
 end

@@ -5697,61 +5697,10 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_pivot_changes(given, held)
-      changes = given.dup
+      changes = reject_removed_pivot_keywords(given, "Elements::PivotTable")
       changes[:data_fields] = changes[:data_fields].map { |field| pivot_data_field(field) } if changes[:data_fields].is_a?(Array) && !held.empty?
-      # The attribute is written, also where the option was read next to it.
-      changes[:column_grand_totals] = changes[:col_grand_totals] if changes.key?(:col_grand_totals) && !changes.key?(:column_grand_totals)
-      changes[:first_data_col] = changes.delete(:first_data_column) if changes.key?(:first_data_column)
-      # A pivot table of a builder holds its place under both names, and the writer takes the second one.
-      { ref: :destination, destination: :ref }.each do |name, other|
-        changes[other] = changes[name] if given.key?(name) && !given.key?(other) && held.key?(other)
-      end
-      if changes.key?(:style_info)
-        raise ArgumentError, "Elements::PivotTable takes :style_info or :pivot_table_style, not both" if changes.key?(:pivot_table_style)
-
-        changes[:pivot_table_style] = changes.delete(:style_info)
-      end
-      return changes unless changes.key?(:pivot_table_style)
-
-      # A new style replaces the flags that were given as attributes before.
-      changes = { **PIVOT_STYLE_ATTRIBUTES.transform_values { nil }, **changes }
-      problem = nil
-      begin
-        changes[:pivot_table_style] = normalize_pivot_table_style(changes[:pivot_table_style])
-      rescue ArgumentError => e
-        problem = e.message
-      end
-      warn_unwritten_value(problem) if problem
+      changes[:style_info] = normalize_pivot_table_style(changes[:style_info]) if changes.key?(:style_info)
       changes
-    end
-
-    # The attributes of a pivot table that are flags of its style, with the names that the style has for them.
-    PIVOT_STYLE_ATTRIBUTES = {
-      show_row_headers: :show_row_headers, show_column_headers: :show_col_headers, show_row_stripes: :show_row_stripes, show_column_stripes: :show_col_stripes
-    }.freeze
-    private_constant :PIVOT_STYLE_ATTRIBUTES
-
-    # Returns the style of a pivot table as a value object, from the style and the flags that it holds, or nil.
-    #
-    # @api private
-    #: (untyped style, Hash[Symbol, untyped] pivot_table) -> Elements::PivotTableStyleInfo?
-    def self.pivot_style_info(style, pivot_table)
-      held = case style
-             when String then { name: style }
-             when Hash then style.slice(*PIVOT_TABLE_STYLE_KEYS)
-             end
-      flags = pivot_style_flags(pivot_table)
-      return if held.nil? && flags.empty?
-
-      Elements::PivotTableStyleInfo.new(**{ **held.to_h, **flags }.transform_keys(PIVOT_TABLE_STYLE_KEYWORDS.fetch(:renames).invert))
-    end
-
-    # Returns the flags of the style that +pivot_table+ has as attributes, under the names of the style.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] pivot_table) -> Hash[Symbol, untyped]
-    def self.pivot_style_flags(pivot_table)
-      PIVOT_STYLE_ATTRIBUTES.filter_map { |attribute, flag| [flag, pivot_table[attribute]] unless pivot_table[attribute].nil? }.to_h
     end
 
     # Returns a data field as a pivot table holds it, for one given by its name or its index.
@@ -7596,15 +7545,13 @@ module Xlsxrb
       color_scale data_bar icon_set pivot
     ].freeze
     PIVOT_TABLE_KEYS = %i[
-      source_ref row_fields data_fields col_fields column_fields dest_ref destination ref name
+      source_ref row_fields data_fields column_fields destination name
       field_names items fields field_attrs cache cache_id sheet
-      data_caption data_on_rows row_grand_totals col_grand_totals compact outline show_headers
+      data_caption data_on_rows row_grand_totals column_grand_totals compact outline show_headers
       source_name grand_total_caption error_caption show_error missing_caption show_missing
-      tag indent published created_version updated_version min_refreshable_version pivot_table_style
-      cache_save_data cache_enable_refresh cache_refreshed_by cache_refreshed_version
-      cache_created_version cache_record_count cache_optimize_memory
-      row_page_count col_page_count column_page_count
-      first_header_row first_data_row first_data_col
+      tag indent published created_version updated_version min_refreshable_version style_info
+      row_page_count column_page_count
+      first_header_row first_data_row first_data_column
       apply_number_formats apply_border_formats apply_font_formats
       apply_pattern_formats apply_alignment_formats apply_width_height_formats
       multiple_field_filters show_drill show_data_tips enable_drill show_member_property_tips
@@ -7838,8 +7785,8 @@ module Xlsxrb
         known: [].freeze, unwritten: {}.freeze
       }.freeze,
       pivot_table: {
-        known: ((PIVOT_TABLE_KEYS - %i[sheet]) | %i[first_data_column style_info]).freeze,
-        unwritten: { fields: "field_names:", col_fields: "column_fields:", cache_id: nil, page_fields: nil, row_page_count: nil, col_page_count: nil }.freeze
+        known: (PIVOT_TABLE_KEYS - %i[sheet]).freeze,
+        unwritten: { fields: "field_names:", cache_id: nil, page_fields: nil, row_page_count: nil, column_page_count: nil }.freeze
       }.freeze
     }.freeze
     # What the name of an option starts with that a chart holds for a title, an axis, or an area.
@@ -8790,55 +8737,42 @@ module Xlsxrb
       fields.is_a?(Enumerable) && !fields.is_a?(Hash)
     end
 
-    # Returns the data fields of a pivot table with the keywords that 0.4.0 renames under the names in
-    # use, and warns for each one given under the name that 0.4.0 rejects. The DSL takes its data
-    # fields through this; the writer resolves the fields a workbook holds without it.
-    #
-    # @api private
-    #: (Array[untyped] data_fields) -> Array[untyped]
-    def self.rename_pivot_data_fields(data_fields)
-      data_fields.map do |field|
-        case field
-        when Hash then symbol_keys(field)
-        else field
-        end
-      end
-    end
-
-    PIVOT_TABLE_STYLE_KEYS = %i[name show_row_headers show_col_headers show_row_stripes show_col_stripes show_last_column].freeze
-    # Pivot table keywords whose names change in 0.4.0 (ADR 0039), as {rename_keywords} takes them.
-    PIVOT_TABLE_STYLE_KEYWORDS = {
-      renames: { show_column_headers: :show_col_headers, show_column_stripes: :show_col_stripes }.freeze
-    }.freeze
+    PIVOT_TABLE_STYLE_KEYS = %i[name show_row_headers show_column_headers show_row_stripes show_column_stripes show_last_column].freeze
     # The settings of the cache of a pivot table, which +cache:+ takes, and what the cache of a loaded one has besides them.
     PIVOT_CACHE_SETTINGS = %i[save_data enable_refresh refreshed_by refreshed_version created_version record_count optimize_memory].freeze
     PIVOT_CACHE_CONTENTS = %i[source_type source_ref source_sheet source_name fields records].freeze
     private_constant :PIVOT_CACHE_SETTINGS, :PIVOT_CACHE_CONTENTS
-    PIVOT_TABLE_KEYWORDS = {
-      renames: { style_info: :pivot_table_style, column_grand_totals: :col_grand_totals, first_data_column: :first_data_col, column_page_count: :col_page_count }.freeze,
-      deprecated: {
-        col_fields: :column_fields, dest_ref: :destination, **PIVOT_CACHE_SETTINGS.to_h { |key| [:"cache_#{key}", "cache: { #{key}: }".freeze] }
-      }.freeze
-    }.freeze
-    # An item of a field of a pivot table, whose names in the file are letters (ADR 0054).
-    PIVOT_ITEM_KEYWORDS = { renames: { index: :x, type: :t }.freeze }.freeze
-    private_constant :PIVOT_TABLE_STYLE_KEYS, :PIVOT_TABLE_STYLE_KEYWORDS, :PIVOT_TABLE_KEYWORDS, :PIVOT_ITEM_KEYWORDS
-
-    # Returns the +fields:+ of a pivot table with the keywords of their items under the names in use,
-    # and warns for the names that 0.4.0 rejects. An item that is frozen is one of a workbook that was
-    # read, whose names its caller did not choose.
+    # The keywords of a pivot table that 0.4.0 removed, each with what replaces it.
     #
     # @api private
-    #: (untyped fields) -> untyped
-    def self.rename_pivot_items(fields)
-      return fields unless fields.is_a?(Array)
+    REMOVED_PIVOT_KEYWORDS = {
+      ref: :destination, dest_ref: :destination, col_fields: :column_fields, col_grand_totals: :column_grand_totals, first_data_col: :first_data_column,
+      col_page_count: :column_page_count, pivot_table_style: :style_info, **PIVOT_CACHE_SETTINGS.to_h { |key| [:"cache_#{key}", "cache: { #{key}: }".freeze] }
+    }.freeze
+    # The names that the keywords of the parts of a pivot table had before 0.4.0, as {reject_removed_keywords} takes them.
+    PIVOT_PART_CHANGES = {
+      nested: {
+        fields: { nested: { items: { removed: { x: :index, t: :type }.freeze }.freeze }.freeze }.freeze,
+        data_fields: { removed: { fld: :field, num_fmt_id: :number_format_id }.freeze }.freeze,
+        style_info: { removed: { show_col_headers: :show_column_headers, show_col_stripes: :show_column_stripes }.freeze }.freeze,
+        field_attrs: { removed: { cache_num_fmt_id: :cache_number_format_id }.freeze }.freeze
+      }.freeze
+    }.freeze
+    private_constant :PIVOT_TABLE_STYLE_KEYS, :PIVOT_PART_CHANGES
 
-      fields.map do |field|
-        items = field[:items] if field.is_a?(Hash)
-        next field unless items.is_a?(Array)
-
-        field.merge(items: items.map { |item| rename_keywords(item, PIVOT_ITEM_KEYWORDS, "pivot_table fields items", warn: !item.frozen?) })
-      end
+    # Returns the keywords of a pivot table with Symbol keys, in its data fields and its style too.
+    #
+    # @raise [ArgumentError] If a part has a keyword under the name that it had before 0.4.0.
+    # @api private
+    #: (Hash[Symbol, untyped] keywords, String context) -> Hash[Symbol, untyped]
+    def self.reject_removed_pivot_keywords(keywords, context)
+      parts = keywords.slice(:fields, :style_info, :field_attrs, :data_fields)
+      parts[:data_fields] = parts[:data_fields].map { |field| field.is_a?(Hash) ? symbol_keys(field) : field } if parts[:data_fields].is_a?(Array)
+      parts[:style_info] = symbol_keys(parts[:style_info]) if parts[:style_info].is_a?(Hash)
+      # The attributes of the fields are given as a list or by the index of their field.
+      attributes = parts[:field_attrs]
+      reject_removed_keywords({ **parts, field_attrs: attributes.is_a?(Hash) ? attributes.values : attributes }, PIVOT_PART_CHANGES, context)
+      { **keywords, **parts }
     end
 
     # The types of the options of the methods that write what they are given without declaring a type,
@@ -9026,23 +8960,24 @@ module Xlsxrb
     PIVOT_VALUE_TYPES = {
       pivot_table: {
         **pivot_typed.call(
-          :boolean, :data_on_rows, :row_grand_totals, :col_grand_totals, :compact, :compact_data, :outline, :outline_data, :show_headers, :show_error, :show_missing,
+          :boolean, :data_on_rows, :row_grand_totals, :column_grand_totals, :compact, :compact_data, :outline, :outline_data, :show_headers, :show_error, :show_missing,
           :show_multiple_label, :show_data_drop_down, :show_drill, :show_data_tips, :show_member_property_tips, :published, :edit_data, :disable_field_list,
           :visual_totals, :print_drill, :enable_drill, :multiple_field_filters, :item_print_titles, :field_print_titles, :preserve_formatting, :page_over_then_down,
-          :apply_number_formats, :apply_border_formats, :apply_font_formats, :apply_pattern_formats, :apply_alignment_formats, :apply_width_height_formats,
-          :cache_save_data, :cache_enable_refresh, :cache_optimize_memory
+          :apply_number_formats, :apply_border_formats, :apply_font_formats, :apply_pattern_formats, :apply_alignment_formats, :apply_width_height_formats
         ),
         **pivot_typed.call(
-          Elements::AttributeTypes::UNSIGNED_INT, :indent, :page_wrap, :first_header_row, :first_data_row, :first_data_col, :row_page_count, :col_page_count, :cache_record_count
+          Elements::AttributeTypes::UNSIGNED_INT, :indent, :page_wrap, :first_header_row, :first_data_row, :first_data_column, :row_page_count, :column_page_count
         ),
-        **pivot_typed.call(0..255, :created_version, :updated_version, :min_refreshable_version, :cache_refreshed_version, :cache_created_version)
+        **pivot_typed.call(0..255, :created_version, :updated_version, :min_refreshable_version)
+      }.freeze,
+      cache: {
+        **pivot_typed.call(:boolean, :save_data, :enable_refresh, :optimize_memory), **pivot_typed.call(0..255, :refreshed_version, :created_version),
+        record_count: Elements::AttributeTypes::UNSIGNED_INT
       }.freeze,
       data_fields: { **pivot_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :number_format_id, :base_item), base_field: (-2_147_483_648..2_147_483_647) }.freeze,
-      pivot_table_style: pivot_typed.call(:boolean, :show_row_headers, :show_col_headers, :show_row_stripes, :show_col_stripes, :show_last_column)
+      style_info: pivot_typed.call(:boolean, :show_row_headers, :show_column_headers, :show_row_stripes, :show_column_stripes, :show_last_column)
     }.freeze
-    PIVOT_KEYWORD_NAMES = [PIVOT_TABLE_KEYWORDS, PIVOT_TABLE_STYLE_KEYWORDS].reduce({}) { |names, changes| names.merge(changes.fetch(:renames).invert) }
-                                                                            .merge(PIVOT_CACHE_SETTINGS.to_h { |key| [:"cache_#{key}", :"cache #{key}"] }).freeze
-    private_constant :PIVOT_TABLE_SHAPES, :PIVOT_VALUE_TYPES, :PIVOT_KEYWORD_NAMES
+    private_constant :PIVOT_TABLE_SHAPES, :PIVOT_VALUE_TYPES
 
     # Raises for an option of a pivot table that is not of the kind the writer reads.
     #
@@ -9060,27 +8995,14 @@ module Xlsxrb
       end
     end
 
-    # Returns the options of a pivot table with the settings in +cache:+ also under the names that the
-    # 0.3 series holds them, and warns for a key of it that is no setting. The number of records of
-    # a cache that was read counts the records of its own file, so it is left out.
+    # Returns the +cache:+ of a pivot table with Symbol keys, and warns for a key of it that is no setting.
     #
-    # @raise [ArgumentError] If a setting is given in +cache:+ and beside it.
     # @api private
-    #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
-    def self.with_pivot_cache_settings(options)
-      cache = options[:cache] or return options
-
+    #: (Hash[untyped, untyped] cache) -> Hash[Symbol, untyped]
+    def self.pivot_cache(cache)
       cache = symbol_keys(cache)
       cache.except(*PIVOT_CACHE_SETTINGS, *PIVOT_CACHE_CONTENTS).each_key { |key| warn_unwritten_keyword(key, nil, "pivot_table cache") }
-      settings = cache.slice(*PIVOT_CACHE_SETTINGS)
-      settings.delete(:record_count) if cache.key?(:source_type)
-      held = settings.to_h do |key, value|
-        name = :"cache_#{key}"
-        raise ArgumentError, "pivot_table takes cache: { #{key}: } or #{name.inspect}, not both" if options.key?(name)
-
-        [name, value]
-      end
-      { **options, **held, cache: cache }
+      cache
     end
 
     # Warns for each number and flag of a pivot table that is given as a value of another type, for
@@ -9093,7 +9015,8 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] pivot_table) -> void
     def self.warn_pivot_table_values(pivot_table)
       warn_pivot_part_values(:pivot_table, pivot_table, "pivot_table")
-      warn_pivot_part_values(:pivot_table_style, pivot_table[:pivot_table_style] || {}, "pivot_table style_info")
+      warn_pivot_part_values(:cache, pivot_table[:cache] || {}, "pivot_table cache")
+      warn_pivot_part_values(:style_info, pivot_table[:style_info].to_h, "pivot_table style_info")
       pivot_table.fetch(:data_fields).each do |field|
         warn_pivot_part_values(:data_fields, field, "pivot_table data_fields")
         warn_show_data_as(field[:show_data_as])
@@ -9103,9 +9026,9 @@ module Xlsxrb
       warn_value("pivot_table items", "the 0-based index of a field for each list", field) if field
     end
 
-    # Warns for a +show_data_as:+ of a data field that 0.4.0 rejects: an OOXML token given in place
-    # of the canonical Symbol, and a value that the file format does not have.
+    # Warns for a +show_data_as:+ of a data field that the file format does not have.
     #
+    # @raise [ArgumentError] If it is the OOXML token of a value, which has a canonical Symbol.
     # @api private
     #: (untyped shown) -> void
     def self.warn_show_data_as(shown)
@@ -9117,7 +9040,7 @@ module Xlsxrb
       if !symbols.include?(canonical)
         warn_value(option, "one of #{symbols.map(&:inspect).join(", ")}", shown)
       elsif !canonical.equal?(shown)
-        Deprecation.warn("#{option}: #{shown.inspect} is deprecated; use #{canonical.inspect}. It will be rejected in version 0.4.0.", uplevel: nil)
+        raise ArgumentError, "Invalid show_data_as: #{shown.inspect} of pivot_table data_fields; use #{canonical.inspect}"
       end
     end
 
@@ -9129,23 +9052,23 @@ module Xlsxrb
       PIVOT_VALUE_TYPES.fetch(kind).each do |key, type|
         value = part[key]
         form = value_form(type, value)
-        warn_value("#{context} #{PIVOT_KEYWORD_NAMES.fetch(key, key)}", form, value) if form
+        warn_value("#{context} #{key}", form, value) if form
       end
     end
 
-    # Normalizes the +style_info:+ option of a pivot table to the Hash the writer reads.
+    # Returns the +style_info:+ option of a pivot table as the value object that a pivot table holds.
     #
     # @param style [String, Hash, Elements::PivotTableStyleInfo, nil] Style name, or a Hash of the name and the flags of +<pivotTableStyleInfo>+.
-    # @return [Hash{Symbol => Object}, nil]
+    # @return [Elements::PivotTableStyleInfo, nil]
     # @raise [ArgumentError] If +style+ is neither, or the Hash has a key that is not written.
     # @api private
-    #: (untyped style) -> Hash[Symbol, untyped]?
+    #: (untyped style) -> Elements::PivotTableStyleInfo?
     def self.normalize_pivot_table_style(style)
       case style
-      when nil then nil
-      when String then { name: style }
-      when Hash, Elements::PivotTableStyleInfo
-        validate_allowed_keywords(style.to_h, allowed: PIVOT_TABLE_STYLE_KEYS, context: "pivot_table style_info", changes: PIVOT_TABLE_STYLE_KEYWORDS)
+      when nil, Elements::PivotTableStyleInfo then style
+      when String then Elements::PivotTableStyleInfo.new(name: style)
+      when Hash
+        Elements::PivotTableStyleInfo.new(**validate_allowed_keywords(style, allowed: PIVOT_TABLE_STYLE_KEYS, context: "pivot_table style_info"))
       else raise ArgumentError, "Invalid style_info: #{style.inspect} (expected a style name String or a Hash)"
       end
     end
@@ -9156,42 +9079,35 @@ module Xlsxrb
     # @param row_fields [Array] Row axis field indices or names.
     # @param data_fields [Array] Data aggregation field hashes or names.
     # @param column_fields [Array, nil] Column axis field indices or names.
-    # @param ref [String, nil] Target cell for pivot table top-left corner.
+    # @param destination [String, nil] Target cell for pivot table top-left corner.
     # @param name [String, nil] Pivot table name.
     # @param field_names [Array<String>, nil] Optional field names list.
     # @param items [Hash, nil] Optional field items map.
     # @param opts [Hash] Additional pivot table options.
     # @yield [sheet, row] Asks for the header of the source where no names are given, as {pivot_header_names} does.
     # @return [Hash{Symbol => Object}]
-    #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
-    def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts, &header)
-      opts = validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table", changes: PIVOT_TABLE_KEYWORDS)
-      opts[:fields] = rename_pivot_items(opts.fetch(:fields)) if opts.key?(:fields)
-      opts = own_value(opts)
+    #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
+    def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, **opts, &header)
+      opts = validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table", aliases: REMOVED_PIVOT_KEYWORDS)
+      opts = own_value(reject_removed_pivot_keywords(opts, "pivot_table"))
       name, data_fields, items = [name, data_fields, items].map { |given| own_value(given) }
-      warn_deprecated_keyword(:ref, :destination, "pivot_table") if ref
       check_pivot_field_list!(:row_fields, row_fields)
       check_pivot_field_list!(:data_fields, data_fields)
       check_pivot_table_shapes!({ **opts, items: items })
-      opts = with_pivot_cache_settings(opts)
+      opts[:cache] = pivot_cache(opts.fetch(:cache)) if opts[:cache]
       reject_value("pivot_table field_names", "an Array of names", field_names) unless field_names.nil? || field_names.is_a?(Array)
-      opts[:pivot_table_style] = normalize_pivot_table_style(opts.fetch(:pivot_table_style)) if opts.key?(:pivot_table_style)
+      opts[:style_info] = normalize_pivot_table_style(opts.fetch(:style_info)) if opts.key?(:style_info)
       source_ref = second_range(pivot_source_ref!(source_ref), opts.delete(:source_ref), "pivot_table") { |given| pivot_source_ref!(given) }
       field_names = field_names&.map { |given| given.is_a?(String) ? Ooxml::Utils.utf8_text(given) : given }
       field_names ||= pivot_header_names(source_ref, &header) if header
-      targets = { ref: ref, **opts.slice(:dest_ref, :destination) }.compact.to_h { |key, range| [key, range_ref!(range, context: "pivot_table #{key}")] }
-      ref = targets.delete(:ref)
-      opts.update(targets)
-      # The cell a pivot table is read back at is its +ref+, so destination: is held there too.
-      target_ref = ref || opts[:destination] || "E1"
-      data_fields = rename_pivot_data_fields(data_fields).map { |field| resolve_pivot_data_field(field, field_names) }
-      column_fields ||= opts[:col_fields]
+      destination = destination ? range_ref!(destination, context: "pivot_table destination") : "E1"
+      data_fields = reject_removed_pivot_keywords({ data_fields: data_fields }, "pivot_table").fetch(:data_fields).map { |field| resolve_pivot_data_field(field, field_names) }
       warn_value("pivot_table column_fields", "an Array of fields", column_fields) unless column_fields.nil? || pivot_field_list?(column_fields)
       row_fields, column_fields = [row_fields, [*column_fields]].map { |fields| fields.map { |field| resolve_pivot_field(field, field_names) } }
       row_fields, column_fields = pivot_axes(row_fields, column_fields, data_fields.size, opts[:data_on_rows])
       pivot_table = {
         source_ref: source_ref, row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
-        ref: target_ref, destination: opts[:dest_ref] || target_ref, name: name, field_names: field_names, items: items
+        destination: destination, name: name, field_names: field_names, items: items
       }.merge(opts)
       warn_pivot_table_values(pivot_table)
       pivot_table

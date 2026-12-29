@@ -591,13 +591,6 @@ module Xlsxrb
 
       private
 
-      PIVOT_CACHE_OPTIONS = {
-        save_data: :cache_save_data, enable_refresh: :cache_enable_refresh, refreshed_by: :cache_refreshed_by,
-        refreshed_version: :cache_refreshed_version, created_version: :cache_created_version,
-        optimize_memory: :cache_optimize_memory
-      }.freeze
-      private_constant :PIVOT_CACHE_OPTIONS
-
       # Returns the source and keyword arguments of Writer#add_pivot_table for a pivot table hash,
       # as the builders create it or as Xlsxrb.load reads it (with the source, field names, and
       # shared items in :cache, and pivot field attributes in :fields). A source without a sheet is
@@ -620,22 +613,19 @@ module Xlsxrb
         if field_attrs.nil? && pivot_table[:fields]
           field_attrs = pivot_table[:fields].each_with_index.map do |f, i|
             cf = cache_fields[i] || {}
-            f.except(:items).merge(cache_num_fmt_id: cf[:number_format_id], cache_caption: cf[:caption], cache_formula: cf[:formula]).compact
+            f.except(:items).merge(cache_number_format_id: cf[:number_format_id], cache_caption: cf[:caption], cache_formula: cf[:formula]).compact
           end
         end
-        options = pivot_table.except(:source_ref, :row_fields, :data_fields, :column_fields, :col_fields, :destination, :dest_ref, :ref,
-                                     :field_names, :items, :field_attrs, :fields, :cache, :cache_id, :sheet)
-        options[:col_grand_totals] = pivot_table[:column_grand_totals] unless pivot_table[:column_grand_totals].nil?
-        style_flags = DslHelpers.pivot_style_flags(pivot_table)
-        options[:pivot_table_style] = { **(options[:pivot_table_style] || {}), **style_flags } unless style_flags.empty?
+        options = pivot_table.except(:source_ref, :row_fields, :data_fields, :column_fields, :destination, :field_names, :items, :field_attrs, :fields, :cache, :cache_id, :sheet)
         # Page fields of a loaded pivot table are not written, so neither are their counts.
-        options = options.except(:row_page_count, :col_page_count, :column_page_count) if pivot_table[:fields]
-        PIVOT_CACHE_OPTIONS.each { |key, option| options[option] = cache[key] if !cache[key].nil? && !options.key?(option) }
+        options = options.except(:row_page_count, :column_page_count) if pivot_table[:fields]
+        # The number of records of a cache that was read counts the records of its own file.
+        options[:cache] = cache.key?(:source_type) ? cache.except(:record_count) : cache
         options[:source_name] ||= cache[:source_name] if cache[:source_name]
         args = options.merge(
           row_fields: pivot_table[:row_fields] || [], data_fields: pivot_table[:data_fields] || [],
-          column_fields: pivot_table[:column_fields] || pivot_table[:col_fields] || [],
-          destination: pivot_table[:destination] || pivot_table[:dest_ref] || pivot_table[:ref] || "E1",
+          column_fields: pivot_table[:column_fields] || [],
+          destination: pivot_table[:destination] || "E1",
           field_names: field_names, items: items, field_attrs: field_attrs
         )
         [source_ref, args]

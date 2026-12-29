@@ -4314,9 +4314,8 @@ module Xlsxrb
       attr_reader :field #: Integer?
       # How the field is summarized (`:sum`, `:count`, `:average`, etc.), or nil.
       attr_reader :subtotal #: (Symbol | String)?
-      # How the value is shown (`showDataAs`), or nil: the Symbol that was given, and the value of the
-      # file for a workbook that was read ("percentOfTotal"), which 0.4.0 reads as its Symbol.
-      attr_reader :show_data_as #: (String | Symbol)?
+      # How the value is shown (`:percent_of_total`, `:run_total`, etc.), or nil.
+      attr_reader :show_data_as #: (Symbol | String)?
       # 0-based index of the base field of a calculation (`baseField`), or nil.
       attr_reader :base_field #: Integer?
       # Index of the base item of a calculation (`baseItem`), or nil.
@@ -4325,7 +4324,7 @@ module Xlsxrb
       # @param name [String, nil] Name shown for the data field.
       # @param field [Integer, nil] 0-based index of the field of the source.
       # @param subtotal [Symbol, String, nil] How the field is summarized; an OOXML name such as "countNums" becomes its Symbol.
-      # @param show_data_as [Symbol, String, nil] How the value is shown (`:percent_of_total`, `:run_total`, etc.).
+      # @param show_data_as [Symbol, String, nil] How the value is shown; an OOXML name such as "percentOfTotal" becomes its Symbol.
       # @param base_field [Integer, nil] 0-based index of the base field of a calculation.
       # @param base_item [Integer, nil] Index of the base item of a calculation.
       # @param number_format_id [Integer, nil] Number format id of the values.
@@ -4335,7 +4334,7 @@ module Xlsxrb
         @name = name
         @field = field
         @subtotal = Enums.from_xml(:data_consolidate_function, subtotal)
-        @show_data_as = show_data_as
+        @show_data_as = Enums.from_xml(:show_data_as, show_data_as)
         @base_field = base_field
         @base_item = base_item
         @number_format_id = number_format_id
@@ -4418,38 +4417,23 @@ module Xlsxrb
       singleton_class.prepend(OptionKeywords)
       include OptionKeywords::With
 
+      REMOVED_KEYWORDS = {
+        **DslHelpers::REMOVED_PIVOT_KEYWORDS.to_h { |old, name| [old, "use #{name.is_a?(Symbol) ? name.inspect : name}".freeze] },
+        **%i[show_row_headers show_column_headers show_row_stripes show_column_stripes].to_h { |flag| [flag, "use style_info: { #{flag}: }".freeze] }
+      }.freeze
+
       value_attributes(
-        :name, :ref, :source_ref, :row_fields, :column_fields,
+        :name, :destination, :source_ref, :row_fields, :column_fields,
         :data_fields, :page_fields, :data_caption, :page_wrap,
-        :column_grand_totals, :row_grand_totals, :show_row_headers,
-        :show_column_headers, :show_row_stripes, :show_column_stripes,
-        :cache, :options,
+        :column_grand_totals, :row_grand_totals, :style_info, :cache, :options,
         open_keywords: true
       )
 
       # PivotTable name.
       attr_reader :name #: String?
 
-      # Returns the cell, or the range in a file that Excel saved, where the pivot table is.
-      #
-      # @return [String, nil]
-      # @api public
-      #: () -> String?
-      def destination
-        @options&.fetch(:destination, nil) || @ref
-      end
-
-      # Returns the place of the pivot table.
-      #
-      # @return [String, nil]
-      # @deprecated Removed in 0.4.0. Use {#destination}.
-      # @api public
-      #: () -> String?
-      def ref
-        Deprecation.warn("Elements::PivotTable#ref is deprecated and will be removed in 0.4.0; use destination.")
-        @ref
-      end
-
+      # The cell, or the range in a file that Excel saved, where the pivot table is.
+      attr_reader :destination #: String?
       # Source worksheet range supplying PivotCache data.
       attr_reader :source_ref #: String?
       # 0-based indexes of the fields on the row axis.
@@ -4467,41 +4451,19 @@ module Xlsxrb
       # Parsed PivotCache metadata hash, or nil.
       attr_reader :cache #: Hash[Symbol, untyped]?
 
-      # Returns the name of the style and the parts of the pivot table that it formats.
-      #
-      # @return [Elements::PivotTableStyleInfo, nil] nil for a pivot table without a style.
-      # @api public
-      #: () -> Elements::PivotTableStyleInfo?
-      def style_info
-        DslHelpers.pivot_style_info(
-          @options&.fetch(:pivot_table_style, nil),
-          { show_row_headers: @show_row_headers, show_column_headers: @show_column_headers, show_row_stripes: @show_row_stripes, show_column_stripes: @show_column_stripes }
-        )
-      end
+      # The name of the style and the parts of the pivot table that it formats, or nil for a pivot table without a style.
+      attr_reader :style_info #: Elements::PivotTableStyleInfo?
 
-      # Returns the attributes a pattern asks for, {#destination} and {#style_info} included.
-      #
-      # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
-      # @return [Hash{Symbol => Object}]
-      # @api public
-      #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
-      def deconstruct_keys(keys)
-        asked = super
-        others = %i[destination style_info] & [*keys]
-        others.empty? ? asked : asked.merge(others.to_h { |key| [key, public_send(key)] }).freeze
-      end
-
-      #: (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[Integer]?, ?column_fields: Array[Integer]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped]]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      #: (?name: String?, ?destination: String?, ?source_ref: String?, ?row_fields: Array[Integer]?, ?column_fields: Array[Integer]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped]]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?style_info: (Elements::PivotTableStyleInfo | Hash[Symbol, untyped])?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(
-        name: nil, ref: nil, source_ref: nil,
+        name: nil, destination: nil, source_ref: nil,
         row_fields: nil, column_fields: nil, data_fields: nil, page_fields: nil,
         data_caption: nil, page_wrap: nil, column_grand_totals: nil, row_grand_totals: nil,
-        show_row_headers: nil, show_column_headers: nil, show_row_stripes: nil, show_column_stripes: nil,
-        cache: nil, options: nil, **extra
+        style_info: nil, cache: nil, options: nil, **extra
       )
         merged_opts = (options || {}).merge(extra)
         @name = name
-        @ref = ref
+        @destination = destination
         @source_ref = source_ref
         @row_fields = row_fields
         @column_fields = column_fields || []
@@ -4511,10 +4473,7 @@ module Xlsxrb
         @page_wrap = page_wrap
         @column_grand_totals = column_grand_totals
         @row_grand_totals = row_grand_totals
-        @show_row_headers = show_row_headers
-        @show_column_headers = show_column_headers
-        @show_row_stripes = show_row_stripes
-        @show_column_stripes = show_column_stripes
+        @style_info = DslHelpers.normalize_pivot_table_style(style_info)
         @cache = cache
         @options = (merged_opts unless merged_opts.empty?)
         freeze
@@ -4525,10 +4484,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def column_grand_totals?
-        shown = @column_grand_totals
-        # A builder keeps the option under the name the pivot_table call takes.
-        shown = (@options || {})[:col_grand_totals] if shown.nil?
-        shown.nil? || shown ? true : false
+        @column_grand_totals.nil? || @column_grand_totals ? true : false
       end
 
       # Returns whether row grand totals are displayed (ECMA-376 default: true).
@@ -4538,57 +4494,6 @@ module Xlsxrb
       def row_grand_totals?
         @row_grand_totals.nil? || @row_grand_totals ? true : false
       end
-
-      # Returns whether row headers formatting is shown.
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#style_info}.
-      # @api public
-      #: () -> bool
-      def show_row_headers?
-        Deprecation.warn("Elements::PivotTable#show_row_headers? is deprecated and will be removed in 0.4.0; use style_info&.show_row_headers?.")
-        style_flag?(@show_row_headers, :show_row_headers)
-      end
-
-      # Returns whether column headers formatting is shown.
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#style_info}.
-      # @api public
-      #: () -> bool
-      def show_column_headers?
-        Deprecation.warn("Elements::PivotTable#show_column_headers? is deprecated and will be removed in 0.4.0; use style_info&.show_column_headers?.")
-        style_flag?(@show_column_headers, :show_col_headers)
-      end
-
-      # Returns whether row stripe banding is shown.
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#style_info}.
-      # @api public
-      #: () -> bool
-      def show_row_stripes?
-        Deprecation.warn("Elements::PivotTable#show_row_stripes? is deprecated and will be removed in 0.4.0; use style_info&.show_row_stripes?.")
-        style_flag?(@show_row_stripes, :show_row_stripes)
-      end
-
-      # Returns whether column stripe banding is shown.
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#style_info}.
-      # @api public
-      #: () -> bool
-      def show_column_stripes?
-        Deprecation.warn("Elements::PivotTable#show_column_stripes? is deprecated and will be removed in 0.4.0; use style_info&.show_column_stripes?.")
-        style_flag?(@show_column_stripes, :show_col_stripes)
-      end
-
-      # The attribute when it was given, otherwise the flag of the `style_info:` option,
-      # where a builder and the reader keep what `<pivotTableStyleInfo>` holds.
-      #: (bool? attribute, Symbol key) -> bool
-      def style_flag?(attribute, key)
-        return attribute ? true : false unless attribute.nil?
-
-        style = (@options || {})[:pivot_table_style]
-        style.instance_of?(Hash) && style[key] ? true : false
-      end
-      private :style_flag?
     end
 
     # Header or footer embedded image.

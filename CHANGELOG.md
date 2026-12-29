@@ -10,6 +10,9 @@
 - `Elements::SortState.new` and `with` raise `ArgumentError` for a keyword that a sort state does not have.
 - `Elements::SparklineGroup.new` and `with` raise `ArgumentError` for a keyword that a group of sparklines does not have, and a Hash of a sparkline or a group given to `Elements::Worksheet.new` does too.
 - `Elements::Table.new` and `with` raise `ArgumentError` for a keyword that a table does not have, and a Hash of a table given to `Elements::Worksheet.new` does too.
+- `Elements::PivotTable#to_h` and pattern matching of a pivot table that was built or read have `destination`, `style_info`, `column_grand_totals`, `first_data_column`, and `column_page_count` only, and the items of its `fields` have `index` and `type`.
+- `Elements::PivotTable.new` and `with` raise `ArgumentError` for a `style_info:` that `pivot_table` rejects; it was dropped with a warning.
+- `Elements::PivotDataField#show_data_as` of a workbook that was read returns the Symbol (`:percent_of_total`), and `new` and `with` hold it for a value of the file format.
 
 ### Removed
 - `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:` of `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` raise `ArgumentError`; pass them to `each`, `each_row`, `each_cell`, or `each_row_values` ([ADR 0035](docs/adr/0035-row-iteration-options-belong-to-the-iteration.md)). `#trim_empty_rows?`, `#pad_empty_rows?`, and `#pad_empty_cells?` of `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?`, are removed, and `Elements::Worksheet#to_h` and pattern matching no longer have these keys.
@@ -36,6 +39,11 @@
 - `max:`, `min:`, and `display_empty:` of `sparkline_group` and `Elements::SparklineGroup` raise `ArgumentError`; use `manual_max:`, `manual_min:`, and `display_empty_cells_as:`. `data_ref:`, `f:`, `data:`, `location_ref:`, and `location:` of a sparkline raise too; use `formula:` and `sqref:`.
 - `style:`, `show_first_column:`, `show_last_column:`, `show_row_stripes:`, and `show_column_stripes:` of `table` and `Elements::Table` raise `ArgumentError`; use `style_info:` with the name of the style, or with a Hash of `name:` and the flags. `TableBuilder#style`, `style=`, and the readers and writers of the four flags, and `Elements::Table#style_name`, `show_first_column?`, `show_last_column?`, `show_row_stripes?`, and `show_column_stripes?` are removed; use `style_info`.
 - `data_formula:` of a table column raises `ArgumentError`; use `calculated_column_formula:` or `formula:`.
+- `ref:`, `dest_ref:`, `col_fields:`, `col_grand_totals:`, `first_data_col:`, `col_page_count:`, and `pivot_table_style:` of `pivot_table` and `Elements::PivotTable` raise `ArgumentError`; use `destination:`, `column_fields:`, `column_grand_totals:`, `first_data_column:`, `column_page_count:`, and `style_info:`. `show_col_headers:` and `show_col_stripes:` of the style raise too; use `show_column_headers:` and `show_column_stripes:`.
+- `cache_save_data:` and the other keywords of a pivot table that start with `cache_` raise `ArgumentError`; use `cache: { save_data: }`.
+- `Elements::PivotTable#ref`, `show_row_headers?`, `show_column_headers?`, `show_row_stripes?`, and `show_column_stripes?` are removed, and `new` and `with` raise `ArgumentError` for the four flags; use `destination` and `style_info`.
+- `x:` and `t:` of an item in `fields:` of `pivot_table` raise `ArgumentError`; use `index:` and `type:`.
+- The values of the file format given as `show_data_as:` of a data field of `pivot_table`, such as `"percentOfTotal"`, raise `ArgumentError`; use `:percent_of_total`.
 
 ## [0.3.8] - 2026-12-29
 

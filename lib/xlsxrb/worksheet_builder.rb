@@ -824,26 +824,25 @@ module Xlsxrb
     #   +show_data_as:+ takes +:normal+, +:difference+, +:percent+, +:percent_difference+, +:run_total+, +:percent_of_row+,
     #   +:percent_of_column+, +:percent_of_total+, or +:index+.
     # @param column_fields [Array<String, Integer>, nil] Field names or indices for columns.
-    # @param ref [String, Symbol, nil] Deprecated; rejected in 0.4.0. Use +destination:+.
+    # @param destination [String, Symbol, nil] Cell of the top-left corner of the pivot table (default: "E1").
+    #   The cells the table takes have to be empty: Excel shows #SPILL! in it otherwise.
     # @param name [String, nil] Pivot table name.
     # @param field_names [Array<String>, nil] The names of the fields, one for each column of the source (default: the texts of its header
     #   cells). They have to be those texts: Excel reads them again when it opens the file, and shows a field with another name empty.
     # @param items [Hash{Integer => Array}, nil] Items of each field, by 0-based field index.
-    # @option opts [String] :destination Cell of the top-left corner of the pivot table (default: "E1").
-    #   The cells the table takes have to be empty: Excel shows #SPILL! in it otherwise.
     # @option opts [String, Hash, Elements::PivotTableStyleInfo] :style_info The style: its name (e.g. "PivotStyleLight16"), or a Hash of +name:+ and
     #   the flags +show_row_headers:+, +show_column_headers:+, +show_row_stripes:+, +show_column_stripes:+, and +show_last_column:+.
     # @option opts [Hash] :cache The settings of the cache, in which the file keeps the source: +save_data:+, +enable_refresh:+, +refreshed_by:+,
     #   +refreshed_version:+, +created_version:+, +record_count:+, and +optimize_memory:+.
     # @return [void]
     # @api public
-    #: (String | Symbol source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Integer | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
-    def pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
+    #: (String | Symbol source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Integer | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?destination: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
+    def pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, **opts)
       check_open!
       entry = DslHelpers.normalize_pivot_table_options(
         source_ref,
         row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
-        ref: ref, name: name, field_names: field_names, items: items, **opts, &method(:pivot_header)
+        destination: destination, name: name, field_names: field_names, items: items, **opts, &method(:pivot_header)
       )
       DslHelpers.warn_renamed_values(:pivot_data_fields, data_fields)
       ExcelInput.check_pivot_table(entry) if @strict_excel_mode

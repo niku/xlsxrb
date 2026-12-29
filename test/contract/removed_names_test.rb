@@ -17,6 +17,12 @@ class RemovedNamesTest < Test::Unit::TestCase
     [E::Chart, {}, { options: "pass its keys as keywords" }],
     [E::Shape, {}, { options: "pass its keys as keywords" }],
     [E::PivotTable, {}, { options: "pass its keys as keywords" }],
+    [E::PivotTable, {}, {
+      ref: "use :destination", dest_ref: "use :destination", col_fields: "use :column_fields", col_grand_totals: "use :column_grand_totals", first_data_col: "use :first_data_column",
+      col_page_count: "use :column_page_count", pivot_table_style: "use :style_info", cache_save_data: "use cache: { save_data: }", cache_record_count: "use cache: { record_count: }",
+      show_row_headers: "use style_info: { show_row_headers: }", show_column_headers: "use style_info: { show_column_headers: }",
+      show_row_stripes: "use style_info: { show_row_stripes: }", show_column_stripes: "use style_info: { show_column_stripes: }"
+    }],
     [E::ConditionalFormat, {}, { options: "pass its keys as keywords" }],
     [E::ConditionalFormat, {}, {
       dxf_id: "use :differential_format_id", format_id: "use :differential_format_id", std_dev: "use :standard_deviation", formula: "use :formulas",
@@ -64,7 +70,7 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::Column => %i[style],
     E::Chart => %i[options],
     E::Shape => %i[options],
-    E::PivotTable => %i[options],
+    E::PivotTable => %i[options ref show_row_headers? show_column_headers? show_row_stripes? show_column_stripes?],
     E::ConditionalFormat => %i[options dxf_id std_dev],
     E::SortCondition => %i[dxf_id],
     E::TableColumn => %i[data_dxf_id header_row_dxf_id totals_row_dxf_id],
@@ -144,7 +150,11 @@ class RemovedNamesTest < Test::Unit::TestCase
     [->(s) { s.filter_column(0, { type: :top10, val: 1 }) }, "unknown keyword: :val for filter_column type: :top10; use :value"],
     [->(s) { s.table("A1:A2", columns: %w[a], header_row_dxf_id: 0) }, "unknown keyword: :header_row_dxf_id for table; use :header_row_differential_format_id"],
     [->(s) { s.table("A1:A2", table_border_dxf_id: 0, &:name) }, "unknown keyword: :table_border_dxf_id for TableBuilder; use :table_border_differential_format_id"],
-    [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [{ field: 1, num_fmt_id: 2 }]) }, "unknown keyword: :num_fmt_id for pivot_table data_fields; use :number_format_id"]
+    [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [{ field: 1, num_fmt_id: 2 }]) }, "unknown keyword: :num_fmt_id for pivot_table data_fields; use :number_format_id"],
+    [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], ref: "E1") }, "unknown keyword: :ref for pivot_table; use :destination"],
+    [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], cache_save_data: false) }, "unknown keyword: :cache_save_data for pivot_table; use cache: { save_data: }"],
+    [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], style_info: { show_col_stripes: true }) }, "unknown keyword: :show_col_stripes for pivot_table style_info; use :show_column_stripes"],
+    [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], fields: [{ items: [{ x: 0 }] }, {}]) }, "unknown keyword: :x for pivot_table fields items; use :index"]
   ].freeze
 
   setup { omit "Passes names the signatures do not have, which RBS runtime checks reject first" if defined?(RBS::Test) }

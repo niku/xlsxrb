@@ -1916,26 +1916,25 @@ module Xlsxrb
       # row_fields: array of 0-based field indices, or field names listed in field_names, for row axis.
       # data_fields: array of { field:, name:, subtotal: } hashes ({ field: } takes a field name or index),
       #   or field names.
-      # col_fields: array of 0-based field indices, or field names, for column axis.
+      # column_fields: array of 0-based field indices, or field names, for column axis.
       # field_names: array of field name strings (for cache definition).
       # items: hash mapping field index to array of item values.
-      # : (untyped source_ref, row_fields: untyped, data_fields: untyped, ?col_fields: untyped, ?column_fields: untyped, ?dest_ref: untyped, ?destination: untyped, ?name: untyped?, ?field_names: untyped?, ?items: untyped?, ?sheet: untyped?, **untyped opts) -> untyped
-      def add_pivot_table(source_ref, row_fields:, data_fields:, col_fields: nil, column_fields: nil, dest_ref: nil, destination: nil, name: nil, field_names: nil, items: nil, sheet: nil, **opts)
+      # : (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: untyped, ?name: untyped?, ?field_names: untyped?, ?items: untyped?, ?sheet: untyped?, **untyped opts) -> untyped
+      def add_pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, sheet: nil, **opts)
         sheet_name = sheet || @sheet_order.first
         raise ArgumentError, "unknown sheet: #{sheet_name}" unless @pivot_tables_data.key?(sheet_name)
 
         pt_name = name || "PivotTable#{@pivot_tables_data.values.flatten.size + 1}"
         row_fields = row_fields.map { |f| DslHelpers.resolve_pivot_field(f, field_names) }
-        c_fields = (column_fields || col_fields || []).map { |f| DslHelpers.resolve_pivot_field(f, field_names) }
+        column_fields = (column_fields || []).map { |f| DslHelpers.resolve_pivot_field(f, field_names) }
         data_fields = data_fields.map { |df| DslHelpers.resolve_pivot_data_field(df, field_names) }
-        target_dest = destination || dest_ref || "E1"
         @pivot_tables_data[sheet_name] << {
           name: pt_name, source_ref: source_ref,
-          row_fields: row_fields, col_fields: c_fields, column_fields: c_fields,
-          data_fields: data_fields, dest_ref: target_dest, destination: target_dest,
+          row_fields: row_fields, column_fields: column_fields,
+          data_fields: data_fields, destination: destination || "E1",
           field_names: field_names, items: items,
           data_caption: opts[:data_caption], data_on_rows: opts[:data_on_rows],
-          row_grand_totals: opts[:row_grand_totals], col_grand_totals: opts[:col_grand_totals],
+          row_grand_totals: opts[:row_grand_totals], column_grand_totals: opts[:column_grand_totals],
           compact: opts[:compact], outline: opts[:outline], show_headers: opts[:show_headers],
           source_name: opts[:source_name],
           grand_total_caption: opts[:grand_total_caption], error_caption: opts[:error_caption],
@@ -1943,13 +1942,10 @@ module Xlsxrb
           show_missing: opts[:show_missing], tag: opts[:tag], indent: opts[:indent],
           published: opts[:published], created_version: opts[:created_version],
           updated_version: opts[:updated_version], min_refreshable_version: opts[:min_refreshable_version],
-          pivot_table_style: opts[:pivot_table_style],
-          cache_save_data: opts[:cache_save_data], cache_enable_refresh: opts[:cache_enable_refresh],
-          cache_refreshed_by: opts[:cache_refreshed_by], cache_refreshed_version: opts[:cache_refreshed_version],
-          cache_created_version: opts[:cache_created_version], cache_record_count: opts[:cache_record_count],
-          cache_optimize_memory: opts[:cache_optimize_memory],
-          row_page_count: opts[:row_page_count], col_page_count: opts[:col_page_count],
-          first_header_row: opts[:first_header_row], first_data_row: opts[:first_data_row], first_data_col: opts[:first_data_col],
+          style_info: opts[:style_info],
+          cache: opts[:cache] || {},
+          row_page_count: opts[:row_page_count], column_page_count: opts[:column_page_count],
+          first_header_row: opts[:first_header_row], first_data_row: opts[:first_data_row], first_data_column: opts[:first_data_column],
           field_attrs: opts[:field_attrs],
           apply_number_formats: opts[:apply_number_formats],
           apply_border_formats: opts[:apply_border_formats],

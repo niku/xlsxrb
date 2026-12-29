@@ -30,7 +30,7 @@ module Xlsxrb
             tag: pivot_table[:tag],
             dataOnRows: pivot_table[:data_on_rows] ? 1 : 0,
             rowGrandTotals: pivot_table[:row_grand_totals] == false ? 0 : nil,
-            colGrandTotals: pivot_table[:col_grand_totals] == false ? 0 : nil,
+            colGrandTotals: pivot_table[:column_grand_totals] == false ? 0 : nil,
             compact: pivot_table[:compact] == false ? 0 : nil,
             outline: pivot_table[:outline] == false ? 0 : nil,
             outlineData: pivot_table[:outline_data] ? 1 : nil,
@@ -70,18 +70,18 @@ module Xlsxrb
           XmlBuilder.build(declaration: :plain) do |xml|
             xml.tag("pivotTableDefinition", pt_attrs) do
               xml.empty_tag("location", {
-                              ref: pivot_table[:dest_ref] || "",
+                              ref: pivot_table[:destination] || "",
                               firstHeaderRow: pivot_table[:first_header_row] || 1,
                               firstDataRow: pivot_table[:first_data_row] || 1,
-                              firstDataCol: pivot_table[:first_data_col] || 1,
+                              firstDataCol: pivot_table[:first_data_column] || 1,
                               rowPageCount: pivot_table[:row_page_count],
-                              colPageCount: pivot_table[:col_page_count]
+                              colPageCount: pivot_table[:column_page_count]
                             })
               xml.tag("pivotFields", { count: field_count }) do
                 field_count.times do |fi|
                   axis_val = if pivot_table[:row_fields].include?(fi)
                                "axisRow"
-                             elsif pivot_table[:col_fields].include?(fi)
+                             elsif pivot_table[:column_fields].include?(fi)
                                "axisCol"
                              end
                   fa = pivot_table[:field_attrs] && pivot_table[:field_attrs][fi]
@@ -104,7 +104,7 @@ module Xlsxrb
                     includeNewItemsInFilter: fa && fa[:include_new_items_in_filter] ? 1 : nil
                   }
                   field_items = pivot_table[:items] && pivot_table[:items][fi]
-                  axis_field = pivot_table[:row_fields].include?(fi) || pivot_table[:col_fields].include?(fi)
+                  axis_field = pivot_table[:row_fields].include?(fi) || pivot_table[:column_fields].include?(fi)
                   # The default subtotal item goes with the default subtotal; a field with
                   # defaultSubtotal="0" must not list it.
                   default_subtotal = !(fa && fa[:default_subtotal] == false)
@@ -130,9 +130,9 @@ module Xlsxrb
                 end
               end
 
-              unless pivot_table[:col_fields].empty?
-                xml.tag("colFields", { count: pivot_table[:col_fields].size }) do
-                  pivot_table[:col_fields].each { |f| xml.empty_tag("field", { x: f || "" }) }
+              unless pivot_table[:column_fields].empty?
+                xml.tag("colFields", { count: pivot_table[:column_fields].size }) do
+                  pivot_table[:column_fields].each { |f| xml.empty_tag("field", { x: f || "" }) }
                 end
               end
 
@@ -152,13 +152,13 @@ module Xlsxrb
                 end
               end
 
-              if (psi = pivot_table[:pivot_table_style])
+              if (psi = pivot_table[:style_info]&.to_h)
                 xml.empty_tag("pivotTableStyleInfo", {
                                 name: psi[:name],
                                 showRowHeaders: xml_bool_attr(psi[:show_row_headers]),
-                                showColHeaders: xml_bool_attr(psi[:show_col_headers]),
+                                showColHeaders: xml_bool_attr(psi[:show_column_headers]),
                                 showRowStripes: xml_bool_attr(psi[:show_row_stripes]),
-                                showColStripes: xml_bool_attr(psi[:show_col_stripes]),
+                                showColStripes: xml_bool_attr(psi[:show_column_stripes]),
                                 showLastColumn: xml_bool_attr(psi[:show_last_column])
                               })
               end
@@ -168,18 +168,19 @@ module Xlsxrb
 
         # : (untyped pivot_table, untyped _cache_id) -> untyped
         def generate_pivot_cache_definition_xml(pivot_table, _cache_id)
+          cache = pivot_table[:cache]
           pcd_attrs = {
             xmlns: SSML_NS,
             "xmlns:r": DOC_REL_NS,
             "r:id": "rId1",
             refreshOnLoad: 1,
-            saveData: pivot_table[:cache_save_data] == false ? 0 : nil,
-            enableRefresh: pivot_table[:cache_enable_refresh] == false ? 0 : nil,
-            refreshedBy: pivot_table[:cache_refreshed_by],
-            refreshedVersion: pivot_table[:cache_refreshed_version],
-            createdVersion: pivot_table[:cache_created_version],
-            recordCount: pivot_table[:cache_record_count],
-            optimizeMemory: pivot_table[:cache_optimize_memory] ? 1 : nil
+            saveData: cache[:save_data] == false ? 0 : nil,
+            enableRefresh: cache[:enable_refresh] == false ? 0 : nil,
+            refreshedBy: cache[:refreshed_by],
+            refreshedVersion: cache[:refreshed_version],
+            createdVersion: cache[:created_version],
+            recordCount: cache[:record_count],
+            optimizeMemory: cache[:optimize_memory] ? 1 : nil
           }
 
           XmlBuilder.build(declaration: :plain) do |xml|
@@ -207,7 +208,7 @@ module Xlsxrb
                   fa = pivot_table[:field_attrs] && pivot_table[:field_attrs][fi]
                   cf_attrs = {
                     name: fname || "",
-                    numFmtId: (fa && fa[:cache_num_fmt_id]) || 0,
+                    numFmtId: (fa && fa[:cache_number_format_id]) || 0,
                     caption: fa && fa[:cache_caption] ? fa[:cache_caption] : nil,
                     formula: fa && fa[:cache_formula] ? fa[:cache_formula] : nil
                   }
@@ -227,7 +228,7 @@ module Xlsxrb
 
         # : (untyped pivot_table) -> ::Integer
         def pivot_field_count(pivot_table)
-          used = [*pivot_table[:row_fields], *pivot_table[:col_fields], *pivot_table[:data_fields].map { |field| field[:field].nil? ? field[:fld] : field[:field] }]
+          used = [*pivot_table[:row_fields], *pivot_table[:column_fields], *pivot_table[:data_fields].map { |field| field[:field].nil? ? field[:fld] : field[:field] }]
           DslHelpers.pivot_field_count(pivot_table[:source_ref], pivot_table[:field_names], used)
         end
 

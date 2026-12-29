@@ -1518,7 +1518,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
-  test "reader parses SDK-generated pivot table with col_fields and items" do
+  test "reader parses SDK-generated pivot table with column_fields and items" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-reader-e2e", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -1529,12 +1529,12 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal(1, pts.size)
     assert_equal("PivotDeep", pts[0][:name])
     assert_equal([0], pts[0][:row_fields])
-    assert_equal([1], pts[0][:col_fields])
+    assert_equal([1], pts[0][:column_fields])
     assert_equal("axisRow", pts[0][:fields][0][:axis])
     assert_equal("axisCol", pts[0][:fields][1][:axis])
     # Items parsed
     assert_equal(3, pts[0][:fields][0][:items].size)
-    assert_equal("default", pts[0][:fields][0][:items].last[:t])
+    assert_equal("default", pts[0][:fields][0][:items].last[:type])
     # Cache definition parsed
     cache = pts[0][:cache]
     assert_not_nil(cache)

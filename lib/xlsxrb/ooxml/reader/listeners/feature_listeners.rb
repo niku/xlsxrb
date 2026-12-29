@@ -1667,11 +1667,7 @@ module Xlsxrb
             @pivot_table[:data_caption] = Utils.read_line_breaks(attributes["dataCaption"]) if attributes["dataCaption"]
             @pivot_table[:data_on_rows] = Utils.true_text?(attributes["dataOnRows"]) if attributes["dataOnRows"]
             @pivot_table[:row_grand_totals] = !Utils.false_text?(attributes["rowGrandTotals"]) if attributes["rowGrandTotals"]
-            if attributes["colGrandTotals"]
-              cgt = !Utils.false_text?(attributes["colGrandTotals"])
-              @pivot_table[:column_grand_totals] = cgt
-              @pivot_table[:col_grand_totals] = cgt
-            end
+            @pivot_table[:column_grand_totals] = !Utils.false_text?(attributes["colGrandTotals"]) if attributes["colGrandTotals"]
             @pivot_table[:compact] = !Utils.false_text?(attributes["compact"]) if attributes["compact"]
             @pivot_table[:outline] = !Utils.false_text?(attributes["outline"]) if attributes["outline"]
             @pivot_table[:outline_data] = Utils.true_text?(attributes["outlineData"]) if attributes["outlineData"]
@@ -1722,16 +1718,12 @@ module Xlsxrb
             pw = attributes["pageWrap"]
             @pivot_table[:page_wrap] = pw.to_i if pw
           when "location"
-            @pivot_table[:ref] = attributes["ref"] if @pivot_table
-            { "firstHeaderRow" => :first_header_row, "firstDataRow" => :first_data_row, "firstDataCol" => :first_data_col }.each do |attr, key|
+            @pivot_table[:destination] = attributes["ref"] if @pivot_table
+            { "firstHeaderRow" => :first_header_row, "firstDataRow" => :first_data_row, "firstDataCol" => :first_data_column }.each do |attr, key|
               @pivot_table[key] = attributes[attr].to_i if @pivot_table && attributes[attr]
             end
             @pivot_table[:row_page_count] = attributes["rowPageCount"]&.to_i if attributes["rowPageCount"]
-            if attributes["colPageCount"]
-              cpc = attributes["colPageCount"].to_i
-              @pivot_table[:column_page_count] = cpc
-              @pivot_table[:col_page_count] = cpc
-            end
+            @pivot_table[:column_page_count] = attributes["colPageCount"].to_i if attributes["colPageCount"]
           when "pivotField"
             @inside_pivot_field = true
             @current_field = {}
@@ -1756,7 +1748,7 @@ module Xlsxrb
             if @inside_items
               item_type = attributes["t"]
               item_x = attributes["x"]&.to_i
-              @current_items << { x: item_x, t: item_type } if item_type || item_x
+              @current_items << { index: item_x, type: item_type } if item_type || item_x
             end
           when "rowFields"
             @inside_row_fields = true
@@ -1775,7 +1767,7 @@ module Xlsxrb
                 field: attributes["fld"]&.to_i,
                 subtotal: Elements::Enums.from_xml(:data_consolidate_function, attributes["subtotal"] || "sum")
               }
-              df[:show_data_as] = attributes["showDataAs"] if attributes["showDataAs"]
+              df[:show_data_as] = Elements::Enums.from_xml(:show_data_as, attributes["showDataAs"]) if attributes["showDataAs"]
               df[:base_field] = attributes["baseField"]&.to_i if attributes["baseField"]
               df[:base_item] = attributes["baseItem"]&.to_i if attributes["baseItem"]
               df[:number_format_id] = attributes["numFmtId"]&.to_i if attributes["numFmtId"]
@@ -1788,22 +1780,14 @@ module Xlsxrb
               srh = attributes["showRowHeaders"]
               psi[:show_row_headers] = Utils.true_text?(srh) unless srh.nil?
               sch = attributes["showColHeaders"]
-              unless sch.nil?
-                val = Utils.true_text?(sch)
-                psi[:show_column_headers] = val
-                psi[:show_col_headers] = val
-              end
+              psi[:show_column_headers] = Utils.true_text?(sch) unless sch.nil?
               srs = attributes["showRowStripes"]
               psi[:show_row_stripes] = Utils.true_text?(srs) unless srs.nil?
               scs = attributes["showColStripes"]
-              unless scs.nil?
-                val = Utils.true_text?(scs)
-                psi[:show_column_stripes] = val
-                psi[:show_col_stripes] = val
-              end
+              psi[:show_column_stripes] = Utils.true_text?(scs) unless scs.nil?
               slc = attributes["showLastColumn"]
               psi[:show_last_column] = Utils.true_text?(slc) unless slc.nil?
-              @pivot_table[:pivot_table_style] = psi
+              @pivot_table[:style_info] = psi
             end
           end
         end
@@ -1823,7 +1807,6 @@ module Xlsxrb
               @pivot_table[:fields] = @fields
               @pivot_table[:row_fields] = @row_fields
               @pivot_table[:column_fields] = @col_fields
-              @pivot_table[:col_fields] = @col_fields
               @pivot_table[:data_fields] = @data_fields
             end
           when "rowFields"

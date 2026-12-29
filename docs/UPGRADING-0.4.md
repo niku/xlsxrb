@@ -126,3 +126,17 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `TableBuilder#style` and the readers of the flags | `TableBuilder#style_info` | Removed |
 | `data_formula:` of a table column | `calculated_column_formula:` or `formula:` | Raises |
 | An unknown keyword of `Elements::Table.new` or `with` | | Raises |
+
+## Pivot tables
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `ref:` and `dest_ref:` of `pivot_table`; `Elements::PivotTable#ref` | `destination:`; `destination` | Raises; the method is removed |
+| `col_fields:`, `col_grand_totals:`, `first_data_col:`, `col_page_count:` | `column_fields:`, `column_grand_totals:`, `first_data_column:`, `column_page_count:` | Raises |
+| `pivot_table_style:`, with `show_col_headers:` and `show_col_stripes:` | `style_info:`, with `show_column_headers:` and `show_column_stripes:` | Raises |
+| `Elements::PivotTable#show_row_headers?`, `#show_column_headers?`, `#show_row_stripes?`, `#show_column_stripes?` | `style_info&.show_row_headers?`, and so on | Removed |
+| `Elements::PivotTable#with(show_row_stripes: true)` and the other three flags | `with(style_info: pivot.style_info.with(show_row_stripes: true))` | Raises |
+| `cache_save_data:` and the other keywords that start with `cache_` | `cache: { save_data: false }` | Raises |
+| `x:` and `t:` of an item in `fields:` | `index:` and `type:` | Raises |
+| `show_data_as: "percentOfTotal"` of a data field | `show_data_as: :percent_of_total` | Raises |
+| `Elements::PivotDataField#show_data_as` as the String of the file | The Symbol | Changed |

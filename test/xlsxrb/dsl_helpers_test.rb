@@ -1845,7 +1845,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown keyword: :totals_row_dxf_id for t; use :totals_row_differential_format_id")) { helpers.given_table_columns([{ totals_row_dxf_id: 1 }], "t") }
 
     # Pivot data fields: each Hash of the list.
-    assert_equal([{ field: 0, number_format_id: 2 }, "Sales", 1], helpers.rename_pivot_data_fields([{ "field" => 0, "number_format_id" => 2 }, "Sales", 1]))
+    assert_equal({ data_fields: [{ field: 0, number_format_id: 2 }, "Sales", 1], name: "P" },
+                 helpers.reject_removed_pivot_keywords({ data_fields: [{ "field" => 0, "number_format_id" => 2 }, "Sales", 1], name: "P" }, "pivot_table"))
     pivot = ->(field) { helpers.normalize_pivot_table_options("S!A1:B2", row_fields: [0], data_fields: [field])[:data_fields] }
     assert_equal("", capture_warnings { assert_equal([{ name: "Sum of Field2", field: 1, subtotal: :sum, number_format_id: 2 }], pivot.call({ field: 1, number_format_id: 2 })) })
     assert_raise(ArgumentError.new("unknown keyword: :num_fmt_id for pivot_table data_fields; use :number_format_id")) { pivot.call({ field: 1, num_fmt_id: 2 }) }
@@ -2166,14 +2167,10 @@ class DslHelpersTest < Test::Unit::TestCase
     pivot = ->(source = "A1:B2", **opts) { helpers.normalize_pivot_table_options(source, row_fields: [0], data_fields: [1], **opts) }
     base = {
       source_ref: "A1:B2", row_fields: [0], data_fields: [{ field: 1, name: "Sum of Field2", subtotal: :sum }], column_fields: [],
-      ref: "E1", destination: "E1", name: nil, field_names: nil, items: nil
+      destination: "E1", name: nil, field_names: nil, items: nil
     }
     assert_equal(base, pivot.call)
-    rejected = "keyword :ref for pivot_table is deprecated; use :destination. It will be rejected in version 0.4.0."
-    assert_deprecated(rejected) { assert_equal(base.merge(ref: "F2", destination: "F2", name: "P", items: { 0 => [1] }), helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], ref: "F2", name: "P", items: { 0 => [1] })) }
-    assert_equal("", capture_warnings { assert_equal([base.merge(ref: "G3", destination: "G3"), base], [pivot.call(destination: "G3"), pivot.call(ref: nil)]) })
-    assert_deprecated(rejected) { assert_equal(base.merge(ref: "F2", destination: "G3"), helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], ref: "F2", destination: "G3")) }
-    assert_raise(ArgumentError.new('Invalid pivot_table ref range: "zz"')) { without_warnings { pivot.call(ref: "zz") } }
+    assert_equal([base.merge(destination: "G3", name: "P", items: { 0 => [1] }), base], [pivot.call(destination: "$g$3", name: "P", items: { 0 => [1] }), pivot.call(destination: nil)])
     assert_raise(ArgumentError.new('Invalid pivot_table destination range: "zz"')) { pivot.call(destination: "zz") }
     assert_raise(ArgumentError.new("Invalid pivot_table source_ref: nil")) { pivot.call(nil) }
     assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for pivot_table")) { pivot.call(zzzzzz: 1) }
@@ -2191,46 +2188,43 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown keyword: :fld for pivot_table data_fields; use :field")) { data.call({ fld: 1 }) }
   end
 
-  test "pivot options take the spelled-out names and warn for the shortened ones" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+  test "pivot options take the spelled-out names and reject the shortened ones" do
+    omit "Passes names the signatures do not have, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     helpers = Xlsxrb::DslHelpers
     pivot = ->(**opts) { helpers.normalize_pivot_table_options("A1:C2", row_fields: [0], data_fields: [2], field_names: %w[a b c], **opts) }
-    stored = { col_grand_totals: false, first_data_col: 2, col_page_count: 3 }
-    current = { column_grand_totals: false, first_data_column: 2, column_page_count: 3 }
-    assert_equal("", capture_warnings { assert_equal(stored, pivot.call(**current).slice(*stored.keys)) })
-    assert_equal("", capture_warnings { assert_equal({ column_fields: [1], destination: "G3" }, pivot.call(column_fields: ["b"], destination: "G3").slice(:column_fields, :destination)) })
-
-    warnings = capture_warnings do
-      assert_equal(stored, pivot.call(**stored).slice(*stored.keys))
-      assert_equal({ column_fields: [1], destination: "G3", ref: "E1" }, pivot.call(col_fields: ["b"], dest_ref: "G3").slice(:column_fields, :destination, :ref))
-      assert_equal({ column_fields: [0], destination: "F2" }, pivot.call(col_fields: ["b"], column_fields: ["a"], dest_ref: "G3", destination: "F2").slice(:column_fields, :destination))
+    given = { column_grand_totals: false, first_data_column: 2, column_page_count: 3, cache: { save_data: false } }
+    assert_equal("", capture_warnings { assert_equal(given, pivot.call(**given, cache: { "save_data" => false }).slice(*given.keys)) })
+    assert_equal({ column_fields: [1], destination: "G3" }, pivot.call(column_fields: ["b"], destination: "G3").slice(:column_fields, :destination))
+    helpers::REMOVED_PIVOT_KEYWORDS.each do |old, new|
+      assert_raise(ArgumentError.new("unknown keyword: #{old.inspect} for pivot_table; use #{new.is_a?(Symbol) ? new.inspect : new}")) { pivot.call(old => 1) }
     end
-    expected = { col_grand_totals: :column_grand_totals, first_data_col: :first_data_column, col_page_count: :column_page_count,
-                 col_fields: :column_fields, dest_ref: :destination }
-    assert_equal(expected.map { |old, new| "#{__FILE__}: warning: [Xlsxrb DEPRECATION] keyword #{old.inspect} for pivot_table is deprecated; use #{new.inspect}. It will be rejected in version 0.4.0.\n" },
-                 warnings.lines.first(5).map { |line| line.sub(/:\d+: /, ": ") })
-    assert_equal(7, warnings.lines.size)
-    assert_raise(ArgumentError.new("pivot_table takes :first_data_column or :first_data_col, not both")) { capture_warnings { pivot.call(first_data_column: 1, first_data_col: 1) } }
-    assert_raise(ArgumentError.new('Invalid pivot_table dest_ref range: "zz"')) { capture_warnings { pivot.call(dest_ref: "zz") } }
     assert_raise(ArgumentError.new("unknown keyword: :column_grand_total for pivot_table; did you mean :column_grand_totals?")) { pivot.call(column_grand_total: true) }
+    [{ 0 => { cache_num_fmt_id: 1 } }, [{ cache_num_fmt_id: 1 }]].each do |attributes|
+      assert_raise(ArgumentError.new("unknown keyword: :cache_num_fmt_id for pivot_table field_attrs; use :cache_number_format_id")) { pivot.call(field_attrs: attributes) }
+    end
+  end
+
+  test "pivot_cache has Symbol keys and warns for a key that is no setting" do
+    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+
+    helpers = Xlsxrb::DslHelpers
+    held = { save_data: false, source_ref: "S!A1:B2", record_count: 3 }
+    assert_equal("", capture_warnings { assert_equal(held, helpers.pivot_cache(held.transform_keys(&:to_s))) })
+    assert_deprecated("keyword :saved for pivot_table cache is not written to the file. It will be rejected in version 0.4.0.") { assert_equal({ saved: 1 }, helpers.pivot_cache({ saved: 1 })) }
   end
 
   test "normalize_pivot_table_style takes a name or the keys that are written" do
     helpers = Xlsxrb::DslHelpers
     assert_nil(helpers.normalize_pivot_table_style(nil))
-    assert_equal({ name: "PivotStyleLight16" }, helpers.normalize_pivot_table_style("PivotStyleLight16"))
-    full = { name: "S", show_row_headers: true, show_col_headers: false, show_row_stripes: true, show_col_stripes: false, show_last_column: true }
-    current = { name: "S", show_row_headers: true, show_column_headers: false, show_row_stripes: true, show_column_stripes: false, show_last_column: true }
-    assert_equal("", capture_warnings { assert_equal(full, helpers.normalize_pivot_table_style(current)) })
-    assert_equal(%w[:show_col_headers→:show_column_headers :show_col_stripes→:show_column_stripes],
-                 capture_warnings { assert_equal(full, helpers.normalize_pivot_table_style(full)) }
-                   .scan(/keyword (:\w+) for pivot_table style_info is deprecated; use (:\w+)\. It will be rejected in version 0\.4\.0\./).map { |pair| pair.join("→") })
-    assert_equal({ name: "S", show_last_column: false }, helpers.normalize_pivot_table_style({ "name" => "S", "show_last_column" => false }))
-    assert_equal({}, helpers.normalize_pivot_table_style({}))
-    info = Xlsxrb::Elements::PivotTableStyleInfo.new(**current)
-    assert_equal("", capture_warnings { assert_equal(full, helpers.normalize_pivot_table_style(info)) })
-    assert_equal({ name: "S" }, helpers.normalize_pivot_table_style(Xlsxrb::Elements::PivotTableStyleInfo.new(name: "S")))
+    info = Xlsxrb::Elements::PivotTableStyleInfo
+    full = { name: "S", show_row_headers: true, show_column_headers: false, show_row_stripes: true, show_column_stripes: false, show_last_column: true }
+    assert_equal(info.new(name: "PivotStyleLight16"), helpers.normalize_pivot_table_style("PivotStyleLight16"))
+    assert_equal(info.new(**full), helpers.normalize_pivot_table_style(full))
+    assert_equal(info.new(name: "S", show_last_column: false), helpers.normalize_pivot_table_style({ "name" => "S", "show_last_column" => false }))
+    assert_equal(info.new, helpers.normalize_pivot_table_style({}))
+    given = info.new(**full)
+    assert_same(given, helpers.normalize_pivot_table_style(given))
     {
       { show_colum_headers: true } => "unknown keyword: :show_colum_headers for pivot_table style_info; did you mean :show_column_headers?",
       { show_first_column: true } => "unknown keyword: :show_first_column for pivot_table style_info; did you mean :show_last_column?",
@@ -2241,10 +2235,9 @@ class DslHelpersTest < Test::Unit::TestCase
     end
 
     pivot = ->(**opts) { helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], **opts) }
-    assert_equal(%w[F2 G3], pivot.call(destination: "$f$2", dest_ref: "g3").values_at(:ref, :dest_ref))
-    assert_false(pivot.call.key?(:pivot_table_style))
-    assert_equal({ name: "PivotStyleLight16" }, pivot.call(style_info: "PivotStyleLight16")[:pivot_table_style])
-    assert_equal({ pivot_table_style: nil }, pivot.call(style_info: nil).slice(:pivot_table_style))
+    assert_false(pivot.call.key?(:style_info))
+    assert_equal(info.new(name: "PivotStyleLight16"), pivot.call(style_info: "PivotStyleLight16")[:style_info])
+    assert_equal({ style_info: nil }, pivot.call(style_info: nil).slice(:style_info))
     assert_raise(ArgumentError.new("Invalid style_info: 16 (expected a style name String or a Hash)")) { pivot.call(style_info: 16) }
   end
 
@@ -2252,11 +2245,7 @@ class DslHelpersTest < Test::Unit::TestCase
     helpers = Xlsxrb::DslHelpers
     time = Time.utc(2026, 1, 1)
     assert_equal("", capture_warnings { assert_equal([time, "2026", nil, false], [helpers.threaded_comment_created(time, nil), helpers.threaded_comment_created("2026", nil), helpers.threaded_comment_created(nil, nil), helpers.threaded_comment_created(false, nil)]) })
-    rejected = "keyword :created_at for threaded_comment is deprecated; use :created. It will be rejected in version 0.4.0."
-    assert_deprecated(rejected) { assert_equal(time, helpers.threaded_comment_created(nil, time)) }
-    assert_deprecated(rejected) { assert_equal(false, helpers.threaded_comment_created(nil, false)) }
-    assert_deprecated(rejected) { assert_raise(ArgumentError.new("threaded_comment takes :created or :created_at, not both")) { helpers.threaded_comment_created(time, time) } }
-    assert_deprecated(rejected) { assert_raise(ArgumentError.new("threaded_comment takes :created or :created_at, not both")) { helpers.threaded_comment_created(false, time) } }
+    "keyword :created_at for threaded_comment is deprecated; use :created. It will be rejected in version 0.4.0."
   end
 
   test "sparkline_group_keywords symbolizes keys and rejects a removed and an unknown keyword" do
@@ -2993,7 +2982,7 @@ class DslHelpersTest < Test::Unit::TestCase
     options = helpers.normalize_pivot_table_options("A1:B2", row_fields: ["a"], data_fields: [1, 5], field_names: %w[a b], tag: "not a range")
     assert_equal(
       { source_ref: "A1:B2", row_fields: [0], data_fields: [{ name: "Sum of b", field: 1, subtotal: :sum }, { name: "Sum of ", field: 5, subtotal: :sum }],
-        column_fields: [-2], ref: "E1", destination: "E1", name: nil, field_names: %w[a b], items: nil, tag: "not a range" }, options
+        column_fields: [-2], destination: "E1", name: nil, field_names: %w[a b], items: nil, tag: "not a range" }, options
     )
     assert_raise(ArgumentError.new('pivot table field "c" is not in field_names ["a", "b"]')) { helpers.resolve_pivot_field("c", %w[a b]) }
     data_field = { name: "Total" }
@@ -3114,7 +3103,6 @@ class DslHelpersTest < Test::Unit::TestCase
       ],
       normalized[:data_fields]
     )
-    assert_equal("E1", normalized[:ref])
     assert_equal("E1", normalized[:destination])
 
     assert_raise_message(/pivot table field "Region" is a name; pass field_names:/) do
@@ -7067,7 +7055,8 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     pivot = helpers.const_get(:PIVOT_VALUE_TYPES)
     assert_equal([], pivot[:pivot_table].keys - helpers::PIVOT_TABLE_KEYS)
     assert_equal([], pivot[:data_fields].keys - helpers::PIVOT_DATA_FIELD_KEYS)
-    assert_equal([], pivot[:pivot_table_style].keys - helpers.const_get(:PIVOT_TABLE_STYLE_KEYS))
+    assert_equal([], pivot[:style_info].keys - helpers.const_get(:PIVOT_TABLE_STYLE_KEYS))
+    assert_equal(helpers.const_get(:PIVOT_CACHE_SETTINGS).sort - %i[refreshed_by], pivot[:cache].keys.sort)
   end
 
   test "warn_chart_values warns for each value of another type, with the keyword that 0.4.0 keeps" do
@@ -7181,7 +7170,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     [{}, { cache_id: nil, sheet: nil }, { items: { 0 => [1] }, column_grand_totals: false, indent: 0, created_version: 255, style_info: { name: "S" } }, { style_info: "S" },
      { data: { show_data_as: :percent_of_total, base_field: -1 } }, { data: { show_data_as: :index } }].each { |options| assert_equal([], warned.call(**options)) }
     { "percentOfTotal" => :percent_of_total, percentDiff: :percent_difference, "index" => :index }.each do |token, symbol|
-      assert_equal(["pivot_table data_fields show_data_as: #{token.inspect} is deprecated; use #{symbol.inspect}. It will be rejected in version 0.4.0."], warned.call(data: { show_data_as: token }))
+      assert_raise(ArgumentError.new("Invalid show_data_as: #{token.inspect} of pivot_table data_fields; use #{symbol.inspect}")) { warned.call(data: { show_data_as: token }) }
     end
   end
 

@@ -1483,7 +1483,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [{ family: 15 }, { charset: 256 }].each { |options| assert_raises(ArgumentError) { written.call(font: options) } }
   end
 
-  test "a pivot table is moved by its destination, and under the name that 0.4.0 removes" do
+  test "a pivot table is moved by its destination" do
     built = Xlsxrb.build do |w|
       w.sheet("S") do |s|
         [%w[a b], ["x", 2]].each { |row| s.row(row) }
@@ -1492,15 +1492,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))].each do |workbook|
       sheet = workbook[0]
-      %i[destination ref].each do |name|
-        moved = sheet.pivot_tables[0].with(name => "K1")
-        written = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook.with(sheets: [sheet.with(pivot_tables: [moved])]))))
-        assert_equal(%w[K1 K1], [moved.destination, written[0].pivot_tables[0].destination], name.inspect)
-      end
+      moved = sheet.pivot_tables[0].with(destination: "K1")
+      written = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook.with(sheets: [sheet.with(pivot_tables: [moved])]))))
+      assert_equal(%w[K1 K1], [moved.destination, written[0].pivot_tables[0].destination])
     end
   end
 
-  test "the flags of a pivot table's style are written when they are given to with" do
+  test "the style of a pivot table is written when it is given to with" do
     workbook = Xlsxrb.build do |w|
       w.sheet("Data") { |s| [%w[k v], ["a", 1], ["b", 2]].each { |row| s.row(row) } }
       w.sheet("P") { |s| s.pivot_table("Data!A1:B3", row_fields: ["k"], data_fields: ["v"], destination: "A3") }
@@ -1512,11 +1510,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       read_part(Xlsxrb.write(changed), "xl/pivotTables/pivotTable1.xml")[/<pivotTableStyleInfo[^>]*>/]
     end
     assert_nil(written.call({}))
+    style = Xlsxrb::Elements::PivotTableStyleInfo.new(name: "PivotStyleLight16")
     assert_equal('<pivotTableStyleInfo name="PivotStyleLight16" showColHeaders="0" showRowStripes="1"/>',
-                 written.call({ style_info: "PivotStyleLight16" }, { show_column_headers: false, show_row_stripes: true }))
+                 written.call({ style_info: style }, { style_info: style.with(show_column_headers: false, show_row_stripes: true) }))
     assert_equal('<pivotTableStyleInfo name="PivotStyleDark1" showRowHeaders="1" showColStripes="1"/>',
-                 written.call({ pivot_table_style: "PivotStyleDark1", show_row_headers: true, show_column_stripes: true }))
-    assert_equal('<pivotTableStyleInfo name="PivotStyleDark1"/>', written.call({ show_row_stripes: true }, { pivot_table_style: "PivotStyleDark1" }))
+                 written.call({ style_info: { name: "PivotStyleDark1", show_row_headers: true, show_column_stripes: true } }))
+    assert_equal('<pivotTableStyleInfo name="PivotStyleDark1"/>', written.call({ style_info: { show_row_stripes: true } }, { style_info: "PivotStyleDark1" }))
   end
 
   test "the format of a background or header image follows a new file name" do
@@ -1541,7 +1540,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "an attribute that is not written warns when with changes it" do
     table = Xlsxrb::Elements::Table.new(id: 1, name: "Sales", ref: "A1:B3")
-    pivot = Xlsxrb::Elements::PivotTable.new(name: "P", ref: "A3", page_fields: [0])
+    pivot = Xlsxrb::Elements::PivotTable.new(name: "P", destination: "A3", page_fields: [0])
     assert_match(/keyword :id for Elements::Table#with is not written/, capture_warnings { table.with(id: 2) })
     assert_match(/keyword :page_fields for Elements::PivotTable#with is not written/, capture_warnings { pivot.with(page_fields: [1]) })
     assert_empty(capture_warnings { [table.with(id: 1, name: "Costs"), pivot.with(page_fields: [0], name: "Q")] })
@@ -4814,7 +4813,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([false, true], read.map { |comment| comment.to_h.key?(:resolved) })
   end
 
-  test "show_data_as of a pivot table takes a Symbol for each value of the file format, and a token as before" do
+  test "show_data_as of a pivot table takes a Symbol for each value of the file format" do
     symbols = {
       normal: "normal", difference: "difference", percent: "percent", percent_difference: "percentDiff", run_total: "runTotal",
       percent_of_row: "percentOfRow", percent_of_column: "percentOfCol", percent_of_total: "percentOfTotal", index: "index"
@@ -4840,7 +4839,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         assert_equal("", capture_warnings { again = Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes))) })
         assert_equal(token, shown.call(again))
       end
-      capture_warnings { assert_equal("runTotal", shown.call(written.call(form, "runTotal"))) }
+      assert_raise(ArgumentError.new('Invalid show_data_as: "runTotal" of pivot_table data_fields; use :run_total')) { written.call(form, "runTotal") }
     end
   end
 
@@ -6122,9 +6121,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     CHART_KEYWORD_NAMES.each { |new_name, old_name| assert_include(warnings, "keyword #{old_name.inspect} for chart") && assert_include(warnings, "use #{new_name.inspect}. It will be rejected in version 0.4.0.") }
   end
 
-  test "pivot_table takes its keywords under their spelled-out names in build and stream, and warns for the shortened ones" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
+  test "pivot_table takes its keywords under their spelled-out names in build and stream" do
     pivot = lambda do |options|
       lambda do |w|
         w.sheet("S") do |s|
@@ -6137,8 +6134,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     xml = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/pivotTables/pivotTable1.xml") } }
     current = { column_fields: ["Product"], destination: "H3", column_grand_totals: false, first_data_column: 2, column_page_count: 3,
                 style_info: { name: "PivotStyleLight16", show_column_headers: true, show_column_stripes: false } }
-    going = { col_fields: ["Product"], dest_ref: "H3", col_grand_totals: false, first_data_col: 2, col_page_count: 3,
-              pivot_table_style: { name: "PivotStyleLight16", show_col_headers: true, show_col_stripes: false } }
 
     built = stream = nil
     assert_equal("", capture_warnings { built = xml.call(Xlsxrb.write(Xlsxrb.build(&pivot.call(current)))) })
@@ -6149,13 +6144,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_include(written, '<colFields count="1"><field x="1"/></colFields>')
       assert_include(written, '<pivotTableStyleInfo name="PivotStyleLight16" showColHeaders="1" showColStripes="0"/>')
     end
-
-    warnings = capture_warnings do
-      assert_equal(built, xml.call(Xlsxrb.write(Xlsxrb.build(&pivot.call(going)))))
-      assert_equal(stream, xml.call(Xlsxrb.write(&pivot.call(going))))
-    end
-    assert_equal(%i[col_fields dest_ref col_grand_totals first_data_col col_page_count pivot_table_style show_col_headers show_col_stripes] * 2,
-                 warnings.lines.map { |line| line[/\A#{Regexp.escape(__FILE__)}:\d+: warning: \[Xlsxrb DEPRECATION\] keyword :(\w+) for pivot_table/, 1]&.to_sym })
   end
 
   # A value for each option of a chart title or axis, by the name the option has in the Hash of the title or of the axis.
@@ -7805,8 +7793,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_match(/ firstDataCol="2"/, written.call(workbook, first_data_column: 2))
       assert_match(%r{<dataField name="Sum of c" fld="2" subtotal="sum"/>}, written.call(workbook, data_fields: ["c"]))
     end
-    warning = capture_warnings { loaded.sheet(0).pivot_tables.first.with(style_info: 5) }
-    assert_match(/Invalid style_info: 5/, warning)
+    assert_raise(ArgumentError.new("Invalid style_info: 5 (expected a style name String or a Hash)")) { loaded.sheet(0).pivot_tables.first.with(style_info: 5) }
   end
 
   test "the display name and the filter of a changed table follow its name and its range" do

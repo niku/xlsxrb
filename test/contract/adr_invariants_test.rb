@@ -1099,12 +1099,12 @@ class AdrInvariantsTest < Test::Unit::TestCase
         s.row(["S", 2025, 20])
         s.pivot_table("S!A1:C3", row_fields: ["Region"], column_fields: [1], field_names: %w[Region Year Sales], destination: "F1",
                                  data_fields: [{ field: "Sales", subtotal: :average, number_format_id: 2 }, "Sales",
-                                               { field: 2, name: "Share", show_data_as: "percentOfTotal", base_field: 0, base_item: 0 }])
+                                               { field: 2, name: "Share", show_data_as: :percent_of_total, base_field: 0, base_item: 0 }])
       end
     end
     field = Xlsxrb::Elements::PivotDataField
     expected = [field.new(name: "Average of Sales", field: 2, subtotal: :average, number_format_id: 2), field.new(name: "Sum of Sales", field: 2, subtotal: :sum),
-                field.new(name: "Share", field: 2, subtotal: :sum, show_data_as: "percentOfTotal", base_field: 0, base_item: 0)]
+                field.new(name: "Share", field: 2, subtotal: :sum, show_data_as: :percent_of_total, base_field: 0, base_item: 0)]
     holder = ->(workbook) { workbook.sheet(0).pivot_tables.first }
     assert_adr_0037_part(expected, :data_fields, dsl, holder: holder, read: lambda(&:data_fields))
     # The fields on the row and column axes are 0-based indexes on a built pivot table as on a loaded one, and -2 is the place of the values.

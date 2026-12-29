@@ -1558,7 +1558,7 @@ class ReaderTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
-  test "round-trips pivot table with col_fields and items" do
+  test "round-trips pivot table with column_fields and items" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-test", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -1569,7 +1569,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("C1", "Amount")
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           col_fields: [1],
+                           column_fields: [1],
                            data_fields: [{ field: 2, name: "Sum of Amount", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            items: { 0 => %w[A B C], 1 => %w[East West] })
@@ -1579,14 +1579,14 @@ class ReaderTest < Test::Unit::TestCase
     pts = reader.pivot_tables
     assert_equal(1, pts.size)
     assert_equal([0], pts[0][:row_fields])
-    assert_equal([1], pts[0][:col_fields])
+    assert_equal([1], pts[0][:column_fields])
     assert_equal("axisRow", pts[0][:fields][0][:axis])
     assert_equal("axisCol", pts[0][:fields][1][:axis])
     assert_equal(true, pts[0][:fields][2][:data_field])
     # Items parsed from pivotField
     assert_equal(4, pts[0][:fields][0][:items].size) # 3 data + 1 default
-    assert_equal(0, pts[0][:fields][0][:items][0][:x])
-    assert_equal("default", pts[0][:fields][0][:items].last[:t])
+    assert_equal(0, pts[0][:fields][0][:items][0][:index])
+    assert_equal("default", pts[0][:fields][0][:items].last[:type])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -1607,7 +1607,7 @@ class ReaderTest < Test::Unit::TestCase
                            data_caption: "Custom Caption",
                            data_on_rows: true,
                            row_grand_totals: false,
-                           col_grand_totals: false,
+                           column_grand_totals: false,
                            compact: false,
                            outline: false,
                            show_headers: false)
@@ -1619,7 +1619,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("Custom Caption", pts[0][:data_caption])
     assert_equal(true, pts[0][:data_on_rows])
     assert_equal(false, pts[0][:row_grand_totals])
-    assert_equal(false, pts[0][:col_grand_totals])
+    assert_equal(false, pts[0][:column_grand_totals])
     assert_equal(false, pts[0][:compact])
     assert_equal(false, pts[0][:outline])
     assert_equal(false, pts[0][:show_headers])
@@ -1647,7 +1647,7 @@ class ReaderTest < Test::Unit::TestCase
     parser.listen(listener)
     parser.parse
     pt = listener.pivot_table
-    assert_equal(["PivotTable2", 3, "A3:B12", [0]], [pt[:name], pt[:cache_id], pt[:ref], pt[:row_fields]])
+    assert_equal(["PivotTable2", 3, "A3:B12", [0]], [pt[:name], pt[:cache_id], pt[:destination], pt[:row_fields]])
     assert_equal(1, pt[:data_fields].first[:field])
   end
 
@@ -1769,23 +1769,23 @@ class ReaderTest < Test::Unit::TestCase
                            row_fields: [0],
                            data_fields: [{ field: 2, name: "Sum", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
-                           pivot_table_style: { name: "PivotStyleLight16",
-                                                show_row_headers: true,
-                                                show_col_headers: false,
-                                                show_row_stripes: true,
-                                                show_col_stripes: false,
-                                                show_last_column: true })
+                           style_info: { name: "PivotStyleLight16",
+                                         show_row_headers: true,
+                                         show_column_headers: false,
+                                         show_row_stripes: true,
+                                         show_column_stripes: false,
+                                         show_last_column: true })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     pts = reader.pivot_tables
-    psi = pts[0][:pivot_table_style]
+    psi = pts[0][:style_info]
     assert_not_nil(psi)
     assert_equal("PivotStyleLight16", psi[:name])
     assert_equal(true, psi[:show_row_headers])
-    assert_equal(false, psi[:show_col_headers])
+    assert_equal(false, psi[:show_column_headers])
     assert_equal(true, psi[:show_row_stripes])
-    assert_equal(false, psi[:show_col_stripes])
+    assert_equal(false, psi[:show_column_stripes])
     assert_equal(true, psi[:show_last_column])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -1811,7 +1811,7 @@ class ReaderTest < Test::Unit::TestCase
     pts = reader.pivot_tables
     assert_equal(1, pts.size)
     df = pts[0][:data_fields][0]
-    assert_equal("percentOfTotal", df[:show_data_as])
+    assert_equal(:percent_of_total, df[:show_data_as])
     assert_equal(0, df[:base_field])
     assert_equal(0, df[:base_item])
     assert_equal(10, df[:number_format_id])
@@ -5860,7 +5860,7 @@ class ReaderTest < Test::Unit::TestCase
     parser.parse
     pt = listener.pivot_table
     assert_equal 2, pt[:row_page_count]
-    assert_equal 3, pt[:col_page_count]
+    assert_equal 3, pt[:column_page_count]
   end
 
   test "round-trips chart grouping and barDir" do
@@ -5897,10 +5897,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
                            data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
-                           cache_save_data: false, cache_enable_refresh: false,
-                           cache_refreshed_by: "Bot", cache_refreshed_version: 6,
-                           cache_created_version: 5, cache_record_count: 99,
-                           cache_optimize_memory: true)
+                           cache: { save_data: false, enable_refresh: false, refreshed_by: "Bot", refreshed_version: 6,
+                                    created_version: 5, record_count: 99, optimize_memory: true })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -5933,7 +5931,7 @@ class ReaderTest < Test::Unit::TestCase
                            data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            field_names: %w[Cat Val],
                            field_attrs: {
-                             0 => { cache_caption: "Category", cache_formula: "='Sheet1'!A1", cache_num_fmt_id: 49 }
+                             0 => { cache_caption: "Category", cache_formula: "='Sheet1'!A1", cache_number_format_id: 49 }
                            })
     writer.write(xlsx_path)
 
@@ -5985,7 +5983,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("C1", "Amount")
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           col_fields: [1],
+                           column_fields: [1],
                            data_fields: [{ field: 2, name: "Sum of Amount", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            items: { 0 => %w[A B C], 1 => %w[East West] })
@@ -6067,7 +6065,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("C1", "Amount")
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           col_fields: [1],
+                           column_fields: [1],
                            data_fields: [{ field: 2, name: "Sum of Amount", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            items: { 0 => %w[A B C], 1 => %w[East West] })

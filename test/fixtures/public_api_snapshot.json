@@ -6494,7 +6494,7 @@
     "Xlsxrb::Elements::PivotDataField#show_data_as": {
       "kind": "attr_reader",
       "signatures": [
-        "(String | Symbol)?"
+        "(Symbol | String)?"
       ],
       "deprecated": false
     },
@@ -6540,17 +6540,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::PivotTable#deconstruct_keys": {
-      "kind": "method",
-      "signatures": [
-        "(Array[Symbol]? keys) -> Hash[Symbol, untyped]"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::PivotTable#destination": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> String?"
+        "String?"
       ],
       "deprecated": false
     },
@@ -6575,13 +6568,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::PivotTable#ref": {
-      "kind": "method",
-      "signatures": [
-        "() -> String?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::PivotTable#row_fields": {
       "kind": "attr_reader",
       "signatures": [
@@ -6596,34 +6582,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::PivotTable#show_column_headers?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::PivotTable#show_column_stripes?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::PivotTable#show_row_headers?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::PivotTable#show_row_stripes?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::PivotTable#source_ref": {
       "kind": "attr_reader",
       "signatures": [
@@ -6632,9 +6590,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::PivotTable#style_info": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Elements::PivotTableStyleInfo?"
+        "Elements::PivotTableStyleInfo?"
       ],
       "deprecated": false
     },
@@ -11185,7 +11143,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#pivot_table": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void"
+        "(String | Symbol source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -12828,7 +12786,7 @@
     "Xlsxrb::WorksheetBuilder#pivot_table": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Integer | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?ref: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void"
+        "(String | Symbol source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Integer | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?destination: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void"
       ],
       "deprecated": false
     },

@@ -1010,7 +1010,7 @@ module Xlsxrb
       end
 
       # Returns pivot tables for the given sheet as an array of hashes.
-      # Each hash: { name:, ref:, cache_id:, fields:, row_fields:, col_fields:, data_fields:, cache: }
+      # Each hash: { name:, destination:, cache_id:, fields:, row_fields:, column_fields:, data_fields:, cache: }
       def pivot_tables(sheet: nil)
         sheet_index = resolve_sheet_index(sheet)
         pivot_paths = find_sheet_rel_targets(sheet_index, "/pivotTable")

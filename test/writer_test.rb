@@ -2140,25 +2140,25 @@ class WriterTest < Test::Unit::TestCase
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
                            data_fields: [{ field: 2, name: "Sum of Amount", subtotal: :sum }],
-                           dest_ref: "E1:F4")
+                           destination: "E1:F4")
     pivots = writer.pivot_tables
     assert_equal(1, pivots.size)
     assert_equal([0], pivots[0][:row_fields])
     assert_equal("Sheet1!A1:C4", pivots[0][:source_ref])
   end
 
-  test "add_pivot_table with col_fields, field_names, and items" do
+  test "add_pivot_table with column_fields, field_names, and items" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           col_fields: [1],
+                           column_fields: [1],
                            data_fields: [{ field: 2, name: "Sum of Amount", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            items: { 0 => %w[A B C], 1 => %w[East West] })
     pivots = writer.pivot_tables
     assert_equal(1, pivots.size)
     assert_equal([0], pivots[0][:row_fields])
-    assert_equal([1], pivots[0][:col_fields])
+    assert_equal([1], pivots[0][:column_fields])
     assert_equal(%w[Category Region Amount], pivots[0][:field_names])
     assert_equal(%w[A B C], pivots[0][:items][0])
     assert_equal(%w[East West], pivots[0][:items][1])
@@ -2172,7 +2172,7 @@ class WriterTest < Test::Unit::TestCase
                            data_caption: "Custom Caption",
                            data_on_rows: true,
                            row_grand_totals: false,
-                           col_grand_totals: false,
+                           column_grand_totals: false,
                            compact: false,
                            outline: false,
                            show_headers: false)
@@ -2181,7 +2181,7 @@ class WriterTest < Test::Unit::TestCase
     assert_equal("Custom Caption", pivots[0][:data_caption])
     assert_equal(true, pivots[0][:data_on_rows])
     assert_equal(false, pivots[0][:row_grand_totals])
-    assert_equal(false, pivots[0][:col_grand_totals])
+    assert_equal(false, pivots[0][:column_grand_totals])
     assert_equal(false, pivots[0][:compact])
     assert_equal(false, pivots[0][:outline])
     assert_equal(false, pivots[0][:show_headers])
@@ -2272,19 +2272,19 @@ class WriterTest < Test::Unit::TestCase
     assert_equal(10, df[:number_format_id])
   end
 
-  test "add_pivot_table with pivot_table_style emits pivotTableStyleInfo" do
+  test "add_pivot_table with style_info emits pivotTableStyleInfo" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
                            data_fields: [{ field: 2, name: "Sum", subtotal: :sum }],
-                           pivot_table_style: { name: "PivotStyleLight16",
-                                                show_row_headers: true,
-                                                show_col_headers: true,
-                                                show_row_stripes: false,
-                                                show_col_stripes: false,
-                                                show_last_column: true })
+                           style_info: { name: "PivotStyleLight16",
+                                         show_row_headers: true,
+                                         show_column_headers: true,
+                                         show_row_stripes: false,
+                                         show_column_stripes: false,
+                                         show_last_column: true })
     pivots = writer.pivot_tables
-    psi = pivots[0][:pivot_table_style]
+    psi = pivots[0][:style_info]
     assert_equal("PivotStyleLight16", psi[:name])
     assert_equal(true, psi[:show_row_headers])
     assert_equal(false, psi[:show_row_stripes])
@@ -4442,10 +4442,8 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0], data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
-                           cache_save_data: false, cache_enable_refresh: false,
-                           cache_refreshed_by: "Bot", cache_refreshed_version: 6,
-                           cache_created_version: 5, cache_record_count: 99,
-                           cache_optimize_memory: true)
+                           cache: { save_data: false, enable_refresh: false, refreshed_by: "Bot", refreshed_version: 6,
+                                    created_version: 5, record_count: 99, optimize_memory: true })
     xlsx_path = File.join(Dir.tmpdir, "pcd_attrs_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/pivotCache/pivotCacheDefinition1.xml")
@@ -4468,7 +4466,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B2", 1)
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0], data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
-                           row_page_count: 2, col_page_count: 3)
+                           row_page_count: 2, column_page_count: 3)
     xlsx_path = File.join(Dir.tmpdir, "loc_page_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/pivotTables/pivotTable1.xml")
@@ -4514,7 +4512,7 @@ class WriterTest < Test::Unit::TestCase
                            row_fields: [0],
                            data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            field_attrs: {
-                             0 => { cache_caption: "Category", cache_formula: "='Sheet1'!A1", cache_num_fmt_id: 49 }
+                             0 => { cache_caption: "Category", cache_formula: "='Sheet1'!A1", cache_number_format_id: 49 }
                            })
     xlsx_path = File.join(Dir.tmpdir, "cache_field_#{Process.pid}.xlsx")
     writer.write(xlsx_path)

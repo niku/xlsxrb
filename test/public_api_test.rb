@@ -1070,15 +1070,15 @@ class PublicApiTest < Test::Unit::TestCase
     end)
   end
 
-  test "pivot_table takes its style as style_info and warns for pivot_table_style" do
+  test "pivot_table takes its style as style_info only" do
     omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
 
     pivot = { part: "xl/pivotTables/pivotTable1.xml", context: "pivot_table" }
     style = { name: "PivotStyleLight16", show_column_headers: true }
     xml = '<pivotTableStyleInfo name="PivotStyleLight16" showColHeaders="1"/>'
-    assert_renamed_keyword(:style_info, :pivot_table_style, style, **pivot, xml: xml) { |s, info| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1], destination: "E1", **info) }
+    assert_removed_keyword(:style_info, :pivot_table_style, style, **pivot, xml: xml) { |s, info| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1], destination: "E1", **info) }
     given = Xlsxrb::Elements::PivotTableStyleInfo.new(**style)
-    assert_renamed_keyword(:style_info, :pivot_table_style, given, **pivot, xml: xml) { |s, info| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1], destination: "E1", **info) }
+    assert_removed_keyword(:style_info, :pivot_table_style, given, **pivot, xml: xml) { |s, info| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1], destination: "E1", **info) }
   end
 
   test "a chart series takes the cells of its bubble sizes as bubble_sizes and warns for bubble_size_ref" do
@@ -1116,7 +1116,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "pivot_table takes index and type for the items of its fields and warns for x and t" do
+  test "pivot_table takes index and type for the items of its fields" do
     define = lambda do |fields|
       lambda do |w|
         w.sheet("S") do |s|
@@ -1127,16 +1127,16 @@ class PublicApiTest < Test::Unit::TestCase
     end
     warned = ->(fields) { capture_warnings { [Xlsxrb.build(&define.call(fields)), Xlsxrb.write(&define.call(fields))] }.scan(/DEPRECATION\] (keyword .*)/).flatten }
     assert_equal([], warned.call([{ items: [{ index: 0 }, { type: :default }] }, {}]))
-    messages = [%i[x index], %i[t type]].map { |old, new| "keyword #{old.inspect} for pivot_table fields items is deprecated; use #{new.inspect}. It will be rejected in version 0.4.0." }
-    assert_equal(messages * 2, warned.call([{ items: [{ x: 0 }, { t: :default }] }, {}]))
-    assert_raise(ArgumentError.new("pivot_table fields items takes :index or :x, not both")) { Xlsxrb.build(&define.call([{ items: [{ x: 0, index: 0 }] }, {}])) }
-    # The items of a pivot table that was read have the names of the file.
+    { { x: 0 } => "unknown keyword: :x for pivot_table fields items; use :index", { t: :default } => "unknown keyword: :t for pivot_table fields items; use :type" }.each do |item, message|
+      [-> { Xlsxrb.build(&define.call([{ items: [item] }, {}])) }, -> { Xlsxrb.write(&define.call([{ items: [item] }, {}])) }].each { |call| assert_raise(ArgumentError.new(message), &call) }
+    end
+    # The items of a pivot table that was read are taken as they are.
     read = Xlsxrb.load(StringIO.new(Xlsxrb.write(&define.call([])))).sheet("S").pivot_tables[0].to_h[:fields]
-    assert_equal([{ x: nil, t: "default" }], read[0][:items])
+    assert_equal([{ index: nil, type: "default" }], read[0][:items])
     assert_equal([], warned.call(read))
   end
 
-  test "pivot_table takes the settings of its cache in cache and warns for the names with cache in front" do
+  test "pivot_table takes the settings of its cache in cache" do
     settings = {
       save_data: [false, 'saveData="0"'], enable_refresh: [false, 'enableRefresh="0"'], refreshed_by: ["Bot", 'refreshedBy="Bot"'], refreshed_version: [6, 'refreshedVersion="6"'],
       created_version: [5, 'createdVersion="5"'], record_count: [1, 'recordCount="1"'], optimize_memory: [true, 'optimizeMemory="1"']
@@ -1152,14 +1152,12 @@ class PublicApiTest < Test::Unit::TestCase
     files = ->(options) { [Xlsxrb.write(Xlsxrb.build(&definition.call(options))), Xlsxrb.write(&definition.call(options))] }
     warned = ->(&block) { capture_warnings(&block).scan(/DEPRECATION\] (keyword .*)/).flatten }
     settings.each do |key, (value, xml)|
-      flat = :"cache_#{key}"
-      nested = nil
-      assert_equal([], warned.call { nested = files.call(cache: { key => value }) }, key.inspect)
-      message = "keyword #{flat.inspect} for pivot_table is deprecated; use cache: { #{key}: }. It will be rejected in version 0.4.0."
-      assert_equal([message] * 2, warned.call { assert_equal(nested, files.call(flat => value), key.inspect) })
-      nested.each { |bytes| assert_include(Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/pivotCache/pivotCacheDefinition1.xml") }, xml) }
-      error = assert_raise(ArgumentError) { without_warnings { files.call(flat => value, cache: { key => value }) } }
-      assert_equal("pivot_table takes cache: { #{key}: } or #{flat.inspect}, not both", error.message)
+      files.call(cache: { key => value }).each do |bytes|
+        assert_include(Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/pivotCache/pivotCacheDefinition1.xml") }, xml)
+      end
+      next if defined?(RBS::Test)
+
+      assert_raise(ArgumentError.new("unknown keyword: :cache_#{key} for pivot_table; use cache: { #{key}: }")) { files.call("cache_#{key}": value) }
     end
     all = settings.transform_values(&:first)
     assert_equal(all, Xlsxrb.build(&definition.call(cache: all))[0].pivot_tables[0].cache)
@@ -1401,7 +1399,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::TableBuilder.new.style_info)
   end
 
-  test "pivot_table and background_image= warn for a keyword that another keyword replaces, and sort_state and default_font raise" do
+  test "background_image= warns for a keyword that another keyword replaces, and sort_state, default_font, and pivot_table raise" do
     png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==".unpack1("m0")
     sheet = "xl/worksheets/sheet1.xml"
     conditions = [{ ref: "A1:A3", descending: true }]
@@ -1409,20 +1407,9 @@ class PublicApiTest < Test::Unit::TestCase
     assert_removed_keyword(:conditions, :sort_conditions, conditions, context: "sort_state", part: sheet, xml: '<sortCondition ref="A1:A3" descending="1"/>') { |s, keywords| s.sort_state = { ref: "A1:B3", **keywords } }
     assert_removed_keyword(:size, :sz, 14, context: "default_font", part: "xl/styles.xml", xml: '<sz val="14"/>', scope: :workbook) { |w, keywords| w.default_font("Arial", **keywords) }
     assert_removed_keyword(:size, :sz, 14, context: "default_font", part: "xl/styles.xml", xml: '<sz val="14"/>', scope: :workbook) { |w, keywords| w.default_font({ name: "Arial", **keywords }) }
-    assert_renamed_keyword(:destination, :ref, "G3", context: "pivot_table", part: "xl/pivotTables/pivotTable1.xml", xml: '<location ref="G3"', both: :reads) { |s, keywords| s.pivot_table("A1:A1", row_fields: [0], data_fields: [{ field: 0 }], **keywords) }
+    assert_removed_keyword(:destination, :ref, "G3", context: "pivot_table", part: "xl/pivotTables/pivotTable1.xml", xml: '<location ref="G3"') { |s, keywords| s.pivot_table("A1:A1", row_fields: [0], data_fields: [{ field: 0 }], **keywords) }
     assert_renamed_keyword(:data, :file_data, png, context: "background_image", part: sheet, xml: "<picture r:id=", both: :reads) { |s, keywords| s.background_image = keywords }
 
-    # What is given under both keywords is read as before: the pivot table is placed at destination:.
-    %i[build stream].each do |mode|
-      definition = lambda do |w|
-        w.sheet("S") do |s|
-          s.row([1])
-          s.pivot_table("A1:A1", row_fields: [0], data_fields: [{ field: 0 }], ref: "G3", destination: "H4")
-        end
-      end
-      parts = without_warnings { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition)), &:read_all) }
-      assert_include(parts["xl/pivotTables/pivotTable1.xml"], '<location ref="H4"', mode.to_s)
-    end
     # A sort state that was read, or built, is given back without a warning.
     state = Xlsxrb::Elements::SortState.new(ref: "A1:B3", conditions: conditions)
     assert_equal("", capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| (s.sort_state = state) && s.sort_state(sort_method: nil) } } }) unless defined?(RBS::Test)
@@ -2209,7 +2196,7 @@ class PublicApiTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_pivot_table("Sheet1!A1:C4", row_fields: [0], data_fields: [{ field: 2, name: "Sum of C" }], field_names: %w[A B C],
                                            items: { 0 => %w[x y] }, field_attrs: [{ default_subtotal: false }],
-                                           first_header_row: 0, first_data_row: 2, first_data_col: 1)
+                                           first_header_row: 0, first_data_row: 2, first_data_column: 1)
     xml = writer.send(:generate_pivot_table_xml, writer.pivot_tables.first, 1)
     assert_include(xml, '<location ref="E1" firstHeaderRow="0" firstDataRow="2" firstDataCol="1"/>')
     assert_include(xml, '<pivotField axis="axisRow" showAll="0" defaultSubtotal="0"><items count="2"><item x="0"/><item x="1"/></items></pivotField>')

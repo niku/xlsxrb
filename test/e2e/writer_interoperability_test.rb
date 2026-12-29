@@ -746,7 +746,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.add_pivot_table("Sheet1!A1:B2",
                            row_fields: [0],
                            data_fields: [{ field: 1, name: "Sum of Amount", subtotal: :sum }],
-                           dest_ref: "A1:B3",
+                           destination: "A1:B3",
                            sheet: "PivotSheet")
     writer.write(xlsx_path)
 
@@ -1078,14 +1078,14 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
-  test "writer generates valid pivot table with col_fields and items" do
+  test "writer generates valid pivot table with column_fields and items" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "Category")
     writer.set_cell("B1", "Region")
     writer.set_cell("C1", "Amount")
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
-                           col_fields: [1],
+                           column_fields: [1],
                            data_fields: [{ field: 2, name: "Sum of Amount", subtotal: :sum }],
                            field_names: %w[Category Region Amount],
                            items: { 0 => %w[A B C], 1 => %w[East West] })
@@ -1965,12 +1965,12 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
                            data_fields: [{ field: 2, name: "Sum", subtotal: :sum }],
-                           pivot_table_style: {
+                           style_info: {
                              name: "PivotStyleLight16",
                              show_row_headers: true,
-                             show_col_headers: true,
+                             show_column_headers: true,
                              show_row_stripes: false,
-                             show_col_stripes: false,
+                             show_column_stripes: false,
                              show_last_column: true
                            })
     writer.write(xlsx_path)

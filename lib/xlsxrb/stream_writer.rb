@@ -991,20 +991,19 @@ module Xlsxrb
       # @param row_fields [Array<String>] Field names for rows.
       # @param data_fields [Array<String>] Field names for data values.
       # @param column_fields [Array<String>, nil] Field names for columns.
-      # @param ref [String, Symbol, nil] Deprecated; rejected in 0.4.0. Use +destination:+.
+      # @param destination [String, Symbol, nil] Cell of the top-left corner of the pivot table (default: "E1").
+      #   The cells the table takes have to be empty: Excel shows #SPILL! in it otherwise.
       # @param name [String, nil] Pivot table name.
       # @param field_names [Array<String>, nil] Override field names.
       # @param items [Hash{Integer => Array}, nil] Items of each field, by 0-based field index.
       # @param opts [Hash] Additional options.
-      # @option opts [String] :destination Cell of the top-left corner of the pivot table (default: "E1").
-      #   The cells the table takes have to be empty: Excel shows #SPILL! in it otherwise.
       # @option opts [String, Hash, Elements::PivotTableStyleInfo] :style_info The style: its name (e.g. "PivotStyleLight16"), or a Hash of +name:+ and
       #   the flags +show_row_headers:+, +show_column_headers:+, +show_row_stripes:+, +show_column_stripes:+, and +show_last_column:+.
       # @option opts [Hash] :cache The settings of the cache, in which the file keeps the source: +save_data:+, +enable_refresh:+, +refreshed_by:+,
       #   +refreshed_version:+, +created_version:+, +record_count:+, and +optimize_memory:+.
       # @return [void]
       # @api public
-      #: (String | Symbol source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void
+      #: (String | Symbol source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void
       def pivot_table(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2852,12 +2851,12 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts)
+    def _sheet_pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, **opts)
       sheet if @current_sheet.nil?
       entry = DslHelpers.normalize_pivot_table_options(
         source_ref,
         row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
-        ref: ref, name: name, field_names: field_names, items: items, **opts
+        destination: destination, name: name, field_names: field_names, items: items, **opts
       ) { |name_of_sheet, row| pivot_header(@current_sheet, name_of_sheet, row) }
       DslHelpers.warn_renamed_values(:pivot_data_fields, data_fields)
       ExcelInput.check_pivot_table(entry) if @strict_excel_mode
