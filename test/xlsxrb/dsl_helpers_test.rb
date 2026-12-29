@@ -217,6 +217,18 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ tab_color: Xlsxrb::Elements::Color.new(rgb: "FF112233") }, Xlsxrb::DslHelpers.normalize_sheet_properties_options(tab_color: "112233"))
   end
 
+  test "normalize_sheet_properties_options takes a cell or a range, and texts that XML can hold" do
+    given = ->(**properties) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(properties) }
+    assert_equal([{ sync_ref: "A1" }, { sync_ref: "A1:B2" }], [given.call(sync_ref: "$A$1"), given.call(sync_ref: "a1:b2")])
+    assert_raise(ArgumentError.new('sheet_properties sync_ref: "zz!" is no cell or range of a sheet')) { given.call(sync_ref: "zz!") }
+    assert_raise(ArgumentError.new('The text "a\u0001" has U+0001, which XML cannot hold; leave it out')) { given.call(code_name: "a\u0001") }
+  end
+
+  test "taken_table_names has the names of the tables and the defined names as Excel compares them" do
+    tables = [{ name: "Sales", display_name: "Umsatz" }, { name: nil, display_name: :Costs }, {}]
+    assert_equal({ "sales" => true, "umsatz" => true, "costs" => true, "rate" => true }, Xlsxrb::DslHelpers.taken_table_names(tables, [{ name: :Rate }, {}]))
+  end
+
   test "normalize_sheet_properties_options rejects values that do not match the declared types before it reads colors" do
     assert_raise(ArgumentError.new('Invalid fit_to_page: "yes" (expected true or false)')) do
       Xlsxrb::DslHelpers.normalize_sheet_properties_options(fit_to_page: "yes", tab_color: "not a color")
@@ -782,17 +794,6 @@ class DslHelpersTest < Test::Unit::TestCase
     given = { active_sheet_index: "S", first_sheet_index: 1, tab_ratio: 500 }
     assert_equal(given, helpers.workbook_view_keywords(given.transform_keys(&:to_s)))
     assert_raise(ArgumentError) { helpers.workbook_view_keywords({ bogus: 1 }) }
-  end
-
-  test "the row of a freeze pane and the splits of a split pane are numbers" do
-    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-    helpers = Xlsxrb::DslHelpers
-    ["1", 1.0, true].each { |row| assert_raise(ArgumentError.new("freeze_pane row: takes a number of rows, an Integer, got #{row.inspect}")) { helpers.freeze_pane_attributes(row: row) } }
-    assert_equal([0, 0], [nil, false].map { |row| helpers.freeze_pane_attributes(row: row, column: 1)[:row] })
-    %i[x_split y_split].each do |key|
-      ["9", true, -1].each { |split| assert_raise(ArgumentError.new("split_pane #{key}: takes a number of at least 0.0, got #{split.inspect}")) { helpers.split_pane_attributes(key => split) } }
-      assert_equal([1.5, 0], [1.5, nil].map { |split| helpers.split_pane_attributes(key => split)[key] })
-    end
   end
 
   test "a conditional format without what its type needs raises" do
@@ -1585,6 +1586,11 @@ class DslHelpersTest < Test::Unit::TestCase
     # Pivot data fields: each Hash of the list.
     assert_equal({ data_fields: [{ field: 0, number_format_id: 2 }, "Sales", 1], name: "P" },
                  helpers.reject_removed_pivot_keywords({ data_fields: [{ "field" => 0, "number_format_id" => 2 }, "Sales", 1], name: "P" }, "pivot_table"))
+    assert_equal({ style_info: { name: "S" } }, helpers.reject_removed_pivot_keywords({ style_info: { "name" => "S" } }, "pivot_table"))
+    { { style_info: { "show_col_stripes" => true } } => "unknown keyword: :show_col_stripes for pivot_table style_info; use :show_column_stripes",
+      { fields: [{ items: [{ x: 1 }] }] } => "unknown keyword: :x for pivot_table fields items; use :index" }.each do |given, message|
+      assert_raise(ArgumentError.new(message)) { helpers.reject_removed_pivot_keywords(given, "pivot_table") }
+    end
     pivot = ->(field) { helpers.normalize_pivot_table_options("S!A1:B2", row_fields: [0], data_fields: [field])[:data_fields] }
     assert_equal("", capture_warnings { assert_equal([{ name: "Sum of Field2", field: 1, subtotal: :sum, number_format_id: 2 }], pivot.call({ field: 1, number_format_id: 2 })) })
     assert_raise(ArgumentError.new("unknown keyword: :num_fmt_id for pivot_table data_fields; use :number_format_id")) { pivot.call({ field: 1, num_fmt_id: 2 }) }
@@ -2006,7 +2012,10 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(info.new, helpers.normalize_pivot_table_style({}))
     given = info.new(**full)
     assert_same(given, helpers.normalize_pivot_table_style(given))
+    assert_equal("PivotStyleLight16", helpers.normalize_pivot_table_style({ name: :PivotStyleLight16 }).name)
     {
+      { name: 5 } => "pivot_table style_info name: takes a String or a Symbol, got 5",
+      { show_row_stripes: 1 } => "pivot_table style_info show_row_stripes: takes true or false, got 1",
       { show_colum_headers: true } => "unknown keyword: :show_colum_headers for pivot_table style_info; did you mean :show_column_headers?",
       { show_first_column: true } => "unknown keyword: :show_first_column for pivot_table style_info; did you mean :show_last_column?",
       :PivotStyleLight16 => "Invalid style_info: :PivotStyleLight16 (expected a style name String or a Hash)",
@@ -2045,6 +2054,9 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     assert_equal({ manual_max: 2, max_axis_type: :custom }, helpers.sparkline_group_keywords({ manual_max: 2 }))
     assert_equal({ manual_min: 3, min_axis_type: :custom }, helpers.sparkline_group_keywords({ manual_min: 3 }))
+    # The color of the axis is for an axis that is drawn.
+    assert_equal({ color_axis: "FF0000", display_x_axis: true }, helpers.sparkline_group_keywords({ "color_axis" => "FF0000" }))
+    [{ color_axis: "FF0000", display_x_axis: false }, { display_x_axis: false }, { color_axis: nil }, { manual_max: nil, manual_min: nil }].each { |given| assert_equal(given, helpers.sparkline_group_keywords(given)) }
     assert_raise(ArgumentError.new("unknown keyword: :manual_maxx for sparkline_group; did you mean :manual_max?")) { helpers.sparkline_group_keywords({ manual_maxx: 1 }) }
     assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for sparkline_group")) { helpers.sparkline_group_keywords({ "zzzzzz" => 1 }) }
   end
@@ -3601,6 +3613,17 @@ class DslHelpersPaneAttributesTest < Test::Unit::TestCase
     assert_match(/active_pane/, error.message)
   end
 
+  test "the row of a freeze pane and the splits of a split pane are numbers" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    helpers = Xlsxrb::DslHelpers
+    ["1", 1.0, true].each { |row| assert_raise(ArgumentError.new("freeze_pane row: takes a number of rows, an Integer, got #{row.inspect}")) { helpers.freeze_pane_attributes(row: row) } }
+    assert_equal([0, 0], [nil, false].map { |row| helpers.freeze_pane_attributes(row: row, column: 1)[:row] })
+    %i[x_split y_split].each do |key|
+      ["9", true, -1].each { |split| assert_raise(ArgumentError.new("split_pane #{key}: takes a number of at least 0.0, got #{split.inspect}")) { helpers.split_pane_attributes(key => split) } }
+      assert_equal([1.5, 0], [1.5, nil].map { |split| helpers.split_pane_attributes(key => split)[key] })
+    end
+  end
+
   test "split_pane_attributes fills in the offsets and the state" do
     assert_equal({ x_split: 0, y_split: 0, top_left_cell: nil, state: :split }, Xlsxrb::DslHelpers.split_pane_attributes)
     assert_equal({ x_split: 10, y_split: 20, top_left_cell: "B2", state: :frozen_split, active_pane: :top_right },
@@ -3615,7 +3638,10 @@ class DslHelpersPaneAttributesTest < Test::Unit::TestCase
     assert_equal({ active_cell: "A1", sqref: "A1:B2", pane: :top_left }, Xlsxrb::DslHelpers.selection_attributes({ "active_cell" => "A1", sqref: "A1:B2", pane: :top_left }))
     error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.selection_attributes({ active_cell: "zz!" }) }
     assert_equal('Invalid selection active_cell cell reference: "zz!"', error.message)
-    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.selection_attributes({ active_cell: "A1", sqref: "zz!" }) }
+    assert_equal('Invalid selection range: "zz!"', rejection { Xlsxrb::DslHelpers.selection_attributes({ active_cell: "A1", sqref: "zz!" }) })
+    { { active_cell: "a1", sqref: "$a$1:b2" } => { active_cell: "A1", sqref: "A1:B2" }, { sqref: "b2" } => { sqref: "B2" }, { active_cell: "b2" } => { active_cell: "B2" } }.each do |given, held|
+      assert_equal(held, Xlsxrb::DslHelpers.selection_attributes(given))
+    end
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.selection_attributes({ pane: :middle }) }
     error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.selection_attributes(5) }
     assert_equal("selection= takes a Hash or an instance of Xlsxrb::Elements::Selection (got 5)", error.message)
@@ -7819,6 +7845,10 @@ class DslHelpersPivotNamesTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::DslHelpers.pivot_header_names("Table1", &values))
     assert_equal(2, asked.size)
     [nil, ["a"], ["a", nil], ["a", ""], ["a", Float::NAN], ["a", Date.new(2026, 1, 2)]].each { |row| assert_nil(names("A1:B9", row), row.inspect) }
+  end
+
+  test "a name that differs from another one in its case only gets a number" do
+    assert_equal([%w[A a2 A3], %w[a A2 b]], [names("A1:C9", %w[A a A]), names("A1:C9", %w[a A b])])
   end
 
   test "a header cell that is no text gives the text that Excel shows" do
