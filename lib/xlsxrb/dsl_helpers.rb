@@ -556,7 +556,9 @@ module Xlsxrb
                reject_value("filter_column", "a Hash of criteria, an Array of values, or one value", filter) if value_form(FILTER_VALUES.fetch(:custom).fetch(:value), filter) || filter.nil?
                { type: :filters, values: [filter.to_s] }
              end
-      Elements.frozen_value(checked_filter(spec, spec[:type]))
+      criteria = checked_filter(spec, spec[:type])
+      check_characters(criteria)
+      Elements.frozen_value(criteria)
     end
 
     # Returns the criteria of a filter column of one type, or the attributes of a {Elements::FilterColumn}
@@ -5070,7 +5072,10 @@ module Xlsxrb
         raise ArgumentError, "#{chart_context(path)} #{key}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{value.inspect}" unless text?(value)
       when :series_name
         raise ArgumentError, "#{chart_context(path)} name: takes a String, such as \"Sheet1!$B$1\", got #{value.inspect}" unless text?(value)
-      when :number_format then return chart_number_format(value, "#{chart_context(path)} #{key}")
+      when :number_format
+        format = chart_number_format(value, "#{chart_context(path)} #{key}")
+        check_characters(format)
+        return format
       else
         form = chart_value_form(type, value)
         reject_value("#{chart_context(path)} #{key}", form, value) if form
@@ -5083,7 +5088,9 @@ module Xlsxrb
       value = value.name if value.is_a?(Symbol) && !type.is_a?(Array)
       case type
       when :number, :degrees, :title_size, :offset then Elements::MetadataRecord.float(value)
-      else own_value(value)
+      else
+        check_characters(value)
+        own_value(value)
       end
     end
     private_class_method :chart_value
@@ -6896,6 +6903,7 @@ module Xlsxrb
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.normalize_sheet_properties_options(opts)
       validated = Elements::AttributeTypes.check!(Elements::SheetProperties, Elements::StrictKeywords.normalize(Elements::SheetProperties, reference_text(opts, :sync_ref)))
+      check_characters(validated)
       canonical_option!(validated, :sync_ref, "sheet_properties", "cell or range") { |ref| canonical_range(ref) }
       normalize_colors(validated, %i[tab_color])
     end
@@ -8170,12 +8178,15 @@ module Xlsxrb
     ESCAPED_TEXTS = %i[comment rich_text].freeze
     private_constant :ESCAPED_TEXTS
 
-    # @raise [ArgumentError] If a text among +options+ has characters that XML cannot hold.
+    # @raise [ArgumentError] If +value+, or a text in the Hashes and Arrays that it holds, has characters that XML cannot hold.
     # @api private
-    #: (Hash[Symbol, untyped] options) -> void
-    def self.check_characters(options)
-      options.each_value do |value|
-        next unless value.is_a?(String) && !value.encoding.equal?(Encoding::BINARY)
+    #: (untyped value) -> void
+    def self.check_characters(value)
+      case value
+      when Hash then value.each_value { |item| check_characters(item) }
+      when Array then value.each { |item| check_characters(item) }
+      when String
+        return if value.encoding.equal?(Encoding::BINARY)
 
         text = Ooxml::Utils.utf8_text(value)
         Ooxml::XmlBuilder.check_characters(text) if text.valid_encoding?
@@ -8552,6 +8563,7 @@ module Xlsxrb
         pivot_table[:page_fields] = page_fields.map { |field| resolve_pivot_page_field(field, field_names) }
       end
       check_pivot_table_values(pivot_table)
+      check_characters(pivot_table)
       pivot_table
     end
   end

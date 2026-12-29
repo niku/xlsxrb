@@ -644,7 +644,7 @@ module Xlsxrb
       # @param data_fields [Array<String>] Field names for data values.
       # @param column_fields [Array<String>, nil] Field names for columns.
       # @param page_fields [Array<String, Integer, Hash>, nil] Fields that filter the pivot table: field names or indices, or a Hash with +field:+ and
-      #   +item:+, the index of the item that is shown. Excel places them above the pivot table, with an empty row between.
+      #   +item:+, the index in the +items:+ of the field of the one that is shown. Excel places them above the pivot table, with an empty row between.
       # @param destination [String, Symbol, nil] Cell of the top-left corner of the pivot table (default: "E1", or as many rows below it as the page fields need).
       #   The cells the table takes have to be empty: Excel shows #SPILL! in it otherwise.
       # @param name [String, nil] Pivot table name.

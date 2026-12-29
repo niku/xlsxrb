@@ -8515,6 +8515,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     message = ->(text, character) { "The text #{text} has #{character}, which XML cannot hold; leave it out" }
     assert_rejected(message.call('"a\\u0001b"', "U+0001")) { |_s, w| w.core_properties(title: "a\u0001b") }
     assert_rejected(message.call('"http://e/x\\uFFFEy"', "U+FFFE")) { |s, _w| s.hyperlink("A1", "http://e/x\uFFFEy") }
+    text = "a\u0001b"
+    series = { values: "S!$A$1:$A$2" }
+    charts = [
+      { title: text }, { name: text }, { description: text }, { category_axis: { title: text } }, { value_axis: { number_format: text } },
+      { title: { text: "T", font: { name: text } } }, { series: [{ **series, name: text }] }, { series: [{ **series, data_labels: { labels: [{ index: 0, text: text }] } }] }
+    ]
+    charts.each { |options| assert_rejected(message.call('"a\\u0001b"', "U+0001")) { |s, _w| s.chart(:bar, series: [series], **options) } }
+    pivot = { row_fields: [0], data_fields: [1], field_names: %w[a b] }
+    [{ name: text }, { field_names: [text, "b"] }, { items: { 0 => [text] } }, { data_fields: [{ field: 1, name: text }] }].each do |options|
+      assert_rejected(message.call('"a\\u0001b"', "U+0001")) { |s, _w| s.pivot_table("S!A1:B2", **pivot, **options) }
+    end
+    [[text], { type: :custom, operator: :equal, value: text }].each do |criteria|
+      assert_rejected(message.call('"a\\u0001b"', "U+0001"), before: ->(s, _w) { s.auto_filter = "A1:A2" }) { |s, _w| s.filter_column(0, criteria) }
+    end
+    assert_rejected(message.call('"a\\u0001b"', "U+0001")) { |s, _w| s.sheet_properties(code_name: text) }
     define = ->(w) { w.sheet("S") { |s| s.row(["c\u0001d"]) } }
     [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each { |bytes| assert_equal("c\u0001d", Xlsxrb.load(StringIO.new(bytes))[0]["A1"].value) }
   end

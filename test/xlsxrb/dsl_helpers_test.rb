@@ -759,6 +759,14 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(KeyError) { Xlsxrb::DslHelpers.check_option_types(:unknown, {}) }
   end
 
+  test "check_characters looks for characters that XML cannot hold in the Hashes and Arrays of a value too" do
+    check = ->(value) { rejection { Xlsxrb::DslHelpers.check_characters(value) } }
+    message = 'The text "a\u0001b" has U+0001, which XML cannot hold; leave it out'
+    text = "a\u0001b"
+    [text, [1, text], { a: text }, { a: [nil, { b: text }] }].each { |value| assert_equal(message, check.call(value)) }
+    assert_equal([nil] * 5, [nil, :a, 1.5, ["ab", { a: "b" }], [text.b]].map { |value| check.call(value) })
+  end
+
   test "check_option_types raises for characters that XML cannot hold, except where they are written as in cells" do
     check = ->(method, options) { rejection { Xlsxrb::DslHelpers.check_option_types(method, options) } }
     assert_equal('The text "a\u0001b" has U+0001, which XML cannot hold; leave it out', check.call(:hyperlink, { url: "http://e", tooltip: "a\u0001b" }))
