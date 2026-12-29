@@ -34,6 +34,7 @@
 - `header_footer_image` and `Elements::HeaderFooterImage` have `width` and `height` in points, which are read from a file. Without them an image fits into 72 by 36 points with its proportions; it was stretched to that size, also when a file with another size was read and written.
 - `Xlsxrb.write` takes the block variable of an `Enumerator`, such as the body of a web response.
 - `Elements::Workbook#defined_name` takes `scope:`, as `defined_name` of a builder does, and finds the names that Excel defines without their prefix, such as `"Print_Area"` for `"_xlnm.Print_Area"`, as its documentation showed.
+- `filter_column` takes `value:`, `max_value:`, `filter_value:`, `value_iso:`, `max_value_iso:`, and `differential_format_id:`, the names that `sort_state`, `error_bars:`, and `conditional_format` use. `val:`, `dxf_id:`, and the other short names stay.
 
 ### Changed
 - The messages of a data validation are held and read with line breaks, as they were given. They had `_x000a_` in place of each, which is how the file holds one.

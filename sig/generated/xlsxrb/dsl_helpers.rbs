@@ -282,6 +282,9 @@ module Xlsxrb
 
     FILTER_VALUES: untyped
 
+    # The keywords of the criteria that the other methods take, by the short names of the file format.
+    FILTER_KEYWORDS: untyped
+
     FILTER_BUTTONS: untyped
 
     # The Hashes that a filter column holds a list of, by the type and the key.
@@ -300,6 +303,10 @@ module Xlsxrb
     # @api private
     # : (untyped filter, ?streamed: bool) -> Hash[Symbol, untyped]
     def self.filter_criteria: (untyped filter, ?streamed: bool) -> Hash[Symbol, untyped]
+
+    # Returns the criteria with the keywords of FILTER_KEYWORDS under the names that a worksheet holds.
+    # : (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
+    def self.filter_keywords: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
 
     # Returns the criteria with their type as a Symbol. A Hash without a type holds the attributes
     # of a {Elements::FilterColumn}.

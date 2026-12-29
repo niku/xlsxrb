@@ -9461,6 +9461,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "filter_column takes the full names of its criteria" do
+    {
+      { type: :custom, operator: :greater_than, value: 5 } => { type: :custom, operator: :greater_than, val: 5 },
+      { type: :custom, filters: [{ operator: :greater_than, value: 5 }, { "operator" => :less_than, "value" => 9 }] } => { type: :custom, filters: [{ operator: :greater_than, val: 5 }, { operator: :less_than, val: 9 }] },
+      { type: :top10, value: 3, filter_value: 7 } => { type: :top10, val: 3, filter_val: 7 },
+      { type: :dynamic, dynamic_type: :above_average, value: 1, max_value: 2 } => { type: :dynamic, dynamic_type: :above_average, val: 1, max_val: 2 },
+      { type: :color_filter, differential_format_id: 0 } => { type: :color_filter, dxf_id: 0 }
+    }.each do |full, short|
+      assert_equal([[]], [full].map { |filter| filter_results { |s| s.filter_column(0, filter) }[0].grep(/keyword/) }, full.inspect)
+      assert_equal(*[full, short].map { |filter| filter_results { |s| s.filter_column(0, filter) } })
+    end
+    assert_include(filter_results { |s| s.filter_column(0, { type: :custom, operator: :equal, val: 1, value: 2 }) }[0].join, "keyword :value")
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
