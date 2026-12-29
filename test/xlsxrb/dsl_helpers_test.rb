@@ -5623,6 +5623,17 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.unavailable_chart_key"
   cover "Xlsxrb::DslHelpers.chart_context"
   cover "Xlsxrb::DslHelpers.check_chart_keywords"
+  cover "Xlsxrb::DslHelpers.chart_short_form"
+  cover "Xlsxrb::DslHelpers.chart_value"
+  cover "Xlsxrb::DslHelpers.chart_enum_value"
+  cover "Xlsxrb::DslHelpers.chart_number_format"
+  cover "Xlsxrb::DslHelpers.chart_part_member"
+  cover "Xlsxrb::DslHelpers.chart_part_list"
+  cover "Xlsxrb::DslHelpers.check_chart_object"
+  cover "Xlsxrb::DslHelpers.check_chart_drawing"
+  cover "Xlsxrb::DslHelpers.reject_chart_keyword"
+  cover "Xlsxrb::DslHelpers.removed_drawing_keyword"
+  cover "Xlsxrb::DslHelpers.removed_flat_keyword"
 
   def helpers
     Xlsxrb::DslHelpers
@@ -5675,6 +5686,67 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       { category_axis: { cross_between: :between } } => unwritten(:cross_between, "chart category_axis")
     }.each { |given, message| assert_equal(message, rejection { members(:chart, given) }) }
     assert_equal("unknown keyword: :zzz for a setter", rejection { members(:title, { zzz: 1 }, [:title], setter: "a setter") })
+  end
+
+  # What a part of the kind holds of a keyword as a Hash, :none for nothing, or the message of the ArgumentError that it raises.
+  def held_of(kind, key, value)
+    held = members(kind, { key => value }, kind == :chart ? [] : [kind], strict: true)
+    if held.key?(key)
+      held[key].then { |part| part.is_a?(Xlsxrb::Elements::MetadataRecord) ? part.to_h : part }
+    else
+      :none
+    end
+  rescue ArgumentError => e
+    e.message
+  end
+
+  test "a part of a chart takes false, true, and a text where these say what it is" do
+    all = { show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true }
+    {
+      %i[chart title] => { "T" => { text: "T" }, T: { text: "T" }, false => :none, 1 => "a String, a Symbol, or a Hash" }, %i[value_axis title] => { "T" => { text: "T" }, false => :none, 1 => "a String, a Symbol, or a Hash" },
+      %i[value_axis display_units] => { thousands: { built_in_unit: :thousands }, false => :none, 1 => "a Symbol or a Hash" }, %i[chart data_labels] => { false => :none, true => "a Hash" }, %i[series data_labels] => { false => false, true => "a Hash" },
+      %i[chart data_table] => { true => all, false => :none, 1 => "a Hash" }, %i[chart secondary_value_axis] => { true => {}, false => :none, 1 => "true, false, or a Hash" },
+      %i[chart category_axis] => { true => "a Hash", false => "a Hash" }, %i[chart value_axis] => { true => "a Hash", false => "a Hash" }, %i[chart series_axis] => { false => "a Hash" },
+      %i[chart high_low_lines] => { true => {}, false => :none, 1 => "true, false, or a Hash" }, %i[chart up_down_bars] => { true => {}, false => :none, 1 => "true, false, or a Hash" }, %i[value_axis major_gridlines] => { true => {}, false => :none },
+      %i[chart plot_area] => { false => "a Hash" }, %i[chart chart_space] => { false => "a Hash" }, %i[plot_area layout] => { false => "a Hash" }, %i[title layout] => { false => "a Hash" }, %i[chart view_3d] => { false => :none, true => "a Hash" }, %i[series marker] => { false => :none }
+    }.each do |(kind, key), forms|
+      forms.each do |given, held|
+        held = "chart #{"#{kind} " unless kind == :chart}#{key}: takes #{held}, got #{given.inspect}" if held.is_a?(String)
+        assert_equal(held, held_of(kind, key, given), [kind, key, given].inspect)
+      end
+    end
+    assert_equal({ legend: false }, members(:chart, { legend: false }))
+    assert_equal("chart series: takes a Hash, or an Array of them for more than one series, got false", held_of(:chart, :series, false))
+    assert_equal("legend must be an Elements::ChartLegend, a Hash, false, or nil (got true)", held_of(:chart, :legend, true))
+  end
+
+  test "a value of a part of a chart is held in the form that a file gives back" do
+    control = 'The text "\u0001" has U+0001, which XML cannot hold; leave it out'
+    {
+      %i[value_axis number_format] => { "0" => { format_code: "0" }, { format_code: "0", source_linked: false } => { format_code: "0", source_linked: false }, { format_code: "0", source_linked: nil } => { format_code: "0" }, "\u0001" => control },
+      %i[category_axis label_rotation] => { 45 => 45.0 }, %i[value_axis min] => { 1 => 1.0 }, %i[chart from_column_offset] => { 2 => 2.0 }, %i[title_font size] => { 12 => 12.0 }, %i[category_axis type] => { date: :date }, %i[chart from_column] => { 3 => 3 }, %i[font color] => { red: :red },
+      %i[series name] => { S: "S", "\u0001" => control }, %i[series category_ref_type] => { num: :num, str: :none }, %i[chart name] => { "N" => "N" }, %i[chart gap_width] => { 5 => 5 }, %i[chart type] => { line: :line }
+    }.each { |(kind, key), forms| forms.each { |given, held| assert_equal([held], [held_of(kind, key, given)], [kind, key, given].inspect) } }
+    context = "chart value_axis number_format"
+    { 1 => "#{context}: takes a String or a Hash, got 1", { x: 1 } => "unknown keyword: :x for #{context}", { source_linked: 1 } => "#{context} source_linked: takes true or false, got 1" }.each { |given, message| assert_equal(message, held_of(:value_axis, :number_format, given)) }
+    [held_of(:value_axis, :number_format, "0"), held_of(:value_axis, :number_format, { format_code: +"0" })].each { |format| assert_true(format.frozen? && format[:format_code].frozen?) }
+
+    # A caller can change its text later.
+    texts = Array.new(3) { +"0" }
+    held = [members(:value_axis, { number_format: texts[0] })[:number_format][:format_code], members(:value_axis, { number_format: { format_code: texts[1] } })[:number_format][:format_code], members(:series, { name: texts[2] })[:name]]
+    texts.each { |text| text << "x" }
+    assert_equal(%w[0 0 0], held)
+  end
+
+  test "a flat keyword of a chart names the keyword of its title, an axis, or an area that replaces it" do
+    points = ", which takes points"
+    {
+      cat_axis_title_font: "category_axis: { title: { font: } }", sec_val_axis_title_text: "secondary_value_axis: { title: { text: } }", cat_axis_title_line_width: "category_axis: { title: { line: { width: } } }",
+      val_axis_num_fmt: "value_axis: { number_format: }", cat_axis_rotation: "category_axis: { label_rotation: }", val_axis_scaling_min: "value_axis: { min: }", val_axis_scaling_max: "value_axis: { max: }", val_axis_no_line: "value_axis: { line: { none: true } }",
+      cat_axis_line_width: "category_axis: { line: { width: } }#{points}", plot_area_line_width: "plot_area: { line: { width: } }#{points}", chart_line_width: "chart_space: { line: { width: } }", title_line_width: "title: { line: { width: } }",
+      plot_area_fill: "plot_area: { fill: { color: } }", chart_fill_color: "chart_space: { fill: { color: } }", title_overlay: "title: { overlay: }",
+      title_bogus: nil, val_axis_bogus: nil, ser_axis_title_text: nil, bogus: nil
+    }.each { |name, replacement| assert_equal([replacement], [helpers.removed_chart_keyword(:chart, name)], name.to_s) }
   end
 
   test "each flat keyword of a line or a fill names the key of line: or fill: that replaces it" do
@@ -6187,6 +6259,16 @@ class DslHelpersFilterTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.given_auto_filter"
   cover "Xlsxrb::DslHelpers.filter_criteria"
   cover "Xlsxrb::DslHelpers.filter_parts"
+  cover "Xlsxrb::DslHelpers.filter_values"
+  cover "Xlsxrb::DslHelpers.typed_filter"
+  cover "Xlsxrb::DslHelpers.checked_filter"
+  cover "Xlsxrb::DslHelpers.reject_filter_names"
+  cover "Xlsxrb::DslHelpers.reject_filter_part"
+  cover "Xlsxrb::DslHelpers.check_criterion_values"
+  cover "Xlsxrb::DslHelpers.hold_filter_column"
+  cover "Xlsxrb::DslHelpers.filter_column_key"
+  cover "Xlsxrb::DslHelpers.filter_column_place"
+  cover "Xlsxrb::DslHelpers.placed_filter_columns"
   cover "Xlsxrb::DslHelpers.check_filter_columns"
   cover "Xlsxrb::DslHelpers.hold_table_filter!"
   cover "Xlsxrb::DslHelpers.table_filter_options!"
@@ -6204,6 +6286,11 @@ class DslHelpersFilterTest < Test::Unit::TestCase
     yield
   rescue ArgumentError => e
     e.message
+  end
+
+  # What a message says that a keyword with the Symbols of the category takes.
+  def rejected_form(category)
+    "takes #{@elements::Enums.form(category, "x")}"
   end
 
   test "given_auto_filter gives the range, and the criteria and the order when one of them is given" do
@@ -6227,7 +6314,7 @@ class DslHelpersFilterTest < Test::Unit::TestCase
     conditions = [{ operator: :greater_than, value: 1 }, { value: 2, operator: :less_than }]
     {
       "a" => @a, 1 => { type: :filters, values: ["1"] }, ["a", 1] => { type: :filters, values: %w[a 1] }, [] => {}, @elements::FilterColumn.new(column_id: 0, filters: ["a"]) => @a,
-      { "type" => :custom, operator: :greater_than, value: 3 } => { type: :custom, operator: :greater_than, value: "3" },
+      { "type" => :custom, operator: :greater_than, value: 3 } => { type: :custom, operator: :greater_than, value: "3" }, { "type" => "top10", "value" => 3 } => { type: :top10, value: 3 },
       { top10: @elements::Top10Filter.new(value: 3, percent: true) } => { type: :top10, percent: true, value: 3 }, { top10: { value: 3 } } => { type: :top10, value: 3 },
       { custom_filters: conditions, custom_filters_and: true } => { type: :custom, filters: [{ operator: :greater_than, value: "1" }, { operator: :less_than, value: "2" }], and: true },
       { type: :custom, filters: conditions.map { |part| @elements::CustomFilter.new(**part) } } => { type: :custom, filters: [{ operator: :greater_than, value: "1" }, { operator: :less_than, value: "2" }] },
@@ -6242,6 +6329,40 @@ class DslHelpersFilterTest < Test::Unit::TestCase
       assert_match(/\Afilter_column type: :custom filters: takes an Array of Hashes of .*operator:.*, got #{Regexp.escape(shown)}\z/, outcome { @helpers.filter_criteria({ type: :custom, filters: given }) })
     end
     assert_match(/\A.*:x.* filter_column type: :custom filters/, outcome { @helpers.filter_criteria({ type: :custom, filters: [{ value: 1, x: 2 }] }) })
+  end
+
+  test "filter_criteria takes the values and the options of the type, and names what a type does not have" do
+    context = "filter_column type:"
+    types = "(expected one of :filters, :custom, :dynamic, :top10, :color_filter, :icon_filter)"
+    number = { value: 1 }
+    {
+      { type: :filters, values: Set["a", 1, true] } => { type: :filters, values: %w[a 1 true] }, { type: :filters, values: 1..2 } => { type: :filters, values: %w[1 2] }, { type: :filters, values: "a" } => @a, { type: :filters, values: nil } => {}, { type: :filters } => {},
+      { type: :filters, values: { a: 1 } } => "#{context} :filters values: takes an Array of texts and numbers, got #{{ a: 1 }.inspect}", { type: :filters, values: ["a", nil] } => "#{context} :filters values: takes an Array of texts and numbers, got [\"a\", nil]",
+      { type: :filters, filters: ["a"] } => "keyword :filters for #{context} :filters is not written to the file; use :values", { type: :top10, values: ["a"] } => "keyword :values for #{context} :top10 is not written to the file",
+      { type: :custom, value: 1, and: nil, show_button: false, hidden_button: true } => { type: :custom, operator: nil, value: "1", hidden_button: true, show_button: false },
+      { type: :custom, filters: [number], value: 1 } => "keyword :value for #{context} :custom is not written to the file", { type: :custom, filters: [number], operator: :equal } => "keyword :operator for #{context} :custom is not written to the file",
+      { type: :custom, filters: nil, value: 1 } => { type: :custom, operator: nil, value: "1" }, { type: :custom, filters: [number], x: nil } => { type: :custom, operator: nil, value: "1" },
+      { type: :top10, value: "x" } => "#{context} :top10 value: takes a finite number, got \"x\"", { type: :color_filter, cell_color: 1 } => "#{context} :color_filter cell_color: takes true or false, got 1",
+      { type: :filters, calendar_type: "x" } => "#{context} :filters calendar_type: #{rejected_form(:calendar_type)}, got \"x\"", { type: :filters, date_group_items: [{ year: "x" }] } => "#{context} :filters date_group_items year: takes an Integer in 0..65535, got \"x\"",
+      { type: :bogus } => "unknown filter type: :bogus #{types}", { type: "bogus" } => "unknown filter type: \"bogus\" #{types}"
+    }.each { |given, spec| assert_equal(spec, outcome { @helpers.filter_criteria(given) }, given.inspect) }
+  end
+
+  test "filter_criteria names the keyword that replaces one of 0.3.x, also in a part" do
+    old = ->(key, where, new) { "unknown keyword: :#{key} for filter_column #{where}; use :#{new}" }
+    {
+      { type: :custom, val: 1 } => old.call(:val, "type: :custom", :value), { "type" => "color_filter", "dxf_id" => 1 } => old.call(:dxf_id, "type: :color_filter", :differential_format_id), { type: :custom, filters: [{ value: 1 }, { val: 1 }] } => old.call(:val, "type: :custom filters", :value),
+      { custom_filters: [{ value: 1 }, { "val" => 1 }] } => old.call(:val, "custom_filters", :value), { dynamic_filter: { max_val: 1 } } => old.call(:max_val, "dynamic_filter", :max_value), { top10: { filter_val: 1 } } => old.call(:filter_val, "top10", :filter_value),
+      { color_filter: { dxf_id: 1 } } => old.call(:dxf_id, "color_filter", :differential_format_id), { val: 1 } => "unknown keyword: :val for Xlsxrb::Elements::FilterColumn"
+    }.each { |given, message| assert_equal(message, outcome { @helpers.filter_criteria(given) }, given.inspect) }
+  end
+
+  test "a filter column is given by its letter or its index, the later criteria replace the earlier ones, and it is placed in the range" do
+    columns = {}
+    [["b", 1], [0, 2], [:B, 3]].each { |column, criteria| @helpers.hold_filter_column(columns, column, criteria) }
+    assert_equal([[0, 2], ["B", 3]], columns.to_a)
+    { "A1:C3" => { 0 => 2, 1 => 3 }, "B2:C3" => { 0 => 3 }, "C1:C3" => { 0 => 2 }, nil => { 0 => 2, 1 => 3 } }.each { |range, placed| assert_equal(placed, @helpers.placed_filter_columns(columns, range), range.inspect) }
+    { 1 => 'Invalid column letter: "1"; pass an Integer for a column index', "A1" => 'Invalid column letter: "A1"' }.each { |column, message| assert_equal(message, outcome { @helpers.filter_column_key(column.to_s) }) }
   end
 
   test "check_filter_columns raises for a column beside the range" do
