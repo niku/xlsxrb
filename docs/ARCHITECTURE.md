@@ -165,6 +165,28 @@ This applies to both:
 
 The Facade should not expose only a hand-picked subset forever. If a feature is stable and supported in the low-level writer, the default expectation is that it should eventually gain a high-level entry point.
 
+### What a Change to the Public API Is Judged By
+
+A change to the name, the arguments, the return value, the default, or the meaning of an `@api public` call is weighed against six criteria. The first three are about what a call does, the last three about how a call is written. The numbers are there to cite a criterion; they are not a ranking, and a criterion that is added later goes at the end. Where two criteria pull apart, the ADR for the decision says which one gave way and why.
+
+1. Naive use is not dangerous.
+   The shortest call does not read or write a file the caller did not name, does not write what a reader of the file would run or follow without being told, and does not spend memory or time without a bound on a hostile file. The limits are on by default, and a caller raises them by naming them.
+
+2. Excel shows what the caller meant.
+   A file that xlsxrb writes opens in Excel without a repair. A name, a comparison, a default, and a unit follow what Excel shows to its user, not what the schema stores: a sheet name is compared as Excel compares it, a formula is written with the function name Excel displays, and an angle is in degrees.
+
+3. A mistake is reported where it is made.
+   A value that is given is written, or it is rejected with an `ArgumentError` by the call that received it. It is not dropped, clamped, or replaced silently. The message names the value and says what to write instead.
+
+4. It reads like Ruby.
+   A caller who knows Ruby and its standard library can guess the call and what it returns: keyword arguments for options, `?` on a reader of a Boolean, a Symbol for a value of a closed set, a Range for a span, and `to_h`, `==`, and pattern matching on what is returned.
+
+5. A name in the specification and a name in xlsxrb can be guessed from each other.
+   The specification is ECMA-376 and the supplements that `docs/SPEC_SOURCES.md` lists. A name is the name of the element or the attribute there, with its shortened words spelled out (`val` is `value`, `fmt` is `format`). Where that name is not a word (`cfvo`), the name says what the part holds (`thresholds`), and the documentation of the call names the element. The ADRs call these names "OOXML names".
+
+6. The library is consistent in itself.
+   The same thing has the same name, the same unit, and the same type wherever it appears: in the builder and in the stream writer, in a sheet, a chart, and a shape, and in what is written and what is read. A workbook that was built equals the same workbook after it was written and loaded.
+
 ### Facade DSL Conventions
 
 When adding a new high-level feature, follow these API rules unless there is a clear technical reason not to.
@@ -248,7 +270,7 @@ Symmetry is valuable, but compatibility is mandatory. A change for symmetry that
 
 #### 7. Follow Ruby's established conventions
 
-Where Ruby's core classes and standard library agree, follow them: `<<` appends and returns the receiver, `name=` assigns, `name?` answers yes or no, and a method that makes or reads a value returns it. Where Ruby itself is not consistent, such as what a named command returns, do not present a choice as Ruby's convention; decide it in an ADR. [ADR 0010](adr/0010-one-dsl-for-built-and-streamed-workbooks.md) decides return values.
+This is criterion 4 of [What a Change to the Public API Is Judged By](#what-a-change-to-the-public-api-is-judged-by). Where Ruby's core classes and standard library agree, follow them: `<<` appends and returns the receiver, `name=` assigns, `name?` answers yes or no, and a method that makes or reads a value returns it. Where Ruby itself is not consistent, such as what a named command returns, do not present a choice as Ruby's convention; decide it in an ADR. [ADR 0010](adr/0010-one-dsl-for-built-and-streamed-workbooks.md) decides return values.
 
 ### Facade Rollout Strategy
 
