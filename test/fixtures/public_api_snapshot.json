@@ -613,7 +613,7 @@
     "Xlsxrb.load": {
       "kind": "method",
       "signatures": [
-        "(String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) -> Elements::Workbook"
+        "(String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?) -> Elements::Workbook"
       ],
       "deprecated": false
     },
@@ -641,7 +641,7 @@
     "Xlsxrb.read": {
       "kind": "method",
       "signatures": [
-        "(String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?, ?type_cast: bool) { (StreamSheet) -> void } -> void"
+        "(String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?) { (StreamSheet) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -10948,7 +10948,7 @@
     "Xlsxrb::StreamRow#values": {
       "kind": "method",
       "signatures": [
-        "(?type_cast: bool?) -> Array[untyped]"
+        "(?type_cast: bool) -> Array[untyped]"
       ],
       "deprecated": false
     },
@@ -11091,8 +11091,8 @@
     "Xlsxrb::StreamSheet#each_row_values": {
       "kind": "method",
       "signatures": [
-        "(?type_cast: bool?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Array[untyped], void]",
-        "(?type_cast: bool?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Array[untyped]) -> void } -> void"
+        "(?type_cast: bool, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Array[untyped], void]",
+        "(?type_cast: bool, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Array[untyped]) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -11453,13 +11453,6 @@
         "() -> Hash[Symbol, untyped]"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::StreamSheet#type_cast?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::StreamSheet#unmapped_data": {
       "kind": "method",

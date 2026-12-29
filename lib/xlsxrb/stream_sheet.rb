@@ -68,10 +68,9 @@ module Xlsxrb
     # @param print_area [String, nil] Optional print area range.
     # @param print_titles [Elements::PrintTitles, nil] Optional repeating print titles.
     # @param header_footer_images [Array<Elements::HeaderFooterImage>, nil] Optional preloaded header/footer images.
-    # @param type_cast [Boolean] Whether to coerce formatted date/time serial numbers into Date/Time instances.
     # @api private
-    #: (String name, untyped sheet_source, Array[String | Elements::RichText] shared_strings, ?(Elements::Styles | Hash[untyped, untyped])? styles, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?state: Symbol, ?date1904: bool, ?dimension: String?, ?images: Array[Elements::Image]?, ?defined_names: Array[untyped]?, ?sheet_index: Integer?, ?charts: Array[Elements::Chart]?, ?sparkline_groups: Array[Elements::SparklineGroup]?, ?print_area: String?, ?print_titles: Elements::PrintTitles?, ?header_footer_images: Array[Elements::HeaderFooterImage]?, ?type_cast: bool, ?max_cells: Integer?, ?cell_counter: Array[Integer]?) -> void
-    def initialize(name, sheet_source, shared_strings, styles = nil, zip_reader: nil, entry_name: nil, state: :visible, date1904: false, dimension: nil, images: nil, defined_names: nil, sheet_index: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, header_footer_images: nil, type_cast: false, max_cells: nil, cell_counter: nil)
+    #: (String name, untyped sheet_source, Array[String | Elements::RichText] shared_strings, ?(Elements::Styles | Hash[untyped, untyped])? styles, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?state: Symbol, ?date1904: bool, ?dimension: String?, ?images: Array[Elements::Image]?, ?defined_names: Array[untyped]?, ?sheet_index: Integer?, ?charts: Array[Elements::Chart]?, ?sparkline_groups: Array[Elements::SparklineGroup]?, ?print_area: String?, ?print_titles: Elements::PrintTitles?, ?header_footer_images: Array[Elements::HeaderFooterImage]?, ?max_cells: Integer?, ?cell_counter: Array[Integer]?) -> void
+    def initialize(name, sheet_source, shared_strings, styles = nil, zip_reader: nil, entry_name: nil, state: :visible, date1904: false, dimension: nil, images: nil, defined_names: nil, sheet_index: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, header_footer_images: nil, max_cells: nil, cell_counter: nil)
       @name = name
       @sheet_source = sheet_source
       @shared_strings = shared_strings
@@ -91,7 +90,6 @@ module Xlsxrb
       @print_area = print_area
       @print_titles = print_titles
       @header_footer_images = header_footer_images
-      @type_cast = type_cast ? true : false
       @max_cells = max_cells
       @cell_counter = cell_counter
       @sheet_calc_properties = nil
@@ -105,17 +103,6 @@ module Xlsxrb
     #: () -> String
     def inspect
       "#<#{self.class} name=#{name.inspect}, state=#{state.inspect}>"
-    end
-
-    # Returns whether formatted date/time serials are automatically coerced to Date/Time values.
-    #
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Call {Elements::Cell#typed_value}, or pass +type_cast: true+ to {StreamRow#values} or {#each_row_values}.
-    # @api public
-    #: () -> bool
-    def type_cast?
-      Deprecation.warn("StreamSheet#type_cast? is deprecated and will be removed in 0.4.0; call typed_value on a cell, or pass type_cast: true to values or each_row_values.")
-      @type_cast ? true : false
     end
 
     # Returns the dimension reference string (e.g. "A1:Z50000"), or nil if not present.
@@ -234,14 +221,14 @@ module Xlsxrb
       limit = @max_cells
       if limit
         counter = @cell_counter || [0]
-        Ooxml::WorksheetParser.each_row(source, shared_strings: @shared_strings, styles: @styles, date1904: @date1904, trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells, type_cast: @type_cast) do |row|
+        Ooxml::WorksheetParser.each_row(source, shared_strings: @shared_strings, styles: @styles, date1904: @date1904, trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells) do |row|
           counter[0] += row.respond_to?(:raw_cell_count) ? row.raw_cell_count : row.cells.size
           raise Xlsxrb::ResourceLimitError, "Resource limit exceeded: cell count exceeds max_cells (#{limit})" if counter[0] > limit
 
           yield row
         end
       else
-        Ooxml::WorksheetParser.each_row(source, shared_strings: @shared_strings, styles: @styles, date1904: @date1904, trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells, type_cast: @type_cast, &)
+        Ooxml::WorksheetParser.each_row(source, shared_strings: @shared_strings, styles: @styles, date1904: @date1904, trim_empty_rows: trim, pad_empty_rows: pad_rows, pad_empty_cells: pad_cells, &)
       end
     end
 
@@ -291,14 +278,13 @@ module Xlsxrb
     #   @return [Enumerator<Array<Object>, void>]
     #
     # @api public
-    #: (?type_cast: bool?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Array[untyped]) -> void } -> void
-    #: (?type_cast: bool?, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Array[untyped], void]
-    def each_row_values(type_cast: nil, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
+    #: (?type_cast: bool, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Array[untyped]) -> void } -> void
+    #: (?type_cast: bool, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Array[untyped], void]
+    def each_row_values(type_cast: false, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
       return enum_for(:each_row_values, type_cast: type_cast, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block
 
-      cast = type_cast.nil? ? @type_cast : type_cast
       each_row(trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) do |row|
-        block.call(row.values(type_cast: cast))
+        block.call(row.values(type_cast: type_cast))
       end
     end
 
@@ -350,7 +336,6 @@ module Xlsxrb
         print_area: print_area,
         print_titles: print_titles,
         date1904: @date1904,
-        type_cast: @type_cast,
         dimension: dimension,
         columns: columns,
         merged_cells: merged_cells,

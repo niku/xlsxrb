@@ -12,3 +12,5 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | :--- | :--- | :--- |
 | `trim_empty_rows:`, `pad_empty_rows:`, `pad_empty_cells:` of `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` | The same options of `each`, `each_row`, `each_cell`, and `each_row_values` ([ADR 0035](adr/0035-row-iteration-options-belong-to-the-iteration.md)) | Raises |
 | `#trim_empty_rows?`, `#pad_empty_rows?`, `#pad_empty_cells?` of `Elements::Worksheet` and `StreamSheet`; `StreamRow#pad_empty_cells?` | Nothing; an iteration gets its options in the call | Removed; `Elements::Worksheet#to_h` has no such keys |
+| `type_cast:` of `Xlsxrb.load` and `Xlsxrb.read` | `Elements::Cell#typed_value`, or `type_cast: true` for `values` of a row and `each_row_values` ([ADR 0036](adr/0036-date-and-time-conversion-is-chosen-where-a-value-is-read.md)) | Raises |
+| `StreamSheet#type_cast?` | Nothing; the caller that reads a value chooses | Removed |

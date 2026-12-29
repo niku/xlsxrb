@@ -43,18 +43,17 @@ module Xlsxrb
     # @param date1904 [Boolean] Whether the 1904 date system is active.
     # @param pad_empty_cells [Boolean] Whether missing cells in this row are padded.
     # @param shared_formulas [Hash{Integer => Hash}, nil] Sheet shared formula masters table.
-    # @param type_cast [Boolean] Whether to coerce formatted date/time serials into Date/Time values.
     # @api private
-    # : (index: Integer, xml_bytes: String, from: Integer, to: Integer, shared_strings: Array[String], ?prefix: String, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: Integer | nil, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?pad_empty_cells: bool, ?shared_formulas: Hash[Integer, Hash[Symbol, untyped]]?, ?type_cast: bool) -> void
-    def initialize: (index: Integer, xml_bytes: String, from: Integer, to: Integer, shared_strings: Array[String], ?prefix: String, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: Integer | nil, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?pad_empty_cells: bool, ?shared_formulas: Hash[Integer, Hash[Symbol, untyped]]?, ?type_cast: bool) -> void
+    # : (index: Integer, xml_bytes: String, from: Integer, to: Integer, shared_strings: Array[String], ?prefix: String, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: Integer | nil, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?pad_empty_cells: bool, ?shared_formulas: Hash[Integer, Hash[Symbol, untyped]]?) -> void
+    def initialize: (index: Integer, xml_bytes: String, from: Integer, to: Integer, shared_strings: Array[String], ?prefix: String, ?height: Float | Integer | nil, ?hidden: bool, ?custom_height: bool, ?collapsed: bool, ?outline_level: Integer | nil, ?style_index: Integer | nil, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?pad_empty_cells: bool, ?shared_formulas: Hash[Integer, Hash[Symbol, untyped]]?) -> void
 
     # @api private
     # rubocop:disable Style/OptionalBooleanParameter
-    def self.fast_create: (untyped index, untyped xml_bytes, untyped from, untyped to, untyped shared_strings, ?untyped prefix, ?untyped height, ?untyped hidden, ?untyped custom_height, ?untyped outline_level, ?untyped style_index, ?untyped styles, ?untyped date1904, ?untyped collapsed, ?untyped pad_empty_cells, ?untyped shared_formulas, ?untyped type_cast) -> untyped
+    def self.fast_create: (untyped index, untyped xml_bytes, untyped from, untyped to, untyped shared_strings, ?untyped prefix, ?untyped height, ?untyped hidden, ?untyped custom_height, ?untyped outline_level, ?untyped style_index, ?untyped styles, ?untyped date1904, ?untyped collapsed, ?untyped pad_empty_cells, ?untyped shared_formulas) -> untyped
 
     # Assigns instance variables directly in the same order as #initialize for fast_create.
     # @api private
-    def init_fast: (untyped index, untyped xml_bytes, untyped from, untyped to, untyped shared_strings, untyped prefix, untyped height, untyped hidden, untyped custom_height, untyped outline_level, untyped style_index, untyped styles, untyped date1904, untyped collapsed, untyped pad_empty_cells, untyped shared_formulas, untyped type_cast) -> untyped
+    def init_fast: (untyped index, untyped xml_bytes, untyped from, untyped to, untyped shared_strings, untyped prefix, untyped height, untyped hidden, untyped custom_height, untyped outline_level, untyped style_index, untyped styles, untyped date1904, untyped collapsed, untyped pad_empty_cells, untyped shared_formulas) -> untyped
 
     # Returns whether the row is hidden.
     #
@@ -163,12 +162,11 @@ module Xlsxrb
 
     # Returns cell values as an Array (sparse columns get nil).
     #
-    # @param type_cast [Boolean, nil] Whether to coerce date/time serial numbers into Date/Time instances.
-    #   Until 0.4.0, a row of a sheet read with the deprecated +type_cast: true+ coerces them when this is omitted.
+    # @param type_cast [Boolean] Whether to coerce date/time serial numbers into Date/Time instances.
     # @return [Array<Object>]
     # @api public
-    # : (?type_cast: bool?) -> Array[untyped]
-    def values: (?type_cast: bool?) -> Array[untyped]
+    # : (?type_cast: bool) -> Array[untyped]
+    def values: (?type_cast: bool) -> Array[untyped]
 
     # Convert row cells to an Array of raw string values (sparse columns get nil).
     # The row keeps the cells it reads for this, as {#cells} does.

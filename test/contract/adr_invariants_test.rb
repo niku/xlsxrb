@@ -940,11 +940,14 @@ class AdrInvariantsTest < Test::Unit::TestCase
     # A built sheet returns what a loaded one does (rule 1).
     assert_equal(expected, read.call(built))
 
-    # Until 0.4.0 removes it, type_cast: given to an entry point warns, and so does the predicate that reports it.
-    [-> { Xlsxrb.load(StringIO.new(bytes), type_cast: true) }, -> { Xlsxrb.read(StringIO.new(bytes), type_cast: true) { |streamed| streamed } },
-     -> { Xlsxrb.read(StringIO.new(bytes), &:type_cast?) }].each do |call|
-      assert_match(/\[Xlsxrb DEPRECATION\].*type_cast.*0\.4\.0/, capture_warnings(&call))
+    # type_cast: is no longer accepted on entry points, and StreamSheet no longer exposes type_cast? (ADR 0036).
+    unless defined?(RBS::Test)
+      [true, false].each do |flag|
+        assert_raise(ArgumentError, "Xlsxrb.load type_cast: #{flag}") { Xlsxrb.load(StringIO.new(bytes), type_cast: flag) }
+        assert_raise(ArgumentError, "Xlsxrb.read type_cast: #{flag}") { Xlsxrb.read(StringIO.new(bytes), type_cast: flag) { |streamed| streamed } }
+      end
     end
+    Xlsxrb.read(StringIO.new(bytes)) { |streamed| assert_false(streamed.respond_to?(:type_cast?)) }
   end
 
   def test_adr_0036_built_cells_hold_the_serial_numbers_of_loaded_cells

@@ -34,14 +34,14 @@ class StreamRowTest < Test::Unit::TestCase
     state = ->(row) { row.instance_variables.to_h { |name| [name, row.instance_variable_get(name)] } }
     options = {
       prefix: "x:", height: 22.5, hidden: true, custom_height: false, outline_level: 1, style_index: 2, styles: { 2 => {} },
-      date1904: true, collapsed: true, pad_empty_cells: true, shared_formulas: { 0 => {} }, type_cast: true
+      date1904: true, collapsed: true, pad_empty_cells: true, shared_formulas: { 0 => {} }
     }
     others = { hidden: false, custom_height: true, collapsed: false }
     ["\u3042".b, "\u3042"].each do |xml|
       required = { index: 7, xml_bytes: xml, from: 1, to: 2, shared_strings: ["s"] }
       [{}, options, { **options, **others }].each do |given|
-        # fast_create turns any value of these three into true or false.
-        loose = given.merge(given.slice(:date1904, :pad_empty_cells, :type_cast).transform_values { 1 })
+        # fast_create turns any value of these two into true or false.
+        loose = given.merge(given.slice(:date1904, :pad_empty_cells).transform_values { 1 })
         created = state.call(Xlsxrb::StreamRow.fast_create(*required.values, *loose.values))
         assert_equal(state.call(Xlsxrb::StreamRow.new(**required, **given)), created)
         assert_equal(Encoding::BINARY, created[:@xml].encoding)
@@ -459,7 +459,7 @@ class StreamRowTest < Test::Unit::TestCase
     end
   end
 
-  test "stream_row type_cast: true coerces row values, cells, each_cell, and allows explicit type_cast: false override" do
+  test "stream_row rejects type_cast: on new and converts only when values(type_cast: true) is called" do
     xml = %(<c r="A1" s="1"><v>44927</v></c><c r="B1" s="2"><v>44927.5</v></c><c r="C1"><v>99</v></c>).b
     styles = Xlsxrb::Elements::Styles.new({
                                             cell_xfs: [
@@ -468,25 +468,31 @@ class StreamRowTest < Test::Unit::TestCase
                                               { num_fmt_id: 22 }
                                             ]
                                           })
-    row = Xlsxrb::StreamRow.new(
-      index: 0,
-      xml_bytes: xml,
-      from: 0,
-      to: xml.bytesize,
-      shared_strings: [],
-      styles: styles,
-      type_cast: true
-    )
+    unless defined?(RBS::Test)
+      assert_raise(ArgumentError) do
+        Xlsxrb::StreamRow.new(index: 0, xml_bytes: xml, from: 0, to: xml.bytesize, shared_strings: [], styles: styles, type_cast: true)
+      end
+    end
 
-    assert_equal([Date.new(2023, 1, 1), Time.utc(2023, 1, 1, 12, 0, 0), 99], row.values)
-    assert_equal([44_927, 44_927.5, 99], row.values(type_cast: false))
+    row = Xlsxrb::StreamRow.new(index: 0, xml_bytes: xml, from: 0, to: xml.bytesize, shared_strings: [], styles: styles)
+    serials = [44_927, 44_927.5, 99]
+    typed = [Date.new(2023, 1, 1), Time.utc(2023, 1, 1, 12, 0, 0), 99]
+
+    # Before cells are materialized
+    assert_equal(serials, row.values)
+    assert_equal(serials, row.values(type_cast: false))
+    assert_equal(typed, row.values(type_cast: true))
 
     streamed_vals = []
     row.each_cell { |c| streamed_vals << c.value }
-    assert_equal([Date.new(2023, 1, 1), Time.utc(2023, 1, 1, 12, 0, 0), 99], streamed_vals)
+    assert_equal(serials, streamed_vals)
 
-    assert_equal(Date.new(2023, 1, 1), row[0].value)
-    assert_equal([Date.new(2023, 1, 1), Time.utc(2023, 1, 1, 12, 0, 0), 99], row.values)
+    # After cells are materialized
+    assert_equal(44_927, row[0].value)
+    assert_equal(Date.new(2023, 1, 1), row[0].typed_value)
+    assert_equal(serials, row.values)
+    assert_equal(serials, row.values(type_cast: false))
+    assert_equal(typed, row.values(type_cast: true))
   end
 
   test "stream_row returns frozen collections of frozen values and stays unfrozen itself" do

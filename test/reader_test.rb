@@ -89,9 +89,9 @@ class CellAttachmentTest < Test::Unit::TestCase
       bytes = xml.gsub("1\" ", "#{index + 1}\" ").b
       Xlsxrb::StreamRow.fast_create(index, bytes, 0, bytes.bytesize, ["text"], "", 20.0, true, true, 2, 3, styles, date1904, true)
     end
-    build = lambda do |raw_rows, date1904: false, type_cast: false|
+    build = lambda do |raw_rows, date1904: false|
       Xlsxrb.send(:build_rows_from_raw, raw_rows, { "a2" => { url: "https://example.com/" }, "bad" => { url: "https://example.com/bad" } }, [{ ref: "B3", text: "note" }],
-                  [{ ref: "A4", text: "reply" }], styles, date1904: date1904, type_cast: type_cast)
+                  [{ ref: "A4", text: "reply" }], styles, date1904: date1904)
     end
 
     raw_rows = Array.new(5) { |index| stream_row.call(index, false) }
@@ -103,7 +103,7 @@ class CellAttachmentTest < Test::Unit::TestCase
     attached = rows.flat_map(&:cells).filter_map { |cell| [cell.ref, cell.hyperlink&.url, cell.comment&.text, cell.threaded_comments.map(&:text)] if cell.hyperlink || cell.comment || cell.threaded_comments.any? }
     assert_equal([["A2", "https://example.com/", nil, []], ["B3", nil, "note", []], ["A4", nil, nil, ["reply"]]], attached)
 
-    assert_equal([Date.new(1900, 1, 1), "text"], build.call([stream_row.call(0, false)], type_cast: true).first.values)
+    assert_equal([Date.new(1900, 1, 1), "text"], build.call([stream_row.call(0, false)]).first.values(type_cast: true))
     [[false, true], [true, true]].each do |stored, asked|
       assert_equal([true, true], build.call([stream_row.call(0, stored)], date1904: asked).first.cells.map(&:date1904?))
     end
@@ -112,7 +112,7 @@ class CellAttachmentTest < Test::Unit::TestCase
     kept, converted = build.call([ready, from_hash])
     assert_same(ready, kept)
     assert_equal([1, 9.0, [5], "https://example.com/"], [converted.index, converted.height, converted.values, converted.cells.first.hyperlink.url])
-    assert_equal([Date.new(1900, 1, 5)], build.call([from_hash], type_cast: true).first.values)
+    assert_equal([Date.new(1900, 1, 5)], build.call([from_hash]).first.values(type_cast: true))
   end
 end
 

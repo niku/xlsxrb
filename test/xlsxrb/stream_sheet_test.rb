@@ -660,7 +660,7 @@ class StreamSheetTest < Test::Unit::TestCase
     xml = %(<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="B1"><v>1</v></c></row></sheetData></worksheet>)
     plain = Xlsxrb::StreamSheet.new("S", xml.b, [])
     %i[trim_empty_rows pad_empty_rows pad_empty_cells].each do |name|
-      assert_raise(ArgumentError, "StreamSheet.new #{name}") { Xlsxrb::StreamSheet.new("S", xml.b, [], name => true) }
+      assert_raise(ArgumentError, "StreamSheet.new #{name}") { Xlsxrb::StreamSheet.new("S", xml.b, [], name => true) } unless defined?(RBS::Test)
       assert_false(plain.respond_to?(:"#{name}?"), "StreamSheet##{name}?")
     end
   end
