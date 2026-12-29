@@ -1139,8 +1139,10 @@ class DslHelpersTest < Test::Unit::TestCase
     boxes = %i[title legend category_axis value_axis secondary_value_axis series_axis plot_area chart_space]
     paths = flat.to_h { |key| ["chart #{key}", ->(color) { { key => color } }] }
     boxes.each do |key|
-      paths["chart #{key} fill_color"] = ->(color) { { key => { fill_color: color } } }
-      paths["chart #{key} line_color"] = ->(color) { { key => key == :legend ? { line_color: color, line_width: 1 } : { line_color: color, other: 1 } } }
+      unless key == :legend
+        paths["chart #{key} fill_color"] = ->(color) { { key => { fill_color: color } } }
+        paths["chart #{key} line_color"] = ->(color) { { key => { line_color: color, other: 1 } } }
+      end
       paths["chart #{key} font color"] = ->(color) { { key => { font: { color: color, size: 9 } } } }
     end
     paths["chart title_font color"] = ->(color) { { title_font: { color: color, size: 9 } } }
@@ -2580,25 +2582,10 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("series", helpers.line_option_name(nil, :series))
   end
 
-  test "validate_line_value! takes a canonical Symbol or an OOXML token and raises for another value, but for a line join" do
+  test "validate_nested_enums! takes the canonical Symbols, and names an option of a line end with the end" do
     helpers = Xlsxrb::DslHelpers
-    [:system_dash, :dash, "sysDash", :sysDash, "dash", nil, false].each { |value| assert_nothing_raised(value.inspect) { helpers.validate_line_value!(:line_dash, value, "line_dash") } }
-    {
-      [:line_dash, :sys_dash, "series line_dash"] => "Invalid series line_dash: :sys_dash (expected a canonical Symbol such as #{LINE_DASHES}); did you mean :system_dash?",
-      [:line_dash, 5, :line_dash] => "Invalid line_dash: 5 (expected a canonical Symbol such as #{LINE_DASHES})",
-      [:line_dash, true, :line_dash] => "Invalid line_dash: true (expected a canonical Symbol such as #{LINE_DASHES})",
-      [:line_cap, "round", "line_cap"] => 'Invalid line_cap: "round" (expected a canonical Symbol such as :round, :square, :flat); did you mean :round?',
-      [:line_end_size, :big, "head_end w"] => "Invalid head_end w: :big (expected a canonical Symbol such as :small, :medium, :large)"
-    }.each do |arguments, message|
-      assert_raise(ArgumentError.new(message)) { helpers.validate_line_value!(*arguments) }
-    end
-    [:round, "round", :mitre, "Round", 5, nil, false].each { |value| assert_nothing_raised(value.inspect) { helpers.validate_line_value!(:line_join, value, "line_join") } }
-  end
-
-  test "validate_nested_enums! takes an OOXML token for a line option only" do
-    helpers = Xlsxrb::DslHelpers
-    table = { line_dash: :line_dash, marker_symbol: :chart_marker_style, head_end: { w: :line_end_size }.freeze }.freeze
-    [{ line_dash: "sysDash", marker_symbol: :circle, head_end: { w: "sm" } }, { line_dash: :system_dash, head_end: { w: :small } }, { line_dash: nil }].each do |given|
+    table = { line_dash: :line_dash, marker_symbol: :chart_marker_style, head_end: { type: :line_end_type, w: :line_end_size }.freeze }.freeze
+    [{ line_dash: :system_dash, marker_symbol: :circle, head_end: { w: :small } }, { line_dash: nil }].each do |given|
       assert_same(given, helpers.validate_nested_enums!(given, table))
     end
     error = assert_raise(ArgumentError) { helpers.validate_nested_enums!({ marker_symbol: "circle" }, table) }
@@ -2606,33 +2593,14 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("Invalid head_end w: :big (expected a canonical Symbol such as :small, :medium, :large)")) do
       helpers.validate_nested_enums!({ head_end: { w: :big } }, table)
     end
-    assert_raise(ArgumentError.new("Invalid series line_dash: 5 (expected a canonical Symbol such as #{LINE_DASHES})")) do
+    assert_match(/\AInvalid head_end type: 5 /, assert_raise(ArgumentError) { helpers.validate_nested_enums!({ head_end: { type: 5 } }, table) }.message)
+    assert_raise(ArgumentError.new("Invalid line_dash: 5 (expected a canonical Symbol such as #{LINE_DASHES})")) do
       helpers.validate_nested_enums!([{ line_dash: 5 }], table, :series)
     end
-    assert_raise(ArgumentError.new("Invalid dash: 5 (expected a canonical Symbol such as #{LINE_DASHES})")) { helpers.validate_nested_enums!(5, :line_dash, :dash) }
-  end
-
-  test "warn_line_tokens warns at the caller for an OOXML token that is not the canonical Symbol and for a line join that names no join" do
-    helpers = Xlsxrb::DslHelpers
-    table = { line_dash: :line_dash, line_join: :line_join, marker_symbol: :chart_marker_style, head_end: { w: :line_end_size }.freeze }.freeze
-    deprecated = "[Xlsxrb DEPRECATION] %s is deprecated; use %s. It will be rejected in version 0.4.0."
-    not_written = "[Xlsxrb DEPRECATION] %s is not one of :round, :bevel, :miter and is not written. It will be rejected in version 0.4.0."
-    {
-      { line_dash: "sysDash" } => [format(deprecated, 'line_dash: "sysDash"', ":system_dash")],
-      { line_dash: :sysDash, head_end: { w: "sm" } } => [format(deprecated, "line_dash: :sysDash", ":system_dash"), format(deprecated, 'head_end w: "sm"', ":small")],
-      { line_dash: "dash", line_join: "round" } => [format(deprecated, 'line_dash: "dash"', ":dash"), format(deprecated, 'line_join: "round"', ":round")],
-      { line_join: :mitre } => [format(not_written, "line_join: :mitre")],
-      { line_join: "Round", line_dash: :dash } => [format(not_written, 'line_join: "Round"')],
-      { line_join: 5 } => [format(not_written, "line_join: 5")],
-      { marker_symbol: :circle, line_join: nil, line_dash: "sysDot" } => [format(deprecated, 'line_dash: "sysDot"', ":system_dot")],
-      { line_dash: :system_dash, line_join: :miter, marker_symbol: "circle", head_end: { w: :small }, other: "sysDash" } => [],
-      { line_dash: nil, line_join: false, head_end: { w: nil } } => []
-    }.each do |given, messages|
-      line = __LINE__ + 1
-      warnings = capture_warnings { helpers.warn_line_tokens(given, table) }
-      assert_equal(messages.map { |message| "#{__FILE__}:#{line}: warning: #{message}\n" }.join, warnings, given.inspect) unless defined?(RBS::Test)
-      assert_equal(messages, warnings.lines.map { |warning| warning[/\[Xlsxrb DEPRECATION\].*/] }, given.inspect)
+    assert_raise(ArgumentError.new("Invalid line_dash: \"sysDash\" (expected a canonical Symbol such as #{LINE_DASHES}); did you mean :system_dash?")) do
+      helpers.validate_nested_enums!({ line_dash: "sysDash" }, table)
     end
+    assert_raise(ArgumentError.new("Invalid dash: 5 (expected a canonical Symbol such as #{LINE_DASHES})")) { helpers.validate_nested_enums!(5, :line_dash, :dash) }
   end
 
   test "warn_renamed_values warns at the caller for each value of a part that 0.4.0 renames, and returns what it was given" do
@@ -2697,10 +2665,10 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { assert_raise(ArgumentError) { helpers.conditional_format_rules("A1", { type: :color_scale, color_scale: scale.call(:num), nope: 1 }) } })
   end
 
-  test "validate_chart_options! checks the line options of every part of a chart, and warn_chart_line_tokens warns for their tokens" do
+  test "validate_chart_options! checks the line options that every part of a chart holds" do
     helpers = Xlsxrb::DslHelpers
     line_parts = %i[
-      legend data_labels cat_axis_title val_axis_title sec_val_axis_title cat_axis_major_gridlines cat_axis_minor_gridlines val_axis_major_gridlines
+      data_labels cat_axis_title val_axis_title sec_val_axis_title cat_axis_major_gridlines cat_axis_minor_gridlines val_axis_major_gridlines
       val_axis_minor_gridlines sec_val_axis_major_gridlines sec_val_axis_minor_gridlines plot_area chart_space title pivot_formats band_formats data_table floor
       side_wall back_wall drop_lines high_low_lines series_lines category_axis value_axis secondary_value_axis series_axis series
     ]
@@ -2717,30 +2685,20 @@ class DslHelpersTest < Test::Unit::TestCase
       [[axis, :title, :line_dash], [axis, :major_gridlines, :line_dash], [axis, :minor_gridlines, :line_dash], [axis, :display_units, :label, :line_dash]]
     end
     nest = ->(path, value) { path.reverse.reduce(value) { |inner, key| { key => inner } } }
-    tokens = { line_cap: ["rnd", :round, "round"] }
-    tokens.default = ["sysDash", :system_dash, "sys_dash"]
-
     paths.each do |path|
-      token, canonical, rejected = tokens[path.last]
-      name = path.last(2).join(" ")
-      assert_raise(ArgumentError, path.inspect) { helpers.validate_chart_options!(nest.call(path, rejected)) }
-      error = assert_raise(ArgumentError) { helpers.validate_chart_options!(nest.call(path, 5)) }
-      assert_match(/\AInvalid #{name}: 5 /, error.message)
-
-      [token, canonical].each { |value| assert_equal(nest.call(path, value), helpers.validate_chart_options!(nest.call(path, value)), path.inspect) }
-      assert_equal("", capture_warnings { helpers.warn_chart_line_tokens(nest.call(path, canonical)) }, path.inspect)
-      warnings = capture_warnings { helpers.warn_chart_line_tokens(nest.call(path, token)) }
-      assert_equal("[Xlsxrb DEPRECATION] #{name}: #{token.inspect} is deprecated; use #{canonical.inspect}. It will be rejected in version 0.4.0.",
-                   warnings[/\[Xlsxrb DEPRECATION\].*/], path.inspect)
+      canonical, rejected = path.last == :line_cap ? [:round, ["rnd", "round", 5]] : [:system_dash, ["sysDash", "sys_dash", 5]]
+      given = nest.call(path, canonical)
+      assert_equal(given, helpers.validate_chart_options!(given), path.inspect)
+      rejected.each do |value|
+        error = assert_raise(ArgumentError, path.inspect) { helpers.validate_chart_options!(nest.call(path, value)) }
+        assert_true(error.message.start_with?("Invalid #{path.last}: #{value.inspect} "), error.message)
+      end
     end
-    assert_equal(71, paths.size)
-
-    join = { series: [{ line_join: "Round" }] }
-    assert_equal(join, helpers.validate_chart_options!(join))
-    assert_match(/series line_join: "Round" is not one of :round, :bevel, :miter and is not written\./, capture_warnings { helpers.warn_chart_line_tokens(join) })
+    assert_equal(70, paths.size)
+    assert_raise(ArgumentError) { helpers.validate_chart_options!({ series: [{ line_join: "Round" }] }) }
     # The Hash that a series gives as line: is checked where it is converted, and not here.
     unwritten = { series: [{ line: { dash: "nope", cap: "nope" }, marker: { symbol: :circle } }], title: "T", value_axis: { title: "V", major_gridlines: true } }
-    assert_equal("", capture_warnings { helpers.warn_chart_line_tokens(helpers.validate_chart_options!(unwritten)) })
+    assert_equal(unwritten, helpers.validate_chart_options!(unwritten))
   end
 
   test "pivot options keep what they are given and name the fields they cannot resolve" do
@@ -3278,17 +3236,17 @@ class DslHelpersTest < Test::Unit::TestCase
       Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.shape(preset: :rect, line: { color: "nope" }) } }
     end
     assert_raise(ArgumentError) do
-      Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: "red" }]) } }
+      Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill: { color: "red" } }]) } }
     end
     assert_raise(ArgumentError) do
-      Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: "red" }]) } }
+      Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill: { color: "red" } }]) } }
     end
 
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
         s.row([1])
         s.shape(preset: :rect, fill: { color: :red }, line: { color: "#00f" })
-        s.chart(:column, series: [{ values: "S!$A$1:$A$1", fill_color: :green }])
+        s.chart(:column, series: [{ values: "S!$A$1:$A$1", fill: { color: :green } }])
       end
     end
     assert_equal("FF0000", wb.sheet("S").shapes.first.to_h[:fill_color])
@@ -6189,13 +6147,13 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.chart_keywords"
   cover "Xlsxrb::DslHelpers.warn_chart_part"
   cover "Xlsxrb::DslHelpers.checked_chart_part"
+  cover "Xlsxrb::DslHelpers.reject_flat_keyword"
+  cover "Xlsxrb::DslHelpers.chart_part_keywords"
   cover "Xlsxrb::DslHelpers.warn_unwritten_keyword"
   cover "Xlsxrb::DslHelpers.chart_part_drawing"
-  cover "Xlsxrb::DslHelpers.chart_part_name"
   cover "Xlsxrb::DslHelpers.chart_line?"
   cover "Xlsxrb::DslHelpers.held_chart_marker"
   cover "Xlsxrb::DslHelpers.held_chart_markers"
-  cover "Xlsxrb::DslHelpers.short_chart_keys"
   cover "Xlsxrb::DslHelpers.written_chart_value?"
   cover "Xlsxrb::DslHelpers.held_chart_drawing"
   cover "Xlsxrb::DslHelpers.held_chart_line"
@@ -6204,7 +6162,6 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.chart_fill?"
   cover "Xlsxrb::DslHelpers.unavailable_chart_key"
   cover "Xlsxrb::DslHelpers.chart_context"
-  cover "Xlsxrb::DslHelpers.check_chart_drawing_twins!"
 
   def helpers
     Xlsxrb::DslHelpers
@@ -6217,10 +6174,6 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
 
   def unwritten(key, context, hint = "")
     "keyword #{key.inspect} for #{context} is not written to the file#{hint}. It will be rejected in version 0.4.0."
-  end
-
-  def replaced(key, context, replacement)
-    "keyword #{key.inspect} for #{context} is deprecated; use #{replacement}. It will be rejected in version 0.4.0."
   end
 
   # The line and the fill profiles of a kind of chart part.
@@ -6239,13 +6192,9 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown keyword: :bogus for chart")) { helpers.chart_keywords({ bogus: 1 }) }
     assert_raise(ArgumentError) { helpers.chart_keywords({ legend: { position: :nowhere } }) }
     assert_equal([], deprecations { held = helpers.chart_keywords({ legend: { line: { color: "#ff0000", dash: :dash } }, title: { text: "T", fill: { none: true } } }) })
-    assert_equal({ legend: { line_color: "FF0000", line_dash: :dash }, title: { text: "T", no_fill: true } }, held)
-    assert_equal([replaced(:title_line_color, "chart", "title: { line: { color: } }"), replaced(:fill_color, "chart title", "fill: { color: }")],
-                 deprecations { held = helpers.chart_keywords({ title: { text: "T", fill_color: "#00ff00" }, title_line_color: "FF0000" }) })
-    assert_equal({ title: { text: "T", fill_color: "00FF00" }, title_line_color: "FF0000" }, held)
-    assert_raise(ArgumentError.new("chart takes title: { line: } or :title_line_color, not both")) do
-      without_warnings { helpers.chart_keywords({ title: { text: "T", line: {} }, title_line_color: "FF0000" }) }
-    end
+    assert_equal({ legend: { line: { color: "#ff0000", dash: :dash } }, title: { text: "T", no_fill: true } }, held)
+    assert_raise(ArgumentError.new("unknown keyword: :title_line_color for chart; use title: { line: { color: } }")) { helpers.chart_keywords({ title: { text: "T", fill_color: "#00ff00" }, title_line_color: "FF0000" }) }
+    assert_raise(ArgumentError.new("unknown keyword: :fill_color for chart title; use fill: { color: }")) { helpers.chart_keywords({ title: { text: "T", fill_color: "#00ff00" } }) }
   end
 
   test "warn_chart_part warns for each keyword of a part and of the parts inside it that is not written" do
@@ -6266,34 +6215,38 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_raise(KeyError) { helpers.warn_chart_part(:bogus, {}, "chart") }
   end
 
-  test "warn_chart_part warns for each flat keyword of a line or a fill and names the key of line: or fill: that replaces it" do
-    box = { fill_color: "FF0000", no_fill: true, line_color: "FF0000", line_width: 1, line_dash: :dash }
+  test "warn_chart_part raises for each flat keyword of a line or a fill and names the key of line: or fill: that replaces it" do
     lines = { line_color: "line: { color: }", line_width: "line: { width: }", line_dash: "line: { dash: }" }
     fills = { fill_color: "fill: { color: }", no_fill: "fill: { none: true }" }
-    expected = ->(context, names) { names.map { |key, replacement| replaced(key, context, replacement) } }
+    check = lambda do |kind, names|
+      names.each do |key, replacement|
+        assert_raise(ArgumentError.new("unknown keyword: #{key.inspect} for a part; use #{replacement}")) { helpers.warn_chart_part(kind, { key => 1 }, "a part") }
+        assert_equal([], deprecations { helpers.warn_chart_part(kind, { key => 1 }.freeze, "a part") })
+        assert_equal([], deprecations { helpers.warn_chart_part(kind, { key => 1 }, "a part", old: false) })
+      end
+    end
     %i[title axis_title legend data_labels data_label trendline_label error_bars data_table bar pivot_format band_format display_units_label chart_space].each do |kind|
-      assert_equal(expected.call("a part", fills.merge(lines)), deprecations { helpers.warn_chart_part(kind, box, "a part") }, kind.inspect)
+      check.call(kind, fills.merge(lines))
     end
-    %i[rule trendline].each do |kind|
-      assert_equal(expected.call("a part", lines), deprecations { helpers.warn_chart_part(kind, box.except(:fill_color, :no_fill), "a part") }, kind.inspect)
-    end
+    %i[rule trendline].each { |kind| check.call(kind, lines) }
     in_points = lines.merge(line_width: "line: { width: }, which takes points")
-    %i[plot_area wall].each { |kind| assert_equal(expected.call("a part", fills.merge(in_points)), deprecations { helpers.warn_chart_part(kind, box, "a part") }, kind.inspect) }
-    %i[category_axis value_axis].each do |kind|
-      assert_equal(expected.call("an axis", { fill: "fill: { color: }", no_fill: "fill: { none: true }" }.merge(in_points)),
-                   deprecations { helpers.warn_chart_part(kind, { fill: "FF0000", **box.except(:fill_color) }, "an axis") }, kind.inspect)
-    end
+    %i[plot_area wall].each { |kind| check.call(kind, fills.merge(in_points)) }
+    %i[category_axis value_axis].each { |kind| check.call(kind, { no_fill: "fill: { none: true }" }.merge(in_points)) }
     %i[plot_area chart_space category_axis].each do |kind|
-      assert_equal([replaced(:fill, "a part", "fill: { color: }")] * 2, deprecations { helpers.warn_chart_part(kind, [{ fill: "FF0000" }, { fill: { scheme: :accent1 } }], "a part") })
-      assert_equal([], deprecations { helpers.warn_chart_part(kind, [{ fill: { color: "FF0000" } }, { fill: {} }, { fill: Xlsxrb::Elements::DrawingFill.new(none: true) }, { line: {} }], "a part") })
+      ["FF0000", { scheme: :accent1 }].each do |color|
+        assert_raise(ArgumentError.new("a part fill: takes a Hash, got #{color.inspect}; use fill: { color: }")) { helpers.warn_chart_part(kind, [{ fill: color }], "a part") }
+      end
+      assert_equal([], deprecations { helpers.warn_chart_part(kind, [{ fill: { color: "FF0000" } }, { fill: {} }, { fill: nil }, { fill: Xlsxrb::Elements::DrawingFill.new(none: true) }, { line: {} }], "a part") })
     end
-    assert_equal([replaced(:fill_color, "chart title", "fill: { color: }")], deprecations { helpers.warn_chart_part(:title, { fill_color: { rgb: "FF0000" } }, "chart title") })
     assert_equal([], deprecations { helpers.warn_chart_part(:title, { line: { color: "FF0000" }, fill: { none: true } }, "chart title") })
     assert_equal([], deprecations { helpers.warn_chart_part(:legend, { line: {}, fill: {}, bogus: 1 }, "chart legend") })
     assert_equal([unwritten(:fill_color, "chart series_axis"), unwritten(:line_color, "chart series_axis"), unwritten(:line, "chart view_3d")],
                  deprecations { helpers.warn_chart_part(:chart, { series_axis: { fill_color: "FF0000", line_color: "FF0000", line: {}, fill: {} }, view_3d: { line: {} } }, "chart") })
-    assert_equal([replaced(:line_color, "chart category_axis major_gridlines", "line: { color: }")],
-                 deprecations { helpers.warn_chart_part(:chart, { category_axis: { major_gridlines: { line_color: "FF0000", fill: 1 } } }, "chart") })
+    assert_raise(ArgumentError.new("unknown keyword: :line_color for chart category_axis major_gridlines; use line: { color: }")) do
+      helpers.warn_chart_part(:chart, { category_axis: { major_gridlines: { line_color: "FF0000", fill: 1 } } }, "chart")
+    end
+    # The parts of what a loaded chart holds are frozen as it is.
+    assert_equal([], deprecations { helpers.warn_chart_part(:chart, { category_axis: { major_gridlines: { line_color: "FF0000" } }.freeze }, "chart") })
   end
 
   test "checked_chart_part returns the part it was given, warns under the name of the setter, and raises under the name of the part" do
@@ -6306,8 +6259,8 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("chart series: { trendlines: { fill: } } is not a keyword of that part, which has no fill")) do
       helpers.checked_chart_part(:trendline, { fill: {} }, "ChartBuilder::SeriesBuilder#trendlines=", %i[series trendlines])
     end
-    assert_raise(ArgumentError.new("chart series trendlines takes :line or :line_color, not both")) do
-      without_warnings { helpers.checked_chart_part(:trendline, { line: {}, line_color: "FF0000" }, "ChartBuilder::SeriesBuilder#trendlines=", %i[series trendlines]) }
+    assert_raise(ArgumentError.new("unknown keyword: :line_color for ChartBuilder::SeriesBuilder#trendlines=; use line: { color: }")) do
+      helpers.checked_chart_part(:trendline, { line: {}, line_color: "FF0000" }, "ChartBuilder::SeriesBuilder#trendlines=", %i[series trendlines])
     end
   end
 
@@ -6412,17 +6365,23 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     end
   end
 
-  test "short_chart_keys gives the keys of a line or a fill under the names that 0.4.0 keeps, and the miter limit in percent" do
-    names = { line_color: :color, line_miter_limit: :miter_limit }
-    assert_equal({ color: "FF0000", miter_limit: 800.5, width: 1 }, helpers.short_chart_keys({ line_color: "FF0000", line_miter_limit: 800_500, width: 1 }, names, [:series]))
-    assert_equal({ miter_limit: nil, color: 5000 }, helpers.short_chart_keys({ line_miter_limit: nil, line_color: 5000 }, names, [:series]))
-    assert_equal({ miter_limit: 800_000 }, helpers.short_chart_keys({ miter_limit: 800_000 }, names, [:series]))
-    assert_equal({ miter_limit: "9" }, helpers.short_chart_keys({ line_miter_limit: "9" }, names, [:series]))
-    assert_raise(ArgumentError.new("chart series line takes :color or :line_color, not both")) { helpers.short_chart_keys({ line_color: "FF0000", color: nil }, names, %i[series line]) }
+  test "chart_part_keywords returns the keywords that a setter takes, and names what replaces one that 0.4.0 removed" do
+    assert_equal({ text: "T", line: {} }, helpers.chart_part_keywords(:title, { "text" => "T", line: {} }, %i[text line], "a setter"))
+    {
+      [:title, { fill_color: 1 }] => "unknown keyword: :fill_color for a setter; use fill: { color: }",
+      [:value_axis, { line_width: 1 }] => "unknown keyword: :line_width for a setter; use line: { width: }, which takes points",
+      [:value_axis, { num_fmt: 1 }] => "unknown keyword: :num_fmt for a setter; use :number_format",
+      [:series, { data_points: [{ idx: 1 }] }] => "unknown keyword: :idx for a setter data_points; use :index",
+      [:series_line, { line_width: 1 }] => "unknown keyword: :line_width for a setter; use width:",
+      [:title, { bogus: 1 }] => "unknown keyword: :bogus for a setter",
+      [:title, { old: 1 }] => "unknown keyword: :old for a setter; use :text"
+    }.each do |(kind, value), message|
+      assert_raise(ArgumentError.new(message)) { helpers.chart_part_keywords(kind, value, %i[text line data_points], "a setter", aliases: { old: :text }) }
+    end
   end
 
   test "chart_part_drawing converts the line, the fill, and the marker of a series and a data point" do
-    given = { values: "A1", line: { line_color: "FF0000", none: false, line_join: :miter, line_miter_limit: 800_000 }, fill: { no_fill: true },
+    given = { values: "A1", line: { color: "FF0000", none: false, join: :miter, miter_limit: 800 }, fill: { none: true },
               marker: { symbol: :circle, bogus: 1, line: { none: true } }, data_points: [{ index: 0, marker: { fill: { color: "00FF00" } }, line: { none: true } }] }
     held = { values: "A1", line_color: "FF0000", line_join: :miter, line_miter_limit: 800_000, no_fill: true,
              marker: { symbol: :circle, bogus: 1, no_line: true }, data_points: [{ index: 0, marker: { fill_color: "00FF00" }, no_line: true }] }
@@ -6430,7 +6389,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal(held, helpers.chart_part_drawing(:series, held, [:series]))
     dropped = { line: "dashed", fill: "blue", marker: "none" }
     assert_equal(dropped, helpers.chart_part_drawing(:series, dropped, [:series]))
-    assert_raise(ArgumentError.new("chart series line takes :color or :line_color, not both")) { helpers.chart_part_drawing(:series, { line: { color: 1, line_color: 1 } }, [:series]) }
+    assert_raise(ArgumentError.new("unknown keyword: :line_color for chart series: { line: }; use :color")) { helpers.chart_part_drawing(:series, { line: { color: 1, line_color: 1 } }, [:series]) }
   end
 
   test "held_chart_marker returns the part with its marker as the keywords that the part stores" do
@@ -6497,16 +6456,21 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     ["dashed", nil, true, [], Xlsxrb::Elements::DrawingFill.new].each { |value| assert_false(helpers.chart_line?(value), value.inspect) }
   end
 
-  test "warn_chart_part warns for a line:, a fill:, or a marker: of a series that is not written, and for the long names of their keys" do
+  test "warn_chart_part warns for a line:, a fill:, or a marker: of a series that is not written, and raises for the flat names of their keys" do
     assert_equal([unwritten(:line, "a series", "; use line: { color: }"), unwritten(:fill, "a series", "; use fill: { color: }"), unwritten(:marker, "a series", "; use marker: { symbol: }"),
                   unwritten(:marker, "a series data_points", "; use marker: { symbol: }")],
                  deprecations { helpers.warn_chart_part(:series, { line: "dashed", fill: "FF0000", marker: "none", data_points: [{ marker: :circle }] }, "a series") })
     drawn = { line: Xlsxrb::Elements::DrawingLine.new(none: true), fill: Xlsxrb::Elements::DrawingFill.new(none: true), marker: nil }
     assert_equal([], deprecations { helpers.warn_chart_part(:series, drawn, "a series") })
     assert_equal([unwritten(:fill, "a series", "; use fill: { color: }")], deprecations { helpers.warn_chart_part(:series, { fill: { scheme: :accent1 } }, "a series") })
-    assert_equal([replaced(:no_line, "a series line", "none:"), replaced(:line_miter_limit, "a series line", "miter_limit:, which takes percent"),
-                  replaced(:fill_color, "a series fill", "color:"), replaced(:fill, "a series marker", "fill: { color: }"), unwritten(:bogus, "a series marker")],
-                 deprecations { helpers.warn_chart_part(:series, { line: { no_line: true, line_miter_limit: 1, color: 1 }, fill: { fill_color: 1 }, marker: { symbol: :circle, fill: "FF0000", bogus: 1 } }, "a series") })
+    {
+      { line: { no_line: true } } => "unknown keyword: :no_line for a series line; use none:",
+      { line: { line_miter_limit: 1 } } => "unknown keyword: :line_miter_limit for a series line; use miter_limit:, which takes percent",
+      { fill: { fill_color: 1 } } => "unknown keyword: :fill_color for a series fill; use color:",
+      { marker: { fill: "FF0000" } } => 'a series marker fill: takes a Hash, got "FF0000"; use fill: { color: }',
+      { marker_size: 1 } => "unknown keyword: :marker_size for a series; use marker: { size: }"
+    }.each { |given, message| assert_raise(ArgumentError.new(message)) { helpers.warn_chart_part(:series, given, "a series") } }
+    assert_equal([unwritten(:bogus, "a series marker")], deprecations { helpers.warn_chart_part(:series, { marker: { symbol: :circle, bogus: 1 } }, "a series") })
   end
 
   test "chart_fill? tells the nested fill of a chart part from a color" do
@@ -6523,16 +6487,16 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   end
 
   test "a part of a chart is named by its keyword in messages" do
-    options = { series_lines: { line_color: "FF0000" }, value_axis: { display_units: { label: { line_dash: :dash } } } }
-    assert_equal([replaced(:line_color, "chart series_lines", "line: { color: }"), replaced(:line_dash, "chart value_axis display_units label", "line: { dash: }")],
-                 deprecations { helpers.warn_chart_part(:chart, options, "chart") })
+    { { series_lines: { line_color: "FF0000" } } => ":line_color for chart series_lines; use line: { color: }",
+      { value_axis: { display_units: { label: { line_dash: :dash } } } } => ":line_dash for chart value_axis display_units label; use line: { dash: }" }.each do |options, message|
+      assert_raise(ArgumentError.new("unknown keyword: #{message}")) { helpers.warn_chart_part(:chart, options, "chart") }
+    end
     assert_raise(ArgumentError.new("chart high_low_lines: { fill: } is not a keyword of that part, which has no fill")) { helpers.chart_part_drawing(:chart, { high_low_lines: { fill: {} } }, []) }
     assert_equal({ band_formats: [{ fill_color: "FF0000" }] }, helpers.chart_part_drawing(:chart, { band_formats: [{ fill: { color: "FF0000" } }] }, []))
   end
 
-  test "held_chart_drawing converts and checks the parts of a chart, and raises for a flat keyword next to the Hash of its part" do
-    assert_equal({ type: :line, legend: { line_color: "FF0000" }, title_line_color: "00FF00" }, helpers.held_chart_drawing({ type: :line, legend: { line: { color: "#ff0000" } }, title_line_color: "#00ff00" }))
-    assert_raise(ArgumentError.new("chart takes title: { line: } or :title_line_color, not both")) { helpers.held_chart_drawing({ title: { line: {} }, title_line_color: "FF0000" }) }
+  test "held_chart_drawing converts and checks the parts of a chart" do
+    assert_equal({ type: :line, title: { line_color: "FF0000" }, legend: { line: {} } }, helpers.held_chart_drawing({ type: :line, title: { line: { color: "#ff0000" } }, legend: { line: {} } }))
     assert_raise(ArgumentError) { helpers.held_chart_drawing({ legend: { position: :bogus } }) }
   end
 
@@ -6540,38 +6504,6 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal("chart", helpers.chart_context([]))
     assert_equal("chart title", helpers.chart_context([:title]))
     assert_equal("chart series trendlines label", helpers.chart_context([[:series], [:trendlines], :label]))
-  end
-
-  test "check_chart_drawing_twins! raises for a flat keyword of chart given together with line: or fill: in the Hash of its part" do
-    flat = helpers.const_get(:CHART_FLAT_DRAWING)
-    assert_equal(45, flat.size)
-    assert_equal([[[:title], :fill, :title_fill_color], [[:title], :fill, :title_no_fill], [[:title], :line, :title_line_color]], flat.first(3))
-    assert_include(flat, [%i[category_axis title], :fill, :cat_axis_title_fill])
-    assert_include(flat, [[:chart_space], :line, :chart_line_width])
-    assert_include(flat, [[:plot_area], :fill, :plot_area_no_fill])
-    assert_include(flat, [[:secondary_value_axis], :line, :sec_val_axis_line_dash])
-    flat.each do |path, key, keyword|
-      nest = ->(part) { path.reverse.reduce(part) { |inner, name| { name => inner } } }
-      message = "chart takes #{helpers.key_path([*path, key])} or #{keyword.inspect}, not both"
-      assert_raise(ArgumentError.new(message)) { helpers.check_chart_drawing_twins!(nest.call({ key => {} }).merge(keyword => nil)) }
-      assert_nothing_raised { helpers.check_chart_drawing_twins!(nest.call({ key => {} })) }
-      assert_nothing_raised { helpers.check_chart_drawing_twins!({ keyword => 1 }) }
-      assert_nothing_raised { helpers.check_chart_drawing_twins!({ path.first => "T", keyword => 1 }) }
-      assert_nothing_raised { helpers.check_chart_drawing_twins!(nest.call("T").merge(keyword => 1)) }
-      assert_nothing_raised { helpers.check_chart_drawing_twins!(nest.call({ fill_color: "FF0000", line_color: "FF0000", fill: "FF0000" }).merge(keyword => 1)) }
-      other = key.equal?(:line) ? { fill: {} } : { line: {} }
-      assert_nothing_raised { helpers.check_chart_drawing_twins!(nest.call(other).merge(keyword => 1)) }
-    end
-    assert_raise(ArgumentError.new("chart takes title: { line: } or :title_line_dash, not both")) { helpers.check_chart_drawing_twins!({ title: { line: nil }, title_line_dash: :dash }) }
-    assert_raise(ArgumentError.new("chart takes plot_area: { fill: } or :plot_area_fill, not both")) do
-      helpers.check_chart_drawing_twins!({ plot_area: { fill: Xlsxrb::Elements::DrawingFill.new }, plot_area_fill: "FF0000" })
-    end
-    assert_raise(ArgumentError.new("chart takes plot_area: { fill: } or :plot_area_fill, not both")) do
-      helpers.check_chart_drawing_twins!({ title: { text: "T" }, title_fill_color: "FF0000", plot_area: { fill: {} }, plot_area_fill: "FF0000" })
-    end
-    assert_nothing_raised { helpers.check_chart_drawing_twins!({ plot_area: { fill: { scheme: :accent1 } }, plot_area_fill: "FF0000", title: Class.new(Hash)[text: "T"], title_fill_color: "FF0000" }) }
-    assert_raise(ArgumentError.new("chart takes title: { line: } or :title_line_color, not both")) { helpers.check_chart_drawing_twins!({ title: Class.new(Hash)[line: {}], title_line_color: 1 }) }
-    assert_raise(ArgumentError.new("chart takes title: { line: } or :title_line_color, not both")) { helpers.check_chart_drawing_twins!(Class.new(Hash)[title: { line: {} }, title_line_color: 1]) }
   end
 
   test "warn_unwritten_keyword names the keyword, what takes it, and the keyword that is written when there is one" do
@@ -6630,14 +6562,6 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_deprecated("group_rows(collapsed: true) without hidden: true leaves the rows #{ending} row for the one that stands for a collapsed group.") { helpers.warn_collapsed_group(true, false, "rows") }
     assert_deprecated("group_columns(collapsed: true) without hidden: true leaves the columns #{ending} column for the one that stands for a collapsed group.") { helpers.warn_collapsed_group(true, nil, "columns") }
     assert_equal("", capture_warnings { [[true, true], [false, false], [nil, false], [1, false]].each { |collapsed, hidden| assert_nil(helpers.warn_collapsed_group(collapsed, hidden, "rows")) } })
-  end
-
-  test "read_series? knows a series of a loaded chart, whose flat keywords do not warn" do
-    read = { values: "A1", order: 0 }.freeze
-    assert_equal([true, false, false], [read, read.dup, { values: "A1" }.freeze].map { |series| helpers.read_series?(series) })
-    flat = { values: "A1", order: 0, line_color: "FF0000" }
-    assert_equal([], deprecations { helpers.warn_chart_part(:series, flat.dup.freeze, "chart series") })
-    assert_equal([replaced(:line_color, "chart series", "line: { color: }")], deprecations { helpers.warn_chart_part(:series, flat, "chart series") })
   end
 
   test "held_chart_series rejects data that is not the range of its cells, and a name that is not a text" do

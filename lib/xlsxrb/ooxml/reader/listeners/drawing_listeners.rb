@@ -2032,7 +2032,7 @@ module Xlsxrb
             elsif @inside_ser && @inside_ser_sp_pr
               @inside_ser_ln = true
               @current_ser[:line_width] = attributes["w"].to_i / 12_700.0 if @current_ser && attributes["w"]
-              @current_ser[:line_cap] = attributes["cap"] if @current_ser && attributes["cap"]
+              @current_ser[:line_cap] = Elements::Enums.from_xml(:line_cap, attributes["cap"]) if @current_ser && attributes["cap"]
             elsif @inside_drop_lines_sp_pr
               @inside_drop_lines_ln = true
               if attributes["w"]
@@ -2108,14 +2108,14 @@ module Xlsxrb
               @chart_line_width = attributes["w"].to_i / 12_700.0 if attributes["w"]
             end
           when "round"
-            @current_ser[:line_join] = "round" if @inside_ser && @inside_ser_ln && @current_ser
+            @current_ser[:line_join] = :round if @inside_ser && @inside_ser_ln && @current_ser
           when "bevel"
-            @current_ser[:line_join] = "bevel" if @inside_ser && @inside_ser_ln && @current_ser
+            @current_ser[:line_join] = :bevel if @inside_ser && @inside_ser_ln && @current_ser
           when "prstDash"
             assign_line_setting(:line_dash, attributes["val"]) if attributes["val"]
           when "miter"
             if @inside_ser && @inside_ser_ln && @current_ser
-              @current_ser[:line_join] = "miter"
+              @current_ser[:line_join] = :miter
               @current_ser[:line_miter_limit] = attributes["lim"].to_i if attributes["lim"]
             end
           when "solidFill"
@@ -3554,6 +3554,7 @@ module Xlsxrb
         # Sets +:line_dash+ or +:no_line+ of the line being read in the part that has the line. Returns
         # +name+, or nil when no line is being read, which tells a missing line from a missing fill.
         def assign_line_setting(name, value)
+          value = Elements::Enums.from_xml(:line_dash, value) if name == :line_dash
           if @inside_pivot_fmt_ln && @current_pivot_fmt
             @current_pivot_fmt[name] = value
           elsif @inside_band_fmt_ln && @current_band_fmt

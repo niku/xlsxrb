@@ -1139,7 +1139,7 @@ class XsdValidationTest < Test::Unit::TestCase
       assert_equal 0, pfs.first[:index]
       assert_equal "4F81BD", pfs.first[:fill_color]
       assert_equal "1F497D", pfs.first[:line_color]
-      assert_equal "solid", pfs.first[:line_dash]
+      assert_equal :solid, pfs.first[:line_dash]
       assert_equal({ symbol: "circle", size: 7 }, pfs.first[:marker])
     ensure
       tmp.close!

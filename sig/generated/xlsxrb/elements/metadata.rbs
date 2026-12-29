@@ -2358,9 +2358,7 @@ module Xlsxrb
     class ChartLegend
       include MetadataRecord
 
-      # The keywords that 0.4.0 holds in place of the ones a legend holds today, each with the
-      # attributes it gives.
-      REPLACING_KEYWORDS: untyped
+      REMOVED_KEYWORDS: untyped
 
       # Where the legend is (`:right`, `:left`, `:top`, `:bottom`, or `:top_right`), or nil.
       attr_reader position: (Symbol | String)?
@@ -2371,6 +2369,12 @@ module Xlsxrb
       # Manual layout of the legend, or nil.
       attr_reader layout: Elements::ChartLayout?
 
+      # Border line, or nil for a legend without one.
+      attr_reader line: Elements::DrawingLine?
+
+      # Fill, or nil for a legend that states none.
+      attr_reader fill: Elements::DrawingFill?
+
       # Font options of the legend text, or nil.
       attr_reader font: Hash[Symbol, untyped]?
 
@@ -2379,26 +2383,34 @@ module Xlsxrb
       # @param entries [Array<Elements::ChartLegendEntry, Hash>, nil] Entries that are formatted or removed: each an
       #   {Elements::ChartLegendEntry}, or a Hash of its keywords.
       # @param layout [Elements::ChartLayout, Hash, nil] Manual layout: an {Elements::ChartLayout}, or a Hash of its keywords.
-      # @param fill_color [Object, nil] Fill color. 0.4.0 takes +fill:+ in its place.
-      # @param no_fill [Boolean, nil] Whether the legend has no fill. 0.4.0 takes +fill:+ in its place.
-      # @param line_color [Object, nil] Border line color. 0.4.0 takes +line:+ in its place.
-      # @param line_width [Numeric, nil] Border line width in points; kept as a Float. 0.4.0 takes +line:+ in its place.
-      # @param line_dash [Symbol, String, nil] Border line dash style. 0.4.0 takes +line:+ in its place.
-      # @param no_line [Boolean, nil] Whether the legend has no border line. 0.4.0 takes +line:+ in its place.
-      # @param font [Hash, nil] Font options of the legend text.
       # @param line [Elements::DrawingLine, Hash, nil] Border line: `{ color:, width:, dash: }`, the width in points, or
-      #   `{ none: true }`. Not together with +line_color:+, +line_width:+, +line_dash:+, or +no_line:+.
-      # @param fill [Elements::DrawingFill, Hash, nil] Fill: `{ color: }` or `{ none: true }`. Not together with
-      #   +fill_color:+ or +no_fill:+.
-      # @raise [ArgumentError] If +entries+ or +layout+ is of another kind, a Hash has an unknown key, +line:+ or
-      #   +fill:+ is given together with a keyword it replaces, or it has a value that the keyword of the
-      #   legend of +chart+ rejects.
-      # : (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?fill_color: untyped, ?no_fill: bool?, ?line_color: untyped, ?line_width: Numeric?, ?line_dash: (Symbol | String)?, ?no_line: bool?, ?font: Hash[Symbol, untyped]?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?) -> void
-      def initialize: (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?fill_color: untyped, ?no_fill: bool?, ?line_color: untyped, ?line_width: Numeric?, ?line_dash: (Symbol | String)?, ?no_line: bool?, ?font: Hash[Symbol, untyped]?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?) -> void
+      #   `{ none: true }`.
+      # @param fill [Elements::DrawingFill, Hash, nil] Fill: `{ color: }` or `{ none: true }`.
+      # @param font [Hash, nil] Font options of the legend text.
+      # @raise [ArgumentError] If +entries+ or +layout+ is of another kind, a Hash has an unknown key, or +line:+ or
+      #   +fill:+ has a value that the keyword of the legend of +chart+ rejects.
+      # : (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?, ?font: Hash[Symbol, untyped]?) -> void
+      def initialize: (?position: (Symbol | String)?, ?overlay: bool?, ?entries: Array[Elements::ChartLegendEntry | Hash[Symbol, untyped]]?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?, ?font: Hash[Symbol, untyped]?) -> void
 
-      # Returns a new legend with the given attributes replaced. +line:+ and +fill:+ replace what
-      # the legend holds as +line_color+, +line_width+, +line_dash+, and +no_line+, and as +fill_color+ and
-      # +no_fill+, and nil for one of them clears it.
+      # Returns the border line and the fill of a legend that a file has.
+      #
+      # @api private
+      # : (Hash[Symbol, untyped] held) -> { line: Elements::DrawingLine?, fill: Elements::DrawingFill? }
+      def self.box_from_ooxml: (Hash[Symbol, untyped] held) -> { line: Elements::DrawingLine?, fill: Elements::DrawingFill? }
+
+      # Returns the legend that a file has. Unlike {.new}, it takes a width outside the range of +line:+.
+      #
+      # @api private
+      # : (Hash[Symbol, untyped] held) -> ChartLegend
+      def self.from_ooxml: (Hash[Symbol, untyped] held) -> ChartLegend
+
+      # Returns the legend with +box+, its line and its fill, as they are.
+      #
+      # @api private
+      # : (Hash[Symbol, untyped] box) -> self
+      def holding: (Hash[Symbol, untyped] box) -> self
+
+      # Returns a new legend with the given attributes replaced; nil clears an attribute.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [ChartLegend]
@@ -2406,65 +2418,11 @@ module Xlsxrb
       # : (**untyped changes) -> self
       def with: (**untyped changes) -> self
 
-      # Returns the border line of the legend, or nil for a legend without one.
-      #
-      # @return [Elements::DrawingLine, nil]
-      # @api public
-      # : () -> Elements::DrawingLine?
-      def line: () -> Elements::DrawingLine?
-
-      # Returns the fill of the legend, or nil for a legend that states none.
-      #
-      # @return [Elements::DrawingFill, nil]
-      # @api public
-      # : () -> Elements::DrawingFill?
-      def fill: () -> Elements::DrawingFill?
-
-      # Returns the fill color as an RGB String or a Hash of a scheme color, or nil.
-      #
-      # @return [Object]
-      # @deprecated Removed in 0.4.0. Read {#fill}, whose +color+ holds it.
-      # @api public
-      # : () -> untyped
-      def fill_color: () -> untyped
-
-      # Returns the color of the border line as an RGB String or a Hash of a scheme color, or nil.
-      #
-      # @return [Object]
-      # @deprecated Removed in 0.4.0. Read {#line}, whose +color+ holds it.
-      # @api public
-      # : () -> untyped
-      def line_color: () -> untyped
-
-      # Returns the width of the border line in points, or nil.
-      #
-      # @return [Float, nil]
-      # @deprecated Removed in 0.4.0. Read {#line}, whose +width+ holds it.
-      # @api public
-      # : () -> Float?
-      def line_width: () -> Float?
-
-      # Returns the dash style of the border line, or nil.
-      #
-      # @return [Symbol, String, nil]
-      # @deprecated Removed in 0.4.0. Read {#line}, whose +dash+ holds it.
-      # @api public
-      # : () -> (Symbol | String)?
-      def line_dash: () -> (Symbol | String)?
-
       # Returns whether the legend overlaps the plot area.
       # @return [Boolean]
       # @api public
       # : () -> bool
       def overlay?: () -> bool
-
-      # Returns whether the legend has no fill.
-      #
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Read {#fill}, whose +none?+ says it.
-      # @api public
-      # : () -> bool
-      def no_fill?: () -> bool
     end
 
     # Drawing chart entry (<c:chart>).

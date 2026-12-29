@@ -4496,13 +4496,15 @@ class ElementsTest < Test::Unit::TestCase
       return Xlsxrb::Elements::Color.new(rgb: format("FF%06X", seed)) if %i[color foreground_color background_color tab_color color_series color_negative color_axis color_markers color_first color_last color_high color_low].include?(attr)
       return { size: seed } if attr == :font && [Xlsxrb::Elements::ChartLegend, Xlsxrb::Elements::ChartLegendEntry].include?(klass)
       return Xlsxrb::Elements::Font.new(name: "Font#{seed}", bold: seed.odd?) if attr == :font
+      return { color: format("%06X", seed), width: seed } if attr == :line && klass == Xlsxrb::Elements::ChartLegend
+      return { color: format("%06X", seed) } if attr == :fill && klass == Xlsxrb::Elements::ChartLegend
       return Xlsxrb::Elements::Fill.new(pattern_type: :solid) if attr == :fill
       return Xlsxrb::Elements::Border.new(left: { style: :thin }) if attr == :border
       return Xlsxrb::Elements::Alignment.new(horizontal: :center) if attr == :alignment && [Xlsxrb::Elements::DifferentialFormat, Xlsxrb::Elements::CellFormat].include?(klass)
       return Xlsxrb::Elements::CellProtection.new(locked: true) if attr == :protection
       return Xlsxrb::Elements::NumberFormat.new(number_format_id: seed) if attr == :number_format
       return [Xlsxrb::Elements::SortCondition.new(ref: "A#{seed}")] if attr == :conditions && klass == Xlsxrb::Elements::SortState
-      return Xlsxrb::Elements::ChartLegend.new(line_width: seed) if attr == :legend
+      return Xlsxrb::Elements::ChartLegend.new(line: { width: seed }) if attr == :legend
       return [Xlsxrb::Elements::ChartLegendEntry.new(index: seed)] if attr == :entries
       return seed if attr == :idx || klass == Xlsxrb::Elements::SourceRect
       return Xlsxrb::Elements::GradientFill.new(degree: seed) if attr == :gradient
@@ -4513,7 +4515,7 @@ class ElementsTest < Test::Unit::TestCase
       return seed if %i[field base_field base_item].include?(attr) && klass == Xlsxrb::Elements::PivotDataField
       return "set#{seed}" if attr == :icon_set && klass == Xlsxrb::Elements::SortCondition
       return seed if %i[differential_format_id icon_id].include?(attr) && klass == Xlsxrb::Elements::SortCondition
-      return seed + 0.5 if %i[x y w h line_width].include?(attr) && [Xlsxrb::Elements::ChartLayout, Xlsxrb::Elements::ChartLegend].include?(klass)
+      return seed + 0.5 if %i[x y width height].include?(attr) && klass == Xlsxrb::Elements::ChartLayout
       return Xlsxrb::Elements::ChartLayout.new(x: seed) if attr == :layout
       return Xlsxrb::Elements::BorderSide.new(style: seed.even? ? :medium : :thin) if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
       return seed.to_f if %i[left right top bottom].include?(attr) && [Xlsxrb::Elements::PageMargins, Xlsxrb::Elements::Shape].include?(klass)
@@ -4606,6 +4608,10 @@ class ElementsTest < Test::Unit::TestCase
                          Xlsxrb::Elements::PivotTableStyleInfo.new(**kwargs[:style_info])
                        elsif klass == Xlsxrb::Elements::SparklineGroup && attr == :sparklines
                          kwargs[:sparklines].map { |s| Xlsxrb::Elements::Sparkline.new(**s) }
+                       elsif klass == Xlsxrb::Elements::ChartLegend && attr == :line
+                         Xlsxrb::Elements::DrawingLine.new(**kwargs[:line])
+                       elsif klass == Xlsxrb::Elements::ChartLegend && attr == :fill
+                         Xlsxrb::Elements::DrawingFill.new(**kwargs[:fill])
                        else
                          kwargs[attr]
                        end
@@ -8302,7 +8308,7 @@ class ElementsTest < Test::Unit::TestCase
   test "Chart holds its legend as a ChartLegend, with entries and a layout as value objects" do
     entry = Xlsxrb::Elements::ChartLegendEntry.new(index: 1, font: { bold: true })
     layout = Xlsxrb::Elements::ChartLayout.new(target: :inner, x: 0.5)
-    given = { position: "tr", overlay: false, entries: [{ index: 0, delete: true }, entry], layout: { target: "inner", x: 0.5 }, line_width: 2 }
+    given = { position: "tr", overlay: false, entries: [{ index: 0, delete: true }, entry], layout: { target: "inner", x: 0.5 }, line: { width: 2 } }
     chart = Xlsxrb::Elements::Chart.new(type: :bar, legend: given)
     legend = chart.legend
     assert_instance_of(Xlsxrb::Elements::ChartLegend, legend)
@@ -8315,7 +8321,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_same(legend, Xlsxrb::Elements::Chart.new(type: :bar, legend: legend).legend)
     assert_nil(Xlsxrb::Elements::Chart.new(type: :bar).legend)
     # to_h gives the legend, its entries, and its layout as the Hashes the constructors take.
-    as_hash = { position: :top_right, overlay: false, entries: [{ index: 0, delete: true }, { index: 1, font: { bold: true } }], layout: { target: :inner, x: 0.5 }, line_width: 2.0 }
+    as_hash = { position: :top_right, overlay: false, entries: [{ index: 0, delete: true }, { index: 1, font: { bold: true } }], layout: { target: :inner, x: 0.5 }, line: { width: 2.0 } }
     assert_equal(as_hash, legend.to_h)
     assert_equal(as_hash, chart.to_h[:legend])
     assert_equal(chart, Xlsxrb::Elements::Chart.new(**chart.to_h))
@@ -8335,82 +8341,67 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
-  test "ChartLegend is a value with a position, a box, and a font, and keeps its line width as a Float" do
+  test "ChartLegend is a value with a position, a line, a fill, and a font" do
+    line = Xlsxrb::Elements::DrawingLine
+    fill = Xlsxrb::Elements::DrawingFill
     font = { bold: true }
-    legend = Xlsxrb::Elements::ChartLegend.new(position: "b", overlay: true, fill_color: "FF0000", no_fill: true, line_color: "00FF00", line_width: 2, line_dash: "dash", font: font)
-    assert_equal([:bottom, "FF0000", "00FF00", "dash"], [legend.position, held(legend, :fill_color), held(legend, :line_color), held(legend, :line_dash)])
+    given = { position: "b", overlay: true, line: { color: "#ff0000", width: 2, dash: :system_dash }, fill: { color: { scheme: :accent1, alpha: 50 } }, font: font }
+    legend = Xlsxrb::Elements::ChartLegend.new(**given)
+    assert_equal([:bottom, true], [legend.position, legend.overlay?])
+    assert_equal([line.new(color: "FF0000", width: 2, dash: :system_dash), fill.new(color: { scheme: :accent1, alpha: 50 })], [legend.line, legend.fill])
+    assert_equal([Float, true], [legend.line.width.class, legend.line.frozen? && legend.fill.frozen?])
     assert_equal([font, true, false], [legend.font, legend.font.frozen?, font.frozen?])
-    assert_equal([Float, 2.0], [held(legend, :line_width).class, held(legend, :line_width)])
-    assert_equal([true, true], [legend.overlay?, without_warnings { legend.no_fill? }])
-    assert_equal({ position: :bottom, overlay: true, fill_color: "FF0000", no_fill: true, line_color: "00FF00", line_width: 2.0, line_dash: "dash", font: { bold: true } }, legend.to_h)
+    assert_equal({ position: :bottom, overlay: true, line: legend.line.to_h, fill: legend.fill.to_h, font: { bold: true } }, legend.to_h)
+    assert_equal({ line: legend.line }, legend.deconstruct_keys([:line]))
     assert_equal(legend, Xlsxrb::Elements::ChartLegend.new(**legend.to_h))
+    assert_equal(legend, Xlsxrb::Elements::ChartLegend.new(**given, line: legend.line, fill: legend.fill))
     assert_equal(legend, legend.with(position: :bottom))
-    %i[position overlay fill_color no_fill line_color line_width line_dash font].each { |name| assert_not_equal(legend, legend.with(name => nil), name.to_s) }
+    assert_same(legend, legend.with)
+    %i[position overlay line fill font].each do |name|
+      without = legend.with(name => nil)
+      assert_not_equal(legend, without, name.to_s)
+      assert_equal(legend.to_h.except(name), without.to_h)
+    end
     assert_not_equal(legend, legend.with(entries: []))
     assert_not_equal(legend, legend.with(layout: {}))
-    assert_true(legend.frozen?)
+    assert_equal([line.new(width: 3), legend.fill], legend.with(line: { width: 3 }).then { |other| [other.line, other.fill] })
+    assert_equal([legend.line, fill.new(none: true)], legend.with(fill: { none: true }).then { |other| [other.line, other.fill] })
+    assert_equal([true, true], [legend.frozen?, legend.with(position: :top).frozen?])
 
     plain = Xlsxrb::Elements::ChartLegend.new
     assert_true(plain.empty?)
     assert_equal([nil] * 6, [plain.position, plain.entries, plain.layout, plain.line, plain.fill, plain.font])
-    assert_equal([false, false], [plain.overlay?, without_warnings { plain.no_fill? }])
-    off = Xlsxrb::Elements::ChartLegend.new(overlay: false, no_fill: false)
-    assert_equal([false, false, nil], [off.overlay?, without_warnings { off.no_fill? }, off.fill])
-    assert_equal({ overlay: false, no_fill: false }, off.to_h)
-    unless defined?(RBS::Test)
-      on = Xlsxrb::Elements::ChartLegend.new(overlay: 1, no_fill: 1)
-      assert_equal([true, true], [on.overlay?, without_warnings { on.no_fill? }])
-    end
+    assert_equal([false, false], [plain.overlay?, Xlsxrb::Elements::ChartLegend.new(overlay: false).overlay?])
+    assert_equal([nil, nil], Xlsxrb::Elements::ChartLegend.new(line: {}, fill: {}).then { |empty| [empty.line, empty.fill] })
+    assert_true(Xlsxrb::Elements::ChartLegend.new(overlay: 1).overlay?) unless defined?(RBS::Test)
     # A position that is not one of the schema's names is kept, so that a file that has it still loads.
     assert_equal("extPos", Xlsxrb::Elements::ChartLegend.new(position: "extPos").position)
     assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLegend.new(pos: :top) }
-  end
-
-  test "ChartLegend takes line: and fill: for what it holds as flat attributes, reads them as value objects, and its flat readers warn" do
-    line = Xlsxrb::Elements::DrawingLine
-    fill = Xlsxrb::Elements::DrawingFill
-    scheme = { scheme: "accent1", transforms: [{ type: "alpha", val: 50_000 }] }
-    legend = Xlsxrb::Elements::ChartLegend.new(position: :top, line: { color: "#ff0000", width: 2, dash: :system_dash }, fill: { color: { scheme: :accent1, alpha: 50 } })
-    assert_equal("", capture_warnings do
-      assert_equal({ position: :top, fill_color: scheme, line_color: "FF0000", line_width: 2.0, line_dash: :system_dash }, legend.to_h)
-      assert_equal(line.new(color: "FF0000", width: 2, dash: :system_dash), legend.line)
-      assert_equal(fill.new(color: { scheme: :accent1, alpha: 50 }), legend.fill)
-      assert_equal(legend, Xlsxrb::Elements::ChartLegend.new(**legend.to_h))
-      assert_equal(legend, Xlsxrb::Elements::ChartLegend.new(position: :top, line: legend.line, fill: legend.fill))
-      # A file holds the tokens of a dash.
-      assert_equal(line.new(dash: :system_dash), Xlsxrb::Elements::ChartLegend.new(line_dash: "sysDash").line)
-      assert_equal(line.new(width: 0.75), Xlsxrb::Elements::ChartLegend.new(line_width: 0.75).line)
-      assert_equal(fill.new(none: true), Xlsxrb::Elements::ChartLegend.new(fill: { none: true }).fill)
-
-      assert_equal({ position: :top, fill_color: scheme, line_width: 3.0 }, legend.with(line: { width: 3 }).to_h)
-      assert_equal({ position: :top, no_fill: true, line_color: "FF0000", line_width: 2.0, line_dash: :system_dash }, legend.with(fill: { none: true }).to_h)
-      assert_equal({ position: :top, fill_color: scheme, no_line: true }, legend.with(line: { none: true }).to_h)
-      assert_equal(line.new(none: true), legend.with(line: { none: true }).line)
-      assert_equal({ position: :top, fill_color: scheme, line_width: 3.0 }, legend.with(line: { none: true }).with(line: { width: 3 }).to_h)
-      assert_equal({ position: :top }, legend.with(line: nil, fill: nil).to_h)
-      assert_equal(legend.to_h.merge(line_color: "00FF00"), legend.with(line_color: "00FF00").to_h)
-      assert_same(legend, legend.with)
-      assert_equal({ line_width: 2.0 }, legend.deconstruct_keys([:line_width]))
-      assert_equal(line.new(color: "FF0000"), Xlsxrb::Elements::Chart.new(type: :bar, legend: { line: { color: "FF0000" } }).legend.line)
-    end)
-    { line_color: "FF0000", line_width: 1, line_dash: :dash, no_line: true }.each do |old, value|
-      assert_raise(ArgumentError.new("chart legend takes :line or #{old.inspect}, not both")) { Xlsxrb::Elements::ChartLegend.new(line: {}, old => value) }
-    end
-    { fill_color: "FF0000", no_fill: true }.each do |old, value|
-      assert_raise(ArgumentError.new("chart legend takes :fill or #{old.inspect}, not both")) { legend.with(fill: {}, old => value) }
-    end
     assert_raise(ArgumentError.new("chart legend: { line: { cap: } } is not available for that part yet; that part takes none:, color:, width:, dash:")) do
       Xlsxrb::Elements::ChartLegend.new(line: { cap: :round })
     end
-    return if defined?(RBS::Test)
+  end
 
-    {
-      fill_color: [scheme, "read fill, whose color holds it"], line_color: ["FF0000", "read line, whose color holds it"], line_width: [2.0, "read line, whose width holds it"],
-      line_dash: [:system_dash, "read line, whose dash holds it"], no_fill?: [false, "read fill, whose none? says it"]
-    }.each do |name, (value, use)|
-      warnings = capture_warnings { assert_equal(value, legend.public_send(name)) }
-      assert_equal(["#{__FILE__}:#{__LINE__ - 1}: warning: [Xlsxrb DEPRECATION] Elements::ChartLegend##{name} is deprecated and will be removed in 0.4.0; #{use}.\n"], warnings.lines)
-    end
+  test "ChartLegend.from_ooxml holds what a file has, and with checks only what is given" do
+    line = Xlsxrb::Elements::DrawingLine
+    fill = Xlsxrb::Elements::DrawingFill
+    read = Xlsxrb::Elements::ChartLegend.from_ooxml({ position: "t", line_color: "FF0000", line_width: 2000.0, line_dash: "sysDash", no_fill: true, font: { bold: true } })
+    assert_equal([:top, line.new(color: "FF0000", width: 2000, dash: :system_dash), fill.new(none: true), { bold: true }], [read.position, read.line, read.fill, read.font])
+    assert_equal([true, line.new(none: true), fill.new(color: "00FF00")], Xlsxrb::Elements::ChartLegend.from_ooxml({ no_line: true, fill_color: "00FF00" }).then { |other| [other.frozen?, other.line, other.fill] })
+    moved = read.with(position: :left)
+    assert_equal([:left, read.line, read.fill], [moved.position, moved.line, moved.fill])
+    assert_equal(line.new(width: 1), read.with(line: { width: 1 }).line)
+    assert_raise(ArgumentError) { read.with(line: { width: 2000 }) }
+
+    # The width is written as it was read.
+    workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:line, series: [{ values: "S!$A$1:$A$2" }], legend: { line: { color: "FF0000", width: 2 } }) } }
+    entries = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(Xlsxrb.write(workbook)), &:read_all)
+    entries["xl/charts/chart1.xml"] = entries.fetch("xl/charts/chart1.xml").sub('<a:ln w="25400">', '<a:ln w="25400000">')
+    patched = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(patched) { |zip| entries.each { |name, data| zip.add_binary_entry(name, data) } }
+    loaded = Xlsxrb.load(StringIO.new(patched.string))
+    assert_equal(2000.0, loaded.sheets.first.charts.first.legend.line.width)
+    assert_equal(loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))))
   end
 
   test "ChartLegendEntry is a value with an index, whether it is removed, and a font" do

@@ -244,6 +244,8 @@ The old keywords took English Metric Units, thousandths of a percent, 60,000ths 
 
 ## Charts
 
+The options of the title, of an axis, of the plot area, and of the chart space are given in the Hash of that part, and the line, the fill, and the marker of a part as `line:`, `fill:`, and `marker:`. The widths of `line:` are in points: divide an old width of an axis, the plot area, a wall, or the floor by 12,700. A part of a loaded chart still has the flat keys, and `chart` takes such a part as it was read.
+
 | 0.3.x | 0.4.0 | What happens to the old name |
 | :--- | :--- | :--- |
 | `bar_dir:` of `chart` | `bar_direction:` | Raises |
@@ -315,3 +317,77 @@ The old keywords took English Metric Units, thousandths of a percent, 60,000ths 
 | `SeriesBuilder#trendline`, `#bubble_size_ref`, `#axis`, and their setters of the block of a chart | `#trendlines`, `#bubble_sizes`, `#secondary_axis?`, and their setters | `NoMethodError` |
 | `Elements::ChartLayout#w`, `#h`, `#w_mode`, `#h_mode` | `#width`, `#height`, `#width_mode`, `#height_mode` | `NoMethodError` |
 | `Elements::ChartLegendEntry#idx` | `#index` | `NoMethodError` |
+| `title_overlay:` of `chart` | `title: { overlay: }` | Raises |
+| `title_font:` of `chart` | `title: { font: }` | Raises |
+| `title_fill_color:` of `chart` | `title: { fill: { color: } }` | Raises |
+| `title_no_fill:` of `chart` | `title: { fill: { none: true } }` | Raises |
+| `title_line_color:` of `chart` | `title: { line: { color: } }` | Raises |
+| `title_line_width:` of `chart` | `title: { line: { width: } }` | Raises |
+| `title_line_dash:` of `chart` | `title: { line: { dash: } }` | Raises |
+| `title_rotation:` of `chart` | `title: { rotation: }` | Raises |
+| `cat_axis_title:`, `val_axis_title:`, `sec_val_axis_title:` of `chart` | `title:` of the Hash of the axis | Raises |
+| `cat_axis_title_font:`, `val_axis_title_font:`, `sec_val_axis_title_font:` of `chart` | `title: { font: }` of the Hash of the axis | Raises |
+| `cat_axis_title_fill:`, `val_axis_title_fill:`, `sec_val_axis_title_fill:` of `chart` | `title: { fill: { color: } }` of the Hash of the axis | Raises |
+| `cat_axis_title_no_fill:`, `val_axis_title_no_fill:`, `sec_val_axis_title_no_fill:` of `chart` | `title: { fill: { none: true } }` of the Hash of the axis | Raises |
+| `cat_axis_title_line_color:`, `val_axis_title_line_color:`, `sec_val_axis_title_line_color:` of `chart` | `title: { line: { color: } }` of the Hash of the axis | Raises |
+| `cat_axis_title_line_width:`, `val_axis_title_line_width:`, `sec_val_axis_title_line_width:` of `chart` | `title: { line: { width: } }` of the Hash of the axis | Raises |
+| `cat_axis_title_line_dash:`, `val_axis_title_line_dash:`, `sec_val_axis_title_line_dash:` of `chart` | `title: { line: { dash: } }` of the Hash of the axis | Raises |
+| `cat_axis_title_rotation:`, `val_axis_title_rotation:`, `sec_val_axis_title_rotation:` of `chart` | `title: { rotation: }` of the Hash of the axis | Raises |
+| `cat_axis_tick_lbl_pos:`, `val_axis_tick_lbl_pos:`, `sec_val_axis_tick_lbl_pos:`, `ser_axis_tick_lbl_pos:` of `chart` | `tick_label_position:` of the Hash of the axis | Raises |
+| `cat_axis_major_gridlines:`, `val_axis_major_gridlines:`, `sec_val_axis_major_gridlines:` of `chart` | `major_gridlines:` of the Hash of the axis | Raises |
+| `cat_axis_minor_gridlines:`, `val_axis_minor_gridlines:`, `sec_val_axis_minor_gridlines:` of `chart` | `minor_gridlines:` of the Hash of the axis | Raises |
+| `cat_axis_delete:`, `val_axis_delete:`, `sec_val_axis_delete:`, `ser_axis_delete:` of `chart` | `delete:` of the Hash of the axis | Raises |
+| `cat_axis_orientation:`, `val_axis_orientation:`, `sec_val_axis_orientation:`, `ser_axis_orientation:` of `chart` | `orientation:` of the Hash of the axis | Raises |
+| `cat_axis_num_fmt:`, `val_axis_num_fmt:`, `sec_val_axis_num_fmt:` of `chart` | `number_format:` of the Hash of the axis | Raises |
+| `cat_axis_major_tick_mark:`, `val_axis_major_tick_mark:`, `sec_val_axis_major_tick_mark:`, `ser_axis_major_tick_mark:` of `chart` | `major_tick_mark:` of the Hash of the axis | Raises |
+| `cat_axis_minor_tick_mark:`, `val_axis_minor_tick_mark:`, `sec_val_axis_minor_tick_mark:`, `ser_axis_minor_tick_mark:` of `chart` | `minor_tick_mark:` of the Hash of the axis | Raises |
+| `cat_axis_crosses:`, `val_axis_crosses:`, `sec_val_axis_crosses:` of `chart` | `crosses:` of the Hash of the axis | Raises |
+| `cat_axis_crosses_at:`, `val_axis_crosses_at:`, `sec_val_axis_crosses_at:` of `chart` | `crosses_at:` of the Hash of the axis | Raises |
+| `cat_axis_tick_lbl_skip:`, `ser_axis_tick_lbl_skip:` of `chart` | `tick_label_skip:` of the Hash of the axis | Raises |
+| `cat_axis_tick_mark_skip:`, `ser_axis_tick_mark_skip:` of `chart` | `tick_mark_skip:` of the Hash of the axis | Raises |
+| `cat_axis_lbl_offset:` of `chart` | `label_offset:` of the Hash of the axis | Raises |
+| `cat_axis_auto:` of `chart` | `auto:` of the Hash of the axis | Raises |
+| `cat_axis_lbl_algn:` of `chart` | `label_alignment:` of the Hash of the axis | Raises |
+| `cat_axis_no_multi_lvl_lbl:` of `chart` | `no_multi_level_labels:` of the Hash of the axis | Raises |
+| `val_axis_cross_between:`, `sec_val_axis_cross_between:` of `chart` | `cross_between:` of the Hash of the axis | Raises |
+| `val_axis_major_unit:`, `cat_axis_major_unit:`, `sec_val_axis_major_unit:` of `chart` | `major_unit:` of the Hash of the axis | Raises |
+| `val_axis_minor_unit:`, `cat_axis_minor_unit:`, `sec_val_axis_minor_unit:` of `chart` | `minor_unit:` of the Hash of the axis | Raises |
+| `cat_axis_scaling_max:`, `val_axis_scaling_max:`, `sec_val_axis_scaling_max:` of `chart` | `max:` of the Hash of the axis | Raises |
+| `cat_axis_scaling_min:`, `val_axis_scaling_min:`, `sec_val_axis_scaling_min:` of `chart` | `min:` of the Hash of the axis | Raises |
+| `cat_axis_log_base:`, `val_axis_log_base:`, `sec_val_axis_log_base:` of `chart` | `log_base:` of the Hash of the axis | Raises |
+| `val_axis_disp_units:`, `sec_val_axis_disp_units:` of `chart` | `display_units:` of the Hash of the axis | Raises |
+| `cat_axis_pos:`, `val_axis_pos:`, `sec_val_axis_pos:`, `ser_axis_pos:` of `chart` | `position:` of the Hash of the axis | Raises |
+| `plot_area_fill:` of `chart` | `plot_area: { fill: { color: } }` | Raises |
+| `plot_area_no_fill:` of `chart` | `plot_area: { fill: { none: true } }` | Raises |
+| `plot_area_line_color:` of `chart` | `plot_area: { line: { color: } }` | Raises |
+| `plot_area_line_width:` of `chart` | `plot_area: { line: { width: } }` in points | Raises |
+| `plot_area_line_dash:` of `chart` | `plot_area: { line: { dash: } }` | Raises |
+| `plot_area_layout:` of `chart` | `plot_area: { layout: }` | Raises |
+| `cat_axis_label_rotation:`, `val_axis_label_rotation:`, `sec_val_axis_label_rotation:` of `chart` | `label_rotation:` of the Hash of the axis | Raises |
+| `cat_axis_font:`, `val_axis_font:`, `sec_val_axis_font:` of `chart` | `font:` of the Hash of the axis | Raises |
+| `cat_axis_line_color:`, `val_axis_line_color:`, `sec_val_axis_line_color:` of `chart` | `line: { color: }` of the Hash of the axis | Raises |
+| `cat_axis_line_width:`, `val_axis_line_width:`, `sec_val_axis_line_width:` of `chart` | `line: { width: }` in points of the Hash of the axis | Raises |
+| `cat_axis_line_dash:`, `val_axis_line_dash:`, `sec_val_axis_line_dash:` of `chart` | `line: { dash: }` of the Hash of the axis | Raises |
+| `cat_axis_fill:`, `val_axis_fill:`, `sec_val_axis_fill:` of `chart` | `fill: { color: }` of the Hash of the axis | Raises |
+| `cat_axis_no_fill:`, `val_axis_no_fill:`, `sec_val_axis_no_fill:` of `chart` | `fill: { none: true }` of the Hash of the axis | Raises |
+| `cat_axis_type:` of `chart` | `type:` of the Hash of the axis | Raises |
+| `cat_axis_base_time_unit:` of `chart` | `base_time_unit:` of the Hash of the axis | Raises |
+| `cat_axis_major_time_unit:` of `chart` | `major_time_unit:` of the Hash of the axis | Raises |
+| `cat_axis_minor_time_unit:` of `chart` | `minor_time_unit:` of the Hash of the axis | Raises |
+| `chart_fill:` of `chart` | `chart_space: { fill: { color: } }` | Raises |
+| `chart_no_fill:` of `chart` | `chart_space: { fill: { none: true } }` | Raises |
+| `chart_line_color:` of `chart` | `chart_space: { line: { color: } }` | Raises |
+| `chart_line_width:` of `chart` | `chart_space: { line: { width: } }` | Raises |
+| `chart_line_dash:` of `chart` | `chart_space: { line: { dash: } }` | Raises |
+| `chart_font:` of `chart` | `chart_space: { font: }` | Raises |
+| `line_color:`, `line_width:`, `line_dash:`, `no_line:` of a chart part, a series, or a data point | `line: { color: }`, `line: { width: }`, `line: { dash: }`, `line: { none: true }` | Raises |
+| `line_cap:`, `line_join:`, `line_miter_limit:` of a chart series | `line: { cap: }`, `line: { join: }`, `line: { miter_limit: }` in percent | Raises |
+| `fill_color:`, `no_fill:` of a chart part, a series, or a data point | `fill: { color: }`, `fill: { none: true }` | Raises |
+| `fill: "FF0000"` of `plot_area:`, `chart_space:`, an axis, or a marker | `fill: { color: "FF0000" }` | Raises |
+| `marker_symbol:`, `marker_size:` of a chart series or a data point | `marker: { symbol: }`, `marker: { size: }` | Raises |
+| `marker_fill:`, `marker_no_fill:` of a chart series or a data point | `marker: { fill: { color: } }`, `marker: { fill: { none: true } }` | Raises |
+| `marker_line_color:`, `marker_line_width:`, `marker_line_dash:`, `marker_no_line:` of a chart series or a data point | `marker: { line: { color: } }`, `marker: { line: { width: } }`, `marker: { line: { dash: } }`, `marker: { line: { none: true } }` | Raises |
+| `line_color:` and the other flat names in `line:`, `fill:`, and `marker:` of the block of a chart series | `color:` and the others without `line_`, `fill_`, or `no_` (`none: true`) | Raises |
+| `"sysDash"`, `"rnd"`, and the other tokens in the `line:` of a chart part | `:system_dash`, `:round`, and the other Symbols | Raises |
+| `Elements::ChartLegend#line_color`, `#line_width`, `#line_dash` | `#line`, with its `color`, `width`, and `dash` | `NoMethodError` |
+| `Elements::ChartLegend#fill_color`, `#no_fill?` | `#fill`, with its `color` and `none?` | `NoMethodError` |

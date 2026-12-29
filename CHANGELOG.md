@@ -20,6 +20,8 @@
 - `Elements::Chart#to_h`, the parts of a chart, and `Elements::ChartLayout#to_h` and `Elements::ChartLegendEntry#to_h` give the options under the names that `chart` takes. The flat keys that a loaded chart holds for the title and the axes (`:cat_axis_num_fmt`) stay as they are.
 - A series of a chart holds `:trendlines` and `:error_bars` as Arrays, also when one Hash was given. A series that is read has `:type` only in a chart of several types, and no `:chart_type`.
 - `Elements::Chart.new` and `#with` raise `ArgumentError` for the names that `chart` rejects.
+- `Elements::ChartLegend` holds `line` and `fill`, an `Elements::DrawingLine` and an `Elements::DrawingFill`, in place of six flat attributes, and its `to_h` and `deconstruct_keys` have the keys `:line` and `:fill`.
+- `line_dash`, `line_cap`, `line_join`, and `marker_line_dash` of a chart that is read are Symbols, such as `:system_dash` for `"sysDash"`, as other enumeration values are.
 
 ### Removed
 - `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:` of `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` raise `ArgumentError`; pass them to `each`, `each_row`, `each_cell`, or `each_row_values` ([ADR 0035](docs/adr/0035-row-iteration-options-belong-to-the-iteration.md)). `#trim_empty_rows?`, `#pad_empty_rows?`, and `#pad_empty_cells?` of `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?`, are removed, and `Elements::Worksheet#to_h` and pattern matching no longer have these keys.
@@ -63,6 +65,10 @@
 - The second names of `chart` keywords raise `ArgumentError`: `view3d:`, `secondary_axis:`, `show_legend_key:`, `cat_ref:`, and `val_ref:` of `chart`; `rotation:` of an axis; `trendline:`, `error_bars_list:`, `bubble_size_ref:`, `chart_type:`, and `axis:` of a series; and `style:`, `rounded_corners:`, `protection:`, and `print_settings:` in `chart_space:`. Use `view_3d:`, `secondary_value_axis:`, `data_labels: { show_legend_key: }`, `series:`, `label_rotation:`, `trendlines:`, `error_bars:`, `bubble_sizes:`, `type:`, `secondary_axis:`, and the keywords of `chart`.
 - `ChartBuilder#view3d`, `#view3d=`, `#show_legend_key?`, and `#show_legend_key=`, and `#trendline`, `#bubble_size_ref`, `#axis`, and their setters of the block of a series.
 - `Elements::ChartLayout#w`, `#h`, `#w_mode`, and `#h_mode`, and `Elements::ChartLegendEntry#idx`. Use `width`, `height`, `width_mode`, `height_mode`, and `index`.
+- The 135 flat keywords of `chart` raise `ArgumentError` that names the nested form: `title_overlay:`, `title_font:`, and the others that start with `title_`; those that start with `cat_axis_`, `val_axis_`, `sec_val_axis_`, or `ser_axis_`; `plot_area_fill:`, `plot_area_layout:`, `chart_fill:`, `chart_font:`, and the others of the plot area and the chart space. Give the option in the Hash of the title, of the axis, of `plot_area:`, or of `chart_space:` ([ADR 0046](docs/adr/0046-parts-are-written-with-nested-keywords.md)). [docs/UPGRADING-0.4.md](docs/UPGRADING-0.4.md) lists each of them.
+- In the Hash of a chart part, of a series, and of a data point, and in the setters of `ChartBuilder`, `line_color:`, `line_width:`, `line_dash:`, `no_line:`, `line_cap:`, `line_join:`, `line_miter_limit:`, `fill_color:`, `no_fill:`, and the keywords that start with `marker_` raise `ArgumentError`, and so does a color given directly as `fill:`. Use `line:`, `fill: { color: }`, and `marker:`.
+- `Elements::ChartLegend#fill_color`, `#no_fill?`, `#line_color`, `#line_width`, and `#line_dash`, and the keywords of these names of `Elements::ChartLegend.new` and `#with`. Use `line` and `fill`.
+- An OOXML token given for `dash:`, `cap:`, or `join:` of a line of a chart, such as `"sysDash"`, raises `ArgumentError` that names the Symbol, such as `:system_dash` ([ADR 0040](docs/adr/0040-enumeration-values-spell-out-the-words-that-ooxml-shortens.md)).
 
 ## [0.3.8] - 2026-12-29
 

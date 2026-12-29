@@ -1936,9 +1936,21 @@ module Xlsxrb
             end
             write_layout_xml(xml, legend&.[](:layout))
             xml.empty_tag("c:overlay", { val: legend_overlay ? 1 : 0 }) unless legend_overlay.nil?
-            write_simple_sp_pr_from_hash(xml, legend) if legend
+            write_simple_sp_pr_from_hash(xml, legend_box(legend)) if legend
             write_axis_txpr(xml, nil, legend[:font]) if legend&.[](:font)
           end
+        end
+
+        # Returns the line and the fill of a legend as the other parts of a chart hold them.
+        #: (Hash[Symbol, untyped] legend) -> Hash[Symbol, untyped]
+        def legend_box(legend)
+          line = legend[:line] && Elements::DrawingLine.new(**legend[:line])
+          fill = legend[:fill] && Elements::DrawingFill.new(**legend[:fill])
+          {
+            **legend,
+            **(line ? { no_line: line.none?, line_color: line.color&.to_ooxml, line_width: line.width, line_dash: line.dash } : {}),
+            **(fill ? { no_fill: fill.none?, fill_color: fill.color&.to_ooxml } : {})
+          }
         end
 
         # The margins of a printed chart, all of which the file needs, with what Excel writes for them.

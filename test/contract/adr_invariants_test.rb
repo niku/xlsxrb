@@ -1119,20 +1119,17 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
     given = { position: :top_right, overlay: true, entries: [{ index: 0, delete: true }, { index: 1, font: { bold: true } }],
               layout: { target: :inner, x_mode: :edge, y_mode: :factor, x: 1, y: 0.25, width: 0.5, height: 0.5 },
-              fill_color: "00FF00", line_color: "0000FF", line_width: 2, line_dash: "dash", font: { italic: true } }
+              line: { color: "0000FF", width: 2, dash: :dash }, fill: { color: "00FF00" }, font: { italic: true } }
     entry = Xlsxrb::Elements::ChartLegendEntry
     expected = Xlsxrb::Elements::ChartLegend.new(
       position: :top_right, overlay: true, entries: [entry.new(index: 0, delete: true), entry.new(index: 1, font: { bold: true })],
       layout: Xlsxrb::Elements::ChartLayout.new(target: :inner, x_mode: :edge, y_mode: :factor, x: 1.0, y: 0.25, width: 0.5, height: 0.5),
-      fill_color: "00FF00", line_color: "0000FF", line_width: 2.0, line_dash: "dash", font: { italic: true }
+      line: Xlsxrb::Elements::DrawingLine.new(color: "0000FF", width: 2.0, dash: :dash), fill: Xlsxrb::Elements::DrawingFill.new(color: "00FF00"), font: { italic: true }
     )
     holder = ->(workbook) { workbook.sheet(0).charts.first }
-    # A loaded legend holds its dash as the OOXML token, so the built one is given the token, which warns.
-    without_warnings do
-      assert_adr_0037_part(expected, :legend, dsl.call(given), holder: holder, read: lambda(&:legend))
-      assert_adr_0037_part(expected, :legend, dsl.call(expected), holder: holder, read: lambda(&:legend))
-      assert_equal(expected, holder.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build(&dsl.call(given)))))).legend)
-    end
+    assert_adr_0037_part(expected, :legend, dsl.call(given), holder: holder, read: lambda(&:legend))
+    assert_adr_0037_part(expected, :legend, dsl.call(expected), holder: holder, read: lambda(&:legend))
+    assert_equal(expected, holder.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build(&dsl.call(given)))))).legend)
 
     # A legend, an entry, or a layout with an unknown key raises where it is given, in both modes.
     [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry_point|

@@ -3433,7 +3433,7 @@ module Xlsxrb
       width_mode: :chart_layout_mode,
       height_mode: :chart_layout_mode
     }.freeze
-    CHART_LEGEND_ENUMS = { position: :chart_legend_position, layout: CHART_LAYOUT_ENUMS, **CHART_LINE_ENUMS }.freeze
+    CHART_LEGEND_ENUMS = { position: :chart_legend_position, layout: CHART_LAYOUT_ENUMS }.freeze
     CHART_DATA_LABELS_ENUMS = {
       position: :chart_data_label_position,
       labels: { position: :chart_data_label_position, layout: CHART_LAYOUT_ENUMS, **CHART_LINE_ENUMS }.freeze,
@@ -3531,16 +3531,14 @@ module Xlsxrb
       line_cap: :line_cap, line_align: :line_alignment, line_compound: :line_compound, line_join: :line_join,
       head_end: SHAPE_LINE_END_ENUMS, tail_end: SHAPE_LINE_END_ENUMS, line_dash: :line_dash
     }.freeze
-    # The enumerations of the line options. These options wrote the value they were given until
-    # they had an enumeration, so an OOXML token is still taken for them until 0.4.0, and warns.
-    LINE_ENUM_CATEGORIES = %i[line_cap line_compound line_alignment line_dash line_join line_end_type line_end_size].freeze
+    # The enumerations of the options of a line end, which a message names with the end that has them.
+    LINE_END_CATEGORIES = %i[line_end_type line_end_size].freeze
     private_constant :DATA_VALIDATION_ENUMS, :CONDITIONAL_FORMAT_ENUMS, :FONT_FILL_STYLE_ENUMS,
                      :CHART_LINE_ENUMS, :CHART_LAYOUT_ENUMS, :CHART_LEGEND_ENUMS, :CHART_DATA_LABELS_ENUMS, :CHART_DISP_UNITS_ENUMS,
                      :CHART_AXIS_ENUMS, :CHART_TRENDLINE_ENUMS, :CHART_ERROR_BAR_ENUMS, :CHART_MARKER_ENUMS,
-                     :CHART_SERIES_ENUMS, :CHART_OPTION_ENUMS, :SHAPE_LINE_END_ENUMS, :SHAPE_LINE_ENUMS, :LINE_ENUM_CATEGORIES
+                     :CHART_SERIES_ENUMS, :CHART_OPTION_ENUMS, :SHAPE_LINE_END_ENUMS, :SHAPE_LINE_ENUMS, :LINE_END_CATEGORIES
 
     # Raises ArgumentError unless the values in +value+ that +enums+ names are canonical Symbols.
-    # A line option also takes an OOXML token, as {validate_line_value!} describes.
     #
     # +enums+ maps an option to its {Elements::Enums} category, to the table of a nested Hash or
     # Array of Hashes, or to the error message for an option that is not accepted. A +nil+ key gives
@@ -3550,11 +3548,7 @@ module Xlsxrb
     #: (untyped value, untyped enums, ?untyped name) -> untyped
     def self.validate_nested_enums!(value, enums, name = nil)
       each_nested_enum(value, enums, name) do |category, item, key, holder|
-        if LINE_ENUM_CATEGORIES.include?(category)
-          validate_line_value!(category, item, line_option_name(key, holder))
-        else
-          Elements::Enums.normalize_input!(category, item, name: key)
-        end
+        Elements::Enums.normalize_input!(category, item, name: LINE_END_CATEGORIES.include?(category) ? "#{holder} #{key}" : key)
       end
       value
     end
@@ -3584,39 +3578,6 @@ module Xlsxrb
     #: (untyped name, untyped holder) -> String
     def self.line_option_name(name, holder)
       [holder, name].compact.join(" ")
-    end
-
-    # Raises ArgumentError for a line option that is neither a canonical Symbol of +category+ nor
-    # one of its OOXML tokens, which is what the writer wrote into the file as it was given. A line
-    # join is an element, and a value that names none was left out of the file, so it is not
-    # rejected. nil and false stand for an option that is not given.
-    #
-    # @api private
-    #: (Symbol category, untyped value, untyped name) -> void
-    def self.validate_line_value!(category, value, name)
-      Elements::Enums.to_xml!(category, value, name: name) if value && !category.equal?(:line_join)
-    end
-
-    # Warns for each line option in +value+ that +enums+ names and that 0.4.0 rejects: an OOXML
-    # token given in place of the canonical Symbol, and a line join that names no join. +value+
-    # has passed {validate_nested_enums!}.
-    #
-    # @api private
-    #: (untyped value, untyped enums) -> void
-    def self.warn_line_tokens(value, enums)
-      each_nested_enum(value, enums) do |category, item, key, holder|
-        next unless item && LINE_ENUM_CATEGORIES.include?(category)
-
-        canonical = Elements::Enums.from_xml(category, item)
-        symbols = Elements::Enums.symbols_for(category)
-        option = "#{line_option_name(key, holder)}: #{item.inspect}"
-        if !symbols.include?(canonical)
-          Deprecation.warn("#{option} is not one of #{symbols.map(&:inspect).join(", ")} and is not written. " \
-                           "It will be rejected in version 0.4.0.", uplevel: nil)
-        elsif !canonical.equal?(item)
-          Deprecation.warn("#{option} is deprecated; use #{canonical.inspect}. It will be rejected in version 0.4.0.", uplevel: nil)
-        end
-      end
     end
 
     THRESHOLD_ENUMS = { thresholds: { type: :cfvo_type }.freeze }.freeze
@@ -5116,16 +5077,6 @@ module Xlsxrb
       end
     end
 
-    # Warns for the line options of a chart that 0.4.0 rejects, as {warn_line_tokens} describes.
-    #
-    # @param options [Hash] Chart options that have passed {validate_chart_options!}.
-    # @return [void]
-    # @api private
-    #: (Hash[Symbol, untyped] options) -> void
-    def self.warn_chart_line_tokens(options)
-      warn_line_tokens(options, CHART_OPTION_ENUMS)
-    end
-
     # The types of a chart with vertical bars, by the type that takes a direction.
     COLUMN_TYPES = { bar: :column, bar3d: :column3d }.freeze
     private_constant :COLUMN_TYPES
@@ -5146,8 +5097,8 @@ module Xlsxrb
     end
 
     # Returns the keywords given to +chart+, checked against the keywords of a chart, with the +line:+ and the +fill:+ of each part as
-    # {chart_part_drawing} returns them and each enumeration value and color checked. Warns where
-    # the caller gave a keyword that 0.4.0 rejects, as {warn_chart_part} describes.
+    # {chart_part_drawing} returns them and each enumeration value and color checked. Warns for
+    # a keyword of a part that is not written, as {warn_chart_part} describes.
     #
     # @param options [Hash{Symbol => Object}] The keywords given to +chart+.
     # @return [Hash{Symbol => Object}]
@@ -5155,8 +5106,7 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.chart_keywords(options)
-      options = validate_allowed_keywords(options, allowed: CHART_KEYS, context: "chart", changes: CHART_KEYWORDS)
-      CHART_FLAT_KEYWORDS.merge(CHART_AREA_KEYWORDS).each { |key, replacement| warn_deprecated_keyword(key, replacement, "chart") if options.key?(key) }
+      options = validate_allowed_keywords(options, allowed: CHART_KEYS, context: "chart", changes: CHART_DSL_KEYWORDS)
       warn_chart_part(:chart, options, "chart")
       held_chart_drawing(options)
     end
@@ -5167,12 +5117,10 @@ module Xlsxrb
     #
     # @param options [Hash{Symbol => Object}] The keywords of a chart.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] As {check_chart_drawing_twins!}, {chart_part_drawing}, and
-    #   {validate_chart_options!} describe.
+    # @raise [ArgumentError] As {chart_part_drawing} and {validate_chart_options!} describe.
     # @api private
     #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.held_chart_drawing(options)
-      check_chart_drawing_twins!(options)
       validate_chart_options!(chart_part_drawing(:chart, options, []))
     end
 
@@ -5182,9 +5130,11 @@ module Xlsxrb
     # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
     # @param value [Object] The value of the keyword that gives the part; a value that is neither a Hash nor an Array of Hashes has no keywords.
     # @param context [String] What takes the part, for the warnings.
-    # @param old [Boolean] Whether to warn for the keywords that 0.4.0 rejects and that are
-    #   written until then, which is not done for the names that a loaded chart has.
+    # @param old [Boolean] Whether to raise for the flat keywords of a line, a fill, and a marker
+    #   that 0.4.0 removed. A loaded chart holds its parts with them, so that a part of it, which is
+    #   frozen, and {Elements::Chart} take them.
     # @return [void]
+    # @raise [ArgumentError] If a part has such a keyword.
     # @api private
     #: (Symbol kind, untyped value, String context, ?old: bool) -> void
     def self.warn_chart_part(kind, value, context, old: true)
@@ -5192,13 +5142,13 @@ module Xlsxrb
         value.each { |item| warn_chart_part(kind, item, context, old: old) }
       elsif value.is_a?(Hash)
         spec = CHART_PARTS.fetch(kind)
-        old &&= !(kind.equal?(:series) && read_series?(value))
+        old &&= !value.frozen?
         taken = spec.fetch(:taken)
         parts = spec.fetch(:parts)
         value.each do |key, item|
           replacement = spec.fetch(:old)[key]
-          if replacement && !(key.equal?(:fill) && chart_fill?(item))
-            warn_deprecated_keyword(key, replacement, context) if old
+          if replacement && !(key.equal?(:fill) && (item.nil? || chart_fill?(item)))
+            reject_flat_keyword(key, replacement, item, context) if old
           elsif spec.fetch(:hashes).key?(key) && !written_chart_value?(key, item)
             warn_unwritten_keyword(key, spec.fetch(:hashes).fetch(key), context)
           elsif !(taken.nil? || taken.include?(key))
@@ -5207,6 +5157,30 @@ module Xlsxrb
           warn_chart_part(parts.fetch(key), item, "#{context} #{key}", old: old) if parts.key?(key)
         end
       end
+    end
+
+    # @api private
+    #: (Symbol key, String replacement, untyped value, String context) -> bot
+    def self.reject_flat_keyword(key, replacement, value, context)
+      raise ArgumentError, "#{context} fill: takes a Hash, got #{value.inspect}; use #{replacement}" if key.equal?(:fill)
+
+      raise ArgumentError, "unknown keyword: #{key.inspect} for #{context}; use #{replacement}"
+    end
+    private_class_method :reject_flat_keyword
+
+    # Returns the keywords of a part of a chart that is given to a setter of +ChartBuilder+, checked
+    # against +allowed+.
+    #
+    # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
+    # @param value [Hash] The part.
+    # @param allowed [Array<Symbol>] The keywords that the setter takes.
+    # @param setter [String] The setter, for the messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If a keyword is unknown; the message names what replaces one that 0.4.0 removed.
+    # @api private
+    #: (Symbol kind, Hash[untyped, untyped] value, Array[Symbol] allowed, String setter, ?aliases: Hash[Symbol, Symbol | String]) -> Hash[Symbol, untyped]
+    def self.chart_part_keywords(kind, value, allowed, setter, aliases: {})
+      validate_allowed_keywords(value, allowed: allowed, context: setter, aliases: aliases, changes: CHART_SETTER_KEYWORDS.fetch(kind))
     end
 
     # Returns +value+, a part of a chart given to a setter of +ChartBuilder+, after the warnings
@@ -5250,7 +5224,6 @@ module Xlsxrb
 
       spec = CHART_PARTS.fetch(kind)
       parts = spec.fetch(:parts)
-      value = short_chart_keys(value, spec.fetch(:short), path) if spec.key?(:short)
       held = value.to_h do |key, item|
         [key, if parts.key?(key)
                 chart_part_drawing(parts.fetch(key), item, path + [item.is_a?(Array) ? [key] : key])
@@ -5259,23 +5232,6 @@ module Xlsxrb
               end]
       end
       held_chart_fill(held_chart_line(held, spec.fetch(:line), path), spec.fetch(:fill), path)
-    end
-
-    # Returns +value+, the +line:+ or the +fill:+ of a chart series, with the keys of +names+,
-    # which the setters of +ChartBuilder::SeriesBuilder+ take too, under the keys that 0.4.0 keeps.
-    # +line_miter_limit+ is in thousandths of a percent and +miter_limit+ in percent.
-    #
-    # @raise [ArgumentError] If a key is given under both names.
-    # @api private
-    #: (Hash[untyped, untyped] value, Hash[Symbol, Symbol] names, Array[untyped] path) -> Hash[untyped, untyped]
-    def self.short_chart_keys(value, names, path)
-      value.to_h do |key, item|
-        name = names[key]
-        next [key, item] unless name
-        raise ArgumentError, "#{chart_context(path)} takes #{name.inspect} or #{key.inspect}, not both" if value.key?(name)
-
-        [name, key.equal?(:line_miter_limit) && item.is_a?(Numeric) ? item / 1000.0 : item]
-      end
     end
 
     # Returns the series of a chart with the +marker:+ of each, and of its data points, as
@@ -5425,25 +5381,6 @@ module Xlsxrb
     #: (Array[untyped] path) -> String
     def self.chart_context(path)
       ["chart", *path].join(" ")
-    end
-
-    # Raises for a flat keyword of +chart+ that gives the line or the fill of a part when the
-    # Hash of the part gives +line:+ or +fill:+ too.
-    #
-    # @param options [Hash{Symbol => Object}] The keywords of a chart.
-    # @return [void]
-    # @raise [ArgumentError] If both are given.
-    # @api private
-    #: (Hash[Symbol, untyped] options) -> void
-    def self.check_chart_drawing_twins!(options)
-      CHART_FLAT_DRAWING.each do |path, key, flat|
-        next unless options.key?(flat)
-
-        part = path.reduce(options) { |held, name| held[name] if held.is_a?(Hash) }
-        next unless part.is_a?(Hash) && (key.equal?(:line) ? part.key?(:line) : chart_fill?(part[:fill]))
-
-        raise ArgumentError, "chart takes #{key_path([*path, key])} or #{flat.inspect}, not both"
-      end
     end
 
     # Warns that the keyword +key+ of +context+ is not written to the file and is rejected from
@@ -7348,63 +7285,55 @@ module Xlsxrb
       text_link locks_text no_group no_rotation
     ].freeze
     CHART_KEYS = %i[
-      type title title_overlay title_font title_fill_color title_no_fill title_line_color
-      title_line_width title_line_dash title_rotation auto_title_deleted pivot_formats
-      series legend data_labels
-      cat_axis_title val_axis_title
-      cat_axis_title_font cat_axis_title_fill cat_axis_title_no_fill
-      cat_axis_title_line_color cat_axis_title_line_width cat_axis_title_line_dash cat_axis_title_rotation
-      val_axis_title_font val_axis_title_fill val_axis_title_no_fill
-      val_axis_title_line_color val_axis_title_line_width val_axis_title_line_dash val_axis_title_rotation
-      cat_axis_tick_lbl_pos val_axis_tick_lbl_pos
-      cat_axis_major_gridlines val_axis_major_gridlines
-      cat_axis_minor_gridlines val_axis_minor_gridlines
-      cat_axis_delete val_axis_delete
-      cat_axis_orientation val_axis_orientation
-      cat_axis_num_fmt val_axis_num_fmt
-      cat_axis_major_tick_mark cat_axis_minor_tick_mark
-      val_axis_major_tick_mark val_axis_minor_tick_mark
-      cat_axis_crosses val_axis_crosses cat_axis_crosses_at val_axis_crosses_at
-      cat_axis_tick_lbl_skip cat_axis_tick_mark_skip cat_axis_lbl_offset
-      cat_axis_auto cat_axis_lbl_algn cat_axis_no_multi_lvl_lbl
-      val_axis_cross_between val_axis_major_unit val_axis_minor_unit
+      type title auto_title_deleted pivot_formats series legend data_labels gap_width gap_depth
+      overlap first_slice_angle hole_size smooth marker scatter_style radar_style bar_shape
+      bubble_3d bubble_scale show_negative_bubbles size_represents wireframe grouping bar_direction
+      vary_colors style rounded_corners view_3d name description frame_title frame_hidden
+      frame_macro frame_no_group from_column from_row to_column to_row from_column_offset
+      from_row_offset to_column_offset to_row_offset width_emu height_emu edit_as published
+      locks_with_sheet prints_with_sheet plot_visible_only display_blanks_as
+      show_data_labels_over_max data_table floor side_wall back_wall drop_lines high_low_lines
+      series_lines up_down_bars band_formats of_pie_type split_type split_position custom_split
+      second_pie_size protection print_settings secondary_value_axis category_axis value_axis
+      series_axis plot_area chart_space
+    ].freeze
+
+    # The names under which a loaded chart holds the options of its title, its axes, its plot area, and its
+    # chart space. +chart+ takes each in the Hash of the part.
+    CHART_FLAT_KEYS = %i[
+      title_overlay title_font title_fill_color title_no_fill title_line_color title_line_width
+      title_line_dash title_rotation cat_axis_title val_axis_title cat_axis_title_font
+      cat_axis_title_fill cat_axis_title_no_fill cat_axis_title_line_color cat_axis_title_line_width
+      cat_axis_title_line_dash cat_axis_title_rotation val_axis_title_font val_axis_title_fill
+      val_axis_title_no_fill val_axis_title_line_color val_axis_title_line_width
+      val_axis_title_line_dash val_axis_title_rotation cat_axis_tick_lbl_pos val_axis_tick_lbl_pos
+      cat_axis_major_gridlines val_axis_major_gridlines cat_axis_minor_gridlines
+      val_axis_minor_gridlines cat_axis_delete val_axis_delete cat_axis_orientation
+      val_axis_orientation cat_axis_num_fmt val_axis_num_fmt cat_axis_major_tick_mark
+      cat_axis_minor_tick_mark val_axis_major_tick_mark val_axis_minor_tick_mark cat_axis_crosses
+      val_axis_crosses cat_axis_crosses_at val_axis_crosses_at cat_axis_tick_lbl_skip
+      cat_axis_tick_mark_skip cat_axis_lbl_offset cat_axis_auto cat_axis_lbl_algn
+      cat_axis_no_multi_lvl_lbl val_axis_cross_between val_axis_major_unit val_axis_minor_unit
       cat_axis_scaling_max cat_axis_scaling_min val_axis_scaling_max val_axis_scaling_min
-      cat_axis_log_base val_axis_log_base val_axis_disp_units
-      gap_width gap_depth overlap first_slice_angle hole_size smooth marker
-      scatter_style radar_style bar_shape bubble_3d bubble_scale show_negative_bubbles
-      size_represents wireframe grouping bar_direction vary_colors style rounded_corners view_3d
-      cat_axis_pos val_axis_pos name description frame_title frame_hidden frame_macro frame_no_group
-      from_column from_row to_column to_row
-      from_column_offset from_row_offset to_column_offset to_row_offset
-      width_emu height_emu
-      edit_as published locks_with_sheet prints_with_sheet
-      plot_visible_only display_blanks_as show_data_labels_over_max data_table
-      plot_area_fill plot_area_no_fill plot_area_line_color plot_area_line_width
-      plot_area_line_dash plot_area_layout
-      floor side_wall back_wall drop_lines high_low_lines series_lines up_down_bars band_formats
-      of_pie_type split_type split_position custom_split second_pie_size
-      cat_axis_label_rotation val_axis_label_rotation cat_axis_font val_axis_font
-      cat_axis_line_color cat_axis_line_width cat_axis_line_dash
-      val_axis_line_color val_axis_line_width val_axis_line_dash
-      cat_axis_fill cat_axis_no_fill val_axis_fill val_axis_no_fill
-      cat_axis_type cat_axis_base_time_unit cat_axis_major_time_unit cat_axis_minor_time_unit
-      cat_axis_major_unit cat_axis_minor_unit
-      chart_fill chart_no_fill chart_line_color chart_line_width chart_line_dash
-      protection print_settings chart_font
-      secondary_value_axis category_axis value_axis series_axis
-      plot_area chart_space
-      sec_val_axis_delete sec_val_axis_orientation sec_val_axis_log_base
-      sec_val_axis_scaling_max sec_val_axis_scaling_min sec_val_axis_pos
-      sec_val_axis_major_gridlines sec_val_axis_minor_gridlines sec_val_axis_title sec_val_axis_num_fmt
-      sec_val_axis_title_font sec_val_axis_title_fill sec_val_axis_title_no_fill
-      sec_val_axis_title_line_color sec_val_axis_title_line_width sec_val_axis_title_line_dash sec_val_axis_title_rotation
+      cat_axis_log_base val_axis_log_base val_axis_disp_units cat_axis_pos val_axis_pos
+      plot_area_fill plot_area_no_fill plot_area_line_color plot_area_line_width plot_area_line_dash
+      plot_area_layout cat_axis_label_rotation val_axis_label_rotation cat_axis_font val_axis_font
+      cat_axis_line_color cat_axis_line_width cat_axis_line_dash val_axis_line_color
+      val_axis_line_width val_axis_line_dash cat_axis_fill cat_axis_no_fill val_axis_fill
+      val_axis_no_fill cat_axis_type cat_axis_base_time_unit cat_axis_major_time_unit
+      cat_axis_minor_time_unit cat_axis_major_unit cat_axis_minor_unit chart_fill chart_no_fill
+      chart_line_color chart_line_width chart_line_dash chart_font sec_val_axis_delete
+      sec_val_axis_orientation sec_val_axis_log_base sec_val_axis_scaling_max
+      sec_val_axis_scaling_min sec_val_axis_pos sec_val_axis_major_gridlines
+      sec_val_axis_minor_gridlines sec_val_axis_title sec_val_axis_num_fmt sec_val_axis_title_font
+      sec_val_axis_title_fill sec_val_axis_title_no_fill sec_val_axis_title_line_color
+      sec_val_axis_title_line_width sec_val_axis_title_line_dash sec_val_axis_title_rotation
       sec_val_axis_major_tick_mark sec_val_axis_minor_tick_mark sec_val_axis_tick_lbl_pos
-      sec_val_axis_line_color sec_val_axis_fill sec_val_axis_no_fill
-      sec_val_axis_line_dash sec_val_axis_line_width sec_val_axis_label_rotation sec_val_axis_font
-      sec_val_axis_crosses sec_val_axis_crosses_at sec_val_axis_cross_between
-      sec_val_axis_major_unit sec_val_axis_minor_unit sec_val_axis_disp_units
-      ser_axis_orientation ser_axis_delete ser_axis_pos
-      ser_axis_major_tick_mark ser_axis_minor_tick_mark ser_axis_tick_lbl_pos
+      sec_val_axis_line_color sec_val_axis_fill sec_val_axis_no_fill sec_val_axis_line_dash
+      sec_val_axis_line_width sec_val_axis_label_rotation sec_val_axis_font sec_val_axis_crosses
+      sec_val_axis_crosses_at sec_val_axis_cross_between sec_val_axis_major_unit
+      sec_val_axis_minor_unit sec_val_axis_disp_units ser_axis_orientation ser_axis_delete
+      ser_axis_pos ser_axis_major_tick_mark ser_axis_minor_tick_mark ser_axis_tick_lbl_pos
       ser_axis_tick_lbl_skip ser_axis_tick_mark_skip
     ].freeze
 
@@ -7454,29 +7383,19 @@ module Xlsxrb
     CHART_AREA_PREFIXES = { "plot_area_" => "plot_area", "chart_" => "chart_space" }.freeze
     # The parts whose +line_width+ is in EMU, where the +width:+ of +line:+ is in points.
     CHART_EMU_WIDTHS = %i[cat_axis_line_width val_axis_line_width sec_val_axis_line_width plot_area_line_width].freeze
-    chart_flat_drawing = [] #: Array[[Array[Symbol], Symbol, Symbol]]
-    CHART_FLAT_KEYWORDS = CHART_KEYS.each_with_object({}) do |key, flat|
+    # The keywords of a chart that give one keyword of the plot area or of the chart space.
+    CHART_AREA_KEYWORDS = { plot_area_layout: "plot_area: { layout: }", chart_font: "chart_space: { font: }" }.freeze
+    CHART_FLAT_KEYWORDS = CHART_FLAT_KEYS.to_h do |key|
       prefix, part = CHART_AXIS_PREFIXES.merge(CHART_AREA_PREFIXES).find { |start, _| key.start_with?(start) }
-      next unless prefix || key.start_with?("title_")
-
       name = key.to_s.delete_prefix(prefix.to_s)
       name = CHART_NESTED_NAMES.fetch(name, name)
       titled = name.start_with?("title_")
       name = name.delete_prefix("title_")
-      next if CHART_AREA_PREFIXES.key?(prefix) && !CHART_DRAWING_NAMES.key?(name)
-
-      path = [part, ("title" if titled)].compact
-      chart_flat_drawing << [path.map(&:to_sym), CHART_DRAWING_NAMES.fetch(name)[0, 4].to_sym, key] if CHART_DRAWING_NAMES.key?(name)
-      nested = [*path, CHART_DRAWING_NAMES.fetch(name, "#{name}:")].reverse.reduce { |inner, outer| "#{outer}: { #{inner} }" }
-      flat[key] = "#{nested}#{", which takes points" if CHART_EMU_WIDTHS.include?(key)}".freeze
-    end.freeze
-    # The keywords of a chart that give one keyword of the plot area or of the chart space.
-    CHART_AREA_KEYWORDS = { plot_area_layout: "plot_area: { layout: }", chart_font: "chart_space: { font: }" }.freeze
-    # The chart keywords that give the line or the fill of a part outside its Hash: the keys that
-    # lead to the Hash of the part, +:line+ or +:fill+, and the keyword.
-    CHART_FLAT_DRAWING = Ractor.make_shareable(chart_flat_drawing.each(&:freeze))
+      nested = [part, ("title" if titled), CHART_DRAWING_NAMES.fetch(name, "#{name}:")].compact.reverse.reduce { |inner, outer| "#{outer}: { #{inner} }" }
+      [key, "#{nested}#{", which takes points" if CHART_EMU_WIDTHS.include?(key)}".freeze]
+    end.merge(CHART_AREA_KEYWORDS).freeze
     private_constant :CHART_AXIS_PREFIXES, :CHART_NESTED_NAMES, :CHART_FLAT_KEYWORDS, :CHART_DRAWING_NAMES, :CHART_AREA_PREFIXES,
-                     :CHART_EMU_WIDTHS, :CHART_FLAT_DRAWING
+                     :CHART_EMU_WIDTHS, :CHART_AREA_KEYWORDS
     CHART_TRENDLINE_KEYWORDS = {
       removed: { disp_r_sqr: :display_r_squared, disp_eq: :display_equation }.freeze,
       nested: { label: CHART_NUMBER_FORMAT_KEYWORDS }.freeze
@@ -7532,7 +7451,7 @@ module Xlsxrb
     # file gives and that change nothing, each with the keyword to use where there is one. A file gives
     # none of them for a call that has +unread+.
     OBJECT_OPTIONS = {
-      chart: { known: CHART_KEYS, unwritten: {}.freeze }.freeze,
+      chart: { known: [*CHART_KEYS, *CHART_FLAT_KEYS].freeze, unwritten: {}.freeze }.freeze,
       shape: {
         known: [*SHAPE_KEYS, *SHAPE_NESTED_KEYWORDS.values.flatten].freeze, unwritten: {}.freeze
       }.freeze,
@@ -7596,11 +7515,10 @@ module Xlsxrb
       old = { **(line || {}).fetch(:old, {}), **(fill || {}).fetch(:old, {}), **old }.freeze
       { parts: parts.freeze, misplaced: misplaced.freeze, line: line, fill: fill, old: old, hashes: hashes.freeze, taken: taken }.freeze
     end
-    # Returns the entry of CHART_PARTS for the +line:+ or the +fill:+ of a series, from the keys
-    # that the setters of a series take besides those 0.4.0 keeps, each with the key that stays.
+    # Returns the entry of CHART_PARTS for the +line:+ or the +fill:+ of a series, whose keys are checked
+    # where it is converted, from the flat keywords, each with the key of the Hash.
     chart_long_keys = lambda do |names|
-      old = names.to_h { |long, name| [long, "#{name}:#{", which takes percent" if name.equal?(:miter_limit)}"] }
-      chart_part_spec.call(nil, old: old).merge(short: names.freeze).freeze
+      chart_part_spec.call(nil, old: names.to_h { |name, long| [long, "#{name}:#{", which takes percent" if name.equal?(:miter_limit)}"] })
     end
     chart_boxed = { line: chart_points_line, fill: chart_color_fill }.freeze
     chart_ruled = { line: chart_points_line, fill: false }.freeze
@@ -7639,7 +7557,8 @@ module Xlsxrb
     # lists +categories_cache+ and +values_cache+, which a loaded series holds, and +line+, +fill+, and
     # +marker+, which +ChartBuilder::SeriesBuilder+ stores. An unknown keyword of a legend, of its
     # layout, or of one of its entries raises where {validate_chart_legend!} checks it. The
-    # +line:+ and the +fill:+ of a series are parts for the long names of their keys only.
+    # +line:+ and the +fill:+ of a series are parts for the flat names of their keys only. A legend
+    # holds its +line:+ and its +fill:+ as they are, and +legend_box+ says which keys of them it can write.
     CHART_PARTS = Ractor.make_shareable({
                                           chart: chart_part_spec.call(
                                             nil,
@@ -7663,7 +7582,8 @@ module Xlsxrb
                                           axis_title: chart_part_spec.call([:text, :rotation, *chart_box], parts: { **chart_text, layout: :title_layout }, **chart_boxed),
                                           title_layout: chart_part_spec.call(%i[x_mode y_mode width_mode height_mode x y width height]),
                                           layout: chart_part_spec.call(%i[target x_mode y_mode width_mode height_mode x y width height]),
-                                          legend: chart_part_spec.call(nil, parts: { **chart_text, entries: :legend_entry }, **chart_boxed),
+                                          legend: chart_part_spec.call(nil, parts: { **chart_text, entries: :legend_entry }, old: { **chart_points_line.fetch(:old), **chart_color_fill.fetch(:old) }),
+                                          legend_box: chart_part_spec.call(nil, **chart_boxed),
                                           legend_entry: chart_part_spec.call(nil, parts: chart_text),
                                           font: chart_part_spec.call(%i[name size bold italic color]),
                                           plot_area: chart_part_spec.call([:fill, *chart_box], parts: { layout: :layout }, line: chart_emu_line, fill: chart_color_fill, old: chart_area_fill),
@@ -7680,8 +7600,8 @@ module Xlsxrb
                                             },
                                             line: chart_line.call(chart_series_line_names, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
                                           ),
-                                          series_line: chart_long_keys.call(chart_series_line_names.invert),
-                                          series_fill: chart_long_keys.call({ fill_color: :color, no_fill: :none }),
+                                          series_line: chart_long_keys.call(chart_series_line_names),
+                                          series_fill: chart_long_keys.call({ color: :fill_color, none: :no_fill }),
                                           data_point: chart_part_spec.call(
                                             %i[index invert_if_negative bubble_3d explosion], parts: { marker: :marker },
                                                                                               line: chart_line.call(chart_line_names, loose: true), fill: chart_color_fill, old: chart_marker_old, hashes: chart_series_hashes
@@ -7816,6 +7736,21 @@ module Xlsxrb
       series: :or_one, trendlines: :or_one, error_bars: :or_one,
       data_points: :only, labels: :only, pivot_formats: :only, band_formats: :only
     }.freeze
+    # The chart keywords that 0.4.0 removed, for {reject_removed_keywords}, with the flat ones that a
+    # loaded chart holds: those of +chart+, and those of each part that a setter of +ChartBuilder+ takes.
+    CHART_DSL_KEYWORDS = { removed: { **CHART_KEYWORDS.fetch(:removed), **CHART_FLAT_KEYWORDS }.freeze, nested: CHART_KEYWORDS.fetch(:nested) }.freeze
+    CHART_SETTER_KEYWORDS = Ractor.make_shareable(
+      {
+        title: CHART_TITLE_KEYWORDS, series: CHART_SERIES_KEYWORDS, plot_area: CHART_PLOT_AREA_KEYWORDS, chart_space: CHART_SPACE_KEYWORDS,
+        legend: CHART_LEGEND_KEYWORDS, data_labels: CHART_DATA_LABELS_KEYWORDS, data_table: CHART_DATA_TABLE_KEYWORDS, view_3d: CHART_VIEW3D_KEYWORDS,
+        category_axis: CHART_AXIS_KEYWORDS, value_axis: CHART_AXIS_KEYWORDS, series_axis: CHART_AXIS_KEYWORDS,
+        series_line: {}, series_fill: {}, marker: {}
+      }.to_h do |kind, changes|
+        flat = CHART_PARTS.fetch(kind).fetch(:old).except(:fill)
+        [kind, { removed: { **changes.fetch(:removed, {}), **flat }, nested: changes.fetch(:nested, {}) }]
+      end
+    )
+    private_constant :CHART_DSL_KEYWORDS, :CHART_SETTER_KEYWORDS
     private_constant :CHART_PARTS, :CHART_MARKER_NAMES, :CHART_MARKER_TYPES, :CHART_HASHES, :CHART_LISTS,
                      :CHART_SWITCHES, :CHART_SETTINGS, :CHART_TITLES, :CHART_VALUE_TYPES, :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_SERIES_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS, :CHART_XY_TYPES, :CHART_UNIT_KEYWORDS, :CHART_CATEGORY_KEYWORDS
 
@@ -8219,15 +8154,6 @@ module Xlsxrb
 
         reject_removed_keywords(item, nested.fetch(key), "#{context} #{key}") if nested.key?(key)
       end
-    end
-
-    # Returns whether +series+ is one that a loaded chart holds, which is frozen and has its place among
-    # the series.
-    #
-    # @api private
-    #: (Hash[untyped, untyped] series) -> bool
-    def self.read_series?(series)
-      series.frozen? && series.key?(:order)
     end
 
     # Warns that the keyword +key+ of +context+ is rejected from 0.4.0, naming +replacement+.

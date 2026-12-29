@@ -2999,18 +2999,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ChartLegend#fill": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Elements::DrawingFill?"
+        "Elements::DrawingFill?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::ChartLegend#fill_color": {
-      "kind": "method",
-      "signatures": [
-        "() -> untyped"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::ChartLegend#font": {
       "kind": "attr_reader",
@@ -3027,39 +3020,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ChartLegend#line": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Elements::DrawingLine?"
+        "Elements::DrawingLine?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::ChartLegend#line_color": {
-      "kind": "method",
-      "signatures": [
-        "() -> untyped"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::ChartLegend#line_dash": {
-      "kind": "method",
-      "signatures": [
-        "() -> (Symbol | String)?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::ChartLegend#line_width": {
-      "kind": "method",
-      "signatures": [
-        "() -> Float?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::ChartLegend#no_fill?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::ChartLegend#overlay?": {
       "kind": "method",

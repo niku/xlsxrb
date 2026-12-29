@@ -292,6 +292,10 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped legend) -> void
         def write_chart_legend_xml: (untyped xml, untyped legend) -> untyped
 
+        # Returns the line and the fill of a legend as the other parts of a chart hold them.
+        # : (Hash[Symbol, untyped] legend) -> Hash[Symbol, untyped]
+        def legend_box: (Hash[Symbol, untyped] legend) -> Hash[Symbol, untyped]
+
         # The margins of a printed chart, all of which the file needs, with what Excel writes for them.
         PRINT_MARGINS: Hash[Symbol, [ Symbol, Float ]]
 

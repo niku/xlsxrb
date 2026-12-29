@@ -16,6 +16,10 @@ class RemovedNamesTest < Test::Unit::TestCase
       outline_properties: "use :apply_styles, :summary_below, :summary_right, and :show_outline_symbols"
     }],
     [E::Cell, { row_index: 0, column_index: 0 }, { style: "give the Integer index of a style in the styles of the workbook as :style_index" }],
+    [E::ChartLegend, {}, {
+      fill_color: "use fill: { color: }", no_fill: "use fill: { none: true }", line_color: "use line: { color: }",
+      line_width: "use line: { width: }", line_dash: "use line: { dash: }", no_line: "use line: { none: true }"
+    }],
     [E::Chart, {}, { options: "pass its keys as keywords" }],
     [E::Shape, {}, { options: "pass its keys as keywords" }],
     [E::PivotTable, {}, { options: "pass its keys as keywords" }],
@@ -73,7 +77,7 @@ class RemovedNamesTest < Test::Unit::TestCase
   METHODS = {
     Xlsxrb::ChartBuilder => %i[view3d view3d= show_legend_key? show_legend_key=],
     Xlsxrb::ChartBuilder::SeriesBuilder => %i[trendline trendline= bubble_size_ref bubble_size_ref= axis axis=],
-    E::ChartLayout => %i[w h w_mode h_mode], E::ChartLegendEntry => %i[idx],
+    E::ChartLayout => %i[w h w_mode h_mode], E::ChartLegendEntry => %i[idx], E::ChartLegend => %i[fill_color no_fill? line_color line_width line_dash],
     Xlsxrb.singleton_class => %i[valid_excel_date?],
     Xlsxrb::StreamSheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? type_cast? selection sheet_calc_properties full_calc_on_load?],
     Xlsxrb::StreamRow => %i[pad_empty_cells?],

@@ -6642,7 +6642,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_instance_of(Hash, gl)
     assert_equal("CCCCCC", gl[:line_color])
     assert_equal(0.5, gl[:line_width])
-    assert_equal("dash", gl[:line_dash])
+    assert_equal(:dash, gl[:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7301,7 +7301,7 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     ser = chart[:series].first
-    assert_equal("dash", ser[:marker_line_dash])
+    assert_equal(:dash, ser[:marker_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7453,7 +7453,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_not_nil(eb)
     assert_equal("00FF00", eb[:line_color])
     assert_in_delta(1.5, eb[:line_width])
-    assert_equal("lgDash", eb[:line_dash])
+    assert_equal(:large_dash, eb[:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7680,7 +7680,7 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     hl = chart[:high_low_lines]
-    assert_equal({ line_color: "CC0000", line_width: 0.5, line_dash: "dot" }, hl)
+    assert_equal({ line_color: "CC0000", line_width: 0.5, line_dash: :dot }, hl)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7700,7 +7700,7 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     dl = chart[:drop_lines]
-    assert_equal({ line_color: "0000FF", line_width: 1.0, line_dash: "sysDot" }, dl)
+    assert_equal({ line_color: "0000FF", line_width: 1.0, line_dash: :system_dot }, dl)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7741,7 +7741,7 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     sl = chart[:series_lines]
-    assert_equal({ line_color: "999999", line_width: 0.75, line_dash: "lgDash" }, sl)
+    assert_equal({ line_color: "999999", line_width: 0.75, line_dash: :large_dash }, sl)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7793,7 +7793,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("AABBCC", bf[0][:fill_color])
     assert_equal("112233", bf[0][:line_color])
     assert_equal(2.0, bf[0][:line_width])
-    assert_equal("dash", bf[0][:line_dash])
+    assert_equal(:dash, bf[0][:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -8005,7 +8005,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_not_nil(lbl)
     assert_equal("FFFF00", lbl[:fill_color])
     assert_equal("0000FF", lbl[:line_color])
-    assert_equal("dash", lbl[:line_dash])
+    assert_equal(:dash, lbl[:line_dash])
     assert_equal(10, lbl[:font][:size])
     assert_equal(true, lbl[:font][:bold])
     assert_equal("FF0000", lbl[:font][:color])
@@ -8127,7 +8127,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("linear", tl[:type])
     assert_equal("FF0000", tl[:line_color])
     assert_in_delta(2.0, tl[:line_width])
-    assert_equal("dash", tl[:line_dash])
+    assert_equal(:dash, tl[:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -8179,7 +8179,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_not_nil(lbl)
     assert_equal("FFFF00", lbl[:fill_color])
     assert_equal("0000FF", lbl[:line_color])
-    assert_equal("dash", lbl[:line_dash])
+    assert_equal(:dash, lbl[:line_dash])
     assert_equal(10, lbl[:font][:size])
     assert_equal(true, lbl[:font][:bold])
     assert_equal("FF0000", lbl[:font][:color])
@@ -8423,8 +8423,8 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     ser = chart[:series].first
-    assert_equal("rnd", ser[:line_cap])
-    assert_equal("round", ser[:line_join])
+    assert_equal(:round, ser[:line_cap])
+    assert_equal(:round, ser[:line_join])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -8445,7 +8445,7 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     ser = chart[:series].first
-    assert_equal("lgDash", ser[:line_dash])
+    assert_equal(:large_dash, ser[:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -9943,7 +9943,7 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal("dashDot", charts[0][:plot_area_line_dash])
+    assert_equal(:dash_dot, charts[0][:plot_area_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10008,8 +10008,8 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal("dot", charts[0][:cat_axis_line_dash])
-    assert_equal("dashDot", charts[0][:val_axis_line_dash])
+    assert_equal(:dot, charts[0][:cat_axis_line_dash])
+    assert_equal(:dash_dot, charts[0][:val_axis_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10479,7 +10479,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("FFFF00", chart[:title_fill_color])
     assert_equal("000000", chart[:title_line_color])
     assert_in_delta(1.0, chart[:title_line_width], 0.01)
-    assert_equal("dash", chart[:title_line_dash])
+    assert_equal(:dash, chart[:title_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10582,7 +10582,7 @@ class ReaderTest < Test::Unit::TestCase
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
-    assert_equal("dash", charts[0][:legend][:line_dash])
+    assert_equal(:dash, charts[0][:legend][:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10601,7 +10601,7 @@ class ReaderTest < Test::Unit::TestCase
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
-    assert_equal("dot", charts[0][:data_table][:line_dash])
+    assert_equal(:dot, charts[0][:data_table][:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10620,7 +10620,7 @@ class ReaderTest < Test::Unit::TestCase
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
-    assert_equal("lgDash", charts[0][:data_labels][:line_dash])
+    assert_equal(:large_dash, charts[0][:data_labels][:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10641,7 +10641,7 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     dp = charts[0][:series][0][:data_points]
-    assert_equal("dashDot", dp[0][:line_dash])
+    assert_equal(:dash_dot, dp[0][:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10754,7 +10754,7 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     dp = charts[0][:series][0][:data_points]
-    assert_equal("dash", dp[0][:marker_line_dash])
+    assert_equal(:dash, dp[0][:marker_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10968,8 +10968,8 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     udb = charts[0][:up_down_bars]
-    assert_equal("dot", udb[:up_bars][:line_dash])
-    assert_equal("dash", udb[:down_bars][:line_dash])
+    assert_equal(:dot, udb[:up_bars][:line_dash])
+    assert_equal(:dash, udb[:down_bars][:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10988,7 +10988,7 @@ class ReaderTest < Test::Unit::TestCase
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
-    assert_equal("sysDot", charts[0][:floor][:line_dash])
+    assert_equal(:system_dot, charts[0][:floor][:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -11031,7 +11031,7 @@ class ReaderTest < Test::Unit::TestCase
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    assert_equal("lgDash", chart[:chart_line_dash])
+    assert_equal(:large_dash, chart[:chart_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -11098,9 +11098,9 @@ class ReaderTest < Test::Unit::TestCase
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    assert_equal("dot", chart[:title_line_dash])
-    assert_equal("dash", chart[:cat_axis_title_line_dash])
-    assert_equal("dashDot", chart[:val_axis_title_line_dash])
+    assert_equal(:dot, chart[:title_line_dash])
+    assert_equal(:dash, chart[:cat_axis_title_line_dash])
+    assert_equal(:dash_dot, chart[:val_axis_title_line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -11156,7 +11156,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("EEEEFF", chart[:cat_axis_title_fill])
     assert_equal("0000CC", chart[:cat_axis_title_line_color])
     assert_in_delta(0.5, chart[:cat_axis_title_line_width], 0.01)
-    assert_equal("dot", chart[:cat_axis_title_line_dash])
+    assert_equal(:dot, chart[:cat_axis_title_line_dash])
     assert_equal("Value", chart[:val_axis_title])
     assert_equal(true, chart[:val_axis_title_font][:italic])
     assert_equal(1000, chart[:val_axis_title_font][:size])
@@ -11186,7 +11186,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_not_nil(ll)
     assert_equal("FF0000", ll[:line_color])
     assert_in_delta(0.5, ll[:line_width], 0.01)
-    assert_equal("dash", ll[:line_dash])
+    assert_equal(:dash, ll[:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

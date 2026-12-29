@@ -19,9 +19,7 @@ module Xlsxrb
 
     SERIES_KEYS: untyped
 
-    SERIES_KEY_ALIASES: untyped
-
-    AXIS_KEY_ALIASES: untyped
+    LEGEND_KEY_ALIASES: untyped
 
     LEGEND_KEYS: untyped
 
@@ -432,6 +430,9 @@ module Xlsxrb
       LINE_KEYS: untyped
 
       DATA_LABELS_KEYS: untyped
+
+      # The kind of each part that {#drawing_option} takes, by its keyword.
+      DRAWING_KINDS: untyped
 
       # Creates a new builder for a chart series definition.
       # : (**untyped kwargs) -> void

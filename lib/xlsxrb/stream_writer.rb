@@ -2713,7 +2713,6 @@ module Xlsxrb
         options = DslHelpers.held_chart_drawing(builder.options.merge(options))
       end
       DslHelpers.warn_bar_chart_without_direction(options)
-      DslHelpers.warn_chart_line_tokens(options)
       DslHelpers.warn_renamed_values(:chart, options)
       options = DslHelpers.chart_of_sheet(DslHelpers.held_chart_keywords(options), @current_sheet)
       DslHelpers.warn_chart_references(options)
