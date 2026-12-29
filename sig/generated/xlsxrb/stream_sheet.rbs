@@ -421,14 +421,6 @@ module Xlsxrb
     # : () -> Array[Elements::Selection]
     def selections: () -> Array[Elements::Selection]
 
-    # Returns the last selection of this worksheet, or nil if none.
-    #
-    # @return [Elements::Selection, nil]
-    # @deprecated Removed in 0.4.0. Use {#selections}, which has the selection of each pane.
-    # @api public
-    # : () -> Elements::Selection?
-    def selection: () -> Elements::Selection?
-
     # Returns sheet protection settings as a hash, or nil if unprotected.
     #
     # @return [Elements::SheetProtection, nil]

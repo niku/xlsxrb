@@ -727,17 +727,6 @@ module Xlsxrb
       sheet_view_data[:selections].map { |sel| Elements::Selection.new(**sel) }.freeze
     end
 
-    # Returns the last selection of this worksheet, or nil if none.
-    #
-    # @return [Elements::Selection, nil]
-    # @deprecated Removed in 0.4.0. Use {#selections}, which has the selection of each pane.
-    # @api public
-    #: () -> Elements::Selection?
-    def selection
-      Deprecation.warn("StreamSheet#selection is deprecated and will be removed in 0.4.0; use selections.")
-      selections.last
-    end
-
     # Returns sheet protection settings as a hash, or nil if unprotected.
     #
     # @return [Elements::SheetProtection, nil]

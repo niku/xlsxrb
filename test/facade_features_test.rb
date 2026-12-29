@@ -2646,13 +2646,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "each pane of a sheet keeps its selection when it is written, read, and written again" do
-    warning = "Reading selection of a sheet is deprecated and will be removed in 0.4.0; use selections, which is always an Array."
+    message = "selection takes a cell, sqref:, or pane:; use selections to read what the sheet has"
     top = { pane: :top_right, active_cell: "C1", sqref: "C1" }
     block = lambda do |w|
       w.sheet("S") do |s|
         s.freeze_pane(row: 1, column: 1)
         assert_equal([], s.selections)
-        assert_deprecated(warning) { assert_nil(s.selection) }
+        assert_raise(ArgumentError.new(message)) { s.selection }
         s.selection("A1")
         s.selection("C1", pane: :top_right)
         s.selection("B5", pane: :bottom_right)
@@ -2662,12 +2662,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         assert_deprecated(again.join(":bottom_right")) { s.selection("D4:E5", pane: :bottom_right) }
         expected = [top, { active_cell: "B2", sqref: "B2", pane: :top_left }, { active_cell: "D4", sqref: "D4:E5", pane: :bottom_right }]
         assert_equal(expected, s.selections.map(&:to_h))
-        assert_deprecated(warning) { assert_equal(s.selections, s.selection) }
         s.row([1])
       end
       w.sheet("One") do |s|
         s.selection("B2")
-        assert_deprecated(warning) { assert_equal(s.selections.first, s.selection) }
+        assert_equal(["B2"], s.selections.map(&:active_cell))
       end
       w.sheet("None") { |s| s.row([1]) }
     end
@@ -2685,13 +2684,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         assert_equal(workbook.sheets.map(&:selections), loaded.sheets.map(&:selections))
         assert_equal([3, 1, 0], loaded.sheets.map { |sheet| sheet.selections.size })
       end
-      loaded_warning = "Elements::Worksheet#selection is deprecated and will be removed in 0.4.0; use selections, which is always an Array."
-      assert_deprecated(loaded_warning) { assert_equal("D4", read.sheet(0).selection.active_cell) }
       Xlsxrb.read(StringIO.new(io.string)) do |sheet|
         next unless sheet.name == "S"
 
         assert_equal(workbook.sheet(0).selections, sheet.selections)
-        assert_deprecated("StreamSheet#selection is deprecated and will be removed in 0.4.0; use selections.") { assert_equal("D4", sheet.selection.active_cell) }
       end
     end
   end

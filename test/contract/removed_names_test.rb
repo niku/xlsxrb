@@ -18,9 +18,9 @@ class RemovedNamesTest < Test::Unit::TestCase
   # The class and the public methods that it no longer has.
   METHODS = {
     Xlsxrb.singleton_class => %i[valid_excel_date?],
-    Xlsxrb::StreamSheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? type_cast?],
+    Xlsxrb::StreamSheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? type_cast? selection],
     Xlsxrb::StreamRow => %i[pad_empty_cells?],
-    E::Worksheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells?],
+    E::Worksheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? selection],
     E::MetadataRecord => %i[to_hash],
     E::Hyperlink => %i[to_hash],
     E::Styles => %i[to_hash],

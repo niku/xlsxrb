@@ -148,18 +148,6 @@ module Xlsxrb
         @sheet_calc_pr
       end
 
-      # Returns the active cell and range selection in the sheet view, or nil. A sheet built with
-      # several returns them all, and one read from a file returns the last.
-      #
-      # @return [Elements::Selection, Array<Elements::Selection>, nil]
-      # @deprecated Removed in 0.4.0. Use {#selections}, which is always an Array.
-      # @api public
-      #: () -> (Elements::Selection | Array[Elements::Selection])?
-      def selection
-        Deprecation.warn("Elements::Worksheet#selection is deprecated and will be removed in 0.4.0; use selections, which is always an Array.")
-        @selection
-      end
-
       # @param name [String] The worksheet name (max 31 characters).
       # @param rows [Array<Elements::Row>] Rows in the sheet.
       # @param columns [Array<Elements::Column>] Column definitions.
@@ -319,7 +307,6 @@ module Xlsxrb
         raise ArgumentError, "#{self.class} takes :selections or :selection, not both" if selection && selections
 
         @selections = self.class.elements_of(Selection, selections || [selection].flatten.compact)
-        @selection = selection.is_a?(Array) ? @selections : @selections.last
         raise ArgumentError, "#{self.class} takes :sheet_calculation_properties or :sheet_calc_properties, not both" if sheet_calc_properties && sheet_calculation_properties
 
         calc = sheet_calculation_properties || sheet_calc_properties || @unmapped_data[:sheet_calc_properties] || @unmapped_data[:sheet_calc_pr]
@@ -709,11 +696,9 @@ module Xlsxrb
         current = { **to_h, unmapped_data: unmapped_data, errors: errors }
         # New rows can cover another range, so the dimension is computed again unless it is given.
         current[:dimension] = nil if changes.key?(:rows)
-        # to_h has the last selection of a sheet that was read from a file.
-        current[:selections] = @selections unless changes.key?(:selection) || changes.key?(:selections) || @selection.is_a?(Array)
-        current.delete(:selection) if current.key?(:selections) || changes.key?(:selections)
-        if (changes.key?(:freeze_pane) || changes.key?(:split_pane)) && !changes.key?(:selection) && !changes.key?(:selections)
-          current.delete(:selection)
+        if changes.key?(:selection)
+          current.delete(:selections)
+        elsif (changes.key?(:freeze_pane) || changes.key?(:split_pane)) && !changes.key?(:selections)
           panes = { freeze_pane: freeze_pane, split_pane: split_pane, **changes }
           current[:selections] = DslHelpers.selections_in_panes(selections, panes[:freeze_pane], panes[:split_pane])
         end
@@ -741,7 +726,7 @@ module Xlsxrb
           changed = true
           row.with(cells: cells)
         end
-        changed ? self.class.new(**to_h.except(:selection), selections: selections, unmapped_data: unmapped_data, errors: errors, rows: linked) : self
+        changed ? self.class.new(**to_h, unmapped_data: unmapped_data, errors: errors, rows: linked) : self
       end
       private :with_linked_cells
 
@@ -765,12 +750,11 @@ module Xlsxrb
       RENAMED_ATTRIBUTES = { sheet_calculation_properties: :sheet_calc_properties }.freeze
       private_constant :RENAMED_ATTRIBUTES
 
-      # Support pattern matching. A pattern that asks for +sheet_calculation_properties+ or
-      # +selections+ is given them under that name beside the attributes of {#to_h}.
+      # Support pattern matching. A pattern that asks for +sheet_calculation_properties+
+      # is given them under that name beside the attributes of {#to_h}.
       #: (Array[Symbol]?) -> Hash[Symbol, untyped]
       def deconstruct_keys(keys)
         attributes = { **to_h, unmapped_data: unmapped_data, errors: errors, dimension: dimension, code_name: code_name }
-        attributes[:selections] = @selections if keys&.include?(:selections)
         attributes[:sheet_calculation_properties] = @sheet_calc_pr if keys&.include?(:sheet_calculation_properties)
         attributes.freeze
       end
@@ -963,7 +947,7 @@ module Xlsxrb
           sheet_format: @sheet_format, row_breaks: @row_breaks,
           column_breaks: @column_breaks, protected_ranges: @protected_ranges,
           cell_watches: @cell_watches, ignored_errors: @ignored_errors,
-          phonetic_properties: @phonetic_properties, selection: @selection,
+          phonetic_properties: @phonetic_properties, selections: @selections,
           sheet_calc_properties: @sheet_calc_pr,
           background_image: @background_image, threaded_comments: @threaded_comments,
           pivot_tables: @pivot_tables, split_pane: @split_pane,

@@ -1070,26 +1070,19 @@ module Xlsxrb
     # A frozen or split sheet has a selection for each of its panes. A call for another +pane+ adds
     # its selection, and one for the same pane replaces it.
     #
-    # When called with no arguments, returns the selection ({Elements::Selection}, Array, or nil).
-    # That is deprecated and removed in 0.4.0; use {#selections}.
+    # {#selections} returns what the sheet has.
     #
     # @param active_cell [String, Symbol, nil] Active cell reference (e.g. "A1") or range (e.g. "A1:D10").
     # @param sqref [String, Symbol, nil] Selected range reference (e.g. "A1:D10").
     # @param pane [Symbol, nil] Target pane (:top_left, :top_right, :bottom_left, :bottom_right).
-    # @return [Elements::Selection, Array<Elements::Selection>, nil, void]
+    # @return [void]
+    # @raise [ArgumentError] If neither a cell, a range, nor a pane is given.
     # @api public
-    #: () -> (Elements::Selection | Array[Elements::Selection])?
     #: (?(String | Symbol)? active_cell, ?sqref: (String | Symbol)?, ?pane: Symbol?) -> void
     def selection(active_cell = nil, sqref: nil, pane: nil)
-      if active_cell.nil? && sqref.nil? && pane.nil?
-        Deprecation.warn("Reading selection of a sheet is deprecated and will be removed in 0.4.0; use selections, which is always an Array.")
-        return nil if @selection.nil?
-        return @selection.map { |s| Elements::Selection.new(**s) } if @selection.is_a?(Array)
-
-        return Elements::Selection.new(**@selection)
-      end
-
       check_open!
+
+      raise ArgumentError, "selection takes a cell, sqref:, or pane:; use selections to read what the sheet has" if active_cell.nil? && sqref.nil? && pane.nil?
 
       active_cell, sqref = DslHelpers.selection_refs(active_cell, sqref)
       sel = { active_cell: active_cell, sqref: sqref }

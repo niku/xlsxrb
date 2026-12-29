@@ -1288,15 +1288,14 @@ module Xlsxrb
       # A frozen or split sheet has a selection for each of its panes. A call for another +pane+ adds
       # its selection, and one for the same pane replaces it.
       #
-      # When called with no arguments, returns the selection ({Elements::Selection}, Array, or nil).
-      # That is deprecated and removed in 0.4.0; use {#selections}.
+      # {#selections} returns what the sheet has.
       #
       # @param active_cell [String, Symbol, nil] Cell reference (e.g. "A1") or range (e.g. "A1:D10").
       # @param sqref [String, Symbol, nil] Selection range.
       # @param pane [Symbol, nil] Pane identifier.
-      # @return [Elements::Selection, Array<Elements::Selection>, nil, void]
+      # @return [void]
+      # @raise [ArgumentError] If neither a cell, a range, nor a pane is given.
       # @api public
-      #: () -> (Elements::Selection | Array[Elements::Selection])?
       #: (?(String | Symbol)? active_cell, ?sqref: (String | Symbol)?, ?pane: Symbol?) -> void
       def selection(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
@@ -3048,14 +3047,8 @@ module Xlsxrb
 
     def _sheet_selection(active_cell = nil, sqref: nil, pane: nil)
       sheet if @current_sheet.nil?
-      check_sheet_setting_before_rows!("selection") unless active_cell.nil? && sqref.nil? && pane.nil?
-      if active_cell.nil? && sqref.nil? && pane.nil?
-        Deprecation.warn("Reading selection of a sheet is deprecated and will be removed in 0.4.0; use selections, which is always an Array.", uplevel: nil)
-        return nil if @current_selection.nil?
-        return @current_selection.map { |s| Elements::Selection.new(**s) } if @current_selection.is_a?(Array)
-
-        return Elements::Selection.new(**@current_selection)
-      end
+      check_sheet_setting_before_rows!("selection")
+      raise ArgumentError, "selection takes a cell, sqref:, or pane:; use selections to read what the sheet has" if active_cell.nil? && sqref.nil? && pane.nil?
 
       active_cell, sqref = DslHelpers.selection_refs(active_cell, sqref)
       sel = { active_cell: active_cell, sqref: sqref }

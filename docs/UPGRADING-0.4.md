@@ -23,6 +23,8 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `page_setup_properties: { fit_to_page:, auto_page_breaks: }` of `sheet_properties` and `Elements::SheetProperties` | `fit_to_page:` and `auto_page_breaks:` | Raises |
 | `outline_properties: { apply_styles:, summary_below:, summary_right:, show_outline_symbols: }` of `sheet_properties` and `Elements::SheetProperties` | The same options without the Hash, or `outline_properties` of a sheet | Raises |
 | `Elements::SheetProperties#page_setup_properties`, `#outline_properties` | `#fit_to_page?`, `#auto_page_breaks?`, `#apply_styles?`, `#summary_below?`, `#summary_right?`, `#show_outline_symbols?` | Removed; `to_h` has no such keys |
+| `Elements::Worksheet#selection`, `StreamSheet#selection` | `#selections`, an Array | Removed; `to_h` of a worksheet has the key `:selections` |
+| `selection` without an argument in a sheet block | `selections` | Raises `ArgumentError` |
 
 ## Value objects
 

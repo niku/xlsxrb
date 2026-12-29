@@ -9726,6 +9726,7 @@ class ElementsTest < Test::Unit::TestCase
     threaded_comments: [Xlsxrb::Elements::ThreadedComment, { id: "{1}", ref: "A1", text: "thread" }],
     shapes: [Xlsxrb::Elements::Shape, { id: 2, name: "Box" }],
     protected_ranges: [Xlsxrb::Elements::ProtectedRange, { name: "R", sqref: "A1" }],
+    selections: [Xlsxrb::Elements::Selection, { active_cell: "B2" }],
     ignored_errors: [Xlsxrb::Elements::IgnoredError, { sqref: "A1", eval_error: true }],
     pivot_tables: [Xlsxrb::Elements::PivotTable, { name: "P", ref: "A1:B2" }],
     header_footer_images: [Xlsxrb::Elements::HeaderFooterImage, { position: "LH", path: "a.png" }]
@@ -9742,7 +9743,6 @@ class ElementsTest < Test::Unit::TestCase
     page_margins: [Xlsxrb::Elements::PageMargins, { left: 1.0 }],
     sheet_protection: [Xlsxrb::Elements::SheetProtection, { sheet: true }],
     phonetic_properties: [Xlsxrb::Elements::PhoneticProperties, { font_id: 1 }],
-    selection: [Xlsxrb::Elements::Selection, { active_cell: "B2" }],
     sheet_calc_properties: [Xlsxrb::Elements::SheetCalculationProperties, { full_calc_on_load: true }],
     background_image: [Xlsxrb::Elements::BackgroundImage, { path: "bg.png" }],
     split_pane: [Xlsxrb::Elements::SplitPane, { x_split: 100 }],
@@ -9775,7 +9775,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Worksheet.new builds single elements from Hashes, keeps elements as given, and reads nil as the default or none" do
-    WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS.except(:selection)).each do |key, (klass, spec)|
+    WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).each do |key, (klass, spec)|
       element = klass.new(**spec)
       built = Xlsxrb::Elements::Worksheet.new(name: "S", key => spec).public_send(worksheet_reader(key))
       assert_equal(element, built, key)
@@ -9804,7 +9804,6 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Worksheet.new takes one selection or a list, and selections reads them as an Array" do
-    warning = "Elements::Worksheet#selection is deprecated and will be removed in 0.4.0; use selections, which is always an Array."
     top = Xlsxrb::Elements::Selection.new(active_cell: "B2")
     bottom = Xlsxrb::Elements::Selection.new(pane: :bottom_right, active_cell: "C3")
     sheet = ->(**options) { Xlsxrb::Elements::Worksheet.new(name: "S", **options) }
@@ -9820,16 +9819,11 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal([], ws.with(selection: nil).selections)
       assert_equal([], ws.with(selections: nil).selections)
       assert_equal([top, bottom], ws.deconstruct_keys([:selections])[:selections])
-      assert_false(ws.deconstruct_keys(nil).key?(:selections))
+      assert_equal([top, bottom], ws.to_h[:selections])
+      assert_false(ws.to_h.key?(:selection))
     end
     assert_equal(sheet.call(selection: [top, bottom]), sheet.call(selections: [top, bottom]))
     assert_not_equal(sheet.call(selections: [bottom]), sheet.call(selections: [top, bottom]))
-    assert_deprecated(warning) { assert_equal([top, bottom], sheet.call(selection: [top, bottom]).selection) }
-    assert_deprecated(warning) { assert_equal([top, bottom], sheet.call(selection: [top, bottom]).with(name: "T").selection) }
-    assert_deprecated(warning) { assert_same(bottom, sheet.call(selections: [top, bottom]).selection) }
-    assert_deprecated(warning) { assert_same(bottom, sheet.call(selections: [top, bottom]).with(name: "T").selection) }
-    assert_deprecated(warning) { assert_same(top, sheet.call(selection: top).selection) }
-    assert_deprecated(warning) { assert_nil(sheet.call.selection) }
     assert_equal([], sheet.call.selections)
     assert_raise(ArgumentError.new("Xlsxrb::Elements::Worksheet takes :selections or :selection, not both")) { sheet.call(selection: top, selections: [top]) }
   end
@@ -10018,8 +10012,8 @@ class ElementsTest < Test::Unit::TestCase
     lists = WORKSHEET_LIST_ELEMENTS.transform_values { |klass, spec| [klass.new(**spec)] }
     singles = WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).transform_values { |klass, spec| klass.new(**spec) }
     values = WORKSHEET_PLAIN_VALUES.merge(lists, singles)
-    # sheet_calculation_properties and selections are the other keywords of sheet_calc_properties and selection.
-    keywords = Xlsxrb::Elements::Worksheet.instance_method(:initialize).parameters.map(&:last) - %i[sheet_calculation_properties selections]
+    # sheet_calculation_properties and selection are other keywords of sheet_calc_properties and selections.
+    keywords = Xlsxrb::Elements::Worksheet.instance_method(:initialize).parameters.map(&:last) - %i[sheet_calculation_properties selection]
     assert_equal(keywords.sort, values.keys.sort)
 
     read = ->(ws) { { **ws.to_h, unmapped_data: ws.unmapped_data, errors: ws.errors.map(&:to_s) } }

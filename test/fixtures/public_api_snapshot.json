@@ -10050,13 +10050,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Worksheet#selection": {
-      "kind": "method",
-      "signatures": [
-        "() -> (Elements::Selection | Array[Elements::Selection])?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Worksheet#selections": {
       "kind": "attr_reader",
       "signatures": [
@@ -10820,13 +10813,6 @@
         "() -> Range[Integer]?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::StreamSheet#selection": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::Selection?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::StreamSheet#selections": {
       "kind": "method",
@@ -11706,7 +11692,6 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#selection": {
       "kind": "method",
       "signatures": [
-        "() -> (Elements::Selection | Array[Elements::Selection])?",
         "(?(String | Symbol)? active_cell, ?sqref: (String | Symbol)?, ?pane: Symbol?) -> void"
       ],
       "deprecated": false
@@ -13450,7 +13435,6 @@
     "Xlsxrb::WorksheetBuilder#selection": {
       "kind": "method",
       "signatures": [
-        "() -> (Elements::Selection | Array[Elements::Selection])?",
         "(?(String | Symbol)? active_cell, ?sqref: (String | Symbol)?, ?pane: Symbol?) -> void"
       ],
       "deprecated": false

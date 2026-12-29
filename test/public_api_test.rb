@@ -644,7 +644,7 @@ class PublicApiTest < Test::Unit::TestCase
       "threaded_comment" => ->(s) { s.threaded_comment("A1", "Thread") }
     }.transform_keys(&:to_sym)
     sheet_getters = %i[
-      freeze_pane header_footer outline_properties page_margins page_setup print_options print_titles selection
+      freeze_pane header_footer outline_properties page_margins page_setup print_options print_titles
       sheet_calculation_properties sheet_format sheet_properties sheet_protection sheet_view sort_state split_pane
     ]
     sheet_readers = %i[auto_filter background_image code_name columns fit_to_page? ignored_errors name phonetic_properties print_area state tab_color]

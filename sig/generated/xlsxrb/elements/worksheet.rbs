@@ -178,15 +178,6 @@ module Xlsxrb
       # : () -> Elements::SheetCalculationProperties?
       def sheet_calc_properties: () -> Elements::SheetCalculationProperties?
 
-      # Returns the active cell and range selection in the sheet view, or nil. A sheet built with
-      # several returns them all, and one read from a file returns the last.
-      #
-      # @return [Elements::Selection, Array<Elements::Selection>, nil]
-      # @deprecated Removed in 0.4.0. Use {#selections}, which is always an Array.
-      # @api public
-      # : () -> (Elements::Selection | Array[Elements::Selection])?
-      def selection: () -> (Elements::Selection | Array[Elements::Selection])?
-
       # @param name [String] The worksheet name (max 31 characters).
       # @param rows [Array<Elements::Row>] Rows in the sheet.
       # @param columns [Array<Elements::Column>] Column definitions.
@@ -550,8 +541,8 @@ module Xlsxrb
       # The name that version 0.4.0 gives the calculation properties, with the attribute that holds them.
       RENAMED_ATTRIBUTES: untyped
 
-      # Support pattern matching. A pattern that asks for +sheet_calculation_properties+ or
-      # +selections+ is given them under that name beside the attributes of {#to_h}.
+      # Support pattern matching. A pattern that asks for +sheet_calculation_properties+
+      # is given them under that name beside the attributes of {#to_h}.
       # : (Array[Symbol]?) -> Hash[Symbol, untyped]
       def deconstruct_keys: (Array[Symbol]?) -> Hash[Symbol, untyped]
 
