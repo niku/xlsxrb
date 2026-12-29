@@ -8514,6 +8514,32 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(named.defined_names, named.with(sheets: sheets).defined_names)
   end
 
+  test "Workbook#with replaces the print name of a sheet under each form that a file has for it" do
+    elements = Xlsxrb::Elements
+    area = ->(value, **scope) { elements::DefinedName.new(name: "_xlnm.Print_Area", value: value, **scope) }
+    before = [elements::Worksheet.new(name: "It's"), elements::Worksheet.new(name: "B")]
+    # The names left when the first sheet, which is renamed, gets a print area.
+    left = lambda do |*names|
+      after = elements::Workbook.new(sheets: before, defined_names: names).with(sheets: [elements::Worksheet.new(name: "New", print_area: "A1"), before[1]]).defined_names
+      assert_equal(["'New'!$A$1", 0], [after.last.value, after.last.local_sheet_id])
+      after[...-1]
+    end
+    of_the_sheet = [area["X!$B$2", local_sheet_id: 0], area["X!$B$2", local_sheet_name: "It's"], area["X!$B$2", local_sheet_name: "New"], area["'It''s'!$B$2"], area["It's!$B$2"], area["New!$B$2"], area["'New'!$B$2"]]
+    of_the_sheet.each { |name| assert_equal([], left[name], name.inspect) }
+    others = [
+      area["New!$B$2", local_sheet_id: 1], area["X!$B$2", local_sheet_name: "B"], area["B!$B$2"], area["Newer!$B$2"], area[nil],
+      elements::DefinedName.new(name: "Rate", value: "New!$B$2"), elements::DefinedName.new(name: "_xlnm.Print_Titles", value: "New!$1:$1")
+    ]
+    assert_equal(others, left[*others])
+  end
+
+  test "Styles#cell_style finds a cell style by its index only" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    styles = Xlsxrb::Elements::Styles.new(cell_styles: [{ name: "Normal" }, { name: "Bad" }])
+    assert_equal(["Normal", "Bad", nil, nil, nil, nil], [0, 1, 2, -1, nil, 1.0].map { |index| styles.cell_style(index)&.name })
+  end
+
   test "Cell.fast_create stores what it is given" do
     create = ->(*args) { Xlsxrb::Elements::Cell.fast_create(*args) }
     formula = Xlsxrb::Elements::Formula.new(expression: "A1")

@@ -224,6 +224,19 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new('The text "a\u0001" has U+0001, which XML cannot hold; leave it out')) { given.call(code_name: "a\u0001") }
   end
 
+  test "free_table_name gives the first number that is free, and takes it" do
+    taken = { "table2" => true, "table3" => true }
+    assert_equal(%w[Table1 Table4 Table5], [1, 1, 5].map { |number| Xlsxrb::DslHelpers.free_table_name(number, taken) })
+    assert_equal((1..5).map { |number| "table#{number}" }, taken.keys.sort)
+    assert_equal([true], taken.values.uniq)
+  end
+
+  test "check_cell_text_encoding! raises for bytes that are no characters, with the first 60 of them" do
+    message = "Cell text \"\\xFF#{"a" * 59}\" has bytes that are no characters in UTF-8"
+    assert_raise(ArgumentError.new(message)) { Xlsxrb::DslHelpers.check_cell_text_encoding!("\xFF#{"a" * 80}") }
+    ["\u3042".encode("UTF-16LE"), "\u3042".b, "a"].each { |text| assert_nil(Xlsxrb::DslHelpers.check_cell_text_encoding!(text)) }
+  end
+
   test "taken_table_names has the names of the tables and the defined names as Excel compares them" do
     tables = [{ name: "Sales", display_name: "Umsatz" }, { name: nil, display_name: :Costs }, {}]
     assert_equal({ "sales" => true, "umsatz" => true, "costs" => true, "rate" => true }, Xlsxrb::DslHelpers.taken_table_names(tables, [{ name: :Rate }, {}]))
