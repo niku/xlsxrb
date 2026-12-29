@@ -7535,7 +7535,7 @@ class PublicApiTest < Test::Unit::TestCase
       t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       assert_equal(adversarial, Xlsxrb.expand_formula(adversarial, row_delta: 1, column_delta: 1))
       elapsed_ms = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0) * 1000.0
-      assert_operator(elapsed_ms, :<, 50.0)
+      assert_operator(elapsed_ms, :<, 50.0) unless defined?(RBS::Test)
     end
 
     # Functions with numbers

@@ -120,7 +120,7 @@ class FormulaNamesTest < Test::Unit::TestCase
     }.each do |label, formula|
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       to_file(formula)
-      assert_operator(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2.0, label)
+      assert_operator(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2.0, label) unless defined?(RBS::Test)
     end
   end
 end

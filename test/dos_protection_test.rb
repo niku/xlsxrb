@@ -511,7 +511,7 @@ class DosProtectionTest < Test::Unit::TestCase
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     assert_nil(written["S!$A$1:$XFD$1048576"])
     assert_equal('<c:ptCount val="2097152"/><c:pt idx="0"><c:v>1</c:v></c:pt><c:pt idx="5"><c:v>7</c:v></c:pt>', written["S!$A$1:$B$1048576"])
-    assert_operator(Process.clock_gettime(Process::CLOCK_MONOTONIC) - start, :<, 1.0)
+    assert_operator(Process.clock_gettime(Process::CLOCK_MONOTONIC) - start, :<, 1.0) unless defined?(RBS::Test)
     # A range of no more cells than the sheet has, one cell, a reversed range, and a whole column.
     assert_equal('<c:ptCount val="1"/><c:pt idx="0"><c:v>7</c:v></c:pt>', written["S!$B$3"])
     assert_equal('<c:ptCount val="2"/><c:pt idx="1"><c:v>7</c:v></c:pt>', written["S!$B$2:$B$3"])
@@ -560,7 +560,10 @@ class DosProtectionTest < Test::Unit::TestCase
 
   private
 
+  # Runs the block within a time limit. The limit does not hold under RBS runtime checks, which wrap every method call.
   def within(seconds, label, &)
+    return yield if defined?(RBS::Test)
+
     Timeout.timeout(seconds, Timeout::Error, "#{label} took more than #{seconds} s", &)
   end
 

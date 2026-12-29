@@ -8,7 +8,10 @@ class SecurityResilienceTest < Test::Unit::TestCase
   # The time is measured on the clock, and the other test processes on the machine can add to it,
   # so an attempt over the limit is repeated and the fastest of three attempts is compared.
   # Backtracking slows every attempt, so it still fails.
-  def assert_redos_resistant(label, max_duration: 0.1, &block)
+  # RBS runtime checks wrap every method of the library, so a block with +library_calls: true+ has no limit under them.
+  def assert_redos_resistant(label, max_duration: 0.1, library_calls: false, &block)
+    return yield if library_calls && defined?(RBS::Test)
+
     elapsed = Array.new(3) do
       t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       begin
@@ -65,19 +68,19 @@ class SecurityResilienceTest < Test::Unit::TestCase
   def test_number_formatter_redos_resistance
     # Deeply nested bracket syntax
     nested_brackets = "#{"[" * 5000}Red#{"ready" * 1000}"
-    assert_redos_resistant("NumberFormatter nested brackets") do
+    assert_redos_resistant("NumberFormatter nested brackets", library_calls: true) do
       Xlsxrb::NumberFormatter.format(123.45, nested_brackets)
     end
 
     # Extremely long format code with repeated zeroes and scientific notations
     long_zeros = "0.#{"0" * 20_000}E+00"
-    assert_redos_resistant("NumberFormatter long scientific format") do
+    assert_redos_resistant("NumberFormatter long scientific format", library_calls: true) do
       Xlsxrb::NumberFormatter.format(123.45, long_zeros)
     end
 
     # Repeated escaped characters
     long_escapes = "#{"\\$" * 10_000}#,##0.00"
-    assert_redos_resistant("NumberFormatter long escaped prefix") do
+    assert_redos_resistant("NumberFormatter long escaped prefix", library_calls: true) do
       Xlsxrb::NumberFormatter.format(42, long_escapes)
     end
   end
@@ -86,13 +89,13 @@ class SecurityResilienceTest < Test::Unit::TestCase
   def test_xml_builder_escape_and_unescape_redos_resistance
     # Long strings with unclosed entity candidates
     unclosed_entities = "&" * 50_000
-    assert_redos_resistant("XmlBuilder.unescape repetitive ampersands") do
+    assert_redos_resistant("XmlBuilder.unescape repetitive ampersands", library_calls: true) do
       Xlsxrb::Ooxml::XmlBuilder.unescape(unclosed_entities)
     end
 
     # Huge mixed content
     large_special_chars = ("<>&\"'abc" * 10_000)
-    assert_redos_resistant("XmlBuilder.escape large mixed special characters") do
+    assert_redos_resistant("XmlBuilder.escape large mixed special characters", library_calls: true) do
       Xlsxrb::Ooxml::XmlBuilder.escape(large_special_chars)
     end
   end
