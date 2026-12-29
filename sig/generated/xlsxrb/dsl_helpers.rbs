@@ -3065,9 +3065,13 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?
     def self.made_rule_formula: (Hash[Symbol, untyped] rule) -> Hash[Symbol, untyped]?
 
+    # Raises for a keyword that is no attribute of +klass+. One that the object holds with this value is
+    # taken: a worksheet keeps what it is given in the Hash of a rule, and with takes the to_h of that rule.
+    #
+    # @raise [ArgumentError]
     # @api private
-    # : (Class klass, Hash[Symbol, untyped] options, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
-    def self.check_object_options: (Class klass, Hash[Symbol, untyped] options, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
+    # : (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
+    def self.check_object_options: (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
 
     # Yields a part of a chart and each part inside it that is a Hash: its kind, a key of
     # CHART_PARTS, the Hash, and what leads to it for messages.
@@ -3828,12 +3832,6 @@ module Xlsxrb
     CHART_PLACE_KEYS: untyped
 
     CHART_OFFSET_KEYS: untyped
-
-    # The options of the value objects that hold what a builder call takes, by the call: +known+
-    # are the ones that are written besides the attributes of the object, and +unwritten+ the ones that a
-    # file gives and that change nothing, each with the keyword to use where there is one. A file gives
-    # none of them for a call that has +unread+.
-    OBJECT_OPTIONS: untyped
 
     # The attributes of a shape that no file holds, each with the keyword that is written.
     UNWRITTEN_SHAPE_KEYWORDS: untyped

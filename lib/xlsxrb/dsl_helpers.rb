@@ -5570,9 +5570,8 @@ module Xlsxrb
     # @api private
     #: (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_object_options(klass, given, held)
-      kind = klass.const_get(:OPTIONS_OF)
-      check_object_options(klass, OBJECT_OPTIONS.fetch(kind), given, held)
-      case kind
+      check_object_options(klass, given, held)
+      case klass.const_get(:OPTIONS_OF)
       when :conditional_format then held_rule_changes(given, held)
       else held_shape_changes(given, held)
       end
@@ -5613,12 +5612,12 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_rule_changes(given, held)
       given = held_visual_changes(Elements::FormulaValues.held(Elements::ConditionalFormat, given), held)
-      return given if held.empty? || given.key?(:formulas) || !%i[type text sqref].intersect?(given.keys)
+      return given if given.key?(:formulas) || !%i[type text sqref].intersect?(given.keys)
 
       made = made_rule_formula(held)
       return given unless made && made[:formulas] == held[:formulas]
 
-      made_rule_formula({ **held, **given, operator: given[:operator] })&.merge(given) || given
+      made_rule_formula({ **held, **given, operator: nil })&.merge(given) || given
     end
 
     # Returns the keywords of a rule with a new color scale, data bar, or icon set in it as
@@ -5630,8 +5629,6 @@ module Xlsxrb
     def self.held_visual_changes(given, held)
       VISUAL_RULE_TYPES.reduce(given) do |changed, type|
         next changed if !given[type] || given[type] == held[type]
-
-        reject_removed_keywords(given[type], VISUAL_RULE_CHANGES.fetch(type), type.to_s)
 
         part = held_visual_part(type, part_keywords(given[type]), held[type] || {})
         check_rule("conditional format", mismatched_thresholds(type, part))
@@ -5650,7 +5647,7 @@ module Xlsxrb
         end
       end
       made = convert.call(part)
-      made[:thresholds] && part[:thresholds] == before[:thresholds] && mismatched_thresholds(type, made) ? convert.call(part.except(:thresholds)) : made
+      part[:thresholds] == before[:thresholds] && mismatched_thresholds(type, made) ? convert.call(part.except(:thresholds)) : made
     end
 
     # @api private
@@ -5660,21 +5657,19 @@ module Xlsxrb
       rule_formula(rule.except(:formulas), sqref) if sqref.split.any? && sqref.split.all? { |ref| parse_merge_bounds(ref) }
     end
 
+    # Raises for a keyword that is no attribute of +klass+. One that the object holds with this value is
+    # taken: a worksheet keeps what it is given in the Hash of a rule, and with takes the to_h of that rule.
+    #
+    # @raise [ArgumentError]
     # @api private
-    #: (Class klass, Hash[Symbol, untyped] options, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
-    def self.check_object_options(klass, options, given, held)
-      unwritten = options.fetch(:unwritten)
-      known = klass.const_get(:ALLOWED_KEYWORDS) | options.fetch(:known)
+    #: (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
+    def self.check_object_options(klass, given, held)
+      known = klass.const_get(:ALLOWED_KEYWORDS)
       given.each do |key, value|
-        next if value.nil? || (held.key?(key) && held[key] == value)
+        next if value.nil? || known.include?(key) || klass::REMOVED_KEYWORDS.key?(key) || held[key] == value
 
-        if unwritten.key?(key)
-          name = klass.name.delete_prefix("Xlsxrb::")
-          reject_unwritten_keyword(key, unwritten.fetch(key), "#{name}#with") unless held.empty?
-        elsif !known.include?(key) && !klass::REMOVED_KEYWORDS.key?(key)
-          suggestion = closest_name(key, known)
-          raise ArgumentError, "unknown keyword: #{key.inspect} for #{klass}#{"; did you mean #{suggestion.to_sym.inspect}?" if suggestion}"
-        end
+        suggestion = closest_name(key, known)
+        raise ArgumentError, "unknown keyword: #{key.inspect} for #{klass}#{"; did you mean #{suggestion.to_sym.inspect}?" if suggestion}"
       end
     end
 
@@ -6263,7 +6258,7 @@ module Xlsxrb
       # A format is made for each of them that is held.
       opts = opts.reject { |key, value| (value.nil? && (key == :fill_color || DXF_FONT_KEYS.key?(key))) || (value == false && %i[font fill].include?(key)) }
       sqrefs = target_sqrefs(sqref, opts, "conditional format")
-      { font: opts[:font], fill: opts[:fill], dxf: opts[:dxf] || nil }.each { |group, value| option_group!(group, value) }
+      opts.slice(:fill, :dxf).each { |group, value| option_group!(group, value) }
       opts = opts.merge(opts.slice(:font, :fill, :dxf).transform_values { |part| symbol_format_keys(part) })
       reject_removed_keywords(opts, REMOVED_FORMAT_KEYWORDS, "conditional_format")
       conditional_format_dxf(opts.slice(:font))
@@ -6276,8 +6271,9 @@ module Xlsxrb
       type = opts[:type] || infer_conditional_format_type(opts)
       opts[:type] = type if type
       validate_enum_fields!(opts, CONDITIONAL_FORMAT_ENUMS)
-      dxf_parts = case dxf = opts[:dxf] when Hash then dxf.values_at(:font, :fill) end
-      [opts, opts[:font], opts[:fill], *dxf_parts].each { |part| case part when Hash then validate_font_fill_enums!(part) end }
+      # The fonts were checked with the other options of a style.
+      dxf_fill = case dxf = opts[:dxf] when Hash then dxf[:fill] end
+      [opts, opts[:fill], dxf_fill].each { |part| case part when Hash then validate_font_fill_enums!(part) end }
       opts[:dxf] = differential_fill(opts[:dxf]) if opts[:dxf]
       opts[:fill] = gradient_only(opts[:fill].to_h) if opts[:fill].to_h[:gradient]
 
@@ -6292,9 +6288,9 @@ module Xlsxrb
 
       misplaced_rule_keys(type, opts).each { |key| reject_unwritten_keyword(key, nil, "a conditional_format of type #{type.inspect}") }
       visual = {
-        color_scale: (normalize_color_scale(opts[:color_scale]) if opts.key?(:color_scale) || type == :color_scale),
+        color_scale: normalize_color_scale(opts[:color_scale]),
         data_bar: normalize_data_bar(opts[:data_bar]),
-        icon_set: (normalize_icon_set(opts[:icon_set]) if opts.key?(:icon_set) || type == :icon_set)
+        icon_set: normalize_icon_set(opts[:icon_set])
       }
       opts = opts.reject { |key, value| visual.key?(key) && !value }.merge(visual.reject { |_, value| [nil, false, {}].include?(value) })
 
@@ -7125,22 +7121,9 @@ module Xlsxrb
     CHART_OFFSET_KEYS = %i[from_column_offset from_row_offset to_column_offset to_row_offset].freeze
     private_constant :CHART_PLACE_KEYS, :CHART_OFFSET_KEYS
 
-    # The options of the value objects that hold what a builder call takes, by the call: +known+
-    # are the ones that are written besides the attributes of the object, and +unwritten+ the ones that a
-    # file gives and that change nothing, each with the keyword to use where there is one. A file gives
-    # none of them for a call that has +unread+.
-    OBJECT_OPTIONS = {
-      shape: {
-        known: SHAPE_KEYS, unwritten: {}.freeze
-      }.freeze,
-      conditional_format: {
-        known: [].freeze, unwritten: {}.freeze
-      }.freeze
-    }.freeze
     # The attributes of a shape that no file holds, each with the keyword that is written.
     UNWRITTEN_SHAPE_KEYWORDS = { width: :width_emu, height: :height_emu, left: :from_column, top: :from_row, type: nil }.freeze
     private_constant :UNWRITTEN_SHAPE_KEYWORDS
-    private_constant :OBJECT_OPTIONS
 
     # The keywords of a line and a fill that stood beside those of the part before 0.4.0, each with the
     # keyword and the key that replace it.
