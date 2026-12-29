@@ -1622,6 +1622,7 @@ module Xlsxrb
           @fields = []
           @row_fields = []
           @col_fields = []
+          @page_fields = []
           @data_fields = []
           @inside_row_fields = false
           @inside_col_fields = false
@@ -1641,10 +1642,7 @@ module Xlsxrb
             @definition_depth += 1
             return if @definition_depth > 1
 
-            @pivot_table = {
-              name: Utils.read_line_breaks(attributes["name"]),
-              cache_id: attributes["cacheId"]&.to_i
-            }
+            @pivot_table = { name: Utils.read_line_breaks(attributes["name"]) }
             @pivot_table[:data_caption] = Utils.read_line_breaks(attributes["dataCaption"]) if attributes["dataCaption"]
             @pivot_table[:data_on_rows] = Utils.true_text?(attributes["dataOnRows"]) if attributes["dataOnRows"]
             @pivot_table[:row_grand_totals] = !Utils.false_text?(attributes["rowGrandTotals"]) if attributes["rowGrandTotals"]
@@ -1656,12 +1654,12 @@ module Xlsxrb
             @pivot_table[:show_headers] = !Utils.false_text?(attributes["showHeaders"]) if attributes["showHeaders"]
             @pivot_table[:show_multiple_label] = !Utils.false_text?(attributes["showMultipleLabel"]) if attributes["showMultipleLabel"]
             @pivot_table[:show_data_drop_down] = !Utils.false_text?(attributes["showDataDropDown"]) if attributes["showDataDropDown"]
-            @pivot_table[:grand_total_caption] = attributes["grandTotalCaption"] if attributes["grandTotalCaption"]
-            @pivot_table[:error_caption] = attributes["errorCaption"] if attributes["errorCaption"]
+            @pivot_table[:grand_total_caption] = Utils.read_line_breaks(attributes["grandTotalCaption"]) if attributes["grandTotalCaption"]
+            @pivot_table[:error_caption] = Utils.read_line_breaks(attributes["errorCaption"]) if attributes["errorCaption"]
             @pivot_table[:show_error] = Utils.true_text?(attributes["showError"]) if attributes["showError"]
-            @pivot_table[:missing_caption] = attributes["missingCaption"] if attributes["missingCaption"]
+            @pivot_table[:missing_caption] = Utils.read_line_breaks(attributes["missingCaption"]) if attributes["missingCaption"]
             @pivot_table[:show_missing] = !Utils.false_text?(attributes["showMissing"]) if attributes["showMissing"]
-            @pivot_table[:tag] = attributes["tag"] if attributes["tag"]
+            @pivot_table[:tag] = Utils.read_line_breaks(attributes["tag"]) if attributes["tag"]
             @pivot_table[:indent] = attributes["indent"]&.to_i if attributes["indent"]
             @pivot_table[:published] = Utils.true_text?(attributes["published"]) if attributes["published"]
             @pivot_table[:edit_data] = Utils.true_text?(attributes["editData"]) if attributes["editData"]
@@ -1711,7 +1709,7 @@ module Xlsxrb
             @current_field[:axis] = attributes["axis"] if attributes["axis"]
             @current_field[:data_field] = true if Utils.true_text?(attributes["dataField"])
             @current_field[:name] = Utils.read_line_breaks(attributes["name"]) if attributes["name"]
-            @current_field[:show_all] = !Utils.false_text?(attributes["showAll"]) if attributes["showAll"]
+            @current_field[:show_all] = attributes["showAll"].nil? || !Utils.false_text?(attributes["showAll"])
             @current_field[:compact] = !Utils.false_text?(attributes["compact"]) if attributes["compact"]
             @current_field[:outline] = !Utils.false_text?(attributes["outline"]) if attributes["outline"]
             @current_field[:subtotal_top] = !Utils.false_text?(attributes["subtotalTop"]) if attributes["subtotalTop"]
@@ -1741,6 +1739,11 @@ module Xlsxrb
             idx = attributes["x"]&.to_i
             @row_fields << idx if @inside_row_fields && idx
             @col_fields << idx if @inside_col_fields && idx
+          when "pageField"
+            @page_fields << {
+              field: attributes["fld"]&.to_i, item: attributes["item"]&.to_i, hierarchy: attributes["hier"]&.to_i,
+              name: Utils.read_line_breaks(attributes["name"]), caption: Utils.read_line_breaks(attributes["cap"])
+            }.compact
           when "dataField"
             if @inside_data_fields
               df = {
@@ -1788,6 +1791,7 @@ module Xlsxrb
               @pivot_table[:fields] = @fields
               @pivot_table[:row_fields] = @row_fields
               @pivot_table[:column_fields] = @col_fields
+              @pivot_table[:page_fields] = @page_fields
               @pivot_table[:data_fields] = @data_fields
             end
           when "rowFields"
@@ -1831,7 +1835,7 @@ module Xlsxrb
             @cache_definition[:save_data] = !Utils.false_text?(sd) unless sd.nil?
             er = attributes["enableRefresh"]
             @cache_definition[:enable_refresh] = !Utils.false_text?(er) unless er.nil?
-            @cache_definition[:refreshed_by] = attributes["refreshedBy"] if attributes["refreshedBy"]
+            @cache_definition[:refreshed_by] = Utils.read_line_breaks(attributes["refreshedBy"]) if attributes["refreshedBy"]
             @cache_definition[:refreshed_version] = attributes["refreshedVersion"]&.to_i if attributes["refreshedVersion"]
             @cache_definition[:created_version] = attributes["createdVersion"]&.to_i if attributes["createdVersion"]
             @cache_definition[:record_count] = attributes["recordCount"]&.to_i if attributes["recordCount"]
@@ -1848,15 +1852,15 @@ module Xlsxrb
             @current_field[:name] = Utils.read_line_breaks(attributes["name"]) if attributes["name"]
             @current_field[:number_format_id] = attributes["numFmtId"]&.to_i if attributes["numFmtId"]
             @current_field[:caption] = Utils.read_line_breaks(attributes["caption"]) if attributes["caption"]
-            @current_field[:formula] = attributes["formula"] if attributes["formula"]
+            @current_field[:formula] = Utils.read_line_breaks(attributes["formula"]) if attributes["formula"]
           when "sharedItems"
             @current_shared_items = [] if @current_field
           when "d"
-            @current_shared_items << shared_date(attributes["v"]) if @current_shared_items && attributes["v"]
+            @current_shared_items << Elements::PivotParts.date(attributes["v"]) if @current_shared_items && attributes["v"]
           when "s", "e"
             @current_shared_items << Utils.read_line_breaks(attributes["v"]) if @current_shared_items && attributes["v"]
           when "n"
-            @current_shared_items << attributes["v"]&.to_f if @current_shared_items && attributes["v"]
+            @current_shared_items << Elements::PivotParts.number(attributes["v"]) if @current_shared_items && attributes["v"]
           when "b"
             @current_shared_items << Utils.true_text?(attributes["v"]) if @current_shared_items
           when "m"
@@ -1886,14 +1890,6 @@ module Xlsxrb
 
         private
 
-        # Returns the Date or the Time of an item, as a cell with it has, or the text if it is none.
-        def shared_date(text)
-          numbers = text.match(/\A(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d):(\d\d))?/)&.captures&.map(&:to_i)
-          return text unless numbers && Date.valid_date?(*numbers.first(3)) && numbers[3] < 24 && numbers[4] < 60 && numbers[5] < 60
-
-          numbers.last(3).all?(&:zero?) ? Date.new(*numbers.first(3)) : Time.utc(*numbers).freeze
-        end
-
         def element_name(local_name, qname)
           if local_name.nil? || local_name.empty?
             qname.to_s.split(":").last
@@ -1903,13 +1899,16 @@ module Xlsxrb
         end
       end
 
-      # SAX2 listener for parsing pivotCacheRecords XML.
+      # SAX2 listener for parsing pivotCacheRecords XML. A record has the value of each field, also where the
+      # file gives its place among the shared items of the field.
       class PivotCacheRecordsListener
         include REXML::SAX2Listener
 
         attr_reader :records
 
-        def initialize
+        #: (Array[Hash[Symbol, untyped]]? fields) -> void
+        def initialize(fields)
+          @fields = fields || []
           @records = []
           @current_record = nil
         end
@@ -1920,11 +1919,13 @@ module Xlsxrb
           when "r"
             @current_record = []
           when "x"
-            @current_record << { x: attributes["v"]&.to_i } if @current_record
-          when "s", "d", "e"
-            @current_record << attributes["v"] if @current_record && attributes["v"]
+            @current_record << @fields.dig(@current_record.size, :shared_items)&.at(attributes["v"].to_i) if @current_record
+          when "s", "e"
+            @current_record << Utils.read_line_breaks(attributes["v"]) if @current_record && attributes["v"]
+          when "d"
+            @current_record << Elements::PivotParts.date(attributes["v"]) if @current_record && attributes["v"]
           when "n"
-            @current_record << attributes["v"]&.to_f if @current_record && attributes["v"]
+            @current_record << Elements::PivotParts.number(attributes["v"]) if @current_record && attributes["v"]
           when "b"
             @current_record << Utils.true_text?(attributes["v"]) if @current_record
           when "m"

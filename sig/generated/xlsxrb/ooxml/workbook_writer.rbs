@@ -138,13 +138,6 @@ module Xlsxrb
 
       private
 
-      # Returns the source and keyword arguments of Writer#add_pivot_table for a pivot table hash,
-      # as the builders create it or as Xlsxrb.load reads it (with the source, field names, and
-      # shared items in :cache, and pivot field attributes in :fields). A source without a sheet is
-      # on +sheet_name+, the one of the pivot table, which Excel does not take for granted.
-      # : (Hash[Symbol, untyped] pivot_table, String sheet_name) -> [String?, Hash[Symbol, untyped]]
-      def pivot_table_arguments: (Hash[Symbol, untyped] pivot_table, String sheet_name) -> [ String?, Hash[Symbol, untyped] ]
-
       def build_sheet_rels_from_list: (untyped rels) -> untyped
 
       # A link to another workbook, by the path or the URL of the workbook, is outside the package.

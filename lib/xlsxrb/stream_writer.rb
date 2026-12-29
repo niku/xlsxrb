@@ -996,11 +996,15 @@ module Xlsxrb
 
       # Adds a Pivot Table to the sheet.
       #
-      # @param source_ref [String, Symbol] Source data range reference (e.g. "Sheet1!A1:D100").
+      # The +to_h+ of a pivot table that was read gives all of its keywords; see {WorksheetBuilder#pivot_table}.
+      #
+      # @param source_ref [String, Symbol, nil] Source data range reference (e.g. "Sheet1!A1:D100"). It can be left out if +cache:+ or +source_name:+ gives the source.
       # @param row_fields [Array<String>] Field names for rows.
       # @param data_fields [Array<String>] Field names for data values.
       # @param column_fields [Array<String>, nil] Field names for columns.
-      # @param destination [String, Symbol, nil] Cell of the top-left corner of the pivot table (default: "E1").
+      # @param page_fields [Array<String, Integer, Hash>, nil] Fields that filter the pivot table: field names or indices, or a Hash with +field:+ and
+      #   +item:+, the index in the +items:+ of the field of the one that is shown. Excel places them above the pivot table, with an empty row between.
+      # @param destination [String, Symbol, nil] Cell of the top-left corner of the pivot table (default: "E1", or as many rows below it as the page fields need).
       #   The cells the table takes have to be empty: Excel shows #SPILL! in it otherwise.
       # @param name [String, nil] Pivot table name.
       # @param field_names [Array<String>, nil] Override field names.
@@ -1009,10 +1013,12 @@ module Xlsxrb
       # @option opts [String, Hash, Elements::PivotTableStyleInfo] :style_info The style: its name (e.g. "PivotStyleLight16"), or a Hash of +name:+ and
       #   the flags +show_row_headers:+, +show_column_headers:+, +show_row_stripes:+, +show_column_stripes:+, and +show_last_column:+.
       # @option opts [Hash] :cache The settings of the cache, in which the file keeps the source: +save_data:+, +enable_refresh:+, +refreshed_by:+,
-      #   +refreshed_version:+, +created_version:+, +record_count:+, and +optimize_memory:+.
+      #   +refreshed_version:+, +created_version:+, +record_count:+, and +optimize_memory:+. It takes the source, the fields, and the records, too,
+      #   as {Elements::PivotCache} holds them.
+      # @option opts [Array<Hash, Elements::PivotField>] :fields How each field is shown, one for each column of the source, as {Elements::PivotField} holds it.
       # @return [void]
       # @api public
-      #: (String | Symbol source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void
+      #: (?(String | Symbol)? source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?page_fields: untyped, ?destination: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void
       def pivot_table(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2844,11 +2850,11 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, **opts)
+    def _sheet_pivot_table(source_ref = nil, row_fields:, data_fields:, column_fields: nil, page_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, **opts)
       sheet if @current_sheet.nil?
       entry = DslHelpers.normalize_pivot_table_options(
         source_ref,
-        row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
+        row_fields: row_fields, data_fields: data_fields, column_fields: column_fields, page_fields: page_fields,
         destination: destination, name: name, field_names: field_names, items: items, **opts
       ) { |name_of_sheet, row| pivot_header(@current_sheet, name_of_sheet, row) }
       ExcelInput.check_pivot_table(entry) if @strict_excel_mode
@@ -3341,7 +3347,7 @@ module Xlsxrb
              when :comments then @current_comments
              when :threaded_comments then @current_threaded_comments
              when :sparkline_groups then @current_sparkline_groups
-             when :pivot_tables then @current_pivot_tables
+             when :pivot_tables then @current_pivot_tables.each_with_index.map { |pivot, index| DslHelpers.held_pivot_table(pivot, @current_sheet, index + 1) }
              when :row_breaks then @current_row_breaks
              when :column_breaks then @current_col_breaks
              when :protected_ranges then @current_protected_ranges
@@ -3664,11 +3670,11 @@ module Xlsxrb
     #: () -> void
     def name_pivot_fields
       @sheets.each do |sheet|
-        sheet[:pivot_tables]&.map! do |pivot|
+        sheet[:pivot_tables]&.map!&.with_index(1) do |pivot, number|
           names = DslHelpers.pivot_header_names(pivot[:source_ref]) { |name, row| pivot_header(sheet[:name], name, row) }
           pivot = DslHelpers.named_pivot_table(pivot, names) if names && !pivot[:field_names]
           ExcelInput.check_pivot_names(pivot, names) if @strict_excel_mode
-          pivot
+          DslHelpers.held_pivot_table(pivot, sheet[:name], number)
         end
       end
     end

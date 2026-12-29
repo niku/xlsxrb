@@ -440,7 +440,27 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::PivotCache": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCacheField": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PivotDataField": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotItem": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotPageField": {
       "kind": "class",
       "deprecated": false
     },
@@ -8241,6 +8261,132 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::PivotCache#created_version": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCache#enable_refresh?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCache#fields": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::PivotCacheField]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCache#optimize_memory?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCache#record_count": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCache#records": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Array[untyped]]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCache#refreshed_by": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCache#refreshed_version": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCache#save_data?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCache#source_name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCache#source_ref": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCache#source_sheet": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCache#source_type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCacheField#caption": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCacheField#formula": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCacheField#name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCacheField#number_format_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotCacheField#shared_items": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[untyped]?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PivotDataField#base_field": {
       "kind": "attr_reader",
       "signatures": [
@@ -8290,10 +8436,199 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::PivotField#axis": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#compact?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#data_field?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#default_subtotal?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#include_new_items_in_filter?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#insert_blank_row?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#insert_page_break?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#items": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::PivotItem]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#number_format_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#outline?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#show_all?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#sort_type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotField#subtotal_top?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotItem#index": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotItem#type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotPageField#caption": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotPageField#field": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotPageField#hierarchy": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotPageField#item": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotPageField#name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#apply_alignment_formats?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#apply_border_formats?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#apply_font_formats?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#apply_number_formats?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#apply_pattern_formats?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#apply_width_height_formats?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PivotTable#cache": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::PivotCache?"
       ],
       "deprecated": false
     },
@@ -8311,6 +8646,34 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::PivotTable#column_page_count": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#compact?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#compact_data?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#created_version": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PivotTable#data_caption": {
       "kind": "attr_reader",
       "signatures": [
@@ -8321,7 +8684,14 @@
     "Xlsxrb::Elements::PivotTable#data_fields": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::PivotDataField]?"
+        "Array[Elements::PivotDataField]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#data_on_rows?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
       ],
       "deprecated": false
     },
@@ -8332,6 +8702,118 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::PivotTable#disable_field_list?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#edit_data?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#enable_drill?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#error_caption": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#field_names": {
+      "kind": "method",
+      "signatures": [
+        "() -> Array[String]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#field_print_titles?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#fields": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::PivotField]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#first_data_column": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#first_data_row": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#first_header_row": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#grand_total_caption": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#indent": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#item_print_titles?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#min_refreshable_version": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#missing_caption": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#multiple_field_filters?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PivotTable#name": {
       "kind": "attr_reader",
       "signatures": [
@@ -8339,10 +8821,31 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::PivotTable#outline?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#outline_data?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PivotTable#page_fields": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[untyped]?"
+        "Array[Elements::PivotPageField]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#page_over_then_down?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
       ],
       "deprecated": false
     },
@@ -8353,10 +8856,31 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::PivotTable#preserve_formatting?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#print_drill?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#published?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PivotTable#row_fields": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Integer]?"
+        "Array[Integer]"
       ],
       "deprecated": false
     },
@@ -8367,10 +8891,73 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::PivotTable#source_ref": {
+    "Xlsxrb::Elements::PivotTable#row_page_count": {
       "kind": "attr_reader",
       "signatures": [
-        "String?"
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#show_data_drop_down?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#show_data_tips?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#show_drill?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#show_error?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#show_headers?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#show_member_property_tips?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#show_missing?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#show_multiple_label?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#source_ref": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
       ],
       "deprecated": false
     },
@@ -8378,6 +8965,34 @@
       "kind": "attr_reader",
       "signatures": [
         "Elements::PivotTableStyleInfo?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#tag": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#updated_version": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#visual_totals?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
       ],
       "deprecated": false
     },
@@ -13026,7 +13641,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#pivot_table": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void"
+        "(?(String | Symbol)? source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?page_fields: untyped, ?destination: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -14669,7 +15284,7 @@
     "Xlsxrb::WorksheetBuilder#pivot_table": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Integer | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?destination: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void"
+        "(?(String | Symbol)? source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Integer | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?page_fields: Array[String | Integer | Hash[Symbol, untyped]]?, ?destination: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void"
       ],
       "deprecated": false
     },

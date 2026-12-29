@@ -1642,7 +1642,7 @@ class ReaderTest < Test::Unit::TestCase
     parser.listen(listener)
     parser.parse
     pt = listener.pivot_table
-    assert_equal(["PivotTable2", 3, "A3:B12", [0]], [pt[:name], pt[:cache_id], pt[:destination], pt[:row_fields]])
+    assert_equal(["PivotTable2", "A3:B12", [0]], [pt[:name], pt[:destination], pt[:row_fields]])
     assert_equal(1, pt[:data_fields].first[:field])
   end
 
@@ -6117,20 +6117,20 @@ class ReaderTest < Test::Unit::TestCase
     XML
 
     parser = REXML::Parsers::SAX2Parser.new(xml)
-    listener = Xlsxrb::Ooxml::Reader::PivotCacheRecordsListener.new
+    listener = Xlsxrb::Ooxml::Reader::PivotCacheRecordsListener.new([{ shared_items: %w[a b] }])
     parser.listen(listener)
     parser.parse
     records = listener.records
     assert_equal(2, records.size)
     assert_equal(7, records[0].size)
-    assert_equal({ x: 0 }, records[0][0])
+    assert_equal("a", records[0][0])
     assert_equal("Hello", records[0][1])
-    assert_equal(42.0, records[0][2])
+    assert_same(42, records[0][2])
     assert_equal(true, records[0][3])
-    assert_equal("2024-01-15T00:00:00", records[0][4])
+    assert_equal(Date.new(2024, 1, 15), records[0][4])
     assert_nil(records[0][5])
     assert_equal("#REF!", records[0][6])
-    assert_equal({ x: 1 }, records[1][0])
+    assert_equal("b", records[1][0])
     assert_equal(false, records[1][3])
   end
 

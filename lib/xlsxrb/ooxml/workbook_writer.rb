@@ -600,9 +600,8 @@ module Xlsxrb
         sheet_pivot_tables = sheet[:pivot_tables] || []
         return if sheet_pivot_tables.empty?
 
-        # The writer only collects the definitions here, so its default sheet holds them
-        # whatever the worksheet is called; source ranges name their own sheet.
         pivot_writer = Xlsxrb::Ooxml::Writer.new
+        written = 0
         sheet_pivot_tables.each_with_index do |pt, index|
           @pivot_table_parts = (@pivot_table_parts || 0) + 1
           table_name = "pivotTable#{@pivot_table_parts}.xml"
@@ -611,11 +610,9 @@ module Xlsxrb
             cache_number = write_kept_pivot_cache(zip, kept.cache)
             xml = XmlBuilder::XML_HEADER + KeptParts.with_root_attributes(kept.xml, { "cacheId" => cache_number })
           else
-            source_ref, args = pivot_table_arguments(pt, sheet[:name])
-            pivot_writer.add_pivot_table(source_ref, **args)
-            data = pivot_writer.pivot_tables.last
-            cache_number = pivot_cache_numbers[data] = pivot_cache_numbers.size + 1
-            add_pivot_part(zip, "pivotCache/pivotCacheDefinition#{cache_number}.xml", "CacheDefinition", pivot_writer.send(:generate_pivot_cache_definition_xml, data, cache_number))
+            data = DslHelpers.held_pivot_table(pt, sheet[:name], written += 1)
+            cache_number = pivot_cache_numbers[Object.new] = pivot_cache_numbers.size + 1
+            add_pivot_part(zip, "pivotCache/pivotCacheDefinition#{cache_number}.xml", "CacheDefinition", pivot_writer.send(:generate_pivot_cache_definition_xml, data))
             add_pivot_part(zip, "pivotCache/pivotCacheRecords#{cache_number}.xml", "CacheRecords", pivot_writer.send(:generate_pivot_cache_records_xml, data))
             zip.add_entry("xl/pivotCache/_rels/pivotCacheDefinition#{cache_number}.xml.rels", pivot_writer.send(:generate_pivot_cache_rels, cache_number))
             xml = pivot_writer.send(:generate_pivot_table_xml, data, cache_number)
@@ -661,7 +658,7 @@ module Xlsxrb
         name = KeptParts.pivot_source_name(xml) or return true
         @pivot_table_names ||= @sheets.each_with_object({}) do |sheet, names|
           (sheet[:pivot_tables] || []).each do |pivot_table|
-            [sheet[:name], "'#{sheet[:name].gsub("'", "''")}'"].each { |sheet_name| names["#{sheet_name}!#{pivot_table[:name]}"] = true }
+            [sheet[:name], "'#{sheet[:name].gsub("'", "''")}'"].each { |sheet_name| names["#{sheet_name}!#{pivot_table.name}"] = true }
           end
         end
         @pivot_table_names.key?(name.split("]", 2).last)
@@ -746,46 +743,6 @@ module Xlsxrb
       end
 
       private
-
-      # Returns the source and keyword arguments of Writer#add_pivot_table for a pivot table hash,
-      # as the builders create it or as Xlsxrb.load reads it (with the source, field names, and
-      # shared items in :cache, and pivot field attributes in :fields). A source without a sheet is
-      # on +sheet_name+, the one of the pivot table, which Excel does not take for granted.
-      #: (Hash[Symbol, untyped] pivot_table, String sheet_name) -> [String?, Hash[Symbol, untyped]]
-      def pivot_table_arguments(pivot_table, sheet_name)
-        cache = pivot_table[:cache] || {}
-        cache_fields = cache[:fields] || []
-        source_ref = pivot_table[:source_ref]
-        if source_ref.nil? && cache[:source_ref]
-          source_ref = cache[:source_sheet] ? "#{DslHelpers.quote_sheet_name(cache[:source_sheet])}!#{cache[:source_ref]}" : cache[:source_ref]
-        end
-        source_ref = "#{DslHelpers.quote_sheet_name(sheet_name)}!#{source_ref}" if source_ref && !source_ref.include?("!") && DslHelpers.pivot_source_header(source_ref)
-        field_names = pivot_table[:field_names] || (cache_fields.map { |f| f[:name] } unless cache_fields.empty?)
-        items = pivot_table[:items]
-        if items.nil? && cache_fields.any? { |f| f[:shared_items] }
-          items = cache_fields.each_with_index.filter_map { |f, i| [i, f[:shared_items]] if f[:shared_items] }.to_h
-        end
-        field_attrs = pivot_table[:field_attrs]
-        if field_attrs.nil? && pivot_table[:fields]
-          field_attrs = pivot_table[:fields].each_with_index.map do |f, i|
-            cf = cache_fields[i] || {}
-            f.except(:items).merge(cache_number_format_id: cf[:number_format_id], cache_caption: cf[:caption], cache_formula: cf[:formula]).compact
-          end
-        end
-        options = pivot_table.except(:source_ref, :row_fields, :data_fields, :column_fields, :destination, :field_names, :items, :field_attrs, :fields, :cache, :cache_id, :sheet)
-        # Page fields of a loaded pivot table are not written, so neither are their counts.
-        options = options.except(:row_page_count, :column_page_count) if pivot_table[:fields]
-        # The number of records of a cache that was read counts the records of its own file.
-        options[:cache] = cache.key?(:source_type) ? cache.except(:record_count) : cache
-        options[:source_name] ||= cache[:source_name] if cache[:source_name]
-        args = options.merge(
-          row_fields: pivot_table[:row_fields] || [], data_fields: pivot_table[:data_fields] || [],
-          column_fields: pivot_table[:column_fields] || [],
-          destination: pivot_table[:destination] || "E1",
-          field_names: field_names, items: items, field_attrs: field_attrs
-        )
-        [source_ref, args]
-      end
 
       def build_sheet_rels_from_list(rels)
         io = StringIO.new

@@ -204,7 +204,7 @@ module RubyLsp
         },
         {
           label: "pivot_table",
-          detail: "(source_ref, row_fields:, data_fields:, column_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, **opts) -> void",
+          detail: "(source_ref = nil, row_fields:, data_fields:, column_fields: nil, page_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, **opts) -> void",
           documentation: "Creates a native Excel Pivot Table from worksheet data."
         },
         {

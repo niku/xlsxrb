@@ -1330,7 +1330,7 @@ module Xlsxrb
       sd[:auto_filter] = ws.auto_filter.ref if ws.respond_to?(:auto_filter) && ws.auto_filter
       sd[:filter_columns] = ws.filter_columns.transform_values { |fc| fc.respond_to?(:to_spec) ? fc.to_spec : fc } if ws.respond_to?(:filter_columns) && ws.filter_columns && !ws.filter_columns.empty?
       sd[:sort_state] = ws.sort_state.respond_to?(:to_h) ? ws.sort_state.to_h : ws.sort_state if ws.respond_to?(:sort_state) && ws.sort_state
-      sd[:pivot_tables] = ws.pivot_tables.map { |pt| pt.respond_to?(:to_h) ? pt.to_h : pt } if ws.respond_to?(:pivot_tables) && ws.pivot_tables && !ws.pivot_tables.empty?
+      sd[:pivot_tables] = ws.pivot_tables if ws.respond_to?(:pivot_tables) && ws.pivot_tables && !ws.pivot_tables.empty?
       if (file = Ooxml::KeptParts.of(workbook))
         sd[:kept_drawing] = Ooxml::KeptParts.drawing_entries(ws, file)
         sd[:kept_pivot_tables] = Ooxml::KeptParts.pivot_sources(ws, file, workbook.styles)
@@ -2657,7 +2657,7 @@ module Xlsxrb
                     rec_xml = zip_reader.read_entry(rec_path)
                     if rec_xml && !rec_xml.empty?
                       r_parser = Ooxml::XmlParser.sax2_parser(rec_xml)
-                      r_listener = Ooxml::Reader::PivotCacheRecordsListener.new
+                      r_listener = Ooxml::Reader::PivotCacheRecordsListener.new(cache_info[:fields])
                       r_parser.listen(r_listener)
                       r_parser.parse
                       cache_info[:records] = r_listener.records unless r_listener.records.empty?

@@ -1917,7 +1917,7 @@ class DslHelpersTest < Test::Unit::TestCase
     pivot = ->(source = "A1:B2", **opts) { helpers.normalize_pivot_table_options(source, row_fields: [0], data_fields: [1], **opts) }
     base = {
       source_ref: "A1:B2", row_fields: [0], data_fields: [{ field: 1, name: "Sum of Field2", subtotal: :sum }], column_fields: [],
-      destination: "E1", name: nil, field_names: nil, items: nil
+      destination: nil, name: nil, field_names: nil, items: nil
     }
     assert_equal(base, pivot.call)
     assert_equal([base.merge(destination: "G3", name: "P", items: { 0 => [1] }), base], [pivot.call(destination: "$g$3", name: "P", items: { 0 => [1] }), pivot.call(destination: nil)])
@@ -1936,6 +1936,64 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ field: 0, name: "Mine", subtotal: :sum }, data.call({ field: 0, name: "Mine" }, nil))
     assert_raise(ArgumentError.new('pivot table data field {name: "x"} needs field:')) { data.call({ name: "x" }) }
     assert_raise(ArgumentError.new("unknown keyword: :fld for pivot_table data_fields; use :field")) { data.call({ fld: 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :num_fmt_id for pivot_table data_fields; use :number_format_id")) { data.call({ num_fmt_id: 1 }) }
+    assert_equal([{ name: "n", field: 1, subtotal: :max, base_field: 0 }] * 2,
+                 [{ field: "Sales", name: "n", subtotal: :max, base_field: "Region" }, Xlsxrb::Elements::PivotDataField.new(field: 1, name: "n", subtotal: :max, base_field: 0)].map(&data))
+    assert_raise(ArgumentError.new('pivot table field "Other" is not in field_names ["Region", "Sales"]')) { data.call({ field: 0, base_field: "Other" }) }
+  end
+
+  test "pivot options take the parts of a pivot table as value objects and as Hashes" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    helpers = Xlsxrb::DslHelpers
+    elements = Xlsxrb::Elements
+    pivot = ->(source = "S!A1:B2", **opts) { helpers.normalize_pivot_table_options(source, row_fields: [0], data_fields: [1], **opts) }
+    fields = [{ sort_type: :ascending, items: [{ index: 0 }] }, {}]
+    cache = { source_sheet: "S", source_ref: "A1:B2", fields: [{ name: "a", number_format_id: 1 }, { name: "b", number_format_id: 0 }], records: [[1, 2]] }
+    held = pivot.call(cache: cache, fields: fields, page_fields: ["b"])
+    assert_equal([cache, fields, [{ field: 1 }], %w[a b]], held.values_at(:cache, :fields, :page_fields, :field_names))
+    parts = pivot.call(nil, cache: elements::PivotCache.new(**cache), fields: fields.map { |field| elements::PivotField.new(**field, show_all: true) }, page_fields: [elements::PivotPageField.new(field: 1)])
+    assert_equal(["S!A1:B2", cache, [{ field: 1 }]], parts.values_at(:source_ref, :cache, :page_fields))
+    assert_equal([{ show_all: true, sort_type: :ascending, items: [{ index: 0 }] }, { show_all: true }], parts.fetch(:fields))
+    assert_equal([true, true], %i[cache fields].map { |key| pivot.call(key => nil).fetch(key).nil? })
+    assert_equal([false, []], [pivot.call(page_fields: nil).key?(:page_fields), pivot.call(page_fields: []).fetch(:page_fields)])
+    assert_equal("S!A1:B2", pivot.call(nil, source_ref: "S!A1:B2").fetch(:source_ref))
+    assert_false(pivot.call(source_ref: "S!A1:B2").equal?(pivot.call))
+    assert_equal([[nil, "T"], [nil, nil]], [pivot.call(nil, source_name: "T").values_at(:source_ref, :source_name), pivot.call(nil, cache: { source_name: "T" }).values_at(:source_ref, :source_name)])
+    assert_equal([%w[x y], %w[p q]], [pivot.call(field_names: %w[x y]) { flunk }, helpers.normalize_pivot_table_options("S!A1:B2", row_fields: [0], data_fields: [1]) { |*| %w[p q] }].map { |given| given.fetch(:field_names) })
+    utf16 = "a".encode("UTF-16LE")
+    assert_equal([["a", :b], [Encoding::UTF_8, Encoding::US_ASCII]], pivot.call(field_names: [utf16, :b]).fetch(:field_names).then { |names| [names, names.map(&:encoding)] })
+    page = +"b"
+    held = pivot.call(field_names: %w[a b], name: page, items: { 0 => [page] }, page_fields: [{ field: 1, name: page }])
+    page << "x"
+    assert_equal(["b", { 0 => ["b"] }, [{ field: 1, name: "b" }]], held.values_at(:name, :items, :page_fields))
+    {
+      { cache: { source_type: :external } } => "pivot_table cache source_type: takes :worksheet, got :external",
+      { cache: { source_ref: 5 } } => "pivot_table cache source_ref: takes a String, got 5",
+      { cache: { fields: 5 } } => "pivot_table cache fields: takes an Array of Hashes, got 5",
+      { cache: { fields: [{ axis: 1 }] } } => "unknown keyword: :axis for pivot_table cache fields",
+      { fields: 5 } => "pivot_table fields: takes an Array of Hashes, got 5",
+      { fields: [{}] } => "pivot_table fields: takes a Hash for each of the 2 fields of the source, got [{}]",
+      { field_names: "ab" } => 'pivot_table field_names: takes an Array of names, got "ab"',
+      { column_fields: 5 } => "pivot_table column_fields: takes an Array of fields, got 5",
+      { page_fields: 5 } => "pivot_table page_fields: takes an Array of fields, got 5",
+      { page_fields: [{ field: 0, item: -1 }] } => "pivot_table page_fields item: takes an Integer in 0..4294967295, got -1",
+      { page_fields: [{ item: 1 }] } => "pivot table page field {item: 1} needs field:",
+      { style_info: { show_col_headers: true } } => "unknown keyword: :show_col_headers for pivot_table style_info; use :show_column_headers"
+    }.each { |options, message| assert_equal(message, rejection { pivot.call(**options) }) }
+    assert_equal([{ axis: :row }, {}], pivot.call(fields: [{ "axis" => :row }, {}]).fetch(:fields))
+    assert_equal("unknown keyword: :bogus for pivot_table fields", rejection { pivot.call(fields: [{ bogus: 1 }, {}]) })
+    assert_equal(["Invalid pivot_table source_ref: nil"] * 2, [{ source_name: nil }, { cache: { source_name: nil } }].map { |options| rejection { pivot.call(nil, **options) } })
+    list = Class.new(Array)[5, Class.new(String).new(utf16)]
+    assert_equal([5, Encoding::UTF_8], pivot.call(field_names: list).fetch(:field_names).then { |names| [names[0], names[1].encoding] })
+    source = +"T"
+    held = pivot.call(nil, source_name: source)
+    source << "x"
+    assert_equal("T", held.fetch(:source_name))
+    assert_equal({ source_type: :worksheet }, helpers.pivot_cache({ source_type: :worksheet }))
+    assert_equal({ fields: nil }, helpers.pivot_cache({ fields: nil }))
+    assert_equal({ fields: [] }, helpers.pivot_cache({ fields: [] }))
+    assert_equal("unknown keyword: :show_col_stripes for pivot_table style_info; use :show_column_stripes", rejection { helpers.normalize_pivot_table_style({ show_col_stripes: true }) })
   end
 
   test "pivot options take the spelled-out names and reject the shortened ones" do
@@ -2409,7 +2467,7 @@ class DslHelpersTest < Test::Unit::TestCase
     options = helpers.normalize_pivot_table_options("A1:B2", row_fields: ["a"], data_fields: [1, 5], field_names: %w[a b], tag: "not a range")
     assert_equal(
       { source_ref: "A1:B2", row_fields: [0], data_fields: [{ name: "Sum of b", field: 1, subtotal: :sum }, { name: "Sum of ", field: 5, subtotal: :sum }],
-        column_fields: [-2], destination: "E1", name: nil, field_names: %w[a b], items: nil, tag: "not a range" }, options
+        column_fields: [-2], destination: nil, name: nil, field_names: %w[a b], items: nil, tag: "not a range" }, options
     )
     assert_raise(ArgumentError.new('pivot table field "c" is not in field_names ["a", "b"]')) { helpers.resolve_pivot_field("c", %w[a b]) }
     data_field = { name: "Total" }
@@ -2544,7 +2602,7 @@ class DslHelpersTest < Test::Unit::TestCase
       ],
       normalized[:data_fields]
     )
-    assert_equal("E1", normalized[:destination])
+    assert_nil(normalized[:destination])
 
     assert_raise_message(/pivot table field "Region" is a name; pass field_names:/) do
       Xlsxrb::DslHelpers.resolve_pivot_field("Region", nil)

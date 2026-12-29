@@ -1536,9 +1536,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "an attribute that is not written raises when with changes it" do
-    pivot = Xlsxrb::Elements::PivotTable.new(name: "P", destination: "A3", page_fields: [0])
-    assert_equal("keyword :page_fields for Elements::PivotTable#with is not written to the file", rejection { pivot.with(page_fields: [1]) })
-    assert_equal("Q", pivot.with(page_fields: [0], name: "Q").name)
+    pivot = Xlsxrb::Elements::PivotTable.new(name: "P", destination: "A3")
+    assert_equal("unknown keyword: :cache_id for Xlsxrb::Elements::PivotTable; did you mean :cache?", rejection { pivot.with(cache_id: 2) })
+    assert_equal("Q", pivot.with(name: "Q").name)
   end
 
   test "the first cell of a view and the synchronized range are read as other references are" do

@@ -1615,63 +1615,17 @@ module Xlsxrb
       # column_fields: array of 0-based field indices, or field names, for column axis.
       # field_names: array of field name strings (for cache definition).
       # items: hash mapping field index to array of item values.
-      # : (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: untyped, ?name: untyped?, ?field_names: untyped?, ?items: untyped?, ?sheet: untyped?, **untyped opts) -> untyped
-      def add_pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, sheet: nil, **opts)
+      # : (untyped source_ref, row_fields: untyped, data_fields: untyped, ?sheet: untyped?, **untyped opts) -> void
+      def add_pivot_table(source_ref, row_fields:, data_fields:, sheet: nil, **opts)
         sheet_name = sheet || @sheet_order.first
         raise ArgumentError, "unknown sheet: #{sheet_name}" unless @pivot_tables_data.key?(sheet_name)
 
-        pt_name = name || "PivotTable#{@pivot_tables_data.values.flatten.size + 1}"
-        row_fields = row_fields.map { |f| DslHelpers.resolve_pivot_field(f, field_names) }
-        column_fields = (column_fields || []).map { |f| DslHelpers.resolve_pivot_field(f, field_names) }
-        data_fields = data_fields.map { |df| DslHelpers.resolve_pivot_data_field(df, field_names) }
-        @pivot_tables_data[sheet_name] << {
-          name: pt_name, source_ref: source_ref,
-          row_fields: row_fields, column_fields: column_fields,
-          data_fields: data_fields, destination: destination || "E1",
-          field_names: field_names, items: items,
-          data_caption: opts[:data_caption], data_on_rows: opts[:data_on_rows],
-          row_grand_totals: opts[:row_grand_totals], column_grand_totals: opts[:column_grand_totals],
-          compact: opts[:compact], outline: opts[:outline], show_headers: opts[:show_headers],
-          source_name: opts[:source_name],
-          grand_total_caption: opts[:grand_total_caption], error_caption: opts[:error_caption],
-          show_error: opts[:show_error], missing_caption: opts[:missing_caption],
-          show_missing: opts[:show_missing], tag: opts[:tag], indent: opts[:indent],
-          published: opts[:published], created_version: opts[:created_version],
-          updated_version: opts[:updated_version], min_refreshable_version: opts[:min_refreshable_version],
-          style_info: opts[:style_info],
-          cache: opts[:cache] || {},
-          row_page_count: opts[:row_page_count], column_page_count: opts[:column_page_count],
-          first_header_row: opts[:first_header_row], first_data_row: opts[:first_data_row], first_data_column: opts[:first_data_column],
-          field_attrs: opts[:field_attrs],
-          apply_number_formats: opts[:apply_number_formats],
-          apply_border_formats: opts[:apply_border_formats],
-          apply_font_formats: opts[:apply_font_formats],
-          apply_pattern_formats: opts[:apply_pattern_formats],
-          apply_alignment_formats: opts[:apply_alignment_formats],
-          apply_width_height_formats: opts[:apply_width_height_formats],
-          multiple_field_filters: opts[:multiple_field_filters],
-          show_drill: opts[:show_drill],
-          show_data_tips: opts[:show_data_tips],
-          enable_drill: opts[:enable_drill],
-          show_member_property_tips: opts[:show_member_property_tips],
-          item_print_titles: opts[:item_print_titles],
-          field_print_titles: opts[:field_print_titles],
-          preserve_formatting: opts[:preserve_formatting],
-          page_over_then_down: opts[:page_over_then_down],
-          page_wrap: opts[:page_wrap],
-          compact_data: opts[:compact_data],
-          outline_data: opts[:outline_data],
-          show_multiple_label: opts[:show_multiple_label],
-          show_data_drop_down: opts[:show_data_drop_down],
-          edit_data: opts[:edit_data],
-          disable_field_list: opts[:disable_field_list],
-          visual_totals: opts[:visual_totals],
-          print_drill: opts[:print_drill]
-        }
+        table = Elements::PivotTable.new(source_ref: source_ref, row_fields: row_fields, data_fields: data_fields, **opts)
+        @pivot_tables_data[sheet_name] << DslHelpers.held_pivot_table(table, nil, @pivot_tables_data.values.flatten.size + 1)
       end
 
       # Returns pivot table definitions for the first (or given) sheet.
-      # : (?sheet: untyped?) -> untyped
+      # : (?sheet: untyped?) -> Array[Elements::PivotTable]
       def pivot_tables(sheet: nil)
         sheet_name = sheet || @sheet_order.first
         @pivot_tables_data[sheet_name] || []
@@ -1857,7 +1811,7 @@ module Xlsxrb
           sheet_pivots.each_with_index do |pt, pi|
             cache_idx = sheet_cache_start + pi + 1
             pt_idx = sheet_pivot_start + pi + 1
-            entries["xl/pivotCache/pivotCacheDefinition#{cache_idx}.xml"] = generate_pivot_cache_definition_xml(pt, cache_idx)
+            entries["xl/pivotCache/pivotCacheDefinition#{cache_idx}.xml"] = generate_pivot_cache_definition_xml(pt)
             entries["xl/pivotCache/pivotCacheRecords#{cache_idx}.xml"] = generate_pivot_cache_records_xml(pt)
             entries["xl/pivotTables/pivotTable#{pt_idx}.xml"] = generate_pivot_table_xml(pt, cache_idx)
             entries["xl/pivotCache/_rels/pivotCacheDefinition#{cache_idx}.xml.rels"] = generate_pivot_cache_rels(cache_idx)

@@ -3041,19 +3041,6 @@ module Xlsxrb
     # : (Symbol key, Hash[Symbol, untyped] held) -> void
     def self.reject_unwritten_shape_keyword: (Symbol key, Hash[Symbol, untyped] held) -> void
 
-    # Returns the keywords given to {Elements::PivotTable} as a pivot table holds them, which is
-    # what +pivot_table+ of a builder stores for them.
-    #
-    # @api private
-    # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
-    def self.held_pivot_changes: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
-
-    # Returns a data field as a pivot table holds it, for one given by its name or its index.
-    #
-    # @api private
-    # : (untyped field) -> untyped
-    def self.pivot_data_field: (untyped field) -> untyped
-
     # Returns the keywords given to {Elements::ConditionalFormat} with the formula, and the operator
     # of a rule on a text, that follow from them. Excel evaluates the formula of such a rule and not
     # its text, so one that was made from the rule is made again, and one that differs is kept.
@@ -4233,6 +4220,19 @@ module Xlsxrb
     # : (untyped fields) -> bool
     def self.pivot_field_list?: (untyped fields) -> bool
 
+    # Returns the page field of a pivot table with an Integer +:field+, for one given by its name, its index, or a Hash.
+    #
+    # @raise [ArgumentError] If +:field+ is missing or not in +field_names+, or an unknown key is given.
+    # @api private
+    # : (untyped page_field, untyped field_names) -> Hash[Symbol, untyped]
+    def self.resolve_pivot_page_field: (untyped page_field, untyped field_names) -> Hash[Symbol, untyped]
+
+    # Returns a field of a pivot table as the keywords of a data field or a page field, for one given by its name or its index.
+    #
+    # @api private
+    # : (untyped field) -> untyped
+    def self.pivot_field_entry: (untyped field) -> untyped
+
     PIVOT_TABLE_STYLE_KEYS: untyped
 
     # The settings of the cache of a pivot table, which +cache:+ takes, and what the cache of a loaded one has besides them.
@@ -4323,11 +4323,65 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> void
     def self.check_pivot_table_shapes!: (Hash[Symbol, untyped] options) -> void
 
-    # Returns the +cache:+ of a pivot table with Symbol keys, and raises for a key of it that is no setting.
+    # Returns the +cache:+ of a pivot table with Symbol keys, in its fields too, and raises for a key of it
+    # that is not written.
     #
     # @api private
     # : (Hash[untyped, untyped] cache) -> Hash[Symbol, untyped]
     def self.pivot_cache: (Hash[untyped, untyped] cache) -> Hash[Symbol, untyped]
+
+    # The parts of a pivot table that are given as a list: the class of each, and its enumerations.
+    PIVOT_PART_LISTS: untyped
+
+    # Returns a list of parts of a pivot table as Hashes with Symbol keys.
+    #
+    # @raise [ArgumentError] If a part is of another kind, or has a key or a value that is not written.
+    # @api private
+    # : (Symbol kind, untyped parts, String context) -> Array[Hash[Symbol, untyped]]
+    def self.pivot_part_list: (Symbol kind, untyped parts, String context) -> Array[Hash[Symbol, untyped]]
+
+    # Returns a part of a pivot table with its value objects as Hashes, in the lists and the Hashes of it too.
+    #
+    # @api private
+    # : (untyped part) -> untyped
+    def self.plain_pivot_part: (untyped part) -> untyped
+
+    # Returns the source range that a pivot table is given: as the first argument of the method, as
+    # +source_ref:+, or in +cache:+, or nil for one that has the name of a table alone.
+    #
+    # @raise [ArgumentError] If there is none, or the ranges differ.
+    # @api private
+    # : (untyped source_ref, untyped given, Hash[Symbol, untyped] cache, untyped source_name) -> String?
+    def self.pivot_source: (untyped source_ref, untyped given, Hash[Symbol, untyped] cache, untyped source_name) -> String?
+
+    # @api private
+    # : (String source, String other) -> bool
+    def self.same_pivot_source?: (String source, String other) -> bool
+
+    # Returns the names of the fields that a pivot table is given: as +field_names:+, or in +cache:+.
+    #
+    # @raise [ArgumentError] If both are given and differ.
+    # @api private
+    # : (Array[untyped]? field_names, Hash[Symbol, untyped] cache) -> Array[untyped]?
+    def self.pivot_table_names: (Array[untyped]? field_names, Hash[Symbol, untyped] cache) -> Array[untyped]?
+
+    # Returns the pivot table that a sheet holds for its keywords, with all that the file holds of it.
+    #
+    # @param entry [Hash{Symbol => Object}, Elements::PivotTable] The keywords as {normalize_pivot_table_options} returns them.
+    # @param sheet [String, nil] The sheet of the pivot table.
+    # @param number [Integer] The number of the pivot table on its sheet.
+    # @return [Elements::PivotTable]
+    # @api private
+    # : ((Hash[Symbol, untyped] | Elements::PivotTable) entry, String? sheet, Integer number) -> Elements::PivotTable
+    def self.held_pivot_table: (Hash[Symbol, untyped] | Elements::PivotTable entry, String? sheet, Integer number) -> Elements::PivotTable
+
+    # Rejects the fields of a pivot table and the records of its cache that do not go with its other keywords.
+    #
+    # @raise [ArgumentError] If the fields are not as many as the ones of the source, one is said to be on
+    #   another axis than the lists of fields say, or a record has not a value for each field.
+    # @api private
+    # : (Hash[Symbol, untyped] entry) -> void
+    def self.check_pivot_parts: (Hash[Symbol, untyped] entry) -> void
 
     # Rejects a number or a flag of a pivot table that is given as a value of another type,
     # a +show_data_as:+ that is not the Symbol of a value the file format has, and items that
@@ -4366,6 +4420,7 @@ module Xlsxrb
     # @param row_fields [Array] Row axis field indices or names.
     # @param data_fields [Array] Data aggregation field hashes or names.
     # @param column_fields [Array, nil] Column axis field indices or names.
+    # @param page_fields [Array, nil] Page field indices, names, or hashes.
     # @param destination [String, nil] Target cell for pivot table top-left corner.
     # @param name [String, nil] Pivot table name.
     # @param field_names [Array<String>, nil] Optional field names list.
@@ -4373,7 +4428,7 @@ module Xlsxrb
     # @param opts [Hash] Additional pivot table options.
     # @yield [sheet, row] Asks for the header of the source where no names are given, as {pivot_header_names} does.
     # @return [Hash{Symbol => Object}]
-    # : (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
-    def self.normalize_pivot_table_options: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
+    # : (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?page_fields: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
+    def self.normalize_pivot_table_options: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?page_fields: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
   end
 end

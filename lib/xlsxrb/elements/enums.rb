@@ -190,6 +190,13 @@ module Xlsxrb
           normal: "normal", difference: "difference", percent: "percent", percent_difference: "percentDiff", run_total: "runTotal",
           percent_of_row: "percentOfRow", percent_of_column: "percentOfCol", percent_of_total: "percentOfTotal", index: "index"
         }.freeze,
+        pivot_axis: { row: "axisRow", column: "axisCol", page: "axisPage", values: "axisValues" }.freeze,
+        pivot_cache_source_type: enum_map(%w[worksheet external consolidation scenario]),
+        pivot_field_sort_type: enum_map(%w[manual ascending descending]),
+        pivot_item_type: {
+          data: "data", default: "default", sum: "sum", count_a: "countA", average: "avg", max: "max", min: "min", product: "product", count: "count",
+          standard_deviation: "stdDev", standard_deviation_p: "stdDevP", variance: "var", variance_p: "varP", grand: "grand", blank: "blank"
+        }.freeze,
         chart_legend_position: { bottom: "b", top_right: "tr", left: "l", right: "r", top: "t" }.freeze,
         chart_bar_direction: { bar: "bar", column: "col" }.freeze,
         chart_axis_position: { bottom: "b", left: "l", right: "r", top: "t" }.freeze,

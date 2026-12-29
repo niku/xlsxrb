@@ -403,19 +403,18 @@ module Xlsxrb
 
         private
 
-        # Returns the Date or the Time of an item, as a cell with it has, or the text if it is none.
-        def shared_date: (untyped text) -> untyped
-
         def element_name: (untyped local_name, untyped qname) -> untyped
       end
 
-      # SAX2 listener for parsing pivotCacheRecords XML.
+      # SAX2 listener for parsing pivotCacheRecords XML. A record has the value of each field, also where the
+      # file gives its place among the shared items of the field.
       class PivotCacheRecordsListener
         include REXML::SAX2Listener
 
         attr_reader records: untyped
 
-        def initialize: () -> untyped
+        # : (Array[Hash[Symbol, untyped]]? fields) -> void
+        def initialize: (Array[Hash[Symbol, untyped]]? fields) -> void
 
         def start_element: (untyped _uri, untyped local_name, untyped qname, untyped attributes) -> untyped
 

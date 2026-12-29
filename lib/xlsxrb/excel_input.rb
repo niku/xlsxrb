@@ -151,7 +151,7 @@ module Xlsxrb
         sheet.sparkline_groups.each { |group| check_sparklines(group.to_h[:sparklines]) }
         sheet.hyperlinks.each { |link| check_length("The tooltip of the link on #{link.ref}", :tooltip, link.tooltip) }
         sheet.charts.each { |chart| check_chart(chart.to_h) }
-        sheet.pivot_tables.each { |pivot| check_held_pivot_table(pivot.to_h) }
+        sheet.pivot_tables.each { |pivot| check_held_pivot_table(pivot) }
         check_sheet_comments(sheet)
         check_sheet_settings(sheet)
         check_sheet_tables(sheet)
@@ -465,29 +465,50 @@ module Xlsxrb
         names = pivot.fetch(:data_fields).map { |field| field.fetch(:name) }
         name = names.find { |given| names.count(given) > 1 }
         refuse("The data field #{shown(name)} of a pivot table", "has the name of another one") if name
-        check_pivot_field_names(pivot[:field_names]) if pivot[:field_names]
-        pivot[:items]&.each { |field, items| check_pivot_items(field, items) }
+        check_pivot_field_names(pivot.fetch(:field_names)) if pivot.fetch(:field_names)
+        pivot_values(pivot).each { |field, items| check_pivot_items(field, items) }
         pivot.fetch(:data_fields).each { |field| check_pivot_base(field, pivot) }
+        check_pivot_pages(pivot)
         header, data = pivot.values_at(:first_header_row, :first_data_row).map { |row| row || 1 }
-        refuse("first_header_row: #{header} of a pivot table", "is after first_data_row: #{data}") if [header, data].all?(Integer) && header > data
+        refuse("first_header_row: #{header} of a pivot table", "is after first_data_row: #{data}") if header > data
       end
 
-      # Checks a pivot table of a workbook, whose fields can have their names in its cache, and be named
-      # themselves. One that is not written for another reason is told of with that.
-      #: (Hash[Symbol, untyped] pivot) -> void
+      # Checks a pivot table of a workbook. One that is not written for another reason is told of with that.
+      #: (Elements::PivotTable pivot) -> void
       def check_held_pivot_table(pivot)
-        DslHelpers.check_pivot_table_shapes!(pivot)
-        DslHelpers.check_pivot_part_values(:pivot_table, pivot, "pivot_table")
-        cache = pivot[:cache] || {}
-        names = pivot[:field_names] || Array(cache[:fields]).grep(Hash).map { |field| field[:name] }
-        DslHelpers.reject_value("pivot_table field_names", "an Array of names", names) unless names.is_a?(Array)
-        names = nil if names.empty?
-        axes = %i[row_fields column_fields].to_h { |key| [key, Array(pivot[key]).map { |field| DslHelpers.resolve_pivot_field(field, names) }] }
-        data = Array(pivot[:data_fields]).map { |field| DslHelpers.resolve_pivot_data_field(field, names) }
+        held = pivot.to_h
+        DslHelpers.check_pivot_part_values(:pivot_table, held, "pivot_table")
+        names = pivot.field_names
+        data = pivot.data_fields.map { |field| DslHelpers.resolve_pivot_data_field(field, names) }
         data.each { |field| DslHelpers.check_pivot_part_values(:data_fields, field, "pivot_table data_fields") }
-        check_pivot_table({ **pivot, **axes, data_fields: data, source_ref: (pivot[:source_ref] || cache[:source_ref]).to_s, field_names: names })
+        check_pivot_table({ **held, data_fields: data, source_ref: pivot.source_ref, field_names: names })
       rescue ArgumentError => e
-        Thread.current[PROBLEMS] << e.message
+        Thread.current.fetch(PROBLEMS) << e.message
+      end
+
+      # Returns the values that a pivot table gives for its fields: in items:, or in its cache for a field that lists them.
+      #: (Hash[Symbol, untyped] pivot) -> Hash[Integer, Array[untyped]?]
+      def pivot_values(pivot)
+        listed = (pivot.dig(:cache, :fields) || []).each_with_index.filter_map do |field, index|
+          [index, field[:shared_items]] if pivot.dig(:fields, index, :items)
+        end
+        { **listed.to_h, **pivot[:items] }
+      end
+
+      # Checks which item a page field shows, and that there is room for the page fields above the pivot table.
+      #: (Hash[Symbol, untyped] pivot) -> void
+      def check_pivot_pages(pivot)
+        pages = pivot[:page_fields] || []
+        pages.each do |field|
+          item, index = field.values_at(:item, :field)
+          count = pivot_item_count(pivot, index)
+          refuse("The page field #{index} of a pivot table", "has item: #{item}, but the field has #{count.to_i} items") if item && item >= count.to_i
+        end
+        row, = DslHelpers.parse_merge_bounds(pivot[:destination])
+        return unless row && pages.any?
+
+        rows, = Elements::PivotParts.page_counts(Elements::PivotTable.new(**pivot))
+        refuse("The pivot table at #{pivot.fetch(:destination)}", "has #{rows} rows of page fields, which take the rows above it with an empty one between") if row <= rows
       end
 
       # Checks what a data field that is shown in relation to an item of another field names.
@@ -507,13 +528,13 @@ module Xlsxrb
         refuse(what, "has base_item: #{item}, but items: gives #{count} items for the field #{base}; 1048828 is the previous item, and 1048829 the next one") unless item < count
       end
 
-      # Returns how many items a pivot table has for the field +index+. One that was read has them in
-      # its fields, after which come the ones of their totals, and nil stands for a field without any.
+      # Returns how many values a pivot table has for the field +index+: as many as items: gives, or as its fields
+      # list before their totals, where nil stands for a field without any.
       #: (Hash[Symbol, untyped] pivot, Integer index) -> Integer?
       def pivot_item_count(pivot, index)
-        return [*pivot.dig(:items, index)].size unless pivot[:fields]
+        return [*pivot.dig(:items, index)].size if pivot[:items]&.key?(index) || pivot[:fields].to_a.empty?
 
-        pivot.dig(:fields, index, :items)&.count { |item| [nil, "data"].include?(item[:type]) }
+        pivot.dig(:fields, index, :items)&.count { |item| [nil, :data].include?(item[:type]) }
       end
 
       # Rejects a pivot table whose fields have no names, or others than +header+, the ones its source
@@ -786,12 +807,13 @@ module Xlsxrb
       #: (Hash[Symbol, untyped] pivot) -> void
       def check_pivot_fields(pivot)
         data = pivot.fetch(:data_fields).map { |field| field.fetch(:field) }
-        axes = pivot.fetch(:row_fields) + pivot.fetch(:column_fields)
+        pages = (pivot[:page_fields] || []).map { |field| field.fetch(:field) }
+        axes = pivot.fetch(:row_fields) + pivot.fetch(:column_fields) + pages
         count = DslHelpers.pivot_field_count(pivot.fetch(:source_ref), pivot.fetch(:field_names), axes + data)
         unknown = (axes - [DslHelpers::PIVOT_VALUES_FIELD] + data).grep_v(0...count).first
         refuse("The field #{unknown} of a pivot table", "is none of its source, which has #{count}, counted from 0") if unknown
         twice = axes.find { |field| axes.count(field) > 1 }
-        refuse("The field #{twice} of a pivot table", "is given twice in row_fields: and column_fields:") if twice
+        refuse("The field #{twice} of a pivot table", "is given twice in #{"page_fields:, " if pages.include?(twice)}row_fields: and column_fields:") if twice
       end
 
       # Excel does not open a file with a field that has no name, or the name of another one. Names

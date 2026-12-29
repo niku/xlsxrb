@@ -3508,6 +3508,9 @@ module Xlsxrb
       }.freeze,
       Image: { edit_as: :edit_as }.freeze,
       PivotDataField: { subtotal: :data_consolidate_function, show_data_as: :show_data_as }.freeze,
+      PivotField: { axis: :pivot_axis, sort_type: :pivot_field_sort_type }.freeze,
+      PivotItem: { type: :pivot_item_type }.freeze,
+      PivotCache: { source_type: :pivot_cache_source_type }.freeze,
       HeaderFooterImage: { position: :header_footer_position }.freeze,
       Font: { underline: :underline, scheme: :font_scheme, vertical_align: :vertical_align_run }.freeze,
       GradientFill: { type: :gradient_type }.freeze,
@@ -5563,7 +5566,6 @@ module Xlsxrb
       kind = klass.const_get(:OPTIONS_OF)
       check_object_options(klass, OBJECT_OPTIONS.fetch(kind), given, held)
       case kind
-      when :pivot_table then held_pivot_changes(given, held)
       when :conditional_format then held_rule_changes(given, held)
       else held_shape_changes(given, held)
       end
@@ -5590,29 +5592,6 @@ module Xlsxrb
       raise ArgumentError, "unknown keyword: #{key.inspect} for Elements::Shape#{"#with" unless held.empty?}#{"; use #{replacement.inspect}" if replacement}"
     end
     private_class_method :reject_unwritten_shape_keyword
-
-    # Returns the keywords given to {Elements::PivotTable} as a pivot table holds them, which is
-    # what +pivot_table+ of a builder stores for them.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
-    def self.held_pivot_changes(given, held)
-      changes = reject_removed_pivot_keywords(given, "Elements::PivotTable")
-      changes[:data_fields] = changes[:data_fields].map { |field| pivot_data_field(field) } if changes[:data_fields].is_a?(Array) && !held.empty?
-      changes[:style_info] = normalize_pivot_table_style(changes[:style_info]) if changes.key?(:style_info)
-      changes
-    end
-
-    # Returns a data field as a pivot table holds it, for one given by its name or its index.
-    #
-    # @api private
-    #: (untyped field) -> untyped
-    def self.pivot_data_field(field)
-      case field
-      when Integer, String, Symbol then { field: field }
-      else field
-      end
-    end
 
     # Returns the keywords given to {Elements::ConditionalFormat} with the formula, and the operator
     # of a rule on a text, that follow from them. Excel evaluates the formula of such a rule and not
@@ -7098,7 +7077,7 @@ module Xlsxrb
       color_scale data_bar icon_set pivot
     ].freeze
     PIVOT_TABLE_KEYS = %i[
-      source_ref row_fields data_fields column_fields destination name
+      source_ref row_fields data_fields column_fields page_fields destination name
       field_names items fields field_attrs cache cache_id sheet
       data_caption data_on_rows row_grand_totals column_grand_totals compact outline show_headers
       source_name grand_total_caption error_caption show_error missing_caption show_missing
@@ -7143,10 +7122,6 @@ module Xlsxrb
       }.freeze,
       conditional_format: {
         known: [].freeze, unwritten: {}.freeze
-      }.freeze,
-      pivot_table: {
-        known: (PIVOT_TABLE_KEYS - %i[sheet]).freeze,
-        unwritten: { fields: "field_names:", cache_id: nil, page_fields: nil, row_page_count: nil, column_page_count: nil }.freeze
       }.freeze
     }.freeze
     # The attributes of a shape that no file holds, each with the keyword that is written.
@@ -7997,13 +7972,13 @@ module Xlsxrb
     # @raise [ArgumentError] If +:field+ is missing, an unknown key or invalid subtotal is given, or field resolution fails.
     #: (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
     def self.resolve_pivot_data_field(data_field, field_names)
-      data_field = case data_field when Hash then data_field else { field: data_field } end
+      data_field = case data_field when Hash then data_field when Elements::PivotDataField then data_field.to_h else { field: data_field } end
       data_field = validate_allowed_keywords(data_field, allowed: PIVOT_DATA_FIELD_KEYS, context: "pivot_table data_fields", aliases: { fld: :field, num_fmt_id: :number_format_id })
       field = data_field[:field]
       raise ArgumentError, "pivot table data field #{data_field} needs field:" if field.nil?
 
       index = resolve_pivot_field(field, field_names)
-      data_field = { **data_field, base_field: resolve_pivot_field(data_field[:base_field], field_names) } if text?(data_field[:base_field])
+      data_field = { **data_field, base_field: resolve_pivot_field(data_field.fetch(:base_field), field_names) } if text?(data_field[:base_field])
       subtotal = Elements::Enums.normalize_input!(:data_consolidate_function, data_field[:subtotal], name: :subtotal) || :sum
       { name: pivot_data_field_name(subtotal, index, field_names), **data_field.compact, field: index, subtotal: subtotal }
     end
@@ -8028,6 +8003,30 @@ module Xlsxrb
     #: (untyped fields) -> bool
     def self.pivot_field_list?(fields)
       fields.is_a?(Enumerable) && !fields.is_a?(Hash)
+    end
+
+    # Returns the page field of a pivot table with an Integer +:field+, for one given by its name, its index, or a Hash.
+    #
+    # @raise [ArgumentError] If +:field+ is missing or not in +field_names+, or an unknown key is given.
+    # @api private
+    #: (untyped page_field, untyped field_names) -> Hash[Symbol, untyped]
+    def self.resolve_pivot_page_field(page_field, field_names)
+      page_field = validate_allowed_keywords(pivot_field_entry(page_field).to_h, allowed: Elements::PivotPageField.const_get(:ALLOWED_KEYWORDS), context: "pivot_table page_fields")
+      field = page_field[:field]
+      raise ArgumentError, "pivot table page field #{page_field} needs field:" if field.nil?
+
+      { **page_field.compact, field: resolve_pivot_field(field, field_names) }
+    end
+
+    # Returns a field of a pivot table as the keywords of a data field or a page field, for one given by its name or its index.
+    #
+    # @api private
+    #: (untyped field) -> untyped
+    def self.pivot_field_entry(field)
+      case field
+      when Integer, String, Symbol then { field: field }
+      else field
+      end
     end
 
     PIVOT_TABLE_STYLE_KEYS = %i[name show_row_headers show_column_headers show_row_stripes show_column_stripes show_last_column].freeze
@@ -8280,7 +8279,19 @@ module Xlsxrb
         record_count: Elements::AttributeTypes::UNSIGNED_INT
       }.freeze,
       data_fields: { **pivot_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :number_format_id, :base_item), base_field: (-2_147_483_648..2_147_483_647) }.freeze,
-      style_info: pivot_typed.call(:boolean, :show_row_headers, :show_column_headers, :show_row_stripes, :show_column_stripes, :show_last_column)
+      style_info: pivot_typed.call(:boolean, :show_row_headers, :show_column_headers, :show_row_stripes, :show_column_stripes, :show_last_column),
+      page_fields: {
+        **pivot_typed.call(-2_147_483_648..2_147_483_647, :field, :hierarchy), item: Elements::AttributeTypes::UNSIGNED_INT, **pivot_typed.call(:string, :name, :caption)
+      }.freeze,
+      fields: {
+        **pivot_typed.call(
+          :boolean, :data_field, :show_all, :compact, :outline, :subtotal_top, :default_subtotal, :insert_blank_row, :insert_page_break, :include_new_items_in_filter
+        ),
+        number_format_id: Elements::AttributeTypes::UNSIGNED_INT, name: :string
+      }.freeze,
+      items: { index: Elements::AttributeTypes::UNSIGNED_INT }.freeze,
+      cache_source: pivot_typed.call(:string, :source_ref, :source_sheet, :source_name),
+      cache_fields: { number_format_id: Elements::AttributeTypes::UNSIGNED_INT, **pivot_typed.call(:string, :name, :caption, :formula) }.freeze
     }.freeze
     private_constant :PIVOT_TABLE_SHAPES, :PIVOT_VALUE_TYPES
 
@@ -8300,14 +8311,130 @@ module Xlsxrb
       end
     end
 
-    # Returns the +cache:+ of a pivot table with Symbol keys, and raises for a key of it that is no setting.
+    # Returns the +cache:+ of a pivot table with Symbol keys, in its fields too, and raises for a key of it
+    # that is not written.
     #
     # @api private
     #: (Hash[untyped, untyped] cache) -> Hash[Symbol, untyped]
     def self.pivot_cache(cache)
       cache = symbol_keys(cache)
       cache.except(*PIVOT_CACHE_SETTINGS, *PIVOT_CACHE_CONTENTS).each_key { |key| reject_unwritten_keyword(key, nil, "pivot_table cache") }
+      reject_value("pivot_table cache source_type", ":worksheet", cache.fetch(:source_type)) unless [nil, :worksheet].include?(cache[:source_type])
+      check_pivot_part_values(:cache_source, cache, "pivot_table cache")
+      cache = { **cache, fields: pivot_part_list(:cache_fields, cache.fetch(:fields), "pivot_table cache fields") } if cache[:fields]
       cache
+    end
+
+    # The parts of a pivot table that are given as a list: the class of each, and its enumerations.
+    PIVOT_PART_LISTS = {
+      fields: [:PivotField, { axis: :pivot_axis, sort_type: :pivot_field_sort_type }.freeze].freeze,
+      items: [:PivotItem, { type: :pivot_item_type }.freeze].freeze,
+      cache_fields: [:PivotCacheField, {}.freeze].freeze
+    }.freeze
+    private_constant :PIVOT_PART_LISTS
+
+    # Returns a list of parts of a pivot table as Hashes with Symbol keys.
+    #
+    # @raise [ArgumentError] If a part is of another kind, or has a key or a value that is not written.
+    # @api private
+    #: (Symbol kind, untyped parts, String context) -> Array[Hash[Symbol, untyped]]
+    def self.pivot_part_list(kind, parts, context)
+      reject_value(context, "an Array of Hashes", parts) unless parts.is_a?(Array) && parts.all?(Hash)
+      name, enums = PIVOT_PART_LISTS.fetch(kind)
+      allowed = Elements.const_get(name).const_get(:ALLOWED_KEYWORDS)
+      parts.map do |part|
+        part = validate_enum_fields!(validate_allowed_keywords(part, allowed: allowed, context: context), enums)
+        check_pivot_part_values(kind, part, context)
+        part[:items] ? { **part, items: pivot_part_list(:items, part.fetch(:items), "#{context} items") } : part
+      end
+    end
+
+    # Returns a part of a pivot table with its value objects as Hashes, in the lists and the Hashes of it too.
+    #
+    # @api private
+    #: (untyped part) -> untyped
+    def self.plain_pivot_part(part)
+      case part
+      when Elements::ValueObject then part.to_h
+      when Hash then part.transform_values { |value| plain_pivot_part(value) }
+      when Array then part.map { |value| plain_pivot_part(value) }
+      else part
+      end
+    end
+
+    # Returns the source range that a pivot table is given: as the first argument of the method, as
+    # +source_ref:+, or in +cache:+, or nil for one that has the name of a table alone.
+    #
+    # @raise [ArgumentError] If there is none, or the ranges differ.
+    # @api private
+    #: (untyped source_ref, untyped given, Hash[Symbol, untyped] cache, untyped source_name) -> String?
+    def self.pivot_source(source_ref, given, cache, source_name)
+      held = Elements::PivotCache.new(**cache.slice(:source_sheet, :source_ref)).then { |source| Elements::PivotParts.source_ref(source) }
+      ranges = [source_ref, given, held].compact.map { |range| pivot_source_ref!(range) }
+      return if ranges.empty? && source_name
+
+      range, *others = ranges
+      raise ArgumentError, "Invalid pivot_table source_ref: nil" if range.nil?
+
+      others.each { |other| second_range(range, other, "pivot_table") { |text| same_pivot_source?(text, range) ? range : text } }
+      range
+    end
+
+    # @api private
+    #: (String source, String other) -> bool
+    def self.same_pivot_source?(source, other)
+      source, other = [source, other].map do |text|
+        sheet, _, range = text.rpartition("!")
+        [unquoted_sheet_name(sheet), range]
+      end
+      source == other
+    end
+
+    # Returns the names of the fields that a pivot table is given: as +field_names:+, or in +cache:+.
+    #
+    # @raise [ArgumentError] If both are given and differ.
+    # @api private
+    #: (Array[untyped]? field_names, Hash[Symbol, untyped] cache) -> Array[untyped]?
+    def self.pivot_table_names(field_names, cache)
+      held = cache[:fields]&.map { |field| field[:name] }
+      return field_names if held.nil? || held.empty? || held.include?(nil)
+      raise ArgumentError, "pivot_table is given the field_names: #{field_names} and the names #{held} in cache:; give one of them" unless field_names.nil? || field_names == held
+
+      held
+    end
+
+    # Returns the pivot table that a sheet holds for its keywords, with all that the file holds of it.
+    #
+    # @param entry [Hash{Symbol => Object}, Elements::PivotTable] The keywords as {normalize_pivot_table_options} returns them.
+    # @param sheet [String, nil] The sheet of the pivot table.
+    # @param number [Integer] The number of the pivot table on its sheet.
+    # @return [Elements::PivotTable]
+    # @api private
+    #: ((Hash[Symbol, untyped] | Elements::PivotTable) entry, String? sheet, Integer number) -> Elements::PivotTable
+    def self.held_pivot_table(entry, sheet, number)
+      entry = Elements::PivotTable.new(**entry.except(:cache_id, :sheet)) if entry.is_a?(Hash)
+      Elements::PivotParts.completed(entry, sheet: sheet, number: number)
+    end
+
+    # Rejects the fields of a pivot table and the records of its cache that do not go with its other keywords.
+    #
+    # @raise [ArgumentError] If the fields are not as many as the ones of the source, one is said to be on
+    #   another axis than the lists of fields say, or a record has not a value for each field.
+    # @api private
+    #: (Hash[Symbol, untyped] entry) -> void
+    def self.check_pivot_parts(entry)
+      records = entry.dig(:cache, :records)
+      return unless entry.key?(:fields) || records
+
+      table = Elements::PivotTable.new(**entry.except(:cache_id, :sheet))
+      count = Elements::PivotParts.field_count(table)
+      reject_value("pivot_table fields", "a Hash for each of the #{count} fields of the source", entry.fetch(:fields)) unless [nil, 0, count].include?(entry[:fields]&.size)
+      entry[:fields]&.zip(table.fields)&.each_with_index do |(given, held), index|
+        next if [nil, held.axis].include?(given[:axis]) && [nil, held.data_field?].include?(given[:data_field])
+
+        raise ArgumentError, "pivot_table fields: the field #{index} has #{given.slice(:axis, :data_field)}, which is not what row_fields:, column_fields:, page_fields:, and data_fields: say"
+      end
+      records&.each { |record| reject_value("pivot_table cache records", "an Array of #{count} values for each record", record) unless record.size == count }
     end
 
     # Rejects a number or a flag of a pivot table that is given as a value of another type,
@@ -8327,6 +8454,8 @@ module Xlsxrb
         check_pivot_part_values(:data_fields, field, "pivot_table data_fields")
         check_show_data_as(field[:show_data_as])
       end
+      pivot_table[:page_fields]&.each { |field| check_pivot_part_values(:page_fields, field, "pivot_table page_fields") }
+      check_pivot_parts(pivot_table)
       %i[cache_id sheet].each { |key| reject_unwritten_keyword(key, nil, "pivot_table") if pivot_table[key] }
       field, = pivot_table.fetch(:items)&.keys&.grep_v(Integer)
       reject_value("pivot_table items", "the 0-based index of a field for each list", field) if field
@@ -8372,7 +8501,7 @@ module Xlsxrb
       when nil, Elements::PivotTableStyleInfo then style
       when String then Elements::PivotTableStyleInfo.new(name: style)
       when Hash
-        Elements::PivotTableStyleInfo.new(**validate_allowed_keywords(style, allowed: PIVOT_TABLE_STYLE_KEYS, context: "pivot_table style_info"))
+        Elements::PivotTableStyleInfo.new(**validate_allowed_keywords(style, allowed: PIVOT_TABLE_STYLE_KEYS, context: "pivot_table style_info", aliases: PIVOT_PART_CHANGES.fetch(:nested).fetch(:style_info).fetch(:removed)))
       else raise ArgumentError, "Invalid style_info: #{style.inspect} (expected a style name String or a Hash)"
       end
     end
@@ -8383,6 +8512,7 @@ module Xlsxrb
     # @param row_fields [Array] Row axis field indices or names.
     # @param data_fields [Array] Data aggregation field hashes or names.
     # @param column_fields [Array, nil] Column axis field indices or names.
+    # @param page_fields [Array, nil] Page field indices, names, or hashes.
     # @param destination [String, nil] Target cell for pivot table top-left corner.
     # @param name [String, nil] Pivot table name.
     # @param field_names [Array<String>, nil] Optional field names list.
@@ -8390,21 +8520,25 @@ module Xlsxrb
     # @param opts [Hash] Additional pivot table options.
     # @yield [sheet, row] Asks for the header of the source where no names are given, as {pivot_header_names} does.
     # @return [Hash{Symbol => Object}]
-    #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
-    def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, **opts, &header)
+    #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?page_fields: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
+    def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, page_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, **opts, &header)
       opts = validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table", aliases: REMOVED_PIVOT_KEYWORDS)
+      opts = opts.transform_values { |value| plain_pivot_part(value) }
       opts = own_value(reject_removed_pivot_keywords(opts, "pivot_table"))
-      name, data_fields, items = [name, data_fields, items].map { |given| own_value(given) }
+      name, data_fields, page_fields, items = [name, data_fields, page_fields, items].map { |given| own_value(given) }
       check_pivot_field_list!(:row_fields, row_fields)
       check_pivot_field_list!(:data_fields, data_fields)
       check_pivot_table_shapes!({ **opts, items: items })
       opts[:cache] = pivot_cache(opts.fetch(:cache)) if opts[:cache]
+      opts[:fields] = pivot_part_list(:fields, opts.fetch(:fields), "pivot_table fields") if opts[:fields]
       reject_value("pivot_table field_names", "an Array of names", field_names) unless field_names.nil? || field_names.is_a?(Array)
       opts[:style_info] = normalize_pivot_table_style(opts.fetch(:style_info)) if opts.key?(:style_info)
-      source_ref = second_range(pivot_source_ref!(source_ref), opts.delete(:source_ref), "pivot_table") { |given| pivot_source_ref!(given) }
+      cache = opts[:cache] || {}
+      source_ref = pivot_source(source_ref, opts.delete(:source_ref), cache, opts[:source_name] || cache[:source_name])
       field_names = field_names&.map { |given| given.is_a?(String) ? Ooxml::Utils.utf8_text(given) : given }
+      field_names = pivot_table_names(field_names, cache)
       field_names ||= pivot_header_names(source_ref, &header) if header
-      destination = destination ? range_ref!(destination, context: "pivot_table destination") : "E1"
+      destination = range_ref!(destination, context: "pivot_table destination") if destination
       data_fields = reject_removed_pivot_keywords({ data_fields: data_fields }, "pivot_table").fetch(:data_fields).map { |field| resolve_pivot_data_field(field, field_names) }
       reject_value("pivot_table column_fields", "an Array of fields", column_fields) unless column_fields.nil? || pivot_field_list?(column_fields)
       row_fields, column_fields = [row_fields, column_fields || []].map { |fields| fields.map { |field| resolve_pivot_field(field, field_names) } }
@@ -8413,6 +8547,10 @@ module Xlsxrb
         source_ref: source_ref, row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
         destination: destination, name: name, field_names: field_names, items: items
       }.merge(opts)
+      if page_fields
+        reject_value("pivot_table page_fields", "an Array of fields", page_fields) unless pivot_field_list?(page_fields)
+        pivot_table[:page_fields] = page_fields.map { |field| resolve_pivot_page_field(field, field_names) }
+      end
       check_pivot_table_values(pivot_table)
       pivot_table
     end

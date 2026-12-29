@@ -2,6 +2,129 @@
 
 module Xlsxrb
   module Elements
+    # What the parts of a pivot table say about each other. Pivot tables that are built, streamed, changed
+    # with +with+, and written are completed here, so that all of them hold what the file holds.
+    #
+    # @api private
+    module PivotParts
+      # The axes that follow from the lists of fields of a pivot table.
+      FIELD_AXES: untyped
+
+      # The names that +field_attrs:+ has for the attributes of a field of the cache.
+      CACHE_FIELD_KEYS: untyped
+
+      # The attributes of a pivot table that the others do not follow from.
+      LOOSE: untyped
+
+      # A date and a time in a file. What follows them is left out, as in a cell.
+      DATE_TEXT: ::Regexp
+
+      # The name of a sheet that a reference has without quotes.
+      PLAIN_SHEET: ::Regexp
+
+      # Returns a flag as a file holds it, which leaves out one that is as the default.
+      # : (untyped value, bool default) -> untyped
+      def self.flag: (untyped value, bool default) -> untyped
+
+      # : (Array[untyped]? list) -> Array[untyped]?
+      def self.filled: (Array[untyped]? list) -> Array[untyped]?
+
+      # : (Symbol name, untyped list) -> Array[untyped]?
+      def self.values: (Symbol name, untyped list) -> Array[untyped]?
+
+      # : (untyped records) -> Array[Array[untyped]]?
+      def self.records: (untyped records) -> Array[Array[untyped]]?
+
+      # Returns a value of a field as a file gives it: text, a number, true, false, nil, a Date, or a UTC Time.
+      # : (untyped value) -> untyped
+      def self.value: (untyped value) -> untyped
+
+      # Returns the number that a file has as text, an Integer if it has no fraction.
+      # : (String text) -> (Integer | Float)
+      def self.number: (String text) -> (Integer | Float)
+
+      # Returns the Date or the Time that a file has as text, as a cell with it has, or the text if it is none.
+      # : (String text) -> (Date | Time | String)
+      def self.date: (String text) -> (Date | Time | String)
+
+      # Returns the source range of a cache with its sheet, or nil.
+      # : (PivotCache cache) -> String?
+      def self.source_ref: (PivotCache cache) -> String?
+
+      # Returns +cache+ with the source and the names that are given next to it.
+      # : (PivotCache? cache, untyped source_ref, String? source_name, untyped field_names) -> PivotCache?
+      def self.sourced: (PivotCache? cache, untyped source_ref, String? source_name, untyped field_names) -> PivotCache?
+
+      # Returns the fields of an axis as indexes.
+      # : (untyped fields, Array[String]? names) -> Array[Integer]
+      def self.indexes: (untyped fields, Array[String]? names) -> Array[Integer]
+
+      # Returns the page fields or the data fields with the fields that they name as indexes.
+      # : (untyped klass, Symbol key, untyped fields, Array[String]? names) -> Array[untyped]
+      def self.fields: (untyped klass, Symbol key, untyped fields, Array[String]? names) -> Array[untyped]
+
+      # Returns how many fields the source of a pivot table has.
+      # : (PivotTable table) -> Integer
+      def self.field_count: (PivotTable table) -> Integer
+
+      # Returns the cache and the fields of a pivot table with the values that +items:+ gives for its fields, and
+      # with the attributes of +field_attrs:+.
+      # : (PivotTable table, Hash[Integer, Array[untyped]?]? items, untyped attributes) -> [PivotCache, Array[PivotField]]
+      def self.with_items: (PivotTable table, Hash[Integer, Array[untyped]?]? items, untyped attributes) -> [ PivotCache, Array[PivotField] ]
+
+      # Returns records in which each of the values of the fields is once.
+      # : (Array[PivotCacheField] cache_fields) -> Array[Array[untyped]]
+      def self.item_records: (Array[PivotCacheField] cache_fields) -> Array[Array[untyped]]
+
+      # Returns a field with an item for each of its values, and with the default subtotal.
+      # : (PivotField field, PivotCacheField cache_field) -> PivotField
+      def self.with_item_list: (PivotField field, PivotCacheField cache_field) -> PivotField
+
+      # Returns the fields of a pivot table with the axis, and whether they are data fields, as the lists of
+      # its fields say it.
+      # : (PivotTable table) -> Array[PivotField]
+      def self.placed: (PivotTable table) -> Array[PivotField]
+
+      # Returns a pivot table with all that its file holds of it.
+      #
+      # @param table [PivotTable]
+      # @param sheet [String, nil] The sheet of the pivot table, which is the one of a source without a sheet.
+      # @param number [Integer, nil] The number of the pivot table on its sheet, for the name of one without.
+      # : (PivotTable table, ?sheet: String?, ?number: Integer?) -> PivotTable
+      def self.completed: (PivotTable table, ?sheet: String?, ?number: Integer?) -> PivotTable
+
+      # : (PivotTable table) -> Hash[Symbol, untyped]
+      def self.attributes: (PivotTable table) -> Hash[Symbol, untyped]
+
+      # : (PivotDataField field, Array[String]? names) -> PivotDataField
+      def self.data_field: (PivotDataField field, Array[String]? names) -> PivotDataField
+
+      # : (Array[PivotDataField] data) -> String?
+      def self.caption: (Array[PivotDataField] data) -> String?
+
+      # Returns the cache of a pivot table with a name for every field, and with its source as a file states it:
+      # a name stands for the sheet and the range, as Excel does not open a file with both.
+      # : (PivotTable table, Array[PivotDataField] data, String? sheet) -> PivotCache
+      def self.completed_cache: (PivotTable table, Array[PivotDataField] data, String? sheet) -> PivotCache
+
+      # Returns the fields of a pivot table with the items that Excel needs for one on an axis. Without known
+      # items there is the default subtotal alone, and Excel fills in the others when it refreshes the cache.
+      # : (Array[PivotField] fields, untyped cache_fields) -> Array[PivotField]
+      def self.listed_fields: (Array[PivotField] fields, untyped cache_fields) -> Array[PivotField]
+
+      # Returns the rows and the columns that the page fields of a pivot table take.
+      # : (PivotTable table) -> Array[untyped]
+      def self.page_counts: (PivotTable table) -> Array[untyped]
+
+      # Returns the attributes of a pivot table after +with+, with those that follow from the changes.
+      # : (PivotTable table, Hash[Symbol, untyped] changes) -> Hash[Symbol, untyped]
+      def self.changed: (PivotTable table, Hash[Symbol, untyped] changes) -> Hash[Symbol, untyped]
+
+      # Returns the attributes that followed from what +changes+ replace, as they are before they are completed.
+      # : (PivotTable table, Hash[Symbol, untyped] changes) -> Hash[Symbol, untyped]
+      def self.stale: (PivotTable table, Hash[Symbol, untyped] changes) -> Hash[Symbol, untyped]
+    end
+
     # Data field of a PivotTable (<dataField>): a field of the source and how it is summarized.
     #
     # @example
@@ -33,15 +156,15 @@ module Xlsxrb
       attr_reader base_item: Integer?
 
       # @param name [String, nil] Name shown for the data field.
-      # @param field [Integer, nil] 0-based index of the field of the source.
+      # @param field [Integer, String, Symbol, nil] 0-based index of the field of the source. A pivot table takes its name too, and holds the index.
       # @param subtotal [Symbol, String, nil] How the field is summarized; an OOXML name such as "countNums" becomes its Symbol.
       # @param show_data_as [Symbol, String, nil] How the value is shown; an OOXML name such as "percentOfTotal" becomes its Symbol.
-      # @param base_field [Integer, nil] 0-based index of the base field of a calculation.
+      # @param base_field [Integer, String, Symbol, nil] 0-based index of the base field of a calculation, or its name, as for +field+.
       # @param base_item [Integer, nil] Index of the base item of a calculation.
       # @param number_format_id [Integer, nil] Number format id of the values.
       #
-      # : (?name: String?, ?field: Integer?, ?subtotal: (Symbol | String)?, ?show_data_as: (String | Symbol)?, ?base_field: Integer?, ?base_item: Integer?, ?number_format_id: Integer?) -> void
-      def initialize: (?name: String?, ?field: Integer?, ?subtotal: (Symbol | String)?, ?show_data_as: (String | Symbol)?, ?base_field: Integer?, ?base_item: Integer?, ?number_format_id: Integer?) -> void
+      # : (?name: String?, ?field: (Integer | String | Symbol)?, ?subtotal: (Symbol | String)?, ?show_data_as: (String | Symbol)?, ?base_field: (Integer | String | Symbol)?, ?base_item: Integer?, ?number_format_id: Integer?) -> void
+      def initialize: (?name: String?, ?field: (Integer | String | Symbol)?, ?subtotal: (Symbol | String)?, ?show_data_as: (String | Symbol)?, ?base_field: (Integer | String | Symbol)?, ?base_item: Integer?, ?number_format_id: Integer?) -> void
 
       # Returns the number format id of the values (`numFmtId`), or nil.
       attr_reader number_format_id: Integer?
@@ -89,14 +212,286 @@ module Xlsxrb
       def show_last_column?: () -> bool
     end
 
-    # Pivot table entry (<pivotTableDefinition>).
+    # An item of a field of a PivotTable (<item>): one of the values of the field, or a subtotal.
+    # @api public
+    class PivotItem
+      include MetadataRecord
+
+      REMOVED_KEYWORDS: untyped
+
+      # 0-based index of the value among the shared items of the field in the cache, or nil for a subtotal.
+      attr_reader index: Integer?
+
+      # What a subtotal shows (`:default`, `:sum`, `:count_a`, etc.), or nil for a value.
+      attr_reader type: (Symbol | String)?
+
+      # @param index [Integer, nil] 0-based index of the value among the shared items of the field.
+      # @param type [Symbol, String, nil] What a subtotal shows; an OOXML name such as "stdDev" becomes its Symbol.
+      # : (?index: Integer?, ?type: (Symbol | String)?) -> void
+      def initialize: (?index: Integer?, ?type: (Symbol | String)?) -> void
+    end
+
+    # A field of a PivotTable (<pivotField>): one column of the source, and how the table shows it.
+    #
+    # @example
+    #   field = Elements::PivotField.new(axis: :row, items: [{ index: 0 }, { index: 1 }, { type: :default }])
+    #   field.axis               #=> :row
+    #   field.items.map(&:index) #=> [0, 1, nil]
+    #   field.items.last.type    #=> :default
+    #
+    # @api public
+    class PivotField
+      include MetadataRecord
+
+      # Where the field stands (`:row`, `:column`, `:page`, or `:values`), or nil. In a pivot table
+      # it follows from the row, column, and page fields of the table.
+      attr_reader axis: (Symbol | String)?
+
+      # Name shown for the field in place of the one in the cache, or nil.
+      attr_reader name: String?
+
+      # Number format id of the field, or nil.
+      attr_reader number_format_id: Integer?
+
+      # How the items are sorted (`:manual`, `:ascending`, or `:descending`), or nil.
+      attr_reader sort_type: (Symbol | String)?
+
+      # The items of the field, with its subtotals, or nil.
+      attr_reader items: Array[Elements::PivotItem]?
+
+      # @param axis [Symbol, String, nil] Where the field stands.
+      # @param data_field [Boolean, nil] Whether the field is summarized.
+      # @param name [String, nil] Name shown for the field.
+      # @param show_all [Boolean, nil] Whether items without data are shown.
+      # @param compact [Boolean, nil] Whether the field shares one column with the next row fields.
+      # @param outline [Boolean, nil] Whether the items are shown in outline form.
+      # @param subtotal_top [Boolean, nil] Whether subtotals are at the top of a group.
+      # @param number_format_id [Integer, nil] Number format id of the field.
+      # @param sort_type [Symbol, String, nil] How the items are sorted.
+      # @param default_subtotal [Boolean, nil] false for a field without the default subtotal.
+      # @param insert_blank_row [Boolean, nil] Whether a blank row follows each item.
+      # @param insert_page_break [Boolean, nil] Whether a page break follows each item.
+      # @param include_new_items_in_filter [Boolean, nil] Whether a manual filter shows new items.
+      # @param items [Array<Elements::PivotItem, Hash>, nil] The items of the field.
+      # : (?axis: (Symbol | String)?, ?data_field: bool?, ?name: String?, ?show_all: bool?, ?compact: bool?, ?outline: bool?, ?subtotal_top: bool?, ?number_format_id: Integer?, ?sort_type: (Symbol | String)?, ?default_subtotal: bool?, ?insert_blank_row: bool?, ?insert_page_break: bool?, ?include_new_items_in_filter: bool?, ?items: Array[Elements::PivotItem | Hash[Symbol, untyped]]?) -> void
+      def initialize: (?axis: (Symbol | String)?, ?data_field: bool?, ?name: String?, ?show_all: bool?, ?compact: bool?, ?outline: bool?, ?subtotal_top: bool?, ?number_format_id: Integer?, ?sort_type: (Symbol | String)?, ?default_subtotal: bool?, ?insert_blank_row: bool?, ?insert_page_break: bool?, ?include_new_items_in_filter: bool?, ?items: Array[Elements::PivotItem | Hash[Symbol, untyped]]?) -> void
+
+      # Returns whether the field is summarized.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def data_field?: () -> bool
+
+      # Returns whether items without data are shown.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_all?: () -> bool
+
+      # Returns whether the field shares one column with the next row fields (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def compact?: () -> bool
+
+      # Returns whether the items are shown in outline form (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def outline?: () -> bool
+
+      # Returns whether subtotals are at the top of a group (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def subtotal_top?: () -> bool
+
+      # Returns whether the field has the default subtotal (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def default_subtotal?: () -> bool
+
+      # Returns whether a blank row follows each item.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def insert_blank_row?: () -> bool
+
+      # Returns whether a page break follows each item.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def insert_page_break?: () -> bool
+
+      # Returns whether a manual filter shows new items.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def include_new_items_in_filter?: () -> bool
+    end
+
+    # A page field of a PivotTable (<pageField>), which filters the table: a report filter.
+    # @api public
+    class PivotPageField
+      include MetadataRecord
+
+      # 0-based index of the field of the source (`fld`).
+      attr_reader field: Integer?
+
+      # 0-based index of the item that is shown, or nil for all items.
+      attr_reader item: Integer?
+
+      # Index of the OLAP hierarchy (`hier`), or nil. -1 stands for none.
+      attr_reader hierarchy: Integer?
+
+      # Unique name of the OLAP hierarchy, or nil.
+      attr_reader name: String?
+
+      # Name shown for the OLAP hierarchy (`cap`), or nil.
+      attr_reader caption: String?
+
+      # @param field [Integer, String, Symbol, nil] 0-based index of the field of the source. A pivot table takes its name too, and holds the index.
+      # @param item [Integer, nil] 0-based index of the item that is shown.
+      # @param hierarchy [Integer, nil] Index of the OLAP hierarchy.
+      # @param name [String, nil] Unique name of the OLAP hierarchy.
+      # @param caption [String, nil] Name shown for the OLAP hierarchy.
+      # : (?field: (Integer | String | Symbol)?, ?item: Integer?, ?hierarchy: Integer?, ?name: String?, ?caption: String?) -> void
+      def initialize: (?field: (Integer | String | Symbol)?, ?item: Integer?, ?hierarchy: Integer?, ?name: String?, ?caption: String?) -> void
+    end
+
+    # A field in the cache of a PivotTable (<cacheField>): a column of the source, and its values.
+    # @api public
+    class PivotCacheField
+      include MetadataRecord
+
+      # Name of the field, which is the text of its header cell.
+      attr_reader name: String?
+
+      # Number format id of the values.
+      attr_reader number_format_id: Integer?
+
+      # Caption of the field, or nil.
+      attr_reader caption: String?
+
+      # Formula of a calculated field, or nil.
+      attr_reader formula: String?
+
+      # The different values of the field, which the items of the pivot table stand for, or nil. A date is a Date or a UTC Time.
+      attr_reader shared_items: Array[untyped]?
+
+      # @param name [String, nil] Name of the field.
+      # @param number_format_id [Integer, nil] Number format id of the values; 0 is the general format.
+      # @param caption [String, nil] Caption of the field.
+      # @param formula [String, nil] Formula of a calculated field.
+      # @param shared_items [Array<Object>, nil] The different values of the field.
+      # : (?name: String?, ?number_format_id: Integer?, ?caption: String?, ?formula: String?, ?shared_items: Array[untyped]?) -> void
+      def initialize: (?name: String?, ?number_format_id: Integer?, ?caption: String?, ?formula: String?, ?shared_items: Array[untyped]?) -> void
+    end
+
+    # The cache of a PivotTable (<pivotCacheDefinition>): its source, the fields of the source, and
+    # the settings of the cache.
+    #
+    # @example
+    #   pivot = Elements::PivotTable.new(source_ref: "Data!A1:C7", field_names: %w[Region Quarter Sales])
+    #   pivot.cache.source_sheet       #=> "Data"
+    #   pivot.cache.source_ref         #=> "A1:C7"
+    #   pivot.cache.fields.map(&:name) #=> ["Region", "Quarter", "Sales"]
+    #
+    # @api public
+    class PivotCache
+      include MetadataRecord
+
+      # Kind of the source (`:worksheet`, `:external`, `:consolidation`, or `:scenario`), or nil.
+      attr_reader source_type: (Symbol | String)?
+
+      # Name of the sheet of the source range, or nil.
+      attr_reader source_sheet: String?
+
+      # Source range, without the sheet, or nil for a source with a name.
+      attr_reader source_ref: String?
+
+      # Name of the table or the defined name that is the source, or nil.
+      attr_reader source_name: String?
+
+      # The fields of the source, one for each of its columns.
+      attr_reader fields: Array[Elements::PivotCacheField]
+
+      # The rows of the source as the cache holds them, each with a value for every field, or nil.
+      attr_reader records: Array[Array[untyped]]?
+
+      # Who refreshed the cache last, or nil.
+      attr_reader refreshed_by: String?
+
+      # Version of the application that refreshed the cache last, or nil.
+      attr_reader refreshed_version: Integer?
+
+      # Version of the application that created the cache, or nil.
+      attr_reader created_version: Integer?
+
+      # Number of the records that the file states, or nil.
+      attr_reader record_count: Integer?
+
+      # @param source_type [Symbol, String, nil] Kind of the source.
+      # @param source_sheet [String, nil] Name of the sheet of the source range.
+      # @param source_ref [String, nil] Source range, without the sheet.
+      # @param source_name [String, nil] Name of the table or the defined name that is the source.
+      # @param fields [Array<Elements::PivotCacheField, Hash>, nil] The fields of the source.
+      # @param records [Array<Array<Object>>, nil] The rows of the source, each with a value for every field.
+      # @param save_data [Boolean, nil] Whether the records are saved in the file.
+      # @param enable_refresh [Boolean, nil] Whether the cache can be refreshed.
+      # @param refreshed_by [String, nil] Who refreshed the cache last.
+      # @param refreshed_version [Integer, nil] Version of the application that refreshed the cache last.
+      # @param created_version [Integer, nil] Version of the application that created the cache.
+      # @param record_count [Integer, nil] Number of the records.
+      # @param optimize_memory [Boolean, nil] Whether the application saves memory for the cache.
+      # : (?source_type: (Symbol | String)?, ?source_sheet: String?, ?source_ref: String?, ?source_name: String?, ?fields: Array[Elements::PivotCacheField | Hash[Symbol, untyped]]?, ?records: Array[Array[untyped]]?, ?save_data: bool?, ?enable_refresh: bool?, ?refreshed_by: String?, ?refreshed_version: Integer?, ?created_version: Integer?, ?record_count: Integer?, ?optimize_memory: bool?) -> void
+      def initialize: (?source_type: (Symbol | String)?, ?source_sheet: String?, ?source_ref: String?, ?source_name: String?, ?fields: Array[Elements::PivotCacheField | Hash[Symbol, untyped]]?, ?records: Array[Array[untyped]]?, ?save_data: bool?, ?enable_refresh: bool?, ?refreshed_by: String?, ?refreshed_version: Integer?, ?created_version: Integer?, ?record_count: Integer?, ?optimize_memory: bool?) -> void
+
+      # Returns whether the records are saved in the file (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def save_data?: () -> bool
+
+      # Returns whether the cache can be refreshed (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def enable_refresh?: () -> bool
+
+      # Returns whether the application saves memory for the cache.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def optimize_memory?: () -> bool
+    end
+
+    # A pivot table of a sheet (<pivotTableDefinition>) with its cache.
+    #
+    # {#to_h} has the form that +pivot_table+ of a sheet takes, so that a pivot table that was loaded can
+    # be written to another workbook. The source is in +cache:+ and the place in +destination:+, and
+    # {#with} changes both.
+    #
+    # @example Read a pivot table
+    #   workbook = Xlsxrb.build do |w|
+    #     w.sheet("Data") { |s| [["Region", "Sales"], ["East", 10], ["West", 20]].each { |row| s.row(row) } }
+    #     w.sheet("Report") { |s| s.pivot_table("Data!A1:B3", row_fields: ["Region"], data_fields: ["Sales"], destination: "A3") }
+    #   end
+    #   pivot = workbook["Report"].pivot_tables.first
+    #   pivot.source_ref             #=> "Data!A1:B3"
+    #   pivot.row_fields             #=> [0]
+    #   pivot.fields.first.axis      #=> :row
+    #   pivot.data_fields.first.name #=> "Sum of Sales"
+    #
+    # @example Write a pivot table again, with another source and at another place
+    #   pivot = Elements::PivotTable.new(source_ref: "Data!A1:B3", field_names: %w[Region Sales], row_fields: [0], data_fields: [1])
+    #   moved = pivot.with(source_ref: "Sales!A1:B100", destination: "B3")
+    #   Xlsxrb.build { |w| w.sheet("Copy") { |s| s.pivot_table(**moved.to_h) } }
+    #
     # @api public
     class PivotTable
       include MetadataRecord
-
-      OPTIONS_OF: ::Symbol
-
-      include OptionKeywords::With
 
       REMOVED_KEYWORDS: untyped
 
@@ -106,47 +501,305 @@ module Xlsxrb
       # The cell, or the range in a file that Excel saved, where the pivot table is.
       attr_reader destination: String?
 
-      # Source worksheet range supplying PivotCache data.
-      attr_reader source_ref: String?
+      # The cache: the source, its fields, and the settings of the cache.
+      attr_reader cache: Elements::PivotCache?
 
-      # 0-based indexes of the fields on the row axis.
-      attr_reader row_fields: Array[Integer]?
+      # The fields, one for each column of the source.
+      attr_reader fields: Array[Elements::PivotField]
 
-      # 0-based indexes of the fields on the column axis.
+      # 0-based indexes of the fields on the row axis. -2 stands for the values of several data fields.
+      attr_reader row_fields: Array[Integer]
+
+      # 0-based indexes of the fields on the column axis. -2 stands for the values of several data fields.
       attr_reader column_fields: Array[Integer]
 
+      # Page fields: the fields that filter the pivot table.
+      attr_reader page_fields: Array[Elements::PivotPageField]
+
       # Data fields: the fields that are summarized.
-      attr_reader data_fields: Array[Elements::PivotDataField]?
-
-      # Report filter page field specifications.
-      attr_reader page_fields: Array[untyped]?
-
-      # Label displayed for the data values header.
-      attr_reader data_caption: String?
-
-      # Number of page filter fields per column/row before wrapping.
-      attr_reader page_wrap: Integer?
-
-      # Parsed PivotCache metadata hash, or nil.
-      attr_reader cache: Hash[Symbol, untyped]?
+      attr_reader data_fields: Array[Elements::PivotDataField]
 
       # The name of the style and the parts of the pivot table that it formats, or nil for a pivot table without a style.
       attr_reader style_info: Elements::PivotTableStyleInfo?
 
-      # : (?name: String?, ?destination: String?, ?source_ref: String?, ?row_fields: Array[Integer]?, ?column_fields: Array[Integer]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped]]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?style_info: (Elements::PivotTableStyleInfo | Hash[Symbol, untyped])?, ?cache: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize: (?name: String?, ?destination: String?, ?source_ref: String?, ?row_fields: Array[Integer]?, ?column_fields: Array[Integer]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped]]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?style_info: (Elements::PivotTableStyleInfo | Hash[Symbol, untyped])?, ?cache: Hash[Symbol, untyped]?, **untyped) -> void
+      # Label of the data values.
+      attr_reader data_caption: String?
 
-      # Returns whether column grand totals are displayed (ECMA-376 default: true).
+      # Label of the grand totals, or nil.
+      attr_reader grand_total_caption: String?
+
+      # Text shown for an error with {#show_error?}, or nil.
+      attr_reader error_caption: String?
+
+      # Text shown for an empty cell with {#show_missing?}, or nil.
+      attr_reader missing_caption: String?
+
+      # Text that an application keeps with the pivot table, or nil.
+      attr_reader tag: String?
+
+      # Number of page fields in a column, or in a row, before the next one starts, or nil.
+      attr_reader page_wrap: Integer?
+
+      # Indentation of the items in compact form, or nil.
+      attr_reader indent: Integer?
+
+      # First row of the header, counted from the top of the table.
+      attr_reader first_header_row: Integer?
+
+      # First row of the data, counted from the top of the table.
+      attr_reader first_data_row: Integer?
+
+      # First column of the data, counted from the left of the table.
+      attr_reader first_data_column: Integer?
+
+      # Number of rows that the page fields take, or nil.
+      attr_reader row_page_count: Integer?
+
+      # Number of columns that the page fields take, or nil.
+      attr_reader column_page_count: Integer?
+
+      # Version of the application that created the table, or nil.
+      attr_reader created_version: Integer?
+
+      # Version of the application that updated the table last, or nil.
+      attr_reader updated_version: Integer?
+
+      # Lowest version of an application that can refresh the table, or nil.
+      attr_reader min_refreshable_version: Integer?
+
+      # The axis and the data field of each of +fields+ follow from the row, column, page, and data fields.
+      # The keywords +source_ref+, +source_name+, +field_names+, +items+, and +field_attrs+ stand for parts of
+      # +cache+ and +fields+, as in +pivot_table+ of a sheet, and take precedence over them.
+      #
+      # @param cache [Elements::PivotCache, Hash, nil] The cache, with the source.
+      # @param fields [Array<Elements::PivotField, Hash>, nil] The fields, one for each column of the source.
+      # @param row_fields [Array<Integer, String>, nil] Fields on the row axis, by 0-based index or by name.
+      # @param column_fields [Array<Integer, String>, nil] Fields on the column axis, by 0-based index or by name.
+      # @param page_fields [Array<Elements::PivotPageField, Hash, Integer, String>, nil] Fields that filter the pivot table.
+      # @param data_fields [Array<Elements::PivotDataField, Hash, Integer, String>, nil] Fields that are summarized.
+      # @param source_ref [String, nil] Source range, with or without its sheet.
+      # @param source_name [String, nil] Name of the table that is the source.
+      # @param field_names [Array<String>, nil] Names of the fields.
+      # @param items [Hash{Integer => Array}, nil] The values of fields, by 0-based index of the field.
+      # @raise [ArgumentError] If a part is neither its class, a Hash of its keywords, nor nil, or a field is named that has no such name.
+      # : (?name: String?, ?destination: String?, ?cache: (Elements::PivotCache | Hash[Symbol, untyped])?, ?fields: Array[Elements::PivotField | Hash[Symbol, untyped]]?, ?row_fields: Array[Integer | String | Symbol]?, ?column_fields: Array[Integer | String | Symbol]?, ?page_fields: Array[Elements::PivotPageField | Hash[Symbol, untyped] | Integer | String | Symbol]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped] | Integer | String | Symbol]?, ?style_info: (Elements::PivotTableStyleInfo | Hash[Symbol, untyped] | String)?, ?data_caption: String?, ?grand_total_caption: String?, ?error_caption: String?, ?missing_caption: String?, ?tag: String?, ?page_wrap: Integer?, ?indent: Integer?, ?first_header_row: Integer?, ?first_data_row: Integer?, ?first_data_column: Integer?, ?row_page_count: Integer?, ?column_page_count: Integer?, ?created_version: Integer?, ?updated_version: Integer?, ?min_refreshable_version: Integer?, ?data_on_rows: bool?, ?row_grand_totals: bool?, ?column_grand_totals: bool?, ?compact: bool?, ?compact_data: bool?, ?outline: bool?, ?outline_data: bool?, ?show_headers: bool?, ?show_error: bool?, ?show_missing: bool?, ?show_multiple_label: bool?, ?show_data_drop_down: bool?, ?show_drill: bool?, ?show_data_tips: bool?, ?show_member_property_tips: bool?, ?published: bool?, ?edit_data: bool?, ?disable_field_list: bool?, ?visual_totals: bool?, ?print_drill: bool?, ?enable_drill: bool?, ?multiple_field_filters: bool?, ?item_print_titles: bool?, ?field_print_titles: bool?, ?preserve_formatting: bool?, ?page_over_then_down: bool?, ?apply_number_formats: bool?, ?apply_border_formats: bool?, ?apply_font_formats: bool?, ?apply_pattern_formats: bool?, ?apply_alignment_formats: bool?, ?apply_width_height_formats: bool?, ?source_ref: (String | Symbol)?, ?source_name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]?]?, ?field_attrs: (Array[Hash[Symbol, untyped]?] | Hash[Integer, Hash[Symbol, untyped]?])?) -> void
+      def initialize: (?name: String?, ?destination: String?, ?cache: (Elements::PivotCache | Hash[Symbol, untyped])?, ?fields: Array[Elements::PivotField | Hash[Symbol, untyped]]?, ?row_fields: Array[Integer | String | Symbol]?, ?column_fields: Array[Integer | String | Symbol]?, ?page_fields: Array[Elements::PivotPageField | Hash[Symbol, untyped] | Integer | String | Symbol]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped] | Integer | String | Symbol]?, ?style_info: (Elements::PivotTableStyleInfo | Hash[Symbol, untyped] | String)?, ?data_caption: String?, ?grand_total_caption: String?, ?error_caption: String?, ?missing_caption: String?, ?tag: String?, ?page_wrap: Integer?, ?indent: Integer?, ?first_header_row: Integer?, ?first_data_row: Integer?, ?first_data_column: Integer?, ?row_page_count: Integer?, ?column_page_count: Integer?, ?created_version: Integer?, ?updated_version: Integer?, ?min_refreshable_version: Integer?, ?data_on_rows: bool?, ?row_grand_totals: bool?, ?column_grand_totals: bool?, ?compact: bool?, ?compact_data: bool?, ?outline: bool?, ?outline_data: bool?, ?show_headers: bool?, ?show_error: bool?, ?show_missing: bool?, ?show_multiple_label: bool?, ?show_data_drop_down: bool?, ?show_drill: bool?, ?show_data_tips: bool?, ?show_member_property_tips: bool?, ?published: bool?, ?edit_data: bool?, ?disable_field_list: bool?, ?visual_totals: bool?, ?print_drill: bool?, ?enable_drill: bool?, ?multiple_field_filters: bool?, ?item_print_titles: bool?, ?field_print_titles: bool?, ?preserve_formatting: bool?, ?page_over_then_down: bool?, ?apply_number_formats: bool?, ?apply_border_formats: bool?, ?apply_font_formats: bool?, ?apply_pattern_formats: bool?, ?apply_alignment_formats: bool?, ?apply_width_height_formats: bool?, ?source_ref: (String | Symbol)?, ?source_name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]?]?, ?field_attrs: (Array[Hash[Symbol, untyped]?] | Hash[Integer, Hash[Symbol, untyped]?])?) -> void
+
+      # Returns the source range with its sheet, as +pivot_table+ takes it, or nil for a source with a name.
+      #
+      # @return [String, nil]
+      # @api public
+      # : () -> String?
+      def source_ref: () -> String?
+
+      # Returns the names of the fields in the cache, or nil if they are not known.
+      #
+      # @return [Array<String>, nil]
+      # @api public
+      # : () -> Array[String]?
+      def field_names: () -> Array[String]?
+
+      # Returns a new pivot table with the given attributes replaced. What follows from them follows the
+      # change: a field that is moved to an axis gets items, and the values of several data fields a place.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides, as {#initialize} takes them.
+      # @return [Elements::PivotTable]
+      # @raise [ArgumentError] As for {#initialize}.
+      # @api public
+      # : (**untyped changes) -> self
+      def with: (**untyped changes) -> self
+
+      # Returns whether several data fields are on the row axis.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def data_on_rows?: () -> bool
+
+      # Returns whether row grand totals are displayed (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def row_grand_totals?: () -> bool
+
+      # Returns whether column grand totals are displayed (true unless it is turned off).
       # @return [Boolean]
       # @api public
       # : () -> bool
       def column_grand_totals?: () -> bool
 
-      # Returns whether row grand totals are displayed (ECMA-376 default: true).
+      # Returns whether new fields are in compact form (true unless it is turned off).
       # @return [Boolean]
       # @api public
       # : () -> bool
-      def row_grand_totals?: () -> bool
+      def compact?: () -> bool
+
+      # Returns whether the data is in compact form (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def compact_data?: () -> bool
+
+      # Returns whether new fields are in outline form.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def outline?: () -> bool
+
+      # Returns whether the data is in outline form.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def outline_data?: () -> bool
+
+      # Returns whether the headers of the fields are displayed (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_headers?: () -> bool
+
+      # Returns whether {#error_caption} is displayed for an error.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_error?: () -> bool
+
+      # Returns whether {#missing_caption} is displayed for an empty cell (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_missing?: () -> bool
+
+      # Returns whether the labels of several data fields are displayed (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_multiple_label?: () -> bool
+
+      # Returns whether the data field has a drop-down list (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_data_drop_down?: () -> bool
+
+      # Returns whether the buttons that expand and collapse are displayed (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_drill?: () -> bool
+
+      # Returns whether tooltips are displayed for the data (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_data_tips?: () -> bool
+
+      # Returns whether tooltips show the properties of a member (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def show_member_property_tips?: () -> bool
+
+      # Returns whether the table is published to a server.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def published?: () -> bool
+
+      # Returns whether the values of the data can be edited.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def edit_data?: () -> bool
+
+      # Returns whether the list of the fields is turned off.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def disable_field_list?: () -> bool
+
+      # Returns whether totals leave out filtered items (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def visual_totals?: () -> bool
+
+      # Returns whether the buttons that expand and collapse are printed.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def print_drill?: () -> bool
+
+      # Returns whether the details of a value can be shown (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def enable_drill?: () -> bool
+
+      # Returns whether a field can have several filters (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def multiple_field_filters?: () -> bool
+
+      # Returns whether the labels of the items are repeated on every printed page.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def item_print_titles?: () -> bool
+
+      # Returns whether the labels of the fields are print titles.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def field_print_titles?: () -> bool
+
+      # Returns whether the formatting is kept when the table is refreshed (true unless it is turned off).
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def preserve_formatting?: () -> bool
+
+      # Returns whether the page fields are laid out over, then down.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def page_over_then_down?: () -> bool
+
+      # Returns whether the number formats of the automatic format are applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_number_formats?: () -> bool
+
+      # Returns whether the borders of the automatic format are applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_border_formats?: () -> bool
+
+      # Returns whether the fonts of the automatic format are applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_font_formats?: () -> bool
+
+      # Returns whether the patterns of the automatic format are applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_pattern_formats?: () -> bool
+
+      # Returns whether the alignment of the automatic format is applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_alignment_formats?: () -> bool
+
+      # Returns whether the widths and heights of the automatic format are applied.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def apply_width_height_formats?: () -> bool
     end
   end
 end

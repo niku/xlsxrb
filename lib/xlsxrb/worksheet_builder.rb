@@ -812,13 +812,19 @@ module Xlsxrb
 
     # Adds a Pivot Table to the sheet.
     #
-    # @param source_ref [String, Symbol] Source data range (e.g. "DataSheet!A1:D100").
+    # The +to_h+ of a pivot table that was read gives all of its keywords, as in <tt>s.pivot_table(**pivot.to_h)</tt>: the source
+    # is in +cache:+ and the place in +destination:+. For another source or place, take the +to_h+ of
+    # <tt>pivot.with(source_ref: "Sales!A1:D100", destination: "B3")</tt>.
+    #
+    # @param source_ref [String, Symbol, nil] Source data range (e.g. "DataSheet!A1:D100"). It can be left out if +cache:+ or +source_name:+ gives the source.
     # @param row_fields [Array<Integer, String>] Field names or indices for row headers.
     # @param data_fields [Array<String, Integer, Hash>] Data aggregation fields: field names or indices, or a Hash with +field:+ and the options of each.
     #   +show_data_as:+ takes +:normal+, +:difference+, +:percent+, +:percent_difference+, +:run_total+, +:percent_of_row+,
     #   +:percent_of_column+, +:percent_of_total+, or +:index+.
     # @param column_fields [Array<String, Integer>, nil] Field names or indices for columns.
-    # @param destination [String, Symbol, nil] Cell of the top-left corner of the pivot table (default: "E1").
+    # @param page_fields [Array<String, Integer, Hash>, nil] Fields that filter the pivot table: field names or indices, or a Hash with +field:+ and
+    #   +item:+, the index in the +items:+ of the field of the one that is shown. Excel places them above the pivot table, with an empty row between.
+    # @param destination [String, Symbol, nil] Cell of the top-left corner of the pivot table (default: "E1", or as many rows below it as the page fields need).
     #   The cells the table takes have to be empty: Excel shows #SPILL! in it otherwise.
     # @param name [String, nil] Pivot table name.
     # @param field_names [Array<String>, nil] The names of the fields, one for each column of the source (default: the texts of its header
@@ -827,15 +833,17 @@ module Xlsxrb
     # @option opts [String, Hash, Elements::PivotTableStyleInfo] :style_info The style: its name (e.g. "PivotStyleLight16"), or a Hash of +name:+ and
     #   the flags +show_row_headers:+, +show_column_headers:+, +show_row_stripes:+, +show_column_stripes:+, and +show_last_column:+.
     # @option opts [Hash] :cache The settings of the cache, in which the file keeps the source: +save_data:+, +enable_refresh:+, +refreshed_by:+,
-    #   +refreshed_version:+, +created_version:+, +record_count:+, and +optimize_memory:+.
+    #   +refreshed_version:+, +created_version:+, +record_count:+, and +optimize_memory:+. It takes the source, the fields, and the records, too,
+    #   as {Elements::PivotCache} holds them.
+    # @option opts [Array<Hash, Elements::PivotField>] :fields How each field is shown, one for each column of the source, as {Elements::PivotField} holds it.
     # @return [void]
     # @api public
-    #: (String | Symbol source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Integer | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?destination: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
-    def pivot_table(source_ref, row_fields:, data_fields:, column_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, **opts)
+    #: (?(String | Symbol)? source_ref, row_fields: Array[String | Integer], data_fields: Array[String | Integer | Hash[Symbol, untyped]], ?column_fields: Array[String | Integer]?, ?page_fields: Array[String | Integer | Hash[Symbol, untyped]]?, ?destination: (String | Symbol)?, ?name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]]?, **untyped opts) -> void
+    def pivot_table(source_ref = nil, row_fields:, data_fields:, column_fields: nil, page_fields: nil, destination: nil, name: nil, field_names: nil, items: nil, **opts)
       check_open!
       entry = DslHelpers.normalize_pivot_table_options(
         source_ref,
-        row_fields: row_fields, data_fields: data_fields, column_fields: column_fields,
+        row_fields: row_fields, data_fields: data_fields, column_fields: column_fields, page_fields: page_fields,
         destination: destination, name: name, field_names: field_names, items: items, **opts, &method(:pivot_header)
       )
       ExcelInput.check_pivot_table(entry) if @strict_excel_mode
@@ -1907,7 +1915,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::PivotTable]
     def pivot_tables
-      held_as(:pivot_tables, @pivot_tables)
+      held_as(:pivot_tables, held_pivot_tables)
     end
 
     # Returns the row page breaks defined for this worksheet so far, as the built worksheet holds them.
@@ -2097,7 +2105,12 @@ module Xlsxrb
     def pivot_field_names(pivot)
       DslHelpers.pivot_header_names(pivot[:source_ref]) { |sheet, row| pivot_header(sheet, row) }
     end
-    private :check_table_cells, :pivot_header, :pivot_field_names
+
+    #: () -> Array[Elements::PivotTable]
+    def held_pivot_tables
+      (@pivot_tables || []).each_with_index.map { |pivot, index| DslHelpers.held_pivot_table(pivot, @name, index + 1) }
+    end
+    private :check_table_cells, :pivot_header, :pivot_field_names, :held_pivot_tables
 
     # Returns the values of the row with a 0-based index, [] for one that was not written.
     #
@@ -2201,7 +2214,7 @@ module Xlsxrb
         sheet_calculation_properties: @sheet_calc_pr,
         background_image: @background_image,
         header_footer_images: @header_footer_images,
-        pivot_tables: @pivot_tables
+        pivot_tables: held_pivot_tables
       )
       Snapshot.new(frame, @rows, DslHelpers.hyperlinks_by_ref(links), cm_hash, tc_hash, @column_styles.dup, @column_style_clocks.dup, @inline_styles)
     end

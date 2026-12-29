@@ -1128,7 +1128,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
     # The items of a pivot table that was read are taken as they are.
     read = Xlsxrb.load(StringIO.new(Xlsxrb.write(&define.call([])))).sheet("S").pivot_tables[0].to_h[:fields]
-    assert_equal([{ index: nil, type: "default" }], read[0][:items])
+    assert_equal([{ type: :default }], read[0][:items])
     assert_equal([], warned.call(read))
   end
 
@@ -1155,17 +1155,17 @@ class PublicApiTest < Test::Unit::TestCase
       assert_raise(ArgumentError.new("unknown keyword: :cache_#{key} for pivot_table; use cache: { #{key}: }")) { files.call("cache_#{key}": value) }
     end
     all = settings.transform_values(&:first)
-    assert_equal(all, Xlsxrb.build(&definition.call(cache: all))[0].pivot_tables[0].cache)
+    assert_equal(all, Xlsxrb.build(&definition.call(cache: all))[0].pivot_tables[0].cache.to_h.slice(*all.keys))
     { { save_dat: false } => "keyword :save_dat for pivot_table cache is not written to the file", { record_count: "x" } => 'pivot_table cache record_count: takes an Integer in 0..4294967295, got "x"' }.each do |cache, message|
       next if defined?(RBS::Test)
 
       assert_rejected(message, before: ->(s, _w) { s << %w[a b] << ["x", 1] }) { |s, _w| s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], destination: "E1", cache: cache) }
     end
 
-    # The cache of a pivot table that was read holds more than the settings, and counts its own records.
+    # The cache of a pivot table that was read holds more than the settings, and is taken as it is.
     read = Xlsxrb.load(StringIO.new(files.call(cache: { **all, record_count: 7 })[0]))[0].pivot_tables[0].cache
-    assert_equal([7, "worksheet"], read.values_at(:record_count, :source_type))
-    files.call(cache: read).each { |bytes| assert_equal(read.except(:record_count), Xlsxrb.load(StringIO.new(bytes))[0].pivot_tables[0].cache) }
+    assert_equal([7, :worksheet], [read.record_count, read.source_type])
+    files.call(cache: read).each { |bytes| assert_equal(read, Xlsxrb.load(StringIO.new(bytes))[0].pivot_tables[0].cache) }
   end
 
   test "conditional_format takes the standard deviations as standard_deviation" do
@@ -1984,12 +1984,12 @@ class PublicApiTest < Test::Unit::TestCase
       original = loaded.sheets[index].pivot_tables.first
       written = entries.call(Xlsxrb.write(loaded))
       cache = written["xl/pivotCache/pivotCacheDefinition1.xml"]
-      assert_match(%r{<worksheetSource ref="#{original.cache[:source_ref]}" sheet="#{original.cache[:source_sheet]}"/>}, cache, fixture)
-      original.cache[:fields].each { |f| assert_include(cache, %(<cacheField name="#{f[:name]}"), fixture) }
+      assert_match(%r{<worksheetSource ref="#{original.cache.source_ref}" sheet="#{original.cache.source_sheet}"/>}, cache, fixture)
+      original.field_names.each { |name| assert_include(cache, %(<cacheField name="#{name}"), fixture) }
 
       again = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))).sheets[index].pivot_tables.first
-      assert_equal(original.to_h.slice(:name, :ref, :row_fields, :column_fields, :data_fields), again.to_h.slice(:name, :ref, :row_fields, :column_fields, :data_fields), fixture)
-      assert_equal(original.cache[:fields].map { |f| f[:name] }, again.cache[:fields].map { |f| f[:name] }, fixture)
+      # The first file has neither a caption for its values nor the items of its row field, which a pivot table is written with.
+      assert_equal(original.with(data_caption: original.data_caption || "Sum of Amount"), again, fixture)
     end
   end
 
@@ -1998,7 +1998,7 @@ class PublicApiTest < Test::Unit::TestCase
     writer.add_pivot_table(nil, source_name: "Sales", row_fields: [0], data_fields: [{ field: 1, name: "Sum of Amount" }],
                                 field_names: %w[Year Amount], items: { 0 => [2024, 2025, nil], 1 => ["a", true] })
     pt = writer.pivot_tables.first
-    cache = writer.send(:generate_pivot_cache_definition_xml, pt, 1)
+    cache = writer.send(:generate_pivot_cache_definition_xml, pt)
     assert_include(cache, '<cacheSource type="worksheet"><worksheetSource name="Sales"/></cacheSource>')
     assert_include(cache, '<sharedItems containsString="0" containsBlank="1" containsNumber="1" containsInteger="1" minValue="2024" maxValue="2025" count="3"><n v="2024"/><n v="2025"/><m/></sharedItems>')
     assert_include(cache, '<sharedItems count="2"><s v="a"/><b v="1"/></sharedItems>')

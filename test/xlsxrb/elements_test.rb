@@ -2470,64 +2470,26 @@ class ElementsTest < Test::Unit::TestCase
 
   # --- PivotTable ---
 
-  test "pivot_table initialization with normalized fields, attributes, and options catch-all" do
-    # Defaults
-    pt1 = Xlsxrb::Elements::PivotTable.new(name: "Pivot1", destination: "A1:D10")
-    assert_equal("Pivot1", pt1.name)
-    assert_equal("A1:D10", pt1.destination)
-    assert_nil(pt1.source_ref)
-    assert_nil(pt1.row_fields)
-    assert_equal([], pt1.column_fields)
-    assert_nil(pt1.data_fields)
-    assert_nil(pt1.page_fields)
-    assert_nil(pt1.data_caption)
-    assert_nil(pt1.page_wrap)
-    assert_true(pt1.column_grand_totals?)
-    assert_true(pt1.row_grand_totals?)
-    assert_nil(pt1.style_info)
-    assert_nil(pt1.cache)
-    assert_nil(options_of(pt1))
+  test "pivot_table initialization with its parts and attributes" do
+    empty = Xlsxrb::Elements::PivotTable.new(name: "Pivot1", destination: "A1:D10")
+    assert_equal(%w[Pivot1 A1:D10], [empty.name, empty.destination])
+    assert_equal([[]] * 5, [empty.row_fields, empty.column_fields, empty.data_fields, empty.page_fields, empty.fields])
+    assert_equal([nil] * 6, [empty.source_ref, empty.field_names, empty.data_caption, empty.page_wrap, empty.style_info, empty.cache])
+    assert_true(empty.column_grand_totals?)
+    assert_true(empty.row_grand_totals?)
 
-    # Full attributes and the options that a file holds besides them
-    pt2 = loaded_object(
-      Xlsxrb::Elements::PivotTable,
-      name: "Pivot2",
-      destination: "B2:E20",
-      source_ref: "Source!A1:Z100",
-      row_fields: [0],
-      column_fields: [1],
-      data_fields: [{ name: "Sales", field: 2, subtotal: :sum }],
-      page_fields: ["Department"],
-      data_caption: "Data",
-      page_wrap: 2,
-      column_grand_totals: true,
-      row_grand_totals: false,
-      style_info: { name: "PivotStyleLight16", show_row_headers: true },
-      cache: { cache_id: 1, source_ref: "Source!A1:Z100" },
-      pre_opt: 42,
-      custom_flag: true
+    pivot = Xlsxrb::Elements::PivotTable.new(
+      name: "Pivot2", destination: "B2:E20", source_ref: "Source!A1:Z100", row_fields: [0], column_fields: [1], data_fields: [{ name: "Sales", field: 2, subtotal: :sum }],
+      page_fields: [3], data_caption: "Data", page_wrap: 2, column_grand_totals: true, row_grand_totals: false, style_info: { name: "PivotStyleLight16", show_row_headers: true }
     )
-    assert_equal("Pivot2", pt2.name)
-    assert_equal("B2:E20", pt2.destination)
-    assert_equal("Source!A1:Z100", pt2.source_ref)
-    assert_equal([0], pt2.row_fields)
-    assert_equal([1], pt2.column_fields)
-    assert_equal([Xlsxrb::Elements::PivotDataField.new(name: "Sales", field: 2, subtotal: :sum)], pt2.data_fields)
-    assert_equal(["Department"], pt2.page_fields)
-    assert_equal("Data", pt2.data_caption)
-    assert_equal(2, pt2.page_wrap)
-    assert_true(pt2.column_grand_totals?)
-    assert_false(pt2.row_grand_totals?)
-    assert_equal(Xlsxrb::Elements::PivotTableStyleInfo.new(name: "PivotStyleLight16", show_row_headers: true), pt2.style_info)
-    assert_equal({ cache_id: 1, source_ref: "Source!A1:Z100" }, pt2.cache)
-    assert_equal({ pre_opt: 42, custom_flag: true }, options_of(pt2))
-    assert_true(options_of(pt2).frozen?)
-
-    # options unrolls into top-level Hash in to_h
-    h = pt2.to_h
-    assert_equal(true, h[:custom_flag])
-    assert_equal(42, h[:pre_opt])
-    assert_nil(h[:options])
+    assert_equal(["Pivot2", "B2:E20", "Source!A1:Z100", [0], [1], "Data", 2], [pivot.name, pivot.destination, pivot.source_ref, pivot.row_fields, pivot.column_fields, pivot.data_caption, pivot.page_wrap])
+    assert_equal([Xlsxrb::Elements::PivotDataField.new(name: "Sales", field: 2, subtotal: :sum)], pivot.data_fields)
+    assert_equal([Xlsxrb::Elements::PivotPageField.new(field: 3)], pivot.page_fields)
+    assert_true(pivot.column_grand_totals?)
+    assert_false(pivot.row_grand_totals?)
+    assert_equal(Xlsxrb::Elements::PivotTableStyleInfo.new(name: "PivotStyleLight16", show_row_headers: true), pivot.style_info)
+    assert_equal(Xlsxrb::Elements::PivotCache.new(source_sheet: "Source", source_ref: "A1:Z100"), pivot.cache)
+    assert_equal({ source_sheet: "Source", source_ref: "A1:Z100", fields: [] }, pivot.to_h[:cache])
   end
 
   # --- PageMargins ---
@@ -3690,14 +3652,14 @@ class ElementsTest < Test::Unit::TestCase
 
     # PivotTable
     pt1 = Xlsxrb::Elements::PivotTable.new(
-      name: "P1", cache_id: 1, data_caption: "Sum",
+      name: "P1", data_caption: "Sum",
       column_grand_totals: true, row_grand_totals: true
     )
     assert_true(pt1.column_grand_totals?)
     assert_true(pt1.row_grand_totals?)
 
     pt0 = Xlsxrb::Elements::PivotTable.new(
-      name: "P1", cache_id: 1, data_caption: "Sum",
+      name: "P1", data_caption: "Sum",
       column_grand_totals: false, row_grand_totals: false
     )
     assert_false(pt0.column_grand_totals?)
@@ -3956,6 +3918,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "MetadataRecord#to_h keeps nested arrays such as heading pairs" do
+    assert_nil(Xlsxrb::Elements::MetadataRecord.plain(nil))
     app = Xlsxrb::Elements::AppProperties.new(heading_pairs: [["Worksheets", 2]], titles_of_parts: %w[Data Summary])
     assert_equal({ heading_pairs: [["Worksheets", 2]], titles_of_parts: %w[Data Summary] }, app.to_h)
   end
@@ -4811,6 +4774,17 @@ class ElementsTest < Test::Unit::TestCase
       return seed + 0.5 if [Xlsxrb::Elements::GradientFill, Xlsxrb::Elements::GradientStop].include?(klass) && attr != :type && attr != :color
       return [Xlsxrb::Elements::PivotDataField.new(field: seed)] if attr == :data_fields
       return [seed] if %i[row_fields column_fields].include?(attr)
+
+      if klass.name.include?("::Pivot")
+        # A flag that is as the default is held as nil.
+        return !klass.new.public_send(:"#{attr}?") if klass.method_defined?(:"#{attr}?") && klass != Xlsxrb::Elements::PivotTableStyleInfo
+        return [["r#{seed}", seed]] if attr == :records
+        return [Xlsxrb::Elements::PivotItem.new(index: seed)] if attr == :items
+        return [Xlsxrb::Elements::PivotPageField.new(field: seed)] if attr == :page_fields
+        return Xlsxrb::Elements::PivotCache.new(source_ref: "A1:B#{seed}") if attr == :cache
+        return [(klass == Xlsxrb::Elements::PivotCache ? Xlsxrb::Elements::PivotCacheField : Xlsxrb::Elements::PivotField).new(name: "F#{seed}")] if attr == :fields
+        return ["i#{seed}"] if attr == :shared_items
+      end
       return seed if %i[field base_field base_item].include?(attr) && klass == Xlsxrb::Elements::PivotDataField
       return Xlsxrb::Elements::Enums.symbols_for(:cf_icon_set)[seed % 17] if attr == :icon_style
       return Xlsxrb::Elements::Enums.symbols_for(:cfvo_type)[seed % 6] if attr == :type && klass == Xlsxrb::Elements::ConditionalFormatThreshold
@@ -4855,7 +4829,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(123, metadata_classes.size)
+    assert_equal(128, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -4866,7 +4840,10 @@ class ElementsTest < Test::Unit::TestCase
       [Xlsxrb::Elements::Comment, :visible] => false,
       [Xlsxrb::Elements::Table, :columns] => [],
       [Xlsxrb::Elements::SparklineGroup, :sparklines] => [],
-      [Xlsxrb::Elements::PivotTable, :column_fields] => [],
+      **%i[fields row_fields column_fields page_fields data_fields].to_h { |attr| [[Xlsxrb::Elements::PivotTable, attr], []] },
+      [Xlsxrb::Elements::PivotField, :show_all] => false,
+      [Xlsxrb::Elements::PivotCacheField, :number_format_id] => 0,
+      [Xlsxrb::Elements::PivotCache, :fields] => [],
       [Xlsxrb::Elements::GradientFill, :stops] => [],
       [Xlsxrb::Elements::DrawingColor, :transforms] => [],
       [Xlsxrb::Elements::DrawingGradient, :stops] => [],
@@ -5059,8 +5036,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ sqref: "A1:A5", type: :list, prompt: "Pick one", formula1: '"A,B"', hide_drop_down: false }, explicit_false.to_h)
 
     extended = [
-      loaded_object(Xlsxrb::Elements::ConditionalFormat, sqref: "A1", custom_x: 1),
-      loaded_object(Xlsxrb::Elements::PivotTable, name: "PT1", custom_x: 1)
+      loaded_object(Xlsxrb::Elements::ConditionalFormat, sqref: "A1", custom_x: 1)
     ]
     extended.each do |ext|
       assert_equal(ext, ext.with(custom_x: 1))
@@ -6198,7 +6174,7 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     point = Struct.new(:a)
-    assert_equal({ name: "n", bar: 2, foo: 1 }, loaded_object(Xlsxrb::Elements::PivotTable, name: "n", bar: 2, foo: 1).to_h.slice(:name, :bar, :foo))
+    assert_equal({ sqref: "A1", bar: 2, foo: 1 }, loaded_object(Xlsxrb::Elements::ConditionalFormat, sqref: "A1", bar: 2, foo: 1).to_h.slice(:sqref, :bar, :foo))
     assert_equal(
       { heading_pairs: [["Worksheets", 2], { a: 1 }], titles_of_parts: ["Sheet1"] },
       Xlsxrb::Elements::AppProperties.new(heading_pairs: [["Worksheets", 2], point.new(1)], titles_of_parts: ["Sheet1"]).to_h
@@ -8222,11 +8198,6 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(shape_class.new(adjust_values: []).adjust_values)
   end
 
-  # The classes that hold options besides their attributes, each with one that is written. A rule has none.
-  OPTIONS_CLASSES = {
-    Xlsxrb::Elements::PivotTable => :indent, Xlsxrb::Elements::ConditionalFormat => nil
-  }.freeze
-
   test "Chart, Shape, PivotTable, and ConditionalFormat raise for a keyword they do not have, given to new or with" do
     unknown = ->(key, klass, hint = "") { "unknown keyword: #{key.inspect} for #{klass}#{hint}" }
     types = Xlsxrb::Elements
@@ -8236,19 +8207,13 @@ class ElementsTest < Test::Unit::TestCase
     }.each do |klass, (misspelled, hint)|
       [-> { klass.new(misspelled => 1) }, -> { klass.new.with(misspelled => 1) }].each { |call| assert_equal(unknown.call(misspelled, klass, hint), rejection(&call)) }
       assert_equal(unknown.call(:zzzzzz, klass), rejection { klass.new.with(zzzzzz: 1) })
-      next assert_equal(unknown.call(:zzzzzz, klass), rejection { klass.new(zzzzzz: nil) }) unless OPTIONS_CLASSES.key?(klass)
+      # Only a rule holds what a file has besides its attributes.
+      next assert_equal(unknown.call(:zzzzzz, klass), rejection { klass.new(zzzzzz: nil) }) unless klass == types::ConditionalFormat
 
       record = loaded_object(klass, zzzzzz: 1)
       assert_equal(record, record.with(zzzzzz: 1))
       assert_nil(rejection { klass.new(zzzzzz: nil) })
     end
-    # The options that a file gives and that change nothing are held, and raise when they are changed.
-    pivot = types::PivotTable.new(fields: %w[a b], cache_id: 1, page_fields: [0])
-    message = ->(key, hint) { "keyword #{key.inspect} for Elements::PivotTable#with is not written to the file#{hint}" }
-    assert_equal(pivot, pivot.with(**pivot.to_h))
-    assert_equal(message.call(:fields, "; use field_names:"), rejection { pivot.with(fields: %w[a c]) })
-    assert_equal(message.call(:page_fields, ""), rejection { pivot.with(page_fields: [1]) })
-    assert_equal(message.call(:cache_id, ""), rejection { pivot.with(cache_id: 2) })
   end
 
   test "a flag of a table that is not one of its attributes is a keyword of it" do
@@ -8397,7 +8362,7 @@ class ElementsTest < Test::Unit::TestCase
     {
       { style_info: 5 } => "Invalid style_info: 5 (expected a style name String or a Hash)",
       { style_info: { show_first_column: true } } => "unknown keyword: :show_first_column for pivot_table style_info; did you mean :show_last_column?",
-      { style_info: { show_col_headers: true } } => "unknown keyword: :show_col_headers for Elements::PivotTable style_info; use :show_column_headers"
+      { style_info: { show_col_headers: true } } => "unknown keyword: :show_col_headers for pivot_table style_info; use :show_column_headers"
     }.each { |given, message| [-> { pivot.new(**given) }, -> { table.with(**given) }].each { |call| assert_raise(ArgumentError.new(message), &call) } }
   end
 
@@ -8405,30 +8370,26 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([true, true, true, false], [{}, { column_grand_totals: nil }, { column_grand_totals: true }, { column_grand_totals: false }].map { |given| Xlsxrb::Elements::PivotTable.new(**given).column_grand_totals? })
   end
 
-  test "PivotTable holds its data fields as PivotDataFields and keeps extra options" do
-    field = Xlsxrb::Elements::PivotDataField.new(field: 1)
+  test "PivotTable holds its data fields as PivotDataFields" do
+    types = Xlsxrb::Elements
+    field = types::PivotDataField.new(field: 1)
     fields = [{ field: 0, subtotal: "countNums" }, field]
-    pivot = loaded_object(Xlsxrb::Elements::PivotTable, data_fields: fields, a: 1, b: 2)
-    assert_equal([Xlsxrb::Elements::PivotDataField.new(field: 0, subtotal: :count_numbers), field], pivot.data_fields)
+    pivot = types::PivotTable.new(data_fields: fields)
+    assert_equal([types::PivotDataField.new(field: 0, subtotal: :count_numbers), field], pivot.data_fields)
     assert_same(field, pivot.data_fields[1])
     assert_true(pivot.data_fields.frozen?)
     assert_equal([{ field: 0, subtotal: "countNums" }, field], fields)
     # to_h gives the data fields as the Hashes the constructor takes.
     assert_equal([{ field: 0, subtotal: :count_numbers }, { field: 1 }], pivot.to_h[:data_fields])
-    assert_equal(pivot, loaded_object(Xlsxrb::Elements::PivotTable, **pivot.to_h))
+    assert_equal(pivot, types::PivotTable.new(**pivot.to_h))
     assert_not_equal(pivot, pivot.with(data_fields: [{ field: 0 }, field]))
-    assert_equal([], Xlsxrb::Elements::PivotTable.new(data_fields: []).data_fields)
+    assert_equal([[types::PivotDataField.new(field: 2)]] * 2, [types::PivotTable.new(data_fields: [2]), types::PivotTable.new(field_names: %w[a b c], data_fields: ["c"])].map(&:data_fields))
+    assert_equal('pivot table field "c" is a name; pass field_names: to resolve it', rejection { types::PivotTable.new(data_fields: ["c"]) })
     unless defined?(RBS::Test)
-      error = assert_raise(ArgumentError) { Xlsxrb::Elements::PivotTable.new(data_fields: ["Plain"]) }
-      assert_equal('data_fields must hold Elements::PivotDataField or Hash values (got "Plain")', error.message)
-      error = assert_raise(ArgumentError) { Xlsxrb::Elements::PivotTable.new(data_fields: { field: 0 }) }
-      assert_equal("data_fields must be an Array or nil (got #{{ field: 0 }.inspect})", error.message)
+      assert_equal("data_fields must hold Elements::PivotDataField or Hash values (got [1])", rejection { types::PivotTable.new(data_fields: [[1]]) })
+      assert_equal("data_fields must be an Array or nil (got #{{ field: 0 }.inspect})", rejection { types::PivotTable.new(data_fields: { field: 0 }) })
     end
-    error = assert_raise(ArgumentError) { Xlsxrb::Elements::PivotTable.new(data_fields: [{ fld: 0 }]) }
-    assert_equal("unknown keyword: :fld for Elements::PivotTable data_fields; use :field", error.message)
-    assert_equal({ a: 1, b: 2 }, options_of(pivot))
-    assert_nil(options_of(Xlsxrb::Elements::PivotTable.new))
-    assert_nil(Xlsxrb::Elements::PivotTable.new.data_fields)
+    assert_match(/\Aunknown keyword: :fld for Xlsxrb::Elements::PivotDataField/, rejection { types::PivotTable.new(data_fields: [{ fld: 0 }]) })
   end
 
   test "SparklineGroup normalizes its colors and builds sparklines from hashes" do

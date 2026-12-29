@@ -5,20 +5,37 @@ module Xlsxrb
     class Writer
       # Mixin containing Table, PivotTable, Document Properties, and External Link XML generation logic.
       module FeaturesXml
-        # : (untyped pivot_table, untyped cache_id) -> untyped
+        # The attributes of <pivotTableDefinition> besides its name and its cache, in the order they are written.
+        PIVOT_ATTRIBUTES: untyped
+
+        # The flags that are written when they are off, too.
+        PIVOT_STATED_FLAGS: untyped
+
+        # The attribute that a field with a subtotal of its own has besides the item for it.
+        PIVOT_SUBTOTALS: untyped
+
+        # : (Elements::PivotTable pivot_table, Integer cache_id) -> String
         def generate_pivot_table_xml: (untyped pivot_table, untyped cache_id) -> untyped
 
-        # : (untyped pivot_table, untyped _cache_id) -> untyped
-        def generate_pivot_cache_definition_xml: (untyped pivot_table, untyped _cache_id) -> untyped
+        # : (XmlBuilder xml, Elements::PivotField field) -> void
+        def write_pivot_field_xml: (untyped xml, untyped field) -> untyped
 
-        # : (untyped pivot_table) -> ::Integer
-        def pivot_field_count: (untyped pivot_table) -> untyped
+        # : (Elements::PivotTable pivot_table) -> String
+        def generate_pivot_cache_definition_xml: (untyped pivot_table) -> untyped
 
-        # Writes <sharedItems> and its typed children for a cache field.
-        # : (XmlBuilder xml, Array[untyped] values) -> void
-        def write_shared_items_xml: (untyped xml, untyped values) -> untyped
+        # Writes <sharedItems> of a cache field: its values, or for a field without them what kinds of values
+        # its records have.
+        # : (XmlBuilder xml, Array[untyped]? items, Array[untyped] records) -> void
+        def write_shared_items_xml: (untyped xml, untyped items, untyped records) -> untyped
 
-        # : (untyped pivot_table) -> untyped
+        # : (Array[untyped] values) -> Hash[Symbol, untyped]
+        def shared_items_attributes: (untyped values) -> untyped
+
+        # : (XmlBuilder xml, untyped value) -> void
+        def write_pivot_value_xml: (untyped xml, untyped value) -> untyped
+
+        # Writes the records of a cache, in which a value that the field shares is given by its place there.
+        # : (Elements::PivotTable pivot_table) -> String
         def generate_pivot_cache_records_xml: (untyped pivot_table) -> untyped
 
         # : (untyped cache_id) -> untyped

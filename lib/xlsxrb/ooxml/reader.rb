@@ -827,7 +827,7 @@ module Xlsxrb
       end
 
       # Returns pivot tables for the given sheet as an array of hashes.
-      # Each hash: { name:, destination:, cache_id:, fields:, row_fields:, column_fields:, data_fields:, cache: }
+      # Each hash: { name:, destination:, fields:, row_fields:, column_fields:, page_fields:, data_fields:, cache: }
       def pivot_tables(sheet: nil)
         sheet_index = resolve_sheet_index(sheet)
         pivot_paths = find_sheet_rel_targets(sheet_index, "/pivotTable")
@@ -1180,7 +1180,7 @@ module Xlsxrb
             rec_xml = extract_zip_entry(rec_path)
             if rec_xml && !rec_xml.empty?
               rec_parser = XmlParser.sax2_parser(rec_xml)
-              rec_listener = PivotCacheRecordsListener.new
+              rec_listener = PivotCacheRecordsListener.new(cache_def[:fields])
               rec_parser.listen(rec_listener)
               rec_parser.parse
               cache_def[:records] = rec_listener.records unless rec_listener.records.empty?

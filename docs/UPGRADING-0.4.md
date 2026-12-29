@@ -141,6 +141,13 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `x:` and `t:` of an item in `fields:` | `index:` and `type:` | Raises |
 | `show_data_as: "percentOfTotal"` of a data field | `show_data_as: :percent_of_total` | Raises |
 | `Elements::PivotDataField#show_data_as` as the String of the file | The Symbol | Changed |
+| `pivot.cache[:source_sheet]`, `pivot.cache[:fields][0][:name]` | `pivot.cache.source_sheet`, `pivot.cache.fields[0].name`; `pivot.field_names` for all names | Raises `NoMethodError` |
+| `pivot.to_h[:fields][0][:axis] == "axisRow"`, and `"ascending"` as `sort_type` | `pivot.fields[0].axis == :row`, `:ascending` | Changed |
+| `pivot.cache[:records]` with `{ x: 0 }` for a shared value | `pivot.cache.records` with the values | Changed |
+| `pivot.row_fields.nil?`, and the same of `column_fields`, `page_fields`, and `data_fields` | `pivot.row_fields.empty?` | Changed |
+| `source_ref` of a loaded pivot table, which was `nil`, and `cache[:source_ref]` | `source_ref` returns `"Data!A1:D7"`; `cache.source_ref` is the range alone | Changed |
+| `source_ref`, `source_name`, `field_names`, and `items` in `Elements::PivotTable#to_h` | `source_ref` and `field_names` as methods; `to_h` has all four in `cache` | Changed |
+| `cache_id` in `Elements::PivotTable#to_h` and `new` | None; a file numbers its caches | Raises |
 
 ## Comments and images
 

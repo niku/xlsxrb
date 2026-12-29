@@ -598,6 +598,41 @@ class ExcelInputTest < Test::Unit::TestCase
     %i[first_header_row first_data_row].each { |key| assert_equal("pivot_table #{key}: takes an Integer in 0..4294967295, got \"x\"", rejection { problems.call(key => "x") }) }
   end
 
+  test "check_pivot_table finds the page fields that Excel does not take" do
+    names = %w[a b c]
+    problems = lambda do |**options|
+      entry = Xlsxrb::DslHelpers.normalize_pivot_table_options("S!A1:C4", field_names: names, row_fields: [0], data_fields: [{ field: 2 }], **options)
+      Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_pivot_table(entry) }
+    end
+    item = ->(given, count) { ["The page field 1 of a pivot table has item: #{given}, but the field has #{count} items"] }
+    room = ->(place, rows) { ["The pivot table at #{place} has #{rows} rows of page fields, which take the rows above it with an empty one between"] }
+    listed = [{}, { items: [{ index: 0 }, { index: 1, type: :data }, { type: :default }] }, {}]
+    cached = ->(list) { { cache: { fields: names.map { |name| name == "b" ? { name: name, shared_items: list } : { name: name } } } } }
+    long = "a" * 256
+    relative = { field: 2, show_data_as: :percent, base_field: 0, base_item: 0 }
+    base = ["show_data_as: :percent of a pivot table data field has base_item: 0, but items: gives 0 items for the field 0; 1048828 is the previous item, and 1048829 the next one"]
+    {
+      { page_fields: [0] } => ["The field 0 of a pivot table is given twice in page_fields:, row_fields: and column_fields:"],
+      { page_fields: [3] } => ["The field 3 of a pivot table is none of its source, which has 3, counted from 0"],
+      { page_fields: [1], column_fields: [0] } => ["The field 0 of a pivot table is given twice in row_fields: and column_fields:"],
+      { page_fields: [{ field: 1, item: 0 }] } => item.call(0, 0), { page_fields: [{ field: 1, item: 3 }], items: { 1 => %w[x y] } } => item.call(3, 2), { page_fields: [{ field: 1, item: 2 }], items: { 1 => %w[x y] } } => item.call(2, 2),
+      { page_fields: [{ field: 1, item: 2 }], fields: listed } => item.call(2, 2), { page_fields: [{ field: 1, item: 0 }], fields: [{}, {}, {}] } => item.call(0, 0),
+      { page_fields: [{ field: 1, item: 1 }], fields: listed, items: { 1 => %w[x] } } => item.call(1, 1), { page_fields: [{ field: 1, item: 0 }], items: { 0 => %w[x] } } => item.call(0, 0),
+      { data_fields: [relative] } => base, { data_fields: [relative], fields: [] } => base,
+      { page_fields: [1], destination: "A1" } => room.call("A1", 1), { page_fields: [1], destination: "B2:C9" } => room.call("B2:C9", 1),
+      { row_fields: [], page_fields: [0, 1], destination: "A3" } => room.call("A3", 2), { row_fields: [], page_fields: [0, 1], page_wrap: 1, destination: "A2" } => room.call("A2", 1),
+      { row_fields: [], page_fields: [0, 1], page_over_then_down: true, destination: "A2" } => room.call("A2", 1), { page_fields: [1], row_page_count: 4, column_page_count: 1, destination: "A5" } => room.call("A5", 4),
+      { **cached.call(["x", long]), fields: listed } => ["The items of the field 1 of a pivot table have a text of 256 characters, more than 255"],
+      { **cached.call(%w[x X]), fields: listed } => ['The items of the field 1 of a pivot table have "x" twice']
+    }.each { |options, expected| assert_equal(expected, problems.call(**options), options.inspect) }
+    [
+      { page_fields: [1] }, { page_fields: [] }, { page_fields: [], destination: "A1" }, { page_fields: [1], destination: "A3" }, { page_fields: [{ field: 1, item: 1 }], items: { 1 => %w[x y] } },
+      { page_fields: [{ field: 1, item: 1 }], fields: listed }, { row_fields: [], page_fields: [0, 1], destination: "A4" }, { row_fields: [], page_fields: [0, 1], page_wrap: 2, page_over_then_down: true, destination: "A3" },
+      { page_fields: [{ field: 1, item: 1 }], fields: listed, items: { 0 => %w[x] } }, { page_fields: [], row_page_count: 4, column_page_count: 1, destination: "A1" },
+      { cache: { fields: names.map { |name| { name: name } } }, fields: listed }, { **cached.call([long]), fields: [{}, {}, {}] }, cached.call([long]), { **cached.call(nil), fields: listed }, { **cached.call(["x", long]), fields: listed, items: { 1 => ["x"] } }
+    ].each { |options| assert_equal([], problems.call(**options), options.inspect) }
+  end
+
   test "a pivot table is checked where it is given, and not without strict_excel_mode" do
     assert_refused("The field 5 of a pivot table is none of its source, which has 2, counted from 0") { |s, _w| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [5], data_fields: [1]) }
     assert_refused { |s, _w| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1]) }
@@ -651,10 +686,17 @@ class ExcelInputTest < Test::Unit::TestCase
     held = ->(**options) { told_of(pivot_tables: [Xlsxrb::Elements::PivotTable.new(source_ref: "S!A1:C3", destination: "F1", row_fields: ["Region"], data_fields: [{ field: "Qty" }], **options)]) }
     assert_equal([], held.call(field_names: %w[Region Qty Price]))
     assert_equal(['The field name "Qty" of a pivot table is given twice in field_names:'], held.call(field_names: %w[Region Qty Qty]))
-    assert_equal(['pivot table field "Region" is not in field_names ["a", "Qty"]'], held.call(field_names: %w[a Qty]))
+    assert_equal('pivot table field "Region" is not in field_names ["a", "Qty"]', rejection { held.call(field_names: %w[a Qty]) })
     # Nothing tells how many fields a source has that is given by a name.
     table = Xlsxrb::Elements::PivotTable.new(source_ref: nil, source_name: "T", destination: "F1", row_fields: [0], data_fields: [{ field: 3 }])
     assert_equal([], told_of(pivot_tables: [table]))
+    # Values that the constructor holds are told of, as the keywords would reject them.
+    assert_equal(["pivot_table page_wrap: takes an Integer in 0..4294967295, got -1"], held.call(field_names: %w[Region Qty Price], page_wrap: -1))
+    assert_equal(["pivot_table data_fields base_item: takes an Integer in 0..4294967295, got -1"], held.call(field_names: %w[Region Qty Price], data_fields: [{ field: 1, base_item: -1 }]))
+    assert_equal(["The field 5 of a pivot table is none of its source, which has 3, counted from 0"], told_of(pivot_tables: [Xlsxrb::Elements::PivotTable.new(source_ref: "S!A1:C3", row_fields: [5], data_fields: [1])]))
+    named = { source_ref: nil, source_name: "T", row_fields: [5], page_fields: [6], data_fields: [{ field: 3 }] }
+    assert_equal([], told_of(pivot_tables: [Xlsxrb::Elements::PivotTable.new(**named)]))
+    assert_equal(['The data field "Sum of Qty" of a pivot table has the name of another one'], held.call(field_names: %w[Region Qty Price], data_fields: [1, { field: 2, name: "Sum of Qty" }]))
     # A base field that was read without its items says nothing about them.
     read = { fields: [{ axis: "axisRow" }, { data_field: true }], cache: { fields: [{ name: "a" }, { name: "b" }] } }
     shown = { row_fields: [0], data_fields: [{ field: 1, show_data_as: :percent, base_field: 0, base_item: 7 }] }

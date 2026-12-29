@@ -21,16 +21,9 @@ class RoundTripFidelityTest < Test::Unit::TestCase
 
   GALLERY_CHARTS = [*GALLERY.keys.grep(/\Achart_/), "report_sales_dashboard"].freeze
 
-  # What the workbooks of the gallery are not equal in yet, by the attribute that differs: the examples, and why.
-  # An example that has become equal, and an attribute that starts to differ, fail the test.
-  #
-  # Between a workbook that was built and the one that is loaded from its file:
-  BUILT_AND_LOADED = {
-    # A built chart and a built pivot table hold what the call gave, and hold what the file has in 0.4.0 (ADR 0010).
-    /\Asheets\[\]\.pivot_tables\[\]/ => %w[pivot_table]
-  }.freeze
-
-  # Between the workbook loaded from the file of a built one and the one loaded from the file of a stream:
+  # What the workbook loaded from the file of a built one and the one loaded from the file of a stream are not equal
+  # in, by the attribute that differs: the examples, and why. An example that has become equal, and an attribute that
+  # starts to differ, fail the test.
   BUILT_AND_STREAMED = {
     # A stream has written the first sheet before it knows that no other one is marked as selected. Excel shows the
     # first one in both cases. This difference stays.
@@ -42,7 +35,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
   }.freeze
 
   def test_gallery_workbooks_equal_the_ones_loaded_from_their_files
-    assert_gallery_differences(BUILT_AND_LOADED) { |workbooks| workbooks.values_at(:built, :loaded) }
+    assert_gallery_differences({}) { |workbooks| workbooks.values_at(:built, :loaded) }
   end
 
   def test_gallery_workbooks_loaded_from_a_stream_equal_the_built_ones

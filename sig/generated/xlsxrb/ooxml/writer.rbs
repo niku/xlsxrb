@@ -669,11 +669,11 @@ module Xlsxrb
       # column_fields: array of 0-based field indices, or field names, for column axis.
       # field_names: array of field name strings (for cache definition).
       # items: hash mapping field index to array of item values.
-      # : (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: untyped, ?name: untyped?, ?field_names: untyped?, ?items: untyped?, ?sheet: untyped?, **untyped opts) -> untyped
-      def add_pivot_table: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, ?sheet: untyped, **untyped opts) -> untyped
+      # : (untyped source_ref, row_fields: untyped, data_fields: untyped, ?sheet: untyped?, **untyped opts) -> void
+      def add_pivot_table: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?sheet: untyped, **untyped opts) -> untyped
 
       # Returns pivot table definitions for the first (or given) sheet.
-      # : (?sheet: untyped?) -> untyped
+      # : (?sheet: untyped?) -> Array[Elements::PivotTable]
       def pivot_tables: (?sheet: untyped) -> untyped
 
       # Adds an external link reference to another workbook.

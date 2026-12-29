@@ -2156,8 +2156,8 @@ class WriterTest < Test::Unit::TestCase
                            destination: "E1:F4")
     pivots = writer.pivot_tables
     assert_equal(1, pivots.size)
-    assert_equal([0], pivots[0][:row_fields])
-    assert_equal("Sheet1!A1:C4", pivots[0][:source_ref])
+    assert_equal([0], pivots[0].row_fields)
+    assert_equal("Sheet1!A1:C4", pivots[0].source_ref)
   end
 
   test "add_pivot_table with column_fields, field_names, and items" do
@@ -2170,11 +2170,10 @@ class WriterTest < Test::Unit::TestCase
                            items: { 0 => %w[A B C], 1 => %w[East West] })
     pivots = writer.pivot_tables
     assert_equal(1, pivots.size)
-    assert_equal([0], pivots[0][:row_fields])
-    assert_equal([1], pivots[0][:column_fields])
-    assert_equal(%w[Category Region Amount], pivots[0][:field_names])
-    assert_equal(%w[A B C], pivots[0][:items][0])
-    assert_equal(%w[East West], pivots[0][:items][1])
+    assert_equal([0], pivots[0].row_fields)
+    assert_equal([1], pivots[0].column_fields)
+    assert_equal(%w[Category Region Amount], pivots[0].field_names)
+    assert_equal([%w[A B C], %w[East West], nil], pivots[0].cache.fields.map(&:shared_items))
   end
 
   test "add_pivot_table with extended attributes (dataCaption, dataOnRows, grandTotals, compact, outline, showHeaders)" do
@@ -2191,13 +2190,13 @@ class WriterTest < Test::Unit::TestCase
                            show_headers: false)
     pivots = writer.pivot_tables
     assert_equal(1, pivots.size)
-    assert_equal("Custom Caption", pivots[0][:data_caption])
-    assert_equal(true, pivots[0][:data_on_rows])
-    assert_equal(false, pivots[0][:row_grand_totals])
-    assert_equal(false, pivots[0][:column_grand_totals])
-    assert_equal(false, pivots[0][:compact])
-    assert_equal(false, pivots[0][:outline])
-    assert_equal(false, pivots[0][:show_headers])
+    assert_equal("Custom Caption", pivots[0].data_caption)
+    assert_equal(true, pivots[0].data_on_rows?)
+    assert_equal(false, pivots[0].row_grand_totals?)
+    assert_equal(false, pivots[0].column_grand_totals?)
+    assert_equal(false, pivots[0].compact?)
+    assert_equal(false, pivots[0].outline?)
+    assert_equal(false, pivots[0].show_headers?)
   end
 
   test "add_pivot_table with grandTotalCaption, errorCaption, missingCaption, tag, version attrs" do
@@ -2217,17 +2216,17 @@ class WriterTest < Test::Unit::TestCase
                            updated_version: 8,
                            min_refreshable_version: 3)
     pivots = writer.pivot_tables
-    assert_equal("Grand Total", pivots[0][:grand_total_caption])
-    assert_equal("#N/A", pivots[0][:error_caption])
-    assert_equal(true, pivots[0][:show_error])
-    assert_equal("(blank)", pivots[0][:missing_caption])
-    assert_equal(false, pivots[0][:show_missing])
-    assert_equal("custom-tag", pivots[0][:tag])
-    assert_equal(2, pivots[0][:indent])
-    assert_equal(true, pivots[0][:published])
-    assert_equal(6, pivots[0][:created_version])
-    assert_equal(8, pivots[0][:updated_version])
-    assert_equal(3, pivots[0][:min_refreshable_version])
+    assert_equal("Grand Total", pivots[0].grand_total_caption)
+    assert_equal("#N/A", pivots[0].error_caption)
+    assert_equal(true, pivots[0].show_error?)
+    assert_equal("(blank)", pivots[0].missing_caption)
+    assert_equal(false, pivots[0].show_missing?)
+    assert_equal("custom-tag", pivots[0].tag)
+    assert_equal(2, pivots[0].indent)
+    assert_equal(true, pivots[0].published?)
+    assert_equal(6, pivots[0].created_version)
+    assert_equal(8, pivots[0].updated_version)
+    assert_equal(3, pivots[0].min_refreshable_version)
   end
 
   test "add_pivot_table with applyXxxFormats attributes" do
@@ -2268,7 +2267,7 @@ class WriterTest < Test::Unit::TestCase
                            source_name: "MyNamedRange")
     pivots = writer.pivot_tables
     assert_equal(1, pivots.size)
-    assert_equal("MyNamedRange", pivots[0][:source_name])
+    assert_equal("MyNamedRange", pivots[0].cache.source_name)
   end
 
   test "add_pivot_table with dataField showDataAs, baseField, baseItem, numFmtId" do
@@ -2278,11 +2277,11 @@ class WriterTest < Test::Unit::TestCase
                            data_fields: [{ field: 2, name: "% of Total", subtotal: :sum,
                                            show_data_as: "percentOfTotal", base_field: 0, base_item: 0, number_format_id: 10 }])
     pivots = writer.pivot_tables
-    df = pivots[0][:data_fields][0]
-    assert_equal("percentOfTotal", df[:show_data_as])
-    assert_equal(0, df[:base_field])
-    assert_equal(0, df[:base_item])
-    assert_equal(10, df[:number_format_id])
+    df = pivots[0].data_fields[0]
+    assert_equal(:percent_of_total, df.show_data_as)
+    assert_equal(0, df.base_field)
+    assert_equal(0, df.base_item)
+    assert_equal(10, df.number_format_id)
   end
 
   test "add_pivot_table with style_info emits pivotTableStyleInfo" do
@@ -2297,10 +2296,8 @@ class WriterTest < Test::Unit::TestCase
                                          show_column_stripes: false,
                                          show_last_column: true })
     pivots = writer.pivot_tables
-    psi = pivots[0][:style_info]
-    assert_equal("PivotStyleLight16", psi[:name])
-    assert_equal(true, psi[:show_row_headers])
-    assert_equal(false, psi[:show_row_stripes])
+    psi = pivots[0].style_info
+    assert_equal(["PivotStyleLight16", true, false], [psi.name, psi.show_row_headers?, psi.show_row_stripes?])
   end
 
   test "add_external_link stores external link definition" do
@@ -5196,7 +5193,7 @@ class WriterTest < Test::Unit::TestCase
 
   test "the shared items of a pivot field say which kinds of values they have" do
     attributes = lambda do |values|
-      xml = Xlsxrb::Ooxml::XmlBuilder.build(declaration: :plain) { |builder| Xlsxrb::Ooxml::Writer.new.send(:write_shared_items_xml, builder, values) }
+      xml = Xlsxrb::Ooxml::XmlBuilder.build(declaration: :plain) { |builder| Xlsxrb::Ooxml::Writer.new.send(:write_shared_items_xml, builder, values, []) }
       xml[/<sharedItems([^>]*)>/, 1].strip
     end
     # Excel opened a file with each of these, and refused the ones with numbers and texts without containsMixedTypes.

@@ -266,17 +266,24 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] pivot) -> void
     def self.check_pivot_table: (Hash[Symbol, untyped] pivot) -> void
 
-    # Checks a pivot table of a workbook, whose fields can have their names in its cache, and be named
-    # themselves. One that is not written for another reason is told of with that.
+    # Checks a pivot table of a workbook. One that is not written for another reason is told of with that.
+    # : (Elements::PivotTable pivot) -> void
+    def self.check_held_pivot_table: (Elements::PivotTable pivot) -> void
+
+    # Returns the values that a pivot table gives for its fields: in items:, or in its cache for a field that lists them.
+    # : (Hash[Symbol, untyped] pivot) -> Hash[Integer, Array[untyped]?]
+    def self.pivot_values: (Hash[Symbol, untyped] pivot) -> Hash[Integer, Array[untyped]?]
+
+    # Checks which item a page field shows, and that there is room for the page fields above the pivot table.
     # : (Hash[Symbol, untyped] pivot) -> void
-    def self.check_held_pivot_table: (Hash[Symbol, untyped] pivot) -> void
+    def self.check_pivot_pages: (Hash[Symbol, untyped] pivot) -> void
 
     # Checks what a data field that is shown in relation to an item of another field names.
     # : (Hash[Symbol, untyped] field, Hash[Symbol, untyped] pivot) -> void
     def self.check_pivot_base: (Hash[Symbol, untyped] field, Hash[Symbol, untyped] pivot) -> void
 
-    # Returns how many items a pivot table has for the field +index+. One that was read has them in
-    # its fields, after which come the ones of their totals, and nil stands for a field without any.
+    # Returns how many values a pivot table has for the field +index+: as many as items: gives, or as its fields
+    # list before their totals, where nil stands for a field without any.
     # : (Hash[Symbol, untyped] pivot, Integer index) -> Integer?
     def self.pivot_item_count: (Hash[Symbol, untyped] pivot, Integer index) -> Integer?
 

@@ -637,11 +637,15 @@ module Xlsxrb
 
       # Adds a Pivot Table to the sheet.
       #
-      # @param source_ref [String, Symbol] Source data range reference (e.g. "Sheet1!A1:D100").
+      # The +to_h+ of a pivot table that was read gives all of its keywords; see {WorksheetBuilder#pivot_table}.
+      #
+      # @param source_ref [String, Symbol, nil] Source data range reference (e.g. "Sheet1!A1:D100"). It can be left out if +cache:+ or +source_name:+ gives the source.
       # @param row_fields [Array<String>] Field names for rows.
       # @param data_fields [Array<String>] Field names for data values.
       # @param column_fields [Array<String>, nil] Field names for columns.
-      # @param destination [String, Symbol, nil] Cell of the top-left corner of the pivot table (default: "E1").
+      # @param page_fields [Array<String, Integer, Hash>, nil] Fields that filter the pivot table: field names or indices, or a Hash with +field:+ and
+      #   +item:+, the index of the item that is shown. Excel places them above the pivot table, with an empty row between.
+      # @param destination [String, Symbol, nil] Cell of the top-left corner of the pivot table (default: "E1", or as many rows below it as the page fields need).
       #   The cells the table takes have to be empty: Excel shows #SPILL! in it otherwise.
       # @param name [String, nil] Pivot table name.
       # @param field_names [Array<String>, nil] Override field names.
@@ -650,11 +654,13 @@ module Xlsxrb
       # @option opts [String, Hash, Elements::PivotTableStyleInfo] :style_info The style: its name (e.g. "PivotStyleLight16"), or a Hash of +name:+ and
       #   the flags +show_row_headers:+, +show_column_headers:+, +show_row_stripes:+, +show_column_stripes:+, and +show_last_column:+.
       # @option opts [Hash] :cache The settings of the cache, in which the file keeps the source: +save_data:+, +enable_refresh:+, +refreshed_by:+,
-      #   +refreshed_version:+, +created_version:+, +record_count:+, and +optimize_memory:+.
+      #   +refreshed_version:+, +created_version:+, +record_count:+, and +optimize_memory:+. It takes the source, the fields, and the records, too,
+      #   as {Elements::PivotCache} holds them.
+      # @option opts [Array<Hash, Elements::PivotField>] :fields How each field is shown, one for each column of the source, as {Elements::PivotField} holds it.
       # @return [void]
       # @api public
-      # : (String | Symbol source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void
-      def pivot_table: (String | Symbol source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void
+      # : (?(String | Symbol)? source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?page_fields: untyped, ?destination: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void
+      def pivot_table: (?(String | Symbol)? source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?page_fields: untyped, ?destination: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void
 
       # Adds sparklines to the sheet.
       #
@@ -1552,7 +1558,7 @@ module Xlsxrb
     # : (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) ?{ (TableBuilder) -> void } -> nil
     def _sheet_table: (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) ?{ (TableBuilder) -> void } -> nil
 
-    def _sheet_pivot_table: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> untyped
+    def _sheet_pivot_table: (?untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?page_fields: untyped, ?destination: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> untyped
 
     def _sheet_comment: (untyped cell, untyped text, ?author: untyped, ?visible: untyped, ?from_column: untyped, ?from_column_offset: untyped, ?from_row: untyped, ?from_row_offset: untyped, ?to_column: untyped, ?to_column_offset: untyped, ?to_row: untyped, ?to_row_offset: untyped) -> untyped
 

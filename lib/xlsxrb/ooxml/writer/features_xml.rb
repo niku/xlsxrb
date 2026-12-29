@@ -7,218 +7,150 @@ module Xlsxrb
     class Writer
       # Mixin containing Table, PivotTable, Document Properties, and External Link XML generation logic.
       module FeaturesXml
-        # : (untyped pivot_table, untyped cache_id) -> untyped
+        # The attributes of <pivotTableDefinition> besides its name and its cache, in the order they are written.
+        PIVOT_ATTRIBUTES = {
+          data_caption: :dataCaption, grand_total_caption: :grandTotalCaption, error_caption: :errorCaption, show_error: :showError,
+          missing_caption: :missingCaption, show_missing: :showMissing, tag: :tag, data_on_rows: :dataOnRows, row_grand_totals: :rowGrandTotals,
+          column_grand_totals: :colGrandTotals, compact: :compact, outline: :outline, outline_data: :outlineData, compact_data: :compactData,
+          show_headers: :showHeaders, show_multiple_label: :showMultipleLabel, show_data_drop_down: :showDataDropDown, indent: :indent, published: :published,
+          edit_data: :editData, disable_field_list: :disableFieldList, visual_totals: :visualTotals, print_drill: :printDrill, created_version: :createdVersion,
+          updated_version: :updatedVersion, min_refreshable_version: :minRefreshableVersion, apply_number_formats: :applyNumberFormats,
+          apply_border_formats: :applyBorderFormats, apply_font_formats: :applyFontFormats, apply_pattern_formats: :applyPatternFormats,
+          apply_alignment_formats: :applyAlignmentFormats, apply_width_height_formats: :applyWidthHeightFormats, multiple_field_filters: :multipleFieldFilters,
+          show_drill: :showDrill, show_data_tips: :showDataTips, enable_drill: :enableDrill, show_member_property_tips: :showMemberPropertyTips,
+          item_print_titles: :itemPrintTitles, field_print_titles: :fieldPrintTitles, preserve_formatting: :preserveFormatting,
+          page_over_then_down: :pageOverThenDown, page_wrap: :pageWrap
+        }.freeze
+        # The flags that are written when they are off, too.
+        PIVOT_STATED_FLAGS = %i[
+          data_on_rows apply_number_formats apply_border_formats apply_font_formats apply_pattern_formats apply_alignment_formats apply_width_height_formats
+        ].freeze
+        # The attribute that a field with a subtotal of its own has besides the item for it.
+        PIVOT_SUBTOTALS = {
+          sum: :sumSubtotal, count_a: :countASubtotal, average: :avgSubtotal, max: :maxSubtotal, min: :minSubtotal, product: :productSubtotal, count: :countSubtotal,
+          standard_deviation: :stdDevSubtotal, standard_deviation_p: :stdDevPSubtotal, variance: :varSubtotal, variance_p: :varPSubtotal
+        }.freeze
+        private_constant :PIVOT_ATTRIBUTES, :PIVOT_STATED_FLAGS, :PIVOT_SUBTOTALS
+
+        # : (Elements::PivotTable pivot_table, Integer cache_id) -> String
         def generate_pivot_table_xml(pivot_table, cache_id)
-          data_caption = pivot_table[:data_caption] || (pivot_table[:data_fields].first ? pivot_table[:data_fields].first[:name] : "Values")
-          anf = pivot_table.fetch(:apply_number_formats, false)
-          abf = pivot_table.fetch(:apply_border_formats, false)
-          aff = pivot_table.fetch(:apply_font_formats, false)
-          apf = pivot_table.fetch(:apply_pattern_formats, false)
-          aaf = pivot_table.fetch(:apply_alignment_formats, false)
-          awf = pivot_table.fetch(:apply_width_height_formats, true)
-
-          pt_attrs = {
-            xmlns: SSML_NS,
-            name: pivot_table[:name] || "",
-            cacheId: cache_id || "",
-            dataCaption: data_caption || "",
-            grandTotalCaption: pivot_table[:grand_total_caption],
-            errorCaption: pivot_table[:error_caption],
-            showError: pivot_table[:show_error] ? 1 : nil,
-            missingCaption: pivot_table[:missing_caption],
-            showMissing: pivot_table[:show_missing] == false ? 0 : nil,
-            tag: pivot_table[:tag],
-            dataOnRows: pivot_table[:data_on_rows] ? 1 : 0,
-            rowGrandTotals: pivot_table[:row_grand_totals] == false ? 0 : nil,
-            colGrandTotals: pivot_table[:column_grand_totals] == false ? 0 : nil,
-            compact: pivot_table[:compact] == false ? 0 : nil,
-            outline: pivot_table[:outline] == false ? 0 : nil,
-            outlineData: pivot_table[:outline_data] ? 1 : nil,
-            compactData: pivot_table[:compact_data] == false ? 0 : nil,
-            showHeaders: pivot_table[:show_headers] == false ? 0 : nil,
-            showMultipleLabel: pivot_table[:show_multiple_label] == false ? 0 : nil,
-            showDataDropDown: pivot_table[:show_data_drop_down] == false ? 0 : nil,
-            indent: pivot_table[:indent],
-            published: pivot_table[:published] ? 1 : nil,
-            editData: pivot_table[:edit_data] ? 1 : nil,
-            disableFieldList: pivot_table[:disable_field_list] ? 1 : nil,
-            visualTotals: pivot_table[:visual_totals] == false ? 0 : nil,
-            printDrill: pivot_table[:print_drill] ? 1 : nil,
-            createdVersion: pivot_table[:created_version],
-            updatedVersion: pivot_table[:updated_version],
-            minRefreshableVersion: pivot_table[:min_refreshable_version],
-            applyNumberFormats: anf ? 1 : 0,
-            applyBorderFormats: abf ? 1 : 0,
-            applyFontFormats: aff ? 1 : 0,
-            applyPatternFormats: apf ? 1 : 0,
-            applyAlignmentFormats: aaf ? 1 : 0,
-            applyWidthHeightFormats: awf ? 1 : 0,
-            multipleFieldFilters: pivot_table[:multiple_field_filters] == false ? 0 : nil,
-            showDrill: pivot_table[:show_drill] == false ? 0 : nil,
-            showDataTips: pivot_table[:show_data_tips] == false ? 0 : nil,
-            enableDrill: pivot_table[:enable_drill] == false ? 0 : nil,
-            showMemberPropertyTips: pivot_table[:show_member_property_tips] == false ? 0 : nil,
-            itemPrintTitles: pivot_table[:item_print_titles] ? 1 : nil,
-            fieldPrintTitles: pivot_table[:field_print_titles] ? 1 : nil,
-            preserveFormatting: pivot_table[:preserve_formatting] == false ? 0 : nil,
-            pageOverThenDown: pivot_table[:page_over_then_down] ? 1 : nil,
-            pageWrap: pivot_table[:page_wrap]
-          }
-
-          field_count = pivot_field_count(pivot_table)
+          held = pivot_table.to_h
+          pt_attrs = { xmlns: SSML_NS, name: pivot_table.name || "", cacheId: cache_id }
+          PIVOT_ATTRIBUTES.each do |key, name|
+            value = held.fetch(key) { false if PIVOT_STATED_FLAGS.include?(key) }
+            pt_attrs[name] = [true, false].include?(value) ? xml_bool_attr(value) : value
+          end
 
           XmlBuilder.build(declaration: :plain) do |xml|
             xml.tag("pivotTableDefinition", pt_attrs) do
               xml.empty_tag("location", {
-                              ref: pivot_table[:destination] || "",
-                              firstHeaderRow: pivot_table[:first_header_row] || 1,
-                              firstDataRow: pivot_table[:first_data_row] || 1,
-                              firstDataCol: pivot_table[:first_data_column] || 1,
-                              rowPageCount: pivot_table[:row_page_count],
-                              colPageCount: pivot_table[:column_page_count]
+                              ref: pivot_table.destination || "",
+                              firstHeaderRow: pivot_table.first_header_row,
+                              firstDataRow: pivot_table.first_data_row,
+                              firstDataCol: pivot_table.first_data_column,
+                              rowPageCount: pivot_table.row_page_count,
+                              colPageCount: pivot_table.column_page_count
                             })
-              xml.tag("pivotFields", { count: field_count }) do
-                field_count.times do |fi|
-                  axis_val = if pivot_table[:row_fields].include?(fi)
-                               "axisRow"
-                             elsif pivot_table[:column_fields].include?(fi)
-                               "axisCol"
-                             end
-                  fa = pivot_table[:field_attrs] && pivot_table[:field_attrs][fi]
-                  is_data_field = pivot_table[:data_fields].any? do |df|
-                    field_index = df[:field].nil? ? df[:fld] : df[:field]
-                    field_index == fi
-                  end
-                  pf_attrs = {
-                    axis: axis_val,
-                    dataField: is_data_field ? 1 : nil,
-                    compact: xml_bool_attr(fa&.[](:compact)),
-                    outline: xml_bool_attr(fa&.[](:outline)),
-                    subtotalTop: xml_bool_attr(fa&.[](:subtotal_top)),
-                    showAll: fa && fa[:show_all] == true ? "1" : "0",
-                    numFmtId: fa && fa[:number_format_id] ? fa[:number_format_id] : nil,
-                    sortType: fa && fa[:sort_type] ? fa[:sort_type] : nil,
-                    defaultSubtotal: fa && fa[:default_subtotal] == false ? 0 : nil,
-                    insertBlankRow: fa && fa[:insert_blank_row] ? 1 : nil,
-                    insertPageBreak: fa && fa[:insert_page_break] ? 1 : nil,
-                    includeNewItemsInFilter: fa && fa[:include_new_items_in_filter] ? 1 : nil
-                  }
-                  field_items = pivot_table[:items] && pivot_table[:items][fi]
-                  axis_field = pivot_table[:row_fields].include?(fi) || pivot_table[:column_fields].include?(fi)
-                  # The default subtotal item goes with the default subtotal; a field with
-                  # defaultSubtotal="0" must not list it.
-                  default_subtotal = !(fa && fa[:default_subtotal] == false)
-                  if field_items || (axis_field && default_subtotal)
-                    # A row or column field needs an <items> list; without known items it holds only the
-                    # default subtotal, which Excel fills in when it refreshes the cache on open.
-                    field_items ||= []
-                    xml.tag("pivotField", pf_attrs) do
-                      xml.tag("items", { count: field_items.size + (default_subtotal ? 1 : 0) }) do
-                        field_items.size.times { |ix| xml.empty_tag("item", { x: ix }) }
-                        xml.empty_tag("item", { t: "default" }) if default_subtotal
-                      end
-                    end
-                  else
-                    xml.empty_tag("pivotField", pf_attrs)
+              xml.tag("pivotFields", { count: pivot_table.fields.size }) { pivot_table.fields.each { |field| write_pivot_field_xml(xml, field) } }
+              { "rowFields" => pivot_table.row_fields, "colFields" => pivot_table.column_fields }.each do |name, fields|
+                xml.tag(name, { count: fields.size }) { fields.each { |index| xml.empty_tag("field", { x: index }) } } unless fields.empty?
+              end
+
+              unless pivot_table.page_fields.empty?
+                xml.tag("pageFields", { count: pivot_table.page_fields.size }) do
+                  pivot_table.page_fields.each do |field|
+                    xml.empty_tag("pageField", { fld: field.field, item: field.item, hier: field.hierarchy, name: field.name, cap: field.caption })
                   end
                 end
               end
 
-              unless pivot_table[:row_fields].empty?
-                xml.tag("rowFields", { count: pivot_table[:row_fields].size }) do
-                  pivot_table[:row_fields].each { |f| xml.empty_tag("field", { x: f || "" }) }
-                end
-              end
-
-              unless pivot_table[:column_fields].empty?
-                xml.tag("colFields", { count: pivot_table[:column_fields].size }) do
-                  pivot_table[:column_fields].each { |f| xml.empty_tag("field", { x: f || "" }) }
-                end
-              end
-
-              unless pivot_table[:data_fields].empty?
-                xml.tag("dataFields", { count: pivot_table[:data_fields].size }) do
-                  pivot_table[:data_fields].each do |df|
+              unless pivot_table.data_fields.empty?
+                xml.tag("dataFields", { count: pivot_table.data_fields.size }) do
+                  pivot_table.data_fields.each do |field|
                     xml.empty_tag("dataField", {
-                                    name: df[:name] || "",
-                                    fld: (df[:field].nil? ? df[:fld] : df[:field]) || "",
-                                    subtotal: Elements::Enums.to_xml(:data_consolidate_function, df[:subtotal] || :sum),
-                                    showDataAs: Elements::Enums.to_xml(:show_data_as, df[:show_data_as]),
-                                    baseField: df[:base_field],
-                                    baseItem: df[:base_item],
-                                    numFmtId: df[:number_format_id]
+                                    name: field.name || "",
+                                    fld: field.field || "",
+                                    subtotal: Elements::Enums.to_xml(:data_consolidate_function, field.subtotal),
+                                    showDataAs: Elements::Enums.to_xml(:show_data_as, field.show_data_as),
+                                    baseField: field.base_field,
+                                    baseItem: field.base_item,
+                                    numFmtId: field.number_format_id
                                   })
                   end
                 end
               end
 
-              if (psi = pivot_table[:style_info]&.to_h)
+              if (style = pivot_table.style_info&.to_h)
                 xml.empty_tag("pivotTableStyleInfo", {
-                                name: psi[:name],
-                                showRowHeaders: xml_bool_attr(psi[:show_row_headers]),
-                                showColHeaders: xml_bool_attr(psi[:show_column_headers]),
-                                showRowStripes: xml_bool_attr(psi[:show_row_stripes]),
-                                showColStripes: xml_bool_attr(psi[:show_column_stripes]),
-                                showLastColumn: xml_bool_attr(psi[:show_last_column])
+                                name: style[:name],
+                                showRowHeaders: xml_bool_attr(style[:show_row_headers]),
+                                showColHeaders: xml_bool_attr(style[:show_column_headers]),
+                                showRowStripes: xml_bool_attr(style[:show_row_stripes]),
+                                showColStripes: xml_bool_attr(style[:show_column_stripes]),
+                                showLastColumn: xml_bool_attr(style[:show_last_column])
                               })
               end
             end
           end
         end
 
-        # : (untyped pivot_table, untyped _cache_id) -> untyped
-        def generate_pivot_cache_definition_xml(pivot_table, _cache_id)
-          cache = pivot_table[:cache]
+        # : (XmlBuilder xml, Elements::PivotField field) -> void
+        def write_pivot_field_xml(xml, field)
+          held = field.to_h
+          items = field.items || []
+          subtotals = items.filter_map { |item| PIVOT_SUBTOTALS[item.type] }.to_h { |name| [name, 1] }
+          attributes = {
+            name: field.name,
+            axis: Elements::Enums.to_xml(:pivot_axis, field.axis),
+            dataField: xml_bool_attr(held[:data_field]),
+            compact: xml_bool_attr(held[:compact]),
+            outline: xml_bool_attr(held[:outline]),
+            subtotalTop: xml_bool_attr(held[:subtotal_top]),
+            showAll: xml_bool_attr(field.show_all?),
+            numFmtId: field.number_format_id,
+            sortType: Elements::Enums.to_xml(:pivot_field_sort_type, field.sort_type),
+            defaultSubtotal: xml_bool_attr(held[:default_subtotal]),
+            insertBlankRow: xml_bool_attr(held[:insert_blank_row]),
+            insertPageBreak: xml_bool_attr(held[:insert_page_break]),
+            includeNewItemsInFilter: xml_bool_attr(held[:include_new_items_in_filter]),
+            **subtotals
+          }
+          return xml.empty_tag("pivotField", attributes) if items.empty?
+
+          xml.tag("pivotField", attributes) do
+            xml.tag("items", { count: items.size }) do
+              items.each { |item| xml.empty_tag("item", { x: item.index, t: Elements::Enums.to_xml(:pivot_item_type, item.type) }) }
+            end
+          end
+        end
+
+        # : (Elements::PivotTable pivot_table) -> String
+        def generate_pivot_cache_definition_xml(pivot_table)
+          cache = pivot_table.cache
+          held = cache.to_h
           pcd_attrs = {
             xmlns: SSML_NS,
             "xmlns:r": DOC_REL_NS,
             "r:id": "rId1",
             refreshOnLoad: 1,
-            saveData: cache[:save_data] == false ? 0 : nil,
-            enableRefresh: cache[:enable_refresh] == false ? 0 : nil,
-            refreshedBy: cache[:refreshed_by],
-            refreshedVersion: cache[:refreshed_version],
-            createdVersion: cache[:created_version],
-            recordCount: cache[:record_count],
-            optimizeMemory: cache[:optimize_memory] ? 1 : nil
+            saveData: xml_bool_attr(held[:save_data]),
+            enableRefresh: xml_bool_attr(held[:enable_refresh]),
+            refreshedBy: cache.refreshed_by,
+            refreshedVersion: cache.refreshed_version,
+            createdVersion: cache.created_version,
+            recordCount: cache.record_count,
+            optimizeMemory: xml_bool_attr(held[:optimize_memory])
           }
 
           XmlBuilder.build(declaration: :plain) do |xml|
             xml.tag("pivotCacheDefinition", pcd_attrs) do
-              # The name of a table stands for its sheet and its range: Excel does not open a file with both.
-              sheet_name, _, range = pivot_table[:source_ref].to_s.rpartition("!")
-              ws_attrs = if pivot_table[:source_name]
-                           { name: pivot_table[:source_name] }
-                         else
-                           { ref: (range unless range.empty?), sheet: (DslHelpers.unquoted_sheet_name(sheet_name) unless sheet_name.empty?) }.compact
-                         end
               xml.tag("cacheSource", { type: "worksheet" }) do
-                xml.empty_tag("worksheetSource", ws_attrs)
+                xml.empty_tag("worksheetSource", { name: cache.source_name, ref: cache.source_ref, sheet: cache.source_sheet })
               end
-
-              field_count = pivot_field_count(pivot_table)
-              xml.tag("cacheFields", { count: field_count }) do
-                field_count.times do |fi|
-                  fname = if pivot_table[:field_names] && pivot_table[:field_names][fi]
-                            pivot_table[:field_names][fi]
-                          else
-                            df = pivot_table[:data_fields].find { |d| (d[:field].nil? ? d[:fld] : d[:field]) == fi }
-                            df ? df[:name] : "Field#{fi + 1}"
-                          end
-                  fa = pivot_table[:field_attrs] && pivot_table[:field_attrs][fi]
-                  cf_attrs = {
-                    name: fname || "",
-                    numFmtId: (fa && fa[:cache_number_format_id]) || 0,
-                    caption: fa && fa[:cache_caption] ? fa[:cache_caption] : nil,
-                    formula: fa && fa[:cache_formula] ? fa[:cache_formula] : nil
-                  }
-                  field_items = pivot_table[:items] && pivot_table[:items][fi]
-                  xml.tag("cacheField", cf_attrs) do
-                    if field_items
-                      write_shared_items_xml(xml, field_items)
-                    else
-                      xml.empty_tag("sharedItems")
-                    end
+              xml.tag("cacheFields", { count: cache.fields.size }) do
+                cache.fields.each_with_index do |field, index|
+                  xml.tag("cacheField", { name: field.name || "", numFmtId: field.number_format_id, caption: field.caption, formula: field.formula }) do
+                    write_shared_items_xml(xml, field.shared_items, (cache.records || []).map { |record| record[index] })
                   end
                 end
               end
@@ -226,21 +158,23 @@ module Xlsxrb
           end
         end
 
-        # : (untyped pivot_table) -> ::Integer
-        def pivot_field_count(pivot_table)
-          used = [*pivot_table[:row_fields], *pivot_table[:column_fields], *pivot_table[:data_fields].map { |field| field[:field].nil? ? field[:fld] : field[:field] }]
-          DslHelpers.pivot_field_count(pivot_table[:source_ref], pivot_table[:field_names], used)
+        # Writes <sharedItems> of a cache field: its values, or for a field without them what kinds of values
+        # its records have.
+        # : (XmlBuilder xml, Array[untyped]? items, Array[untyped] records) -> void
+        def write_shared_items_xml(xml, items, records)
+          return xml.empty_tag("sharedItems", records.all?(0) ? {} : shared_items_attributes(records)) unless items
+
+          xml.tag("sharedItems", { **shared_items_attributes(items), count: items.size }) { items.each { |value| write_pivot_value_xml(xml, value) } }
         end
 
-        # Writes <sharedItems> and its typed children for a cache field.
-        # : (XmlBuilder xml, Array[untyped] values) -> void
-        def write_shared_items_xml(xml, values)
+        # : (Array[untyped] values) -> Hash[Symbol, untyped]
+        def shared_items_attributes(values)
           numbers = values.grep(Numeric)
           dates = values.grep(Date) + values.grep(Time)
           # A boolean counts as a text here, as in the files that Excel writes.
-          texts = values.any? { |v| !v.nil? && !v.is_a?(Numeric) && !dates.include?(v) }
+          texts = values.any? { |value| case value when true, false, String then true end }
           stamps = dates.map { |date| date.strftime("%Y-%m-%dT%H:%M:%S") }
-          attrs = {
+          {
             containsSemiMixedTypes: texts || values.include?(nil) ? nil : 0,
             containsNonDate: dates.empty? || dates.size < values.compact.size ? nil : 0,
             containsDate: dates.empty? ? nil : 1,
@@ -249,48 +183,41 @@ module Xlsxrb
             containsMixedTypes: [texts, !numbers.empty?, !dates.empty?].count(true) > 1 ? 1 : nil,
             containsNumber: numbers.empty? ? nil : 1,
             containsInteger: !numbers.empty? && numbers.all? { |n| n.is_a?(Integer) || n == n.to_i } ? 1 : nil,
-            minValue: numbers.empty? ? nil : numbers.min,
-            maxValue: numbers.empty? ? nil : numbers.max,
+            minValue: numbers.min,
+            maxValue: numbers.max,
             minDate: stamps.min,
-            maxDate: stamps.max,
-            count: values.size
+            maxDate: stamps.max
           }
-          xml.tag("sharedItems", attrs) do
-            values.each do |value|
-              case value
-              when nil then xml.empty_tag("m")
-              when true, false then xml.empty_tag("b", { v: value ? 1 : 0 })
-              when Numeric then xml.empty_tag("n", { v: value })
-              when Date, Time then xml.empty_tag("d", { v: value.strftime("%Y-%m-%dT%H:%M:%S") })
-              else xml.empty_tag("s", { v: value.to_s })
-              end
-            end
+        end
+
+        # : (XmlBuilder xml, untyped value) -> void
+        def write_pivot_value_xml(xml, value)
+          case value
+          when nil then xml.empty_tag("m")
+          when true, false then xml.empty_tag("b", { v: xml_bool_attr(value) })
+          when Numeric then xml.empty_tag("n", { v: value })
+          when Date, Time then xml.empty_tag("d", { v: value.strftime("%Y-%m-%dT%H:%M:%S") })
+          else xml.empty_tag("s", { v: value })
           end
         end
 
-        # : (untyped pivot_table) -> untyped
+        # Writes the records of a cache, in which a value that the field shares is given by its place there.
+        # : (Elements::PivotTable pivot_table) -> String
         def generate_pivot_cache_records_xml(pivot_table)
-          items = pivot_table[:items]
+          records = pivot_table.cache.records || []
+          places = pivot_table.cache.fields.map { |field| (field.shared_items || []).each_with_index.reverse_each.to_h }
           XmlBuilder.build(declaration: :plain) do |xml|
-            if items&.values&.any? { |v| v && !v.empty? }
-              max_len = items.values.map { |v| v ? v.size : 0 }.max
-              field_count = pivot_field_count(pivot_table)
-              xml.tag("pivotCacheRecords", { xmlns: SSML_NS, count: max_len }) do
-                max_len.times do |ri|
-                  xml.tag("r") do
-                    field_count.times do |fi|
-                      field_items = items[fi]
-                      if field_items
-                        xml.empty_tag("x", { v: ri < field_items.size ? ri : 0 })
-                      else
-                        xml.empty_tag("n", { v: 0 })
-                      end
-                    end
+            next xml.empty_tag("pivotCacheRecords", { xmlns: SSML_NS, count: 0 }) if records.empty?
+
+            xml.tag("pivotCacheRecords", { xmlns: SSML_NS, count: records.size }) do
+              records.each do |record|
+                xml.tag("r") do
+                  record.zip(places) do |value, shared|
+                    place = shared[value]
+                    place ? xml.empty_tag("x", { v: place }) : write_pivot_value_xml(xml, value)
                   end
                 end
               end
-            else
-              xml.empty_tag("pivotCacheRecords", { xmlns: SSML_NS, count: 0 })
             end
           end
         end
