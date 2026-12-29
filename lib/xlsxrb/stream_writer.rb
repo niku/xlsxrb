@@ -1656,7 +1656,7 @@ module Xlsxrb
       # @param opts [Hash] Error check flags to ignore.
       # @return [void]
       # @api public
-      #: (String | Symbol sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
+      #: (String | Symbol sqref, ?evaluation_error: bool, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
       def ignored_error(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2362,8 +2362,8 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::AppProperties | nil props) -> void
     def app_properties=(props)
       check_open!
-      h = DslHelpers.given_options("app_properties=", props)
-      @app_properties = DslHelpers.normalize_app_properties(h)
+      props = DslHelpers.given_options("app_properties=", props) unless props.is_a?(Elements::AppProperties)
+      @app_properties = DslHelpers.normalize_app_properties(props)
       ExcelInput.check_app_version(@app_properties[:app_version]) if @strict_excel_mode
       @settings.assigned(:app_properties, props)
       nil
@@ -3131,7 +3131,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       return Elements::HeaderFooter.new(**@current_header_footer) if opts.empty?
 
-      @current_header_footer.merge!(DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts))
+      @current_header_footer.merge!(DslHelpers.validate_renamed_keywords(Elements::HeaderFooter, opts, "header_footer"))
       ExcelInput.check_header_footer(opts) if @strict_excel_mode
       DslHelpers.warn_unshown_header_footer(@current_header_footer, opts)
       @current_settings.called(:header_footer)
@@ -3140,8 +3140,8 @@ module Xlsxrb
 
     def _sheet_header_footer=(opts)
       sheet if @current_sheet.nil?
-      h = DslHelpers.given_options("header_footer=", opts)
-      @current_header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, h)
+      opts = DslHelpers.given_options("header_footer=", opts) unless opts.is_a?(Elements::HeaderFooter)
+      @current_header_footer = DslHelpers.validate_renamed_keywords(Elements::HeaderFooter, opts, "header_footer=")
       ExcelInput.check_header_footer(@current_header_footer) if @strict_excel_mode
       DslHelpers.warn_unshown_header_footer(@current_header_footer, opts)
       @current_settings.assigned(:header_footer, opts)
@@ -3400,7 +3400,7 @@ module Xlsxrb
     def _sheet_ignored_error(sqref, **opts)
       sheet if @current_sheet.nil?
       sqref = DslHelpers.sqref!(sqref, context: "ignored_error")
-      @current_ignored_errors << DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref)))
+      @current_ignored_errors << DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_renamed_keywords(Elements::IgnoredError, opts.merge(sqref: sqref), "ignored_error"))
       DslHelpers.warn_no_ignored_error(sqref, opts)
       nil
     end

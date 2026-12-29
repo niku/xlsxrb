@@ -776,7 +776,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     default_true_cases = [
       [Xlsxrb::Elements::SheetView, %i[show_grid_lines? show_row_column_headers? show_zeros? show_ruler? show_outline_symbols? default_grid_color? show_white_space?]],
       [Xlsxrb::Elements::SheetProperties, %i[published? enable_format_conditions_calculation? summary_below? summary_right? show_outline_symbols? auto_page_breaks?]],
-      [Xlsxrb::Elements::HeaderFooter, %i[scale_with_doc? align_with_margins?]],
+      [Xlsxrb::Elements::HeaderFooter, %i[scale_with_document? align_with_margins?]],
       [Xlsxrb::Elements::PrintOptions, %i[grid_lines_set?]],
       [Xlsxrb::Elements::PageSetup, %i[use_printer_defaults?]],
       [Xlsxrb::Elements::PivotTable, %i[row_grand_totals? column_grand_totals?]],

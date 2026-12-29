@@ -2227,9 +2227,16 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::AppProperties#doc_security": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "Integer?"
+        "() -> Integer?"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::AppProperties#document_security": {
+      "kind": "method",
+      "signatures": [
+        "() -> Integer?"
       ],
       "deprecated": false
     },
@@ -2276,6 +2283,13 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::AppProperties#shared_doc?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::AppProperties#shared_document?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
@@ -6242,6 +6256,13 @@
       "signatures": [
         "() -> bool"
       ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::HeaderFooter#scale_with_document?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
       "deprecated": false
     },
     "Xlsxrb::Elements::HeaderFooterImage#content_type": {
@@ -6399,6 +6420,13 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::IgnoredError#eval_error?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::IgnoredError#evaluation_error?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
@@ -11944,7 +11972,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#ignored_error": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
+        "(String | Symbol sqref, ?evaluation_error: bool, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
       ],
       "deprecated": false
     },
@@ -13688,7 +13716,7 @@
     "Xlsxrb::WorksheetBuilder#ignored_error": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
+        "(String | Symbol sqref, ?evaluation_error: bool, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
       ],
       "deprecated": false
     },

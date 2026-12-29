@@ -1250,7 +1250,7 @@ module Xlsxrb
       return Elements::HeaderFooter.new(**@header_footer) if opts.empty?
 
       check_open!
-      @header_footer.merge!(DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts))
+      @header_footer.merge!(DslHelpers.validate_renamed_keywords(Elements::HeaderFooter, opts, "header_footer"))
       ExcelInput.check_header_footer(opts) if @strict_excel_mode
       DslHelpers.warn_unshown_header_footer(@header_footer, opts)
       @settings.called(:header_footer)
@@ -1265,8 +1265,8 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::HeaderFooter | nil opts) -> void
     def header_footer=(opts)
       check_open!
-      h = DslHelpers.given_options("header_footer=", opts)
-      @header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, h)
+      opts = DslHelpers.given_options("header_footer=", opts) unless opts.is_a?(Elements::HeaderFooter)
+      @header_footer = DslHelpers.validate_renamed_keywords(Elements::HeaderFooter, opts, "header_footer=")
       ExcelInput.check_header_footer(@header_footer) if @strict_excel_mode
       DslHelpers.warn_unshown_header_footer(@header_footer, opts)
       @settings.assigned(:header_footer, opts)
@@ -1819,14 +1819,14 @@ module Xlsxrb
     # Adds an ignored error entry for the worksheet.
     #
     # @param sqref [String, Symbol] Cell range reference (e.g. "A1" or "A1:B10").
-    # @param opts [Hash] Error check flags to ignore (e.g. number_stored_as_text: true, eval_error: true).
+    # @param opts [Hash] Error check flags to ignore (e.g. number_stored_as_text: true, evaluation_error: true).
     # @return [void]
     # @api public
-    #: (String | Symbol sqref, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
+    #: (String | Symbol sqref, ?evaluation_error: bool, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
     def ignored_error(sqref, **opts)
       check_open!
       sqref = DslHelpers.sqref!(sqref, context: "ignored_error")
-      @ignored_errors << DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref)))
+      @ignored_errors << DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_renamed_keywords(Elements::IgnoredError, opts.merge(sqref: sqref), "ignored_error"))
       DslHelpers.warn_no_ignored_error(sqref, opts)
       nil
     end

@@ -596,7 +596,7 @@ class PublicApiTest < Test::Unit::TestCase
       "header_footer=" => ->(s) { s.header_footer = { odd_header: "&CTitle" } },
       "header_footer_image" => ->(s) { s.header_footer_image("png", position: :left_header, extension: "png") },
       "hyperlink" => ->(s) { s.hyperlink("A1", "https://example.com") },
-      "ignored_error" => ->(s) { s.ignored_error("A1", eval_error: true) },
+      "ignored_error" => ->(s) { s.ignored_error("A1", evaluation_error: true) },
       "image" => ->(s) { s.image("png") },
       "merge" => ->(s) { s.merge("A1:B1") },
       "outline_properties" => ->(s) { s.outline_properties(summary_below: false) },
@@ -1006,6 +1006,37 @@ class PublicApiTest < Test::Unit::TestCase
       w.sheet("S") { |s| s.row([1]) }
     end
     assert_equal([nil, 0, nil], built.styles.cell_styles.map(&:outline_level))
+  end
+
+  test "document properties, headers, and ignored errors take whole words, and warn for doc and eval" do
+    app = { context: "app_properties", part: "docProps/app.xml", scope: :workbook }
+    assert_renamed_keyword(:document_security, :doc_security, 2, **app, xml: "<DocSecurity>2</DocSecurity>") { |w, security| w.app_properties(**security) }
+    assert_renamed_keyword(:shared_document, :shared_doc, true, **app, xml: "<SharedDoc>true</SharedDoc>") { |w, shared| w.app_properties(**shared) }
+    assert_renamed_keyword(:shared_document, :shared_doc, true, **app, xml: "<SharedDoc>true</SharedDoc>") { |w, shared| w.app_properties = shared }
+    sheet = { part: "xl/worksheets/sheet1.xml" }
+    assert_renamed_keyword(:scale_with_document, :scale_with_doc, false, **sheet, context: "header_footer", xml: 'scaleWithDoc="0"') { |s, scale| s.header_footer(odd_header: "a", **scale) }
+    assert_renamed_keyword(:scale_with_document, :scale_with_doc, false, **sheet, context: "header_footer=", xml: 'scaleWithDoc="0"') { |s, scale| s.header_footer = { odd_header: "a", **scale } }
+    assert_renamed_keyword(:evaluation_error, :eval_error, true, **sheet, context: "ignored_error", xml: '<ignoredError sqref="A1" evalError="1"/>') { |s, error| s.ignored_error("A1", **error) }
+  end
+
+  test "the properties and the header of a workbook that was read are given to another without a warning" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+    bytes = Xlsxrb.write do |w|
+      w.app_properties(document_security: 2, shared_document: true)
+      w.sheet("S") { |s| s.row([1]) || s.header_footer(odd_header: "a", scale_with_document: false) }
+    end
+    read = Xlsxrb.load(StringIO.new(bytes))
+    copy = lambda do |w|
+      w.app_properties = read.app_properties
+      w.sheet("S") { |s| s.row([1]) || s.header_footer = read[0].header_footer }
+    end
+    assert_equal("", capture_warnings do
+      [Xlsxrb.write(Xlsxrb.build(&copy)), Xlsxrb.write(&copy)].each do |file|
+        again = Xlsxrb.load(StringIO.new(file))
+        assert_equal([read.app_properties.document_security, true, false],
+                     [again.app_properties.document_security, again.app_properties.shared_document?, again[0].header_footer.scale_with_document?])
+      end
+    end)
   end
 
   test "conditional_format takes the standard deviations as standard_deviation and warns for std_dev" do
@@ -3679,22 +3710,23 @@ class PublicApiTest < Test::Unit::TestCase
   test "every value of header_footer is written, in build and stream, and kept when a loaded workbook is written" do
     settings = {
       odd_header: "&COdd", odd_footer: "&CFoot", even_header: "&CEven", even_footer: "&CEven foot", first_header: "&CFirst <1>", first_footer: "&CFirst foot",
-      different_odd_even: true, different_first: true, scale_with_doc: false, align_with_margins: false
+      different_odd_even: true, different_first: true, scale_with_document: false, align_with_margins: false
     }
+    held = settings.transform_keys(scale_with_document: :scale_with_doc) # to_h keeps the old name until 0.4.0
     populate = lambda do |w|
       w.sheet("S") do |s|
         s.row(["a"])
         s.header_footer = settings
       end
-      w.sheet("Default") { |s| s.header_footer = { odd_header: "&CX", different_odd_even: false, different_first: false, scale_with_doc: true, align_with_margins: true } }
+      w.sheet("Default") { |s| s.header_footer = { odd_header: "&CX", different_odd_even: false, different_first: false, scale_with_document: true, align_with_margins: true } }
     end
     built = Xlsxrb.write(Xlsxrb.build(&populate))
     [built, Xlsxrb.write(&populate), Xlsxrb.write(Xlsxrb.load(StringIO.new(built)))].each do |bytes|
       assert_empty(ExcelRules.check(bytes).map(&:to_s))
-      assert_equal([settings, { odd_header: "&CX" }], Xlsxrb.load(StringIO.new(bytes)).sheets.map { |sheet| sheet.header_footer.to_h })
+      assert_equal([held, { odd_header: "&CX" }], Xlsxrb.load(StringIO.new(bytes)).sheets.map { |sheet| sheet.header_footer.to_h })
       streamed = []
       Xlsxrb.read(StringIO.new(bytes)) { |sheet| streamed << sheet.header_footer.to_h }
-      assert_equal([settings, { odd_header: "&CX" }], streamed)
+      assert_equal([held, { odd_header: "&CX" }], streamed)
     end
     entry = ->(name) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(built)) { |zip| zip.read_entry(name) } }
     xml = entry.call("xl/worksheets/sheet1.xml")
@@ -6742,7 +6774,7 @@ class PublicApiTest < Test::Unit::TestCase
       [:column_break, ->(w) { w.column_break(0) }],
       [:protected_range, ->(w) { w.protected_range("R", "A1:B2") }],
       [:cell_watch, ->(w) { w.cell_watch("A1") }],
-      [:ignored_error, ->(w) { w.ignored_error("A1", eval_error: true) }],
+      [:ignored_error, ->(w) { w.ignored_error("A1", evaluation_error: true) }],
       [:ignored_errors, :ignored_errors.to_proc],
       [:phonetic_properties, :phonetic_properties.to_proc],
       [:phonetic_properties=, ->(w) { w.phonetic_properties = { font_id: 0 } }],
@@ -6784,7 +6816,7 @@ class PublicApiTest < Test::Unit::TestCase
           s.auto_filter = "A1:B2"
           assert_equal("A1:B2", s.auto_filter)
           assert_equal(:visible, s.state)
-          s.ignored_error("A1", eval_error: true)
+          s.ignored_error("A1", evaluation_error: true)
           assert_equal(1, s.ignored_errors.size)
         end
       end
@@ -8867,7 +8899,7 @@ class PublicApiTest < Test::Unit::TestCase
         assert_raise(ArgumentError, "#{label} hyperlink #{bad_range.inspect}") { run.call { |s| s.hyperlink(bad_range, "https://example.com") } }
         assert_raise(ArgumentError, "#{label} auto_filter #{bad_range.inspect}") { run.call { |s| s.auto_filter = bad_range } }
         assert_raise(ArgumentError, "#{label} table #{bad_range.inspect}") { run.call { |s| s.table(bad_range, columns: ["A"]) } }
-        assert_raise(ArgumentError, "#{label} ignored_error #{bad_range.inspect}") { run.call { |s| s.ignored_error(bad_range, eval_error: true) } }
+        assert_raise(ArgumentError, "#{label} ignored_error #{bad_range.inspect}") { run.call { |s| s.ignored_error(bad_range, evaluation_error: true) } }
         assert_raise(ArgumentError, "#{label} protected_range #{bad_range.inspect}") { run.call { |s| s.protected_range("r", bad_range) } }
         assert_raise(ArgumentError, "#{label} data_validation #{bad_range.inspect}") { run.call { |s| s.data_validation(bad_range, type: :list, list: ["a"]) } }
         assert_raise(ArgumentError, "#{label} conditional_format #{bad_range.inspect}") { run.call { |s| s.conditional_format(bad_range, type: :expression, formulas: "1") } }
@@ -8888,7 +8920,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.cell_watch("A1")
         s.auto_filter = "A1:B2"
         s.auto_filter = nil
-        s.ignored_error("A1:B2 C3", eval_error: true)
+        s.ignored_error("A1:B2 C3", evaluation_error: true)
         s.protected_range("r", "A1:B2")
         s.data_validation("A1:B2", type: :list, list: ["a"])
         s.conditional_format("A1:B2", type: :expression, formulas: "1")

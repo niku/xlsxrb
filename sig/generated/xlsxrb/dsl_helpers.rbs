@@ -3516,6 +3516,9 @@ module Xlsxrb
     # @api private
     CELL_STYLE_KEYWORDS: untyped
 
+    # The application properties whose names change in 0.4.0 (ADR 0054).
+    APP_PROPERTIES_KEYWORDS: untyped
+
     # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039), and the keywords that
     # 0.4.0 rejects because another keyword takes the same value: the formulas, and the color, colors,
     # and icons that belong to the data bar, color scale, and icon set. {warn_dxf_of_font_and_fill}
@@ -4449,11 +4452,11 @@ module Xlsxrb
 
     # Normalizes and validates keyword options for {Elements::AppProperties}, mapping +:application+ to +:app_name+.
     #
-    # @param opts [Hash] Raw application property options.
+    # @param opts [Hash, Elements::AppProperties] Raw application property options, or the object that a workbook holds.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
-    def self.normalize_app_properties: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    # : (Hash[untyped, untyped] | Elements::AppProperties opts) -> Hash[Symbol, untyped]
+    def self.normalize_app_properties: (Hash[untyped, untyped] | Elements::AppProperties opts) -> Hash[Symbol, untyped]
 
     # Returns whether +entry+ is the name of a kind of parts and their number.
     #

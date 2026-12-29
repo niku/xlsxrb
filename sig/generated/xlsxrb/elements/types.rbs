@@ -136,6 +136,11 @@ module Xlsxrb
       # @return [String, nil]
       # : (Class klass, Hash[Symbol, untyped] kwargs, Symbol key) -> String?
       def self.message_for: (Class klass, Hash[Symbol, untyped] kwargs, Symbol key) -> String?
+
+      # Returns the keywords of +klass+ to suggest for a misspelled one: a name that version 0.4.0
+      # changes is suggested as it will be.
+      # : (Class klass) -> Array[Symbol]
+      def self.suggested_names: (Class klass) -> Array[Symbol]
     end
 
     # Warns for a keyword that a value object does not have, when it is given to new from outside

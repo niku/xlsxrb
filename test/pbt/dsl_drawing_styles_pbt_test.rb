@@ -802,7 +802,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
       print_options: worksheet.print_options.to_h,
       sheet_protection: worksheet.sheet_protection&.to_h&.except(:hash_value, :salt_value, :algorithm_name, :spin_count, :password),
       protected_ranges: worksheet.protected_ranges.map { |pr| [pr.name, pr.sqref, !pr.hash_value.nil?] },
-      ignored_errors: worksheet.ignored_errors.map { |ie| [ie.sqref, ie.number_stored_as_text?, ie.eval_error?] },
+      ignored_errors: worksheet.ignored_errors.map { |ie| [ie.sqref, ie.number_stored_as_text?, ie.evaluation_error?] },
       cell_watches: worksheet.cell_watches,
       phonetic: worksheet.phonetic_properties&.to_h,
       code_name: worksheet.code_name,
@@ -953,7 +953,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         m.command :apply_misc_meta, weight: 2 do |c|
           c.arguments(eval_err: Pbt.boolean, full_calc: Pbt.boolean)
           c.next_state do |s, args|
-            ie = [{ sqref: "A1:B3", number_stored_as_text: true, eval_error: args[:eval_err] }]
+            ie = [{ sqref: "A1:B3", number_stored_as_text: true, evaluation_error: args[:eval_err] }]
             cw = ["A1"]
             pp = { font_id: 0, type: :halfwidth_katakana, alignment: :left }
             cn = "SheetCode1"
@@ -962,7 +962,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           end
           c.run do |sut, args|
             sut.apply_misc_meta(
-              ignored_errors: [{ sqref: "A1:B3", number_stored_as_text: true, eval_error: args[:eval_err] }],
+              ignored_errors: [{ sqref: "A1:B3", number_stored_as_text: true, evaluation_error: args[:eval_err] }],
               cell_watches: ["A1"],
               phonetic_props: { font_id: 0, type: :halfwidth_katakana, alignment: :left },
               code_name: "SheetCode1",

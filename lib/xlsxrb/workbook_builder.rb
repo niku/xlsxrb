@@ -665,8 +665,8 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::AppProperties | nil props) -> void
     def app_properties=(props)
       check_open!
-      h = DslHelpers.given_options("app_properties=", props)
-      @app_properties = DslHelpers.normalize_app_properties(h)
+      props = DslHelpers.given_options("app_properties=", props) unless props.is_a?(Elements::AppProperties)
+      @app_properties = DslHelpers.normalize_app_properties(props)
       ExcelInput.check_app_version(@app_properties[:app_version]) if @strict_excel_mode
       @settings.assigned(:app_properties, props)
       nil

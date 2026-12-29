@@ -191,11 +191,22 @@ module Xlsxrb
           "#{message}; give the password in a Hash to with or to a builder, which hash it, or use #{member.inspect} for a hash"
         elsif member
           "#{message}; use #{member.inspect}"
-        elsif (suggestion = DslHelpers.closest_name(key, klass.const_get(:ALLOWED_KEYWORDS)))
+        elsif (suggestion = DslHelpers.closest_name(key, suggested_names(klass)))
           "#{message}; did you mean #{suggestion.to_sym.inspect}?"
         else
           message
         end
+      end
+
+      # Returns the keywords of +klass+ to suggest for a misspelled one: a name that version 0.4.0
+      # changes is suggested as it will be.
+      #: (Class klass) -> Array[Symbol]
+      def self.suggested_names(klass)
+        names = klass.const_get(:ALLOWED_KEYWORDS)
+        return names unless klass.const_defined?(:RENAMED_ATTRIBUTES)
+
+        renames = klass.const_get(:RENAMED_ATTRIBUTES)
+        names - renames.values + renames.keys
       end
     end
 

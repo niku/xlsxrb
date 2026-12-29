@@ -161,14 +161,16 @@ module Xlsxrb
     class AppProperties
       include MetadataRecord
 
+      include RenamedAttributes
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES: untyped
+
       # Creating application name.
       attr_reader app_name: String?
 
       # Creating application version.
       attr_reader app_version: String?
-
-      # Document security level code.
-      attr_reader doc_security: Integer?
 
       # Heading pairs metadata.
       attr_reader heading_pairs: Array[untyped]?
@@ -185,8 +187,24 @@ module Xlsxrb
       # Base URL for relative hyperlinks.
       attr_reader hyperlink_base: String?
 
+      # +doc_security:+ is also taken as +document_security:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      # +shared_doc:+ is also taken as +shared_document:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      #
       # : (?app_name: String?, ?app_version: String?, ?doc_security: Integer?, ?scale_crop: bool?, ?heading_pairs: Array[untyped]?, ?titles_of_parts: Array[untyped]?, ?manager: String?, ?company: String?, ?links_up_to_date: bool?, ?shared_doc: bool?, ?hyperlink_base: String?, ?hyperlinks_changed: bool?) -> void
       def initialize: (?app_name: String?, ?app_version: String?, ?doc_security: Integer?, ?scale_crop: bool?, ?heading_pairs: Array[untyped]?, ?titles_of_parts: Array[untyped]?, ?manager: String?, ?company: String?, ?links_up_to_date: bool?, ?shared_doc: bool?, ?hyperlink_base: String?, ?hyperlinks_changed: bool?) -> void
+
+      # Returns the document security level code.
+      # @return [Integer, nil]
+      # @api public
+      # : () -> Integer?
+      def document_security: () -> Integer?
+
+      # Returns the document security level code.
+      # @return [Integer, nil]
+      # @deprecated Removed in 0.4.0. Use {#document_security}.
+      # @api public
+      # : () -> Integer?
+      def doc_security: () -> Integer?
 
       # Returns whether scale and crop are enabled.
       # @return [Boolean]
@@ -202,6 +220,13 @@ module Xlsxrb
 
       # Returns whether the document is shared.
       # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def shared_document?: () -> bool
+
+      # Returns whether the document is shared.
+      # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use {#shared_document?}.
       # @api public
       # : () -> bool
       def shared_doc?: () -> bool
@@ -488,6 +513,11 @@ module Xlsxrb
     class HeaderFooter
       include MetadataRecord
 
+      include RenamedAttributes
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES: untyped
+
       ATTRIBUTE_TYPES: untyped
 
       # Header text for odd pages.
@@ -508,6 +538,8 @@ module Xlsxrb
       # Footer text for the first page.
       attr_reader first_footer: String?
 
+      # +scale_with_doc:+ is also taken as +scale_with_document:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      #
       # : (?odd_header: String?, ?odd_footer: String?, ?even_header: String?, ?even_footer: String?, ?first_header: String?, ?first_footer: String?, ?different_odd_even: bool?, ?different_first: bool?, ?scale_with_doc: bool?, ?align_with_margins: bool?) -> void
       def initialize: (?odd_header: String?, ?odd_footer: String?, ?even_header: String?, ?even_footer: String?, ?first_header: String?, ?first_footer: String?, ?different_odd_even: bool?, ?different_first: bool?, ?scale_with_doc: bool?, ?align_with_margins: bool?) -> void
 
@@ -525,6 +557,13 @@ module Xlsxrb
 
       # Returns whether header and footer scale with document (ECMA-376 default: true).
       # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def scale_with_document?: () -> bool
+
+      # Returns whether header and footer scale with document (ECMA-376 default: true).
+      # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use {#scale_with_document?}.
       # @api public
       # : () -> bool
       def scale_with_doc?: () -> bool
@@ -2496,14 +2535,28 @@ module Xlsxrb
     class IgnoredError
       include MetadataRecord
 
+      include RenamedAttributes
+
+      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
+      RENAMED_ATTRIBUTES: untyped
+
       # Cell or range sequence reference where error checks are suppressed.
       attr_reader sqref: String?
 
+      # +eval_error:+ is also taken as +evaluation_error:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      #
       # : (?sqref: String?, ?eval_error: bool?, ?two_digit_text_year: bool?, ?number_stored_as_text: bool?, ?formula: bool?, ?formula_range: bool?, ?unlocked_formula: bool?, ?empty_cell_reference: bool?, ?list_data_validation: bool?, ?calculated_column: bool?) -> void
       def initialize: (?sqref: String?, ?eval_error: bool?, ?two_digit_text_year: bool?, ?number_stored_as_text: bool?, ?formula: bool?, ?formula_range: bool?, ?unlocked_formula: bool?, ?empty_cell_reference: bool?, ?list_data_validation: bool?, ?calculated_column: bool?) -> void
 
       # Returns whether evaluation error check is ignored.
       # @return [Boolean]
+      # @api public
+      # : () -> bool
+      def evaluation_error?: () -> bool
+
+      # Returns whether evaluation error check is ignored.
+      # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use {#evaluation_error?}.
       # @api public
       # : () -> bool
       def eval_error?: () -> bool

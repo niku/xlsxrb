@@ -1,3 +1,11 @@
+## [Unreleased]
+
+### Added
+- `app_properties` takes `document_security:` and `shared_document:`, `header_footer` takes `scale_with_document:`, and `ignored_error` takes `evaluation_error:` ([ADR 0054](docs/adr/0054-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). `Elements::AppProperties`, `Elements::HeaderFooter`, and `Elements::IgnoredError` have readers with these names. A misspelled keyword is answered with the new name.
+
+### Deprecated
+- The names with the shortened words `doc` and `eval` warn through `Xlsxrb::Deprecation` and are rejected or removed in 0.4.0: `doc_security:`, `shared_doc:`, `scale_with_doc:`, and `eval_error:`, and the readers `AppProperties#doc_security`, `AppProperties#shared_doc?`, `HeaderFooter#scale_with_doc?`, and `IgnoredError#eval_error?`. `to_h` of these objects keeps the old keys until then.
+
 ## [0.3.7] - 2026-12-29
 
 ### Added

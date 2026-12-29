@@ -623,7 +623,7 @@ class XsdValidationTest < Test::Unit::TestCase
         w.sheet("IgnoredErrorsSheet") do |s|
           s.row(["0123", Xlsxrb.formula("1/0")])
           s.ignored_error("A1:A10", number_stored_as_text: true)
-          s.ignored_error("B1", eval_error: true, unlocked_formula: true)
+          s.ignored_error("B1", evaluation_error: true, unlocked_formula: true)
         end
       end
 
@@ -903,14 +903,14 @@ class XsdValidationTest < Test::Unit::TestCase
         w.app_properties(
           app_name: "Xlsxrb",
           app_version: "16.0300",
-          doc_security: 0,
+          document_security: 0,
           scale_crop: false,
           heading_pairs: [["Worksheets", 1]],
           titles_of_parts: ["AppPropsSheet"],
           manager: "Alice",
           company: "Acme Corp",
           links_up_to_date: true,
-          shared_doc: false,
+          shared_document: false,
           hyperlink_base: "https://example.com/",
           hyperlinks_changed: false
         )

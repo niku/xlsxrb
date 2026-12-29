@@ -648,14 +648,14 @@ class ReaderTest < Test::Unit::TestCase
       w.app_properties(
         app_name: "XlsxrbBuild",
         app_version: "1.2.3",
-        doc_security: 4,
+        document_security: 4,
         scale_crop: true,
         heading_pairs: [["Worksheets", 1]],
         titles_of_parts: ["Data"],
         manager: "Bob Manager",
         company: "Beta LLC",
         links_up_to_date: false,
-        shared_doc: true,
+        shared_document: true,
         hyperlink_base: "https://build.example/",
         hyperlinks_changed: false
       )
@@ -665,14 +665,14 @@ class ReaderTest < Test::Unit::TestCase
     app = loaded_build.app_properties
     assert_equal("XlsxrbBuild", app.app_name)
     assert_equal("1.2.3", app.app_version)
-    assert_equal(4, app.doc_security)
+    assert_equal(4, app.document_security)
     assert_true(app.scale_crop?)
     assert_equal([["Worksheets", 1]], app.heading_pairs)
     assert_equal(["Data"], app.titles_of_parts)
     assert_equal("Bob Manager", app.manager)
     assert_equal("Beta LLC", app.company)
     assert_false(app.links_up_to_date?)
-    assert_true(app.shared_doc?)
+    assert_true(app.shared_document?)
     assert_equal("https://build.example/", app.hyperlink_base)
     assert_false(app.hyperlinks_changed?)
 
@@ -680,12 +680,12 @@ class ReaderTest < Test::Unit::TestCase
       w.app_properties(
         application: "XlsxrbStream",
         app_version: "2.0",
-        doc_security: 0,
+        document_security: 0,
         scale_crop: false,
         manager: "Carol",
         company: "Gamma",
         links_up_to_date: true,
-        shared_doc: false,
+        shared_document: false,
         hyperlink_base: "https://stream.example/",
         hyperlinks_changed: true
       )
@@ -694,10 +694,10 @@ class ReaderTest < Test::Unit::TestCase
     loaded_stream = Xlsxrb.load(StringIO.new(stream_bytes))
     sapp = loaded_stream.app_properties
     assert_equal("XlsxrbStream", sapp.app_name)
-    assert_equal(0, sapp.doc_security)
+    assert_equal(0, sapp.document_security)
     assert_false(sapp.scale_crop?)
     assert_true(sapp.links_up_to_date?)
-    assert_false(sapp.shared_doc?)
+    assert_false(sapp.shared_document?)
     assert_equal("https://stream.example/", sapp.hyperlink_base)
     assert_true(sapp.hyperlinks_changed?)
   ensure

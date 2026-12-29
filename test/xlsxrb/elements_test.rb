@@ -3139,19 +3139,19 @@ class ElementsTest < Test::Unit::TestCase
     hf1 = Xlsxrb::Elements::HeaderFooter.new(different_first: true, different_odd_even: true, scale_with_doc: true, align_with_margins: true)
     assert_true(hf1.different_first?)
     assert_true(hf1.different_odd_even?)
-    assert_true(hf1.scale_with_doc?)
+    assert_true(hf1.scale_with_document?)
     assert_true(hf1.align_with_margins?)
 
     hf0 = Xlsxrb::Elements::HeaderFooter.new(different_first: false, different_odd_even: false, scale_with_doc: false, align_with_margins: false)
     assert_false(hf0.different_first?)
     assert_false(hf0.different_odd_even?)
-    assert_false(hf0.scale_with_doc?)
+    assert_false(hf0.scale_with_document?)
     assert_false(hf0.align_with_margins?)
 
     hf_def = Xlsxrb::Elements::HeaderFooter.new
     assert_false(hf_def.different_first?)
     assert_false(hf_def.different_odd_even?)
-    assert_true(hf_def.scale_with_doc?)
+    assert_true(hf_def.scale_with_document?)
     assert_true(hf_def.align_with_margins?)
 
     # PrintOptions
@@ -3551,7 +3551,7 @@ class ElementsTest < Test::Unit::TestCase
       unlocked_formula: true, empty_cell_reference: true,
       list_data_validation: true, calculated_column: true
     )
-    assert_true(ie1.eval_error?)
+    assert_true(ie1.evaluation_error?)
     assert_true(ie1.two_digit_text_year?)
     assert_true(ie1.number_stored_as_text?)
     assert_true(ie1.formula?)
@@ -3567,7 +3567,7 @@ class ElementsTest < Test::Unit::TestCase
       unlocked_formula: false, empty_cell_reference: false,
       list_data_validation: false, calculated_column: false
     )
-    assert_false(ie0.eval_error?)
+    assert_false(ie0.evaluation_error?)
     assert_false(ie0.two_digit_text_year?)
     assert_false(ie0.number_stored_as_text?)
     assert_false(ie0.formula?)
@@ -3807,13 +3807,13 @@ class ElementsTest < Test::Unit::TestCase
     app_t = Xlsxrb::Elements::AppProperties.new(scale_crop: true, links_up_to_date: true, shared_doc: true, hyperlinks_changed: true)
     assert_true(app_t.scale_crop?)
     assert_true(app_t.links_up_to_date?)
-    assert_true(app_t.shared_doc?)
+    assert_true(app_t.shared_document?)
     assert_true(app_t.hyperlinks_changed?)
 
     app_f = Xlsxrb::Elements::AppProperties.new(scale_crop: false, links_up_to_date: false, shared_doc: false, hyperlinks_changed: false)
     assert_false(app_f.scale_crop?)
     assert_false(app_f.links_up_to_date?)
-    assert_false(app_f.shared_doc?)
+    assert_false(app_f.shared_document?)
     assert_false(app_f.hyperlinks_changed?)
 
     # PageSetup predicates
@@ -10876,7 +10876,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new(message)) { klass.new(long: 1, lng: 1) }
     assert_raise(ArgumentError.new(message)) { klass.new(lng: nil, long: nil) }
     assert_raise(ArgumentError.new("Sample takes :wide or :wid, not both")) { klass.new.with(other: 1, wid: 1, wide: 2) }
-    assert_raise(ArgumentError.new("unknown keyword: :longer for Sample")) { klass.new(longer: 1) }
+    assert_raise(ArgumentError.new("unknown keyword: :longer for Sample; did you mean :long?")) { klass.new(longer: 1) }
   end
 
   test "RenamedAttributes.held returns the keywords under the names that hold them, in the order given" do
@@ -10931,6 +10931,26 @@ class ElementsTest < Test::Unit::TestCase
     assert_deprecated("Elements::ConditionalFormat#std_dev is deprecated and will be removed in 0.4.0; use standard_deviation.") { assert_equal(2, rule.std_dev) }
     # A keyword that is not an attribute is still held as an option beside the renamed one.
     assert_equal({ std_dev: 1, custom: true }, Xlsxrb::Elements::ConditionalFormat.new(standard_deviation: 1, custom: true).to_h)
+  end
+
+  test "document properties, headers, and ignored errors read whole words, and warn for doc and eval" do
+    types = Xlsxrb::Elements
+    app = assert_renamed_attribute(types::AppProperties, :document_security, :doc_security, 2, 4)
+    assert_deprecated("Elements::AppProperties#doc_security is deprecated and will be removed in 0.4.0; use document_security.") { assert_equal(2, app.doc_security) }
+    app = assert_renamed_attribute(types::AppProperties, :shared_document, :shared_doc, true, false, reader: :shared_document?)
+    assert_deprecated("Elements::AppProperties#shared_doc? is deprecated and will be removed in 0.4.0; use shared_document?.") { assert_true(app.shared_doc?) }
+    header = assert_renamed_attribute(types::HeaderFooter, :scale_with_document, :scale_with_doc, false, true, reader: :scale_with_document?)
+    assert_deprecated("Elements::HeaderFooter#scale_with_doc? is deprecated and will be removed in 0.4.0; use scale_with_document?.") { assert_false(header.scale_with_doc?) }
+    error = assert_renamed_attribute(types::IgnoredError, :evaluation_error, :eval_error, true, false, reader: :evaluation_error?)
+    assert_deprecated("Elements::IgnoredError#eval_error? is deprecated and will be removed in 0.4.0; use evaluation_error?.") { assert_true(error.eval_error?) }
+  end
+
+  test "a misspelled keyword is answered with the name that 0.4.0 gives it" do
+    types = Xlsxrb::Elements
+    assert_raise(ArgumentError.new("unknown keyword: :evaluation_eror for Xlsxrb::Elements::IgnoredError; did you mean :evaluation_error?")) { types::IgnoredError.new(evaluation_eror: true) }
+    assert_raise(ArgumentError.new("unknown keyword: :titel for Xlsxrb::Elements::CoreProperties; did you mean :title?")) { types::CoreProperties.new(titel: "a") }
+    assert_not_include(types::StrictKeywords.suggested_names(types::AppProperties), :doc_security)
+    assert_equal(%i[document_security shared_document], types::StrictKeywords.suggested_names(types::AppProperties).last(2))
   end
 
   test "a class that 0.3.4 renamed is still found under its old name, with a warning where it is named" do

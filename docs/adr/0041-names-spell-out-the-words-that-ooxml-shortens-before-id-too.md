@@ -1,6 +1,6 @@
 # ADR 0041: Names Spell Out the Words That OOXML Shortens, Before `_id` Too
 
-* Status: Accepted
+* Status: Superseded by [ADR 0054](0054-names-spell-out-shortened-words-and-say-what-a-part-holds.md)
 * Date: 2026-12-27
 * Deciders: xlsxrb maintainers
 * Supersedes: [ADR 0039](0039-names-spell-out-the-words-that-ooxml-shortens.md)

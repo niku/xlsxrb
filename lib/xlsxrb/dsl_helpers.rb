@@ -2234,10 +2234,11 @@ module Xlsxrb
     # @api private
     #: (untyped part, ?Array[Symbol] names) -> untyped
     def self.without_defaults(part, names = part.to_h.keys)
+      renames = part.class.const_defined?(:RENAMED_ATTRIBUTES) ? part.class.const_get(:RENAMED_ATTRIBUTES) : Elements::EMPTY_HASH
       unwritten = part.to_h.slice(*names).select do |name, value|
         case value
         when true, false
-          predicate = :"#{name}?"
+          predicate = :"#{renames.key(name) || name}?"
           part.respond_to?(predicate) ? part.with(name => nil).public_send(predicate) == value : !value
         when String, Hash, Array then value.empty?
         end
@@ -6505,6 +6506,9 @@ module Xlsxrb
     #
     # @api private
     CELL_STYLE_KEYWORDS = { renames: { outline_level: :i_level }.freeze }.freeze
+    # The application properties whose names change in 0.4.0 (ADR 0054).
+    APP_PROPERTIES_KEYWORDS = { renames: { document_security: :doc_security, shared_document: :shared_doc }.freeze }.freeze
+    private_constant :APP_PROPERTIES_KEYWORDS
     # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039), and the keywords that
     # 0.4.0 rejects because another keyword takes the same value: the formulas, and the color, colors,
     # and icons that belong to the data bar, color scale, and icon set. {warn_dxf_of_font_and_fill}
@@ -8550,11 +8554,12 @@ module Xlsxrb
 
     # Normalizes and validates keyword options for {Elements::AppProperties}, mapping +:application+ to +:app_name+.
     #
-    # @param opts [Hash] Raw application property options.
+    # @param opts [Hash, Elements::AppProperties] Raw application property options, or the object that a workbook holds.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    #: (Hash[untyped, untyped] | Elements::AppProperties opts) -> Hash[Symbol, untyped]
     def self.normalize_app_properties(opts)
+      opts = opts.is_a?(Hash) ? rename_keywords(symbol_keys(opts), APP_PROPERTIES_KEYWORDS, "app_properties") : opts.to_h
       mapped = {} #: Hash[Symbol, untyped]
       opts.each do |k, v|
         sym = k.to_sym
@@ -8855,7 +8860,10 @@ module Xlsxrb
       image: option_typed.call(%i[number string].freeze, :rotation, :line_width), shape: option_typed.call(%i[number string].freeze, :rotation, :line_width)
     }.freeze
     # The options above that have another name in a message: the one that 0.4.0 keeps.
-    OPTION_NAMES = { std_dev: :standard_deviation, dxf_id: :differential_format_id, i_level: :outline_level }.freeze
+    OPTION_NAMES = {
+      std_dev: :standard_deviation, dxf_id: :differential_format_id, i_level: :outline_level,
+      doc_security: :document_security, shared_doc: :shared_document, eval_error: :evaluation_error
+    }.freeze
     private_constant :OPTION_TYPES, :WRITABLE_OPTION_TYPES, :OPTION_NAMES
 
     # Warns for each option of +method+ that is given as a value of another type, which the file

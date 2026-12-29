@@ -7258,7 +7258,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       select_locked_cells select_unlocked_cells sort auto_filter pivot_tables
     ].to_h { |name| [:"allow_#{name}", flag] }
     errors = %i[
-      eval_error two_digit_text_year number_stored_as_text formula formula_range unlocked_formula empty_cell_reference list_data_validation calculated_column
+      evaluation_error two_digit_text_year number_stored_as_text formula formula_range unlocked_formula empty_cell_reference list_data_validation calculated_column
     ].to_h { |name| [name, flag] }
     table = [["A1:B3"], { columns: %w[a b] }]
     options = {
@@ -7275,7 +7275,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         ],
         sheet_protection: [[[], {}], { sheet: flag, **hashes, **allowed }],
         protected_range: [[%w[r A1], {}], { **hashes, security_descriptor: text }],
-        ignored_error: [[["A1"], { eval_error: true }], errors],
+        ignored_error: [[["A1"], { evaluation_error: true }], errors],
         outline_properties: [[[], {}], { summary_below: flag, summary_right: flag, show_outline_symbols: flag, apply_styles: flag }],
         table: [table, { name: named, display_name: named, totals_row_shown: flag, totals_row_count: count }],
         comment: [[%w[A1 text], {}], { author: named, visible: flag }],
@@ -7298,8 +7298,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         ],
         app_properties: [
           [[], {}],
-          { app_name: text, app_version: text, manager: text, company: text, hyperlink_base: text, scale_crop: flag, links_up_to_date: flag, shared_doc: flag,
-            hyperlinks_changed: flag, doc_security: integer }
+          { app_name: text, app_version: text, manager: text, company: text, hyperlink_base: text, scale_crop: flag, links_up_to_date: flag, shared_document: flag,
+            hyperlinks_changed: flag, document_security: integer }
         ],
         default_font: [[[], {}], { bold: flag, italic: flag, strike: flag, size: size, name: named, family: "an Integer in 0..14", charset: "an Integer in 0..255", color: "a color" }],
         cell_style: [[["c"], {}], { hidden: flag, custom_builtin: flag, builtin_id: count, outline_level: "an Integer in 0..7" }],
@@ -7335,7 +7335,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.default_font(:Arial, 12, bold: true, color: "FF0000", family: 2, charset: 128)
       w.core_properties(title: "T", revision: 2)
-      w.app_properties(company: "C", doc_security: 0)
+      w.app_properties(company: "C", document_security: 0)
       w.sheet("S", code_name: :Code) do |s|
         [%w[a b], [1, 2], [3, 4]].each { |values| s.row(values) }
         s.table("A1:B3", columns: %w[a b], name: :T, header_row_count: 1)
@@ -7392,7 +7392,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("S", code_name: "") do |s|
         s.print_options(grid_lines: false, headings: true)
         s.page_setup(orientation: :landscape, draft: false, use_first_page_number: false, horizontal_dpi: 0, fit_to_width: 1)
-        s.header_footer(odd_header: "", odd_footer: "f", different_first: false, scale_with_doc: true)
+        s.header_footer(odd_header: "", odd_footer: "f", different_first: false, scale_with_document: true)
         s.sheet_format(zero_height: false, thick_top: true)
         s.sheet_view(zoom_scale_normal: 0, workbook_view_id: 0, zoom_scale: 90)
         s.sheet_protection(allow_sort: true, allow_format_cells: false, allow_objects: true)

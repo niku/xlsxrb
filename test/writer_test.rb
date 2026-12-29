@@ -8799,7 +8799,7 @@ class WriterTest < Test::Unit::TestCase
       b.sheet("DOMSheet") do |s|
         s.row(["0123", 456])
         s.ignored_error("A1:A10", number_stored_as_text: true)
-        s.ignored_error("B1:B10", eval_error: true, formula_range: true)
+        s.ignored_error("B1:B10", evaluation_error: true, formula_range: true)
         assert_equal 2, s.ignored_errors.size
         assert_instance_of Xlsxrb::Elements::IgnoredError, s.ignored_errors[0]
         assert s.ignored_errors.frozen?
@@ -8815,7 +8815,7 @@ class WriterTest < Test::Unit::TestCase
     assert_equal "A1:A10", reread_dom.sheet(0).ignored_errors[0].sqref
     assert_true reread_dom.sheet(0).ignored_errors[0].number_stored_as_text?
     assert_equal "B1:B10", reread_dom.sheet(0).ignored_errors[1].sqref
-    assert_true reread_dom.sheet(0).ignored_errors[1].eval_error?
+    assert_true reread_dom.sheet(0).ignored_errors[1].evaluation_error?
     assert_true reread_dom.sheet(0).ignored_errors[1].formula_range?
 
     # Test via streaming writer
