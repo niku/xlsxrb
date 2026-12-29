@@ -617,7 +617,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("AA", Xlsxrb.column_letter(26))
     assert_equal("AZ", Xlsxrb.column_letter(51))
     assert_equal("XFD", Xlsxrb.column_letter(16_383))
-    assert_equal(%w[XFE ZZZ], without_warnings { [Xlsxrb.column_letter(16_384), Xlsxrb.column_letter(18_277)] })
+    [16_384, 18_277].each { |index| assert_raise(ArgumentError) { Xlsxrb.column_letter(index) } }
 
     # Cached array identity
     assert_same(Xlsxrb.column_letter(0), Xlsxrb.column_letter(0))
@@ -1113,6 +1113,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([], empty_ws.cells)
     assert_nil(empty_ws["A1"])
     assert_nil(empty_ws[0, 0])
+  end
+
+  test "a column letter is calculated for one, two, and three letters" do
+    letters = { 0 => "A", 25 => "Z", 26 => "AA", 51 => "AZ", 52 => "BA", 701 => "ZZ", 702 => "AAA", 16_383 => "XFD", 16_384 => "XFE", 18_277 => "ZZZ" }
+    letters.each { |index, letter| assert_equal(letter, Xlsxrb::Elements::Cell.calculate_column_letter(index)) }
   end
 
   test "worksheet dimension property, with, and deconstruct_keys" do

@@ -88,15 +88,14 @@ module Xlsxrb
     # : (String? ref) -> [Integer, Integer]?
     def self.cell_coordinates: (String? ref) -> [ Integer, Integer ]?
 
-    # Warns that a function of {Xlsxrb} was given coordinates outside a worksheet, which 0.4.0 rejects.
+    # Rejects coordinates outside a worksheet that a function of {Xlsxrb} was given.
     # Only these functions check, once per call: the readers and writers of cells do not go through them.
     #
-    # @param function [String] Name of the function.
     # @param ref [String, Symbol] The cell, range, or column outside a worksheet, as a reference.
-    # @return [nil]
+    # @raise [ArgumentError] Always.
     # @api private
-    # : (String function, String | Symbol ref) -> nil
-    def self.warn_outside_worksheet: (String function, String | Symbol ref) -> nil
+    # : (String | Symbol ref) -> bot
+    def self.reject_outside_worksheet: (String | Symbol ref) -> bot
 
     # Returns the coordinates of the two cells that the A1 reference or range +range+ names
     # (the same cell twice for a single reference), or nil if it is invalid.

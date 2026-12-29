@@ -2164,10 +2164,9 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for sparkline_group")) { helpers.sparkline_group_keywords({ "zzzzzz" => 1 }) }
   end
 
-  test "warn_outside_worksheet names the reference and the function that was given it, at the line that called the function" do
-    message = "XFE1 is outside a worksheet, whose last cell is XFD1048576 (row index 1048575, column index 16383). " \
-              "Xlsxrb.parse_ref will raise ArgumentError for it in version 0.4.0."
-    assert_deprecated(message) { assert_equal([0, 16_384], Xlsxrb.parse_ref(:XFE1)) }
+  test "reject_outside_worksheet names the reference and the last cell" do
+    message = "XFE1 is outside a worksheet, whose last cell is XFD1048576 (row index 1048575, column index 16383)"
+    assert_raise(ArgumentError.new(message)) { Xlsxrb::DslHelpers.reject_outside_worksheet(:XFE1) }
   end
 
   test "given_table_columns rejects data_formula, which calculated_column_formula replaced" do

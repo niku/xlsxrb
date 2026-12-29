@@ -456,3 +456,4 @@ These keywords and readers keep their names and take and return another unit in 
 | :--- | :--- |
 | A second call of the method of a setting, as `s.page_setup(orientation: :landscape)` and then `s.page_setup(scale: 50)` ([ADR 0050](adr/0050-a-setting-is-given-once-and-an-assignment-replaces-it.md)) | Give every option in one call, or replace the setting with `s.page_setup = { ... }` |
 | A second `selection` for the same pane | Give the cell and the range in one call, or replace the selections with `s.selection = { ... }` |
+| `Xlsxrb.parse_ref`, `parse_range`, `cell_to_ref`, `range_to_ref`, or `column_letter` with coordinates outside a worksheet | Check a row index against `Xlsxrb::MAX_ROW` and a column index against `Xlsxrb::MAX_COLUMN` first |

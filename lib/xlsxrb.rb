@@ -580,7 +580,7 @@ module Xlsxrb
 
   # Converts a cell reference (e.g. "A1", "BC100") to 0-based [row, col] coordinates.
   # The markers of an absolute reference are ignored: "$A$1" is the cell that "A1" is.
-  # Coordinates outside a worksheet (rows 1 to 1,048,576, columns A to XFD) warn, and raise ArgumentError from 0.4.0.
+  # A worksheet has the rows 1 to 1,048,576 and the columns A to XFD.
   #
   # @example
   #   Xlsxrb.parse_ref("A1")    #=> [0, 0]
@@ -590,19 +590,19 @@ module Xlsxrb
   #
   # @param ref [String, Symbol] Excel cell reference.
   # @return [Array(Integer, Integer)] 0-based [row, col] tuple.
-  # @raise [ArgumentError] If +ref+ is not a valid cell reference.
+  # @raise [ArgumentError] If +ref+ is not a cell of a worksheet.
   # @api public
   #: (String | Symbol ref) -> [Integer, Integer]
   def self.parse_ref(ref)
     result = Elements::Cell._parse_ref(DslHelpers.relative_reference(ref))
     raise ArgumentError, "invalid cell reference: #{ref.inspect}" unless result
 
-    DslHelpers.warn_outside_worksheet("parse_ref", ref) unless Elements::Cell.valid_coordinates?(*result)
+    DslHelpers.reject_outside_worksheet(ref) unless Elements::Cell.valid_coordinates?(*result)
     result
   end
 
   # Converts 0-based [row, col] coordinates to an A1-style reference string.
-  # Coordinates outside a worksheet (rows 1 to 1,048,576, columns A to XFD) warn, and raise ArgumentError from 0.4.0.
+  # A worksheet has the rows 1 to 1,048,576 and the columns A to XFD.
   #
   # @example
   #   Xlsxrb.cell_to_ref(0, 0)   #=> "A1"
@@ -611,12 +611,12 @@ module Xlsxrb
   # @param row [Integer] 0-based row index.
   # @param column [Integer] 0-based column index.
   # @return [String] A1-style reference string.
-  # @raise [ArgumentError] If +row+ is not an Integer or +column+ is not a non-negative Integer.
+  # @raise [ArgumentError] If +row+ or +column+ is not an Integer, or the cell is outside a worksheet.
   # @api public
   #: (Integer row, Integer column) -> String
   def self.cell_to_ref(row, column)
     ref = coordinates_to_ref(row, column)
-    DslHelpers.warn_outside_worksheet("cell_to_ref", ref) unless Elements::Cell.valid_coordinates?(row, column)
+    DslHelpers.reject_outside_worksheet(ref) unless Elements::Cell.valid_coordinates?(row, column)
     ref
   end
 
@@ -653,7 +653,7 @@ module Xlsxrb
   end
 
   # Converts a 0-based column index to an Excel letter (0 -> "A", 25 -> "Z", 26 -> "AA").
-  # An index beyond the last column, XFD (16383), warns, and raises ArgumentError from 0.4.0.
+  # The last column of a worksheet is XFD (16383).
   #
   # @example
   #   Xlsxrb.column_letter(0)  #=> "A"
@@ -661,18 +661,18 @@ module Xlsxrb
   #
   # @param index [Integer] 0-based column index.
   # @return [String] Excel column letter.
-  # @raise [ArgumentError] If +index+ is not a non-negative Integer.
+  # @raise [ArgumentError] If +index+ is not an Integer from 0 to 16383.
   # @api public
   #: (Integer index) -> String
   def self.column_letter(index)
     letter = Elements::Cell._column_letter(index)
-    DslHelpers.warn_outside_worksheet("column_letter", letter) unless Elements::Cell.valid_coordinates?(0, index)
+    DslHelpers.reject_outside_worksheet(letter) unless Elements::Cell.valid_coordinates?(0, index)
     letter
   end
 
   # Converts a cell range reference (e.g. "A1:C10", "A1") to 0-based [[top_row, left_col], [bottom_row, right_col]].
   # The markers of an absolute reference are ignored, as {parse_ref} ignores them.
-  # Coordinates outside a worksheet (rows 1 to 1,048,576, columns A to XFD) warn, and raise ArgumentError from 0.4.0.
+  # A worksheet has the rows 1 to 1,048,576 and the columns A to XFD.
   #
   # @example
   #   Xlsxrb.parse_range("A1:C10")     #=> [[0, 0], [9, 2]]
@@ -680,7 +680,7 @@ module Xlsxrb
   #
   # @param range_ref [String, Symbol] Excel cell or range reference.
   # @return [Array([Integer, Integer], [Integer, Integer])]
-  # @raise [ArgumentError] If +range_ref+ is not a valid cell or range reference.
+  # @raise [ArgumentError] If +range_ref+ is not a cell or a range of a worksheet.
   # @api public
   #: (String | Symbol range_ref) -> [[Integer, Integer], [Integer, Integer]]
   def self.parse_range(range_ref)
@@ -695,7 +695,7 @@ module Xlsxrb
     raise ArgumentError, "invalid cell range: #{range_ref.inspect}" unless second
 
     inside = Elements::Cell.valid_coordinates?(*first) && Elements::Cell.valid_coordinates?(*second)
-    DslHelpers.warn_outside_worksheet("parse_range", range_ref) unless inside
+    DslHelpers.reject_outside_worksheet(range_ref) unless inside
     top_row = [first[0], second[0]].min
     bottom_row = [first[0], second[0]].max
     left_col = [first[1], second[1]].min
@@ -706,7 +706,7 @@ module Xlsxrb
   # Converts 0-based bounding coordinates to an A1-style range reference string.
   # Accepts either 4 flat integers (top_row, left_column, bottom_row, right_column)
   # or a nested pair ([[top_row, left_column], [bottom_row, right_column]]) as returned by parse_range.
-  # Coordinates outside a worksheet (rows 1 to 1,048,576, columns A to XFD) warn, and raise ArgumentError from 0.4.0.
+  # A worksheet has the rows 1 to 1,048,576 and the columns A to XFD.
   #
   # @example 4 flat integers
   #   Xlsxrb.range_to_ref(0, 0, 9, 2) #=> "A1:C10"
@@ -720,7 +720,7 @@ module Xlsxrb
   # @param right_column [Integer, nil] 0-based end column index.
   # @return [String] A1-style range reference string.
   # @raise [ArgumentError] If the bounds are not a pair of pairs, a row index is not an Integer,
-  #   or a column index is not a non-negative Integer.
+  #   a column index is not a non-negative Integer, or a cell is outside a worksheet.
   # @api public
   #: (Integer | [[Integer, Integer], [Integer, Integer]] top_row_or_bounds, ?Integer? left_column, ?Integer? bottom_row, ?Integer? right_column) -> String
   def self.range_to_ref(top_row_or_bounds, left_column = nil, bottom_row = nil, right_column = nil)
@@ -742,7 +742,7 @@ module Xlsxrb
     ref = coordinates_to_ref(top_row, left_col)
     ref = "#{ref}:#{coordinates_to_ref(bot_row, rgt_col)}" unless top_row == bot_row && left_col == rgt_col
     inside = Elements::Cell.valid_coordinates?(top_row, left_col) && Elements::Cell.valid_coordinates?(bot_row, rgt_col)
-    DslHelpers.warn_outside_worksheet("range_to_ref", ref) unless inside
+    DslHelpers.reject_outside_worksheet(ref) unless inside
     ref
   end
 
