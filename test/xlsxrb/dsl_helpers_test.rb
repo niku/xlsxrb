@@ -5748,6 +5748,8 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.unavailable_chart_key"
   cover "Xlsxrb::DslHelpers.chart_context"
   cover "Xlsxrb::DslHelpers.check_chart_keywords"
+  cover "Xlsxrb::DslHelpers.check_clustered_lines"
+  cover "Xlsxrb::DslHelpers.stacked_chart"
   cover "Xlsxrb::DslHelpers.check_pivot_field_list!"
   cover "Xlsxrb::DslHelpers.chart_short_form"
   cover "Xlsxrb::DslHelpers.chart_value"
@@ -6235,6 +6237,61 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     series = { values: "S!A1", smooth: false, shape: :box }
     assert_equal([{ title: "T", overlap: 5 }, { values: "S!A1", shape: :box }], helpers.chart_options_of_type(:bar, chart, series))
     assert_equal([{ title: "T", drop_lines: nil, marker: false }, { values: "S!A1", smooth: false }], helpers.chart_options_of_type(:line, chart, series))
+  end
+
+  test "only bars and columns stand beside each other, and stacked ones on each other" do
+    refused = lambda do |type, *series, **chart|
+      given = { type: type, **chart, series: series }
+      said = [rejection { helpers.check_clustered_lines(given, helpers.chart_series_types(given)) }, rejection { helpers.check_chart_keywords(given) }].uniq
+      assert_equal(1, said.size, given.inspect)
+      said[0]&.slice(/\A(.*); it is that of bars and columns\z/, 1)
+    end
+    clustered = { grouping: :clustered }
+    %i[bar column bar3d column3d].each { |type| assert_nil(refused.call(type, **clustered), type) }
+    %i[line area line3d area3d].each { |type| assert_equal("chart grouping: :clustered is not written for type #{type.inspect}", refused.call(type, **clustered)) }
+    assert_equal([nil, nil], [refused.call(:line), refused.call(:line, grouping: :stacked)])
+    bar = { type: :bar }
+    line = { type: :line }
+    assert_equal([nil, "chart grouping: :clustered is not written for type :area"], [refused.call(:combo, bar, line, **clustered), refused.call(:combo, { type: :area }, line, **clustered)])
+    assert_equal("chart series grouping: :clustered is not written for type :line", refused.call(:combo, { **bar, **clustered }, { **line, **clustered }))
+    assert_nil(refused.call(:combo, { **bar, **clustered }, { **line, grouping: :stacked }))
+
+    overlap = ->(type, *series, **chart) { helpers.stacked_chart({ type: type, **chart, series: series })[:overlap] }
+    stacked = { grouping: :stacked }
+    assert_equal([100, 100, 100, 100], [overlap.call(:bar, **stacked), overlap.call(:column, grouping: :percent_stacked), overlap.call(:bar, {}, **stacked), overlap.call(:combo, line, { type: :column, **stacked })])
+    assert_equal([nil] * 5, [overlap.call(:bar), overlap.call(:bar, **clustered), overlap.call(:line, **stacked), overlap.call(:combo, { **line, **stacked }, bar), overlap.call(:bar, clustered, **stacked)])
+    assert_equal({ type: :bar, **stacked, overlap: 0 }, helpers.stacked_chart({ type: :bar, **stacked, overlap: 0 }))
+    assert_equal(100, helpers.stacked_chart({ type: :bar, **stacked })[:overlap])
+  end
+
+  test "check_chart_keywords raises for the units of an axis without a unit" do
+    said = ->(units, **chart) { rejection { helpers.check_chart_keywords({ type: :scatter, value_axis: { display_units: units }, **chart }) } }
+    message = "chart value_axis display_units has no built_in_unit: and no custom_unit:, and is not written to the file"
+    [{}, { label: {} }].each { |units| assert_equal(message, said.call(units, category_axis: { type: :date })) }
+    [{ built_in_unit: :thousands }, { custom_unit: 5 }].each { |units| assert_nil(said.call(units)) }
+    # The axes after one of dates are checked too.
+    axes = { category_axis: { type: :date }, series: [{}, { secondary_axis: true }], secondary_value_axis: { crosses: :max, crosses_at: 1 } }
+    assert_equal("keyword :crosses_at for chart secondary_value_axis with crosses: is not written to the file", said.call({ custom_unit: 5 }, **axes))
+  end
+
+  test "chart_font takes the keys that a font of a chart has, in a Hash or in a value object" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    font = Xlsxrb::Elements::DrawingFont
+    given = ->(value) { helpers.chart_font(:font, value, %i[legend font]) }
+    themed = { color: { scheme: :accent1, alpha: 50 }, size: 9 }
+    own = font.new(**themed)
+    assert_same(own, given.call(own))
+    assert_equal([own, own, font.new(color: { rgb: "FF0000" })], [given.call(themed), given.call(themed.transform_keys(&:to_s)), given.call({ color: :red })])
+    assert_equal([nil, nil, nil], [false, {}, { color: nil, size: nil }].map(&given))
+    [1, true, nil].each { |value| assert_equal("chart legend font: takes a Hash, got #{value.inspect}", rejection { given.call(value) }) }
+    [{ strike: :single }, font.new(strike: :single)].each { |value| assert_equal("keyword :strike for chart legend font is not written to the file", rejection { given.call(value) }) }
+    clear = { color: { rgb: "FF0000", alpha: 50 } }
+    [clear, font.new(**clear)].each do |value|
+      assert_equal("chart legend: { font: { color: } } takes alpha: and transforms: with scheme: only; with rgb: they are not available for chart yet", rejection { given.call(value) })
+    end
+    assert_equal("unknown keyword: :x for chart legend: { font: { color: } }", rejection { given.call({ color: { x: 1 } }) })
+    assert_match(/\AInvalid chart legend: { font: { color: } }: 1 /, rejection { given.call({ color: 1 }) })
   end
 
   test "check_chart_keywords raises for a value axis that no series is drawn on" do
@@ -7155,7 +7212,8 @@ class DslHelpersHeldChangesTest < Test::Unit::TestCase
       [rule, { text: "a", bogus: 1 }, { bogus: 2 }] => "unknown keyword: :bogus for Xlsxrb::Elements::ConditionalFormat", [rule, { bogus: nil, text: "a" }] => nil, [rule, { bogus: 1 }, { bogus: 1 }] => nil, [rule, { bogus: nil }, { bogus: 1 }] => nil,
       # The constructor names what replaces a removed keyword.
       [rule, { dxf_id: 1 }] => nil, [shape, { bold: true }] => "unknown keyword: :bold for Xlsxrb::Elements::Shape", [shape, { width: 1 }] => "unknown keyword: :width for Elements::Shape; use :width_emu",
-      [shape, { left: 1 }, { text: "a" }] => "unknown keyword: :left for Elements::Shape#with; use :from_column", [shape, { type: "sp" }] => "unknown keyword: :type for Elements::Shape", [shape, { width: nil }] => nil
+      [shape, { left: 1 }, { text: "a" }] => "unknown keyword: :left for Elements::Shape#with; use :from_column", [shape, { type: "sp" }] => "unknown keyword: :type for Elements::Shape", [shape, { width: nil }] => nil,
+      [shape, { anchor: nil }] => "unknown keyword: :anchor for Xlsxrb::Elements::Shape; use :from_column, :from_row, :to_column, :to_row"
     }.each { |given, message| assert_equal(message, options.call(*given), given.inspect) }
   end
 
