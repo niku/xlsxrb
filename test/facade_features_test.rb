@@ -8383,15 +8383,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "a workbook that gets the other date system raises for the dates in its cells" do
-    load = ->(*values) { Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row(values) } })) }
-    dated = load.call(1, Date.new(2026, 1, 2))
-    change = ->(workbook) { workbook.with(workbook_properties: workbook.workbook_properties.with(date1904: true)) }
-    assert_equal('date1904: true given to Elements::Workbook#with moves the dates in the cells of "S" by 1,462 days; build the workbook from the values of its rows', rejection { change.call(dated) })
-    assert_equal(true, change.call(load.call(1)).date1904?)
-    assert_nil(rejection { dated.with(workbook_properties: dated.workbook_properties.with(code_name: "W")) })
-  end
-
   test "a formula whose result is a date shows it, with and without a style" do
     date = Date.new(2026, 1, 2)
     time = Time.utc(2026, 1, 2, 3, 4, 5)
@@ -9180,31 +9171,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { hyperlinks: [1] } => "expected a Xlsxrb::Elements::Hyperlink or a Hash of its attributes (got 1)",
       { page_setup: 3 } => "expected a Xlsxrb::Elements::PageSetup or a Hash of its attributes (got 3)"
     }.each { |changes, message| assert_raise_message(message) { sheet.with(**changes) } }
-  end
-
-  test "a sheet of another workbook raises when its styles or dates mean something else" do
-    load_book = ->(book) { Xlsxrb.load(StringIO.new(Xlsxrb.write(book))) }
-    date = Date.new(2024, 1, 2)
-    one = load_book.call(Xlsxrb.build { |b| b.sheet("One") { |s| s.row([date, 5], cell_styles: { 1 => { bold: true } }) } })
-    two = load_book.call(Xlsxrb.build { |b| b.sheet("Two") { |s| s.row([0.25, date], cell_styles: { 0 => { number_format: "0%" } }) } })
-    plain = load_book.call(Xlsxrb.build { |b| b.sheet("Plain") { |s| s.row([1]) } })
-    old = load_book.call(Xlsxrb.build do |b|
-      b.workbook_properties(date1904: true)
-      b.sheet("Old") { |s| s.row([date, 5], cell_styles: { 1 => { bold: true } }) }
-    end)
-
-    message = 'The sheet "Two" given to Elements::Workbook#with has the style indexes of another workbook, which are other styles in this one; give it those of this workbook, and then its styles, with Elements::Worksheet#with'
-    assert_equal(message, rejection { one.with(sheets: [one.sheet(0), two.sheet(0)]) })
-    message = 'The sheet "Old" given to Elements::Workbook#with has dates of the 1904 date system, which are other dates in this workbook; build it from the values of its rows'
-    assert_equal(message, rejection { one.with(sheets: [one.sheet(0), old.sheet(0)]) })
-    raised = rejection do
-      one.with(sheets: [one.sheet(0), plain.sheet(0)])
-      one.with(sheets: [two.sheet(0).with(styles: one.styles)])
-      one.with(sheets: [one.sheet(0).with(name: "New", rows: [])])
-      restyled = one.with(styles: one.styles.with(number_formats: { 164 => "yyyy" }))
-      restyled.with(sheets: [restyled.sheet(0).with(name: "Other")])
-    end
-    assert_nil(raised)
   end
 
   test "auto_filter= takes a range or a whole filter, and table takes a filter that agrees with its other keywords" do

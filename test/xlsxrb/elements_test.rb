@@ -2917,7 +2917,7 @@ class ElementsTest < Test::Unit::TestCase
     size = ->(name, got) { "#{name} must be a number of 0 or more (got #{got})" }
     {
       { auto_filter: nil, filter_columns: { 0 => ["a"] } } => ["filter_columns are given without an auto_filter, and are not written"],
-      { auto_filter: "A1:B2", filter_columns: { 1 => ["a"], 2 => ["b"] } } => ["filter_columns 2 is beside the auto_filter A1:B2, and filters nothing"],
+      { auto_filter: "A1:B9", filter_columns: { 1 => ["a"], 2 => ["b"] } } => ["filter_columns 2 is beside the auto_filter A1:B9, and filters nothing"],
       { auto_filter: "B1:B2", filter_columns: { "1" => ["a"], 0 => ["b"] } } => ["filter_columns 1 is beside the auto_filter B1:B2, and filters nothing"],
       { auto_filter: "zz", filter_columns: { 1 => ["a"] } } => ['Invalid auto_filter range: "zz"'], { auto_filter: "A1:B2" } => [], { filter_columns: {} } => [],
       { freeze_pane: { row: -1, column: "B" } } => [size.call("freeze_pane row", -1), size.call("freeze_pane column", '"B"')],
@@ -4257,7 +4257,7 @@ class ElementsTest < Test::Unit::TestCase
     sheets = %w[A B C].map { |name| Xlsxrb::Elements::Worksheet.new(name: name, print_area: ("A1:B2" if name == "B")) }
     book = Xlsxrb::Elements::Workbook.new(
       sheets: sheets, workbook_view: { active_sheet_index: 1, first_sheet_index: 2, tab_ratio: 500 },
-      defined_names: [local["a", 0], local["b", 1], local["c", 2], local["none", nil], local["out", 7], { name: "_xlnm.Print_Area", value: "'B'!$A$1:$B$2", local_sheet_id: 1, hidden: true }]
+      defined_names: [local["a", 0], local["b", 1], local["c", 2], local["none", nil], local["out", 7], local["next", 3], local["below", -1], { name: "_xlnm.Print_Area", value: "'B'!$A$1:$B$2", local_sheet_id: 1, hidden: true }]
     )
     a, b, c = sheets
     extra = Xlsxrb::Elements::Worksheet.new(name: "N")
@@ -4265,7 +4265,7 @@ class ElementsTest < Test::Unit::TestCase
       ids = changed.defined_names.to_h { |name| [name.name.delete_prefix("_xlnm."), name.local_sheet_id] }
       [changed.active_sheet_index, changed.workbook_view.first_sheet_index, ids]
     end
-    outside = { "none" => nil, "out" => 7 }
+    outside = { "none" => nil, "out" => 7, "next" => 3, "below" => -1 }
     {
       sheets => [1, 2, { "a" => 0, "b" => 1, "c" => 2, **outside, "Print_Area" => 1 }],
       [c, b, a] => [1, 0, { "a" => 2, "b" => 1, "c" => 0, **outside, "Print_Area" => 1 }],
@@ -4283,6 +4283,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("'Bee'!$A$1:$B$2", book.with(sheets: [a, b.with(name: "Bee"), c]).defined_names.last.value)
     given = book.with(sheets: [b, a], defined_names: [local["x", 1]], workbook_view: { active_sheet_index: 1 })
     assert_equal([1, nil, { "x" => 1 }], summary.call(given))
+    # An index that is no sheet of the workbook is kept for errors to report.
+    beyond = book.with(workbook_view: { active_sheet_index: 7, first_sheet_index: 0 }).with(sheets: [b, a])
+    assert_equal([7, 1], [beyond.active_sheet_index, beyond.first_sheet_index])
   end
 
   test "Workbook#errors reports options of another type than the builders take" do
@@ -8096,6 +8099,125 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("errors must hold Xlsxrb::Elements::ValidationError or String values (got :a)")) { error.list([given.first, :a]) }
   end
 
+  test "a workbook that gets the other date system raises for the dates in its cells" do
+    load = ->(*values) { Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row(values) } })) }
+    dated = load.call(1, Date.new(2026, 1, 2))
+    change = ->(workbook) { workbook.with(workbook_properties: workbook.workbook_properties.with(date1904: true)) }
+    assert_equal('date1904: true given to Elements::Workbook#with moves the dates in the cells of "S" by 1,462 days; build the workbook from the values of its rows', rejection { change.call(dated) })
+    assert_equal(true, change.call(load.call(1)).date1904?)
+    assert_nil(rejection { dated.with(workbook_properties: dated.workbook_properties.with(code_name: "W")) })
+  end
+
+  test "a sheet of another workbook raises when its styles or dates mean something else" do
+    load_book = ->(book) { Xlsxrb.load(StringIO.new(Xlsxrb.write(book))) }
+    date = Date.new(2024, 1, 2)
+    one = load_book.call(Xlsxrb.build { |b| b.sheet("One") { |s| s.row([date, 5], cell_styles: { 1 => { bold: true } }) } })
+    two = load_book.call(Xlsxrb.build { |b| b.sheet("Two") { |s| s.row([0.25, date], cell_styles: { 0 => { number_format: "0%" } }) } })
+    plain = load_book.call(Xlsxrb.build { |b| b.sheet("Plain") { |s| s.row([1]) } })
+    old = load_book.call(Xlsxrb.build do |b|
+      b.workbook_properties(date1904: true)
+      b.sheet("Old") { |s| s.row([date, 5], cell_styles: { 1 => { bold: true } }) }
+    end)
+
+    message = 'The sheet "Two" given to Elements::Workbook#with has the style indexes of another workbook, which are other styles in this one; give it those of this workbook, and then its styles, with Elements::Worksheet#with'
+    assert_equal(message, rejection { one.with(sheets: [one.sheet(0), two.sheet(0)]) })
+    message = 'The sheet "Old" given to Elements::Workbook#with has dates of the 1904 date system, which are other dates in this workbook; build it from the values of its rows'
+    assert_equal(message, rejection { one.with(sheets: [one.sheet(0), old.sheet(0)]) })
+    raised = rejection do
+      one.with(sheets: [one.sheet(0), plain.sheet(0)])
+      one.with(sheets: [two.sheet(0).with(styles: one.styles)])
+      one.with(sheets: [one.sheet(0).with(name: "New", rows: [])])
+      restyled = one.with(styles: one.styles.with(number_formats: { 164 => "yyyy" }))
+      restyled.with(sheets: [restyled.sheet(0).with(name: "Other")])
+    end
+    assert_nil(raised)
+  end
+
+  test "Workbook.validate names what is in the place of a sheet or of a part of one, and checks nothing else then" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    elements = Xlsxrb::Elements
+    found = ->(*sheets) { elements::Workbook.validate(sheets).map { |error| [error.message, error.sheet_index, error.sheet_name, error.row_index].compact } }
+    sheet = ->(name, **parts) { elements::Worksheet.new(name: name, **parts) }
+    row = elements::Row.new(index: 3, cells: [elements::Cell.new(row_index: 3, column_index: 0, value: 1), 1])
+    same = [sheet["A"], sheet["a"]]
+    assert_equal([["sheets must hold Worksheet objects only (got Integer, String)"]], found.call(*same, 1, 2, "x"))
+    assert_equal([["tables must hold Xlsxrb::Elements::Table objects only (got Integer, String)", 2, "B"]], found.call(*same, sheet["B", tables: [1, "x", 2]]))
+    assert_equal([["cells must hold Xlsxrb::Elements::Cell objects only (got Integer)", 2, "B", 3]], found.call(*same, sheet["B", rows: [row]]))
+    assert_equal([["worksheet name has bytes that are no characters in UTF-8 (got \"\\xFF\")", 1]], found.call(sheet["A"], sheet["\xFF"]))
+    assert_equal([['duplicate sheet name: "A", "a" — sheet names must be unique']], found.call(*same))
+  end
+
+  test "Workbook.validate checks a workbook with the styles and the date system it is given" do
+    elements = Xlsxrb::Elements
+    sheet = ->(**cell) { elements::Worksheet.new(name: "A", rows: [elements::Row.new(index: 0, cells: [elements::Cell.new(row_index: 0, column_index: 0, **cell)])]) }
+    found = ->(cell, **parts) { elements::Workbook.validate([sheet.call(**cell)], **parts).map(&:message) }
+    two = elements::Styles.new({ cell_formats: [{}, {}] })
+    assert_equal([[], ["style_index 1 is not in the styles of the workbook (0..0)"]], [0, 1].map { |index| found.call({ value: 1, style_index: index }) })
+    assert_equal([[], ["style_index 2 is not in the styles of the workbook (0..1)"]], [1, 2].map { |index| found.call({ value: 1, style_index: index }, styles: two) })
+    dated = { value: Date.new(1902, 1, 1) }
+    systems = [nil, elements::WorkbookProperties.new, elements::WorkbookProperties.new(date1904: true)]
+    assert_equal([[], [], ["Date is before the 1904 date system epoch (1904-01-01)"]], systems.map { |properties| found.call(dated, workbook_properties: properties) })
+    {
+      { defined_names: [elements::DefinedName.new(name: "x", value: "")] } => ['The formula "" of the defined name x is empty'],
+      { app_properties: elements::AppProperties.new(app_version: "x") } => ['The app_version "x" is no version such as "16.0300"'],
+      { workbook_properties: elements::WorkbookProperties.new(code_name: "a" * 40) } => ["The code_name of a workbook has 40 characters, more than 31"],
+      { custom_properties: { "" => elements::CustomProperty.new(name: "", value: "a") } } => ["A custom property has an empty name"]
+    }.each { |parts, expected| assert_equal(expected, found.call({ value: 1 }, **parts), parts.keys.inspect) }
+  end
+
+  test "Workbook#defined_name finds a name of Excel without its prefix, in the scope it is asked for" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    elements = Xlsxrb::Elements
+    names = [["_xlnm.Print_Area", "a", 0], ["_xlnm.Print_Area", "b", 1], ["Rate", "c", nil], ["rate", "d", 1]].map { |name, value, sheet| elements::DefinedName.new(name: name, value: value, local_sheet_id: sheet) }
+    workbook = elements::Workbook.new(sheets: %w[One Two].map { |name| elements::Worksheet.new(name: name) }, defined_names: names)
+    {
+      ["Print_Area", nil] => "a", [:Print_Area, "Two"] => "b", ["_xlnm.print_area", 1] => "b", ["Print_Area", :workbook] => nil, ["Print_Area", 2] => nil,
+      ["Rate", nil] => "c", ["RATE", :workbook] => "c", [:rate, 1] => "d", %w[Rate One] => nil, ["Print_Titles", nil] => nil
+    }.each { |(name, scope), value| assert_equal(value, workbook.defined_name(name, scope: scope)&.value, [name, scope].inspect) }
+    assert_equal("Elements::Workbook#sheet takes no block: it returns a sheet that was read, and Xlsxrb.build makes one", rejection { workbook.sheet("One") { nil } })
+  end
+
+  test "Row#with moves the cells of the row to a new index, and checks them again" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    cell = Xlsxrb::Elements::Cell.new(row_index: 1, column_index: 0, value: 1)
+    shown = lambda { |cells|
+      if cells.is_a?(Array)
+        cells.map { |entry| entry.is_a?(Integer) ? entry : entry.row_index }
+      else
+        cells
+      end
+    }
+    held = ->(row) { [row.index, shown.call(row.cells), row.errors.map(&:message)] }
+    row = Xlsxrb::Elements::Row.new(index: 1, cells: [cell, 2], errors: ["old"])
+    negative = "index must be a non-negative Integer (got -1)"
+    {
+      { index: 4 } => [4, [4, 2], []], { index: 4, cells: [cell] } => [4, [1], []], { index: nil } => [nil, [1, 2], ["index must be a non-negative Integer (got nil)"]], { index: -1 } => [-1, [-1, 2], [negative]],
+      { cells: [] } => [1, [], []], { cells: "x" } => [1, "x", ["cells must be an Array (got String)"]], { hidden: true } => [1, [1, 2], ["old"]], { index: 3, errors: ["e"] } => [3, [3, 2], ["e"]]
+    }.each { |changes, expected| assert_equal(expected, held.call(row.with(**changes)), changes.inspect) }
+    assert_equal([2, "x", ["cells must be an Array (got String)"]], held.call(row.with(cells: "x").with(index: 2)))
+  end
+
+  test "a new height of a row counts as set, unless the call says otherwise" do
+    set = Xlsxrb::Elements::Row.new(index: 0, height: 10)
+    unset = set.with(custom_height: false)
+    assert_equal([true, false, true], [set, unset, Xlsxrb::Elements::Row.new(index: 0, custom_height: true)].map(&:custom_height?))
+    { { height: nil } => false, { height: 12 } => true, { height: 12, custom_height: false } => false, { hidden: true } => false }.each do |changes, expected|
+      assert_equal(expected, unset.with(**changes).custom_height?, changes.inspect)
+    end
+    assert_false(set.with(height: nil).custom_height?)
+  end
+
+  test "a protected range holds its security descriptors as texts" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    held = ->(**given) { Xlsxrb::Elements::ProtectedRange.new(name: "a", sqref: "A1", **given).security_descriptors }
+    assert_equal([%w[x y], []], [held.call(security_descriptors: ["x", :y]), held.call])
+    assert_true(held.call(security_descriptors: ["x"]).frozen?)
+  end
+
   test "Workbook#defined_name prefers the scope it is asked for" do
     elements = Xlsxrb::Elements
     first = elements::DefinedName.new(name: "Rate", value: "1", local_sheet_id: 1)
@@ -8527,6 +8649,10 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ text: "y", **settings }, shape.with(text: "y").to_h)
     assert_equal({}, shape.with(text: nil).to_h)
     assert_equal({ paragraphs: [{ text: "a" }, { text: "b" }] }, shape.with(paragraphs: [{ text: "a" }, { text: "b" }]).to_h)
+    # A new text has the last font that the old one names.
+    [[{ text: "b" }], [{ runs: [{ text: "b" }] }], [{ runs: [{ text: "b", font: { bold: true } }, { text: "c" }] }]].each do |rest|
+      assert_equal({ text: "c", font: { bold: true } }, shape.with(paragraphs: [{ text: "a", font: { bold: true } }, *rest]).with(text: "c").to_h, rest.inspect)
+    end
     assert_equal("5", shape_class.new(text: 5).text)
 
     # A shape that takes a setting of a text and no text holds an empty text, which the writer needs to write it.
@@ -10349,6 +10475,13 @@ class ElementsTest < Test::Unit::TestCase
     zero = none.transform_values { 0 }
     assert_equal([[], []], [errors.call(comment.call), errors.call(comment.call(**zero))])
     assert_equal(["Invalid comment to_row: -1 (expected non-negative Integer)"], errors.call(comment.call(**zero, to_row: -1)))
+
+    kinds.each { |label, build| assert_equal(["Invalid #{label} width_emu: -1 (expected non-negative Integer)"], errors.call(build.call({ from_column: 0, from_row: 0, width_emu: -1, height_emu: 1 })), label) }
+    kinds.except("chart").each do |label, build|
+      assert_equal([], errors.call(build.call({ rotation: 45 })), label)
+      turned = Xlsxrb::Elements::Workbook.validate([Xlsxrb::Elements::Worksheet.new(name: "S", **build.call({ rotation: Float::NAN }))])
+      assert_equal([["#{label} rotation: takes a finite number, got NaN", 0, "S"]], turned.map { |error| [error.message, error.sheet_index, error.sheet_name] })
+    end
 
     shapes = [Xlsxrb::Elements::Shape.new(**none), Xlsxrb::Elements::Shape.new(**none, to_row: -2)]
     assert_equal(["Invalid shape to_row: -2 (expected non-negative Integer)"], errors.call({ shapes: shapes }))
