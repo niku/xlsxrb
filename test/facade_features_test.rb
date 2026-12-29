@@ -9839,4 +9839,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_include(zip_entry(bytes, "xl/pivotCache/pivotCacheDefinition1.xml"), 'cacheField name="Total"')
     end
   end
+
+  test "a time in a cell keeps its fraction of a second to the millisecond when it is written and read" do
+    moment = Time.utc(2026, 1, 2, 3, 4, 5.6789r)
+    given = [moment, DateTime.new(2026, 1, 2, 3, 4, 5.6789r), Xlsxrb.formula("NOW()", cached_value: moment), moment.floor]
+    book = ->(w) { w.sheet("S") { |s| given.each { |value| s.row([value]) } } }
+    kept = Time.utc(2026, 1, 2, 3, 4, 5.679r)
+    [Xlsxrb.write(Xlsxrb.build(&book)), Xlsxrb.write(&book)].each do |bytes|
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      [loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(without_kept_parts(loaded))))].each do |workbook|
+        cells = workbook[0].rows.map { |row| row.cells[0] }
+        assert_equal([kept, kept, kept, moment.floor], cells.map(&:to_time))
+        assert_equal([kept, moment.floor], [cells[0].typed_value, cells[3].typed_value])
+        assert_equal(moment.floor(0) + 1, cells[0].to_time.round)
+      end
+      assert_equal([kept, kept, moment.floor], Xlsxrb.read(StringIO.new(bytes)) { |sheet| break sheet.each.map { |row| row.cells[0] }.values_at(0, 1, 3).map(&:to_time) })
+    end
+  end
 end

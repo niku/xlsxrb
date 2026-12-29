@@ -196,17 +196,25 @@ module Xlsxrb
           ((date1904 ? EPOCH_1904 : EPOCH_1900) + days).freeze
         end
 
-        # Converts a Time or DateTime to a fractional Excel serial number (1900 or 1904 system).
+        # Converts a Time or DateTime to a fractional Excel serial number (1900 or 1904 system), to the
+        # millisecond, which is what Excel shows and what the digits of the number hold.
         #: (Time | _DateTime time, ?date1904: bool) -> Float
         def datetime_to_serial(time, date1904: false)
           # A time of another library can have no to_date.
           day_serial = date_to_serial(Date.new(time.year, time.month, time.day), date1904: date1904)
-          # Fractional part: seconds since midnight / seconds per day
-          seconds_since_midnight = (time.hour * 3600) + (time.min * 60) + time.sec
-          day_serial + (seconds_since_midnight.to_f / 86_400)
+          milliseconds = (((time.hour * 3600) + (time.min * 60) + time.sec + second_fraction(time)) * 1000).round
+          day_serial + milliseconds.fdiv(86_400_000)
         end
 
-        # Converts a fractional Excel serial number to a Time (1900 or 1904 system, UTC).
+        # Returns the fraction of the second of a time. One of another library can have none.
+        #: (untyped time) -> (Integer | Rational)
+        def second_fraction(time)
+          return time.subsec if time.respond_to?(:subsec)
+
+          time.respond_to?(:sec_fraction) ? time.sec_fraction : 0
+        end
+
+        # Converts a fractional Excel serial number to a Time (1900 or 1904 system, UTC), to the millisecond.
         # Excel serial numbers carry no timezone metadata; returned Time objects are in UTC.
         #: (Numeric serial, ?date1904: bool) -> Time
         def serial_to_datetime(serial, date1904: false)
@@ -214,10 +222,9 @@ module Xlsxrb
 
           int_part, frac = serial.divmod(1)
           date = serial_to_date(int_part, date1904: date1904)
-          total_seconds = (frac * 86_400).round
-          hours, remaining = total_seconds.divmod(3600)
-          minutes, seconds = remaining.divmod(60)
-          Time.utc(date.year, date.month, date.day, hours, minutes, seconds).freeze
+          minutes, milliseconds = (frac * 86_400_000).round.divmod(60_000)
+          hours, minutes = minutes.divmod(60)
+          Time.utc(date.year, date.month, date.day, hours, minutes, milliseconds.quo(1000)).freeze
         end
 
         # Hashes a plain-text password for use with sheet/workbook protection.

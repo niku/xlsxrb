@@ -426,3 +426,5 @@ These calls exist in both versions and give another result in 0.4.0. 0.3.8 warns
 | `w["Missing"]` in `Xlsxrb.build` and in a stream, without a block | `ArgumentError`; `nil` in 0.4.0 | `w["Missing"] \|\| raise(ArgumentError, "no sheet")` |
 | Reading a formula with a newer function: `cell.formula.expression`, `defined_name.value`, `rule.formulas`, `validation.formula1`, `column.calculated_column_formula` | `_xlfn.XLOOKUP(1,A:A,B:B)`; `XLOOKUP(1,A:A,B:B)` in 0.4.0 | Compare with the name that Excel shows. A formula that is given with its prefixes is written as before |
 | Reading `alignment.text_rotation`, and `text_rotation` in the block of `style`, for text that is turned down | 91 to 180, as in the file; -1 to -90 in 0.4.0 | `degrees.negative? ? 90 - degrees : degrees` |
+| A `Time` or `DateTime` with a fraction of a second in a cell, and `Xlsxrb.time_to_serial` | The fraction is left out; kept to the millisecond in 0.4.0 | `time.floor` |
+| `cell.to_time`, `cell.typed_value`, and `Xlsxrb.serial_to_time` for a number with a fraction of a second | Rounded to the second; to the millisecond in 0.4.0 | `cell.to_time.round` |

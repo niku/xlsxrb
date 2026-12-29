@@ -91,6 +91,24 @@ class UtilsTest < Test::Unit::TestCase
     end
   end
 
+  test "a time keeps the fraction of its second to the millisecond" do
+    utils = Xlsxrb::Ooxml::Utils
+    { 1.123 => "1.123", 1.0004 => "1", 1.0005r => "1.001", 59.9996r => "60", 0.999r => "0.999" }.each do |seconds, kept|
+      expected = Time.utc(2026, 1, 2, 23, 59) + Rational(kept)
+      [Time.utc(2026, 1, 2, 23, 59, seconds), DateTime.new(2026, 1, 2, 23, 59, 0) + Rational(seconds, 86_400)].each do |time|
+        [false, true].each { |date1904| assert_equal(expected, utils.serial_to_datetime(utils.datetime_to_serial(time, date1904: date1904), date1904: date1904), [time.class, seconds].inspect) }
+      end
+    end
+    assert_equal([0.5r, 0.25r, 0], [Time.utc(2026, 1, 2, 3, 4, 5.5r), DateTime.new(2026, 1, 2, 3, 4, 5.25r), Struct.new(:sec).new(5)].map { |time| utils.second_fraction(time) })
+    # The number of a whole second is the one that it was without a fraction.
+    [Time.utc(2026, 5, 20, 14, 35, 42), DateTime.new(2026, 5, 20, 14, 35, 42)].each { |time| assert_equal(46_162 + (52_542 / 86_400.0), utils.datetime_to_serial(time)) }
+    assert_equal([5, 0], utils.serial_to_datetime(46_162 + (5 / 86_400.0)).then { |time| [time.sec, time.subsec] })
+    assert_equal(Time.utc(2026, 5, 21), utils.serial_to_datetime(46_162.999999999))
+    # The last day of the calendar, where a serial number has the most digits before its point.
+    last = Time.utc(9999, 12, 31, 23, 59, 59.999r)
+    assert_equal(last, utils.serial_to_datetime(utils.datetime_to_serial(last)))
+  end
+
   test "converts date in 1904 date system" do
     # Serial 0 = Jan 1, 1904
     d0 = Date.new(1904, 1, 1)

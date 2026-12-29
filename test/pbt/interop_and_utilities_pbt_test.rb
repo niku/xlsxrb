@@ -918,6 +918,8 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
         t = Time.utc(d1.year, d1.month, d1.day) + tc[:sec_of_day]
         ts = utils.datetime_to_serial(t, date1904: d1904)
         assert_equal(t, utils.serial_to_datetime(ts, date1904: d1904))
+        part = t + Rational(tc[:sec_of_day] % 1000, 1000)
+        assert_equal(part, utils.serial_to_datetime(utils.datetime_to_serial(part, date1904: d1904), date1904: d1904))
 
         frac_serial = tc[:frac_serial]
         fd = utils.serial_to_date(frac_serial, date1904: d1904)

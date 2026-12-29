@@ -99,11 +99,16 @@ module Xlsxrb
       # : (Numeric serial, ?date1904: bool) -> Date
       def self.serial_to_date: (Numeric serial, ?date1904: bool) -> Date
 
-      # Converts a Time or DateTime to a fractional Excel serial number (1900 or 1904 system).
+      # Converts a Time or DateTime to a fractional Excel serial number (1900 or 1904 system), to the
+      # millisecond, which is what Excel shows and what the digits of the number hold.
       # : (Time | _DateTime time, ?date1904: bool) -> Float
       def self.datetime_to_serial: (Time | _DateTime time, ?date1904: bool) -> Float
 
-      # Converts a fractional Excel serial number to a Time (1900 or 1904 system, UTC).
+      # Returns the fraction of the second of a time. One of another library can have none.
+      # : (untyped time) -> (Integer | Rational)
+      def self.second_fraction: (untyped time) -> (Integer | Rational)
+
+      # Converts a fractional Excel serial number to a Time (1900 or 1904 system, UTC), to the millisecond.
       # Excel serial numbers carry no timezone metadata; returned Time objects are in UTC.
       # : (Numeric serial, ?date1904: bool) -> Time
       def self.serial_to_datetime: (Numeric serial, ?date1904: bool) -> Time

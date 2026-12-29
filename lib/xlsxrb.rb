@@ -536,7 +536,7 @@ module Xlsxrb
     Ooxml::Utils.serial_to_date(serial, date1904: date1904)
   end
 
-  # Converts a Time or DateTime (or Time-like object) to a fractional Excel serial number.
+  # Converts a Time or DateTime (or Time-like object) to a fractional Excel serial number, to the millisecond.
   #
   # @example
   #   Xlsxrb.time_to_serial(Time.utc(2026, 1, 1, 12, 0, 0)) #=> 46023.5
@@ -561,7 +561,7 @@ module Xlsxrb
     Ooxml::Utils.datetime_to_serial(t, date1904: date1904)
   end
 
-  # Converts an Excel serial number to a Time (UTC).
+  # Converts an Excel serial number to a Time (UTC), to the millisecond.
   #
   # @example
   #   Xlsxrb.serial_to_time(46023.5) #=> 2026-01-01 12:00:00 UTC
