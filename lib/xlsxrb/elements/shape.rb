@@ -338,8 +338,8 @@ module Xlsxrb
         if @paragraphs.nil?
           text = "" unless given.compact.empty? && changes[:text_body].nil?
           { **@settings, text: text, **given, **changes.slice(:text_body) }
-        elsif plain_text? || given.key?(:text) || (given.key?(:font) && @paragraphs.one?)
-          { paragraphs: nil, text: @text, **settings_of_text, **given }
+        elsif given.key?(:text) || (given.key?(:font) && @paragraphs.one?)
+          { paragraphs: nil, **settings_of_text, **given }
         elsif given.empty? then EMPTY_HASH
         elsif @paragraphs.one? then { paragraphs: [@paragraphs.first.with(**given)] }
         else raise ArgumentError, "#{self.class.name.delete_prefix("Xlsxrb::")} takes :paragraphs or #{given.keys.first.inspect}, not both"
