@@ -917,7 +917,7 @@ module Xlsxrb
               case cells = row.cells
               when Array
                 validate_cell_places_into(row.index, cells, at_row, errs)
-                cells.each { |cell| validate_cell_into(cell, at_row.merge(column_index: cell.column_index), errs, styled, shared, rich_texts) }
+                cells.each { |cell| validate_cell_into(cell, at_row, errs, styled, shared, rich_texts) }
               end
             end
           end
@@ -927,14 +927,21 @@ module Xlsxrb
         # before it. Excel does not open a file with either.
         #: (untyped index, Array[Elements::Cell] cells, Hash[Symbol, untyped] at, Array[Elements::ValidationError] errs) -> void
         def validate_cell_places_into(index, cells, at, errs)
-          astray = cells.find { |cell| cell.row_index != index }
+          astray = nil #: Elements::Cell?
+          pair = nil #: Array[untyped]?
+          last = -1 #: untyped
+          cells.each do |cell|
+            astray ||= cell if cell.row_index != index
+            column = cell.column_index
+            # A cell without the number of a column is reported by itself.
+            break last = nil unless column.is_a?(Integer)
+
+            pair ||= [last, column] if column <= last && last >= 0
+            last = column
+          end
+          astray ||= cells.find { |cell| cell.row_index != index } if last.nil?
           errs << error("the cell is in another row, #{astray.row_index.inspect}", **at, column_index: astray.column_index) if astray
-
-          columns = cells.map(&:column_index)
-          return unless columns.all?(Integer)
-
-          pair = columns.each_cons(2).find { |before, after| after <= before }
-          errs << error("the cells of a row must be in the order of their columns, one for each, and this one is after column #{pair[0]}", **at, column_index: pair[1]) if pair
+          errs << error("the cells of a row must be in the order of their columns, one for each, and this one is after column #{pair[0]}", **at, column_index: pair[1]) if pair && last
         end
 
         # Reports the fonts, fills, borders, and alignments whose enumeration values no style has, and the
@@ -963,12 +970,16 @@ module Xlsxrb
         def validate_cell_into(cell, at, errs, styled, shared, rich_texts)
           # Cells read from a file are created without validation.
           cell_errors = cell.errors.empty? ? Cell.validate(cell.row_index, cell.column_index, cell.value) : cell.errors
-          cell_errors.each { |err| errs << err.with(**at) }
-          validate_style_index_into(cell.style_index, styled, at, errs)
           value = cell.value
+          formula = cell.formula || value
+          style = cell.style_index
+          return if cell_errors.empty? && !formula.is_a?(Formula) && !value.is_a?(RichText) && (style.nil? || (style.is_a?(Integer) && style.between?(0, styled - 1)))
+
+          at = at.merge(column_index: cell.column_index)
+          cell_errors.each { |err| errs << err.with(**at) }
+          validate_style_index_into(style, styled, at, errs)
           (rich_texts[value] ||= DslHelpers.enum_problems(value)).each { |problem| errs << error(problem, **at) } if value.is_a?(RichText)
           ExcelInput.problems { ExcelInput.check_rich_text(value, cell.ref.to_s) }.each { |problem| errs << error(problem, **at) } if value.is_a?(RichText)
-          formula = cell.formula || cell.value
           case formula
           when Formula
             ExcelInput.problems { ExcelInput.check_formula(formula, shared, [cell.row_index, cell.column_index]) }.each { |problem| errs << error(problem, **at) }

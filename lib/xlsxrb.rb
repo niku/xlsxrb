@@ -1887,7 +1887,7 @@ module Xlsxrb
     def with_date_formats(workbook)
       plain = Hash.new { |styles, index| styles[index] = [nil, "General"].include?(workbook.styles.number_format(index)) }
       undated = ->(cell) { (Date === cell.value || Time === cell.value) && plain[cell.style_index || 0] } # rubocop:disable Style/CaseEquality
-      return workbook unless workbook.sheets.any? { |sheet| sheet.rows.any? { |row| row.cells.any?(&undated) } }
+      return workbook unless workbook.sheets.any? { |sheet| sheet.rows.any? { |row| row.cells.any? { |cell| (value = cell.value) && !value.is_a?(String) && !value.is_a?(Numeric) && undated.call(cell) } } }
 
       codes = workbook.styles.number_formats.dup
       formats = workbook.styles.cell_formats.dup
