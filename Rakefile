@@ -114,13 +114,25 @@ def run_test_unit(test_files)
   )
 end
 
+# Returns the test files of the shard that +shard+ names, such as "1/2". The largest files are divided
+# first, each to the shard that has the least so far, so the shards take about the same time.
+def test_shard(files, shard)
+  index, count = shard.split("/").map { |number| Integer(number, 10) }
+  raise "A shard is given as 1/2, got #{shard}" unless count && index.between?(1, count)
+
+  shards = Array.new(count) { [] }
+  files.sort_by { |file| [-File.size(file), file] }.each { |file| shards.min_by { |one| one.sum { |member| File.size(member) } } << file }
+  shards[index - 1]
+end
+
 desc "Run tests"
 task test: :ensure_reader_fixtures do
-  run_test_unit(FileList["test/xlsxrb/**/*_test.rb", "test/ooxml/**/*_test.rb", "test/*_test.rb", "test/contract/**/*_test.rb"])
+  files = FileList["test/xlsxrb/**/*_test.rb", "test/ooxml/**/*_test.rb", "test/*_test.rb", "test/contract/**/*_test.rb"]
+  run_test_unit(ENV["TEST_SHARD"] ? test_shard(files, ENV["TEST_SHARD"]) : files)
 end
 
 namespace :test do
-  desc "Run tests with runtime type checking enabled (RBS_TEST=1)"
+  desc "Run tests with runtime type checking enabled (RBS_TEST=1); TEST_SHARD=1/2 runs one shard of them"
   task :rbs do
     ENV["RBS_TEST"] = "1"
     Rake::Task["test"].invoke

@@ -161,14 +161,17 @@ jobs:
 
   types:
     runs-on: ubuntu-latest
-    name: Type Validation (Steep & RBS)
+    name: Type Validation (Steep & RBS, Ruby ${{ matrix.ruby }}, shard ${{ matrix.shard }} of 2)
     timeout-minutes: 30
+    # The runtime checks wrap every call and take most of the time, so the test files are divided.
+    # The static checks run once for each Ruby, in the first shard.
     strategy:
       matrix:
         ruby:
           - '3.4'
           - '4.0'
           - '4.1'
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -179,8 +182,10 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
       - name: Run Steep Typecheck
+        if: matrix.shard == 1
         run: bundle exec rake typecheck
       - name: Verify RBS is in sync with inline annotations
+        if: matrix.shard == 1
         run: |
           bundle exec rake sig
           git diff --exit-code sig/
@@ -191,6 +196,8 @@ jobs:
           key: reader-fixtures-${{ hashFiles('test/fixtures/sdk_scenarios/reader_*_generated_by_sdk.cs', 'vendor/sdk_runner/Program.cs', 'vendor/sdk_runner/sdk_runner.csproj') }}
       - name: Run RBS Runtime Type Validation
         run: bundle exec rake test:rbs
+        env:
+          TEST_SHARD: ${{ matrix.shard }}/2
 
   e2e:
     runs-on: ubuntu-latest
