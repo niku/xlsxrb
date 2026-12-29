@@ -161,7 +161,9 @@ module Xlsxrb
 
       # Returns the validation errors of this workbook.
       # When +errors:+ was not explicitly provided at construction, validates the workbook
-      # on demand against Excel specification limits across sheets, rows, columns, and cells.
+      # on demand against Excel specification limits across sheets, rows, columns, and cells, and for
+      # what else Excel does not open a file with, as +strict_excel_mode+ of {Xlsxrb.build} does. A workbook
+      # that is loaded can have errors, and is written as it is.
       # Each error names the sheet, row, and column it was found in; see {ValidationError}.
       #
       # @example Group the errors by sheet
@@ -177,7 +179,8 @@ module Xlsxrb
         return explicit unless explicit.nil?
 
         self.class.validate(@sheets, workbook_view: @workbook_view, defined_names: @defined_names, workbook_protection: @workbook_protection,
-                                     custom_properties: @custom_properties, styles: @styles, workbook_properties: @workbook_properties).freeze
+                                     custom_properties: @custom_properties, styles: @styles, workbook_properties: @workbook_properties,
+                                     app_properties: @app_properties).freeze
       end
 
       # Returns whether the workbook is valid according to ECMA-376 and Microsoft Excel limits.
@@ -477,8 +480,8 @@ module Xlsxrb
       # @param custom_properties [Hash<String, Elements::CustomProperty>, nil]
       # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?) -> Array[Elements::ValidationError]
-      def self.validate(sheets, workbook_view: nil, defined_names: nil, workbook_protection: nil, custom_properties: nil, styles: nil, workbook_properties: nil)
+      #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?, ?app_properties: Elements::AppProperties?) -> Array[Elements::ValidationError]
+      def self.validate(sheets, workbook_view: nil, defined_names: nil, workbook_protection: nil, custom_properties: nil, styles: nil, workbook_properties: nil, app_properties: nil)
         return [error("sheets must be an Array (got #{sheets.class})")] unless sheets.is_a?(Array)
         return [error("workbook must have at least one sheet")] if sheets.empty?
 
@@ -499,7 +502,11 @@ module Xlsxrb
         validate_workbook_view_into(sheets, workbook_view, errs) if workbook_view
         validate_workbook_protection_into(workbook_protection, errs) if workbook_protection
         validate_custom_property_names_into(custom_properties, errs) if custom_properties
-        ExcelInput.problems { ExcelInput.check_book(sheets, defined_names || [], styles) }.each { |problem| errs << error(problem) }
+        found = ExcelInput.problems do
+          ExcelInput.check_book(sheets, defined_names || [], styles)
+          ExcelInput.check_properties(workbook_properties, app_properties, custom_properties)
+        end
+        found.each { |problem| errs << error(problem) }
         DslHelpers.enum_problems(workbook_properties).each { |problem| errs << error("workbook_properties: #{problem}") }
         validate_style_values_into(styles, errs) if styles
         styled = [styles ? styles.cell_formats.size : 0, 1].max

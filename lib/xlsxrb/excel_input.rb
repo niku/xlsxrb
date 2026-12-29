@@ -144,20 +144,29 @@ module Xlsxrb
       end
 
       # Checks what a sheet of a workbook holds besides its cells, as a builder checks what it is given.
-      # Its charts and pivot tables are not checked: a sheet that was read holds them in another form.
       #: (Elements::Worksheet sheet) -> void
       def check_sheet(sheet)
         sheet.data_validations.each { |rule| check_data_validation([rule.to_h]) }
         sheet.conditional_formats.each { |rule| check_conditional_format([rule.to_h]) }
         sheet.sparkline_groups.each { |group| check_sparklines(group.to_h[:sparklines]) }
         sheet.hyperlinks.each { |ref, link| check_length("The tooltip of the link on #{ref}", :tooltip, link.tooltip) if link.is_a?(Elements::Hyperlink) }
+        sheet.charts.each { |chart| check_chart(nested_chart(chart.to_h)) }
+        sheet.pivot_tables.each { |pivot| check_held_pivot_table(pivot.to_h) }
         check_sheet_comments(sheet)
         check_sheet_settings(sheet)
         check_sheet_tables(sheet)
         sheet.filter_columns.each { |index, filter| check_filter_column(index, filter.to_spec) }
         sort_state = sheet.sort_state.to_h
         conditions = sort_state[:conditions] || []
-        check_sort_state(sort_state, sheet.auto_filter) if conditions.all? { |condition| DslHelpers.parse_merge_bounds(condition[:ref]) }
+        check_sort_state(sort_state, sheet.auto_filter) if conditions.all? { |condition| condition[:ref].nil? || DslHelpers.parse_merge_bounds(condition[:ref]) }
+      end
+
+      # Checks the properties of a workbook. Its tab_ratio has a type that holds the numbers Excel takes.
+      #: (Elements::WorkbookProperties? workbook, Elements::AppProperties? app, Hash[String, Elements::CustomProperty]? custom) -> void
+      def check_properties(workbook, app, custom)
+        check_length("The code_name of a workbook", :code_name, workbook&.code_name)
+        check_app_version(app&.app_version)
+        custom&.each_key { |name| check_custom_property(name) }
       end
 
       # Checks the names, the number formats, and the indexes of formats of a workbook.
@@ -436,6 +445,16 @@ module Xlsxrb
         check_chart_series(chart)
       end
 
+      # Returns a chart of a workbook as {check_chart} takes it: one that was read holds settings of its
+      # titles, axes, and areas beside the Hashes of them.
+      #: (Hash[Symbol, untyped] chart) -> Hash[Symbol, untyped]
+      def nested_chart(chart)
+        chart.reduce(chart) do |held, (key, value)|
+          path, names = DslHelpers.chart_option_place(key)
+          path.empty? || value.nil? ? held : with_setting(held, path, names.last, value)
+        end
+      end
+
       # Checks what a chart gives that depends on the type of its series, and the order of them.
       #: (Hash[Symbol, untyped] chart) -> void
       def check_chart_series(chart)
@@ -445,7 +464,7 @@ module Xlsxrb
         refuse("The order #{order} of a chart series", "is the one of another series, where a series without order: has its index") if order
         flat = types.empty? ? DslHelpers.chart_series_type({}, chart[:type]) : (types - SURFACES).first
         refuse("band_formats: of a chart", "is given for a series of type #{flat.inspect}") if chart[:band_formats] && flat && !SURFACES.include?(flat)
-        series.zip(types) { |item, type| check_label_positions(item[:data_labels] || chart[:data_labels], type, item[:grouping] || chart[:grouping]) }
+        series.zip(types) { |item, type| check_label_positions(item.fetch(:data_labels, chart[:data_labels]), type, item[:grouping] || chart[:grouping]) }
       end
 
       # Checks which fields a pivot table names and how often, the names of its data fields, its
@@ -463,6 +482,24 @@ module Xlsxrb
         refuse("first_header_row: #{header} of a pivot table", "is after first_data_row: #{data}") if [header, data].all?(Integer) && header > data
       end
 
+      # Checks a pivot table of a workbook, whose fields can have their names in its cache, and be named
+      # themselves. One that is not written for another reason is told of with that.
+      #: (Hash[Symbol, untyped] pivot) -> void
+      def check_held_pivot_table(pivot)
+        DslHelpers.check_pivot_table_shapes!(pivot)
+        DslHelpers.check_pivot_part_values(:pivot_table, pivot, "pivot_table")
+        cache = pivot[:cache] || {}
+        names = pivot[:field_names] || Array(cache[:fields]).grep(Hash).map { |field| field[:name] }
+        DslHelpers.reject_value("pivot_table field_names", "an Array of names", names) unless names.is_a?(Array)
+        names = nil if names.empty?
+        axes = %i[row_fields column_fields].to_h { |key| [key, Array(pivot[key]).map { |field| DslHelpers.resolve_pivot_field(field, names) }] }
+        data = Array(pivot[:data_fields]).map { |field| DslHelpers.resolve_pivot_data_field(field, names) }
+        data.each { |field| DslHelpers.check_pivot_part_values(:data_fields, field, "pivot_table data_fields") }
+        check_pivot_table({ **pivot, **axes, data_fields: data, source_ref: (pivot[:source_ref] || cache[:source_ref]).to_s, field_names: names })
+      rescue ArgumentError => e
+        Thread.current[PROBLEMS] << e.message
+      end
+
       # Checks what a data field that is shown in relation to an item of another field names.
       #: (Hash[Symbol, untyped] field, Hash[Symbol, untyped] pivot) -> void
       def check_pivot_base(field, pivot)
@@ -476,8 +513,17 @@ module Xlsxrb
         return refuse(what, "has base_field: #{base}, but the pivot table has #{fields} fields") if fields && base >= fields
         return if shown == :run_total || item.nil? || NEAR_ITEMS.cover?(item)
 
-        count = [*pivot.dig(:items, base)].size
+        count = pivot_item_count(pivot, base) or return
         refuse(what, "has base_item: #{item}, but items: gives #{count} items for the field #{base}; 1048828 is the previous item, and 1048829 the next one") unless item < count
+      end
+
+      # Returns how many items a pivot table has for the field +index+. One that was read has them in
+      # its fields, after which come the ones of their totals, and nil stands for a field without any.
+      #: (Hash[Symbol, untyped] pivot, Integer index) -> Integer?
+      def pivot_item_count(pivot, index)
+        return [*pivot.dig(:items, index)].size unless pivot[:fields]
+
+        pivot.dig(:fields, index, :items)&.count { |item| [nil, "data"].include?(item[:type]) }
       end
 
       # Rejects a pivot table whose fields have no names, or others than +header+, the ones its source
@@ -569,7 +615,7 @@ module Xlsxrb
       def check_filter_column(index, filter)
         what = "The filter of column #{index}"
         need = FILTER_NEEDS[filter[:type]]
-        refuse(what, "is of type #{filter[:type].inspect} and has no #{need}:") if need && filter[need].nil?
+        refuse(what, "is of type #{filter[:type].inspect} and has no #{need}:") if need && filter[need].to_s.empty?
         refuse(what, "is of type :top10 and has value: #{filter[:value]}, which is not in #{TOP_ITEMS}") if filter[:type] == :top10 && filter[:value].is_a?(Numeric) && !TOP_ITEMS.cover?(filter[:value])
         refuse(what, icon_problem(filter[:icon_set], filter[:icon_id])) if filter[:type] == :icon_filter
         Array(filter[:date_group_items]).each { |item| check_date_group(what, item) }
@@ -747,11 +793,22 @@ module Xlsxrb
 
       private
 
+      # Returns +part+ of a chart, a Hash or the text of a title, with +value+ for +name+ in the part that
+      # +path+ leads to, unless that part has one.
+      #: (untyped part, Array[Symbol] path, Symbol? name, untyped value) -> Hash[Symbol?, untyped]
+      def with_setting(part, path, name, value)
+        part = { text: part } unless part.is_a?(Hash)
+        first, *rest = path
+        return { name => value, **part } if first.nil?
+
+        { **part, first => with_setting(part[first], rest, name, value) }
+      end
+
       #: (Hash[Symbol, untyped] pivot) -> void
       def check_pivot_fields(pivot)
         data = pivot.fetch(:data_fields).map { |field| field.fetch(:field) }
         axes = pivot.fetch(:row_fields) + pivot.fetch(:column_fields)
-        count = DslHelpers.pivot_field_count(pivot.fetch(:source_ref), pivot.fetch(:field_names))
+        count = DslHelpers.pivot_field_count(pivot.fetch(:source_ref), pivot.fetch(:field_names), axes + data)
         unknown = (axes - [DslHelpers::PIVOT_VALUES_FIELD] + data).grep_v(0...count).first
         refuse("The field #{unknown} of a pivot table", "is none of its source, which has #{count}, counted from 0") if unknown
         twice = axes.find { |field| axes.count(field) > 1 }
@@ -801,7 +858,7 @@ module Xlsxrb
 
       #: (String what, Hash[Symbol, untyped] item) -> void
       def check_date_group(what, item)
-        %i[date_time_grouping year].each { |key| refuse(what, "has a date group without #{key}:") if item[key].nil? }
+        %i[date_time_grouping year].each { |key| refuse(what, "has a date group without #{key}:") if item[key].to_s.empty? }
         DATE_PARTS.each do |key, range|
           number = item[key]
           refuse(what, "has a date group with #{key}: #{number}, which is not in #{range}") if number.is_a?(Integer) && !range.cover?(number)

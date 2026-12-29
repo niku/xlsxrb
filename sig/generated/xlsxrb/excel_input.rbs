@@ -128,9 +128,12 @@ module Xlsxrb
     def self.problems: () { () -> void } -> Array[String]
 
     # Checks what a sheet of a workbook holds besides its cells, as a builder checks what it is given.
-    # Its charts and pivot tables are not checked: a sheet that was read holds them in another form.
     # : (Elements::Worksheet sheet) -> void
     def self.check_sheet: (Elements::Worksheet sheet) -> void
+
+    # Checks the properties of a workbook. Its tab_ratio has a type that holds the numbers Excel takes.
+    # : (Elements::WorkbookProperties? workbook, Elements::AppProperties? app, Hash[String, Elements::CustomProperty]? custom) -> void
+    def self.check_properties: (Elements::WorkbookProperties? workbook, Elements::AppProperties? app, Hash[String, Elements::CustomProperty]? custom) -> void
 
     # Checks the names, the number formats, and the indexes of formats of a workbook.
     # : (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Elements::Styles? styles) -> void
@@ -254,6 +257,11 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] chart) -> void
     def self.check_chart: (Hash[Symbol, untyped] chart) -> void
 
+    # Returns a chart of a workbook as {check_chart} takes it: one that was read holds settings of its
+    # titles, axes, and areas beside the Hashes of them.
+    # : (Hash[Symbol, untyped] chart) -> Hash[Symbol, untyped]
+    def self.nested_chart: (Hash[Symbol, untyped] chart) -> Hash[Symbol, untyped]
+
     # Checks what a chart gives that depends on the type of its series, and the order of them.
     # : (Hash[Symbol, untyped] chart) -> void
     def self.check_chart_series: (Hash[Symbol, untyped] chart) -> void
@@ -263,9 +271,19 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] pivot) -> void
     def self.check_pivot_table: (Hash[Symbol, untyped] pivot) -> void
 
+    # Checks a pivot table of a workbook, whose fields can have their names in its cache, and be named
+    # themselves. One that is not written for another reason is told of with that.
+    # : (Hash[Symbol, untyped] pivot) -> void
+    def self.check_held_pivot_table: (Hash[Symbol, untyped] pivot) -> void
+
     # Checks what a data field that is shown in relation to an item of another field names.
     # : (Hash[Symbol, untyped] field, Hash[Symbol, untyped] pivot) -> void
     def self.check_pivot_base: (Hash[Symbol, untyped] field, Hash[Symbol, untyped] pivot) -> void
+
+    # Returns how many items a pivot table has for the field +index+. One that was read has them in
+    # its fields, after which come the ones of their totals, and nil stands for a field without any.
+    # : (Hash[Symbol, untyped] pivot, Integer index) -> Integer?
+    def self.pivot_item_count: (Hash[Symbol, untyped] pivot, Integer index) -> Integer?
 
     # Rejects a pivot table whose fields have no names, or others than +header+, the ones its source
     # gives them, or nil if it is not known. Excel opens the file and shows such fields empty.
@@ -350,6 +368,11 @@ module Xlsxrb
     # Returns what is wrong with a number format code, or nil.
     # : (untyped code) -> String?
     def self.number_format_problem: (untyped code) -> String?
+
+    # Returns +part+ of a chart, a Hash or the text of a title, with +value+ for +name+ in the part that
+    # +path+ leads to, unless that part has one.
+    # : (untyped part, Array[Symbol] path, Symbol? name, untyped value) -> Hash[Symbol?, untyped]
+    private def self.with_setting: (untyped part, Array[Symbol] path, Symbol? name, untyped value) -> Hash[Symbol?, untyped]
 
     # : (Hash[Symbol, untyped] pivot) -> void
     private def self.check_pivot_fields: (Hash[Symbol, untyped] pivot) -> void

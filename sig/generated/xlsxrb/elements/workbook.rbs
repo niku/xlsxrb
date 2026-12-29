@@ -122,7 +122,9 @@ module Xlsxrb
 
       # Returns the validation errors of this workbook.
       # When +errors:+ was not explicitly provided at construction, validates the workbook
-      # on demand against Excel specification limits across sheets, rows, columns, and cells.
+      # on demand against Excel specification limits across sheets, rows, columns, and cells, and for
+      # what else Excel does not open a file with, as +strict_excel_mode+ of {Xlsxrb.build} does. A workbook
+      # that is loaded can have errors, and is written as it is.
       # Each error names the sheet, row, and column it was found in; see {ValidationError}.
       #
       # @example Group the errors by sheet
@@ -357,8 +359,8 @@ module Xlsxrb
       # @param custom_properties [Hash<String, Elements::CustomProperty>, nil]
       # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
-      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?) -> Array[Elements::ValidationError]
-      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?) -> Array[Elements::ValidationError]
+      # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?, ?app_properties: Elements::AppProperties?) -> Array[Elements::ValidationError]
+      def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?, ?app_properties: Elements::AppProperties?) -> Array[Elements::ValidationError]
 
       # Returns an error with +message+ found at +at+, the location keywords of {ValidationError}.
       # : (String message, **untyped at) -> Elements::ValidationError

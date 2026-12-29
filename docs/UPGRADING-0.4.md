@@ -486,3 +486,5 @@ These keywords and readers keep their names and take and return another unit in 
 | A formula that Excel does not read, as `formula("SUM(1;2)")` or `formula1: "A1:A3,C1"` | The formula in the form of a file, with commas between its arguments |
 | An index of a style or a format that the workbook does not have, as `cell_styles: [5]` | The name of a style, or its options |
 | Input with which Excel does not open a file, for a program that does | `strict_excel_mode: false` in `Xlsxrb.build` or `Xlsxrb.write` |
+
+`Xlsxrb.write(workbook)` does not raise for input that Excel does not open a file with, and neither does `Xlsxrb.load`. `workbook.errors` reports all of it, in 0.4.0 also that of charts, pivot tables, and the properties of a workbook, so that `workbook.valid?` can be false where it was true.

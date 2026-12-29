@@ -116,7 +116,8 @@ class ExcelInputTest < Test::Unit::TestCase
 
   # Runs the block for the sheet "S" in a build and in a stream and asserts that both raise
   # +messages+ and nothing else, in the calls or at the end, and that neither raises without strict_excel_mode.
-  def assert_refused(*messages, &block)
+  # +told+ is what the errors of the workbook say, which holds what the last call for a setting gave.
+  def assert_refused(*messages, told: messages, &block)
     both = [->(**options, &sheet) { Xlsxrb.build(**options, &sheet) }, ->(**options, &sheet) { Xlsxrb.write(StringIO.new, **options, &sheet) }]
     both.each do |run|
       refusals = []
@@ -126,6 +127,16 @@ class ExcelInputTest < Test::Unit::TestCase
       run.call(strict_excel_mode: false) { |w| w.sheet("S") { |s| block.call(Recorder.new(s, lenient), Recorder.new(w, lenient)) } }
       assert_equal([], lenient)
     end
+    assert_told(told, &block)
+  end
+
+  # Asserts that the errors of a workbook that is built without the checks, and the ones of its file, are
+  # +messages+, and that the file is written again.
+  def assert_told(messages, &block)
+    workbook = Xlsxrb.build(strict_excel_mode: false) { |w| w.sheet("S") { |s| block.call(s, w) } }
+    read = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
+    { "built" => workbook, "read" => read }.each { |name, held| assert_equal(messages.sort, held.errors.map(&:message).sort, name) }
+    assert_nothing_raised { Xlsxrb.write(read) }
   end
 
   test "a build and a stream raise for a formula that Excel does not read" do
@@ -136,7 +147,9 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_refused { |s, _w| s.row([formula.call("SUM(1)", type: :array, ref: "A1"), formula.call("SUM(1)")]) }
     [nil, { bold: true }].each do |style|
       assert_refused('The formula "A2" is an array formula whose ref: B1:B2 does not start at its cell B2', 'The formula "A2" is a shared formula whose ref: C1:D1 does not include its cell D2',
-                     'The formula "A3" is a shared formula with the shared_index: 2 of one before it') do |s, _w|
+                     'The formula "A3" is a shared formula with the shared_index: 2 of one before it',
+                     # A workbook is written with such shared formulas as the ones of their cells alone.
+                     told: ['The formula "A2" is an array formula whose ref: B1:B2 does not start at its cell B2']) do |s, _w|
         s.row([1, formula.call("A1", type: :shared, ref: "B1:C2", shared_index: 2)], cell_styles: [style] * 2)
         s.row([1, formula.call("A2", type: :array, ref: "B1:B2")], cell_styles: [style] * 2)
         # The row that is refused leaves its first shared formula to the next one.
@@ -233,11 +246,15 @@ class ExcelInputTest < Test::Unit::TestCase
       s.conditional_format("B1", type: :cell_is, operator: :equal, formulas: ["1"])
       s.conditional_format("A1", type: :expression, formulas: ["A1>1"])
     end
-    assert_refused("A freeze_pane of 1048576 rows leaves no row of the sheet") { |s, _w| s.freeze_pane(row: 1_048_576, column: 16_384) }
-    assert_refused("A freeze_pane of 1048576 rows leaves no row of the sheet") { |s, _w| s.freeze_pane = { row: 1_048_576, column: 16_383 } }
-    assert_refused("A freeze_pane of 16384 columns leaves no column of the sheet") { |s, _w| s.freeze_pane = { row: 1_048_575, column: 16_384 } }
-    assert_refused("A freeze_pane of 16385 columns leaves no column of the sheet") { |s, _w| s.freeze_pane(column: 16_385) }
-    assert_refused('The sheet name "" is empty') { |_s, w| w.sheet("") }
+    # The cell at the top left of the part that moves follows from the pane.
+    rows = "A freeze_pane of 1048576 rows leaves no row of the sheet"
+    columns = ->(count) { "A freeze_pane of #{count} columns leaves no column of the sheet" }
+    cell = ->(ref) { "Invalid freeze_pane top_left_cell cell reference: #{ref.inspect}" }
+    assert_refused(rows, told: [rows, columns.call(16_384), cell.call("XFE1048577")]) { |s, _w| s.freeze_pane(row: 1_048_576, column: 16_384) }
+    assert_refused(rows, told: [rows, cell.call("XFD1048577")]) { |s, _w| s.freeze_pane = { row: 1_048_576, column: 16_383 } }
+    assert_refused(columns.call(16_384), told: [columns.call(16_384), cell.call("XFE1048576")]) { |s, _w| s.freeze_pane = { row: 1_048_575, column: 16_384 } }
+    assert_refused(columns.call(16_385), told: [columns.call(16_385), cell.call("XFF1")]) { |s, _w| s.freeze_pane(column: 16_385) }
+    assert_refused('The sheet name "" is empty', told: ['worksheet name must be a non-empty String (got "")']) { |_s, w| w.sheet("") }
   end
 
   test "a build and a stream raise for a workbook that a formula names by a number" do
@@ -253,7 +270,7 @@ class ExcelInputTest < Test::Unit::TestCase
   end
 
   test "a build and a stream raise for a setting over the largest number of Excel" do
-    assert_refused("The tab_ratio 1001 is more than 1000") do |_s, w|
+    assert_refused("The tab_ratio 1001 is more than 1000", told: []) do |_s, w|
       w.tab_ratio = 1001
       w.tab_ratio = 1000
       w.tab_ratio = nil
@@ -266,7 +283,7 @@ class ExcelInputTest < Test::Unit::TestCase
       1025.times { |index| s.row_break(index + 1) }
       1025.times { |index| s.column_break(index + 1) }
     end
-    assert_refused("The code_name of a sheet has 32 characters, more than 31") do |s, _w|
+    assert_refused("The code_name of a sheet has 32 characters, more than 31", told: []) do |s, _w|
       s.code_name = "\u{1F600}" * 16
       s.code_name = "a" * 31
       s.code_name = nil
@@ -434,8 +451,8 @@ class ExcelInputTest < Test::Unit::TestCase
   # Returns the problems that the parts of a chart have, and the warnings about them.
   def chart_problems(**options)
     chart = Xlsxrb::DslHelpers.held_chart_keywords(Xlsxrb::DslHelpers.chart_keywords({ type: :line, series: [{ values: "S!$A$1:$A$2" }], **options }))
-    problems = nil
-    warnings = capture_warnings { problems = Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_chart(chart) } }
+    problems = Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_chart(chart) }
+    warnings = capture_warnings { rejection { Xlsxrb::ExcelInput.check_chart(chart) } }
     problems + warnings.scan(/DEPRECATION\] (.*)/).flatten
   end
 
@@ -587,5 +604,71 @@ class ExcelInputTest < Test::Unit::TestCase
   test "a pivot table is checked where it is given, and not without strict_excel_mode" do
     assert_refused("The field 5 of a pivot table is none of its source, which has 2, counted from 0") { |s, _w| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [5], data_fields: [1]) }
     assert_refused { |s, _w| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1]) }
+  end
+
+  test "the errors of a workbook tell of its charts, also when it is read from a file" do
+    cells = { values: "S!$A$1:$A$2" }
+    {
+      "chart gap_width: 501 is not in 0..500" => { type: :column, gap_width: 501, series: [cells] },
+      "chart value_axis log_base: 1.0 is not in 2..1000" => { type: :column, value_axis: { log_base: 1.0 }, series: [cells] },
+      "chart value_axis min: 0.0 is not more than 0, which an axis with log_base: needs" => { type: :column, value_axis: { log_base: 10, min: 0.0 }, series: [cells] },
+      "chart category_axis label_offset: 1001 is not in 0..1000" => { type: :column, category_axis: { label_offset: 1001 }, series: [cells] },
+      "chart value_axis font size: 0.5 is not in 1..4000" => { type: :column, value_axis: { font: { size: 0.5 } }, series: [cells] },
+      "chart series marker size: 73 is not in 2..72" => { type: :line, series: [{ **cells, marker: { symbol: :circle, size: 73 } }] },
+      "The order 1 of a chart series is the one of another series, where a series without order: has its index" => { type: :column, series: [{ **cells, order: 1 }, cells] },
+      "The position :best_fit of a data label is none of a chart of type :bar, which has :center, :in_base, :in_end, :out_end" =>
+        { type: :column, series: [{ **cells, data_labels: { show_value: true, position: :best_fit } }] },
+      "chart view_3d perspective: 241 is not in 0..240" => { type: :column3d, view_3d: { perspective: 241 }, series: [cells] }
+    }.each { |problem, chart| assert_told([problem]) { |s, _w| s.chart(**chart) } }
+    # The labels that a series is without are not the ones of the chart.
+    assert_told([]) { |s, _w| s.chart(type: :pie, data_labels: { show_value: true, position: :best_fit }, series: [cells, { **cells, data_labels: false }]) }
+    # The fonts of a title are given in the units of the file, and the errors do not warn.
+    assert_equal("", capture_warnings { assert_equal([], told_of(charts: [Xlsxrb::Elements::Chart.new(type: :line, title: { text: "T", font: { size: 14 } }, series: [cells])])) })
+  end
+
+  # Returns the errors of a workbook of value objects whose sheet has the parts.
+  def told_of(**parts)
+    Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", **parts)]).errors.map(&:message)
+  end
+
+  test "the errors of a workbook tell of its pivot tables, also when it is read from a file" do
+    names = %w[Region Qty Price]
+    pivot = { row_fields: ["Region"], data_fields: ["Qty"] }
+    {
+      { row_fields: [5] } => "The field 5 of a pivot table is none of its source, which has 3, counted from 0",
+      { column_fields: ["Region"] } => "The field 0 of a pivot table is given twice in row_fields: and column_fields:",
+      { data_fields: [{ field: 1, name: "a" }, { field: 2, name: "a" }] } => 'The data field "a" of a pivot table has the name of another one',
+      { data_fields: [{ field: 1, show_data_as: :run_total }] } => "show_data_as: :run_total of a pivot table data field has no base_field:",
+      { data_fields: [{ field: 1, show_data_as: :percent, base_field: 3 }] } => "show_data_as: :percent of a pivot table data field has base_field: 3, but the pivot table has 3 fields",
+      { data_fields: [{ field: 1, show_data_as: :percent, base_field: 0, base_item: 2 }], items: { 0 => %w[x y] } } =>
+        "show_data_as: :percent of a pivot table data field has base_item: 2, but items: gives 2 items for the field 0; 1048828 is the previous item, and 1048829 the next one",
+      { first_header_row: 2, first_data_row: 1 } => "first_header_row: 2 of a pivot table is after first_data_row: 1"
+    }.each { |options, problem| assert_told([problem]) { |s, _w| s.pivot_table("S!A1:C3", field_names: names, **pivot, **options) } }
+    ok = { data_fields: [{ field: 1, show_data_as: :percent, base_field: 0, base_item: 1 }], items: { 0 => %w[x y] } }
+    assert_told([]) { |s, _w| s.pivot_table("S!A1:C3", field_names: names, **pivot, **ok) }
+  end
+
+  test "the errors of a workbook tell of a pivot table that names its fields, and of one with few parts" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    held = ->(**options) { told_of(pivot_tables: [Xlsxrb::Elements::PivotTable.new(source_ref: "S!A1:C3", destination: "F1", row_fields: ["Region"], data_fields: [{ field: "Qty" }], **options)]) }
+    assert_equal([], held.call(field_names: %w[Region Qty Price]))
+    assert_equal(['The field name "Qty" of a pivot table is given twice in field_names:'], held.call(field_names: %w[Region Qty Qty]))
+    assert_equal(['pivot table field "Region" is not in field_names ["a", "Qty"]'], held.call(field_names: %w[a Qty]))
+    # Nothing tells how many fields a source has that is given by a name.
+    table = Xlsxrb::Elements::PivotTable.new(source_ref: nil, source_name: "T", destination: "F1", row_fields: [0], data_fields: [{ field: 3 }])
+    assert_equal([], told_of(pivot_tables: [table]))
+    # A base field that was read without its items says nothing about them.
+    read = { fields: [{ axis: "axisRow" }, { data_field: true }], cache: { fields: [{ name: "a" }, { name: "b" }] } }
+    shown = { row_fields: [0], data_fields: [{ field: 1, show_data_as: :percent, base_field: 0, base_item: 7 }] }
+    assert_equal([], told_of(pivot_tables: [Xlsxrb::Elements::PivotTable.new(destination: "F1", **shown, **read)]))
+  end
+
+  test "the errors of a workbook tell of its properties" do
+    build = ->(**given) { Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")], **given).errors.map(&:message) }
+    assert_equal(["The code_name of a workbook has 32 characters, more than 31"], build.call(workbook_properties: { code_name: "a" * 32 }))
+    assert_equal(['The app_version "16" is no version such as "16.0300"'], build.call(app_properties: { app_version: "16" }))
+    assert_equal(["A custom property has an empty name"], build.call(custom_properties: { "" => 1 }))
+    assert_equal([], build.call(workbook_properties: { code_name: "a" * 31 }, app_properties: { app_version: "16.0300" }, custom_properties: { "a" => 1 }))
   end
 end

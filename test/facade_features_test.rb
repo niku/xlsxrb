@@ -5656,7 +5656,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       dates.call(hour: 24) => "has a date group with hour: 24, which is not in 0..23", dates.call(minute: 60) => "has a date group with minute: 60, which is not in 0..59",
       dates.call(second: 60) => "has a date group with second: 60, which is not in 0..59", dates.call(year: 10_000) => "has a date group with year: 10000, which is not in 0..9999"
     }.each do |filter, problem|
-      assert_refused_by_excel("The filter of column 2 #{problem}", before: ->(s, _w) { (s.auto_filter = "A1:C3") && nil }) { |s, _w| s.filter_column(2, filter) }
+      told = "The filter of column 2 #{problem}"
+      # A number of items is read as an Integer, and 500.5 is one with a part that is no item.
+      assert_refused_by_excel(told, before: ->(s, _w) { (s.auto_filter = "A1:C3") && nil }, loaded: (told unless filter[:value].is_a?(Float))) { |s, _w| s.filter_column(2, filter) }
     end
     [{ type: :top10, value: 1 }, { type: :top10, value: 500 }, { type: :icon_filter, icon_set: :five_rating, icon_id: 4 }, { type: :icon_filter, icon_set: :three_arrows }, { type: :dynamic, dynamic_type: :q1 },
      { type: :color_filter }, dates.call(month: 12, day: 31, hour: 23, minute: 59, second: 59), dates.call(year: 0, month: 1, day: 1, hour: 0, minute: 0, second: 0)].each do |filter|
@@ -7071,7 +7073,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { value_axis: { display_units: [] } } => "chart value_axis display_units: takes a Symbol or a Hash, got []",
       { value_axis: { display_units: { built_in_unit: :thousands, label: { number_format: "0" } } } } => "keyword :number_format for chart value_axis display_units label is not written to the file"
     }.each { |options, message| assert_rejected(message) { |s, _w| s.chart(type: :column, series: [series], **options) } }
-    assert_refused_by_excel("chart value_axis display_units has built_in_unit: and custom_unit:, which are two units") do |s, _w|
+    # One of the two units is read from a file.
+    assert_refused_by_excel("chart value_axis display_units has built_in_unit: and custom_unit:, which are two units", loaded: nil) do |s, _w|
       s.chart(type: :column, series: [series], value_axis: { display_units: { built_in_unit: :thousands, custom_unit: 5 } })
     end
     [{ legend: { font: false } }, { title: :Sales }, { title: false }].each do |options|
@@ -7382,7 +7385,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([0, 1, 2, 5], Xlsxrb.build { |w| w.sheet("S") { |s| s.column([0..2, "F"], width: 5) } }.sheet(0).columns.map(&:index))
     assert_equal("Column index 16384 is out of range: columns are 0-based and must be between 0 and 16383", sheet_notes { |s| s.column(0..16_384, width: 5) })
     assert_rejected("The range 3..1 of columns is empty, and nothing is written for it") { |s, _w| s.group_columns(3..1) }
-    assert_refused_by_excel("The column 16384 is outside a sheet, whose last one is 16383, counted from 0") { |s, _w| s.column(16_384, width: 5) }
+    assert_refused_by_excel("The column 16384 is outside a sheet, whose last one is 16383, counted from 0", told: "index must be < 16384 (got 16384, max column is XFD=16383)") { |s, _w| s.column(16_384, width: 5) }
 
     book = Xlsxrb.build do |w|
       w.sheet("S") do |s|
@@ -9326,7 +9329,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       "fit_to_page=: takes true or false, got \"no\"" => ->(s) { s.fit_to_page = "no" },
       "the value of a defined name: takes a formula, a number, true, false, or a date, got 0..1" => ->(s) { s.defined_name("N", 0..1) }
     }.each { |message, call| assert_rejected(message) { |s, _w| call.call(s) } }
-    assert_refused_by_excel("The formula \" \" of the defined name N is empty") { |s, _w| s.defined_name("N", " ") }
+    assert_refused_by_excel("The formula \" \" of the defined name N is empty", loaded: "The formula \"\" of the defined name N is empty") { |s, _w| s.defined_name("N", " ") }
     assert_equal([[], []], [sheet_notes { |s| s.defined_name(:N, 1) }, sheet_notes { |s| s.fit_to_page = nil }])
     assert_match(/sort_state ref|Invalid/, sheet_notes(before_rows: false) { |s| s.sort_state(Float::NAN, [{ ref: "A2:A3" }]) }.to_s)
   end
@@ -9385,12 +9388,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       "the value of a custom property: takes a text, a number, true, false, or a date, got [1]" => ->(w) { w.custom_property("a", [1]) }
     }.each { |message, call| assert_rejected(message) { |_s, w| call.call(w) } }
     {
-      "The tab_ratio 1001 is more than 1000" => ->(w) { w.tab_ratio = 1001 },
       "A custom property has an empty name" => ->(w) { w.custom_property("", "x") },
       "The font name \"\" is empty" => ->(w) { w.default_font("", 11) },
       "The font name \"#{"a" * 32}\" has 32 characters, more than 31" => ->(w) { w.default_font(name: "a" * 32) },
       "The font name \"\" is empty " => ->(w) { w.style(:a, font_name: "") }
     }.each { |problem, call| assert_refused_by_excel(problem.strip) { |_s, w| call.call(w) } }
+    assert_refused_by_excel("The tab_ratio 1001 is more than 1000", told: "workbook_view: Invalid tab_ratio: 1001 (expected an Integer in 0..1000)") { |_s, w| w.tab_ratio = 1001 }
     assert_equal([[], [], []], [nil, 0, 1000].map { |ratio| workbook_notes { |w| w.tab_ratio = ratio } })
     [1, 1.5, "a", :a, true, Date.new(2026, 1, 2), Time.at(0)].each { |value| assert_equal([], workbook_notes { |w| w.custom_property("a", value) }) }
 
@@ -9472,7 +9475,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "a number that is larger than a Float raises where it is given" do
     problem = "The number 10000000000000000000... in a cell is larger than 1.7976931348623157e+308"
-    [10**400, Xlsxrb.formula("1+1", cached_value: 10**400)].each { |value| assert_refused_by_excel(problem) { |s, _w| s.row([value]) } }
+    # Such a number is read as a text, and written as one again.
+    assert_refused_by_excel(problem, told: "cell number is larger than #{Float::MAX}, and Excel does not open a file with it", loaded: nil) { |s, _w| s.row([10**400]) }
+    assert_refused_by_excel(problem, loaded: nil) { |s, _w| s.row([Xlsxrb.formula("1+1", cached_value: 10**400)]) }
     assert_equal([], sheet_notes { |s| s.row([Float::MAX, 10**308, -(10**308)]) })
     workbook = Xlsxrb.build(strict_excel_mode: false) { |w| w.sheet("S") { |s| s.row([10**400]) } }
     assert_false(workbook.valid?)

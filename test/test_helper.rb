@@ -201,14 +201,22 @@ module Test
       end
 
       # Asserts as {assert_rejected} does that the block raises because Excel does not open a file with what it
-      # gives, and that it does not raise without strict_excel_mode.
-      def assert_refused_by_excel(problem, before: nil, &call)
+      # gives, and that without strict_excel_mode it is written, the errors of the workbook tell of it, and the
+      # file is read and written again. +told+ is what the errors say of it, and +loaded+ the ones of the workbook
+      # that is read, which is nil where the file does not hold it.
+      def assert_refused_by_excel(problem, before: nil, told: problem, loaded: told, &call)
         assert_rejected("#{problem}. Excel does not open a file with it", before: before, &call)
-        %i[build write].each do |way|
-          assert_nothing_raised(ArgumentError, "#{way}: #{problem}") do
-            Xlsxrb.public_send(way, strict_excel_mode: false) { |w| w.sheet("S") { |s| before&.call(s, w) || call.call(s, w) } }
-          end
+        definition = ->(w) { w.sheet("S") { |s| before&.call(s, w) || call.call(s, w) } }
+        built = nil
+        bytes = nil
+        assert_nothing_raised(ArgumentError, problem) do
+          built = Xlsxrb.build(strict_excel_mode: false, &definition)
+          bytes = Xlsxrb.write(strict_excel_mode: false, &definition)
         end
+        assert_include(built.errors.map(&:message), told)
+        workbook = Xlsxrb.load(StringIO.new(bytes))
+        loaded ? assert_include(workbook.errors.map(&:message), loaded) : assert_empty(workbook.errors)
+        assert_nothing_raised(problem) { Xlsxrb.write(workbook) }
       end
 
       # Asserts that a value object takes, holds, and reads an attribute as +new+, and no longer as +old+, and
