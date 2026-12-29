@@ -244,7 +244,7 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
     assert_equal payload_two[0, 30], dv.error_title, "#{mode_label}: dv error_title"
     assert_equal payload_one, dv.error, "#{mode_label}: dv error"
 
-    assert_equal payload_one, ws.charts.first&.title, "#{mode_label}: chart title"
+    assert_equal payload_one, ws.charts.first&.title&.text, "#{mode_label}: chart title"
     assert_equal payload_one, ws.shapes.first&.text, "#{mode_label}: shape text"
 
     streamed_rows = nil

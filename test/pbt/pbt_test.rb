@@ -1594,8 +1594,8 @@ class PbtTest < Test::Unit::TestCase
 
             assert_equal expected_rows.map { |r| r[:row_index] }, b_sheet.rows.map(&:index)
             assert_equal expected_rows.map { |r| r[:row_index] }, s_sheet.rows.map(&:index)
-            assert_equal state.auto_filters.fetch(sname), b_sheet.auto_filter
-            assert_equal state.auto_filters.fetch(sname), s_sheet.auto_filter
+            assert_equal state.auto_filters.fetch(sname), b_sheet.auto_filter&.ref
+            assert_equal state.auto_filters.fetch(sname), s_sheet.auto_filter&.ref
             assert_equal state.merges.fetch(sname), b_sheet.merged_cells
             assert_equal state.merges.fetch(sname), s_sheet.merged_cells
             assert_equal(state.comments.fetch(sname).map { |c| [c[:ref], c[:text]] },
@@ -2298,10 +2298,10 @@ class PbtTest < Test::Unit::TestCase
           loaded_formulas = loaded_ws.rows.map { |r| [r.index, r.cells.map { |c| c.formula&.expression }] }
           assert_equal expected_rows, loaded_rows
           assert_equal expected_formulas, loaded_formulas
-          assert_equal state.auto_filter, loaded_ws.auto_filter
+          assert_equal state.auto_filter, loaded_ws.auto_filter&.ref
           assert_equal state.merges, loaded_ws.merged_cells
           assert_equal(state.comments.to_a, loaded_ws.comments.map { |c| [c.ref, c.text] })
-          assert_equal(state.hyperlinks, loaded_ws.hyperlinks.transform_values(&:url))
+          assert_equal(state.hyperlinks, loaded_ws.hyperlinks_by_ref.transform_values(&:url))
           assert_equal state.print_area, loaded_ws.print_area
           assert_equal state.freeze_row, loaded_ws.freeze_pane&.row
           assert_extended_sheet_features(loaded_ws) if state.extended_features
@@ -2319,7 +2319,7 @@ class PbtTest < Test::Unit::TestCase
             assert_equal loaded_ws.auto_filter, stream_sheet.auto_filter
             assert_equal loaded_ws.merged_cells, stream_sheet.merged_cells
             assert_equal(loaded_ws.comments.map { |c| [c.ref, c.text] }, stream_sheet.comments.map { |c| [c.ref, c.text] })
-            assert_equal(loaded_ws.hyperlinks.transform_values(&:url), stream_sheet.hyperlinks.transform_values(&:url))
+            assert_equal(loaded_ws.hyperlinks_by_ref.transform_values(&:url), stream_sheet.hyperlinks_by_ref.transform_values(&:url))
             assert_equal loaded_ws.print_area, stream_sheet.print_area
             assert_equal loaded_ws.freeze_pane&.row, stream_sheet.freeze_pane&.row
             assert_extended_sheet_features(stream_sheet) if state.extended_features
@@ -2337,7 +2337,7 @@ class PbtTest < Test::Unit::TestCase
             assert_equal loaded_ws.auto_filter, mat_ws.auto_filter
             assert_equal loaded_ws.merged_cells, mat_ws.merged_cells
             assert_equal(loaded_ws.comments.map { |c| [c.ref, c.text] }, mat_ws.comments.map { |c| [c.ref, c.text] })
-            assert_equal(loaded_ws.hyperlinks.transform_values(&:url), mat_ws.hyperlinks.transform_values(&:url))
+            assert_equal(loaded_ws.hyperlinks_by_ref.transform_values(&:url), mat_ws.hyperlinks_by_ref.transform_values(&:url))
             assert_equal loaded_ws.print_area, mat_ws.print_area
             assert_equal loaded_ws.freeze_pane&.row, mat_ws.freeze_pane&.row
             assert_extended_sheet_features(mat_ws) if state.extended_features
@@ -3171,8 +3171,8 @@ class PbtTest < Test::Unit::TestCase
             s_ws = s_wb.sheet(sidx)
 
             exp_charts = state.charts.fetch(sname).map { |ch| [ch[:type], ch[:title]] }
-            assert_equal(exp_charts, m_ws.charts.map { |ch| [ch.type, ch.title] })
-            assert_equal(exp_charts, s_ws.charts.map { |ch| [ch.type, ch.title] })
+            assert_equal(exp_charts, m_ws.charts.map { |ch| [ch.type, ch.title&.text] })
+            assert_equal(exp_charts, s_ws.charts.map { |ch| [ch.type, ch.title&.text] })
 
             exp_shapes = state.shapes.fetch(sname).map { |sh| [sh[:preset], sh[:text]] }
             assert_equal(exp_shapes, m_ws.shapes.map { |sh| [sh.preset, sh.text] })
@@ -3439,14 +3439,14 @@ class PbtTest < Test::Unit::TestCase
 
           assert_equal(state.rows_vals, ws1.rows.map { |r| r.cells.map(&:value) })
           assert_equal state.merged_cells, ws1.merged_cells
-          assert_equal state.auto_filter, ws1.auto_filter
+          assert_equal state.auto_filter, ws1.auto_filter&.ref
           assert_equal state.print_area, ws1.print_area
           assert_equal state.print_titles_rows, ws1.print_titles&.rows
           assert_equal state.freeze_row, ws1.freeze_pane&.row
           assert_equal state.zoom_scale, ws1.sheet_view.zoom_scale
           assert_equal Xlsxrb::Elements::Color.normalize(state.tab_color), ws1.tab_color
           assert_equal(state.comments, ws1.comments.map { |cm| [cm.ref, cm.text] })
-          assert_equal state.hyperlinks, ws1.hyperlinks.transform_values(&:url)
+          assert_equal state.hyperlinks, ws1.hyperlinks_by_ref.transform_values(&:url)
           assert_equal state.row_breaks, ws1.row_breaks.map(&:id)
           assert_equal state.column_breaks, ws1.column_breaks.map(&:id)
           assert_equal state.core_title, wb1.core_properties.title
@@ -3797,8 +3797,8 @@ class PbtTest < Test::Unit::TestCase
           if state.has_post_features
             assert_equal ["A1:B1"], m_ws.merged_cells
             assert_equal ["A1:B1"], s_ws.merged_cells
-            assert_equal "A1:C2", m_ws.auto_filter
-            assert_equal "A1:C2", s_ws.auto_filter
+            assert_equal "A1:C2", m_ws.auto_filter.ref
+            assert_equal "A1:C2", s_ws.auto_filter.ref
             assert_equal([%w[A1 post_flush]], m_ws.comments.map { |cm| [cm.ref, cm.text] })
             assert_equal([%w[A1 post_flush]], s_ws.comments.map { |cm| [cm.ref, cm.text] })
           end
@@ -4218,8 +4218,8 @@ class PbtTest < Test::Unit::TestCase
               ]
             when :hyperlinks
               [
-                sut.stream_sheet.hyperlinks.transform_values(&:url),
-                sut.loaded_ws.hyperlinks.transform_values(&:url)
+                sut.stream_sheet.hyperlinks_by_ref.transform_values(&:url),
+                sut.loaded_ws.hyperlinks_by_ref.transform_values(&:url)
               ]
             when :auto_filter
               [sut.stream_sheet.auto_filter, sut.loaded_ws.auto_filter]

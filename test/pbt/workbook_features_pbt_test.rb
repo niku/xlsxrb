@@ -869,17 +869,17 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
              when :filters
                { type: :filters, values: %w[Alpha Beta], blank: (args[:flag_a] ? true : nil) }.compact
              when :custom_single
-               { type: :custom, operator: "greaterThan", value: "10" }
+               { type: :custom, operator: :greater_than, value: "10" }
              when :custom_multi
-               { type: :custom, filters: [{ operator: "greaterThanOrEqual", value: "5" }, { operator: "lessThan", value: "50" }], and: args[:flag_a] }
+               { type: :custom, filters: [{ operator: :greater_than_or_equal, value: "5" }, { operator: :less_than, value: "50" }], and: args[:flag_a] }
              when :dynamic
-               { type: :dynamic, dynamic_type: (args[:flag_a] ? "aboveAverage" : "today") }
+               { type: :dynamic, dynamic_type: (args[:flag_a] ? :above_average : :today) }
              when :top10
                { type: :top10, top: args[:flag_a], percent: args[:flag_b], value: 5 }
              when :color_filter
                { type: :color_filter, differential_format_id: 0, cell_color: (args[:flag_a] ? nil : false) }.compact
              when :icon_filter
-               { type: :icon_filter, icon_set: "3Arrows", icon_id: (args[:flag_a] ? 1 : 2) }
+               { type: :icon_filter, icon_set: :three_arrows, icon_id: (args[:flag_a] ? 1 : 2) }
              end
       spec = spec.dup
       spec[:hidden_button] = true if args[:hidden]
@@ -1029,13 +1029,14 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       end
     end
 
-    assert_equal(exp_sheet[:auto_filter], actual_ws.auto_filter, "[#{label}] auto_filter")
+    assert_equal(exp_sheet[:auto_filter], actual_ws.auto_filter&.ref, "[#{label}] auto_filter")
     assert_equal(exp_sheet[:filter_columns].keys.sort, actual_ws.filter_columns.keys.sort, "[#{label}] filter_column keys")
     exp_sheet[:filter_columns].each do |col_id, exp_fc|
       act_fc = actual_ws.filter_columns.fetch(col_id)
       assert_equal(exp_fc[:hidden_button] == true, act_fc.hidden_button?, "[#{label}] filter_column[#{col_id}].hidden_button?")
       assert_equal(exp_fc[:show_button] != false, act_fc.show_button?, "[#{label}] filter_column[#{col_id}].show_button?")
-      assert_equal(exp_fc, act_fc.to_spec, "[#{label}] filter_column[#{col_id}].to_spec")
+      # +and+ is false unless it is given, so a criterion that gives false is the one that gives nothing.
+      assert_equal(exp_fc.reject { |key, value| key == :and && value == false }, act_fc.to_spec, "[#{label}] filter_column[#{col_id}].to_spec")
     end
 
     if exp_sheet[:sort_state].nil?
