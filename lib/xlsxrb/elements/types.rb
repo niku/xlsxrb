@@ -33,31 +33,20 @@ module Xlsxrb
       end
     end
 
-    # Tells whether +value+ is a style index that version 0.4.0 rejects: one that is neither
-    # an Integer nor nil.
-    #
-    # @api private
-    # @param value [Object]
-    # @return [Boolean]
-    #: (untyped value) -> bool
-    def self.deprecated_style_index?(value)
-      case value
-      when nil, Integer then false
-      else true
-      end
-    end
-
-    # Warns, at the first caller outside this library, that +klass+ stops taking the style
-    # index +value+ in 0.4.0.
+    # Returns the style index +value+ of a cell, a row, or a column.
     #
     # @api private
     # @param klass [Class] The class of the cell, row, or column.
-    # @param value [Object] The style index that is not an Integer.
-    # @return [nil]
-    #: (Class klass, untyped value) -> nil
-    def self.warn_style_index(klass, value)
-      Deprecation.warn("style_index: #{value.inspect} for #{klass.name.delete_prefix("Xlsxrb::")} is deprecated; " \
-                       "give the Integer index of a style in the styles of the workbook, or nil. It will be rejected in version 0.4.0.", uplevel: nil)
+    # @param value [Object]
+    # @return [Integer, nil]
+    # @raise [ArgumentError] If +value+ is neither an Integer nor nil.
+    #: (Class klass, untyped value) -> Integer?
+    def self.style_index!(klass, value)
+      case value
+      when nil, Integer then value
+      else
+        raise ArgumentError, "Invalid style_index: for #{klass.name.delete_prefix("Xlsxrb::")}: #{value.inspect} (expected the Integer index of a style in the styles of the workbook, or nil)"
+      end
     end
 
     # Makes +freeze+, which ends the constructor of a value object, also freeze what the

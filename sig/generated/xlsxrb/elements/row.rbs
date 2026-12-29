@@ -31,7 +31,7 @@ module Xlsxrb
       attr_reader outline_level: Integer?
 
       # Default row style identifier or index, or nil.
-      attr_reader style_index: (Integer | Symbol | String | Hash[Symbol, untyped])?
+      attr_reader style_index: Integer?
 
       # Preserved OpenXML attributes or elements not mapped to first-class accessors.
       attr_reader unmapped_data: Hash[untyped, untyped]

@@ -1232,7 +1232,7 @@ module Xlsxrb
       # : () -> bool
       def within_limits?: () -> bool
 
-      # Returns the row's cells with their style names. +number_formats+ holds the number
+      # Returns the row's cells, with the style index of those whose style is one. +number_formats+ holds the number
       # format of each style index, for the cells whose style is one, and +date1904+ selects
       # the date system of their serial numbers.
       # : (?Array[String?] number_formats, ?bool date1904) -> Array[Elements::Cell]
@@ -1251,6 +1251,11 @@ module Xlsxrb
       # : (untyped style) -> untyped
       def self.style_index_of: (untyped style) -> untyped
 
+      # Returns the index of a style that is known by it before the styles of the workbook are
+      # numbered: an index, or 0 for a name that selects the default cell format. A name or a Hash gives nil.
+      # : (untyped style) -> Integer?
+      def self.numbered_style: (untyped style) -> Integer?
+
       # Returns the number format of +style+ when it is an index into +number_formats+.
       # : (untyped style, Array[String?] number_formats) -> String?
       def self.number_format_of: (untyped style, Array[String?] number_formats) -> String?
@@ -1265,13 +1270,13 @@ module Xlsxrb
       # : (Elements::Formula formula, bool date1904) -> Elements::Formula
       def self.stored_formula: (Elements::Formula formula, bool date1904) -> Elements::Formula
 
-      # Creates a cell for +value+ with +style+ (a name, an index, or nil), holding what a
-      # cell read from the written file holds: an index is the cell's style index alone,
-      # and a Date or a Time is its serial number in the date system that +date1904+ selects.
+      # Creates a cell for +value+ with the style index +style_index+, or nil, holding what a
+      # cell read from the written file holds:
+      # a Date or a Time is its serial number in the date system that +date1904+ selects.
       # +valid_coordinates+ tells whether the cell is within Excel's limits; a valid cell
       # has no errors, so it skips the checks of Cell.new.
-      # : (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates, ?bool date1904) -> Elements::Cell
-      def self.cell: (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates, ?bool date1904) -> Elements::Cell
+      # : (Integer row_index, Integer column_index, untyped value, Integer? style_index, String? format_code, bool valid_coordinates, ?bool date1904) -> Elements::Cell
+      def self.cell: (Integer row_index, Integer column_index, untyped value, Integer? style_index, String? format_code, bool valid_coordinates, ?bool date1904) -> Elements::Cell
     end
 
     # The state of a sheet when its workbook is built: the worksheet without its rows,
@@ -1284,14 +1289,17 @@ module Xlsxrb
 
       attr_reader rows: Array[PendingRow]
 
+      # The style that each column was given: a name, an index, or an inline Hash.
+      attr_reader column_styles: Hash[Integer, untyped]
+
       # The style log clock when each column's style was set.
       attr_reader column_style_clocks: Hash[Integer, Integer]
 
       # The styles that rows and columns were given as a Hash: { options => [options, StyleBuilder] }.
       attr_reader inline_styles: Hash[untyped, untyped]
 
-      # : (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks, Hash[untyped, untyped] inline_styles) -> void
-      def initialize: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks, Hash[untyped, untyped] inline_styles) -> void
+      # : (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, untyped] column_styles, Hash[Integer, Integer] column_style_clocks, Hash[untyped, untyped] inline_styles) -> void
+      def initialize: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, untyped] column_styles, Hash[Integer, Integer] column_style_clocks, Hash[untyped, untyped] inline_styles) -> void
 
       # Returns whether a row or a column has a style, which its cells without one take.
       # : () -> bool

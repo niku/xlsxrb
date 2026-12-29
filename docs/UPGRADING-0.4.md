@@ -40,3 +40,11 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `Elements::FilterColumn#blank`, `#custom_filters_and` | `#blank?`, `#custom_filters_and?` | Removed |
 | `#options` of `Elements::Chart`, `Shape`, `PivotTable`, and `ConditionalFormat` | `#to_h`, which has each option under its own key | Removed, also from a pattern (`in { options: }`) |
 | `options:` of `new` and `with` of the four classes | The keys of the Hash as keywords | Raises `ArgumentError` |
+
+## Cells, rows, and columns
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `Elements::Cell#style`, and `style:` of `Elements::Cell.new` and `#with` | `style_index`, the index of a cell format in `workbook.styles` | Removed; the keyword raises `ArgumentError` |
+| `style_index: "title"` (a name or a Hash) of `Elements::Cell`, `Row`, and `Column` | The Integer index, or nil | Raises `ArgumentError` |
+| `columns` of a sheet block, with the name or the Hash given as a style in `style_index` | The `style_index` of the built workbook | nil for a name or a Hash until the workbook is built |

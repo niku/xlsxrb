@@ -13,6 +13,7 @@ class RemovedNamesTest < Test::Unit::TestCase
       page_setup_properties: "use :fit_to_page and :auto_page_breaks",
       outline_properties: "use :apply_styles, :summary_below, :summary_right, and :show_outline_symbols"
     }],
+    [E::Cell, { row_index: 0, column_index: 0 }, { style: "give the Integer index of a style in the styles of the workbook as :style_index" }],
     [E::Chart, {}, { options: "pass its keys as keywords" }],
     [E::Shape, {}, { options: "pass its keys as keywords" }],
     [E::PivotTable, {}, { options: "pass its keys as keywords" }],
@@ -27,6 +28,7 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::Worksheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? selection],
     E::MetadataRecord => %i[to_hash],
     E::Hyperlink => %i[to_hash],
+    E::Cell => %i[style],
     E::Chart => %i[options],
     E::Shape => %i[options],
     E::PivotTable => %i[options],

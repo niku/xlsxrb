@@ -29,8 +29,8 @@ module Xlsxrb
       attr_reader :width #: (Float | Integer)?
       # Grouping/outline level, or nil.
       attr_reader :outline_level #: Integer?
-      # Style identifier or inline style, or nil.
-      attr_reader :style_index #: (Integer | String | Symbol | Hash[Symbol, untyped])?
+      # 0-based index of the style in the style table of the workbook, or nil.
+      attr_reader :style_index #: Integer?
       # Preserved OpenXML attributes or elements not mapped to first-class accessors.
       attr_reader :unmapped_data #: Hash[untyped, untyped]
       # Validation errors recorded for this column.
@@ -43,13 +43,13 @@ module Xlsxrb
       # @param hidden [Boolean] Whether the column is hidden.
       # @param custom_width [Boolean, nil] Whether the width was set, and not left to the spreadsheet. If nil, it was where there is a width.
       # @param outline_level [Integer, nil] Grouping/outline level.
-      # @param style_index [Integer, String, Symbol, Hash, nil] Optional style identifier or inline style.
+      # @param style_index [Integer, nil] 0-based style index.
       # @param unmapped_data [Hash] Additional metadata.
       # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
       # @param best_fit [Boolean] Whether the column automatically fits content.
       # @param collapsed [Boolean] Whether the column is collapsed.
       # @param end_index [Integer, nil] Optional 0-based inclusive ending column index for column ranges (`<col min max>`).
-      #: (index: Integer, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?style_index: (Integer | String | Symbol | Hash[Symbol, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?best_fit: bool, ?collapsed: bool, ?end_index: Integer?) -> void
+      #: (index: Integer, ?width: Float | Integer | nil, ?hidden: bool, ?custom_width: bool?, ?outline_level: Integer | nil, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?best_fit: bool, ?collapsed: bool, ?end_index: Integer?) -> void
       def initialize(index:, width: nil, hidden: false, custom_width: nil, outline_level: nil,
                      style_index: nil, unmapped_data: EMPTY_HASH, errors: nil, best_fit: false, collapsed: false,
                      end_index: nil)
@@ -62,8 +62,7 @@ module Xlsxrb
                           (custom_width ? true : false)
                         end
         @outline_level = outline_level
-        @style_index = style_index
-        Elements.warn_style_index(self.class, style_index) if Elements.deprecated_style_index?(style_index) && !Deprecation.called_from_library?
+        @style_index = Elements.style_index!(self.class, style_index)
         @unmapped_data = unmapped_data
         @errors = (errors ? ValidationError.list(errors) : self.class.validate(index)).freeze
         @best_fit = best_fit ? true : false
@@ -80,8 +79,6 @@ module Xlsxrb
       # @api public
       #: (**untyped changes) -> Elements::Column
       def with(**changes)
-        style_index = changes[:style_index]
-        Elements.warn_style_index(self.class, style_index) if Elements.deprecated_style_index?(style_index)
         changes[:custom_width] = nil if changes.key?(:width) && !changes.key?(:custom_width)
         return super unless changes.key?(:index)
 
@@ -165,7 +162,7 @@ module Xlsxrb
       # @return [Integer, String, Symbol, Hash, nil]
       # @deprecated Removed in 0.4.0. Use {#style_index}.
       # @api public
-      #: () -> (Integer | String | Symbol | Hash[Symbol, untyped])?
+      #: () -> Integer?
       def style
         Deprecation.warn("Elements::Column#style is deprecated and will be removed in 0.4.0; use style_index.")
         style_index

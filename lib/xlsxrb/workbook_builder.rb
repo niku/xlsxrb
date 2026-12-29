@@ -999,7 +999,7 @@ module Xlsxrb
       inline_styles = sheets.map(&:inline_styles).inject({}, :merge) #: Hash[untyped, untyped]
       sheets.each do |sheet|
         sheet.frame.columns.each do |col|
-          raw_col_style = col.style_index
+          raw_col_style = sheet.column_styles[col.index]
           next unless raw_col_style.is_a?(Hash)
 
           inline_name = "__inline_col_#{raw_col_style.hash}"
@@ -1052,9 +1052,10 @@ module Xlsxrb
       last_style_index = -1
       sheets.each do |sheet|
         sheet.frame.columns.each do |col|
-          DslHelpers.check_style_name!(col.style_index, all_style_builders)
-          last_style_index = [last_style_index, col.style_index].max if col.style_index.is_a?(Integer)
-          use_style_version(col.style_index, sheet.column_style_clocks[col.index], versions, used_versions) unless versions.empty?
+          col_style = sheet.column_styles[col.index]
+          DslHelpers.check_style_name!(col_style, all_style_builders)
+          last_style_index = [last_style_index, col_style].max if col_style.is_a?(Integer)
+          use_style_version(col_style, sheet.column_style_clocks[col.index], versions, used_versions) unless versions.empty?
         end
         sheet.rows.each do |row|
           DslHelpers.check_style_name!(row.style, all_style_builders)
@@ -1146,7 +1147,7 @@ module Xlsxrb
         col_style_map = {}
 
         new_columns = sheet.frame.columns.map do |col|
-          raw_col_style = col.style_index
+          raw_col_style = sheet.column_styles[col.index]
           resolved_col_style = if raw_col_style.is_a?(Hash)
                                  inline_name = "__inline_col_#{raw_col_style.hash}"
                                  style_name_to_id[inline_name]
@@ -1154,10 +1155,10 @@ module Xlsxrb
                                  col_key = style_version(raw_col_style.to_s, sheet.column_style_clocks[col.index], versions)
                                  style_name_to_id[col_key]
                                else
-                                 raw_col_style
+                                 WorksheetBuilder::PendingRow.numbered_style(raw_col_style)
                                end
 
-          col_style_map[col.index] = WorksheetBuilder::PendingRow.style_index_of(resolved_col_style) if resolved_col_style
+          col_style_map[col.index] = resolved_col_style if resolved_col_style
           if resolved_col_style == col.style_index
             col
           else
@@ -1227,7 +1228,7 @@ module Xlsxrb
                                     # Symbol#name looks a Symbol up without allocating a String.
                                     style_key = raw_cell_style.is_a?(Symbol) ? raw_cell_style.name : raw_cell_style
                                     style_key = style_version(style_key, row_clock, versions) if style_key.is_a?(String) && !versions.empty?
-                                    last_resolved_style = (style_key.is_a?(String) && style_name_to_id[style_key]) || WorksheetBuilder::PendingRow.style_index_of(raw_cell_style)
+                                    last_resolved_style = (style_key.is_a?(String) && style_name_to_id[style_key]) || WorksheetBuilder::PendingRow.numbered_style(raw_cell_style)
                                   end
 
             number_format = WorksheetBuilder::PendingRow.number_format_of(resolved_cell_style, number_formats)

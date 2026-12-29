@@ -6706,8 +6706,11 @@ class PublicApiTest < Test::Unit::TestCase
     # Canonical cell_styles and row_style
     builder.row([1, 2], cell_styles: [:b, nil], row_style: :r)
     row = builder.__send__(:build).rows.last
-    assert_equal(:r, row.style_index)
-    assert_equal(:b, row.cells[0].unresolved_style)
+    # The styles have an index once the workbook is built.
+    assert_equal([nil, nil], [row.style_index, row.cells[0].style_index])
+    built = Xlsxrb.build { |w| w.sheet("S") { |s| [s.style(:b, bold: true), s.style(:r, font_color: "FF0000"), s.row([1, 2], cell_styles: [:b, nil], row_style: :r)] } }
+    row = built.sheets[0].rows[0]
+    assert_equal([2, 1, 2], [row.style_index, *row.cells.map(&:style_index)])
   end
 
   test "build is private on WorkbookBuilder and WorksheetBuilder" do
@@ -7235,18 +7238,6 @@ class PublicApiTest < Test::Unit::TestCase
     end
 
     writer.close
-  end
-
-  test "Elements::Cell.new style vs style_index" do
-    # Cell.new with style:
-    c1 = without_warnings { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 42, style: :bold) }
-    assert_equal(:bold, c1.unresolved_style)
-    assert_nil(c1.style_index)
-
-    # Cell.new with style_index Integer
-    c2 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 42, style_index: 5)
-    assert_nil(c2.unresolved_style)
-    assert_equal(5, c2.style_index)
   end
 
   test "singular builders" do

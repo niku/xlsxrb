@@ -22,20 +22,6 @@ module Xlsxrb
 
       REMOVED_KEYWORDS: untyped
 
-      # Warns for the style of a cell and for a style index that is not an Integer, which leave
-      # in 0.4.0, when new is called with one from outside this library.
-      #
-      # @api private
-      module DeprecatedStyle
-        # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
-        # @rbs %a{rbs:test:skip}
-        # : (*untyped args, **untyped kwargs) -> untyped
-        %a{rbs:test:skip}
-        def new: (*untyped args, **untyped kwargs) -> untyped
-      end
-
-      STYLE_KEYWORD_MESSAGE: ::String
-
       # 0-based row index of the cell.
       attr_reader row_index: Integer
 
@@ -76,7 +62,6 @@ module Xlsxrb
       # @param column_index [Integer] 0-based column index.
       # @param value [Object, nil] The cell's value.
       # @param formula [Elements::Formula, nil] Optional formula.
-      # @param style [String, Symbol, Hash, nil] Style name or inline style properties.
       # @param style_index [Integer, nil] 0-based style index.
       # @param unmapped_data [Hash] Additional metadata.
       # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
@@ -86,8 +71,8 @@ module Xlsxrb
       # @param number_format [String, nil] Optional OpenXML number/date format code.
       # @param date1904 [Boolean] Whether the cell belongs to a 1904 date system workbook.
       # @param threaded_comments [Array<Elements::ThreadedComment, Hash>, nil] Optional threaded comments.
-      # : (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
-      def initialize: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
+      # : (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
+      def initialize: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
 
       # @api private
       # rubocop:disable Style/OptionalBooleanParameter
@@ -103,22 +88,6 @@ module Xlsxrb
       # Returns the value, or the cached result when the value is a formula.
       # : () -> untyped
       def computed_value: () -> untyped
-
-      # Returns the style name or the inline style Hash the cell was made with, or nil. The cells of
-      # a built or loaded workbook have none: their style is {#style_index}.
-      #
-      # @return [String, Symbol, Hash, nil]
-      # @deprecated Removed in 0.4.0. Read {#style_index}, the index of the style in the styles of the workbook.
-      # @api public
-      # : () -> (String | Symbol | Hash[Symbol, untyped])?
-      def style: () -> (String | Symbol | Hash[Symbol, untyped])?
-
-      # Returns the style name or the inline style Hash that a builder keeps on the cell until
-      # the styles of the workbook are numbered, without the warning of {#style}.
-      #
-      # @api private
-      # : () -> (String | Symbol | Hash[Symbol, untyped])?
-      def unresolved_style: () -> (String | Symbol | Hash[Symbol, untyped])?
 
       # @api private
       # : (untyped formula) -> Elements::Formula?

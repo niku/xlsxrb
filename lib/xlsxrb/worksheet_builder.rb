@@ -28,6 +28,7 @@ module Xlsxrb
       @style_log = style_log
       @seen_table_names = seen_table_names
       @seen_table_display_names = seen_table_display_names
+      @column_styles = {} # { column index => the name, Hash, or index given as its style }
       @column_style_clocks = {} # { column index => style log clock when its style was set }
       @strict_excel_mode = strict_excel_mode
       @state = state ? state.to_sym : :visible
@@ -354,7 +355,10 @@ module Xlsxrb
       indexes = DslHelpers.normalize_column_indices(index)
       ExcelInput.check_columns(indexes) if @strict_excel_mode
       indexes.each do |idx|
-        @column_style_clocks[idx] = @style_log.clock unless style.nil?
+        unless style.nil?
+          @column_styles[idx] = style
+          @column_style_clocks[idx] = @style_log.clock
+        end
         norm_width = width&.to_f
         position = @columns.bsearch_index { |column| column.index >= idx } || @columns.size
         prev = @columns[position]
@@ -363,7 +367,6 @@ module Xlsxrb
           new_custom_width = custom_width.nil? ? !width.nil? || prev.custom_width? : custom_width
           new_hidden = hidden || prev.hidden?
           new_outline = outline_level.nil? ? prev.outline_level : outline_level
-          new_style = style.nil? ? prev.style_index : style
           unmapped = prev.unmapped_data ? prev.unmapped_data.dup : {}
           new_collapsed = collapsed || prev.collapsed? || (prev.unmapped_data&.[](:collapsed) ? true : false)
           new_best_fit = best_fit || prev.best_fit? || (prev.unmapped_data&.[](:best_fit) ? true : false)
@@ -375,7 +378,7 @@ module Xlsxrb
             hidden: new_hidden,
             custom_width: new_custom_width,
             outline_level: new_outline,
-            style_index: new_style,
+            style_index: PendingRow.numbered_style(@column_styles[idx]),
             best_fit: new_best_fit,
             collapsed: new_collapsed,
             unmapped_data: unmapped
@@ -390,7 +393,7 @@ module Xlsxrb
             hidden: hidden,
             custom_width: custom_width,
             outline_level: outline_level,
-            style_index: style,
+            style_index: PendingRow.numbered_style(style),
             best_fit: best_fit ? true : false,
             collapsed: collapsed ? true : false,
             unmapped_data: unmapped
@@ -2267,7 +2270,7 @@ module Xlsxrb
         header_footer_images: @header_footer_images,
         pivot_tables: @pivot_tables
       )
-      Snapshot.new(frame, @rows, hl_hash, cm_hash, tc_hash, @column_style_clocks.dup, @inline_styles)
+      Snapshot.new(frame, @rows, hl_hash, cm_hash, tc_hash, @column_styles.dup, @column_style_clocks.dup, @inline_styles)
     end
 
     # Internal: returns styles for later processing by WorkbookBuilder
@@ -2333,10 +2336,10 @@ module Xlsxrb
     # does. Returns nil for a style index or for no style.
     #: (untyped row_style, Integer column_index) -> (String | Symbol | Hash[Symbol, untyped])?
     def inherited_date_style(row_style, column_index)
-      style = if !row_style.nil?
+      style = if row_style.nil?
+                @column_styles[column_index]
+              else
                 row_style
-              elsif @column_style_clocks.key?(column_index)
-                @columns.find { |column| column.index == column_index }&.style_index
               end
       style if style.is_a?(String) || style.is_a?(Symbol) || style.is_a?(Hash)
     end
@@ -2391,7 +2394,7 @@ module Xlsxrb
         Elements::Cell.valid_coordinates?(@index, 0) && @width <= 16_384
       end
 
-      # Returns the row's cells with their style names. +number_formats+ holds the number
+      # Returns the row's cells, with the style index of those whose style is one. +number_formats+ holds the number
       # format of each style index, for the cells whose style is one, and +date1904+ selects
       # the date system of their serial numbers.
       #: (?Array[String?] number_formats, ?bool date1904) -> Array[Elements::Cell]
@@ -2408,7 +2411,7 @@ module Xlsxrb
           value = col_index < values.size ? values[col_index] : nil
           style = style_lookup ? styles[col_index] : styles
           unless value.nil? && style.nil?
-            style = PendingRow.style_index_of(style)
+            style = PendingRow.numbered_style(style)
             cells << PendingRow.cell(@index, col_index, value, style, PendingRow.number_format_of(style, number_formats),
                                      all_valid || Elements::Cell.valid_coordinates?(@index, col_index), date1904)
           end
@@ -2454,7 +2457,7 @@ module Xlsxrb
           custom_height: @custom_height,
           collapsed: @collapsed,
           outline_level: @outline_level,
-          style_index: style_index,
+          style_index: PendingRow.numbered_style(style_index),
           unmapped_data: Elements::EMPTY_HASH
         )
       end
@@ -2464,6 +2467,14 @@ module Xlsxrb
       #: (untyped style) -> untyped
       def self.style_index_of(style)
         DslHelpers::DEFAULT_STYLE_NAMES.include?(style) ? 0 : style
+      end
+
+      # Returns the index of a style that is known by it before the styles of the workbook are
+      # numbered: an index, or 0 for a name that selects the default cell format. A name or a Hash gives nil.
+      #: (untyped style) -> Integer?
+      def self.numbered_style(style)
+        index = style_index_of(style)
+        index if index.is_a?(Integer)
       end
 
       # Returns the number format of +style+ when it is an index into +number_formats+.
@@ -2499,13 +2510,13 @@ module Xlsxrb
         stored.equal?(cached) ? formula : formula.with(cached_value: stored)
       end
 
-      # Creates a cell for +value+ with +style+ (a name, an index, or nil), holding what a
-      # cell read from the written file holds: an index is the cell's style index alone,
-      # and a Date or a Time is its serial number in the date system that +date1904+ selects.
+      # Creates a cell for +value+ with the style index +style_index+, or nil, holding what a
+      # cell read from the written file holds:
+      # a Date or a Time is its serial number in the date system that +date1904+ selects.
       # +valid_coordinates+ tells whether the cell is within Excel's limits; a valid cell
       # has no errors, so it skips the checks of Cell.new.
-      #: (Integer row_index, Integer column_index, untyped value, untyped style, String? format_code, bool valid_coordinates, ?bool date1904) -> Elements::Cell
-      def self.cell(row_index, column_index, value, style, format_code, valid_coordinates, date1904 = false) # rubocop:disable Style/OptionalBooleanParameter
+      #: (Integer row_index, Integer column_index, untyped value, Integer? style_index, String? format_code, bool valid_coordinates, ?bool date1904) -> Elements::Cell
+      def self.cell(row_index, column_index, value, style_index, format_code, valid_coordinates, date1904 = false) # rubocop:disable Style/OptionalBooleanParameter
         formula = nil
         if value.is_a?(Elements::Formula)
           formula = stored_formula(value, date1904)
@@ -2515,14 +2526,10 @@ module Xlsxrb
           value = stored_value(value, date1904)
         end
         raw_value = Elements::Cell._raw_value_for(value)
-        return Elements::Cell.fast_create(row_index, column_index, value, style, formula, raw_value, format_code, date1904) if valid_coordinates
+        return Elements::Cell.fast_create(row_index, column_index, value, style_index, formula, raw_value, format_code, date1904) if valid_coordinates
 
-        if style.is_a?(Integer)
-          style_index = style
-          style = nil
-        end
         Elements::Cell.new(row_index: row_index, column_index: column_index, value: value, formula: formula,
-                           style: style, style_index: style_index, raw_value: raw_value, number_format: format_code, date1904: date1904)
+                           style_index: style_index, raw_value: raw_value, number_format: format_code, date1904: date1904)
       end
     end
 
@@ -2534,15 +2541,18 @@ module Xlsxrb
       # The worksheet with every part except its rows.
       attr_reader :frame #: Elements::Worksheet
       attr_reader :rows #: Array[PendingRow]
+      # The style that each column was given: a name, an index, or an inline Hash.
+      attr_reader :column_styles #: Hash[Integer, untyped]
       # The style log clock when each column's style was set.
       attr_reader :column_style_clocks #: Hash[Integer, Integer]
       # The styles that rows and columns were given as a Hash: { options => [options, StyleBuilder] }.
       attr_reader :inline_styles #: Hash[untyped, untyped]
 
-      #: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, Integer] column_style_clocks, Hash[untyped, untyped] inline_styles) -> void
-      def initialize(frame, rows, hyperlinks, comments, threaded_comments, column_style_clocks, inline_styles)
+      #: (Elements::Worksheet frame, Array[PendingRow] rows, Hash[String, untyped] hyperlinks, Hash[String, untyped] comments, Hash[String, Array[untyped]] threaded_comments, Hash[Integer, untyped] column_styles, Hash[Integer, Integer] column_style_clocks, Hash[untyped, untyped] inline_styles) -> void
+      def initialize(frame, rows, hyperlinks, comments, threaded_comments, column_styles, column_style_clocks, inline_styles)
         @frame = frame
         @rows = rows
+        @column_styles = column_styles
         @column_style_clocks = column_style_clocks
         @inline_styles = inline_styles
         @hyperlinks = hyperlinks
@@ -2554,7 +2564,7 @@ module Xlsxrb
       # Returns whether a row or a column has a style, which its cells without one take.
       #: () -> bool
       def inherited_styles?
-        @frame.columns.any?(&:style_index) || @rows.any?(&:style)
+        @column_styles.any? || @rows.any?(&:style)
       end
 
       # Returns the worksheet with +rows+, or with the rows' named cells by default.

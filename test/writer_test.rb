@@ -85,16 +85,16 @@ class CellWritingTest < Test::Unit::TestCase
     end
   end
 
-  test "a pending row gives each cell its value, its style, and the number format of the style" do
+  test "a pending row gives each cell its value, the index of its style, and the number format of the style" do
     row = ->(index, values, styles, width) { Xlsxrb::WorksheetBuilder::PendingRow.new(index, values, styles, width, nil, false, false, false, nil, nil, 0) }
-    read = ->(cells) { cells.map { |cell| [cell.column_index, cell.value, cell.raw_value, cell.unresolved_style || cell.style_index, cell.number_format, cell.date1904?, cell.valid?] } }
+    read = ->(cells) { cells.map { |cell| [cell.column_index, cell.value, cell.raw_value, cell.style_index, cell.number_format, cell.date1904?, cell.valid?] } }
 
     listed = row.call(0, ["a", nil, 1.5, nil, nil, true, 2], [:bold, 1, nil, nil, :default, 9], 8)
-    expected = [[0, "a", "a", :bold, nil], [1, nil, nil, 1, "0.00"], [2, 1.5, "1.5", nil, nil], [4, nil, nil, 0, "General"], [5, true, "1", 9, nil], [6, 2, "2", nil, nil]]
+    expected = [[0, "a", "a", nil, nil], [1, nil, nil, 1, "0.00"], [2, 1.5, "1.5", nil, nil], [4, nil, nil, 0, "General"], [5, true, "1", 9, nil], [6, 2, "2", nil, nil]]
     assert_equal(expected.map { |cell| [*cell, false, true] }, read.call(listed.named_cells(["General", "0.00"])))
     assert_equal(expected.map { |cell| [*cell, true, true] }, read.call(listed.named_cells(["General", "0.00"], true)))
     assert_equal([nil], listed.named_cells.map(&:number_format).uniq)
-    assert_equal([[0, 1, "1", :bold, nil, false, true], [1, nil, nil, :bold, nil, false, true]], read.call(row.call(0, [1], :bold, 2).named_cells))
+    assert_equal([[0, 1, "1", nil, nil, false, true], [1, nil, nil, nil, nil, false, true]], read.call(row.call(0, [1], :bold, 2).named_cells))
 
     plain = row.call(0, ["a", nil, 7, -1, 1.5, true], nil, 7)
     assert_equal([[0, "a", "a"], [2, 7, "7"], [3, -1, "-1"], [4, 1.5, "1.5"], [5, true, "1"]].map { |cell| [*cell, nil, nil, true, true] }, read.call(plain.named_cells([], true)))

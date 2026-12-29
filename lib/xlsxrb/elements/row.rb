@@ -35,7 +35,7 @@ module Xlsxrb
       # Grouping/outline level, or nil.
       attr_reader :outline_level #: Integer?
       # Default row style identifier or index, or nil.
-      attr_reader :style_index #: (Integer | Symbol | String | Hash[Symbol, untyped])?
+      attr_reader :style_index #: Integer?
       # Preserved OpenXML attributes or elements not mapped to first-class accessors.
       attr_reader :unmapped_data #: Hash[untyped, untyped]
       # Validation errors recorded for this row.
@@ -66,8 +66,7 @@ module Xlsxrb
                          end
         @collapsed = collapsed ? true : false
         @outline_level = outline_level
-        @style_index = style_index
-        Elements.warn_style_index(self.class, style_index) if Elements.deprecated_style_index?(style_index) && !Deprecation.called_from_library?
+        @style_index = Elements.style_index!(self.class, style_index)
         @unmapped_data = Elements.frozen_value(unmapped_data)
         @errors = (errors ? ValidationError.list(errors) : self.class.validate(index, cells)).freeze
         freeze
@@ -83,8 +82,6 @@ module Xlsxrb
       # @api public
       #: (**untyped changes) -> Elements::Row
       def with(**changes)
-        style_index = changes[:style_index]
-        Elements.warn_style_index(self.class, style_index) if Elements.deprecated_style_index?(style_index)
         changes[:custom_height] = nil if changes.key?(:height) && !changes.key?(:custom_height)
         return super if !changes.key?(:index) && !changes.key?(:cells)
 

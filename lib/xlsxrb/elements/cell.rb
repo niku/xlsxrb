@@ -19,35 +19,14 @@ module Xlsxrb
     # @api public
     class Cell
       ALLOWED_KEYWORDS = %i[
-        row_index column_index value formula style style_index unmapped_data
+        row_index column_index value formula style_index unmapped_data
         errors hyperlink comment raw_value number_format date1904 threaded_comments
       ].freeze
       OPEN_KEYWORDS = false
       KEY_ALIASES = { format_code: :number_format }.freeze
-      REMOVED_KEYWORDS = EMPTY_HASH # :nodoc:
+      REMOVED_KEYWORDS = { style: "give the Integer index of a style in the styles of the workbook as :style_index" }.freeze # :nodoc:
       private_constant :ALLOWED_KEYWORDS, :OPEN_KEYWORDS
       singleton_class.prepend(StrictKeywords)
-
-      # Warns for the style of a cell and for a style index that is not an Integer, which leave
-      # in 0.4.0, when new is called with one from outside this library.
-      #
-      # @api private
-      module DeprecatedStyle # :nodoc: all
-        # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
-        # @rbs %a{rbs:test:skip}
-        #: (*untyped args, **untyped kwargs) -> untyped
-        def new(*args, **kwargs)
-          style_index = kwargs[:style_index]
-          Deprecation.warn(STYLE_KEYWORD_MESSAGE) unless kwargs[:style].nil? || Deprecation.called_from_library?
-          Elements.warn_style_index(self, style_index) if Elements.deprecated_style_index?(style_index) && !Deprecation.called_from_library?
-          super
-        end
-      end
-      singleton_class.prepend(DeprecatedStyle)
-
-      STYLE_KEYWORD_MESSAGE = "style: for Elements::Cell is deprecated and will be removed in 0.4.0; " \
-                              "give the Integer index of a style in the styles of the workbook as style_index: instead."
-      private_constant :STYLE_KEYWORD_MESSAGE
 
       # 0-based row index of the cell.
       attr_reader :row_index #: Integer
@@ -79,7 +58,6 @@ module Xlsxrb
       # @param column_index [Integer] 0-based column index.
       # @param value [Object, nil] The cell's value.
       # @param formula [Elements::Formula, nil] Optional formula.
-      # @param style [String, Symbol, Hash, nil] Style name or inline style properties.
       # @param style_index [Integer, nil] 0-based style index.
       # @param unmapped_data [Hash] Additional metadata.
       # @param errors [Array<Elements::ValidationError, String>, nil] Validation errors; a String is the message of an error.
@@ -89,8 +67,8 @@ module Xlsxrb
       # @param number_format [String, nil] Optional OpenXML number/date format code.
       # @param date1904 [Boolean] Whether the cell belongs to a 1904 date system workbook.
       # @param threaded_comments [Array<Elements::ThreadedComment, Hash>, nil] Optional threaded comments.
-      #: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style: (String | Symbol | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
-      def initialize(row_index:, column_index:, value: nil, formula: nil, style: nil, style_index: nil, unmapped_data: nil, errors: nil, hyperlink: nil, comment: nil, raw_value: nil, number_format: nil, date1904: false, threaded_comments: nil)
+      #: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
+      def initialize(row_index:, column_index:, value: nil, formula: nil, style_index: nil, unmapped_data: nil, errors: nil, hyperlink: nil, comment: nil, raw_value: nil, number_format: nil, date1904: false, threaded_comments: nil)
         @row_index = row_index
         @column_index = column_index
         # A formula given as the value, as a row of a builder takes it, is the formula of the cell.
@@ -100,10 +78,7 @@ module Xlsxrb
         end
         @value = value
         @formula = self.class.normalize_formula(formula)
-        @style = Elements.frozen_value(style)
-        @style_index = style_index || case style
-                                      when Integer then style
-                                      end
+        @style_index = Elements.style_index!(self.class, style_index)
         @unmapped_data = Elements.frozen_value(unmapped_data || EMPTY_HASH)
         @errors = (errors ? ValidationError.list(errors) : self.class.validate(row_index, column_index, value)).freeze
         @hyperlink = case hyperlink
@@ -157,14 +132,7 @@ module Xlsxrb
         @column_index = column_index
         @value = value
         @formula = formula
-        case style_index
-        when Integer
-          @style = nil
-          @style_index = style_index
-        else
-          @style = style_index
-          @style_index = nil
-        end
+        @style_index = style_index
         @unmapped_data = EMPTY_HASH
         @errors = EMPTY_ERRORS
         @hyperlink = nil
@@ -186,27 +154,6 @@ module Xlsxrb
         end
       end
       private :computed_value
-
-      # Returns the style name or the inline style Hash the cell was made with, or nil. The cells of
-      # a built or loaded workbook have none: their style is {#style_index}.
-      #
-      # @return [String, Symbol, Hash, nil]
-      # @deprecated Removed in 0.4.0. Read {#style_index}, the index of the style in the styles of the workbook.
-      # @api public
-      #: () -> (String | Symbol | Hash[Symbol, untyped])?
-      def style
-        Deprecation.warn("Elements::Cell#style is deprecated and will be removed in 0.4.0; read style_index, the index of the style in the styles of the workbook.")
-        @style
-      end
-
-      # Returns the style name or the inline style Hash that a builder keeps on the cell until
-      # the styles of the workbook are numbered, without the warning of {#style}.
-      #
-      # @api private
-      #: () -> (String | Symbol | Hash[Symbol, untyped])?
-      def unresolved_style
-        @style
-      end
 
       # @api private
       #: (untyped formula) -> Elements::Formula?
@@ -249,7 +196,6 @@ module Xlsxrb
           column_index == other.column_index &&
           value == other.value &&
           formula == other.formula &&
-          @style == other.unresolved_style &&
           style_index == other.style_index &&
           unmapped_data == other.unmapped_data &&
           errors == other.errors &&
@@ -280,7 +226,7 @@ module Xlsxrb
       # @api private
       #: () -> Array[untyped]
       def compared_attributes
-        [row_index, column_index, value, formula, @style, style_index, unmapped_data, errors, hyperlink, comment, @format_code, threaded_comments]
+        [row_index, column_index, value, formula, style_index, unmapped_data, errors, hyperlink, comment, @format_code, threaded_comments]
       end
       protected :compared_attributes
 
@@ -288,7 +234,7 @@ module Xlsxrb
       #
       # @return [Array<Object>]
       def deconstruct
-        [row_index, column_index, value, formula, style_index || @style, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments].freeze
+        [row_index, column_index, value, formula, style_index, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments].freeze
       end
 
       # Deconstructs cell attributes for pattern matching.
@@ -323,7 +269,6 @@ module Xlsxrb
           column_index: @column_index,
           value: @value,
           formula: @formula,
-          style: @style,
           style_index: @style_index,
           hyperlink: @hyperlink,
           comment: @comment,
@@ -359,10 +304,8 @@ module Xlsxrb
       # @return [Elements::Cell]
       # @raise [ArgumentError] If a key is not an attribute of the cell.
       def with(**changes)
-        new_style_index = changes[:style_index]
-        Deprecation.warn(STYLE_KEYWORD_MESSAGE) unless changes[:style].nil?
-        Elements.warn_style_index(self.class, new_style_index) if Elements.deprecated_style_index?(new_style_index)
         raise ArgumentError, "unknown keyword: :format_code for Xlsxrb::Elements::Cell#with; use :number_format" if changes.key?(:format_code)
+        raise ArgumentError, "unknown keyword: :style for #{self.class}; #{REMOVED_KEYWORDS[:style]}" if changes.key?(:style)
 
         changes.each_key { |key| raise ArgumentError, "unknown keyword: #{key.inspect}" unless WITH_KEYWORDS.include?(key) }
 
@@ -383,7 +326,6 @@ module Xlsxrb
           column_index: changes.fetch(:column_index, column_index),
           value: changes.fetch(:value, value),
           formula: changes.fetch(:formula, formula),
-          style: changes.fetch(:style, @style),
           style_index: changes.fetch(:style_index, style_index),
           unmapped_data: changes.fetch(:unmapped_data, unmapped_data),
           errors: changes.fetch(:errors, (errors unless revalidate)),
@@ -431,7 +373,6 @@ module Xlsxrb
         shown = { row_index: row_index, column_index: column_index, value: value }
         shown[:formula] = formula.expression if formula
         shown[:style_index] = style_index if style_index
-        shown[:style] = @style if @style
         shown[:number_format] = number_format if number_format
         shown[:errors] = errors.map(&:to_s) unless errors.empty?
         "#<#{self.class} #{shown.map { |name, attribute| "#{name}=#{attribute.inspect}" }.join(", ")}>"

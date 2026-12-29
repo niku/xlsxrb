@@ -1928,17 +1928,16 @@ class ElementsTest < Test::Unit::TestCase
     formula = elements::Formula.new(expression: "A1*2")
     plain = elements::Cell.new(row_index: 0, column_index: 0, value: 1)
     full = elements::Cell.new(row_index: 0, column_index: 2, value: 2, formula: formula, style_index: 3, number_format: "0.00")
-    named = without_warnings { elements::Cell.new(row_index: 0, column_index: 3, value: "x", style: "bold") }
+    text = elements::Cell.new(row_index: 0, column_index: 3, value: "x")
     invalid = elements::Cell.new(row_index: -1, column_index: 0)
     assert_equal("#<Xlsxrb::Elements::Cell row_index=0, column_index=0, value=1>", plain.inspect)
     assert_equal('#<Xlsxrb::Elements::Cell row_index=0, column_index=2, value=2, formula="A1*2", style_index=3, number_format="0.00">', full.inspect)
-    assert_equal('#<Xlsxrb::Elements::Cell row_index=0, column_index=3, value="x", style="bold">', named.inspect)
     assert_equal(
       '#<Xlsxrb::Elements::Cell row_index=-1, column_index=0, value=nil, errors=["row_index must be a non-negative Integer (got -1)"]>',
       invalid.inspect
     )
 
-    row = elements::Row.new(index: 0, cells: [plain, full, named])
+    row = elements::Row.new(index: 0, cells: [plain, full, text])
     assert_equal('#<Xlsxrb::Elements::Row index=0, cell_values=[1, 2, "x"]>', row.inspect)
     assert_equal("#<Xlsxrb::Elements::Row index=4, cell_values=[]>", elements::Row.new(index: 4).inspect)
 
@@ -4349,33 +4348,30 @@ class ElementsTest < Test::Unit::TestCase
     hyperlink = Xlsxrb::Elements::Hyperlink.new(url: "https://example.com", display: "Example")
     comment = Xlsxrb::Elements::Comment.new(ref: "B3", text: "Note", author: "Alice")
     tc = Xlsxrb::Elements::ThreadedComment.new(ref: "B3", text: "Reply", author: "Bob")
-    cell = without_warnings do
-      Xlsxrb::Elements::Cell.new(
-        row_index: 2,
-        column_index: 1,
-        value: 42,
-        formula: formula,
-        style: :total,
-        style_index: 3,
-        unmapped_data: { extra: "1" },
-        hyperlink: hyperlink,
-        comment: comment,
-        raw_value: "42",
-        number_format: "0.00",
-        date1904: true,
-        threaded_comments: [tc]
-      )
-    end
+    cell = Xlsxrb::Elements::Cell.new(
+      row_index: 2,
+      column_index: 1,
+      value: 42,
+      formula: formula,
+      style_index: 3,
+      unmapped_data: { extra: "1" },
+      hyperlink: hyperlink,
+      comment: comment,
+      raw_value: "42",
+      number_format: "0.00",
+      date1904: true,
+      threaded_comments: [tc]
+    )
 
     h = cell.to_h
     assert_equal(
-      %i[row_index column_index value formula style style_index hyperlink comment raw_value number_format date1904 threaded_comments],
+      %i[row_index column_index value formula style_index hyperlink comment raw_value number_format date1904 threaded_comments],
       h.keys
     )
     assert_equal(true, h[:date1904])
     refute_includes(h.keys, :errors)
     refute_includes(h.keys, :unmapped_data)
-    assert_equal(cell.with(unmapped_data: {}), without_warnings { Xlsxrb::Elements::Cell.new(**h) })
+    assert_equal(cell.with(unmapped_data: {}), Xlsxrb::Elements::Cell.new(**h))
 
     err_init = assert_raise(ArgumentError) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, format_code: "0.00") }
     assert_include(err_init.message, ":number_format")
@@ -5693,13 +5689,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(run.with(font: { size: "12" }).font_size)
   end
 
-  test "Cell.new converts hyperlink, comment, and threaded comment inputs and derives style_index from an Integer style" do
+  test "Cell.new converts hyperlink, comment, and threaded comment inputs and takes an Integer style_index" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     cell = ->(**kwargs) { without_warnings { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, **kwargs) } }
-    assert_equal([3, 3], cell.call(style: 3).then { |c| [c.unresolved_style, c.style_index] })
-    assert_equal([:bold, nil], cell.call(style: :bold).then { |c| [c.unresolved_style, c.style_index] })
-    assert_equal(5, cell.call(style: 3, style_index: 5).style_index)
+    assert_equal([5, nil], [cell.call(style_index: 5), cell.call].map(&:style_index))
     assert_equal([{}, true], cell.call(unmapped_data: nil).unmapped_data.then { |u| [u, u.frozen?] })
     assert_equal({ source: 1 }, cell.call(unmapped_data: { source: 1 }).unmapped_data)
     errors = [Xlsxrb::Elements::ValidationError.new(message: "e")]
@@ -5730,24 +5724,22 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Cell#with keeps every attribute it is not given and replaces the ones it is given" do
-    full = without_warnings do
-      Xlsxrb::Elements::Cell.new(
-        row_index: 1, column_index: 2, value: 3, formula: "A1", style: :bold, style_index: 4, unmapped_data: { u: 1 }, errors: ["e"],
-        hyperlink: "http://a", comment: "c", raw_value: "3", number_format: "0.0", date1904: true, threaded_comments: [{ ref: "C2", text: "t" }]
-      )
-    end
+    full = Xlsxrb::Elements::Cell.new(
+      row_index: 1, column_index: 2, value: 3, formula: "A1", style_index: 4, unmapped_data: { u: 1 }, errors: ["e"],
+      hyperlink: "http://a", comment: "c", raw_value: "3", number_format: "0.0", date1904: true, threaded_comments: [{ ref: "C2", text: "t" }]
+    )
     kept = full.with
     assert_equal(full.to_h, kept.to_h)
     assert_equal([{ u: 1 }, ["e"]], [kept.unmapped_data, kept.errors.map(&:to_s)])
     changes = {
-      row_index: 5, column_index: 6, value: 7, formula: Xlsxrb::Elements::Formula.new(expression: "B1"), style: :italic, style_index: 8,
+      row_index: 5, column_index: 6, value: 7, formula: Xlsxrb::Elements::Formula.new(expression: "B1"), style_index: 8,
       hyperlink: Xlsxrb::Elements::Hyperlink.new(url: "http://b"), comment: Xlsxrb::Elements::Comment.new(text: "d"), raw_value: "7", number_format: "0",
       date1904: false, threaded_comments: []
     }
     changes.each do |key, value|
       # The text of a value goes with it.
       expected = key == :value ? full.to_h.merge(raw_value: nil) : full.to_h
-      assert_equal(expected.merge(key => value), without_warnings { full.with(key => value) }.to_h, key.inspect)
+      assert_equal(expected.merge(key => value), full.with(key => value).to_h, key.inspect)
     end
     assert_equal({ v: 2 }, full.with(unmapped_data: { v: 2 }).unmapped_data)
     assert_equal(["f"], full.with(errors: ["f"]).errors.map(&:to_s))
@@ -7673,20 +7665,18 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(named.defined_names, named.with(sheets: sheets).defined_names)
   end
 
-  test "Cell.fast_create stores what it is given and tells a style name from a style index" do
+  test "Cell.fast_create stores what it is given" do
     create = ->(*args) { Xlsxrb::Elements::Cell.fast_create(*args) }
     formula = Xlsxrb::Elements::Formula.new(expression: "A1")
     cell = create.call(1, 2, "v", 5, formula, "raw", "0.00", true)
-    assert_equal([1, 2, "v", 5, nil, formula, "raw", "0.00", true], [cell.row_index, cell.column_index, cell.value, cell.style_index, cell.unresolved_style, cell.formula, cell.raw_value, cell.number_format, cell.date1904?])
+    assert_equal([1, 2, "v", 5, formula, "raw", "0.00", true], [cell.row_index, cell.column_index, cell.value, cell.style_index, cell.formula, cell.raw_value, cell.number_format, cell.date1904?])
     assert_equal([{}, [], nil, nil, []], [cell.unmapped_data, cell.errors.map(&:to_s), cell.hyperlink, cell.comment, cell.threaded_comments])
     assert_true(cell.frozen?)
     plain = create.call(0, 0, nil)
-    assert_equal([nil, nil, nil, nil, nil, false], [plain.style_index, plain.unresolved_style, plain.formula, plain.raw_value, plain.number_format, plain.date1904?])
+    assert_equal([nil, nil, nil, nil, false], [plain.style_index, plain.formula, plain.raw_value, plain.number_format, plain.date1904?])
     # Cells of both constructors share an object shape.
     assert_equal(Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: nil).instance_variables, plain.instance_variables)
     assert_equal(plain.instance_variables, cell.instance_variables)
-    named = create.call(0, 0, nil, "title")
-    assert_equal([nil, "title"], [named.style_index, named.unresolved_style])
   end
 
   test "Chart takes its series as an Array only" do
@@ -8153,56 +8143,17 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", warnings)
   end
 
-  test "Cell warns for a style given to new or with and for reading it, which leave in 0.4.0, at the line of the call" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
-    # Under RBS runtime checks the caller of a method is the wrapper, so the line is compared without them.
-    place = ->(warnings) { defined?(RBS::Test) ? nil : warnings[/\A(.*?): warning: /, 1] }
-    keyword = "[Xlsxrb DEPRECATION] style: for Elements::Cell is deprecated and will be removed in 0.4.0; " \
-              "give the Integer index of a style in the styles of the workbook as style_index: instead.\n"
-    cell = nil
-    line = __LINE__ + 1
-    warnings = capture_warnings { cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, style: :bold) }
-    assert_equal(keyword, warnings.sub(/\A.*?: warning: /, ""))
-    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-    changed = nil
-    line = __LINE__ + 1
-    warnings = capture_warnings { changed = cell.with(style: "title") }
-    assert_equal(keyword, warnings.sub(/\A.*?: warning: /, ""))
-    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-    assert_equal(keyword, capture_warnings { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, style: false) }.sub(/\A.*?: warning: /, ""))
-    read = nil
-    line = __LINE__ + 1
-    warnings = capture_warnings { read = [cell.style, changed.style] }
-    assert_equal([:bold, "title"], read)
-    assert_equal("[Xlsxrb DEPRECATION] Elements::Cell#style is deprecated and will be removed in 0.4.0; " \
-                 "read style_index, the index of the style in the styles of the workbook.\n" * 2, warnings.gsub(/^.*?: warning: /, ""))
-    assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-    # A change of another attribute gives the style the cell holds to new and does not warn, and
-    # neither do a style of nil, the reader the library uses, to_h, ==, hash, deconstruct, and inspect.
-    quiet = capture_warnings do
-      assert_equal(:bold, cell.with(value: 1).unresolved_style)
-      assert_nil(cell.with(style: nil).unresolved_style)
-      assert_nil(Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, style: nil).unresolved_style)
-      assert_equal(:bold, cell.to_h[:style])
-      assert_equal([cell, cell.hash], [cell.with(value: nil), cell.with(value: nil).hash])
-      assert_equal(:bold, cell.deconstruct[4])
-      cell.inspect
-    end
-    assert_equal("", quiet)
-  end
-
   test "Cell#== and #hash compare every attribute but the raw value, and == takes a cell of a subclass and no other object" do
     given = {
-      row_index: 1, column_index: 2, value: 3, formula: "A1", style: :bold, style_index: 4, unmapped_data: { u: 1 }, errors: ["e"],
+      row_index: 1, column_index: 2, value: 3, formula: "A1", style_index: 4, unmapped_data: { u: 1 }, errors: ["e"],
       hyperlink: "http://a", comment: "c", raw_value: "3", number_format: "0.0", threaded_comments: [{ ref: "C2", text: "t" }]
     }
-    make = ->(klass, **changes) { without_warnings { klass.new(**given, **changes) } }
+    make = ->(klass, **changes) { klass.new(**given, **changes) }
     cell = make.call(Xlsxrb::Elements::Cell)
     same = make.call(Xlsxrb::Elements::Cell)
     assert_equal([true, true, true], [cell == same, cell.eql?(same), cell.hash == same.hash])
     changes = {
-      row_index: 2, column_index: 3, value: 4, formula: "B1", style: :italic, style_index: 5, unmapped_data: { u: 2 }, errors: ["f"],
+      row_index: 2, column_index: 3, value: 4, formula: "B1", style_index: 5, unmapped_data: { u: 2 }, errors: ["f"],
       hyperlink: "http://b", comment: "d", number_format: "0.00", threaded_comments: []
     }
     changes.each do |key, value|
@@ -8215,42 +8166,18 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([false, false, false], [cell == nil, cell == cell.to_h, cell == Object.new]) # rubocop:disable Style/NilComparison
   end
 
-  test "Cell, Row, and Column warn for a style index that is not an Integer, which 0.4.0 rejects, at the line of the call" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+  test "Cell, Row, and Column reject a style index that is not an Integer" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    place = ->(warnings) { defined?(RBS::Test) ? nil : warnings[/\A(.*?): warning: /, 1] }
-    makers = {
-      Xlsxrb::Elements::Cell => ->(**kwargs) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, **kwargs) },
-      Xlsxrb::Elements::Row => ->(**kwargs) { Xlsxrb::Elements::Row.new(index: 0, **kwargs) },
-      Xlsxrb::Elements::Column => ->(**kwargs) { Xlsxrb::Elements::Column.new(index: 0, **kwargs) }
-    }
-    makers.each do |klass, make|
-      message = lambda do |value|
-        "[Xlsxrb DEPRECATION] style_index: #{value.inspect} for #{klass.name.delete_prefix("Xlsxrb::")} is deprecated; " \
-          "give the Integer index of a style in the styles of the workbook, or nil. It will be rejected in version 0.4.0.\n"
-      end
+    [[Xlsxrb::Elements::Cell, { row_index: 0, column_index: 0 }], [Xlsxrb::Elements::Row, { index: 0 }], [Xlsxrb::Elements::Column, { index: 0 }]].each do |klass, given|
+      record = klass.new(**given, style_index: 3)
       ["title", :title, { bold: true }, 1.0].each do |value|
-        record = nil
-        warnings = capture_warnings { record = make.call(style_index: value) }
-        assert_equal(message.call(value), warnings.sub(/\A.*?: warning: /, ""))
-        assert_include([nil, __FILE__], place.call(warnings)&.sub(/:\d+\z/, ""))
-        assert_equal(value, record.style_index)
-        changed = nil
-        line = __LINE__ + 1
-        warnings = capture_warnings { changed = make.call.with(style_index: value) }
-        assert_equal(message.call(value), warnings.sub(/\A.*?: warning: /, ""))
-        assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-        assert_equal(record, changed)
-        # A change of another attribute gives the style index the object holds to new and does not warn.
-        assert_equal("", capture_warnings { assert_equal(value, record.with(unmapped_data: { a: 1 }).style_index) })
+        message = "Invalid style_index: for #{klass.name.delete_prefix("Xlsxrb::")}: #{value.inspect} (expected the Integer index of a style in the styles of the workbook, or nil)"
+        assert_raise(ArgumentError.new(message)) { klass.new(**given, style_index: value) }
+        assert_raise(ArgumentError.new(message)) { record.with(style_index: value) }
       end
-      quiet = capture_warnings do
-        assert_equal([3, nil, 4, nil], [make.call(style_index: 3), make.call(style_index: nil), make.call.with(style_index: 4), make.call(style_index: 3).with(style_index: nil)].map(&:style_index))
-      end
-      assert_equal("", quiet)
+      assert_equal([3, 4, nil], [record, record.with(style_index: 4), record.with(style_index: nil)].map(&:style_index))
     end
-    both = capture_warnings { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, style: :bold, style_index: :title) }
-    assert_equal(["style: for Elements::Cell is", "style_index: :title for Elements::Cell is"], both.lines.map { |line| line[/DEPRECATION\] (.*?) deprecated/, 1] })
   end
 
   test "a workbook built with style names and inline styles for cells, rows, and columns warns for none of them" do
@@ -8263,7 +8190,9 @@ class ElementsTest < Test::Unit::TestCase
           s.column(0, column_style: :head)
           s.column(1, column_style: { italic: true })
           s.row([1, 2], cell_styles: [:head, { italic: true }], row_style: :head)
-          assert_equal([:head, { italic: true }], s.columns.map(&:style_index))
+          assert_equal([nil, nil], s.columns.map(&:style_index))
+          s.column(2, column_style: 1)
+          assert_equal([nil, nil, 1], s.columns.map(&:style_index))
         end
       end
       sheet = built.sheets.first
@@ -9987,7 +9916,7 @@ class ElementsTest < Test::Unit::TestCase
 
     every = cell.to_h.merge(errors: [], unmapped_data: {})
     assert_equal(
-      %i[row_index column_index value formula style style_index unmapped_data errors hyperlink comment raw_value number_format date1904 threaded_comments].sort,
+      %i[row_index column_index value formula style_index unmapped_data errors hyperlink comment raw_value number_format date1904 threaded_comments].sort,
       every.keys.sort
     )
     assert_equal(cell, cell.with(**every))
@@ -10061,7 +9990,7 @@ class ElementsTest < Test::Unit::TestCase
     end
 
     given = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, errors: ["given"])
-    assert_equal([["given"], [], [], []], [without_warnings { given.with(style: :bold) }, given.with(row_index: 1), given.with(column_index: 1), given.with(value: nil)].map { |cell| cell.errors.map(&:to_s) })
+    assert_equal([["given"], [], [], []], [given.with(style_index: 1), given.with(row_index: 1), given.with(column_index: 1), given.with(value: nil)].map { |cell| cell.errors.map(&:to_s) })
     assert_equal(["other"], given.with(value: 1, errors: ["other"]).errors.map(&:to_s))
   end
 
@@ -10303,15 +10232,14 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([[{ ref: "A1:A2" }], true, true], sort.to_h.then { |hash| [hash[:conditions], hash.frozen?, hash[:conditions].frozen?] })
   end
 
-  test "Cell holds frozen copies of its style, unmapped data, raw value, and number format" do
-    style = { font: { name: +"Arial" } }
+  test "Cell holds frozen copies of its unmapped data, raw value, and number format" do
     unmapped = { key: [+"v"] }
     raw = +"1.50"
     format = +"0.00"
-    cell = without_warnings { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: 1.5, style: style, unmapped_data: unmapped, raw_value: raw, number_format: format) }
-    assert_equal([style, unmapped, raw, format], [cell.unresolved_style, cell.unmapped_data, cell.raw_value, cell.number_format])
+    cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: 1.5, unmapped_data: unmapped, raw_value: raw, number_format: format)
+    assert_equal([unmapped, raw, format], [cell.unmapped_data, cell.raw_value, cell.number_format])
     assert_true(Ractor.shareable?(cell))
-    assert_equal([false, false, false, false, false, false], [style.frozen?, style[:font][:name].frozen?, unmapped.frozen?, unmapped[:key][0].frozen?, raw.frozen?, format.frozen?])
+    assert_equal([false, false, false, false], [unmapped.frozen?, unmapped[:key][0].frozen?, raw.frozen?, format.frozen?])
     assert_equal([{}, true], Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0).unmapped_data.then { |hash| [hash, hash.frozen?] })
 
     assert_equal(["B1", "1.50", "1.5"], [cell.ref, cell.formatted_value, cell.formatted_value("0.0")])
@@ -10496,18 +10424,15 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { broken.format_type(0) }
   end
 
-  test "Cell#deconstruct lists every attribute, with the style where there is no style index" do
+  test "Cell#deconstruct lists every attribute" do
     types = Xlsxrb::Elements
-    styled = without_warnings do
-      types::Cell.new(row_index: 1, column_index: 2, value: "v", formula: "A1", style: { bold: true }, hyperlink: "http://example.com", comment: "note",
-                      raw_value: "raw", number_format: "0.0", threaded_comments: [{ text: "thread" }])
-    end
+    styled = types::Cell.new(row_index: 1, column_index: 2, value: "v", formula: "A1", style_index: 3, hyperlink: "http://example.com", comment: "note",
+                             raw_value: "raw", number_format: "0.0", threaded_comments: [{ text: "thread" }])
     assert_equal(
-      [1, 2, "v", types::Formula.new(expression: "A1"), { bold: true }, {}, [], types::Hyperlink.new(url: "http://example.com"), styled.comment, "raw", "0.0", styled.threaded_comments],
+      [1, 2, "v", types::Formula.new(expression: "A1"), 3, {}, [], types::Hyperlink.new(url: "http://example.com"), styled.comment, "raw", "0.0", styled.threaded_comments],
       styled.deconstruct
     )
     assert_equal(["note", ["thread"]], [styled.comment.text, styled.threaded_comments.map(&:text)])
-    assert_equal(3, without_warnings { types::Cell.new(row_index: 0, column_index: 0, style_index: 3, style: { bold: true }) }.deconstruct[4])
   end
 
   test "Row gives its style index to pattern matching and an empty Array for a row without cells" do

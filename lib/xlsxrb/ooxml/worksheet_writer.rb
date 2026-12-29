@@ -349,7 +349,7 @@ module Xlsxrb
           row_ref = ""
           if cell.is_a?(Elements::Cell)
             value = cell.value
-            cell_style_id = cell.unresolved_style || cell.style_index
+            cell_style_id = cell.style_index
             col_idx = cell.column_index
             # The column and the row are written one after the other, which needs no String for the two.
             if cell.row_index == row_index && col_idx >= 0 && (col_ref = COLUMN_LETTERS[col_idx])

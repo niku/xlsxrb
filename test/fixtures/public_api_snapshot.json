@@ -2634,13 +2634,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Cell#style": {
-      "kind": "method",
-      "signatures": [
-        "() -> (String | Symbol | Hash[Symbol, untyped])?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Cell#style_index": {
       "kind": "attr_reader",
       "signatures": [
@@ -3512,14 +3505,14 @@
     "Xlsxrb::Elements::Column#style": {
       "kind": "method",
       "signatures": [
-        "() -> (Integer | String | Symbol | Hash[Symbol, untyped])?"
+        "() -> Integer?"
       ],
       "deprecated": true
     },
     "Xlsxrb::Elements::Column#style_index": {
       "kind": "attr_reader",
       "signatures": [
-        "(Integer | String | Symbol | Hash[Symbol, untyped])?"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -7248,7 +7241,7 @@
     "Xlsxrb::Elements::Row#style_index": {
       "kind": "attr_reader",
       "signatures": [
-        "(Integer | Symbol | String | Hash[Symbol, untyped])?"
+        "Integer?"
       ],
       "deprecated": false
     },

@@ -2686,7 +2686,7 @@ module Xlsxrb
           c
         else
           idx = c[:index]
-          style_idx = c[:style] || c[:style_index]
+          style_idx = WorksheetBuilder::PendingRow.numbered_style(c[:style] || c[:style_index])
           unmapped = c.except(:index, :width, :hidden, :custom_width, :outline_level, :style, :style_index, :collapsed, :best_fit)
           Elements::Column.new(
             index: idx,
