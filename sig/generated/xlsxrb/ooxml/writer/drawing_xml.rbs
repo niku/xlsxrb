@@ -117,8 +117,7 @@ module Xlsxrb
 
         # The value of a boolean attribute of the text of a shape that is written when it is
         # set: 1 for a truthy value, and 0 for the Integer 0, which is how a shape holds a false
-        # given in a nested keyword. false and nil write nothing, as they do for the keywords of
-        # the 0.3 series.
+        # given in a nested keyword. false and nil write nothing.
         #
         # : (untyped value) -> Integer?
         def shape_flag_attr: (untyped value) -> untyped

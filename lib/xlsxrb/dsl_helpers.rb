@@ -854,7 +854,7 @@ module Xlsxrb
       held
     end
 
-    # Returns the +line:+ of an image as an image holds it: +line_color+ and +line_width+.
+    # Returns the +line:+ of an image as the writer of a drawing takes it: +line_color+ and +line_width+.
     #
     # @param value [Hash, Elements::DrawingLine] The value of the keyword.
     # @return [Hash{Symbol => Object}]
@@ -4135,11 +4135,11 @@ module Xlsxrb
     # The nested keywords of the text of a shape. A shape that is given one holds a text, for
     # the writer writes the text body of a shape that holds a text only.
     SHAPE_TEXT_KEYWORDS = %i[font end_paragraph_font paragraph text_body].freeze
-    # The keys a shape holds the color of its fill and of its line under: the color, its
+    # The keys the writer takes the color of the fill and of the line of a shape under: the color, its
     # opacity, and its transforms.
     SHAPE_FILL_COLOR = %i[fill_color fill_alpha fill_color_transforms].freeze
     SHAPE_LINE_COLOR = %i[line_color line_alpha line_color_transforms].freeze
-    # The key a shape holds each key of what {drawing_line} returns under, the color aside.
+    # The key the writer takes each key of what {drawing_line} returns under, the color aside.
     SHAPE_LINE_NAMES = {
       width: :line_width, dash: :line_dash, custom_dash: :line_custom_dash, cap: :line_cap, compound: :line_compound,
       alignment: :line_align, join: :line_join, miter_limit: :line_miter_limit, head_end: :head_end, tail_end: :tail_end
@@ -4166,7 +4166,7 @@ module Xlsxrb
     # points, and the skew of a reflection, which the schema takes between a quarter turn each way.
     SHAPE_LENGTH = LINE_WIDTH
     SHAPE_SKEW = [(-89.9999..89.9999), :degrees].freeze
-    # The keys of each nested part of a shape: the key a shape holds the value under (an Array
+    # The keys of each nested part of a shape: the key the writer takes the value under (an Array
     # for a key of a Hash the shape holds, nil for a part whose keys the holder holds itself),
     # the kind of the value as {shape_value} takes it, what that kind needs, and true for a key
     # that has to be given.
@@ -4190,7 +4190,7 @@ module Xlsxrb
                                             reflection: [:reflection, :part, SHAPE_REFLECTION], blur: [:blur, :part, SHAPE_BLUR]
                                           })
     # The keys of +font:+ of a shape, of a paragraph, and of a run. The size, the spacing, and
-    # the kerning are in points, which the shape holds in hundredths of a point.
+    # the kerning are in points, which the writer takes in hundredths of a point.
     SHAPE_FONT = Ractor.make_shareable({
                                          bold: %i[bold flag], italic: %i[italic flag], size: [:size, :text_points, (1..409)],
                                          underline: %i[underline enum text_underline], strike: %i[strike enum text_strike], baseline: [:baseline, :number, ANY_PERCENT],
@@ -4202,7 +4202,7 @@ module Xlsxrb
                                          underline_line_follows_text: %i[u_ln_tx mark], underline_fill_follows_text: %i[u_fill_tx mark],
                                          line: [nil, :shape_font_line], effects: [nil, :part, SHAPE_EFFECTS]
                                        })
-    # The keys of the line of a font that a shape can hold, under the keys it holds them.
+    # The keys of the line of a font that a shape can have, under the keys that the writer takes.
     SHAPE_FONT_LINE_NAMES = { width: :line_width, dash: :line_dash, cap: :line_cap, join: :line_join, miter_limit: :line_miter_limit }.freeze
     SHAPE_FONT_LINE = Ractor.make_shareable({ color: %i[line_color shape_held_color], **SHAPE_LINE.slice(*SHAPE_FONT_LINE_NAMES.keys) })
     # The numbers of +paragraph:+ that {drawing_number} takes: a position, which the schema takes
@@ -4388,7 +4388,7 @@ module Xlsxrb
       ""
     end
 
-    # Returns the keys a shape holds for the nested keyword +key+ and its +value+.
+    # Returns the keys the writer takes for the nested keyword +key+ and its +value+.
     #
     # @api private
     #: (Symbol key, untyped value, String context) -> Hash[Symbol, untyped]
@@ -4404,11 +4404,11 @@ module Xlsxrb
     end
 
     # Checks a nested part of a shape, such as +effects:+ or one effect in it, and returns it
-    # as a shape holds it: the value of each key converted as {shape_value} describes and stored
+    # as the writer takes it: the value of each key converted as {shape_value} describes and stored
     # under the key the writer reads. A key that is nil is a key that is not given.
     #
     # @param value [Hash] The part.
-    # @param fields [Hash{Symbol => Array}] The keys of the part: for each, the key a shape holds
+    # @param fields [Hash{Symbol => Array}] The keys of the part: for each, the key the writer takes
     #   the value under (an Array for a key inside a Hash, nil for a value that is a Hash of
     #   several keys of the holder), the kind of the value, what the kind needs, and true for a
     #   key that has to be given.
@@ -4429,7 +4429,7 @@ module Xlsxrb
       held.compact
     end
 
-    # Returns the value of a key of a nested part under the key a shape holds it.
+    # Returns the value of a key of a nested part under the key that the writer takes.
     #
     # @api private
     #: (Array[untyped] field, untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
@@ -4438,12 +4438,12 @@ module Xlsxrb
       Array(name).reverse.reduce(shape_value(kind, argument, value, path, context)) { |inner, key| { key => inner } }
     end
 
-    # Returns a value of a nested part of a shape as a shape holds it. +kind+ is +:flag+ (true,
-    # or false, which is held as 0 so that the writer writes it), +:bool+ (true or false),
-    # +:mark+ (true, or false, which is held as nil: a key that is not given), +:enum+ (a
-    # canonical Symbol of the category +argument+, held as its OOXML token), +:number+ (a number
+    # Returns a value of a nested part of a shape as the writer of a drawing takes it. +kind+ is +:flag+ (true,
+    # or false, which becomes 0 so that the writer writes it), +:bool+ (true or false),
+    # +:mark+ (true, or false, which becomes nil: a key that is not given), +:enum+ (a
+    # canonical Symbol of the category +argument+, given as its OOXML token), +:number+ (a number
     # as {drawing_number} takes it for +argument+), +:text_points+ (a number of points in the
-    # Range +argument+, held in hundredths of a point), +:integer+ (an Integer in the Range
+    # Range +argument+, given in hundredths of a point), +:integer+ (an Integer in the Range
     # +argument+), +:string+ (a String), +:part+ (a Hash of the keys +argument+), +:list+ (an
     # Array of such Hashes), or the name of the method that converts the value.
     #
@@ -4487,7 +4487,7 @@ module Xlsxrb
       raise ArgumentError, "Invalid #{drawing_subject(path, context)}: #{value.inspect} (expected an Integer from #{range.begin} to #{range.end})"
     end
 
-    # Returns +spacing:+ of a paragraph as the paragraph of a shape holds it. The line spacing,
+    # Returns +spacing:+ of a paragraph as the writer takes it. The line spacing,
     # the space before, and the space after are each given in points or in percent.
     #
     # @raise [ArgumentError] If one of the three is given in both units.
@@ -4501,7 +4501,7 @@ module Xlsxrb
       spacing
     end
 
-    # Returns +bullet:+ of a paragraph as the paragraph of a shape holds it.
+    # Returns +bullet:+ of a paragraph as the writer takes it.
     #
     # @raise [ArgumentError] If +character:+ is given without <tt>type: :character</tt> or the
     #   type without it, +auto_type:+ without <tt>type: :auto_number</tt> or the type without
@@ -4521,7 +4521,7 @@ module Xlsxrb
       bullet
     end
 
-    # Returns +autofit:+ of a text body as a shape holds it: the token of the type for a Symbol
+    # Returns +autofit:+ of a text body as the writer takes it: the token of the type for a Symbol
     # (+:none+, +:normal+, +:shape+) and for a Hash of +type:+ alone, and a Hash with the token
     # under +type+ for a Hash with +font_scale:+ or +line_spacing_reduction:+ in percent.
     #
@@ -4540,7 +4540,7 @@ module Xlsxrb
       raise ArgumentError, "#{drawing_label(path, context)} takes font_scale: and line_spacing_reduction: with type: :normal only"
     end
 
-    # Returns +paragraphs:+ of a shape as a shape holds it: one Hash for each paragraph, with
+    # Returns +paragraphs:+ of a shape as the writer takes it: one Hash for each paragraph, with
     # its text or its runs, its fonts, and the keys of its +paragraph:+.
     #
     # @raise [ArgumentError] If there is no paragraph, or a paragraph gives +runs:+ with +text:+ or +font:+.
@@ -4566,7 +4566,7 @@ module Xlsxrb
       raise ArgumentError, "Invalid #{drawing_subject(path, context)}: #{value.inspect} (expected a String)"
     end
 
-    # Returns a color of the text of a shape as a shape holds it: <tt>"RRGGBB"</tt>, or
+    # Returns a color of the text of a shape as the writer takes it: <tt>"RRGGBB"</tt>, or
     # <tt>{ scheme: }</tt> with the alpha and the transforms of the color inside it.
     #
     # @raise [ArgumentError] If an RGB color has an alpha or transforms, which the text of a
@@ -4577,7 +4577,7 @@ module Xlsxrb
       held_drawing_color(drawing_color(value, path, context), path, context)
     end
 
-    # Returns +line:+ of a font as the font of a shape holds it, under +line_color+,
+    # Returns +line:+ of a font as the writer of a drawing takes it, under +line_color+,
     # +line_width+, +line_dash+, +line_cap+, +line_join+, and +line_miter_limit+.
     #
     # @raise [ArgumentError] If the line has another key, which the font of a shape cannot hold yet.
@@ -4652,7 +4652,7 @@ module Xlsxrb
       entries.map { |entry| nested_shape_part(entry[:runs] ? entry.except(:text, :font) : entry, SHAPE_PARAGRAPHS) }
     end
 
-    # Returns a part a shape holds in the form of its nested keyword, the inverse of
+    # Returns a part the writer takes in the form of its nested keyword, the inverse of
     # {shape_part}, without the keys the part does not hold.
     #
     # @param held [Hash] The part, or the holder of a part whose keys the holder holds itself.
@@ -4672,7 +4672,7 @@ module Xlsxrb
       nested_shape_value(kind, argument, value) unless value.nil?
     end
 
-    # Returns a value a shape holds in the form of its nested keyword, the inverse of
+    # Returns a value the writer takes in the form of its nested keyword, the inverse of
     # {shape_value}. A list without an item and a part without a key are nil, except for an
     # effect, and so is a part that is held as false, which the writer does not write.
     #
@@ -4742,7 +4742,7 @@ module Xlsxrb
       nested_shape_hash(shape_typed_part(bullet, SHAPE_BULLET_KEYS), SHAPE_BULLET)
     end
 
-    # The autofit the writer writes, which a shape holds as a type or as a Hash with one.
+    # The autofit that is written, which the writer takes as a type or as a Hash with one.
     #
     # @api private
     #: (untyped autofit) -> Hash[Symbol, untyped]?
@@ -4794,7 +4794,7 @@ module Xlsxrb
       ooxml_shape_part(fill.deconstruct_keys(nil), SHAPE_FILL)
     end
 
-    # Returns a color in three parts, as the line, the fill, and an effect of a shape hold it: the color,
+    # Returns a color in three parts, as the writer takes it for the line, the fill, and an effect of a shape: the color,
     # its opacity in thousandths of a percent, and its other transforms.
     #
     # @api private
@@ -4844,7 +4844,7 @@ module Xlsxrb
       end
     end
 
-    # Returns the +line:+ of a shape as a shape holds it: +no_line+, or the color as
+    # Returns the +line:+ of a shape as the writer of a drawing takes it: +no_line+, or the color as
     # {shape_color} returns it with +line_width+ in EMU, +line_dash+, +line_cap+,
     # +line_compound+, +line_align+, and +line_join+ as OOXML tokens, +line_custom_dash+ and
     # +line_miter_limit+ in thousandths of a percent, and +head_end+ and +tail_end+.
@@ -4863,7 +4863,7 @@ module Xlsxrb
       line.key?(:color) ? held.update(shape_color(line.fetch(:color), SHAPE_LINE_COLOR)) : held
     end
 
-    # Returns the +fill:+ of a shape as a shape holds it: +no_fill+, the color as {shape_color}
+    # Returns the +fill:+ of a shape as the writer takes it: +no_fill+, the color as {shape_color}
     # returns it, +gradient_fill+, or +pattern_fill+, the colors of a gradient and of a pattern
     # as {held_drawing_color} returns them.
     #
@@ -4883,7 +4883,7 @@ module Xlsxrb
       end
     end
 
-    # Returns a color that {drawing_color} returned as a shape holds the color of its fill or
+    # Returns a color that {drawing_color} returned as the writer takes the color of its fill or
     # of its line: the color under the first of +names+ as <tt>"RRGGBB"</tt> or
     # <tt>{ scheme: }</tt>, its alpha under the second, and its transforms under the third.
     #

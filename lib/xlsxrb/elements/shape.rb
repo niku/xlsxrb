@@ -44,19 +44,19 @@ module Xlsxrb
       attr_reader :id #: Integer?
       # Shape name.
       attr_reader :name #: String?
-      # Shape element type (`sp`, `cxnSp`, etc.).
+      # Always nil: a shape has no keyword for the type of its element.
       attr_reader :type #: String?
       # Text of the shape, with a line break between its paragraphs, or nil for a shape without a text.
       attr_reader :text #: String?
       # Preset geometry (:rect, :round_rect, :ellipse, etc.).
       attr_reader :preset #: (Symbol | String)?
-      # Extent width in EMUs or points.
+      # Always nil: `width_emu` has the width of a shape with a size.
       attr_reader :width #: (Float | Integer)?
-      # Extent height in EMUs or points.
+      # Always nil: `height_emu` has the height of a shape with a size.
       attr_reader :height #: (Float | Integer)?
-      # Absolute left offset.
+      # Always nil: `from_column` and `from_column_offset` have the place of a shape.
       attr_reader :left #: (Float | Integer)?
-      # Absolute top offset.
+      # Always nil: `from_row` and `from_row_offset` have the place of a shape.
       attr_reader :top #: (Float | Integer)?
       # 0-based starting column index.
       attr_reader :from_column #: Integer?
