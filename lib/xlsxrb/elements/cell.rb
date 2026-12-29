@@ -416,7 +416,7 @@ module Xlsxrb
       def hyperlink?
         case hyperlink
         when nil then false
-        when Hash, String, Elements::Hyperlink then !hyperlink.empty?
+        when Elements::Hyperlink then !hyperlink.empty?
         else true
         end
       end
@@ -429,11 +429,6 @@ module Xlsxrb
       #: () -> String?
       def url
         case hyperlink
-        when Hash
-          u = hyperlink[:url] || hyperlink[:location]
-          u&.to_s
-        when String
-          hyperlink.empty? ? nil : hyperlink
         when Elements::Hyperlink
           (hyperlink.url || hyperlink.location)&.to_s
         end
@@ -446,8 +441,6 @@ module Xlsxrb
       #: () -> String?
       def tooltip
         case hyperlink
-        when Hash
-          hyperlink[:tooltip]&.to_s
         when Elements::Hyperlink
           hyperlink.tooltip&.to_s
         end
@@ -459,11 +452,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def comment?
-        case comment
-        when nil then false
-        when Hash, String, Elements::Comment then !comment.empty?
-        else true
-        end
+        comment ? !comment.empty? : false
       end
 
       # Returns the plain text of the cell comment or note, or nil.
@@ -472,17 +461,7 @@ module Xlsxrb
       # @api public
       #: () -> String?
       def comment_text
-        case comment
-        when Hash
-          txt = comment[:text]
-          txt&.to_s
-        when String
-          comment.empty? ? nil : comment
-        when Elements::Comment
-          comment.text&.to_s
-        else
-          comment.respond_to?(:text) ? comment.text&.to_s : nil
-        end
+        comment&.text&.to_s
       end
 
       # Returns whether the cell contains any threaded comments.
