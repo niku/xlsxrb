@@ -8148,9 +8148,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "names and formats that repeat are found without going through the ones before" do
+    # The large numbers show that the time does not grow with the square. RBS runtime checks need only the calls.
+    sheets, formats, items = defined?(RBS::Test) ? [40, 100, 150] : [400, 1000, 1500]
     fill = lambda do |w|
-      1500.times { |i| w.custom_property("p#{i}", i) }
-      400.times do |i|
+      items.times { |i| w.custom_property("p#{i}", i) }
+      sheets.times do |i|
         w.sheet("S#{i}") do |s|
           s.print_area = "A1:B2"
           s.row([1])
@@ -8158,8 +8160,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       end
       w.sheet("many") do |s|
         s.row([1])
-        1500.times do |i|
-          s.conditional_format("A#{i + 1}", type: :expression, formulas: ["TRUE"], fill: { background_color: format("FF%06X", i % 1000) })
+        items.times do |i|
+          s.conditional_format("A#{i + 1}", type: :expression, formulas: ["TRUE"], fill: { background_color: format("FF%06X", i % formats) })
           s.protected_range("r#{i}", "A#{i + 1}")
           s.threaded_comment("B#{i + 1}", "text", author: "author #{i}")
         end
@@ -8167,12 +8169,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     [Xlsxrb.write(Xlsxrb.build(&fill)), Xlsxrb.write(&fill)].each do |file|
       loaded = Xlsxrb.load(StringIO.new(file))
-      assert_equal(["A1:B2"] * 400, loaded.sheets.first(400).map(&:print_area))
+      assert_equal(["A1:B2"] * sheets, loaded.sheets.first(sheets).map(&:print_area))
       many = loaded["many"]
       ids = many.conditional_formats.map(&:differential_format_id)
-      assert_equal([1000, ids.first(500)], [loaded.styles.differential_formats.size, ids.last(500)])
-      assert_equal(Array.new(1500) { |i| "author #{i}" }, many.threaded_comments.map(&:author))
-      assert_equal(Array.new(1500) { |i| ["p#{i}", i] }, loaded.custom_properties.map { |name, property| [name, property.value] })
+      assert_equal([formats, ids.first(items - formats)], [loaded.styles.differential_formats.size, ids.last(items - formats)])
+      assert_equal(Array.new(items) { |i| "author #{i}" }, many.threaded_comments.map(&:author))
+      assert_equal(Array.new(items) { |i| ["p#{i}", i] }, loaded.custom_properties.map { |name, property| [name, property.value] })
     end
   end
 
@@ -9095,13 +9097,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "an app_version and a number of links that Excel does not open a file with warn and are reported" do
+  test "an app_version that Excel does not open a file with warns" do
     message = 'The app_version "foo" is no version such as "16.0300"'
     { build: Xlsxrb.method(:build), write: Xlsxrb.method(:write) }.each do |name, call|
       %w[foo 16].each do |version|
         assert_include(capture_warnings { call.call { |w| w.app_properties(app_version: version) || w.sheet("S") } }, message.sub("foo", version), name.to_s)
       end
       assert_equal("", capture_warnings { call.call { |w| (w.app_properties = { app_version: "16.0300" }) && w.sheet("S") } })
+    end
+  end
+
+  test "a number of links that Excel does not open a file with warns and is reported" do
+    omit "Makes the same call 131,064 times, which takes minutes under RBS runtime checks" if defined?(RBS::Test)
+    { build: Xlsxrb.method(:build), write: Xlsxrb.method(:write) }.each do |name, call|
       warnings = capture_warnings { call.call { |w| w.sheet("S") { |s| (1..65_532).each { |row| s.hyperlink("A#{row}", location: "S!A1") } } } }
       assert_equal(1, warnings.scan("A sheet with 65531 hyperlinks has more than 65530").size, name.to_s)
     end

@@ -1993,6 +1993,7 @@ class OoxmlZip64EntryCountTest < Test::Unit::TestCase
   cover Xlsxrb::Ooxml
 
   test "zip_writer writes ZIP64 end of central directory for 65,535 or more entries" do
+    omit "Makes the same call 65,535 times, which takes long under RBS runtime checks" if defined?(RBS::Test)
     io = StringIO.new
     Xlsxrb::Ooxml::ZipWriter.open(io) do |w|
       65_535.times { |i| w.add_entry("f#{i}.txt", i.to_s) }
