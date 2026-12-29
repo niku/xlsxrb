@@ -6786,3 +6786,126 @@ class DslHelpersSettingsTest < Test::Unit::TestCase
     assert_raise(error) { helper.call(again, first) }
   end
 end
+
+class DslHelpersFilterTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.given_auto_filter"
+  cover "Xlsxrb::DslHelpers.filter_criteria"
+  cover "Xlsxrb::DslHelpers.filter_parts"
+  cover "Xlsxrb::DslHelpers.check_filter_columns"
+  cover "Xlsxrb::DslHelpers.hold_table_filter!"
+  cover "Xlsxrb::DslHelpers.table_filter_options!"
+  cover "Xlsxrb::DslHelpers.image_file"
+
+  setup do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    @helpers = Xlsxrb::DslHelpers
+    @elements = Xlsxrb::Elements
+    @a = { type: :filters, values: ["a"] }
+  end
+
+  # The value of the block, or the message of the ArgumentError that it raises.
+  def outcome
+    yield
+  rescue ArgumentError => e
+    e.message
+  end
+
+  test "given_auto_filter gives the range, and the criteria and the order when one of them is given" do
+    sorted = { ref: "A2:B2", conditions: [{ ref: "A2:A2" }] }
+    {
+      nil => { ref: nil }, "a1:$b$2" => { ref: "A1:B2" }, { ref: "a1:b2" } => { ref: "A1:B2" },
+      { ref: "A1:B2", filter_columns: { 0 => ["a"], "b" => { blank: true } }, sort_state: sorted } => { ref: "A1:B2", filter_columns: { 0 => @a, "B" => { type: :filters, values: [], blank: true } }, sort_state: sorted },
+      { ref: "A1:B2", sort_state: @elements::SortState.new(ref: "A2:B2") } => { ref: "A1:B2", filter_columns: {}, sort_state: { ref: "A2:B2", conditions: [] } },
+      @elements::AutoFilter.new(ref: "A1:B2", filter_columns: { 1 => ["a"] }) => { ref: "A1:B2", filter_columns: { 1 => @a }, sort_state: nil },
+      { ref: "A1:B2", filter_columns: nil } => { ref: "A1:B2", filter_columns: {}, sort_state: nil },
+      { filter_columns: {} } => "auto_filter has no ref:, the range that is filtered",
+      { ref: "A1:B2", filter_columns: [1] } => "auto_filter filter_columns: takes a Hash of criteria by the index of their column in the range, or by its letter, got [1]",
+      { ref: "A1:B2", sort_state: "A1" } => 'auto_filter sort_state: takes a Hash of ref: and conditions:, or an Elements::SortState, got "A1"',
+      { ref: "A1:B2", x: 1 } => "unknown keyword: :x for auto_filter"
+    }.each { |given, held| assert_equal(held, outcome { @helpers.given_auto_filter(given) }, given.inspect) }
+    assert_true(["A1:B2", { ref: "A1:B2" }].all? { |given| @helpers.given_auto_filter(given)[:ref].frozen? })
+  end
+
+  test "filter_criteria gives one form for the criteria of a column" do
+    date = { year: 2024, date_time_grouping: :year }
+    conditions = [{ operator: :greater_than, value: 1 }, { value: 2, operator: :less_than }]
+    {
+      "a" => @a, 1 => { type: :filters, values: ["1"] }, ["a", 1] => { type: :filters, values: %w[a 1] }, [] => {}, @elements::FilterColumn.new(column_id: 0, filters: ["a"]) => @a,
+      { "type" => :custom, operator: :greater_than, value: 3 } => { type: :custom, operator: :greater_than, value: "3" },
+      { top10: @elements::Top10Filter.new(value: 3, percent: true) } => { type: :top10, percent: true, value: 3 }, { top10: { value: 3 } } => { type: :top10, value: 3 },
+      { custom_filters: conditions, custom_filters_and: true } => { type: :custom, filters: [{ operator: :greater_than, value: "1" }, { operator: :less_than, value: "2" }], and: true },
+      { type: :custom, filters: conditions.map { |part| @elements::CustomFilter.new(**part) } } => { type: :custom, filters: [{ operator: :greater_than, value: "1" }, { operator: :less_than, value: "2" }] },
+      { date_group_items: [date] } => { type: :filters, values: [], date_group_items: [date] },
+      nil => "filter_column: takes a Hash of criteria, an Array of values, or one value, got nil",
+      { type: :custom, filters: [{ value: "1" }] * 3 } => "filter_column type: :custom filters: takes one or two conditions, got #{([{ value: "1" }] * 3).inspect}",
+      { type: :custom, filters: [] } => "filter_column type: :custom filters: takes one or two conditions, got []"
+    }.each { |given, spec| assert_equal(spec, outcome { @helpers.filter_criteria(given) }, given.inspect) }
+    held = @helpers.filter_criteria(custom_filters: conditions)
+    assert_true([held, held[:filters], held[:filters][0]].all?(&:frozen?))
+    { 5 => "5", [1] => "[1]", { value: 1 } => { value: 1 }.inspect }.each do |given, shown|
+      assert_match(/\Afilter_column type: :custom filters: takes an Array of Hashes of .*operator:.*, got #{Regexp.escape(shown)}\z/, outcome { @helpers.filter_criteria({ type: :custom, filters: given }) })
+    end
+    assert_match(/\A.*:x.* filter_column type: :custom filters/, outcome { @helpers.filter_criteria({ type: :custom, filters: [{ value: 1, x: 2 }] }) })
+  end
+
+  test "check_filter_columns raises for a column beside the range" do
+    {
+      [{}, nil] => nil, [{ 0 => 1, 1 => 1, "B" => 1, "C" => 1 }, "B1:C2"] => :fine, [{ "A" => 1 }, "??"] => nil,
+      [{ 0 => 1 }, nil] => "filter_column is given on a sheet without an auto_filter, and is not written",
+      [{ 0 => 1, 2 => 1 }, "B1:C2"] => "filter_column 2 filters nothing; the auto_filter on B1:C2 has 2 columns, counted from 0",
+      [{ "A" => 1 }, "B1:C2"] => 'filter_column "A" filters nothing; the auto_filter on B1:C2 has the columns B to C',
+      [{ "D" => 1 }, "B1:C2"] => 'filter_column "D" filters nothing; the auto_filter on B1:C2 has the columns B to C'
+    }.each do |(columns, range), result|
+      found = outcome { @helpers.check_filter_columns(columns, range) }
+      assert_equal(result, result == :fine && !found.is_a?(String) ? :fine : found, [columns, range].inspect)
+    end
+  end
+
+  test "hold_table_filter! puts the criteria of a filter beside its range" do
+    range = { ref: "A1:B2" }
+    held = @elements::AutoFilter.new(**range, filter_columns: { 0 => ["a"] }, sort_state: { ref: "A2:B2" })
+    form = "table auto_filter: takes true, false, an Elements::AutoFilter, or a Hash of ref:, got"
+    {
+      {} => {}, { auto_filter: true } => { auto_filter: true }, { auto_filter: false } => { auto_filter: false }, { auto_filter: { ref: "A1:B2" } } => { auto_filter: range },
+      { auto_filter: held } => { auto_filter: range, filter_columns: held.to_h[:filter_columns], sort_state: { ref: "A2:B2" } },
+      { auto_filter: { **range, filter_columns: { 0 => ["a"] } }, filter_columns: { 0 => { filters: ["a"] } } } => { auto_filter: range, filter_columns: { 0 => { filters: ["a"] } } },
+      { auto_filter: { **range, filter_columns: { 0 => ["a"] } }, sort_state: { ref: "A2:B2" } } => { auto_filter: range, sort_state: { ref: "A2:B2" }, filter_columns: { 0 => ["a"] } },
+      { auto_filter: { **range, filter_columns: { 0 => ["a"] } }, filter_columns: { 0 => ["b"] } } => "table is given filter_columns: and an auto_filter: with other filter_columns; give one of them",
+      { auto_filter: { **range, sort_state: { ref: "A2:B2" } }, sort_state: { ref: "A2:A2" } } => "table is given sort_state: and an auto_filter: with other sort_state; give one of them",
+      { auto_filter: "A1" } => "#{form} \"A1\"", { auto_filter: {} } => "#{form} {}", { auto_filter: { **range, x: 1 } } => "unknown keyword: :x for table auto_filter"
+    }.each { |given, result| assert_equal(result, outcome { given.dup.tap { |opts| @helpers.hold_table_filter!(opts) } }, given.inspect) }
+  end
+
+  test "table_filter_options! gives the criteria and the order of a table one form" do
+    a = { 1 => ["a"] }
+    form = "table filter_columns takes a Hash of criteria by the 0-based index of their column in the table, got"
+    unfiltered = "filter_columns is given for the table on B1:C3, which has no filter, and is not written"
+    {
+      {} => {}, { filter_columns: a } => { filter_columns: { 1 => @a } }, { auto_filter: false, filter_columns: {} } => { auto_filter: false, filter_columns: {} },
+      { header_row_count: 1, filter_columns: a } => { header_row_count: 1, filter_columns: { 1 => @a } },
+      { header_row_count: 0, auto_filter: { ref: "B1:C3" }, filter_columns: a } => { header_row_count: 0, auto_filter: { ref: "B1:C3" }, filter_columns: { 1 => @a } },
+      { sort_state: { ref: "b2:c3", conditions: [{ ref: "b2:b3" }] } } => { sort_state: { ref: "B2:C3", conditions: [{ ref: "B2:B3" }] } },
+      { sort_state: @elements::SortState.new(ref: "B2:C3") } => { sort_state: { ref: "B2:C3", conditions: [] } },
+      { filter_columns: { 0 => ["a"], 2 => ["a"] } } => "filter_columns 2 filters nothing; the table on B1:C3 has 2 columns, counted from 0",
+      { filter_columns: { -1 => ["a"] } } => "#{form} #{{ -1 => ["a"] }.inspect}", { filter_columns: { 0 => ["a"], "B" => ["a"] } } => "#{form} #{{ 0 => ["a"], "B" => ["a"] }.inspect}", { filter_columns: [1] } => "#{form} [1]",
+      { auto_filter: false, filter_columns: a } => unfiltered, { header_row_count: 0, filter_columns: a } => unfiltered, { header_row_count: 0, auto_filter: true, filter_columns: a } => unfiltered,
+      { sort_state: "B2" } => 'table sort_state: takes a Hash of ref: and conditions:, or an Elements::SortState, got "B2"'
+    }.each { |given, result| assert_equal(result, outcome { given.dup.tap { |opts| @helpers.table_filter_options!(opts, "B1:C3") } }, given.inspect) }
+  end
+
+  test "image_file gives the format of an image and what is not off, and rejects what says something else" do
+    png = "\x89PNG\r\n\x1A\n\0\0".b
+    {
+      [nil, {}] => ["png", {}], ["png", {}] => ["png", {}], [nil, { name: "n", description: "d", hidden: true }] => ["png", { name: "n", description: "d", hidden: true }],
+      [nil, { hidden: false, macro: "", name: nil }] => ["png", {}], [nil, { data: png, filename: "image1.PNG", content_type: "image/png" }] => ["png", {}], [nil, { filename: "a", content_type: nil }] => ["png", {}]
+    }.each { |(extension, given), result| assert_equal(result, @helpers.image_file(png, extension, given), given.inspect) }
+    [["png", { filename: "a.gif" }], [nil, { filename: "a.gif" }], [nil, { content_type: "image/gif" }], [nil, { data: "x".b }], [nil, { file_data: "x".b }]].each do |extension, given|
+      message = outcome { @helpers.image_file(png, extension, given) }
+      assert_kind_of(String, message, given.inspect)
+      assert_match(/image/, message)
+    end
+    assert_equal('keyword :filename for image is not written to the file; use extension: "png"', outcome { @helpers.image_file(png, "png", { filename: "a.gif" }) })
+    assert_equal("keyword :content_type for image is not written to the file; use the first argument", outcome { @helpers.image_file(png, nil, { content_type: "image/gif" }) })
+    assert_equal("keyword :data for image is not written to the file; use the first argument", outcome { @helpers.image_file(png, nil, { data: "x".b }) })
+  end
+end

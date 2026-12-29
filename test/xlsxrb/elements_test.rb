@@ -17,6 +17,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::PivotTable
   cover Xlsxrb::Elements::TableColumn
   cover Xlsxrb::Elements::ThreadedComment
+  cover Xlsxrb::Elements::Top10Filter
   cover Xlsxrb::Elements::Comment
   cover Xlsxrb::Elements::FilterColumn
   # The classes below have no other test class covering them. Without a cover
@@ -26,6 +27,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::Alignment
   cover Xlsxrb::Elements::AppProperties
   cover Xlsxrb::Elements::AttributeTypes
+  cover Xlsxrb::Elements::AutoFilter
   cover Xlsxrb::Elements::BackgroundImage
   cover Xlsxrb::Elements::Border
   cover Xlsxrb::Elements::BorderSide
@@ -36,10 +38,16 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::Chart
   cover Xlsxrb::Elements::Color
   cover Xlsxrb::Elements::ColorPalette
+  cover Xlsxrb::Elements::ColorFilter
+  cover Xlsxrb::Elements::ColorScale
   cover Xlsxrb::Elements::ConditionalFormat
+  cover Xlsxrb::Elements::ConditionalFormatThreshold
   cover Xlsxrb::Elements::CoreProperties
+  cover Xlsxrb::Elements::CustomFilter
   cover Xlsxrb::Elements::CustomProperty
+  cover Xlsxrb::Elements::DataBar
   cover Xlsxrb::Elements::DataValidation
+  cover Xlsxrb::Elements::DateGroupItem
   cover Xlsxrb::Elements::DefinedName
   cover Xlsxrb::Elements::DimensionBounds
   cover Xlsxrb::Elements::DifferentialFormat
@@ -68,6 +76,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::DrawingTextRun
   cover Xlsxrb::Elements::DrawingTextWarp
   cover Xlsxrb::Elements::DrawingUnits
+  cover Xlsxrb::Elements::DynamicFilter
   cover Xlsxrb::Elements::Enums
   cover Xlsxrb::Elements::Fill
   cover Xlsxrb::Elements::Font
@@ -75,6 +84,8 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::HeaderFooter
   cover Xlsxrb::Elements::HeaderFooterImage
   cover Xlsxrb::Elements::Hyperlink
+  cover Xlsxrb::Elements::IconFilter
+  cover Xlsxrb::Elements::IconSet
   cover Xlsxrb::Elements::IgnoredError
   cover Xlsxrb::Elements::MetadataRecord
   cover Xlsxrb::Elements::NumberFormat
@@ -84,6 +95,8 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::PhoneticProperties
   cover Xlsxrb::Elements::PrintOptions
   cover Xlsxrb::Elements::PrintTitles
+  cover Xlsxrb::Elements::PartKeywords
+  cover Xlsxrb::Elements::PartKeywords::New
   cover Xlsxrb::Elements::ProtectedRange
   cover Xlsxrb::Elements::RichTextRun
   cover Xlsxrb::Elements::Selection
@@ -2666,6 +2679,266 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([3, 3, 3], [column.style_index, column.to_h[:style_index], column.deconstruct_keys(nil)[:style_index]])
     assert_equal(column, Xlsxrb::Elements::Column.new(**column.to_h))
     assert_equal([column.hash, 4], [column.with(width: nil).hash, column.with(style_index: 4).style_index])
+  end
+
+  test "a part of an element names the attribute it was given to" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    elements = Xlsxrb::Elements
+    {
+      elements::AutoFilter => %i[sort_state], elements::Table => %i[sort_state auto_filter],
+      elements::FilterColumn => %i[dynamic_filter top10 color_filter icon_filter], elements::ConditionalFormat => %i[color_scale data_bar icon_set],
+      elements::Shape => %i[fill line effects text_body]
+    }.each do |klass, names|
+      required = klass == elements::FilterColumn ? { column_id: 0 } : {}
+      names.each do |name|
+        error = assert_raise(ArgumentError) { loaded_object(klass, **required, name => 5) }
+        assert_match(/\A#{name}:? (?:must be an|takes) .*5/, error.message, "#{klass}##{name}")
+      end
+    end
+    {
+      elements::FilterColumn => %i[custom_filters date_group_items], elements::ColorScale => %i[thresholds], elements::DataBar => %i[thresholds], elements::IconSet => %i[thresholds],
+      elements::Shape => %i[paragraphs]
+    }.each do |klass, names|
+      required = klass == elements::FilterColumn ? { column_id: 0 } : {}
+      names.each do |name|
+        [5, [5]].each { |value| assert_match(/\A#{name}:? (?:must|takes) .*5/, assert_raise(ArgumentError) { loaded_object(klass, **required, name => value) }.message, "#{klass}##{name}") }
+      end
+    end
+    { sparkline_groups: 5, merged_cells: 5, tables: 5, row_breaks: 5, column_breaks: 5, cell_watches: 5, columns: 5, conditional_formats: 5, images: 5 }.each do |name, value|
+      assert_raise(ArgumentError.new("#{name} must be an Array (got 5)")) { elements::Worksheet.new(name: "S", name => value) }
+    end
+    assert_raise(ArgumentError.new("filter_columns must be a Hash by column index or nil (got :a)")) { elements::AutoFilter.new(filter_columns: :a) }
+    [:a, 1, nil.to_a.first.inspect].each do |value|
+      assert_raise(ArgumentError.new("hyperlinks must be an Array of links, or a Hash with cell references as keys (got #{value.inspect})")) { elements::Worksheet.new(name: "S", hyperlinks: value) }
+    end
+  end
+
+  test "an element takes objects of a class of its own under Hash, Array, and String" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    elements = Xlsxrb::Elements
+    hash = Class.new(Hash)
+    list = Class.new(Array)
+    text = Class.new(String)
+    assert_equal(elements::AutoFilter.new(ref: "A1:B2"), elements::AutoFilter.of(text.new("A1:B2")))
+    assert_equal(elements::AutoFilter.new(filter_columns: { 0 => ["a"] }), elements::AutoFilter.new(filter_columns: hash[0, ["a"]]))
+    assert_equal(elements::ColorScale.new(colors: %w[FF0000 00FF00]), elements::ColorScale.new(colors: list.new(%w[FF0000 00FF00])))
+    assert_equal(elements::FilterColumn.new(column_id: 0, filters: ["a"]), elements::FilterColumn.new(column_id: 0, filters: list.new(["a"])))
+    assert_equal(elements::DynamicFilter.new(type: :today), elements::FilterColumn.new(column_id: 0, dynamic_filter: hash[:dynamic_type, :today]).dynamic_filter)
+    assert_equal(elements::DynamicFilter.new(type: :today), elements::FilterColumn.new(column_id: 0, dynamic_filter: { type: :today }).dynamic_filter)
+    links = [elements::Hyperlink.new(ref: "A1", url: "u")]
+    [hash["a1", "u"], hash["a1", text.new("u")], list.new(links), [list.new(%w[A1 u])]].each { |given| assert_equal(links, elements::Worksheet.new(name: "S", hyperlinks: given).hyperlinks) }
+    held = elements::AutoFilter.new(ref: "A1:B2", filter_columns: { 1 => ["x"] })
+    sheet = elements::Worksheet.new(name: "S", auto_filter: held)
+    assert_equal(elements::AutoFilter.new(ref: "A1:C2"), sheet.with(auto_filter: hash[:ref, "A1:C2", :filter_columns, {}]).auto_filter)
+    assert_equal(sheet.auto_filter, sheet.with(auto_filter: Class.new(elements::AutoFilter).new(**held.to_h)).auto_filter.with)
+  end
+
+  test "a filter holds its criteria under the index of their column" do
+    elements = Xlsxrb::Elements
+    column = elements::FilterColumn.new(column_id: 1, filters: ["x"])
+    filter = elements::AutoFilter.new(ref: "A1:C3", filter_columns: { 1 => column, 2 => column, 0 => "y" })
+    assert_same(column, filter.filter_columns[1])
+    assert_equal([[1, ["x"]], [2, ["x"]], [0, ["y"]]], filter.filter_columns.values.map { |one| [one.column_id, one.filters] })
+    assert_equal([[true, {}], true], [elements::AutoFilter.new.then { |empty| [empty.filter_columns.frozen?, empty.filter_columns] }, filter.filter_columns.frozen?])
+    assert_equal(["5"], elements::AutoFilter.new(filter_columns: { 0 => 5 }).filter_columns[0].filters) unless defined?(RBS::Test)
+
+    spec = { type: :filters, values: ["x"] }
+    assert_same(spec, elements::FilterColumn.spec_of(1, spec))
+    [column, Class.new(elements::FilterColumn).new(column_id: 1, filters: ["x"]), { filters: ["x"] }].each { |given| assert_equal(spec, elements::FilterColumn.spec_of(1, given)) }
+
+    # A sheet keeps its criteria for a new range, and takes those of a filter that has some.
+    sort = elements::SortState.new(ref: "A2:C3", conditions: [{ ref: "A2:A3" }])
+    sheet = elements::Worksheet.new(name: "S", auto_filter: { ref: "A1:C3", filter_columns: { 1 => ["x"] }, sort_state: sort })
+    assert_equal([sheet.auto_filter.filter_columns, sheet.auto_filter.sort_state, sort], [sheet.filter_columns, sheet.sort_state, sort])
+    kept = elements::AutoFilter.new(ref: "A1:C9", filter_columns: { 1 => ["x"] }, sort_state: sort)
+    ["A1:C9", { ref: "A1:C9" }].each { |given| assert_equal(kept, sheet.with(auto_filter: given).auto_filter) }
+    assert_equal(elements::AutoFilter.new(ref: "A1:C9", sort_state: sort), sheet.with(auto_filter: { ref: "A1:C9", sort_state: sort }).auto_filter)
+    assert_equal([sheet.auto_filter, "T"], sheet.with(name: "T").then { |one| [one.auto_filter, one.name] })
+    assert_equal(["y"], sheet.with(filter_columns: { 1 => ["y"] }).auto_filter.filter_columns[1].filters)
+    assert_equal([nil, [1]], sheet.with(auto_filter: nil).then { |one| [one.auto_filter, one.filter_columns.keys] })
+    assert_equal([{}, nil], elements::Worksheet.new(name: "S").then { |one| [one.filter_columns, one.sort_state] })
+  end
+
+  test "a table gives the filter of its range, one it is given, or none" do
+    elements = Xlsxrb::Elements
+    table = ->(**attributes) { elements::Table.new(name: "T", columns: %w[a], **attributes) }
+    range = elements::AutoFilter.new(ref: "A1:A4")
+    {
+      { ref: "A1:A5", totals_row_count: 1, auto_filter: true } => range, { ref: "A1:A4", auto_filter: true } => range, { auto_filter: true } => nil,
+      { ref: "A1:A4", auto_filter: false } => nil, { ref: "A1:A4" } => nil, { id: 1, ref: "A1:A4" } => nil, { ref: "A1:A9", auto_filter: { ref: "A1:A4" } } => range
+    }.each { |attributes, filter| assert_equal([filter], [table.call(**attributes).auto_filter], attributes) }
+    # Without a number a table is a new one, which gets a filter and a style unless they are turned off.
+    assert_equal([nil, false, false], [{}, { id: 1 }, { auto_filter: false }].map { |one| table.call(ref: "A1:A4", **one).instance_variable_get(:@auto_filter) })
+    assert_equal([nil, false], [{}, { id: 1 }].map { |one| table.call(ref: "A1:A4", **one).instance_variable_get(:@style_info) })
+    style = elements::TableStyleInfo.new(name: "TableStyleLight1")
+    assert_equal([style] * 2, [nil, 1].map { |id| table.call(id: id, ref: "A1:A4", style_info: style).style_info })
+    filtered = table.call(ref: "A1:A4", filter_columns: { 0 => ["x"] })
+    assert_equal([true, ["x"]], [filtered.filter_columns.frozen?, filtered.filter_columns[0].filters])
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    named = Class.new(String) { undef_method :to_str }.new("c")
+    assert_equal([%w[a b c], [String]], [["a", :b, elements::TableColumn.new(name: "c")], [named]].then { |given, own| [table.call(columns: given).columns.map(&:name), table.call(columns: own).columns.map { |one| one.name.class }] })
+  end
+
+  test "a value object checks what it is given from outside the library, and to_h leaves out what is nil" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    elements = Xlsxrb::Elements
+    assert_equal({ ref: "A1", location: "S!A1" }, elements::Hyperlink.new(ref: "A1", location: "S!A1").to_h)
+    assert_equal([true, true, false], [nil, true, false].map { |given| elements::IconSet.new(icon_style: :three_arrows, percent: given).percent? })
+    bar = elements::DataBar.new(color: "FF0000", min_length: 5)
+    assert_raise(ArgumentError) { elements::DataBar.new(min_length: "x") }
+    assert_raise(ArgumentError) { bar.with(min_length: "x") }
+    assert_equal(7, bar.with(min_length: 7).min_length)
+    shape = elements::Shape.new(text: "x")
+    assert_raise(ArgumentError.new("Invalid Elements::Shape fill: 5 (expected a Hash)")) { shape.with(fill: 5) }
+    assert_raise(ArgumentError.new("unknown keyword: :fil for Xlsxrb::Elements::Shape; did you mean :fill?")) { shape.with(fil: nil) }
+  end
+
+  test "a shape holds its text as paragraphs, and the settings of a text for one that is given later" do
+    elements = Xlsxrb::Elements
+    font = elements::DrawingFont.new(size: 9)
+    paragraph = elements::DrawingParagraph.new(alignment: :center)
+    settings = { font: font, paragraph: paragraph, end_paragraph_font: font.with(size: 8), text_body: elements::DrawingTextBody.new(wrap: :none) }
+    empty = loaded_object(elements::Shape, name: "n", **settings)
+    assert_equal([{ name: "n" }, true, nil], [empty.to_h, empty.to_h.frozen?, empty.paragraphs])
+    assert_equal(settings, empty.instance_variable_get(:@settings))
+    assert_true(empty.instance_variable_get(:@settings).frozen?)
+    assert_equal({ font: font }, loaded_object(elements::Shape, font: font).instance_variable_get(:@settings))
+    assert_equal("", elements::Shape.new(font: font).text)
+    full = empty.with(text: "x")
+    assert_equal([{ name: "n", text: "x", **settings.transform_values(&:to_h) }, nil], [full.to_h, full.instance_variable_get(:@settings)])
+    assert_equal([{ name: "n", text: "x", **settings.except(:text_body).transform_values(&:to_h), text_body: { wrap: :square } }], [empty.with(text: "x", text_body: { wrap: :square }).to_h])
+    assert_equal({ name: "n", text: "x", font: { size: 5.0 } }, elements::Shape.new(name: "n").with(text: "x", font: { size: 5 }).to_h)
+    # A setting that is given without a text gives an empty text with the others.
+    held = settings.transform_values(&:to_h)
+    assert_equal({ name: "n", text: "", **held, font: { size: 5.0 } }, empty.with(font: { size: 5 }).to_h)
+    assert_equal({ name: "n", text: "", **held, text_body: { wrap: :square } }, empty.with(text_body: { wrap: :square }).to_h)
+    assert_equal([{ name: "m" }, { name: "n" }], [empty.with(name: "m").to_h, empty.with(font: nil, text_body: nil).to_h])
+
+    many = elements::Shape.new(paragraphs: [{ text: "a", font: font }, { text: "", end_paragraph_font: font }, { runs: [{ text: "b" }, { text: "c", font: font.with(size: 7) }], paragraph: paragraph }])
+    assert_equal(["a\n\nbc", nil, nil, nil, 3], [many.text, many.font, many.paragraph, many.end_paragraph_font, many.paragraphs.size])
+    one = many.with(text: "z")
+    assert_equal([{ text: "z", font: { size: 7.0 }, paragraph: { alignment: :center }, end_paragraph_font: { size: 9.0 } }], [one.to_h])
+    assert_equal(many, many.with(name: nil))
+    assert_raise(ArgumentError.new("Elements::Shape takes :paragraphs or :font, not both")) { many.with(font: { size: 1 }) }
+    lone = elements::Shape.new(paragraphs: [{ runs: [{ text: "b", font: { size: 3 } }, { text: "c" }], paragraph: paragraph }])
+    assert_equal([{ text: "bc", font: { size: 4.0 }, paragraph: { alignment: :center } }], [lone.with(font: { size: 4 }).to_h])
+    assert_equal({ paragraphs: [{ runs: [{ text: "b", font: { size: 3.0 } }, { text: "c" }], paragraph: { alignment: :right } }] }, lone.with(paragraph: { alignment: :right }).to_h)
+    assert_equal([nil, nil], [many.with(text: nil).paragraphs, many.with(paragraphs: nil).paragraphs])
+    assert_equal([[], nil], loaded_object(elements::Shape, paragraphs: []).then { |none| [none.to_h.keys, none.paragraphs] })
+    assert_equal({ paragraphs: [{ runs: [{ text: "b" }, { text: "c" }] }] }, elements::Shape.new(paragraphs: [{ runs: [{ text: "b" }, { text: "c" }] }]).to_h)
+    assert_equal("5", elements::Shape.new(text: 5).text)
+    assert_equal([90.0, Float], elements::Shape.new(rotation: 90).then { |shape| [shape.rotation, shape.rotation.class] })
+    # A new size takes the place of the end.
+    ended = elements::Shape.new(width_emu: 5, height_emu: 6, from_column: 1, to_column: 3, to_row: 4)
+    assert_equal({ from_column: 1, width_emu: 7, height_emu: 6 }, ended.with(width_emu: 7).to_h)
+  end
+
+  test "Shape.paragraph gives a paragraph as a file has it" do
+    elements = Xlsxrb::Elements
+    given = ->(**attributes) { elements::Shape.paragraph(elements::DrawingTextParagraph.new(**attributes)) }
+    font = { size: 9.0 }
+    {
+      { text: "a" } => { text: "a" }, {} => { text: "" }, { runs: [] } => { text: "" }, { text: "a", runs: [] } => { text: "a" },
+      { runs: [{ text: "a", font: font }] } => { text: "a", font: font }, { runs: [{ font: font }] } => { text: "", font: font },
+      { runs: [{ text: "a" }, { font: font }] } => { runs: [{ text: "a" }, { text: "", font: font }] }
+    }.each { |attributes, held| assert_equal([held, nil], [given.call(**attributes).to_h, (given.call(**attributes).runs if held.key?(:text))], attributes) }
+    [{ text: "a" }, { runs: [{ text: "a" }, { text: "b" }] }].each do |attributes|
+      entry = elements::DrawingTextParagraph.new(**attributes)
+      assert_same(entry, elements::Shape.paragraph(entry))
+    end
+    entry = elements::DrawingTextParagraph.new(runs: [{ text: "a" }, {}])
+    assert_same(entry.runs.first, elements::Shape.paragraph(entry).runs.first)
+  end
+
+  test "a shape goes to the units of a file and back, and has one outline" do
+    elements = Xlsxrb::Elements
+    held = { name: "n", preset: "roundRect", text: "x", rotation: 90, line_width: 12_700, line_color: "FF0000", hidden: false }
+    shape = elements::Shape.from_ooxml(held)
+    assert_equal({ name: "n", preset: :round_rect, text: "x", rotation: 90.0, line: { color: { rgb: "FF0000", transforms: [] }, width: 1.0 } }, shape.to_h)
+    assert_equal([90.0, 12_700, "FF0000", [{ text: "x" }]], shape.to_ooxml.values_at(:rotation, :line_width, :line_color, :text_paragraphs))
+    outline = { name: "custGeom", attributes: {}, children: [] }
+    freeform = elements::Shape.new(custom_geometry: outline)
+    assert_equal([outline, nil], [freeform.custom_geometry, freeform.with(preset: :ellipse).custom_geometry])
+    assert_raise(ArgumentError.new("Invalid shape custom_geometry: {} (expected the one of a shape that was read)")) { elements::Shape.new(custom_geometry: {}) }
+  end
+
+  test "errors names the sheet of a part that is not written or filters nothing" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    elements = Xlsxrb::Elements
+    row = elements::Row.new(index: 0, cells: [elements::Cell.new(row_index: 0, column_index: 0, value: "a")])
+    sheet = elements::Worksheet.new(name: "S", rows: [row])
+    size = ->(name, got) { "#{name} must be a number of 0 or more (got #{got})" }
+    {
+      { auto_filter: nil, filter_columns: { 0 => ["a"] } } => ["filter_columns are given without an auto_filter, and are not written"],
+      { auto_filter: "A1:B2", filter_columns: { 1 => ["a"], 2 => ["b"] } } => ["filter_columns 2 is beside the auto_filter A1:B2, and filters nothing"],
+      { auto_filter: "B1:B2", filter_columns: { "1" => ["a"], 0 => ["b"] } } => ["filter_columns 1 is beside the auto_filter B1:B2, and filters nothing"],
+      { auto_filter: "zz", filter_columns: { 1 => ["a"] } } => ['Invalid auto_filter range: "zz"'], { auto_filter: "A1:B2" } => [], { filter_columns: {} } => [],
+      { freeze_pane: { row: -1, column: "B" } } => [size.call("freeze_pane row", -1), size.call("freeze_pane column", '"B"')],
+      { split_pane: { x_split: "1", y_split: -2 } } => [size.call("split_pane y_split", -2.0), size.call("split_pane x_split", '"1"')],
+      { freeze_pane: { row: 0, column: 0 } } => [], { split_pane: { x_split: 5 } } => [],
+      { tables: [{ name: "T", columns: %w[a] }] } => ['table "T" has no ref'], { tables: [{ name: "T", ref: "A1:B2" }] } => ['table "T" has no columns'],
+      { tables: [{ name: "T", ref: "A1:B2", columns: %w[a] }] } => ['table columns count (1) does not match range "A1:B2" width (2)'],
+      { comments: [{ text: "x" }] } => ["a comment has no ref"], { images: [{ filename: "a.png" }] } => ["an image has no data"],
+      { images: [{ filename: "a.png", unmapped_data: { link: "x" } }] } => [], { images: [{ filename: "a.png", unmapped_data: { link: nil } }] } => ["an image has no data"],
+      { hyperlinks: [{ url: "u" }] } => ["Invalid hyperlink range: nil"], { hyperlinks: [{ url: "u", ref: "A1:B2" }] } => [],
+      { hyperlinks: [{ url: 5, ref: "A1" }] } => ["hyperlink url: takes a String or a Symbol, got 5"],
+      { conditional_formats: [{ sqref: "??", type: :unique_values }] * 2 } => ['Invalid conditional_format range: "??"'] * 2
+    }.each do |changes, messages|
+      found = elements::Workbook.new(sheets: [sheet.with(**changes)]).errors
+      assert_equal(messages.map { |message| "Sheet \"S\" (index 0): #{message}" }, found.map(&:to_s), changes)
+    end
+  end
+
+  test "a worksheet with other links, comments, or panes shows them in its cells and selections" do
+    elements = Xlsxrb::Elements
+    cell = ->(row, column, **attributes) { elements::Cell.new(row_index: row, column_index: column, value: 1, **attributes) }
+    link = elements::Hyperlink.new(ref: "A1", url: "u")
+    comment = elements::Comment.new(ref: "B1", text: "c")
+    thread = elements::ThreadedComment.new(ref: "A2", text: "t")
+    rows = [elements::Row.new(index: 0, cells: [cell.call(0, 0), cell.call(0, 1)]), elements::Row.new(index: 1, cells: [cell.call(1, 0)]), elements::Row.new(index: 2, cells: [cell.call(2, 0)])]
+    sheet = elements::Worksheet.new(name: "S", rows: rows, unmapped_data: { x: 1 }, errors: ["e"])
+    linked = sheet.with(hyperlinks: [link], comments: [comment], threaded_comments: [thread])
+    shown = ->(ws) { ws.rows.flat_map(&:cells).map { |one| [one.hyperlink, one.comment, one.threaded_comments] } }
+    assert_equal([[link, nil, []], [nil, comment, []], [nil, nil, [thread]], [nil, nil, []]], shown.call(linked))
+    assert_equal([sheet.rows[2], [link], [comment], [thread]], [linked.rows[2], linked.hyperlinks, linked.comments, linked.threaded_comments])
+    assert_same(sheet.rows[2], linked.rows[2])
+    assert_same(linked.rows[0].cells[1], linked.with(hyperlinks: []).rows[0].cells[1])
+    assert_equal([{ x: 1 }, sheet.errors], [linked.unmapped_data, linked.errors])
+    assert_equal([[nil, nil, []]] * 4, shown.call(linked.with(hyperlinks: nil, comments: nil, threaded_comments: nil)))
+    { hyperlinks: 0, comments: 1, threaded_comments: 2 }.each { |name, index| assert_equal([[[nil, nil, []][index]], 1], [shown.call(linked.with(name => [])).map { |all| all[index] }.uniq, sheet.with(name => linked.public_send(name)).then { |ws| shown.call(ws).count { |all| ![nil, []].include?(all[index]) } }]) }
+    # Rows that are given are taken as they are, and cells that show what the sheet has stay.
+    assert_same(rows[0], sheet.with(hyperlinks: [link], rows: rows).rows[0])
+    assert_same(linked.rows, linked.with(hyperlinks: linked.hyperlinks).rows)
+    assert_same(sheet.rows, sheet.with(state: :hidden).rows)
+
+    ranged = sheet.with(hyperlinks: [{ ref: "a2:$B$3", url: "r" }, link])
+    assert_equal([%w[A2:B3 A1], "r", "r", "u", nil], [ranged.hyperlinks.map(&:ref), *["B3", "A2:B3", "A1", "C3"].map { |ref| ranged.hyperlink(ref)&.url }])
+
+    selections = [{ pane: :top_right, active_cell: "C1" }, { pane: :bottom_left, active_cell: "A3" }, { pane: :bottom_right, active_cell: "C3" }]
+    frozen = sheet.with(freeze_pane: { row: 1, column: 1 }, selections: selections)
+    split = { x_split: 100, y_split: 100 }
+    panes = ->(ws) { ws.selections.map { |one| [one.pane, one.active_cell] } }
+    {
+      { freeze_pane: nil } => [[nil, "C3"]], { freeze_pane: { row: 1, column: 0 } } => [[:bottom_left, "A3"]], { freeze_pane: nil, split_pane: split } => selections.map(&:values),
+      { freeze_pane: nil, selections: selections.last(1) } => [[:bottom_right, "C3"]], { freeze_pane: nil, selection: { active_cell: "B2" } } => [[nil, "B2"]], { name: "T" } => selections.map(&:values)
+    }.each { |changes, held| assert_equal(held, panes.call(frozen.with(**changes)), changes) }
+    assert_equal([[nil, "C3"]], panes.call(frozen.with(freeze_pane: nil, split_pane: split).with(split_pane: nil)))
+    fit = sheet.with(page_setup: { fit_to_width: 1 })
+    assert_true(fit.sheet_properties.fit_to_page?)
+  end
+
+  test "to_h gives the value objects of a Hash as Hashes, and what is held is frozen" do
+    elements = Xlsxrb::Elements
+    filter = elements::AutoFilter.new(ref: "A1:B9", filter_columns: { 0 => ["a"], 1 => { top10: { value: 3 } } })
+    columns = filter.to_h[:filter_columns]
+    assert_equal([[0, 1], [Hash, Hash], ["a"], { value: 3 }], [columns.keys, columns.values.map(&:class), columns[0][:filters], columns[1][:top10].slice(:value)])
+    table = elements::Table.new(name: "T", ref: "A1:B9", columns: %w[a b], filter_columns: { 1 => ["a"] })
+    bare = elements::AutoFilter.new(ref: "A1:B9", filter_columns: nil)
+    assert_equal([{}, {}], [bare.filter_columns, elements::AutoFilter.new(ref: "A1:B9").filter_columns])
+    rule = elements::ConditionalFormat.new(sqref: "A1", type: :expression, formulas: [1])
+    assert_equal(["1"], rule.formulas)
+    assert_true([columns, filter.filter_columns, bare.filter_columns, table.filter_columns, rule.formulas].all?(&:frozen?))
+    assert_equal(["5"], elements::AutoFilter.new(ref: "A1:B9", filter_columns: { 0 => 5 }).filter_columns[0].filters)
   end
 
   test "Hyperlink holds the reference it is given as one of its attributes" do
