@@ -4489,9 +4489,6 @@ module Xlsxrb
       # Gradient that the fill has in place of a pattern, or nil.
       attr_reader :gradient #: Elements::GradientFill?
 
-      # The colors are also taken as +foreground_color:+ and +background_color:+, the names that
-      # version 0.4.0 gives them; a color given under both of its names raises ArgumentError.
-      #
       #: (?pattern_type: (Symbol | String)?, ?foreground_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?background_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: (Elements::GradientFill | Hash[Symbol, untyped])?) -> void
       def initialize(pattern_type: nil, foreground_color: nil, background_color: nil, gradient: nil)
         @pattern_type = Enums.from_xml(:pattern_type, pattern_type)

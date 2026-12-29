@@ -147,17 +147,6 @@ module Test
         result
       end
 
-      # Returns the warnings in +text+ other than the ones for a keyword that 0.4.0 rejects, for
-      # a test of what such a keyword does with its value.
-      def without_keyword_warnings(text)
-        text.lines.grep_v(/\[Xlsxrb DEPRECATION\] keyword :\w+ for .* is deprecated; use /).join
-      end
-
-      # Returns the attribute +name+ of a value object without the warning of its reader.
-      def held(record, name)
-        record.deconstruct_keys([name])[name]
-      end
-
       # Returns what a value object holds besides its attributes, or nil.
       def options_of(record)
         record.instance_variable_get(:@options)
@@ -213,64 +202,6 @@ module Test
           assert_equal("", warnings, "#{mode} #{new}") unless defined?(RBS::Test)
           error = assert_raise(ArgumentError, "#{mode} #{old}") { write.call({ old => value }) }
           assert_equal("unknown keyword: #{old.inspect} for #{context}; use #{new.inspect}", error.message)
-        end
-      end
-
-      # Asserts that a value object takes and reads the attribute it holds as +old+ under +new+ too, without a warning,
-      # and returns an instance that holds +value+, for the test of the reader that warns. +reader+ names the
-      # reader of the attribute where it is not +new+, as for a predicate.
-      def assert_renamed_attribute(klass, new, old, value, other, reader: new)
-        record = nil
-        quiet = capture_warnings do
-          record = klass.new(new => value)
-          assert_equal([value, value], [record.public_send(reader), record.to_h[old]])
-          assert_not_include(record.to_h, new)
-          assert_equal([record, record.hash], [klass.new(**record.to_h), klass.new(old => value).hash])
-          assert_equal([other, value], [record.with(new => other).public_send(reader), record.with(old => value).public_send(reader)])
-          assert_equal({ new => value }, record.deconstruct_keys([new]))
-          assert_equal(value, record.deconstruct_keys(nil)[old])
-        end
-        assert_equal("", quiet)
-        [[klass, :new], [record, :with]].each do |receiver, method|
-          error = assert_raise(ArgumentError) { receiver.public_send(method, new => value, old => value) }
-          assert_equal("#{klass} takes #{new.inspect} or #{old.inspect}, not both", error.message)
-        end
-        record
-      end
-
-      # Asserts that a keyword of the DSL is taken under +new+ without a warning and under +old+ with one, and that
-      # both write +xml+ into the entry +part+, in a built workbook and in a stream. The block is written on one
-      # line and gives the keywords it is called with to the workbook (+scope: :workbook+) or to a sheet of it.
-      # A keyword given under both names raises, unless +both: :reads+ says that the call still reads the two.
-      # +strict: false+ is for a value with which Excel does not open the file.
-      def assert_renamed_keyword(new, old, value, context:, part:, xml:, scope: :sheet, both: :raises, strict: true, &define)
-        %i[build stream].each do |mode|
-          write = lambda do |keywords|
-            definition = lambda do |w|
-              define.call(w, keywords) if scope == :workbook
-              w.sheet("S") do |s|
-                s.row([1])
-                define.call(s, keywords) if scope == :sheet
-              end
-            end
-            bytes = mode == :build ? Xlsxrb.write(Xlsxrb.build(strict_excel_mode: strict, &definition)) : Xlsxrb.write(strict_excel_mode: strict, &definition)
-            Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry(part).force_encoding(Encoding::UTF_8) }
-          end
-          quiet = capture_warnings { assert_include(write.call({ new => value }), xml, "#{mode} #{new}") }
-          warnings = capture_warnings { assert_include(write.call({ old => value }), xml, "#{mode} #{old}") }
-          message = "[Xlsxrb DEPRECATION] keyword #{old.inspect} for #{context} is deprecated; use #{new.inspect}. It will be rejected in version 0.4.0.\n"
-          if defined?(RBS::Test)
-            # Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn too.
-            assert_not_include(quiet, "] keyword ", "#{mode} #{new}")
-            assert_include(warnings, message, "#{mode} #{old}")
-          else
-            assert_equal("", quiet, "#{mode} #{new}")
-            assert_equal("#{define.source_location.first(2).join(":")}: warning: #{message}", warnings, "#{mode} #{old}")
-          end
-          next assert_include(capture_warnings { assert_include(write.call({ new => value, old => value }), xml, "#{mode} both") }, message) if both == :reads
-
-          error = assert_raise(ArgumentError, "#{mode} both") { capture_warnings { write.call({ new => value, old => value }) } }
-          assert_equal("#{context} takes #{new.inspect} or #{old.inspect}, not both", error.message)
         end
       end
     end

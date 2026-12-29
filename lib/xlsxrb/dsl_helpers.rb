@@ -4987,14 +4987,6 @@ module Xlsxrb
       validate_nested_enums!(axis, CHART_AXIS_ENUMS)
     end
 
-    # Validates nested chart trendline enums.
-    #
-    # @api private
-    #: (untyped trendline) -> untyped
-    def self.validate_chart_trendline!(trendline)
-      validate_nested_enums!(trendline, CHART_TRENDLINE_ENUMS)
-    end
-
     # Validates nested chart marker enums.
     #
     # @api private
@@ -8092,15 +8084,6 @@ module Xlsxrb
 
         reject_removed_keywords(item, nested.fetch(key), "#{context} #{key}") if nested.key?(key)
       end
-    end
-
-    # Warns that the keyword +key+ of +context+ is rejected from 0.4.0, naming +replacement+.
-    #
-    # @api private
-    #: (Symbol key, Symbol | String replacement, String context) -> nil
-    def self.warn_deprecated_keyword(key, replacement, context)
-      replacement = replacement.inspect unless replacement.is_a?(String)
-      Deprecation.warn("keyword #{key.inspect} for #{context} is deprecated; use #{replacement}. It will be rejected in version 0.4.0.", uplevel: nil)
     end
 
     # Normalizes and validates keyword options for {Elements::AppProperties}, mapping +:application+ to +:app_name+.

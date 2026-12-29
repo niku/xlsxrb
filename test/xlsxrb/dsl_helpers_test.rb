@@ -1121,7 +1121,7 @@ class DslHelpersTest < Test::Unit::TestCase
     {
       validate_chart_layout!: { target: "inner" }, validate_chart_legend!: { position: "r" },
       validate_chart_data_labels!: { labels: [{ position: "ctr" }] }, validate_chart_axis!: { crosses: "min" },
-      validate_chart_marker!: { symbol: "dot" }, validate_chart_series!: { shape: "cone" }, validate_chart_trendline!: { type: "linear" }
+      validate_chart_marker!: { symbol: "dot" }, validate_chart_series!: { shape: "cone" }
     }.each do |name, bad|
       assert_raise(ArgumentError, name.inspect) { helpers.public_send(name, bad) }
       # A legend is also checked against the keywords of Elements::ChartLegend.

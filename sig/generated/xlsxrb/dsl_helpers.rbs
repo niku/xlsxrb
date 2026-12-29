@@ -2721,12 +2721,6 @@ module Xlsxrb
     # : (untyped axis) -> untyped
     def self.validate_chart_axis!: (untyped axis) -> untyped
 
-    # Validates nested chart trendline enums.
-    #
-    # @api private
-    # : (untyped trendline) -> untyped
-    def self.validate_chart_trendline!: (untyped trendline) -> untyped
-
     # Validates nested chart marker enums.
     #
     # @api private
@@ -4250,12 +4244,6 @@ module Xlsxrb
     # @api private
     # : (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
     def self.reject_removed_keywords: (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
-
-    # Warns that the keyword +key+ of +context+ is rejected from 0.4.0, naming +replacement+.
-    #
-    # @api private
-    # : (Symbol key, Symbol | String replacement, String context) -> nil
-    def self.warn_deprecated_keyword: (Symbol key, Symbol | String replacement, String context) -> nil
 
     # Normalizes and validates keyword options for {Elements::AppProperties}, mapping +:application+ to +:app_name+.
     #
