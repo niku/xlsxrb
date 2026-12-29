@@ -1139,12 +1139,12 @@ class WriterTest < Test::Unit::TestCase
                        "Item",
                        { name: "Price", totals_row_function: "sum" },
                        { name: "Tax", calculated_column_formula: "[Price]*0.1" }
-                     ], totals_row_count: 1, style: { name: "TableStyleLight1", show_row_stripes: false })
+                     ], totals_row_count: 1, style_info: { name: "TableStyleLight1", show_row_stripes: false })
 
     tbls = writer.tables
     assert_equal(1, tbls.size)
     assert_equal(1, tbls[0][:totals_row_count])
-    assert_equal("TableStyleLight1", tbls[0][:style][:name])
+    assert_equal("TableStyleLight1", tbls[0][:style_info][:name])
   end
 
   test "add_table with tableColumn extended attributes" do

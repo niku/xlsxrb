@@ -90,35 +90,6 @@ module Xlsxrb
       def self.suggested_names: (Class klass) -> Array[Symbol]
     end
 
-    # Warns for a keyword that a value object does not have, when it is given to new from outside
-    # this library or to with, for a class that takes any keyword (+open_keywords+) and rejects an
-    # unknown one from 0.4.0. Such a class prepends this module to its singleton class and
-    # includes {With}. The library gives these classes what its readers return, which has the
-    # names of older versions next to the current ones.
-    #
-    # @api private
-    module UnknownKeywords
-      # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
-      # @rbs %a{rbs:test:skip}
-      # : (**untyped kwargs) -> untyped
-      %a{rbs:test:skip}
-      def new: (**untyped kwargs) -> untyped
-
-      # Warns for each keyword in +kwargs+ that +klass+ does not have, as {StrictKeywords} rejects it.
-      #
-      # @param klass [Class] The value object class.
-      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new or with.
-      # @return [void]
-      # : (Class klass, Hash[Symbol, untyped] kwargs) -> void
-      def self.warn: (Class klass, Hash[Symbol, untyped] kwargs) -> void
-
-      # Warns for the unknown keywords given to with.
-      module With
-        # : (**untyped changes) -> self
-        def with: (**untyped changes) -> self
-      end
-    end
-
     # Checks the keywords of a value object that holds, besides its attributes, the options of the
     # builder call that makes it, when they are given to new from outside this library or to with:
     # warns for those that 0.4.0 rejects, and gives the constructor the others as the object holds

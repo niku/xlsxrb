@@ -115,3 +115,14 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `data_ref:`, `f:`, and `data:` of a sparkline | `formula:` | Raises |
 | `location_ref:` and `location:` of a sparkline | `sqref:` | Raises |
 | An unknown keyword of `Elements::SparklineGroup.new` or `with` | | Raises |
+
+## Tables
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `style:` of `table` and `Elements::Table`; `TableBuilder#style=` | `style_info:`; `style_info=` | Raises; the methods are removed |
+| `show_first_column:`, `show_last_column:`, `show_row_stripes:`, and `show_column_stripes:` next to the style, and the writers of `TableBuilder` | `style_info: { name: "TableStyleMedium2", show_row_stripes: false }` | Raises; the methods are removed |
+| `Elements::Table#style_name`, `#show_first_column?`, `#show_last_column?`, `#show_row_stripes?`, `#show_column_stripes?` | `style_info&.name`, `style_info&.show_first_column?`, and so on | Removed |
+| `TableBuilder#style` and the readers of the flags | `TableBuilder#style_info` | Removed |
+| `data_formula:` of a table column | `calculated_column_formula:` or `formula:` | Raises |
+| An unknown keyword of `Elements::Table.new` or `with` | | Raises |

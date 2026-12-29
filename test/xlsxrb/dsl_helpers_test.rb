@@ -183,40 +183,19 @@ class DslHelpersTest < Test::Unit::TestCase
 
   # --- normalize_table_options ---
 
-  test "normalize_table_options takes a style name as style_info, with the flags next to it" do
+  test "normalize_table_options takes a style name as style_info" do
     helpers = Xlsxrb::DslHelpers
     normalize = ->(**keywords) { helpers.normalize_table_options("A1:B2", columns: %w[A B], **keywords).except(:ref, :columns) }
-    assert_equal({ style_info: { name: "TableStyleLight1" } }, normalize.call(style_info: "TableStyleLight1"))
-    assert_equal({ style_info: { name: "TableStyleLight1" } }, normalize.call(style_info: :TableStyleLight1))
-    flags = { show_first_column: true, show_last_column: false, show_row_stripes: false, show_column_stripes: true }
-    assert_equal({ style_info: { name: "TableStyleLight1", **flags }, totals_row_count: 1, **flags }, normalize.call(style_info: "TableStyleLight1", totals_row_count: 1, **flags))
-    # A style that is not a name is kept as it is given, with a style name next to it too.
-    info = Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleLight1")
-    [{ name: "TableStyleLight1" }, info, nil].each do |given|
-      assert_equal(given, normalize.call(style_info: given, show_row_stripes: false)[:style_info])
-      assert_equal({ style: "TableStyleDark1", style_info: given }.compact, normalize.call(style: "TableStyleDark1", style_info: given))
+    ["TableStyleLight1", :TableStyleLight1].each { |name| assert_equal({ style_info: { name: "TableStyleLight1" } }, normalize.call(style_info: name)) }
+    # A style that is not a name is kept as it is given.
+    [{ name: "TableStyleLight1", show_row_stripes: false }, Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleLight1"), false].each do |given|
+      assert_equal({ style_info: given, totals_row_count: 1 }, normalize.call(style_info: given, totals_row_count: 1))
     end
-    assert_equal({ style_info: { name: "TableStyleLight1" } }, normalize.call(style: nil, style_info: "TableStyleLight1"))
-    ["TableStyleLight1", :TableStyleLight1].each do |name|
-      assert_raise(ArgumentError.new("table takes :style_info or :style, not both")) { normalize.call(style: "TableStyleDark1", style_info: name) }
+    assert_equal({}, normalize.call(style_info: nil))
+    assert_equal({ style_info: { name: "S" } }, normalize.call(style_info: { "name" => "S" }))
+    { style: ":style_info", show_row_stripes: "style_info: { show_row_stripes: }" }.each do |old, replacement|
+      assert_raise(ArgumentError.new("unknown keyword: #{old.inspect} for table; use #{replacement}")) { normalize.call(old => nil) }
     end
-  end
-
-  test "warn_table_style_keywords warns for style and for each flag of the style next to it" do
-    helpers = Xlsxrb::DslHelpers
-    warned = ->(keyword, replacement) { "[Xlsxrb DEPRECATION] keyword :#{keyword} for table is deprecated; use #{replacement}. It will be rejected in version 0.4.0.\n" }
-    messages = ->(style, opts) { capture_warnings { assert_nil(helpers.warn_table_style_keywords(style, opts)) }.gsub(/^.*?: warning: /, "") }
-    assert_equal("", messages.call(nil, { style_info: "TableStyleLight1", totals_row_count: 1, name: "T" }))
-    assert_equal("", messages.call(false, {}))
-    assert_equal(warned.call(:style, ":style_info"), messages.call("TableStyleLight1", {}))
-    flags = %i[show_first_column show_last_column show_row_stripes show_column_stripes]
-    assert_equal(flags, helpers::TABLE_STYLE_FLAGS)
-    assert_equal(
-      warned.call(:style, ":style_info") + flags.map { |flag| warned.call(flag, "style_info: { #{flag}: }") }.join,
-      messages.call({ name: "TableStyleLight1" }, { name: "T", **flags.to_h { |flag| [flag, false] } })
-    )
-    assert_equal(warned.call(:show_row_stripes, "style_info: { show_row_stripes: }"), messages.call(nil, { "show_row_stripes" => true, "style_info" => "S" }))
-    assert_deprecated("keyword :style for table is deprecated; use :style_info. It will be rejected in version 0.4.0.") { helpers.warn_table_style_keywords("TableStyleLight1", {}) }
   end
 
   test "normalize_table_options builds canonical hash" do
@@ -225,14 +204,14 @@ class DslHelpersTest < Test::Unit::TestCase
       columns: %w[ID Name Price],
       name: "Products",
       display_name: "ProductsTable",
-      style: "TableStyleMedium2",
+      style_info: "TableStyleMedium2",
       auto_filter: false
     )
     assert_equal("A1:C10", tbl[:ref])
     assert_equal(%w[ID Name Price], tbl[:columns])
     assert_equal("Products", tbl[:name])
     assert_equal("ProductsTable", tbl[:display_name])
-    assert_equal("TableStyleMedium2", tbl[:style])
+    assert_equal({ name: "TableStyleMedium2" }, tbl[:style_info])
     assert_equal(false, tbl[:auto_filter])
 
     # Minimal table options without optional keys
@@ -241,7 +220,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(%w[X Y], min_tbl[:columns])
     refute(min_tbl.key?(:name))
     refute(min_tbl.key?(:display_name))
-    refute(min_tbl.key?(:style))
+    refute(min_tbl.key?(:style_info))
 
     # Symbol columns and totals_row_count
     sym_tbl = Xlsxrb::DslHelpers.normalize_table_options(
@@ -323,7 +302,7 @@ class DslHelpersTest < Test::Unit::TestCase
         ],
         name: "Sales",
         display_name: "SalesTable",
-        style: "TableStyleLight1"
+        style_info: { name: "TableStyleLight1" }
       },
       Xlsxrb::DslHelpers.normalize_table_options(
         "A1:D3",
@@ -335,7 +314,7 @@ class DslHelpersTest < Test::Unit::TestCase
         ],
         name: :Sales,
         display_name: :SalesTable,
-        style: "TableStyleLight1"
+        style_info: "TableStyleLight1"
       )
     )
 
@@ -1770,7 +1749,6 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ name: "c", calculated_column_formula: "[@a]*2" }, column.call({ name: "c", formula: "=[@a]*2" }))
     assert_equal({ name: "c", calculated_column_formula: "=[@a]*2" }, column.call({ name: "c", calculated_column_formula: "==[@a]*2" }))
     assert_equal({ totals_row_function: :custom, name: "c", totals_row_formula: "SUM([c])" }, column.call({ name: "c", totals_row_formula: "=SUM([c])" }))
-    assert_equal({ name: "c", calculated_column_formula: "[@a]" }, column.call({ name: "c", data_formula: "=[@a]" }))
   end
 
   test "normalize_thresholds! warns for the thresholds that lose a value or have none" do
@@ -1801,8 +1779,8 @@ class DslHelpersTest < Test::Unit::TestCase
     column = ->(spec) { helpers.normalize_table_options("A1:B2", columns: spec)[:columns] }
     assert_equal({ ref: "A1:B2", columns: ["a"] }, helpers.normalize_table_options("A1:B2", columns: :a))
     assert_equal(
-      { ref: "A1:B2", columns: [], name: "n", display_name: "d", style: { name: :s } },
-      helpers.normalize_table_options("A1:B2", columns: [], name: :n, display_name: :d, style: { name: :s }, "id" => 3)
+      { ref: "A1:B2", columns: [], name: "n", display_name: "d", style_info: { name: :s } },
+      helpers.normalize_table_options("A1:B2", columns: [], name: :n, display_name: :d, style_info: { name: :s }, "id" => 3)
     )
     given = { "name" => nil, formula: :"1+1", totals_row_formula: :"SUM(1)" }
     assert_equal(
@@ -1812,8 +1790,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ "name" => nil, formula: :"1+1", totals_row_formula: :"SUM(1)" }, given)
     assert_equal([{ calculated_column_formula: "A" }], column.call({ calculated_column_formula: :A, formula: "B" }))
     assert_equal([{ calculated_column_formula: "B" }], column.call({ calculated_column_formula: nil, formula: :B }))
-    assert_equal([{ calculated_column_formula: "B" }], column.call({ formula: "B", data_formula: "C" }))
-    assert_equal([{ calculated_column_formula: "FALSE" }], column.call({ formula: false, data_formula: "C" }))
+    assert_equal([{ calculated_column_formula: "B" }], column.call({ formula: "B" }))
+    assert_equal([{ calculated_column_formula: "FALSE" }], column.call({ formula: false }))
     assert_equal([{ id: 1 }], column.call({ formula: nil, id: 1 }))
     assert_equal([{ calculated_column_formula: nil }], column.call({ calculated_column_formula: nil, formula: nil }))
     assert_equal([{ totals_row_formula: "A", totals_row_function: nil }], column.call({ totals_row_formula: "A", totals_row_function: nil }))
@@ -1857,14 +1835,14 @@ class DslHelpersTest < Test::Unit::TestCase
     # Table columns: a Hash, each Hash of an Array, and nothing else.
     quiet = capture_warnings do
       assert_equal({ name: "a", data_differential_format_id: 1, header_row_differential_format_id: 2, totals_row_differential_format_id: 3 },
-                   helpers.rename_table_columns({ "name" => "a", "data_differential_format_id" => 1, header_row_differential_format_id: 2, totals_row_differential_format_id: 3 }))
+                   helpers.given_table_columns({ "name" => "a", "data_differential_format_id" => 1, header_row_differential_format_id: 2, totals_row_differential_format_id: 3 }))
       column = Xlsxrb::Elements::TableColumn.new(id: 3, name: "c")
-      assert_equal(["a", :b, { name: "c", data_differential_format_id: 1 }, { name: "c" }, nil], helpers.rename_table_columns(["a", :b, { "name" => "c", data_differential_format_id: 1 }, column, nil]))
-      assert_equal(["a", nil, [[{ data_differential_format_id: 1 }]]], [helpers.rename_table_columns("a"), helpers.rename_table_columns(nil), helpers.rename_table_columns([[{ data_differential_format_id: 1 }]])])
+      assert_equal(["a", :b, { name: "c", data_differential_format_id: 1 }, { name: "c" }, nil], helpers.given_table_columns(["a", :b, { "name" => "c", data_differential_format_id: 1 }, column, nil]))
+      assert_equal(["a", nil, [[{ data_differential_format_id: 1 }]]], [helpers.given_table_columns("a"), helpers.given_table_columns(nil), helpers.given_table_columns([[{ data_differential_format_id: 1 }]])])
     end
     assert_equal("", quiet)
-    assert_raise(ArgumentError.new("unknown keyword: :data_dxf_id for table column; use :data_differential_format_id")) { helpers.rename_table_columns({ "data_dxf_id" => 1 }) }
-    assert_raise(ArgumentError.new("unknown keyword: :totals_row_dxf_id for t; use :totals_row_differential_format_id")) { helpers.rename_table_columns([{ totals_row_dxf_id: 1 }], "t") }
+    assert_raise(ArgumentError.new("unknown keyword: :data_dxf_id for table column; use :data_differential_format_id")) { helpers.given_table_columns({ "data_dxf_id" => 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :totals_row_dxf_id for t; use :totals_row_differential_format_id")) { helpers.given_table_columns([{ totals_row_dxf_id: 1 }], "t") }
 
     # Pivot data fields: each Hash of the list.
     assert_equal([{ field: 0, number_format_id: 2 }, "Sales", 1], helpers.rename_pivot_data_fields([{ "field" => 0, "number_format_id" => 2 }, "Sales", 1]))
@@ -2301,12 +2279,11 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_deprecated(message) { assert_equal([0, 16_384], Xlsxrb.parse_ref(:XFE1)) }
   end
 
-  test "rename_table_columns warns for data_formula, which calculated_column_formula replaces" do
+  test "given_table_columns rejects data_formula, which calculated_column_formula replaced" do
     helpers = Xlsxrb::DslHelpers
-    rejected = ->(context) { "keyword :data_formula for #{context} is deprecated; use :calculated_column_formula. It will be rejected in version 0.4.0." }
-    assert_equal("", capture_warnings { assert_equal({ name: "a", calculated_column_formula: "1", formula: "2" }, helpers.rename_table_columns({ "name" => "a", calculated_column_formula: "1", formula: "2" })) })
-    assert_deprecated(rejected.call("table column")) { assert_equal({ name: "a", data_formula: "1" }, helpers.rename_table_columns({ name: "a", "data_formula" => "1" })) }
-    assert_deprecated(rejected.call("t")) { assert_equal([{ data_formula: "1", calculated_column_formula: "2" }], helpers.rename_table_columns([{ data_formula: "1", calculated_column_formula: "2" }], "t")) }
+    assert_equal({ name: "a", calculated_column_formula: "1", formula: "2" }, helpers.given_table_columns({ "name" => "a", calculated_column_formula: "1", formula: "2" }))
+    assert_raise(ArgumentError.new("unknown keyword: :data_formula for table column; use :calculated_column_formula")) { helpers.given_table_columns([{ name: "a", "data_formula" => "1" }]) }
+    assert_raise(ArgumentError.new("unknown keyword: :data_formula for table column; use :calculated_column_formula")) { helpers.normalize_table_column({ name: "a", data_formula: "1" }) }
   end
 
   test "sort_state_keywords symbolizes keys and rejects a removed and an unknown keyword" do

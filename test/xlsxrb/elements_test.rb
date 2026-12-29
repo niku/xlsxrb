@@ -3874,25 +3874,6 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(tsi_f.show_row_stripes?)
     assert_false(tsi_f.show_column_stripes?)
 
-    # The predicates of a table read its style, and warn: the style is read through style_info.
-    predicates = %i[show_first_column? show_last_column? show_row_stripes? show_column_stripes?]
-    tbl_t = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", ref: "A1:B2", style_info: tsi_t.with(name: "TableStyleLight1"))
-    tbl_f = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", ref: "A1:B2", style_info: tsi_f)
-    tbl_nil = Xlsxrb::Elements::Table.new(id: 1, name: "SalesTable", ref: "A1:B2")
-    without_warnings do
-      assert_equal([[true] * 4, [false] * 4, [false] * 4], [tbl_t, tbl_f, tbl_nil].map { |table| predicates.map { |predicate| table.public_send(predicate) } })
-      assert_equal(["TableStyleLight1", nil, nil], [tbl_t, tbl_f, tbl_nil].map(&:style_name))
-    end
-    one = Xlsxrb::Elements::TableStyleInfo
-    removed = "is deprecated and will be removed in 0.4.0; use"
-    assert_deprecated("Elements::Table#style_name #{removed} style_info&.name.") { assert_equal("N", tbl_nil.with(style_info: { name: "N" }).style_name) }
-    assert_deprecated("Elements::Table#show_first_column? #{removed} style_info&.show_first_column?.") { assert_true(tbl_nil.with(style_info: one.new(show_first_column: true)).show_first_column?) }
-    assert_deprecated("Elements::Table#show_last_column? #{removed} style_info&.show_last_column?.") { assert_true(tbl_nil.with(style_info: one.new(show_last_column: true)).show_last_column?) }
-    assert_deprecated("Elements::Table#show_row_stripes? #{removed} style_info&.show_row_stripes?.") { assert_true(tbl_nil.with(style_info: one.new(show_row_stripes: true)).show_row_stripes?) }
-    assert_deprecated("Elements::Table#show_column_stripes? #{removed} style_info&.show_column_stripes?.") { assert_true(tbl_nil.with(style_info: one.new(show_column_stripes: true)).show_column_stripes?) }
-    # The value object and its conversions do not warn.
-    assert_equal("", capture_warnings { [tbl_t.to_h, tbl_t.hash, tbl_t == tbl_f, tbl_t.inspect, tbl_t.deconstruct_keys(nil), Xlsxrb::Elements::Table.new(**tbl_t.to_h)] })
-
     # Font size only
     font = Xlsxrb::Elements::Font.new(name: "Arial", size: 12)
     assert_equal(12, font.size)
@@ -8057,49 +8038,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_deprecated(message.call(:cache_id, "")) { pivot.with(cache_id: 2) }
   end
 
-  test "Table warns for a keyword that it does not have, given to new or with" do
-    types = Xlsxrb::Elements
-    unknown = ->(key, klass, hint = ".") { "unknown keyword: #{key.inspect} for #{klass}#{hint} It will be rejected in version 0.4.0." }
-    # Under RBS runtime checks the call of new inside with warns too.
-    warned = ->(message, &block) { defined?(RBS::Test) ? assert_include(capture_warnings(&block), message) : assert_deprecated(message, &block) }
-    {
-      types::Table => [{ ref: "A1:B2" }, :header_row_shwn, "; did you mean :header_row_shown?", { style: :style_info }]
-    }.each do |klass, (attributes, misspelled, hint, aliases)|
-      record = klass.new(**attributes)
-      # The keyword is dropped, as in 0.3.3: the object made is the one without it.
-      assert_deprecated(unknown.call(misspelled, klass, hint)) { assert_equal(record, klass.new(**attributes, misspelled => 1)) }
-      warned.call(unknown.call(misspelled, klass, hint)) { assert_equal(record, record.with(misspelled => 1)) }
-      assert_deprecated(unknown.call(:zzzzzz, klass)) { assert_equal(record, klass.new(**attributes, zzzzzz: nil)) }
-      aliases.each do |old, member|
-        assert_deprecated(unknown.call(old, klass, "; use #{member.inspect}.")) { klass.new(old => nil) }
-        warned.call(unknown.call(old, klass, "; use #{member.inspect}.")) { record.with(old => nil) }
-      end
-      quiet = capture_warnings do
-        assert_equal(record, klass.new(**record.to_h))
-        assert_equal(record, record.with(**attributes))
-      end
-      assert_equal("", quiet)
-    end
-    # A flag of a table that is not one of its attributes.
-    assert_equal("", capture_warnings { assert_equal(0, types::Table.new(header_row_shown: false).header_row_count) })
-  end
-
-  test "UnknownKeywords.warn warns once for each keyword that is not allowed, in the order given" do
-    klass = Class.new do
-      const_set(:ALLOWED_KEYWORDS, %i[size].freeze)
-      const_set(:KEY_ALIASES, { sz: :size }.freeze)
-
-      def self.to_s
-        "Sample"
-      end
-    end
-    messages = ->(kwargs) { capture_warnings { Xlsxrb::Elements::UnknownKeywords.warn(klass, kwargs) }.lines.map { |line| line.sub(/\A.*?: warning: /, "") } }
-    zzz = "[Xlsxrb DEPRECATION] unknown keyword: :zzz for Sample. It will be rejected in version 0.4.0.\n"
-    old = "[Xlsxrb DEPRECATION] unknown keyword: :sz for Sample; use :size. It will be rejected in version 0.4.0.\n"
-    sise = "[Xlsxrb DEPRECATION] unknown keyword: :sise for Sample; did you mean :size? It will be rejected in version 0.4.0.\n"
-    assert_equal([zzz, old, sise], messages.call({ zzz: 1, sz: 2, sise: false }))
-    assert_equal([zzz], messages.call({ sz: 2, size: 1, zzz: nil }))
-    assert_equal([], messages.call({ size: 1 }))
+  test "a flag of a table that is not one of its attributes is a keyword of it" do
+    assert_equal(0, Xlsxrb::Elements::Table.new(header_row_shown: false).header_row_count)
+    assert_raise(ArgumentError.new("unknown keyword: :header_row_shwn for Xlsxrb::Elements::Table; did you mean :header_row_shown?")) { Xlsxrb::Elements::Table.new(header_row_shwn: 1) }
   end
 
   test "a workbook with a sort state, a sparkline group, and a table is built, written, and read without a warning" do
@@ -8358,17 +8299,6 @@ class ElementsTest < Test::Unit::TestCase
     assert_same(style, Xlsxrb::Elements::Table.new(style_info: style).style_info)
     assert_nil(Xlsxrb::Elements::Table.new.style_info)
     assert_equal([], Xlsxrb::Elements::Table.new.columns)
-  end
-
-  test "Table.style_info_from adds the root flags to a style name only" do
-    flags = { show_first_column: true, show_last_column: false, show_row_stripes: true, show_column_stripes: false }
-    from = Xlsxrb::Elements::Table.method(:style_info_from)
-    assert_equal({ name: "TableStyleLight1", **flags }, from.call({ style: :TableStyleLight1, ref: "A1:B2", **flags }))
-    assert_equal({ name: "TableStyleLight1" }, from.call({ style: "TableStyleLight1" }))
-    info = Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleLight1")
-    assert_same(info, from.call({ style: info, **flags }))
-    assert_equal({ name: "TableStyleLight1" }, from.call({ style: { name: "TableStyleLight1" }, **flags }))
-    assert_nil(from.call(flags))
   end
 
   test "ThreadedComment converts to its text" do
@@ -9794,7 +9724,7 @@ class ElementsTest < Test::Unit::TestCase
     column = Xlsxrb::Elements::TableColumn.new(id: 9, name: "Kept")
     table = Xlsxrb::Elements::Table.new(id: 5, name: "Given", ref: "D1:D2", columns: [column])
     tables = Xlsxrb::Elements::Worksheet.new(name: "S", tables: [
-                                               { id: 1, name: "T", ref: "A1:C2", columns: [{ id: 1, name: "One" }, column, :Three], style: "TableStyleMedium2", show_row_stripes: true },
+                                               { id: 1, name: "T", ref: "A1:C2", columns: [{ id: 1, name: "One" }, column, :Three], style_info: { name: "TableStyleMedium2", show_row_stripes: true } },
                                                { id: 2, name: "U", ref: "E1:E2", style_info: { name: "TableStyleLight1" } },
                                                table
                                              ]).tables

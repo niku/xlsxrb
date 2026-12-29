@@ -1822,41 +1822,32 @@ module Xlsxrb
     # @param columns [Array<String>, Array<Hash>, Array<Symbol>]
     # @param name [String, nil]
     # @param display_name [String, nil]
-    # @param style [String, Hash, nil]
     # @param opts [Hash]
     # @return [Hash]
-    # @raise [ArgumentError] If +style_info:+ is a style name and +style:+ is given too.
-    #: (String | Symbol ref, columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) -> Hash[Symbol, untyped]
-    def self.normalize_table_options(ref, columns:, name: nil, display_name: nil, style: nil, **opts)
+    # @raise [ArgumentError] If a keyword is unknown.
+    #: (String | Symbol ref, columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> Hash[Symbol, untyped]
+    def self.normalize_table_options(ref, columns:, name: nil, display_name: nil, **opts)
       ref = second_range(range_ref!(ref, context: "table"), opts[:ref], "table") { |given| range_ref!(given, context: "table") }
       opts = opts.except(:ref)
-      opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table", aliases: REMOVED_TABLE_FORMAT_KEYWORDS).compact
+      opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table", aliases: REMOVED_TABLE_KEYWORDS).compact
       # The flag shows the row, so there is one unless its number is given.
       opts[:totals_row_count] ||= 1 if opts[:totals_row_shown]
       check_option_types(:table, { name: name, display_name: display_name, **opts })
       TABLE_UNWRITTEN_KEYS.each { |key| warn_unwritten_keyword(key, nil, "table") if opts.key?(key) }
       # The number of a table is that of its part. One that is kept says that the table was read from a file.
-      opts.delete(:id)
+      opts = opts.except(*TABLE_UNWRITTEN_KEYS)
       filter = opts[:auto_filter]
       warn_value("table auto_filter", "true, false, or a Hash of ref:", filter) unless [nil, true, false].include?(filter) || (filter.is_a?(Hash) && filter[:ref])
       table_filter_options!(opts, ref)
       # false is a table without a style.
-      opts[:style_info] = style if style == false
-      style ||= nil
-      { style: style, style_info: opts[:style_info] }.each do |key, given|
-        next if !given || [String, Symbol, Hash, Elements::TableStyleInfo].any? { |kind| given.is_a?(kind) }
-
-        reject_value("table #{key}", "the name of a table style, or a Hash of name: and the flags of the style", given)
-      end
-      style = written_options(style, Elements::TableStyleInfo, "table style")
-      opts[:style_info] = written_options(opts[:style_info], Elements::TableStyleInfo, "table style_info") if opts[:style_info]
-      [style, opts[:style_info]].grep(Hash) { |given| warn_criterion_values(given, TABLE_STYLE_VALUES, "table style_info") }
-      case (style_name = opts[:style_info])
-      when String, Symbol
-        raise ArgumentError, "table takes :style_info or :style, not both" if style
-
-        # A style name is the style of that name, with the flags given next to it.
-        opts[:style_info] = { name: style_name.to_s, **opts.slice(*TABLE_STYLE_FLAGS) }
+      case (style = opts[:style_info])
+      when nil, false, Elements::TableStyleInfo then nil
+      when String, Symbol then opts[:style_info] = { name: style.to_s }
+      when Hash
+        opts[:style_info] = written_options(style, Elements::TableStyleInfo, "table style_info")
+        warn_criterion_values(opts[:style_info], TABLE_STYLE_VALUES, "table style_info")
+      else
+        reject_value("table style_info", "the name of a table style, or a Hash of name: and the flags of the style", style)
       end
 
       columns = case columns when Array then columns else [columns] end
@@ -1864,8 +1855,7 @@ module Xlsxrb
         ref: ref,
         columns: columns.map { |column| normalize_table_column(column) },
         name: name && Ooxml::Utils.utf8_text(name.to_s),
-        display_name: display_name && Ooxml::Utils.utf8_text(display_name.to_s),
-        style: style
+        display_name: display_name && Ooxml::Utils.utf8_text(display_name.to_s)
       }.compact.merge(opts.to_h { |key, value| [key, key == :totals_row_count ? value.to_i : value] })
     end
 
@@ -1953,36 +1943,21 @@ module Xlsxrb
       { **changes, **made }
     end
 
-    # Warns for the keywords of a table that +style_info:+ replaces: the style name as +style:+ and
-    # the four flags of the style next to it. A table calls this where the caller gives its keywords,
-    # so that what a builder has stored does not warn again.
+    # Returns the columns of a table with Symbol keys and without the numbers that the table gives them
+    # anew. A table takes its columns through this once, where the caller gives them, so that what a
+    # builder has stored does not warn again. A column that is a name is returned as it is.
     #
-    # @api private
-    #: (untyped style, Hash[untyped, untyped] opts) -> nil
-    def self.warn_table_style_keywords(style, opts)
-      warn_deprecated_keyword(:style, :style_info, "table") if style
-      opts.each_key do |key|
-        flag = key.to_sym
-        warn_deprecated_keyword(flag, "style_info: { #{flag}: }", "table") if TABLE_STYLE_FLAGS.include?(flag)
-      end
-      nil
-    end
-
-    # Returns the columns of a table with the keywords that 0.4.0 renames under the names in use,
-    # and warns for each one given under the name that 0.4.0 rejects. A table takes its columns
-    # through this once, where the caller gives them, so that what a builder has stored does not
-    # warn again. A column that is not a Hash is returned as it is.
-    #
+    # @raise [ArgumentError] If a keyword has the name that it had before 0.4.0.
     # @api private
     #: (untyped columns, ?String context) -> untyped
-    def self.rename_table_columns(columns, context = "table column")
+    def self.given_table_columns(columns, context = "table column")
       case columns
-      when Array then columns.map { |column| rename_table_columns(column, context) }
+      when Array then columns.map { |column| given_table_columns(column, context) }
       when Hash
         column = symbol_keys(columns)
         warn_unwritten_keyword(:id, nil, context) if column.key?(:id)
-        reject_removed_keywords(column, TABLE_COLUMN_KEYWORDS, context)
-        rename_keywords(column.except(:id), TABLE_COLUMN_KEYWORDS, context)
+        reject_removed_keywords(column, TABLE_COLUMN_CHANGES, context)
+        column.except(:id)
       # A column that was read has a number, which a table gives anew.
       when Elements::TableColumn then columns.to_h.compact.except(:id)
       else columns
@@ -1998,12 +1973,11 @@ module Xlsxrb
     def self.normalize_table_column(column)
       case column
       when Hash
-        column = validate_allowed_keywords(column, allowed: TABLE_COLUMN_KEYS, context: "table column", renamed: TABLE_COLUMN_KEYWORDS)
+        column = validate_allowed_keywords(column, allowed: TABLE_COLUMN_KEYS, context: "table column", aliases: TABLE_COLUMN_CHANGES.fetch(:removed))
         validate_enum_fields!(column, { totals_row_function: :totals_row_function })
         warn_criterion_values(column, TABLE_COLUMN_VALUES, "table column")
         column.slice(:name).each { |key, name| column[key] = own_text(name.to_s) }
-        others = [column.delete(:formula), column.delete(:data_formula)]
-        formula = [column[:calculated_column_formula], *others].compact.first
+        formula = [column[:calculated_column_formula], column.delete(:formula)].compact.first
         column[:calculated_column_formula] = formula_string(formula) unless formula.nil?
         total = column[:totals_row_formula]
         total.nil? ? column : { totals_row_function: :custom, **column, totals_row_formula: formula_string(total) }
@@ -6574,13 +6548,18 @@ module Xlsxrb
     # @api private
     REMOVED_TABLE_FORMAT_KEYWORDS = %i[header_row data totals_row header_row_border table_border totals_row_border]
                                     .to_h { |part| [:"#{part}_dxf_id", :"#{part}_differential_format_id"] }.freeze
-    # The keywords of a table column that 0.4.0 removes or removed.
+    # The keywords of a table that 0.4.0 removed, each with what replaces it.
     #
     # @api private
-    TABLE_COLUMN_KEYWORDS = {
-      removed: REMOVED_TABLE_FORMAT_KEYWORDS.slice(:header_row_dxf_id, :data_dxf_id, :totals_row_dxf_id).freeze,
-      # A stream writes data_formula as the formula of a calculated column, and a built workbook rejects it.
-      deprecated: { data_formula: :calculated_column_formula }.freeze
+    REMOVED_TABLE_KEYWORDS = {
+      **REMOVED_TABLE_FORMAT_KEYWORDS, style: :style_info,
+                                       **%i[show_first_column show_last_column show_row_stripes show_column_stripes].to_h { |flag| [flag, "style_info: { #{flag}: }".freeze] }
+    }.freeze
+    # The names that the keywords of a table column had before 0.4.0, as {reject_removed_keywords} takes them.
+    #
+    # @api private
+    TABLE_COLUMN_CHANGES = {
+      removed: { **REMOVED_TABLE_FORMAT_KEYWORDS.slice(:header_row_dxf_id, :data_dxf_id, :totals_row_dxf_id), data_formula: :calculated_column_formula }.freeze
     }.freeze
     # The keywords of the format of a conditional format that 0.4.0 removed, as {reject_removed_keywords} takes them.
     conditional_format_parts = {
@@ -7582,33 +7561,33 @@ module Xlsxrb
       false
     end
     TABLE_KEYS = %i[
-      id ref columns name display_name style style_info totals_row_count totals_row_shown
+      id ref columns name display_name style_info totals_row_count totals_row_shown
       header_row_count published comment insert_row insert_row_shift
       header_row_cell_style data_cell_style totals_row_cell_style connection_id table_type
-      auto_filter show_first_column show_last_column show_row_stripes show_column_stripes
-      filter_columns sort_state
+      auto_filter filter_columns sort_state
       header_row_differential_format_id data_differential_format_id totals_row_differential_format_id
       header_row_border_differential_format_id table_border_differential_format_id totals_row_border_differential_format_id
     ].freeze
     # The keywords of a table that name a differential format of the workbook by its index.
     TABLE_FORMAT_KEYS = TABLE_KEYS.grep(/_differential_format_id\z/).freeze
-    # The keywords of a table that no file is written with: a new table gets its id from its place, and
-    # the others name a connection or a state that only a file which was read has.
-    TABLE_UNWRITTEN_KEYS = %i[id published insert_row insert_row_shift connection_id table_type].freeze
+    # What a file says of a table and a table does not hold: a connection, or a state that only a file which was read has.
+    #
+    # @api private
+    TABLE_UNHELD_KEYS = %i[published insert_row insert_row_shift connection_id table_type].freeze
+    # The keywords of a table that no file is written with. A new table gets its id from its place.
+    TABLE_UNWRITTEN_KEYS = [:id, *TABLE_UNHELD_KEYS].freeze
     private_constant :TABLE_UNWRITTEN_KEYS
-    # The flags of the style of a table. 0.4.0 takes them in +style_info:+ and rejects them next to it.
-    TABLE_STYLE_FLAGS = %i[show_first_column show_last_column show_row_stripes show_column_stripes].freeze
     TABLE_COLUMN_KEYS = %i[
-      id name unique_name formula data_formula calculated_column_formula totals_row_formula
+      id name unique_name formula calculated_column_formula totals_row_formula
       totals_row_function totals_row_label data_differential_format_id totals_row_differential_format_id header_row_differential_format_id
       data_cell_style header_row_cell_style totals_row_cell_style
     ].freeze
     TABLE_COLUMN_VALUES = {
       name: %i[text number].freeze, **%i[unique_name totals_row_label data_cell_style header_row_cell_style totals_row_cell_style].to_h { |key| [key, :text] },
-      **%i[formula data_formula calculated_column_formula totals_row_formula].to_h { |key| [key, :formula] },
+      **%i[formula calculated_column_formula totals_row_formula].to_h { |key| [key, :formula] },
       **%i[header_row_differential_format_id data_differential_format_id totals_row_differential_format_id].to_h { |key| [key, Elements::AttributeTypes::UNSIGNED_INT] }
     }.freeze
-    TABLE_STYLE_VALUES = { name: :text, **TABLE_STYLE_FLAGS.to_h { |key| [key, :boolean] } }.freeze
+    TABLE_STYLE_VALUES = { name: :text, **%i[show_first_column show_last_column show_row_stripes show_column_stripes].to_h { |key| [key, :boolean] } }.freeze
     private_constant :TABLE_COLUMN_VALUES, :TABLE_STYLE_VALUES
     CONDITIONAL_FORMAT_KEYS = %i[
       sqref columns rows except_rows type operator formulas priority dxf differential_format_id
@@ -8923,7 +8902,7 @@ module Xlsxrb
       ),
       outline_properties: option_typed.call(:boolean, *OUTLINE_PROPERTY_KEYS),
       table: {
-                                                                                                      **option_typed.call(:boolean, :totals_row_shown, *TABLE_STYLE_FLAGS), **option_typed.call(:text, :name, :display_name),
+                                                                                                      **option_typed.call(:boolean, :totals_row_shown), **option_typed.call(:text, :name, :display_name),
                                                                                                       **option_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :header_row_count, :totals_row_count, *TABLE_FORMAT_KEYS),
         **option_typed.call(:text, :header_row_cell_style, :data_cell_style, :totals_row_cell_style), comment: %i[text number].freeze
       }.freeze,

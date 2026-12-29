@@ -2786,7 +2786,7 @@ module Xlsxrb
     class TableColumn
       include MetadataRecord
 
-      REMOVED_KEYWORDS = { data_dxf_id: "use :data_differential_format_id", header_row_dxf_id: "use :header_row_differential_format_id", totals_row_dxf_id: "use :totals_row_differential_format_id" }.freeze # :nodoc:
+      REMOVED_KEYWORDS = { data_dxf_id: "use :data_differential_format_id", header_row_dxf_id: "use :header_row_differential_format_id", totals_row_dxf_id: "use :totals_row_differential_format_id", data_formula: "use :calculated_column_formula" }.freeze # :nodoc:
 
       value_attributes(
         :id, :name, :totals_row_function, :totals_row_label, :totals_row_formula, :data_differential_format_id, :calculated_column_formula, :data_cell_style,
@@ -2910,10 +2910,9 @@ module Xlsxrb
                        :filter_columns, :sort_state, :comment, :header_row_differential_format_id, :data_differential_format_id, :totals_row_differential_format_id,
                        :header_row_border_differential_format_id, :table_border_differential_format_id, :totals_row_border_differential_format_id,
                        :header_row_cell_style, :data_cell_style, :totals_row_cell_style,
-                       extra_keywords: %i[header_row_shown], open_keywords: true
+                       extra_keywords: %i[header_row_shown]
 
-      singleton_class.prepend(UnknownKeywords)
-      include UnknownKeywords::With
+      REMOVED_KEYWORDS = DslHelpers::REMOVED_TABLE_KEYWORDS.to_h { |old, name| [old, "use #{name.is_a?(Symbol) ? name.inspect : name}".freeze] }.freeze
 
       # Takes the columns as {WorksheetBuilder#table} does, and lets the display name and the range of
       # the filter, which Excel compares with the table, follow a new name and a new range.
@@ -2966,11 +2965,11 @@ module Xlsxrb
       # Named cell style of the totals row.
       attr_reader :totals_row_cell_style #: String?
 
-      #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped] | String | Symbol]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped] | bool)?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, ?filter_columns: Hash[Integer, Elements::FilterColumn | Hash[Symbol, untyped] | Array[untyped]]?, ?sort_state: (Elements::SortState | Hash[Symbol, untyped])?, ?comment: String?, ?header_row_differential_format_id: Integer?, ?data_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_border_differential_format_id: Integer?, ?table_border_differential_format_id: Integer?, ?totals_row_border_differential_format_id: Integer?, ?header_row_cell_style: String?, ?data_cell_style: String?, ?totals_row_cell_style: String?, **untyped) -> void
+      #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped] | String | Symbol]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped] | bool)?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, ?filter_columns: Hash[Integer, Elements::FilterColumn | Hash[Symbol, untyped] | Array[untyped]]?, ?sort_state: (Elements::SortState | Hash[Symbol, untyped])?, ?comment: String?, ?header_row_differential_format_id: Integer?, ?data_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_border_differential_format_id: Integer?, ?table_border_differential_format_id: Integer?, ?totals_row_border_differential_format_id: Integer?, ?header_row_cell_style: String?, ?data_cell_style: String?, ?totals_row_cell_style: String?) -> void
       def initialize(id: nil, name: nil, display_name: nil, ref: nil, totals_row_count: nil, header_row_count: nil, columns: nil, style_info: nil, auto_filter: nil, totals_row_shown: nil, header_row_shown: nil,
                      filter_columns: nil, sort_state: nil, comment: nil, header_row_differential_format_id: nil, data_differential_format_id: nil, totals_row_differential_format_id: nil,
                      header_row_border_differential_format_id: nil, table_border_differential_format_id: nil, totals_row_border_differential_format_id: nil,
-                     header_row_cell_style: nil, data_cell_style: nil, totals_row_cell_style: nil, **)
+                     header_row_cell_style: nil, data_cell_style: nil, totals_row_cell_style: nil)
         @id = id
         @name = name
         @display_name = display_name
@@ -3011,21 +3010,6 @@ module Xlsxrb
         freeze
       end
 
-      # Builds the style_info of a table hash whose style is given as :style: a style name with
-      # the show_* flags at the root of the hash, or a Hash or TableStyleInfo as the reader returns.
-      #
-      # @param table [Hash{Symbol => Object}]
-      # @return [Hash, Elements::TableStyleInfo, nil]
-      # @api private
-      #: (Hash[Symbol, untyped] table) -> (Hash[Symbol, untyped] | Elements::TableStyleInfo)?
-      def self.style_info_from(table)
-        style = table[:style]
-        case style
-        when nil, Hash, TableStyleInfo then style
-        else { name: style.to_s, **table.slice(:show_first_column, :show_last_column, :show_row_stripes, :show_column_stripes) }
-        end
-      end
-
       # The number of header or totals rows: +count+, or 1 or 0 from the flag that shows the row.
       #: (Integer? count, bool? shown) -> Integer?
       def row_count(count, shown)
@@ -3055,56 +3039,6 @@ module Xlsxrb
       #: () -> bool
       def header_row_shown?
         header_row_count.nil? || header_row_count.to_i.positive?
-      end
-
-      # Returns the table style name.
-      # @return [String, nil]
-      # @deprecated Removed in 0.4.0. Use +style_info&.name+.
-      # @api public
-      #: () -> String?
-      def style_name
-        Deprecation.warn("Elements::Table#style_name is deprecated and will be removed in 0.4.0; use style_info&.name.")
-        style_info&.name
-      end
-
-      # Returns whether first column is formatted distinctly.
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use +style_info&.show_first_column?+.
-      # @api public
-      #: () -> bool
-      def show_first_column?
-        Deprecation.warn("Elements::Table#show_first_column? is deprecated and will be removed in 0.4.0; use style_info&.show_first_column?.")
-        style_info ? style_info.show_first_column? : false
-      end
-
-      # Returns whether last column is formatted distinctly.
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use +style_info&.show_last_column?+.
-      # @api public
-      #: () -> bool
-      def show_last_column?
-        Deprecation.warn("Elements::Table#show_last_column? is deprecated and will be removed in 0.4.0; use style_info&.show_last_column?.")
-        style_info ? style_info.show_last_column? : false
-      end
-
-      # Returns whether row stripes are shown.
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use +style_info&.show_row_stripes?+.
-      # @api public
-      #: () -> bool
-      def show_row_stripes?
-        Deprecation.warn("Elements::Table#show_row_stripes? is deprecated and will be removed in 0.4.0; use style_info&.show_row_stripes?.")
-        style_info ? style_info.show_row_stripes? : false
-      end
-
-      # Returns whether column stripes are shown.
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use +style_info&.show_column_stripes?+.
-      # @api public
-      #: () -> bool
-      def show_column_stripes?
-        Deprecation.warn("Elements::Table#show_column_stripes? is deprecated and will be removed in 0.4.0; use style_info&.show_column_stripes?.")
-        style_info ? style_info.show_column_stripes? : false
       end
     end
 
@@ -5646,9 +5580,7 @@ module Xlsxrb
     FreezePane::KEY_ALIASES = { col: :column }.freeze
     SplitPane::KEY_ALIASES = { row: :y_split, column: :x_split, col: :x_split }.freeze
     SheetFormat::KEY_ALIASES = { default_col_width: :default_column_width, base_col_width: :base_column_width, outline_level_col: :outline_level_column }.freeze
-    Table::KEY_ALIASES = { style: :style_info }.freeze
     AppProperties::KEY_ALIASES = { application: :app_name }.freeze
-    TableColumn::KEY_ALIASES = { data_formula: :calculated_column_formula }.freeze
     Font::KEY_ALIASES = { sz: :size, vert_align: :vertical_align }.freeze
     # The font with no attribute set, which a rich text run holds as no font.
     RichTextRun::NO_FONT = Font.new

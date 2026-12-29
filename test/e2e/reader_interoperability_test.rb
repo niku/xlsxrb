@@ -1580,8 +1580,8 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal(1, tbls[0][:totals_row_count])
     assert_equal("sum", tbls[0][:columns][1][:totals_row_function])
     assert_equal("[Price]*0.1", tbls[0][:columns][2][:calculated_column_formula])
-    assert_equal("TableStyleLight1", tbls[0][:style][:name])
-    assert_equal(true, tbls[0][:style][:show_column_stripes])
+    assert_equal("TableStyleLight1", tbls[0][:style_info][:name])
+    assert_equal(true, tbls[0][:style_info][:show_column_stripes])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

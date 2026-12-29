@@ -1930,7 +1930,7 @@ module Xlsxrb
           calc_formula = nil
           tot_formula = nil
           if col.is_a?(Hash) || col.is_a?(Elements::TableColumn)
-            calc_formula = DslHelpers.this_row_references(col[:calculated_column_formula] || col[:data_formula] || col[:formula], t_attrs[:displayName].to_s)
+            calc_formula = DslHelpers.this_row_references(col[:calculated_column_formula], t_attrs[:displayName].to_s)
             tot_formula = DslHelpers.this_row_references(col[:totals_row_formula], t_attrs[:displayName].to_s)
             trf = col[:totals_row_function] || ("custom" if tot_formula)
             col_attrs[:uniqueName] = col[:unique_name].to_s if col[:unique_name]
@@ -1954,39 +1954,21 @@ module Xlsxrb
         end
         b.close_tag("tableColumns")
 
-        # Table style. Accepts either:
-        # - style: "TableStyleMedium9"
-        # - style: { name:, show_* }
-        # and also show_* values at the table root for Facade compatibility.
         # A table of a workbook has its id, and is written with the style it has, which can be none.
-        raw_style = tbl[:style] || tbl[:style_info]
-        unstyled = tbl[:style_info] == false || (tbl[:id] && raw_style.nil?)
-        raw_style = raw_style.to_h if raw_style.respond_to?(:to_h)
-        style = if raw_style.is_a?(Hash)
-                  raw_style
-                elsif raw_style
-                  { name: raw_style.to_s }
-                else
-                  {}
+        given_style = tbl[:style_info]
+        unstyled = given_style == false || (tbl[:id] && given_style.nil?)
+        style = case given_style
+                when nil, false then {}
+                when String, Symbol then { name: given_style.to_s }
+                else given_style.to_h
                 end
 
         style_attrs = { name: style[:name] || (DEFAULT_TABLE_STYLE_NAME unless tbl[:id]) }.compact #: Hash[Symbol, String]
 
-        show_first_column = style.key?(:show_first_column) ? style[:show_first_column] : tbl[:show_first_column]
-        show_last_column = style.key?(:show_last_column) ? style[:show_last_column] : tbl[:show_last_column]
-        show_row_stripes = if style.key?(:show_row_stripes)
-                             style[:show_row_stripes]
-                           elsif tbl.key?(:show_row_stripes)
-                             tbl[:show_row_stripes]
-                           else
-                             true
-                           end
-        show_column_stripes = style.key?(:show_column_stripes) ? style[:show_column_stripes] : tbl[:show_column_stripes]
-
-        style_attrs[:showFirstColumn] = show_first_column ? "1" : "0" unless show_first_column.nil?
-        style_attrs[:showLastColumn] = show_last_column ? "1" : "0" unless show_last_column.nil?
-        style_attrs[:showRowStripes] = show_row_stripes ? "1" : "0"
-        style_attrs[:showColumnStripes] = show_column_stripes ? "1" : "0" unless show_column_stripes.nil?
+        style_attrs[:showFirstColumn] = style[:show_first_column] ? "1" : "0" unless style[:show_first_column].nil?
+        style_attrs[:showLastColumn] = style[:show_last_column] ? "1" : "0" unless style[:show_last_column].nil?
+        style_attrs[:showRowStripes] = style.fetch(:show_row_stripes, true) ? "1" : "0"
+        style_attrs[:showColumnStripes] = style[:show_column_stripes] ? "1" : "0" unless style[:show_column_stripes].nil?
         b.empty_tag("tableStyleInfo", style_attrs) unless unstyled
 
         b.close_tag("table")

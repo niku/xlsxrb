@@ -577,7 +577,6 @@ module Xlsxrb
       # @param columns [Array<String>, Array<Hash>, nil] Column names or definitions.
       # @param name [String, nil] Table name.
       # @param display_name [String, nil] Display name.
-      # @param style [String, nil] Deprecated; rejected in 0.4.0. Use +style_info:+.
       # @param opts [Hash] Additional options.
       # @option opts [String, Hash, Elements::TableStyleInfo, false] :style_info The style of the table: the name of a table style
       #   (e.g. "TableStyleMedium2"), a Hash of the name and the flags of the style, or false for a table without a style
@@ -585,8 +584,8 @@ module Xlsxrb
       # @yield [table_builder] Optional configuration block.
       # @return [void]
       # @api public
-      # : (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> void
-      def table: (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> void
+      # : (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) ?{ (TableBuilder) -> void } -> void
+      def table: (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) ?{ (TableBuilder) -> void } -> void
 
       # Adds a comment to a cell.
       #
@@ -1538,8 +1537,8 @@ module Xlsxrb
 
     def _sheet_conditional_format: (?untyped sqref, **untyped opts) ?{ (?) -> untyped } -> untyped
 
-    # : (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> nil
-    def _sheet_table: (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> nil
+    # : (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) ?{ (TableBuilder) -> void } -> nil
+    def _sheet_table: (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) ?{ (TableBuilder) -> void } -> nil
 
     def _sheet_pivot_table: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) -> untyped
 

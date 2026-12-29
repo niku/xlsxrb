@@ -1007,8 +1007,8 @@ module Xlsxrb
 
       # Adds a table definition to a sheet.
       # columns: array of column name strings.
-      # : (untyped ref, columns: untyped, ?name: untyped?, ?display_name: untyped?, ?sheet: untyped?, ?totals_row_count: ::Integer, ?style: untyped?, **untyped opts) -> untyped
-      def add_table(ref, columns:, name: nil, display_name: nil, sheet: nil, totals_row_count: 0, style: nil, **opts)
+      # : (untyped ref, columns: untyped, ?name: untyped?, ?display_name: untyped?, ?sheet: untyped?, ?totals_row_count: ::Integer, ?style_info: untyped?, **untyped opts) -> untyped
+      def add_table(ref, columns:, name: nil, display_name: nil, sheet: nil, totals_row_count: 0, style_info: nil, **opts)
         sheet_name = sheet || @sheet_order.first
         raise ArgumentError, "unknown sheet: #{sheet_name}" unless @tables.key?(sheet_name)
 
@@ -1019,12 +1019,12 @@ module Xlsxrb
           display_name: display_name || tbl_name, columns: columns,
           totals_row_count: totals_row_count
         }
-        tbl[:style] = style if style
+        tbl[:style_info] = style_info if style_info
         %i[header_row_count totals_row_shown published comment insert_row insert_row_shift
            header_row_differential_format_id data_differential_format_id totals_row_differential_format_id
            header_row_border_differential_format_id table_border_differential_format_id totals_row_border_differential_format_id
            header_row_cell_style totals_row_cell_style connection_id table_type
-           auto_filter show_first_column show_last_column show_row_stripes show_column_stripes].each do |key|
+           auto_filter].each do |key|
           tbl[key] = opts[key] if opts.key?(key)
         end
         @tables[sheet_name] << tbl
@@ -2810,7 +2810,7 @@ module Xlsxrb
       def generate_table_xml(tbl)
         trc = tbl[:totals_row_count].to_i
         hrc = tbl[:header_row_count]
-        raw_style = tbl[:style] || tbl[:style_info]
+        raw_style = tbl[:style_info]
         raw_style = raw_style.to_h if raw_style.respond_to?(:to_h)
         style = if raw_style.is_a?(Hash)
                   raw_style
@@ -2820,16 +2820,6 @@ module Xlsxrb
                   {}
                 end
         style_name = style[:name] || "TableStyleMedium2"
-        show_first_column = style.key?(:show_first_column) ? style[:show_first_column] : tbl[:show_first_column]
-        show_last_column = style.key?(:show_last_column) ? style[:show_last_column] : tbl[:show_last_column]
-        show_row_stripes = if style.key?(:show_row_stripes)
-                             style[:show_row_stripes]
-                           elsif tbl.key?(:show_row_stripes)
-                             tbl[:show_row_stripes]
-                           else
-                             true
-                           end
-        show_column_stripes = style.key?(:show_column_stripes) ? style[:show_column_stripes] : tbl[:show_column_stripes]
 
         totals_row_shown_attr = if tbl[:totals_row_shown].nil?
                                   (0 if trc.zero?)
@@ -2876,7 +2866,7 @@ module Xlsxrb
                              col
                            end
                 if col.is_a?(Hash) || col.is_a?(Elements::TableColumn)
-                  calc_formula = DslHelpers.this_row_references(col[:calculated_column_formula] || col[:data_formula] || col[:formula], tbl[:display_name].to_s)
+                  calc_formula = DslHelpers.this_row_references(col[:calculated_column_formula] || col[:formula], tbl[:display_name].to_s)
                   tot_formula = DslHelpers.this_row_references(col[:totals_row_formula], tbl[:display_name].to_s)
                   trf = col[:totals_row_function] || ("custom" if tot_formula)
                   col_attrs = {
@@ -2909,10 +2899,10 @@ module Xlsxrb
               "tableStyleInfo",
               {
                 name: style_name,
-                showFirstColumn: show_first_column ? "1" : "0",
-                showLastColumn: show_last_column ? "1" : "0",
-                showRowStripes: show_row_stripes ? "1" : "0",
-                showColumnStripes: show_column_stripes ? "1" : "0"
+                showFirstColumn: style[:show_first_column] ? "1" : "0",
+                showLastColumn: style[:show_last_column] ? "1" : "0",
+                showRowStripes: style.fetch(:show_row_stripes, true) ? "1" : "0",
+                showColumnStripes: style[:show_column_stripes] ? "1" : "0"
               }
             )
           end

@@ -254,8 +254,7 @@ module Xlsxrb
               else TableColumn.new(name: col.to_s, id: idx + 1)
               end
             end
-            # Table.new builds the TableStyleInfo when this is a Hash.
-            Table.new(**tb, columns: cols, style_info: tb[:style_info].nil? ? Table.style_info_from(tb) : tb[:style_info])
+            Table.new(**tb, columns: cols)
           else tb
           end
         end

@@ -1018,12 +1018,11 @@ module Xlsxrb
     # @param columns [Array<String>, Array<Hash>, Array<Symbol>]
     # @param name [String, nil]
     # @param display_name [String, nil]
-    # @param style [String, Hash, nil]
     # @param opts [Hash]
     # @return [Hash]
-    # @raise [ArgumentError] If +style_info:+ is a style name and +style:+ is given too.
-    # : (String | Symbol ref, columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) -> Hash[Symbol, untyped]
-    def self.normalize_table_options: (String | Symbol ref, columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) -> Hash[Symbol, untyped]
+    # @raise [ArgumentError] If a keyword is unknown.
+    # : (String | Symbol ref, columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> Hash[Symbol, untyped]
+    def self.normalize_table_options: (String | Symbol ref, columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> Hash[Symbol, untyped]
 
     # Replaces the criteria of the filter of a table and its sort state by what a table holds of them,
     # taken as filter_column and sort_state take them for a sheet.
@@ -1065,22 +1064,14 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] changes, Elements::Table table) -> Hash[Symbol, untyped]
     def self.held_table_changes: (Hash[Symbol, untyped] changes, Elements::Table table) -> Hash[Symbol, untyped]
 
-    # Warns for the keywords of a table that +style_info:+ replaces: the style name as +style:+ and
-    # the four flags of the style next to it. A table calls this where the caller gives its keywords,
-    # so that what a builder has stored does not warn again.
+    # Returns the columns of a table with Symbol keys and without the numbers that the table gives them
+    # anew. A table takes its columns through this once, where the caller gives them, so that what a
+    # builder has stored does not warn again. A column that is a name is returned as it is.
     #
-    # @api private
-    # : (untyped style, Hash[untyped, untyped] opts) -> nil
-    def self.warn_table_style_keywords: (untyped style, Hash[untyped, untyped] opts) -> nil
-
-    # Returns the columns of a table with the keywords that 0.4.0 renames under the names in use,
-    # and warns for each one given under the name that 0.4.0 rejects. A table takes its columns
-    # through this once, where the caller gives them, so that what a builder has stored does not
-    # warn again. A column that is not a Hash is returned as it is.
-    #
+    # @raise [ArgumentError] If a keyword has the name that it had before 0.4.0.
     # @api private
     # : (untyped columns, ?String context) -> untyped
-    def self.rename_table_columns: (untyped columns, ?String context) -> untyped
+    def self.given_table_columns: (untyped columns, ?String context) -> untyped
 
     # Returns the name of a table column, or its options with names and formulas as Strings.
     # The formula of a calculated column given as formula is returned as calculated_column_formula,
@@ -3551,10 +3542,15 @@ module Xlsxrb
     # @api private
     REMOVED_TABLE_FORMAT_KEYWORDS: untyped
 
-    # The keywords of a table column that 0.4.0 removes or removed.
+    # The keywords of a table that 0.4.0 removed, each with what replaces it.
     #
     # @api private
-    TABLE_COLUMN_KEYWORDS: untyped
+    REMOVED_TABLE_KEYWORDS: untyped
+
+    # The names that the keywords of a table column had before 0.4.0, as {reject_removed_keywords} takes them.
+    #
+    # @api private
+    TABLE_COLUMN_CHANGES: untyped
 
     REMOVED_FORMAT_KEYWORDS: untyped
 
@@ -4053,12 +4049,13 @@ module Xlsxrb
     # The keywords of a table that name a differential format of the workbook by its index.
     TABLE_FORMAT_KEYS: untyped
 
-    # The keywords of a table that no file is written with: a new table gets its id from its place, and
-    # the others name a connection or a state that only a file which was read has.
-    TABLE_UNWRITTEN_KEYS: untyped
+    # What a file says of a table and a table does not hold: a connection, or a state that only a file which was read has.
+    #
+    # @api private
+    TABLE_UNHELD_KEYS: untyped
 
-    # The flags of the style of a table. 0.4.0 takes them in +style_info:+ and rejects them next to it.
-    TABLE_STYLE_FLAGS: untyped
+    # The keywords of a table that no file is written with. A new table gets its id from its place.
+    TABLE_UNWRITTEN_KEYS: untyped
 
     TABLE_COLUMN_KEYS: untyped
 

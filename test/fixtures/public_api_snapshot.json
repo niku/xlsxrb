@@ -8477,34 +8477,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Table#show_column_stripes?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Table#show_first_column?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Table#show_last_column?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Table#show_row_stripes?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Table#sort_state": {
       "kind": "attr_reader",
       "signatures": [
@@ -8518,13 +8490,6 @@
         "Elements::TableStyleInfo?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Table#style_name": {
-      "kind": "method",
-      "signatures": [
-        "() -> String?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Table#table_border_differential_format_id": {
       "kind": "attr_reader",
@@ -11502,7 +11467,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#table": {
       "kind": "method",
       "signatures": [
-        "(?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> void"
+        "(?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) ?{ (TableBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -12209,7 +12174,7 @@
     "Xlsxrb::TableBuilder#initialize": {
       "kind": "method",
       "signatures": [
-        "(?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) -> void"
+        "(?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -12240,76 +12205,6 @@
         "((String | Symbol)? val) -> (String | Symbol)?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::TableBuilder#show_column_stripes=": {
-      "kind": "method",
-      "signatures": [
-        "(bool val) -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::TableBuilder#show_column_stripes?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::TableBuilder#show_first_column=": {
-      "kind": "method",
-      "signatures": [
-        "(bool val) -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::TableBuilder#show_first_column?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::TableBuilder#show_last_column=": {
-      "kind": "method",
-      "signatures": [
-        "(bool val) -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::TableBuilder#show_last_column?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::TableBuilder#show_row_stripes=": {
-      "kind": "method",
-      "signatures": [
-        "(bool val) -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::TableBuilder#show_row_stripes?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::TableBuilder#style": {
-      "kind": "method",
-      "signatures": [
-        "() -> String?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::TableBuilder#style=": {
-      "kind": "method",
-      "signatures": [
-        "(String val) -> String"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::TableBuilder#style_info": {
       "kind": "method",
@@ -13215,7 +13110,7 @@
     "Xlsxrb::WorksheetBuilder#table": {
       "kind": "method",
       "signatures": [
-        "(?(String | Symbol)? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> void"
+        "(?(String | Symbol)? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) ?{ (TableBuilder) -> void } -> void"
       ],
       "deprecated": false
     },

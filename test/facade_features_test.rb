@@ -368,13 +368,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
-  test "Ooxml::Writer directly generates table xml with string style and auto_filter: false" do
+  test "Ooxml::Writer directly generates table xml with a style and auto_filter: false" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_table("A1:C5",
                      columns: ["ID", "Name", { name: "Amount", totals_row_function: "sum" }],
                      name: "RawTable",
-                     style: "TableStyleDark1",
-                     show_first_column: true,
+                     style_info: { name: "TableStyleDark1", show_first_column: true },
                      auto_filter: false,
                      totals_row_count: 1)
     tbl = writer.tables.first
@@ -417,7 +416,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(4, tbl[:columns].size)
       total_col = tbl[:columns][3]
       assert_equal("OrdersTable[[#This Row],[Qty]]*OrdersTable[[#This Row],[Price]]", total_col[:calculated_column_formula])
-      assert_equal("OrdersTable[[#This Row],[Qty]]*OrdersTable[[#This Row],[Price]]", total_col[:data_formula])
       assert_equal("SUBTOTAL(109,[Total])", total_col[:totals_row_formula])
       assert_equal("custom", total_col[:totals_row_function])
     ensure
@@ -432,14 +430,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       "calculated_column" => ->(s) { s.table("A1:B2") { |t| [t.column("a"), t.calculated_column("b", "[@a]*2")] } },
       "column with formula" => ->(s) { s.table("A1:B2") { |t| [t.column("a"), t.column("b", formula: "[@a]*2")] } },
       "a Hash with formula" => ->(s) { s.table("A1:B2", columns: ["a", { name: "b", formula: "[@a]*2" }]) },
-      "formula next to data_formula" => ->(s) { s.table("A1:B2", columns: ["a", { name: "b", formula: "[@a]*2", data_formula: "[@a]" }]) },
       "formula under calculated_column_formula" => ->(s) { s.table("A1:B2", columns: ["a", { name: "b", calculated_column_formula: "[@a]*2", formula: "[@a]" }]) }
     }.each do |name, table|
       definition = lambda do |w|
         w.sheet("S") do |s|
           s.row(%w[a b])
           s.row([1, 2])
-          without_warnings { table.call(s) } # data_formula warns.
+          table.call(s)
         end
       end
       built = Xlsxrb.build(&definition)
@@ -4871,7 +4868,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       after.call(->(s, _w) { s.conditional_format("A1", type: :duplicate_values, bold: nil, italic: true) }) => [styles, "<dxf><font><i/></font></dxf>"],
       ->(w) { w.sheet("S") { |s| s.row([1], custom_height: true) } } => [sheet, '<row r="1" customHeight="1">'],
       after.call(->(s, _w) { s.sheet_protection(sheet: nil, allow_sort: true) }) => [sheet, '<sheetProtection sheet="1"'],
-      after.call(->(s, _w) { s.table("A1:B3", columns: %w[a b], show_row_stripes: nil) }) => [table, 'showRowStripes="1"'],
+      after.call(->(s, _w) { s.table("A1:B3", columns: %w[a b], style_info: nil) }) => [table, 'showRowStripes="1"'],
       after.call(->(s, _w) { s.table("A1:B3", columns: %w[a b], totals_row_shown: true) }) => [table, 'totalsRowCount="1"'],
       after.call(->(s, _w) { s.sparkline_group(sparklines: [{ sqref: "C1", formula: "S!A1:B1" }], manual_max: 9, manual_min: 1, display_empty_cells_as: :zero) }) => [sheet, 'displayEmptyCellsAs="zero" manualMax="9" manualMin="1"']
     }.each_with_index do |(define, (part, expected)), index|
@@ -4953,17 +4950,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "a table is written without a style, as it is read" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     style = ->(bytes) { zip_entry(bytes, "xl/tables/table1.xml")[/<tableStyleInfo[^>]*>/] }
-    [{ style_info: false }, { style: false }].each do |options|
-      definition = ->(w) { w.sheet("S") { |s| s.row(["a"]) || s.row([1]) || s.table("A1:A2", columns: ["a"], name: "T", **options) } }
-      built = Xlsxrb.build(&definition)
-      [Xlsxrb.write(built), Xlsxrb.write(&definition)].each do |bytes|
-        assert_nil(style.call(bytes))
-        loaded = Xlsxrb.load(StringIO.new(bytes))
-        assert_nil(loaded.sheet("S").tables[0].style_info)
-        assert_equal(built.sheet("S").tables, loaded.sheet("S").tables)
-        # It took the default style when it was written again.
-        assert_nil(style.call(Xlsxrb.write(loaded)))
-      end
+    definition = ->(w) { w.sheet("S") { |s| s.row(["a"]) || s.row([1]) || s.table("A1:A2", columns: ["a"], name: "T", style_info: false) } }
+    built = Xlsxrb.build(&definition)
+    [Xlsxrb.write(built), Xlsxrb.write(&definition)].each do |bytes|
+      assert_nil(style.call(bytes))
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_nil(loaded.sheet("S").tables[0].style_info)
+      assert_equal(built.sheet("S").tables, loaded.sheet("S").tables)
+      # It took the default style when it was written again.
+      assert_nil(style.call(Xlsxrb.write(loaded)))
     end
     # A style can have flags and no name.
     bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row(["a"]) || s.row([1]) || s.table("A1:A2", columns: ["a"]) } }
@@ -4973,11 +4968,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal('<tableStyleInfo showRowStripes="0"/>', style.call(Xlsxrb.write(unnamed)))
   end
 
+  test "a file whose table has attributes that a table does not hold is read" do
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row(["a"]) || s.row([1]) || s.table("A1:A2", columns: ["a"], name: "T") } }
+    given = rewrite_entry(bytes, "xl/tables/table1.xml") { |xml| xml.sub(" ref=", ' published="1" insertRow="1" insertRowShift="1" connectionId="2" tableType="queryTable" ref=') }
+    tables = Xlsxrb.load(StringIO.new(bytes)).sheet("S").tables
+    assert_equal(tables, Xlsxrb.load(StringIO.new(given)).sheet("S").tables)
+    streamed = nil
+    Xlsxrb.read(StringIO.new(given)) { |sheet| streamed = sheet.tables }
+    assert_equal(tables, streamed)
+  end
+
   test "an unknown option in the style of a table warns, and the id of a table leaves its filter as it is" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
       { { style_info: { zz: 1, "name" => "TableStyleLight1" } } => "keyword :zz for table style_info is not written to the file. It will be rejected in version 0.4.0.",
-        { style: { zz: 1, name: "TableStyleLight1" } } => "keyword :zz for table style is not written to the file. It will be rejected in version 0.4.0.",
         { id: 5, style_info: "TableStyleLight1" } => "keyword :id for table is not written to the file. It will be rejected in version 0.4.0." }.each do |options, message|
         bytes = nil
         warnings = capture_warnings { bytes = write.call(->(w) { w.sheet("S") { |s| s.row(["a"]) || s.row([1]) || s.table("A1:A2", columns: ["a"], **options) } }) }
@@ -8988,7 +8992,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a table whose columns have extensions is read with all of them" do
-    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.table("A1:B2", name: "T", columns: %w[a b], style: "TableStyleMedium2") } }
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.table("A1:B2", name: "T", columns: %w[a b], style_info: "TableStyleMedium2") } }
     file = rewrite_entry(bytes, "xl/tables/table1.xml") { |xml| xml.sub(%r{(<tableColumn id="1"[^>]*?)/?>(</tableColumn>)?}, '\\1><extLst><ext uri="x"/></extLst></tableColumn>') }
     assert_include(zip_entry(file, "xl/tables/table1.xml"), "<extLst>")
     assert_equal(Xlsxrb.load(StringIO.new(bytes))[0].tables, Xlsxrb.load(StringIO.new(file))[0].tables)

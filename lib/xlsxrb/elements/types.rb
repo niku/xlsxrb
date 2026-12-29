@@ -143,48 +143,6 @@ module Xlsxrb
       end
     end
 
-    # Warns for a keyword that a value object does not have, when it is given to new from outside
-    # this library or to with, for a class that takes any keyword (+open_keywords+) and rejects an
-    # unknown one from 0.4.0. Such a class prepends this module to its singleton class and
-    # includes {With}. The library gives these classes what its readers return, which has the
-    # names of older versions next to the current ones.
-    #
-    # @api private
-    module UnknownKeywords # :nodoc: all
-      # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
-      # @rbs %a{rbs:test:skip}
-      #: (**untyped kwargs) -> untyped
-      def new(**kwargs)
-        UnknownKeywords.warn(self, kwargs) unless Deprecation.called_from_library?
-        super
-      end
-
-      # Warns for each keyword in +kwargs+ that +klass+ does not have, as {StrictKeywords} rejects it.
-      #
-      # @param klass [Class] The value object class.
-      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new or with.
-      # @return [void]
-      #: (Class klass, Hash[Symbol, untyped] kwargs) -> void
-      def self.warn(klass, kwargs)
-        (kwargs.keys - klass.const_get(:ALLOWED_KEYWORDS)).each do |key|
-          message = StrictKeywords.message_for(klass, kwargs, key)
-          next unless message
-
-          message += "." unless message.end_with?("?")
-          Deprecation.warn("#{message} It will be rejected in version 0.4.0.", uplevel: nil)
-        end
-      end
-
-      # Warns for the unknown keywords given to with.
-      module With
-        #: (**untyped changes) -> self
-        def with(**changes)
-          UnknownKeywords.warn(self.class, changes)
-          super
-        end
-      end
-    end
-
     # Checks the keywords of a value object that holds, besides its attributes, the options of the
     # builder call that makes it, when they are given to new from outside this library or to with:
     # warns for those that 0.4.0 rejects, and gives the constructor the others as the object holds

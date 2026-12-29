@@ -768,7 +768,6 @@ module Xlsxrb
     # @param columns [Array<String>, nil] Column header names.
     # @param name [String, nil] Table name identifier.
     # @param display_name [String, nil] Table display name.
-    # @param style [String, nil] Deprecated; rejected in 0.4.0. Use +style_info:+.
     # @param opts [Hash] Additional table properties.
     # @option opts [String, Hash, Elements::TableStyleInfo, false] :style_info The style of the table: the name of a table style
     #   (e.g. "TableStyleMedium2"), a Hash of the name and the flags of the style, or false for a table without a style
@@ -776,25 +775,24 @@ module Xlsxrb
     # @yield [table_builder] Optional configuration block.
     # @return [void]
     # @api public
-    #: (?(String | Symbol)? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> void
-    def table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
+    #: (?(String | Symbol)? ref, ?columns: Array[String | Hash[Symbol, untyped]]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) ?{ (TableBuilder) -> void } -> void
+    def table(ref = nil, columns: nil, name: nil, display_name: nil, **opts)
       check_open!
-      DslHelpers.warn_table_style_keywords(style, opts)
       opts = opts.dup
-      columns = DslHelpers.rename_table_columns(columns)
+      columns = DslHelpers.given_table_columns(columns)
       if block_given?
         ref = DslHelpers.second_range(DslHelpers.range_ref!(ref, context: "table"), opts.delete(:ref), "table") { |given| DslHelpers.range_ref!(given, context: "table") } if ref
-        builder = TableBuilder.new(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
+        builder = TableBuilder.new(ref, columns: columns, name: name, display_name: display_name, **opts)
         yield builder
         opts = builder.to_h
         # The builder starts with what was given, so that what it holds is what the block leaves.
-        ref, columns, name, display_name, style = %i[ref columns name display_name style].map { |key| opts.delete(key) }
+        ref, columns, name, display_name = %i[ref columns name display_name].map { |key| opts.delete(key) }
       end
       ref ||= opts.delete(:ref)
       raise ArgumentError, "table ref must be provided" unless ref
       raise ArgumentError, "table columns must be provided" if columns.nil?
 
-      tbl = DslHelpers.normalize_table_options(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
+      tbl = DslHelpers.normalize_table_options(ref, columns: columns, name: name, display_name: display_name, **opts)
       DslHelpers.warn_renamed_values(:table_columns, columns)
       if @strict_excel_mode
         DslHelpers.validate_table_name!(tbl[:name], context: "table name") unless tbl[:name].nil?
@@ -1863,7 +1861,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::Table]
     def tables
-      held_as(:tables, @tables.map { |table| table_with_style_flags(table) })
+      held_as(:tables, @tables)
     end
 
     # Returns the data validation rules defined for this worksheet so far, as the built worksheet holds them.
@@ -2212,7 +2210,7 @@ module Xlsxrb
         sparkline_groups: @sparkline_groups,
         merged_cells: @merge_cells_ranges,
         auto_filter: @auto_filter,
-        tables: @tables.map { |table| table_with_style_flags(table) },
+        tables: @tables,
         shapes: shape_objects,
         freeze_pane: @freeze_pane,
         split_pane: @split_pane,
@@ -2264,17 +2262,6 @@ module Xlsxrb
         held = @inline_styles[options] = [options, builder]
       end
       held[0]
-    end
-
-    # The table with the stripe and column flags given next to its style name moved into the style,
-    # where the table element holds them. A style that is not a name is left as it is.
-    #: (Hash[Symbol, untyped] table) -> Hash[Symbol, untyped]
-    def table_with_style_flags(table)
-      flags = table.slice(*DslHelpers::TABLE_STYLE_FLAGS)
-      style = table[:style]
-      return table if flags.empty? || table[:style_info] || style.is_a?(Hash) || style.is_a?(Elements::TableStyleInfo)
-
-      table.merge(style_info: { name: style&.to_s, **flags }.compact)
     end
 
     # Returns what the built worksheet holds under +reader+ for +held+, the values the builder keeps for it.
@@ -2580,12 +2567,11 @@ module Xlsxrb
     # @param columns [Array<String, Symbol, Hash{Symbol => Object}, Elements::TableColumn>, nil] Column header names or definition hashes.
     # @param name [String, nil] Table name identifier.
     # @param display_name [String, nil] Table display name.
-    # @param style [String, nil] Built-in table style name (e.g. "TableStyleMedium2").
     # @param opts [Hash] Additional table properties.
     # @api public
-    #: (?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) -> void
-    def initialize(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
-      @options = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_KEYS, context: "TableBuilder", aliases: DslHelpers::REMOVED_TABLE_FORMAT_KEYWORDS)
+    #: (?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> void
+    def initialize(ref = nil, columns: nil, name: nil, display_name: nil, **opts)
+      @options = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_KEYS, context: "TableBuilder", aliases: DslHelpers::REMOVED_TABLE_KEYWORDS)
       @options[:ref] = ref if ref
       if columns
         col_list = columns.is_a?(Array) ? columns.dup : [columns]
@@ -2594,7 +2580,6 @@ module Xlsxrb
       end
       @options[:name] = name if name
       @options[:display_name] = display_name if display_name
-      @options[:style] = style if style
     end
 
     # Returns the cell range reference for the table.
@@ -2640,7 +2625,7 @@ module Xlsxrb
     # @api public
     #: (Array[untyped] | String | Symbol | Hash[Symbol, untyped] | Elements::TableColumn cols) -> Array[untyped]
     def columns=(cols)
-      cols = DslHelpers.rename_table_columns(cols, "TableBuilder#columns=")
+      cols = DslHelpers.given_table_columns(cols, "TableBuilder#columns=")
       @options[:columns] = cols.nil? || cols.is_a?(Array) ? cols : [cols]
     end
 
@@ -2652,11 +2637,11 @@ module Xlsxrb
     # @api public
     #: (String | Symbol | Hash[Symbol, untyped] col, **untyped opts) -> void
     def column(col, **opts)
-      opts = DslHelpers.rename_table_columns(opts, "TableBuilder#column")
-      col = DslHelpers.rename_table_columns(col, "TableBuilder#column")
-      validated_opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_COLUMN_KEYS, context: "TableBuilder#column", renamed: DslHelpers::TABLE_COLUMN_KEYWORDS)
+      opts = DslHelpers.given_table_columns(opts, "TableBuilder#column")
+      col = DslHelpers.given_table_columns(col, "TableBuilder#column")
+      validated_opts = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_COLUMN_KEYS, context: "TableBuilder#column", aliases: DslHelpers::TABLE_COLUMN_CHANGES.fetch(:removed))
       col_spec = if col.is_a?(Hash)
-                   validated_col = DslHelpers.validate_allowed_keywords(col, allowed: DslHelpers::TABLE_COLUMN_KEYS, context: "TableBuilder#column", renamed: DslHelpers::TABLE_COLUMN_KEYWORDS)
+                   validated_col = DslHelpers.validate_allowed_keywords(col, allowed: DslHelpers::TABLE_COLUMN_KEYS, context: "TableBuilder#column", aliases: DslHelpers::TABLE_COLUMN_CHANGES.fetch(:removed))
                    validated_opts.empty? ? validated_col : validated_col.merge(validated_opts)
                  elsif validated_opts.empty?
                    col
@@ -2738,121 +2723,6 @@ module Xlsxrb
     #: ((String | Hash[Symbol, untyped] | Elements::TableStyleInfo)? val) -> (String | Hash[Symbol, untyped] | Elements::TableStyleInfo)?
     def style_info=(val)
       @options[:style_info] = val
-    end
-
-    # Returns the built-in Excel table style name (e.g. "TableStyleMedium2").
-    #
-    # @return [String, nil]
-    # @deprecated Removed in 0.4.0. Use {#style_info}.
-    # @api public
-    #: () -> String?
-    def style
-      Deprecation.warn("TableBuilder#style is deprecated and will be removed in 0.4.0; use style_info.")
-      Elements.frozen_value(@options[:style])
-    end
-
-    # Sets the built-in Excel table style name.
-    #
-    # @param val [String] Built-in table style name.
-    # @return [String]
-    # @deprecated Removed in 0.4.0. Use {#style_info=}.
-    # @api public
-    #: (String val) -> String
-    def style=(val)
-      Deprecation.warn("TableBuilder#style= is deprecated and will be removed in 0.4.0; use style_info=.")
-      @options[:style] = val.is_a?(Symbol) ? val.to_s : val
-    end
-
-    # Returns whether alternating row stripes are shown.
-    #
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Use {#style_info}.
-    # @api public
-    #: () -> bool
-    def show_row_stripes?
-      Deprecation.warn("TableBuilder#show_row_stripes? is deprecated and will be removed in 0.4.0; use style_info.")
-      @options[:show_row_stripes] ? true : false
-    end
-
-    # Sets whether alternating row stripes are shown.
-    #
-    # @param val [Boolean]
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Use {#style_info=} with a Hash (e.g. +{ name: "TableStyleMedium2", show_row_stripes: true }+).
-    # @api public
-    #: (bool val) -> bool
-    def show_row_stripes=(val)
-      Deprecation.warn("TableBuilder#show_row_stripes= is deprecated and will be removed in 0.4.0; use style_info= with a Hash that has show_row_stripes.")
-      @options[:show_row_stripes] = val.nil? ? false : val
-    end
-
-    # Returns whether alternating column stripes are shown.
-    #
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Use {#style_info}.
-    # @api public
-    #: () -> bool
-    def show_column_stripes?
-      Deprecation.warn("TableBuilder#show_column_stripes? is deprecated and will be removed in 0.4.0; use style_info.")
-      @options[:show_column_stripes] ? true : false
-    end
-
-    # Sets whether alternating column stripes are shown.
-    #
-    # @param val [Boolean]
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Use {#style_info=} with a Hash (e.g. +{ name: "TableStyleMedium2", show_column_stripes: true }+).
-    # @api public
-    #: (bool val) -> bool
-    def show_column_stripes=(val)
-      Deprecation.warn("TableBuilder#show_column_stripes= is deprecated and will be removed in 0.4.0; use style_info= with a Hash that has show_column_stripes.")
-      @options[:show_column_stripes] = val.nil? ? false : val
-    end
-
-    # Returns whether special formatting is applied to the first column.
-    #
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Use {#style_info}.
-    # @api public
-    #: () -> bool
-    def show_first_column?
-      Deprecation.warn("TableBuilder#show_first_column? is deprecated and will be removed in 0.4.0; use style_info.")
-      @options[:show_first_column] ? true : false
-    end
-
-    # Sets whether special formatting is applied to the first column.
-    #
-    # @param val [Boolean]
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Use {#style_info=} with a Hash (e.g. +{ name: "TableStyleMedium2", show_first_column: true }+).
-    # @api public
-    #: (bool val) -> bool
-    def show_first_column=(val)
-      Deprecation.warn("TableBuilder#show_first_column= is deprecated and will be removed in 0.4.0; use style_info= with a Hash that has show_first_column.")
-      @options[:show_first_column] = val.nil? ? false : val
-    end
-
-    # Returns whether special formatting is applied to the last column.
-    #
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Use {#style_info}.
-    # @api public
-    #: () -> bool
-    def show_last_column?
-      Deprecation.warn("TableBuilder#show_last_column? is deprecated and will be removed in 0.4.0; use style_info.")
-      @options[:show_last_column] ? true : false
-    end
-
-    # Sets whether special formatting is applied to the last column.
-    #
-    # @param val [Boolean]
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Use {#style_info=} with a Hash (e.g. +{ name: "TableStyleMedium2", show_last_column: true }+).
-    # @api public
-    #: (bool val) -> bool
-    def show_last_column=(val)
-      Deprecation.warn("TableBuilder#show_last_column= is deprecated and will be removed in 0.4.0; use style_info= with a Hash that has show_last_column.")
-      @options[:show_last_column] = val.nil? ? false : val
     end
 
     # Returns the number of totals rows in the table.

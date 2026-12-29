@@ -169,7 +169,7 @@ module RubyLsp
         },
         {
           label: "table",
-          detail: "(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts) { |table_builder| ... } -> void",
+          detail: "(ref = nil, columns: nil, name: nil, display_name: nil, **opts) { |table_builder| ... } -> void",
           documentation: "Adds an Excel table on the range.\n\n```ruby\ns.row([\"Product\", \"Price\"])\ns.table(\"A1:B10\", name: \"Sales\", columns: [\"Product\", \"Price\"])\n```"
         },
         {
@@ -1148,16 +1148,6 @@ module RubyLsp
         { label: "display_name=", detail: "(String val) -> String", documentation: "Sets the display name used in formulas." },
         { label: "style_info", detail: "() -> (String | Hash | Elements::TableStyleInfo)?", documentation: "Returns the style of the table as it was given." },
         { label: "style_info=", detail: "(String | Hash | Elements::TableStyleInfo val) -> untyped", documentation: "Sets the style of the table: a table style name, or a Hash of the name and the stripe and column flags." },
-        { label: "style", detail: "() -> String?", documentation: "Deprecated; removed in 0.4.0. Use style_info." },
-        { label: "style=", detail: "(String val) -> String", documentation: "Deprecated; removed in 0.4.0. Use style_info=." },
-        { label: "show_row_stripes?", detail: "() -> bool", documentation: "Deprecated; removed in 0.4.0. Use style_info." },
-        { label: "show_row_stripes=", detail: "(bool val) -> bool", documentation: "Deprecated; removed in 0.4.0. Use style_info= with a Hash." },
-        { label: "show_column_stripes?", detail: "() -> bool", documentation: "Deprecated; removed in 0.4.0. Use style_info." },
-        { label: "show_column_stripes=", detail: "(bool val) -> bool", documentation: "Deprecated; removed in 0.4.0. Use style_info= with a Hash." },
-        { label: "show_first_column?", detail: "() -> bool", documentation: "Deprecated; removed in 0.4.0. Use style_info." },
-        { label: "show_first_column=", detail: "(bool val) -> bool", documentation: "Deprecated; removed in 0.4.0. Use style_info= with a Hash." },
-        { label: "show_last_column?", detail: "() -> bool", documentation: "Deprecated; removed in 0.4.0. Use style_info." },
-        { label: "show_last_column=", detail: "(bool val) -> bool", documentation: "Deprecated; removed in 0.4.0. Use style_info= with a Hash." },
         { label: "totals_row_count", detail: "() -> Integer?", documentation: "Returns the number of totals rows." },
         { label: "totals_row_count=", detail: "(Integer val) -> Integer", documentation: "Sets the number of totals rows." },
         { label: "header_row_count", detail: "() -> Integer?", documentation: "Returns the number of header rows." },

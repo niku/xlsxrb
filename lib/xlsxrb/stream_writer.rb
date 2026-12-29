@@ -923,7 +923,6 @@ module Xlsxrb
       # @param columns [Array<String>, Array<Hash>, nil] Column names or definitions.
       # @param name [String, nil] Table name.
       # @param display_name [String, nil] Display name.
-      # @param style [String, nil] Deprecated; rejected in 0.4.0. Use +style_info:+.
       # @param opts [Hash] Additional options.
       # @option opts [String, Hash, Elements::TableStyleInfo, false] :style_info The style of the table: the name of a table style
       #   (e.g. "TableStyleMedium2"), a Hash of the name and the flags of the style, or false for a table without a style
@@ -931,7 +930,7 @@ module Xlsxrb
       # @yield [table_builder] Optional configuration block.
       # @return [void]
       # @api public
-      #: (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> void
+      #: (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) ?{ (TableBuilder) -> void } -> void
       def table(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2809,25 +2808,24 @@ module Xlsxrb
       nil
     end
 
-    #: (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) ?{ (TableBuilder) -> void } -> nil
-    def _sheet_table(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
+    #: (?(String | Symbol)? ref, ?columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) ?{ (TableBuilder) -> void } -> nil
+    def _sheet_table(ref = nil, columns: nil, name: nil, display_name: nil, **opts)
       sheet if @current_sheet.nil?
-      DslHelpers.warn_table_style_keywords(style, opts)
       opts = opts.dup
-      columns = DslHelpers.rename_table_columns(columns)
+      columns = DslHelpers.given_table_columns(columns)
       if block_given?
         ref = DslHelpers.second_range(DslHelpers.range_ref!(ref, context: "table"), opts.delete(:ref), "table") { |given| DslHelpers.range_ref!(given, context: "table") } if ref
-        builder = TableBuilder.new(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
+        builder = TableBuilder.new(ref, columns: columns, name: name, display_name: display_name, **opts)
         yield builder
         opts = builder.to_h
         # The builder starts with what was given, so that what it holds is what the block leaves.
-        ref, columns, name, display_name, style = %i[ref columns name display_name style].map { |key| opts.delete(key) }
+        ref, columns, name, display_name = %i[ref columns name display_name].map { |key| opts.delete(key) }
       end
       ref ||= opts.delete(:ref)
       raise ArgumentError, "table ref must be provided" unless ref
       raise ArgumentError, "table columns must be provided" if columns.nil?
 
-      tbl = DslHelpers.normalize_table_options(ref, columns: columns, name: name, display_name: display_name, style: style, **opts)
+      tbl = DslHelpers.normalize_table_options(ref, columns: columns, name: name, display_name: display_name, **opts)
       DslHelpers.warn_renamed_values(:table_columns, columns)
       if @strict_excel_mode
         DslHelpers.validate_table_name!(tbl[:name], context: "table name") unless tbl[:name].nil?

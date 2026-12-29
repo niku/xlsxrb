@@ -431,8 +431,8 @@ module Xlsxrb
 
       # Adds a table definition to a sheet.
       # columns: array of column name strings.
-      # : (untyped ref, columns: untyped, ?name: untyped?, ?display_name: untyped?, ?sheet: untyped?, ?totals_row_count: ::Integer, ?style: untyped?, **untyped opts) -> untyped
-      def add_table: (untyped ref, columns: untyped, ?name: untyped, ?display_name: untyped, ?sheet: untyped, ?totals_row_count: untyped, ?style: untyped, **untyped opts) -> untyped
+      # : (untyped ref, columns: untyped, ?name: untyped?, ?display_name: untyped?, ?sheet: untyped?, ?totals_row_count: ::Integer, ?style_info: untyped?, **untyped opts) -> untyped
+      def add_table: (untyped ref, columns: untyped, ?name: untyped, ?display_name: untyped, ?sheet: untyped, ?totals_row_count: untyped, ?style_info: untyped, **untyped opts) -> untyped
 
       # Returns table definitions for the first (or given) sheet.
       # : (?sheet: untyped?) -> untyped

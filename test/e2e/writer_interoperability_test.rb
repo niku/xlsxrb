@@ -1123,7 +1123,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
                        "Item",
                        { name: "Price", totals_row_function: "sum" },
                        { name: "Tax", calculated_column_formula: "[Price]*0.1" }
-                     ], totals_row_count: 1, style: { name: "TableStyleLight1" })
+                     ], totals_row_count: 1, style_info: { name: "TableStyleLight1" })
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-writer-e2e", ".xlsx"])
     xlsx_path = xlsx_tempfile.path

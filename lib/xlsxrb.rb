@@ -2594,7 +2594,7 @@ module Xlsxrb
         t_parser.parse
         table = t_listener.table or next
         {
-          **table,
+          **table.except(*DslHelpers::TABLE_UNHELD_KEYS),
           filter_columns: filter_listener.filter_columns, sort_state: sort_listener.sort_state
         }
       end

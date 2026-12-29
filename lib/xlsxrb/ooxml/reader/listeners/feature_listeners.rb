@@ -1555,7 +1555,7 @@ module Xlsxrb
               si[:show_row_stripes] = Utils.true_text?(srs) unless srs.nil?
               scs = attributes["showColumnStripes"]
               si[:show_column_stripes] = Utils.true_text?(scs) unless scs.nil?
-              @table[:style] = si
+              @table[:style_info] = si
             end
           end
         end
@@ -1574,7 +1574,6 @@ module Xlsxrb
             if @current_column
               val = @text_buffer.dup
               @current_column[:calculated_column_formula] = val
-              @current_column[:data_formula] = val
             end
             @inside_calc_formula = false
           when "totalsRowFormula"

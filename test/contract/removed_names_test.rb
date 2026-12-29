@@ -22,6 +22,11 @@ class RemovedNamesTest < Test::Unit::TestCase
       dxf_id: "use :differential_format_id", format_id: "use :differential_format_id", std_dev: "use :standard_deviation", formula: "use :formulas",
       colors: "use color_scale: { colors: }", color: "use data_bar: { color: }", icon_style: "use icon_set: { icon_style: }"
     }],
+    [E::Table, { ref: "A1:B2" }, {
+      style: "use :style_info", show_first_column: "use style_info: { show_first_column: }", show_last_column: "use style_info: { show_last_column: }",
+      show_row_stripes: "use style_info: { show_row_stripes: }", show_column_stripes: "use style_info: { show_column_stripes: }"
+    }],
+    [E::TableColumn, {}, { data_formula: "use :calculated_column_formula" }],
     [E::SparklineGroup, {}, { display_empty: "use :display_empty_cells_as", max: "use :manual_max", min: "use :manual_min" }],
     [E::Sparkline, {}, { data_ref: "use :formula", f: "use :formula", data: "use :formula", location_ref: "use :sqref", location: "use :sqref" }],
     [E::SortState, {}, { sort_conditions: "use :conditions" }],
@@ -64,6 +69,11 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::SortCondition => %i[dxf_id],
     E::TableColumn => %i[data_dxf_id header_row_dxf_id totals_row_dxf_id],
     Xlsxrb::ConditionalFormatBuilder => %i[dxf_id dxf_id= formula formula= std_dev std_dev= colors colors= color color= icon_style icon_style=],
+    E::Table => %i[style_name show_first_column? show_last_column? show_row_stripes? show_column_stripes?],
+    Xlsxrb::TableBuilder => %i[
+      style style= show_first_column? show_first_column= show_last_column? show_last_column=
+      show_row_stripes? show_row_stripes= show_column_stripes? show_column_stripes=
+    ],
     E::Styles => %i[to_hash cell_xfs cell_xf cell_style_xfs cell_style_xf dxfs dxf mru_colors],
     E::CellFormat => %i[num_fmt_id xf_id],
     E::NumberFormat => %i[num_fmt_id],
@@ -123,6 +133,11 @@ class RemovedNamesTest < Test::Unit::TestCase
      "unknown keyword: :gte for icon_set thresholds; use :greater_than_or_equal"],
     [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", dxf: { font: { bold: true } }) },
      "dxf: of conditional_format has no border:, number_format:, alignment:, or protection:; use font: and fill:"],
+    [->(s) { s.table("A1:B2", columns: %w[a b], style: "TableStyleLight1") }, "unknown keyword: :style for table; use :style_info"],
+    [->(s) { s.table("A1:B2", columns: %w[a b], show_row_stripes: false) }, "unknown keyword: :show_row_stripes for table; use style_info: { show_row_stripes: }"],
+    [->(s) { s.table("A1:B2", columns: %w[a b], style: "TableStyleLight1") { |t| t.name = "T" } }, "unknown keyword: :style for TableBuilder; use :style_info"],
+    [->(s) { s.table("A1:A2", columns: [{ name: "a", data_formula: "1" }]) }, "unknown keyword: :data_formula for table column; use :calculated_column_formula"],
+    [->(s) { s.table("A1:A2") { |t| t.column("a", data_formula: "1") } }, "unknown keyword: :data_formula for TableBuilder#column; use :calculated_column_formula"],
     [->(s) { s.sparkline_group(sparklines: [{ sqref: "B1", formula: "S!A1:A2" }], max: 1) }, "unknown keyword: :max for sparkline_group; use :manual_max"],
     [->(s) { s.sparkline_group(sparklines: [{ location: "B1", formula: "S!A1:A2" }]) }, "unknown keyword: :location for a sparkline; use :sqref"],
     [->(s) { s.sort_state("A1:A2", nil, sort_conditions: [{ ref: "A1:A2" }]) }, "unknown keyword: :sort_conditions for sort_state; use :conditions"],

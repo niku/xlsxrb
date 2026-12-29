@@ -9,6 +9,7 @@
 - `sort_state` raises `ArgumentError` when the conditions are given both as its second argument and as `conditions:`. `Xlsxrb.build` wrote the ones of the keyword, and a stream those of the argument.
 - `Elements::SortState.new` and `with` raise `ArgumentError` for a keyword that a sort state does not have.
 - `Elements::SparklineGroup.new` and `with` raise `ArgumentError` for a keyword that a group of sparklines does not have, and a Hash of a sparkline or a group given to `Elements::Worksheet.new` does too.
+- `Elements::Table.new` and `with` raise `ArgumentError` for a keyword that a table does not have, and a Hash of a table given to `Elements::Worksheet.new` does too.
 
 ### Removed
 - `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:` of `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` raise `ArgumentError`; pass them to `each`, `each_row`, `each_cell`, or `each_row_values` ([ADR 0035](docs/adr/0035-row-iteration-options-belong-to-the-iteration.md)). `#trim_empty_rows?`, `#pad_empty_rows?`, and `#pad_empty_cells?` of `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?`, are removed, and `Elements::Worksheet#to_h` and pattern matching no longer have these keys.
@@ -33,6 +34,8 @@
 - `formula:`, `std_dev:`, `colors:`, `color:`, and `icon_style:` of `conditional_format` raise `ArgumentError`, and the methods of `ConditionalFormatBuilder` with these names and `Elements::ConditionalFormat#std_dev` are removed; use `formulas:`, `standard_deviation:`, `color_scale: { colors: }`, `data_bar: { color: }`, and `icon_set: { icon_style: }`. `cfvo:`, `val:`, and `gte:` in a scale, a bar, or icons, `icon_set:` in `icon_set:`, and a `dxf:` that has only a font or a fill raise too; use `thresholds:`, `value:`, `greater_than_or_equal:`, `icon_style:`, and `font:` and `fill:`.
 - `val:`, `val_iso:`, `max_val:`, `max_val_iso:`, `filter_val:`, and `dxf_id:` in the criteria of `filter_column` and of `Elements::FilterColumn` raise `ArgumentError`; use `value:`, `value_iso:`, `max_value:`, `max_value_iso:`, `filter_value:`, and `differential_format_id:`. `sort_conditions:` of `sort_state` and `Elements::SortState` raises too; use `conditions:`.
 - `max:`, `min:`, and `display_empty:` of `sparkline_group` and `Elements::SparklineGroup` raise `ArgumentError`; use `manual_max:`, `manual_min:`, and `display_empty_cells_as:`. `data_ref:`, `f:`, `data:`, `location_ref:`, and `location:` of a sparkline raise too; use `formula:` and `sqref:`.
+- `style:`, `show_first_column:`, `show_last_column:`, `show_row_stripes:`, and `show_column_stripes:` of `table` and `Elements::Table` raise `ArgumentError`; use `style_info:` with the name of the style, or with a Hash of `name:` and the flags. `TableBuilder#style`, `style=`, and the readers and writers of the four flags, and `Elements::Table#style_name`, `show_first_column?`, `show_last_column?`, `show_row_stripes?`, and `show_column_stripes?` are removed; use `style_info`.
+- `data_formula:` of a table column raises `ArgumentError`; use `calculated_column_formula:` or `formula:`.
 
 ## [0.3.8] - 2026-12-29
 
