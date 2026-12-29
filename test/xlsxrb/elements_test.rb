@@ -7394,9 +7394,9 @@ class ElementsTest < Test::Unit::TestCase
     workbook = elements::Workbook.new(sheets: %w[One Two].map { |name| elements::Worksheet.new(name: name) }, defined_names: [local, first, global])
     lookup = ->(*args, **opts) { workbook.defined_name(*args, **opts)&.value }
     assert_equal(%w[2 3], [lookup.call("Rate"), lookup.call("Total")])
-    [1, "Two", :Two].each { |sheet| assert_equal(["1", nil], [lookup.call("Rate", sheet: sheet), lookup.call("Total", sheet: sheet)], sheet.inspect) }
-    assert_equal(["3", nil], [lookup.call("Total", sheet: 0), lookup.call("Rate", sheet: 0)])
-    assert_equal(%w[2 3], [lookup.call("Rate", sheet: "Other"), lookup.call("Total", sheet: "Other")])
+    [1, "Two", :Two].each { |sheet| assert_equal(["1", nil], [lookup.call("Rate", scope: sheet), lookup.call("Total", scope: sheet)], sheet.inspect) }
+    assert_equal(["3", nil], [lookup.call("Total", scope: 0), lookup.call("Rate", scope: 0)])
+    assert_equal([nil, nil], %w[Rate Total].map { |name| lookup.call(name, scope: "Other") })
     assert_nil(lookup.call("Missing"))
   end
 

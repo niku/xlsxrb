@@ -49,6 +49,7 @@
 - `created_at:` of `threaded_comment` and `Elements::ThreadedComment` raises `ArgumentError`, and `Elements::ThreadedComment#created_at` is removed; use `created:` and `created`.
 - `path:` of `Elements::BackgroundImage` and `Elements::HeaderFooterImage` raises `ArgumentError`, and their `path` is removed; use `filename:` and `filename`.
 - `file_data:` in the Hash given to `background_image=` raises `ArgumentError`; use `data:`.
+- `sheet:` of `Elements::Workbook#defined_name` raises `ArgumentError`; use `scope:`. An unknown sheet given as `sheet:` found the name of the workbook, and `scope:` gives nil for it.
 
 ## [0.3.8] - 2026-12-29
 

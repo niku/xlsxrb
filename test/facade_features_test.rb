@@ -9179,8 +9179,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(["B!$A$1", nil, "B!$A$1", "A!$A$1"], [found.call("Loc", scope: :workbook), found.call("Own", scope: :workbook), found.call("Loc"), found.call("Loc", scope: "a")])
     end
     assert_equal("", warnings)
-    warnings = capture_warnings { assert_equal(["A!$A$1", "B!$A$1"], %w[a Zed].map { |sheet| found.call("Loc", sheet: sheet) }) }
-    assert_equal(2, warnings.scan("keyword :sheet for defined_name of a workbook is deprecated; use :scope. It will be rejected in version 0.4.0.").size)
+    assert_raise(ArgumentError.new("unknown keyword: :sheet")) { found.call("Loc", sheet: "A") } unless defined?(RBS::Test)
   end
 
   test "errors tells of filter columns that are not written or filter nothing" do

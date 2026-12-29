@@ -365,20 +365,17 @@ module Xlsxrb
       #   without the prefix `_xlnm.` that a file gives it.
       # @param scope [String, Symbol, Integer, nil] Optional name or 0-based index of the sheet that the name is
       #   local to, or :workbook, as `defined_name` of a builder takes it.
-      # @param sheet [String, Symbol, Integer, nil] Deprecated: give `scope`. In a builder, `sheet` is the sheet of the cells.
       # @return [Elements::DefinedName, nil]
       # @api public
-      #: (String | Symbol name, ?sheet: (String | Symbol | Integer)?, ?scope: (String | Symbol | Integer)?) -> Elements::DefinedName?
-      def defined_name(name, sheet: nil, scope: nil)
-        DslHelpers.warn_deprecated_keyword(:sheet, :scope, "defined_name of a workbook") unless sheet.nil?
-        given = scope.nil? || scope == :workbook ? sheet : scope
-        sheet_idx = case given
-                    when Integer then given
-                    when String, Symbol
-                      key = DslHelpers.excel_name_key(given.to_s)
-                      find_index { |candidate| DslHelpers.excel_name_key(candidate.name.to_s) == key }
+      #: (String | Symbol name, ?scope: (String | Symbol | Integer)?) -> Elements::DefinedName?
+      def defined_name(name, scope: nil)
+        sheet_idx = case scope
+                    when nil, :workbook then nil
+                    when Integer then scope
+                    else
+                      key = DslHelpers.excel_name_key(scope.to_s)
+                      find_index { |candidate| DslHelpers.excel_name_key(candidate.name.to_s) == key } || return
                     end
-        return if sheet_idx.nil? && scope && !given.nil?
 
         named = [name.to_s, "_xlnm.#{name}"].lazy.map { |text| defined_names.select { |defined| defined.name.to_s.casecmp?(text) } }.find(&:any?) || EMPTY_ARRAY
         named.find { |defined| defined.local_sheet_id == sheet_idx } || (named.first unless sheet_idx || scope)

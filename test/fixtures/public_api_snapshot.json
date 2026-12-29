@@ -8858,7 +8858,7 @@
     "Xlsxrb::Elements::Workbook#defined_name": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol name, ?sheet: (String | Symbol | Integer)?, ?scope: (String | Symbol | Integer)?) -> Elements::DefinedName?"
+        "(String | Symbol name, ?scope: (String | Symbol | Integer)?) -> Elements::DefinedName?"
       ],
       "deprecated": false
     },
