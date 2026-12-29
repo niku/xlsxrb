@@ -1170,7 +1170,7 @@ class DslHelpersTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     helpers = Xlsxrb::DslHelpers
-    alpha = "(non-FF alpha is not supported in srgbClr; use fill_alpha:/line_alpha: instead)"
+    alpha = '(give the alpha in percent beside the color, as { rgb: "FF0000", alpha: 50 })'
     format = "(expected #RGB, 6-digit RGB, or FF-prefixed 8-digit ARGB hex String or named color Symbol)"
     clear = Xlsxrb::Elements::Color.new(rgb: "00112233")
     theme = Xlsxrb::Elements::Color.new(theme: 1)
@@ -3697,9 +3697,9 @@ class DslHelpersTest < Test::Unit::TestCase
 
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!("F00") }
     err = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!("80FF0000") }
-    assert_include(err.message, "fill_alpha:/line_alpha:")
+    assert_include(err.message, "give the alpha in percent")
     err_obj = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "80FF0000")) }
-    assert_include(err_obj.message, "fill_alpha:/line_alpha:")
+    assert_include(err_obj.message, "give the alpha in percent")
 
     ["F00", "80FF0000", Xlsxrb::Elements::Color.new(rgb: "80FF0000")].each do |bad|
       assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, fill_color: bad) } } }

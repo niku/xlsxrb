@@ -3768,7 +3768,7 @@ module Xlsxrb
     #: (String hex, untyped color, String context) -> String
     def self.opaque_rgb!(hex, color, context)
       hex.upcase[/\A(?:FF)?(\h{6})\z/, 1] ||
-        raise(ArgumentError, "Invalid #{context} color: #{color.inspect} (non-FF alpha is not supported in srgbClr; use fill_alpha:/line_alpha: instead)")
+        raise(ArgumentError, "Invalid #{context} color: #{color.inspect} (give the alpha in percent beside the color, as { rgb: \"FF0000\", alpha: 50 })")
     end
 
     # The numbers of a nested color, line, or fill: the range of each in the unit it is given in,
