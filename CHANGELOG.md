@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.3.7] - 2026-12-29
 
 ### Added
 - The `layout:` of a chart title, an axis title, and a trendline label takes `x_mode:`, `y_mode:`, `width_mode:`, and `height_mode:`, and that of a data label `x_mode:` and `y_mode:`, as the one of a legend does. With `:edge`, `x:` and `y:` are the place in the chart instead of an offset.
