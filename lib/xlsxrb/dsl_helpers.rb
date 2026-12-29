@@ -5355,9 +5355,9 @@ module Xlsxrb
     # Returns a color that {drawing_color} returned as the value object of it.
     #
     # @api private
-    #: (Hash[Symbol, untyped] color) -> Elements::DrawingColor
+    #: (Hash[Symbol, untyped] color) -> Elements::DrawingColor?
     def self.chart_color(color)
-      Elements::DrawingColor.from_ooxml(color.except(:alpha), alpha: color[:alpha]) || Elements::DrawingColor.new
+      Elements::DrawingColor.from_ooxml(color, alpha: color[:alpha])
     end
     private_class_method :chart_color
 

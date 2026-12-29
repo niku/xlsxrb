@@ -2918,8 +2918,8 @@ module Xlsxrb
     # Returns a color that {drawing_color} returned as the value object of it.
     #
     # @api private
-    # : (Hash[Symbol, untyped] color) -> Elements::DrawingColor
-    def self.chart_color: (Hash[Symbol, untyped] color) -> Elements::DrawingColor
+    # : (Hash[Symbol, untyped] color) -> Elements::DrawingColor?
+    def self.chart_color: (Hash[Symbol, untyped] color) -> Elements::DrawingColor?
 
     # Raises for what a chart part cannot write yet of a line, a fill, or a font.
     #
