@@ -628,7 +628,7 @@ module Xlsxrb
     # @raise [ArgumentError] If one of them is neither a text, a number, nor true or false.
     #: (untyped values, String context) -> Array[untyped]
     def self.filter_values(values, context)
-      list = values.is_a?(Enumerable) && !values.is_a?(Hash) ? values.to_a : [*values]
+      list = [*values]
       reject_value("#{context} values", "an Array of texts and numbers", values) unless list.all? { |value| Elements::AttributeTypes.match?(%i[text number boolean], value) }
       list
     end
@@ -5052,7 +5052,7 @@ module Xlsxrb
       name = CHART_FLAT_NAMES.fetch(name, name)
       renamed = spec.fetch(:removed)[name.to_sym]
       name = renamed.name if renamed.is_a?(Symbol)
-      nested = removed_drawing_keyword(name == "fill" ? "fill_color" : name, spec) || ("#{name}:" if spec.fetch(:keys).include?(name.to_sym))
+      nested = removed_drawing_keyword(name, spec) || ("#{name}:" if spec.fetch(:keys).include?(name.to_sym))
       points = ", which takes points" if name == "line_width" && !prefix.end_with?("title_") && prefix != "chart_"
       "#{path.reverse.reduce(nested) { |inner, outer| "#{outer}: { #{inner} }" }}#{points}" if nested
     end
@@ -5085,7 +5085,7 @@ module Xlsxrb
       return value if type.equal?(:date)
 
       # A Symbol stands for its text, which is what a file has.
-      value = value.name if value.is_a?(Symbol) && !type.is_a?(Array)
+      value = value.name if value.is_a?(Symbol)
       case type
       when :number, :degrees, :title_size, :offset then Elements::MetadataRecord.float(value)
       else
