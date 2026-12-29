@@ -2,7 +2,7 @@
 
 To verify test assertion strength and avoid tests that execute code without asserting behavior, `xlsxrb` adopts mutation testing via [`mbj/mutant`](https://github.com/mbj/mutant) with `test-unit` integration.
 
-As of the current release, the test suite achieves 100.00% kill rate (2,549 / 2,549 mutations killed, 0 alive) across all 51 pure functional subjects.
+As of the current release, the test suite achieves 100.00% kill rate (6,686 / 6,686 mutations killed, 0 alive) across all 75 pure functional subjects.
 
 ## Motivation & Strategy
 
