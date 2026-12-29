@@ -9346,6 +9346,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(zip_entry(Xlsxrb.write(made), "xl/worksheets/sheet1.xml"), 'showErrorMessage="1"')
   end
 
+  test "the text of a conditional format is turned down as that of a style is" do
+    { -45 => "135", 45 => "45", 135 => "135", 255 => "255" }.each do |degrees, written|
+      define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :expression, formulas: "TRUE", dxf: { alignment: { text_rotation: degrees } }) } }
+      [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each { |bytes| assert_include(zip_entry(bytes, "xl/styles.xml"), %(<dxf><alignment textRotation="#{written}"/></dxf>)) }
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
