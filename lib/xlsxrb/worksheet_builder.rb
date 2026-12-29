@@ -2759,12 +2759,12 @@ module Xlsxrb
 
     # Shows or hides the table header row by setting `header_row_count` to `1` or `0`.
     #
-    # @param val [Boolean]
-    # @return [Boolean]
+    # @param val [Boolean, nil] nil gives no value, as it does for the keyword.
+    # @return [Boolean, nil]
     # @api public
-    #: (bool val) -> bool
+    #: (bool? val) -> bool?
     def header_row_shown=(val)
-      @options[:header_row_count] = DslHelpers.flag_option("TableBuilder#header_row_shown=", val) ? 1 : 0
+      self.header_row_count = val ? 1 : (0 unless val.nil?)
     end
 
     # Returns whether the table's totals row is shown (`totalsRowShown`).
@@ -2800,12 +2800,12 @@ module Xlsxrb
 
     # Enables or disables AutoFilter dropdowns on the table header row.
     #
-    # @param val [Boolean]
-    # @return [Boolean]
+    # @param val [Boolean, nil] nil gives no value, as it does for the keyword.
+    # @return [Boolean, nil]
     # @api public
-    #: (bool val) -> bool
+    #: (bool? val) -> bool?
     def auto_filter=(val)
-      @options[:auto_filter] = DslHelpers.flag_option("TableBuilder#auto_filter=", val)
+      @options[:auto_filter] = val
     end
 
     # Returns the table configuration options Hash.
@@ -3462,12 +3462,12 @@ module Xlsxrb
 
     # Sets whether matching cells use bold text.
     #
-    # @param val [Boolean]
-    # @return [Boolean]
+    # @param val [Boolean, nil] nil gives no value, as it does for the keyword.
+    # @return [Boolean, nil]
     # @api public
-    #: (bool val) -> bool
+    #: (bool? val) -> bool?
     def bold=(val)
-      @options[:bold] = DslHelpers.flag_option("ConditionalFormatBuilder#bold=", val)
+      @options[:bold] = val
     end
 
     # Returns whether matching cells use italic text.
@@ -3481,12 +3481,12 @@ module Xlsxrb
 
     # Sets whether matching cells use italic text.
     #
-    # @param val [Boolean]
-    # @return [Boolean]
+    # @param val [Boolean, nil] nil gives no value, as it does for the keyword.
+    # @return [Boolean, nil]
     # @api public
-    #: (bool val) -> bool
+    #: (bool? val) -> bool?
     def italic=(val)
-      @options[:italic] = DslHelpers.flag_option("ConditionalFormatBuilder#italic=", val)
+      @options[:italic] = val
     end
 
     # Returns the underline style for matching cells.
@@ -3620,12 +3620,12 @@ module Xlsxrb
 
     # Sets whether an :above_average rule matches values above the average.
     #
-    # @param val [Boolean]
-    # @return [Boolean]
+    # @param val [Boolean, nil] nil gives no value, as it does for the keyword.
+    # @return [Boolean, nil]
     # @api public
-    #: (bool val) -> bool
+    #: (bool? val) -> bool?
     def above_average=(val)
-      @options[:above_average] = DslHelpers.flag_option("ConditionalFormatBuilder#above_average=", val)
+      @options[:above_average] = val
     end
 
     # Returns whether an :above_average rule includes values equal to the average.

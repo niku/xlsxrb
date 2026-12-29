@@ -1258,7 +1258,7 @@
     "Xlsxrb::ConditionalFormatBuilder#above_average=": {
       "kind": "method",
       "signatures": [
-        "(bool val) -> bool"
+        "(bool? val) -> bool?"
       ],
       "deprecated": false
     },
@@ -1272,7 +1272,7 @@
     "Xlsxrb::ConditionalFormatBuilder#bold=": {
       "kind": "method",
       "signatures": [
-        "(bool val) -> bool"
+        "(bool? val) -> bool?"
       ],
       "deprecated": false
     },
@@ -1517,7 +1517,7 @@
     "Xlsxrb::ConditionalFormatBuilder#italic=": {
       "kind": "method",
       "signatures": [
-        "(bool val) -> bool"
+        "(bool? val) -> bool?"
       ],
       "deprecated": false
     },
@@ -11824,7 +11824,7 @@
     "Xlsxrb::TableBuilder#auto_filter=": {
       "kind": "method",
       "signatures": [
-        "(bool val) -> bool"
+        "(bool? val) -> bool?"
       ],
       "deprecated": false
     },
@@ -11894,7 +11894,7 @@
     "Xlsxrb::TableBuilder#header_row_shown=": {
       "kind": "method",
       "signatures": [
-        "(bool val) -> bool"
+        "(bool? val) -> bool?"
       ],
       "deprecated": false
     },

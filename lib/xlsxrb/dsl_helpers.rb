@@ -6051,18 +6051,6 @@ module Xlsxrb
       value.to_i
     end
 
-    # Returns the flag that a setter of a builder is given, for a flag that is not false when it is
-    # not given. The setters of 0.3 take nil for false, where the keywords take it for no value.
-    #
-    # @api private
-    #: (String setter, untyped value) -> untyped
-    def self.flag_option(setter, value)
-      return value unless value.nil?
-
-      Deprecation.warn("#{setter} takes nil for false, and will take it for no value in version 0.4.0. Pass false.", uplevel: nil)
-      false
-    end
-
     # Warns for each option of a chart that a block gives another value than the keyword that
     # +given+ holds. The one of the keyword is written.
     #

@@ -5401,7 +5401,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "a flag that a block sets to nil is false with a warning where that is not the default" do
+  test "a flag that a block sets to nil has no value, as a keyword that is nil has none" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     nils = {
       ["TableBuilder", :auto_filter] => ->(s, &b) { s.table("A1:B2", columns: %w[a b], &b) },
@@ -5412,9 +5412,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     }
     nils.each do |(builder, name), call|
       part = { "TableBuilder" => "xl/tables/table1.xml" }.fetch(builder, name == :above_average ? "xl/worksheets/sheet1.xml" : "xl/styles.xml")
-      results = [nil, false].map { |value| built_and_streamed(part) { |s| call.call(s) { |b| b.public_send(:"#{name}=", value) } } }
-      assert_equal(results[0].map(&:first), results[1].map(&:first), name)
-      assert_equal([[["#{builder}##{name}= takes nil for false, and will take it for no value in version 0.4.0."], []]] * 2, results.map { |result| result.map(&:last) }.transpose.map { |warnings| warnings.map(&:uniq) }, name)
+      write = ->(*values) { built_and_streamed(part) { |s| call.call(s) { |b| values.each { |value| b.public_send(:"#{name}=", value) } } } }
+      left_out = write.call
+      assert_equal([[], []], left_out.map(&:last), name)
+      assert_equal([left_out] * 2, [write.call(nil), write.call(false, nil)], name)
+      shown = %i[bold italic].include?(name) || false
+      assert_not_equal(left_out, write.call(shown), name)
+      assert_equal([[], []], write.call(shown).map(&:last), name)
     end
   end
 

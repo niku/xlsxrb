@@ -3281,13 +3281,6 @@ module Xlsxrb
     # : (String setter, untyped value) -> Integer?
     def self.integer_option: (String setter, untyped value) -> Integer?
 
-    # Returns the flag that a setter of a builder is given, for a flag that is not false when it is
-    # not given. The setters of 0.3 take nil for false, where the keywords take it for no value.
-    #
-    # @api private
-    # : (String setter, untyped value) -> untyped
-    def self.flag_option: (String setter, untyped value) -> untyped
-
     # Warns for each option of a chart that a block gives another value than the keyword that
     # +given+ holds. The one of the keyword is written.
     #

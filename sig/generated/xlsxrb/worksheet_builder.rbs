@@ -1434,11 +1434,11 @@ module Xlsxrb
 
     # Shows or hides the table header row by setting `header_row_count` to `1` or `0`.
     #
-    # @param val [Boolean]
-    # @return [Boolean]
+    # @param val [Boolean, nil] nil gives no value, as it does for the keyword.
+    # @return [Boolean, nil]
     # @api public
-    # : (bool val) -> bool
-    def header_row_shown=: (bool val) -> bool
+    # : (bool? val) -> bool?
+    def header_row_shown=: (bool? val) -> bool?
 
     # Returns whether the table's totals row is shown (`totalsRowShown`).
     #
@@ -1464,11 +1464,11 @@ module Xlsxrb
 
     # Enables or disables AutoFilter dropdowns on the table header row.
     #
-    # @param val [Boolean]
-    # @return [Boolean]
+    # @param val [Boolean, nil] nil gives no value, as it does for the keyword.
+    # @return [Boolean, nil]
     # @api public
-    # : (bool val) -> bool
-    def auto_filter=: (bool val) -> bool
+    # : (bool? val) -> bool?
+    def auto_filter=: (bool? val) -> bool?
 
     # Returns the table configuration options Hash.
     #
@@ -1979,11 +1979,11 @@ module Xlsxrb
 
     # Sets whether matching cells use bold text.
     #
-    # @param val [Boolean]
-    # @return [Boolean]
+    # @param val [Boolean, nil] nil gives no value, as it does for the keyword.
+    # @return [Boolean, nil]
     # @api public
-    # : (bool val) -> bool
-    def bold=: (bool val) -> bool
+    # : (bool? val) -> bool?
+    def bold=: (bool? val) -> bool?
 
     # Returns whether matching cells use italic text.
     #
@@ -1994,11 +1994,11 @@ module Xlsxrb
 
     # Sets whether matching cells use italic text.
     #
-    # @param val [Boolean]
-    # @return [Boolean]
+    # @param val [Boolean, nil] nil gives no value, as it does for the keyword.
+    # @return [Boolean, nil]
     # @api public
-    # : (bool val) -> bool
-    def italic=: (bool val) -> bool
+    # : (bool? val) -> bool?
+    def italic=: (bool? val) -> bool?
 
     # Returns the underline style for matching cells.
     #
@@ -2099,11 +2099,11 @@ module Xlsxrb
 
     # Sets whether an :above_average rule matches values above the average.
     #
-    # @param val [Boolean]
-    # @return [Boolean]
+    # @param val [Boolean, nil] nil gives no value, as it does for the keyword.
+    # @return [Boolean, nil]
     # @api public
-    # : (bool val) -> bool
-    def above_average=: (bool val) -> bool
+    # : (bool? val) -> bool?
+    def above_average=: (bool? val) -> bool?
 
     # Returns whether an :above_average rule includes values equal to the average.
     #
