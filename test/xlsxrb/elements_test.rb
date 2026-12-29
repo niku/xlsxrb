@@ -4287,8 +4287,10 @@ class ElementsTest < Test::Unit::TestCase
     given = book.with(sheets: [b, a], defined_names: [local["x", 1]], workbook_view: { active_sheet_index: 1 })
     assert_equal([1, nil, { "x" => 1 }], summary.call(given))
     # An index that is no sheet of the workbook is kept for errors to report.
-    beyond = book.with(workbook_view: { active_sheet_index: 7, first_sheet_index: 0 }).with(sheets: [b, a])
-    assert_equal([7, 1], [beyond.active_sheet_index, beyond.first_sheet_index])
+    [-1, 3, 7].each do |index|
+      beyond = book.with(workbook_view: { active_sheet_index: index, first_sheet_index: 0 }).with(sheets: [b, a])
+      assert_equal([index, 1], [beyond.active_sheet_index, beyond.first_sheet_index])
+    end
   end
 
   test "Workbook#errors reports options of another type than the builders take" do
@@ -8136,6 +8138,49 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(raised)
   end
 
+  test "a workbook takes no dates of the other date system, in either direction, and any sheet without them" do
+    elements = Xlsxrb::Elements
+    sheet = lambda do |name, date1904, *rows|
+      made = rows.each_with_index.map do |values, row|
+        cells = values.each_with_index.map { |value, column| elements::Cell.new(row_index: row, column_index: column, value: value, date1904: date1904, number_format: ("yyyy" if value.is_a?(Date))) }
+        elements::Row.new(index: row, cells: cells)
+      end
+      elements::Worksheet.new(name: name, date1904: date1904, rows: made)
+    end
+    book = ->(date1904, *sheets) { elements::Workbook.new(sheets: sheets, date1904: date1904) }
+    late = [[1], [2, Date.new(2024, 1, 2)]]
+    { false => 1904, true => 1900 }.each do |own, year|
+      held = sheet["A", own, *late]
+      other = sheet["C", !own, *late]
+      message = "The sheet \"C\" given to Elements::Workbook#with has dates of the #{year} date system, which are other dates in this workbook; build it from the values of its rows"
+      assert_equal(message, rejection { book[own, held].with(sheets: [held, other]) })
+      assert_equal([held, sheet["P", !own, [1]]], book[own, held].with(sheets: [held, sheet["P", !own, [1]]]).sheets)
+      # A sheet that the workbook has stays, and so does one like all the sheets it has.
+      assert_equal([other], book[own, held, other].with(sheets: [other]).sheets)
+      assert_equal([other], book[own, sheet["A", !own, [1]]].with(sheets: [other]).sheets)
+
+      moved = "date1904: #{!own} given to Elements::Workbook#with moves the dates in the cells of \"A\", \"B\" by 1,462 days; build the workbook from the values of its rows"
+      assert_equal(moved, rejection { book[own, held, sheet["B", own, *late], other, sheet["N", own, [1]]].with(workbook_properties: { date1904: !own }) })
+      assert_equal(!own, book[own, other].with(workbook_properties: { date1904: !own }).date1904?)
+      # The sheets that count are those of the result.
+      plain = book[own, sheet["N", own, [1]]]
+      assert_equal(moved.sub('"A", "B"', '"A"'), rejection { plain.with(workbook_properties: { date1904: !own }, sheets: [held]) })
+      assert_equal(!own, book[own, held].with(workbook_properties: { date1904: !own }, sheets: plain.sheets).date1904?)
+    end
+  end
+
+  test "Workbook#with holds what is no sheet for errors to report" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    book = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "A")])
+    assert_equal([1], book.with(sheets: [1], workbook_properties: { date1904: true }).sheets)
+    { [1] => "sheets must hold Worksheet objects only (got Integer)", [*book.sheets, 1] => "sheets must hold Worksheet objects only (got Integer)", "x" => "sheets must be an Array (got String)" }.each do |sheets, message|
+      changed = book.with(sheets: sheets)
+      assert_equal([message], changed.errors.map(&:message))
+      assert_equal([], changed.with(sheets: book.sheets).errors)
+    end
+  end
+
   test "Workbook.validate names what is in the place of a sheet or of a part of one, and checks nothing else then" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
@@ -8146,7 +8191,9 @@ class ElementsTest < Test::Unit::TestCase
     same = [sheet["A"], sheet["a"]]
     assert_equal([["sheets must hold Worksheet objects only (got Integer, String)"]], found.call(*same, 1, 2, "x"))
     assert_equal([["tables must hold Xlsxrb::Elements::Table objects only (got Integer, String)", 2, "B"]], found.call(*same, sheet["B", tables: [1, "x", 2]]))
-    assert_equal([["cells must hold Xlsxrb::Elements::Cell objects only (got Integer)", 2, "B", 3]], found.call(*same, sheet["B", rows: [row]]))
+    empty = elements::Row.new(index: 0, cells: [])
+    assert_equal([["cells must hold Xlsxrb::Elements::Cell objects only (got Integer)", 2, "B", 3]], found.call(*same, sheet["B", rows: [empty, row]]))
+    assert_equal([["tables must hold Xlsxrb::Elements::Table objects only (got Integer)", 0, "B"]], found.call(sheet["B", tables: [1], rows: [row]]))
     assert_equal([["worksheet name has bytes that are no characters in UTF-8 (got \"\\xFF\")", 1]], found.call(sheet["A"], sheet["\xFF"]))
     assert_equal([['duplicate sheet name: "A", "a" — sheet names must be unique']], found.call(*same))
   end
