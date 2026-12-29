@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.3.8] - 2026-12-29
 
 ### Added
 - `app_properties` takes `document_security:` and `shared_document:`, `header_footer` takes `scale_with_document:`, and `ignored_error` takes `evaluation_error:` ([ADR 0054](docs/adr/0054-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). `Elements::AppProperties`, `Elements::HeaderFooter`, and `Elements::IgnoredError` have readers with these names. A misspelled keyword is answered with the new name.
