@@ -5623,6 +5623,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.unavailable_chart_key"
   cover "Xlsxrb::DslHelpers.chart_context"
   cover "Xlsxrb::DslHelpers.check_chart_keywords"
+  cover "Xlsxrb::DslHelpers.check_pivot_field_list!"
   cover "Xlsxrb::DslHelpers.chart_short_form"
   cover "Xlsxrb::DslHelpers.chart_value"
   cover "Xlsxrb::DslHelpers.chart_enum_value"
@@ -7249,6 +7250,127 @@ class DslHelpersSheetPartsTest < Test::Unit::TestCase
                      [{ heading_pairs: [["a", 1]] }] => { heading_pairs: [["a", 1]] }, [{ heading_pairs: { "a" => 1 } }] => { heading_pairs: { "a" => 1 } }, [{ heading_pairs: [["a", 1], ["b"]] }] => "#{pairs} [[\"a\", 1], [\"b\"]]", [{ heading_pairs: "a" }] => "#{pairs} \"a\""
                    })
     assert_equal("row takes no block: use build", result(:reject_unused_block, "row", "use build"))
+  end
+end
+
+class DslHelpersChartOfSheetTest < Test::Unit::TestCase
+  %w[
+    chart_entry chart_changes regrouped_chart unlabeled_series series_of_sheet error_bars_of_sheet check_chart_references check_error_bar_amounts chart_type_problems chart_enums reject_removed_chart_keywords
+  ].each { |name| cover "Xlsxrb::DslHelpers.#{name}" }
+
+  PLACE = { from_column: 0, from_row: 0, to_column: 10, to_row: 15, from_column_offset: 0.0, from_row_offset: 0.0, to_column_offset: 0.0, to_row_offset: 0.0 }.freeze
+
+  setup { @elements = Xlsxrb::Elements }
+
+  def chart(type = :bar, strict: true, **options, &) = Xlsxrb::DslHelpers.chart_entry(type, options, sheet: "S", strict: strict, &)
+  def series_of(**series) = chart(series: series).series[0].to_h
+  def changes(chart, **given) = Xlsxrb::DslHelpers.chart_changes(given, chart)
+  def message(&) = assert_raise(ArgumentError, &).message
+
+  test "a chart has the type, the place, and the overlap that its keywords and its block give" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    series = [{ values: "'S'!A1" }]
+    assert_equal({ type: :bar, series: series, **PLACE }, chart(series: { values: "A1" }).to_h)
+    assert_equal([{ series: series, **PLACE }, { type: :column, series: series, **PLACE }], [chart(nil, series: { values: "A1" }), chart(:column, "type" => :bar, series: { values: "A1" })].map(&:to_h))
+    placed = chart(series: { values: "A1" }, grouping: :stacked, from_column: 2, from_column_offset: 3, to_row_offset: nil).to_h
+    assert_equal({ type: :bar, series: series, grouping: :stacked, overlap: 100, **PLACE, from_column: 2, from_column_offset: 3.0 }, placed)
+    assert_true(placed.values_at(:from_column_offset, :to_row_offset).all?(Float))
+    given = [{ values: "A1" }]
+    built = chart(series: given, title: "Old") do |c|
+      c.title = "T"
+      c.series(values: "B1")
+    end
+    assert_equal([{ type: :bar, title: { text: "T" }, series: [*series, { values: "'S'!B1" }], **PLACE }, [{ values: "A1" }]], [built.to_h, given])
+    assert_true(built.series.frozen?)
+    assert_equal(["'S'!A1", "'S'!B1"], chart(series: { values: "A1" }) { |c| c.series(values: "B1") }.series.map(&:values))
+    assert_equal(["'S'!A1"], chart { |c| c.series(values: "A1") }.series.map(&:values))
+  end
+
+  test "a chart that Excel does not show as it is given is rejected" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    assert_equal('Invalid type: "bar" (expected a canonical Symbol such as :bar, :column, :line, :pie, :area, :scatter, :doughnut, :radar, ... (19 values)); did you mean :bar?', message { chart("bar") })
+    position = 'Invalid position: "r" (expected'
+    called = []
+    assert_equal("unknown keyword: :bogus for chart", message { chart(bogus: 1) { called << 1 } })
+    assert_equal([position] * 2, [message { chart(legend: { position: "r" }) { called << 1 } }, message { chart(legend: { position: "r" }) }].map { |text| text[0, position.size] })
+    assert_equal("keyword :bubble_sizes for chart series of type :bar is not written to the file", message { chart(series: { values: "A1", bubble_sizes: "B1" }) })
+    assert_empty(called)
+    assert_equal("keyword :marker for a series of type :pie is not written to the file", message { chart(:pie, series: { values: "A1", marker: { symbol: :circle } }) })
+    text = "chart series values \"Total sum\" names no cells, and Excel leaves the data out; give a range, such as \"Sheet1!A1:A3\" or \"'My Sheet'!A1:A3\""
+    assert_equal(text, message { chart(series: [{ values: "A1" }, { values: "Total sum" }]) })
+    {
+      { value_type: :custom } => "error_bars: of value_type: :custom has no amounts; give plus: or minus:", { plus: "a b" } => 'error_bars plus: "a b" names no cells; give a range, such as "Sheet1!A1:A3", or one amount as value:',
+      { plus: "B1", value_type: :percentage } => "error_bars plus: \"'S'!B1\" is not used by value_type: :percentage; it takes value_type: :custom",
+      { plus: "B1", minus: "a b", value_type: :custom } => 'error_bars minus: "a b" names no cells; give a range, such as "Sheet1!A1:A3", or one amount as value:'
+    }.each { |bars, expected| assert_equal(expected, message { series_of(values: "A1", error_bars: bars) }) }
+    twice = [{ values: "A1", order: 1 }, { values: "B1", order: 1 }]
+    assert_equal("The order 1 of a chart series is the one of another series, where a series without order: has its index. Excel does not open a file with it", message { chart(series: twice) })
+    assert_equal([1, 1], chart(series: twice, strict: false).series.map(&:order))
+    assert_equal("Invalid chart to_row_offset: 9525 (expected a number from 0 to 409.5, in points)", message { chart(to_row_offset: 9525) })
+  end
+
+  test "the cells of a series without a sheet are those of the sheet of the chart" do
+    assert_equal({ name: "'S'!B1", categories: "T!A1", values: "'S'!A1:A3", bubble_sizes: "'S'!C1" }, chart(:bubble, series: { values: "A1:A3", name: "=B1", categories: "T!A1", bubble_sizes: "C1" }).series[0].to_h)
+    assert_equal(["=T!B1", "=x", "B1", nil], ["=T!B1", "=x", "B1", nil].map { |name| series_of(values: "A1", name: name)[:name] })
+    [[{ plus: "B1:B2" }, { value_type: :custom, plus: "'S'!B1:B2" }], [{ minus: "T!B1", value_type: :custom }, { value_type: :custom, minus: "T!B1" }], [{ value: 1 }, { value: 1.0 }],
+     [{ plus: "B1", minus: "C1", bar_type: :both }, { bar_type: :both, value_type: :custom, plus: "'S'!B1", minus: "'S'!C1" }]].each do |bars, held|
+      assert_equal([held], series_of(values: "A1", error_bars: bars)[:error_bars])
+    end
+    named = @elements::ChartSeries.new(values: "T!A1", name: "x", error_bars: [{ plus: "T!B1", value_type: :custom }])
+    assert_same(named, Xlsxrb::DslHelpers.series_of_sheet(named, "S"))
+  end
+
+  test "a chart that is changed has a size or an end, and the overlap of its grouping" do
+    bars = chart(series: { values: "A1" })
+    ends = { to_column: nil, to_row: nil, to_column_offset: nil, to_row_offset: nil }
+    assert_equal([{ **ends, width_emu: 1, height_emu: 2 }, { title: "x" }, { overlap: 100, grouping: :stacked }], [changes(bars, width_emu: 1, height_emu: 2), changes(bars, title: "x"), changes(bars, grouping: :stacked)])
+    stacked = { type: :bar, grouping: :stacked, overlap: 100 }
+    [
+      [{ grouping: :clustered }, stacked, { overlap: nil }], [{ grouping: :clustered }, { **stacked, overlap: 50 }, {}], [{ grouping: :clustered }, { **stacked, overlap: nil }, { overlap: nil }], [{ grouping: :percent_stacked }, stacked, {}],
+      [{ grouping: :stacked, overlap: 1 }, { type: :bar }, {}], [{ grouping: :stacked, overlap: nil }, { type: :bar }, {}], [{ title: "x" }, stacked, {}], [{ grouping: nil }, stacked, {}], [{ grouping: :stacked }, { type: :line }, {}],
+      [{ grouping: :stacked, type: :column }, { type: :line }, { overlap: 100 }]
+    ].each { |given, held, expected| assert_equal([given, expected], [given, Xlsxrb::DslHelpers.regrouped_chart(given, held)]) }
+    line = chart(:line, series: { values: "A1" })
+    [{ values: "B1", type: :bar }, @elements::ChartSeries.new(values: "B1", type: :bar)].each { |series| assert_equal({ overlap: 100, grouping: :stacked, series: series }, changes(line, grouping: :stacked, series: series)) }
+  end
+
+  test "the data labels of a chart that is changed stay apart from those of its series" do
+    labels = { show_value: true }
+    held = chart(series: [{ values: "A1", data_labels: labels }, { values: "B1" }], data_labels: { show_percent: true })
+    taken = { values: "C1", data_labels: false }
+    given = [{ values: "C1" }, { values: "D1" }]
+    assert_equal({ series: [taken, { values: "D1" }] }, changes(held, series: given))
+    assert_equal([{ series: [taken] }] * 2, [changes(held, series: { values: "C1" }), changes(held, series: @elements::ChartSeries.new(values: "C1"))])
+    assert_equal([{ values: "C1", data_labels: labels }], changes(held, series: { values: "C1", data_labels: labels })[:series])
+    assert_equal([[taken], [taken], given.first(1)], [held.data_labels, { show_percent: true }, labels].map { |own| changes(held, series: given.first(1), data_labels: own)[:series] })
+    assert_equal({ title: "x" }, changes(held, title: "x"))
+    assert_equal({ series: nil, data_labels: labels }, changes(held, series: nil, data_labels: labels))
+    assert_equal({ series: given }, changes(chart(series: { values: "A1", data_labels: labels }), series: given))
+    assert_equal({ series: given }, changes(chart(data_labels: labels), series: given))
+
+    same = chart(series: [{ values: "A1", data_labels: labels }, { values: "B1", data_labels: { show_percent: true } }], data_labels: labels)
+    [labels, nil].each { |own| assert_equal([own, [nil, { show_percent: true }]], changes(same, data_labels: own).then { |changed| [changed[:data_labels], changed[:series].map { |series| series.data_labels&.to_h }] }) }
+    assert_equal({ data_labels: nil, series: nil }, changes(chart(data_labels: labels), data_labels: nil))
+  end
+
+  test "a value of another type in a part of a chart is named with the keywords that lead to it" do
+    legend = @elements::ChartLegend.holding(overlay: "x")
+    title = @elements::ChartTitle.holding(text: "x", rotation: 500, overlay: 1, font: { size: 5000 })
+    held = @elements::Chart.holding(type: :bar, legend: legend, title: title, category_axis: @elements::ChartAxis.holding(title: @elements::ChartTitle.holding(text: "x", rotation: "a")), gap_width: 1, vary_colors: "y")
+    problems = Xlsxrb::DslHelpers.chart_type_problems(held)
+    assert_equal(['chart vary_colors: takes true or false, got "y"', 'chart category_axis title rotation: takes a number from -360 to 360, in degrees, got "a"', "chart title overlay: takes true or false, got 1", 'chart legend overlay: takes true or false, got "x"'].sort, problems.sort)
+    assert_empty(Xlsxrb::DslHelpers.chart_type_problems(chart(series: { values: "A1" })))
+  end
+
+  test "a value object of a chart rejects a keyword of 0.3.x with the one that replaces it" do
+    {
+      @elements::ChartLegend => { { options: {} } => "unknown keyword: :options for Xlsxrb::Elements::ChartLegend; pass its keys as keywords" }, @elements::ChartSeries => { { bogus: 1, line_color: 1 } => "unknown keyword: :line_color for Xlsxrb::Elements::ChartSeries; use line: { color: }" },
+      @elements::Chart => { { cat_axis_title: 1 } => "unknown keyword: :cat_axis_title for Xlsxrb::Elements::Chart; use category_axis: { title: }" }
+    }.each { |klass, cases| cases.each { |given, expected| assert_equal(expected, message { Xlsxrb::DslHelpers.reject_removed_chart_keywords(klass, given) }) } }
+    assert_nothing_raised { Xlsxrb::DslHelpers.reject_removed_chart_keywords(@elements::ChartSeries, { values: 1, bogus: 2 }) }
+    assert_equal({ position: :chart_legend_position }, Xlsxrb::DslHelpers.__send__(:chart_enums, @elements::ChartLegend))
   end
 end
 
