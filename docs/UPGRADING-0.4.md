@@ -461,3 +461,4 @@ These keywords and readers keep their names and take and return another unit in 
 | `row("text")` and `row(:text)` in a stream | `row(["text"])` |
 | Two keys for one column in a Hash given to `row` or `cell_styles:`, as `{ "A" => 1, 0 => 2 }` | One key for each column |
 | A column given as digits in a text, as `row({ "1" => 5 })` or `column("1", width: 5)` | The letters (`"B"`) or the Integer index (`1`) |
+| `reading_order:` over 2, or `justify_last_line: "yes"`, in the alignment of a style | 0, 1, or 2, and `true` or `false` |
