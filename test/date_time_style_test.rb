@@ -230,11 +230,11 @@ class DateTimeStyleTest < Test::Unit::TestCase
   test "in-memory Elements::Workbook with date1904 round-trips through Xlsxrb.write and Xlsxrb.read" do
     target_date = Date.new(2026, 9, 27)
     styles = {
-      cell_xfs: [
-        { num_fmt_id: 0 },
-        { num_fmt_id: 14 }
+      cell_formats: [
+        { number_format_id: 0 },
+        { number_format_id: 14 }
       ],
-      num_fmts: {}
+      number_formats: {}
     }
     cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: target_date, style_index: 1)
     row = Xlsxrb::Elements::Row.new(index: 0, cells: [cell])

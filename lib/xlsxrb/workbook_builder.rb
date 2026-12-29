@@ -128,7 +128,6 @@ module Xlsxrb
     # @param name [String, Symbol] Display name of the cell style.
     # @param builtin_id [Integer, nil] Optional Excel built-in style ID (e.g. 16 for Heading 1).
     # @param outline_level [Integer, nil] Optional outline level for built-in heading/outline styles.
-    # @param i_level [Integer, nil] Deprecated name of +outline_level+; rejected in version 0.4.0.
     # @param hidden [Boolean, nil] Whether to hide the style from Excel's style gallery UI.
     # @param custom_builtin [Boolean, nil] Whether this overrides a built-in style definition.
     # @param opts [Hash] Style options accepted by {StyleBuilder}.
@@ -136,12 +135,11 @@ module Xlsxrb
     # @yieldparam style_builder [Xlsxrb::StyleBuilder]
     # @return [void]
     # @api public
-    # @raise [ArgumentError] If both +outline_level+ and +i_level+ are given.
-    #: (String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
-    def cell_style(name, builtin_id: nil, outline_level: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts)
+    #: (String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
+    def cell_style(name, builtin_id: nil, outline_level: nil, hidden: nil, custom_builtin: nil, **opts)
       check_open!
-      i_level = DslHelpers.rename_keywords({ outline_level: outline_level, i_level: i_level }.compact, DslHelpers::CELL_STYLE_KEYWORDS, "cell_style")[:i_level]
-      DslHelpers.check_option_types(:cell_style, { builtin_id: builtin_id, i_level: i_level, hidden: hidden, custom_builtin: custom_builtin })
+      DslHelpers.reject_removed_keywords(opts, DslHelpers::CELL_STYLE_CHANGES, "cell_style")
+      DslHelpers.check_option_types(:cell_style, { builtin_id: builtin_id, outline_level: outline_level, hidden: hidden, custom_builtin: custom_builtin })
       style_name = DslHelpers.given_name("the name of a style", name)
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
@@ -152,7 +150,7 @@ module Xlsxrb
         name: style_name,
         builder: style_builder,
         builtin_id: builtin_id,
-        i_level: i_level,
+        outline_level: outline_level,
         hidden: hidden,
         custom_builtin: custom_builtin
       }
@@ -1123,7 +1121,7 @@ module Xlsxrb
           entry[:builder], temp_writer,
           name: entry[:name],
           builtin_id: entry[:builtin_id],
-          i_level: entry[:i_level],
+          outline_level: entry[:outline_level],
           hidden: entry[:hidden],
           custom_builtin: entry[:custom_builtin]
         )
@@ -1133,7 +1131,7 @@ module Xlsxrb
       all_style_builders.each do |name, builder|
         next if named_builders[name.to_s].equal?(builder)
 
-        style_id = builder.register_with(temp_writer, xf_id: DslHelpers.named_xf_id(name.to_s, named_xf_ids))
+        style_id = builder.register_with(temp_writer, cell_style_format_id: DslHelpers.named_xf_id(name.to_s, named_xf_ids))
         style_name_to_id[name.to_s] = style_id
       end
 
@@ -1314,11 +1312,11 @@ module Xlsxrb
         fonts: writer.fonts.dup,
         fills: writer.fills.dup,
         borders: writer.borders.dup,
-        cell_xfs: writer.xf_entries.dup,
-        num_fmts: writer.num_fmts.dup
+        cell_formats: writer.xf_entries.dup,
+        number_formats: writer.number_formats.dup
       }
       if @named_cell_styles.any?
-        result[:cell_style_xfs] = writer.cell_style_xfs.dup
+        result[:cell_style_formats] = writer.cell_style_formats.dup
         result[:cell_styles] = writer.cell_style_names.dup
       end
       result
@@ -1328,8 +1326,8 @@ module Xlsxrb
     def normalize_conditional_formats(sheets, styles_def)
       return [sheets, styles_def] if sheets.all? { |ws| ws.conditional_formats.empty? }
 
-      dxfs = (styles_def[:dxfs] || []).map { |d| d.is_a?(Elements::DifferentialFormat) ? d : Elements::DifferentialFormat.new(**d) }
-      places = dxfs.each_with_index.with_object({}) { |(dxf, index), held| held[dxf] ||= index } #: Hash[Elements::DifferentialFormat, Integer]
+      differential_formats = (styles_def[:differential_formats] || []).map { |d| d.is_a?(Elements::DifferentialFormat) ? d : Elements::DifferentialFormat.new(**d) }
+      places = differential_formats.each_with_index.with_object({}) { |(dxf, index), held| held[dxf] ||= index } #: Hash[Elements::DifferentialFormat, Integer]
       updated_sheets = sheets.map do |ws|
         next ws if ws.conditional_formats.empty?
 
@@ -1351,15 +1349,15 @@ module Xlsxrb
               dxf_hash = DslHelpers.dxf_keywords(raw_dxf.to_h)
               if dxf_hash[:fill].is_a?(Hash)
                 fill = dxf_hash[:fill].dup
-                fill[:fg_color] = { rgb: fill[:fg_color] } if fill[:fg_color].is_a?(String)
-                fill[:bg_color] = { rgb: fill[:bg_color] } if fill[:bg_color].is_a?(String)
-                dxf_hash[:fill] = fill
+                fill[:foreground_color] = { rgb: fill[:foreground_color] } if fill[:foreground_color].is_a?(String)
+                fill[:background_color] = { rgb: fill[:background_color] } if fill[:background_color].is_a?(String)
+                dxf_hash = dxf_hash.merge(fill: fill)
               end
               dxf_obj = Elements::DifferentialFormat.new(**dxf_hash)
               dxf_id = places[dxf_obj]
               unless dxf_id
-                dxfs << dxf_obj
-                dxf_id = places[dxf_obj] = dxfs.size - 1
+                differential_formats << dxf_obj
+                dxf_id = places[dxf_obj] = differential_formats.size - 1
               end
             end
           end
@@ -1397,7 +1395,7 @@ module Xlsxrb
         ws.with(conditional_formats: norm_cfs)
       end
 
-      new_styles = dxfs.empty? ? styles_def : styles_def.merge(dxfs: dxfs)
+      new_styles = differential_formats.empty? ? styles_def : styles_def.merge(differential_formats: differential_formats)
       [updated_sheets, new_styles]
     end
   end

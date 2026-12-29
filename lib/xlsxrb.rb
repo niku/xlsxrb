@@ -1835,7 +1835,7 @@ module Xlsxrb
       dated = Hash.new do |styles, (index, code)|
         id = codes.key(code) || ([163, *codes.keys].max + 1)
         codes[id] = code
-        formats << (formats.at(index) || formats.fetch(0)).with(num_fmt_id: id, apply_number_format: true)
+        formats << (formats.at(index) || formats.fetch(0)).with(number_format_id: id, apply_number_format: true)
         styles[[index, code]] = formats.size - 1
       end
       sheets = workbook.sheets.map do |sheet|
@@ -1851,7 +1851,7 @@ module Xlsxrb
         end
         sheet.with(rows: rows)
       end
-      workbook.with(sheets: sheets, styles: workbook.styles.with(num_fmts: codes, cell_xfs: formats))
+      workbook.with(sheets: sheets, styles: workbook.styles.with(number_formats: codes, cell_formats: formats))
     end
 
     #: (Elements::Formula? formula) -> Integer

@@ -520,20 +520,20 @@ class XsdValidationTest < Test::Unit::TestCase
         styles: {
           fonts: [
             {},
-            { sz: 12, name: "Calibri", color: { theme: 1, tint: 0.4 } }
+            { size: 12, name: "Calibri", color: { theme: 1, tint: 0.4 } }
           ],
           fills: [
-            { pattern: "none" },
-            { pattern: "gray125" },
-            { pattern: "solid", foreground_color: { indexed: 64 }, background_color: { theme: 2, tint: -0.25 } }
+            { pattern_type: "none" },
+            { pattern_type: "gray125" },
+            { pattern_type: "solid", foreground_color: { indexed: 64 }, background_color: { theme: 2, tint: -0.25 } }
           ],
           borders: [
             {},
             { left: { style: "thin", color: { auto: true } }, right: { style: "double", color: { theme: 3 } } }
           ],
-          cell_xfs: [
-            { font_id: 0, fill_id: 0, border_id: 0, num_fmt_id: 0 },
-            { font_id: 1, fill_id: 2, border_id: 1, num_fmt_id: 0 }
+          cell_formats: [
+            { font_id: 0, fill_id: 0, border_id: 0, number_format_id: 0 },
+            { font_id: 1, fill_id: 2, border_id: 1, number_format_id: 0 }
           ]
         }
       )
@@ -1724,7 +1724,7 @@ class XsdValidationTest < Test::Unit::TestCase
                 line_color: { scheme: "accent1" }, line_alpha: 50_000, line_color_transforms: transforms, line_custom_dash: [{ d: 300_000, sp: 100_000 }])
         s.shape(from_row: 12, to_row: 17, gradient_fill: { stops: held_stops, angle: 5_400_000, scaled: true, flip: "xy", rot_with_shape: false, tile_rect: { l: 10_000, b: -5000 } }, no_line: true)
         s.shape(from_row: 18, to_row: 23, gradient_fill: { stops: held_stops, path: "rect" }, line_width: 0)
-        s.shape(from_row: 24, to_row: 29, pattern_fill: { preset: "pct5", fg_color: "FF0000", bg_color: { scheme: "bg1" } })
+        s.shape(from_row: 24, to_row: 29, pattern_fill: { preset: "pct5", foreground_color: "FF0000", background_color: { scheme: "bg1" } })
         s.shape(from_row: 30, to_row: 35, no_fill: true)
       end
     end

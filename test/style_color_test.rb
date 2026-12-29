@@ -10,7 +10,7 @@ class StyleColorTest < Test::Unit::TestCase
     builder.border_all = { color: :lime }
 
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), builder.font_props[:color])
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), builder.fill_props[:fg_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), builder.fill_props[:foreground_color])
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), builder.border_props[:top][:color])
 
     # Unknown symbol raises ArgumentError per ADR 0032

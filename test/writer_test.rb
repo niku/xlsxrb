@@ -944,9 +944,9 @@ class WriterTest < Test::Unit::TestCase
 
   test "add_named_cell_style registers cellStyleXfs and cellStyles" do
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(bold: true, sz: 14, name: "Arial")
-    xf_id = writer.add_named_cell_style(name: "Heading1", font_id: fid, builtin_id: 1)
-    assert_equal(1, xf_id)
+    fid = writer.add_font(bold: true, size: 14, name: "Arial")
+    cell_style_format_id = writer.add_named_cell_style(name: "Heading1", font_id: fid, builtin_id: 1)
+    assert_equal(1, cell_style_format_id)
   end
 
   test "cellXf emits specified xfId linkage" do
@@ -955,9 +955,9 @@ class WriterTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(bold: true, sz: 14, name: "Arial")
+    fid = writer.add_font(bold: true, size: 14, name: "Arial")
     base_xf_id = writer.add_named_cell_style(name: "Heading1", font_id: fid, builtin_id: 1)
-    cell_xf = writer.add_cell_style(xf_id: base_xf_id)
+    cell_xf = writer.add_cell_style(cell_style_format_id: base_xf_id)
     writer.set_cell("A1", "hello")
     writer.set_cell_style("A1", cell_xf)
     writer.write(xlsx_path)
@@ -1007,10 +1007,10 @@ class WriterTest < Test::Unit::TestCase
 
   test "stores fonts, fills, borders, and cell styles" do
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(bold: true, sz: 14, name: "Arial", color: "FFFF0000")
+    fid = writer.add_font(bold: true, size: 14, name: "Arial", color: "FFFF0000")
     assert_equal(1, fid)
 
-    fill_id = writer.add_fill(pattern: "solid", fg_color: "FF00FF00")
+    fill_id = writer.add_fill(pattern_type: "solid", foreground_color: "FF00FF00")
     assert_equal(2, fill_id)
 
     brd_id = writer.add_border(left: { style: "thin", color: "FF000000" },
@@ -1029,8 +1029,8 @@ class WriterTest < Test::Unit::TestCase
   test "add_font supports extended attributes (strike, underline val, vertAlign, scheme, family)" do
     writer = Xlsxrb::Ooxml::Writer.new
     fid = writer.add_font(
-      bold: true, italic: true, strike: true, sz: 12, name: "Calibri",
-      color: "FF0000FF", underline: "double", vert_align: "superscript",
+      bold: true, italic: true, strike: true, size: 12, name: "Calibri",
+      color: "FF0000FF", underline: "double", vertical_align: "superscript",
       scheme: "minor", family: 2
     )
     assert_equal(1, fid)
@@ -1111,7 +1111,7 @@ class WriterTest < Test::Unit::TestCase
   test "stores dxf entries" do
     writer = Xlsxrb::Ooxml::Writer.new
     dxf_id = writer.add_dxf(font: { bold: true, color: "FFFF0000" },
-                            fill: { pattern: "solid", fg_color: "FFFFFF00" })
+                            fill: { pattern_type: "solid", foreground_color: "FFFFFF00" })
     assert_equal(0, dxf_id)
 
     dxf_id2 = writer.add_dxf(border: { left: { style: "thin" } })
@@ -1938,7 +1938,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_shape(preset: "rect", text: "Patt",
-                     pattern_fill: { preset: "ltDnDiag", fg_color: "FF0000", bg_color: "FFFFFF" })
+                     pattern_fill: { preset: "ltDnDiag", foreground_color: "FF0000", background_color: "FFFFFF" })
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-pattfill", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -2263,13 +2263,13 @@ class WriterTest < Test::Unit::TestCase
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
                            data_fields: [{ field: 2, name: "% of Total", subtotal: :sum,
-                                           show_data_as: "percentOfTotal", base_field: 0, base_item: 0, num_fmt_id: 10 }])
+                                           show_data_as: "percentOfTotal", base_field: 0, base_item: 0, number_format_id: 10 }])
     pivots = writer.pivot_tables
     df = pivots[0][:data_fields][0]
     assert_equal("percentOfTotal", df[:show_data_as])
     assert_equal(0, df[:base_field])
     assert_equal(0, df[:base_item])
-    assert_equal(10, df[:num_fmt_id])
+    assert_equal(10, df[:number_format_id])
   end
 
   test "add_pivot_table with pivot_table_style emits pivotTableStyleInfo" do
@@ -2462,7 +2462,7 @@ class WriterTest < Test::Unit::TestCase
 
   test "add_font with theme color and tint emits theme color attributes" do
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(sz: 11, name: "Calibri", theme: 1, tint: -0.25)
+    fid = writer.add_font(size: 11, name: "Calibri", theme: 1, tint: -0.25)
     assert_equal(1, fid)
 
     style_id = writer.add_cell_style(font_id: fid)
@@ -2483,7 +2483,7 @@ class WriterTest < Test::Unit::TestCase
 
   test "add_font with indexed color emits indexed color attribute" do
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(sz: 11, name: "Calibri", indexed: 10)
+    fid = writer.add_font(size: 11, name: "Calibri", indexed: 10)
     assert_equal(1, fid)
 
     style_id = writer.add_cell_style(font_id: fid)
@@ -2503,7 +2503,7 @@ class WriterTest < Test::Unit::TestCase
 
   test "add_fill with theme colors emits theme color attributes" do
     writer = Xlsxrb::Ooxml::Writer.new
-    fill_id = writer.add_fill(pattern: "solid", fg_color_theme: 4, fg_color_tint: 0.6)
+    fill_id = writer.add_fill(pattern_type: "solid", foreground_color_theme: 4, foreground_color_tint: 0.6)
     assert_operator(fill_id, :>=, 2)
 
     style_id = writer.add_cell_style(fill_id: fill_id)
@@ -2524,7 +2524,7 @@ class WriterTest < Test::Unit::TestCase
 
   test "add_fill with auto color emits auto attribute" do
     writer = Xlsxrb::Ooxml::Writer.new
-    fill_id = writer.add_fill(pattern: "solid", fg_color_auto: true, bg_color_auto: true)
+    fill_id = writer.add_fill(pattern_type: "solid", foreground_color_auto: true, background_color_auto: true)
     assert_operator(fill_id, :>=, 2)
 
     style_id = writer.add_cell_style(fill_id: fill_id)
@@ -2916,7 +2916,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", "hello")
     writer.add_dxf(
       font: { bold: true, color: "FFFF0000" },
-      num_fmt: { num_fmt_id: 164, format_code: "#,##0.00" },
+      number_format: { number_format_id: 164, format_code: "#,##0.00" },
       alignment: { horizontal: "center", wrap_text: true },
       protection: { locked: false, hidden: true }
     )
@@ -3257,7 +3257,7 @@ class WriterTest < Test::Unit::TestCase
 
   test "font emits charset attribute" do
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(name: "MS Gothic", sz: 11, family: 3, charset: 128)
+    fid = writer.add_font(name: "MS Gothic", size: 11, family: 3, charset: 128)
     sid = writer.add_cell_style(font_id: fid)
     writer.set_cell("A1", "test")
     writer.set_cell_style("A1", sid)
@@ -3275,7 +3275,7 @@ class WriterTest < Test::Unit::TestCase
 
   test "font emits shadow, outline, condense, extend" do
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(name: "Arial", sz: 12, bold: true, shadow: true, outline: true, condense: true, extend: true)
+    fid = writer.add_font(name: "Arial", size: 12, bold: true, shadow: true, outline: true, condense: true, extend: true)
     sid = writer.add_cell_style(font_id: fid)
     writer.set_cell("A1", "styled")
     writer.set_cell_style("A1", sid)
@@ -3569,9 +3569,9 @@ class WriterTest < Test::Unit::TestCase
     )
     wb_styles = {
       fonts: [{ name: "Calibri", size: 11 }],
-      fills: [{ pattern: "none" }, { pattern: "gray125" }],
+      fills: [{ pattern_type: "none" }, { pattern_type: "gray125" }],
       borders: [{}, wb_border],
-      cell_xfs: [{ num_fmt_id: 0, font_id: 0, fill_id: 0, border_id: 1 }]
+      cell_formats: [{ number_format_id: 0, font_id: 0, fill_id: 0, border_id: 1 }]
     }
     wb_bytes = Xlsxrb.write(
       Xlsxrb::Elements::Workbook.new(
@@ -3731,7 +3731,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_named_cell_style(
       name: "Heading 1",
       builtin_id: 16,
-      i_level: 0,
+      outline_level: 0,
       hidden: true,
       custom_builtin: true
     )
@@ -4489,7 +4489,7 @@ class WriterTest < Test::Unit::TestCase
                            data_fields: [{ field: 1, name: "Sum", subtotal: :sum }],
                            field_attrs: {
                              0 => { compact: false, outline: false, subtotal_top: false,
-                                    show_all: true, num_fmt_id: 164, sort_type: "ascending" }
+                                    show_all: true, number_format_id: 164, sort_type: "ascending" }
                            })
     xlsx_path = File.join(Dir.tmpdir, "field_attrs_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -9092,15 +9092,15 @@ class WriterTest < Test::Unit::TestCase
         # First rule with custom dxf
         s.conditional_format("A1:A10", type: :cell_is, operator: :greater_than, formulas: "15", priority: 1,
                                        font: { bold: false, italic: false, color: { auto: true } },
-                                       fill: { pattern: :none, background_color: "FFFF00" })
+                                       fill: { pattern_type: :none, background_color: "FFFF00" })
         # Second rule with identical dxf (should reuse dxfId 0)
         s.conditional_format("B1:B10", type: :cell_is, operator: :less_than, formulas: "5", priority: 2,
                                        font: { bold: false, italic: false, color: { auto: true } },
-                                       fill: { pattern: :none, background_color: "FFFF00" })
+                                       fill: { pattern_type: :none, background_color: "FFFF00" })
         # Third rule with theme/tint color in dxf
         s.conditional_format("C1:C10", type: :expression, formulas: "C1>0", priority: 3,
                                        font: { color: { theme: 1, tint: -0.25 } },
-                                       fill: { pattern: :solid, foreground_color: "00FF00" })
+                                       fill: { pattern_type: :solid, foreground_color: "00FF00" })
       end
     end
 
@@ -9135,7 +9135,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     dxf_spec = {
       font: { bold: false, strike: false, color: { auto: true } },
-      fill: { pattern: :none, background_color: "FF0000" }
+      fill: { pattern_type: :none, background_color: "FF0000" }
     }
     writer.add_conditional_format("A1:A10", type: :cell_is, operator: :equal, formulas: "0", **dxf_spec)
     writer.add_conditional_format("B1:B10", type: :cell_is, operator: :equal, formulas: "1", **dxf_spec)
@@ -9144,7 +9144,7 @@ class WriterTest < Test::Unit::TestCase
     assert_equal(2, cfs.size)
     assert_equal(0, cfs[0][:format_id])
     assert_equal(0, cfs[1][:format_id])
-    assert_equal(1, writer.dxfs.size)
+    assert_equal(1, writer.differential_formats.size)
   end
 
   test "StreamWriter#skip_rows advances row cursor without writing empty row tags" do

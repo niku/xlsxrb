@@ -121,22 +121,22 @@ module Xlsxrb
         return nil unless style_index && styles
         return styles.number_format(style_index) if styles.respond_to?(:number_format)
 
-        cell_xfs = styles[:cell_xfs]
-        return nil unless cell_xfs.is_a?(Array) && style_index < cell_xfs.size
+        cell_formats = styles[:cell_formats]
+        return nil unless cell_formats.is_a?(Array) && style_index < cell_formats.size
 
-        xf = cell_xfs[style_index]
+        xf = cell_formats[style_index]
         return nil unless xf.is_a?(Hash)
 
-        num_fmt_id = xf[:num_fmt_id]
-        if (num_fmt_id.nil? || num_fmt_id.zero?) && xf[:xf_id] && styles[:cell_style_xfs].is_a?(Array)
-          parent_xf = styles[:cell_style_xfs][xf[:xf_id]]
-          num_fmt_id = parent_xf[:num_fmt_id] if parent_xf.is_a?(Hash)
+        number_format_id = xf[:number_format_id]
+        if (number_format_id.nil? || number_format_id.zero?) && xf[:cell_style_format_id] && styles[:cell_style_formats].is_a?(Array)
+          parent_xf = styles[:cell_style_formats][xf[:cell_style_format_id]]
+          number_format_id = parent_xf[:number_format_id] if parent_xf.is_a?(Hash)
         end
 
-        return nil unless num_fmt_id
+        return nil unless number_format_id
 
-        num_fmts = styles[:num_fmts] || {}
-        num_fmts[num_fmt_id] || Ooxml::Utils::BUILTIN_NUM_FMT_CODES[num_fmt_id]
+        number_formats = styles[:number_formats] || {}
+        number_formats[number_format_id] || Ooxml::Utils::BUILTIN_NUM_FMT_CODES[number_format_id]
       end
 
       # Returns the classified format category for a format code string.
@@ -189,12 +189,12 @@ module Xlsxrb
       # Checks whether a format code string represents a date, datetime, or time pattern.
       #
       # @param format_code [String, nil]
-      # @param num_fmt_id [Integer, nil]
+      # @param number_format_id [Integer, nil]
       # @return [Boolean]
-      #: (String? format_code, ?Integer? num_fmt_id) -> bool
-      def date_format?(format_code, num_fmt_id = nil)
+      #: (String? format_code, ?Integer? number_format_id) -> bool
+      def date_format?(format_code, number_format_id = nil)
         code = format_code
-        code = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[num_fmt_id] if (code.nil? || code.empty?) && num_fmt_id
+        code = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[number_format_id] if (code.nil? || code.empty?) && number_format_id
         return false if code.nil? || code.empty?
 
         type = format_type(code)
@@ -204,13 +204,13 @@ module Xlsxrb
       # Checks whether a format code string represents a date-only pattern.
       #
       # @param format_code [String, nil]
-      # @param num_fmt_id [Integer, nil]
+      # @param number_format_id [Integer, nil]
       # @return [Boolean]
       # @api public
-      #: (String? format_code, ?Integer? num_fmt_id) -> bool
-      def date_only_format?(format_code, num_fmt_id = nil)
+      #: (String? format_code, ?Integer? number_format_id) -> bool
+      def date_only_format?(format_code, number_format_id = nil)
         code = format_code
-        code = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[num_fmt_id] if (code.nil? || code.empty?) && num_fmt_id
+        code = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[number_format_id] if (code.nil? || code.empty?) && number_format_id
         return false if code.nil? || code.empty?
 
         format_type(code) == :date
@@ -219,13 +219,13 @@ module Xlsxrb
       # Checks whether a format code string represents a datetime pattern.
       #
       # @param format_code [String, nil]
-      # @param num_fmt_id [Integer, nil]
+      # @param number_format_id [Integer, nil]
       # @return [Boolean]
       # @api public
-      #: (String? format_code, ?Integer? num_fmt_id) -> bool
-      def datetime_format?(format_code, num_fmt_id = nil)
+      #: (String? format_code, ?Integer? number_format_id) -> bool
+      def datetime_format?(format_code, number_format_id = nil)
         code = format_code
-        code = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[num_fmt_id] if (code.nil? || code.empty?) && num_fmt_id
+        code = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[number_format_id] if (code.nil? || code.empty?) && number_format_id
         return false if code.nil? || code.empty?
 
         format_type(code) == :datetime
@@ -234,13 +234,13 @@ module Xlsxrb
       # Checks whether a format code string represents a time-only pattern.
       #
       # @param format_code [String, nil]
-      # @param num_fmt_id [Integer, nil]
+      # @param number_format_id [Integer, nil]
       # @return [Boolean]
       # @api public
-      #: (String? format_code, ?Integer? num_fmt_id) -> bool
-      def time_format?(format_code, num_fmt_id = nil)
+      #: (String? format_code, ?Integer? number_format_id) -> bool
+      def time_format?(format_code, number_format_id = nil)
         code = format_code
-        code = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[num_fmt_id] if (code.nil? || code.empty?) && num_fmt_id
+        code = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[number_format_id] if (code.nil? || code.empty?) && number_format_id
         return false if code.nil? || code.empty?
 
         format_type(code) == :time

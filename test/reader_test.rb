@@ -19,7 +19,7 @@ class StylesheetScanTest < Test::Unit::TestCase
     end
     xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(Xlsxrb.write(built))) { |zip| zip.read_entry("xl/styles.xml") }
     assert_equal(parser.send(:parse_xml, xml).result, scan.call(xml))
-    assert_include(scan.call(xml)[:num_fmts].values, '"&"#,##0.00 <x>')
+    assert_include(scan.call(xml)[:number_formats].values, '"&"#,##0.00 <x>')
 
     head = %(<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n)
     font = ->(attributes) { %(<styleSheet><fonts count="1"><font><b #{attributes}/></font></fonts></styleSheet>) }
@@ -28,8 +28,8 @@ class StylesheetScanTest < Test::Unit::TestCase
       assert_equal(parser.send(:parse_xml, document).result, scan.call(document), document)
     end
     ascii = '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="0.0"/></numFmts></styleSheet>'.encode("US-ASCII")
-    assert_equal({ 164 => "0.0" }, scan.call(ascii)[:num_fmts])
-    assert_equal(Encoding::UTF_8, scan.call(ascii)[:num_fmts][164].encoding)
+    assert_equal({ 164 => "0.0" }, scan.call(ascii)[:number_formats])
+    assert_equal(Encoding::UTF_8, scan.call(ascii)[:number_formats][164].encoding)
     assert_equal(Encoding::US_ASCII, ascii.encoding)
     assert_true(scan.call(font.call(""))[:fonts].first[:bold])
     assert_false(scan.call(font.call('val="0"'))[:fonts].first[:bold])
@@ -84,7 +84,7 @@ class CellAttachmentTest < Test::Unit::TestCase
 
   test "the rows of a sheet get the attachments of their own cells" do
     xml = '<c r="A1" s="1"><v>1.5</v></c><c r="B1" t="s"><v>0</v></c>'
-    styles = Xlsxrb::Elements::Styles.new(cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 14 }])
+    styles = Xlsxrb::Elements::Styles.new(cell_formats: [{ number_format_id: 0 }, { number_format_id: 14 }])
     stream_row = lambda do |index, date1904|
       bytes = xml.gsub("1\" ", "#{index + 1}\" ").b
       Xlsxrb::StreamRow.fast_create(index, bytes, 0, bytes.bytesize, ["text"], "", 20.0, true, true, 2, 3, styles, date1904, true)
@@ -490,8 +490,8 @@ class ReaderTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    builtin_date_style = writer.add_cell_style(num_fmt_id: 14)
-    builtin_text_style = writer.add_cell_style(num_fmt_id: 49)
+    builtin_date_style = writer.add_cell_style(number_format_id: 14)
+    builtin_text_style = writer.add_cell_style(number_format_id: 49)
     writer.set_cell("A1", 45_292)
     writer.set_cell_style("A1", builtin_date_style)
     writer.set_cell("B1", "text")
@@ -1150,13 +1150,13 @@ class ReaderTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(bold: true, sz: 14, name: "Arial")
+    fid = writer.add_font(bold: true, size: 14, name: "Arial")
     writer.add_named_cell_style(name: "Heading1", font_id: fid, builtin_id: 1)
     writer.set_cell("A1", "Hello")
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
-    csxfs = reader.cell_style_xfs
+    csxfs = reader.cell_style_formats
     assert_equal(2, csxfs.size)
     assert_equal(fid, csxfs[1][:font_id])
 
@@ -1165,7 +1165,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("Normal", ncs[0][:name])
     assert_equal(0, ncs[0][:builtin_id])
     assert_equal("Heading1", ncs[1][:name])
-    assert_equal(1, ncs[1][:xf_id])
+    assert_equal(1, ncs[1][:cell_style_format_id])
     assert_equal(1, ncs[1][:builtin_id])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -1177,8 +1177,8 @@ class ReaderTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    style_xf_id = writer.add_named_cell_style(name: "DateBase", num_fmt_id: 14)
-    cell_xf_id = writer.add_cell_style(xf_id: style_xf_id)
+    style_xf_id = writer.add_named_cell_style(name: "DateBase", number_format_id: 14)
+    cell_xf_id = writer.add_cell_style(cell_style_format_id: style_xf_id)
     writer.set_cell("A1", 45_292)
     writer.set_cell_style("A1", cell_xf_id)
     writer.write(xlsx_path)
@@ -1306,8 +1306,8 @@ class ReaderTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(bold: true, sz: 14, name: "Arial", color: "FFFF0000")
-    fill_id = writer.add_fill(pattern: "solid", fg_color: "FF00FF00")
+    fid = writer.add_font(bold: true, size: 14, name: "Arial", color: "FFFF0000")
+    fill_id = writer.add_fill(pattern_type: "solid", foreground_color: "FF00FF00")
     brd_id = writer.add_border(left: { style: "thin", color: "FF000000" },
                                right: { style: "thin" },
                                top: { style: "thin" },
@@ -1321,10 +1321,10 @@ class ReaderTest < Test::Unit::TestCase
     cs = reader.cell_styles
     assert(cs.key?("A1"), "A1 should have a style")
     assert_equal(true, cs["A1"][:font][:bold])
-    assert_equal(14.0, cs["A1"][:font][:sz])
+    assert_equal(14.0, cs["A1"][:font][:size])
     assert_equal("FFFF0000", cs["A1"][:font][:color])
-    assert_equal("solid", cs["A1"][:fill][:pattern])
-    assert_equal("FF00FF00", cs["A1"][:fill][:fg_color])
+    assert_equal("solid", cs["A1"][:fill][:pattern_type])
+    assert_equal("FF00FF00", cs["A1"][:fill][:foreground_color])
     assert_equal("thin", cs["A1"][:border][:left][:style])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -1338,16 +1338,16 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "hello")
     writer.add_dxf(font: { bold: true, color: "FFFF0000" },
-                   fill: { pattern: "solid", fg_color: "FFFFFF00" })
+                   fill: { pattern_type: "solid", foreground_color: "FFFFFF00" })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
-    dxfs = reader.dxfs
-    assert_equal(1, dxfs.size)
-    assert_equal(true, dxfs[0][:font][:bold])
-    assert_equal("FFFF0000", dxfs[0][:font][:color])
-    assert_equal("solid", dxfs[0][:fill][:pattern])
-    assert_equal("FFFFFF00", dxfs[0][:fill][:fg_color])
+    differential_formats = reader.differential_formats
+    assert_equal(1, differential_formats.size)
+    assert_equal(true, differential_formats[0][:font][:bold])
+    assert_equal("FFFF0000", differential_formats[0][:font][:color])
+    assert_equal("solid", differential_formats[0][:fill][:pattern_type])
+    assert_equal("FFFFFF00", differential_formats[0][:fill][:foreground_color])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -1674,7 +1674,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(false, f0[:compact])
     assert_equal(false, f0[:outline])
     assert_equal(false, f0[:subtotal_top])
-    assert_equal(164, f0[:num_fmt_id])
+    assert_equal(164, f0[:number_format_id])
     assert_equal("ascending", f0[:sort_type])
     f1 = fields[1]
     assert_equal(true, f1[:show_all])
@@ -1803,7 +1803,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_pivot_table("Sheet1!A1:C4",
                            row_fields: [0],
                            data_fields: [{ field: 2, name: "% of Total", subtotal: :sum,
-                                           show_data_as: "percentOfTotal", base_field: 0, base_item: 0, num_fmt_id: 10 }],
+                                           show_data_as: "percentOfTotal", base_field: 0, base_item: 0, number_format_id: 10 }],
                            field_names: %w[Category Region Amount])
     writer.write(xlsx_path)
 
@@ -1814,7 +1814,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("percentOfTotal", df[:show_data_as])
     assert_equal(0, df[:base_field])
     assert_equal(0, df[:base_item])
-    assert_equal(10, df[:num_fmt_id])
+    assert_equal(10, df[:number_format_id])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -2654,7 +2654,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "test")
     writer.add_shape(preset: "rect", text: "Patt",
-                     pattern_fill: { preset: "ltDnDiag", fg_color: "FF0000", bg_color: "FFFFFF" })
+                     pattern_fill: { preset: "ltDnDiag", foreground_color: "FF0000", background_color: "FFFFFF" })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -2663,8 +2663,8 @@ class ReaderTest < Test::Unit::TestCase
     pf = shapes[0][:pattern_fill]
     assert_not_nil(pf)
     assert_equal("ltDnDiag", pf[:preset])
-    assert_equal("FF0000", pf[:fg_color])
-    assert_equal("FFFFFF", pf[:bg_color])
+    assert_equal("FF0000", pf[:foreground_color])
+    assert_equal("FFFFFF", pf[:background_color])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3589,7 +3589,7 @@ class ReaderTest < Test::Unit::TestCase
     alignment = Xlsxrb::Elements::Alignment.new(horizontal: :distributed, relative_indent: -2, reading_order: 2, justify_last_line: true)
     built = Xlsxrb::Elements::Workbook.new(
       sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")],
-      styles: { cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 0, alignment: alignment.to_h }], dxfs: [{ alignment: alignment.to_h }] }
+      styles: { cell_formats: [{ number_format_id: 0 }, { number_format_id: 0, alignment: alignment.to_h }], differential_formats: [{ alignment: alignment.to_h }] }
     )
     written = Xlsxrb.write(built)
     loaded = Xlsxrb.load(StringIO.new(written))
@@ -3613,8 +3613,8 @@ class ReaderTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     fid = writer.add_font(
-      bold: true, italic: true, strike: true, sz: 12, name: "Calibri",
-      color: "FF0000FF", underline: "double", vert_align: "superscript",
+      bold: true, italic: true, strike: true, size: 12, name: "Calibri",
+      color: "FF0000FF", underline: "double", vertical_align: "superscript",
       scheme: "minor", family: 2
     )
     style_id = writer.add_cell_style(font_id: fid)
@@ -3631,7 +3631,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(true, font[:italic])
     assert_equal(true, font[:strike])
     assert_equal("double", font[:underline])
-    assert_equal("superscript", font[:vert_align])
+    assert_equal("superscript", font[:vertical_align])
     assert_equal("minor", font[:scheme])
     assert_equal(2, font[:family])
   ensure
@@ -3727,8 +3727,8 @@ class ReaderTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    fid1 = writer.add_font(sz: 11, name: "Calibri", theme: 1, tint: -0.25)
-    fid2 = writer.add_font(sz: 11, name: "Calibri", indexed: 10)
+    fid1 = writer.add_font(size: 11, name: "Calibri", theme: 1, tint: -0.25)
+    fid2 = writer.add_font(size: 11, name: "Calibri", indexed: 10)
     s1 = writer.add_cell_style(font_id: fid1)
     s2 = writer.add_cell_style(font_id: fid2)
     writer.set_cell("A1", "theme")
@@ -3754,7 +3754,7 @@ class ReaderTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    fill_id = writer.add_fill(pattern: "solid", fg_color_theme: 4, fg_color_tint: 0.6)
+    fill_id = writer.add_fill(pattern_type: "solid", foreground_color_theme: 4, foreground_color_tint: 0.6)
     style_id = writer.add_cell_style(fill_id: fill_id)
     writer.set_cell("A1", "theme fill")
     writer.set_cell_style("A1", style_id)
@@ -3765,8 +3765,8 @@ class ReaderTest < Test::Unit::TestCase
     assert(cs.key?("A1"), "A1 should have a style")
     fill = cs["A1"][:fill]
     assert_not_nil(fill, "fill should be present")
-    assert_equal(4, fill[:fg_color_theme])
-    assert_in_delta(0.6, fill[:fg_color_tint], 0.001)
+    assert_equal(4, fill[:foreground_color_theme])
+    assert_in_delta(0.6, fill[:foreground_color_tint], 0.001)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3777,7 +3777,7 @@ class ReaderTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    fill_id = writer.add_fill(pattern: "solid", fg_color_auto: true, bg_color_auto: true)
+    fill_id = writer.add_fill(pattern_type: "solid", foreground_color_auto: true, background_color_auto: true)
     style_id = writer.add_cell_style(fill_id: fill_id)
     writer.set_cell("A1", "auto fill")
     writer.set_cell_style("A1", style_id)
@@ -3788,8 +3788,8 @@ class ReaderTest < Test::Unit::TestCase
     assert(cs.key?("A1"), "A1 should have a style")
     fill = cs["A1"][:fill]
     assert_not_nil(fill, "fill should be present")
-    assert_equal(true, fill[:fg_color_auto])
-    assert_equal(true, fill[:bg_color_auto])
+    assert_equal(true, fill[:foreground_color_auto])
+    assert_equal(true, fill[:background_color_auto])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -4052,19 +4052,19 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "hello")
     writer.add_dxf(
       font: { bold: true, color: "FFFF0000" },
-      number_format: { num_fmt_id: 164, format_code: "#,##0.00" },
+      number_format: { number_format_id: 164, format_code: "#,##0.00" },
       alignment: { horizontal: "center", wrap_text: true },
       protection: { locked: false, hidden: true }
     )
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
-    dxfs = reader.dxfs
-    assert_equal(1, dxfs.size)
-    dxf = dxfs[0]
+    differential_formats = reader.differential_formats
+    assert_equal(1, differential_formats.size)
+    dxf = differential_formats[0]
 
     assert_equal(true, dxf[:font][:bold])
-    assert_equal(164, dxf[:number_format][:num_fmt_id])
+    assert_equal(164, dxf[:number_format][:number_format_id])
     assert_equal("#,##0.00", dxf[:number_format][:format_code])
     assert_equal("center", dxf[:alignment][:horizontal])
     assert_equal(true, dxf[:alignment][:wrap_text])
@@ -4372,7 +4372,7 @@ class ReaderTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(name: "MS Gothic", sz: 11, family: 3, charset: 128)
+    fid = writer.add_font(name: "MS Gothic", size: 11, family: 3, charset: 128)
     sid = writer.add_cell_style(font_id: fid)
     writer.set_cell("A1", "test")
     writer.set_cell_style("A1", sid)
@@ -4536,7 +4536,7 @@ class ReaderTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(name: "Arial", sz: 12, shadow: true, outline: true, condense: true, extend: true)
+    fid = writer.add_font(name: "Arial", size: 12, shadow: true, outline: true, condense: true, extend: true)
     sid = writer.add_cell_style(font_id: fid)
     writer.set_cell("A1", "effects")
     writer.set_cell_style("A1", sid)
@@ -4986,7 +4986,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_named_cell_style(
       name: "Heading 1",
       builtin_id: 16,
-      i_level: 0,
+      outline_level: 0,
       hidden: true,
       custom_builtin: true
     )
@@ -4997,7 +4997,7 @@ class ReaderTest < Test::Unit::TestCase
     ncs = reader.named_cell_styles
     heading = ncs.find { |cs| cs[:name] == "Heading 1" }
     assert_not_nil(heading, "should find Heading 1")
-    assert_equal(0, heading[:i_level])
+    assert_equal(0, heading[:outline_level])
     assert_equal(true, heading[:hidden])
     assert_equal(true, heading[:custom_builtin])
   ensure
@@ -5242,11 +5242,11 @@ class ReaderTest < Test::Unit::TestCase
     ic = reader.indexed_colors
     assert_equal(%w[FF000000 FFFFFFFF FFFF0000], ic)
 
-    mru = reader.mru_colors
-    assert_equal(2, mru.size)
-    assert_equal("FF00FF00", mru[0][:rgb])
-    assert_equal(3, mru[1][:theme])
-    assert_in_delta(0.4, mru[1][:tint])
+    recent = reader.recent_colors
+    assert_equal(2, recent.size)
+    assert_equal("FF00FF00", recent[0][:rgb])
+    assert_equal(3, recent[1][:theme])
+    assert_in_delta(0.4, recent[1][:tint])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -5799,7 +5799,7 @@ class ReaderTest < Test::Unit::TestCase
     parser = REXML::Parsers::SAX2Parser.new(styles_xml)
     parser.listen(listener)
     parser.parse
-    xf = listener.cell_xfs[0]
+    xf = listener.cell_formats[0]
     assert_equal(true, xf[:apply_number_format])
     assert_equal(false, xf[:apply_font])
     assert_equal(true, xf[:apply_fill])
@@ -5944,7 +5944,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("Cat", cache[:fields][0][:name])
     assert_equal("Category", cache[:fields][0][:caption])
     assert_equal("='Sheet1'!A1", cache[:fields][0][:formula])
-    assert_equal(49, cache[:fields][0][:num_fmt_id])
+    assert_equal(49, cache[:fields][0][:number_format_id])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -6135,13 +6135,13 @@ class ReaderTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "test")
-    writer.add_font(sz: 14, name: "Arial", bold: true, color: "FFFF0000")
+    writer.add_font(size: 14, name: "Arial", bold: true, color: "FFFF0000")
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     fonts = reader.fonts
     assert_operator(fonts.size, :>=, 2)
-    custom = fonts.find { |f| f[:name] == "Arial" && f[:sz] == 14.0 } # rubocop:disable Lint/FloatComparison
+    custom = fonts.find { |f| f[:name] == "Arial" && f[:size] == 14.0 } # rubocop:disable Lint/FloatComparison
     assert_not_nil(custom)
     assert_equal(true, custom[:bold])
     assert_equal("FFFF0000", custom[:color])
@@ -6156,15 +6156,15 @@ class ReaderTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "test")
-    writer.add_fill(pattern: "solid", fg_color: "FFFFFF00")
+    writer.add_fill(pattern_type: "solid", foreground_color: "FFFFFF00")
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     fills = reader.fills
     assert_operator(fills.size, :>=, 3)
-    custom = fills.find { |f| f[:fg_color] == "FFFFFF00" }
+    custom = fills.find { |f| f[:foreground_color] == "FFFFFF00" }
     assert_not_nil(custom)
-    assert_equal("solid", custom[:pattern])
+    assert_equal("solid", custom[:pattern_type])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -6190,7 +6190,7 @@ class ReaderTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
-  test "round-trips num_fmts from stylesheet" do
+  test "round-trips number_formats from stylesheet" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-roundtrip", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -6201,7 +6201,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
-    nf = reader.num_fmts
+    nf = reader.number_formats
     assert_equal("#,##0.00", nf[fmt_id])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -6214,8 +6214,8 @@ class ReaderTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "test")
-    font_id = writer.add_font(sz: 12, name: "Arial", bold: true)
-    style_id = writer.add_cell_style(font_id: font_id, num_fmt_id: 0)
+    font_id = writer.add_font(size: 12, name: "Arial", bold: true)
+    style_id = writer.add_cell_style(font_id: font_id, number_format_id: 0)
     writer.set_cell_style("A1", style_id)
     writer.write(xlsx_path)
 
@@ -6224,7 +6224,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_operator(xfs.size, :>=, 2)
     custom = xfs.find { |xf| xf[:font_id] == font_id }
     assert_not_nil(custom)
-    assert_equal(0, custom[:num_fmt_id])
+    assert_equal(0, custom[:number_format_id])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

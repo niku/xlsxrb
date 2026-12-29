@@ -40,7 +40,7 @@ module Xlsxrb
       def cell_styles: (?sheet: untyped) -> untyped
 
       # Returns array of differential formats (dxfs) from the styles.
-      def dxfs: () -> untyped
+      def differential_formats: () -> untyped
 
       # Returns array of font entries from the styles.
       def fonts: () -> untyped
@@ -52,19 +52,19 @@ module Xlsxrb
       def borders: () -> untyped
 
       # Returns custom number formats as { numFmtId => formatCode }.
-      def num_fmts: () -> untyped
+      def number_formats: () -> untyped
 
       # Returns indexed colors palette (array of ARGB hex strings).
       def indexed_colors: () -> untyped
 
       # Returns MRU (most recently used) colors (array of color hashes).
-      def mru_colors: () -> untyped
+      def recent_colors: () -> untyped
 
       # Returns table styles configuration hash.
       def table_styles: () -> untyped
 
       # Returns array of cellStyleXfs entries (base style format definitions).
-      def cell_style_xfs: () -> untyped
+      def cell_style_formats: () -> untyped
 
       # Returns array of cellXfs entries (cell format definitions).
       def cell_xfs: () -> untyped
@@ -318,7 +318,7 @@ module Xlsxrb
 
       def resolve_num_fmt_code: (untyped fmt_id, untyped custom_num_fmts) -> untyped
 
-      def resolve_effective_xf: (untyped xf_data, untyped cell_style_xfs) -> untyped
+      def resolve_effective_xf: (untyped xf_data, untyped cell_style_formats) -> untyped
 
       def date_pattern?: (untyped code) -> untyped
 

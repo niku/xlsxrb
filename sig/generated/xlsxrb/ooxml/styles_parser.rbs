@@ -3,8 +3,8 @@
 module Xlsxrb
   module Ooxml
     # SAX-based parser for xl/styles.xml.
-    # Returns an Elements::Styles with :num_fmts, :fonts, :fills, :borders, :cell_xfs, :cell_style_xfs,
-    # :cell_styles, and :dxfs, and with :table_styles, :indexed_colors, and :mru_colors when the file has them.
+    # Returns an Elements::Styles with :number_formats, :fonts, :fills, :borders, :cell_formats, :cell_style_formats,
+    # :cell_styles, and :differential_formats, and with :table_styles, :indexed_colors, and :recent_colors when the file has them.
     class StylesParser
       # : (String? xml_string) -> Elements::Styles
       def self.parse: (String? xml_string) -> Elements::Styles

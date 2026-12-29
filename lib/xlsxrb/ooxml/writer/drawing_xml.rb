@@ -489,8 +489,8 @@ module Xlsxrb
             end
           elsif (pf = shape[:pattern_fill])
             xml.tag("a:pattFill", { prst: pf[:preset] || "" }) do
-              xml.tag("a:fgClr") { write_drawing_color_xml(xml, pf[:fg_color]) } if pf[:fg_color]
-              xml.tag("a:bgClr") { write_drawing_color_xml(xml, pf[:bg_color]) } if pf[:bg_color]
+              xml.tag("a:fgClr") { write_drawing_color_xml(xml, pf[:foreground_color]) } if pf[:foreground_color]
+              xml.tag("a:bgClr") { write_drawing_color_xml(xml, pf[:background_color]) } if pf[:background_color]
             end
           end
         end

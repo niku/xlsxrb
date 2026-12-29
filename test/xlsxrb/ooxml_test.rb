@@ -2078,7 +2078,7 @@ class WorksheetParserCellScanTest < Test::Unit::TestCase
   end
 
   test "a serial number becomes a date only under a date or time format" do
-    styles = Xlsxrb::Elements::Styles.new(cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 14 }, { num_fmt_id: 22 }, { num_fmt_id: 20 }])
+    styles = Xlsxrb::Elements::Styles.new(cell_formats: [{ number_format_id: 0 }, { number_format_id: 14 }, { number_format_id: 22 }, { number_format_id: 20 }])
     cast = ->(*arguments) { Xlsxrb::Ooxml::WorksheetParser.send(:cast_serial, *arguments) }
     assert_equal(44_927, cast.call(44_927, 0, styles, false))
     assert_equal([Date.new(2023, 1, 1), Date.new(2027, 1, 2)], [false, true].map { |date1904| cast.call(44_927, 1, styles, date1904) })
@@ -2090,7 +2090,7 @@ class WorksheetParserCellScanTest < Test::Unit::TestCase
 
   test "both ways to read a row take the type cast and the date system that are asked for" do
     parser = Xlsxrb::Ooxml::WorksheetParser
-    styles = Xlsxrb::Elements::Styles.new(cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 14 }])
+    styles = Xlsxrb::Elements::Styles.new(cell_formats: [{ number_format_id: 0 }, { number_format_id: 14 }])
     row = '<c r="A1" s="1"><v>44927</v></c><c r="B1"><v>44927</v></c><c r="C1" s="0"><v>44927</v></c><c r="D1" s="1" t="s"><v>0</v></c>'
     # The space sends the row past the byte scanner.
     [row.b, " #{row}".b].each do |chunk|
@@ -2127,7 +2127,7 @@ class WorksheetParserCellScanTest < Test::Unit::TestCase
   test "the byte scanner and the regular expression read a row alike" do
     parser = Xlsxrb::Ooxml::WorksheetParser
     shared = ["plain", "é", Xlsxrb::Elements::RichText.new(runs: [{ text: "rich" }])]
-    styles = Xlsxrb::Elements::Styles.new(cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 14 }, { num_fmt_id: 22 }])
+    styles = Xlsxrb::Elements::Styles.new(cell_formats: [{ number_format_id: 0 }, { number_format_id: 14 }, { number_format_id: 22 }])
     values = ["0", "7", "007", "-1", "-0", "+3", "1.5", "-2.25", "1.", ".5", ".", "-.", "1e3", "9" * 18, "9" * 19, "00000000001", "1.#{"1" * 30}",
               " 5 ", "", " ", "abc", "a&amp;b", "é", "\xFF", "true", "#N/A", "1_000", "-", "--1", "44927"]
     attributes = [%(r="C1"), %(r="AB12"), %(r="XFD1"), %(r="XFE1"), %(r="ZZZZ1"), %(r="a1"), %(r="A"), %(r="1"), %(r=""), %(s="1"), "",

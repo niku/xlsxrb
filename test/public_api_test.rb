@@ -998,11 +998,11 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
-  test "cell_style takes the outline level as outline_level and warns for i_level" do
-    assert_renamed_keyword(:outline_level, :i_level, 1, context: "cell_style", part: "xl/styles.xml", xml: '<cellStyle name="H" xfId="1" iLevel="1"/>', scope: :workbook) { |w, level| w.cell_style("H", bold: true, **level) }
+  test "cell_style takes the outline level as outline_level" do
+    assert_removed_keyword(:outline_level, :i_level, 1, context: "cell_style", part: "xl/styles.xml", xml: '<cellStyle name="H" xfId="1" iLevel="1"/>', scope: :workbook) { |w, level| w.cell_style("H", bold: true, **level) }
     built = Xlsxrb.build do |w|
-      w.cell_style("H", outline_level: 0, i_level: nil)
-      w.cell_style("I", outline_level: nil, i_level: nil)
+      w.cell_style("H", outline_level: 0)
+      w.cell_style("I", outline_level: nil)
       w.sheet("S") { |s| s.row([1]) }
     end
     assert_equal([nil, 0, nil], built.styles.cell_styles.map(&:outline_level))
@@ -1204,7 +1204,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "ConditionalFormatBuilder", xml: 'operator="greaterThan" dxfId="0"') { |s, id| s.conditional_format("A1:A9", **rule, **id) { |cf| cf.priority = 1 } }
     assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "sort_state conditions", xml: '<sortCondition ref="A1:A2" sortBy="cellColor" dxfId="0"/>') { |s, id| (s.auto_filter = "A1:B2") && s.sort_state("A1:B2", [{ ref: "A1:A2", sort_by: "cellColor", **id }]) }
     assert_renamed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "sort_state conditions", xml: '<sortCondition ref="A1:A2" sortBy="cellColor" dxfId="0"/>') { |s, id| (s.auto_filter = "A1:B2") && s.sort_state("A1:B2", conditions: [{ ref: "A1:A2", sort_by: "cellColor", **id }]) }
-    assert_renamed_keyword(:number_format_id, :num_fmt_id, 2, context: "pivot_table data_fields", part: "xl/pivotTables/pivotTable1.xml", xml: 'fld="1" subtotal="sum" numFmtId="2"') { |s, id| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [{ field: 1, **id }]) }
+    assert_removed_keyword(:number_format_id, :num_fmt_id, 2, context: "pivot_table data_fields", part: "xl/pivotTables/pivotTable1.xml", xml: 'fld="1" subtotal="sum" numFmtId="2"') { |s, id| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [{ field: 1, **id }]) }
 
     table = { part: "xl/tables/table1.xml", strict: false }
     { header_row_differential_format_id: [:header_row_dxf_id, "headerRowDxfId"], data_differential_format_id: [:data_dxf_id, "dataDxfId"],
@@ -1477,14 +1477,14 @@ class PublicApiTest < Test::Unit::TestCase
     %i[build stream].each { |mode| assert_equal(flagged, read.call(without_warnings { write.call(mode, old_block) }), mode.to_s) }
   end
 
-  test "sort_state, default_font, pivot_table, and background_image= warn for a keyword that another keyword replaces" do
+  test "sort_state, pivot_table, and background_image= warn for a keyword that another keyword replaces, and default_font raises" do
     png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==".unpack1("m0")
     sheet = "xl/worksheets/sheet1.xml"
     conditions = [{ ref: "A1:A3", descending: true }]
     assert_renamed_keyword(:conditions, :sort_conditions, conditions, context: "sort_state", part: sheet, xml: '<sortCondition ref="A1:A3" descending="1"/>', both: :reads) { |s, keywords| s.sort_state("A1:B3", nil, **keywords) }
     assert_renamed_keyword(:conditions, :sort_conditions, conditions, context: "sort_state", part: sheet, xml: '<sortCondition ref="A1:A3" descending="1"/>', both: :reads) { |s, keywords| s.sort_state = { ref: "A1:B3", **keywords } }
-    assert_renamed_keyword(:size, :sz, 14, context: "default_font", part: "xl/styles.xml", xml: '<sz val="14"/>', scope: :workbook, both: :reads) { |w, keywords| w.default_font("Arial", **keywords) }
-    assert_renamed_keyword(:size, :sz, 14, context: "default_font", part: "xl/styles.xml", xml: '<sz val="14"/>', scope: :workbook, both: :reads) { |w, keywords| w.default_font({ name: "Arial", **keywords }) }
+    assert_removed_keyword(:size, :sz, 14, context: "default_font", part: "xl/styles.xml", xml: '<sz val="14"/>', scope: :workbook) { |w, keywords| w.default_font("Arial", **keywords) }
+    assert_removed_keyword(:size, :sz, 14, context: "default_font", part: "xl/styles.xml", xml: '<sz val="14"/>', scope: :workbook) { |w, keywords| w.default_font({ name: "Arial", **keywords }) }
     assert_renamed_keyword(:destination, :ref, "G3", context: "pivot_table", part: "xl/pivotTables/pivotTable1.xml", xml: '<location ref="G3"', both: :reads) { |s, keywords| s.pivot_table("A1:A1", row_fields: [0], data_fields: [{ field: 0 }], **keywords) }
     assert_renamed_keyword(:data, :file_data, png, context: "background_image", part: sheet, xml: "<picture r:id=", both: :reads) { |s, keywords| s.background_image = keywords }
 
@@ -2236,7 +2236,7 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "differential format fonts write sz before color and name" do
-    styles = Xlsxrb::Elements::Styles.new(dxfs: [{ font: { bold: true, size: 10, color: "FF9C0006", name: "Cambria" } }])
+    styles = Xlsxrb::Elements::Styles.new(differential_formats: [{ font: { bold: true, size: 10, color: "FF9C0006", name: "Cambria" } }])
     writer = Xlsxrb::Ooxml::WorkbookWriter.new(sheets: [{ name: "S", rows: [] }], styles: styles)
     assert_include(writer.send(:build_styles_xml), '<dxf><font><b/><sz val="10"/><color rgb="FF9C0006"/><name val="Cambria"/></font></dxf>')
   end
@@ -3272,7 +3272,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal 14, sb.font_props[:size]
 
     assert_equal :solid, sb.fill_props[:pattern_type]
-    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), sb.fill_props[:fg_color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), sb.fill_props[:foreground_color]
 
     assert_equal :thick, sb.border_props[:top][:style]
 
@@ -3290,7 +3290,7 @@ class PublicApiTest < Test::Unit::TestCase
 
     assert_equal true, sb.font_props[:bold]
     assert_equal Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), sb.font_props[:color]
-    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), sb.fill_props[:fg_color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), sb.fill_props[:foreground_color]
   end
 
   test "Xlsxrb.formula returns a formula element" do
@@ -4942,21 +4942,21 @@ class PublicApiTest < Test::Unit::TestCase
     builder = Xlsxrb::StyleBuilder.new
     builder.font_vertical_align = :superscript
     assert_equal :superscript, builder.font_vertical_align
-    assert_equal :superscript, builder.font_props[:vert_align]
+    assert_equal :superscript, builder.font_props[:vertical_align]
   end
 
   test "StyleBuilder#fill_pattern method" do
     builder = Xlsxrb::StyleBuilder.new
     builder.fill_pattern(:solid, foreground_color: "112233")
     assert_equal :solid, builder.fill_props[:pattern_type]
-    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF112233"), builder.fill_props[:fg_color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF112233"), builder.fill_props[:foreground_color]
   end
 
   test "StyleBuilder#fill_color= method" do
     builder = Xlsxrb::StyleBuilder.new
     builder.fill_color = "00FF00"
     assert_equal Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), builder.fill_color
-    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), builder.fill_props[:fg_color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), builder.fill_props[:foreground_color]
     assert_equal :solid, builder.fill_props[:pattern_type]
   end
 
@@ -4964,7 +4964,7 @@ class PublicApiTest < Test::Unit::TestCase
     builder = Xlsxrb::StyleBuilder.new
     builder.fill(pattern_type: :dark_gray, background_color: "FFFFFF")
     assert_equal :dark_gray, builder.fill_props[:pattern_type]
-    assert_equal Xlsxrb::Elements::Color.new(rgb: "FFFFFFFF"), builder.fill_props[:bg_color]
+    assert_equal Xlsxrb::Elements::Color.new(rgb: "FFFFFFFF"), builder.fill_props[:background_color]
 
     err = assert_raise(ArgumentError) do
       Xlsxrb.build { |w| w.style(:bad, fill: { pattern: :solid, foreground_color: "FF0000" }) }
@@ -5415,18 +5415,18 @@ class PublicApiTest < Test::Unit::TestCase
   test "Xlsxrb.write writes the format a conditional format carries without changing the stylesheet of the workbook" do
     elements = Xlsxrb::Elements
     bold = elements::ConditionalFormat.new(sqref: "A1:A3", type: :cell_is, operator: :greater_than, formulas: ["1"], priority: 1, font: { bold: true })
-    red = elements::ConditionalFormat.new(sqref: "B1:B3", type: :cell_is, operator: :greater_than, formulas: ["1"], priority: 2, fill: { pattern_type: :solid, bg_color: "FFFF0000" })
+    red = elements::ConditionalFormat.new(sqref: "B1:B3", type: :cell_is, operator: :greater_than, formulas: ["1"], priority: 2, fill: { pattern_type: :solid, background_color: "FFFF0000" })
     italic = elements::ConditionalFormat.new(sqref: "C1:C3", type: :cell_is, operator: :greater_than, formulas: ["1"], priority: 3, font: { italic: true })
     again = bold.with(sqref: "D1:D3", priority: 4)
     row = elements::Row.new(index: 0, cells: [elements::Cell.new(row_index: 0, column_index: 0, value: 5)])
     sheet = elements::Worksheet.new(name: "S", rows: [row], conditional_formats: [bold, red, italic, again])
-    styles = elements::Styles.new(dxfs: [{ font: { italic: true } }])
+    styles = elements::Styles.new(differential_formats: [{ font: { italic: true } }])
     workbook = elements::Workbook.new(sheets: [sheet], styles: styles)
 
     2.times do
       loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
       assert_equal(
-        [{ font: { italic: true } }, { font: { bold: true } }, { fill: { pattern_type: :solid, bg_color: { rgb: "FFFF0000" } } }],
+        [{ font: { italic: true } }, { font: { bold: true } }, { fill: { pattern_type: :solid, background_color: { rgb: "FFFF0000" } } }],
         loaded.styles.differential_formats.map(&:to_h)
       )
       assert_equal({ "A1:A3" => 1, "B1:B3" => 2, "C1:C3" => 0, "D1:D3" => 1 }, loaded.sheet(0).conditional_formats.to_h { |cf| [cf.sqref, cf.differential_format_id] })

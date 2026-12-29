@@ -620,7 +620,7 @@ module Xlsxrb
         if field_attrs.nil? && pivot_table[:fields]
           field_attrs = pivot_table[:fields].each_with_index.map do |f, i|
             cf = cache_fields[i] || {}
-            f.except(:items).merge(cache_num_fmt_id: cf[:num_fmt_id], cache_caption: cf[:caption], cache_formula: cf[:formula]).compact
+            f.except(:items).merge(cache_num_fmt_id: cf[:number_format_id], cache_caption: cf[:caption], cache_formula: cf[:formula]).compact
           end
         end
         options = pivot_table.except(:source_ref, :row_fields, :data_fields, :column_fields, :col_fields, :destination, :dest_ref, :ref,
@@ -1019,27 +1019,27 @@ module Xlsxrb
         raw_num_fmts = if @styles.respond_to?(:number_formats)
                          @styles.number_formats
                        else
-                         @styles&.dig(:num_fmts) || []
+                         @styles&.dig(:number_formats) || []
                        end
-        num_fmts = if raw_num_fmts.is_a?(Hash)
-                     raw_num_fmts.map { |k, v| { num_fmt_id: k.to_i, format_code: v.to_s } }
-                   elsif raw_num_fmts.is_a?(Array)
-                     raw_num_fmts.map do |nf|
-                       if nf.is_a?(Hash)
-                         id = (nf[:num_fmt_id] || nf[:id]).to_i
-                         code = (nf[:format_code] || nf[:code] || nf[:format]).to_s
-                         { num_fmt_id: id, format_code: code }
-                       elsif nf.is_a?(Array) && nf.size == 2
-                         { num_fmt_id: nf[0].to_i, format_code: nf[1].to_s }
-                       end
-                     end.compact
-                   else
-                     []
-                   end
-        unless num_fmts.empty?
-          b.tag("numFmts", { count: num_fmts.size.to_s }) do |_|
-            num_fmts.each do |nf|
-              b.empty_tag("numFmt", { numFmtId: nf[:num_fmt_id].to_s, formatCode: nf[:format_code] })
+        number_formats = if raw_num_fmts.is_a?(Hash)
+                           raw_num_fmts.map { |k, v| { number_format_id: k.to_i, format_code: v.to_s } }
+                         elsif raw_num_fmts.is_a?(Array)
+                           raw_num_fmts.map do |nf|
+                             if nf.is_a?(Hash)
+                               id = (nf[:number_format_id] || nf[:id]).to_i
+                               code = (nf[:format_code] || nf[:code] || nf[:format]).to_s
+                               { number_format_id: id, format_code: code }
+                             elsif nf.is_a?(Array) && nf.size == 2
+                               { number_format_id: nf[0].to_i, format_code: nf[1].to_s }
+                             end
+                           end.compact
+                         else
+                           []
+                         end
+        unless number_formats.empty?
+          b.tag("numFmts", { count: number_formats.size.to_s }) do |_|
+            number_formats.each do |nf|
+              b.empty_tag("numFmt", { numFmtId: nf[:number_format_id].to_s, formatCode: nf[:format_code] })
             end
           end
         end
@@ -1076,14 +1076,14 @@ module Xlsxrb
                   b.empty_tag("u", { val: mapped_u })
                 end
               end
-              va_val = font_props[:vert_align] || font_props[:vertical_align]
+              va_val = font_props[:vertical_align]
               va_val ||= :superscript if font_props[:superscript]
               va_val ||= :subscript if font_props[:subscript]
               if va_val
                 mapped_va = Elements::Enums.to_xml(:vertical_align_run, va_val)
                 b.empty_tag("vertAlign", { val: mapped_va })
               end
-              sz_val = font_props[:size] || font_props[:sz]
+              sz_val = font_props[:size]
               b.empty_tag("sz", { val: font_size_text(sz_val || 11) }) if sz_val || fonts == [{}]
               color_attrs = color_tag_attrs(font_props[:color] || (font_props.key?(:rgb) || font_props.key?(:theme) || font_props.key?(:indexed) ? font_props : nil))
               b.empty_tag("color", color_attrs) if color_attrs
@@ -1101,7 +1101,7 @@ module Xlsxrb
                 else
                   @styles&.dig(:fills) || []
                 end
-        fills = [{ pattern: "none" }, { pattern: "gray125" }] if fills.empty?
+        fills = [{ pattern_type: "none" }, { pattern_type: "gray125" }] if fills.empty?
         b.tag("fills", { count: fills.size.to_s }) do |_|
           fills.each do |fill_props|
             fill_props = fill_props.to_h if fill_props.is_a?(Elements::MetadataRecord)
@@ -1109,14 +1109,13 @@ module Xlsxrb
               if fill_props[:gradient]
                 write_gradient_fill(b, fill_props[:gradient])
               else
-                # Elements::Fill names the pattern :pattern_type; StyleBuilder fills use :pattern.
                 # A color alone is a solid fill, as a style takes it.
-                pattern = fill_props[:pattern_type] || fill_props[:pattern] || (fill_props.keys.any? { |key| key.to_s.include?("color") } ? "solid" : "none")
+                pattern = fill_props[:pattern_type] || (fill_props.keys.any? { |key| key.to_s.include?("color") } ? "solid" : "none")
                 b.tag("patternFill", { patternType: Elements::Enums.to_xml(:pattern_type, pattern) }) do |_|
-                  fg_attrs = color_tag_attrs(fill_props[:fg_color] || (fill_props[:fg_color_theme] ? { theme: fill_props[:fg_color_theme], tint: fill_props[:fg_color_tint] } : nil) || (fill_props[:fg_color_indexed] ? { indexed: fill_props[:fg_color_indexed] } : nil))
+                  fg_attrs = color_tag_attrs(fill_props[:foreground_color] || (fill_props[:foreground_color_theme] ? { theme: fill_props[:foreground_color_theme], tint: fill_props[:foreground_color_tint] } : nil) || (fill_props[:foreground_color_indexed] ? { indexed: fill_props[:foreground_color_indexed] } : nil))
                   b.empty_tag("fgColor", fg_attrs) if fg_attrs
 
-                  bg_attrs = color_tag_attrs(fill_props[:bg_color] || (fill_props[:bg_color_theme] ? { theme: fill_props[:bg_color_theme], tint: fill_props[:bg_color_tint] } : nil) || (fill_props[:bg_color_indexed] ? { indexed: fill_props[:bg_color_indexed] } : nil))
+                  bg_attrs = color_tag_attrs(fill_props[:background_color] || (fill_props[:background_color_theme] ? { theme: fill_props[:background_color_theme], tint: fill_props[:background_color_tint] } : nil) || (fill_props[:background_color_indexed] ? { indexed: fill_props[:background_color_indexed] } : nil))
                   b.empty_tag("bgColor", bg_attrs) if bg_attrs
                 end
               end
@@ -1182,7 +1181,7 @@ module Xlsxrb
         style_xfs = if @styles.respond_to?(:cell_style_formats)
                       @styles.cell_style_formats
                     else
-                      @styles&.dig(:cell_style_xfs) || []
+                      @styles&.dig(:cell_style_formats) || []
                     end
         style_xf_count = [style_xfs.size, 1].max
         b.tag("cellStyleXfs", { count: style_xf_count.to_s }) do |_|
@@ -1194,7 +1193,7 @@ module Xlsxrb
         xf_entries = if @styles.respond_to?(:cell_formats)
                        @styles.cell_formats
                      else
-                       @styles&.dig(:cell_xfs) || @styles&.dig(:xf_entries) || []
+                       @styles&.dig(:cell_formats) || @styles&.dig(:xf_entries) || []
                      end
         xf_count = [xf_entries.size, 1].max
         b.tag("cellXfs", { count: xf_count.to_s }) do |_|
@@ -1210,7 +1209,7 @@ module Xlsxrb
                         @styles&.dig(:cell_styles) || []
                       end
         cell_styles = cell_styles.map { |cs| cs.is_a?(Elements::MetadataRecord) ? cs.to_h : cs }
-                                 .select { |cs| cs[:name] && cs[:xf_id].to_i < style_xf_count }
+                                 .select { |cs| cs[:name] && cs[:cell_style_format_id].to_i < style_xf_count }
         unless cell_styles.empty?
           b.tag("cellStyles", { count: cell_styles.size.to_s }) do |_|
             cell_styles.each do |cs|
@@ -1218,9 +1217,9 @@ module Xlsxrb
                 "cellStyle",
                 {
                   name: cs[:name],
-                  xfId: cs[:xf_id].to_i.to_s,
+                  xfId: cs[:cell_style_format_id].to_i.to_s,
                   builtinId: cs[:builtin_id]&.to_s,
-                  iLevel: cs[:i_level]&.to_s,
+                  iLevel: cs[:outline_level]&.to_s,
                   hidden: (cs[:hidden] ? "1" : nil),
                   customBuiltin: (cs[:custom_builtin] ? "1" : nil)
                 }.compact
@@ -1230,21 +1229,21 @@ module Xlsxrb
         end
 
         # Differential formats (for conditional formatting)
-        dxfs = if @styles.respond_to?(:differential_formats)
-                 @styles.differential_formats + @added_dxfs
-               else
-                 @styles&.dig(:dxfs) || []
-               end
-        unless dxfs.empty?
-          b.tag("dxfs", { count: dxfs.size.to_s }) do |_|
-            dxfs.each do |dxf|
+        differential_formats = if @styles.respond_to?(:differential_formats)
+                                 @styles.differential_formats + @added_dxfs
+                               else
+                                 @styles&.dig(:differential_formats) || []
+                               end
+        unless differential_formats.empty?
+          b.tag("dxfs", { count: differential_formats.size.to_s }) do |_|
+            differential_formats.each do |dxf|
               d = dxf.is_a?(Elements::MetadataRecord) ? dxf.to_h : dxf
               b.tag("dxf") do |_|
                 write_dxf_font(b, d[:font]) if d[:font]
-                nf = d[:number_format] || d[:num_fmt]
+                nf = d[:number_format]
                 if nf
                   nf_h = nf.is_a?(Elements::MetadataRecord) ? nf.to_h : nf
-                  b.empty_tag("numFmt", { numFmtId: (nf_h[:number_format_id] || nf_h[:num_fmt_id]).to_s, formatCode: nf_h[:format_code].to_s })
+                  b.empty_tag("numFmt", { numFmtId: nf_h[:number_format_id].to_s, formatCode: nf_h[:format_code].to_s })
                 end
                 write_dxf_fill(b, d[:fill]) if d[:fill]
                 write_dxf_alignment(b, d[:alignment]) if d[:alignment]
@@ -1312,11 +1311,11 @@ module Xlsxrb
                          @styles.differential_formats.size + @added_dxfs.size - 1
                        end
                      else
-                       @styles[:dxfs] ||= []
-                       places = @dxf_places ||= dxf_places(@styles[:dxfs])
+                       @styles[:differential_formats] ||= []
+                       places = @dxf_places ||= dxf_places(@styles[:differential_formats])
                        places[dxf] ||= begin
-                         @styles[:dxfs] << dxf
-                         @styles[:dxfs].size - 1
+                         @styles[:differential_formats] << dxf
+                         @styles[:differential_formats].size - 1
                        end
                      end
             normalized[:dxf_id] = dxf_id
@@ -1340,14 +1339,14 @@ module Xlsxrb
       def write_xf(builder, format, style_xf_count:)
         format = format.to_h if format.is_a?(Elements::MetadataRecord)
         attrs = {
-          numFmtId: (format[:num_fmt_id] || 0).to_s,
+          numFmtId: (format[:number_format_id] || 0).to_s,
           fontId: (format[:font_id] || 0).to_s,
           fillId: (format[:fill_id] || 0).to_s,
           borderId: (format[:border_id] || 0).to_s
         }
-        attrs[:xfId] = format[:xf_id].to_s if style_xf_count && format[:xf_id] && format[:xf_id].to_i < style_xf_count
+        attrs[:xfId] = format[:cell_style_format_id].to_s if style_xf_count && format[:cell_style_format_id] && format[:cell_style_format_id].to_i < style_xf_count
         {
-          applyNumberFormat: [format[:apply_number_format], format[:num_fmt_id].to_i.positive?],
+          applyNumberFormat: [format[:apply_number_format], format[:number_format_id].to_i.positive?],
           applyFont: [format[:apply_font], format[:font_id].to_i.positive?],
           applyFill: [format[:apply_fill], format[:fill_id].to_i.positive?],
           applyBorder: [format[:apply_border], format[:border_id].to_i.positive?],
@@ -1469,7 +1468,7 @@ module Xlsxrb
               builder.empty_tag("u", { val: mapped_u })
             end
           end
-          va_val = font[:vert_align] || font[:vertical_align]
+          va_val = font[:vertical_align]
           va_val ||= :superscript if font[:superscript]
           va_val ||= :subscript if font[:subscript]
           if va_val
@@ -1477,7 +1476,7 @@ module Xlsxrb
             builder.empty_tag("vertAlign", { val: mapped_va })
           end
           # sz, color, and name follow vertAlign in this order, as in CT_Font and Excel's output.
-          sz_val = font[:sz] || font[:size]
+          sz_val = font[:size]
           builder.empty_tag("sz", { val: font_size_text(sz_val) }) if sz_val
           color_attrs = color_tag_attrs(font[:color] || font)
           builder.empty_tag("color", color_attrs) if color_attrs
@@ -1526,14 +1525,14 @@ module Xlsxrb
 
         builder.tag("fill") do |_|
           pattern_attrs = {}
-          pattern = Elements::Enums.to_xml(:pattern_type, fill[:pattern] || fill[:pattern_type])
-          pattern ||= "solid" if (fill[:color] || fill[:fill_color] || fill[:fg_color]) && !fill[:bg_color]
+          pattern = Elements::Enums.to_xml(:pattern_type, fill[:pattern_type])
+          pattern ||= "solid" if fill[:foreground_color] && !fill[:background_color]
           pattern_attrs[:patternType] = pattern if pattern
           builder.tag("patternFill", pattern_attrs) do |_|
-            fg = fill[:fg_color] || fill[:color] || fill[:fill_color]
+            fg = fill[:foreground_color]
             fg_attrs = color_tag_attrs(fg)
             builder.empty_tag("fgColor", fg_attrs) if fg_attrs
-            bg_attrs = color_tag_attrs(fill[:bg_color])
+            bg_attrs = color_tag_attrs(fill[:background_color])
             builder.empty_tag("bgColor", bg_attrs) if bg_attrs
           end
         end

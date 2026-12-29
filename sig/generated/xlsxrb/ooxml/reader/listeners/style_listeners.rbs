@@ -7,11 +7,11 @@ module Xlsxrb
       class StylesListener
         include REXML::SAX2Listener
 
-        attr_reader num_fmts: untyped
+        attr_reader number_formats: untyped
 
-        attr_reader cell_xfs: untyped
+        attr_reader cell_formats: untyped
 
-        attr_reader cell_style_xfs: untyped
+        attr_reader cell_style_formats: untyped
 
         attr_reader cell_styles: untyped
 
@@ -21,11 +21,11 @@ module Xlsxrb
 
         attr_reader borders: untyped
 
-        attr_reader dxfs: untyped
+        attr_reader differential_formats: untyped
 
         attr_reader indexed_colors: untyped
 
-        attr_reader mru_colors: untyped
+        attr_reader recent_colors: untyped
 
         attr_reader table_styles: untyped
 

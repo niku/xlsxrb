@@ -3398,10 +3398,8 @@ module Xlsxrb
       time_period: :cf_time_period
     }.freeze
     FONT_FILL_STYLE_ENUMS = {
-      vert_align: :vertical_align_run,
       vertical_align: :vertical_align_run,
       scheme: :font_scheme,
-      pattern: :pattern_type,
       pattern_type: :pattern_type
     }.freeze
     PAGE_SETUP_ENUMS = {
@@ -3822,7 +3820,7 @@ module Xlsxrb
       fill_color: "shape fill_color",
       line_color: "shape line_color",
       gradient_fill: { stops: { color: "shape gradient_fill stop color" }.freeze }.freeze,
-      pattern_fill: { fg_color: "shape pattern_fill fg_color", bg_color: "shape pattern_fill bg_color" }.freeze,
+      pattern_fill: { foreground_color: "shape pattern_fill foreground_color", background_color: "shape pattern_fill background_color" }.freeze,
       text_font: {
         color: "shape text_font color",
         line_color: "shape text_font line_color",
@@ -3948,7 +3946,7 @@ module Xlsxrb
     DRAWING_GRADIENT_FLAGS = { scaled: :scaled, rotate_with_shape: :rot_with_shape }.freeze
     DRAWING_RECT_NAMES = { left: :l, top: :t, right: :r, bottom: :b }.freeze
     DRAWING_PATTERN_KEYS = %i[preset foreground_color background_color].freeze
-    DRAWING_PATTERN_COLORS = { foreground_color: :fg_color, background_color: :bg_color }.freeze
+    DRAWING_PATTERN_COLORS = %i[foreground_color background_color].freeze
     # The names these keys have outside a nested Hash or had before 0.3.4, each with the key to use.
     DRAWING_COLOR_TRANSFORM_ALIASES = { val: :value }.freeze
     DRAWING_LINE_ALIASES = {
@@ -4032,7 +4030,7 @@ module Xlsxrb
     # returns it, +gradient:+ as <tt>{ stops: [{ pos:, color: }], angle:, scaled:, path:, flip:,
     # rot_with_shape:, tile_rect: { l:, t:, r:, b: } }</tt> with thousandths of a percent,
     # 60,000ths of a degree from 0 up to a full turn, and OOXML tokens, or +pattern:+ as
-    # <tt>{ preset:, fg_color:, bg_color: }</tt> with the preset as an OOXML token. Each color
+    # <tt>{ preset:, foreground_color:, background_color: }</tt> with the preset as an OOXML token. Each color
     # inside is as {drawing_color} returns it.
     #
     # @param value [Hash] The value of the keyword.
@@ -4371,8 +4369,8 @@ module Xlsxrb
     def self.drawing_pattern(value, path, context)
       pattern = drawing_hash(value, DRAWING_PATTERN_KEYS, path, context, DRAWING_PATTERN_ALIASES)
       neutral = { preset: drawing_enum(:pattern_preset, drawing_fetch(pattern, :preset, path, context), [*path, :preset], context) }
-      DRAWING_PATTERN_COLORS.each do |key, held|
-        neutral[held] = drawing_color(pattern.fetch(key), [*path, key], context) if pattern.key?(key)
+      DRAWING_PATTERN_COLORS.each do |key|
+        neutral[key] = drawing_color(pattern.fetch(key), [*path, key], context) if pattern.key?(key)
       end
       neutral
     end
@@ -4391,7 +4389,7 @@ module Xlsxrb
     }.freeze
     SHAPE_FILL_FORMS = {
       gradient_fill: "{ stops: [{ pos:, color: }], angle:, scaled:, path:, flip:, rot_with_shape:, tile_rect: }",
-      pattern_fill: "{ preset:, fg_color:, bg_color: }"
+      pattern_fill: "{ preset:, foreground_color:, background_color: }"
     }.freeze
     SHAPE_LINE_END_FORMS = { head_end: "{ type:, w:, len: }", tail_end: "{ type:, w:, len: }" }.freeze
     SHAPE_TEXT_BODY_FORMS = {
@@ -5223,9 +5221,8 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] pattern, String context) -> Hash[Symbol, untyped]
     def self.shape_pattern(pattern, context)
-      colors = DRAWING_PATTERN_COLORS.invert
       pattern.to_h do |key, item|
-        [key, colors.key?(key) ? held_drawing_color(item, [:fill, :pattern, colors.fetch(key)], context) : item]
+        [key, DRAWING_PATTERN_COLORS.include?(key) ? held_drawing_color(item, [:fill, :pattern, key], context) : item]
       end
     end
 
@@ -6555,14 +6552,14 @@ module Xlsxrb
     CONDITIONAL_FORMAT_HINTS = { format: "font: and fill:", style: "font: and fill:" }.freeze
     private_constant :CONDITIONAL_FORMAT_HINTS
 
-    # The colors of a pattern fill, whose names change in 0.4.0 (ADR 0039), as {rename_keywords} takes them.
+    # The names that the colors and the pattern of a fill had before 0.4.0, each with the one it has now.
     #
     # @api private
-    FILL_KEYWORDS = { renames: { foreground_color: :fg_color, background_color: :bg_color }.freeze }.freeze
-    # The outline level of a named cell style, whose name changes in 0.4.0 (ADR 0039).
+    # The name that the outline level of cell_style had before 0.4.0.
     #
     # @api private
-    CELL_STYLE_KEYWORDS = { renames: { outline_level: :i_level }.freeze }.freeze
+    CELL_STYLE_CHANGES = { removed: { i_level: :outline_level }.freeze }.freeze
+    REMOVED_FILL_KEYWORDS = { pattern: :pattern_type, fg_color: :foreground_color, bg_color: :background_color }.freeze
     # The application properties whose names change in 0.4.0 (ADR 0054).
     APP_PROPERTIES_KEYWORDS = { renames: { document_security: :doc_security, shared_document: :shared_doc }.freeze }.freeze
     private_constant :APP_PROPERTIES_KEYWORDS
@@ -6604,18 +6601,22 @@ module Xlsxrb
       deprecated: { data_formula: :calculated_column_formula }.freeze
     }.freeze
     # The number format id of a pivot data field, whose name changes in 0.4.0 (ADR 0041).
-    PIVOT_DATA_FIELD_KEYWORDS = { renames: { number_format_id: :num_fmt_id }.freeze }.freeze
-    private_constant :SORT_CONDITION_KEYWORDS, :PIVOT_DATA_FIELD_KEYWORDS
-    # The keywords of the format of a conditional format whose names change in 0.4.0, and the ones that
-    # 0.4.0 rejects because a style and the value objects take only the other name.
+    private_constant :SORT_CONDITION_KEYWORDS
+    # The keywords of the format of a conditional format that 0.4.0 removed, as {reject_removed_keywords} takes them.
     conditional_format_parts = {
-      font: { deprecated: { sz: :size, vert_align: :vertical_align }.freeze }.freeze,
-      fill: { **FILL_KEYWORDS, deprecated: { pattern: :pattern_type, color: :foreground_color, fill_color: :foreground_color }.freeze }.freeze
+      font: { removed: { sz: :size, vert_align: :vertical_align }.freeze }.freeze,
+      fill: { removed: { **REMOVED_FILL_KEYWORDS, color: :foreground_color, fill_color: :foreground_color }.freeze }.freeze
     }.freeze
-    CONDITIONAL_FORMAT_PART_KEYWORDS = {
-      nested: { **conditional_format_parts, dxf: { deprecated: { num_fmt: :number_format }.freeze, nested: conditional_format_parts }.freeze }.freeze
+    REMOVED_FORMAT_KEYWORDS = {
+      nested: {
+        **conditional_format_parts,
+        dxf: {
+          removed: { num_fmt: :number_format }.freeze,
+          nested: { **conditional_format_parts, number_format: { removed: { num_fmt_id: :number_format_id }.freeze }.freeze }.freeze
+        }.freeze
+      }.freeze
     }.freeze
-    private_constant :CONDITIONAL_FORMAT_PART_KEYWORDS
+    private_constant :REMOVED_FORMAT_KEYWORDS
 
     # What each group of style options takes, as an error message shows it.
     OPTION_GROUP_FORMS = {
@@ -6691,7 +6692,7 @@ module Xlsxrb
       held = dxf_keywords(opts[:dxf].to_h.compact)
       dxf_keywords(flat).each do |part, value|
         value = value.compact
-        before = normalize_colors(held[part].to_h.compact, %i[color fg_color bg_color])
+        before = normalize_colors(held[part].to_h.compact, %i[color foreground_color background_color])
         value = { **before, **value } if part == :font
         lost = before.any? { |key, old| value[key] != old }
         warn_unwritten_value("#{part}: of a conditional format replaces that of dxf:; give one of them") if lost
@@ -6715,7 +6716,7 @@ module Xlsxrb
       dxf = rule[:dxf] || flat
       return unless dxf.is_a?(Hash)
 
-      case number_format = dxf.values_at(:number_format, :num_fmt).find(&:itself)
+      case number_format = dxf[:number_format]
       when nil, Hash, Elements::NumberFormat then nil
       else reject_value("conditional_format dxf number_format", "a Hash of number_format_id: and format_code:", number_format)
       end
@@ -6736,11 +6737,11 @@ module Xlsxrb
     def self.extract_dxf_from_rule!(rule)
       font = { **rule.delete(:font).to_h, **rule.slice(*DXF_FONT_KEYS.keys).transform_keys(DXF_FONT_KEYS) }
       fill = rule.delete(:fill).to_h.dup
-      rule.slice(:fill_color).each_value { |color| fill.update(pattern: :solid, fg_color: color) }
+      rule.slice(:fill_color).each_value { |color| fill.update(pattern_type: :solid, foreground_color: color) }
       rule.delete_if { |key, _| key == :fill_color || DXF_FONT_KEYS.key?(key) }
 
       dxf = { font: font, fill: fill }.reject { |_, part| part.empty? }
-      dxf.transform_values! { |part| validate_font_fill_enums!(normalize_colors(part, %i[color fg_color bg_color])) }
+      dxf.transform_values! { |part| validate_font_fill_enums!(normalize_colors(part, %i[color foreground_color background_color])) }
       differential_fill(dxf) unless dxf.empty?
     end
 
@@ -6757,11 +6758,10 @@ module Xlsxrb
       if fill[:gradient]
         fill = gradient_only(fill)
       else
-        solid = [nil, :solid].include?(fill[:pattern] || fill[:pattern_type])
-        color = fill.values_at(:fg_color, :color, :fill_color).find(&:itself)
-        return dxf if fill[:bg_color] || !color || !solid
+        color = fill[:foreground_color]
+        return dxf if fill[:background_color] || !color || ![nil, :solid].include?(fill[:pattern_type])
 
-        fill = { **fill.except(:pattern), pattern_type: :solid, bg_color: color }
+        fill = { **fill, pattern_type: :solid, background_color: color }
       end
       case dxf
       when Hash then dxf.merge(fill: fill)
@@ -6782,36 +6782,17 @@ module Xlsxrb
     private_class_method :gradient_only
 
     # Returns a differential format given to conditional_format as the keywords of
-    # {Elements::DifferentialFormat}, with the keys that the writer of a stream also reads: +num_fmt+ for
-    # +number_format+; +sz+ for +size+, +vert_align+ for +vertical_align+, and +superscript: true+
-    # or +subscript: true+ for +vertical_align+ in the font; +color+ or +fill_color+ for
-    # +fg_color+ in the fill. The name of the keyword wins over the other keys.
+    # {Elements::DifferentialFormat}, with +vertical_align+ for +superscript: true+ or +subscript: true+ in the font.
     #
     # @param dxf [Hash] The font, fill, and other parts of the format.
     # @return [Hash]
     # @api private
     #: (Hash[Symbol, untyped] dxf) -> Hash[Symbol, untyped]
     def self.dxf_keywords(dxf)
-      dxf = fold_keys(dxf, :number_format, :num_fmt)
       case font = dxf[:font]
-      when Hash then dxf[:font] = run_font_options(fold_keys(fold_keys(font, :size, :sz), :vertical_align, :vert_align))
+      when Hash then dxf.merge(font: run_font_options(font))
+      else dxf
       end
-      case fill = dxf[:fill]
-      when Hash then dxf[:fill] = fold_keys(fill, :fg_color, :color, :fill_color)
-      end
-      dxf
-    end
-
-    # Returns a copy of +hash+ without +aliases+, holding under +name+ the first value that is
-    # set among +name+ and +aliases+.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] hash, Symbol name, *Symbol aliases) -> Hash[Symbol, untyped]
-    def self.fold_keys(hash, name, *aliases)
-      value = hash.values_at(name, *aliases).find(&:itself)
-      hash = hash.except(*aliases)
-      hash[name] = value if value
-      hash
     end
 
     # Returns a copy of +opts+ with the colors under +keys+ converted to {Elements::Color}.
@@ -6857,10 +6838,11 @@ module Xlsxrb
       sqrefs = target_sqrefs(sqref, opts, "conditional format")
       { font: opts[:font], fill: opts[:fill], dxf: opts[:dxf] || nil }.each { |group, value| option_group!(group, value) }
       opts = opts.merge(opts.slice(:font, :fill, :dxf).transform_values { |part| symbol_format_keys(part) })
+      reject_removed_keywords(opts, REMOVED_FORMAT_KEYWORDS, "conditional_format")
       conditional_format_dxf(opts.slice(:font))
       opts[:dxf] = conditional_format_dxf(opts.fetch(:dxf)) if opts[:dxf]
       warn_dxf_of_font_and_fill(opts[:dxf])
-      opts = rename_keywords(opts.except(*TARGET_KEYS), CONDITIONAL_FORMAT_PART_KEYWORDS, "conditional_format")
+      opts = opts.except(*TARGET_KEYS)
 
       check_option_types(:conditional_format, opts)
       opts[:text] = own_text(opts[:text].to_s) if opts[:text]
@@ -7022,7 +7004,7 @@ module Xlsxrb
 
       dxf.to_h do |group, part|
         # Excel takes a number from 164 on for a code of its own, and lets several formats have one number.
-        next [group, dxf_number_format(part)] if %i[number_format num_fmt].include?(group) && part.is_a?(Hash)
+        next [group, dxf_number_format(part)] if group == :number_format && part.is_a?(Hash)
         next [group, part] unless STYLE_GROUPS.include?(group)
 
         held = option_group!(group, part || nil)
@@ -7036,11 +7018,11 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] format) -> Hash[Symbol, untyped]
     def self.dxf_number_format(format)
       format = format.compact
-      return { number_format_id: 164, **format } unless (key = %i[number_format_id num_fmt_id].find { |name| format.key?(name) })
+      return { number_format_id: 164, **format } unless (id = format[:number_format_id])
       return format if format[:format_code]
 
-      code = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[format[key]]
-      warn_unwritten_value("number_format of a conditional format has no format_code:, and #{format[key].inspect} is not the number of a built-in format") unless code
+      code = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[id]
+      warn_unwritten_value("number_format of a conditional format has no format_code:, and #{id.inspect} is not the number of a built-in format") unless code
       code ? { **format, format_code: code } : format
     end
 
@@ -7581,9 +7563,7 @@ module Xlsxrb
       opts[:display_x_axis] = true if opts[:color_axis] && opts[:display_x_axis].nil?
       opts
     end
-    DEFAULT_FONT_KEYS = %i[name size sz family charset scheme color bold italic strike underline].freeze
-    # The keyword of default_font that 0.4.0 rejects because size: takes the same value.
-    DEFAULT_FONT_KEYWORDS = { deprecated: { sz: :size }.freeze }.freeze
+    DEFAULT_FONT_KEYS = %i[name size family charset scheme color bold italic strike underline].freeze
 
     # Returns the options of a default font with Symbol keys, and warns for each value that is not
     # what its option takes: the file holds it as it is, and no color for one that is none.
@@ -7596,7 +7576,7 @@ module Xlsxrb
     # @api private
     #: (Hash[untyped, untyped] opts, ?name: untyped, ?size: untyped) -> Hash[Symbol, untyped]
     def self.default_font_options(opts, name: nil, size: nil)
-      opts = validate_font_fill_enums!(validate_allowed_keywords(opts, allowed: DEFAULT_FONT_KEYS, context: "default_font", changes: DEFAULT_FONT_KEYWORDS))
+      opts = validate_font_fill_enums!(validate_allowed_keywords(opts, allowed: DEFAULT_FONT_KEYS, context: "default_font", aliases: { sz: :size }))
       check_option_types(:default_font, { name: name, size: size }.merge(opts))
       warn_value("default_font color", "a color", opts.fetch(:color)) unless color?(opts[:color])
       opts
@@ -8634,6 +8614,31 @@ module Xlsxrb
       read ? result.freeze : result
     end
 
+    # Raises for a keyword that 0.4.0 removed, in a Hash and in every Hash of an Array.
+    #
+    # @param value [Object] A Hash of keywords, an Array of such Hashes, or a value that has none.
+    # @param changes [Hash] +:removed+ maps a name to the Symbol or the text of what replaces it, and
+    #   +:nested+ maps a keyword to the changes for its value.
+    # @param context [String] What the keywords belong to, for the message.
+    # @return [Object] The value.
+    # @raise [ArgumentError]
+    # @api private
+    #: (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
+    def self.reject_removed_keywords(value, changes, context)
+      return value.each { |item| reject_removed_keywords(item, changes, context) } if value.is_a?(Array)
+      return value unless value.is_a?(Hash)
+
+      removed = changes.fetch(:removed, {})
+      nested = changes.fetch(:nested, {})
+      value.each do |key, item|
+        if (replacement = removed[key])
+          raise ArgumentError, "unknown keyword: #{key.inspect} for #{context}; use #{replacement.is_a?(Symbol) ? replacement.inspect : replacement}"
+        end
+
+        reject_removed_keywords(item, nested.fetch(key), "#{context} #{key}") if nested.key?(key)
+      end
+    end
+
     # Returns whether +part+ is one that a loaded workbook holds: it is frozen and has the keys that
     # +changes+ lists under +:read+.
     #
@@ -8819,7 +8824,7 @@ module Xlsxrb
       right ? right - left + 1 : [used.max.to_i + 1, (used - [PIVOT_VALUES_FIELD]).size].max
     end
 
-    PIVOT_DATA_FIELD_KEYS = %i[field name subtotal num_fmt_id show_data_as base_field base_item].freeze
+    PIVOT_DATA_FIELD_KEYS = %i[field name subtotal number_format_id show_data_as base_field base_item].freeze
 
     # Normalizes a pivot table data field to a Hash with an Integer +:field+.
     #
@@ -8830,7 +8835,7 @@ module Xlsxrb
     #: (untyped data_field, untyped field_names) -> Hash[Symbol, untyped]
     def self.resolve_pivot_data_field(data_field, field_names)
       data_field = case data_field when Hash then data_field else { field: data_field } end
-      data_field = validate_allowed_keywords(data_field, allowed: PIVOT_DATA_FIELD_KEYS, context: "pivot_table data_fields", aliases: { fld: :field }, renamed: PIVOT_DATA_FIELD_KEYWORDS)
+      data_field = validate_allowed_keywords(data_field, allowed: PIVOT_DATA_FIELD_KEYS, context: "pivot_table data_fields", aliases: { fld: :field, num_fmt_id: :number_format_id })
       field = data_field[:field]
       raise ArgumentError, "pivot table data field #{data_field} needs field:" if field.nil?
 
@@ -8871,7 +8876,7 @@ module Xlsxrb
     def self.rename_pivot_data_fields(data_fields)
       data_fields.map do |field|
         case field
-        when Hash then rename_keywords(symbol_keys(field), PIVOT_DATA_FIELD_KEYWORDS, "pivot_table data_fields")
+        when Hash then symbol_keys(field)
         else field
         end
       end
@@ -8961,8 +8966,8 @@ module Xlsxrb
         **option_typed.call(:boolean, :scale_crop, :links_up_to_date, :shared_doc, :hyperlinks_changed), doc_security: option_integer
       }.freeze,
       default_font: {
-        **option_typed.call(:boolean, :bold, :italic, :strike), **option_typed.call(1.0..409.0, :size, :sz),
-        name: :text, family: (0..14), charset: (0..255)
+        **option_typed.call(:boolean, :bold, :italic, :strike), size: (1.0..409.0),
+                                                                name: :text, family: (0..14), charset: (0..255)
       }.freeze,
       rich_text: {
         **option_typed.call(:boolean, :bold, :italic, :strike, :outline, :shadow, :condense, :extend),
@@ -8983,7 +8988,7 @@ module Xlsxrb
       threaded_comment: { text: %i[text number].freeze, **option_typed.call(:string, :author, :author_id, :provider_id, :parent_id), resolved: :boolean }.freeze,
       defined_name: { hidden: :boolean, sheet: :text, comment: %i[text number].freeze }.freeze,
       cell_style: {
-        **option_typed.call(:boolean, :hidden, :custom_builtin), builtin_id: Elements::AttributeTypes::UNSIGNED_INT, i_level: Elements::AttributeTypes::OUTLINE_LEVEL
+        **option_typed.call(:boolean, :hidden, :custom_builtin), builtin_id: Elements::AttributeTypes::UNSIGNED_INT, outline_level: Elements::AttributeTypes::OUTLINE_LEVEL
       }.freeze,
       sort_state: option_typed.call(:boolean, *SORT_STATE_FLAGS),
       sheet: { **option_typed.call(:boolean, :active, :hidden), code_name: :text }.freeze,
@@ -8999,7 +9004,7 @@ module Xlsxrb
     }.freeze
     # The options above that have another name in a message: the one that 0.4.0 keeps.
     OPTION_NAMES = {
-      std_dev: :standard_deviation, dxf_id: :differential_format_id, i_level: :outline_level,
+      std_dev: :standard_deviation, dxf_id: :differential_format_id,
       doc_security: :document_security, shared_doc: :shared_document, eval_error: :evaluation_error
     }.freeze
     private_constant :OPTION_TYPES, :WRITABLE_OPTION_TYPES, :OPTION_NAMES
@@ -9114,11 +9119,11 @@ module Xlsxrb
         ),
         **pivot_typed.call(0..255, :created_version, :updated_version, :min_refreshable_version, :cache_refreshed_version, :cache_created_version)
       }.freeze,
-      data_fields: { **pivot_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :num_fmt_id, :base_item), base_field: (-2_147_483_648..2_147_483_647) }.freeze,
+      data_fields: { **pivot_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :number_format_id, :base_item), base_field: (-2_147_483_648..2_147_483_647) }.freeze,
       pivot_table_style: pivot_typed.call(:boolean, :show_row_headers, :show_col_headers, :show_row_stripes, :show_col_stripes, :show_last_column)
     }.freeze
-    PIVOT_KEYWORD_NAMES = [PIVOT_TABLE_KEYWORDS, PIVOT_TABLE_STYLE_KEYWORDS, PIVOT_DATA_FIELD_KEYWORDS].reduce({}) { |names, changes| names.merge(changes.fetch(:renames).invert) }
-                                                                                                       .merge(PIVOT_CACHE_SETTINGS.to_h { |key| [:"cache_#{key}", :"cache #{key}"] }).freeze
+    PIVOT_KEYWORD_NAMES = [PIVOT_TABLE_KEYWORDS, PIVOT_TABLE_STYLE_KEYWORDS].reduce({}) { |names, changes| names.merge(changes.fetch(:renames).invert) }
+                                                                            .merge(PIVOT_CACHE_SETTINGS.to_h { |key| [:"cache_#{key}", :"cache #{key}"] }).freeze
     private_constant :PIVOT_TABLE_SHAPES, :PIVOT_VALUE_TYPES, :PIVOT_KEYWORD_NAMES
 
     # Raises for an option of a pivot table that is not of the kind the writer reads.

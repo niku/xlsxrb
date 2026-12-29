@@ -12,10 +12,10 @@ module Xlsxrb
           XmlBuilder.build(declaration: :plain) do |xml|
             xml.tag("styleSheet", { xmlns: SSML_NS }) do
               # numFmts
-              unless @num_fmts.empty?
-                xml.tag("numFmts", { count: @num_fmts.size }) do
-                  @num_fmts.each do |nf|
-                    xml.empty_tag("numFmt", { numFmtId: nf[:num_fmt_id] || "", formatCode: nf[:format_code] || "" })
+              unless @number_formats.empty?
+                xml.tag("numFmts", { count: @number_formats.size }) do
+                  @number_formats.each do |nf|
+                    xml.empty_tag("numFmt", { numFmtId: nf[:number_format_id] || "", formatCode: nf[:format_code] || "" })
                   end
                 end
               end
@@ -36,10 +36,10 @@ module Xlsxrb
               end
 
               # cellStyleXfs
-              xml.tag("cellStyleXfs", { count: @cell_style_xfs.size }) do
-                @cell_style_xfs.each do |xf|
+              xml.tag("cellStyleXfs", { count: @cell_style_formats.size }) do
+                @cell_style_formats.each do |xf|
                   xf_attrs = {
-                    numFmtId: xf[:num_fmt_id] || "",
+                    numFmtId: xf[:number_format_id] || "",
                     fontId: xf[:font_id] || "",
                     fillId: xf[:fill_id] || "",
                     borderId: xf[:border_id] || ""
@@ -59,12 +59,12 @@ module Xlsxrb
               xml.tag("cellXfs", { count: @xf_entries.size }) do
                 @xf_entries.each do |xf|
                   xf_attrs = {
-                    numFmtId: xf[:num_fmt_id] || "",
+                    numFmtId: xf[:number_format_id] || "",
                     fontId: xf[:font_id] || "",
                     fillId: xf[:fill_id] || "",
                     borderId: xf[:border_id] || "",
-                    xfId: xf[:xf_id] || 0,
-                    applyNumberFormat: xf[:num_fmt_id].positive? ? 1 : nil,
+                    xfId: xf[:cell_style_format_id] || 0,
+                    applyNumberFormat: xf[:number_format_id].positive? ? 1 : nil,
                     applyFont: xf[:font_id].positive? ? 1 : nil,
                     applyFill: xf[:fill_id].positive? ? 1 : nil,
                     applyBorder: xf[:border_id].positive? ? 1 : nil,
@@ -89,9 +89,9 @@ module Xlsxrb
                 @cell_style_names.each do |cs|
                   xml.empty_tag("cellStyle", {
                                   name: cs[:name] || "",
-                                  xfId: cs[:xf_id] || "",
+                                  xfId: cs[:cell_style_format_id] || "",
                                   builtinId: cs[:builtin_id],
-                                  iLevel: cs[:i_level],
+                                  iLevel: cs[:outline_level],
                                   hidden: cs[:hidden] ? 1 : nil,
                                   customBuiltin: cs[:custom_builtin] ? 1 : nil
                                 })
@@ -99,9 +99,9 @@ module Xlsxrb
               end
 
               # dxfs
-              unless @dxfs.empty?
-                xml.tag("dxfs", { count: @dxfs.size }) do
-                  @dxfs.each { |d| write_dxf_xml(xml, d) }
+              unless @differential_formats.empty?
+                xml.tag("dxfs", { count: @differential_formats.size }) do
+                  @differential_formats.each { |d| write_dxf_xml(xml, d) }
                 end
               end
 
@@ -143,7 +143,7 @@ module Xlsxrb
               end
 
               # colors
-              unless @indexed_colors.empty? && @mru_colors.empty?
+              unless @indexed_colors.empty? && @recent_colors.empty?
                 xml.tag("colors") do
                   unless @indexed_colors.empty?
                     xml.tag("indexedColors") do
@@ -152,9 +152,9 @@ module Xlsxrb
                       end
                     end
                   end
-                  unless @mru_colors.empty?
+                  unless @recent_colors.empty?
                     xml.tag("mruColors") do
-                      @mru_colors.each { |c| write_color_xml(xml, c) }
+                      @recent_colors.each { |c| write_color_xml(xml, c) }
                     end
                   end
                 end
@@ -271,14 +271,14 @@ module Xlsxrb
                 xml.empty_tag("u", { val: mapped_u })
               end
             end
-            va_val = font[:vert_align] || font[:vertical_align]
+            va_val = font[:vertical_align]
             va_val ||= :superscript if font[:superscript]
             va_val ||= :subscript if font[:subscript]
             if va_val
               mapped_va = Elements::Enums.to_xml(:vertical_align_run, va_val)
               xml.empty_tag("vertAlign", { val: mapped_va })
             end
-            font_sz = font[:size] || font[:sz]
+            font_sz = font[:size]
             xml.empty_tag("sz", { val: font_sz }) if font_sz
             write_color_xml(xml, font)
             xml.empty_tag("name", { val: font[:name] }) if font[:name]
@@ -292,9 +292,9 @@ module Xlsxrb
         def write_fill_xml(xml, fill)
           return write_gradient_fill_xml(xml, fill[:gradient]) if fill[:gradient]
 
-          has_fg = fill[:fg_color] || fill[:fg_color_theme] || fill[:fg_color_indexed] || fill[:fg_color_auto]
-          has_bg = fill[:bg_color] || fill[:bg_color_theme] || fill[:bg_color_indexed] || fill[:bg_color_auto]
-          fill_pattern = Elements::Enums.to_xml(:pattern_type, fill[:pattern_type] || fill[:pattern])
+          has_fg = fill[:foreground_color] || fill[:foreground_color_theme] || fill[:foreground_color_indexed] || fill[:foreground_color_auto]
+          has_bg = fill[:background_color] || fill[:background_color_theme] || fill[:background_color_indexed] || fill[:background_color_auto]
+          fill_pattern = Elements::Enums.to_xml(:pattern_type, fill[:pattern_type])
           if fill_pattern && !has_fg && !has_bg
             xml.tag("fill") { xml.empty_tag("patternFill", { patternType: fill_pattern }) }
             return
@@ -302,8 +302,8 @@ module Xlsxrb
 
           xml.tag("fill") do
             xml.tag("patternFill", { patternType: fill_pattern || "solid" }) do
-              write_fill_color_xml(xml, "fgColor", fill, :fg)
-              write_fill_color_xml(xml, "bgColor", fill, :bg)
+              write_fill_color_xml(xml, "fgColor", fill, :foreground)
+              write_fill_color_xml(xml, "bgColor", fill, :background)
             end
           end
         end
@@ -399,10 +399,10 @@ module Xlsxrb
           dxf = dxf.to_h if dxf.is_a?(Elements::MetadataRecord)
           xml.tag("dxf") do
             write_font_xml(xml, dxf[:font]) if dxf[:font]
-            nf = dxf[:number_format] || dxf[:num_fmt]
+            nf = dxf[:number_format]
             if nf
               nf_h = nf.is_a?(Elements::MetadataRecord) ? nf.to_h : nf
-              xml.empty_tag("numFmt", { numFmtId: nf_h[:num_fmt_id] || "", formatCode: nf_h[:format_code] || "" })
+              xml.empty_tag("numFmt", { numFmtId: nf_h[:number_format_id] || "", formatCode: nf_h[:format_code] || "" })
             end
             write_fill_xml(xml, dxf[:fill]) if dxf[:fill]
             write_alignment_xml(xml, dxf[:alignment]) if dxf[:alignment]

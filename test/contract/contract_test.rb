@@ -562,7 +562,7 @@ class ContractTest < Test::Unit::TestCase
     assert_match(/cfRule[^>]*dxfId="0"/, sheet_xml,
                  "Expected cfRule to reference dxfId [conditional_format dxf linkage]")
     assert_match(/<dxfs count="1">/, styles_xml,
-                 "Expected styles.xml to include one dxf [styles dxfs]")
+                 "Expected styles.xml to include one dxf [styles differential_formats]")
   ensure
     tmp&.close!
   end
@@ -1070,10 +1070,10 @@ class ContractTest < Test::Unit::TestCase
                  "A1 font should be bold [cell_styles.font.bold]. " \
                  "Check Writer#add_font bold handling and StylesParser bold element.")
     assert_not_nil(a1[:fill], "A1 should have fill entry [cell_styles.fill]")
-    fg = a1[:fill][:fg_color]
-    assert_not_nil(fg, "A1 fill fg_color should be present [cell_styles.fill.foreground_color]")
+    fg = a1[:fill][:foreground_color]
+    assert_not_nil(fg, "A1 fill foreground_color should be present [cell_styles.fill.foreground_color]")
     assert_includes(%w[00FF00 FF00FF00], fg,
-                    "A1 fill fg_color mismatch [cell_styles.fill.foreground_color]. " \
+                    "A1 fill foreground_color mismatch [cell_styles.fill.foreground_color]. " \
                     "Check StyleBuilder#fill_color and WorkbookWriter fgColor rgb attribute.")
     assert_nil(cell_styles["A2"],
                "Unstyled cell A2 should not appear in cell_styles")
@@ -1095,7 +1095,7 @@ class ContractTest < Test::Unit::TestCase
     fmts = reader.cell_formats
     assert_not_nil(fmts["A1"],
                    "Cell A1 should have a format code [cell_formats]. " \
-                   "Check StyleBuilder#number_format and Reader#cell_formats num_fmt_id resolution.")
+                   "Check StyleBuilder#number_format and Reader#cell_formats number_format_id resolution.")
     assert_match(/#,##0/, fmts["A1"],
                  "Expected '#,##0.00' style format for numFmtId 4 [cell_formats.A1].")
     assert_nil(fmts["A2"],

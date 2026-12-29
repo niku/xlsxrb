@@ -48,11 +48,11 @@ module Xlsxrb
 
       attr_reader xf_entries: untyped
 
-      attr_reader num_fmts: untyped
+      attr_reader number_formats: untyped
 
-      attr_reader dxfs: untyped
+      attr_reader differential_formats: untyped
 
-      attr_reader cell_style_xfs: untyped
+      attr_reader cell_style_formats: untyped
 
       attr_reader cell_style_names: untyped
 
@@ -180,15 +180,15 @@ module Xlsxrb
       # : (untyped format_code) -> untyped
       def add_number_format: (untyped format_code) -> untyped
 
-      # Sets a number format on a cell. num_fmt_id is from add_number_format or a built-in id.
-      # : (untyped cell_address, untyped num_fmt_id, ?sheet: untyped?) -> untyped
-      def set_cell_format: (untyped cell_address, untyped num_fmt_id, ?sheet: untyped) -> untyped
+      # Sets a number format on a cell. number_format_id is from add_number_format or a built-in id.
+      # : (untyped cell_address, untyped number_format_id, ?sheet: untyped?) -> untyped
+      def set_cell_format: (untyped cell_address, untyped number_format_id, ?sheet: untyped) -> untyped
 
       # Registers a font and returns its font_id. Opts: bold, italic, sz, color, name.
       # : (**untyped opts) -> untyped
       def add_font: (**untyped opts) -> untyped
 
-      # Registers a fill and returns its fill_id. Opts: pattern, fg_color, bg_color.
+      # Registers a fill and returns its fill_id. Opts: pattern, foreground_color, background_color.
       # : (**untyped opts) -> untyped
       def add_fill: (**untyped opts) -> untyped
 
@@ -198,7 +198,7 @@ module Xlsxrb
       def add_border: (**untyped opts) -> untyped
 
       # Registers a cell style (xf entry) and returns its index for use with set_cell_style.
-      # Opts: font_id, fill_id, border_id, num_fmt_id, alignment (hash with horizontal, vertical, wrap_text, text_rotation, indent, shrink_to_fit).
+      # Opts: font_id, fill_id, border_id, number_format_id, alignment (hash with horizontal, vertical, wrap_text, text_rotation, indent, shrink_to_fit).
       # : (**untyped opts) -> untyped
       def add_cell_style: (**untyped opts) -> untyped
 
@@ -210,8 +210,8 @@ module Xlsxrb
       # Registers a base style definition (cellStyleXf) and a named cellStyle.
       # Returns the xfId for the new base style. A name that is there already, such as "Normal", gets the
       # new format, as Excel has one style of a name whatever its case.
-      # : (name: untyped, ?num_fmt_id: ::Integer, ?font_id: ::Integer, ?fill_id: ::Integer, ?border_id: ::Integer, ?alignment: untyped?, ?protection: untyped?, ?builtin_id: untyped?, ?i_level: untyped?, ?hidden: untyped?, ?custom_builtin: untyped?) -> untyped
-      def add_named_cell_style: (name: untyped, ?num_fmt_id: untyped, ?font_id: untyped, ?fill_id: untyped, ?border_id: untyped, ?alignment: untyped, ?protection: untyped, ?builtin_id: untyped, ?i_level: untyped, ?hidden: untyped, ?custom_builtin: untyped) -> untyped
+      # : (name: untyped, ?number_format_id: ::Integer, ?font_id: ::Integer, ?fill_id: ::Integer, ?border_id: ::Integer, ?alignment: untyped?, ?protection: untyped?, ?builtin_id: untyped?, ?outline_level: untyped?, ?hidden: untyped?, ?custom_builtin: untyped?) -> untyped
+      def add_named_cell_style: (name: untyped, ?number_format_id: untyped, ?font_id: untyped, ?fill_id: untyped, ?border_id: untyped, ?alignment: untyped, ?protection: untyped, ?builtin_id: untyped, ?outline_level: untyped, ?hidden: untyped, ?custom_builtin: untyped) -> untyped
 
       # Sets a cell style by xf index (from add_cell_style).
       # : (untyped cell_address, untyped style_id, ?sheet: untyped?) -> untyped
@@ -256,7 +256,7 @@ module Xlsxrb
 
       # Returns the MRU colors.
       # : () -> untyped
-      def mru_colors: () -> untyped
+      def recent_colors: () -> untyped
 
       # Sets table styles options (defaultTableStyle, defaultPivotStyle).
       # : (untyped name, untyped value) -> untyped

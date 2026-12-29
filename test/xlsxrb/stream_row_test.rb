@@ -233,7 +233,7 @@ class StreamRowTest < Test::Unit::TestCase
   test "stream_row values default type_cast is false and leaves date serial as numeric" do
     xml = %(<c r="A1" s="1"><v>44927</v></c>).b
     styles = Xlsxrb::Elements::Styles.new({
-                                            cell_xfs: [{ num_fmt_id: 0 }, { num_fmt_id: 14 }]
+                                            cell_formats: [{ number_format_id: 0 }, { number_format_id: 14 }]
                                           })
     row = Xlsxrb::StreamRow.new(
       index: 0,
@@ -251,11 +251,11 @@ class StreamRowTest < Test::Unit::TestCase
   test "stream_row values cached cells supports type_cast true and false with date1904" do
     xml = %(<c r="A1" s="1"><v>44927</v></c><c r="B1" s="2"><v>44927.5</v></c><c r="C1" s="3"><v>0.5</v></c><c r="D1" s="1" t="str"><v>not_num</v></c>).b
     styles = Xlsxrb::Elements::Styles.new({
-                                            cell_xfs: [
-                                              { num_fmt_id: 0 },
-                                              { num_fmt_id: 14 },
-                                              { num_fmt_id: 22 },
-                                              { num_fmt_id: 20 }
+                                            cell_formats: [
+                                              { number_format_id: 0 },
+                                              { number_format_id: 14 },
+                                              { number_format_id: 22 },
+                                              { number_format_id: 20 }
                                             ]
                                           })
     row1900 = Xlsxrb::StreamRow.new(
@@ -462,10 +462,10 @@ class StreamRowTest < Test::Unit::TestCase
   test "stream_row rejects type_cast: on new and converts only when values(type_cast: true) is called" do
     xml = %(<c r="A1" s="1"><v>44927</v></c><c r="B1" s="2"><v>44927.5</v></c><c r="C1"><v>99</v></c>).b
     styles = Xlsxrb::Elements::Styles.new({
-                                            cell_xfs: [
-                                              { num_fmt_id: 0 },
-                                              { num_fmt_id: 14 },
-                                              { num_fmt_id: 22 }
+                                            cell_formats: [
+                                              { number_format_id: 0 },
+                                              { number_format_id: 14 },
+                                              { number_format_id: 22 }
                                             ]
                                           })
     unless defined?(RBS::Test)
@@ -497,7 +497,7 @@ class StreamRowTest < Test::Unit::TestCase
 
   test "stream_row returns frozen collections of frozen values and stays unfrozen itself" do
     xml = %(<c r="B1" s="1"><f>A1</f><v>46024</v></c><c r="C1" t="inlineStr"><is><t>text</t></is></c>).b
-    styles = Xlsxrb::Elements::Styles.new(cell_xfs: [{}, { num_fmt_id: 14 }])
+    styles = Xlsxrb::Elements::Styles.new(cell_formats: [{}, { number_format_id: 14 }])
     build = -> { Xlsxrb::StreamRow.new(index: 0, xml_bytes: xml, from: 0, to: xml.bytesize, shared_strings: [], styles: styles) }
     scanned = build.call
     assert_equal([[nil, 46_024, "text"], [nil, Date.new(2026, 1, 2), "text"]], [scanned.values, scanned.values(type_cast: true)])

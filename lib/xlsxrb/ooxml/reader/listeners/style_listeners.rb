@@ -12,20 +12,20 @@ module Xlsxrb
       class StylesListener
         include REXML::SAX2Listener
 
-        attr_reader :num_fmts, :cell_xfs, :cell_style_xfs, :cell_styles, :fonts, :fills, :borders, :dxfs,
-                    :indexed_colors, :mru_colors, :table_styles
+        attr_reader :number_formats, :cell_formats, :cell_style_formats, :cell_styles, :fonts, :fills, :borders, :differential_formats,
+                    :indexed_colors, :recent_colors, :table_styles
 
         def initialize
-          @num_fmts = {} # { numFmtId => formatCode }
-          @cell_xfs = [] # Array of { num_fmt_id:, font_id:, fill_id:, border_id: }
-          @cell_style_xfs = [] # Array of { num_fmt_id:, font_id:, fill_id:, border_id: }
-          @cell_styles = [] # Array of { name:, xf_id:, builtin_id: }
+          @number_formats = {} # { numFmtId => formatCode }
+          @cell_formats = [] # Array of { number_format_id:, font_id:, fill_id:, border_id: }
+          @cell_style_formats = [] # Array of { number_format_id:, font_id:, fill_id:, border_id: }
+          @cell_styles = [] # Array of { name:, cell_style_format_id:, builtin_id: }
           @fonts = []
           @fills = []
           @borders = []
-          @dxfs = []
+          @differential_formats = []
           @indexed_colors = []
-          @mru_colors = []
+          @recent_colors = []
           @table_styles = {}
           @inside_cell_xfs = false
           @inside_cell_style_xfs = false
@@ -56,12 +56,11 @@ module Xlsxrb
             code = attributes["formatCode"]
             if @inside_dxfs && @current_dxf
               if id && code
-                nf = { num_fmt_id: id, format_code: code }
+                nf = { number_format_id: id, format_code: code }
                 @current_dxf[:number_format] = nf
-                @current_dxf[:num_fmt] = nf
               end
             elsif id && code
-              @num_fmts[id] = code
+              @number_formats[id] = code
             end
           when "cellXfs"
             @inside_cell_xfs = true
@@ -72,17 +71,17 @@ module Xlsxrb
           when "cellStyle"
             if @inside_cell_styles
               entry = { name: attributes["name"] }
-              entry[:xf_id] = attributes["xfId"].to_i if attributes["xfId"]
+              entry[:cell_style_format_id] = attributes["xfId"].to_i if attributes["xfId"]
               entry[:builtin_id] = attributes["builtinId"].to_i if attributes["builtinId"]
               il = attributes["iLevel"]
-              entry[:i_level] = il.to_i if il
+              entry[:outline_level] = il.to_i if il
               entry[:hidden] = true if %w[1 true].include?(attributes["hidden"])
               entry[:custom_builtin] = true if %w[1 true].include?(attributes["customBuiltin"])
               @cell_styles << entry
             end
           when "xf"
             xf_entry = {
-              num_fmt_id: attributes["numFmtId"]&.to_i,
+              number_format_id: attributes["numFmtId"]&.to_i,
               font_id: attributes["fontId"]&.to_i,
               fill_id: attributes["fillId"]&.to_i,
               border_id: attributes["borderId"]&.to_i
@@ -92,13 +91,13 @@ module Xlsxrb
               xf_entry[key] = boolean_val(attributes[attr]) unless attributes[attr].nil?
             end
             if @inside_cell_xfs
-              xf_entry[:xf_id] = attributes["xfId"]&.to_i
+              xf_entry[:cell_style_format_id] = attributes["xfId"]&.to_i
               xf_entry[:quote_prefix] = true if boolean_val(attributes["quotePrefix"])
               xf_entry[:pivot_button] = true if boolean_val(attributes["pivotButton"])
-              @cell_xfs << xf_entry
+              @cell_formats << xf_entry
               @current_xf = xf_entry
             elsif @inside_cell_style_xfs
-              @cell_style_xfs << xf_entry
+              @cell_style_formats << xf_entry
               @current_xf = xf_entry
             else
               @current_xf = nil
@@ -158,7 +157,7 @@ module Xlsxrb
               @current_font[:underline] = val || true
             end
           when "vertAlign"
-            @current_font[:vert_align] = attributes["val"] if @current_font && attributes["val"]
+            @current_font[:vertical_align] = attributes["val"] if @current_font && attributes["val"]
           when "scheme"
             @current_font[:scheme] = attributes["val"] if @current_font && attributes["val"]
           when "family"
@@ -168,7 +167,6 @@ module Xlsxrb
           when "sz"
             if @current_font
               sz_val = attributes["val"]&.to_f
-              @current_font[:sz] = sz_val
               @current_font[:size] = sz_val
             end
           when "color"
@@ -180,10 +178,7 @@ module Xlsxrb
           when "patternFill"
             if @current_fill
               pt = attributes["patternType"]
-              if pt
-                @current_fill[:pattern_type] = pt
-                @current_fill[:pattern] = pt
-              end
+              @current_fill[:pattern_type] = pt if pt
             end
           when "gradientFill"
             if @current_fill
@@ -200,9 +195,9 @@ module Xlsxrb
           when "stop"
             @current_gradient_stop = { position: attributes["position"].to_f } if @current_fill&.dig(:gradient)
           when "fgColor"
-            parse_fill_color(:fg_color, attributes) if @current_fill
+            parse_fill_color(:foreground_color, attributes) if @current_fill
           when "bgColor"
-            parse_fill_color(:bg_color, attributes) if @current_fill
+            parse_fill_color(:background_color, attributes) if @current_fill
           when "borders"
             @inside_borders = true
           when "border"
@@ -299,7 +294,7 @@ module Xlsxrb
           when "dxfs"
             @inside_dxfs = false
           when "dxf"
-            @dxfs << @current_dxf if @current_dxf
+            @differential_formats << @current_dxf if @current_dxf
             @current_dxf = nil
           when "indexedColors"
             @inside_indexed_colors = false
@@ -335,7 +330,7 @@ module Xlsxrb
             c[:theme] = attributes["theme"].to_i if attributes["theme"]
             c[:tint] = attributes["tint"].to_f if attributes["tint"]
             c[:indexed] = attributes["indexed"].to_i if attributes["indexed"]
-            @mru_colors << c unless c.empty?
+            @recent_colors << c unless c.empty?
           elsif @current_gradient_stop
             @current_gradient_stop[:auto] = true if %w[1 true].include?(attributes["auto"])
             @current_gradient_stop[:color] = attributes["rgb"] if attributes["rgb"]

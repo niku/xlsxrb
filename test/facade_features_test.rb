@@ -1378,27 +1378,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "the names that a style does not take for a font and a fill warn in the format of a rule" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-    font = { sz: [12, :size], vert_align: %i[superscript vertical_align] }
-    fill = { pattern: %i[solid pattern_type], color: ["FF0000", :foreground_color], fill_color: ["FF0000", :foreground_color] }
-    rule = ->(**format) { ->(s) { s.conditional_format("A1", type: :expression, formulas: "TRUE", **format) } }
-    note = ->(key, name, part) { "keyword #{key.inspect} for conditional_format #{part} is deprecated; use #{name.inspect}." }
-    { font: font, fill: fill }.each do |part, names|
-      names.each do |old, (value, name)|
-        notes = sheet_notes(&rule.call(part => { old => value }))
-        assert_equal([note.call(old, name, part)], notes)
-        assert_equal([], sheet_notes(&rule.call(part => { name => value })))
-        assert_include(sheet_notes(&rule.call(dxf: { part => { old => value }, border: { top: :thin } })), note.call(old, name, "dxf #{part}"))
-        dxf = ->(key) { without_warnings { built_and_streamed("xl/styles.xml", &rule.call(part => { key => value })) }.map { |xml, _| xml[%r{<dxfs.*</dxfs>}] } }
-        assert_equal(dxf.call(name), dxf.call(old), old)
-      end
-    end
-    format = { number_format_id: 165, format_code: "0.0" }
-    assert_equal([note.call(:num_fmt, :number_format, "dxf")], sheet_notes(&rule.call(dxf: { num_fmt: format })))
-    assert_equal([], sheet_notes(&rule.call(dxf: { number_format: format })))
-  end
-
   # Excel saves these for a column of its largest width, 255, and a row of its largest height.
   test "the largest column width and row height of Excel are taken" do
     write = lambda do |w|
@@ -4030,20 +4009,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "conditional_format in the build API takes the format options a stream takes" do
     dxfs_xml = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)["xl/styles.xml"][%r{<dxfs.*</dxfs>}m] }
-    yellow = { pattern_type: :solid, fg_color: { rgb: "FFFFFF00" }, bg_color: { rgb: "FFFFFF00" } }
-    number_format = { num_fmt_id: 164, format_code: "0.00" }
+    yellow = { pattern_type: :solid, foreground_color: { rgb: "FFFFFF00" }, background_color: { rgb: "FFFFFF00" } }
+    number_format = { number_format_id: 164, format_code: "0.00" }
     {
-      { fill: { color: "FFFF00" } } => { fill: yellow },
-      { fill: { fill_color: "FFFF00" } } => { fill: yellow },
-      { fill: { color: "FF0000", foreground_color: "FFFF00" } } => { fill: yellow },
-      { fill: { color: "FFFF00", background_color: "FF0000" } } => { fill: { fg_color: { rgb: "FFFFFF00" }, bg_color: { rgb: "FFFF0000" } } },
-      { fill: { color: { theme: 4 }, pattern: :dark_gray } } => { fill: { pattern_type: :dark_gray, fg_color: { theme: 4 } } },
-      { font: { sz: 12 } } => { font: { size: 12.0 } },
+      { fill: { foreground_color: "FFFF00" } } => { fill: yellow },
+      { fill_color: "FFFF00" } => { fill: yellow },
+      { fill: { foreground_color: "FFFF00", background_color: "FF0000" } } => { fill: { foreground_color: { rgb: "FFFFFF00" }, background_color: { rgb: "FFFF0000" } } },
+      { fill: { foreground_color: { theme: 4 }, pattern_type: :dark_gray } } => { fill: { pattern_type: :dark_gray, foreground_color: { theme: 4 } } },
+      { font: { size: 12 } } => { font: { size: 12.0 } },
       { font: { superscript: true } } => { font: { vertical_align: :superscript } },
       { font: { subscript: true, bold: true } } => { font: { bold: true, vertical_align: :subscript } },
-      { dxf: { fill: { color: "FFFF00" } } } => { fill: yellow },
-      { dxf: { font: { sz: 12, vert_align: :subscript, superscript: true } } } => { font: { size: 12.0, vertical_align: :subscript } },
-      { dxf: { num_fmt: number_format, font: { bold: true } } } => { font: { bold: true }, number_format: number_format }
+      { dxf: { fill: { foreground_color: "FFFF00" } } } => { fill: yellow },
+      { dxf: { font: { size: 12, vertical_align: :subscript, superscript: true } } } => { font: { size: 12.0, vertical_align: :subscript } },
+      { dxf: { number_format: number_format, font: { bold: true } } } => { font: { bold: true }, number_format: number_format }
     }.each do |options, dxf|
       definition = lambda do |w|
         w.sheet("Rules") do |s|
@@ -4136,7 +4114,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     # Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do.
     assert_equal("", warnings) unless defined?(RBS::Test)
     yellow = { rgb: "FFFFFF00" }
-    assert_equal([{ font: { bold: true, italic: true }, fill: { pattern_type: :solid, fg_color: yellow, bg_color: yellow } }], built.styles.differential_formats.map(&:to_h))
+    assert_equal([{ font: { bold: true, italic: true }, fill: { pattern_type: :solid, foreground_color: yellow, background_color: yellow } }], built.styles.differential_formats.map(&:to_h))
     assert_equal(
       [
         { sqref: "A1:A5", type: :expression, dxf_id: 0, priority: 1, formulas: ["A1>0"] },
@@ -4154,7 +4132,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     both = '<fgColor rgb="FFFFFF00"/><bgColor rgb="FFFFFF00"/>'
     solid = ["<dxf><fill><patternFill patternType=\"solid\">#{both}</patternFill></fill></dxf>"]
-    format = Xlsxrb::Elements::DifferentialFormat.new(fill: { pattern_type: :solid, fg_color: "FFFF00" })
+    format = Xlsxrb::Elements::DifferentialFormat.new(fill: { pattern_type: :solid, foreground_color: "FFFF00" })
     assert_equal(solid, fills.call(fill_color: "FFFF00"))
     assert_equal(solid, fills.call(fill: { pattern_type: :solid, foreground_color: "FFFF00" }))
     capture_warnings { assert_equal(solid, fills.call(dxf: format)) }
@@ -5516,7 +5494,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     rule = sheet.conditional_formats[0]
     {
       workbook.with(defined_names: [Xlsxrb::Elements::DefinedName.new(name: "n", value: "SUM(")]) => "The formula \"SUM(\" of the defined name n has a \"(\" that is not closed",
-      workbook.with(styles: workbook.styles.with(num_fmts: { 164 => "0;0;0;0;0" })) => "The number format \"0;0;0;0;0\" has 5 sections, more than 4",
+      workbook.with(styles: workbook.styles.with(number_formats: { 164 => "0;0;0;0;0" })) => "The number format \"0;0;0;0;0\" has 5 sections, more than 4",
       workbook.with(sheets: [sheet.with(conditional_formats: [rule.with(differential_format_id: 4)])]) => "The conditional format on A1 has differential_format_id: 4, and the workbook has the formats 0..0"
     }.each { |changed, message| assert_equal([message], changed.errors.map(&:to_s)) }
     assert_equal([], workbook.errors)
@@ -5556,8 +5534,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "Styles takes an entry by the name of its reader and warns for one that is not written" do
     styles = Xlsxrb::Elements::Styles.new
     assert_equal({ 164 => "0.0" }, styles.with(number_formats: { 164 => "0.0" }).number_formats)
-    assert_equal({ num_fmts: { 164 => "0.0" } }, styles.with(number_formats: { 164 => "0.0" }).to_h)
-    assert_raise(ArgumentError) { styles.with(number_formats: {}, num_fmts: {}) }
+    assert_equal({ number_formats: { 164 => "0.0" } }, styles.with(number_formats: { 164 => "0.0" }).to_h)
     warnings = capture_warnings { styles.with(font: [], fonts: []) }
     assert_equal(["keyword :font for Elements::Styles is not written to the file. It will be rejected in version 0.4.0."], warnings.scan(/DEPRECATION\] (.*)$/).flatten)
     assert_equal("", capture_warnings { Xlsxrb::Elements::Styles.new(fonts: [], colors: { indexed: %w[FF000000] }) })
@@ -7408,7 +7385,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     parts.each { |part| assert_equal(loaded.sheet(0).public_send(part), built.sheet(0).public_send(part), part.to_s) }
     assert_equal([false, true], built.sheet(0).sheet_properties.to_h.values_at(:summary_below, :summary_right))
     assert_nil(built.sheet(0).print_options.to_h[:grid_lines])
-    assert_false(built.styles.dxfs[0].font.to_h[:bold], "a rule may make the text of a cell regular")
+    assert_false(built.styles.differential_formats[0].font.to_h[:bold], "a rule may make the text of a cell regular")
   end
 
   test "a built sheet has no protection when it is off and says no more" do
@@ -9305,7 +9282,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "the number format of a conditional format is written with a number" do
-    { { number_format_id: 170, format_code: "0.0%" } => "170", { format_code: "0.0%" } => "164", { num_fmt_id: 165, format_code: "0.0%" } => "165" }.each do |format, number|
+    { { number_format_id: 170, format_code: "0.0%" } => "170", { format_code: "0.0%" } => "164", { number_format_id: 165, format_code: "0.0%" } => "165" }.each do |format, number|
       define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :expression, formulas: "TRUE", dxf: { number_format: format }) } }
       files = nil
       capture_warnings { files = [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)] }

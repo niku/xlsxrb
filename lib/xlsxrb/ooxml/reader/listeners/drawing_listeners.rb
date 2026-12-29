@@ -1134,9 +1134,9 @@ module Xlsxrb
             @current_gs_pos = nil
           elsif @inside_patt_fill && @current_shape
             if @inside_fg_clr
-              @current_shape[:pattern_fill][:fg_color] = color_value
+              @current_shape[:pattern_fill][:foreground_color] = color_value
             elsif @inside_bg_clr
-              @current_shape[:pattern_fill][:bg_color] = color_value
+              @current_shape[:pattern_fill][:background_color] = color_value
             end
           elsif @inside_sp_pr && @current_shape && @inside_solid_fill
             if @inside_ln

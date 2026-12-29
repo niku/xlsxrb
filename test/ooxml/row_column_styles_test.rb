@@ -8,10 +8,10 @@ class RowColumnStylesTest < Test::Unit::TestCase
       filepath = File.join(dir, "test.xlsx")
       # Write a workbook with row styles, column styles, and border color
       styles = {
-        fonts: [{ name: "Calibri", sz: 11 }, { name: "Arial", sz: 14, bold: true }],
-        fills: [{ pattern: "none" }, { pattern: "gray125" }, { pattern: "solid", fg_color: "FFFFFF00" }],
+        fonts: [{ name: "Calibri", size: 11 }, { name: "Arial", size: 14, bold: true }],
+        fills: [{ pattern_type: "none" }, { pattern_type: "gray125" }, { pattern_type: "solid", foreground_color: "FFFFFF00" }],
         borders: [{ left: { style: "thin", color: "FFFF0000" } }],
-        cell_xfs: [
+        cell_formats: [
           { font_id: 0, fill_id: 0, border_id: 0 },
           { font_id: 1, fill_id: 2, border_id: 0 }
         ]
@@ -67,7 +67,7 @@ class RowColumnStylesTest < Test::Unit::TestCase
       filepath_hash = File.join(dir, "hash_styles.xlsx")
       wb_hash = Xlsxrb::Elements::Workbook.new(
         sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", rows: [Xlsxrb::Elements::Row.new(index: 0)])],
-        styles: { num_fmts: { 164 => "#,##0.00" } }
+        styles: { number_formats: { 164 => "#,##0.00" } }
       )
       Xlsxrb.write(filepath_hash, wb_hash)
 
@@ -82,7 +82,7 @@ class RowColumnStylesTest < Test::Unit::TestCase
       filepath_arr = File.join(dir, "arr_styles.xlsx")
       wb_arr = Xlsxrb::Elements::Workbook.new(
         sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", rows: [Xlsxrb::Elements::Row.new(index: 0)])],
-        styles: { num_fmts: [{ num_fmt_id: 165, format_code: "$#,##0" }] }
+        styles: { number_formats: [{ number_format_id: 165, format_code: "$#,##0" }] }
       )
       Xlsxrb.write(filepath_arr, wb_arr)
 

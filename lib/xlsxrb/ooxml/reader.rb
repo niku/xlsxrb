@@ -128,14 +128,14 @@ module Xlsxrb
         parser.parse
 
         result = {}
-        cell_xfs = styles.respond_to?(:cell_formats) ? styles.cell_formats : styles[:cell_xfs]
-        cell_style_xfs = styles.respond_to?(:cell_style_formats) ? styles.cell_style_formats : styles[:cell_style_xfs]
-        n_fmts = styles.respond_to?(:num_fmts) ? styles.num_fmts : styles[:num_fmts]
+        cell_formats = styles.respond_to?(:cell_formats) ? styles.cell_formats : styles[:cell_formats]
+        cell_style_formats = styles.respond_to?(:cell_style_formats) ? styles.cell_style_formats : styles[:cell_style_formats]
+        n_fmts = styles.respond_to?(:number_formats) ? styles.number_formats : styles[:number_formats]
         listener.cell_style_indices.each do |cell_ref, xf_index|
-          xf = resolve_effective_xf(cell_xfs ? cell_xfs[xf_index] : nil, cell_style_xfs)
+          xf = resolve_effective_xf(cell_formats ? cell_formats[xf_index] : nil, cell_style_formats)
           next unless xf
 
-          fmt_id = xf[:num_fmt_id]
+          fmt_id = xf[:number_format_id]
           next unless fmt_id && fmt_id != 0
 
           format_code = resolve_num_fmt_code(fmt_id, n_fmts)
@@ -154,23 +154,23 @@ module Xlsxrb
 
         indices = parse_cell_style_indices(worksheet_xml)
         result = {}
-        cell_xfs = styles.respond_to?(:cell_formats) ? styles.cell_formats : styles[:cell_xfs]
-        cell_style_xfs = styles.respond_to?(:cell_style_formats) ? styles.cell_style_formats : styles[:cell_style_xfs]
+        cell_formats = styles.respond_to?(:cell_formats) ? styles.cell_formats : styles[:cell_formats]
+        cell_style_formats = styles.respond_to?(:cell_style_formats) ? styles.cell_style_formats : styles[:cell_style_formats]
         fonts_arr = styles.respond_to?(:fonts) ? styles.fonts : styles[:fonts]
         fills_arr = styles.respond_to?(:fills) ? styles.fills : styles[:fills]
         borders_arr = styles.respond_to?(:borders) ? styles.borders : styles[:borders]
-        n_fmts = styles.respond_to?(:num_fmts) ? styles.num_fmts : styles[:num_fmts]
+        n_fmts = styles.respond_to?(:number_formats) ? styles.number_formats : styles[:number_formats]
 
         indices.each do |cell_ref, xf_index|
-          xf = resolve_effective_xf(cell_xfs ? cell_xfs[xf_index] : nil, cell_style_xfs)
+          xf = resolve_effective_xf(cell_formats ? cell_formats[xf_index] : nil, cell_style_formats)
           next unless xf
 
           entry = {}
           entry[:font] = fonts_arr[xf[:font_id]] if xf[:font_id]&.positive? && fonts_arr && fonts_arr[xf[:font_id]]
           entry[:fill] = fills_arr[xf[:fill_id]] if xf[:fill_id]&.positive? && fills_arr && fills_arr[xf[:fill_id]]
           entry[:border] = borders_arr[xf[:border_id]] if xf[:border_id]&.positive? && borders_arr && borders_arr[xf[:border_id]]
-          if xf[:num_fmt_id]&.positive?
-            code = resolve_num_fmt_code(xf[:num_fmt_id], n_fmts)
+          if xf[:number_format_id]&.positive?
+            code = resolve_num_fmt_code(xf[:number_format_id], n_fmts)
             entry[:num_fmt] = code if code
           end
           entry[:alignment] = xf[:alignment] if xf[:alignment]
@@ -183,11 +183,11 @@ module Xlsxrb
       end
 
       # Returns array of differential formats (dxfs) from the styles.
-      def dxfs
+      def differential_formats
         styles = load_styles
         return [] if styles.empty?
 
-        styles.respond_to?(:differential_formats) ? styles.differential_formats : (styles[:dxfs] || [])
+        styles.respond_to?(:differential_formats) ? styles.differential_formats : (styles[:differential_formats] || [])
       end
 
       # Returns array of font entries from the styles.
@@ -215,11 +215,11 @@ module Xlsxrb
       end
 
       # Returns custom number formats as { numFmtId => formatCode }.
-      def num_fmts
+      def number_formats
         styles = load_styles
         return {} if styles.empty?
 
-        styles.respond_to?(:num_fmts) ? styles.num_fmts : (styles[:num_fmts] || {})
+        styles.respond_to?(:number_formats) ? styles.number_formats : (styles[:number_formats] || {})
       end
 
       # Returns indexed colors palette (array of ARGB hex strings).
@@ -231,11 +231,11 @@ module Xlsxrb
       end
 
       # Returns MRU (most recently used) colors (array of color hashes).
-      def mru_colors
+      def recent_colors
         styles = load_styles
         return [] if styles.empty?
 
-        styles.respond_to?(:recent_colors) ? styles.recent_colors : (styles[:mru_colors] || [])
+        styles.respond_to?(:recent_colors) ? styles.recent_colors : (styles[:recent_colors] || [])
       end
 
       # Returns table styles configuration hash.
@@ -247,11 +247,11 @@ module Xlsxrb
       end
 
       # Returns array of cellStyleXfs entries (base style format definitions).
-      def cell_style_xfs
+      def cell_style_formats
         styles = load_styles
         return [] if styles.empty?
 
-        styles.respond_to?(:cell_style_formats) ? styles.cell_style_formats : (styles[:cell_style_xfs] || [])
+        styles.respond_to?(:cell_style_formats) ? styles.cell_style_formats : (styles[:cell_style_formats] || [])
       end
 
       # Returns array of cellXfs entries (cell format definitions).
@@ -259,7 +259,7 @@ module Xlsxrb
         styles = load_styles
         return [] if styles.empty?
 
-        styles.respond_to?(:cell_formats) ? styles.cell_formats : (styles[:cell_xfs] || [])
+        styles.respond_to?(:cell_formats) ? styles.cell_formats : (styles[:cell_formats] || [])
       end
 
       # Returns array of named cell styles (cellStyle elements).
@@ -1390,11 +1390,11 @@ module Xlsxrb
           parser.listen(listener)
           parser.parse
           return {
-            num_fmts: listener.num_fmts, cell_xfs: listener.cell_xfs,
-            cell_style_xfs: listener.cell_style_xfs, cell_styles: listener.cell_styles,
+            number_formats: listener.number_formats, cell_formats: listener.cell_formats,
+            cell_style_formats: listener.cell_style_formats, cell_styles: listener.cell_styles,
             fonts: listener.fonts, fills: listener.fills,
-            borders: listener.borders, dxfs: listener.dxfs,
-            indexed_colors: listener.indexed_colors, mru_colors: listener.mru_colors,
+            borders: listener.borders, differential_formats: listener.differential_formats,
+            indexed_colors: listener.indexed_colors, recent_colors: listener.recent_colors,
             table_styles: listener.table_styles
           }
         end
@@ -1411,9 +1411,9 @@ module Xlsxrb
 
       def resolve_date_cells(raw_cells, cell_style_map, styles)
         is_date1904 = workbook_properties&.[](:date1904) || false
-        cell_xfs = styles.respond_to?(:cell_formats) ? styles.cell_formats : styles[:cell_xfs]
-        cell_style_xfs = styles.respond_to?(:cell_style_formats) ? styles.cell_style_formats : styles[:cell_style_xfs]
-        n_fmts = styles.respond_to?(:num_fmts) ? styles.num_fmts : styles[:num_fmts]
+        cell_formats = styles.respond_to?(:cell_formats) ? styles.cell_formats : styles[:cell_formats]
+        cell_style_formats = styles.respond_to?(:cell_style_formats) ? styles.cell_style_formats : styles[:cell_style_formats]
+        n_fmts = styles.respond_to?(:number_formats) ? styles.number_formats : styles[:number_formats]
 
         raw_cells.each do |cell_ref, value|
           next unless value.is_a?(Numeric)
@@ -1421,10 +1421,10 @@ module Xlsxrb
           xf_index = cell_style_map[cell_ref]
           next unless xf_index
 
-          xf = resolve_effective_xf(cell_xfs ? cell_xfs[xf_index] : nil, cell_style_xfs)
+          xf = resolve_effective_xf(cell_formats ? cell_formats[xf_index] : nil, cell_style_formats)
           next unless xf
 
-          fmt_id = xf[:num_fmt_id]
+          fmt_id = xf[:number_format_id]
           next unless date_format?(fmt_id, n_fmts)
 
           raw_cells[cell_ref] = if value.is_a?(Float) && (value % 1).positive?
@@ -1453,15 +1453,15 @@ module Xlsxrb
         custom_num_fmts[fmt_id] || Xlsxrb::Ooxml::Utils::BUILTIN_NUM_FMT_CODES[fmt_id]
       end
 
-      def resolve_effective_xf(xf_data, cell_style_xfs)
+      def resolve_effective_xf(xf_data, cell_style_formats)
         return nil unless xf_data
 
         effective = xf_data.dup
         style_xf = nil
-        style_xf = cell_style_xfs[effective[:xf_id]] if effective[:xf_id]
+        style_xf = cell_style_formats[effective[:cell_style_format_id]] if effective[:cell_style_format_id]
         return effective unless style_xf
 
-        %i[num_fmt_id font_id fill_id border_id].each do |k|
+        %i[number_format_id font_id fill_id border_id].each do |k|
           effective[k] = style_xf[k] if (effective[k].nil? || effective[k].zero?) && style_xf.key?(k)
         end
         effective[:alignment] ||= style_xf[:alignment]

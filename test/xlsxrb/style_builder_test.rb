@@ -181,7 +181,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal(true, b.strike?)
     assert_equal(true, b.font_props[:strike])
     assert_equal(:superscript, b.font_vertical_align)
-    assert_equal(:superscript, b.font_props[:vert_align])
+    assert_equal(:superscript, b.font_props[:vertical_align])
     assert_equal(true, b.superscript?)
 
     b.subscript = true
@@ -216,13 +216,13 @@ class StyleBuilderTest < Test::Unit::TestCase
 
     b.fill_color = :yellow
     assert_equal(:solid, b.fill_props[:pattern_type])
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), b.fill_props[:fg_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), b.fill_props[:foreground_color])
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), b.fill_color)
 
     assert_nil(b.fill(pattern_type: :gray125, foreground_color: :white, background_color: :black))
     assert_equal(:gray125, b.fill_props[:pattern_type])
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFFFF"), b.fill_props[:fg_color])
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF000000"), b.fill_props[:bg_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFFFF"), b.fill_props[:foreground_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF000000"), b.fill_props[:background_color])
     assert_equal(Xlsxrb::Elements::Fill.new(pattern_type: :gray125, foreground_color: "FFFFFFFF", background_color: "FF000000"), b.fill)
     assert_nil(b.fill_gradient)
 
@@ -248,7 +248,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_nil(grad_to_solid.fill_gradient)
     assert_equal(:solid, grad_to_solid.fill_pattern)
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), grad_to_solid.fill_color)
-    assert_equal({ pattern_type: :solid, fg_color: Xlsxrb::Elements::Color.new(rgb: "FFFFFF00") }, grad_to_solid.fill_props)
+    assert_equal({ pattern_type: :solid, foreground_color: Xlsxrb::Elements::Color.new(rgb: "FFFFFF00") }, grad_to_solid.fill_props)
 
     fresh_solid = Xlsxrb::StyleBuilder.new
     fresh_solid.fill_color = :yellow
@@ -257,7 +257,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     pat_to_solid = Xlsxrb::StyleBuilder.new
     pat_to_solid.fill_pattern(:gray125, foreground_color: "FF112233", background_color: "FF445566")
     pat_to_solid.fill_color = "#00FF00"
-    assert_equal({ pattern_type: :solid, fg_color: Xlsxrb::Elements::Color.new(rgb: "FF00FF00") }, pat_to_solid.fill_props)
+    assert_equal({ pattern_type: :solid, foreground_color: Xlsxrb::Elements::Color.new(rgb: "FF00FF00") }, pat_to_solid.fill_props)
 
     grad_to_pattern = Xlsxrb::StyleBuilder.new
     grad_to_pattern.fill_gradient(type: :linear, degree: 45, stops: [{ position: 0, color: "FFFF0000" }])
@@ -462,7 +462,7 @@ class StyleBuilderTest < Test::Unit::TestCase
 
     assert_equal(true, b_opt.font_props[:bold])
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), b_opt.font_props[:color])
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), b_opt.fill_props[:fg_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFFFF00"), b_opt.fill_props[:foreground_color])
     assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FF000000") }, b_opt.border_props[:left])
     assert_equal(:right, b_opt.alignment.horizontal)
     assert_equal(true, b_opt.alignment.wrap_text?)
@@ -660,8 +660,8 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_include(err_pat.message, ":pattern_type")
 
     b.fill_pattern(:solid, foreground_color: :red, background_color: :blue)
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), b.fill_props[:fg_color])
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), b.fill_props[:bg_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), b.fill_props[:foreground_color])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), b.fill_props[:background_color])
 
     # border_outline= / border_outline?
     assert_equal(false, b.border_outline?)
@@ -917,27 +917,22 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal([side] * 4, [builder.border_left, builder.border_right, builder.border_top, builder.border_bottom])
   end
 
-  test "a style takes the colors of a fill as foreground_color and background_color, in build and stream, and warns for fg_color and bg_color" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
+  test "a style takes the pattern and the colors of a fill under their spelled-out names only, in build and stream" do
+    omit "Passes keywords the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     fills = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/styles.xml") }[%r{<fills.*</fills>}m] }
-    message = lambda do |key, context|
-      replacement = { fg_color: :foreground_color, bg_color: :background_color }.fetch(key)
-      "[Xlsxrb DEPRECATION] keyword #{key.inspect} for #{context} is deprecated; use #{replacement.inspect}. It will be rejected in version 0.4.0.\n"
-    end
     current = { pattern_type: :dark_gray, foreground_color: "FFFF0000", background_color: "FF0000FF" }
-    going = { pattern_type: :dark_gray, fg_color: "FFFF0000", bg_color: "FF0000FF" }
     written = '<fill><patternFill patternType="darkGray"><fgColor rgb="FFFF0000"/><bgColor rgb="FF0000FF"/></patternFill></fill>'
-    line = nil
+    valid = "(valid: :pattern_type, :foreground_color, :background_color)"
     forms = {
-      "style fill" => ->(w, colors) { line = __LINE__ and w.style(:a, fill: colors) },
-      "style fill_pattern" => ->(w, colors) { line = __LINE__ and w.style(:a, fill_pattern: colors) },
-      "StyleBuilder#fill" => ->(w, colors) { w.style(:a) { |style| line = __LINE__ and style.fill(**colors) } },
-      "StyleBuilder#fill_pattern" => ->(w, colors) { w.style(:a) { |style| line = __LINE__ and style.fill_pattern(:dark_gray, **colors.except(:pattern_type)) } },
-      "StyleBuilder#fill=" => ->(w, colors) { w.style(:a) { |style| line = __LINE__ and style.fill = colors } },
-      "StyleBuilder#fill_pattern=" => ->(w, colors) { w.style(:a) { |style| line = __LINE__ and style.fill_pattern = colors } }
+      ->(w, colors) { w.style(:a, fill: colors) } => "Unknown fill: option %<old>s; use %<new>s #{valid}",
+      ->(w, colors) { w.style(:a, fill_pattern: colors) } => "Unknown fill_pattern: option %<old>s; use %<new>s #{valid}",
+      ->(w, colors) { w.style(:a) { |style| style.fill(**colors) } } => "unknown keyword: %<old>s",
+      ->(w, colors) { w.style(:a) { |style| style.fill_pattern(colors[:pattern_type], **colors.except(:pattern_type)) } } => "unknown keyword: %<old>s",
+      ->(w, colors) { w.style(:a) { |style| style.fill = colors } } => "unknown keyword: %<old>s for StyleBuilder#fill=; use %<new>s",
+      ->(w, colors) { w.style(:a) { |style| style.fill_pattern = colors } } => "unknown keyword: %<old>s for StyleBuilder#fill_pattern=; use %<new>s"
     }
-    forms.each do |context, form|
+    forms.each do |form, message|
       %i[build stream].each do |mode|
         write = lambda do |colors|
           definition = lambda do |w|
@@ -946,25 +941,22 @@ class StyleBuilderTest < Test::Unit::TestCase
           end
           mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition)
         end
-        assert_equal("", capture_warnings { assert_include(fills.call(write.call(current)), written, "#{context} #{mode}") })
-        warnings = capture_warnings { assert_include(fills.call(write.call(going)), written, "#{context} #{mode}") }
-        assert_equal(%i[fg_color bg_color].map { |key| "#{__FILE__}:#{line}: warning: #{message.call(key, context)}" }, warnings.lines, "#{context} #{mode}")
-        error = assert_raise(ArgumentError, "#{context} #{mode}") { capture_warnings { write.call(current.merge(fg_color: "FFFF0000")) } }
-        assert_equal("#{context} takes :foreground_color or :fg_color, not both", error.message)
+        assert_equal("", capture_warnings { assert_include(fills.call(write.call(current)), written) })
+        { pattern: :pattern_type, fg_color: :foreground_color, bg_color: :background_color }.each do |old, new|
+          assert_raise(ArgumentError.new(format(message, old: old.inspect, new: new.inspect))) { write.call({ old => nil }) }
+        end
       end
     end
   end
 
-  test "StyleBuilder takes the fill it returns without a warning, and warns for the Hash of it, which names the colors as the 0.3 series holds them" do
+  test "StyleBuilder takes the fill it returns, and the Hash of it" do
     source = Xlsxrb::StyleBuilder.new
     source.fill(pattern_type: :dark_gray, foreground_color: "FFFF0000", background_color: "FF0000FF")
-    builder = Xlsxrb::StyleBuilder.new
-    assert_equal("", capture_warnings { builder.fill = source.fill })
-    assert_equal(source.fill, builder.fill)
-    copy = Xlsxrb::StyleBuilder.new
-    warnings = capture_warnings { copy.fill = source.fill.to_h }
-    assert_equal(%w[:fg_color :bg_color], warnings.lines.map { |text| text[/keyword (\S+) for StyleBuilder#fill= is deprecated/, 1] })
-    assert_equal(source.fill, copy.fill)
+    [source.fill, source.fill.to_h].each do |fill|
+      copy = Xlsxrb::StyleBuilder.new
+      assert_equal("", capture_warnings { copy.fill = fill })
+      assert_equal(source.fill, copy.fill)
+    end
   end
 
   test "a misspelled color of a fill is answered with the spelled-out names" do

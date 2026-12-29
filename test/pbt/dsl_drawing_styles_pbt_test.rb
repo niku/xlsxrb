@@ -1013,7 +1013,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
 
   # --- Item 8: Elements::Styles + dual styles.xml writers + dual parsers Stateful PBT ---
 
-  StylesState = Data.define(:fonts, :fills, :borders, :num_fmts, :cell_xfs, :dxfs, :dirty)
+  StylesState = Data.define(:fonts, :fills, :borders, :number_formats, :cell_formats, :differential_formats, :dirty)
 
   # Collects stylesheet entries for an Elements::Styles and registers the same entries with
   # Ooxml::Writer in parallel. Elements::Styles has no mutators, so the entries are kept here
@@ -1024,9 +1024,9 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         fonts: [{ name: "Calibri", size: 11.0 }],
         fills: [{ pattern_type: "none" }, { pattern_type: "gray125" }],
         borders: [{}],
-        num_fmts: {},
-        cell_xfs: [{ num_fmt_id: 0, font_id: 0, fill_id: 0, border_id: 0 }],
-        dxfs: []
+        number_formats: {},
+        cell_formats: [{ number_format_id: 0, font_id: 0, fill_id: 0, border_id: 0 }],
+        differential_formats: []
       }
       @low_writer = Xlsxrb::Ooxml::Writer.new
     end
@@ -1037,9 +1037,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
 
     def add_font(entry)
       @data[:fonts] << entry
-      low_entry = entry.dup
-      low_entry[:sz] = low_entry.delete(:size) if low_entry.key?(:size)
-      @low_writer.add_font(**low_entry)
+      @low_writer.add_font(**entry)
       @data[:fonts].size - 1
     end
 
@@ -1056,22 +1054,22 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
     end
 
     def add_number_format(id, code)
-      @data[:num_fmts][id] = code
+      @data[:number_formats][id] = code
       id
     end
 
     # Adds a font, a fill, a border, and optionally a number format, and the cell format that uses them.
     def add_style(spec)
       code = spec[:number_format]
-      num_fmt_id = code ? @data[:num_fmts].key(code) || add_number_format([163, *@data[:num_fmts].keys].max + 1, code) : 0
+      number_format_id = code ? @data[:number_formats].key(code) || add_number_format([163, *@data[:number_formats].keys].max + 1, code) : 0
       @data[:fonts] << spec.fetch(:font)
       @data[:fills] << spec.fetch(:fill)
       @data[:borders] << spec.fetch(:border)
-      @data[:cell_xfs] << {
+      @data[:cell_formats] << {
         font_id: @data[:fonts].size - 1,
         fill_id: @data[:fills].size - 1,
         border_id: @data[:borders].size - 1,
-        num_fmt_id: num_fmt_id,
+        number_format_id: number_format_id,
         alignment: spec.fetch(:alignment),
         apply_alignment: true,
         apply_fill: true,
@@ -1081,19 +1079,19 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         protection: spec.fetch(:protection),
         apply_protection: true
       }.compact
-      @data[:cell_xfs].size - 1
+      @data[:cell_formats].size - 1
     end
 
     def add_dxf(entry)
-      @data[:dxfs] << entry
+      @data[:differential_formats] << entry
       @low_writer.add_dxf(**entry)
-      @data[:dxfs].size - 1
+      @data[:differential_formats].size - 1
     end
 
     def build_workbook_styles_xml
       row = Xlsxrb::Elements::Row.new(
         index: 0,
-        cells: [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 42, style_index: @data[:cell_xfs].size - 1)]
+        cells: [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 42, style_index: @data[:cell_formats].size - 1)]
       )
       ws = Xlsxrb::Elements::Worksheet.new(name: "S", rows: [row])
       wb = Xlsxrb::Elements::Workbook.new(sheets: [ws], styles: styles)
@@ -1159,12 +1157,12 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         h = f.is_a?(Xlsxrb::Elements::MetadataRecord) ? f.to_h : f
         {
           name: h[:name],
-          size: (h[:size] || h[:sz])&.to_f,
+          size: h[:size]&.to_f,
           bold: h[:bold] ? true : false,
           italic: h[:italic] ? true : false,
           strike: h[:strike] ? true : false,
           underline: norm_u.call(h[:underline]),
-          vert_align: Xlsxrb::Elements::Enums.from_xml(:vertical_align_run, h[:vertical_align] || h[:vert_align]),
+          vertical_align: Xlsxrb::Elements::Enums.from_xml(:vertical_align_run, h[:vertical_align]),
           color: normalize_parsed_color(h[:color], h)
         }
       end
@@ -1185,8 +1183,8 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         else
           {
             pattern_type: Xlsxrb::Elements::Enums.from_xml(:pattern_type, h[:pattern_type] || h[:pattern]),
-            fg_color: normalize_parsed_color(h[:fg_color], h, "fg_color"),
-            bg_color: normalize_parsed_color(h[:bg_color], h, "bg_color")
+            foreground_color: normalize_parsed_color(h[:foreground_color], h, "fg_color"),
+            background_color: normalize_parsed_color(h[:background_color], h, "bg_color")
           }
         end
       end
@@ -1219,7 +1217,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         al = norm_align.call(h[:alignment])
         pr = h[:protection].is_a?(Xlsxrb::Elements::MetadataRecord) ? h[:protection].to_h : h[:protection]
         {
-          num_fmt_id: h[:num_fmt_id] || 0,
+          number_format_id: h[:number_format_id] || 0,
           font_id: h[:font_id] || 0,
           fill_id: h[:fill_id] || 0,
           border_id: h[:border_id] || 0,
@@ -1248,20 +1246,20 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
     end
 
     sp_view = {
-      num_fmts: parsed.number_formats,
+      number_formats: parsed.number_formats,
       fonts: norm_fonts.call(parsed.fonts),
       fills: norm_fills.call(parsed.fills),
       borders: norm_borders.call(parsed.borders),
-      cell_xfs: norm_xfs.call(parsed.cell_formats),
-      dxfs: norm_dxfs.call(parsed.differential_formats)
+      cell_formats: norm_xfs.call(parsed.cell_formats),
+      differential_formats: norm_dxfs.call(parsed.differential_formats)
     }
     sl_view = {
-      num_fmts: listener.num_fmts,
+      number_formats: listener.number_formats,
       fonts: norm_fonts.call(listener.fonts),
       fills: norm_fills.call(listener.fills),
       borders: norm_borders.call(listener.borders),
-      cell_xfs: norm_xfs.call(listener.cell_xfs),
-      dxfs: norm_dxfs.call(listener.dxfs)
+      cell_formats: norm_xfs.call(listener.cell_formats),
+      differential_formats: norm_dxfs.call(listener.differential_formats)
     }
     [sp_view, sl_view, parsed]
   end
@@ -1271,9 +1269,9 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
       fonts: [{ name: "Calibri", size: 11.0 }],
       fills: [{ pattern_type: "none" }, { pattern_type: "gray125" }],
       borders: [{}],
-      num_fmts: {},
-      cell_xfs: [{ num_fmt_id: 0, font_id: 0, fill_id: 0, border_id: 0 }],
-      dxfs: [],
+      number_formats: {},
+      cell_formats: [{ number_format_id: 0, font_id: 0, fill_id: 0, border_id: 0 }],
+      differential_formats: [],
       dirty: false
     )
 
@@ -1288,7 +1286,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
             italic: Pbt.boolean,
             strike: Pbt.boolean,
             underline: Pbt.constant_from(nil, "single", "double"),
-            vert_align: Pbt.constant_from(nil, "superscript", "subscript"),
+            vertical_align: Pbt.constant_from(nil, "superscript", "subscript"),
             size: Pbt.float(min: 6.0, max: 72.0).map { |v| v.zero? ? 0.0 : v.round(2) },
             name: Pbt.constant_from("Arial", "Calibri"),
             use_theme: Pbt.boolean,
@@ -1303,7 +1301,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
               italic: args[:italic],
               strike: args[:strike],
               underline: args[:underline],
-              vert_align: args[:vert_align],
+              vertical_align: args[:vertical_align],
               color: color
             }.compact
             s.with(fonts: [*s.fonts, entry], dirty: true)
@@ -1317,7 +1315,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
               italic: args[:italic],
               strike: args[:strike],
               underline: args[:underline],
-              vert_align: args[:vert_align],
+              vertical_align: args[:vertical_align],
               color: color
             }.compact
             sut.add_font(entry)
@@ -1339,9 +1337,9 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
             p1, p2 = args[:stop_positions]
             entry = case args[:mode]
                     when :solid
-                      { pattern_type: "solid", fg_color: { rgb: args[:rgb] } }
+                      { pattern_type: "solid", foreground_color: { rgb: args[:rgb] } }
                     when :pattern
-                      { pattern_type: "gray125", fg_color: { rgb: args[:rgb] }, bg_color: { rgb: "FF112233" } }
+                      { pattern_type: "gray125", foreground_color: { rgb: args[:rgb] }, background_color: { rgb: "FF112233" } }
                     when :gradient
                       { gradient: { type: "linear", degree: args[:degree], stops: [{ position: p1, color: { rgb: "FFFF0000" } }, { position: p2, color: { rgb: "FF0000FF" } }] } }
                     when :gradient_nil_stops
@@ -1353,9 +1351,9 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
             p1, p2 = args[:stop_positions]
             entry = case args[:mode]
                     when :solid
-                      { pattern_type: "solid", fg_color: { rgb: args[:rgb] } }
+                      { pattern_type: "solid", foreground_color: { rgb: args[:rgb] } }
                     when :pattern
-                      { pattern_type: "gray125", fg_color: { rgb: args[:rgb] }, bg_color: { rgb: "FF112233" } }
+                      { pattern_type: "gray125", foreground_color: { rgb: args[:rgb] }, background_color: { rgb: "FF112233" } }
                     when :gradient
                       { gradient: { type: "linear", degree: args[:degree], stops: [{ position: p1, color: { rgb: "FFFF0000" } }, { position: p2, color: { rgb: "FF0000FF" } }] } }
                     when :gradient_nil_stops
@@ -1388,8 +1386,8 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         m.command :add_number_format, weight: 2 do |c|
           c.arguments(code: Pbt.constant_from("#,##0.00", "yyyy-mm-dd", '"$"#,##0'))
           c.next_state do |s, args|
-            next_id = 164 + s.num_fmts.size
-            s.with(num_fmts: s.num_fmts.merge(next_id => args[:code]), dirty: true)
+            next_id = 164 + s.number_formats.size
+            s.with(number_formats: s.number_formats.merge(next_id => args[:code]), dirty: true)
           end
           c.run { |sut, args| sut.add_number_format(164 + sut.styles.number_formats.size, args[:code]) }
         end
@@ -1404,15 +1402,15 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           )
           c.next_state do |s, args|
             font = { name: "Arial", size: 12.0, bold: true }
-            fill = { pattern_type: "solid", fg_color: { rgb: "FFEEFFEE" } }
+            fill = { pattern_type: "solid", foreground_color: { rgb: "FFEEFFEE" } }
             border = { top: { style: "thin", color: { rgb: "FF112233" } } }
-            fmt_id = args[:with_fmt] ? 164 + s.num_fmts.size : 0
-            num_fmts = args[:with_fmt] ? s.num_fmts.merge(fmt_id => "#,##0.000") : s.num_fmts
+            fmt_id = args[:with_fmt] ? 164 + s.number_formats.size : 0
+            number_formats = args[:with_fmt] ? s.number_formats.merge(fmt_id => "#,##0.000") : s.number_formats
             xf = {
               font_id: s.fonts.size,
               fill_id: s.fills.size,
               border_id: s.borders.size,
-              num_fmt_id: fmt_id,
+              number_format_id: fmt_id,
               alignment: { horizontal: args[:horiz], vertical: "center", wrap_text: args[:wrap] },
               protection: { locked: args[:locked], hidden: args[:hidden] }
             }
@@ -1420,15 +1418,15 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
               fonts: [*s.fonts, font],
               fills: [*s.fills, fill],
               borders: [*s.borders, border],
-              num_fmts: num_fmts,
-              cell_xfs: [*s.cell_xfs, xf],
+              number_formats: number_formats,
+              cell_formats: [*s.cell_formats, xf],
               dirty: true
             )
           end
           c.run do |sut, args|
             spec = {
               font: { name: "Arial", size: 12.0, bold: true },
-              fill: { pattern_type: "solid", fg_color: { rgb: "FFEEFFEE" } },
+              fill: { pattern_type: "solid", foreground_color: { rgb: "FFEEFFEE" } },
               border: { top: { style: "thin", color: { rgb: "FF112233" } } },
               alignment: { horizontal: args[:horiz], vertical: "center", wrap_text: args[:wrap] },
               protection: { locked: args[:locked], hidden: args[:hidden] }
@@ -1446,17 +1444,17 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           c.next_state do |s, args|
             dxf = {
               font: { bold: args[:bold], italic: args[:italic], color: { rgb: "FF000000" } },
-              fill: { pattern_type: "solid", fg_color: { rgb: args[:rgb] } },
+              fill: { pattern_type: "solid", foreground_color: { rgb: args[:rgb] } },
               border: { left: { style: "thin", color: { rgb: "FF000000" } } },
               alignment: { horizontal: "center", wrap_text: true },
               protection: { locked: false, hidden: true }
             }
-            s.with(dxfs: [*s.dxfs, dxf], dirty: true)
+            s.with(differential_formats: [*s.differential_formats, dxf], dirty: true)
           end
           c.run do |sut, args|
             sut.add_dxf(
               font: { bold: args[:bold], italic: args[:italic], color: { rgb: "FF000000" } },
-              fill: { pattern_type: "solid", fg_color: { rgb: args[:rgb] } },
+              fill: { pattern_type: "solid", foreground_color: { rgb: args[:rgb] } },
               border: { left: { style: "thin", color: { rgb: "FF000000" } } },
               alignment: { horizontal: "center", wrap_text: true },
               protection: { locked: false, hidden: true }
@@ -1470,8 +1468,8 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           assert_equal(state.fonts.size, sut.styles.fonts.size, "live fonts size mismatch")
           assert_equal(state.fills.size, sut.styles.fills.size, "live fills size mismatch")
           assert_equal(state.borders.size, sut.styles.borders.size, "live borders size mismatch")
-          assert_equal(state.cell_xfs.size, sut.styles.cell_formats.size, "live cell_xfs size mismatch")
-          assert_equal(state.dxfs.size, sut.styles.differential_formats.size, "live dxfs size mismatch")
+          assert_equal(state.cell_formats.size, sut.styles.cell_formats.size, "live cell_formats size mismatch")
+          assert_equal(state.differential_formats.size, sut.styles.differential_formats.size, "live differential_formats size mismatch")
 
           bytes, wb_styles_xml = sut.build_workbook_styles_xml
           assert_empty(ExcelRules.check(bytes).map(&:to_s))
@@ -1487,8 +1485,8 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           assert_equal(state.fonts.size, parsed_wb.fonts.size)
           assert_equal(state.fills.size, parsed_wb.fills.size)
           assert_equal(state.borders.size, parsed_wb.borders.size)
-          assert_equal(state.cell_xfs.size, parsed_wb.cell_formats.size)
-          assert_equal(state.dxfs.size, parsed_wb.differential_formats.size)
+          assert_equal(state.cell_formats.size, parsed_wb.cell_formats.size)
+          assert_equal(state.differential_formats.size, parsed_wb.differential_formats.size)
         end
       end
     end

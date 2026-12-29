@@ -452,7 +452,6 @@ module Xlsxrb
     # @param name [String, Symbol] Display name of the cell style.
     # @param builtin_id [Integer, nil] Optional Excel built-in style ID (e.g. 16 for Heading 1).
     # @param outline_level [Integer, nil] Optional outline level for built-in heading/outline styles.
-    # @param i_level [Integer, nil] Deprecated name of +outline_level+; rejected in version 0.4.0.
     # @param hidden [Boolean, nil] Whether to hide the style from Excel's style gallery UI.
     # @param custom_builtin [Boolean, nil] Whether this overrides a built-in style definition.
     # @param opts [Hash] Style options accepted by {StyleBuilder}.
@@ -460,27 +459,26 @@ module Xlsxrb
     # @yieldparam style_builder [Xlsxrb::StyleBuilder]
     # @return [void]
     # @api public
-    # @raise [ArgumentError] If both +outline_level+ and +i_level+ are given.
-    #: (String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
-    def cell_style(name, builtin_id: nil, outline_level: nil, i_level: nil, hidden: nil, custom_builtin: nil, **opts)
+    #: (String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
+    def cell_style(name, builtin_id: nil, outline_level: nil, hidden: nil, custom_builtin: nil, **opts)
       check_open!
-      i_level = DslHelpers.rename_keywords({ outline_level: outline_level, i_level: i_level }.compact, DslHelpers::CELL_STYLE_KEYWORDS, "cell_style")[:i_level]
-      DslHelpers.check_option_types(:cell_style, { builtin_id: builtin_id, i_level: i_level, hidden: hidden, custom_builtin: custom_builtin })
+      DslHelpers.reject_removed_keywords(opts, DslHelpers::CELL_STYLE_CHANGES, "cell_style")
+      DslHelpers.check_option_types(:cell_style, { builtin_id: builtin_id, outline_level: outline_level, hidden: hidden, custom_builtin: custom_builtin })
       style_name = DslHelpers.given_name("the name of a style", name)
       style_builder = StyleBuilder.new(style_name)
       style_builder.__send__(:apply_options_internal!, **opts) unless opts.empty?
       yield style_builder if block_given?
       ExcelInput.check_style(style_builder) if @strict_excel_mode
       DslHelpers.warn_replaced_style(style_name, @styles[style_name], style_builder)
-      xf_id, style_id = StyleBuilder.register_named_cell_style(
+      cell_style_format_id, style_id = StyleBuilder.register_named_cell_style(
         style_builder, @style_writer,
         name: style_name,
         builtin_id: builtin_id,
-        i_level: i_level,
+        outline_level: outline_level,
         hidden: hidden,
         custom_builtin: custom_builtin
       )
-      @named_xf_ids[style_name] = xf_id
+      @named_xf_ids[style_name] = cell_style_format_id
       @styles[style_name] = style_builder
       @style_name_to_id[style_name] = style_id
       @style_name_to_id.delete("#{style_name}__xlsxrb_date")
@@ -2422,19 +2420,19 @@ module Xlsxrb
       raise ArgumentError, "Workbook must contain at least one visible sheet (Excel limitation)" if @strict_excel_mode && @sheets.none? { |s| (s.is_a?(Hash) ? s[:state] : s.state) == :visible }
 
       if @strict_excel_mode
-        ExcelInput.check_format_indexes(@format_indexes, @dxfs&.size || 0)
+        ExcelInput.check_format_indexes(@format_indexes, @differential_formats&.size || 0)
         ExcelInput.check_style_index(@last_style_index, @style_writer.xf_entries.size)
       end
       styles_definition = {
         fonts: @style_writer.fonts.dup,
         fills: @style_writer.fills.dup,
         borders: @style_writer.borders.dup,
-        cell_xfs: @style_writer.xf_entries.dup,
-        num_fmts: @style_writer.num_fmts.dup,
-        dxfs: @dxfs || []
+        cell_formats: @style_writer.xf_entries.dup,
+        number_formats: @style_writer.number_formats.dup,
+        differential_formats: @differential_formats || []
       }
       if @has_named_cell_styles
-        styles_definition[:cell_style_xfs] = @style_writer.cell_style_xfs.dup
+        styles_definition[:cell_style_formats] = @style_writer.cell_style_formats.dup
         styles_definition[:cell_styles] = @style_writer.cell_style_names.dup
       end
 
@@ -3563,7 +3561,7 @@ module Xlsxrb
       unless @style_name_to_id.key?(variant_name)
         variant_builder = style_builder.with_number_format(variant_name, DslHelpers::TIME_NUMBER_FORMAT)
         @styles[variant_name] = variant_builder
-        @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer, xf_id: DslHelpers.named_xf_id(variant_name, @named_xf_ids))
+        @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer, cell_style_format_id: DslHelpers.named_xf_id(variant_name, @named_xf_ids))
       end
       @style_name_to_id.fetch(variant_name)
     end
@@ -3608,7 +3606,7 @@ module Xlsxrb
                          unless @style_name_to_id.key?(variant_name)
                            variant_builder = @styles[style_name.to_s].with_number_format(variant_name, number_format)
                            @styles[variant_name] = variant_builder
-                           @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer, xf_id: DslHelpers.named_xf_id(variant_name, @named_xf_ids))
+                           @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer, cell_style_format_id: DslHelpers.named_xf_id(variant_name, @named_xf_ids))
                          end
                          variant_name
                        elsif from_column || style_name.start_with?("__xlsxrb_")
@@ -3761,9 +3759,9 @@ module Xlsxrb
           ExcelInput.format_indexes(rules: @current_conditional_formats, tables: @current_tables, filters: @current_filter_columns, sort_state: @current_sort_state)
         )
       end
-      # Normalize conditional formatting rules and record dxfs in @dxfs
+      # Normalize conditional formatting rules and record differential_formats in @differential_formats
       unless @current_conditional_formats.empty?
-        @dxfs ||= []
+        @differential_formats ||= []
         @dxf_places ||= {}
         @current_conditional_formats = @current_conditional_formats.map do |rule|
           next rule if rule[:dxf_id] || rule[:format_id]
@@ -3774,8 +3772,8 @@ module Xlsxrb
 
           dxf_id = @dxf_places[dxf]
           unless dxf_id
-            @dxfs << dxf
-            dxf_id = @dxf_places[dxf] = @dxfs.size - 1
+            @differential_formats << dxf
+            dxf_id = @dxf_places[dxf] = @differential_formats.size - 1
           end
           normalized[:dxf_id] = dxf_id
           normalized

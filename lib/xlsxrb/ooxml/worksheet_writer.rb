@@ -166,7 +166,7 @@ module Xlsxrb
                     val: ic[:val].to_s,
                     deleted: (1 if ic[:deleted]),
                     undone: (1 if ic[:undone]),
-                    numFmtId: ic[:num_fmt_id]
+                    numFmtId: ic[:number_format_id]
                   }
                 )
               end

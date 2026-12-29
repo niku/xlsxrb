@@ -569,16 +569,16 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     cs = reader.cell_styles
     assert(cs.key?("A1"), "A1 should have a style")
     assert_equal(true, cs["A1"][:font][:bold])
-    assert_equal(16.0, cs["A1"][:font][:sz])
+    assert_equal(16.0, cs["A1"][:font][:size])
     assert_equal("FF0000FF", cs["A1"][:font][:color])
-    assert_equal("solid", cs["A1"][:fill][:pattern])
-    assert_equal("FFFF0000", cs["A1"][:fill][:fg_color])
+    assert_equal("solid", cs["A1"][:fill][:pattern_type])
+    assert_equal("FFFF0000", cs["A1"][:fill][:foreground_color])
     assert_equal("medium", cs["A1"][:border][:left][:style])
 
-    dxfs = reader.dxfs
-    assert_equal(1, dxfs.size)
-    assert_equal(true, dxfs[0][:font][:bold])
-    assert_equal("FF00FF00", dxfs[0][:font][:color])
+    differential_formats = reader.differential_formats
+    assert_equal(1, differential_formats.size)
+    assert_equal(true, differential_formats[0][:font][:bold])
+    assert_equal("FF00FF00", differential_formats[0][:font][:color])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -935,7 +935,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_openxml_sdk_scenario_passes("reader_styles_deep_generated_by_sdk", xlsx_path)
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
 
-    csxfs = reader.cell_style_xfs
+    csxfs = reader.cell_style_formats
     assert_equal(2, csxfs.size)
     assert_equal(1, csxfs[1][:font_id])
 
@@ -944,7 +944,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal("Normal", ncs[0][:name])
     assert_equal(0, ncs[0][:builtin_id])
     assert_equal("Heading1", ncs[1][:name])
-    assert_equal(1, ncs[1][:xf_id])
+    assert_equal(1, ncs[1][:cell_style_format_id])
     assert_equal(1, ncs[1][:builtin_id])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -1622,7 +1622,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal(true, font[:italic])
     assert_equal(true, font[:strike])
     assert_equal("double", font[:underline])
-    assert_equal("superscript", font[:vert_align])
+    assert_equal("superscript", font[:vertical_align])
     assert_equal("minor", font[:scheme])
     assert_equal(2, font[:family])
   ensure
@@ -1830,12 +1830,12 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
 
     assert_openxml_sdk_scenario_passes("reader_dxf_deep_attrs_generated_by_sdk", xlsx_path)
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
-    dxfs = reader.dxfs
-    assert_equal(1, dxfs.size)
-    dxf = dxfs[0]
+    differential_formats = reader.differential_formats
+    assert_equal(1, differential_formats.size)
+    dxf = differential_formats[0]
 
     assert_equal(true, dxf[:font][:bold])
-    assert_equal(164, (dxf[:number_format] || dxf[:num_fmt])[:num_fmt_id])
+    assert_equal(164, (dxf[:number_format] || dxf[:num_fmt])[:number_format_id])
     assert_equal("#,##0.00", (dxf[:number_format] || dxf[:num_fmt])[:format_code])
     assert_equal("center", dxf[:alignment][:horizontal])
     assert_equal(true, dxf[:alignment][:wrap_text])

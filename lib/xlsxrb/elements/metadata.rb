@@ -1932,46 +1932,22 @@ module Xlsxrb
     class ColorPalette
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
+      REMOVED_KEYWORDS = { mru: "use :recent" }.freeze # :nodoc:
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { recent: :mru }.freeze
-      private_constant :RENAMED_ATTRIBUTES
-
-      value_attributes :indexed, :mru
+      value_attributes :indexed, :recent
 
       # Indexed RGB hex color entries.
       attr_reader :indexed #: Array[String]?
 
-      # +mru:+ is also taken as +recent:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      #
-      #: (?indexed: Array[String]?, ?mru: Array[Color | Hash[Symbol, untyped]]?) -> void
-      def initialize(indexed: nil, mru: nil)
+      #: (?indexed: Array[String]?, ?recent: Array[Color | Hash[Symbol, untyped]]?) -> void
+      def initialize(indexed: nil, recent: nil)
         @indexed = indexed
-        @mru = mru
+        @recent = recent
         freeze
       end
 
       # Returns the most recently used colors (<mruColors>), or nil.
-      #
-      # @return [Array<Elements::Color, Hash{Symbol => Object}>, nil]
-      # @api public
-      #: () -> Array[Color | Hash[Symbol, untyped]]?
-      def recent
-        @mru
-      end
-
-      # Returns the most recently used colors (<mruColors>), or nil.
-      #
-      # @return [Array<Hash{Symbol => Object}>, nil]
-      # @deprecated Removed in 0.4.0. Use {#recent}.
-      # @api public
-      #: () -> Array[Color | Hash[Symbol, untyped]]?
-      def mru
-        Deprecation.warn("Elements::ColorPalette#mru is deprecated and will be removed in 0.4.0; use recent.")
-        @mru
-      end
+      attr_reader :recent #: Array[Color | Hash[Symbol, untyped]]?
     end
 
     # User-defined custom document property (<property>).
@@ -4612,14 +4588,9 @@ module Xlsxrb
     class PivotDataField
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
+      REMOVED_KEYWORDS = { num_fmt_id: "use :number_format_id" }.freeze # :nodoc:
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { number_format_id: :num_fmt_id }.freeze
-      private_constant :RENAMED_ATTRIBUTES
-
-      value_attributes :name, :field, :subtotal, :show_data_as, :base_field, :base_item, :num_fmt_id
+      value_attributes :name, :field, :subtotal, :show_data_as, :base_field, :base_item, :number_format_id
 
       # Name shown for the data field, or nil.
       attr_reader :name #: String?
@@ -4641,40 +4612,22 @@ module Xlsxrb
       # @param show_data_as [Symbol, String, nil] How the value is shown (`:percent_of_total`, `:run_total`, etc.).
       # @param base_field [Integer, nil] 0-based index of the base field of a calculation.
       # @param base_item [Integer, nil] Index of the base item of a calculation.
-      # @param num_fmt_id [Integer, nil] Number format id of the values.
-      # +num_fmt_id:+ is also taken as +number_format_id:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
+      # @param number_format_id [Integer, nil] Number format id of the values.
       #
-      #: (?name: String?, ?field: Integer?, ?subtotal: (Symbol | String)?, ?show_data_as: (String | Symbol)?, ?base_field: Integer?, ?base_item: Integer?, ?num_fmt_id: Integer?) -> void
-      def initialize(name: nil, field: nil, subtotal: nil, show_data_as: nil, base_field: nil, base_item: nil, num_fmt_id: nil)
+      #: (?name: String?, ?field: Integer?, ?subtotal: (Symbol | String)?, ?show_data_as: (String | Symbol)?, ?base_field: Integer?, ?base_item: Integer?, ?number_format_id: Integer?) -> void
+      def initialize(name: nil, field: nil, subtotal: nil, show_data_as: nil, base_field: nil, base_item: nil, number_format_id: nil)
         @name = name
         @field = field
         @subtotal = Enums.from_xml(:data_consolidate_function, subtotal)
         @show_data_as = show_data_as
         @base_field = base_field
         @base_item = base_item
-        @num_fmt_id = num_fmt_id
+        @number_format_id = number_format_id
         freeze
       end
 
       # Returns the number format id of the values (`numFmtId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @api public
-      #: () -> Integer?
-      def number_format_id
-        @num_fmt_id
-      end
-
-      # Returns the number format id of the values (`numFmtId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#number_format_id}.
-      # @api public
-      #: () -> Integer?
-      def num_fmt_id
-        Deprecation.warn("Elements::PivotDataField#num_fmt_id is deprecated and will be removed in 0.4.0; use number_format_id.")
-        @num_fmt_id
-      end
+      attr_reader :number_format_id #: Integer?
     end
 
     # The style of a PivotTable (<pivotTableStyleInfo>): its name and the parts of the table that it formats.
@@ -5204,14 +5157,9 @@ module Xlsxrb
     class Fill
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
+      REMOVED_KEYWORDS = { fg_color: "use :foreground_color", bg_color: "use :background_color" }.freeze # :nodoc:
 
-      # The names that version 0.4.0 gives the colors, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { foreground_color: :fg_color, background_color: :bg_color }.freeze
-      private_constant :RENAMED_ATTRIBUTES
-
-      value_attributes :pattern_type, :fg_color, :bg_color, :gradient
+      value_attributes :pattern_type, :foreground_color, :background_color, :gradient
 
       # Fill pattern type (:solid, :gray125, :none, etc.).
       attr_reader :pattern_type #: (Symbol | String)?
@@ -5221,17 +5169,17 @@ module Xlsxrb
       # The colors are also taken as +foreground_color:+ and +background_color:+, the names that
       # version 0.4.0 gives them; a color given under both of its names raises ArgumentError.
       #
-      #: (?pattern_type: (Symbol | String)?, ?fg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?bg_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: (Elements::GradientFill | Hash[Symbol, untyped])?) -> void
-      def initialize(pattern_type: nil, fg_color: nil, bg_color: nil, gradient: nil)
+      #: (?pattern_type: (Symbol | String)?, ?foreground_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?background_color: (Elements::Color | Hash[Symbol, untyped] | String | Symbol)?, ?gradient: (Elements::GradientFill | Hash[Symbol, untyped])?) -> void
+      def initialize(pattern_type: nil, foreground_color: nil, background_color: nil, gradient: nil)
         @pattern_type = Enums.from_xml(:pattern_type, pattern_type)
-        @fg_color = Color.normalize(fg_color)
-        @bg_color = Color.normalize(bg_color)
+        @foreground_color = Color.normalize(foreground_color)
+        @background_color = Color.normalize(background_color)
         @gradient = MetadataRecord.part(GradientFill, :gradient, gradient)
         freeze
       end
 
-      # The attributes of a pattern, under each of their names.
-      PATTERN_ATTRIBUTES = %i[pattern_type foreground_color background_color fg_color bg_color].freeze
+      # The attributes of a pattern.
+      PATTERN_ATTRIBUTES = %i[pattern_type foreground_color background_color].freeze
       private_constant :PATTERN_ATTRIBUTES
 
       # Returns a copy with the given attributes replaced. A pattern or its color takes away a gradient, and a gradient
@@ -5243,51 +5191,17 @@ module Xlsxrb
       #: (**untyped changes) -> self
       def with(**changes)
         pattern = PATTERN_ATTRIBUTES.any? { |name| changes[name] }
-        if changes[:gradient] then pattern ? super : super(pattern_type: nil, fg_color: nil, bg_color: nil, **changes)
+        if changes[:gradient] then pattern ? super : super(pattern_type: nil, foreground_color: nil, background_color: nil, **changes)
         elsif pattern && !changes.key?(:gradient) then super(gradient: nil, **changes)
         else super
         end
       end
 
       # Returns the foreground color of the pattern (<fgColor>), or nil.
-      #
-      # @return [Elements::Color, nil]
-      # @api public
-      #: () -> Elements::Color?
-      def foreground_color
-        @fg_color
-      end
+      attr_reader :foreground_color #: Elements::Color?
 
       # Returns the background color of the pattern (<bgColor>), or nil.
-      #
-      # @return [Elements::Color, nil]
-      # @api public
-      #: () -> Elements::Color?
-      def background_color
-        @bg_color
-      end
-
-      # Returns the foreground color of the pattern, or nil.
-      #
-      # @return [Elements::Color, nil]
-      # @deprecated Removed in 0.4.0. Use {#foreground_color}.
-      # @api public
-      #: () -> Elements::Color?
-      def fg_color
-        Deprecation.warn("Elements::Fill#fg_color is deprecated and will be removed in 0.4.0; use foreground_color.")
-        @fg_color
-      end
-
-      # Returns the background color of the pattern, or nil.
-      #
-      # @return [Elements::Color, nil]
-      # @deprecated Removed in 0.4.0. Use {#background_color}.
-      # @api public
-      #: () -> Elements::Color?
-      def bg_color
-        Deprecation.warn("Elements::Fill#bg_color is deprecated and will be removed in 0.4.0; use background_color.")
-        @bg_color
-      end
+      attr_reader :background_color #: Elements::Color?
     end
 
     # One side of a border in the stylesheet (<left>, <right>, <top>, <bottom>, <diagonal>,
@@ -5506,15 +5420,10 @@ module Xlsxrb
     class CellFormat
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
-
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { number_format_id: :num_fmt_id, cell_style_format_id: :xf_id }.freeze
-      private_constant :RENAMED_ATTRIBUTES
+      REMOVED_KEYWORDS = { num_fmt_id: "use :number_format_id", xf_id: "use :cell_style_format_id" }.freeze # :nodoc:
 
       value_attributes(
-        :num_fmt_id, :font_id, :fill_id, :border_id, :xf_id,
+        :number_format_id, :font_id, :fill_id, :border_id, :cell_style_format_id,
         :apply_number_format, :apply_font, :apply_fill, :apply_border,
         :apply_alignment, :apply_protection, :alignment, :protection,
         :quote_prefix, :pivot_button
@@ -5531,21 +5440,18 @@ module Xlsxrb
       # Cell protection configuration, or nil.
       attr_reader :protection #: Elements::CellProtection?
 
-      # +num_fmt_id:+ is also taken as +number_format_id:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      # +xf_id:+ is also taken as +cell_style_format_id:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      #
-      #: (?num_fmt_id: Integer?, ?font_id: Integer?, ?fill_id: Integer?, ?border_id: Integer?, ?xf_id: Integer?, ?apply_number_format: bool?, ?apply_font: bool?, ?apply_fill: bool?, ?apply_border: bool?, ?apply_alignment: bool?, ?apply_protection: bool?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?, ?quote_prefix: bool?, ?pivot_button: bool?) -> void
+      #: (?number_format_id: Integer?, ?font_id: Integer?, ?fill_id: Integer?, ?border_id: Integer?, ?cell_style_format_id: Integer?, ?apply_number_format: bool?, ?apply_font: bool?, ?apply_fill: bool?, ?apply_border: bool?, ?apply_alignment: bool?, ?apply_protection: bool?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?, ?quote_prefix: bool?, ?pivot_button: bool?) -> void
       def initialize(
-        num_fmt_id: nil, font_id: nil, fill_id: nil, border_id: nil, xf_id: nil,
+        number_format_id: nil, font_id: nil, fill_id: nil, border_id: nil, cell_style_format_id: nil,
         apply_number_format: nil, apply_font: nil, apply_fill: nil, apply_border: nil,
         apply_alignment: nil, apply_protection: nil, alignment: nil, protection: nil,
         quote_prefix: nil, pivot_button: nil
       )
-        @num_fmt_id = num_fmt_id
+        @number_format_id = number_format_id
         @font_id = font_id
         @fill_id = fill_id
         @border_id = border_id
-        @xf_id = xf_id
+        @cell_style_format_id = cell_style_format_id
         @apply_number_format = apply_number_format
         @apply_font = apply_font
         @apply_fill = apply_fill
@@ -5566,44 +5472,10 @@ module Xlsxrb
       end
 
       # Returns the index of the cell style format that the format is based on (`xfId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @api public
-      #: () -> Integer?
-      def cell_style_format_id
-        @xf_id
-      end
-
-      # Returns the index of the cell style format that the format is based on (`xfId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#cell_style_format_id}.
-      # @api public
-      #: () -> Integer?
-      def xf_id
-        Deprecation.warn("Elements::CellFormat#xf_id is deprecated and will be removed in 0.4.0; use cell_style_format_id.")
-        @xf_id
-      end
+      attr_reader :cell_style_format_id #: Integer?
 
       # Returns the id of the number format (`numFmtId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @api public
-      #: () -> Integer?
-      def number_format_id
-        @num_fmt_id
-      end
-
-      # Returns the id of the number format (`numFmtId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#number_format_id}.
-      # @api public
-      #: () -> Integer?
-      def num_fmt_id
-        Deprecation.warn("Elements::CellFormat#num_fmt_id is deprecated and will be removed in 0.4.0; use number_format_id.")
-        @num_fmt_id
-      end
+      attr_reader :number_format_id #: Integer?
 
       # Returns whether quote prefix is enabled.
       # @return [Boolean]
@@ -5717,48 +5589,25 @@ module Xlsxrb
     class NumberFormat
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
+      REMOVED_KEYWORDS = { num_fmt_id: "use :number_format_id" }.freeze # :nodoc:
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { number_format_id: :num_fmt_id }.freeze
-      private_constant :RENAMED_ATTRIBUTES
-
-      value_attributes :num_fmt_id, :format_code
+      value_attributes :number_format_id, :format_code
 
       # Number format code (`formatCode`), or nil.
       attr_reader :format_code #: String?
 
-      # @param num_fmt_id [Integer, nil] Number format id; 164 and above for a custom format.
+      # @param number_format_id [Integer, nil] Number format id; 164 and above for a custom format.
       # @param format_code [String, nil] Number format code, such as "0.00".
-      # +num_fmt_id:+ is also taken as +number_format_id:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
       #
-      #: (?num_fmt_id: Integer?, ?format_code: String?) -> void
-      def initialize(num_fmt_id: nil, format_code: nil)
-        @num_fmt_id = num_fmt_id
+      #: (?number_format_id: Integer?, ?format_code: String?) -> void
+      def initialize(number_format_id: nil, format_code: nil)
+        @number_format_id = number_format_id
         @format_code = format_code
         freeze
       end
 
       # Returns the number format id (`numFmtId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @api public
-      #: () -> Integer?
-      def number_format_id
-        @num_fmt_id
-      end
-
-      # Returns the number format id (`numFmtId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#number_format_id}.
-      # @api public
-      #: () -> Integer?
-      def num_fmt_id
-        Deprecation.warn("Elements::NumberFormat#num_fmt_id is deprecated and will be removed in 0.4.0; use number_format_id.")
-        @num_fmt_id
-      end
+      attr_reader :number_format_id #: Integer?
     end
 
     # Differential format in stylesheet (<dxf> in <dxfs>).
@@ -5791,13 +5640,12 @@ module Xlsxrb
       # @raise [ArgumentError] If +number_format+ is none of these, or the Hash has an unknown key.
       #: (?font: (Elements::Font | Hash[Symbol, untyped])?, ?fill: (Elements::Fill | Hash[Symbol, untyped])?, ?border: (Elements::Border | Hash[Symbol, untyped])?, ?number_format: (Elements::NumberFormat | Hash[Symbol, untyped])?, ?alignment: (Elements::Alignment | Hash[Symbol, untyped])?, ?protection: (Elements::CellProtection | Hash[Symbol, untyped])?) -> void
       def initialize(font: nil, fill: nil, border: nil, number_format: nil, alignment: nil, protection: nil)
-        # Differential styles from the styles reader name these members :vert_align and :pattern.
         @font = case font
-                when Hash then Font.new(vertical_align: font[:vert_align], **font.except(:vert_align))
+                when Hash then Font.new(**font)
                 else font
                 end
         @fill = case fill
-                when Hash then Fill.new(pattern_type: fill[:pattern], **fill.except(:pattern))
+                when Hash then Fill.new(**fill)
                 else fill
                 end
         @border = case border
@@ -5822,73 +5670,31 @@ module Xlsxrb
     class CellStyle
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
+      REMOVED_KEYWORDS = { i_level: "use :outline_level", xf_id: "use :cell_style_format_id" }.freeze # :nodoc:
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { outline_level: :i_level, cell_style_format_id: :xf_id }.freeze
-      private_constant :RENAMED_ATTRIBUTES
-
-      value_attributes :name, :xf_id, :builtin_id, :i_level, :hidden, :custom_builtin
+      value_attributes :name, :cell_style_format_id, :builtin_id, :outline_level, :hidden, :custom_builtin
 
       # Named cell style title (e.g. "Normal").
       attr_reader :name #: String?
       # Built-in style index (`builtinId`).
       attr_reader :builtin_id #: Integer?
 
-      # +i_level:+ is also taken as +outline_level:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      # +xf_id:+ is also taken as +cell_style_format_id:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      #
-      #: (?name: String?, ?xf_id: Integer?, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> void
-      def initialize(name: nil, xf_id: nil, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil)
+      #: (?name: String?, ?cell_style_format_id: Integer?, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> void
+      def initialize(name: nil, cell_style_format_id: nil, builtin_id: nil, outline_level: nil, hidden: nil, custom_builtin: nil)
         @name = name
-        @xf_id = xf_id
+        @cell_style_format_id = cell_style_format_id
         @builtin_id = builtin_id
-        @i_level = i_level
+        @outline_level = outline_level
         @hidden = hidden
         @custom_builtin = custom_builtin
         freeze
       end
 
       # Returns the index of the cell style format of the style (`xfId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @api public
-      #: () -> Integer?
-      def cell_style_format_id
-        @xf_id
-      end
-
-      # Returns the index of the cell style format of the style (`xfId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#cell_style_format_id}.
-      # @api public
-      #: () -> Integer?
-      def xf_id
-        Deprecation.warn("Elements::CellStyle#xf_id is deprecated and will be removed in 0.4.0; use cell_style_format_id.")
-        @xf_id
-      end
+      attr_reader :cell_style_format_id #: Integer?
 
       # Returns the outline level that the style is for (`iLevel`), or nil.
-      #
-      # @return [Integer, nil]
-      # @api public
-      #: () -> Integer?
-      def outline_level
-        @i_level
-      end
-
-      # Returns the outline level that the style is for (`iLevel`), or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#outline_level}.
-      # @api public
-      #: () -> Integer?
-      def i_level
-        Deprecation.warn("Elements::CellStyle#i_level is deprecated and will be removed in 0.4.0; use outline_level.")
-        @i_level
-      end
+      attr_reader :outline_level #: Integer?
 
       # Returns whether the cell style is hidden from Excel's style gallery UI.
       #

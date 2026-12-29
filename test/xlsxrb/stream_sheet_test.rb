@@ -239,9 +239,9 @@ class StreamSheetTest < Test::Unit::TestCase
     XML
 
     styles = {
-      cell_xfs: [
-        { num_fmt_id: 0 },
-        { num_fmt_id: 4 } # #,##0.00
+      cell_formats: [
+        { number_format_id: 0 },
+        { number_format_id: 4 } # #,##0.00
       ]
     }
 
@@ -430,9 +430,9 @@ class StreamSheetTest < Test::Unit::TestCase
     XML
 
     styles = Xlsxrb::Elements::Styles.new({
-                                            cell_xfs: [
-                                              { num_fmt_id: 0 },
-                                              { num_fmt_id: 14 }
+                                            cell_formats: [
+                                              { number_format_id: 0 },
+                                              { number_format_id: 14 }
                                             ]
                                           })
 

@@ -3511,13 +3511,13 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(ie0.formula?)
 
     # CellStyle
-    cs1 = Xlsxrb::Elements::CellStyle.new(name: "Heading 1", xf_id: 1, builtin_id: 16, outline_level: 1, hidden: true, custom_builtin: true)
+    cs1 = Xlsxrb::Elements::CellStyle.new(name: "Heading 1", cell_style_format_id: 1, builtin_id: 16, outline_level: 1, hidden: true, custom_builtin: true)
     assert_equal("Heading 1", cs1.name)
     assert_equal(1, cs1.outline_level)
     assert_true(cs1.hidden?)
     assert_true(cs1.custom_builtin?)
 
-    cs0 = Xlsxrb::Elements::CellStyle.new(name: "Normal", xf_id: 0, builtin_id: 0)
+    cs0 = Xlsxrb::Elements::CellStyle.new(name: "Normal", cell_style_format_id: 0, builtin_id: 0)
     assert_false(cs0.hidden?)
     assert_false(cs0.custom_builtin?)
     assert_false(ie0.formula_range?)
@@ -3915,7 +3915,7 @@ class ElementsTest < Test::Unit::TestCase
   test "Styles#fill and #number_format_code look an entry up and return nil for anything that is not its index" do
     # Keys and indexes outside the signature, which RBS runtime checks reject first.
     other_keys, other_ids = defined?(RBS::Test) ? [{}, []] : [{ "164" => "0", nil => "0" }, [1.0, "1", 164.0, "164"]]
-    styles = Xlsxrb::Elements::Styles.new({ fills: [{ pattern: "none" }, { pattern: "solid", fg_color: "FFFF0000" }], num_fmts: { 164 => "0.0", -1 => "0.00", **other_keys } })
+    styles = Xlsxrb::Elements::Styles.new({ fills: [{ pattern_type: "none" }, { pattern_type: "solid", foreground_color: "FFFF0000" }], number_formats: { 164 => "0.0", -1 => "0.00", **other_keys } })
     assert_equal(2, styles.fills.size)
     assert_equal(styles.fills, [styles.fill(0), styles.fill(1)])
     assert_not_equal(styles.fill(0), styles.fill(1))
@@ -3959,8 +3959,8 @@ class ElementsTest < Test::Unit::TestCase
       { fonts: [elements::Font.new(underline: :foo)] } => "font: Invalid underline: :foo",
       { fills: [elements::Fill.new(pattern_type: :foo)] } => "fill: Invalid pattern_type: :foo",
       { borders: [elements::Border.new(top: { style: :foo })] } => "border: Invalid style: :foo",
-      { cell_xfs: styles.cell_formats.map { |format| format.with(alignment: { horizontal: :foo }) } } => "cell_format: Invalid horizontal: :foo",
-      { dxfs: [{ font: { underline: :foo } }] } => "differential_format: Invalid underline: :foo"
+      { cell_formats: styles.cell_formats.map { |format| format.with(alignment: { horizontal: :foo }) } } => "cell_format: Invalid horizontal: :foo",
+      { differential_formats: [{ font: { underline: :foo } }] } => "differential_format: Invalid underline: :foo"
     }.each do |change, message|
       assert_equal([message], messages.call(book.with(styles: styles.with(**change))).uniq)
     end
@@ -4519,19 +4519,19 @@ class ElementsTest < Test::Unit::TestCase
       zoom_scale zoom_scale_normal zoom_scale_page_layout_view zoom_scale_sheet_layout_view color_id
       tab_color_theme tab_color_indexed font_id column_id local_sheet_id id max min man shape_id author_id
       dxf_id data_dxf_id header_row_dxf_id totals_row_dxf_id priority rank std_dev totals_row_count header_row_count page_wrap family charset
-      text_rotation indent relative_indent reading_order num_fmt_id fill_id border_id xf_id
-      builtin_id i_level indexed theme
+      text_rotation indent relative_indent reading_order number_format_id fill_id border_id cell_style_format_id
+      builtin_id outline_level indexed theme
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
       min_row max_row min_column max_column
     ].freeze
     hash_attrs = %i[
       dynamic_filter top10 color_filter icon_filter
-      color_scale data_bar icon_set auto_filter options cache color fg_color bg_color gradient
+      color_scale data_bar icon_set auto_filter options cache color foreground_color background_color gradient
       protection
     ].freeze
     array_attrs = %i[
-      heading_pairs titles_of_parts conditions styles indexed mru filters custom_filters
+      heading_pairs titles_of_parts conditions styles indexed recent filters custom_filters
       series row_fields column_fields data_fields page_fields
     ].freeze
     drawing_classes = [
@@ -4576,14 +4576,14 @@ class ElementsTest < Test::Unit::TestCase
       return format("FF%06X", seed) if attr == :rgb && klass == Xlsxrb::Elements::Color
       return format("%04X", seed) if %i[legacy_password_hash legacy_revisions_password_hash].include?(attr)
       return ((seed % 10) - 5) / 10.0 if attr == :tint && klass == Xlsxrb::Elements::Color
-      return Xlsxrb::Elements::Color.new(rgb: format("FF%06X", seed)) if %i[color fg_color bg_color tab_color color_series color_negative color_axis color_markers color_first color_last color_high color_low].include?(attr)
+      return Xlsxrb::Elements::Color.new(rgb: format("FF%06X", seed)) if %i[color foreground_color background_color tab_color color_series color_negative color_axis color_markers color_first color_last color_high color_low].include?(attr)
       return { size: seed } if attr == :font && [Xlsxrb::Elements::ChartLegend, Xlsxrb::Elements::ChartLegendEntry].include?(klass)
       return Xlsxrb::Elements::Font.new(name: "Font#{seed}", bold: seed.odd?) if attr == :font
       return Xlsxrb::Elements::Fill.new(pattern_type: :solid) if attr == :fill
       return Xlsxrb::Elements::Border.new(left: { style: :thin }) if attr == :border
       return Xlsxrb::Elements::Alignment.new(horizontal: :center) if attr == :alignment && [Xlsxrb::Elements::DifferentialFormat, Xlsxrb::Elements::CellFormat].include?(klass)
       return Xlsxrb::Elements::CellProtection.new(locked: true) if attr == :protection
-      return Xlsxrb::Elements::NumberFormat.new(num_fmt_id: seed) if attr == :number_format
+      return Xlsxrb::Elements::NumberFormat.new(number_format_id: seed) if attr == :number_format
       return [Xlsxrb::Elements::SortCondition.new(ref: "A#{seed}")] if attr == :conditions && klass == Xlsxrb::Elements::SortState
       return Xlsxrb::Elements::ChartLegend.new(line_width: seed) if attr == :legend
       return [Xlsxrb::Elements::ChartLegendEntry.new(idx: seed)] if attr == :entries
@@ -4610,7 +4610,7 @@ class ElementsTest < Test::Unit::TestCase
       return seed + 0.5 if float_attrs.include?(attr)
       return seed if int_attrs.include?(attr)
       return { k: seed } if hash_attrs.include?(attr)
-      return [{ k: seed }] if %i[conditions styles mru date_group_items].include?(attr)
+      return [{ k: seed }] if %i[conditions styles recent date_group_items].include?(attr)
       return ["i#{seed}"] if array_attrs.include?(attr)
 
       "v#{seed}"
@@ -5253,12 +5253,12 @@ class ElementsTest < Test::Unit::TestCase
   test "Styles#colors is an Elements::ColorPalette, and Elements::Colors is not defined" do
     assert_false(Xlsxrb::Elements.const_defined?(:Colors, false))
     assert_equal("Xlsxrb::Elements::ColorPalette", Xlsxrb::Elements::ColorPalette.name)
-    palette = Xlsxrb::Elements::ColorPalette.new(indexed: ["FF000000"], mru: [{ rgb: "FFFF0000" }])
+    palette = Xlsxrb::Elements::ColorPalette.new(indexed: ["FF000000"], recent: [{ rgb: "FFFF0000" }])
     assert_equal(["FF000000"], palette.indexed)
     assert_equal([{ rgb: "FFFF0000" }], palette.recent)
     given = Xlsxrb::Elements::Styles.new({ colors: palette })
-    assert_equal([palette, { indexed_colors: palette.indexed, mru_colors: palette.recent }], [given.colors, given.to_h])
-    from_hash = Xlsxrb::Elements::Styles.new({ colors: { indexed: ["FF000000"], mru: [{ rgb: "FFFF0000" }] } })
+    assert_equal([palette, { indexed_colors: palette.indexed, recent_colors: palette.recent }], [given.colors, given.to_h])
+    from_hash = Xlsxrb::Elements::Styles.new({ colors: { indexed: ["FF000000"], recent: [{ rgb: "FFFF0000" }] } })
     assert_equal(palette, from_hash.colors)
     assert_same(from_hash.colors, from_hash.colors)
     assert_equal(Xlsxrb::Elements::ColorPalette.new, Xlsxrb::Elements::Styles.new.colors)
@@ -5313,8 +5313,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ fonts: [{ name: "Arial" }], fills: [{ pattern_type: :none }] }, styles.to_h)
     assert_true(Ractor.shareable?(replaced))
 
-    added = styles.with(num_fmts: { 164 => "0.00" }, cell_xfs: [{ num_fmt_id: 164 }])
-    assert_equal(%i[fonts fills num_fmts cell_xfs], added.to_h.keys)
+    added = styles.with(number_formats: { 164 => "0.00" }, cell_formats: [{ number_format_id: 164 }])
+    assert_equal(%i[fonts fills number_formats cell_formats], added.to_h.keys)
     assert_equal("0.00", added.number_format(0))
 
     # An entry is given as to_h holds it or as its reader returns it.
@@ -5358,19 +5358,19 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Styles resolves the number format of each cell format from its own id or from its parent" do
     styles = Xlsxrb::Elements::Styles.new(
-      num_fmts: { 164 => "yyyy-mm-dd hh:mm", 165 => "0.000", 2 => "0.0000" },
-      cell_style_xfs: [{ num_fmt_id: 14 }, {}, { num_fmt_id: 165 }],
-      cell_xfs: [
-        {},                                # no id and no parent
-        { num_fmt_id: 0, xf_id: 0 },       # General takes the format of the parent
-        { num_fmt_id: 164, xf_id: 2 },     # its own custom format wins over the parent
-        { num_fmt_id: 20 },                # a built-in format
-        { xf_id: 2 },                      # no id takes the format of the parent
-        { num_fmt_id: 0, xf_id: 7 },       # a parent that does not exist
-        { num_fmt_id: 0, xf_id: -1 },      # a negative parent is not counted from the end
-        { xf_id: 1 },                      # a parent without a format
-        { num_fmt_id: 0, xf_id: 2**70 },   # a parent index that is no machine word
-        { num_fmt_id: 2, xf_id: 0 }        # a custom format given a built-in id
+      number_formats: { 164 => "yyyy-mm-dd hh:mm", 165 => "0.000", 2 => "0.0000" },
+      cell_style_formats: [{ number_format_id: 14 }, {}, { number_format_id: 165 }],
+      cell_formats: [
+        {}, # no id and no parent
+        { number_format_id: 0, cell_style_format_id: 0 },       # General takes the format of the parent
+        { number_format_id: 164, cell_style_format_id: 2 },     # its own custom format wins over the parent
+        { number_format_id: 20 }, # a built-in format
+        { cell_style_format_id: 2 }, # no id takes the format of the parent
+        { number_format_id: 0, cell_style_format_id: 7 },       # a parent that does not exist
+        { number_format_id: 0, cell_style_format_id: -1 },      # a negative parent is not counted from the end
+        { cell_style_format_id: 1 }, # a parent without a format
+        { number_format_id: 0, cell_style_format_id: 2**70 },   # a parent index that is no machine word
+        { number_format_id: 2, cell_style_format_id: 0 }        # a custom format given a built-in id
       ]
     )
     expected = [
@@ -5405,14 +5405,14 @@ class ElementsTest < Test::Unit::TestCase
     assert_same(styles.__send__(:format_types), styles.__send__(:format_types))
     assert_equal([true, true, false, false, false, false, false], [0, 0x7FFFFFFF, 0x80000000, -1, nil, "1", 1.0].map { |value| styles.__send__(:style_index?, value) })
 
-    array_form = Xlsxrb::Elements::Styles.new(num_fmts: [{ num_fmt_id: 170, format_code: "hh:mm:ss" }], cell_xfs: [{ num_fmt_id: 170 }])
+    array_form = Xlsxrb::Elements::Styles.new(number_formats: [{ number_format_id: 170, format_code: "hh:mm:ss" }], cell_formats: [{ number_format_id: 170 }])
     assert_equal(["hh:mm:ss", :time], [array_form.number_format(0), array_form.format_type(0)])
     assert_equal([nil, nil, false], [Xlsxrb::Elements::Styles.new.number_format(0), Xlsxrb::Elements::Styles.new.format_type(0), Xlsxrb::Elements::Styles.new.date_format?(0)])
   end
 
-  test "Styles#fonts maps the sz and vert_align aliases without changing the given hashes and keeps Font objects" do
+  test "Styles#fonts takes the keywords of a font without changing the given hashes and keeps Font objects" do
     font = Xlsxrb::Elements::Font.new(name: "Calibri")
-    inputs = [{ name: "Arial", sz: 11, vert_align: :superscript }, { size: 12, sz: 9 }, { vert_align: :subscript, vertical_align: :superscript }, { bold: true }, font]
+    inputs = [{ name: "Arial", size: 11, vertical_align: :superscript }, { size: 12 }, { vertical_align: :superscript }, { bold: true }, font]
     snapshot = inputs.map { |f| f.is_a?(Hash) ? f.dup : f }
     fonts = Xlsxrb::Elements::Styles.new(fonts: inputs).fonts
     assert_equal(
@@ -5503,7 +5503,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(parts.call(nil))
     assert_equal([], parts.call([]))
     assert_true(parts.call([]).frozen?)
-    assert_equal([Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 1)], Xlsxrb::Elements::MetadataRecord.parts(Xlsxrb::Elements::NumberFormat, :formats, [{ num_fmt_id: 1 }]))
+    assert_equal([Xlsxrb::Elements::NumberFormat.new(number_format_id: 1)], Xlsxrb::Elements::MetadataRecord.parts(Xlsxrb::Elements::NumberFormat, :formats, [{ number_format_id: 1 }]))
 
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
@@ -5846,13 +5846,13 @@ class ElementsTest < Test::Unit::TestCase
 
   test "MetadataRecord.part gives a part of an element as its class, made from a Hash of its keywords, and rejects anything else" do
     part = ->(value) { Xlsxrb::Elements::MetadataRecord.part(Xlsxrb::Elements::NumberFormat, :number_format, value) }
-    format = Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00")
+    format = Xlsxrb::Elements::NumberFormat.new(number_format_id: 164, format_code: "0.00")
     assert_same(format, part.call(format))
     subclassed = Class.new(Xlsxrb::Elements::NumberFormat).new
     assert_same(subclassed, part.call(subclassed))
     assert_nil(part.call(nil))
-    assert_equal(format, part.call({ num_fmt_id: 164, format_code: "0.00" }))
-    assert_equal(format, part.call(Class.new(Hash)[num_fmt_id: 164, format_code: "0.00"]))
+    assert_equal(format, part.call({ number_format_id: 164, format_code: "0.00" }))
+    assert_equal(format, part.call(Class.new(Hash)[number_format_id: 164, format_code: "0.00"]))
     assert_equal(Xlsxrb::Elements::NumberFormat.new, part.call({}))
     assert_equal(Xlsxrb::Elements::BorderSide.new(style: :thin), Xlsxrb::Elements::MetadataRecord.part(Xlsxrb::Elements::BorderSide, :left, { style: :thin }))
 
@@ -5867,22 +5867,22 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "DifferentialFormat holds its number format as a NumberFormat, and to_h gives the keywords it was made from" do
-    format = Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00")
+    format = Xlsxrb::Elements::NumberFormat.new(number_format_id: 164, format_code: "0.00")
     assert_equal([164, "0.00"], [format.number_format_id, format.format_code])
-    assert_equal({ num_fmt_id: 164, format_code: "0.00" }, format.to_h)
+    assert_equal({ number_format_id: 164, format_code: "0.00" }, format.to_h)
     assert_equal(format, Xlsxrb::Elements::NumberFormat.new(**format.to_h))
-    assert_not_equal(format, format.with(num_fmt_id: 165))
+    assert_not_equal(format, format.with(number_format_id: 165))
     assert_not_equal(format, format.with(format_code: "0.0"))
-    assert_equal({ num_fmt_id: 164, format_code: "0.00" }, format.deconstruct_keys(nil))
+    assert_equal({ number_format_id: 164, format_code: "0.00" }, format.deconstruct_keys(nil))
     assert_true(format.frozen?)
     assert_true(Xlsxrb::Elements::NumberFormat.new.empty?)
     assert_equal([nil, nil], [Xlsxrb::Elements::NumberFormat.new.number_format_id, Xlsxrb::Elements::NumberFormat.new.format_code])
 
-    dxf = Xlsxrb::Elements::DifferentialFormat.new(number_format: { num_fmt_id: 164, format_code: "0.00" })
+    dxf = Xlsxrb::Elements::DifferentialFormat.new(number_format: { number_format_id: 164, format_code: "0.00" })
     assert_equal(format, dxf.number_format)
     assert_same(format, Xlsxrb::Elements::DifferentialFormat.new(number_format: format).number_format)
     assert_nil(Xlsxrb::Elements::DifferentialFormat.new.number_format)
-    assert_equal({ number_format: { num_fmt_id: 164, format_code: "0.00" } }, dxf.to_h)
+    assert_equal({ number_format: { number_format_id: 164, format_code: "0.00" } }, dxf.to_h)
     assert_equal(dxf, Xlsxrb::Elements::DifferentialFormat.new(**dxf.to_h))
 
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
@@ -6538,7 +6538,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("invalid drawing color: 5")) { pattern_class.new(foreground_color: 5) }
     assert_raise(ArgumentError.new("invalid drawing color: 6")) { pattern_class.new(background_color: 6) }
 
-    held = { preset: "pct5", fg_color: { scheme: "tx1", transforms: [{ type: "alpha", val: 25_000 }] }, bg_color: { scheme: "bg1", transforms: [{ type: "alpha", val: 50_000 }] } }
+    held = { preset: "pct5", foreground_color: { scheme: "tx1", transforms: [{ type: "alpha", val: 25_000 }] }, background_color: { scheme: "bg1", transforms: [{ type: "alpha", val: 50_000 }] } }
     expected = pattern_class.new(preset: :percent5, foreground_color: { scheme: :text1, alpha: 25 }, background_color: { scheme: :background1, alpha: 50 })
     assert_equal(expected, pattern_class.from_ooxml(held))
     assert_equal(pattern_class.new(preset: :wave), pattern_class.from_ooxml({ preset: "wave" }))
@@ -6674,7 +6674,7 @@ class ElementsTest < Test::Unit::TestCase
   test "DrawingFill.from_ooxml reads the fill the writer writes for what a part holds" do
     fill_class = Xlsxrb::Elements::DrawingFill
     held_gradient = { stops: [{ pos: 0, color: "FF0000" }], angle: 5_400_000 }
-    held_pattern = { preset: "pct5", fg_color: "FF0000" }
+    held_pattern = { preset: "pct5", foreground_color: "FF0000" }
     assert_nil(fill_class.from_ooxml)
     assert_nil(fill_class.from_ooxml(none: false, alpha: 50_000, transforms: [{ type: "gray" }]))
     assert_equal(fill_class.new(none: true), fill_class.from_ooxml(none: true))
@@ -7096,8 +7096,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(Time.utc(2026, 3, 4), Xlsxrb::Elements::CustomProperty.new(name: "d", value: "2026-03-04", type: :date).value)
   end
 
-  test "DifferentialFormat ignores nil vert_align and pattern aliases" do
-    dxf = Xlsxrb::Elements::DifferentialFormat.new(font: { vert_align: nil, bold: true }, fill: { pattern: nil, foreground_color: :red })
+  test "DifferentialFormat takes nil for an attribute of a font and a fill" do
+    dxf = Xlsxrb::Elements::DifferentialFormat.new(font: { vertical_align: nil, bold: true }, fill: { pattern_type: nil, foreground_color: :red })
     assert_equal([nil, true], [dxf.font.vertical_align, dxf.font.bold?])
     assert_equal([nil, "FFFF0000"], [dxf.fill.pattern_type, dxf.fill.foreground_color.rgb])
   end
@@ -8001,7 +8001,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(elements::DrawingFill.new(color: color), shape_class.new(fill_color: { scheme: "accent2" }, fill_alpha: 25_000, fill_color_transforms: [{ type: "lumMod", val: 75_000 }]).fill)
     gradient = { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: "0000FF" }], angle: 90, scaled: false }
     assert_equal(elements::DrawingFill.new(gradient: gradient), shape_class.new(gradient_fill: { stops: [{ pos: 0, color: "FF0000" }, { pos: 100_000, color: "0000FF" }], angle: 5_400_000 }).fill)
-    assert_equal(elements::DrawingFill.new(pattern: { preset: :percent5, foreground_color: "FF0000" }), shape_class.new(pattern_fill: { preset: "pct5", fg_color: "FF0000" }).fill)
+    assert_equal(elements::DrawingFill.new(pattern: { preset: :percent5, foreground_color: "FF0000" }), shape_class.new(pattern_fill: { preset: "pct5", foreground_color: "FF0000" }).fill)
     assert_equal(shape_class.new(fill: { gradient: gradient }), shape_class.new(fill: shape_class.new(fill: { gradient: gradient }).fill))
     assert_equal(shape, shape_class.new(name: "n", line: shape.line, fill: shape.fill))
 
@@ -8750,12 +8750,12 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "PivotDataField is a value with a field, a name, and how the field is summarized" do
-    field = Xlsxrb::Elements::PivotDataField.new(name: "Share", field: 2, subtotal: "countNums", show_data_as: "percentOfTotal", base_field: 0, base_item: 1, num_fmt_id: 10)
+    field = Xlsxrb::Elements::PivotDataField.new(name: "Share", field: 2, subtotal: "countNums", show_data_as: "percentOfTotal", base_field: 0, base_item: 1, number_format_id: 10)
     assert_equal(["Share", 2, :count_nums, "percentOfTotal", 0, 1, 10], [field.name, field.field, field.subtotal, field.show_data_as, field.base_field, field.base_item, field.number_format_id])
-    assert_equal({ name: "Share", field: 2, subtotal: :count_nums, show_data_as: "percentOfTotal", base_field: 0, base_item: 1, num_fmt_id: 10 }, field.to_h)
+    assert_equal({ name: "Share", field: 2, subtotal: :count_nums, show_data_as: "percentOfTotal", base_field: 0, base_item: 1, number_format_id: 10 }, field.to_h)
     assert_equal(field, Xlsxrb::Elements::PivotDataField.new(**field.to_h))
     assert_equal(field, field.with(subtotal: :count_nums))
-    %i[name field subtotal show_data_as base_field base_item num_fmt_id].each { |name| assert_not_equal(field, field.with(name => nil), name.to_s) }
+    %i[name field subtotal show_data_as base_field base_item number_format_id].each { |name| assert_not_equal(field, field.with(name => nil), name.to_s) }
     assert_true(field.frozen?)
     plain = Xlsxrb::Elements::PivotDataField.new
     assert_true(plain.empty?)
@@ -9116,14 +9116,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(["e"], workbook.with(errors: ["e"]).deconstruct_keys(%i[errors])[:errors].map(&:to_s))
   end
 
-  test "Styles#fonts reads the size and vertical alignment aliases" do
-    font = Xlsxrb::Elements::Font.new(size: 8)
-    entries = [font, { sz: 11, vert_align: :superscript, bold: true }, { size: 12, sz: 11, vertical_align: :subscript, vert_align: :superscript }, { sz: nil, vert_align: nil }]
-    fonts = Xlsxrb::Elements::Styles.new({ fonts: entries }).fonts
-    assert_same(font, fonts.first)
-    assert_equal([[8, nil], [11, :superscript], [12, :subscript], [nil, nil]], fonts.map { |entry| [entry.size, entry.vertical_align] })
-    assert_true(fonts[1].bold?)
-    assert_true(fonts.frozen?)
+  test "Styles#fonts raises for the names that a font does not have" do
+    { sz: :size, vert_align: :vertical_align }.each do |old, new|
+      styles = Xlsxrb::Elements::Styles.new({ fonts: [{ old => nil }] })
+      assert_raise(ArgumentError.new("unknown keyword: #{old.inspect} for Xlsxrb::Elements::Font; use #{new.inspect}")) { styles.fonts }
+    end
   end
 
   test "FilterColumn reads filter hashes with only the keys their type needs" do
@@ -9140,11 +9137,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown filter type: :nope")) { filter.from_spec(0, { type: :nope }) }
   end
 
-  test "DifferentialFormat builds style objects from hashes, maps the vert_align and pattern aliases, and keeps other values as given" do
+  test "DifferentialFormat builds style objects from hashes and keeps other values as given" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    font = { bold: true, vert_align: :superscript }
-    fill = { pattern: :solid, foreground_color: "FF0000" }
+    font = { bold: true, vertical_align: :superscript }
+    fill = { pattern_type: :solid, foreground_color: "FF0000" }
     dxf = Xlsxrb::Elements::DifferentialFormat.new(font: font, fill: fill, border: { left: { style: :thin } }, number_format: { format_code: "0.0" }, alignment: { horizontal: :center }, protection: { locked: false })
     assert_equal(Xlsxrb::Elements::Font.new(bold: true, vertical_align: :superscript), dxf.font)
     assert_equal(Xlsxrb::Elements::Fill.new(pattern_type: :solid, foreground_color: "FF0000"), dxf.fill)
@@ -9152,10 +9149,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(Xlsxrb::Elements::NumberFormat.new(format_code: "0.0"), dxf.number_format)
     assert_equal(Xlsxrb::Elements::Alignment.new(horizontal: :center), dxf.alignment)
     assert_equal(Xlsxrb::Elements::CellProtection.new(locked: false), dxf.protection)
-    assert_equal([{ bold: true, vert_align: :superscript }, { pattern: :solid, foreground_color: "FF0000" }], [font, fill])
-
-    both = Xlsxrb::Elements::DifferentialFormat.new(font: { vert_align: :subscript, vertical_align: :superscript }, fill: { pattern: :solid, pattern_type: :gray125 })
-    assert_equal([Xlsxrb::Elements::Font.new(vertical_align: :superscript), Xlsxrb::Elements::Fill.new(pattern_type: :gray125)], [both.font, both.fill])
+    assert_equal([{ bold: true, vertical_align: :superscript }, { pattern_type: :solid, foreground_color: "FF0000" }], [font, fill])
+    assert_raise(ArgumentError.new("unknown keyword: :vert_align for Xlsxrb::Elements::Font; use :vertical_align")) { Xlsxrb::Elements::DifferentialFormat.new(font: { vert_align: :subscript }) }
+    assert_raise(ArgumentError.new("unknown keyword: :pattern for Xlsxrb::Elements::Fill; use :pattern_type")) { Xlsxrb::Elements::DifferentialFormat.new(fill: { pattern: :solid }) }
     plain = Xlsxrb::Elements::DifferentialFormat.new(font: { bold: true }, fill: { pattern_type: :solid })
     assert_equal([Xlsxrb::Elements::Font.new(bold: true), Xlsxrb::Elements::Fill.new(pattern_type: :solid)], [plain.font, plain.fill])
     font_object = Xlsxrb::Elements::Font.new(bold: true)
@@ -10391,12 +10387,12 @@ class ElementsTest < Test::Unit::TestCase
 
   # The reader of an entry of Styles#to_h, which some entries are read under another name than they are held under.
   def styles_reader(entry)
-    { cell_xfs: :cell_formats, cell_style_xfs: :cell_style_formats, dxfs: :differential_formats, mru_colors: :recent_colors }.fetch(entry, entry)
+    { cell_formats: :cell_formats, cell_style_formats: :cell_style_formats, differential_formats: :differential_formats, recent_colors: :recent_colors }.fetch(entry, entry)
   end
 
   test "Styles is frozen, and a collection that cannot be built raises when it is read" do
     types = Xlsxrb::Elements
-    data = { fonts: [{ name: +"Arial", sz: 11 }], num_fmts: [{ num_fmt_id: 164, format_code: +"0.000" }], cell_xfs: [{ num_fmt_id: 164 }], indexed_colors: [+"FF0000"] }
+    data = { fonts: [{ name: +"Arial", sz: 11 }], number_formats: [{ number_format_id: 164, format_code: +"0.000" }], cell_formats: [{ number_format_id: 164 }], indexed_colors: [+"FF0000"] }
     styles = types::Styles.new(data)
     assert_true(Ractor.shareable?(styles))
     assert_equal([false, false], [data.frozen?, data[:fonts][0][:name].frozen?])
@@ -10404,8 +10400,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(Ractor.shareable?(types::Styles.new))
     assert_equal([{}, true], types::Styles.new.to_h.then { |hash| [hash, hash.frozen?] })
 
-    { fonts: [{ bogus: 1 }], fills: [{ bogus: 1 }], borders: [{ bogus: 1 }], cell_xfs: [{ bogus: 1 }], dxfs: [{ bogus: 1 }], cell_style_xfs: [{ bogus: 1 }],
-      cell_styles: [{ bogus: 1 }], table_styles: { bogus: 1 }, mru_colors: [{ bogus: 1 }] }.each do |key, value|
+    { fonts: [{ bogus: 1 }], fills: [{ bogus: 1 }], borders: [{ bogus: 1 }], cell_formats: [{ bogus: 1 }], differential_formats: [{ bogus: 1 }], cell_style_formats: [{ bogus: 1 }],
+      cell_styles: [{ bogus: 1 }], table_styles: { bogus: 1 }, recent_colors: [{ bogus: 1 }] }.each do |key, value|
       broken = types::Styles.new(key => value)
       assert_true(Ractor.shareable?(broken), key.to_s)
       messages = Array.new(2) { assert_raise(ArgumentError) { broken.public_send(styles_reader(key)) }.message }
@@ -10414,7 +10410,7 @@ class ElementsTest < Test::Unit::TestCase
       other = key == :fonts ? :fills : :fonts
       assert_equal([], broken.public_send(other))
     end
-    broken = types::Styles.new(cell_xfs: [{ bogus: 1 }])
+    broken = types::Styles.new(cell_formats: [{ bogus: 1 }])
     assert_raise(ArgumentError) { broken.number_format(0) }
     assert_raise(ArgumentError) { broken.format_type(0) }
   end
@@ -10513,12 +10509,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([types::TableStyles.new, {}], [empty.table_styles, empty.number_formats])
 
     elements = {
-      borders: types::Border.new(left: { style: :thin }), cell_xfs: types::CellFormat.new(num_fmt_id: 14), dxfs: types::DifferentialFormat.new(fill: { pattern_type: :solid }),
-      cell_style_xfs: types::CellFormat.new(num_fmt_id: 2), cell_styles: types::CellStyle.new(name: "Normal"), mru_colors: types::Color.new(rgb: "FF0000")
+      borders: types::Border.new(left: { style: :thin }), cell_formats: types::CellFormat.new(number_format_id: 14), differential_formats: types::DifferentialFormat.new(fill: { pattern_type: :solid }),
+      cell_style_formats: types::CellFormat.new(number_format_id: 2), cell_styles: types::CellStyle.new(name: "Normal"), recent_colors: types::Color.new(rgb: "FF0000")
     }
     keywords = {
-      borders: { left: { style: :thin } }, cell_xfs: { num_fmt_id: 14 }, dxfs: { fill: { pattern_type: :solid } },
-      cell_style_xfs: { num_fmt_id: 2 }, cell_styles: { name: "Normal" }, mru_colors: { rgb: "FF0000" }
+      borders: { left: { style: :thin } }, cell_formats: { number_format_id: 14 }, differential_formats: { fill: { pattern_type: :solid } },
+      cell_style_formats: { number_format_id: 2 }, cell_styles: { name: "Normal" }, recent_colors: { rgb: "FF0000" }
     }
     table_styles = types::TableStyles.new(default_table_style: "T")
     given = types::Styles.new(**elements.transform_values { |element| [element] }, table_styles: table_styles)
@@ -10531,10 +10527,10 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(table_styles, made.table_styles)
   end
 
-  test "Styles builds a fill from its keywords, reading pattern where pattern_type is not given" do
+  test "Styles builds a fill from its keywords" do
     types = Xlsxrb::Elements
     fill = types::Fill.new(pattern_type: :solid)
-    fills = types::Styles.new(fills: [{ pattern: :solid }, { pattern: :solid, pattern_type: :gray125 }, { pattern_type: :dark_gray }, { foreground_color: "FF0000" }, fill]).fills
+    fills = types::Styles.new(fills: [{ pattern_type: :solid }, { pattern_type: :gray125 }, { pattern_type: :dark_gray }, { foreground_color: "FF0000" }, fill]).fills
     assert_equal([:solid, :gray125, :dark_gray, nil, :solid], fills.map(&:pattern_type))
     assert_equal("FFFF0000", fills[3].foreground_color.rgb)
     assert_same(fill, fills[4])
@@ -10542,15 +10538,15 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Styles#number_formats reads a list of formats with Symbol or String keys, or the Hash it was given" do
     types = Xlsxrb::Elements
-    listed = types::Styles.new(num_fmts: [{ "num_fmt_id" => 164, "format_code" => "0.0" }, { num_fmt_id: 165, format_code: "0.00" }]).number_formats
+    listed = types::Styles.new(number_formats: [{ "number_format_id" => 164, "format_code" => "0.0" }, { number_format_id: 165, format_code: "0.00" }]).number_formats
     assert_equal([{ 164 => "0.0", 165 => "0.00" }, true], [listed, listed.frozen?])
-    assert_equal({ 164 => "0.0" }, types::Styles.new(num_fmts: { 164 => "0.0" }).number_formats)
+    assert_equal({ 164 => "0.0" }, types::Styles.new(number_formats: { 164 => "0.0" }).number_formats)
   end
 
   test "Styles#number_formats reads nil for the id or the code that a listed format lacks" do
     omit "Lists formats without an id or a code, which the signature of number_formats forbids" if defined?(RBS::Test)
 
-    assert_equal({ 166 => nil, nil => "0%" }, Xlsxrb::Elements::Styles.new(num_fmts: [{ num_fmt_id: 166 }, { format_code: "0%" }]).number_formats)
+    assert_equal({ 166 => nil, nil => "0%" }, Xlsxrb::Elements::Styles.new(number_formats: [{ number_format_id: 166 }, { format_code: "0%" }]).number_formats)
   end
 
   # A value object whose attributes :long and :wide are held as :lng and :wid, and one attribute that keeps its name.
@@ -10621,31 +10617,27 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([1, 3], matched)
   end
 
-  test "Fill reads its colors as foreground_color and background_color, and warns for fg_color and bg_color" do
+  test "Fill holds its colors as foreground_color and background_color" do
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
     blue = Xlsxrb::Elements::Color.new(rgb: "FF0000FF")
-    fill = nil
     quiet = capture_warnings do
       fill = Xlsxrb::Elements::Fill.new(pattern_type: :dark_gray, foreground_color: "FF0000", background_color: "0000FF")
       assert_equal([red, blue], [fill.foreground_color, fill.background_color])
-      assert_equal({ pattern_type: :dark_gray, fg_color: { rgb: "FFFF0000" }, bg_color: { rgb: "FF0000FF" } }, fill.to_h)
+      assert_equal({ pattern_type: :dark_gray, foreground_color: { rgb: "FFFF0000" }, background_color: { rgb: "FF0000FF" } }, fill.to_h)
       assert_equal([fill, fill.hash], [Xlsxrb::Elements::Fill.new(**fill.to_h), Xlsxrb::Elements::Fill.new(**fill.to_h).hash])
-      assert_equal(fill, Xlsxrb::Elements::Fill.new(pattern_type: :dark_gray, fg_color: red, bg_color: blue))
+      assert_equal(fill, Xlsxrb::Elements::Fill.new(pattern_type: :dark_gray, foreground_color: red, background_color: blue))
       assert_equal(blue, fill.with(foreground_color: blue).foreground_color)
-      assert_equal(%i[pattern_type fg_color bg_color gradient], fill.deconstruct_keys(nil).keys)
+      assert_equal(%i[pattern_type foreground_color background_color gradient], fill.deconstruct_keys(nil).keys)
       assert_equal({ background_color: blue }, fill.deconstruct_keys([:background_color]))
-      assert_include(fill.inspect, "fg_color=")
+      assert_include(fill.inspect, ", foreground_color=")
     end
     assert_equal("", quiet)
-    assert_deprecated("Elements::Fill#fg_color is deprecated and will be removed in 0.4.0; use foreground_color.") { assert_equal(red, fill.fg_color) }
-    assert_deprecated("Elements::Fill#bg_color is deprecated and will be removed in 0.4.0; use background_color.") { assert_equal(blue, fill.bg_color) }
-    assert_raise(ArgumentError.new("Xlsxrb::Elements::Fill takes :foreground_color or :fg_color, not both")) { Xlsxrb::Elements::Fill.new(foreground_color: red, fg_color: red) }
-    assert_raise(ArgumentError.new("Xlsxrb::Elements::Fill takes :background_color or :bg_color, not both")) { fill.with(bg_color: red, background_color: red) }
+    assert_removed_attribute(Xlsxrb::Elements::Fill, :foreground_color, :fg_color, red, blue)
+    assert_removed_attribute(Xlsxrb::Elements::Fill, :background_color, :bg_color, red, blue)
   end
 
-  test "CellStyle reads its outline level as outline_level, and warns for i_level" do
-    style = assert_renamed_attribute(Xlsxrb::Elements::CellStyle, :outline_level, :i_level, 1, 2)
-    assert_deprecated("Elements::CellStyle#i_level is deprecated and will be removed in 0.4.0; use outline_level.") { assert_equal(1, style.i_level) }
+  test "CellStyle holds its outline level as outline_level" do
+    assert_removed_attribute(Xlsxrb::Elements::CellStyle, :outline_level, :i_level, 1, 2)
   end
 
   test "ConditionalFormat reads its standard deviations as standard_deviation, and warns for std_dev" do
@@ -10675,18 +10667,19 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(%i[document_security shared_document], types::StrictKeywords.suggested_names(types::AppProperties).last(2))
   end
 
-  test "Styles reads its formats and recent colors under spelled-out names, and warns for the shortened ones" do
+  test "Styles holds its formats and recent colors under spelled-out names" do
     types = Xlsxrb::Elements
-    date = types::CellFormat.new(num_fmt_id: 14)
-    plain = types::CellFormat.new(num_fmt_id: 0)
+    date = types::CellFormat.new(number_format_id: 14)
+    plain = types::CellFormat.new(number_format_id: 0)
     bold = types::DifferentialFormat.new(font: { bold: true })
     red = types::Color.new(rgb: "FFFF0000")
-    styles = assert_renamed_attribute(types::Styles, :cell_formats, :cell_xfs, [date], [plain])
-    assert_renamed_attribute(types::Styles, :cell_style_formats, :cell_style_xfs, [plain], [date])
-    assert_renamed_attribute(types::Styles, :differential_formats, :dxfs, [bold], [])
-    assert_renamed_attribute(types::Styles, :recent_colors, :mru_colors, [red], [])
+    styles = assert_removed_attribute(types::Styles, :cell_formats, :cell_xfs, [date], [plain])
+    assert_removed_attribute(types::Styles, :cell_style_formats, :cell_style_xfs, [plain], [date])
+    assert_removed_attribute(types::Styles, :differential_formats, :dxfs, [bold], [])
+    assert_removed_attribute(types::Styles, :recent_colors, :mru_colors, [red], [])
+    assert_removed_attribute(types::Styles, :number_formats, :num_fmts, { 164 => "0.0" }, {})
     styles = styles.with(cell_style_formats: [plain], differential_formats: [bold], recent_colors: [red])
-    assert_equal({ cell_xfs: [date], cell_style_xfs: [plain], dxfs: [bold], mru_colors: [red] }, styles.to_h)
+    assert_equal({ cell_formats: [date], cell_style_formats: [plain], differential_formats: [bold], recent_colors: [red] }, styles.to_h)
     assert_equal("", capture_warnings { assert_equal([date, plain, bold], [styles.cell_format(0), styles.cell_style_format(0), styles.differential_format(0)]) })
     # An index is a position from the start: nil, a negative Integer, and a position past the end give nil.
     two = styles.with(cell_formats: [plain, date], cell_style_formats: [date, plain], differential_formats: [types::DifferentialFormat.new, bold])
@@ -10697,23 +10690,16 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal([nil, nil], [two.public_send(lookup, "1"), two.public_send(lookup, 1.0)], lookup.to_s)
     end
 
-    assert_deprecated("Elements::Styles#cell_xfs is deprecated and will be removed in 0.4.0; use cell_formats.") { assert_same(styles.cell_formats, styles.cell_xfs) }
-    assert_deprecated("Elements::Styles#cell_xf is deprecated and will be removed in 0.4.0; use cell_format.") { assert_same(date, styles.cell_xf(0)) }
-    assert_deprecated("Elements::Styles#cell_style_xfs is deprecated and will be removed in 0.4.0; use cell_style_formats.") { assert_same(styles.cell_style_formats, styles.cell_style_xfs) }
-    assert_deprecated("Elements::Styles#cell_style_xf is deprecated and will be removed in 0.4.0; use cell_style_format.") { assert_same(plain, styles.cell_style_xf(0)) }
-    assert_deprecated("Elements::Styles#dxfs is deprecated and will be removed in 0.4.0; use differential_formats.") { assert_same(styles.differential_formats, styles.dxfs) }
-    assert_deprecated("Elements::Styles#dxf is deprecated and will be removed in 0.4.0; use differential_format.") { assert_same(bold, styles.dxf(0)) }
-    assert_deprecated("Elements::Styles#mru_colors is deprecated and will be removed in 0.4.0; use recent_colors.") { assert_same(styles.recent_colors, styles.mru_colors) }
+    %i[cell_xf cell_style_xf dxf].each { |name| assert_not_respond_to(styles, name) }
 
-    # Styles that name no entry in the new way hold the frozen Hash they are given, as before.
-    given = { cell_xfs: [date].freeze, borders: [].freeze }.freeze
+    # Styles hold the frozen Hash they are given.
+    given = { cell_formats: [date].freeze, borders: [].freeze }.freeze
     assert_same(given, types::Styles.new(given).to_h)
-    assert_equal({ dxfs: [] }, types::Styles.new(differential_formats: []).to_h)
+    assert_equal({ differential_formats: [] }, types::Styles.new(differential_formats: []).to_h)
   end
 
-  test "ColorPalette reads its recent colors as recent, and warns for mru" do
-    palette = assert_renamed_attribute(Xlsxrb::Elements::ColorPalette, :recent, :mru, [{ rgb: "FFFF0000" }], [])
-    assert_deprecated("Elements::ColorPalette#mru is deprecated and will be removed in 0.4.0; use recent.") { assert_equal([{ rgb: "FFFF0000" }], palette.mru) }
+  test "ColorPalette holds its recent colors as recent" do
+    assert_removed_attribute(Xlsxrb::Elements::ColorPalette, :recent, :mru, [{ rgb: "FFFF0000" }], [])
   end
 
   test "an index into the styles is read under a name that spells out the words before _id, and the shortened names warn" do
@@ -10723,12 +10709,7 @@ class ElementsTest < Test::Unit::TestCase
       [types::ConditionalFormat, "ConditionalFormat", :differential_format_id, :dxf_id],
       [types::TableColumn, "TableColumn", :data_differential_format_id, :data_dxf_id],
       [types::TableColumn, "TableColumn", :header_row_differential_format_id, :header_row_dxf_id],
-      [types::TableColumn, "TableColumn", :totals_row_differential_format_id, :totals_row_dxf_id],
-      [types::PivotDataField, "PivotDataField", :number_format_id, :num_fmt_id],
-      [types::CellFormat, "CellFormat", :number_format_id, :num_fmt_id],
-      [types::CellFormat, "CellFormat", :cell_style_format_id, :xf_id],
-      [types::NumberFormat, "NumberFormat", :number_format_id, :num_fmt_id],
-      [types::CellStyle, "CellStyle", :cell_style_format_id, :xf_id]
+      [types::TableColumn, "TableColumn", :totals_row_differential_format_id, :totals_row_dxf_id]
     ].each do |klass, name, new, old|
       record = assert_renamed_attribute(klass, new, old, 3, 4)
       warnings = capture_warnings { assert_equal(3, record.public_send(old), "#{name}##{old}") }
@@ -10738,9 +10719,14 @@ class ElementsTest < Test::Unit::TestCase
     column = types::TableColumn.new(name: "a", data_differential_format_id: 1)
     assert_deprecated("Elements::TableColumn#data_dxf_id is deprecated and will be removed in 0.4.0; use data_differential_format_id.") { assert_equal(1, column.data_dxf_id) }
 
-    # The format code of a cell follows the ids under their new names.
+    [
+      [types::PivotDataField, :number_format_id, :num_fmt_id], [types::CellFormat, :number_format_id, :num_fmt_id], [types::CellFormat, :cell_style_format_id, :xf_id],
+      [types::NumberFormat, :number_format_id, :num_fmt_id], [types::CellStyle, :cell_style_format_id, :xf_id]
+    ].each { |klass, new, old| assert_removed_attribute(klass, new, old, 3, 4) }
+
+    # The format code of a cell follows the ids.
     styles = types::Styles.new(
-      num_fmts: [{ num_fmt_id: 164, format_code: "0.000" }],
+      number_formats: [{ number_format_id: 164, format_code: "0.000" }],
       cell_style_formats: [types::CellFormat.new(number_format_id: 164)],
       cell_formats: [types::CellFormat.new(cell_style_format_id: 0), types::CellFormat.new(number_format_id: 2, cell_style_format_id: 0)]
     )

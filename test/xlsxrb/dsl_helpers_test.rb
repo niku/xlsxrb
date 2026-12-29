@@ -488,15 +488,15 @@ class DslHelpersTest < Test::Unit::TestCase
       dxf[:font]
     )
     yellow = Xlsxrb::Elements::Color.new(rgb: "FFFFFF00")
-    assert_equal({ pattern_type: :solid, fg_color: yellow, bg_color: yellow }, dxf[:fill])
+    assert_equal({ pattern_type: :solid, foreground_color: yellow, background_color: yellow }, dxf[:fill])
     assert_equal({ type: :cell_is, formula: "100" }, rule)
 
     # Allows boolean true/false on underline and validates font/fill enums
     assert_equal({ font: { underline: true } }, Xlsxrb::DslHelpers.extract_dxf_from_rule!({ underline: true }))
     assert_equal({ font: { underline: false } }, Xlsxrb::DslHelpers.extract_dxf_from_rule!({ underline: false }))
-    assert_equal({ fill: { pattern: :none } }, Xlsxrb::DslHelpers.extract_dxf_from_rule!({ fill: { pattern: :none } }))
+    assert_equal({ fill: { pattern_type: :none } }, Xlsxrb::DslHelpers.extract_dxf_from_rule!({ fill: { pattern_type: :none } }))
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.extract_dxf_from_rule!({ underline: "single" }) }
-    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.extract_dxf_from_rule!({ fill: { pattern: "solid" } }) }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.extract_dxf_from_rule!({ fill: { pattern_type: "solid" } }) }
 
     # With font_size and font_name keys
     rule_fs = { font_size: 14, font_name: "Calibri" }
@@ -643,8 +643,8 @@ class DslHelpersTest < Test::Unit::TestCase
         operator: :equal,
         formulas: "0",
         font: { underline: :double },
-        fill: { pattern: :none },
-        dxf: { font: { scheme: :minor }, fill: { pattern: :solid } }
+        fill: { pattern_type: :none },
+        dxf: { font: { scheme: :minor }, fill: { pattern_type: :solid } }
       )
     end
     assert_equal(:minor, cf_dxf.first[:dxf][:font][:scheme])
@@ -775,7 +775,7 @@ class DslHelpersTest < Test::Unit::TestCase
   test "check_option_types warns for a value of another type and raises for one that cannot be written" do
     check = ->(method, options) { capture_warnings { assert_same(options, Xlsxrb::DslHelpers.check_option_types(method, options)) }[/DEPRECATION\] (.*)/, 1] }
     ending = "It will raise ArgumentError in version 0.4.0."
-    assert_equal("cell_style outline_level: takes an Integer in 0..7, got 8. #{ending}", check.call(:cell_style, { i_level: 8, hidden: true }))
+    assert_equal("cell_style outline_level: takes an Integer in 0..7, got 8. #{ending}", check.call(:cell_style, { outline_level: 8, hidden: true }))
     assert_equal("comment visible: takes true or false, got 1. #{ending}", check.call(:comment, { author: "a", visible: 1 }))
     assert_equal('table totals_row_count: takes an Integer in 0..4294967295, got "2". It will raise ArgumentError in version 0.4.0.', check.call(:table, { totals_row_count: "2" }))
     assert_equal("image line_width: takes a finite number, got \"2\". #{ending}", check.call(:image, { line_width: "2" }))
@@ -794,7 +794,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(["default_font size: takes a number in 1.0..409.0, got 0."], warned.call { helpers.default_font_options({}, size: 0) })
     assert_equal(['default_font size: takes a number in 1.0..409.0, got "x".'], warned.call { helpers.default_font_options({ size: "x" }, size: 12) })
     assert_equal(["default_font color: takes a color, got true."], warned.call { helpers.default_font_options({ color: true }) })
-    assert_equal(["keyword :sz for default_font is deprecated; use :size."], warned.call { assert_equal({ sz: 9 }, helpers.default_font_options({ sz: 9 })) })
+    assert_equal("unknown keyword: :sz for default_font; use :size", assert_raise(ArgumentError) { helpers.default_font_options({ sz: 9 }) }.message)
     assert_equal("unknown keyword: :zz for default_font", assert_raise(ArgumentError) { helpers.default_font_options({ zz: 1 }) }.message)
     assert_raise(ArgumentError) { helpers.default_font_options({ scheme: :zz }) }
     assert_equal([true, true, true, false, false], [nil, "FF0000", { theme: 1 }, "zz", 1].map { |color| helpers.color?(color) })
@@ -1210,8 +1210,8 @@ class DslHelpersTest < Test::Unit::TestCase
       "fill_color" => ->(color) { { fill_color: color, preset: :rect } },
       "line_color" => ->(color) { { line_color: color } },
       "gradient_fill stop color" => ->(color) { { gradient_fill: { angle: 90, stops: [{ pos: 0, color: color }, { pos: 1 }] } } },
-      "pattern_fill fg_color" => ->(color) { { pattern_fill: { fg_color: color } } },
-      "pattern_fill bg_color" => ->(color) { { pattern_fill: { bg_color: color } } },
+      "pattern_fill foreground_color" => ->(color) { { pattern_fill: { foreground_color: color } } },
+      "pattern_fill background_color" => ->(color) { { pattern_fill: { background_color: color } } },
       "text_font color" => ->(color) { { text_font: { color: color } } },
       "text_font line_color" => ->(color) { { text_font: { line_color: color } } },
       "text_font highlight" => ->(color) { { text_font: { highlight: color } } },
@@ -1317,50 +1317,62 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nil(helpers.normalize_drawing_color!({ rgb: nil }))
   end
 
-  test "normalize_conditional_format takes the colors of a fill under their spelled-out names and warns for the shortened ones" do
-    line = __LINE__ + 1
+  test "normalize_conditional_format takes the names that a style takes for a font and a fill" do
     rule = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", type: :expression, formulas: "A1>0", **opts).first }
-    message = ->(key, part, replacement) { "[Xlsxrb DEPRECATION] keyword #{key.inspect} for conditional_format #{part} is deprecated; use #{replacement.inspect}. It will be rejected in version 0.4.0.\n" }
-    stored = { pattern_type: :dark_gray, fg_color: "FF0000", bg_color: "00FF00" }
+    stored = { pattern_type: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" }
     quiet = capture_warnings do
-      assert_equal(stored, rule.call(fill: { pattern_type: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" })[:fill])
+      assert_equal(stored, rule.call(fill: stored)[:fill])
       assert_equal([nil, :expression], rule.call(fill: nil).values_at(:fill, :type))
       # The targets are not options of the rule.
       assert_equal([{ sqref: "A1:A1048576", type: :unique_values }], Xlsxrb::DslHelpers.normalize_conditional_format(columns: 0, type: :unique_values))
     end
     assert_equal("", quiet)
     without_warnings do
-      assert_equal({ font: { bold: true }, fill: stored }, rule.call(dxf: { font: { bold: true }, fill: { pattern_type: :dark_gray, foreground_color: "FF0000", background_color: "00FF00" } })[:dxf])
+      assert_equal({ font: { bold: true }, fill: stored }, rule.call(dxf: { font: { bold: true }, fill: stored })[:dxf])
     end
 
-    warnings = capture_warnings { assert_equal(stored, rule.call(fill: stored)[:fill]) }
-    assert_equal([message.call(:fg_color, "fill", :foreground_color), message.call(:bg_color, "fill", :background_color)], warnings.lines.map { |text| text.sub(/\A.*?: warning: /, "") })
-    # Under RBS runtime checks the caller the library asks about is their wrapper.
-    assert_equal(["#{__FILE__}:#{line}"], warnings.lines.map { |text| text[/\A(.*?): warning: /, 1] }.uniq) unless defined?(RBS::Test)
-    warnings = capture_warnings { assert_equal({ fill: { bg_color: "00FF00" } }, rule.call(dxf: { fill: { bg_color: "00FF00" } })[:dxf]) }
-    assert_equal(message.call(:bg_color, "dxf fill", :background_color), warnings.lines.last.sub(/\A.*?: warning: /, ""))
+    removed = {
+      font: { sz: :size, vert_align: :vertical_align },
+      fill: { pattern: :pattern_type, fg_color: :foreground_color, bg_color: :background_color, color: :foreground_color, fill_color: :foreground_color }
+    }
+    removed.each do |part, names|
+      names.each do |old, new|
+        [[{ part => { old => nil } }, part], [{ dxf: { part.to_s => { old.to_s => nil } } }, "dxf #{part}"]].each do |given, context|
+          assert_raise(ArgumentError.new("unknown keyword: #{old.inspect} for conditional_format #{context}; use #{new.inspect}")) { rule.call(**given) }
+        end
+      end
+    end
+    assert_raise(ArgumentError.new("unknown keyword: :num_fmt for conditional_format dxf; use :number_format")) { rule.call(dxf: { num_fmt: { format_code: "0" } }) }
+    error = ArgumentError.new("unknown keyword: :num_fmt_id for conditional_format dxf number_format; use :number_format_id")
+    assert_raise(error) { rule.call(dxf: { number_format: { num_fmt_id: 2 } }) }
+  end
 
-    assert_raise(ArgumentError.new("conditional_format fill takes :foreground_color or :fg_color, not both")) { capture_warnings { rule.call(fill: { foreground_color: "FF0000", fg_color: "FF0000" }) } }
-    assert_raise(ArgumentError.new("conditional_format dxf fill takes :background_color or :bg_color, not both")) { capture_warnings { rule.call(dxf: { fill: { bg_color: "FF0000", background_color: "FF0000" } }) } }
+  test "reject_removed_keywords raises for a removed name in a Hash and in each Hash of an Array" do
+    changes = { removed: { a: :b, c: "x: { d: }" }, nested: { list: { removed: { e: :f } } } }
+    reject = ->(value) { Xlsxrb::DslHelpers.reject_removed_keywords(value, changes, "ctx") }
+    [{ b: 1, list: [{ f: 1 }, 2] }, [{ b: 1 }], nil, 1, { list: nil }].each { |value| assert_same(value, reject.call(value)) }
+    assert_raise(ArgumentError.new("unknown keyword: :a for ctx; use :b")) { reject.call([{ b: 1 }, { a: nil }]) }
+    assert_raise(ArgumentError.new("unknown keyword: :c for ctx; use x: { d: }")) { reject.call({ c: 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :e for ctx list; use :f")) { reject.call({ list: [{ f: 1 }, { e: 1 }] }) }
+    assert_equal({ a: 1 }, Xlsxrb::DslHelpers.reject_removed_keywords({ a: 1 }, {}, "ctx"))
   end
 
   test "differential_fill gives a solid fill its color as the background color" do
     fill = ->(value) { Xlsxrb::DslHelpers.differential_fill({ font: { bold: true }, fill: value }) }
     [
-      [{ pattern: :solid, fg_color: "a" }, "a"], [{ pattern_type: :solid, fg_color: "a" }, "a"], [{ fg_color: "a" }, "a"], [{ color: "a" }, "a"], [{ fill_color: "a" }, "a"],
-      [{ fg_color: nil, color: "b", fill_color: "a" }, "b"], [{ fg_color: "a", bg_color: nil }, "a"]
-    ].each { |given, color| assert_equal({ font: { bold: true }, fill: { **given.except(:pattern), pattern_type: :solid, bg_color: color } }, fill.call(given)) }
-    [{ fg_color: "a", bg_color: "b" }, { pattern: :gray125, fg_color: "a" }, { pattern_type: :dark_grid, fg_color: "a" }, { pattern: :solid }, { pattern: :solid, fg_color: nil }, {}, nil].each do |given|
+      [{ pattern_type: :solid, foreground_color: "a" }, "a"], [{ foreground_color: "a" }, "a"], [{ foreground_color: "a", background_color: nil }, "a"]
+    ].each { |given, color| assert_equal({ font: { bold: true }, fill: { **given, pattern_type: :solid, background_color: color } }, fill.call(given)) }
+    [{ foreground_color: "a", background_color: "b" }, { pattern_type: :gray125, foreground_color: "a" }, { pattern_type: :dark_grid, foreground_color: "a" }, { pattern_type: :solid }, { pattern_type: :solid, foreground_color: nil }, {}, nil].each do |given|
       assert_equal({ font: { bold: true }, fill: given }, fill.call(given))
     end
     assert_equal({ font: 1 }, Xlsxrb::DslHelpers.differential_fill({ font: 1 }))
 
     elements = Xlsxrb::Elements
-    given = elements::DifferentialFormat.new(font: { bold: true }, fill: { pattern_type: :solid, fg_color: "FF0000" })
+    given = elements::DifferentialFormat.new(font: { bold: true }, fill: { pattern_type: :solid, foreground_color: "FF0000" })
     both = Xlsxrb::DslHelpers.differential_fill(given)
-    assert_equal(elements::DifferentialFormat.new(font: { bold: true }, fill: { pattern_type: :solid, fg_color: "FF0000", bg_color: "FF0000" }), both)
+    assert_equal(elements::DifferentialFormat.new(font: { bold: true }, fill: { pattern_type: :solid, foreground_color: "FF0000", background_color: "FF0000" }), both)
     assert_same(both, Xlsxrb::DslHelpers.differential_fill(both))
-    assert_nil(given.fill.bg_color)
+    assert_nil(given.fill.background_color)
     capture_warnings { assert_equal(both, Xlsxrb::DslHelpers.normalize_conditional_format("A1", type: :expression, dxf: given)[0][:dxf]) }
   end
 
@@ -1368,47 +1380,26 @@ class DslHelpersTest < Test::Unit::TestCase
     helpers = Xlsxrb::DslHelpers
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
     given_font = { name: "Arial", size: 9, color: :blue }
-    rule = { type: :cell_is, font: given_font, font_color: :red, bold: nil, fill: { pattern: :none, bg_color: :red, fg_color: :red }, dxf_id: 1 }
+    rule = { type: :cell_is, font: given_font, font_color: :red, bold: nil, fill: { pattern_type: :none, background_color: :red, foreground_color: :red }, dxf_id: 1 }
     assert_equal(
-      { font: { name: "Arial", size: 9, color: red, bold: nil }, fill: { pattern: :none, bg_color: red, fg_color: red } },
+      { font: { name: "Arial", size: 9, color: red, bold: nil }, fill: { pattern_type: :none, background_color: red, foreground_color: red } },
       helpers.extract_dxf_from_rule!(rule)
     )
     assert_equal({ type: :cell_is, dxf_id: 1 }, rule)
     assert_equal({ name: "Arial", size: 9, color: :blue }, given_font)
-    assert_equal({ fill: { pattern_type: :solid, fg_color: red, bg_color: red } }, helpers.extract_dxf_from_rule!({ fill: { pattern: :none }, fill_color: :red }))
-    assert_equal({ fill: { pattern: :solid, fg_color: nil } }, helpers.extract_dxf_from_rule!({ fill_color: nil }))
+    assert_equal({ fill: { pattern_type: :solid, foreground_color: red, background_color: red } }, helpers.extract_dxf_from_rule!({ fill: { pattern_type: :none }, fill_color: :red }))
+    assert_equal({ fill: { pattern_type: :solid, foreground_color: nil } }, helpers.extract_dxf_from_rule!({ fill_color: nil }))
     assert_nil(helpers.extract_dxf_from_rule!({ font: nil, fill: {} }))
     assert_raise(ArgumentError) { helpers.extract_dxf_from_rule!({ font: { scheme: "minor" } }) }
   end
 
-  test "fold_keys holds the first value that is set under the name and drops the other keys" do
-    fold = ->(hash, *names) { Xlsxrb::DslHelpers.fold_keys(hash, *names) }
-    given = { a: 1, b: 2, c: 3, d: 4 }
-    assert_equal({ a: 1, d: 4 }, fold.call(given, :a, :b, :c))
-    assert_equal({ a: 1, b: 2, c: 3, d: 4 }, given)
-    assert_equal({ a: 2, d: 4 }, fold.call({ a: nil, b: 2, c: 3, d: 4 }, :a, :b, :c))
-    assert_equal({ a: 3 }, fold.call({ b: false, c: 3 }, :a, :b, :c))
-    assert_equal({ d: 4, a: 3 }, fold.call({ d: 4, c: 3 }, :a, :b, :c))
-    assert_equal({ a: nil, d: 4 }, fold.call({ a: nil, b: nil, d: 4 }, :a, :b))
-    assert_equal({ d: 4 }, fold.call({ d: 4 }, :a, :b))
-    assert_equal({ a: 1 }, fold.call({ a: 1 }, :a))
-  end
-
   test "dxf_keywords gives a differential format as the keywords of Elements::DifferentialFormat" do
     keywords = ->(dxf) { Xlsxrb::DslHelpers.dxf_keywords(dxf) }
-    number_format = { num_fmt_id: 164, format_code: "0.00" }
-    given = { num_fmt: number_format, font: { sz: 12, vert_align: :subscript, superscript: true, bold: true }, fill: { color: :red, fill_color: :blue, pattern: :solid } }
-    assert_equal(
-      { number_format: number_format, font: { size: 12, vertical_align: :subscript, bold: true }, fill: { fg_color: :red, pattern: :solid } },
-      keywords.call(given)
-    )
-    assert_equal({ num_fmt: number_format, font: { sz: 12, vert_align: :subscript, superscript: true, bold: true }, fill: { color: :red, fill_color: :blue, pattern: :solid } }, given)
-
-    # The name of the keyword wins over the other keys.
-    assert_equal({ number_format: { num_fmt_id: 1 } }, keywords.call({ number_format: { num_fmt_id: 1 }, num_fmt: number_format }))
-    assert_equal({ font: { size: 9, vertical_align: :superscript } }, keywords.call({ font: { size: 9, sz: 12, vertical_align: :superscript, vert_align: :subscript, subscript: true } }))
-    assert_equal({ fill: { fg_color: :green } }, keywords.call({ fill: { color: :red, fill_color: :blue, fg_color: :green } }))
-    assert_equal({ fill: { fg_color: :blue, bg_color: :red } }, keywords.call({ fill: { fill_color: :blue, bg_color: :red } }))
+    number_format = { number_format_id: 164, format_code: "0.00" }
+    given = { number_format: number_format, font: { size: 12, vertical_align: :subscript, superscript: true, bold: true }, fill: { foreground_color: :red } }
+    expected = { number_format: number_format, font: { size: 12, vertical_align: :subscript, bold: true }, fill: { foreground_color: :red } }
+    assert_equal(expected, keywords.call(given))
+    assert_true(given[:font][:superscript])
     assert_equal({ font: { vertical_align: :superscript } }, keywords.call({ font: { superscript: true, subscript: true } }))
     assert_equal({ font: { vertical_align: :subscript } }, keywords.call({ font: { subscript: true } }))
     assert_equal({ font: { bold: true } }, keywords.call({ font: { bold: true, superscript: false } }))
@@ -1534,7 +1525,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_deprecated(rejected.call(:icon_set, ":icon_style", "icon_set")) { assert_equal(:three_flags, helpers.normalize_conditional_format("A1", icon_set: { "icon_set" => :three_flags }).first[:icon_set][:icon_set]) }
     # dxf: warns where font: and fill: take all that it holds, as a Hash or as a differential format.
     font = { bold: true }
-    format = Xlsxrb::Elements::DifferentialFormat.new(font: font, fill: { pattern: :solid })
+    format = Xlsxrb::Elements::DifferentialFormat.new(font: font, fill: { pattern_type: :solid })
     assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ font: font }, helpers.normalize_conditional_format("A1", dxf: { font: font }).first[:dxf]) }
     assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({ fill: nil, font: font, border: nil }, helpers.normalize_conditional_format("A1", dxf: { "fill" => nil, font: font, border: nil }).first[:dxf]) }
     assert_deprecated(rejected.call(:dxf, ":font and :fill")) { assert_equal({}, helpers.normalize_conditional_format("A1", dxf: {}).first[:dxf]) }
@@ -1916,14 +1907,12 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("t takes :data_differential_format_id or :data_dxf_id, not both")) { without_warnings { helpers.rename_table_columns({ data_differential_format_id: 1, "data_dxf_id" => 1 }, "t") } }
 
     # Pivot data fields: each Hash of the list.
-    assert_equal("", capture_warnings { assert_equal([{ field: 0, num_fmt_id: 2 }, "Sales", 1], helpers.rename_pivot_data_fields([{ "field" => 0, "number_format_id" => 2 }, "Sales", 1])) })
-    assert_deprecated(rejected.call(:num_fmt_id, :number_format_id, "pivot_table data_fields")) { assert_equal([{ num_fmt_id: 2 }], helpers.rename_pivot_data_fields([{ "num_fmt_id" => 2 }])) }
-    assert_raise(ArgumentError.new("pivot_table data_fields takes :number_format_id or :num_fmt_id, not both")) { without_warnings { helpers.rename_pivot_data_fields([{ number_format_id: 1, num_fmt_id: 1 }]) } }
+    assert_equal([{ field: 0, number_format_id: 2 }, "Sales", 1], helpers.rename_pivot_data_fields([{ "field" => 0, "number_format_id" => 2 }, "Sales", 1]))
     pivot = ->(field) { helpers.normalize_pivot_table_options("S!A1:B2", row_fields: [0], data_fields: [field])[:data_fields] }
-    assert_equal("", capture_warnings { assert_equal([{ name: "Sum of Field2", field: 1, subtotal: :sum, num_fmt_id: 2 }], pivot.call({ field: 1, number_format_id: 2 })) })
-    assert_deprecated(rejected.call(:num_fmt_id, :number_format_id, "pivot_table data_fields")) { assert_equal(2, helpers.normalize_pivot_table_options("S!A1:B2", row_fields: [0], data_fields: [{ field: 1, num_fmt_id: 2 }])[:data_fields][0][:num_fmt_id]) }
+    assert_equal("", capture_warnings { assert_equal([{ name: "Sum of Field2", field: 1, subtotal: :sum, number_format_id: 2 }], pivot.call({ field: 1, number_format_id: 2 })) })
+    assert_raise(ArgumentError.new("unknown keyword: :num_fmt_id for pivot_table data_fields; use :number_format_id")) { pivot.call({ field: 1, num_fmt_id: 2 }) }
     # The fields that a workbook holds are resolved without a warning, and under the names it holds them.
-    assert_equal("", capture_warnings { assert_equal(2, helpers.resolve_pivot_data_field({ field: 1, num_fmt_id: 2 }, nil)[:num_fmt_id]) })
+    assert_equal("", capture_warnings { assert_equal(2, helpers.resolve_pivot_data_field({ field: 1, number_format_id: 2 }, nil)[:number_format_id]) })
     # A misspelled keyword is answered with the spelled-out name, in a data field and in a table column.
     assert_raise(ArgumentError.new("unknown keyword: :number_format for pivot_table data_fields; did you mean :number_format_id?")) { pivot.call({ field: 1, number_format: 2 }) }
     assert_raise(ArgumentError.new("unknown keyword: :data_differential_format for table column; did you mean :data_differential_format_id?")) { helpers.normalize_table_column({ name: "a", data_differential_format: 1 }) }
@@ -2374,8 +2363,6 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_deprecated(rejected) { assert_equal({ sort_conditions: [1], conditions: [2] }, helpers.sort_state_keywords({ sort_conditions: [1], conditions: [2] })) }
     assert_raise(ArgumentError.new("unknown keyword: :sort_condition for Xlsxrb::Elements::SortState; did you mean :sort_conditions?")) { helpers.sort_state_keywords({ sort_condition: 1 }) }
     assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for Xlsxrb::Elements::SortState")) { helpers.sort_state_keywords({ "zzzzzz" => 1 }) }
-    assert_equal({ deprecated: { sz: :size } }, helpers::DEFAULT_FONT_KEYWORDS)
-    assert_true(Ractor.shareable?(helpers::DEFAULT_FONT_KEYWORDS))
   end
 
   test "symbol_keys gives a Symbol for a String and keeps what is no name" do
@@ -3458,18 +3445,18 @@ class DslHelpersTest < Test::Unit::TestCase
 
     valid_ff = {
       underline: true,
-      vert_align: :superscript,
+      vertical_align: :superscript,
       scheme: :minor,
-      pattern: :solid
+      pattern_type: :solid
     }
     assert_same(valid_ff, Xlsxrb::DslHelpers.validate_font_fill_enums!(valid_ff))
     assert_equal({ underline: false }, Xlsxrb::DslHelpers.validate_font_fill_enums!({ underline: false }))
     assert_equal({ underline: :double_accounting }, Xlsxrb::DslHelpers.validate_font_fill_enums!({ underline: :double_accounting }))
 
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.validate_font_fill_enums!({ underline: "double" }) }
-    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.validate_font_fill_enums!({ vert_align: :super }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.validate_font_fill_enums!({ vertical_align: :super }) }
     assert_raises(ArgumentError) { Xlsxrb::DslHelpers.validate_font_fill_enums!({ scheme: "minor" }) }
-    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.validate_font_fill_enums!({ pattern: "darkGray" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.validate_font_fill_enums!({ pattern_type: "darkGray" }) }
 
     sp = Xlsxrb::DslHelpers.normalize_sheet_properties_options(fit_to_page: true, tab_color: "FF112233")
     assert_equal(true, sp[:fit_to_page])
@@ -5295,7 +5282,7 @@ class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
     held_stops = [{ pos: 0, color: { rgb: "FF0000" } }, { pos: 100_000, color: neutral_color }]
     assert_equal({ gradient: { angle: 5_400_000, stops: held_stops } }, helpers.drawing_fill(fill, [:fill], "shape"))
     assert_equal({ gradient: { angle: 5_400_000, stops: held_stops } }, helpers.drawing_fill({ gradient: gradient }, [:fill], "shape"))
-    assert_equal({ pattern: { preset: "wave", fg_color: { rgb: "FF0000" } } }, helpers.drawing_fill({ pattern: pattern }, [:fill], "shape"))
+    assert_equal({ pattern: { preset: "wave", foreground_color: { rgb: "FF0000" } } }, helpers.drawing_fill({ pattern: pattern }, [:fill], "shape"))
     assert_equal({ width: 12_700 }, helpers.drawing_hash(elements::DrawingLine.new(width: 12_700), %i[width], [:line], "image").transform_values(&:to_i))
     assert_raise(ArgumentError.new("unknown keyword: :gradient for image line:")) { helpers.drawing_line(fill, [:line], "image") }
   end
@@ -5566,9 +5553,9 @@ class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
     assert_equal({ color: { rgb: "FF0000" } }, helpers.drawing_fill({ color: :red, none: false }, [:fill], "shape"))
     assert_equal({ color: { scheme: "lt2", alpha: 25_000 } }, helpers.drawing_fill({ color: { scheme: :light2, alpha: 25 } }, [:fill], "shape"))
     given = { pattern: { preset: :percent5, foreground_color: :red, background_color: { scheme: :background1 } } }
-    assert_equal({ pattern: { preset: "pct5", fg_color: { rgb: "FF0000" }, bg_color: { scheme: "bg1" } } }, helpers.drawing_fill(given, [:fill], "shape"))
+    assert_equal({ pattern: { preset: "pct5", foreground_color: { rgb: "FF0000" }, background_color: { scheme: "bg1" } } }, helpers.drawing_fill(given, [:fill], "shape"))
     assert_equal({ pattern: { preset: "zigZag" } }, helpers.drawing_fill({ pattern: { preset: :zig_zag, foreground_color: nil } }, [:fill], "shape"))
-    assert_equal({ pattern: { preset: "wave", bg_color: { rgb: "0000FF" } } }, helpers.drawing_fill({ pattern: { preset: :wave, background_color: "0000FF" } }, [:fill], "shape"))
+    assert_equal({ pattern: { preset: "wave", background_color: { rgb: "0000FF" } } }, helpers.drawing_fill({ pattern: { preset: :wave, background_color: "0000FF" } }, [:fill], "shape"))
 
     {
       nil => "Invalid shape fill: nil (expected a Hash)",
@@ -6358,7 +6345,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     }
     assert_equal({ gradient_fill: held }, helpers.shape_fill({ gradient: gradient }, "shape"))
     assert_equal(
-      { pattern_fill: { preset: "pct5", fg_color: "FF0000", bg_color: { scheme: "bg1" } } },
+      { pattern_fill: { preset: "pct5", foreground_color: "FF0000", background_color: { scheme: "bg1" } } },
       helpers.shape_fill({ pattern: { preset: :percent5, foreground_color: :red, background_color: { scheme: :background1 } } }, "shape")
     )
     assert_equal({ pattern_fill: { preset: "wave" } }, helpers.shape_fill({ pattern: { preset: :wave } }, "shape"))
@@ -7006,7 +6993,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   end
 
   test "named_colors resolves the names of colors in the parts of a format, and nothing else" do
-    part = { color: :red, "color" => :blue, fg_color: "00FF00", pattern: :solid, color_x: :red, border: { top: { style: :thin, color: :unknown } }, bold: true, bg_color: nil }
+    part = { color: :red, "color" => :blue, foreground_color: "00FF00", pattern: :solid, color_x: :red, border: { top: { style: :thin, color: :unknown } }, bold: true, background_color: nil }
     expected = { **part, color: "FFFF0000", "color" => "FF0000FF" }
     assert_equal(expected, helpers.named_colors(part))
     assert_equal({ fill_color: "FFFF0000" }, helpers.named_colors({ fill_color: :red }))

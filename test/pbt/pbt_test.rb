@@ -1260,7 +1260,7 @@ class PbtTest < Test::Unit::TestCase
   def extract_loaded_cell_style(styles, cell)
     xf = cell.style_index ? styles.cell_format(cell.style_index) : nil
     font = xf ? styles.fonts[xf.font_id.to_i] : nil
-    fmt = xf ? (styles.number_format_code(xf.num_fmt_id.to_i) || "General") : "General"
+    fmt = xf ? (styles.number_format_code(xf.number_format_id.to_i) || "General") : "General"
     [font&.bold? || false, font&.italic? || false, fmt]
   end
 
@@ -4330,7 +4330,7 @@ class PbtTest < Test::Unit::TestCase
 
   test "stateful PBT: StyleBuilder fluent mutation, copy isolation, and StylesXml roundtrip" do
     init_model = {
-      bold: false, italic: false, strike: false, underline: nil, vert_align: nil,
+      bold: false, italic: false, strike: false, underline: nil, vertical_align: nil,
       font_size: nil, font_name: nil, font_color: nil,
       fill_mode: nil, fill_color: nil, fill_pattern: nil, fill_bg: nil, fill_grad_stops: nil,
       border_style: nil, border_color: nil,
@@ -4375,7 +4375,7 @@ class PbtTest < Test::Unit::TestCase
               italic: args[:italic],
               strike: args[:strike],
               underline: exp_u,
-              vert_align: exp_va,
+              vertical_align: exp_va,
               font_size: args[:font_size],
               font_name: args[:font_name],
               font_color: exp_fc
@@ -4480,7 +4480,7 @@ class PbtTest < Test::Unit::TestCase
             assert_equal exp[:italic], sb.italic?
             assert_equal exp[:strike], sb.strike?
             assert_equal exp[:underline], sb.underline
-            assert_equal exp[:vert_align], sb.font_vertical_align
+            assert_equal exp[:vertical_align], sb.font_vertical_align
             assert_equal exp[:font_size], sb.font_size
             assert_equal exp[:font_name], sb.font_name
             assert_equal Xlsxrb::Elements::Color.normalize(exp[:font_color]), sb.font_color
@@ -4509,7 +4509,7 @@ class PbtTest < Test::Unit::TestCase
               assert_equal exp[:italic], font.italic?
               assert_equal exp[:strike], font.strike?
               assert_equal exp[:underline], font.underline
-              assert_equal exp[:vert_align], font.vertical_align
+              assert_equal exp[:vertical_align], font.vertical_align
               assert_equal exp[:font_size].to_f, font.size
               assert_equal exp[:font_name], font.name
               assert_equal Xlsxrb::Elements::Color.normalize(exp[:font_color]), font.color

@@ -17,27 +17,25 @@ module Xlsxrb
       TEMPORAL_FORMAT_TYPES = %i[date datetime time].freeze
       private_constant :EMPTY_ARRAY, :EMPTY_HASH, :TEMPORAL_FORMAT_TYPES
 
-      # The names that version 0.4.0 gives the entries, with the entries of {#to_h} that hold them.
-      RENAMED_ATTRIBUTES = {
-        number_formats: :num_fmts, cell_formats: :cell_xfs, cell_style_formats: :cell_style_xfs, differential_formats: :dxfs,
-        recent_colors: :mru_colors
-      }.freeze
-      private_constant :RENAMED_ATTRIBUTES
-
       # The entries that are read and written.
-      ENTRIES = %i[num_fmts fonts fills borders cell_xfs cell_style_xfs cell_styles dxfs table_styles indexed_colors mru_colors].freeze
-      private_constant :ENTRIES
+      ENTRIES = %i[
+        number_formats fonts fills borders cell_formats cell_style_formats cell_styles differential_formats table_styles indexed_colors recent_colors
+      ].freeze
+      # The entries that version 0.4.0 renamed.
+      REMOVED_ENTRIES = {
+        num_fmts: :number_formats, cell_xfs: :cell_formats, cell_style_xfs: :cell_style_formats, dxfs: :differential_formats, mru_colors: :recent_colors
+      }.freeze
+      private_constant :ENTRIES, :REMOVED_ENTRIES
 
       # Initializes the styles container, optionally wrapping an existing styles dictionary.
       #
-      # The entries +num_fmts+, +cell_xfs+, +cell_style_xfs+, +dxfs+, and +mru_colors+ are also taken as
-      # +number_formats+, +cell_formats+, +cell_style_formats+, +differential_formats+, and +recent_colors+,
-      # the names that version 0.4.0 gives them; {#to_h} holds them under the names of the 0.3 series.
+      # The entries are +number_formats+, +fonts+, +fills+, +borders+, +cell_formats+, +cell_style_formats+,
+      # +cell_styles+, +differential_formats+, +table_styles+, +indexed_colors+, and +recent_colors+.
       # An Elements::ColorPalette for +colors+ gives +indexed_colors+ and +recent_colors+.
       # Any other entry warns, because it is not written.
       #
       # @param initial_hash [Hash, nil] Initial styles dictionary.
-      # @raise [ArgumentError] If an entry is given under both of its names.
+      # @raise [ArgumentError] If an entry is given under the name that it had before version 0.4.0.
       #: (?Hash[untyped, untyped]? initial_hash) -> void
       def initialize(initial_hash = nil)
         @data = initial_hash.is_a?(Hash) ? Elements.frozen_value(held_entries(initial_hash)) : EMPTY_HASH
@@ -46,12 +44,12 @@ module Xlsxrb
         @fonts = build { build_fonts }
         @fills = build { build_fills }
         @borders = build { Worksheet.elements_of(Border, @data[:borders]) }
-        @cell_xfs = build { Worksheet.elements_of(CellFormat, @data[:cell_xfs]) }
-        @dxfs = build { Worksheet.elements_of(DifferentialFormat, @data[:dxfs]) }
-        @cell_style_xfs = build { Worksheet.elements_of(CellFormat, @data[:cell_style_xfs]) }
+        @cell_formats = build { Worksheet.elements_of(CellFormat, @data[:cell_formats]) }
+        @differential_formats = build { Worksheet.elements_of(DifferentialFormat, @data[:differential_formats]) }
+        @cell_style_formats = build { Worksheet.elements_of(CellFormat, @data[:cell_style_formats]) }
         @cell_styles = build { Worksheet.elements_of(CellStyle, @data[:cell_styles]) }
         @table_styles = build { Worksheet.optional_element(TableStyles, @data[:table_styles]) || TableStyles.new }
-        @mru_colors = build { Worksheet.elements_of(Color, @data[:mru_colors]) }
+        @recent_colors = build { Worksheet.elements_of(Color, @data[:recent_colors]) }
         @colors = build { build_colors }
         @format_codes = build { build_format_codes }
         @format_types = build { format_codes.map { |code| NumberFormatter.format_type(code) }.freeze }
@@ -91,18 +89,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::CellFormat]
       def cell_formats
-        built(@cell_xfs)
-      end
-
-      # Returns array of cell format (cellXfs) entries from the styles.
-      #
-      # @return [Array<Elements::CellFormat>]
-      # @deprecated Removed in 0.4.0. Use {#cell_formats}.
-      # @api public
-      #: () -> Array[Elements::CellFormat]
-      def cell_xfs
-        Deprecation.warn("Elements::Styles#cell_xfs is deprecated and will be removed in 0.4.0; use cell_formats.")
-        cell_formats
+        built(@cell_formats)
       end
 
       # Returns custom number formats as { numFmtId => formatCode }.
@@ -111,8 +98,8 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Integer, String]
       def number_formats
-        case (raw = @data[:num_fmts])
-        when Array then raw.to_h { |nf| [nf[:num_fmt_id] || nf["num_fmt_id"], nf[:format_code] || nf["format_code"]] }.freeze
+        case (raw = @data[:number_formats])
+        when Array then raw.to_h { |nf| [nf[:number_format_id] || nf["number_format_id"], nf[:format_code] || nf["format_code"]] }.freeze
         else raw || EMPTY_HASH
         end
       end
@@ -123,18 +110,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::DifferentialFormat]
       def differential_formats
-        built(@dxfs)
-      end
-
-      # Returns array of differential format (dxf) entries from the styles.
-      #
-      # @return [Array<Elements::DifferentialFormat>]
-      # @deprecated Removed in 0.4.0. Use {#differential_formats}.
-      # @api public
-      #: () -> Array[Elements::DifferentialFormat]
-      def dxfs
-        Deprecation.warn("Elements::Styles#dxfs is deprecated and will be removed in 0.4.0; use differential_formats.")
-        differential_formats
+        built(@differential_formats)
       end
 
       # Returns array of cell style format (cellStyleXfs) entries from the styles.
@@ -143,18 +119,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::CellFormat]
       def cell_style_formats
-        built(@cell_style_xfs)
-      end
-
-      # Returns array of cell style format (cellStyleXfs) entries from the styles.
-      #
-      # @return [Array<Elements::CellFormat>]
-      # @deprecated Removed in 0.4.0. Use {#cell_style_formats}.
-      # @api public
-      #: () -> Array[Elements::CellFormat]
-      def cell_style_xfs
-        Deprecation.warn("Elements::Styles#cell_style_xfs is deprecated and will be removed in 0.4.0; use cell_style_formats.")
-        cell_style_formats
+        built(@cell_style_formats)
       end
 
       # Returns array of named cell styles from the styles.
@@ -190,18 +155,7 @@ module Xlsxrb
       # @api public
       #: () -> Array[Elements::Color]
       def recent_colors
-        built(@mru_colors)
-      end
-
-      # Returns array of MRU (most recently used) color dictionaries.
-      #
-      # @return [Array<Elements::Color>]
-      # @deprecated Removed in 0.4.0. Use {#recent_colors}.
-      # @api public
-      #: () -> Array[Elements::Color]
-      def mru_colors
-        Deprecation.warn("Elements::Styles#mru_colors is deprecated and will be removed in 0.4.0; use recent_colors.")
-        recent_colors
+        built(@recent_colors)
       end
 
       # Returns the color palette of the stylesheet.
@@ -275,18 +229,6 @@ module Xlsxrb
         cell_formats.at(id)
       end
 
-      # Looks up a cell format (cellXf) entry by 0-based index.
-      #
-      # @param id [Integer, nil]
-      # @return [Elements::CellFormat, nil]
-      # @deprecated Removed in 0.4.0. Use {#cell_format}.
-      # @api public
-      #: (Integer? id) -> Elements::CellFormat?
-      def cell_xf(id)
-        Deprecation.warn("Elements::Styles#cell_xf is deprecated and will be removed in 0.4.0; use cell_format.")
-        cell_format(id)
-      end
-
       # Looks up a custom format code by numFmtId.
       #
       # @param id [Integer, nil]
@@ -311,18 +253,6 @@ module Xlsxrb
         differential_formats.at(id)
       end
 
-      # Looks up a differential format (dxf) entry by 0-based index.
-      #
-      # @param id [Integer, nil]
-      # @return [Elements::DifferentialFormat, nil]
-      # @deprecated Removed in 0.4.0. Use {#differential_format}.
-      # @api public
-      #: (Integer? id) -> Elements::DifferentialFormat?
-      def dxf(id)
-        Deprecation.warn("Elements::Styles#dxf is deprecated and will be removed in 0.4.0; use differential_format.")
-        differential_format(id)
-      end
-
       # Looks up a cell style format (cellStyleXf) entry by 0-based index.
       #
       # @param id [Integer, nil]
@@ -333,18 +263,6 @@ module Xlsxrb
         return nil unless id.instance_of?(Integer) && id >= 0
 
         cell_style_formats.at(id)
-      end
-
-      # Looks up a cell style format (cellStyleXf) entry by 0-based index.
-      #
-      # @param id [Integer, nil]
-      # @return [Elements::CellFormat, nil]
-      # @deprecated Removed in 0.4.0. Use {#cell_style_format}.
-      # @api public
-      #: (Integer? id) -> Elements::CellFormat?
-      def cell_style_xf(id)
-        Deprecation.warn("Elements::Styles#cell_style_xf is deprecated and will be removed in 0.4.0; use cell_style_format.")
-        cell_style_format(id)
       end
 
       # Looks up a named cell style entry by 0-based index.
@@ -377,8 +295,7 @@ module Xlsxrb
         @data
       end
 
-      # Returns the entries of {#to_h} for keyword pattern matching (`in { fonts: }`). An entry that
-      # version 0.4.0 renames is given under the name the pattern asks by.
+      # Returns the entries of {#to_h} for keyword pattern matching (`in { fonts: }`).
       #
       # @param keys [Array<Symbol>, nil] The keys that the pattern names, or nil for every entry.
       # @return [Hash{Symbol => Object}] A frozen Hash with the entries of {#to_h} under +keys+.
@@ -387,10 +304,7 @@ module Xlsxrb
       def deconstruct_keys(keys)
         return @data if keys.nil?
 
-        keys.each_with_object({}) do |key, asked|
-          name = RENAMED_ATTRIBUTES.fetch(key, key)
-          asked[key] = @data.fetch(name) if @data.key?(name)
-        end.freeze
+        @data.slice(*keys).freeze
       end
 
       # Returns new styles with entries of {#to_h} replaced or added.
@@ -559,7 +473,7 @@ module Xlsxrb
         (@data[:fonts] || EMPTY_ARRAY).map do |font|
           case font
           when Font then font
-          else Font.new(size: font[:sz], vertical_align: font[:vert_align], **font.except(:sz, :vert_align))
+          else Font.new(**font)
           end
         end.freeze
       end
@@ -569,25 +483,24 @@ module Xlsxrb
         (@data[:fills] || EMPTY_ARRAY).map do |fill|
           case fill
           when Fill then fill
-          else Fill.new(**fill, pattern_type: fill[:pattern_type] || fill[:pattern])
+          else Fill.new(**fill)
           end
         end.freeze
       end
 
       #: () -> Elements::ColorPalette
       def build_colors
-        ColorPalette.new(indexed: @data[:indexed_colors], mru: @data[:mru_colors])
+        ColorPalette.new(indexed: @data[:indexed_colors], recent: @data[:recent_colors])
       end
 
-      # Returns +entries+ with each entry held under its name of the 0.3 series, and +entries+
-      # itself when it names none of them in another way.
+      # Returns +entries+ with the colors of a palette in place of +colors+.
       #: (Hash[untyped, untyped] entries) -> Hash[untyped, untyped]
       def held_entries(entries)
-        entries = RenamedAttributes.held(Styles, entries) if RENAMED_ATTRIBUTES.any? { |name, _| entries.key?(name) }
+        REMOVED_ENTRIES.each { |old, new| raise ArgumentError, "unknown keyword: #{old.inspect} for #{Styles}; use #{new.inspect}" if entries.key?(old) }
         if entries.key?(:colors)
           palette = entries[:colors]
           palette = ColorPalette.new(**palette) unless palette.is_a?(ColorPalette)
-          entries = { indexed_colors: palette.indexed, mru_colors: palette.recent }.merge(entries.except(:colors))
+          entries = { indexed_colors: palette.indexed, recent_colors: palette.recent }.merge(entries.except(:colors))
         end
         entries
       end

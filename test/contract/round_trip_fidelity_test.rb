@@ -435,8 +435,8 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
 
     without_dates = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.row(["a"]) } }))
-    assert_equal({}, without_dates.styles.to_h.fetch(:num_fmts))
-    assert_equal(1, without_dates.styles.to_h.fetch(:cell_xfs).size)
+    assert_equal({}, without_dates.styles.to_h.fetch(:number_formats))
+    assert_equal(1, without_dates.styles.to_h.fetch(:cell_formats).size)
   end
 
   def test_pivot_table_predicates_agree_between_built_and_loaded
@@ -703,7 +703,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
     assert_equal(built, loaded)
     assert_equal({ family: 3, charset: 128, scheme: "minor", outline: true, shadow: true, condense: true, extend: false },
-                 loaded.styles.to_h.fetch(:dxfs).first.fetch(:font).slice(:family, :charset, :scheme, :outline, :shadow, :condense, :extend))
+                 loaded.styles.to_h.fetch(:differential_formats).first.fetch(:font).slice(:family, :charset, :scheme, :outline, :shadow, :condense, :extend))
   end
 
   def test_style_font_without_a_name_is_written_with_the_typeface_of_the_default_font
@@ -798,7 +798,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     }
 
     # The colors of a fill are held under the names of the 0.3 series.
-    held = { foreground_color: :fg_color, background_color: :bg_color }
+    held = { foreground_color: :foreground_color, background_color: :background_color }
     sections.each do |section, cases|
       assert_equal(Xlsxrb::StyleBuilder::NESTED_OPTION_KEYS.fetch(section).sort, cases.flat_map(&:keys).uniq.map { |key| held.fetch(key, key) }.sort, section.inspect)
       cases.each do |options|

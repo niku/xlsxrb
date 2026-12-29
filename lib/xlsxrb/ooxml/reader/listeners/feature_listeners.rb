@@ -787,7 +787,7 @@ module Xlsxrb
               ic = { r: attributes["r"], val: attributes["val"] }
               ic[:deleted] = true if %w[1 true].include?(attributes["deleted"])
               ic[:undone] = true if %w[1 true].include?(attributes["undone"])
-              ic[:num_fmt_id] = attributes["numFmtId"].to_i if attributes["numFmtId"]
+              ic[:number_format_id] = attributes["numFmtId"].to_i if attributes["numFmtId"]
               @current_scenario[:input_cells] << ic
             end
           end
@@ -1743,7 +1743,7 @@ module Xlsxrb
             @current_field[:compact] = !Utils.false_text?(attributes["compact"]) if attributes["compact"]
             @current_field[:outline] = !Utils.false_text?(attributes["outline"]) if attributes["outline"]
             @current_field[:subtotal_top] = !Utils.false_text?(attributes["subtotalTop"]) if attributes["subtotalTop"]
-            @current_field[:num_fmt_id] = attributes["numFmtId"]&.to_i if attributes["numFmtId"]
+            @current_field[:number_format_id] = attributes["numFmtId"]&.to_i if attributes["numFmtId"]
             @current_field[:sort_type] = attributes["sortType"] if attributes["sortType"]
             ds = attributes["defaultSubtotal"]
             @current_field[:default_subtotal] = !Utils.false_text?(ds) unless ds.nil?
@@ -1779,7 +1779,7 @@ module Xlsxrb
               df[:show_data_as] = attributes["showDataAs"] if attributes["showDataAs"]
               df[:base_field] = attributes["baseField"]&.to_i if attributes["baseField"]
               df[:base_item] = attributes["baseItem"]&.to_i if attributes["baseItem"]
-              df[:num_fmt_id] = attributes["numFmtId"]&.to_i if attributes["numFmtId"]
+              df[:number_format_id] = attributes["numFmtId"]&.to_i if attributes["numFmtId"]
               @data_fields << df
             end
           when "pivotTableStyleInfo"
@@ -1883,7 +1883,7 @@ module Xlsxrb
           when "cacheField"
             @current_field = {}
             @current_field[:name] = Utils.read_line_breaks(attributes["name"]) if attributes["name"]
-            @current_field[:num_fmt_id] = attributes["numFmtId"]&.to_i if attributes["numFmtId"]
+            @current_field[:number_format_id] = attributes["numFmtId"]&.to_i if attributes["numFmtId"]
             @current_field[:caption] = Utils.read_line_breaks(attributes["caption"]) if attributes["caption"]
             @current_field[:formula] = attributes["formula"] if attributes["formula"]
           when "sharedItems"

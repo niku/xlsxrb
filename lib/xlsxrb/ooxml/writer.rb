@@ -36,7 +36,7 @@ module Xlsxrb
       MAX_ROW = 1_048_576
       MAX_COLUMN_INDEX = 16_384 # XFD
 
-      attr_reader :fonts, :fills, :borders, :xf_entries, :num_fmts, :dxfs, :cell_style_xfs, :cell_style_names
+      attr_reader :fonts, :fills, :borders, :xf_entries, :number_formats, :differential_formats, :cell_style_formats, :cell_style_names
 
       # : (?default_font: untyped?) -> void
       def initialize(default_font: nil)
@@ -52,18 +52,18 @@ module Xlsxrb
         @auto_filters = { "Sheet1" => nil }
         @filter_columns = { "Sheet1" => {} }
         @sort_state = { "Sheet1" => nil }
-        @num_fmts = []
+        @number_formats = []
         @style_places = {}.compare_by_identity #: Hash[Array[Hash[Symbol, untyped]], Hash[Hash[Symbol, untyped], Integer]]
-        @fonts = [{ sz: 11, name: "Calibri" }]
+        @fonts = [{ size: 11, name: "Calibri" }]
         default_font(default_font) if default_font
-        @fills = [{ pattern: "none" }, { pattern: "gray125" }]
+        @fills = [{ pattern_type: "none" }, { pattern_type: "gray125" }]
         @borders = [{ left: nil, right: nil, top: nil, bottom: nil }]
-        @xf_entries = [{ num_fmt_id: 0, font_id: 0, fill_id: 0, border_id: 0 }]
-        @cell_style_xfs = [{ num_fmt_id: 0, font_id: 0, fill_id: 0, border_id: 0 }]
-        @cell_style_names = [{ name: "Normal", xf_id: 0, builtin_id: 0 }]
-        @dxfs = []
+        @xf_entries = [{ number_format_id: 0, font_id: 0, fill_id: 0, border_id: 0 }]
+        @cell_style_formats = [{ number_format_id: 0, font_id: 0, fill_id: 0, border_id: 0 }]
+        @cell_style_names = [{ name: "Normal", cell_style_format_id: 0, builtin_id: 0 }]
+        @differential_formats = []
         @indexed_colors = []
-        @mru_colors = []
+        @recent_colors = []
         @table_styles = {}
         @sheet_order = ["Sheet1"]
         @core_properties = {}
@@ -456,22 +456,22 @@ module Xlsxrb
       # Registers a custom number format and returns its numFmtId (starting at 164).
       # : (untyped format_code) -> untyped
       def add_number_format(format_code)
-        existing = @num_fmts.find { |nf| nf[:format_code] == format_code }
-        return existing[:num_fmt_id] if existing
+        existing = @number_formats.find { |nf| nf[:format_code] == format_code }
+        return existing[:number_format_id] if existing
 
-        num_fmt_id = 164 + @num_fmts.size
-        @num_fmts << { num_fmt_id: num_fmt_id, format_code: format_code }
-        num_fmt_id
+        number_format_id = 164 + @number_formats.size
+        @number_formats << { number_format_id: number_format_id, format_code: format_code }
+        number_format_id
       end
 
-      # Sets a number format on a cell. num_fmt_id is from add_number_format or a built-in id.
-      # : (untyped cell_address, untyped num_fmt_id, ?sheet: untyped?) -> untyped
-      def set_cell_format(cell_address, num_fmt_id, sheet: nil)
+      # Sets a number format on a cell. number_format_id is from add_number_format or a built-in id.
+      # : (untyped cell_address, untyped number_format_id, ?sheet: untyped?) -> untyped
+      def set_cell_format(cell_address, number_format_id, sheet: nil)
         validate_cell_address!(cell_address)
         sheet_name = sheet || @sheet_order.first
         raise ArgumentError, "unknown sheet: #{sheet_name}" unless @cell_styles.key?(sheet_name)
 
-        @cell_styles[sheet_name][cell_address] = num_fmt_id
+        @cell_styles[sheet_name][cell_address] = number_format_id
       end
 
       # Registers a font and returns its font_id. Opts: bold, italic, sz, color, name.
@@ -480,7 +480,7 @@ module Xlsxrb
         style_place(@fonts, opts)
       end
 
-      # Registers a fill and returns its fill_id. Opts: pattern, fg_color, bg_color.
+      # Registers a fill and returns its fill_id. Opts: pattern, foreground_color, background_color.
       # : (**untyped opts) -> untyped
       def add_fill(**opts)
         style_place(@fills, opts)
@@ -494,15 +494,15 @@ module Xlsxrb
       end
 
       # Registers a cell style (xf entry) and returns its index for use with set_cell_style.
-      # Opts: font_id, fill_id, border_id, num_fmt_id, alignment (hash with horizontal, vertical, wrap_text, text_rotation, indent, shrink_to_fit).
+      # Opts: font_id, fill_id, border_id, number_format_id, alignment (hash with horizontal, vertical, wrap_text, text_rotation, indent, shrink_to_fit).
       # : (**untyped opts) -> untyped
       def add_cell_style(**opts)
         entry = {
-          num_fmt_id: opts[:num_fmt_id] || 0,
+          number_format_id: opts[:number_format_id] || 0,
           font_id: opts[:font_id] || 0,
           fill_id: opts[:fill_id] || 0,
           border_id: opts[:border_id] || 0,
-          xf_id: opts[:xf_id] || 0
+          cell_style_format_id: opts[:cell_style_format_id] || 0
         }
         entry[:alignment] = opts[:alignment] if opts[:alignment]
         entry[:protection] = opts[:protection] if opts[:protection]
@@ -522,25 +522,25 @@ module Xlsxrb
       # Registers a base style definition (cellStyleXf) and a named cellStyle.
       # Returns the xfId for the new base style. A name that is there already, such as "Normal", gets the
       # new format, as Excel has one style of a name whatever its case.
-      # : (name: untyped, ?num_fmt_id: ::Integer, ?font_id: ::Integer, ?fill_id: ::Integer, ?border_id: ::Integer, ?alignment: untyped?, ?protection: untyped?, ?builtin_id: untyped?, ?i_level: untyped?, ?hidden: untyped?, ?custom_builtin: untyped?) -> untyped
-      def add_named_cell_style(name:, num_fmt_id: 0, font_id: 0, fill_id: 0, border_id: 0, alignment: nil, protection: nil,
-                               builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil)
-        entry = { num_fmt_id: num_fmt_id, font_id: font_id, fill_id: fill_id, border_id: border_id }
+      # : (name: untyped, ?number_format_id: ::Integer, ?font_id: ::Integer, ?fill_id: ::Integer, ?border_id: ::Integer, ?alignment: untyped?, ?protection: untyped?, ?builtin_id: untyped?, ?outline_level: untyped?, ?hidden: untyped?, ?custom_builtin: untyped?) -> untyped
+      def add_named_cell_style(name:, number_format_id: 0, font_id: 0, fill_id: 0, border_id: 0, alignment: nil, protection: nil,
+                               builtin_id: nil, outline_level: nil, hidden: nil, custom_builtin: nil)
+        entry = { number_format_id: number_format_id, font_id: font_id, fill_id: fill_id, border_id: border_id }
         entry[:alignment] = alignment if alignment
         entry[:protection] = protection if protection
         held = @cell_style_names.index { |style| style[:name].casecmp?(name) }
         other = held && @cell_style_names[held][:name]
         DslHelpers.warn_unwritten_value("The cell_style #{name.inspect} replaces #{other.inspect}, as Excel has one style of a name whatever its case; give it a name of its own") if other && other != name && !name.casecmp?("Normal")
-        xf_id = held ? @cell_style_names[held][:xf_id] : @cell_style_xfs.size
-        @cell_style_xfs[xf_id] = entry
-        cs = { name: name, xf_id: xf_id }
+        cell_style_format_id = held ? @cell_style_names[held][:cell_style_format_id] : @cell_style_formats.size
+        @cell_style_formats[cell_style_format_id] = entry
+        cs = { name: name, cell_style_format_id: cell_style_format_id }
         builtin_id ||= 0 if name.casecmp?("Normal")
         cs[:builtin_id] = builtin_id if builtin_id
-        cs[:i_level] = i_level if i_level
+        cs[:outline_level] = outline_level if outline_level
         cs[:hidden] = true if hidden
         cs[:custom_builtin] = true if custom_builtin
         @cell_style_names[held || @cell_style_names.size] = cs
-        xf_id
+        cell_style_format_id
       end
 
       # Sets a cell style by xf index (from add_cell_style).
@@ -584,8 +584,8 @@ module Xlsxrb
       # Opts: font (hash), fill (hash), border (hash), num_fmt (hash).
       # : (**untyped opts) -> untyped
       def add_dxf(**opts)
-        @dxfs << opts
-        @dxfs.size - 1
+        @differential_formats << opts
+        @differential_formats.size - 1
       end
 
       # Sets the workbook-wide default font (font 0).
@@ -602,16 +602,13 @@ module Xlsxrb
           name = opts[:name]
         end
 
-        font = @fonts[0] ? @fonts[0].dup : { name: "Calibri", sz: 11, size: 11 }
+        font = @fonts[0] ? @fonts[0].dup : { name: "Calibri", size: 11 }
         name = (name || opts[:name])&.to_s
         # They tell of the name before, and Excel shows the font of a scheme in place of the name.
         font = font.except(:family, :charset, :scheme) unless [nil, font[:name]].include?(name)
         font[:name] = name if name
-        sz_val = size || opts[:size] || opts[:sz]
-        if sz_val
-          font[:sz] = sz_val
-          font[:size] = sz_val
-        end
+        size ||= opts[:size]
+        font[:size] = size if size
         font[:family] = opts[:family] if opts.key?(:family)
         font[:charset] = opts[:charset] if opts.key?(:charset)
         font[:scheme] = opts[:scheme]&.to_s if opts.key?(:scheme)
@@ -643,14 +640,14 @@ module Xlsxrb
       # rubocop:disable Naming/AccessorMethodName
       # : (untyped colors) -> untyped
       def set_mru_colors(colors)
-        @mru_colors = colors
+        @recent_colors = colors
       end
       # rubocop:enable Naming/AccessorMethodName
 
       # Returns the MRU colors.
       # : () -> untyped
-      def mru_colors
-        @mru_colors.map(&:dup)
+      def recent_colors
+        @recent_colors.map(&:dup)
       end
 
       # Sets table styles options (defaultTableStyle, defaultPivotStyle).
@@ -996,7 +993,7 @@ module Xlsxrb
           if (rule[:dxf_id] || rule[:format_id]).nil?
             dxf = rule.delete(:dxf) || DslHelpers.extract_dxf_from_rule!(rule)
             if dxf && !dxf.empty?
-              did = @dxfs.index(dxf) || add_dxf(**dxf)
+              did = @differential_formats.index(dxf) || add_dxf(**dxf)
               rule[:dxf_id] = did
               rule[:format_id] = did
             end
@@ -2041,7 +2038,7 @@ module Xlsxrb
         # Clear memoized xf index map so it picks up all registered formats.
         @xf_index_map = nil
         # Pre-populate xf entries for legacy num_fmt-based styles.
-        @num_fmts.each { |nf| resolve_style_index(nf[:num_fmt_id]) }
+        @number_formats.each { |nf| resolve_style_index(nf[:number_format_id]) }
 
         # Build shared string table if enabled.
         sst = build_shared_string_table if @use_shared_strings

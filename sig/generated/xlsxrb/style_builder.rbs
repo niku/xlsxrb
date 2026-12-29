@@ -341,17 +341,12 @@ module Xlsxrb
     # @param pattern_type [Symbol, nil] The pattern type.
     # @param foreground_color [Elements::Color, String, Symbol, Hash, nil] The foreground color.
     # @param background_color [Elements::Color, String, Symbol, Hash, nil] The background color.
-    # @param fg_color [Elements::Color, String, Symbol, Hash, nil] The foreground color. Deprecated:
-    #   warns, and is rejected in version 0.4.0; use +foreground_color:+.
-    # @param bg_color [Elements::Color, String, Symbol, Hash, nil] The background color. Deprecated:
-    #   warns, and is rejected in version 0.4.0; use +background_color:+.
     # @return [Symbol, void, nil]
-    # @raise [ArgumentError] If a color is given under both of its names.
     # @api public
     # : () -> Symbol?
-    # : (?Symbol? pattern_type, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void
+    # : (?Symbol? pattern_type, ?foreground_color: untyped, ?background_color: untyped) -> void
     def fill_pattern: () -> Symbol?
-                    | (?Symbol? pattern_type, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void
+                    | (?Symbol? pattern_type, ?foreground_color: untyped, ?background_color: untyped) -> void
 
     # Sets the fill pattern.
     # @param pattern [Symbol, Hash, nil]
@@ -377,18 +372,14 @@ module Xlsxrb
     # @param pattern_type [Symbol, nil]
     # @param foreground_color [Elements::Color, String, Symbol, Hash, nil]
     # @param background_color [Elements::Color, String, Symbol, Hash, nil]
-    # @param fg_color [Elements::Color, String, Symbol, Hash, nil] Deprecated: warns, and is rejected
-    #   in version 0.4.0; use +foreground_color:+.
-    # @param bg_color [Elements::Color, String, Symbol, Hash, nil] Deprecated: warns, and is rejected
-    #   in version 0.4.0; use +background_color:+.
     # @param gradient [Hash, Elements::GradientFill, nil] A gradient in place of a pattern, with the keys that {#fill_gradient} takes.
     # @return [Elements::Fill, void]
-    # @raise [ArgumentError] If a color is given under both of its names, or a pattern beside a gradient.
+    # @raise [ArgumentError] If a pattern is given beside a gradient.
     # @api public
     # : () -> Elements::Fill
-    # : (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped, ?gradient: untyped) -> void
+    # : (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?gradient: untyped) -> void
     def fill: () -> Elements::Fill
-            | (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped, ?gradient: untyped) -> void
+            | (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?gradient: untyped) -> void
 
     # Sets fill options.
     #
@@ -755,24 +746,24 @@ module Xlsxrb
     def number_format: () -> (String | Integer | nil)
 
     # Sets the number format.
-    # @param num_fmt_id [String, Integer]
+    # @param number_format_id [String, Integer]
     # @return [String, Integer]
     # @api public
-    # : (String | Integer num_fmt_id) -> (String | Integer)
-    def number_format=: (String | Integer num_fmt_id) -> (String | Integer)
+    # : (String | Integer number_format_id) -> (String | Integer)
+    def number_format=: (String | Integer number_format_id) -> (String | Integer)
 
     # Register this style with the given Writer, returning the style_id.
     # writer:: Xlsxrb::Ooxml::Writer instance
     # @api private
-    # : (untyped writer, ?xf_id: Integer) -> Integer
-    def register_with: (untyped writer, ?xf_id: Integer) -> Integer
+    # : (untyped writer, ?cell_style_format_id: Integer) -> Integer
+    def register_with: (untyped writer, ?cell_style_format_id: Integer) -> Integer
 
     # Registers a named cell style (<cellStyle> / <cellStyleXfs>) and its linked cellXf
-    # entry with the given Writer, returning [xf_id, style_id].
+    # entry with the given Writer, returning [cell_style_format_id, style_id].
     #
     # @api private
-    # : (StyleBuilder style_builder, untyped writer, name: String, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [Integer, Integer]
-    def self.register_named_cell_style: (StyleBuilder style_builder, untyped writer, name: String, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [ Integer, Integer ]
+    # : (StyleBuilder style_builder, untyped writer, name: String, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [Integer, Integer]
+    def self.register_named_cell_style: (StyleBuilder style_builder, untyped writer, name: String, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [ Integer, Integer ]
 
     # Returns whether +other+ describes the same cell format, whatever the names.
     #
@@ -792,18 +783,13 @@ module Xlsxrb
     private
 
     # Sets the pattern of the fill and the colors that are given, in place of a gradient.
-    # : (untyped pattern_type, untyped fg_color, untyped bg_color) -> nil
-    def assign_fill_pattern: (untyped pattern_type, untyped fg_color, untyped bg_color) -> nil
+    # : (untyped pattern_type, untyped foreground_color, untyped background_color) -> nil
+    def assign_fill_pattern: (untyped pattern_type, untyped foreground_color, untyped background_color) -> nil
 
     # Sets the pattern and the colors that a Hash of fill options gives, which is a solid fill for
     # colors alone. A Hash without any of them sets nothing.
     # : (Hash[Symbol, untyped] options) -> nil
     def assign_fill_options: (Hash[Symbol, untyped] options) -> nil
-
-    # Returns +opts+ with the colors of fill: and fill_pattern: under the names the 0.3 series
-    # stores, and warns for a color given under the name that 0.4.0 rejects.
-    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def fill_options_under_stored_names: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
 
     # Returns +value+ after checking it against the type declared for the option +name+.
     # : (Symbol name, untyped value) -> untyped
@@ -829,11 +815,6 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] opts) -> void
     def check_options!: (Hash[Symbol, untyped] opts) -> void
 
-    # Returns the keys to name in a message about the nested options of +group+: the colors of a
-    # fill under the names that 0.4.0 keeps.
-    # : (Symbol group, Array[Symbol] allowed) -> Array[Symbol]
-    def current_option_keys: (Symbol group, Array[Symbol] allowed) -> Array[Symbol]
-
     def unknown_option_message: (untyped key, untyped allowed, untyped kind) -> untyped
 
     def resolve_color: (untyped color) -> untyped
@@ -854,8 +835,8 @@ module Xlsxrb
     # : (untyped writer) -> Hash[Symbol, untyped]
     def register_components: (untyped writer) -> Hash[Symbol, untyped]
 
-    # : (untyped writer, name: String, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [Integer, Integer]
-    def register_named_cell_style_with: (untyped writer, name: String, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [ Integer, Integer ]
+    # : (untyped writer, name: String, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [Integer, Integer]
+    def register_named_cell_style_with: (untyped writer, name: String, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [ Integer, Integer ]
   end
 
   # The order in which the styles of an {Xlsxrb.build} workbook are defined, shared by

@@ -51,3 +51,23 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `style:` of `column` and `group_columns` | `column_style:` ([ADR 0042](adr/0042-a-style-keyword-names-what-it-styles.md)) | Raises `ArgumentError` |
 | `Elements::Column#style` | `#style_index` | Removed |
 | `level:` of `group_rows` and `group_columns` | `outline_level:` | Raises `ArgumentError` |
+
+## Styles
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `Elements::Styles#cell_xfs`, `#cell_xf(index)` | `#cell_formats`, `#cell_format(index)` ([ADR 0039](adr/0039-names-spell-out-the-words-that-ooxml-shortens.md)) | Removed |
+| `Elements::Styles#cell_style_xfs`, `#cell_style_xf(index)` | `#cell_style_formats`, `#cell_style_format(index)` | Removed |
+| `Elements::Styles#dxfs`, `#dxf(index)` | `#differential_formats`, `#differential_format(index)` | Removed |
+| `Elements::Styles#mru_colors`, `Elements::ColorPalette#mru` | `#recent_colors`, `#recent` | Removed |
+| The keys `num_fmts`, `cell_xfs`, `cell_style_xfs`, `dxfs`, and `mru_colors` of `Elements::Styles#to_h` and `.new`, and `mru` of `Elements::ColorPalette` | `number_formats`, `cell_formats`, `cell_style_formats`, `differential_formats`, `recent_colors`, and `recent` | `to_h` has the new keys; `new` and `with` raise |
+| The keys `sz`, `vert_align`, `pattern`, `fg_color`, `bg_color`, `num_fmt`, and `num_fmt_id` inside the entries of `Elements::Styles#to_h` | `size`, `vertical_align`, `pattern_type`, `foreground_color`, `background_color`, `number_format`, and `number_format_id` | `to_h` has the new keys; `new` raises, without a warning in 0.3.x |
+| `num_fmt_id` of `Elements::CellFormat`, `NumberFormat`, and `PivotDataField` | `number_format_id` ([ADR 0041](adr/0041-names-spell-out-the-words-that-ooxml-shortens-before-id-too.md)) | The reader is removed; the keyword raises |
+| `xf_id` of `Elements::CellFormat` and `CellStyle` | `cell_style_format_id` | The reader is removed; the keyword raises |
+| `i_level` of `Elements::CellStyle` and `cell_style` | `outline_level` | The reader is removed; the keyword raises |
+| `fg_color` and `bg_color` of `Elements::Fill`, `StyleBuilder`, and the `fill:` of `style`, `cell_style`, and `conditional_format` | `foreground_color` and `background_color` | The readers are removed; the keywords raise |
+| `sz:` of `default_font` | `size:` | Raises |
+| `num_fmt_id:` of a data field of `pivot_table` | `number_format_id:` | Raises |
+| `sz:` and `vert_align:` in `font:` of `conditional_format` | `size:` and `vertical_align:` | Raises |
+| `pattern:`, `color:`, and `fill_color:` in `fill:` of `conditional_format` | `pattern_type:` and `foreground_color:` | Raises |
+| `num_fmt:` in `dxf:` of `conditional_format` | `number_format:` | Raises |

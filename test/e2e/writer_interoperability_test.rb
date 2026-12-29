@@ -138,8 +138,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "hello")
-    style_xf_id = writer.add_named_cell_style(name: "Heading1", num_fmt_id: 0)
-    cell_xf_id = writer.add_cell_style(xf_id: style_xf_id)
+    style_xf_id = writer.add_named_cell_style(name: "Heading1", number_format_id: 0)
+    cell_xf_id = writer.add_cell_style(cell_style_format_id: style_xf_id)
     writer.set_cell_style("A1", cell_xf_id)
     writer.write(xlsx_path)
 
@@ -538,8 +538,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(bold: true, sz: 14, name: "Arial", color: "FFFF0000")
-    fill_id = writer.add_fill(pattern: "solid", fg_color: "FF00FF00")
+    fid = writer.add_font(bold: true, size: 14, name: "Arial", color: "FFFF0000")
+    fill_id = writer.add_fill(pattern_type: "solid", foreground_color: "FF00FF00")
     brd_id = writer.add_border(left: { style: "thin" }, right: { style: "thin" },
                                top: { style: "thin" }, bottom: { style: "thin" })
     style_id = writer.add_cell_style(font_id: fid, fill_id: fill_id, border_id: brd_id)
@@ -559,10 +559,10 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     styles = {
-      fonts: [{ name: "Calibri", sz: 11 }, { name: "Arial", sz: 14, bold: true }],
-      fills: [{ pattern: "none" }, { pattern: "gray125" }, { pattern: "solid", fg_color: "FFFFFF00" }],
+      fonts: [{ name: "Calibri", size: 11 }, { name: "Arial", size: 14, bold: true }],
+      fills: [{ pattern_type: "none" }, { pattern_type: "gray125" }, { pattern_type: "solid", foreground_color: "FFFFFF00" }],
       borders: [{ left: { style: "thin", color: "FFFF0000" } }],
-      cell_xfs: [
+      cell_formats: [
         { font_id: 0, fill_id: 0, border_id: 0 },
         {
           font_id: 1,
@@ -883,7 +883,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
 
   test "writer generates valid cellStyleXfs and cellStyles" do
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(bold: true, sz: 14, name: "Arial")
+    fid = writer.add_font(bold: true, size: 14, name: "Arial")
     writer.add_named_cell_style(name: "Heading1", font_id: fid, builtin_id: 1)
     writer.set_cell("A1", "Hello")
 
@@ -1157,8 +1157,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
   test "writer output stores extended font attributes correctly" do
     writer = Xlsxrb::Ooxml::Writer.new
     fid = writer.add_font(
-      bold: true, italic: true, strike: true, sz: 12, name: "Calibri",
-      color: "FF0000FF", underline: "double", vert_align: "superscript",
+      bold: true, italic: true, strike: true, size: 12, name: "Calibri",
+      color: "FF0000FF", underline: "double", vertical_align: "superscript",
       scheme: "minor", family: 2
     )
     style_id = writer.add_cell_style(font_id: fid)
@@ -1235,8 +1235,8 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
 
   test "writer output stores font theme and indexed colors correctly" do
     writer = Xlsxrb::Ooxml::Writer.new
-    fid1 = writer.add_font(sz: 11, name: "Calibri", theme: 1, tint: -0.25)
-    fid2 = writer.add_font(sz: 11, name: "Calibri", indexed: 10)
+    fid1 = writer.add_font(size: 11, name: "Calibri", theme: 1, tint: -0.25)
+    fid2 = writer.add_font(size: 11, name: "Calibri", indexed: 10)
     s1 = writer.add_cell_style(font_id: fid1)
     s2 = writer.add_cell_style(font_id: fid2)
     writer.set_cell("A1", "theme")
@@ -1256,7 +1256,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
 
   test "writer output stores fill theme colors correctly" do
     writer = Xlsxrb::Ooxml::Writer.new
-    fill_id = writer.add_fill(pattern: "solid", fg_color_theme: 4, fg_color_tint: 0.6)
+    fill_id = writer.add_fill(pattern_type: "solid", foreground_color_theme: 4, foreground_color_tint: 0.6)
     style_id = writer.add_cell_style(fill_id: fill_id)
     writer.set_cell("A1", "theme fill")
     writer.set_cell_style("A1", style_id)
@@ -1398,7 +1398,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", "hello")
     writer.add_dxf(
       font: { bold: true, color: "FFFF0000" },
-      num_fmt: { num_fmt_id: 164, format_code: "#,##0.00" },
+      num_fmt: { number_format_id: 164, format_code: "#,##0.00" },
       alignment: { horizontal: "center", wrap_text: true },
       protection: { locked: false, hidden: true }
     )
@@ -1477,7 +1477,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", "Header1")
     writer.set_cell("B1", "Header2")
     writer.set_auto_filter("A1:B10")
-    writer.add_dxf(fill: { pattern: "solid", fg_color: "FFFF0000" })
+    writer.add_dxf(fill: { pattern_type: "solid", foreground_color: "FFFF0000" })
     writer.add_filter_column(0, { type: :color_filter, dxf_id: 0 })
     writer.add_filter_column(1, { type: :icon_filter, icon_set: "3Arrows", icon_id: 1 })
 
@@ -1615,7 +1615,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
 
   test "writer output stores font charset attribute correctly" do
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(name: "MS Gothic", sz: 11, family: 3, charset: 128)
+    fid = writer.add_font(name: "MS Gothic", size: 11, family: 3, charset: 128)
     sid = writer.add_cell_style(font_id: fid)
     writer.set_cell("A1", "test")
     writer.set_cell_style("A1", sid)
@@ -1732,7 +1732,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     xlsx_tempfile.close
 
     writer = Xlsxrb::Ooxml::Writer.new
-    fid = writer.add_font(name: "Arial", sz: 12, shadow: true, outline: true, condense: true, extend: true)
+    fid = writer.add_font(name: "Arial", size: 12, shadow: true, outline: true, condense: true, extend: true)
     sid = writer.add_cell_style(font_id: fid)
     writer.set_cell("A1", "effects")
     writer.set_cell_style("A1", sid)

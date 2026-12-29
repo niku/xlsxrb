@@ -17,8 +17,19 @@ class RemovedNamesTest < Test::Unit::TestCase
     [E::Chart, {}, { options: "pass its keys as keywords" }],
     [E::Shape, {}, { options: "pass its keys as keywords" }],
     [E::PivotTable, {}, { options: "pass its keys as keywords" }],
-    [E::ConditionalFormat, {}, { options: "pass its keys as keywords" }]
+    [E::ConditionalFormat, {}, { options: "pass its keys as keywords" }],
+    [E::CellFormat, {}, { num_fmt_id: "use :number_format_id", xf_id: "use :cell_style_format_id" }],
+    [E::NumberFormat, {}, { num_fmt_id: "use :number_format_id" }],
+    [E::CellStyle, {}, { i_level: "use :outline_level", xf_id: "use :cell_style_format_id" }],
+    [E::Fill, {}, { fg_color: "use :foreground_color", bg_color: "use :background_color" }],
+    [E::ColorPalette, {}, { mru: "use :recent" }],
+    [E::PivotDataField, {}, { num_fmt_id: "use :number_format_id" }]
   ].freeze
+
+  # The entries of the styles, which are given as a Hash, with the names they had.
+  STYLES_ENTRIES = {
+    num_fmts: :number_formats, cell_xfs: :cell_formats, cell_style_xfs: :cell_style_formats, dxfs: :differential_formats, mru_colors: :recent_colors
+  }.freeze
 
   # The class and the public methods that it no longer has.
   METHODS = {
@@ -34,12 +45,25 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::Shape => %i[options],
     E::PivotTable => %i[options],
     E::ConditionalFormat => %i[options],
-    E::Styles => %i[to_hash],
+    E::Styles => %i[to_hash cell_xfs cell_xf cell_style_xfs cell_style_xf dxfs dxf mru_colors],
+    E::CellFormat => %i[num_fmt_id xf_id],
+    E::NumberFormat => %i[num_fmt_id],
+    E::CellStyle => %i[i_level xf_id],
+    E::Fill => %i[fg_color bg_color],
+    E::ColorPalette => %i[mru],
+    E::PivotDataField => %i[num_fmt_id],
     E::SheetProperties => %i[page_setup_properties outline_properties]
   }.freeze
 
   # The constants that Elements no longer has.
   CONSTANTS = %i[CellXf Dxf CalcProperties SheetCalcProperties].freeze
+
+  # What a workbook is given, and the message.
+  WORKBOOK_CALLS = [
+    [->(w) { w.cell_style("H", i_level: 1) }, "unknown keyword: :i_level for cell_style; use :outline_level"],
+    [->(w) { w.default_font(sz: 9) }, "unknown keyword: :sz for default_font; use :size"],
+    [->(w) { w.style(:a) { |style| style.fill = { fg_color: :red } } }, "unknown keyword: :fg_color for StyleBuilder#fill=; use :foreground_color"]
+  ].freeze
 
   # What a sheet is given, and the message.
   SHEET_CALLS = [
@@ -50,7 +74,11 @@ class RemovedNamesTest < Test::Unit::TestCase
     [->(s) { s.column(0, style: 1) }, "unknown keyword: :style"],
     [->(s) { s.group_columns(0, style: 1) }, "unknown keyword: :style"],
     [->(s) { s.group_columns(0, level: 1) }, "unknown keyword: :level"],
-    [->(s) { s.group_rows(level: 1) { s.row([1]) } }, "unknown keyword: :level"]
+    [->(s) { s.group_rows(level: 1) { s.row([1]) } }, "unknown keyword: :level"],
+    [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", font: { sz: 9 }) }, "unknown keyword: :sz for conditional_format font; use :size"],
+    [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", dxf: { fill: { color: :red } }) },
+     "unknown keyword: :color for conditional_format dxf fill; use :foreground_color"],
+    [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [{ field: 1, num_fmt_id: 2 }]) }, "unknown keyword: :num_fmt_id for pivot_table data_fields; use :number_format_id"]
   ].freeze
 
   setup { omit "Passes names the signatures do not have, which RBS runtime checks reject first" if defined?(RBS::Test) }
@@ -74,6 +102,21 @@ class RemovedNamesTest < Test::Unit::TestCase
 
   test "a removed constant does not exist" do
     CONSTANTS.each { |name| assert_raise(NameError, name.inspect) { E.const_get(name) } }
+  end
+
+  test "the styles reject an entry under the name it had" do
+    styles = E::Styles.new
+    STYLES_ENTRIES.each do |old, new|
+      error = ArgumentError.new("unknown keyword: #{old.inspect} for Xlsxrb::Elements::Styles; use #{new.inspect}")
+      [-> { E::Styles.new({ old => [] }) }, -> { styles.with(old => []) }].each { |call| assert_raise(error, &call) }
+    end
+  end
+
+  test "a workbook rejects a removed keyword in a build and in a stream, and names the one to use" do
+    WORKBOOK_CALLS.each do |call, message|
+      errors = %i[build write].map { |way| assert_raise(ArgumentError, message) { Xlsxrb.public_send(way) { |w| call.call(w) || w.sheet("S") } }.message }
+      assert_equal([message, message], errors)
+    end
   end
 
   test "a sheet rejects a removed keyword in a build and in a stream, and names the one to use" do

@@ -2146,7 +2146,7 @@ module Xlsxrb
     # returns it, +gradient:+ as <tt>{ stops: [{ pos:, color: }], angle:, scaled:, path:, flip:,
     # rot_with_shape:, tile_rect: { l:, t:, r:, b: } }</tt> with thousandths of a percent,
     # 60,000ths of a degree from 0 up to a full turn, and OOXML tokens, or +pattern:+ as
-    # <tt>{ preset:, fg_color:, bg_color: }</tt> with the preset as an OOXML token. Each color
+    # <tt>{ preset:, foreground_color:, background_color: }</tt> with the preset as an OOXML token. Each color
     # inside is as {drawing_color} returns it.
     #
     # @param value [Hash] The value of the keyword.
@@ -3528,15 +3528,15 @@ module Xlsxrb
     # The words that others have for the format of a rule.
     CONDITIONAL_FORMAT_HINTS: untyped
 
-    # The colors of a pattern fill, whose names change in 0.4.0 (ADR 0039), as {rename_keywords} takes them.
+    # The names that the colors and the pattern of a fill had before 0.4.0, each with the one it has now.
     #
     # @api private
-    FILL_KEYWORDS: untyped
+    # The name that the outline level of cell_style had before 0.4.0.
+    #
+    # @api private
+    CELL_STYLE_CHANGES: untyped
 
-    # The outline level of a named cell style, whose name changes in 0.4.0 (ADR 0039).
-    #
-    # @api private
-    CELL_STYLE_KEYWORDS: untyped
+    REMOVED_FILL_KEYWORDS: untyped
 
     # The application properties whose names change in 0.4.0 (ADR 0054).
     APP_PROPERTIES_KEYWORDS: untyped
@@ -3570,10 +3570,7 @@ module Xlsxrb
     # @api private
     TABLE_COLUMN_KEYWORDS: untyped
 
-    # The number format id of a pivot data field, whose name changes in 0.4.0 (ADR 0041).
-    PIVOT_DATA_FIELD_KEYWORDS: untyped
-
-    CONDITIONAL_FORMAT_PART_KEYWORDS: untyped
+    REMOVED_FORMAT_KEYWORDS: untyped
 
     # What each group of style options takes, as an error message shows it.
     OPTION_GROUP_FORMS: untyped
@@ -3642,23 +3639,13 @@ module Xlsxrb
     def self.gradient_only: (Hash[Symbol, untyped] fill) -> Hash[Symbol, untyped]
 
     # Returns a differential format given to conditional_format as the keywords of
-    # {Elements::DifferentialFormat}, with the keys that the writer of a stream also reads: +num_fmt+ for
-    # +number_format+; +sz+ for +size+, +vert_align+ for +vertical_align+, and +superscript: true+
-    # or +subscript: true+ for +vertical_align+ in the font; +color+ or +fill_color+ for
-    # +fg_color+ in the fill. The name of the keyword wins over the other keys.
+    # {Elements::DifferentialFormat}, with +vertical_align+ for +superscript: true+ or +subscript: true+ in the font.
     #
     # @param dxf [Hash] The font, fill, and other parts of the format.
     # @return [Hash]
     # @api private
     # : (Hash[Symbol, untyped] dxf) -> Hash[Symbol, untyped]
     def self.dxf_keywords: (Hash[Symbol, untyped] dxf) -> Hash[Symbol, untyped]
-
-    # Returns a copy of +hash+ without +aliases+, holding under +name+ the first value that is
-    # set among +name+ and +aliases+.
-    #
-    # @api private
-    # : (Hash[Symbol, untyped] hash, Symbol name, *Symbol aliases) -> Hash[Symbol, untyped]
-    def self.fold_keys: (Hash[Symbol, untyped] hash, Symbol name, *Symbol aliases) -> Hash[Symbol, untyped]
 
     # Returns a copy of +opts+ with the colors under +keys+ converted to {Elements::Color}.
     #
@@ -4048,9 +4035,6 @@ module Xlsxrb
     def self.sparkline_group_keywords: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
 
     DEFAULT_FONT_KEYS: untyped
-
-    # The keyword of default_font that 0.4.0 rejects because size: takes the same value.
-    DEFAULT_FONT_KEYWORDS: untyped
 
     # Returns the options of a default font with Symbol keys, and warns for each value that is not
     # what its option takes: the file holds it as it is, and no color for one that is none.
@@ -4489,6 +4473,18 @@ module Xlsxrb
     # @api private
     # : (untyped value, Hash[Symbol, untyped] changes, String context, ?warn: bool) -> untyped
     def self.rename_keywords: (untyped value, Hash[Symbol, untyped] changes, String context, ?warn: bool) -> untyped
+
+    # Raises for a keyword that 0.4.0 removed, in a Hash and in every Hash of an Array.
+    #
+    # @param value [Object] A Hash of keywords, an Array of such Hashes, or a value that has none.
+    # @param changes [Hash] +:removed+ maps a name to the Symbol or the text of what replaces it, and
+    #   +:nested+ maps a keyword to the changes for its value.
+    # @param context [String] What the keywords belong to, for the message.
+    # @return [Object] The value.
+    # @raise [ArgumentError]
+    # @api private
+    # : (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
+    def self.reject_removed_keywords: (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
 
     # Returns whether +part+ is one that a loaded workbook holds: it is frozen and has the keys that
     # +changes+ lists under +:read+.

@@ -161,7 +161,7 @@ module Xlsxrb
       # Returns the pattern a part holds in the tokens of DrawingML.
       #
       # @api private
-      # @param pattern [Hash] The pattern as the writer takes it: <tt>{ preset:, fg_color:, bg_color: }</tt>.
+      # @param pattern [Hash] The pattern as the writer takes it: <tt>{ preset:, foreground_color:, background_color: }</tt>.
       # @return [Elements::DrawingPattern]
       # : (Hash[Symbol, untyped] pattern) -> Elements::DrawingPattern
       def self.from_ooxml: (Hash[Symbol, untyped] pattern) -> Elements::DrawingPattern

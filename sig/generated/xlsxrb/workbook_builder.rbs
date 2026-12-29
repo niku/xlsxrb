@@ -65,7 +65,6 @@ module Xlsxrb
     # @param name [String, Symbol] Display name of the cell style.
     # @param builtin_id [Integer, nil] Optional Excel built-in style ID (e.g. 16 for Heading 1).
     # @param outline_level [Integer, nil] Optional outline level for built-in heading/outline styles.
-    # @param i_level [Integer, nil] Deprecated name of +outline_level+; rejected in version 0.4.0.
     # @param hidden [Boolean, nil] Whether to hide the style from Excel's style gallery UI.
     # @param custom_builtin [Boolean, nil] Whether this overrides a built-in style definition.
     # @param opts [Hash] Style options accepted by {StyleBuilder}.
@@ -73,9 +72,8 @@ module Xlsxrb
     # @yieldparam style_builder [Xlsxrb::StyleBuilder]
     # @return [void]
     # @api public
-    # @raise [ArgumentError] If both +outline_level+ and +i_level+ are given.
-    # : (String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
-    def cell_style: (String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
+    # : (String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
+    def cell_style: (String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void
 
     # Gets the active worksheet tab in the workbook window.
     #

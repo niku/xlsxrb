@@ -128,16 +128,16 @@ class NumberFormatterTest < Test::Unit::TestCase
 
   test "the format code of a style index is resolved from a parsed styles Hash" do
     styles = {
-      cell_xfs: [
-        { num_fmt_id: 0 },
-        { num_fmt_id: 14 },
-        { num_fmt_id: 165 },
-        { num_fmt_id: 0, xf_id: 0 }
+      cell_formats: [
+        { number_format_id: 0 },
+        { number_format_id: 14 },
+        { number_format_id: 165 },
+        { number_format_id: 0, cell_style_format_id: 0 }
       ],
-      cell_style_xfs: [
-        { num_fmt_id: 9 }
+      cell_style_formats: [
+        { number_format_id: 9 }
       ],
-      num_fmts: {
+      number_formats: {
         165 => "$#,##0.00"
       }
     }
@@ -195,19 +195,19 @@ class NumberFormatterTest < Test::Unit::TestCase
 
   test "Elements::Styles precomputed number format classifications" do
     raw_styles = {
-      cell_xfs: [
-        { num_fmt_id: 0 },
-        { num_fmt_id: 14 },
-        { num_fmt_id: 20 },
-        { num_fmt_id: 22 },
-        { num_fmt_id: 165 },
-        { num_fmt_id: 166 },
-        { num_fmt_id: 0, xf_id: 0 }
+      cell_formats: [
+        { number_format_id: 0 },
+        { number_format_id: 14 },
+        { number_format_id: 20 },
+        { number_format_id: 22 },
+        { number_format_id: 165 },
+        { number_format_id: 166 },
+        { number_format_id: 0, cell_style_format_id: 0 }
       ],
-      cell_style_xfs: [
-        { num_fmt_id: 15 }
+      cell_style_formats: [
+        { number_format_id: 15 }
       ],
-      num_fmts: {
+      number_formats: {
         165 => "yyyy\\-mm\\-dd",
         166 => "[h]:mm:ss"
       }
@@ -259,7 +259,7 @@ class NumberFormatterTest < Test::Unit::TestCase
     assert_true(styles.date_format?(5))
     assert_true(styles.time_format?(5))
 
-    # Style 6: Inherited from cell_style_xfs (Builtin 15 = d-mmm-yy)
+    # Style 6: Inherited from cell_style_formats (Builtin 15 = d-mmm-yy)
     assert_equal("d-mmm-yy", styles.number_format(6))
     assert_equal(:date, styles.format_type(6))
     assert_true(styles.date_format?(6))
@@ -307,7 +307,7 @@ class NumberFormatterTest < Test::Unit::TestCase
     assert_nil(empty_parsed.number_format(0))
   end
 
-  test "NumberFormatter checkers accept optional num_fmt_id" do
+  test "NumberFormatter checkers accept optional number_format_id" do
     assert_true(Xlsxrb::NumberFormatter.date_format?(nil, 14))
     assert_true(Xlsxrb::NumberFormatter.date_only_format?(nil, 14))
     assert_false(Xlsxrb::NumberFormatter.time_format?(nil, 14))
@@ -383,14 +383,14 @@ class NumberFormatterTest < Test::Unit::TestCase
 
   test "the format category of a style index is resolved from a parsed styles Hash or from an object that answers format_type" do
     styles = {
-      cell_xfs: [
-        { num_fmt_id: 14 },
-        { num_fmt_id: 22 },
-        { num_fmt_id: 20 },
-        { num_fmt_id: 164 },
-        { num_fmt_id: 2 }
+      cell_formats: [
+        { number_format_id: 14 },
+        { number_format_id: 22 },
+        { number_format_id: 20 },
+        { number_format_id: 164 },
+        { number_format_id: 2 }
       ],
-      num_fmts: { 164 => "yyyy-mm-dd" }
+      number_formats: { 164 => "yyyy-mm-dd" }
     }
 
     assert_equal(:date, Xlsxrb::NumberFormatter._format_type_for(0, styles))
@@ -624,7 +624,7 @@ class NumberFormatterTest < Test::Unit::TestCase
       assert_not_respond_to(Xlsxrb::NumberFormatter, name)
     end
 
-    styles = Xlsxrb::Elements::Styles.new({ cell_xfs: [{ num_fmt_id: 14 }, { num_fmt_id: 22 }, { num_fmt_id: 20 }] })
+    styles = Xlsxrb::Elements::Styles.new({ cell_formats: [{ number_format_id: 14 }, { number_format_id: 22 }, { number_format_id: 20 }] })
     assert_equal(["mm-dd-yy", :date, true, true], [styles.number_format(0), styles.format_type(0), styles.date_format?(0), styles.date_only_format?(0)])
     assert_equal([true, true], [styles.datetime_format?(1), styles.time_format?(2)])
   end

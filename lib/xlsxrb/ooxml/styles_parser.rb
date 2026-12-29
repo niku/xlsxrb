@@ -8,8 +8,8 @@ require_relative "../elements/styles"
 module Xlsxrb
   module Ooxml
     # SAX-based parser for xl/styles.xml.
-    # Returns an Elements::Styles with :num_fmts, :fonts, :fills, :borders, :cell_xfs, :cell_style_xfs,
-    # :cell_styles, and :dxfs, and with :table_styles, :indexed_colors, and :mru_colors when the file has them.
+    # Returns an Elements::Styles with :number_formats, :fonts, :fills, :borders, :cell_formats, :cell_style_formats,
+    # :cell_styles, and :differential_formats, and with :table_styles, :indexed_colors, and :recent_colors when the file has them.
     class StylesParser
       #: (String? xml_string) -> Elements::Styles
       def self.parse(xml_string)
@@ -86,14 +86,14 @@ module Xlsxrb
 
         def initialize
           @result = {
-            num_fmts: {},
+            number_formats: {},
             fonts: [],
             fills: [],
             borders: [],
-            cell_xfs: [],
-            cell_style_xfs: [],
+            cell_formats: [],
+            cell_style_formats: [],
             cell_styles: [],
-            dxfs: []
+            differential_formats: []
           }
           @context = []
           @current_font = nil
@@ -115,9 +115,9 @@ module Xlsxrb
             id = attrs["numFmtId"]&.to_i
             code = attrs["formatCode"]
             if @current_dxf
-              @current_dxf[:number_format] = { num_fmt_id: id, format_code: code } if id && code
+              @current_dxf[:number_format] = { number_format_id: id, format_code: code } if id && code
             elsif parent_context?("numFmts") && id && code
-              @result[:num_fmts][id] = code
+              @result[:number_formats][id] = code
             end
           when "dxf"
             @current_dxf = {} if parent_context?("dxfs")
@@ -140,15 +140,14 @@ module Xlsxrb
           when "u"
             @current_font[:underline] = attrs["val"] || "single" if @current_font
           when "vertAlign"
-            @current_font[:vert_align] = attrs["val"] if @current_font && attrs["val"]
+            @current_font[:vertical_align] = attrs["val"] if @current_font && attrs["val"]
           when "sz"
             if @current_font
               sz_val = attrs["val"]&.to_f
-              @current_font[:sz] = sz_val
               @current_font[:size] = sz_val
             end
           when "color"
-            parent_context?("mruColors") ? (@result[:mru_colors] ||= []) << extract_color(attrs).to_h : handle_color(attrs)
+            parent_context?("mruColors") ? (@result[:recent_colors] ||= []) << extract_color(attrs).to_h : handle_color(attrs)
           when "rgbColor"
             (@result[:indexed_colors] ||= []) << attrs["rgb"] if parent_context?("indexedColors") && attrs["rgb"]
           when "tableStyles", "tableStyle", "tableStyleElement"
@@ -191,8 +190,8 @@ module Xlsxrb
           when "cellStyleXfs"
             @in_cell_style_xfs = true
           when "cellStyle"
-            entry = { name: attrs["name"], xf_id: attrs["xfId"]&.to_i, builtin_id: attrs["builtinId"]&.to_i }
-            entry[:i_level] = attrs["iLevel"].to_i if attrs["iLevel"]
+            entry = { name: attrs["name"], cell_style_format_id: attrs["xfId"]&.to_i, builtin_id: attrs["builtinId"]&.to_i }
+            entry[:outline_level] = attrs["iLevel"].to_i if attrs["iLevel"]
             entry[:hidden] = true if boolean_val(attrs["hidden"])
             entry[:custom_builtin] = true if boolean_val(attrs["customBuiltin"])
             @result[:cell_styles] << entry.compact
@@ -223,10 +222,7 @@ module Xlsxrb
             end
           when "fill"
             if @current_fill
-              if @current_fill_pattern
-                @current_fill[:pattern_type] = @current_fill_pattern
-                @current_fill[:pattern] = @current_fill_pattern
-              end
+              @current_fill[:pattern_type] = @current_fill_pattern if @current_fill_pattern
               if @current_dxf
                 @current_dxf[:fill] = @current_fill
               else
@@ -237,7 +233,7 @@ module Xlsxrb
             end
           when "dxf"
             if @current_dxf
-              (@result[:dxfs] ||= []) << @current_dxf
+              (@result[:differential_formats] ||= []) << @current_dxf
               @current_dxf = nil
             end
           when "border"
@@ -291,7 +287,7 @@ module Xlsxrb
           color = extract_color(attrs)
           return if color.empty?
 
-          key = localname == "fgColor" ? :fg_color : :bg_color
+          key = localname == "fgColor" ? :foreground_color : :background_color
           @current_fill[key] = color
         end
 
@@ -305,11 +301,11 @@ module Xlsxrb
 
         def handle_xf(attrs)
           @current_xf = {
-            num_fmt_id: attrs["numFmtId"]&.to_i,
+            number_format_id: attrs["numFmtId"]&.to_i,
             font_id: attrs["fontId"]&.to_i,
             fill_id: attrs["fillId"]&.to_i,
             border_id: attrs["borderId"]&.to_i,
-            xf_id: attrs["xfId"]&.to_i,
+            cell_style_format_id: attrs["xfId"]&.to_i,
             apply_number_format: apply_flag(attrs["applyNumberFormat"]),
             apply_font: apply_flag(attrs["applyFont"]),
             apply_fill: apply_flag(attrs["applyFill"]),
@@ -392,9 +388,9 @@ module Xlsxrb
           return unless @current_xf
 
           if @in_cell_xfs
-            @result[:cell_xfs] << @current_xf
+            @result[:cell_formats] << @current_xf
           elsif @in_cell_style_xfs
-            @result[:cell_style_xfs] << @current_xf
+            @result[:cell_style_formats] << @current_xf
           end
           @current_xf = nil
         end

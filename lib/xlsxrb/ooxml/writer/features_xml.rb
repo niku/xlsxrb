@@ -96,7 +96,7 @@ module Xlsxrb
                     outline: xml_bool_attr(fa&.[](:outline)),
                     subtotalTop: xml_bool_attr(fa&.[](:subtotal_top)),
                     showAll: fa && fa[:show_all] == true ? "1" : "0",
-                    numFmtId: fa && fa[:num_fmt_id] ? fa[:num_fmt_id] : nil,
+                    numFmtId: fa && fa[:number_format_id] ? fa[:number_format_id] : nil,
                     sortType: fa && fa[:sort_type] ? fa[:sort_type] : nil,
                     defaultSubtotal: fa && fa[:default_subtotal] == false ? 0 : nil,
                     insertBlankRow: fa && fa[:insert_blank_row] ? 1 : nil,
@@ -146,7 +146,7 @@ module Xlsxrb
                                     showDataAs: Elements::Enums.to_xml(:show_data_as, df[:show_data_as]),
                                     baseField: df[:base_field],
                                     baseItem: df[:base_item],
-                                    numFmtId: df[:num_fmt_id]
+                                    numFmtId: df[:number_format_id]
                                   })
                   end
                 end
@@ -514,17 +514,17 @@ module Xlsxrb
           # New-style: { xf_index: N } from set_cell_style.
           return style_value[:xf_index] if style_value.is_a?(Hash) && style_value.key?(:xf_index)
 
-          # Legacy: raw num_fmt_id from set_cell_format — find or create matching xf entry.
-          num_fmt_id = style_value
+          # Legacy: raw number_format_id from set_cell_format — find or create matching xf entry.
+          number_format_id = style_value
           @xf_index_map ||= begin
             map = {}
-            @num_fmts.each_with_index do |nf, _i|
-              entry = { num_fmt_id: nf[:num_fmt_id], font_id: 0, fill_id: 0, border_id: 0 }
-              map[nf[:num_fmt_id]] = style_place(@xf_entries, entry)
+            @number_formats.each_with_index do |nf, _i|
+              entry = { number_format_id: nf[:number_format_id], font_id: 0, fill_id: 0, border_id: 0 }
+              map[nf[:number_format_id]] = style_place(@xf_entries, entry)
             end
             map
           end
-          @xf_index_map[num_fmt_id]
+          @xf_index_map[number_format_id]
         end
 
         # : (XmlBuilder xml, untyped filter) -> void

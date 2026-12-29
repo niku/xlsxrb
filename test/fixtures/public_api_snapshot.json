@@ -2852,9 +2852,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::CellFormat#cell_style_format_id": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Integer?"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -2872,17 +2872,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::CellFormat#num_fmt_id": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::CellFormat#number_format_id": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Integer?"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -2907,13 +2900,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::CellFormat#xf_id": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::CellProtection#hidden?": {
       "kind": "method",
       "signatures": [
@@ -2936,9 +2922,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::CellStyle#cell_style_format_id": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Integer?"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -2956,13 +2942,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::CellStyle#i_level": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::CellStyle#name": {
       "kind": "attr_reader",
       "signatures": [
@@ -2971,18 +2950,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::CellStyle#outline_level": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Integer?"
+        "Integer?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::CellStyle#xf_id": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Chart#category_axis": {
       "kind": "attr_reader",
@@ -3418,17 +3390,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ColorPalette#mru": {
-      "kind": "method",
-      "signatures": [
-        "() -> Array[Color | Hash[Symbol, untyped]]?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::ColorPalette#recent": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Array[Color | Hash[Symbol, untyped]]?"
+        "Array[Color | Hash[Symbol, untyped]]?"
       ],
       "deprecated": false
     },
@@ -5302,30 +5267,16 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Fill#background_color": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Elements::Color?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Fill#bg_color": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::Color?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Fill#fg_color": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::Color?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Fill#foreground_color": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Elements::Color?"
+        "Elements::Color?"
       ],
       "deprecated": false
     },
@@ -6372,17 +6323,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::NumberFormat#num_fmt_id": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::NumberFormat#number_format_id": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Integer?"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -6673,17 +6617,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::PivotDataField#num_fmt_id": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::PivotDataField#number_format_id": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Integer?"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -8400,40 +8337,12 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Styles#cell_style_xf": {
-      "kind": "method",
-      "signatures": [
-        "(Integer? id) -> Elements::CellFormat?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Styles#cell_style_xfs": {
-      "kind": "method",
-      "signatures": [
-        "() -> Array[Elements::CellFormat]"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Styles#cell_styles": {
       "kind": "method",
       "signatures": [
         "() -> Array[Elements::CellStyle]"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Styles#cell_xf": {
-      "kind": "method",
-      "signatures": [
-        "(Integer? id) -> Elements::CellFormat?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Styles#cell_xfs": {
-      "kind": "method",
-      "signatures": [
-        "() -> Array[Elements::CellFormat]"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#colors": {
       "kind": "method",
@@ -8483,20 +8392,6 @@
         "() -> Array[Elements::DifferentialFormat]"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Styles#dxf": {
-      "kind": "method",
-      "signatures": [
-        "(Integer? id) -> Elements::DifferentialFormat?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::Styles#dxfs": {
-      "kind": "method",
-      "signatures": [
-        "() -> Array[Elements::DifferentialFormat]"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#empty?": {
       "kind": "method",
@@ -8567,13 +8462,6 @@
         "() -> Array[String]"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Styles#mru_colors": {
-      "kind": "method",
-      "signatures": [
-        "() -> Array[Elements::Color]"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Styles#number_format": {
       "kind": "method",
@@ -10194,21 +10082,21 @@
     "Xlsxrb::NumberFormatter.date_format?": {
       "kind": "method",
       "signatures": [
-        "(String? format_code, ?Integer? num_fmt_id) -> bool"
+        "(String? format_code, ?Integer? number_format_id) -> bool"
       ],
       "deprecated": false
     },
     "Xlsxrb::NumberFormatter.date_only_format?": {
       "kind": "method",
       "signatures": [
-        "(String? format_code, ?Integer? num_fmt_id) -> bool"
+        "(String? format_code, ?Integer? number_format_id) -> bool"
       ],
       "deprecated": false
     },
     "Xlsxrb::NumberFormatter.datetime_format?": {
       "kind": "method",
       "signatures": [
-        "(String? format_code, ?Integer? num_fmt_id) -> bool"
+        "(String? format_code, ?Integer? number_format_id) -> bool"
       ],
       "deprecated": false
     },
@@ -10229,7 +10117,7 @@
     "Xlsxrb::NumberFormatter.time_format?": {
       "kind": "method",
       "signatures": [
-        "(String? format_code, ?Integer? num_fmt_id) -> bool"
+        "(String? format_code, ?Integer? number_format_id) -> bool"
       ],
       "deprecated": false
     },
@@ -11010,7 +10898,7 @@
     "Xlsxrb::StreamWriter#cell_style": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void"
+        "(String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void"
       ],
       "deprecated": false
     },
@@ -12130,7 +12018,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::Fill",
-        "(?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped, ?gradient: untyped) -> void"
+        "(?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?gradient: untyped) -> void"
       ],
       "deprecated": false
     },
@@ -12167,7 +12055,7 @@
       "kind": "method",
       "signatures": [
         "() -> Symbol?",
-        "(?Symbol? pattern_type, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void"
+        "(?Symbol? pattern_type, ?foreground_color: untyped, ?background_color: untyped) -> void"
       ],
       "deprecated": false
     },
@@ -12322,7 +12210,7 @@
     "Xlsxrb::StyleBuilder#number_format=": {
       "kind": "method",
       "signatures": [
-        "(String | Integer num_fmt_id) -> (String | Integer)"
+        "(String | Integer number_format_id) -> (String | Integer)"
       ],
       "deprecated": false
     },
@@ -12774,7 +12662,7 @@
     "Xlsxrb::WorkbookBuilder#cell_style": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void"
+        "(String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void"
       ],
       "deprecated": false
     },

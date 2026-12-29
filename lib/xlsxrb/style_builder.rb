@@ -337,7 +337,7 @@ module Xlsxrb
       @font_props = {}
       @fill_props = {}
       @border_props = {}
-      @num_fmt_id = nil
+      @number_format_id = nil
       @alignment = {}
       @protection = {}
     end
@@ -385,8 +385,8 @@ module Xlsxrb
     # Keys accepted inside the nested option hashes.
     NESTED_OPTION_KEYS = {
       font: %i[bold italic size name color underline strike outline shadow condense extend vertical_align superscript subscript family charset scheme].freeze,
-      fill: %i[pattern_type fg_color bg_color].freeze,
-      fill_pattern: %i[pattern_type fg_color bg_color].freeze,
+      fill: %i[pattern_type foreground_color background_color].freeze,
+      fill_pattern: %i[pattern_type foreground_color background_color].freeze,
       border: %i[all left right top bottom diagonal start end vertical horizontal outline].freeze,
       alignment: %i[horizontal vertical wrap_text text_rotation indent shrink_to_fit reading_order justify_last_line relative_indent].freeze,
       protection: %i[locked hidden].freeze
@@ -435,7 +435,6 @@ module Xlsxrb
     # @api private
     #: (**untyped) -> self
     def apply_options_internal!(**opts)
-      opts = fill_options_under_stored_names(opts)
       gradient = opts[:fill] if gradient?(opts[:fill])
       check_options!(gradient ? opts.merge(fill: {}) : opts)
       # A group that was read, such as an Elements::Font, goes through the setter, which takes it, and so does a gradient.
@@ -553,7 +552,7 @@ module Xlsxrb
     #: () -> Elements::Font
     #: (**untyped) -> void
     def font(**opts)
-      return Elements::Font.new(vertical_align: @font_props[:vert_align], **@font_props.except(:vert_align)) if opts.empty?
+      return Elements::Font.new(**@font_props) if opts.empty?
 
       opts = DslHelpers.validate_allowed_keywords(opts, allowed: NESTED_OPTION_KEYS[:font], context: "StyleBuilder#font")
       self.bold = opts[:bold] if opts.key?(:bold)
@@ -801,7 +800,7 @@ module Xlsxrb
     # @api public
     #: () -> Symbol?
     def font_vertical_align
-      @font_props[:vert_align]
+      @font_props[:vertical_align]
     end
 
     # Sets the vertical alignment of the font.
@@ -812,9 +811,9 @@ module Xlsxrb
     #: (Symbol? val) -> Symbol?
     def font_vertical_align=(val)
       if val.nil?
-        @font_props.delete(:vert_align)
+        @font_props.delete(:vertical_align)
       else
-        @font_props[:vert_align] = Elements::Enums.normalize_input!(:vertical_align_run, val, name: :font_vertical_align)
+        @font_props[:vertical_align] = Elements::Enums.normalize_input!(:vertical_align_run, val, name: :font_vertical_align)
       end
       val
     end
@@ -827,9 +826,9 @@ module Xlsxrb
     def superscript=(val)
       typed(:superscript, val)
       if val
-        @font_props[:vert_align] = :superscript
-      elsif @font_props[:vert_align] == :superscript
-        @font_props.delete(:vert_align)
+        @font_props[:vertical_align] = :superscript
+      elsif @font_props[:vertical_align] == :superscript
+        @font_props.delete(:vertical_align)
       end
       val
     end
@@ -839,7 +838,7 @@ module Xlsxrb
     # @api public
     #: () -> bool
     def superscript?
-      @font_props[:vert_align] == :superscript
+      @font_props[:vertical_align] == :superscript
     end
 
     # Sets the font to subscript.
@@ -850,9 +849,9 @@ module Xlsxrb
     def subscript=(val)
       typed(:subscript, val)
       if val
-        @font_props[:vert_align] = :subscript
-      elsif @font_props[:vert_align] == :subscript
-        @font_props.delete(:vert_align)
+        @font_props[:vertical_align] = :subscript
+      elsif @font_props[:vertical_align] == :subscript
+        @font_props.delete(:vertical_align)
       end
       val
     end
@@ -862,7 +861,7 @@ module Xlsxrb
     # @api public
     #: () -> bool
     def subscript?
-      @font_props[:vert_align] == :subscript
+      @font_props[:vertical_align] == :subscript
     end
 
     # --- Fill Properties ---
@@ -871,21 +870,15 @@ module Xlsxrb
     # @param pattern_type [Symbol, nil] The pattern type.
     # @param foreground_color [Elements::Color, String, Symbol, Hash, nil] The foreground color.
     # @param background_color [Elements::Color, String, Symbol, Hash, nil] The background color.
-    # @param fg_color [Elements::Color, String, Symbol, Hash, nil] The foreground color. Deprecated:
-    #   warns, and is rejected in version 0.4.0; use +foreground_color:+.
-    # @param bg_color [Elements::Color, String, Symbol, Hash, nil] The background color. Deprecated:
-    #   warns, and is rejected in version 0.4.0; use +background_color:+.
     # @return [Symbol, void, nil]
-    # @raise [ArgumentError] If a color is given under both of its names.
     # @api public
     #: () -> Symbol?
-    #: (?Symbol? pattern_type, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped) -> void
-    def fill_pattern(pattern_type = nil, foreground_color: nil, background_color: nil, fg_color: nil, bg_color: nil)
-      colors = { foreground_color: foreground_color, background_color: background_color, fg_color: fg_color, bg_color: bg_color }.compact
-      colors = DslHelpers.rename_keywords(colors, DslHelpers::FILL_KEYWORDS, "StyleBuilder#fill_pattern")
+    #: (?Symbol? pattern_type, ?foreground_color: untyped, ?background_color: untyped) -> void
+    def fill_pattern(pattern_type = nil, foreground_color: nil, background_color: nil)
+      colors = { foreground_color: foreground_color, background_color: background_color }.compact
       return @fill_props[:pattern_type] if pattern_type.nil? && colors.empty?
 
-      assign_fill_pattern(pattern_type, colors[:fg_color], colors[:bg_color])
+      assign_fill_pattern(pattern_type, colors[:foreground_color], colors[:background_color])
     end
 
     # Sets the fill pattern.
@@ -899,10 +892,9 @@ module Xlsxrb
           pattern,
           allowed: NESTED_OPTION_KEYS[:fill_pattern],
           context: "StyleBuilder#fill_pattern=",
-          aliases: { pattern: :pattern_type },
-          changes: DslHelpers::FILL_KEYWORDS
+          aliases: DslHelpers::REMOVED_FILL_KEYWORDS
         )
-        assign_fill_pattern(validated[:pattern_type] || :solid, validated[:fg_color], validated[:bg_color])
+        assign_fill_pattern(validated[:pattern_type] || :solid, validated[:foreground_color], validated[:background_color])
       else
         @fill_props.delete(:gradient)
         @fill_props[:pattern_type] = Elements::Enums.normalize_input!(:pattern_type, pattern, name: :pattern_type)
@@ -915,7 +907,7 @@ module Xlsxrb
     # @api public
     #: () -> Elements::Color?
     def fill_color
-      @fill_props[:fg_color]
+      @fill_props[:foreground_color]
     end
 
     # Sets a solid fill color.
@@ -925,35 +917,30 @@ module Xlsxrb
     #: (untyped color) -> Elements::Color?
     def fill_color=(color)
       @fill_props.delete(:gradient)
-      @fill_props.delete(:bg_color)
+      @fill_props.delete(:background_color)
       @fill_props[:pattern_type] = :solid
-      @fill_props[:fg_color] = Elements::Color.normalize(color)
+      @fill_props[:foreground_color] = Elements::Color.normalize(color)
     end
 
     # Configures fill properties, or returns the fill when called without arguments.
     # @param pattern_type [Symbol, nil]
     # @param foreground_color [Elements::Color, String, Symbol, Hash, nil]
     # @param background_color [Elements::Color, String, Symbol, Hash, nil]
-    # @param fg_color [Elements::Color, String, Symbol, Hash, nil] Deprecated: warns, and is rejected
-    #   in version 0.4.0; use +foreground_color:+.
-    # @param bg_color [Elements::Color, String, Symbol, Hash, nil] Deprecated: warns, and is rejected
-    #   in version 0.4.0; use +background_color:+.
     # @param gradient [Hash, Elements::GradientFill, nil] A gradient in place of a pattern, with the keys that {#fill_gradient} takes.
     # @return [Elements::Fill, void]
-    # @raise [ArgumentError] If a color is given under both of its names, or a pattern beside a gradient.
+    # @raise [ArgumentError] If a pattern is given beside a gradient.
     # @api public
     #: () -> Elements::Fill
-    #: (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?fg_color: untyped, ?bg_color: untyped, ?gradient: untyped) -> void
-    def fill(pattern_type: nil, foreground_color: nil, background_color: nil, fg_color: nil, bg_color: nil, gradient: nil)
-      colors = { foreground_color: foreground_color, background_color: background_color, fg_color: fg_color, bg_color: bg_color }.compact
+    #: (?pattern_type: Symbol?, ?foreground_color: untyped, ?background_color: untyped, ?gradient: untyped) -> void
+    def fill(pattern_type: nil, foreground_color: nil, background_color: nil, gradient: nil)
+      colors = { foreground_color: foreground_color, background_color: background_color }.compact
       if gradient
         gradient?({ gradient: gradient, pattern_type: pattern_type, **colors })
         return assign_gradient(gradient)
       end
-      colors = DslHelpers.rename_keywords(colors, DslHelpers::FILL_KEYWORDS, "StyleBuilder#fill")
       return Elements::Fill.new(**@fill_props) if pattern_type.nil? && colors.empty?
 
-      assign_fill_pattern(pattern_type || :solid, colors[:fg_color], colors[:bg_color])
+      assign_fill_pattern(pattern_type || :solid, colors[:foreground_color], colors[:background_color])
     end
 
     # Sets fill options.
@@ -966,9 +953,7 @@ module Xlsxrb
     # @api public
     #: (untyped opts) -> untyped
     def fill=(opts)
-      # A fill holds its colors under the names the 0.3 series stores, which a Hash warns for.
       props = opts.is_a?(Elements::Fill) ? opts.to_h : opts
-      changes = (DslHelpers::FILL_KEYWORDS unless opts.is_a?(Elements::Fill))
       if gradient?(props)
         assign_gradient(props.fetch(:gradient))
       elsif props.is_a?(Hash)
@@ -976,8 +961,7 @@ module Xlsxrb
           props,
           allowed: NESTED_OPTION_KEYS[:fill],
           context: "StyleBuilder#fill=",
-          aliases: { pattern: :pattern_type, color: :foreground_color },
-          changes: changes
+          aliases: { **DslHelpers::REMOVED_FILL_KEYWORDS, color: :foreground_color }
         )
         assign_fill_options(validated)
       else
@@ -1508,36 +1492,36 @@ module Xlsxrb
     # @api public
     #: () -> (String | Integer | nil)
     def number_format
-      Elements.frozen_value(@num_fmt_id)
+      Elements.frozen_value(@number_format_id)
     end
 
     # Sets the number format.
-    # @param num_fmt_id [String, Integer]
+    # @param number_format_id [String, Integer]
     # @return [String, Integer]
     # @api public
-    #: (String | Integer num_fmt_id) -> (String | Integer)
-    def number_format=(num_fmt_id)
-      DslHelpers.warn_unwritten_value("number_format #{num_fmt_id} is not the number of a built-in format, and Excel shows the General format for it") if num_fmt_id.is_a?(Integer) && !Ooxml::Utils::BUILTIN_NUM_FMT_CODES.key?(num_fmt_id) && !num_fmt_id.between?(27, 81)
-      @num_fmt_id = DslHelpers.own_value(typed(:number_format, num_fmt_id))
+    #: (String | Integer number_format_id) -> (String | Integer)
+    def number_format=(number_format_id)
+      DslHelpers.warn_unwritten_value("number_format #{number_format_id} is not the number of a built-in format, and Excel shows the General format for it") if number_format_id.is_a?(Integer) && !Ooxml::Utils::BUILTIN_NUM_FMT_CODES.key?(number_format_id) && !number_format_id.between?(27, 81)
+      @number_format_id = DslHelpers.own_value(typed(:number_format, number_format_id))
     end
 
     # Register this style with the given Writer, returning the style_id.
     # writer:: Xlsxrb::Ooxml::Writer instance
     # @api private
-    #: (untyped writer, ?xf_id: Integer) -> Integer
-    def register_with(writer, xf_id: 0)
+    #: (untyped writer, ?cell_style_format_id: Integer) -> Integer
+    def register_with(writer, cell_style_format_id: 0)
       cell_style_opts = register_components(writer)
-      cell_style_opts[:xf_id] = xf_id
+      cell_style_opts[:cell_style_format_id] = cell_style_format_id
       writer.add_cell_style(**cell_style_opts)
     end
 
     # Registers a named cell style (<cellStyle> / <cellStyleXfs>) and its linked cellXf
-    # entry with the given Writer, returning [xf_id, style_id].
+    # entry with the given Writer, returning [cell_style_format_id, style_id].
     #
     # @api private
-    #: (StyleBuilder style_builder, untyped writer, name: String, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [Integer, Integer]
-    def self.register_named_cell_style(style_builder, writer, name:, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil)
-      style_builder.send(:register_named_cell_style_with, writer, name: name, builtin_id: builtin_id, i_level: i_level,
+    #: (StyleBuilder style_builder, untyped writer, name: String, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [Integer, Integer]
+    def self.register_named_cell_style(style_builder, writer, name:, builtin_id: nil, outline_level: nil, hidden: nil, custom_builtin: nil)
+      style_builder.send(:register_named_cell_style_with, writer, name: name, builtin_id: builtin_id, outline_level: outline_level,
                                                                   hidden: hidden, custom_builtin: custom_builtin)
     end
 
@@ -1559,19 +1543,19 @@ module Xlsxrb
     # @api private
     #: () -> Array[untyped]
     def format_signature
-      [@font_props, @fill_props, @border_props, @num_fmt_id, @alignment, @protection]
+      [@font_props, @fill_props, @border_props, @number_format_id, @alignment, @protection]
     end
 
     private
 
     # Sets the pattern of the fill and the colors that are given, in place of a gradient.
-    #: (untyped pattern_type, untyped fg_color, untyped bg_color) -> nil
-    def assign_fill_pattern(pattern_type, fg_color, bg_color)
+    #: (untyped pattern_type, untyped foreground_color, untyped background_color) -> nil
+    def assign_fill_pattern(pattern_type, foreground_color, background_color)
       @fill_props.delete(:gradient)
       @fill_props[:pattern_type] = Elements::Enums.normalize_input!(:pattern_type, pattern_type, name: :pattern_type) if pattern_type
-      @fill_props[:fg_color] = Elements::Color.normalize(fg_color) if fg_color
-      @fill_props[:bg_color] = Elements::Color.normalize(bg_color) if bg_color
-      if bg_color && @fill_props[:pattern_type].equal?(:solid) && !@fill_props[:fg_color]
+      @fill_props[:foreground_color] = Elements::Color.normalize(foreground_color) if foreground_color
+      @fill_props[:background_color] = Elements::Color.normalize(background_color) if background_color
+      if background_color && @fill_props[:pattern_type].equal?(:solid) && !@fill_props[:foreground_color]
         DslHelpers.warn_unwritten_value("The background_color: of a solid fill is the color behind the pattern, which Excel does not show; " \
                                         "give foreground_color: or fill_color: for the color of the cell")
       end
@@ -1582,17 +1566,8 @@ module Xlsxrb
     # colors alone. A Hash without any of them sets nothing.
     #: (Hash[Symbol, untyped] options) -> nil
     def assign_fill_options(options)
-      pattern, fg_color, bg_color = options.values_at(:pattern_type, :fg_color, :bg_color)
-      assign_fill_pattern(pattern || :solid, fg_color, bg_color) unless pattern.nil? && fg_color.nil? && bg_color.nil?
-    end
-
-    # Returns +opts+ with the colors of fill: and fill_pattern: under the names the 0.3 series
-    # stores, and warns for a color given under the name that 0.4.0 rejects.
-    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def fill_options_under_stored_names(opts)
-      %i[fill fill_pattern].each_with_object(opts.dup) do |group, stored|
-        stored[group] = DslHelpers.rename_keywords(opts[group], DslHelpers::FILL_KEYWORDS, "style #{group}") if opts[group].is_a?(Hash)
-      end
+      pattern, foreground_color, background_color = options.values_at(:pattern_type, :foreground_color, :background_color)
+      assign_fill_pattern(pattern || :solid, foreground_color, background_color) unless pattern.nil? && foreground_color.nil? && background_color.nil?
     end
 
     # Returns +value+ after checking it against the type declared for the option +name+.
@@ -1644,7 +1619,7 @@ module Xlsxrb
         DslHelpers.option_group!(group, nested || nil) unless group == :fill_pattern
         next unless nested.is_a?(Hash)
 
-        nested.each_key { |key| raise ArgumentError, unknown_option_message(key, current_option_keys(group, allowed), "#{group}: option") unless allowed.include?(key) }
+        nested.each_key { |key| raise ArgumentError, unknown_option_message(key, allowed, "#{group}: option") unless allowed.include?(key) }
       end
 
       FLAT_KEYS_BY_GROUP.each do |group, flat_keys|
@@ -1657,15 +1632,9 @@ module Xlsxrb
       end
     end
 
-    # Returns the keys to name in a message about the nested options of +group+: the colors of a
-    # fill under the names that 0.4.0 keeps.
-    #: (Symbol group, Array[Symbol] allowed) -> Array[Symbol]
-    def current_option_keys(group, allowed)
-      %i[fill fill_pattern].include?(group) ? DslHelpers.current_keywords(allowed, DslHelpers::FILL_KEYWORDS) : allowed
-    end
-
     def unknown_option_message(key, allowed, kind)
-      return "Unknown #{kind} :pattern; use :pattern_type (valid: #{allowed.map(&:inspect).join(", ")})" if key == :pattern && ["fill: option", "fill_pattern: option"].include?(kind)
+      fill = ["fill: option", "fill_pattern: option"].include?(kind)
+      return "Unknown #{kind} #{key.inspect}; use #{DslHelpers::REMOVED_FILL_KEYWORDS.fetch(key).inspect} (valid: #{allowed.map(&:inspect).join(", ")})" if fill && DslHelpers::REMOVED_FILL_KEYWORDS.key?(key)
       return "Unknown fill: option :color; use :foreground_color (valid: #{allowed.map(&:inspect).join(", ")})" if key == :color && kind == "fill: option"
 
       suggestion = DslHelpers.closest_name(key, allowed)
@@ -1733,10 +1702,10 @@ module Xlsxrb
       font_id = font.any? ? writer.add_font(**font) : 0
       fill_id = @fill_props.any? ? writer.add_fill(**@fill_props) : 0
       border_id = @border_props.any? ? writer.add_border(**@border_props) : 0
-      resolved_num_fmt_id = @num_fmt_id.is_a?(String) ? writer.add_number_format(@num_fmt_id) : @num_fmt_id
+      resolved_num_fmt_id = @number_format_id.is_a?(String) ? writer.add_number_format(@number_format_id) : @number_format_id
 
       opts = {
-        num_fmt_id: resolved_num_fmt_id,
+        number_format_id: resolved_num_fmt_id,
         font_id: font_id,
         fill_id: fill_id,
         border_id: border_id
@@ -1746,24 +1715,24 @@ module Xlsxrb
       opts
     end
 
-    #: (untyped writer, name: String, ?builtin_id: Integer?, ?i_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [Integer, Integer]
-    def register_named_cell_style_with(writer, name:, builtin_id: nil, i_level: nil, hidden: nil, custom_builtin: nil)
+    #: (untyped writer, name: String, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?) -> [Integer, Integer]
+    def register_named_cell_style_with(writer, name:, builtin_id: nil, outline_level: nil, hidden: nil, custom_builtin: nil)
       opts = register_components(writer)
-      xf_id = writer.add_named_cell_style(
+      cell_style_format_id = writer.add_named_cell_style(
         name: name,
-        num_fmt_id: opts[:num_fmt_id] || 0,
+        number_format_id: opts[:number_format_id] || 0,
         font_id: opts[:font_id],
         fill_id: opts[:fill_id],
         border_id: opts[:border_id],
         alignment: opts[:alignment],
         protection: opts[:protection],
         builtin_id: builtin_id,
-        i_level: i_level,
+        outline_level: outline_level,
         hidden: hidden,
         custom_builtin: custom_builtin
       )
-      style_id = writer.add_cell_style(**opts, xf_id: xf_id)
-      [xf_id, style_id]
+      style_id = writer.add_cell_style(**opts, cell_style_format_id: cell_style_format_id)
+      [cell_style_format_id, style_id]
     end
   end
 

@@ -171,6 +171,51 @@ module Test
         assert_equal(block.source_location.first(2).join(":"), warnings[/\A(.*?): warning: /, 1]) unless defined?(RBS::Test)
       end
 
+      # Asserts that a value object takes, holds, and reads an attribute as +new+, and no longer as +old+, and
+      # returns an instance that holds +value+. +reader+ names the reader of the attribute where it is not +new+,
+      # as for a predicate, and +old_reader+ the one that is removed.
+      def assert_removed_attribute(klass, new, old, value, other, reader: new, old_reader: old)
+        record = klass.new(new => value)
+        assert_equal(value, record.public_send(reader))
+        assert_equal([true, false], [new, old].map { |name| record.to_h.key?(name) })
+        assert_equal([record, record.hash], [klass.new(**record.to_h), klass.new(new => value).hash])
+        assert_equal(other, record.with(new => other).public_send(reader))
+        assert_equal({ new => value }, record.deconstruct_keys([new]))
+        assert_equal({}, record.deconstruct_keys([old]))
+        assert_equal(value, record.deconstruct_keys(nil)[new])
+        assert_false(klass.method_defined?(old_reader), "#{klass}##{old_reader}")
+        return record if defined?(RBS::Test)
+
+        [[klass, :new], [record, :with]].each do |receiver, method|
+          assert_raise(ArgumentError.new("unknown keyword: #{old.inspect} for #{klass}; use #{new.inspect}")) { receiver.public_send(method, old => value) }
+        end
+        record
+      end
+
+      # Asserts that a keyword of the DSL is taken as +new+, that it writes +xml+ into the entry +part+ in a built
+      # workbook and in a stream, and that +old+ raises, with a message that names +new+. The block gives the
+      # keywords it is called with to the workbook (+scope: :workbook+) or to a sheet of it.
+      # +strict: false+ is for a value with which Excel does not open the file.
+      def assert_removed_keyword(new, old, value, context:, part:, xml:, scope: :sheet, strict: true, &define)
+        %i[build stream].each do |mode|
+          write = lambda do |keywords|
+            definition = lambda do |w|
+              define.call(w, keywords) if scope == :workbook
+              w.sheet("S") do |s|
+                s.row([1])
+                define.call(s, keywords) if scope == :sheet
+              end
+            end
+            bytes = mode == :build ? Xlsxrb.write(Xlsxrb.build(strict_excel_mode: strict, &definition)) : Xlsxrb.write(strict_excel_mode: strict, &definition)
+            Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry(part).force_encoding(Encoding::UTF_8) }
+          end
+          warnings = capture_warnings { assert_include(write.call({ new => value }), xml, "#{mode} #{new}") }
+          assert_equal("", warnings, "#{mode} #{new}") unless defined?(RBS::Test)
+          error = assert_raise(ArgumentError, "#{mode} #{old}") { write.call({ old => value }) }
+          assert_equal("unknown keyword: #{old.inspect} for #{context}; use #{new.inspect}", error.message)
+        end
+      end
+
       # Asserts that a value object takes and reads the attribute it holds as +old+ under +new+ too, without a warning,
       # and returns an instance that holds +value+, for the test of the reader that warns. +reader+ names the
       # reader of the attribute where it is not +new+, as for a predicate.

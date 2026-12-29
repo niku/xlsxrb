@@ -416,7 +416,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       assert_include(current, name)
     end
     # Rule 8: the names that are behind are still there, and warn.
-    assert_equal(%w[data_dxf_id dxf_id header_row_dxf_id num_fmt_id totals_row_dxf_id xf_id], behind)
+    assert_equal(%w[data_dxf_id dxf_id header_row_dxf_id totals_row_dxf_id], behind)
 
     # An index is named after the list it points into, so its reader and the reader that takes it share their words.
     definition = lambda do |w|
@@ -1108,7 +1108,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       end
     end
     field = Xlsxrb::Elements::PivotDataField
-    expected = [field.new(name: "Average of Sales", field: 2, subtotal: :average, num_fmt_id: 2), field.new(name: "Sum of Sales", field: 2, subtotal: :sum),
+    expected = [field.new(name: "Average of Sales", field: 2, subtotal: :average, number_format_id: 2), field.new(name: "Sum of Sales", field: 2, subtotal: :sum),
                 field.new(name: "Share", field: 2, subtotal: :sum, show_data_as: "percentOfTotal", base_field: 0, base_item: 0)]
     holder = ->(workbook) { workbook.sheet(0).pivot_tables.first }
     assert_adr_0037_part(expected, :data_fields, dsl, holder: holder, read: lambda(&:data_fields))
@@ -1187,14 +1187,14 @@ class AdrInvariantsTest < Test::Unit::TestCase
     dsl = lambda do |w|
       w.sheet("S") do |s|
         s.row([1, 2])
-        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formulas: "1", dxf: { number_format: { num_fmt_id: 164, format_code: "0.00" } })
+        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formulas: "1", dxf: { number_format: { number_format_id: 164, format_code: "0.00" } })
       end
     end
-    format = Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00")
+    format = Xlsxrb::Elements::NumberFormat.new(number_format_id: 164, format_code: "0.00")
     assert_adr_0037_part(format, :number_format, dsl, holder: ->(workbook) { workbook.styles.differential_formats.last }, read: lambda(&:number_format))
-    assert_equal({ num_fmt_id: 164, format_code: "0.00" }, format.to_h)
+    assert_equal({ number_format_id: 164, format_code: "0.00" }, format.to_h)
 
-    assert_raise(ArgumentError) { Xlsxrb::Elements::DifferentialFormat.new(number_format: { num_fmt_id: 164, code: "0.00" }) }
+    assert_raise(ArgumentError) { Xlsxrb::Elements::DifferentialFormat.new(number_format: { number_format_id: 164, code: "0.00" }) }
     assert_raise(ArgumentError) { Xlsxrb::Elements::DifferentialFormat.new(number_format: "0.00") } unless defined?(RBS::Test)
   end
 
@@ -1522,7 +1522,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     # writer fills in, and no entry of the builder's own bookkeeping.
     plain = Xlsxrb.build(&definitions.fetch("no styles").last).styles
     named = Xlsxrb.build(&definitions.fetch("named styles").last).styles
-    keys = %i[num_fmts fonts fills borders cell_xfs cell_style_xfs cell_styles dxfs]
+    keys = %i[number_formats fonts fills borders cell_formats cell_style_formats cell_styles differential_formats]
     assert_equal([keys, keys], [plain.to_h.keys, named.to_h.keys])
     assert_equal([[11.0, "Calibri"]], plain.fonts.map { |font| [font.size, font.name] })
     assert_equal([1, 1, 2, 1], [plain.cell_formats.size, plain.cell_style_formats.size, plain.fills.size, plain.borders.size])

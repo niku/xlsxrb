@@ -134,7 +134,7 @@ class StyleTest < Test::Unit::TestCase
             diagonal_down: true
           }
         ],
-        cell_xfs: [
+        cell_formats: [
           {
             font_id: 0,
             fill_id: 0,
@@ -179,8 +179,8 @@ class StyleTest < Test::Unit::TestCase
     styles = Xlsxrb::Ooxml::StylesParser.parse(styles_xml)
 
     assert_false(styles.fonts.first.bold?)
-    assert_equal([{ fill: { bg_color: { rgb: "FFBFBFBF" } } },
-                  { font: { bold: true, italic: false, color: { auto: true } }, number_format: { num_fmt_id: 164, format_code: "0.0" } }],
+    assert_equal([{ fill: { background_color: { rgb: "FFBFBFBF" } } },
+                  { font: { bold: true, italic: false, color: { auto: true } }, number_format: { number_format_id: 164, format_code: "0.0" } }],
                  styles.differential_formats.map(&:to_h))
     assert_equal({}, styles.number_formats)
 
@@ -237,15 +237,15 @@ class StyleTest < Test::Unit::TestCase
       wb = Xlsxrb::Elements::Workbook.new(
         sheets: [Xlsxrb::Elements::Worksheet.new(name: "Sheet1")],
         styles: Xlsxrb::Elements::Styles.new(
-          fonts: [{ name: "Calibri", sz: 11 }],
-          fills: [{ pattern: "none" }, { pattern: "gray125" }],
+          fonts: [{ name: "Calibri", size: 11 }],
+          fills: [{ pattern_type: "none" }, { pattern_type: "gray125" }],
           borders: [{}],
-          cell_xfs: [{ num_fmt_id: 0, font_id: 0, fill_id: 0, border_id: 0 }],
-          dxfs: [
+          cell_formats: [{ number_format_id: 0, font_id: 0, fill_id: 0, border_id: 0 }],
+          differential_formats: [
             {
               font: { bold: false, italic: true, color: { auto: true } },
-              number_format: { num_fmt_id: 164, format_code: "0.00" },
-              fill: { pattern: "solid", foreground_color: "FFFF0000" },
+              number_format: { number_format_id: 164, format_code: "0.00" },
+              fill: { pattern_type: "solid", foreground_color: "FFFF0000" },
               alignment: { horizontal: "center", wrap_text: true },
               border: { bottom: { style: "thin", color: "FF0000FF" } },
               protection: { locked: true }
@@ -261,7 +261,7 @@ class StyleTest < Test::Unit::TestCase
       assert_false(dxf.font.bold?)
       assert_true(dxf.font.italic?)
       assert_equal(true, dxf.font.color.auto?)
-      assert_equal(Xlsxrb::Elements::NumberFormat.new(num_fmt_id: 164, format_code: "0.00"), dxf.number_format)
+      assert_equal(Xlsxrb::Elements::NumberFormat.new(number_format_id: 164, format_code: "0.00"), dxf.number_format)
       assert_equal(:solid, dxf.fill.pattern_type)
       assert_equal("FFFF0000", dxf.fill.foreground_color.rgb)
       assert_equal(:center, dxf.alignment.horizontal)
@@ -307,17 +307,17 @@ class StyleTest < Test::Unit::TestCase
       assert_false(styles.respond_to?(name), name.to_s)
     end
     styles = Xlsxrb::Elements::Styles.new(
-      fonts: [{ name: "Arial", sz: 12, bold: true }, { name: "Courier", sz: 10 }],
-      fills: [{ pattern: "solid", foreground_color: "FFFF0000" }, { pattern: "gray125" }],
+      fonts: [{ name: "Arial", size: 12, bold: true }, { name: "Courier", size: 10 }],
+      fills: [{ pattern_type: "solid", foreground_color: "FFFF0000" }, { pattern_type: "gray125" }],
       borders: [{ bottom: { style: "thin" } }, { top: { style: "thick" } }],
-      num_fmts: { 165 => "$#,##0.00", 166 => "yyyy-mm-dd" },
-      cell_xfs: [
-        { font_id: 0, fill_id: 0, border_id: 0, num_fmt_id: 165 },
-        { font_id: 1, fill_id: 1, border_id: 1, num_fmt_id: 166, alignment: { wrap_text: true }, apply_alignment: true }
+      number_formats: { 165 => "$#,##0.00", 166 => "yyyy-mm-dd" },
+      cell_formats: [
+        { font_id: 0, fill_id: 0, border_id: 0, number_format_id: 165 },
+        { font_id: 1, fill_id: 1, border_id: 1, number_format_id: 166, alignment: { wrap_text: true }, apply_alignment: true }
       ],
-      dxfs: [{ font: { italic: true } }],
-      cell_style_xfs: [{ font_id: 0 }],
-      cell_styles: [{ name: "Normal", xf_id: 0 }]
+      differential_formats: [{ font: { italic: true } }],
+      cell_style_formats: [{ font_id: 0 }],
+      cell_styles: [{ name: "Normal", cell_style_format_id: 0 }]
     )
     assert_equal("Arial", styles.font(0)&.name)
     assert_equal(:solid, styles.fill(0)&.pattern_type)
@@ -394,7 +394,7 @@ class StyleTest < Test::Unit::TestCase
     end
     assert_true(listener.borders[0][:diagonal_up])
     assert_nil(listener.borders[0][:diagonal_down])
-    sax_xf = listener.cell_xfs[0]
+    sax_xf = listener.cell_formats[0]
     assert_true(sax_xf[:apply_alignment])
     assert_false(sax_xf[:apply_protection])
     assert_true(sax_xf[:alignment][:wrap_text])
@@ -435,7 +435,7 @@ class StyleTest < Test::Unit::TestCase
       assert_includes(underline_vals, "singleAccounting")
       assert_includes(underline_vals, "doubleAccounting")
 
-      vert_vals = fonts.map { |f| f[:vert_align] }.compact
+      vert_vals = fonts.map { |f| f[:vertical_align] }.compact
       assert_includes(vert_vals, "superscript")
       assert_includes(vert_vals, "subscript")
     ensure
