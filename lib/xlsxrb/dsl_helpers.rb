@@ -4821,7 +4821,7 @@ module Xlsxrb
       when :enum then value.is_a?(Symbol) ? Elements::Enums.to_xml!(argument, value) : value
       when :number then value.is_a?(Numeric) ? Elements::DrawingUnits.to_ooxml(value, argument.fetch(1)) : value
       when :list, :shape_paragraphs then value.map { |item| ooxml_shape_value(:part, argument || SHAPE_PARAGRAPHS, item) }
-      when :part then ooxml_shape_part(value.is_a?(Hash) ? value : value.deconstruct_keys(nil), argument)
+      when :part then ooxml_shape_part(value.deconstruct_keys(nil), argument)
       when :shape_spacing then ooxml_shape_value(:part, SHAPE_SPACING, value)
       when :shape_bullet then ooxml_shape_value(:part, SHAPE_BULLET, value)
       when :shape_autofit then ooxml_shape_value(:part, SHAPE_AUTOFIT, value)
