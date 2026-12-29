@@ -8185,7 +8185,10 @@ class ElementsTest < Test::Unit::TestCase
       { adjust_values: [{ formula: "val 1" }] } => "Missing Elements::Shape adjust_values: [{ name: }]",
       { paragraphs: [] } => "Elements::Shape paragraphs: takes one paragraph or more",
       { paragraphs: [{}], paragraph: {} } => "Elements::Shape takes :paragraphs or :paragraph, not both",
-      { line_width: 1 } => "unknown keyword: :line_width for Xlsxrb::Elements::Shape"
+      { line_width: 1 } => "unknown keyword: :line_width for Xlsxrb::Elements::Shape; use line: { width: } in points",
+      { head_end: { type: :arrow } } => "unknown keyword: :head_end for Xlsxrb::Elements::Shape; use line: { head_end: }",
+      { head_end: 1 } => "unknown keyword: :head_end for Xlsxrb::Elements::Shape; use line: { head_end: }",
+      { anchor: nil } => "unknown keyword: :anchor for Xlsxrb::Elements::Shape; use :from_column, :from_row, :to_column, :to_row"
     }.each do |given, message|
       [-> { shape_class.new(**given) }, -> { shape_class.new(name: "n").with(**given) }].each do |call|
         assert_true(assert_raise(ArgumentError, given.inspect, &call).message.start_with?(message), message)

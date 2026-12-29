@@ -4274,7 +4274,7 @@ module Xlsxrb
     SHAPE_AUTOFIT_KEYS = { "none" => %i[type].freeze, "shape" => %i[type].freeze, "normal" => %i[type font_scale ln_spc_reduction].freeze }.freeze
     # The keys of an entry of +adjust_values:+ that gives its formula as +formula:+.
     SHAPE_ADJUST_VALUE = Ractor.make_shareable({ name: [:name, :string, nil, true], formula: [:fmla, :string, nil, true] })
-    private_constant :REMOVED_SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
+    private_constant :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
                      :SHAPE_TEXT_KEYWORDS, :SHAPE_FONT, :SHAPE_FONT_LINE_NAMES, :SHAPE_COORDINATE, :SHAPE_TEXT_MARGIN, :SHAPE_TEXT_INDENT,
                      :SHAPE_SPACING_PERCENT, :SHAPE_SPACING, :SHAPE_TAB_STOP, :SHAPE_BULLET, :SHAPE_BULLET_NEEDS, :SHAPE_BULLET_PAIRS, :SHAPE_PARAGRAPH,
                      :SHAPE_INSETS, :SHAPE_WARP, :SHAPE_AUTOFIT, :SHAPE_TEXT_BODY, :SHAPE_PARAGRAPH_KEYWORDS, :SHAPE_RUN, :SHAPE_PARAGRAPHS,
@@ -5584,7 +5584,12 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_shape_changes(given, held)
-      given.each { |key, value| reject_unwritten_shape_keyword(key, held) unless value.nil? }
+      given.each do |key, value|
+        hint = Elements::Shape::REMOVED_KEYWORDS[key]
+        raise ArgumentError, "unknown keyword: #{key.inspect} for #{Elements::Shape}; #{hint}" if hint
+
+        reject_unwritten_shape_keyword(key, held) unless value.nil?
+      end
       given = { **given, text: "" } if held.empty? && shape_text(given) == ""
       checked_shape(given, "Elements::Shape")
     end

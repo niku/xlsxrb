@@ -26,6 +26,7 @@ module Xlsxrb
       singleton_class.prepend(OptionKeywords)
 
       REMOVED_KEYWORDS = {
+        **DslHelpers::REMOVED_SHAPE_KEYWORDS.to_h { |old, name| [old, "use #{name}".freeze] },
         anchor: "use :from_column, :from_row, :to_column, :to_row",
         from: "use :from_column, :from_row",
         to: "use :to_column, :to_row"
