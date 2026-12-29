@@ -1078,8 +1078,8 @@ module Xlsxrb
       #: (Array[Integer?] places) -> Elements::WorkbookView
       def placed_view(places)
         numbers = { active_sheet_index: active_sheet_index, first_sheet_index: first_sheet_index }
-        moved = numbers.select { |_, index| index.is_a?(Integer) && index.between?(0, places.size - 1) && places[index] != index }
-        moved.empty? ? workbook_view : workbook_view.with(**moved.transform_values { |index| places[index] })
+        held = numbers.select { |_, index| index.is_a?(Integer) && index.between?(0, places.size - 1) }
+        workbook_view.with(**held.transform_values { |index| places[index] })
       end
 
       # Returns the defined names with the local ones at the new places of their sheets, and with the names
