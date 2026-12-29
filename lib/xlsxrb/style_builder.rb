@@ -11,7 +11,7 @@ module Xlsxrb
       black: "FF000000",
       white: "FFFFFFFF",
       red: "FFFF0000",
-      green: "FF00FF00",
+      green: "FF008000",
       blue: "FF0000FF",
       yellow: "FFFFFF00",
       cyan: "FF00FFFF",
@@ -76,7 +76,7 @@ module Xlsxrb
       goldenrod: "DAA520",
       gray: "808080",
       grey: "808080",
-      green: "00FF00",
+      green: "008000",
       greenyellow: "ADFF2F",
       honeydew: "F0FFF0",
       hotpink: "FF69B4",
@@ -189,18 +189,6 @@ module Xlsxrb
     }.freeze
     private_constant :COLORS, :CSS_COLORS, :BORDER_INDEX_MAP
 
-    # Warns for the name of a color that 0.4.0 gives another color.
-    #
-    # @param name [Symbol]
-    # @return [void]
-    # @api private
-    #: (Symbol name) -> void
-    def self.warn_renamed_color(name)
-      return unless name.equal?(:green)
-
-      Deprecation.warn("The color :green is 00FF00, and will be 008000, as in CSS, in version 0.4.0. Use :lime for 00FF00, or \"008000\" for the green of CSS.", uplevel: nil)
-    end
-
     # Returns the uppercase 8-digit ARGB hex string for a named color Symbol, or nil if unknown.
     #
     # @param name [Symbol]
@@ -208,7 +196,6 @@ module Xlsxrb
     # @api private
     #: (Symbol name) -> String?
     def self.named_color_rgb(name)
-      warn_renamed_color(name)
       return COLORS[name] if COLORS.key?(name)
 
       hex = CSS_COLORS[name]
@@ -243,7 +230,6 @@ module Xlsxrb
 
               sym_key = str.downcase.to_sym
               if CSS_COLORS.key?(sym_key)
-                warn_renamed_color(sym_key)
                 CSS_COLORS[sym_key]
               else
                 # Hex string parsing
@@ -319,7 +305,6 @@ module Xlsxrb
 
       if color.is_a?(Symbol) || (color.is_a?(String) && color.start_with?(":") && color.length > 1)
         key = color.to_s.sub(/^:/, "").to_sym
-        warn_renamed_color(key)
         return COLORS[key] || (CSS_COLORS[key] ? "FF#{CSS_COLORS[key]}" : nil) || color.to_s
       end
 

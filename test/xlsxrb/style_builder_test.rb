@@ -5,15 +5,12 @@ require "test_helper"
 class StyleBuilderTest < Test::Unit::TestCase
   cover Xlsxrb::StyleBuilder
 
-  test "the color :green warns, wherever its name is resolved, and the other names do not" do
+  test "the color :green is the one of CSS, wherever its name is resolved, and :lime is 00FF00" do
     builder = Xlsxrb::StyleBuilder
-    message = 'The color :green is 00FF00, and will be 008000, as in CSS, in version 0.4.0. Use :lime for 00FF00, or "008000" for the green of CSS.'
-    assert_deprecated(message) { assert_equal("FF00FF00", builder.named_color_rgb(:green)) }
-    assert_deprecated(message) { assert_equal("FF00FF00", builder.resolve_color(:green)) }
-    assert_deprecated(message) { assert_equal("FF00FF00", builder.resolve_color(":green")) }
-    assert_deprecated(message) { assert_equal("FF00FF00", builder.normalize_color("green")) }
-    assert_deprecated(message) { assert_equal("00FF00", Xlsxrb::Colors.to_hex(:green)) }
     assert_equal("", capture_warnings do
+      assert_equal("FF008000", builder.named_color_rgb(:green))
+      assert_equal(["FF008000"] * 4, [builder.resolve_color(:green), builder.resolve_color(":green"), builder.normalize_color("green"), builder.normalize_color(:green)])
+      assert_equal("008000", Xlsxrb::Colors.to_hex(:green))
       assert_equal(%w[FF00FF00 FF006400 FF00FF00], [:lime, :darkgreen, "00FF00"].map { |color| builder.normalize_color(color) })
       assert_equal(%w[FF00FF00 FFFF0000], %i[lime red].map { |color| builder.named_color_rgb(color) })
       assert_equal(%w[FF00FF00 FFFF0000 008000], [:lime, :red, "008000"].map { |color| builder.resolve_color(color) })
@@ -29,7 +26,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal("FF000000", b.send(:resolve_color, :black))
     assert_equal("FFFFFFFF", b.send(:resolve_color, :white))
     assert_equal("FFFF0000", b.send(:resolve_color, :red))
-    assert_equal("FF00FF00", b.send(:resolve_color, :green))
+    assert_equal("FF008000", b.send(:resolve_color, :green))
     assert_equal("FF0000FF", b.send(:resolve_color, :blue))
     assert_equal("FFFFFF00", b.send(:resolve_color, :yellow))
     assert_equal("FF00FFFF", b.send(:resolve_color, :cyan))
@@ -317,7 +314,7 @@ class StyleBuilderTest < Test::Unit::TestCase
 
     assert_equal({ style: :double, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, b.border_props[:left])
     assert_equal({ style: :dashed }, b.border_props[:right])
-    assert_equal({ style: :dotted, color: Xlsxrb::Elements::Color.new(rgb: "FF00FF00") }, b.border_props[:top])
+    assert_equal({ style: :dotted, color: Xlsxrb::Elements::Color.new(rgb: "FF008000") }, b.border_props[:top])
     assert_equal({ style: :thin }, b.border_props[:bottom])
     assert_equal({ style: :medium, color: Xlsxrb::Elements::Color.new(rgb: "FF000000") }, b.border_props[:diagonal])
     assert_equal(true, b.border_props[:diagonal_up])
@@ -327,7 +324,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_equal(
       Xlsxrb::Elements::Border.new(
         left: side.new(style: :double, color: "FFFF0000"), right: side.new(style: :dashed),
-        top: side.new(style: :dotted, color: "FF00FF00"), bottom: side.new(style: :thin),
+        top: side.new(style: :dotted, color: "FF008000"), bottom: side.new(style: :thin),
         diagonal: side.new(style: :medium, color: "FF000000"), diagonal_up: true, diagonal_down: true
       ),
       b.border

@@ -11,14 +11,6 @@ module Xlsxrb
 
     BORDER_INDEX_MAP: untyped
 
-    # Warns for the name of a color that 0.4.0 gives another color.
-    #
-    # @param name [Symbol]
-    # @return [void]
-    # @api private
-    # : (Symbol name) -> void
-    def self.warn_renamed_color: (Symbol name) -> void
-
     # Returns the uppercase 8-digit ARGB hex string for a named color Symbol, or nil if unknown.
     #
     # @param name [Symbol]

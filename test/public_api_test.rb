@@ -1307,25 +1307,24 @@ class PublicApiTest < Test::Unit::TestCase
     assert_false(built[0].rows[0].hidden?)
   end
 
-  test "the color :green warns once at each place of a build and a stream that takes it" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
+  test "the color :green is 008000 at each place of a build and a stream that takes it" do
     rule = { type: :cell_is, operator: :equal, formulas: ["1"] }
     chart = { type: :column, series: [{ values: "S!$A$1", fill: { color: :green } }] }
-    {
-      ->(w) { w.style(:a, font_color: :green).then { w.sheet("S") } } => __LINE__,
-      ->(w) { w.sheet("S") { |s| s.row([1], cell_styles: [{ fill: { foreground_color: :green } }]) } } => __LINE__,
-      ->(w) { w.sheet("S") { |s| s.tab_color = :green } } => __LINE__,
-      ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", fill_color: :green, **rule) } } => __LINE__,
-      ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", font: { color: :green }, **rule) } } => __LINE__,
-      ->(w) { w.sheet("S") { |s| s.row([1]) || s.chart(**chart) } } => __LINE__,
-      ->(w) { w.sheet("S") { |s| s.row([Xlsxrb.rich_text([{ text: "a", font: { color: :green } }])]) } } => __LINE__
-    }.each do |define, line|
+    [
+      ->(w) { w.style(:a, font_color: :green).then { w.sheet("S") } },
+      ->(w) { w.sheet("S") { |s| s.row([1], cell_styles: [{ fill: { foreground_color: :green } }]) } },
+      ->(w) { w.sheet("S") { |s| s.tab_color = :green } },
+      ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", fill_color: :green, **rule) } },
+      ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", font: { color: :green }, **rule) } },
+      ->(w) { w.sheet("S") { |s| s.row([1]) || s.chart(**chart) } },
+      ->(w) { w.sheet("S") { |s| s.row([Xlsxrb.rich_text([{ text: "a", font: { color: :green } }])]) } }
+    ].each_with_index do |define, index|
       [-> { Xlsxrb.write(Xlsxrb.build(&define)) }, -> { Xlsxrb.write(&define) }].each do |write|
         bytes = nil
-        warnings = capture_warnings { bytes = write.call }
-        assert_match(/\A#{Regexp.escape(__FILE__)}:#{line}: warning: \[Xlsxrb DEPRECATION\] The color :green .*\n\z/, warnings, line.to_s)
-        assert_equal("", capture_warnings { Xlsxrb.write(without_kept_parts(Xlsxrb.load(StringIO.new(bytes)))) }, line.to_s)
+        assert_equal("", capture_warnings { bytes = write.call }, index.to_s)
+        zip = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes))
+        parts = zip.entry_names.grep(/\.xml\z/).map { |name| zip.read_entry(name) }.join
+        assert_equal([true, false], %w[008000 00FF00].map { |color| parts.match?(/"(?:FF)?#{color}"/) }, index.to_s)
       end
     end
   end
@@ -2433,7 +2432,7 @@ class PublicApiTest < Test::Unit::TestCase
       Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(built))).read_entry("xl/worksheets/sheet1.xml")[/<tabColor[^>]*>/]
     end
     assert_equal('<tabColor rgb="FFFF0000"/>', tab.call(:red))
-    assert_equal('<tabColor rgb="FF00FF00"/>', tab.call(:green))
+    assert_equal('<tabColor rgb="FF008000"/>', tab.call(:green))
     assert_equal('<tabColor rgb="FF00FF00"/>', tab.call("#00ff00"))
     assert_equal('<tabColor rgb="FF123456"/>', tab.call("FF123456"))
     assert_raise_message(/invalid color: :redd/) { tab.call(:redd) }

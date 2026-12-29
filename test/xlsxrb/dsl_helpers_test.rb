@@ -3167,7 +3167,7 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     assert_equal("FF0000", wb.sheet("S").shapes.first.to_h[:fill_color])
     assert_equal("0000FF", wb.sheet("S").shapes.first.to_h[:line_color])
-    assert_equal("00FF00", wb.sheet("S").charts.first.series.first[:fill_color])
+    assert_equal("008000", wb.sheet("S").charts.first.series.first[:fill_color])
   end
 
   test "S2 validates remaining refs, drawing anchors, and Workbook#valid?" do

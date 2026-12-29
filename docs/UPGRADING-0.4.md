@@ -1,6 +1,6 @@
 # Upgrading from 0.3.x to 0.4.0
 
-This guide lists the breaking changes in 0.4.0. The tables list the calls that 0.3.x reported with a `[Xlsxrb DEPRECATION]` warning (written with `Kernel.warn` by `Xlsxrb::Deprecation.warn`) and that 0.4.0 removes.
+This guide lists the breaking changes in 0.4.0. The tables up to "Enumeration values" list the calls that 0.3.x reported with a `[Xlsxrb DEPRECATION]` warning (written with `Kernel.warn` by `Xlsxrb::Deprecation.warn`) and that 0.4.0 removes. "Changed behavior" lists the calls that stay and do something else.
 
 To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning the test suite prints, and then move to 0.4.0.
 
@@ -405,3 +405,11 @@ These Symbols were given to `conditional_format`, `table`, `pivot_table`, and `c
 | `:cust`, `:pos`, `:val` as `split_type:` | `:custom`, `:position`, `:value` | Raises |
 | `:exp`, `:log`, `:moving_avg`, `:poly` as the `type:` of a trendline | `:exponential`, `:logarithmic`, `:moving_average`, `:polynomial` | Raises |
 | `:cust`, `:fixed_val`, `:std_dev`, `:std_err` as the `value_type:` of error bars | `:custom`, `:fixed_value`, `:standard_deviation`, `:standard_error` | Raises |
+
+## Changed behavior
+
+These calls exist in both versions and give another result in 0.4.0. 0.3.8 warns for the ones marked "warned"; the others were announced in the changelog of 0.3.x, and no warning can show them. The third column has the call that gives the result of 0.3.x in 0.4.0.
+
+| The call | 0.3.x and 0.4.0 | To keep the result of 0.3.x |
+| :--- | :--- | :--- |
+| `:green` as a color (warned) | `00FF00`; `008000` in 0.4.0, as in CSS | `:lime` |
