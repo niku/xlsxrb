@@ -9181,6 +9181,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal([text, false], [cell.formatted_value.delete(" "), cell.date_format?])
     end
     assert_equal(["($1,234.50)", "(1,234.50)"], [8, 43].map { |number| Xlsxrb.format_value(-1234.5, number).delete(" ") })
+    assert_equal("", capture_warnings { Xlsxrb.build { |w| w.style(:x, number_format: 59) || w.sheet("S") } })
     [23, 164, 200].each do |number|
       %i[build write].each { |entry| assert_include(capture_warnings { Xlsxrb.public_send(entry) { |w| w.style(:x, number_format: number) || w.sheet("S") } }, "number_format #{number} is not the number of a built-in format") }
     end
