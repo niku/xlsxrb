@@ -142,11 +142,10 @@ module Xlsxrb
       # @rbs %a{rbs:test:skip}
       #: (**untyped changes) -> self
       def with(**changes)
-        DslHelpers.reject_unwritten_keyword(:id, nil, "Elements::Table#with") if changes[:id] && changes[:id] != id && !Deprecation.called_from_library?
         super(**DslHelpers.held_table_changes(changes, self))
       end
 
-      # Unique numeric table identifier.
+      # Number of the table, which no other table of the workbook has.
       attr_reader :id #: Integer?
       # Internal table name.
       attr_reader :name #: String?
@@ -186,7 +185,7 @@ module Xlsxrb
       attr_reader :totals_row_cell_style #: String?
 
       # Returns the filter with its criteria and the sort state of the table, or nil for a table without one. {#to_h} has
-      # `auto_filter: false` for a table that was made without a filter.
+      # `auto_filter: false` for a table that was made without a filter, and for one of a workbook that has none.
       # @return [Elements::AutoFilter, nil]
       # @api public
       #: () -> Elements::AutoFilter?
@@ -196,7 +195,7 @@ module Xlsxrb
 
       # Returns the style, or nil for a table without one. A table that was made without `style_info:`
       # returns nil too, and is written with the default style; {#to_h} has `style_info: false` for a
-      # table that was made without a style.
+      # table that was made without a style, and for one of a workbook that has none.
       #
       # @return [Elements::TableStyleInfo, nil]
       # @api public
@@ -216,27 +215,37 @@ module Xlsxrb
         @ref = ref
         @totals_row_count = row_count(totals_row_count, totals_row_shown)
         @header_row_count = row_count(header_row_count, header_row_shown)
-        @columns = (columns || []).each_with_index.map do |column, index|
-          column = case column
-                   when TableColumn then column
-                   when String, Symbol then TableColumn.new(name: column.to_s)
-                   else TableColumn.new(**column)
-                   end
-          # The id that the file gets.
-          column.id ? column : column.with(id: index + 1)
+        held = (columns || []).map do |column|
+          case column
+          when TableColumn then column
+          when String, Symbol then TableColumn.new(name: column.to_s)
+          else TableColumn.new(**column)
+          end
         end
+        # The numbers that the file gets.
+        numbers = DslHelpers.own_numbers(held.map(&:id))
+        @columns = held.zip(numbers).map { |column, number| column.id ? column : column.with(id: number) }
         @style_info = case style_info
                       when Hash then TableStyleInfo.new(**style_info)
                       else style_info
                       end
-        # true is the filter that the table gets without the keyword, too.
-        filter = [nil, true, false].include?(auto_filter) ? auto_filter || nil : AutoFilter.of(auto_filter)
-        filter = nil if filter == true
+        # A table with an id is one of a workbook, and has only the filter and the style that it holds.
+        bare = id ? false : nil
+        @style_info ||= bare if @style_info.nil?
+        filter = case auto_filter
+                 when nil, false then nil
+                 when true then (AutoFilter.new(ref: DslHelpers.table_filter_ref(ref, @totals_row_count)) if ref)
+                 else AutoFilter.of(auto_filter)
+                 end
         @totals_row_shown = totals_row_shown
         filter_columns ||= filter&.filter_columns || EMPTY_HASH
         @filter_columns = (FilterColumn.by_index(filter_columns).freeze unless filter_columns.empty?)
         @sort_state = MetadataRecord.part(SortState, :sort_state, sort_state || filter&.sort_state)
-        @auto_filter = filter ? AutoFilter.new(ref: filter.ref, filter_columns: @filter_columns, sort_state: @sort_state) : (false if auto_filter == false)
+        @auto_filter = if filter
+                         AutoFilter.new(ref: filter.ref, filter_columns: @filter_columns, sort_state: @sort_state)
+                       else
+                         (auto_filter == false ? false : bare)
+                       end
         @comment = comment
         @header_row_differential_format_id = header_row_differential_format_id
         @data_differential_format_id = data_differential_format_id

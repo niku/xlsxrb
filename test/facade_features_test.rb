@@ -1536,11 +1536,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "an attribute that is not written raises when with changes it" do
-    table = Xlsxrb::Elements::Table.new(id: 1, name: "Sales", ref: "A1:B3")
     pivot = Xlsxrb::Elements::PivotTable.new(name: "P", destination: "A3", page_fields: [0])
-    assert_equal("keyword :id for Elements::Table#with is not written to the file", rejection { table.with(id: 2) })
     assert_equal("keyword :page_fields for Elements::PivotTable#with is not written to the file", rejection { pivot.with(page_fields: [1]) })
-    assert_equal(%w[Costs Q], [table.with(id: 1, name: "Costs"), pivot.with(page_fields: [0], name: "Q")].map(&:name))
+    assert_equal("Q", pivot.with(page_fields: [0], name: "Q").name)
   end
 
   test "the first cell of a view and the synchronized range are read as other references are" do
@@ -4787,10 +4785,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(tables, streamed)
   end
 
-  test "an unknown option in the style of a table and the id of a table raise" do
+  test "an unknown option in the style of a table and an id that is no number raise" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     rows = ->(s, _w) { s.row(["a"]) || s.row([1]) }
-    { { style_info: { zz: 1, "name" => "TableStyleLight1" } } => "keyword :zz for table style_info is not written to the file", { id: 5 } => "keyword :id for table is not written to the file" }.each do |options, message|
+    { { style_info: { zz: 1, "name" => "TableStyleLight1" } } => "keyword :zz for table style_info is not written to the file", { id: 0 } => "table id: takes an Integer in 1..4294967295, got 0" }.each do |options, message|
       assert_rejected(message, before: rows) { |s, _w| s.table("A1:A2", columns: ["a"], **options) }
     end
     [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
@@ -4886,7 +4884,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     on = 'column "a" of the table on A1:B2'
     {
-      { id: 7 } => "keyword :id for table column is not written to the file",
+      { id: "7" } => 'table column id: takes an Integer in 1..4294967295, got "7"',
       { data_differential_format_id: "1" } => 'table column data_differential_format_id: takes an Integer in 0..4294967295, got "1"',
       { totals_row_label: false } => "table column totals_row_label: takes a String or a Symbol, got false"
     }.each { |options, message| assert_rejected(message) { |s, _w| s.table("A1:B2", columns: [{ name: "a", **options }, "b"]) } }
@@ -5790,7 +5788,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       ->(s, _w) { s.row([1, 2], cell_styles: [nil, -1]) } => "row cell_styles: takes a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options, got -1",
       ->(s, _w) { s.row([1], cell_styles: false) } => "row cell_styles: takes a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options, got false",
       ->(s, _w) { s.row([1], cell_styles: [0], row_style: :default) && s.row([1], cell_styles: { A: { bold: true } }, row_style: { bold: true }) } => nil,
-      table.call(id: 3) => unwritten.call(:id, "table"), table.call(connection_id: 1) => unwritten.call(:connection_id, "table"), table.call(published: nil) => nil,
+      table.call(id: 3) => nil, table.call(connection_id: 1) => unwritten.call(:connection_id, "table"), table.call(published: nil) => nil,
       table.call(auto_filter: "A1") => 'table auto_filter: takes true, false, an Elements::AutoFilter, or a Hash of ref:, got "A1"',
       table.call(auto_filter: { ref: "A1:B2" }) => nil, table.call(auto_filter: true) => nil
     }.each_with_index do |(options, message), index|
@@ -9211,6 +9209,27 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [{ auto_filter: filter }, { auto_filter: filter.to_h }, { auto_filter: filter, filter_columns: { 1 => ["x"] }, sort_state: filter.sort_state }].each { |options| assert_equal(filter, table.call(**options).auto_filter) }
     error = assert_raise(ArgumentError) { table.call(auto_filter: filter, filter_columns: { 1 => ["y"] }) }
     assert_equal("table is given filter_columns: and an auto_filter: with other filter_columns; give one of them", error.message)
+  end
+
+  test "a table and its columns are written with the numbers that they are given, and the others with free ones" do
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[a b c d])
+        s.table("A1:A2", columns: ["a"])
+        s.table("B1:C2", id: 1, columns: ["b", { name: "c", id: 1 }])
+      end
+      # The same number again is replaced.
+      w.sheet("T") { |s| s.row(["a"]) || s.table("A1:A2", id: 1, columns: ["a"]) }
+    end
+    built = Xlsxrb.build(&definition)
+    [Xlsxrb.write(built), Xlsxrb.write(&definition)].each do |file|
+      loaded = Xlsxrb.load(StringIO.new(file))
+      assert_equal([[2, [1]], [1, [2, 1]], [3, [1]]], loaded.sheets.flat_map(&:tables).map { |table| [table.id, table.columns.map(&:id)] })
+      assert_equal(built.sheets.map(&:tables), loaded.sheets.map(&:tables))
+      assert_equal(%w[Table1 Table2 Table3], loaded.sheets.flat_map(&:tables).map(&:name))
+      moved = loaded.with(sheets: [loaded.sheets[0].with(tables: [loaded.sheets[0].tables[1].with(id: 9)])])
+      assert_equal([9], Xlsxrb.load(StringIO.new(Xlsxrb.write(moved))).sheets[0].tables.map(&:id))
+    end
   end
 
   test "a filter button stays hidden in a column without criteria" do

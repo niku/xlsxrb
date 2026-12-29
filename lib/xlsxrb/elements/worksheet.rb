@@ -232,10 +232,10 @@ module Xlsxrb
         @tables = self.class.list(:tables, tables).map do |tb|
           case tb
           when Hash
-            cols = (tb[:columns] || []).each_with_index.map do |col, idx|
+            cols = (tb[:columns] || []).map do |col|
               case col
               when Hash, TableColumn then self.class.element(TableColumn, col)
-              else TableColumn.new(name: col.to_s, id: idx + 1)
+              else TableColumn.new(name: col.to_s)
               end
             end
             Table.new(**tb, columns: cols)

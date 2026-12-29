@@ -63,6 +63,7 @@ Rejected. It is a second way to make each part, and it cannot be combined with t
 ## What Rule 8 Does Not Cover
 
 * What the workbook holds beside the part. The index of a format, such as `differential_format_id`, belongs to the styles of the workbook that was read, and another workbook does not have that format.
+* A number that another part has. The `id` of a table is its own in the workbook, and that of a drawing in the sheet. The part gets another one when the number is taken.
 * The place of a part whose method takes it by position. `hyperlink`, `comment`, and `threaded_comment` take the cell first, and `protected_range` and `ignored_error` take the range. `hyperlink` and `comment` take the value object after the cell.
 * A value that xlsxrb does not write or that Excel does not open. It was kept when the file was read, and the method raises for it as for any other call ([ADR 0051](0051-input-excel-cannot-open-is-rejected-where-it-is-given.md), [ADR 0053](0053-a-value-that-is-given-is-written-or-rejected.md)).
 * What a file holds of a drawing, a chart, or a pivot table and the element does not. It is written with the element that was read as long as that one is not changed ([ADR 0056](0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md)), and is not in its `to_h`.

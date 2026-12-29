@@ -481,7 +481,7 @@ These keywords and readers keep their names and take and return another unit in 
 | `reading_order:` over 2, or `justify_last_line: "yes"`, in the alignment of a style | 0, 1, or 2, and `true` or `false` |
 | `s.header_footer(first_header: "a")`, a text of the first page or of even pages without the flag that shows it | `s.header_footer(first_header: "a", different_first: true)`, or `different_odd_even: true` for even pages |
 | A block given to `Xlsxrb.load` or `Elements::Workbook#sheet` | `Xlsxrb.read(source) { \|sheet\| ... }`, or the call without the block |
-| A keyword that is not written, as `table("A1:B9", id: 3)`, `chart(:column, hole_size: 40)`, or `Elements::Chart.new(titel: "x")` ([ADR 0053](adr/0053-a-value-that-is-given-is-written-or-rejected.md)) | Leave it out, or use the one that the message names |
+| A keyword that is not written, as `table("A1:B9", connection_id: 3)`, `chart(:column, hole_size: 40)`, or `Elements::Chart.new(titel: "x")` ([ADR 0053](adr/0053-a-value-that-is-given-is-written-or-rejected.md)) | Leave it out, or use the one that the message names |
 | An option with a value of another type, as `conditional_format(..., bold: 1)` or `comment("A1", ["text"])` | A value of the type that the message names |
 | Two options that give the same thing, as `data_validation("A1", list: %w[a b], formula1: "S!$A$1:$A$9")` or `conditional_format("A1", rows: 1..2, ...)` | One of them |
 | `list: ["Tokyo, Japan", "Paris"]`, an item with a comma | The items in cells, and `type: :list, formula1: "S!$A$1:$A$9"` |

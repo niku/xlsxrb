@@ -403,6 +403,23 @@ class AdrInvariantsTest < Test::Unit::TestCase
     )
   end
 
+  def test_adr_0057_a_table_that_was_read_makes_the_table_again
+    elements = Xlsxrb::Elements
+    formats = %i[header_row data totals_row header_row_border table_border totals_row_border].map { |part| :"#{part}_differential_format_id" }
+    assert_made_again(
+      :table, :tables,
+      { ref: "A1:A3", columns: ["a"] },
+      { ref: "B1:B4", columns: [{ name: "b", id: 4, calculated_column_formula: "1+1", totals_row_function: :custom, totals_row_formula: "SUM(B2:B3)", unique_name: "u" }], name: "Second", totals_row_count: 1, totals_row_shown: true, style_info: false },
+      { ref: "C1:C4", columns: [{ name: "c", totals_row_label: "Total", data_cell_style: "Normal", totals_row_cell_style: "Normal" }], id: 9, auto_filter: false, totals_row_count: 1, comment: "x", header_row_cell_style: "Normal", data_cell_style: "Normal", totals_row_cell_style: "Normal" },
+      { ref: "D1:E3", columns: %w[d e], display_name: "Shown", name: "Hidden", filter_columns: { 1 => ["x"] }, sort_state: { ref: "D2:E3", conditions: [{ ref: "D2:D3" }] },
+        style_info: { name: "TableStyleLight1", show_first_column: true, show_last_column: false, show_row_stripes: false, show_column_stripes: true } },
+      { ref: "F2:F3", columns: ["Column1"], header_row_count: 0, totals_row_shown: false },
+      classes: [elements::Table, elements::TableColumn, elements::TableStyleInfo],
+      except: { elements::Table => formats, elements::TableColumn => [*formats.first(3), :header_row_cell_style] },
+      rows: [%w[a b c d e], [1] * 5, [1] * 5, [nil, Xlsxrb.formula("SUM(B2:B3)"), "Total"]]
+    )
+  end
+
   def test_adr_0057_a_stream_gives_the_filter_that_a_loaded_sheet_has
     definition = lambda do |w|
       w.sheet("S") do |s|
@@ -1886,13 +1903,13 @@ class AdrInvariantsTest < Test::Unit::TestCase
   # Checks that the elements which +method+ makes of each of +given+ are equal when they are built, streamed, and
   # loaded, and that +method+ makes an equal one of the to_h of each (rule 8 of ADR 0057). Every attribute of +classes+ has
   # to be given in at least one of them. A setter gets each of +given+ on a sheet of its own.
-  def assert_made_again(method, reader, *given, classes:, except: {})
+  def assert_made_again(method, reader, *given, classes:, except: {}, rows: [%w[a b c d e f]])
     setter = method.end_with?("=")
     make = lambda do |calls|
       lambda do |w|
         (setter ? calls.zip : [calls]).each_with_index do |calls_of_sheet, index|
           w.sheet("S#{index}") do |s|
-            s.row(%w[a b c d e f])
+            rows.each { |row| s.row(row) }
             calls_of_sheet.each { |keywords| setter ? s.public_send(method, keywords) : s.public_send(method, **keywords) }
           end
         end

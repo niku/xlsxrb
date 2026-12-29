@@ -1893,9 +1893,11 @@ module Xlsxrb
       # The flag shows the row, so there is one unless its number is given.
       opts[:totals_row_count] ||= 1 if opts[:totals_row_shown]
       check_option_types(:table, { name: name, display_name: display_name, **opts })
-      TABLE_UNWRITTEN_KEYS.each { |key| reject_unwritten_keyword(key, nil, "table") if opts.key?(key) }
+      TABLE_UNHELD_KEYS.each { |key| reject_unwritten_keyword(key, nil, "table") if opts.key?(key) }
       hold_table_filter!(opts)
       table_filter_options!(opts, ref)
+      # A table with an id has only the filter and the style that it is given, so the ones it gets by default are given.
+      opts[:auto_filter] = opts.fetch(:header_row_count, 1).positive? if opts[:id] && !opts.key?(:auto_filter)
       # false is a table without a style.
       case (style = opts[:style_info])
       when nil, false, Elements::TableStyleInfo then nil
@@ -1906,6 +1908,7 @@ module Xlsxrb
       else
         reject_value("table style_info", "the name of a table style, or a Hash of name: and the flags of the style", style)
       end
+      opts[:style_info] = { name: Ooxml::WorkbookWriter::DEFAULT_TABLE_STYLE_NAME, **opts[:style_info].to_h.compact } if opts[:id] && opts[:style_info] != false
 
       columns = case columns when Array then columns else [columns] end
       {
@@ -2022,9 +2025,8 @@ module Xlsxrb
       { **Elements::AutoFilter.changes_apart(changes, table.auto_filter), **made }
     end
 
-    # Returns the columns of a table with Symbol keys and without the numbers that the table gives them
-    # anew. A table takes its columns through this where the caller gives them. A column that is a name
-    # is returned as it is.
+    # Returns the columns of a table with Symbol keys. A table takes its columns through this where the
+    # caller gives them. A column that is a name is returned as it is.
     #
     # @raise [ArgumentError] If a keyword has the name that it had before 0.4.0.
     # @api private
@@ -2034,11 +2036,9 @@ module Xlsxrb
       when Array then columns.map { |column| given_table_columns(column, context) }
       when Hash
         column = symbol_keys(columns)
-        reject_unwritten_keyword(:id, nil, context) if column.key?(:id)
         reject_removed_keywords(column, TABLE_COLUMN_CHANGES, context)
         column
-      # A column that was read has a number, which a table gives anew.
-      when Elements::TableColumn then columns.to_h.compact.except(:id)
+      when Elements::TableColumn then columns.to_h
       else columns
       end
     end
@@ -6995,6 +6995,29 @@ module Xlsxrb
       given.compact.to_h { |name| [excel_name_key(name.to_s), true] }
     end
 
+    # Returns the numbers that tables, or the columns of a table, are written with. Each has the one that it
+    # was given. The others, also the later ones of two with the same number, get the one of their place if it is
+    # free, and the first free one otherwise.
+    #
+    # @param given [Array<Integer, nil>]
+    # @return [Array<Integer>]
+    # @api private
+    #: (Array[Integer?] given) -> Array[Integer]
+    def self.own_numbers(given)
+      taken = {} #: Hash[Integer, bool]
+      kept = given.map { |number| number if number&.positive? && !taken.key?(number) && (taken[number] = true) }
+      placed = kept.each.with_index(1).map { |number, place| number || (place unless taken.key?(place)) }
+      placed.each { |number| taken[number] = true if number }
+      last = 0
+      placed.map do |number|
+        next number if number
+
+        last += 1
+        last += 1 while taken.key?(last)
+        last
+      end
+    end
+
     # Returns "Table" and the first number from +number+ on with which the name is not in +taken+, and adds it.
     #
     # @api private
@@ -7245,21 +7268,21 @@ module Xlsxrb
     #
     # @api private
     TABLE_UNHELD_KEYS = %i[published insert_row insert_row_shift connection_id table_type].freeze
-    # The keywords of a table that no file is written with. A new table gets its id from its place.
-    TABLE_UNWRITTEN_KEYS = [:id, *TABLE_UNHELD_KEYS].freeze
-    private_constant :TABLE_UNWRITTEN_KEYS
     TABLE_COLUMN_KEYS = %i[
       id name unique_name formula calculated_column_formula totals_row_formula
       totals_row_function totals_row_label data_differential_format_id totals_row_differential_format_id header_row_differential_format_id
       data_cell_style header_row_cell_style totals_row_cell_style
     ].freeze
+    # The numbers that a table and its columns can have in a file.
+    TABLE_NUMBER = (1..4_294_967_295)
     TABLE_COLUMN_VALUES = {
+      id: TABLE_NUMBER,
       name: %i[text number].freeze, **%i[unique_name totals_row_label data_cell_style header_row_cell_style totals_row_cell_style].to_h { |key| [key, :text] },
       **%i[formula calculated_column_formula totals_row_formula].to_h { |key| [key, :formula] },
       **%i[header_row_differential_format_id data_differential_format_id totals_row_differential_format_id].to_h { |key| [key, Elements::AttributeTypes::UNSIGNED_INT] }
     }.freeze
     TABLE_STYLE_VALUES = { name: :text, **%i[show_first_column show_last_column show_row_stripes show_column_stripes].to_h { |key| [key, :boolean] } }.freeze
-    private_constant :TABLE_COLUMN_VALUES, :TABLE_STYLE_VALUES
+    private_constant :TABLE_NUMBER, :TABLE_COLUMN_VALUES, :TABLE_STYLE_VALUES
     CONDITIONAL_FORMAT_KEYS = %i[
       sqref columns rows except_rows type operator formulas priority dxf differential_format_id
       font fill fill_color font_color bold italic underline font_name font_size stop_if_true
@@ -8469,8 +8492,9 @@ module Xlsxrb
       ),
       outline_properties: option_typed.call(:boolean, *OUTLINE_PROPERTY_KEYS),
       table: {
-                                                                                                      **option_typed.call(:boolean, :totals_row_shown), **option_typed.call(:text, :name, :display_name),
-                                                                                                      **option_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :header_row_count, :totals_row_count, *TABLE_FORMAT_KEYS),
+        id: TABLE_NUMBER,
+        **option_typed.call(:boolean, :totals_row_shown), **option_typed.call(:text, :name, :display_name),
+        **option_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :header_row_count, :totals_row_count, *TABLE_FORMAT_KEYS),
         **option_typed.call(:text, :header_row_cell_style, :data_cell_style, :totals_row_cell_style), comment: %i[text number].freeze
       }.freeze,
       comment: { text: %i[text number].freeze, author: :text, visible: :boolean }.freeze,

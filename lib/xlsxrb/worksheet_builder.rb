@@ -776,7 +776,11 @@ module Xlsxrb
     # @param columns [Array<String>, nil] Column header names.
     # @param name [String, nil] Table name identifier.
     # @param display_name [String, nil] Table display name.
-    # @param opts [Hash] Additional table properties.
+    # @param opts [Hash] Additional table properties. The +to_h+ of an {Elements::Table} makes that table again.
+    # @option opts [Integer] :id The number of the table (default: its place in the workbook). A number that another table has is
+    #   replaced by a free one, as in {Elements::Table#to_h} of two workbooks.
+    # @option opts [Elements::AutoFilter, Hash, Boolean] :auto_filter false for a table without the buttons of a filter, or the filter
+    #   (default: one over the whole table if it has a header row).
     # @option opts [String, Hash, Elements::TableStyleInfo, false] :style_info The style of the table: the name of a table style
     #   (e.g. "TableStyleMedium2"), a Hash of the name and the flags of the style, or false for a table without a style
     #   (e.g. +{ name: "TableStyleMedium2", show_row_stripes: false, show_first_column: true }+).
@@ -2595,15 +2599,7 @@ module Xlsxrb
     # @api public
     #: () -> Array[Elements::TableColumn]
     def columns
-      (@options[:columns] || []).each_with_index.map do |c, idx|
-        if c.is_a?(Elements::TableColumn)
-          c
-        elsif c.is_a?(Hash)
-          Elements::TableColumn.new(id: idx + 1, **c)
-        else
-          Elements::TableColumn.new(id: idx + 1, name: c.to_s)
-        end
-      end.freeze
+      Elements::Table.new(columns: (@options[:columns] || []).map { |c| c.is_a?(Elements::TableColumn) || c.is_a?(Hash) ? c : c.to_s }).columns.freeze
     end
 
     # Sets the column definitions for the table.

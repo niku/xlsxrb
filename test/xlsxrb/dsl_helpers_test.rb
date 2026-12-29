@@ -1652,12 +1652,23 @@ class DslHelpersTest < Test::Unit::TestCase
     }.each { |entry, message| assert_equal(message, rejection { held.call(entry) }) }
   end
 
+  test "own_numbers keeps the numbers that are given and gives the free ones to the others" do
+    {
+      [] => [], [nil, nil] => [1, 2], [5, 3] => [5, 3], [nil, 1, nil] => [2, 1, 3], [2, 2, nil, 2] => [2, 1, 3, 4], [0, -1, 1] => [3, 2, 1], [nil, 9, nil] => [1, 9, 3], [nil, nil, 1, 2] => [3, 4, 1, 2]
+    }.each { |given, numbers| assert_equal(numbers, Xlsxrb::DslHelpers.own_numbers(given), given.inspect) }
+  end
+
   test "normalize_table_options converts names, columns, and totals rows without changing its input" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     helpers = Xlsxrb::DslHelpers
     column = ->(spec) { helpers.normalize_table_options("A1:B2", columns: spec)[:columns] }
-    assert_equal("keyword :id for table is not written to the file", rejection { helpers.normalize_table_options("A1:B2", columns: [], "id" => 3) })
+    assert_equal("keyword :published for table is not written to the file", rejection { helpers.normalize_table_options("A1:B2", columns: [], "published" => true) })
+    named = { name: "TableStyleMedium2" }
+    assert_equal({ ref: "A1:B2", columns: [], id: 3, auto_filter: true, style_info: named }, helpers.normalize_table_options("A1:B2", columns: [], "id" => 3))
+    assert_equal({ ref: "A1:B2", columns: [], id: 3, header_row_count: 0, auto_filter: false, style_info: { **named, show_last_column: true } },
+                 helpers.normalize_table_options("A1:B2", columns: [], id: 3, header_row_count: 0, style_info: { show_last_column: true }))
+    assert_equal({ ref: "A1:B2", columns: [], id: 3, auto_filter: false, style_info: false }, helpers.normalize_table_options("A1:B2", columns: [], id: 3, auto_filter: false, style_info: false))
     assert_equal({ ref: "A1:B2", columns: ["a"] }, helpers.normalize_table_options("A1:B2", columns: :a))
     assert_equal(
       { ref: "A1:B2", columns: [], name: "n", display_name: "d", style_info: { name: :s } },
@@ -1717,7 +1728,7 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_equal({ name: "a", data_differential_format_id: 1, header_row_differential_format_id: 2, totals_row_differential_format_id: 3 },
                    helpers.given_table_columns({ "name" => "a", "data_differential_format_id" => 1, header_row_differential_format_id: 2, totals_row_differential_format_id: 3 }))
       column = Xlsxrb::Elements::TableColumn.new(id: 3, name: "c")
-      assert_equal(["a", :b, { name: "c", data_differential_format_id: 1 }, { name: "c" }, nil], helpers.given_table_columns(["a", :b, { "name" => "c", data_differential_format_id: 1 }, column, nil]))
+      assert_equal(["a", :b, { name: "c", data_differential_format_id: 1 }, { id: 3, name: "c" }, nil], helpers.given_table_columns(["a", :b, { "name" => "c", data_differential_format_id: 1 }, column, nil]))
       assert_equal(["a", nil, [[{ data_differential_format_id: 1 }]]], [helpers.given_table_columns("a"), helpers.given_table_columns(nil), helpers.given_table_columns([[{ data_differential_format_id: 1 }]])])
     end
     assert_equal("", quiet)

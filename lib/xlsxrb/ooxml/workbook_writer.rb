@@ -345,6 +345,7 @@ module Xlsxrb
         tc_idx = 0
         tc_writer = nil
         table_idx = 0
+        table_ids = DslHelpers.own_numbers(@sheets.flat_map { |sheet| sheet[:tables] || [] }.map { |tbl| tbl.to_h[:id] })
 
         @sheets.each_with_index do |sheet, idx|
           sheet_comments = sheet[:comments] || []
@@ -406,7 +407,7 @@ module Xlsxrb
 
           sheet_tables.each do |tbl|
             table_idx += 1
-            zip.add_entry("xl/tables/table#{table_idx}.xml", build_table_xml(tbl, table_idx))
+            zip.add_entry("xl/tables/table#{table_idx}.xml", build_table_xml(tbl, table_idx, table_ids.fetch(table_idx - 1)))
           end
 
           write_pivot_tables(zip, sheet)
@@ -2012,12 +2013,12 @@ module Xlsxrb
         @taken_table_names ||= DslHelpers.taken_table_names(@sheets.flat_map { |sheet| sheet[:tables] || [] }.map(&:to_h), @defined_names.map(&:to_h))
       end
 
-      def build_table_xml(tbl, table_id)
+      def build_table_xml(tbl, table_idx, table_id)
         tbl = tbl.to_h if tbl.is_a?(Elements::MetadataRecord)
         io = StringIO.new
         b = XmlBuilder.new(io)
         b.declaration
-        tbl_name = tbl[:name] || DslHelpers.free_table_name(table_id, taken_table_names)
+        tbl_name = tbl[:name] || DslHelpers.free_table_name(table_idx, taken_table_names)
         t_attrs = {
           xmlns: SSML_NS,
           id: table_id.to_s,
@@ -2052,6 +2053,7 @@ module Xlsxrb
         # Table columns
         columns = tbl[:columns] || []
         b.open_tag("tableColumns", { count: columns.size.to_s })
+        numbers = DslHelpers.own_numbers(columns.map { |col| (col.is_a?(String) || col.is_a?(Symbol) ? {} : col.to_h)[:id] })
         columns.each_with_index do |col, ci|
           col = col.to_h if col.is_a?(Elements::MetadataRecord)
           col_name = if col.is_a?(Hash)
@@ -2061,7 +2063,7 @@ module Xlsxrb
                      else
                        col
                      end
-          col_attrs = { id: (ci + 1).to_s, name: Utils.file_line_breaks(col_name) }
+          col_attrs = { id: numbers.fetch(ci).to_s, name: Utils.file_line_breaks(col_name) }
           calc_formula = nil
           tot_formula = nil
           if col.is_a?(Hash) || col.is_a?(Elements::TableColumn)

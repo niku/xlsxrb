@@ -1113,9 +1113,8 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] changes, Elements::Table table) -> Hash[Symbol, untyped]
     def self.held_table_changes: (Hash[Symbol, untyped] changes, Elements::Table table) -> Hash[Symbol, untyped]
 
-    # Returns the columns of a table with Symbol keys and without the numbers that the table gives them
-    # anew. A table takes its columns through this where the caller gives them. A column that is a name
-    # is returned as it is.
+    # Returns the columns of a table with Symbol keys. A table takes its columns through this where the
+    # caller gives them. A column that is a name is returned as it is.
     #
     # @raise [ArgumentError] If a keyword has the name that it had before 0.4.0.
     # @api private
@@ -3780,6 +3779,16 @@ module Xlsxrb
     # : (untyped tables, untyped defined_names) -> Hash[String, bool]
     def self.taken_table_names: (untyped tables, untyped defined_names) -> Hash[String, bool]
 
+    # Returns the numbers that tables, or the columns of a table, are written with. Each has the one that it
+    # was given. The others, also the later ones of two with the same number, get the one of their place if it is
+    # free, and the first free one otherwise.
+    #
+    # @param given [Array<Integer, nil>]
+    # @return [Array<Integer>]
+    # @api private
+    # : (Array[Integer?] given) -> Array[Integer]
+    def self.own_numbers: (Array[Integer?] given) -> Array[Integer]
+
     # Returns "Table" and the first number from +number+ on with which the name is not in +taken+, and adds it.
     #
     # @api private
@@ -3923,10 +3932,10 @@ module Xlsxrb
     # @api private
     TABLE_UNHELD_KEYS: untyped
 
-    # The keywords of a table that no file is written with. A new table gets its id from its place.
-    TABLE_UNWRITTEN_KEYS: untyped
-
     TABLE_COLUMN_KEYS: untyped
+
+    # The numbers that a table and its columns can have in a file.
+    TABLE_NUMBER: untyped
 
     TABLE_COLUMN_VALUES: untyped
 

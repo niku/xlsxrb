@@ -106,7 +106,7 @@ module Xlsxrb
       %a{rbs:test:skip}
       def with: (**untyped changes) -> self
 
-      # Unique numeric table identifier.
+      # Number of the table, which no other table of the workbook has.
       attr_reader id: Integer?
 
       # Internal table name.
@@ -164,7 +164,7 @@ module Xlsxrb
       attr_reader totals_row_cell_style: String?
 
       # Returns the filter with its criteria and the sort state of the table, or nil for a table without one. {#to_h} has
-      # `auto_filter: false` for a table that was made without a filter.
+      # `auto_filter: false` for a table that was made without a filter, and for one of a workbook that has none.
       # @return [Elements::AutoFilter, nil]
       # @api public
       # : () -> Elements::AutoFilter?
@@ -172,7 +172,7 @@ module Xlsxrb
 
       # Returns the style, or nil for a table without one. A table that was made without `style_info:`
       # returns nil too, and is written with the default style; {#to_h} has `style_info: false` for a
-      # table that was made without a style.
+      # table that was made without a style, and for one of a workbook that has none.
       #
       # @return [Elements::TableStyleInfo, nil]
       # @api public

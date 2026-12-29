@@ -816,8 +816,9 @@ module Xlsxrb
         updates.empty? ? ws : ws.with(**updates)
       end
 
-      # Assign sequential table IDs and ECMA-376 defaults across the workbook.
+      # Assign the numbers of the tables and ECMA-376 defaults across the workbook.
       table_id = 0
+      numbers = DslHelpers.own_numbers(final_sheets.flat_map(&:tables).map(&:id))
       taken_names = DslHelpers.taken_table_names(final_sheets.flat_map(&:tables).map(&:to_h), dns.map(&:to_h))
       final_sheets = final_sheets.map do |ws|
         next ws if ws.tables.empty?
@@ -825,13 +826,13 @@ module Xlsxrb
         norm_tables = ws.tables.map do |tbl|
           table_id += 1
           updates = {} #: Hash[Symbol, untyped]
-          updates[:id] = tbl.id || table_id
+          updates[:id] = numbers[table_id - 1]
           # The name that the writer gives a table without one.
           updates[:name] = tbl.name || DslHelpers.free_table_name(table_id, taken_names)
           updates[:display_name] = tbl.display_name || updates[:name]
           filter_ref = DslHelpers.table_filter_ref(tbl.ref, tbl.totals_row_count) if tbl.ref
           updates[:auto_filter] = ({ ref: filter_ref } if filter_ref && tbl.header_row_shown? && tbl.deconstruct_keys(%i[auto_filter])[:auto_filter] != false) unless tbl.auto_filter
-          updates[:columns] = tbl.columns.map.with_index(1) { |column, number| column.id ? column : column.with(id: number) }
+          updates[:columns] = tbl.columns.zip(DslHelpers.own_numbers(tbl.columns.map(&:id))).map { |column, number| column.with(id: number) }
           updates[:header_row_count] = nil if tbl.header_row_count == 1
           updates[:totals_row_count] = nil if tbl.totals_row_count.eql?(0)
           updates[:style_info] = written_table_style_info(tbl)

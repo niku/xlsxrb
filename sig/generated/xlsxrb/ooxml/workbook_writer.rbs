@@ -269,7 +269,7 @@ module Xlsxrb
       # The names that the tables and the defined names of the workbook have.
       def taken_table_names: () -> untyped
 
-      def build_table_xml: (untyped tbl, untyped table_id) -> untyped
+      def build_table_xml: (untyped tbl, untyped table_idx, untyped table_id) -> untyped
 
       def build_core_properties_xml: () -> untyped
 
