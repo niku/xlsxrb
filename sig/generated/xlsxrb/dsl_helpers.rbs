@@ -1855,23 +1855,10 @@ module Xlsxrb
 
     CHART_OPTION_ENUMS: untyped
 
-    # The line options of a shape, as far as the writer writes each: those of the outline, with
-    # the preset dash where no custom dash replaces it, those of the fonts of the paragraph made
-    # of text:, and those of the fonts of an entry of text_paragraphs:, whose font: is written
-    # where the entry has no runs:.
     SHAPE_LINE_END_ENUMS: untyped
 
-    SHAPE_CUSTOM_DASH_LINE_ENUMS: untyped
-
+    # The line options that a shape holds.
     SHAPE_LINE_ENUMS: untyped
-
-    SHAPE_FONT_LINE_ENUMS: untyped
-
-    SHAPE_TEXT_LINE_ENUMS: untyped
-
-    SHAPE_RUNS_LINE_ENUMS: untyped
-
-    SHAPE_PARAGRAPH_LINE_ENUMS: untyped
 
     # The enumerations of the line options. These options wrote the value they were given until
     # they had an enumeration, so an OOXML token is still taken for them until 0.4.0, and warns.
@@ -1964,8 +1951,6 @@ module Xlsxrb
     # : (untyped value, untyped contexts) -> untyped
     def self.normalize_drawing_colors: (untyped value, untyped contexts) -> untyped
 
-    SHAPE_COLORS: untyped
-
     CHART_SERIES_COLORS: untyped
 
     CHART_COLOR_KEYS: untyped
@@ -1994,14 +1979,6 @@ module Xlsxrb
     # @api private
     # : (String hex, untyped color, String context) -> String
     def self.opaque_rgb!: (String hex, untyped color, String context) -> String
-
-    # Normalizes color fields inside a shape options hash in-place.
-    #
-    # @param opts [Hash]
-    # @return [Hash]
-    # @api private
-    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def self.normalize_shape_colors!: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
 
     # The numbers of a nested color, line, or fill: the range of each in the unit it is given in,
     # and for an angle that the schema takes from 0 up to a full turn, the 60,000ths of a degree
@@ -2307,59 +2284,8 @@ module Xlsxrb
     # : (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
     def self.drawing_pattern: (untyped value, Array[untyped] path, String context) -> Hash[Symbol, untyped]
 
-    SHAPE_FONT_FORM: ::String
-
-    # The shape keywords the drawing writer reads as a Hash, with the keys it reads from each:
-    # the effects, which it reads for every shape, the keywords of the text body, which it reads
-    # for a shape that has text, and those of the paragraph it makes of text:.
-    SHAPE_EFFECT_FORMS: untyped
-
-    SHAPE_FILL_FORMS: untyped
-
-    SHAPE_LINE_END_FORMS: untyped
-
-    SHAPE_TEXT_BODY_FORMS: untyped
-
-    SHAPE_PARAGRAPH_FORMS: untyped
-
-    # Raises for a shape keyword that the drawing writer reads as a Hash, or as an Array of
-    # Hashes, and that holds a value of another kind, which the writer cannot read.
-    #
-    # A text keyword is checked only where the writer reads it: text_insets: and text_warp: for
-    # a shape that has text: or text_paragraphs:, and the keywords of a paragraph for a shape
-    # that has text: and no text_paragraphs:. Elsewhere the keyword is not written, whatever
-    # it holds. nil and false stand for a keyword that is not given.
-    #
-    # @param shape [Hash] The keywords of the shape, text: included.
-    # @return [Hash] The shape.
-    # @raise [ArgumentError] If such a keyword holds a value the writer cannot read.
-    # @api private
-    # : (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
-    def self.validate_shape_parts!: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
-
-    # Raises ArgumentError for a line option of a shape that holds a value the writer cannot
-    # write, and warns for one that 0.4.0 rejects, as {validate_line_value!} and {warn_line_tokens}
-    # describe. An option is checked only where the writer writes it: none of the outline with
-    # no_line:, no line_dash: with line_custom_dash:, and the fonts as {validate_shape_parts!}
-    # checks them, after which this is called.
-    #
-    # @param shape [Hash] The keywords of the shape, text: included.
-    # @return [Hash] The shape.
-    # @raise [ArgumentError] If a line option that is written holds such a value.
-    # @api private
-    # : (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
-    def self.validate_shape_line_options!: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
-
-    # The writer goes through the value with each, so an empty collection of another kind
-    # is written as an empty Array is.
-    #
-    # @api private
-    # : (Hash[Symbol, untyped] shape, Symbol key, String form) -> void
-    def self.validate_shape_list!: (Hash[Symbol, untyped] shape, Symbol key, String form) -> void
-
-    # The keywords of +shape+ that 0.4.0 rejects, each with what replaces it, as {rename_keywords}
-    # takes them.
-    SHAPE_KEYWORDS: untyped
+    # The keywords of +shape+ that were removed, each with what replaces it.
+    REMOVED_SHAPE_KEYWORDS: untyped
 
     # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
     SHAPE_NESTED_KEYWORDS: untyped
@@ -2465,13 +2391,12 @@ module Xlsxrb
     # The keys of an entry of +adjust_values:+ that gives its formula as +formula:+.
     SHAPE_ADJUST_VALUE: untyped
 
-    # Returns the keywords of +shape+ with the names checked, and warns for each keyword that
-    # 0.4.0 rejects. The colors of the keywords a shape holds are normalized; the nested
-    # keywords are returned as they were given, for {held_shape_keywords} to convert.
+    # Returns the keywords of +shape+ with the names checked. +adjust_values:+ are returned as a shape
+    # holds them, and the nested keywords as they were given, for {held_shape_keywords} to convert.
     #
     # @param opts [Hash] The keywords of +shape+ other than the ones of its signature.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is unknown, or +edit_as:+ or a color is not what its keyword takes.
+    # @raise [ArgumentError] If a keyword is unknown, or +edit_as:+ or an adjust value is not what its keyword takes.
     # @api private
     # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.shape_keywords: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
@@ -3098,6 +3023,11 @@ module Xlsxrb
     # @api private
     # : (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_object_options: (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+
+    # @raise [ArgumentError] If +key+ is an attribute of a shape that a file has no place for.
+    # @api private
+    # : (Symbol key, Hash[Symbol, untyped] held) -> void
+    def self.reject_unwritten_shape_keyword: (Symbol key, Hash[Symbol, untyped] held) -> void
 
     # Returns the keywords given to {Elements::PivotTable} as a pivot table holds them, which is
     # what +pivot_table+ of a builder stores for them.
@@ -4111,6 +4041,9 @@ module Xlsxrb
     # file gives and that change nothing, each with the keyword to use where there is one. A file gives
     # none of them for a call that has +unread+.
     OBJECT_OPTIONS: untyped
+
+    # The attributes of a shape that no file holds, each with the keyword that is written.
+    UNWRITTEN_SHAPE_KEYWORDS: untyped
 
     # What the name of an option starts with that a chart holds for a title, an axis, or an area.
     CHART_FLAT_PREFIXES: untyped

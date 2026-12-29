@@ -16,6 +16,7 @@
 - `Elements::ThreadedComment` holds the time of the comment under `created`, as a `Time` in UTC, and `to_h` and pattern matching have it there. A comment that was read is written with `Z` after the time and to the millisecond, and a time in a file or a `created:` that is no time is not held.
 - `Elements::BackgroundImage` and `Elements::HeaderFooterImage` hold the name of the file under `filename`, without its directory in the archive (`"sheet1_bg.png"`), and `to_h` and pattern matching have it there.
 - `Elements::Image` holds `line`, `source_rect`, and `alpha_modulation`: `to_h`, `deconstruct_keys`, and `inspect` show them in place of the four removed attributes, and `to_h` gives the line and the rectangle as Hashes that `image` takes.
+- `adjust_values:` of `shape` raises `ArgumentError` for a value that is not an Array of `{ name:, formula: }`, an empty Hash included.
 
 ### Removed
 - `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:` of `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` raise `ArgumentError`; pass them to `each`, `each_row`, `each_cell`, or `each_row_values` ([ADR 0035](docs/adr/0035-row-iteration-options-belong-to-the-iteration.md)). `#trim_empty_rows?`, `#pad_empty_rows?`, and `#pad_empty_cells?` of `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?`, are removed, and `Elements::Worksheet#to_h` and pattern matching no longer have these keys.
@@ -52,6 +53,9 @@
 - `file_data:` in the Hash given to `background_image=` raises `ArgumentError`; use `data:`.
 - `sheet:` of `Elements::Workbook#defined_name` raises `ArgumentError`; use `scope:`. An unknown sheet given as `sheet:` found the name of the workbook, and `scope:` gives nil for it.
 - `line_color:`, `line_width:`, `src_rect:`, and `alpha_mod_fix:` of `image` and of `Elements::Image.new` and `#with` raise `ArgumentError`, and `Elements::Image#line_color`, `#line_width`, `#src_rect`, and `#alpha_mod_fix` are gone. Use `line: { color:, width: }` with the width in points, `source_rect:` with its sides in percent, and `alpha_modulation:` in percent ([ADR 0046](docs/adr/0046-parts-are-written-with-nested-keywords.md)).
+- The flat keywords of `shape` raise `ArgumentError` that names the keyword to use: `fill_color:` and the other five of the fill, `line_color:`, `line_width:`, `head_end:`, and the other eleven of the line, the six effects (`outer_shadow:`, `glow:`, and so on), `text_font:`, `text_end_para_rpr:`, `text_paragraphs:`, the thirteen of the paragraph (`text_align:`, `text_bullet:`, and so on), and the eighteen of the text body (`text_wrap:`, `autofit:`, and so on). Use `fill:`, `line:`, `effects:`, `font:`, `end_paragraph_font:`, `paragraphs:`, `paragraph:`, and `text_body:`, which take points, percent, degrees, and Symbols ([ADR 0046](docs/adr/0046-parts-are-written-with-nested-keywords.md)). [docs/UPGRADING-0.4.md](docs/UPGRADING-0.4.md) lists each of them.
+- `textlink:`, `f_locks_text:`, `no_grp:`, and `no_rot:` of `shape`, and `fmla:` in `adjust_values:`, raise `ArgumentError`. Use `text_link:`, `locks_text:`, `no_group:`, `no_rotation:`, and `formula:`.
+- `width:`, `height:`, `left:`, `top:`, and `type:` of `Elements::Shape.new` and `#with` raise `ArgumentError`; no file has them. Use `width_emu:`, `height_emu:`, `from_column:`, and `from_row:`.
 
 ## [0.3.8] - 2026-12-29
 

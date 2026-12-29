@@ -4581,6 +4581,9 @@ class ElementsTest < Test::Unit::TestCase
 
       kwargs = {}
       attrs.each_with_index do |attr, idx|
+        # A shape rejects the attributes that are not written.
+        next if klass == Xlsxrb::Elements::Shape && %i[width height left top type].include?(attr)
+
         kwargs[attr] = sample_value_for.call(klass, attr, idx + 1)
       end
 

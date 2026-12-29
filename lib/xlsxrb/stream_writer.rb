@@ -3198,8 +3198,6 @@ module Xlsxrb
       }
       shape_data[:name] = opts.delete(:name) || "Shape #{@current_shapes.size + 1}"
       shape_data = DslHelpers.place_drawing!(:shape, shape_data.merge(opts))
-      DslHelpers.validate_shape_parts!(shape_data)
-      DslHelpers.validate_shape_line_options!(shape_data)
       @current_shapes << DslHelpers.written_shape(DslHelpers.held_shape(shape_data, "shape"))
       nil
     end

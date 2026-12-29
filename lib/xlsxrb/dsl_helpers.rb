@@ -3531,25 +3531,11 @@ module Xlsxrb
       up_down_bars: { up_bars: CHART_LINE_ENUMS, down_bars: CHART_LINE_ENUMS }.freeze,
       series: CHART_SERIES_ENUMS
     }.freeze
-    # The line options of a shape, as far as the writer writes each: those of the outline, with
-    # the preset dash where no custom dash replaces it, those of the fonts of the paragraph made
-    # of text:, and those of the fonts of an entry of text_paragraphs:, whose font: is written
-    # where the entry has no runs:.
     SHAPE_LINE_END_ENUMS = { type: :line_end_type, w: :line_end_size, len: :line_end_size }.freeze
-    SHAPE_CUSTOM_DASH_LINE_ENUMS = {
+    # The line options that a shape holds.
+    SHAPE_LINE_ENUMS = {
       line_cap: :line_cap, line_align: :line_alignment, line_compound: :line_compound, line_join: :line_join,
-      head_end: SHAPE_LINE_END_ENUMS, tail_end: SHAPE_LINE_END_ENUMS
-    }.freeze
-    SHAPE_LINE_ENUMS = { **SHAPE_CUSTOM_DASH_LINE_ENUMS, line_dash: :line_dash }.freeze
-    SHAPE_FONT_LINE_ENUMS = { line_cap: :line_cap, line_dash: :line_dash, line_join: :line_join }.freeze
-    SHAPE_TEXT_LINE_ENUMS = {
-      text_font: SHAPE_FONT_LINE_ENUMS, text_def_rpr: SHAPE_FONT_LINE_ENUMS, text_end_para_rpr: SHAPE_FONT_LINE_ENUMS
-    }.freeze
-    SHAPE_RUNS_LINE_ENUMS = {
-      runs: { font: SHAPE_FONT_LINE_ENUMS }.freeze, def_rpr: SHAPE_FONT_LINE_ENUMS, end_para_rpr: SHAPE_FONT_LINE_ENUMS
-    }.freeze
-    SHAPE_PARAGRAPH_LINE_ENUMS = {
-      font: SHAPE_FONT_LINE_ENUMS, def_rpr: SHAPE_FONT_LINE_ENUMS, end_para_rpr: SHAPE_FONT_LINE_ENUMS
+      head_end: SHAPE_LINE_END_ENUMS, tail_end: SHAPE_LINE_END_ENUMS, line_dash: :line_dash
     }.freeze
     # The enumerations of the line options. These options wrote the value they were given until
     # they had an enumeration, so an OOXML token is still taken for them until 0.4.0, and warns.
@@ -3557,9 +3543,7 @@ module Xlsxrb
     private_constant :DATA_VALIDATION_ENUMS, :CONDITIONAL_FORMAT_ENUMS, :FONT_FILL_STYLE_ENUMS,
                      :CHART_LINE_ENUMS, :CHART_LAYOUT_ENUMS, :CHART_LEGEND_ENUMS, :CHART_DATA_LABELS_ENUMS, :CHART_DISP_UNITS_ENUMS,
                      :CHART_AXIS_ENUMS, :CHART_TRENDLINE_ENUMS, :CHART_ERROR_BAR_ENUMS, :CHART_MARKER_ENUMS,
-                     :CHART_SERIES_ENUMS, :CHART_OPTION_ENUMS, :SHAPE_LINE_END_ENUMS, :SHAPE_CUSTOM_DASH_LINE_ENUMS,
-                     :SHAPE_LINE_ENUMS, :SHAPE_FONT_LINE_ENUMS, :SHAPE_TEXT_LINE_ENUMS, :SHAPE_RUNS_LINE_ENUMS,
-                     :SHAPE_PARAGRAPH_LINE_ENUMS, :LINE_ENUM_CATEGORIES
+                     :CHART_SERIES_ENUMS, :CHART_OPTION_ENUMS, :SHAPE_LINE_END_ENUMS, :SHAPE_LINE_ENUMS, :LINE_ENUM_CATEGORIES
 
     # Raises ArgumentError unless the values in +value+ that +enums+ names are canonical Symbols.
     # A line option also takes an OOXML token, as {validate_line_value!} describes.
@@ -3769,20 +3753,6 @@ module Xlsxrb
       end
     end
 
-    SHAPE_COLORS = {
-      fill_color: "shape fill_color",
-      line_color: "shape line_color",
-      gradient_fill: { stops: { color: "shape gradient_fill stop color" }.freeze }.freeze,
-      pattern_fill: { foreground_color: "shape pattern_fill foreground_color", background_color: "shape pattern_fill background_color" }.freeze,
-      text_font: {
-        color: "shape text_font color",
-        line_color: "shape text_font line_color",
-        highlight: "shape text_font highlight"
-      }.freeze,
-      outer_shadow: { color: "shape outer_shadow color" }.freeze,
-      inner_shadow: { color: "shape inner_shadow color" }.freeze,
-      glow: { color: "shape glow color" }.freeze
-    }.freeze
     CHART_SERIES_COLORS = {
       fill_color: "chart series fill_color",
       line_color: "chart series line_color",
@@ -3797,7 +3767,7 @@ module Xlsxrb
     CHART_BOX_KEYS = %i[
       title legend category_axis value_axis secondary_value_axis secondary_axis series_axis plot_area chart_space
     ].freeze
-    private_constant :SHAPE_COLORS, :CHART_SERIES_COLORS, :CHART_COLOR_KEYS, :CHART_BOX_KEYS
+    private_constant :CHART_SERIES_COLORS, :CHART_COLOR_KEYS, :CHART_BOX_KEYS
 
     # Validates nested chart layout enums in-place/shallowly.
     #
@@ -3852,16 +3822,6 @@ module Xlsxrb
     def self.opaque_rgb!(hex, color, context)
       hex.upcase[/\A(?:FF)?(\h{6})\z/, 1] ||
         raise(ArgumentError, "Invalid #{context} color: #{color.inspect} (non-FF alpha is not supported in srgbClr; use fill_alpha:/line_alpha: instead)")
-    end
-
-    # Normalizes color fields inside a shape options hash in-place.
-    #
-    # @param opts [Hash]
-    # @return [Hash]
-    # @api private
-    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def self.normalize_shape_colors!(opts)
-      normalize_drawing_colors(opts, SHAPE_COLORS)
     end
 
     # The numbers of a nested color, line, or fill: the range of each in the unit it is given in,
@@ -4328,140 +4288,35 @@ module Xlsxrb
       neutral
     end
 
-    SHAPE_FONT_FORM = "{ bold:, italic:, size:, color:, name:, ... }"
-    # The shape keywords the drawing writer reads as a Hash, with the keys it reads from each:
-    # the effects, which it reads for every shape, the keywords of the text body, which it reads
-    # for a shape that has text, and those of the paragraph it makes of text:.
-    SHAPE_EFFECT_FORMS = {
-      outer_shadow: "{ blur_rad:, dist:, dir:, algn:, rot_with_shape:, color:, alpha: }",
-      inner_shadow: "{ blur_rad:, dist:, dir:, color:, alpha: }",
-      glow: "{ rad:, color:, alpha: }",
-      soft_edge: "{ rad: }",
-      reflection: "{ blur_rad:, st_a:, end_a:, dist:, dir:, fade_dir:, sx:, sy:, kx:, ky:, algn:, rot_with_shape: }",
-      blur: "{ rad:, grow: }"
-    }.freeze
-    SHAPE_FILL_FORMS = {
-      gradient_fill: "{ stops: [{ pos:, color: }], angle:, scaled:, path:, flip:, rot_with_shape:, tile_rect: }",
-      pattern_fill: "{ preset:, foreground_color:, background_color: }"
-    }.freeze
-    SHAPE_LINE_END_FORMS = { head_end: "{ type:, w:, len: }", tail_end: "{ type:, w:, len: }" }.freeze
-    SHAPE_TEXT_BODY_FORMS = {
-      text_insets: "{ left:, top:, right:, bottom: }",
-      text_warp: "{ preset: }"
-    }.freeze
-    SHAPE_PARAGRAPH_FORMS = {
-      text_font: SHAPE_FONT_FORM,
-      text_end_para_rpr: SHAPE_FONT_FORM,
-      text_def_rpr: SHAPE_FONT_FORM,
-      text_indent: "{ left:, right:, indent: }",
-      text_spacing: "{ line:, line_pct:, before:, before_pct:, after:, after_pct: }",
-      text_bullet: "{ type:, char:, auto_type:, start_at:, color:, size_pts:, size_pct:, font: }"
-    }.freeze
-    private_constant :SHAPE_FILL_FORMS, :SHAPE_LINE_END_FORMS, :SHAPE_FONT_FORM, :SHAPE_EFFECT_FORMS, :SHAPE_TEXT_BODY_FORMS, :SHAPE_PARAGRAPH_FORMS
-
-    # Raises for a shape keyword that the drawing writer reads as a Hash, or as an Array of
-    # Hashes, and that holds a value of another kind, which the writer cannot read.
-    #
-    # A text keyword is checked only where the writer reads it: text_insets: and text_warp: for
-    # a shape that has text: or text_paragraphs:, and the keywords of a paragraph for a shape
-    # that has text: and no text_paragraphs:. Elsewhere the keyword is not written, whatever
-    # it holds. nil and false stand for a keyword that is not given.
-    #
-    # @param shape [Hash] The keywords of the shape, text: included.
-    # @return [Hash] The shape.
-    # @raise [ArgumentError] If such a keyword holds a value the writer cannot read.
-    # @api private
-    #: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
-    def self.validate_shape_parts!(shape)
-      forms = shape[:no_line] ? SHAPE_EFFECT_FORMS : SHAPE_EFFECT_FORMS.merge(SHAPE_LINE_END_FORMS)
-      forms = forms.merge(SHAPE_FILL_FORMS) unless shape[:no_fill] || shape[:fill_color]
-      validate_shape_list!(shape, :adjust_values, "{ name:, formula: }")
-      validate_shape_list!(shape, :line_custom_dash, "{ d:, sp: }") unless shape[:no_line]
-      forms = forms.merge(SHAPE_TEXT_BODY_FORMS) if shape[:text] || shape[:text_paragraphs]
-      if shape[:text_paragraphs]
-        validate_shape_list!(shape, :text_paragraphs, "{ text:, font:, align:, indent:, spacing:, bullet:, ... }")
-      elsif shape[:text]
-        forms = forms.merge(SHAPE_PARAGRAPH_FORMS)
-        validate_shape_list!(shape, :text_tab_stops, "{ pos:, align: }")
-      end
-      forms.each do |key, form|
-        value = shape[key]
-        raise ArgumentError, "Invalid shape #{key}: #{value.inspect} (expected a Hash: #{form})" unless !value || value.is_a?(Hash)
-      end
-      shape
-    end
-
-    # Raises ArgumentError for a line option of a shape that holds a value the writer cannot
-    # write, and warns for one that 0.4.0 rejects, as {validate_line_value!} and {warn_line_tokens}
-    # describe. An option is checked only where the writer writes it: none of the outline with
-    # no_line:, no line_dash: with line_custom_dash:, and the fonts as {validate_shape_parts!}
-    # checks them, after which this is called.
-    #
-    # @param shape [Hash] The keywords of the shape, text: included.
-    # @return [Hash] The shape.
-    # @raise [ArgumentError] If a line option that is written holds such a value.
-    # @api private
-    #: (Hash[Symbol, untyped] shape) -> Hash[Symbol, untyped]
-    def self.validate_shape_line_options!(shape)
-      parts = [] #: Array[[untyped, Hash[Symbol, untyped]]]
-      parts << [shape, shape[:line_custom_dash] ? SHAPE_CUSTOM_DASH_LINE_ENUMS : SHAPE_LINE_ENUMS] unless shape[:no_line]
-      if (paragraphs = shape[:text_paragraphs])
-        paragraphs.each { |paragraph| parts << [paragraph, paragraph[:runs] ? SHAPE_RUNS_LINE_ENUMS : SHAPE_PARAGRAPH_LINE_ENUMS] }
-      elsif shape[:text]
-        parts << [shape, SHAPE_TEXT_LINE_ENUMS]
-      end
-      parts.each do |value, enums|
-        validate_nested_enums!(value, enums)
-        warn_line_tokens(value, enums)
-      end
-      shape
-    end
-
-    # The writer goes through the value with each, so an empty collection of another kind
-    # is written as an empty Array is.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] shape, Symbol key, String form) -> void
-    def self.validate_shape_list!(shape, key, form)
-      value = shape[key]
-      return if !value || (value.is_a?(Enumerable) && value.all?(Hash))
-
-      raise ArgumentError, "Invalid shape #{key}: #{value.inspect} (expected an Array of Hashes: #{form})"
-    end
-
-    # The keywords of +shape+ that 0.4.0 rejects, each with what replaces it, as {rename_keywords}
-    # takes them.
-    SHAPE_KEYWORDS = {
-      deprecated: {
-        fill_color: "fill: { color: }", fill_alpha: "fill: { color: { alpha: } } in percent",
-        fill_color_transforms: "fill: { color: { transforms: } }", no_fill: "fill: { none: true }",
-        gradient_fill: "fill: { gradient: }", pattern_fill: "fill: { pattern: }",
-        line_color: "line: { color: }", line_alpha: "line: { color: { alpha: } } in percent",
-        line_color_transforms: "line: { color: { transforms: } }", line_width: "line: { width: } in points",
-        no_line: "line: { none: true }", line_dash: "line: { dash: }", line_custom_dash: "line: { custom_dash: }",
-        line_cap: "line: { cap: }", line_align: "line: { alignment: }", line_compound: "line: { compound: }",
-        line_join: "line: { join: }", line_miter_limit: "line: { miter_limit: } in percent",
-        head_end: "line: { head_end: }", tail_end: "line: { tail_end: }",
-        outer_shadow: "effects: { outer_shadow: }", inner_shadow: "effects: { inner_shadow: }", glow: "effects: { glow: }",
-        soft_edge: "effects: { soft_edge: }", reflection: "effects: { reflection: }", blur: "effects: { blur: }",
-        text_font: "font:", text_end_para_rpr: "end_paragraph_font:",
-        text_align: "paragraph: { alignment: }", text_font_align: "paragraph: { font_alignment: }",
-        text_def_tab_sz: "paragraph: { default_tab_size: } in points", text_indent: "paragraph: { margin_left:, margin_right:, indent: } in points",
-        text_spacing: "paragraph: { spacing: }", text_rtl: "paragraph: { rtl: }", text_ea_ln_brk: "paragraph: { east_asian_line_break: }",
-        text_latin_ln_brk: "paragraph: { latin_line_break: }", text_hanging_punct: "paragraph: { hanging_punctuation: }",
-        text_tab_stops: "paragraph: { tab_stops: }", text_bullet: "paragraph: { bullet: }", text_level: "paragraph: { level: }",
-        text_def_rpr: "paragraph: { default_font: }",
-        text_rot: "text_body: { rotation: } in degrees", text_wrap: "text_body: { wrap: }", text_anchor: "text_body: { anchor: }",
-        text_anchor_ctr: "text_body: { anchor_center: }", text_vert_overflow: "text_body: { vertical_overflow: }",
-        text_horz_overflow: "text_body: { horizontal_overflow: }", text_spc_first_last_para: "text_body: { spacing_first_last_paragraph: }",
-        text_num_col: "text_body: { column_count: }", text_spc_col: "text_body: { column_spacing: } in points",
-        text_rtl_col: "text_body: { rtl_columns: }", text_from_word_art: "text_body: { from_word_art: }", text_upright: "text_body: { upright: }",
-        text_compat_ln_spc: "text_body: { compatible_line_spacing: }", text_force_aa: "text_body: { force_anti_alias: }",
-        text_vertical: "text_body: { vertical: }", text_insets: "text_body: { insets: } in points", text_warp: "text_body: { warp: }",
-        autofit: "text_body: { autofit: }", text_paragraphs: "paragraphs:",
-        textlink: "text_link:", f_locks_text: "locks_text:", no_grp: "no_group:", no_rot: "no_rotation:"
-      }.freeze,
-      nested: { adjust_values: { deprecated: { fmla: "formula:" }.freeze }.freeze }.freeze
+    # The keywords of +shape+ that were removed, each with what replaces it.
+    REMOVED_SHAPE_KEYWORDS = {
+      fill_color: "fill: { color: }", fill_alpha: "fill: { color: { alpha: } } in percent",
+      fill_color_transforms: "fill: { color: { transforms: } }", no_fill: "fill: { none: true }",
+      gradient_fill: "fill: { gradient: }", pattern_fill: "fill: { pattern: }",
+      line_color: "line: { color: }", line_alpha: "line: { color: { alpha: } } in percent",
+      line_color_transforms: "line: { color: { transforms: } }", line_width: "line: { width: } in points",
+      no_line: "line: { none: true }", line_dash: "line: { dash: }", line_custom_dash: "line: { custom_dash: }",
+      line_cap: "line: { cap: }", line_align: "line: { alignment: }", line_compound: "line: { compound: }",
+      line_join: "line: { join: }", line_miter_limit: "line: { miter_limit: } in percent",
+      head_end: "line: { head_end: }", tail_end: "line: { tail_end: }",
+      outer_shadow: "effects: { outer_shadow: }", inner_shadow: "effects: { inner_shadow: }", glow: "effects: { glow: }",
+      soft_edge: "effects: { soft_edge: }", reflection: "effects: { reflection: }", blur: "effects: { blur: }",
+      text_font: "font:", text_end_para_rpr: "end_paragraph_font:",
+      text_align: "paragraph: { alignment: }", text_font_align: "paragraph: { font_alignment: }",
+      text_def_tab_sz: "paragraph: { default_tab_size: } in points", text_indent: "paragraph: { margin_left:, margin_right:, indent: } in points",
+      text_spacing: "paragraph: { spacing: }", text_rtl: "paragraph: { rtl: }", text_ea_ln_brk: "paragraph: { east_asian_line_break: }",
+      text_latin_ln_brk: "paragraph: { latin_line_break: }", text_hanging_punct: "paragraph: { hanging_punctuation: }",
+      text_tab_stops: "paragraph: { tab_stops: }", text_bullet: "paragraph: { bullet: }", text_level: "paragraph: { level: }",
+      text_def_rpr: "paragraph: { default_font: }",
+      text_rot: "text_body: { rotation: } in degrees", text_wrap: "text_body: { wrap: }", text_anchor: "text_body: { anchor: }",
+      text_anchor_ctr: "text_body: { anchor_center: }", text_vert_overflow: "text_body: { vertical_overflow: }",
+      text_horz_overflow: "text_body: { horizontal_overflow: }", text_spc_first_last_para: "text_body: { spacing_first_last_paragraph: }",
+      text_num_col: "text_body: { column_count: }", text_spc_col: "text_body: { column_spacing: } in points",
+      text_rtl_col: "text_body: { rtl_columns: }", text_from_word_art: "text_body: { from_word_art: }", text_upright: "text_body: { upright: }",
+      text_compat_ln_spc: "text_body: { compatible_line_spacing: }", text_force_aa: "text_body: { force_anti_alias: }",
+      text_vertical: "text_body: { vertical: }", text_insets: "text_body: { insets: } in points", text_warp: "text_body: { warp: }",
+      autofit: "text_body: { autofit: }", text_paragraphs: "paragraphs:",
+      textlink: "text_link:", f_locks_text: "locks_text:", no_grp: "no_group:", no_rot: "no_rotation:"
     }.freeze
     # The nested keywords of a shape, each with the keywords a shape holds what it gives under.
     SHAPE_NESTED_KEYWORDS = {
@@ -4608,7 +4463,7 @@ module Xlsxrb
     SHAPE_AUTOFIT_KEYS = { "none" => %i[type].freeze, "shape" => %i[type].freeze, "normal" => %i[type font_scale ln_spc_reduction].freeze }.freeze
     # The keys of an entry of +adjust_values:+ that gives its formula as +formula:+.
     SHAPE_ADJUST_VALUE = Ractor.make_shareable({ name: [:name, :string, nil, true], formula: [:fmla, :string, nil, true] })
-    private_constant :SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
+    private_constant :REMOVED_SHAPE_KEYWORDS, :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
                      :SHAPE_TEXT_KEYWORDS, :SHAPE_FONT, :SHAPE_FONT_LINE_NAMES, :SHAPE_COORDINATE, :SHAPE_TEXT_MARGIN, :SHAPE_TEXT_INDENT,
                      :SHAPE_SPACING_PERCENT, :SHAPE_SPACING, :SHAPE_TAB_STOP, :SHAPE_BULLET, :SHAPE_BULLET_NEEDS, :SHAPE_BULLET_PAIRS, :SHAPE_PARAGRAPH,
                      :SHAPE_INSETS, :SHAPE_WARP, :SHAPE_AUTOFIT, :SHAPE_TEXT_BODY, :SHAPE_PARAGRAPH_KEYWORDS, :SHAPE_RUN, :SHAPE_PARAGRAPHS,
@@ -4616,18 +4471,18 @@ module Xlsxrb
                      :SHAPE_LENGTH, :SHAPE_SKEW, :SHAPE_OUTER_SHADOW, :SHAPE_INNER_SHADOW, :SHAPE_GLOW,
                      :SHAPE_SOFT_EDGE, :SHAPE_REFLECTION, :SHAPE_BLUR, :SHAPE_EFFECTS, :SHAPE_PARTS
 
-    # Returns the keywords of +shape+ with the names checked, and warns for each keyword that
-    # 0.4.0 rejects. The colors of the keywords a shape holds are normalized; the nested
-    # keywords are returned as they were given, for {held_shape_keywords} to convert.
+    # Returns the keywords of +shape+ with the names checked. +adjust_values:+ are returned as a shape
+    # holds them, and the nested keywords as they were given, for {held_shape_keywords} to convert.
     #
     # @param opts [Hash] The keywords of +shape+ other than the ones of its signature.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is unknown, or +edit_as:+ or a color is not what its keyword takes.
+    # @raise [ArgumentError] If a keyword is unknown, or +edit_as:+ or an adjust value is not what its keyword takes.
     # @api private
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.shape_keywords(opts)
-      opts = validate_allowed_keywords(opts, allowed: SHAPE_KEYS, context: "shape", changes: SHAPE_KEYWORDS)
-      normalize_shape_colors!(validate_enum_fields!(opts, { edit_as: :edit_as }))
+      opts = validate_allowed_keywords(opts, allowed: SHAPE_KEYS, context: "shape", aliases: REMOVED_SHAPE_KEYWORDS)
+      opts[:adjust_values] = shape_value(:list, SHAPE_ADJUST_VALUE, opts[:adjust_values], [:adjust_values], "shape") if opts[:adjust_values]
+      validate_enum_fields!(opts, { edit_as: :edit_as })
     end
 
     # Returns +opts+ with the nested keywords of a shape stored as a shape holds them today, in
@@ -5675,9 +5530,20 @@ module Xlsxrb
       when :chart then held_chart_changes(given, held)
       when :pivot_table then held_pivot_changes(given, held)
       when :conditional_format then held_rule_changes(given, held)
-      else given
+      else given.each { |key, value| reject_unwritten_shape_keyword(key, held) unless value.nil? || (held.key?(key) && held[key] == value) }
       end
     end
+
+    # @raise [ArgumentError] If +key+ is an attribute of a shape that a file has no place for.
+    # @api private
+    #: (Symbol key, Hash[Symbol, untyped] held) -> void
+    def self.reject_unwritten_shape_keyword(key, held)
+      return unless UNWRITTEN_SHAPE_KEYWORDS.key?(key)
+
+      replacement = UNWRITTEN_SHAPE_KEYWORDS.fetch(key)
+      raise ArgumentError, "unknown keyword: #{key.inspect} for Elements::Shape#{"#with" unless held.empty?}#{"; use #{replacement.inspect}" if replacement}"
+    end
+    private_class_method :reject_unwritten_shape_keyword
 
     # Returns the keywords given to {Elements::PivotTable} as a pivot table holds them, which is
     # what +pivot_table+ of a builder stores for them.
@@ -5774,7 +5640,7 @@ module Xlsxrb
 
         if unwritten.key?(key)
           name = klass.name.delete_prefix("Xlsxrb::")
-          warn_unwritten_keyword(key, unwritten.fetch(key), held.empty? ? name : "#{name}#with") if options[:unread] || !held.empty?
+          warn_unwritten_keyword(key, unwritten.fetch(key), "#{name}#with") unless held.empty?
         elsif !known.include?(key) && !klass::REMOVED_KEYWORDS.key?(key) && !(klass == Elements::Chart && key.start_with?(*CHART_FLAT_PREFIXES))
           suggestion = closest_name(key, known)
           Deprecation.warn("unknown keyword: #{key.inspect} for #{klass}#{suggestion ? "; did you mean #{suggestion.to_sym.inspect}?" : "."} It will be rejected in version 0.4.0.", uplevel: nil)
@@ -7528,17 +7394,7 @@ module Xlsxrb
       line source_rect alpha_modulation rotation locks_with_sheet prints_with_sheet
     ].freeze
     SHAPE_KEYS = %i[
-      preset text name description title hidden macro textlink f_locks_text no_grp no_rot
-      fill_color fill_alpha fill_color_transforms no_fill gradient_fill pattern_fill
-      line_color line_alpha line_color_transforms line_width no_line line_dash line_custom_dash
-      line_cap line_align line_compound line_join line_miter_limit head_end tail_end rotation
-      text_wrap text_anchor text_vert_overflow text_horz_overflow text_spc_first_last_para
-      text_num_col text_spc_col text_rtl_col text_from_word_art text_upright text_compat_ln_spc
-      text_force_aa text_warp text_vertical text_insets text_rot adjust_values text_font
-      text_end_para_rpr text_def_rpr text_align text_font_align text_def_tab_sz text_indent
-      text_anchor_ctr text_spacing text_rtl text_ea_ln_brk text_latin_ln_brk text_hanging_punct
-      text_tab_stops text_bullet text_level text_paragraphs autofit custom_geometry
-      outer_shadow inner_shadow glow soft_edge reflection blur
+      preset text name description title hidden macro rotation adjust_values custom_geometry
       from_column from_row to_column to_row
       from_column_offset from_row_offset to_column_offset to_row_offset
       width_emu height_emu
@@ -7738,8 +7594,7 @@ module Xlsxrb
     OBJECT_OPTIONS = {
       chart: { known: (CHART_KEYS | CHART_KEYWORDS.fetch(:renames).keys).freeze, unwritten: {}.freeze }.freeze,
       shape: {
-        known: SHAPE_KEYS, unwritten: { width: "width_emu:", height: "height_emu:", left: "from_column:", top: "from_row:", type: nil }.freeze,
-        unread: true
+        known: [*SHAPE_KEYS, *SHAPE_NESTED_KEYWORDS.values.flatten].freeze, unwritten: {}.freeze
       }.freeze,
       conditional_format: {
         known: [].freeze, unwritten: {}.freeze
@@ -7749,6 +7604,9 @@ module Xlsxrb
         unwritten: { fields: "field_names:", cache_id: nil, page_fields: nil, row_page_count: nil, column_page_count: nil }.freeze
       }.freeze
     }.freeze
+    # The attributes of a shape that no file holds, each with the keyword that is written.
+    UNWRITTEN_SHAPE_KEYWORDS = { width: :width_emu, height: :height_emu, left: :from_column, top: :from_row, type: nil }.freeze
+    private_constant :UNWRITTEN_SHAPE_KEYWORDS
     # What the name of an option starts with that a chart holds for a title, an axis, or an area.
     CHART_FLAT_PREFIXES = [*CHART_AXIS_PREFIXES.keys, *CHART_AREA_PREFIXES.keys, "title_"].freeze
     # The options of the line and of the fill, which one Hash gives together, and the options that

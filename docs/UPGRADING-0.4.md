@@ -155,3 +155,89 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `Elements::Image#line_color`, `#line_width` | `line.color`, `line.width` | `NoMethodError` |
 | `Elements::Image#src_rect`, `#alpha_mod_fix` | `source_rect`, `alpha_modulation` | `NoMethodError` |
 | `line_color`, `line_width`, `src_rect`, and `alpha_mod_fix` in `Elements::Image#to_h` and in patterns | `line`, `source_rect`, `alpha_modulation` | The keys are absent |
+
+## Shapes
+
+The old keywords took English Metric Units, thousandths of a percent, 60,000ths of a degree, and hundredths of a point. The new ones take points, percent, and degrees: divide a length by 12,700, a percentage by 1,000, an angle by 60,000, and a size or a spacing of text by 100. A choice is a Symbol, not the token of OOXML. All of the old keywords raise `ArgumentError`.
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `fill_color:` of `shape` | `fill: { color: }` | Raises |
+| `fill_alpha:` of `shape` | `fill: { color: { alpha: } }` in percent | Raises |
+| `fill_color_transforms:` of `shape` | `fill: { color: { transforms: } }` | Raises |
+| `no_fill:` of `shape` | `fill: { none: true }` | Raises |
+| `gradient_fill:` of `shape` | `fill: { gradient: }` | Raises |
+| `pattern_fill:` of `shape` | `fill: { pattern: }` | Raises |
+| `line_color:` of `shape` | `line: { color: }` | Raises |
+| `line_alpha:` of `shape` | `line: { color: { alpha: } }` in percent | Raises |
+| `line_color_transforms:` of `shape` | `line: { color: { transforms: } }` | Raises |
+| `line_width:` of `shape` | `line: { width: }` in points | Raises |
+| `no_line:` of `shape` | `line: { none: true }` | Raises |
+| `line_dash:` of `shape` | `line: { dash: }` | Raises |
+| `line_custom_dash:` of `shape` | `line: { custom_dash: }` | Raises |
+| `line_cap:` of `shape` | `line: { cap: }` | Raises |
+| `line_align:` of `shape` | `line: { alignment: }` | Raises |
+| `line_compound:` of `shape` | `line: { compound: }` | Raises |
+| `line_join:` of `shape` | `line: { join: }` | Raises |
+| `line_miter_limit:` of `shape` | `line: { miter_limit: }` in percent | Raises |
+| `head_end:` of `shape` | `line: { head_end: }` | Raises |
+| `tail_end:` of `shape` | `line: { tail_end: }` | Raises |
+| `outer_shadow:` of `shape` | `effects: { outer_shadow: }` | Raises |
+| `inner_shadow:` of `shape` | `effects: { inner_shadow: }` | Raises |
+| `glow:` of `shape` | `effects: { glow: }` | Raises |
+| `soft_edge:` of `shape` | `effects: { soft_edge: }` | Raises |
+| `reflection:` of `shape` | `effects: { reflection: }` | Raises |
+| `blur:` of `shape` | `effects: { blur: }` | Raises |
+| `text_font:` of `shape` | `font:` | Raises |
+| `text_end_para_rpr:` of `shape` | `end_paragraph_font:` | Raises |
+| `text_align:` of `shape` | `paragraph: { alignment: }` | Raises |
+| `text_font_align:` of `shape` | `paragraph: { font_alignment: }` | Raises |
+| `text_def_tab_sz:` of `shape` | `paragraph: { default_tab_size: }` in points | Raises |
+| `text_indent:` of `shape` | `paragraph: { margin_left:, margin_right:, indent: }` in points | Raises |
+| `text_spacing:` of `shape` | `paragraph: { spacing: }` | Raises |
+| `text_rtl:` of `shape` | `paragraph: { rtl: }` | Raises |
+| `text_ea_ln_brk:` of `shape` | `paragraph: { east_asian_line_break: }` | Raises |
+| `text_latin_ln_brk:` of `shape` | `paragraph: { latin_line_break: }` | Raises |
+| `text_hanging_punct:` of `shape` | `paragraph: { hanging_punctuation: }` | Raises |
+| `text_tab_stops:` of `shape` | `paragraph: { tab_stops: }` | Raises |
+| `text_bullet:` of `shape` | `paragraph: { bullet: }` | Raises |
+| `text_level:` of `shape` | `paragraph: { level: }` | Raises |
+| `text_def_rpr:` of `shape` | `paragraph: { default_font: }` | Raises |
+| `text_rot:` of `shape` | `text_body: { rotation: }` in degrees | Raises |
+| `text_wrap:` of `shape` | `text_body: { wrap: }` | Raises |
+| `text_anchor:` of `shape` | `text_body: { anchor: }` | Raises |
+| `text_anchor_ctr:` of `shape` | `text_body: { anchor_center: }` | Raises |
+| `text_vert_overflow:` of `shape` | `text_body: { vertical_overflow: }` | Raises |
+| `text_horz_overflow:` of `shape` | `text_body: { horizontal_overflow: }` | Raises |
+| `text_spc_first_last_para:` of `shape` | `text_body: { spacing_first_last_paragraph: }` | Raises |
+| `text_num_col:` of `shape` | `text_body: { column_count: }` | Raises |
+| `text_spc_col:` of `shape` | `text_body: { column_spacing: }` in points | Raises |
+| `text_rtl_col:` of `shape` | `text_body: { rtl_columns: }` | Raises |
+| `text_from_word_art:` of `shape` | `text_body: { from_word_art: }` | Raises |
+| `text_upright:` of `shape` | `text_body: { upright: }` | Raises |
+| `text_compat_ln_spc:` of `shape` | `text_body: { compatible_line_spacing: }` | Raises |
+| `text_force_aa:` of `shape` | `text_body: { force_anti_alias: }` | Raises |
+| `text_vertical:` of `shape` | `text_body: { vertical: }` | Raises |
+| `text_insets:` of `shape` | `text_body: { insets: }` in points | Raises |
+| `text_warp:` of `shape` | `text_body: { warp: }` | Raises |
+| `autofit:` of `shape` | `text_body: { autofit: }` | Raises |
+| `text_paragraphs:` of `shape` | `paragraphs:` | Raises |
+| `textlink:` of `shape` | `text_link:` | Raises |
+| `f_locks_text:` of `shape` | `locks_text:` | Raises |
+| `no_grp:` of `shape` | `no_group:` | Raises |
+| `no_rot:` of `shape` | `no_rotation:` | Raises |
+| `fmla:` in `adjust_values:` of `shape` | `formula:` | Raises |
+| `blur_rad`, `dist`, `dir`, `algn`, `rot_with_shape`, `rad` in the effects of `shape` | `blur_radius`, `distance`, `direction`, `alignment`, `rotate_with_shape`, `radius` | Raises |
+| `st_a`, `end_a`, `fade_dir`, `sx`, `sy`, `kx`, `ky` in the effects of `shape` | `start_alpha`, `end_alpha`, `fade_direction`, `scale_x`, `scale_y`, `skew_x`, `skew_y` | Raises |
+| `alpha` beside the color of a shadow or a glow of `shape` | `color: { alpha: }` in percent | Raises |
+| `kern`, `cap`, `lang`, `alt_lang`, `err`, `bmk` in `text_font:` and the other fonts of `shape` | `kerning`, `capitals`, `language`, `alternative_language`, `error`, `bookmark` | Raises |
+| `normalize_h`, `smt_clean`, `ea_font`, `cs_font`, `sym_font` in the fonts of `shape` | `normalize_height`, `smart_tag_clean`, `east_asian_font`, `complex_script_font`, `symbol_font` | Raises |
+| `u_ln_tx`, `u_fill_tx` in the fonts of `shape` | `underline_line_follows_text`, `underline_fill_follows_text` | Raises |
+| `line_color`, `line_width`, `line_dash`, `line_cap`, `line_join`, `line_miter_limit`, and the effects in the fonts of `shape` | `line: { color:, width:, dash:, cap:, join:, miter_limit: }` and `effects:` of the font | Raises |
+| `left`, `right` of `text_indent:` | `margin_left`, `margin_right` of `paragraph:` | Raises |
+| `line_pct`, `before_pct`, `after_pct` of `text_spacing:` | `line_percent`, `before_percent`, `after_percent` | Raises |
+| `pos`, `align` of `text_tab_stops:` | `position`, `alignment` | Raises |
+| `char`, `size_pts`, `size_pct`, `font` of `text_bullet:` | `character`, `size`, `size_percent`, `font_name` | Raises |
+| `ln_spc_reduction` of `autofit:` | `line_spacing_reduction` | Raises |
+| `width:`, `height:`, `left:`, `top:` of `Elements::Shape.new` | `width_emu:`, `height_emu:`, `from_column:`, `from_row:` | Raises |
+| `type:` of `Elements::Shape.new` | None; no file has it | Raises |

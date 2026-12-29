@@ -3191,56 +3191,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     tmp&.close!
   end
 
-  test "shape raises ArgumentError for a text or effect keyword the writer cannot read" do
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      indent = "Invalid shape text_indent: 10 (expected a Hash: { left:, right:, indent: })"
-      soft_edge = "Invalid shape soft_edge: 5 (expected a Hash: { rad: })"
-      [
-        ->(definition) { Xlsxrb.build(&definition) },
-        ->(definition) { Xlsxrb.write(StringIO.new, &definition) }
-      ].each do |make|
-        assert_raise(ArgumentError.new(indent)) do
-          make.call(->(w) { w.sheet("Shapes") { |s| s.shape(preset: :rect, text: "x", text_indent: 10) } })
-        end
-        assert_raise(ArgumentError.new(soft_edge)) do
-          make.call(->(w) { w.sheet("Shapes") { |s| s.shape(preset: :rect, soft_edge: 5) } })
-        end
-      end
-    end
-  end
-
-  test "shape writes the text and effect keywords given as Hashes and leaves out the ones it does not read" do
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      parts = {
-        text_indent: { left: 342_900, indent: -342_900 }, text_insets: { left: 91_440 }, text_font: { bold: true },
-        text_tab_stops: [{ pos: 914_400 }], soft_edge: { rad: 63_500 }, glow: { rad: 63_500, color: "FF0000" }
-      }
-      definition = lambda do |w|
-        w.sheet("Shapes") do |s|
-          s.shape(preset: :rect, text: "x", **parts)
-          # A shape without text has no paragraph, so the writer does not read text_indent.
-          s.shape(preset: :rect, text_indent: 10)
-        end
-      end
-      built = Tempfile.new(["facade_shape_parts_build", ".xlsx"])
-      streamed = Tempfile.new(["facade_shape_parts_stream", ".xlsx"])
-      Xlsxrb.write(built.path, Xlsxrb.build(&definition))
-      Xlsxrb.write(streamed.path, &definition)
-
-      [built, streamed].each do |file|
-        first, second = Xlsxrb.load(file.path).sheets.first.shapes.map(&:to_h)
-
-        assert_equal(parts, first.slice(*parts.keys))
-        assert_nil(second[:text_indent])
-      end
-    ensure
-      built&.close!
-      streamed&.close!
-    end
-  end
-
   # A shape and a chart with a value for every line option, by the spelling each option is given in.
   LINE_OPTION_SPELLINGS = {
     canonical: {
@@ -3270,9 +3220,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     lambda do |w|
       w.sheet("Lines") do |s|
         s.row(["x", 1])
-        s.shape(preset: :line, line_dash: given[:dash], line_cap: given[:cap], line_compound: given[:compound], line_align: given[:alignment],
-                line_join: given[:join], head_end: { type: given[:type], w: given[:size], len: given[:size] }, tail_end: { type: given[:plain_type] },
-                text: "x", text_font: { line_dash: given[:plain_dash], line_cap: given[:plain_cap], line_join: given[:join] })
+        s.shape(preset: :line, line: { dash: :system_dash, cap: :round, compound: :double, alignment: :center, join: :bevel,
+                                       head_end: { type: :triangle, width: :medium, length: :medium }, tail_end: { type: :arrow } },
+                text: "x", font: { line: { dash: :dash, cap: :flat, join: :bevel } })
         s.chart(:line, series: [{ categories: "Lines!$A$1:$A$1", values: "Lines!$B$1:$B$1", **series }],
                        title: title, value_axis: { major_gridlines: gridlines })
       end
@@ -3299,12 +3249,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "an OOXML token given for a line option is written as before and warns, unless it is the canonical Symbol" do
     canonical = written_lines(without_warnings { Xlsxrb.write(&line_options_definition(LINE_OPTION_SPELLINGS.fetch(:canonical), nested: true)) })
-    names = [
-      "line_dash", "line_cap", "line_compound", "line_align", "line_join", "head_end type", "head_end w", "head_end len", "tail_end type",
-      "text_font line_dash", "text_font line_cap", "text_font line_join",
-      "series line_dash", "series line_cap", "series line_join", "series marker_line_dash", "title line_dash", "major_gridlines line_dash"
-    ]
-    values = %i[dash cap compound alignment join type size size plain_type plain_dash plain_cap join dash cap join plain_dash dash plain_dash]
+    names = ["series line_dash", "series line_cap", "series line_join", "series marker_line_dash", "title line_dash", "major_gridlines line_dash"]
+    values = %i[dash cap join plain_dash dash plain_dash]
     LINE_OPTION_SPELLINGS.except(:canonical).each do |spelling, given|
       definition = line_options_definition(given)
       expected = names.zip(values).filter_map do |name, value|
@@ -3313,7 +3259,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
         "#{name}: #{given.fetch(value).inspect} is deprecated; use #{replacement.inspect}. It will be rejected in version 0.4.0."
       end
-      assert_equal(spelling == :token_strings ? 18 : 9, expected.size)
+      assert_equal(spelling == :token_strings ? 6 : 3, expected.size)
 
       [-> { Xlsxrb.write(Xlsxrb.build(&definition)) }, -> { Xlsxrb.write(&definition) }].each do |write|
         bytes = nil
@@ -3329,20 +3275,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     dashes = ":solid, :dot, :dash, :large_dash, :dash_dot, :large_dash_dot, :large_dash_dot_dot, :system_dash, :system_dot, :system_dash_dot, :system_dash_dot_dot"
     invalid = ->(name, value, symbols, suggestion = nil) { "Invalid #{name}: #{value.inspect} (expected a canonical Symbol such as #{symbols})#{"; did you mean #{suggestion}?" if suggestion}" }
     series = { categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1" }
-    shape = ->(**options) { ->(s) { s.shape(preset: :line, **options) } }
     chart = ->(**options) { ->(s) { s.chart(:line, series: [series], **options) } }
     {
-      shape.call(line_dash: :sys_dash) => invalid.call("line_dash", :sys_dash, dashes, ":system_dash"),
-      shape.call(line_dash: :long_dash) => invalid.call("line_dash", :long_dash, dashes, ":large_dash"),
-      shape.call(line_dash: 5) => invalid.call("line_dash", 5, dashes),
-      shape.call(line_cap: "round") => invalid.call("line_cap", "round", ":round, :square, :flat", ":round"),
-      shape.call(line_compound: :dbl2) => invalid.call("line_compound", :dbl2, ":single, :double, :thick_thin, :thin_thick, :triple"),
-      shape.call(line_align: "center") => invalid.call("line_align", "center", ":center, :inset", ":center"),
-      shape.call(head_end: { type: :arow }) => invalid.call("head_end type", :arow, ":none, :triangle, :stealth, :diamond, :oval, :arrow", ":arrow"),
-      shape.call(tail_end: { len: "medium" }) => invalid.call("tail_end len", "medium", ":small, :medium, :large", ":medium"),
-      shape.call(text: "x", text_font: { line_cap: :rounded }) => invalid.call("text_font line_cap", :rounded, ":round, :square, :flat", ":round"),
-      shape.call(text_paragraphs: [{ text: "x", font: { line_dash: :sys_dash } }]) => invalid.call("font line_dash", :sys_dash, dashes, ":system_dash"),
-      shape.call(text_paragraphs: [{ runs: [{ text: "x", font: { line_dash: 5 } }] }]) => invalid.call("font line_dash", 5, dashes),
       chart.call(series: [series.merge(line_dash: :sys_dash)]) => invalid.call("series line_dash", :sys_dash, dashes, ":system_dash"),
       chart.call(series: [series.merge(line_cap: "round")]) => invalid.call("series line_cap", "round", ":round, :square, :flat", ":round"),
       chart.call(series: [series.merge(data_points: [{ idx: 0, marker_line_dash: :dashed }])]) => invalid.call("data_points marker_line_dash", :dashed, dashes, ":dash"),
@@ -3360,31 +3294,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         error = assert_raise(ArgumentError, message) { without_warnings { entry.call { |w| w.sheet("S") { |s| call.call(s) } } } }
         assert_equal(message, error.message)
       end
-    end
-  end
-
-  test "a line option is not checked where the writer does not write it, and a line join that names no join warns" do
-    unwritten = lambda do |w|
-      w.sheet("S") do |s|
-        s.shape(preset: :line, no_line: true, line_dash: :nope, line_cap: 5, head_end: { type: "nope" })
-        s.shape(preset: :line, line_custom_dash: [{ d: 100_000, sp: 100_000 }], line_dash: :nope)
-        s.shape(preset: :line, text_font: { line_dash: :nope }, text_def_rpr: { line_cap: :nope })
-        s.shape(preset: :line, text: "x", text_font: { line_dash: :nope }, text_paragraphs: [{ text: "p", runs: [{ text: "r" }], font: { line_dash: :nope } }])
-        s.shape(preset: :line, line_dash: nil, line_cap: false, head_end: { type: nil })
-      end
-    end
-    joins = ->(w) { w.sheet("S") { |s| s.shape(preset: :line, line_color: "FF0000", line_join: :mitre, text: "x", text_font: { bold: true, line_join: "Round" }) } }
-    not_written = ->(name, value) { "#{name}: #{value.inspect} is not one of :round, :bevel, :miter and is not written. It will be rejected in version 0.4.0." }
-
-    [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
-      bytes = nil
-      assert_equal("", without_keyword_warnings(capture_warnings { bytes = write.call(unwritten) }))
-      assert_equal([], zip_entry(bytes, "xl/drawings/drawing1.xml").scan("nope"))
-
-      warnings = without_keyword_warnings(capture_warnings { bytes = write.call(joins) })
-      assert_equal([not_written.call("line_join", :mitre), not_written.call("text_font line_join", "Round")],
-                   warnings.lines.map { |line| line[/ warning: \[Xlsxrb DEPRECATION\] (.*)\n\z/, 1] })
-      assert_include(zip_entry(bytes, "xl/drawings/drawing1.xml"), '<a:ln><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:ln>')
     end
   end
 
@@ -7074,23 +6983,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   DRAWING_TEST_PNG = ["89504E470D0A1A0A0000000D49484452000000010000000108060000001F15C4890000000D49444154789C6300010000000500010D0A2DB40000000049454E44AE426082"].pack("H*").freeze
 
   test "line_width without line_color is written for a shape and an image in build and stream" do
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      definition = lambda do |w|
-        w.sheet("S") do |s|
-          s.row([1])
-          s.shape(preset: :rect, text: "hi", line_width: 12_700)
-          s.image(DRAWING_TEST_PNG, from_column: 1, from_row: 8, to_column: 3, line: { width: 2 })
-        end
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.shape(preset: :rect, text: "hi", line: { width: 1 })
+        s.image(DRAWING_TEST_PNG, from_column: 1, from_row: 8, to_column: 3, line: { width: 2 })
       end
+    end
 
-      [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
-        drawing = zip_entry(bytes, "xl/drawings/drawing1.xml")
-        assert_equal(['<a:ln w="12700">', '<a:ln w="25400">'], drawing.scan(/<a:ln[^>]*>/).sort)
-        sheet = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
-        assert_equal(12_700, sheet.shapes.first.to_h[:line_width])
-        assert_equal(Xlsxrb::Elements::DrawingLine.new(width: 2), sheet.images.first.line)
-      end
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      drawing = zip_entry(bytes, "xl/drawings/drawing1.xml")
+      assert_equal(['<a:ln w="12700">', '<a:ln w="25400">'], drawing.scan(/<a:ln[^>]*>/).sort)
+      sheet = Xlsxrb.load(StringIO.new(bytes)).sheet(0)
+      assert_equal(12_700, sheet.shapes.first.to_h[:line_width])
+      assert_equal(Xlsxrb::Elements::DrawingLine.new(width: 2), sheet.images.first.line)
     end
   end
 
@@ -7142,7 +7048,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.row([1])
         s.image(DRAWING_TEST_PNG, from_column: 1, from_row: 1, to_column: 3, line: { color: color })
         s.image(DRAWING_TEST_PNG, from_column: 5, from_row: 1, to_column: 7, line: { color: { scheme: :accent2, transforms: [{ type: :gray }] } })
-        s.shape(preset: :rect, fill_color: "FF0000", fill_color_transforms: [{ type: :gray }], line_color: { scheme: "accent3" }, line_color_transforms: [{ type: "inv" }])
+        s.shape(preset: :rect, fill: { color: { rgb: "FF0000", transforms: [{ type: :gray }] } }, line: { color: { scheme: :accent3, transforms: [{ type: :inverse }] } })
       end
     end
     expected_xml = "<a:schemeClr val=\"accent1\"><a:lumMod val=\"75000\"/>#{types.map { |type| "<a:#{type}/>" }.join}</a:schemeClr>"
@@ -7173,8 +7079,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       [:pivot_table, "A1:B2", { row_fields: ["a"], data_fields: ["b"], field_names: 5 }] => "pivot_table field_names: takes an Array of names, got 5",
       [:chart, { **chart, title_font: 5 }] => "chart title_font: takes a Hash, got 5", [:chart, { **chart, cat_axis_font: "Arial" }] => 'chart cat_axis_font: takes a Hash, got "Arial"',
       [:chart, { **chart, series: 1..2 }] => "chart series: takes a Hash, or an Array of them for more than one series, got 1..2",
-      [:shape, { adjust_values: [1] }] => "Invalid shape adjust_values: [1] (expected an Array of Hashes: { name:, formula: })", [:shape, { line_custom_dash: 5 }] => "Invalid shape line_custom_dash: 5 (expected an Array of Hashes: { d:, sp: })",
-      [:shape, { gradient_fill: 5 }] => "Invalid shape gradient_fill: 5", [:shape, { pattern_fill: true }] => "Invalid shape pattern_fill: true", [:shape, { head_end: :arrow }] => "Invalid shape head_end: :arrow"
+      [:shape, { adjust_values: [1] }] => "Invalid shape adjust_values: 1 (expected a Hash)", [:shape, { line: { custom_dash: 5 } }] => "Invalid shape line: { custom_dash: }: 5",
+      [:shape, { fill: { gradient: 5 } }] => "Invalid shape fill: { gradient: } 5 (expected a Hash)", [:shape, { fill: { pattern: true } }] => "Invalid shape fill: { pattern: } true (expected a Hash)",
+      [:shape, { line: { head_end: :arrow } }] => "Invalid shape line: { head_end: } :arrow (expected a Hash)"
     }
     of_workbook = {
       [:defined_name, "N", { rows: "1" }] => %(#{row}"1"), [:defined_name, "N", { rows: -1 }] => "#{row}-1", [:defined_name, "N", { rows: 0..1.5 }] => "#{row}0..1.5",
@@ -8496,10 +8403,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       changed = runs.with(**font)
       assert_equal([nil, "plain bold", true], [changed.to_h[:text_paragraphs], changed.text, changed.font.italic?])
     end
-    { paragraph: { level: 2 }, text_level: 2 }.each do |key, value|
-      changed = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(**runs.with(key => value).to_h.compact.except(:id)) } }))[0].shapes[0]
-      assert_equal([2, [nil, true]], [changed.paragraphs[0].paragraph.level, changed.paragraphs[0].runs.map { |run| run.font&.bold? }])
-    end
+    changed = runs.with(paragraph: { level: 2 })
+    assert_equal([2, [nil, true]], [changed.paragraphs[0].paragraph.level, changed.paragraphs[0].runs.map { |run| run.font&.bold? }])
     ended = runs.with(end_paragraph_font: { bold: true }).to_h[:text_paragraphs][0]
     assert_equal([{ bold: true }, 2], [ended[:end_para_rpr], ended[:runs].size])
 
@@ -10116,10 +10021,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([7, 1, 12, 10], [written.from_column, written.from_row, written.to_column, written.to_row])
   end
 
-  test "a shape warns for the attributes that are not written" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-    notes = capture_warnings { Xlsxrb::Elements::Shape.new(preset: :rect, width: 1, height: 2, left: 3, top: 4, type: "sp") }.lines
-    assert_equal(%w[width height left top type], notes.map { |note| note[/keyword :(\w+) for Elements::Shape is not written/, 1] })
-    assert_match(/use width_emu:\./, notes.first)
+  test "a shape rejects the attributes that are not written" do
+    { width: "use :width_emu", height: "use :height_emu", left: "use :from_column", top: "use :from_row", type: nil }.each do |key, replacement|
+      message = ->(method) { "unknown keyword: #{key.inspect} for Elements::Shape#{method}#{"; #{replacement}" if replacement}" }
+      assert_raise(ArgumentError.new(message.call(""))) { Xlsxrb::Elements::Shape.new(preset: :rect, key => 1) }
+      assert_raise(ArgumentError.new(message.call("#with"))) { Xlsxrb::Elements::Shape.new(preset: :rect).with(key => 1) }
+    end
   end
 end

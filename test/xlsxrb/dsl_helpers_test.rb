@@ -1185,95 +1185,6 @@ class DslHelpersTest < Test::Unit::TestCase
     end
   end
 
-  test "normalize_shape_colors! normalizes every nested shape color" do
-    helpers = Xlsxrb::DslHelpers
-    paths = {
-      "fill_color" => ->(color) { { fill_color: color, preset: :rect } },
-      "line_color" => ->(color) { { line_color: color } },
-      "gradient_fill stop color" => ->(color) { { gradient_fill: { angle: 90, stops: [{ pos: 0, color: color }, { pos: 1 }] } } },
-      "pattern_fill foreground_color" => ->(color) { { pattern_fill: { foreground_color: color } } },
-      "pattern_fill background_color" => ->(color) { { pattern_fill: { background_color: color } } },
-      "text_font color" => ->(color) { { text_font: { color: color } } },
-      "text_font line_color" => ->(color) { { text_font: { line_color: color } } },
-      "text_font highlight" => ->(color) { { text_font: { highlight: color } } },
-      "outer_shadow color" => ->(color) { { outer_shadow: { color: color, dist: 1 } } },
-      "inner_shadow color" => ->(color) { { inner_shadow: { color: color } } },
-      "glow color" => ->(color) { { glow: { color: color } } }
-    }
-    paths.each do |context, build|
-      assert_equal(build.call("FF0000"), helpers.normalize_shape_colors!(build.call(:red)))
-      assert_raise(ArgumentError.new("Invalid shape #{context} color: :nope")) { helpers.normalize_shape_colors!(build.call(:nope)) }
-    end
-  end
-
-  test "validate_shape_parts! takes a Hash for every keyword the writer reads as one" do
-    helpers = Xlsxrb::DslHelpers
-    font = "{ bold:, italic:, size:, color:, name:, ... }"
-    effects = {
-      outer_shadow: "{ blur_rad:, dist:, dir:, algn:, rot_with_shape:, color:, alpha: }",
-      inner_shadow: "{ blur_rad:, dist:, dir:, color:, alpha: }",
-      glow: "{ rad:, color:, alpha: }",
-      soft_edge: "{ rad: }",
-      reflection: "{ blur_rad:, st_a:, end_a:, dist:, dir:, fade_dir:, sx:, sy:, kx:, ky:, algn:, rot_with_shape: }",
-      blur: "{ rad:, grow: }"
-    }
-    body = { text_insets: "{ left:, top:, right:, bottom: }", text_warp: "{ preset: }" }
-    paragraph = {
-      text_font: font, text_end_para_rpr: font, text_def_rpr: font,
-      text_indent: "{ left:, right:, indent: }",
-      text_spacing: "{ line:, line_pct:, before:, before_pct:, after:, after_pct: }",
-      text_bullet: "{ type:, char:, auto_type:, start_at:, color:, size_pts:, size_pct:, font: }"
-    }
-    with_text = { text: "x" }
-    with_paragraphs = { text_paragraphs: [{ text: "x" }] }
-    # Each keyword with the shapes whose writing reads it, and those whose writing does not.
-    cases = effects.keys.to_h { |key| [key, [[{}, with_text, with_paragraphs], []]] }
-    cases.update(body.keys.to_h { |key| [key, [[with_text, with_paragraphs], [{}, { text: nil, text_paragraphs: nil }]]] })
-    cases.update(paragraph.keys.to_h { |key| [key, [[with_text, { text: "x", text_paragraphs: nil }], [{}, { text: nil }, with_paragraphs, with_text.merge(with_paragraphs)]]] })
-    forms = effects.merge(body, paragraph)
-
-    assert_equal(forms.keys, cases.keys)
-    cases.each do |key, (read, not_read)|
-      [10, "x", :a, [], true, 1.5].each do |bad|
-        message = "Invalid shape #{key}: #{bad.inspect} (expected a Hash: #{forms.fetch(key)})"
-        read.each { |shape| assert_raise(ArgumentError.new(message)) { helpers.validate_shape_parts!(shape.merge(key => bad)) } }
-        not_read.each { |shape| assert_equal(shape.merge(key => bad), helpers.validate_shape_parts!(shape.merge(key => bad))) }
-      end
-      [{}, { rad: 1 }, Class.new(Hash).new, nil, false].each do |good|
-        (read + not_read).each do |shape|
-          given = shape.merge(key => good)
-
-          assert_same(given, helpers.validate_shape_parts!(given))
-        end
-      end
-    end
-  end
-
-  test "validate_shape_parts! takes an Array of Hashes for text_tab_stops and text_paragraphs" do
-    helpers = Xlsxrb::DslHelpers
-    stops = "Invalid shape text_tab_stops: %s (expected an Array of Hashes: { pos:, align: })"
-    paragraphs = "Invalid shape text_paragraphs: %s (expected an Array of Hashes: { text:, font:, align:, indent:, spacing:, bullet:, ... })"
-    [10, "x", :a, { pos: 1 }, true, [1], [{ pos: 1 }, "x"]].each do |bad|
-      assert_raise(ArgumentError.new(format(stops, bad.inspect))) { helpers.validate_shape_parts!({ text: "x", text_tab_stops: bad }) }
-      assert_raise(ArgumentError.new(format(paragraphs, bad.inspect))) { helpers.validate_shape_parts!({ text_paragraphs: bad }) }
-      assert_raise(ArgumentError.new(format(paragraphs, bad.inspect))) { helpers.validate_shape_parts!({ text: "x", text_paragraphs: bad, text_tab_stops: bad }) }
-      # The writer does not read the tab stops of a shape that has no text: or has text_paragraphs:.
-      [{ text_tab_stops: bad }, { text: "x", text_paragraphs: [{ text: "y" }], text_tab_stops: bad }].each do |shape|
-        assert_same(shape, helpers.validate_shape_parts!(shape))
-      end
-    end
-    [[], [{ pos: 1 }, {}], {}, Set[{ pos: 1 }], nil, false].each do |good|
-      shape = { text: "x", text_tab_stops: good }
-
-      assert_same(shape, helpers.validate_shape_parts!(shape))
-    end
-    [[], [{ text: "y" }, {}], {}, Set[{ text: "y" }]].each do |good|
-      shape = { text_paragraphs: good }
-
-      assert_same(shape, helpers.validate_shape_parts!(shape))
-    end
-  end
-
   test "normalize_drawing_color! names the context and the reason in errors" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
@@ -2867,77 +2778,6 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { assert_raise(ArgumentError) { helpers.conditional_format_rules("A1", { type: :color_scale, color_scale: scale.call(:num), nope: 1 }) } })
   end
 
-  test "validate_shape_line_options! checks and warns for the line options of a shape where the writer writes them" do
-    helpers = Xlsxrb::DslHelpers
-    caps = "(expected a canonical Symbol such as :round, :square, :flat)"
-    font = { line_cap: :nope }
-    {
-      { line_cap: :nope } => "Invalid line_cap: :nope #{caps}",
-      { line_align: :nope } => "Invalid line_align: :nope (expected a canonical Symbol such as :center, :inset)",
-      { line_compound: :nope } => "Invalid line_compound: :nope (expected a canonical Symbol such as :single, :double, :thick_thin, :thin_thick, :triple)",
-      { line_dash: :nope } => "Invalid line_dash: :nope (expected a canonical Symbol such as #{LINE_DASHES})",
-      { head_end: { type: :nope } } => "Invalid head_end type: :nope (expected a canonical Symbol such as :none, :triangle, :stealth, :diamond, :oval, :arrow); did you mean :none?",
-      { head_end: { w: :nope } } => "Invalid head_end w: :nope (expected a canonical Symbol such as :small, :medium, :large)",
-      { tail_end: { len: :nope } } => "Invalid tail_end len: :nope (expected a canonical Symbol such as :small, :medium, :large)",
-      { line_custom_dash: [{ d: 1, sp: 1 }], line_cap: :nope } => "Invalid line_cap: :nope #{caps}",
-      { no_line: false, line_cap: :nope } => "Invalid line_cap: :nope #{caps}",
-      { line_custom_dash: nil, line_dash: :nope } => "Invalid line_dash: :nope (expected a canonical Symbol such as #{LINE_DASHES})",
-      { text_paragraphs: nil, text: "x", text_font: font } => "Invalid text_font line_cap: :nope #{caps}",
-      { text_paragraphs: [{ runs: nil, text: "p", font: font }] } => "Invalid font line_cap: :nope #{caps}",
-      { text: "x", text_font: font } => "Invalid text_font line_cap: :nope #{caps}",
-      { text: "x", text_def_rpr: font } => "Invalid text_def_rpr line_cap: :nope #{caps}",
-      { text: "x", text_end_para_rpr: font } => "Invalid text_end_para_rpr line_cap: :nope #{caps}",
-      { text: "x", text_font: { line_dash: 5 } } => "Invalid text_font line_dash: 5 (expected a canonical Symbol such as #{LINE_DASHES})",
-      { no_line: true, text: "x", text_font: font } => "Invalid text_font line_cap: :nope #{caps}",
-      { text_paragraphs: [{ text: "a" }, { text: "p", font: font }] } => "Invalid font line_cap: :nope #{caps}",
-      { text_paragraphs: [{ text: "p", def_rpr: font }] } => "Invalid def_rpr line_cap: :nope #{caps}",
-      { text_paragraphs: [{ text: "p", end_para_rpr: font }] } => "Invalid end_para_rpr line_cap: :nope #{caps}",
-      { text_paragraphs: [{ runs: [{ text: "r" }, { text: "r", font: font }] }] } => "Invalid font line_cap: :nope #{caps}",
-      { text_paragraphs: [{ runs: [], def_rpr: font }] } => "Invalid def_rpr line_cap: :nope #{caps}",
-      { text_paragraphs: [{ runs: [], end_para_rpr: font }] } => "Invalid end_para_rpr line_cap: :nope #{caps}"
-    }.each do |shape, message|
-      assert_raise(ArgumentError.new(message), shape.inspect) { helpers.validate_shape_line_options!(shape) }
-    end
-
-    [
-      { no_line: true, line_cap: :nope, line_align: :nope, line_compound: :nope, line_dash: :nope, line_join: "round", head_end: { type: :nope }, tail_end: { w: "sm" } },
-      { line_custom_dash: [{ d: 1, sp: 1 }], line_dash: "nope" },
-      { text_font: font, text_def_rpr: font, text_end_para_rpr: { line_dash: "sysDash" } },
-      { text: "x", text_font: font, text_def_rpr: font, text_end_para_rpr: { line_dash: "sysDash" }, text_paragraphs: [{ text: "p" }] },
-      { text_paragraphs: [{ runs: [{ text: "r" }], font: { line_cap: "rnd" } }, { runs: [], font: font }] },
-      { text_paragraphs: [{ runs: [Struct.new(:font).new(font)] }, { text: "p", font: "bold" }] },
-      { line_cap: :round, line_align: :inset, line_compound: :double, line_dash: :dash, line_join: :bevel, head_end: { type: :arrow, w: :small, len: :large },
-        tail_end: true, text: "x", text_font: { line_cap: :flat, line_dash: :dot, line_join: :miter } },
-      { line_cap: nil, line_dash: false, head_end: nil }, { text: nil, text_font: font }, {}
-    ].each do |shape|
-      assert_equal("", capture_warnings { assert_same(shape, helpers.validate_shape_line_options!(shape)) }, shape.inspect)
-    end
-
-    warned = {
-      { line_cap: "rnd", line_align: :ctr } => ['line_cap: "rnd" is deprecated; use :round.', "line_align: :ctr is deprecated; use :center."],
-      { line_custom_dash: [{ d: 1, sp: 1 }], line_dash: "dash", line_compound: "dbl" } => ['line_compound: "dbl" is deprecated; use :double.'],
-      { line_dash: "sysDash", head_end: { type: "arrow" }, tail_end: { len: "lg" } } =>
-        ['line_dash: "sysDash" is deprecated; use :system_dash.', 'head_end type: "arrow" is deprecated; use :arrow.', 'tail_end len: "lg" is deprecated; use :large.'],
-      { line_join: :mitre, text: "x", text_font: { line_join: "bevel" } } =>
-        ["line_join: :mitre is not one of :round, :bevel, :miter and is not written.", 'text_font line_join: "bevel" is deprecated; use :bevel.'],
-      { text_paragraphs: [{ text: "p", font: { line_dash: "dot" } }, { runs: [{ text: "r", font: { line_cap: "sq" } }], end_para_rpr: { line_dash: "lgDash" } }] } =>
-        ['font line_dash: "dot" is deprecated; use :dot.', 'font line_cap: "sq" is deprecated; use :square.', 'end_para_rpr line_dash: "lgDash" is deprecated; use :large_dash.']
-    }
-    warned.each do |shape, messages|
-      warnings = capture_warnings { assert_same(shape, helpers.validate_shape_line_options!(shape)) }
-      assert_equal(messages.map { |message| "[Xlsxrb DEPRECATION] #{message} It will be rejected in version 0.4.0." },
-                   warnings.lines.map { |warning| warning[/\[Xlsxrb DEPRECATION\].*/] }, shape.inspect)
-    end
-  end
-
-  test "a line option of a shape is rejected before the one after it warns" do
-    warnings = capture_warnings do
-      assert_raise(ArgumentError) { Xlsxrb::DslHelpers.validate_shape_line_options!({ line_cap: "rnd", line_dash: :nope }) }
-      assert_raise(ArgumentError) { Xlsxrb::DslHelpers.validate_shape_line_options!({ line_cap: "rnd", text: "x", text_font: { line_cap: :nope } }) }
-    end
-    assert_equal(['[Xlsxrb DEPRECATION] line_cap: "rnd" is deprecated; use :round. It will be rejected in version 0.4.0.'], warnings.lines.map { |warning| warning[/\[Xlsxrb DEPRECATION\].*/] })
-  end
-
   test "validate_chart_options! checks the line options of every part of a chart, and warn_chart_line_tokens warns for their tokens" do
     helpers = Xlsxrb::DslHelpers
     line_parts = %i[
@@ -3501,47 +3341,44 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "normalize_drawing_color! validates and normalizes DrawingML colors" do
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      assert_nil(Xlsxrb::DslHelpers.normalize_drawing_color!(nil))
-      assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!(:red))
-      assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#f00"))
-      assert_equal("112233", Xlsxrb::DslHelpers.normalize_drawing_color!("ff112233"))
-      assert_equal("AABBCC", Xlsxrb::DslHelpers.normalize_drawing_color!("aabbcc"))
-      assert_equal("00FF00", Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "FF00FF00")))
-      assert_equal({ scheme: "accent1" }, Xlsxrb::DslHelpers.normalize_drawing_color!({ scheme: "accent1" }))
-      assert_equal("0000FF", Xlsxrb::DslHelpers.normalize_drawing_color!({ rgb: "#00f" }))
+    assert_nil(Xlsxrb::DslHelpers.normalize_drawing_color!(nil))
+    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!(:red))
+    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#f00"))
+    assert_equal("112233", Xlsxrb::DslHelpers.normalize_drawing_color!("ff112233"))
+    assert_equal("AABBCC", Xlsxrb::DslHelpers.normalize_drawing_color!("aabbcc"))
+    assert_equal("00FF00", Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "FF00FF00")))
+    assert_equal({ scheme: "accent1" }, Xlsxrb::DslHelpers.normalize_drawing_color!({ scheme: "accent1" }))
+    assert_equal("0000FF", Xlsxrb::DslHelpers.normalize_drawing_color!({ rgb: "#00f" }))
 
-      ["red", "nope", "GGGGGG", :not_a_color, 123, {}, Xlsxrb::Elements::Color.new(theme: 1)].each do |bad|
-        assert_raise(ArgumentError, "expected ArgumentError for #{bad.inspect}") do
-          Xlsxrb::DslHelpers.normalize_drawing_color!(bad, context: "shape")
-        end
+    ["red", "nope", "GGGGGG", :not_a_color, 123, {}, Xlsxrb::Elements::Color.new(theme: 1)].each do |bad|
+      assert_raise(ArgumentError, "expected ArgumentError for #{bad.inspect}") do
+        Xlsxrb::DslHelpers.normalize_drawing_color!(bad, context: "shape")
       end
-
-      assert_raise(ArgumentError) do
-        Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, fill_color: "red") } }
-      end
-      assert_raise(ArgumentError) do
-        Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.shape(preset: :rect, line_color: "nope") } }
-      end
-      assert_raise(ArgumentError) do
-        Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: "red" }]) } }
-      end
-      assert_raise(ArgumentError) do
-        Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: "red" }]) } }
-      end
-
-      wb = Xlsxrb.build do |w|
-        w.sheet("S") do |s|
-          s.row([1])
-          s.shape(preset: :rect, fill_color: :red, line_color: "#00f")
-          s.chart(:column, series: [{ values: "S!$A$1:$A$1", fill_color: :green }])
-        end
-      end
-      assert_equal("FF0000", wb.sheet("S").shapes.first.to_h[:fill_color])
-      assert_equal("0000FF", wb.sheet("S").shapes.first.to_h[:line_color])
-      assert_equal("00FF00", wb.sheet("S").charts.first.series.first[:fill_color])
     end
+
+    assert_raise(ArgumentError) do
+      Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, fill: { color: "red" }) } }
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.shape(preset: :rect, line: { color: "nope" }) } }
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: "red" }]) } }
+    end
+    assert_raise(ArgumentError) do
+      Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.chart(:bar, series: [{ values: "S!$A$1:$A$1", fill_color: "red" }]) } }
+    end
+
+    wb = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        s.shape(preset: :rect, fill: { color: :red }, line: { color: "#00f" })
+        s.chart(:column, series: [{ values: "S!$A$1:$A$1", fill_color: :green }])
+      end
+    end
+    assert_equal("FF0000", wb.sheet("S").shapes.first.to_h[:fill_color])
+    assert_equal("0000FF", wb.sheet("S").shapes.first.to_h[:line_color])
+    assert_equal("00FF00", wb.sheet("S").charts.first.series.first[:fill_color])
   end
 
   test "S2 validates remaining refs, drawing anchors, and Workbook#valid?" do
@@ -5580,19 +5417,13 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     text.lines.map { |line| line[/DEPRECATION\] (.*) It will be rejected in version 0\.4\.0\.$/, 1] }
   end
 
-  test "shape_keywords checks the names, warns for the keywords that 0.4.0 rejects, and leaves the nested keywords" do
+  test "shape_keywords checks the names and leaves the nested keywords" do
     assert_equal({}, helpers.shape_keywords({}))
     given = { "title" => "t", line: { width: 1 }, fill: { color: :red } }
     assert_equal("", capture_warnings { assert_equal({ title: "t", line: { width: 1 }, fill: { color: :red } }, helpers.shape_keywords(given)) })
     assert_equal({ "title" => "t", line: { width: 1 }, fill: { color: :red } }, given)
-    held = nil
-    warnings = capture_warnings { held = helpers.shape_keywords({ fill_color: :red, line_width: 12_700, edit_as: :one_cell }) }
-    assert_equal({ fill_color: "FF0000", line_width: 12_700, edit_as: :one_cell }, held)
-    assert_equal(["keyword :fill_color for shape is deprecated; use fill: { color: }.", "keyword :line_width for shape is deprecated; use line: { width: } in points."], deprecations(warnings))
     assert_raise(ArgumentError.new("unknown keyword: :lines for shape; did you mean :line?")) { helpers.shape_keywords({ lines: {} }) }
     assert_raise(ArgumentError) { helpers.shape_keywords({ edit_as: "oneCell" }) }
-    error = without_warnings { assert_raise(ArgumentError) { helpers.shape_keywords({ fill_color: "nope" }) } }
-    assert_match(/\AInvalid shape fill_color color: "nope"/, error.message)
   end
 
   test "shape_keywords names what replaces each keyword of the fill and the line of a shape" do
@@ -5624,17 +5455,17 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       textlink: "text_link:", f_locks_text: "locks_text:", no_grp: "no_group:", no_rot: "no_rotation:"
     }
     replacements.each do |key, replacement|
-      assert_equal(["keyword #{key.inspect} for shape is deprecated; use #{replacement}."], deprecations(capture_warnings { helpers.shape_keywords({ key => nil }) }))
+      [key, key.to_s].each do |given|
+        assert_raise(ArgumentError.new("unknown keyword: #{key.inspect} for shape; use #{replacement}")) { helpers.shape_keywords({ given => nil }) }
+      end
     end
     nested = %i[fill line effects font end_paragraph_font paragraph text_body paragraphs text_link locks_text no_group no_rotation]
     assert_equal(replacements.keys.sort, helpers.replaced_shape_keywords(nested).sort)
-    # The formula of an adjust value warns under its shortened key, in each entry that gives it.
-    values = [{ name: "adj1", fmla: "val 1" }, { name: "adj2", formula: "val 2" }, { name: "adj3", fmla: "val 3" }]
-    kept = nil
-    warnings = deprecations(capture_warnings { kept = helpers.shape_keywords({ adjust_values: values }) })
-    assert_equal(["keyword :fmla for shape adjust_values is deprecated; use formula:."] * 2, warnings)
-    assert_equal({ adjust_values: values }, kept)
-    assert_equal("", capture_warnings { helpers.shape_keywords({ adjust_values: [{ name: "adj", formula: "val 1" }], text_link: "A1", locks_text: false, no_group: true, no_rotation: true }) })
+    values = [{ name: "adj1", formula: "val 1" }, { "name" => "adj2", "formula" => "val 2" }]
+    assert_equal({ adjust_values: [{ name: "adj1", fmla: "val 1" }, { name: "adj2", fmla: "val 2" }] }, helpers.shape_keywords({ adjust_values: values }))
+    assert_raise(ArgumentError.new("unknown keyword: :fmla for shape adjust_values:; use :formula")) { helpers.shape_keywords({ adjust_values: [{ name: "adj", fmla: "val 1" }] }) }
+    others = { text_link: "A1", locks_text: false, no_group: true, no_rotation: true }
+    assert_equal(others, helpers.shape_keywords(others))
   end
 
   test "shape_adjust_values stores the formula of an adjust value under the key a shape holds" do

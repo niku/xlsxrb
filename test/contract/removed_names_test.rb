@@ -170,7 +170,11 @@ class RemovedNamesTest < Test::Unit::TestCase
     [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], fields: [{ items: [{ x: 0 }] }, {}]) }, "unknown keyword: :x for pivot_table fields items; use :index"],
     [->(s) { s.threaded_comment("A1", "t", created_at: Time.now) }, "unknown keyword: :created_at"],
     [->(s) { s.image(PNG, line_color: "FF0000") }, "unknown keyword: :line_color for image; use line: { color: }"],
-    [->(s) { s.image(PNG, src_rect: { top: 10_000 }) }, "unknown keyword: :src_rect for image; use source_rect: in percent"]
+    [->(s) { s.image(PNG, src_rect: { top: 10_000 }) }, "unknown keyword: :src_rect for image; use source_rect: in percent"],
+    [->(s) { s.shape(fill_color: "FF0000") }, "unknown keyword: :fill_color for shape; use fill: { color: }"],
+    [->(s) { s.shape(fill: { color: "FF0000" }, no_fill: true) }, "unknown keyword: :no_fill for shape; use fill: { none: true }"],
+    [->(s) { s.shape(text_paragraphs: [{ text: "x" }]) }, "unknown keyword: :text_paragraphs for shape; use paragraphs:"],
+    [->(s) { s.shape(adjust_values: [{ name: "adj", fmla: "val 1" }]) }, "unknown keyword: :fmla for shape adjust_values:; use :formula"]
   ].freeze
 
   setup { omit "Passes names the signatures do not have, which RBS runtime checks reject first" if defined?(RBS::Test) }

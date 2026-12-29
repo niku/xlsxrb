@@ -551,38 +551,31 @@ class XsdValidationTest < Test::Unit::TestCase
 
   # 13. DrawingML line properties and character properties sequence order validation
   def test_drawingml_line_and_char_properties_sequence_order_validation
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      tmp = Tempfile.new(["xsd_drawing_seq", ".xlsx"])
-      begin
-        Xlsxrb.write(tmp.path) do |w|
-          w.sheet("Shapes") do |s|
-            s.shape(
-              preset: :round_rect,
-              from_column: 1,
-              from_row: 1,
-              to_column: 5,
-              to_row: 5,
-              text: "Rounded",
-              line_color: "FF0000",
-              line_width: 2,
-              line_join: :miter,
-              line_miter_limit: 800_000,
-              text_font: {
-                name: "Arial",
-                line_color: "0000FF",
-                line_width: 1,
-                outer_shadow: { blur_rad: 20_000, dist: 30_000, color: "000000" }
-              }
-            )
-            s.row(["Cell"])
-          end
+    tmp = Tempfile.new(["xsd_drawing_seq", ".xlsx"])
+    begin
+      Xlsxrb.write(tmp.path) do |w|
+        w.sheet("Shapes") do |s|
+          s.shape(
+            preset: :round_rect,
+            from_column: 1,
+            from_row: 1,
+            to_column: 5,
+            to_row: 5,
+            text: "Rounded",
+            line: { color: "FF0000", width: 2, join: :miter, miter_limit: 800 },
+            font: {
+              name: "Arial",
+              line: { color: "0000FF", width: 1 },
+              effects: { outer_shadow: { blur_radius: 1.5, distance: 2.5, color: "000000" } }
+            }
+          )
+          s.row(["Cell"])
         end
-
-        validate_xlsx_file(tmp.path)
-      ensure
-        tmp.close!
       end
+
+      validate_xlsx_file(tmp.path)
+    ensure
+      tmp.close!
     end
   end
 
@@ -1351,24 +1344,22 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
-  # Asserts that each shape of +nested+ is written and held as the shape at the same index
-  # of +held+, which gives the keywords of the 0.3 series, that both files are valid, and
-  # that no shape of +nested+ warns. Returns the drawing part of the stream and of Xlsxrb.build.
-  def assert_shapes_written_alike(nested, held)
-    definition = lambda do |shapes|
-      lambda do |w|
-        w.sheet("Shapes") do |s|
-          s.row(["x"])
-          shapes.each { |options| s.shape(preset: :rect, **options) }
-        end
+  # Asserts that each shape of +nested+ holds what the Hash at the same index of +held+ has,
+  # and that both files are valid. Returns the drawing part of Xlsxrb.build and of the stream.
+  def assert_shapes_hold(held, nested)
+    definition = lambda do |w|
+      w.sheet("Shapes") do |s|
+        s.row(["x"])
+        nested.each { |options| s.shape(preset: :rect, **options) }
       end
     end
     parts = nil
-    assert_equal("", capture_warnings { parts = validated_parts(definition.call(nested), "xl/drawings/drawing1.xml") })
-    without_warnings do
-      assert_equal(validated_parts(definition.call(held), "xl/drawings/drawing1.xml").map(&:to_xml), parts.map(&:to_xml))
-      assert_equal(Xlsxrb.build(&definition.call(held)), Xlsxrb.build(&definition.call(nested)))
-    end
+    assert_equal("", capture_warnings { parts = validated_parts(definition, "xl/drawings/drawing1.xml") })
+    places = %i[id name preset from_column from_row to_column to_row from_column_offset from_row_offset to_column_offset to_row_offset]
+    shapes = Xlsxrb.build(&definition).sheet(0).shapes.map { |shape| shape.to_h.except(*places) }
+    # An empty Hash or list gives nothing, as nil does.
+    given, built = [held, shapes].map { |list| list.map { |options| options.except(:preset).reject { |_, value| [nil, {}, []].include?(value) } } }
+    assert_equal(given, built)
     parts
   end
 
@@ -1377,7 +1368,7 @@ class XsdValidationTest < Test::Unit::TestCase
   def assert_shape_raises(cases)
     [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry|
       cases.each do |message, options|
-        error = assert_raise(ArgumentError, options.inspect) { without_warnings { entry.call { |w| w.sheet("S") { |s| s.shape(**options) } } } }
+        error = assert_raise(ArgumentError, options.inspect) { entry.call { |w| w.sheet("S") { |s| s.shape(**options) } } }
         assert_equal(message, error.message)
       end
     end
@@ -1394,159 +1385,148 @@ class XsdValidationTest < Test::Unit::TestCase
 
   # fLocksText is an attribute of xdr:sp. a:spLocks, where it was written, has no such attribute.
   def test_shape_f_locks_text_xsd_validation_and_roundtrip
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      definition = lambda do |w|
-        w.sheet("Locks") do |s|
-          s.row(["x"])
-          s.shape(preset: :rect, f_locks_text: true)
-          s.shape(preset: :rect, f_locks_text: true, no_grp: true, no_rot: true, macro: "M", textlink: "$A$1")
-          s.shape(preset: :rect, no_rot: true)
-          s.shape(preset: :rect)
-        end
+    definition = lambda do |w|
+      w.sheet("Locks") do |s|
+        s.row(["x"])
+        s.shape(preset: :rect, locks_text: true)
+        s.shape(preset: :rect, locks_text: true, no_group: true, no_rotation: true, macro: "M", text_link: "$A$1")
+        s.shape(preset: :rect, no_rotation: true)
+        s.shape(preset: :rect)
       end
-
-      validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
-        assert_equal([{ "fLocksText" => "1" }, { "macro" => "M", "textlink" => "$A$1", "fLocksText" => "1" }, {}, {}],
-                     drawing.xpath("//sp").map { |shape| shape.attributes.transform_values(&:value) })
-        assert_equal([{ "noGrp" => "1", "noRot" => "1" }, { "noRot" => "1" }], drawing.xpath("//spLocks").map { |locks| locks.attributes.transform_values(&:value) })
-      end
-      flags = ->(bytes) { Xlsxrb.load(StringIO.new(bytes)).sheets.first.shapes.map { |shape| shape.to_h[:f_locks_text] } }
-      bytes = Xlsxrb.write(&definition)
-      assert_equal([true, true, nil, nil], flags.call(bytes))
-      assert_equal([true, true, nil, nil], flags.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))
-
-      # The flag of a file from another writer is read from xdr:sp, set or not, and the flag of a
-      # file written by an earlier version from a:spLocks.
-      other = with_part(bytes, "xl/drawings/drawing1.xml") do |xml|
-        xml.sub('fLocksText="1"', 'fLocksText="0"').sub('fLocksText="1"', 'fLocksText="true"').sub('<a:spLocks noRot="1"/>', '<a:spLocks noRot="1" fLocksText="1"/>')
-      end
-      assert_equal([false, true, true, nil], flags.call(other))
     end
+
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      assert_equal([{ "fLocksText" => "1" }, { "macro" => "M", "textlink" => "$A$1", "fLocksText" => "1" }, {}, {}],
+                   drawing.xpath("//sp").map { |shape| shape.attributes.transform_values(&:value) })
+      assert_equal([{ "noGrp" => "1", "noRot" => "1" }, { "noRot" => "1" }], drawing.xpath("//spLocks").map { |locks| locks.attributes.transform_values(&:value) })
+    end
+    flags = ->(bytes) { Xlsxrb.load(StringIO.new(bytes)).sheets.first.shapes.map { |shape| shape.to_h[:f_locks_text] } }
+    bytes = Xlsxrb.write(&definition)
+    assert_equal([true, true, nil, nil], flags.call(bytes))
+    assert_equal([true, true, nil, nil], flags.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))
+
+    # The flag of a file from another writer is read from xdr:sp, set or not, and the flag of a
+    # file written by an earlier version from a:spLocks.
+    other = with_part(bytes, "xl/drawings/drawing1.xml") do |xml|
+      xml.sub('fLocksText="1"', 'fLocksText="0"').sub('fLocksText="1"', 'fLocksText="true"').sub('<a:spLocks noRot="1"/>', '<a:spLocks noRot="1" fLocksText="1"/>')
+    end
+    assert_equal([false, true, true, nil], flags.call(other))
   end
 
   # fPublished is an attribute of xdr:sp, xdr:pic, and xdr:graphicFrame. The anchor, where it
   # was written, has no such attribute.
   def test_published_shape_image_and_chart_xsd_validation_and_roundtrip
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      definition = lambda do |published|
-        lambda do |w|
-          w.sheet("Published") do |s|
-            s.row(["a", 1])
-            s.shape(preset: :rect, published: published, f_locks_text: true)
-            s.image(KitchenSinkWorkbook::MINIMAL_PNG, extension: "png", published: published)
-            s.chart(:column, published: published, series: [{ categories: "Published!$A$1:$A$1", values: "Published!$B$1:$B$1" }])
-          end
+    definition = lambda do |published|
+      lambda do |w|
+        w.sheet("Published") do |s|
+          s.row(["a", 1])
+          s.shape(preset: :rect, published: published, locks_text: true)
+          s.image(KitchenSinkWorkbook::MINIMAL_PNG, extension: "png", published: published)
+          s.chart(:column, published: published, series: [{ categories: "Published!$A$1:$A$1", values: "Published!$B$1:$B$1" }])
         end
       end
-      marked = ->(drawing, name) { drawing.xpath("//#{name}").map { |element| element["fPublished"] } }
-
-      validated_parts(definition.call(true), "xl/drawings/drawing1.xml").each do |drawing|
-        assert_equal([["1"], ["1"], ["1"], [nil, nil, nil]], %w[sp pic graphicFrame twoCellAnchor].map { |name| marked.call(drawing, name) })
-      end
-      [false, nil].each do |published|
-        validated_parts(definition.call(published), "xl/drawings/drawing1.xml").each do |drawing|
-          assert_equal([[nil], [nil], [nil], [nil, nil, nil]], %w[sp pic graphicFrame twoCellAnchor].map { |name| marked.call(drawing, name) })
-        end
-      end
-
-      flags = lambda do |bytes|
-        sheet = Xlsxrb.load(StringIO.new(bytes)).sheets.first
-        [sheet.shapes, sheet.images, sheet.charts].map { |parts| parts.map { |part| part.to_h[:published] } }
-      end
-      bytes = Xlsxrb.write(&definition.call(true))
-      assert_equal([[true], [true], [true]], flags.call(bytes))
-      assert_equal([[true], [true], [true]], flags.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))
-      assert_equal([[nil], [nil], [nil]], flags.call(Xlsxrb.write(&definition.call(nil))))
-
-      # A file written by an earlier version has the flag on the anchor.
-      earlier = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.gsub(' fPublished="1"', "").gsub("<xdr:twoCellAnchor", '<xdr:twoCellAnchor fPublished="1"') }
-      assert_equal([[true], [true], [true]], flags.call(earlier))
-      # Another writer may spell the boolean out.
-      spelled = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.gsub('fPublished="1"', 'fPublished="true"') }
-      assert_equal([[true], [true], [true]], flags.call(spelled))
     end
+    marked = ->(drawing, name) { drawing.xpath("//#{name}").map { |element| element["fPublished"] } }
+
+    validated_parts(definition.call(true), "xl/drawings/drawing1.xml").each do |drawing|
+      assert_equal([["1"], ["1"], ["1"], [nil, nil, nil]], %w[sp pic graphicFrame twoCellAnchor].map { |name| marked.call(drawing, name) })
+    end
+    [false, nil].each do |published|
+      validated_parts(definition.call(published), "xl/drawings/drawing1.xml").each do |drawing|
+        assert_equal([[nil], [nil], [nil], [nil, nil, nil]], %w[sp pic graphicFrame twoCellAnchor].map { |name| marked.call(drawing, name) })
+      end
+    end
+
+    flags = lambda do |bytes|
+      sheet = Xlsxrb.load(StringIO.new(bytes)).sheets.first
+      [sheet.shapes, sheet.images, sheet.charts].map { |parts| parts.map { |part| part.to_h[:published] } }
+    end
+    bytes = Xlsxrb.write(&definition.call(true))
+    assert_equal([[true], [true], [true]], flags.call(bytes))
+    assert_equal([[true], [true], [true]], flags.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))))
+    assert_equal([[nil], [nil], [nil]], flags.call(Xlsxrb.write(&definition.call(nil))))
+
+    # A file written by an earlier version has the flag on the anchor.
+    earlier = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.gsub(' fPublished="1"', "").gsub("<xdr:twoCellAnchor", '<xdr:twoCellAnchor fPublished="1"') }
+    assert_equal([[true], [true], [true]], flags.call(earlier))
+    # Another writer may spell the boolean out.
+    spelled = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.gsub('fPublished="1"', 'fPublished="true"') }
+    assert_equal([[true], [true], [true]], flags.call(spelled))
   end
 
   # The edges of a:tileRect are read as the Integers they were given as, so a loaded gradient
   # equals the built one and is written back unchanged.
   def test_gradient_tile_rect_roundtrip_and_xsd_validation
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      tile_rect = { l: 10_000, t: 0, r: -5_000, b: 25_000 }
-      definition = lambda do |w|
-        w.sheet("Gradient") do |s|
-          s.row(["x"])
-          s.shape(preset: :rect, gradient_fill: { stops: [{ pos: 0, color: "FF0000" }, { pos: 100_000, color: "0000FF" }], angle: 0, tile_rect: tile_rect })
-        end
+    tile_rect = { l: 10_000, t: 0, r: -5_000, b: 25_000 }
+    definition = lambda do |w|
+      w.sheet("Gradient") do |s|
+        s.row(["x"])
+        s.shape(preset: :rect,
+                fill: { gradient: { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: "0000FF" }], angle: 0, tile_rect: { left: 10, top: 0, right: -5, bottom: 25 } } })
       end
-      read = ->(bytes) { Xlsxrb.load(StringIO.new(bytes)).sheets.first.shapes.first.to_h[:gradient_fill][:tile_rect] }
-      written = ->(bytes) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_all.fetch("xl/drawings/drawing1.xml")[%r{<a:tileRect[^>]*/>}] }
-
-      validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
-        assert_equal({ "l" => "10000", "t" => "0", "r" => "-5000", "b" => "25000" }, drawing.at_xpath("//tileRect").attributes.transform_values(&:value))
-      end
-      bytes = Xlsxrb.write(&definition)
-      assert_equal(tile_rect, read.call(bytes))
-      rewritten = Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))
-      assert_equal(written.call(bytes), written.call(rewritten))
-      assert_equal(tile_rect, read.call(rewritten))
-
-      # The percent form of the schema is not an Integer and is kept as it was read.
-      percent = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.sub('<a:tileRect l="10000"', '<a:tileRect l="10%"') }
-      assert_equal(tile_rect.merge(l: "10%"), read.call(percent))
-      assert_include(written.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(percent)))), 'l="10%"')
     end
+    read = ->(bytes) { Xlsxrb.load(StringIO.new(bytes)).sheets.first.shapes.first.to_h[:gradient_fill][:tile_rect] }
+    written = ->(bytes) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_all.fetch("xl/drawings/drawing1.xml")[%r{<a:tileRect[^>]*/>}] }
+
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      assert_equal({ "l" => "10000", "t" => "0", "r" => "-5000", "b" => "25000" }, drawing.at_xpath("//tileRect").attributes.transform_values(&:value))
+    end
+    bytes = Xlsxrb.write(&definition)
+    assert_equal(tile_rect, read.call(bytes))
+    rewritten = Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))
+    assert_equal(written.call(bytes), written.call(rewritten))
+    assert_equal(tile_rect, read.call(rewritten))
+
+    # The percent form of the schema is not an Integer and is kept as it was read.
+    percent = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.sub('<a:tileRect l="10000"', '<a:tileRect l="10%"') }
+    assert_equal(tile_rect.merge(l: "10%"), read.call(percent))
+    assert_include(written.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(percent)))), 'l="10%"')
   end
 
   # The properties of a text run have elements of the same names as xdr:spPr for the fill and the
   # outline of the text. They are not the fill and the line of the shape.
   def test_shape_fill_and_line_are_read_from_sp_pr_only
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      gradient = '<a:gradFill><a:gsLst><a:gs pos="0"><a:srgbClr val="111111"/></a:gs><a:gs pos="100000"><a:srgbClr val="222222"/></a:gs></a:gsLst><a:lin ang="0"/></a:gradFill>'
-      outline = '<a:ln w="9525" cap="rnd"><a:solidFill><a:srgbClr val="333333"><a:alpha val="50000"/><a:lumMod val="50000"/></a:srgbClr></a:solidFill>' \
-                '<a:custDash><a:ds d="100000" sp="100000"/></a:custDash><a:headEnd type="triangle"/><a:tailEnd type="oval"/></a:ln>'
-      font_color = '<a:solidFill><a:srgbClr val="00FF00"/></a:solidFill>'
-      run_properties = {
-        "<a:ln><a:noFill/></a:ln><a:noFill/>" => { bold: true },
-        gradient => { bold: true },
-        '<a:pattFill prst="pct5"><a:fgClr><a:srgbClr val="111111"/></a:fgClr><a:bgClr><a:srgbClr val="222222"/></a:bgClr></a:pattFill>' => { bold: true },
-        "#{outline}#{font_color}" => { bold: true, color: "00FF00", line_width: 9525, line_cap: "rnd", line_color: "333333" },
-        "#{font_color}<a:uLn w=\"9525\"><a:solidFill><a:srgbClr val=\"444444\"/></a:solidFill></a:uLn><a:uFill><a:solidFill><a:srgbClr val=\"555555\"/></a:solidFill></a:uFill>" => { bold: true, color: "00FF00" },
-        "<a:uLn><a:noFill/></a:uLn><a:uFill><a:noFill/></a:uFill>" => { bold: true }
-      }
-      list_style = "<a:lstStyle><a:lvl1pPr><a:defRPr><a:ln><a:noFill/></a:ln><a:noFill/></a:defRPr></a:lvl1pPr></a:lstStyle>"
-      end_properties = "<a:endParaRPr><a:ln><a:noFill/></a:ln>#{gradient}</a:endParaRPr>"
-      shape_keys = %i[fill_color fill_alpha fill_color_transforms no_fill gradient_fill pattern_fill line_color line_alpha line_color_transforms
-                      line_width line_cap line_dash line_custom_dash head_end tail_end no_line]
+    gradient = '<a:gradFill><a:gsLst><a:gs pos="0"><a:srgbClr val="111111"/></a:gs><a:gs pos="100000"><a:srgbClr val="222222"/></a:gs></a:gsLst><a:lin ang="0"/></a:gradFill>'
+    outline = '<a:ln w="9525" cap="rnd"><a:solidFill><a:srgbClr val="333333"><a:alpha val="50000"/><a:lumMod val="50000"/></a:srgbClr></a:solidFill>' \
+              '<a:custDash><a:ds d="100000" sp="100000"/></a:custDash><a:headEnd type="triangle"/><a:tailEnd type="oval"/></a:ln>'
+    font_color = '<a:solidFill><a:srgbClr val="00FF00"/></a:solidFill>'
+    run_properties = {
+      "<a:ln><a:noFill/></a:ln><a:noFill/>" => { bold: true },
+      gradient => { bold: true },
+      '<a:pattFill prst="pct5"><a:fgClr><a:srgbClr val="111111"/></a:fgClr><a:bgClr><a:srgbClr val="222222"/></a:bgClr></a:pattFill>' => { bold: true },
+      "#{outline}#{font_color}" => { bold: true, color: "00FF00", line_width: 9525, line_cap: "rnd", line_color: "333333" },
+      "#{font_color}<a:uLn w=\"9525\"><a:solidFill><a:srgbClr val=\"444444\"/></a:solidFill></a:uLn><a:uFill><a:solidFill><a:srgbClr val=\"555555\"/></a:solidFill></a:uFill>" => { bold: true, color: "00FF00" },
+      "<a:uLn><a:noFill/></a:uLn><a:uFill><a:noFill/></a:uFill>" => { bold: true }
+    }
+    list_style = "<a:lstStyle><a:lvl1pPr><a:defRPr><a:ln><a:noFill/></a:ln><a:noFill/></a:defRPr></a:lvl1pPr></a:lstStyle>"
+    end_properties = "<a:endParaRPr><a:ln><a:noFill/></a:ln>#{gradient}</a:endParaRPr>"
+    shape_keys = %i[fill_color fill_alpha fill_color_transforms no_fill gradient_fill pattern_fill line_color line_alpha line_color_transforms
+                    line_width line_cap line_dash line_custom_dash head_end tail_end no_line]
 
-      [{ fill_color: "FF0000", line_color: "0000FF", line_width: 12_700 }, {}].each do |shape_options|
-        bytes = Xlsxrb.write do |w|
-          w.sheet("Runs") do |s|
-            s.row(["x"])
-            s.shape(preset: :rect, text: "x", text_font: { bold: true, color: "00FF00" }, **shape_options)
-          end
+    [[{ fill: { color: "FF0000" }, line: { color: "0000FF", width: 1 } }, { fill_color: "FF0000", line_color: "0000FF", line_width: 12_700 }], [{}, {}]].each do |shape_options, held|
+      bytes = Xlsxrb.write do |w|
+        w.sheet("Runs") do |s|
+          s.row(["x"])
+          s.shape(preset: :rect, text: "x", font: { bold: true, color: "00FF00" }, **shape_options)
         end
-        shape_properties = ->(xlsx) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(xlsx)).read_all.fetch("xl/drawings/drawing1.xml")[%r{<xdr:spPr>.*</xdr:spPr>}] }
+      end
+      shape_properties = ->(xlsx) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(xlsx)).read_all.fetch("xl/drawings/drawing1.xml")[%r{<xdr:spPr>.*</xdr:spPr>}] }
 
-        run_properties.each do |children, font|
-          crafted = with_part(bytes, "xl/drawings/drawing1.xml") do |xml|
-            xml.sub(font_color, children).sub("<a:lstStyle/>", list_style).sub("</a:r></a:p>", "</a:r>#{end_properties}</a:p>")
-          end
-          Tempfile.create(["xsd_run_properties", ".xlsx"]) do |file|
-            file.binmode
-            file.write(crafted)
-            file.close
-            validate_xlsx_file(file.path)
-          end
-
-          shape = Xlsxrb.load(StringIO.new(crafted)).sheets.first.shapes.first.to_h
-          assert_equal(shape_options, shape.slice(*shape_keys), children)
-          assert_equal(font, shape[:text_font], children)
-          assert_equal(shape_properties.call(bytes), shape_properties.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(crafted)))), children)
+      run_properties.each do |children, font|
+        crafted = with_part(bytes, "xl/drawings/drawing1.xml") do |xml|
+          xml.sub(font_color, children).sub("<a:lstStyle/>", list_style).sub("</a:r></a:p>", "</a:r>#{end_properties}</a:p>")
         end
+        Tempfile.create(["xsd_run_properties", ".xlsx"]) do |file|
+          file.binmode
+          file.write(crafted)
+          file.close
+          validate_xlsx_file(file.path)
+        end
+
+        shape = Xlsxrb.load(StringIO.new(crafted)).sheets.first.shapes.first.to_h
+        assert_equal(held, shape.slice(*shape_keys), children)
+        assert_equal(font, shape[:text_font], children)
+        assert_equal(shape_properties.call(bytes), shape_properties.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(crafted)))), children)
       end
     end
   end
@@ -1596,103 +1576,95 @@ class XsdValidationTest < Test::Unit::TestCase
   # The effects of a shape and of a font in it are written in the order of CT_EffectList,
   # whichever of them are given.
   def test_shape_and_font_effects_in_every_combination_xsd_validation
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      effects = {
-        outer_shadow: { blur_rad: 50_800, dist: 38_100, dir: 2_700_000, color: "000000" }, glow: { rad: 101_600, color: "FF0000" },
-        inner_shadow: { blur_rad: 63_500, dist: 25_400, dir: 5_400_000, color: "0000FF" },
-        reflection: { blur_rad: 6350, st_a: 50_000, end_a: 300, dist: 38_100, dir: 5_400_000, algn: "bl" }, soft_edge: { rad: 63_500 },
-        blur: { rad: 50_800, grow: false }
-      }
-      combinations = (1..effects.size).flat_map { |size| effects.keys.combination(size).to_a }
-      definition = lambda do |w|
-        w.sheet("Effects") do |s|
-          s.row(["x"])
-          combinations.each { |keys| s.shape(preset: :rect, **effects.slice(*keys)) }
-          s.shape(preset: :rect, text: "x", text_font: effects)
-        end
+    effects = {
+      outer_shadow: { blur_radius: 4, distance: 3, direction: 45, color: "000000" }, glow: { radius: 8, color: "FF0000" },
+      inner_shadow: { blur_radius: 5, distance: 2, direction: 90, color: "0000FF" },
+      reflection: { blur_radius: 0.5, start_alpha: 50, end_alpha: 0.3, distance: 3, direction: 90, alignment: :bottom_left }, soft_edge: { radius: 5 },
+      blur: { radius: 4, grow: false }
+    }
+    combinations = (1..effects.size).flat_map { |size| effects.keys.combination(size).to_a }
+    definition = lambda do |w|
+      w.sheet("Effects") do |s|
+        s.row(["x"])
+        combinations.each { |keys| s.shape(preset: :rect, effects: effects.slice(*keys)) }
+        s.shape(preset: :rect, text: "x", font: { effects: effects })
       end
-      elements = { blur: "blur", glow: "glow", inner_shadow: "innerShdw", outer_shadow: "outerShdw", reflection: "reflection", soft_edge: "softEdge" }
+    end
+    elements = { blur: "blur", glow: "glow", inner_shadow: "innerShdw", outer_shadow: "outerShdw", reflection: "reflection", soft_edge: "softEdge" }
 
-      validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
-        lists = drawing.xpath("//effectLst").map { |list| list.element_children.map(&:name) }
-        assert_equal(combinations.map { |keys| elements.values_at(*elements.keys.intersection(keys)) } + [elements.values], lists)
-      end
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      lists = drawing.xpath("//effectLst").map { |list| list.element_children.map(&:name) }
+      assert_equal(combinations.map { |keys| elements.values_at(*elements.keys.intersection(keys)) } + [elements.values], lists)
     end
   end
 
   # The properties of a paragraph of a shape are written in the order of
   # CT_TextParagraphProperties: the tab stops follow the bullet.
   def test_shape_paragraph_with_bullet_and_tab_stops_xsd_validation
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      tab_stops = [{ pos: 914_400, align: "l" }, { pos: 1_828_800, align: "r" }]
-      spacing = { line: 1200, before: 600, after_pct: 50_000 }
-      bullets = [
-        { type: "none" }, { type: "char", char: "*", color: "FF0000", size_pts: 1200, font: "Arial" }, { type: "auto", auto_type: "arabicPeriod", start_at: 3 },
-        { color: "00FF00", font: "Arial" }
-      ]
-      definition = lambda do |w|
-        w.sheet("Paragraphs") do |s|
-          s.row(["x"])
-          bullets.each { |bullet| s.shape(preset: :rect, text: "x", text_bullet: bullet, text_tab_stops: tab_stops, text_spacing: spacing, text_def_rpr: { bold: true }) }
-          s.shape(preset: :rect, text_paragraphs: bullets.map { |bullet| { text: "p", bullet: bullet, tab_stops: tab_stops, spacing: spacing, def_rpr: { italic: true } } })
-        end
+    tab_stops = [{ position: 72, alignment: :left }, { position: 144, alignment: :right }]
+    spacing = { line: 12, before: 6, after_percent: 50 }
+    bullets = [
+      { type: :none }, { type: :character, character: "*", color: "FF0000", size: 12, font_name: "Arial" }, { type: :auto_number, auto_type: :arabic_period, start_at: 3 }
+    ]
+    held_bullets = [{ type: "none" }, { type: "char", char: "*", color: "FF0000", size_pts: 1200, font: "Arial" }, { type: "auto", auto_type: "arabicPeriod", start_at: 3 }]
+    held_stops = [{ pos: 914_400, align: "l" }, { pos: 1_828_800, align: "r" }]
+    definition = lambda do |w|
+      w.sheet("Paragraphs") do |s|
+        s.row(["x"])
+        bullets.each { |bullet| s.shape(preset: :rect, text: "x", paragraph: { bullet: bullet, tab_stops: tab_stops, spacing: spacing, default_font: { bold: true } }) }
+        s.shape(preset: :rect, paragraphs: bullets.map { |bullet| { text: "p", paragraph: { bullet: bullet, tab_stops: tab_stops, spacing: spacing, default_font: { italic: true } } } })
       end
-      spacings = %w[lnSpc spcBef spcAft]
-      children = [%w[buNone], %w[buClr buSzPts buFont buChar], %w[buAutoNum], %w[buClr buFont]].map { |bullet| spacings + bullet + %w[tabLst defRPr] }
-
-      validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
-        assert_equal(children * 2, drawing.xpath("//pPr").map { |properties| properties.element_children.map(&:name) })
-      end
-      loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition))).sheets.first.shapes.map(&:to_h)
-      assert_equal(bullets.map { |bullet| [bullet, tab_stops] }, loaded.first(4).map { |shape| shape.values_at(:text_bullet, :text_tab_stops) })
-      assert_equal(bullets.map { |bullet| [bullet, tab_stops] }, loaded.last[:text_paragraphs].map { |paragraph| paragraph.values_at(:bullet, :tab_stops) })
     end
+    spacings = %w[lnSpc spcBef spcAft]
+    children = [%w[buNone], %w[buClr buSzPts buFont buChar], %w[buAutoNum]].map { |bullet| spacings + bullet + %w[tabLst defRPr] }
+
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      assert_equal(children * 2, drawing.xpath("//pPr").map { |properties| properties.element_children.map(&:name) })
+    end
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition))).sheets.first.shapes.map(&:to_h)
+    assert_equal(held_bullets.map { |bullet| [bullet, held_stops] }, loaded.first(3).map { |shape| shape.values_at(:text_bullet, :text_tab_stops) })
+    assert_equal(held_bullets.map { |bullet| [bullet, held_stops] }, loaded.last[:text_paragraphs].map { |paragraph| paragraph.values_at(:bullet, :tab_stops) })
   end
 
   # The line options of a shape and of the fonts in it: every canonical Symbol of each
   # enumeration is written as its OOXML token.
   def test_line_options_of_shapes_with_every_canonical_value_xsd_validation
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      enums = Xlsxrb::Elements::Enums
-      each = ->(category, &block) { enums.symbols_for(category).each(&block) }
-      definition = lambda do |w|
-        w.sheet("Lines") do |s|
-          s.row(["x"])
-          each.call(:line_dash) { |dash| s.shape(preset: :line, line_dash: dash, text: "x", text_font: { line_dash: dash }) }
-          each.call(:line_cap) { |cap| s.shape(preset: :line, line_cap: cap, text: "x", text_def_rpr: { line_cap: cap }) }
-          each.call(:line_join) { |join| s.shape(preset: :line, line_join: join, text_paragraphs: [{ runs: [{ text: "x", font: { line_join: join } }] }]) }
-          each.call(:line_compound) { |compound| s.shape(preset: :line, line_compound: compound) }
-          each.call(:line_alignment) { |alignment| s.shape(preset: :line, line_align: alignment) }
-          each.call(:line_end_type) { |type| s.shape(preset: :line, head_end: { type: type }, tail_end: { type: type }) }
-          each.call(:line_end_size) { |size| s.shape(preset: :line, head_end: { w: size, len: size }, tail_end: { w: size, len: size }) }
-        end
+    enums = Xlsxrb::Elements::Enums
+    each = ->(category, &block) { enums.symbols_for(category).each(&block) }
+    definition = lambda do |w|
+      w.sheet("Lines") do |s|
+        s.row(["x"])
+        each.call(:line_dash) { |dash| s.shape(preset: :line, line: { dash: dash }, text: "x", font: { line: { dash: dash } }) }
+        each.call(:line_cap) { |cap| s.shape(preset: :line, line: { cap: cap }, text: "x", paragraph: { default_font: { line: { cap: cap } } }) }
+        each.call(:line_join) { |join| s.shape(preset: :line, line: { join: join }, paragraphs: [{ runs: [{ text: "x", font: { line: { join: join } } }] }]) }
+        each.call(:line_compound) { |compound| s.shape(preset: :line, line: { compound: compound }) }
+        each.call(:line_alignment) { |alignment| s.shape(preset: :line, line: { alignment: alignment }) }
+        each.call(:line_end_type) { |type| s.shape(preset: :line, line: { head_end: { type: type }, tail_end: { type: type } }) }
+        each.call(:line_end_size) { |size| s.shape(preset: :line, line: { head_end: { width: size, length: size }, tail_end: { width: size, length: size } }) }
       end
+    end
 
-      validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
-        values = ->(xpath) { drawing.xpath(xpath).map(&:value) }
-        dashes = enums.xml_values_for(:line_dash)
-        caps = enums.xml_values_for(:line_cap)
-        assert_equal(dashes, values.call("//spPr/ln/prstDash/@val"))
-        assert_equal(dashes, values.call("//rPr/ln/prstDash/@val"))
-        assert_equal(caps, values.call("//spPr/ln/@cap"))
-        assert_equal(caps, values.call("//defRPr/ln/@cap"))
-        assert_equal(%w[round bevel miter], drawing.xpath("//spPr/ln/*").map(&:name) - %w[prstDash headEnd tailEnd])
-        assert_equal(%w[round bevel miter], drawing.xpath("//rPr/ln/*").map(&:name) - %w[prstDash])
-        assert_equal(enums.xml_values_for(:line_compound), values.call("//spPr/ln/@cmpd"))
-        assert_equal(enums.xml_values_for(:line_alignment), values.call("//spPr/ln/@algn"))
-        assert_equal(enums.xml_values_for(:line_end_type), values.call("//headEnd/@type"))
-        assert_equal(enums.xml_values_for(:line_end_type), values.call("//tailEnd/@type"))
-        sizes = enums.xml_values_for(:line_end_size)
-        assert_equal([sizes] * 4, %w[headEnd/@w headEnd/@len tailEnd/@w tailEnd/@len].map { |path| values.call("//#{path}") })
-      end
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
+      values = ->(xpath) { drawing.xpath(xpath).map(&:value) }
+      dashes = enums.xml_values_for(:line_dash)
+      caps = enums.xml_values_for(:line_cap)
+      assert_equal(dashes, values.call("//spPr/ln/prstDash/@val"))
+      assert_equal(dashes, values.call("//rPr/ln/prstDash/@val"))
+      assert_equal(caps, values.call("//spPr/ln/@cap"))
+      assert_equal(caps, values.call("//defRPr/ln/@cap"))
+      assert_equal(%w[round bevel miter], drawing.xpath("//spPr/ln/*").map(&:name) - %w[prstDash headEnd tailEnd])
+      assert_equal(%w[round bevel miter], drawing.xpath("//rPr/ln/*").map(&:name) - %w[prstDash])
+      assert_equal(enums.xml_values_for(:line_compound), values.call("//spPr/ln/@cmpd"))
+      assert_equal(enums.xml_values_for(:line_alignment), values.call("//spPr/ln/@algn"))
+      assert_equal(enums.xml_values_for(:line_end_type), values.call("//headEnd/@type"))
+      assert_equal(enums.xml_values_for(:line_end_type), values.call("//tailEnd/@type"))
+      sizes = enums.xml_values_for(:line_end_size)
+      assert_equal([sizes] * 4, %w[headEnd/@w headEnd/@len tailEnd/@w tailEnd/@len].map { |path| values.call("//#{path}") })
     end
   end
 
   # line: and fill: of a shape take points, percent, degrees, and canonical Symbols, and are
-  # written and held as the keywords they replace are.
+  # read as what was given.
   def test_shape_line_and_fill_xsd_validation_and_roundtrip
     elements = Xlsxrb::Elements
     color = { scheme: :accent1, alpha: 50, transforms: [{ type: :luminance_modulation, value: 75 }, { type: :shade, value: 90 }] }
@@ -1711,27 +1683,8 @@ class XsdValidationTest < Test::Unit::TestCase
         s.shape(from_row: 30, to_row: 35, fill: elements::DrawingFill.new(none: true))
       end
     end
-    held_color = { scheme: "accent2", transforms: [{ type: "alpha", val: 40_000 }] }
-    held_stops = [{ pos: 0, color: "FF0000" }, { pos: 100_000, color: held_color }]
-    transforms = [{ type: "lumMod", val: 75_000 }, { type: "shade", val: 90_000 }]
-    held_form = lambda do |w|
-      w.sheet("Shapes") do |s|
-        s.row(["x"])
-        s.shape(fill_color: { scheme: "accent1" }, fill_alpha: 50_000, fill_color_transforms: transforms, line_color: "000000", line_width: 19_050, line_dash: "sysDash",
-                line_cap: "rnd", line_compound: "dbl", line_align: "in", line_join: "miter", line_miter_limit: 800_000,
-                head_end: { type: "triangle", w: "med", len: "lg" }, tail_end: { type: "oval" })
-        s.shape(from_row: 6, to_row: 11, fill_color: "00FF00", fill_alpha: 25_000, fill_color_transforms: [{ type: "tint", val: 10_000 }],
-                line_color: { scheme: "accent1" }, line_alpha: 50_000, line_color_transforms: transforms, line_custom_dash: [{ d: 300_000, sp: 100_000 }])
-        s.shape(from_row: 12, to_row: 17, gradient_fill: { stops: held_stops, angle: 5_400_000, scaled: true, flip: "xy", rot_with_shape: false, tile_rect: { l: 10_000, b: -5000 } }, no_line: true)
-        s.shape(from_row: 18, to_row: 23, gradient_fill: { stops: held_stops, path: "rect" }, line_width: 0)
-        s.shape(from_row: 24, to_row: 29, pattern_fill: { preset: "pct5", foreground_color: "FF0000", background_color: { scheme: "bg1" } })
-        s.shape(from_row: 30, to_row: 35, no_fill: true)
-      end
-    end
-
-    assert_equal("", capture_warnings { validated_parts(new_form, "xl/drawings/drawing1.xml") })
-    drawings = validated_parts(new_form, "xl/drawings/drawing1.xml")
-    assert_equal(without_warnings { validated_parts(held_form, "xl/drawings/drawing1.xml") }.map(&:to_xml), drawings.map(&:to_xml))
+    drawings = nil
+    assert_equal("", capture_warnings { drawings = validated_parts(new_form, "xl/drawings/drawing1.xml") })
     drawings.each do |drawing|
       assert_equal(%w[19050 0], drawing.xpath("//sp/spPr/ln/@w").map(&:value))
       assert_equal(%w[rnd dbl in sysDash 800000], ["@cap", "@cmpd", "@algn", "prstDash/@val", "miter/@lim"].map { |path| drawing.at_xpath("//sp/spPr/ln/#{path}").value })
@@ -1746,8 +1699,6 @@ class XsdValidationTest < Test::Unit::TestCase
     end
 
     built = Xlsxrb.build(&new_form)
-    held = without_warnings { Xlsxrb.build(&held_form) }
-    assert_equal(held, built)
     lines = [
       elements::DrawingLine.new(**line), elements::DrawingLine.new(color: color, custom_dash: [{ dash: 300, space: 100 }]), elements::DrawingLine.new(none: true),
       elements::DrawingLine.new(width: 0), nil, nil
@@ -1764,16 +1715,14 @@ class XsdValidationTest < Test::Unit::TestCase
       assert_equal(lines, shapes.map(&:line))
       # The reader does not give the alpha of a gradient stop.
       assert_equal(fills.values_at(0, 1, 4, 5), shapes.values_at(0, 1, 4, 5).map(&:fill))
-      assert_equal(held.sheet(0).shapes.values_at(1, 4, 5), shapes.values_at(1, 4, 5))
+      assert_equal(built.sheet(0).shapes.values_at(1, 4, 5), shapes.values_at(1, 4, 5))
       assert_equal(shapes, Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook))).sheet(0).shapes)
     end
   end
 
-  # A nested keyword of a shape raises where it is given, in both modes, and is not given
-  # together with a keyword it replaces.
+  # A nested keyword of a shape raises where it is given, in both modes.
   def test_shape_line_and_fill_raise_where_they_are_given
     shape = ->(**options) { ->(w) { w.sheet("S") { |s| s.shape(**options) } } }
-    call_line = __LINE__ - 1
     [Xlsxrb.method(:build), Xlsxrb.method(:write)].each do |entry|
       assert_raise(ArgumentError.new("Invalid shape line: { width: }: 12700 (expected a number from 0 to 1584, in points)")) { entry.call(&shape.call(line: { width: 12_700 })) }
       assert_raise(ArgumentError.new("Invalid shape line: { dash: }: \"sysDash\" (expected a canonical Symbol such as :solid, :dot, :dash, :large_dash, :dash_dot, :large_dash_dot, :large_dash_dot_dot, :system_dash, :system_dot, :system_dash_dot, :system_dash_dot_dot); did you mean :system_dash?")) do
@@ -1788,25 +1737,10 @@ class XsdValidationTest < Test::Unit::TestCase
       assert_raise(ArgumentError.new("shape fill: { gradient: { stops: [{ color: }] } } takes alpha: and transforms: with scheme: only; with rgb: they are not available for shape yet")) do
         entry.call(&shape.call(fill: { gradient: { stops: [{ position: 0, color: { rgb: "FF0000", alpha: 50 } }, { position: 100, color: "0000FF" }] } }))
       end
-      without_warnings do
-        assert_raise(ArgumentError.new("shape takes :line or :line_width, not both")) { entry.call(&shape.call(line: { color: "FF0000" }, line_width: 12_700)) }
-        assert_raise(ArgumentError.new("shape takes :fill or :no_fill, not both")) { entry.call(&shape.call(fill: { color: "FF0000" }, no_fill: true)) }
-      end
-      # The keywords a shape holds warn where they are given, and hold what the nested keywords hold.
-      flat = nil
-      warnings = capture_warnings { flat = entry.call(&shape.call(fill_color: :red, line_width: 19_050)) }
-      assert_equal(
-        ["keyword :fill_color for shape is deprecated; use fill: { color: }.", "keyword :line_width for shape is deprecated; use line: { width: } in points."],
-        warnings.lines.map { |text| text[/DEPRECATION\] (.*) It will be rejected in version 0\.4\.0\.$/, 1] }
-      )
-      assert_true(warnings.lines.all? { |text| text.start_with?("#{__FILE__}:#{call_line}: warning: ") }) unless defined?(RBS::Test)
-      nested = entry.call(&shape.call(fill: { color: :red }, line: { width: 1.5 }))
-      entry == Xlsxrb.method(:build) ? assert_equal(nested, flat) : assert_equal(nested.bytesize, flat.bytesize)
     end
   end
 
-  # effects: of a shape takes points, percent, and degrees, and is written and held as the
-  # six keywords it replaces are.
+  # effects: of a shape takes points, percent, and degrees, and is held in the units of OOXML.
   def test_shape_effects_xsd_validation_and_roundtrip
     scheme = { scheme: :accent1, alpha: 40, transforms: [{ type: :tint, value: 10 }] }
     nested = [
@@ -1826,7 +1760,7 @@ class XsdValidationTest < Test::Unit::TestCase
         blur: { rad: 50_800, grow: false } },
       { reflection: {}, blur: {}, glow: { color: { scheme: "accent2" } } }, {}, {}
     ]
-    assert_shapes_written_alike(nested, held).each do |drawing|
+    assert_shapes_hold(held, nested).each do |drawing|
       lists = drawing.xpath("//effectLst").map { |list| list.element_children.map(&:name) }
       assert_equal([%w[outerShdw], %w[glow innerShdw softEdge], %w[blur reflection], %w[blur glow reflection]], lists)
       assert_equal(%w[50800 38100 2700000 tl 0], %w[blurRad dist dir algn rotWithShape].map { |name| drawing.at_xpath("//outerShdw")[name] })
@@ -1847,21 +1781,12 @@ class XsdValidationTest < Test::Unit::TestCase
       "Invalid shape effects: { blur: { grow: } }: 1 (expected true or false)" => { effects: { blur: { grow: 1 } } },
       "Invalid shape effects: [] (expected a Hash)" => { effects: [] },
       "shape effects: { glow: { color: } } takes transforms: with scheme: only; with rgb: they are not available for shape yet" =>
-        { effects: { glow: { color: { rgb: "FF0000", transforms: [{ type: :gray }] } } } },
-      "shape takes :effects or :glow, not both" => { effects: { blur: {} }, glow: { rad: 1, color: "FF0000" } }
-    )
-    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
-
-    warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(soft_edge: { rad: 12_700 }, blur: nil) } } }
-    assert_equal(
-      ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :soft_edge for shape is deprecated; use effects: { soft_edge: }. It will be rejected in version 0.4.0.\n",
-       "#{__FILE__}:#{__LINE__ - 3}: warning: [Xlsxrb DEPRECATION] keyword :blur for shape is deprecated; use effects: { blur: }. It will be rejected in version 0.4.0.\n"],
-      warnings.lines
+        { effects: { glow: { color: { rgb: "FF0000", transforms: [{ type: :gray }] } } } }
     )
   end
 
-  # font: and end_paragraph_font: of a shape take points and percent, and are written and
-  # held as text_font: and text_end_para_rpr: are. A flag that is false is written as 0.
+  # font: and end_paragraph_font: of a shape take points and percent, and are held
+  # as text_font and text_end_para_rpr. A flag that is false is written as 0.
   def test_shape_font_xsd_validation_and_roundtrip
     font = {
       bold: true, italic: true, size: 10.5, underline: :wavy_double, strike: :single_strike, baseline: 30, spacing: -1.5, kerning: 12, capitals: :small, language: "en-US",
@@ -1892,27 +1817,25 @@ class XsdValidationTest < Test::Unit::TestCase
       { text: "x", text_font: {}, text_end_para_rpr: {} }, { text: "x" },
       { text: "", text_font: { bold: true } }, { text: "", text_end_para_rpr: { italic: true } }
     ]
-    assert_shapes_written_alike(nested, held).each do |drawing|
+    assert_shapes_hold(held, nested).each do |drawing|
       properties = drawing.xpath("//rPr")
       assert_equal(%w[1 1 1050 wavyDbl sngStrike 30000 -150 1200 small 1 1 1], %w[b i sz u strike baseline spc kern cap dirty smtClean err].map { |name| properties[0][name] })
       assert_equal(%w[ln solidFill effectLst highlight uLnTx uFillTx latin ea cs sym], properties[0].element_children.map(&:name))
       assert_equal(["", ""], drawing.xpath("//sp")[4..].map { |shape| shape.at_xpath(".//t").text })
     end
 
-    # false is written for a flag of a nested keyword, and is not written for the keywords of the 0.3 series.
+    # false is written for a flag.
     flags = { bold: false, italic: false, no_proof: false, normalize_height: false, kumimoji: false, dirty: false, smart_tag_clean: false, error: false }
-    old_flags = { bold: false, italic: false, no_proof: false, normalize_h: false, kumimoji: false, dirty: false, smt_clean: false, err: false }
     definition = lambda do |w|
       w.sheet("Flags") do |s|
         s.row(["x"])
         s.shape(text: "x", font: flags, end_paragraph_font: flags)
-        without_warnings { s.shape(text: "x", text_font: old_flags, text_end_para_rpr: old_flags) }
       end
     end
     validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
       written = (drawing.xpath("//rPr") + drawing.xpath("//endParaRPr")).map { |node| node.attributes.transform_values(&:value) }
       zeros = %w[b i noProof normalizeH kumimoji dirty smtClean err].to_h { |name| [name, "0"] }
-      assert_equal([zeros, {}, zeros, {}], written)
+      assert_equal([zeros, zeros], written)
     end
   end
 
@@ -1927,22 +1850,11 @@ class XsdValidationTest < Test::Unit::TestCase
       "shape font: { line: { compound: } } is not available for the font of a shape yet; its line takes color:, width:, dash:, cap:, join:, and miter_limit:" =>
         { text: "x", font: { line: { compound: :double } } },
       "Missing shape end_paragraph_font: { effects: { soft_edge: { radius: } } }" => { text: "x", end_paragraph_font: { effects: { soft_edge: {} } } },
-      "Invalid shape font: \"Arial\" (expected a Hash)" => { text: "x", font: "Arial" },
-      "shape takes :font or :text_font, not both" => { text: "x", font: { bold: true }, text_font: { italic: true } },
-      "shape takes :end_paragraph_font or :text_end_para_rpr, not both" => { end_paragraph_font: {}, text_end_para_rpr: {} }
-    )
-    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
-
-    warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(text: "x", text_font: { bold: true }, text_end_para_rpr: { size: 1200 }) } } }
-    assert_equal(
-      ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :text_font for shape is deprecated; use font:. It will be rejected in version 0.4.0.\n",
-       "#{__FILE__}:#{__LINE__ - 3}: warning: [Xlsxrb DEPRECATION] keyword :text_end_para_rpr for shape is deprecated; use end_paragraph_font:. It will be rejected in version 0.4.0.\n"],
-      warnings.lines
+      "Invalid shape font: \"Arial\" (expected a Hash)" => { text: "x", font: "Arial" }
     )
   end
 
-  # paragraph: of a shape takes points and percent, and is written and held as the text
-  # keywords of the paragraph are.
+  # paragraph: of a shape takes points and percent, and is held in the units of OOXML.
   def test_shape_paragraph_xsd_validation_and_roundtrip
     paragraph = {
       alignment: :justify_low, font_alignment: :baseline, default_tab_size: 72, margin_left: 27, margin_right: 9, indent: -27, rtl: true, east_asian_line_break: true,
@@ -1969,7 +1881,7 @@ class XsdValidationTest < Test::Unit::TestCase
       { text: "x", text_bullet: { type: "none" }, text_tab_stops: [], text_spacing: {}, text_def_rpr: {} }, { text: "x" }, { text: "x" },
       { text: "", text_align: "r" }
     ]
-    assert_shapes_written_alike(nested, held).each do |drawing|
+    assert_shapes_hold(held, nested).each do |drawing|
       properties = drawing.xpath("//pPr")
       assert_equal(%w[justLow base 914400 1 1 1 1 2 342900 114300 -342900], %w[algn fontAlgn defTabSz rtl eaLnBrk latinLnBrk hangingPunct lvl marL marR indent].map { |name| properties[0][name] })
       assert_equal(%w[lnSpc spcBef spcAft buClr buSzPts buFont buChar tabLst defRPr], properties[0].element_children.map(&:name))
@@ -1979,12 +1891,11 @@ class XsdValidationTest < Test::Unit::TestCase
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(**nested[0]) } })).sheet(0).shapes.first.to_h
     assert_equal(held_paragraph.except(:text_def_rpr), loaded.slice(*held_paragraph.keys).except(:text_def_rpr))
 
-    # false is written for a flag of the nested keyword, and is not written for the keywords of the 0.3 series.
+    # false is written for a flag.
     definition = lambda do |w|
       w.sheet("Flags") do |s|
         s.row(["x"])
         s.shape(text: "x", paragraph: { rtl: false, east_asian_line_break: false, latin_line_break: false, hanging_punctuation: false })
-        without_warnings { s.shape(text: "x", text_rtl: false, text_ea_ln_brk: false, text_latin_ln_brk: false, text_hanging_punct: false) }
       end
     end
     validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
@@ -2008,22 +1919,11 @@ class XsdValidationTest < Test::Unit::TestCase
       "shape paragraph: { bullet: } takes auto_type: with type: :auto_number, and only with it" => { text: "x", paragraph: { bullet: { type: :auto_number } } },
       "shape paragraph: { bullet: } takes size: or size_percent:, not both" => { text: "x", paragraph: { bullet: { type: :none, size: 12, size_percent: 100 } } },
       "Missing shape paragraph: { tab_stops: [{ position: }] }" => { text: "x", paragraph: { tab_stops: [{ alignment: :left }] } },
-      "Invalid shape paragraph: { default_font: { size: } }: 1200 (expected a number from 1 to 409, in points)" => { text: "x", paragraph: { default_font: { size: 1200 } } },
-      "shape takes :paragraph or :text_align, not both" => { text: "x", paragraph: { level: 1 }, text_align: "l" }
-    )
-    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
-
-    warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(text: "x", text_align: "ctr", text_indent: { left: 342_900 }) } } }
-    assert_equal(
-      ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :text_align for shape is deprecated; use paragraph: { alignment: }. It will be rejected in version 0.4.0.\n",
-       "#{__FILE__}:#{__LINE__ - 3}: warning: [Xlsxrb DEPRECATION] keyword :text_indent for shape is deprecated; use paragraph: { margin_left:, margin_right:, indent: } in points. " \
-       "It will be rejected in version 0.4.0.\n"],
-      warnings.lines
+      "Invalid shape paragraph: { default_font: { size: } }: 1200 (expected a number from 1 to 409, in points)" => { text: "x", paragraph: { default_font: { size: 1200 } } }
     )
   end
 
-  # text_body: of a shape takes points, percent, and degrees, and is written and held as the
-  # text keywords of the body are.
+  # text_body: of a shape takes points, percent, and degrees, and is held in the units of OOXML.
   def test_shape_text_body_xsd_validation_and_roundtrip
     body = {
       rotation: -90, wrap: :none, anchor: :center, anchor_center: true, vertical_overflow: :ellipsis, horizontal_overflow: :clip, spacing_first_last_paragraph: true,
@@ -2047,7 +1947,7 @@ class XsdValidationTest < Test::Unit::TestCase
       { text: "x", **held_body }, { text: "x", autofit: "shape", text_insets: {} }, { text: "x", autofit: "none", text_vertical: "vert270" },
       { text: "x", autofit: "normal" }, { text: "x" }, { text: "x" }, { text: "", text_anchor: "b" }
     ]
-    assert_shapes_written_alike(nested, held).each do |drawing|
+    assert_shapes_hold(held, nested).each do |drawing|
       bodies = drawing.xpath("//bodyPr")
       names = %w[rot wrap anchor anchorCtr vertOverflow horzOverflow spcFirstLastPara numCol spcCol rtlCol fromWordArt upright compatLnSpc forceAA vert lIns tIns rIns bIns]
       assert_equal(%w[-5400000 none ctr 1 ellipsis clip 1 2 228600 1 1 1 1 1 eaVert 91440 45720 91440 0], names.map { |name| bodies[0][name] })
@@ -2057,19 +1957,17 @@ class XsdValidationTest < Test::Unit::TestCase
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(**nested[0]) } })).sheet(0).shapes.first.to_h
     assert_equal(held_body, loaded.slice(*held_body.keys))
 
-    # false is written for a flag of the nested keyword, and is not written for the keywords of the 0.3 series.
+    # false is written for a flag.
     flags = { anchor_center: false, spacing_first_last_paragraph: false, rtl_columns: false, from_word_art: false, upright: false, compatible_line_spacing: false, force_anti_alias: false }
-    old_flags = { text_anchor_ctr: false, text_spc_first_last_para: false, text_rtl_col: false, text_from_word_art: false, text_upright: false, text_compat_ln_spc: false, text_force_aa: false }
     definition = lambda do |w|
       w.sheet("Flags") do |s|
         s.row(["x"])
         s.shape(text: "x", text_body: flags)
-        without_warnings { s.shape(text: "x", **old_flags) }
       end
     end
     validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
       zeros = %w[spcFirstLastPara anchorCtr rtlCol fromWordArt upright compatLnSpc forceAA].to_h { |name| [name, "0"] }
-      assert_equal([zeros, {}], drawing.xpath("//bodyPr").map { |node| node.attributes.transform_values(&:value) })
+      assert_equal([zeros], drawing.xpath("//bodyPr").map { |node| node.attributes.transform_values(&:value) })
     end
   end
 
@@ -2082,21 +1980,11 @@ class XsdValidationTest < Test::Unit::TestCase
       "shape text_body: { autofit: } takes font_scale: and line_spacing_reduction: with type: :normal only" => { text: "x", text_body: { autofit: { type: :shape, font_scale: 90 } } },
       "Missing shape text_body: { warp: { preset: } }" => { text: "x", text_body: { warp: {} } },
       "unknown keyword: :text_wrap for shape text_body:; use :wrap" => { text: "x", text_body: { text_wrap: :none } },
-      "Invalid shape text_body: { upright: }: 1 (expected true or false)" => { text: "x", text_body: { upright: 1 } },
-      "shape takes :text_body or :autofit, not both" => { text: "x", text_body: { wrap: :none }, autofit: "shape" }
-    )
-    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
-
-    warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(text: "x", text_wrap: "none", autofit: "shape") } } }
-    assert_equal(
-      ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :text_wrap for shape is deprecated; use text_body: { wrap: }. It will be rejected in version 0.4.0.\n",
-       "#{__FILE__}:#{__LINE__ - 3}: warning: [Xlsxrb DEPRECATION] keyword :autofit for shape is deprecated; use text_body: { autofit: }. It will be rejected in version 0.4.0.\n"],
-      warnings.lines
+      "Invalid shape text_body: { upright: }: 1 (expected true or false)" => { text: "x", text_body: { upright: 1 } }
     )
   end
 
-  # paragraphs: of a shape takes a text or runs, the fonts, and paragraph: for each paragraph,
-  # and is written and held as text_paragraphs: is.
+  # paragraphs: of a shape takes a text or runs, the fonts, and paragraph: for each paragraph.
   def test_shape_paragraphs_xsd_validation_and_roundtrip
     paragraphs = [
       { text: "Title", font: { bold: true, size: 14 }, paragraph: { alignment: :center, spacing: { after: 6 }, default_font: { italic: true } }, end_paragraph_font: { size: 14 } },
@@ -2112,7 +2000,7 @@ class XsdValidationTest < Test::Unit::TestCase
     ]
     nested = [{ paragraphs: paragraphs }, { paragraphs: [{ text: "one" }], text_body: { anchor: :center } }, { paragraphs: nil, text: "x" }]
     held = [{ text_paragraphs: held_paragraphs }, { text_paragraphs: [{ text: "one" }], text_anchor: "ctr" }, { text: "x" }]
-    assert_shapes_written_alike(nested, held).each do |drawing|
+    assert_shapes_hold(held, nested).each do |drawing|
       first = drawing.xpath("//sp")[0].xpath(".//p")
       assert_equal([%w[pPr r endParaRPr], %w[pPr r r], %w[r], %w[r]], first.map { |node| node.element_children.map(&:name) })
       assert_equal(["Title", "plain ", "red", "", ""], first.xpath(".//t").map(&:text))
@@ -2133,22 +2021,12 @@ class XsdValidationTest < Test::Unit::TestCase
       "shape takes :paragraphs or :text, not both" => { text: "x", paragraphs: [{ text: "a" }] },
       "shape takes :paragraphs or :font, not both" => { paragraphs: [{ text: "a" }], font: { bold: true } },
       "shape takes :paragraphs or :paragraph, not both" => { paragraphs: [{ text: "a" }], paragraph: { level: 1 } },
-      "shape takes :paragraphs or :end_paragraph_font, not both" => { paragraphs: [{ text: "a" }], end_paragraph_font: {} },
-      "shape takes :paragraphs or :text_paragraphs, not both" => { paragraphs: [{ text: "a" }], text_paragraphs: [{ text: "b" }] },
-      "shape takes :text_paragraphs or :font, not both" => { text_paragraphs: [{ text: "a" }], font: { bold: true } }
-    )
-    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
-
-    warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(text_paragraphs: [{ text: "a", align: "ctr" }]) } } }
-    assert_equal(
-      ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :text_paragraphs for shape is deprecated; use paragraphs:. It will be rejected in version 0.4.0.\n"],
-      warnings.lines
+      "shape takes :paragraphs or :end_paragraph_font, not both" => { paragraphs: [{ text: "a" }], end_paragraph_font: {} }
     )
   end
 
-  # text_link:, locks_text:, no_group:, no_rotation:, and formula: of an adjust value are
-  # written and held as the shortened keywords they replace are, and a flag that is false is written.
-  def test_shape_renamed_keywords_xsd_validation_and_roundtrip
+  # A flag of a shape that is false is written.
+  def test_shape_link_locks_and_adjust_values_xsd_validation_and_roundtrip
     nested = [
       { preset: :round_rect, text_link: "$A$1", locks_text: true, no_group: true, no_rotation: true, adjust_values: [{ name: "adj", formula: "val 25000" }] },
       { text_link: nil, locks_text: nil, no_group: nil, no_rotation: nil, adjust_values: [] }
@@ -2156,7 +2034,7 @@ class XsdValidationTest < Test::Unit::TestCase
     held = [
       { preset: :round_rect, textlink: "$A$1", f_locks_text: true, no_grp: true, no_rot: true, adjust_values: [{ name: "adj", fmla: "val 25000" }] }, { adjust_values: [] }
     ]
-    assert_shapes_written_alike(nested, held).each do |drawing|
+    assert_shapes_hold(held, nested).each do |drawing|
       shape = drawing.at_xpath("//sp")
       assert_equal(["$A$1", "1"], [shape["textlink"], shape["fLocksText"]])
       assert_equal({ "noGrp" => "1", "noRot" => "1" }, shape.at_xpath(".//spLocks").attributes.transform_values(&:value))
@@ -2169,18 +2047,11 @@ class XsdValidationTest < Test::Unit::TestCase
       w.sheet("Flags") do |s|
         s.row(["x"])
         s.shape(locks_text: false, no_group: false, no_rotation: false)
-        without_warnings { s.shape(f_locks_text: false, no_grp: false, no_rot: false) }
       end
     end
     validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
-      assert_equal(%w[0 0], drawing.xpath("//sp").map { |shape| shape["fLocksText"] })
-      assert_equal([{ "noGrp" => "0", "noRot" => "0" }] * 2, drawing.xpath("//spLocks").map { |node| node.attributes.transform_values(&:value) })
-    end
-    # The old keywords write 0 for the Integer 0, the value a shape holds for a false given in a nested keyword.
-    zeros = { text: "x", f_locks_text: 0, no_rot: 0, text_rtl: 0, text_upright: 0, text_font: { bold: 0 } }
-    validated_parts(->(w) { w.sheet("Zeros") { |s| without_warnings { s.shape(**zeros) } } }, "xl/drawings/drawing1.xml").each do |drawing|
-      flags = { "sp" => "fLocksText", "spLocks" => "noRot", "pPr" => "rtl", "bodyPr" => "upright", "rPr" => "b" }
-      assert_equal(["0"] * 5, flags.map { |element, attribute| drawing.at_xpath("//#{element}")[attribute] })
+      assert_equal(%w[0], drawing.xpath("//sp").map { |shape| shape["fLocksText"] })
+      assert_equal([{ "noGrp" => "0", "noRot" => "0" }], drawing.xpath("//spLocks").map { |node| node.attributes.transform_values(&:value) })
     end
   end
 
@@ -2232,18 +2103,7 @@ class XsdValidationTest < Test::Unit::TestCase
       "Invalid shape no_group: \"yes\" (expected true or false)" => { no_group: "yes" },
       "Invalid shape adjust_values: [{ formula: }]: 25000 (expected a String)" => { adjust_values: [{ name: "adj", formula: 25_000 }] },
       "Missing shape adjust_values: [{ name: }]" => { adjust_values: [{ formula: "val 25000" }] },
-      "unknown keyword: :fmla for shape adjust_values:; use :formula" => { adjust_values: [{ name: "a", formula: "val 1" }, { name: "b", fmla: "val 2" }] },
-      "shape takes :text_link or :textlink, not both" => { text_link: "A1", textlink: "A1" },
-      "shape takes :no_rotation or :no_rot, not both" => { no_rotation: true, no_rot: true }
-    )
-    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
-
-    warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(textlink: "A1", no_rot: true, adjust_values: [{ name: "adj", fmla: "val 1" }]) } } }
-    assert_equal(
-      ["#{__FILE__}:#{__LINE__ - 2}: warning: [Xlsxrb DEPRECATION] keyword :textlink for shape is deprecated; use text_link:. It will be rejected in version 0.4.0.\n",
-       "#{__FILE__}:#{__LINE__ - 3}: warning: [Xlsxrb DEPRECATION] keyword :no_rot for shape is deprecated; use no_rotation:. It will be rejected in version 0.4.0.\n",
-       "#{__FILE__}:#{__LINE__ - 4}: warning: [Xlsxrb DEPRECATION] keyword :fmla for shape adjust_values is deprecated; use formula:. It will be rejected in version 0.4.0.\n"],
-      warnings.lines
+      "unknown keyword: :fmla for shape adjust_values:; use :formula" => { adjust_values: [{ name: "a", formula: "val 1" }, { name: "b", fmla: "val 2" }] }
     )
   end
 
@@ -2285,16 +2145,18 @@ class XsdValidationTest < Test::Unit::TestCase
   # A color transform that takes no value is an element without attributes.
   def test_color_transforms_of_every_type_xsd_validation
     valueless = Xlsxrb::Ooxml::Writer::VALUELESS_COLOR_TRANSFORMS
-    transforms = Xlsxrb::Ooxml::Writer::COLOR_TRANSFORMS.map { |type| valueless.include?(type) ? { type: type } : { type: type, val: 50_000 } }
+    transforms = Xlsxrb::Ooxml::Writer::COLOR_TRANSFORMS.map do |type|
+      { type: Xlsxrb::Elements::Enums.from_xml(:color_transform, type), value: (50 unless valueless.include?(type)) }.compact
+    end
     definition = lambda do |w|
       w.sheet("Colors") do |s|
         s.row(["x"])
-        s.shape(preset: :rect, fill_color: "FF0000", fill_color_transforms: transforms, line_color: { scheme: "accent1" }, line_color_transforms: transforms)
-        s.image(KitchenSinkWorkbook::MINIMAL_PNG, line: { color: { scheme: :accent2, transforms: transforms.map { |given| { type: Xlsxrb::Elements::Enums.from_xml(:color_transform, given[:type]), value: (50 if given[:val]) }.compact } } })
+        s.shape(preset: :rect, fill: { color: { rgb: "FF0000", transforms: transforms } }, line: { color: { scheme: :accent1, transforms: transforms } })
+        s.image(KitchenSinkWorkbook::MINIMAL_PNG, line: { color: { scheme: :accent2, transforms: transforms } })
       end
     end
 
-    without_warnings { validated_parts(definition, "xl/drawings/drawing1.xml") }.each do |drawing|
+    validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
       %w[//sp/spPr/solidFill/srgbClr //sp/spPr/ln/solidFill/schemeClr //pic/spPr/ln/solidFill/schemeClr].each do |color|
         written = drawing.xpath("#{color}/*")
         assert_equal(Xlsxrb::Ooxml::Writer::COLOR_TRANSFORMS, written.map(&:name), color)
