@@ -4409,7 +4409,7 @@ module Xlsxrb
     #
     # @param style [String, Hash, Elements::PivotTableStyleInfo, nil] Style name, or a Hash of the name and the flags of +<pivotTableStyleInfo>+.
     # @return [Elements::PivotTableStyleInfo, nil]
-    # @raise [ArgumentError] If +style+ is neither, or the Hash has a key that is not written.
+    # @raise [ArgumentError] If +style+ is neither, or the Hash has a key that is not written or a value of another type.
     # @api private
     # : (untyped style) -> Elements::PivotTableStyleInfo?
     def self.normalize_pivot_table_style: (untyped style) -> Elements::PivotTableStyleInfo?

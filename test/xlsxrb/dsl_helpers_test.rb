@@ -1987,6 +1987,7 @@ class DslHelpersTest < Test::Unit::TestCase
       { page_fields: 5 } => "pivot_table page_fields: takes an Array of fields, got 5",
       { page_fields: [{ field: 0, item: -1 }] } => "pivot_table page_fields item: takes an Integer in 0..4294967295, got -1",
       { page_fields: [{ item: 1 }] } => "pivot table page field {item: 1} needs field:",
+      { style_info: { name: 5 } } => "pivot_table style_info name: takes a String or a Symbol, got 5",
       { style_info: { show_col_headers: true } } => "unknown keyword: :show_col_headers for pivot_table style_info; use :show_column_headers"
     }.each { |options, message| assert_equal(message, rejection { pivot.call(**options) }) }
     assert_equal([{ axis: :row }, {}], pivot.call(fields: [{ "axis" => :row }, {}]).fetch(:fields))

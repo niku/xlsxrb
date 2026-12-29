@@ -8432,7 +8432,7 @@ class ElementsTest < Test::Unit::TestCase
     pivot = Xlsxrb::Elements::PivotTable
     info = Xlsxrb::Elements::PivotTableStyleInfo
     assert_nil(pivot.new.style_info)
-    [{ style_info: "S" }, { style_info: { name: "S" } }, { style_info: info.new(name: "S") }].each { |given| assert_equal(info.new(name: "S"), pivot.new(**given).style_info) }
+    [{ style_info: "S" }, { style_info: { name: "S" } }, { style_info: { name: :S } }, { style_info: info.new(name: "S") }].each { |given| assert_equal(info.new(name: "S"), pivot.new(**given).style_info) }
     full = { name: "S", show_row_headers: true, show_column_headers: false, show_row_stripes: true, show_column_stripes: false, show_last_column: true }
     table = pivot.new(style_info: full)
     assert_equal([info.new(**full), full], [table.style_info, table.to_h[:style_info]])
@@ -8442,6 +8442,8 @@ class ElementsTest < Test::Unit::TestCase
 
     {
       { style_info: 5 } => "Invalid style_info: 5 (expected a style name String or a Hash)",
+      { style_info: { name: 5 } } => "pivot_table style_info name: takes a String or a Symbol, got 5",
+      { style_info: { show_row_stripes: 1 } } => "pivot_table style_info show_row_stripes: takes true or false, got 1",
       { style_info: { show_first_column: true } } => "unknown keyword: :show_first_column for pivot_table style_info; did you mean :show_last_column?",
       { style_info: { show_col_headers: true } } => "unknown keyword: :show_col_headers for pivot_table style_info; use :show_column_headers"
     }.each { |given, message| [-> { pivot.new(**given) }, -> { table.with(**given) }].each { |call| assert_raise(ArgumentError.new(message), &call) } }

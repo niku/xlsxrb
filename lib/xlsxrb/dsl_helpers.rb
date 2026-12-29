@@ -8295,7 +8295,7 @@ module Xlsxrb
         record_count: Elements::AttributeTypes::UNSIGNED_INT
       }.freeze,
       data_fields: { **pivot_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :number_format_id, :base_item), base_field: (-2_147_483_648..2_147_483_647) }.freeze,
-      style_info: pivot_typed.call(:boolean, :show_row_headers, :show_column_headers, :show_row_stripes, :show_column_stripes, :show_last_column),
+      style_info: { name: :text, **pivot_typed.call(:boolean, :show_row_headers, :show_column_headers, :show_row_stripes, :show_column_stripes, :show_last_column) }.freeze,
       page_fields: {
         **pivot_typed.call(-2_147_483_648..2_147_483_647, :field, :hierarchy), item: Elements::AttributeTypes::UNSIGNED_INT, **pivot_typed.call(:string, :name, :caption)
       }.freeze,
@@ -8509,7 +8509,7 @@ module Xlsxrb
     #
     # @param style [String, Hash, Elements::PivotTableStyleInfo, nil] Style name, or a Hash of the name and the flags of +<pivotTableStyleInfo>+.
     # @return [Elements::PivotTableStyleInfo, nil]
-    # @raise [ArgumentError] If +style+ is neither, or the Hash has a key that is not written.
+    # @raise [ArgumentError] If +style+ is neither, or the Hash has a key that is not written or a value of another type.
     # @api private
     #: (untyped style) -> Elements::PivotTableStyleInfo?
     def self.normalize_pivot_table_style(style)
@@ -8517,7 +8517,10 @@ module Xlsxrb
       when nil, Elements::PivotTableStyleInfo then style
       when String then Elements::PivotTableStyleInfo.new(name: style)
       when Hash
-        Elements::PivotTableStyleInfo.new(**validate_allowed_keywords(style, allowed: PIVOT_TABLE_STYLE_KEYS, context: "pivot_table style_info", aliases: PIVOT_PART_CHANGES.fetch(:nested).fetch(:style_info).fetch(:removed)))
+        given = validate_allowed_keywords(style, allowed: PIVOT_TABLE_STYLE_KEYS, context: "pivot_table style_info", aliases: PIVOT_PART_CHANGES.fetch(:nested).fetch(:style_info).fetch(:removed))
+        check_pivot_part_values(:style_info, given, "pivot_table style_info")
+        given[:name] = given[:name].name if given[:name].is_a?(Symbol)
+        Elements::PivotTableStyleInfo.new(**given)
       else raise ArgumentError, "Invalid style_info: #{style.inspect} (expected a style name String or a Hash)"
       end
     end
