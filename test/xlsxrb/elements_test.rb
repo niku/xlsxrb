@@ -1519,9 +1519,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(wb.defined_name("NonExistent"))
 
     # Sheet-specific lookup
-    assert_equal("Details!$A$1", wb.defined_name("LocalRate", sheet: "Details").value)
-    assert_equal("Details!$A$1", wb.defined_name("LocalRate", sheet: 1).value)
-    assert_nil(wb.defined_name("LocalRate", sheet: "Summary"))
+    assert_equal("Details!$A$1", wb.defined_name("LocalRate", scope: "Details").value)
+    assert_equal("Details!$A$1", wb.defined_name("LocalRate", scope: 1).value)
+    assert_nil(wb.defined_name("LocalRate", scope: "Summary"))
 
     # Fallback to unmapped_data if defined_names not passed explicitly
     wb_unmapped = Xlsxrb::Elements::Workbook.new(sheets: [ws1], unmapped_data: { defined_names: dns })

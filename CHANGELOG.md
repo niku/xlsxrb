@@ -126,6 +126,7 @@
 - `superscript: true` together with `subscript: true` warns, and will raise `ArgumentError` in 0.4.0. One of them was left out.
 - `formulas:` of a `conditional_format` with `Float::NAN` or an infinite number warns, and will raise `ArgumentError` in 0.4.0. Excel takes the text for a name. A cell and a `data_validation` do not take such a number either.
 - A stream warns for `cell_styles:` beside the last column of a sheet, and will raise `ArgumentError` in 0.4.0 as `Xlsxrb.build` does. Excel does not open the file.
+- `sheet:` of `Elements::Workbook#defined_name` is deprecated in favor of `scope:`, and will be removed in 0.4.0. In `defined_name` of a builder `sheet:` is the sheet of the cells and `scope:` the sheet the name is local to, and the reader took `sheet:` for the second.
 
 ### Fixed
 - A part of a chart or an option of a pivot table that is given as a value of another kind raises `ArgumentError` where it is given, and the message says what it takes: `chart(title: { text: "T", font: true })`, `data_points: 1` and `name: 2024` of a series, `data_labels = true` of a chart, `items: 1` of `pivot_table`. They raised `NoMethodError` or `TypeError` when the file was written.
@@ -326,7 +327,7 @@
 - `Xlsxrb.rich_text` takes runs in different encodings, such as Shift_JIS next to UTF-8, as cells do. It raised `Encoding::CompatibilityError`.
 - `custom_property` writes a `BigDecimal` or a `Rational` as a number. It wrote the text `0.12345e4`. The signatures allow these numbers, the size of a header image in a stream, and an `Enumerator::Yielder`.
 - The built-in formats 5 to 8 and 41 to 44, those of currencies and accounts, are known: `Cell#number_format`, `Cell#formatted_value`, and `Xlsxrb.format_value` use them. A number given as `number_format:` that is no built-in format warns, as Excel shows the General format for it. The numbers 27 to 81 do not warn, as their formats depend on the language of Excel.
-- `Elements::Workbook#defined_name` with a `scope:` gives no name of another scope: `:workbook` gives only those of the whole workbook, and an unknown sheet gives nil. A sheet is found whatever the case of its name. An unknown sheet given as `sheet:` warns, as the name of the workbook is returned for it.
+- `Elements::Workbook#defined_name` with a `scope:` gives no name of another scope: `:workbook` gives only those of the whole workbook, and an unknown sheet gives nil. A sheet is found whatever the case of its name.
 - `errors` reports filter columns of a sheet without an auto filter, which are not written, and those beside its range, which filter nothing. The builders warn for both.
 - The comments given to a sheet with `with` take a reference in small letters or with `$`, as `comment` of a builder and links do. `errors` was empty, and writing the workbook raised `ArgumentError`.
 - `sheet` without a name takes the next number that is free. It raised `ArgumentError` for "Sheet2" when a sheet had the name already.

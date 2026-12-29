@@ -303,7 +303,7 @@ module Xlsxrb
       #   without the prefix `_xlnm.` that a file gives it.
       # @param scope [String, Symbol, Integer, nil] Optional name or 0-based index of the sheet that the name is
       #   local to, or :workbook, as `defined_name` of a builder takes it.
-      # @param sheet [String, Symbol, Integer, nil] Another name of `scope`.
+      # @param sheet [String, Symbol, Integer, nil] Deprecated: give `scope`. In a builder, `sheet` is the sheet of the cells.
       # @return [Elements::DefinedName, nil]
       # @api public
       # : (String | Symbol name, ?sheet: (String | Symbol | Integer)?, ?scope: (String | Symbol | Integer)?) -> Elements::DefinedName?

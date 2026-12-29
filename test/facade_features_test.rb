@@ -8711,9 +8711,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.defined_name("Total", "S!B1", scope: "S")
     end
     [workbook, Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))].each do |book|
-      area = book.defined_name("_xlnm.Print_Area", sheet: "S")
+      area = book.defined_name("_xlnm.Print_Area", scope: "S")
       assert_not_nil(area)
-      assert_equal([area, area, area], [book.defined_name("Print_Area"), book.defined_name(:Print_Area, scope: "S"), book.defined_name("Print_Area", sheet: 0)])
+      assert_equal([area, area, area], [book.defined_name("Print_Area"), book.defined_name(:Print_Area, scope: "S"), book.defined_name("Print_Area", scope: 0)])
       assert_equal(["S!A1", "S!A1", "S!B1", "S!B1"], [{}, { scope: :workbook }, { scope: :S }, { scope: 0 }].map { |options| book.defined_name("Total", **options).value.delete("$'") })
       assert_nil(book.defined_name("Print_Titles"))
       assert_nil(book.defined_name("Total", scope: "None")&.local_sheet_id)
@@ -9213,10 +9213,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     found = ->(name, **options) { workbook.defined_name(name, **options)&.value }
     warnings = capture_warnings do
       assert_equal(["A!$A$1", "A!$A$1", "A!$A$1", nil, nil, nil], ["A", "a", 0, "B", "Zed", 9].map { |scope| found.call("Loc", scope: scope) })
-      assert_equal(["B!$A$1", nil, "B!$A$1", "A!$A$1"], [found.call("Loc", scope: :workbook), found.call("Own", scope: :workbook), found.call("Loc"), found.call("Loc", sheet: "a")])
+      assert_equal(["B!$A$1", nil, "B!$A$1", "A!$A$1"], [found.call("Loc", scope: :workbook), found.call("Own", scope: :workbook), found.call("Loc"), found.call("Loc", scope: "a")])
     end
     assert_equal("", warnings)
-    assert_include(capture_warnings { assert_equal("B!$A$1", found.call("Loc", sheet: "Zed")) }, 'defined_name takes the name or the index of a sheet of the workbook as sheet:, got "Zed"')
+    warnings = capture_warnings { assert_equal(["A!$A$1", "B!$A$1"], %w[a Zed].map { |sheet| found.call("Loc", sheet: sheet) }) }
+    assert_equal(2, warnings.scan("keyword :sheet for defined_name of a workbook is deprecated; use :scope. It will be rejected in version 0.4.0.").size)
   end
 
   test "errors tells of filter columns that are not written or filter nothing" do

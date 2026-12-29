@@ -800,7 +800,7 @@ class ReaderTest < Test::Unit::TestCase
     loaded_wb = Xlsxrb.load(xlsx_path)
     assert_equal(3, loaded_wb.defined_names.size)
     assert_equal("Sheet1!$A$1:$B$10", loaded_wb.defined_name("MyRange").value)
-    assert_equal("Data!$C$1", loaded_wb.defined_name("LocalName", sheet: "Data").value)
+    assert_equal("Data!$C$1", loaded_wb.defined_name("LocalName", scope: "Data").value)
     assert_equal("42", loaded_wb.defined_name("HiddenName").value)
     assert_true(loaded_wb.defined_name("HiddenName").hidden?)
   ensure

@@ -2513,7 +2513,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(1, read_wb.defined_names.size)
     assert_equal("MyConstant", read_wb.defined_names.first.name)
     assert_equal("'HiddenSheet'!A1", read_wb.defined_names.first.value)
-    assert_not_nil(read_wb.defined_name("MyConstant", sheet: "HiddenSheet"))
+    assert_not_nil(read_wb.defined_name("MyConstant", scope: "HiddenSheet"))
     assert_equal("Note on A1", sheet.comment("A1").text)
     assert_equal("https://example.com", sheet.hyperlink("B1").url)
   end
