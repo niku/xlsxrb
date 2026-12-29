@@ -188,6 +188,8 @@ sheets = [report, report.with(name: "Report (copy)")]
 Xlsxrb.write("report_edited.xlsx", workbook.with(sheets: sheets))
 ```
 
+Excel calculates the formulas that use B2 when it opens the file. Until then the file, and so `Xlsxrb.load`, has their old results. A chart or a formula names the sheet of its cells, so that those of "Report (copy)" still show the cells of "Report".
+
 `sheets:` replaces all sheets of the workbook, so include the ones to keep. Parts of the file that the workbook does not hold, such as macros, are not written.
 
 ---

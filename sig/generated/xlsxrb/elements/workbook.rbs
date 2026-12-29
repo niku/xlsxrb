@@ -348,6 +348,12 @@ module Xlsxrb
       # print areas and print titles are those of the new sheets. +defined_names:+ and
       # +workbook_view:+ given beside +sheets:+ are taken as they are.
       #
+      # A chart, a sparkline, a link, and a formula name their sheet in a text, which stays as it is: after
+      # a sheet is renamed or copied they refer to the sheet of the old name.
+      #
+      # A formula keeps the result it was read with when a cell it refers to is changed. Excel calculates
+      # the formulas again when it opens the file. Other readers, and {Xlsxrb.load}, give the old result.
+      #
       # The style indexes of cells, rows, and columns are those of {#styles}, and the serial numbers of
       # dates count from the first day of the date system of the workbook. A sheet of a workbook
       # with other styles or the other date system is not converted: it warns, and will raise

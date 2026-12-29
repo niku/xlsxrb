@@ -238,7 +238,8 @@ module Xlsxrb
       # : () -> bool
       def hyperlink?: () -> bool
 
-      # Returns the hyperlink target URL or location string, or nil.
+      # Returns the hyperlink target URL or location string, or nil. A link on a range such as "A1:B2" is a
+      # part of the sheet and not of its cells: {Worksheet#hyperlink} finds it for each cell of the range.
       #
       # @return [String, nil]
       # @api public
