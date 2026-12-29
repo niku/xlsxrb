@@ -2444,7 +2444,7 @@ class ElementsTest < Test::Unit::TestCase
   # Returns an object as the reader makes one of what a file holds, without the checks of what a caller gives.
   def loaded_object(klass, **attributes)
     make = klass.method(:new)
-    make = make.super_method while make.owner == Xlsxrb::Elements::OptionKeywords
+    make = make.super_method while [Xlsxrb::Elements::OptionKeywords, Xlsxrb::Elements::PartKeywords::New].include?(make.owner)
     make.call(**attributes)
   end
 
@@ -4492,6 +4492,11 @@ class ElementsTest < Test::Unit::TestCase
         end
       end
       return ["f#{seed}"] if attr == :formulas
+      return [Xlsxrb::Elements::ConditionalFormatThreshold.new(value: seed)] if attr == :thresholds
+      return [Xlsxrb::Elements::Color.new(rgb: format("FF%06X", seed))] if attr == :colors && klass == Xlsxrb::Elements::ColorScale
+      return Xlsxrb::Elements::DataBar.new(min_length: seed) if attr == :data_bar
+      return Xlsxrb::Elements::ColorScale.new(colors: [format("%06X", seed)]) if attr == :color_scale
+      return Xlsxrb::Elements::IconSet.new(icon_style: :three_arrows, reverse: seed.even?) if attr == :icon_set && klass == Xlsxrb::Elements::ConditionalFormat
       return [{ name: "S#{seed}" }] if attr == :series
       return [{ id: 1, name: "Col#{seed}" }] if attr == :columns && klass == Xlsxrb::Elements::Table
       return { name: "Style#{seed}" } if attr == :style_info
@@ -4520,6 +4525,8 @@ class ElementsTest < Test::Unit::TestCase
       return [Xlsxrb::Elements::PivotDataField.new(field: seed)] if attr == :data_fields
       return [seed] if %i[row_fields column_fields].include?(attr)
       return seed if %i[field base_field base_item].include?(attr) && klass == Xlsxrb::Elements::PivotDataField
+      return Xlsxrb::Elements::Enums.symbols_for(:cf_icon_set)[seed % 17] if attr == :icon_style
+      return Xlsxrb::Elements::Enums.symbols_for(:cfvo_type)[seed % 6] if attr == :type && klass == Xlsxrb::Elements::ConditionalFormatThreshold
       return "set#{seed}" if attr == :icon_set && klass == Xlsxrb::Elements::SortCondition
       return seed if %i[differential_format_id icon_id].include?(attr) && klass == Xlsxrb::Elements::SortCondition
       return seed + 0.5 if %i[x y width height].include?(attr) && klass == Xlsxrb::Elements::ChartLayout
@@ -4547,7 +4554,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(88, metadata_classes.size)
+    assert_equal(92, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -5526,42 +5533,83 @@ class ElementsTest < Test::Unit::TestCase
     assert_instance_of(String, options_of(unknown)[:bar_direction])
   end
 
-  test "ConditionalFormat holds the color scale, data bar, and icon set of a file as frozen copies and keeps other values as they are" do
-    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-
-    hash_subclass = Class.new(Hash)
-    color_scale = hash_subclass[{ thresholds: [{ type: "min" }, { type: "percentile", value: 50 }, { type: "max", value: nil }, { value: 7 }, "raw"], colors: %w[FF0000 00FF00], extra: 1 }]
-    data_bar = hash_subclass[{ thresholds: [{ type: "num", value: 1.5 }], color: "0000FF", min_length: 10 }]
-    icon_set = hash_subclass[{ icon_style: "3Arrows", thresholds: [{ type: "percent", value: 33 }], reverse: true }]
-    given = [color_scale, data_bar, icon_set].map { |h| Marshal.load(Marshal.dump(h.to_h)) }
+  test "ConditionalFormat holds its color scale, data bar, and icon set as value objects made from Hashes of their keywords" do
+    color_scale = { thresholds: [{ type: "min" }, { type: "percentile", value: 50 }, { type: "max", value: nil }], colors: ["FF0000", :blue, "00FF00"] }
+    data_bar = { thresholds: [{ type: "num", value: 1.5, greater_than_or_equal: false }, { type: :max }], color: "0000FF", min_length: 10, max_length: 80, show_value: false }
+    icon_set = { icon_style: "3Arrows", thresholds: [{ type: "percent", value: 33 }, { type: "percent", value: 50 }, { type: "percent", value: 67 }], reverse: true, percent: false, show_value: true }
+    given = Marshal.load(Marshal.dump([color_scale, data_bar, icon_set]))
     cf = loaded_object(
       Xlsxrb::Elements::ConditionalFormat,
       sqref: "A1:A9", type: "colorScale", operator: "greaterThan", formulas: 5, time_period: "today",
       color_scale: color_scale, data_bar: data_bar, icon_set: icon_set, a: 1, b: 2
     )
-    color = ->(rgb) { Xlsxrb::Elements::Color.new(rgb: rgb) }
-    assert_equal(
-      { thresholds: [{ type: :min }, { type: :percentile, value: "50" }, { type: :max, value: nil }, { value: "7" }, "raw"], colors: [color.call("FFFF0000"), color.call("FF00FF00")], extra: 1 },
-      cf.color_scale
-    )
-    assert_equal({ thresholds: [{ type: :number, value: "1.5" }], color: color.call("FF0000FF"), min_length: 10 }, cf.data_bar)
-    assert_equal({ icon_style: :three_arrows, thresholds: [{ type: :percent, value: "33" }], reverse: true }, cf.icon_set)
+    scale = cf.color_scale
+    assert_instance_of(Xlsxrb::Elements::ColorScale, scale)
+    assert_equal([[:min, nil], [:percentile, "50"], [:max, nil]], scale.thresholds.map { |threshold| [threshold.type, threshold.value] })
+    assert_equal(%w[FFFF0000 FF0000FF FF00FF00], scale.colors.map(&:rgb))
+    bar = cf.data_bar
+    assert_instance_of(Xlsxrb::Elements::DataBar, bar)
+    assert_equal([[:number, "1.5", false], "FF0000FF", 10, 80, false],
+                 [[bar.thresholds[0].type, bar.thresholds[0].value, bar.thresholds[0].greater_than_or_equal?], bar.color.rgb, bar.min_length, bar.max_length, bar.show_value?])
+    icons = cf.icon_set
+    assert_instance_of(Xlsxrb::Elements::IconSet, icons)
+    assert_equal([:three_arrows, "33", true, false, true], [icons.icon_style, icons.thresholds[0].value, icons.reverse?, icons.percent?, icons.show_value?])
     assert_equal(["5"], cf.formulas)
     assert_equal({ a: 1, b: 2 }, options_of(cf))
-    assert_equal(given, [color_scale, data_bar, icon_set].map(&:to_h))
-    [cf.color_scale, cf.color_scale[:thresholds], cf.color_scale[:thresholds][0], cf.color_scale[:colors], cf.data_bar, cf.data_bar[:thresholds], cf.icon_set, cf.icon_set[:thresholds], cf.formulas].each do |value|
-      assert_true(value.frozen?, value.inspect)
-    end
+    assert_equal(given, [color_scale, data_bar, icon_set])
+    [scale, bar, icons].each { |part| assert_true(Ractor.shareable?(part), part.class.name) }
 
-    passthrough = loaded_object(Xlsxrb::Elements::ConditionalFormat, color_scale: "x", data_bar: "y", icon_set: "z")
-    assert_equal(%w[x y z], [passthrough.color_scale, passthrough.data_bar, passthrough.icon_set])
-    assert_nil(passthrough.formulas)
-    assert_nil(options_of(passthrough))
-    assert_true(Xlsxrb::Elements::ConditionalFormat.normalize_thresholds([{ type: "min" }]).frozen?)
-    partial = loaded_object(Xlsxrb::Elements::ConditionalFormat, color_scale: { thresholds: "raw", colors: "FF0000" }, data_bar: { min_length: 1 }, icon_set: { show_value: false })
-    assert_equal({ thresholds: "raw", colors: "FF0000" }, partial.color_scale)
-    assert_equal({ min_length: 1 }, partial.data_bar)
-    assert_equal({ show_value: false }, partial.icon_set)
+    # The value objects themselves are taken, and to_h nests them as the Hashes that make them again.
+    again = Xlsxrb::Elements::ConditionalFormat.new(color_scale: scale, data_bar: bar, icon_set: icons)
+    assert_equal([scale, bar, icons], [again.color_scale, again.data_bar, again.icon_set])
+    assert_equal({ thresholds: [{ type: :number, value: "1.5", greater_than_or_equal: false }, { type: :max }], color: { rgb: "FF0000FF" }, min_length: 10, max_length: 80, show_value: false }, again.to_h[:data_bar])
+    [scale, bar, icons].each { |part| assert_equal(part, part.class.new(**part.to_h)) }
+
+    none = Xlsxrb::Elements::ConditionalFormat.new(type: :cell_is)
+    assert_equal([nil, nil, nil], [none.color_scale, none.data_bar, none.icon_set])
+  end
+
+  test "the parts of a conditional format have the defaults of the schema" do
+    elements = Xlsxrb::Elements
+    empty = [elements::ColorScale, elements::DataBar, elements::IconSet, elements::ConditionalFormatThreshold].map(&:new)
+    empty.each { |part| assert_equal({}, part.to_h) }
+    scale, bar, icons, threshold = empty
+    assert_equal([nil, nil], [scale.thresholds, scale.colors])
+    assert_equal([true, true, true, false, true], [bar.show_value?, icons.percent?, icons.show_value?, icons.reverse?, threshold.greater_than_or_equal?])
+    assert_equal([true, false, false, true, true], [bar.with(show_value: true).show_value?, icons.with(percent: false).percent?, icons.with(show_value: false).show_value?, icons.with(reverse: true).reverse?, threshold.with(greater_than_or_equal: true).greater_than_or_equal?])
+  end
+
+  test "the parts of a conditional format reject what the builder rejects, and take what a file holds" do
+    elements = Xlsxrb::Elements
+    scale = elements::ColorScale
+    bar = elements::DataBar
+    icons = elements::IconSet
+    threshold = elements::ConditionalFormatThreshold
+    # A name that the schema does not have is kept when a file gives it, and with leaves it alone.
+    unknown = loaded_object(icons, icon_style: "9Hats", thresholds: [{ type: "odd", value: "1" }])
+    assert_equal(%w[9Hats odd], [unknown.icon_style, unknown.thresholds[0].type])
+    assert_equal(["9Hats", true], [unknown.with(reverse: true).icon_style, unknown.with(icon_style: "9Hats", reverse: true).reverse?])
+    assert_equal("odd", unknown.thresholds[0].with(value: "2", type: "odd").type)
+
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    {
+      -> { icons.new(icon_style: "9Hats") } => /\AElements::IconSet icon_style: takes one of :three_arrows, .*, got "9Hats"\z/,
+      -> { unknown.with(icon_style: :hats) } => /\AElements::IconSet icon_style: takes one of :three_arrows, .*, got :hats\z/,
+      -> { icons.new(reverse: "yes") } => 'Elements::IconSet reverse: takes true or false, got "yes"',
+      -> { threshold.new(type: :odd) } => /\AElements::ConditionalFormatThreshold type: takes one of .*, got :odd\z/,
+      -> { icons.new(thresholds: [{ type: :odd }]) } => /\AElements::ConditionalFormatThreshold type: takes one of .*, got :odd\z/,
+      -> { threshold.new(greater_than_or_equal: 0) } => "Elements::ConditionalFormatThreshold greater_than_or_equal: takes true or false, got 0",
+      -> { bar.new(min_length: -1) } => /\AElements::DataBar min_length: takes .*, got -1\z/,
+      -> { bar.new.with(show_value: "no") } => 'Elements::DataBar show_value: takes true or false, got "no"',
+      -> { bar.new(colour: "FF0000") } => "unknown keyword: :colour for Xlsxrb::Elements::DataBar; did you mean :color?",
+      -> { scale.new(colors: "FF0000") } => 'colors must be an Array or nil (got "FF0000")',
+      -> { scale.new(thresholds: ["min"]) } => 'thresholds must hold Elements::ConditionalFormatThreshold or Hash values (got "min")',
+      -> { loaded_object(elements::ConditionalFormat, color_scale: bar.new) } => /\Acolor_scale must be an Elements::ColorScale, a Hash, or nil \(got /
+    }.each do |call, message|
+      error = assert_raise(ArgumentError, message.inspect) { call.call }
+      message.is_a?(Regexp) ? assert_match(message, error.message) : assert_equal(message, error.message)
+    end
   end
 
   test "RichTextRun holds its font as an Elements::Font, made from a Hash of its keywords, and rejects anything else" do
@@ -7710,7 +7758,7 @@ class ElementsTest < Test::Unit::TestCase
     held = [{ type: :number, value: "5", greater_than_or_equal: false }, { type: :max }]
     { color_scale: { colors: %w[FF0000 00FF00] }, data_bar: {}, icon_set: { icon_style: :three_arrows } }.each do |part, options|
       thresholds = part == :icon_set ? [[given.first, *given], [held.first, *held]] : [given, held]
-      assert_equal(thresholds.last, format.new(part => { **options, thresholds: thresholds.first }).public_send(part)[:thresholds])
+      assert_equal(thresholds.last, format.new(part => { **options, thresholds: thresholds.first }).public_send(part).thresholds.map(&:to_h))
       assert_raise(ArgumentError.new("unknown keyword: :cfvo for #{part}; use :thresholds")) { format.new(part => { cfvo: held }) }
       assert_raise(ArgumentError.new("unknown keyword: :val for #{part} thresholds; use :value")) { format.new(part => { thresholds: [{ val: 1 }] }) }
     end
@@ -7719,7 +7767,7 @@ class ElementsTest < Test::Unit::TestCase
   test "ConditionalFormat keeps the unnamed cfvo entries and reads an above average rule" do
     format = Xlsxrb::Elements::ConditionalFormat
     cfvo = [{ type: "num", value: 5, greater_than_or_equal: false }, { type: :max, value: nil }]
-    assert_equal([{ type: :number, value: "5", greater_than_or_equal: false }, { type: :max, value: nil }], loaded_object(format, type: "iconSet", icon_set: { thresholds: cfvo }).icon_set[:thresholds])
+    assert_equal([{ type: :number, value: "5", greater_than_or_equal: false }, { type: :max }], loaded_object(format, type: "iconSet", icon_set: { thresholds: cfvo }).icon_set.thresholds.map(&:to_h))
     { nil => true, true => true, false => false }.each do |given, expected|
       assert_equal(expected, format.new(type: :above_average, above_average: given).above_average?, given.inspect)
       assert_equal(given ? true : false, format.new(type: :top10, rank: 1, above_average: given).above_average?, given.inspect)

@@ -3607,7 +3607,7 @@ module Xlsxrb
     def self.infer_conditional_format_type: (Hash[Symbol, untyped] opts) -> Symbol?
 
     # Returns +value+, the color_scale:, data_bar:, or icon_set: of a conditional format, when it
-    # is a Hash, or nil or false for none.
+    # is a Hash, or that of a value object, or nil or false for none.
     #
     # @api private
     # @yieldreturn [String] The Hash to give, as the message shows it.
@@ -3673,6 +3673,20 @@ module Xlsxrb
     # @api private
     # : (Array[Hash[untyped, untyped]] thresholds, String context) -> Array[Hash[Symbol, untyped]]
     def self.normalize_thresholds!: (Array[Hash[untyped, untyped]] thresholds, String context) -> Array[Hash[Symbol, untyped]]
+
+    # The values of the parts of an element, as {check_criterion_values} takes them.
+    PART_VALUES: untyped
+
+    # The parts that these hold themselves, each with the name of its class.
+    PART_PARTS: untyped
+
+    # Raises for a value given to a part of an element that the methods of a builder reject. What the
+    # part holds already, which can come from a file, is taken again.
+    #
+    # @raise [ArgumentError]
+    # @api private
+    # : (Class klass, Hash[Symbol, untyped] given, ?Hash[Symbol, untyped] held) -> void
+    def self.check_part_values: (Class klass, Hash[Symbol, untyped] given, ?Hash[Symbol, untyped] held) -> void
 
     CF_COLOR_SCALE_KEYS: untyped
 

@@ -150,7 +150,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         cf.stop_if_true?,
         !cf.color_scale.nil?,
         !cf.data_bar.nil?,
-        cf.icon_set&.[](:icon_set),
+        cf.icon_set&.icon_style,
         normalize_cf_dxf(styles, cf.differential_format_id)
       ]
     end

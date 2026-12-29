@@ -734,11 +734,11 @@ module Xlsxrb
     #   text of the first two stand for any characters, as in Excel.
     # @option opts [Hash] :font The font of matching cells (e.g. +{ bold: true, color: "FF0000" }+).
     # @option opts [Hash] :fill The fill of matching cells (e.g. +{ pattern_type: :solid, foreground_color: "FFFF00" }+).
-    # @option opts [Hash] :color_scale The color scale of a +:color_scale+ rule (e.g. +{ colors: %w[F8696B 63BE7B] }+).
-    # @option opts [Hash] :data_bar The data bar of a +:data_bar+ rule (e.g. +{ color: "5A8DD4" }+).
-    # @option opts [Hash] :icon_set The icon set of an +:icon_set+ rule (e.g. +{ icon_style: :three_arrows }+).
-    #   Each of the three also takes +thresholds:+ (+cfvo+ in the file), where its colors or icons change: an Array of Hashes of
-    #   +type:+ (+:number+, +:percent+, +:percentile+, +:formula+, +:min+, or +:max+), +value:+, and +greater_than_or_equal:+.
+    # @option opts [Elements::ColorScale, Hash] :color_scale The color scale of a +:color_scale+ rule (e.g. +{ colors: %w[F8696B 63BE7B] }+).
+    # @option opts [Elements::DataBar, Hash] :data_bar The data bar of a +:data_bar+ rule (e.g. +{ color: "5A8DD4" }+).
+    # @option opts [Elements::IconSet, Hash] :icon_set The icon set of an +:icon_set+ rule (e.g. +{ icon_style: :three_arrows }+).
+    #   Each of the three also takes +thresholds:+ (+cfvo+ in the file), where its colors or icons change: an Array of
+    #   {Elements::ConditionalFormatThreshold}, or of Hashes of +type:+ (+:number+, +:percent+, +:percentile+, +:formula+, +:min+, or +:max+), +value:+, and +greater_than_or_equal:+.
     # @option opts [Hash] :dxf The format of matching cells as one Hash, where it has a border, a number format, an
     #   alignment, or a protection. A font and a fill alone are given as +font:+ and +fill:+.
     # @option opts [Integer] :differential_format_id Pre-registered differential format index (dxfId).
@@ -3758,59 +3758,59 @@ module Xlsxrb
       @options[:time_period] = Elements::Enums.normalize_input!(:cf_time_period, val, name: :time_period)
     end
 
-    # Returns the color scale configuration Hash.
+    # Returns the color scale as it was given.
     #
-    # @return [Hash{Symbol => Object}, nil]
+    # @return [Elements::ColorScale, Hash{Symbol => Object}, nil]
     # @api public
-    #: () -> Hash[Symbol, untyped]?
+    #: () -> (Elements::ColorScale | Hash[Symbol, untyped])?
     def color_scale
       Elements.frozen_value(@options[:color_scale])
     end
 
-    # Sets the color scale configuration Hash.
+    # Sets the color scale: a {Elements::ColorScale}, or a Hash of its attributes.
     #
-    # @param val [Hash{Symbol => Object}, nil] Color scale options.
-    # @return [Hash{Symbol => Object}, nil]
+    # @param val [Elements::ColorScale, Hash{Symbol => Object}, nil] Color scale options.
+    # @return [Elements::ColorScale, Hash{Symbol => Object}, nil]
     # @api public
-    #: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+    #: ((Elements::ColorScale | Hash[Symbol, untyped])? val) -> (Elements::ColorScale | Hash[Symbol, untyped])?
     def color_scale=(val)
       @options[:color_scale] = val
     end
 
-    # Returns the data bar configuration Hash.
+    # Returns the data bar as it was given.
     #
-    # @return [Hash{Symbol => Object}, nil]
+    # @return [Elements::DataBar, Hash{Symbol => Object}, nil]
     # @api public
-    #: () -> Hash[Symbol, untyped]?
+    #: () -> (Elements::DataBar | Hash[Symbol, untyped])?
     def data_bar
       Elements.frozen_value(@options[:data_bar])
     end
 
-    # Sets the data bar configuration Hash.
+    # Sets the data bar: a {Elements::DataBar}, or a Hash of its attributes.
     #
-    # @param val [Hash{Symbol => Object}, nil] Data bar options.
-    # @return [Hash{Symbol => Object}, nil]
+    # @param val [Elements::DataBar, Hash{Symbol => Object}, nil] Data bar options.
+    # @return [Elements::DataBar, Hash{Symbol => Object}, nil]
     # @api public
-    #: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+    #: ((Elements::DataBar | Hash[Symbol, untyped])? val) -> (Elements::DataBar | Hash[Symbol, untyped])?
     def data_bar=(val)
       @options[:data_bar] = val
     end
 
-    # Returns the icon set configuration Hash.
+    # Returns the icon set as it was given.
     #
-    # @return [Hash{Symbol => Object}, nil]
+    # @return [Elements::IconSet, Hash{Symbol => Object}, nil]
     # @api public
-    #: () -> Hash[Symbol, untyped]?
+    #: () -> (Elements::IconSet | Hash[Symbol, untyped])?
     def icon_set
       Elements.frozen_value(@options[:icon_set])
     end
 
-    # Sets the icon set configuration Hash.
+    # Sets the icon set: an {Elements::IconSet}, or a Hash of its attributes.
     #
-    # @param val [Hash{Symbol => Object}, nil] Icon set options.
-    # @return [Hash{Symbol => Object}, nil]
+    # @param val [Elements::IconSet, Hash{Symbol => Object}, nil] Icon set options.
+    # @return [Elements::IconSet, Hash{Symbol => Object}, nil]
     # @api public
-    #: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+    #: ((Elements::IconSet | Hash[Symbol, untyped])? val) -> (Elements::IconSet | Hash[Symbol, untyped])?
     def icon_set=(val)
       @options[:icon_set] = val
     end

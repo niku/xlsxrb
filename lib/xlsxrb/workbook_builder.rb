@@ -1333,17 +1333,17 @@ module Xlsxrb
 
           formulas = cf.formulas
 
-          default_bar = { thresholds: [{ type: :min }, { type: :max }], color: Elements::Color.normalize("FF5A8DD4") }
+          default_bar = { thresholds: [{ type: :min }, { type: :max }], color: "FF5A8DD4" }
           color_scale = cf.color_scale
           data_bar = cf.data_bar
           if cf.type == :color_scale && color_scale.nil?
             color_scale = DslHelpers.normalize_color_scale({ colors: %w[FFF8696B FFFFEB84 FF63BE7B] })
           elsif cf.type == :data_bar && data_bar.nil?
             data_bar = default_bar
-          elsif cf.type == :data_bar && data_bar.is_a?(Hash)
+          elsif cf.type == :data_bar && data_bar
             # A bar given as a Hash holds the thresholds and the color that the file gets where it
             # names none, as the bar read back from the file does.
-            data_bar = default_bar.merge(data_bar.compact)
+            data_bar = default_bar.merge(data_bar.to_h)
           end
 
           Elements::ConditionalFormat.new(

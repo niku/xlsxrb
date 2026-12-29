@@ -1709,13 +1709,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     {
       scale.with(color_scale: scale.color_scale) => [%w[min max], %w[FF0000 00FF00], nil],
       scale.with(color_scale: { colors: three }) => [["min", "percent 50", "max"], three, nil],
-      scale.with(color_scale: scale.color_scale.merge(colors: three)) => [["min", "percent 50", "max"], three, nil],
-      scale.with(color_scale: scale.color_scale.merge(thresholds: [{ type: :number, value: 1 }, { type: :max }])) => [["num 1", "max"], %w[FF0000 00FF00], nil],
+      scale.with(color_scale: scale.color_scale.with(colors: three)) => [["min", "percent 50", "max"], three, nil],
+      scale.with(color_scale: scale.color_scale.with(thresholds: [{ type: :number, value: 1 }, { type: :max }])) => [["num 1", "max"], %w[FF0000 00FF00], nil],
       scale.with(color_scale: { thresholds: [{ type: :number, value: 1 }, { type: :max }], colors: %w[FF0000 00FF00] }) => [["num 1", "max"], %w[FF0000 00FF00], nil],
       bar.with(data_bar: { color: "FF0000" }) => [%w[min max], %w[FF0000], nil],
       icons.with(icon_set: { icon_style: :four_arrows }) => [four, [], "4Arrows"],
-      icons.with(icon_set: icons.icon_set.merge(icon_style: :four_arrows)) => [four, [], "4Arrows"],
-      icons.with(icon_set: icons.icon_set.merge(reverse: true)) => [["percent 0", "percent 33", "percent 67"], [], "3Arrows"],
+      icons.with(icon_set: icons.icon_set.with(icon_style: :four_arrows)) => [four, [], "4Arrows"],
+      icons.with(icon_set: icons.icon_set.with(reverse: true)) => [["percent 0", "percent 33", "percent 67"], [], "3Arrows"],
       Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :icon_set, icon_set: { icon_style: :four_arrows }) => [four, [], "4Arrows"]
     }.each { |rule, expected| assert_equal(expected, write.call(rule)) }
     {
@@ -3739,7 +3739,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       end
     end
     bars = [Xlsxrb.build(&named), Xlsxrb.load(StringIO.new(Xlsxrb.write(&named)))].map do |workbook|
-      workbook.sheet(0).conditional_formats.map { |rule| rule.data_bar[:color].rgb }
+      workbook.sheet(0).conditional_formats.map { |rule| rule.data_bar.color.rgb }
     end
     assert_equal([%w[FF5A8DD4 FF5A8DD4]] * 2, bars)
   end
@@ -3857,9 +3857,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       built = Xlsxrb.build { |w| w.sheet("Rules") { |s| s.row([1]) || s.conditional_format("A1:A5", type: :icon_set, icon_set: icons) } }
       loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
       held = built.sheets[0].conditional_formats[0].icon_set
-      assert_equal(%i[icon_style thresholds], held.compact.keys.sort, icons.inspect)
-      assert_equal(:five_arrows, held[:icon_style], icons.inspect)
-      assert_equal(loaded.sheets[0].conditional_formats[0].icon_set, held.compact, icons.inspect)
+      assert_equal(%i[icon_style thresholds], held.to_h.keys.sort, icons.inspect)
+      assert_equal(:five_arrows, held.icon_style, icons.inspect)
+      assert_equal(loaded.sheets[0].conditional_formats[0].icon_set, held, icons.inspect)
     end
   end
 
@@ -3878,8 +3878,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a built data bar given as a Hash holds the thresholds and the color that the file gets, as the one read back does" do
-    red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
-    blue = Xlsxrb::Elements::Color.new(rgb: "FF5A8DD4")
+    red = { rgb: "FFFF0000" }
+    blue = { rgb: "FF5A8DD4" }
     ends = [{ type: :min }, { type: :max }]
     own = [{ type: :number, value: "1" }, { type: :max }]
     xml = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml").force_encoding(Encoding::UTF_8)[%r{<dataBar.*</dataBar>}] } }
@@ -3893,7 +3893,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       definition = ->(w) { w.sheet("Rules") { |s| s.conditional_format("A1:A5", type: :data_bar, data_bar: bar) || s.row([1]) } }
       built = Xlsxrb.build(&definition)
       bytes = Xlsxrb.write(built)
-      assert_equal(held, built.sheets[0].conditional_formats[0].data_bar, bar.inspect)
+      assert_equal(held, built.sheets[0].conditional_formats[0].data_bar.to_h, bar.inspect)
       assert_equal(Xlsxrb.load(StringIO.new(bytes)).sheets[0].conditional_formats, built.sheets[0].conditional_formats, bar.inspect)
       assert_equal([written, written], [xml.call(bytes), xml.call(Xlsxrb.write(&definition))], bar.inspect)
     end
@@ -3901,7 +3901,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     # A bar that is false, which the signature of the rule does not allow, is the bar of the file.
     unless defined?(RBS::Test)
       built = Xlsxrb.build { |w| w.sheet("Rules") { |s| s.conditional_format("B1:B5", type: :data_bar, data_bar: false) } }
-      assert_equal([{ thresholds: ends, color: blue }], built.sheets[0].conditional_formats.map(&:data_bar))
+      assert_equal([{ thresholds: ends, color: blue }], built.sheets[0].conditional_formats.map { |rule| rule.data_bar.to_h })
     end
   end
 

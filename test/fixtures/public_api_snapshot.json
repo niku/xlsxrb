@@ -96,6 +96,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::ColorScale": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Column": {
       "kind": "class",
       "deprecated": false
@@ -108,6 +112,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::ConditionalFormatThreshold": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::CoordinateAccess": {
       "kind": "module",
       "deprecated": false
@@ -117,6 +125,10 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::CustomProperty": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DataBar": {
       "kind": "class",
       "deprecated": false
     },
@@ -265,6 +277,10 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Hyperlink": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::IconSet": {
       "kind": "class",
       "deprecated": false
     },
@@ -1300,14 +1316,14 @@
     "Xlsxrb::ConditionalFormatBuilder#color_scale": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]?"
+        "() -> (Elements::ColorScale | Hash[Symbol, untyped])?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ConditionalFormatBuilder#color_scale=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
+        "((Elements::ColorScale | Hash[Symbol, untyped])? val) -> (Elements::ColorScale | Hash[Symbol, untyped])?"
       ],
       "deprecated": false
     },
@@ -1328,14 +1344,14 @@
     "Xlsxrb::ConditionalFormatBuilder#data_bar": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]?"
+        "() -> (Elements::DataBar | Hash[Symbol, untyped])?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ConditionalFormatBuilder#data_bar=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
+        "((Elements::DataBar | Hash[Symbol, untyped])? val) -> (Elements::DataBar | Hash[Symbol, untyped])?"
       ],
       "deprecated": false
     },
@@ -1496,14 +1512,14 @@
     "Xlsxrb::ConditionalFormatBuilder#icon_set": {
       "kind": "method",
       "signatures": [
-        "() -> Hash[Symbol, untyped]?"
+        "() -> (Elements::IconSet | Hash[Symbol, untyped])?"
       ],
       "deprecated": false
     },
     "Xlsxrb::ConditionalFormatBuilder#icon_set=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
+        "((Elements::IconSet | Hash[Symbol, untyped])? val) -> (Elements::IconSet | Hash[Symbol, untyped])?"
       ],
       "deprecated": false
     },
@@ -3124,6 +3140,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::ColorScale#colors": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::Color]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ColorScale#thresholds": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::ConditionalFormatThreshold]?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Column#best_fit?": {
       "kind": "method",
       "signatures": [
@@ -3365,14 +3395,14 @@
     "Xlsxrb::Elements::ConditionalFormat#color_scale": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::ColorScale?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::ConditionalFormat#data_bar": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::DataBar?"
       ],
       "deprecated": false
     },
@@ -3400,7 +3430,7 @@
     "Xlsxrb::Elements::ConditionalFormat#icon_set": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::IconSet?"
       ],
       "deprecated": false
     },
@@ -3478,6 +3508,27 @@
       "kind": "attr_reader",
       "signatures": [
         "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ConditionalFormatThreshold#greater_than_or_equal?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ConditionalFormatThreshold#type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ConditionalFormatThreshold#value": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
       ],
       "deprecated": false
     },
@@ -3660,6 +3711,41 @@
       "kind": "attr_reader",
       "signatures": [
         "untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DataBar#color": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::Color?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DataBar#max_length": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DataBar#min_length": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DataBar#show_value?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DataBar#thresholds": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::ConditionalFormatThreshold]?"
       ],
       "deprecated": false
     },
@@ -5606,6 +5692,41 @@
       "kind": "attr_reader",
       "signatures": [
         "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::IconSet#icon_style": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::IconSet#percent?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::IconSet#reverse?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::IconSet#show_value?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::IconSet#thresholds": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::ConditionalFormatThreshold]?"
       ],
       "deprecated": false
     },

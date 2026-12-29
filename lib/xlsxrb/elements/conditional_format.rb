@@ -4,7 +4,202 @@
 
 module Xlsxrb
   module Elements
+    # The point where a color scale or an icon set of a conditional format changes, or an end of a data bar (<cfvo>).
+    #
+    # @example
+    #   threshold = Elements::ConditionalFormatThreshold.new(type: :percent, value: 50)
+    #   threshold.value                  #=> "50"
+    #   threshold.greater_than_or_equal? #=> true
+    #
+    # @api public
+    class ConditionalFormatThreshold
+      include MetadataRecord
+      include PartKeywords
+
+      value_attributes :type, :value, :greater_than_or_equal
+
+      # How the value is read: +:number+, +:percent+, +:percentile+, +:formula+, +:min+, or +:max+. A name that is not in
+      # the schema is kept as the String a file gave.
+      attr_reader :type #: (Symbol | String)?
+      # Number or formula as text, or nil for +:min+ and +:max+.
+      attr_reader :value #: String?
+
+      # @param type [Symbol, String, nil] How the value is read; an OOXML name such as "num" becomes its Symbol.
+      # @param value [String, Numeric, nil] Number or formula; kept as a String.
+      # @param greater_than_or_equal [Boolean, nil] false for a threshold that its own value does not reach.
+      # @raise [ArgumentError] If a value is not of its type.
+      #: (?type: (Symbol | String)?, ?value: untyped, ?greater_than_or_equal: bool?) -> void
+      def initialize(type: nil, value: nil, greater_than_or_equal: nil)
+        @type = Enums.from_xml(:cfvo_type, type)
+        @value = value&.to_s
+        @greater_than_or_equal = greater_than_or_equal
+        freeze
+      end
+
+      # Returns whether a cell that is equal to the threshold is above it (ECMA-376 default: true).
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def greater_than_or_equal?
+        @greater_than_or_equal.nil? || @greater_than_or_equal ? true : false
+      end
+    end
+
+    # The color scale of a conditional format (<colorScale>): a color for each of its thresholds.
+    #
+    # @example
+    #   s.conditional_format("A1:A9", color_scale: { colors: %w[F8696B 63BE7B] })
+    #   scale = s.conditional_formats.last.color_scale
+    #   scale.colors.map(&:rgb)      #=> ["FFF8696B", "FF63BE7B"]
+    #   scale.thresholds.map(&:type) #=> [:min, :max]
+    #
+    # @api public
+    class ColorScale
+      include MetadataRecord
+      include PartKeywords
+
+      value_attributes :thresholds, :colors
+
+      # Thresholds in the order of their colors, or nil when they were not given.
+      attr_reader :thresholds #: Array[Elements::ConditionalFormatThreshold]?
+      # Colors in the order of their thresholds, or nil when they were not given.
+      attr_reader :colors #: Array[Elements::Color]?
+
+      # @param thresholds [Array<Elements::ConditionalFormatThreshold, Hash>, nil] Thresholds, two or three.
+      # @param colors [Array<Elements::Color, Hash, String, Symbol>, nil] Colors, one for each threshold.
+      # @raise [ArgumentError] If +thresholds+ or +colors+ is not such an Array.
+      #: (?thresholds: Array[untyped]?, ?colors: Array[untyped]?) -> void
+      def initialize(thresholds: nil, colors: nil)
+        raise ArgumentError, "colors must be an Array or nil (got #{colors.inspect})" unless colors.nil? || colors.is_a?(Array)
+
+        @thresholds = MetadataRecord.parts(ConditionalFormatThreshold, :thresholds, thresholds)
+        @colors = colors&.map { |color| Color.normalize(color) }
+        freeze
+      end
+    end
+
+    # The data bar of a conditional format (<dataBar>).
+    #
+    # @example
+    #   s.conditional_format("A1:A9", data_bar: { color: "5A8DD4" })
+    #   bar = s.conditional_formats.last.data_bar
+    #   bar.color.rgb   #=> "FF5A8DD4"
+    #   bar.show_value? #=> true
+    #
+    # @api public
+    class DataBar
+      include MetadataRecord
+      include PartKeywords
+
+      value_attributes :thresholds, :color, :min_length, :max_length, :show_value
+
+      # Thresholds of the shortest and the longest bar, or nil when they were not given.
+      attr_reader :thresholds #: Array[Elements::ConditionalFormatThreshold]?
+      # Color of the bars, or nil when it was not given.
+      attr_reader :color #: Elements::Color?
+      # Length of the shortest bar in percent of the cell, or nil.
+      attr_reader :min_length #: Integer?
+      # Length of the longest bar in percent of the cell, or nil.
+      attr_reader :max_length #: Integer?
+
+      # @param thresholds [Array<Elements::ConditionalFormatThreshold, Hash>, nil] Two thresholds.
+      # @param color [Elements::Color, Hash, String, Symbol, nil] Color of the bars.
+      # @param min_length [Integer, nil] Length of the shortest bar in percent of the cell.
+      # @param max_length [Integer, nil] Length of the longest bar in percent of the cell.
+      # @param show_value [Boolean, nil] false to show the bars without the values of the cells.
+      # @raise [ArgumentError] If +thresholds+ is not such an Array, or a value is not of its type.
+      #: (?thresholds: Array[untyped]?, ?color: untyped, ?min_length: Integer?, ?max_length: Integer?, ?show_value: bool?) -> void
+      def initialize(thresholds: nil, color: nil, min_length: nil, max_length: nil, show_value: nil)
+        @thresholds = MetadataRecord.parts(ConditionalFormatThreshold, :thresholds, thresholds)
+        @color = Color.normalize(color)
+        @min_length = min_length
+        @max_length = max_length
+        @show_value = show_value
+        freeze
+      end
+
+      # Returns whether the cells show their values next to the bars (ECMA-376 default: true).
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def show_value?
+        @show_value.nil? || @show_value ? true : false
+      end
+    end
+
+    # The icon set of a conditional format (<iconSet>): an icon for each of its thresholds.
+    #
+    # @example
+    #   s.conditional_format("A1:A9", icon_set: { icon_style: :three_arrows })
+    #   icons = s.conditional_formats.last.icon_set
+    #   icons.icon_style              #=> :three_arrows
+    #   icons.thresholds.map(&:value) #=> ["0", "33", "67"]
+    #
+    # @api public
+    class IconSet
+      include MetadataRecord
+      include PartKeywords
+
+      value_attributes :icon_style, :thresholds, :reverse, :percent, :show_value
+
+      # Icons, such as +:three_arrows+. A name that is not in the schema is kept as the String a file gave.
+      attr_reader :icon_style #: (Symbol | String)?
+      # Thresholds, one for each icon, or nil when they were not given.
+      attr_reader :thresholds #: Array[Elements::ConditionalFormatThreshold]?
+
+      # @param icon_style [Symbol, String, nil] Icons; an OOXML name such as "3Arrows" becomes its Symbol.
+      # @param thresholds [Array<Elements::ConditionalFormatThreshold, Hash>, nil] Thresholds, one for each icon.
+      # @param reverse [Boolean, nil] Whether the icons are in the reverse order.
+      # @param percent [Boolean, nil] Whether the thresholds are percentages.
+      # @param show_value [Boolean, nil] false to show the icons without the values of the cells.
+      # @raise [ArgumentError] If +thresholds+ is not such an Array, or a value is not of its type.
+      #: (?icon_style: (Symbol | String)?, ?thresholds: Array[untyped]?, ?reverse: bool?, ?percent: bool?, ?show_value: bool?) -> void
+      def initialize(icon_style: nil, thresholds: nil, reverse: nil, percent: nil, show_value: nil)
+        @icon_style = Enums.from_xml(:cf_icon_set, icon_style)
+        @thresholds = MetadataRecord.parts(ConditionalFormatThreshold, :thresholds, thresholds)
+        @reverse = reverse
+        @percent = percent
+        @show_value = show_value
+        freeze
+      end
+
+      # Returns whether the icons are in the reverse order.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def reverse?
+        @reverse ? true : false
+      end
+
+      # Returns whether the thresholds are percentages (ECMA-376 default: true).
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def percent?
+        @percent.nil? || @percent ? true : false
+      end
+
+      # Returns whether the cells show their values next to the icons (ECMA-376 default: true).
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def show_value?
+        @show_value.nil? || @show_value ? true : false
+      end
+    end
+
     # Conditional format definition (<conditionalFormatting> and <cfRule>).
+    #
+    # @example Repeat a rule of a loaded workbook in another one
+    #   rule = Elements::ConditionalFormat.new(sqref: "A1:A9", type: :cell_is, operator: :greater_than, formulas: ["10"])
+    #   s.conditional_format(**rule.to_h)
+    #   s.conditional_formats.last == rule #=> true
+    #
     # @api public
     class ConditionalFormat
       include MetadataRecord
@@ -52,77 +247,14 @@ module Xlsxrb
       attr_reader :time_period #: (Symbol | String)?
       # Top/bottom N rank value.
       attr_reader :rank #: Integer?
-      # Color scale definition hash. Its +thresholds+ (+cfvo+ in the file) each have +type+, +value+, and +greater_than_or_equal+.
-      attr_reader :color_scale #: Hash[Symbol, untyped]?
-      # Data bar definition hash. Its thresholds are held as those of a color scale.
-      attr_reader :data_bar #: Hash[Symbol, untyped]?
-      # Icon set definition hash. Its thresholds are held as those of a color scale.
-      attr_reader :icon_set #: Hash[Symbol, untyped]?
+      # Color scale of a +:color_scale+ rule, or nil.
+      attr_reader :color_scale #: Elements::ColorScale?
+      # Data bar of a +:data_bar+ rule, or nil.
+      attr_reader :data_bar #: Elements::DataBar?
+      # Icon set of an +:icon_set+ rule, or nil.
+      attr_reader :icon_set #: Elements::IconSet?
 
-      # Normalizes the options of a color scale, data bar, or icon set into a frozen copy.
-      #
-      # @api private
-      #: (untyped options) -> untyped
-      def self.normalize_rule_options(options)
-        case options
-        when Hash
-          options.to_h { |key, value| [key, normalize_rule_option(key, value)] }.freeze
-        else options
-        end
-      end
-
-      # Normalizes one option of a rule: the thresholds, colors, and the icon set name.
-      #
-      # @api private
-      #: (untyped key, untyped value) -> untyped
-      def self.normalize_rule_option(key, value)
-        case key
-        when :thresholds then normalize_thresholds(value)
-        when :colors then normalize_colors(value)
-        when :color then Color.normalize(value)
-        when :icon_style then Enums.from_xml(:cf_icon_set, value)
-        else value
-        end
-      end
-
-      # @api private
-      #: (untyped colors) -> untyped
-      def self.normalize_colors(colors)
-        case colors
-        when Array then colors.map { |color| Color.normalize(color) }.freeze
-        else colors
-        end
-      end
-
-      # Normalizes an array of the Hashes of thresholds by converting +type+ through {Enums} and +value+ to String.
-      #
-      # @api private
-      #: (untyped thresholds) -> untyped
-      def self.normalize_thresholds(thresholds)
-        case thresholds
-        when Array then thresholds.map { |threshold| normalize_threshold(threshold) }.freeze
-        else thresholds
-        end
-      end
-
-      # @api private
-      #: (untyped threshold) -> untyped
-      def self.normalize_threshold(threshold)
-        case threshold
-        when Hash
-          threshold.to_h do |key, value|
-            case key
-            when :type then [key, Enums.from_xml(:cfvo_type, value)]
-            when :value then [key, value&.to_s]
-            else [key, value]
-            end
-          end.freeze
-        else
-          threshold
-        end
-      end
-
-      #: (?sqref: String?, ?type: (Symbol | String)?, ?differential_format_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?standard_deviation: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, **untyped) -> void
+      #: (?sqref: String?, ?type: (Symbol | String)?, ?differential_format_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?standard_deviation: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: (Elements::ColorScale | Hash[Symbol, untyped])?, ?data_bar: (Elements::DataBar | Hash[Symbol, untyped])?, ?icon_set: (Elements::IconSet | Hash[Symbol, untyped])?, ?pivot: bool?, **untyped) -> void
       def initialize(sqref: nil, type: nil, differential_format_id: nil, priority: nil, operator: nil, formulas: nil, text: nil, time_period: nil, rank: nil, standard_deviation: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, pivot: nil, **opts)
         @sqref = sqref
         @type = Enums.from_xml(:cf_type, type)
@@ -139,9 +271,9 @@ module Xlsxrb
         @bottom = bottom
         @percent = percent
         @stop_if_true = stop_if_true
-        @color_scale = self.class.normalize_rule_options(color_scale)
-        @data_bar = self.class.normalize_rule_options(data_bar)
-        @icon_set = self.class.normalize_rule_options(icon_set)
+        @color_scale = MetadataRecord.part(ColorScale, :color_scale, color_scale)
+        @data_bar = MetadataRecord.part(DataBar, :data_bar, data_bar)
+        @icon_set = MetadataRecord.part(IconSet, :icon_set, icon_set)
         @pivot = pivot
         @options = (opts unless opts.empty?)
         freeze

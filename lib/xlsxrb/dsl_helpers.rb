@@ -5485,7 +5485,7 @@ module Xlsxrb
 
         reject_removed_keywords(given[type], VISUAL_RULE_CHANGES.fetch(type), type.to_s)
 
-        part = held_visual_part(type, given[type], held[type] || {})
+        part = held_visual_part(type, Elements::MetadataRecord.plain(given[type]), held[type] || {})
         check_rule("conditional format", mismatched_thresholds(type, part))
         { **changed, type => part }
       end
@@ -6447,7 +6447,7 @@ module Xlsxrb
         data_bar: normalize_data_bar(opts[:data_bar]),
         icon_set: (normalize_icon_set(opts[:icon_set]) if opts.key?(:icon_set) || type == :icon_set)
       }
-      opts.update(visual.reject { |_, value| [nil, {}].include?(value) })
+      opts = opts.reject { |key, value| visual.key?(key) && !value }.merge(visual.reject { |_, value| [nil, false, {}].include?(value) })
 
       opts = with_one_format(opts)
       rules = sqrefs.map { |ref| { **opts, **rule_formula(opts, ref), sqref: ref } }
@@ -6676,13 +6676,14 @@ module Xlsxrb
     end
 
     # Returns +value+, the color_scale:, data_bar:, or icon_set: of a conditional format, when it
-    # is a Hash, or nil or false for none.
+    # is a Hash, or that of a value object, or nil or false for none.
     #
     # @api private
     # @yieldreturn [String] The Hash to give, as the message shows it.
     # @raise [ArgumentError] If it is a value of another kind.
     #: (Symbol name, untyped value) { () -> String } -> untyped
     def self.conditional_format_part!(name, value)
+      value = value.to_h if value.is_a?(Elements::MetadataRecord)
       return value if !value || value.is_a?(Hash)
 
       raise ArgumentError, "Invalid #{name}: #{value.inspect} (expected a Hash such as #{yield})"
@@ -6769,6 +6770,7 @@ module Xlsxrb
     def self.normalize_thresholds_option(opts, context)
       check_criterion_values(opts, VISUAL_RULE_VALUES, context)
       thresholds = opts[:thresholds] or return opts
+      thresholds = thresholds.map { |entry| Elements::MetadataRecord.plain(entry) } if thresholds.is_a?(Array)
       reject_value("#{context} thresholds", "an Array of Hashes of type:, value:, greater_than_or_equal:", thresholds) unless thresholds.is_a?(Array) && thresholds.all?(Hash)
 
       opts.merge(thresholds: normalize_thresholds!(thresholds, "#{context} thresholds"))
@@ -6800,7 +6802,34 @@ module Xlsxrb
         check_criterion_values(threshold, THRESHOLD_VALUES, context)
         raise ArgumentError, "#{context} of type #{type.inspect} has no value:" if type && !THRESHOLDS_WITHOUT_VALUE.include?(type) && threshold[:value].nil?
 
-        { **threshold, type: type, value: (formula_string(threshold[:value]) unless threshold[:value].nil?) }.compact
+        # true is what a file means without the attribute.
+        { **threshold, type: type, value: (formula_string(threshold[:value]) unless threshold[:value].nil?), greater_than_or_equal: (false if threshold[:greater_than_or_equal] == false) }.compact
+      end
+    end
+
+    # The values of the parts of an element, as {check_criterion_values} takes them.
+    PART_VALUES = {
+      ConditionalFormatThreshold: THRESHOLD_VALUES,
+      ColorScale: Elements::EMPTY_HASH,
+      DataBar: VISUAL_RULE_VALUES,
+      IconSet: { icon_style: :cf_icon_set, **VISUAL_RULE_VALUES }.freeze
+    }.freeze
+    # The parts that these hold themselves, each with the name of its class.
+    PART_PARTS = %i[ColorScale DataBar IconSet].to_h { |name| [name, { thresholds: :ConditionalFormatThreshold }.freeze] }.freeze
+    private_constant :PART_VALUES, :PART_PARTS
+
+    # Raises for a value given to a part of an element that the methods of a builder reject. What the
+    # part holds already, which can come from a file, is taken again.
+    #
+    # @raise [ArgumentError]
+    # @api private
+    #: (Class klass, Hash[Symbol, untyped] given, ?Hash[Symbol, untyped] held) -> void
+    def self.check_part_values(klass, given, held = {})
+      name = klass.name.to_s.delete_prefix("Xlsxrb::Elements::").to_sym
+      check_criterion_values(given.reject { |key, value| held.key?(key) && held[key] == value }, PART_VALUES.fetch(name), "Elements::#{name}")
+      PART_PARTS.fetch(name, {}).each do |key, part|
+        # A value object was checked when it was made. What is no Hash is rejected where the part is held.
+        [*given[key]].grep(Hash).each { |keywords| check_part_values(Elements.const_get(part), keywords) }
       end
     end
 

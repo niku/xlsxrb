@@ -235,6 +235,43 @@ module Xlsxrb
       end
     end
 
+    # Checks the values that a part of an element is given from outside this library, by new or by
+    # with, as the method of a builder that takes the part checks them. What a file holds is not
+    # checked, so that it can be loaded and written again, and {Workbook#errors} reports it.
+    #
+    # The values of each class are listed in DslHelpers::PART_VALUES.
+    #
+    # @api private
+    module PartKeywords # :nodoc: all
+      #: (Module base) -> void
+      def self.included(base)
+        base.singleton_class.prepend(New)
+      end
+
+      # Checks the keywords given to new.
+      module New
+        # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
+        # @rbs %a{rbs:test:skip}
+        #: (**untyped kwargs) -> untyped
+        def new(**kwargs)
+          DslHelpers.check_part_values(self, kwargs) unless Deprecation.called_from_library?
+          super
+        end
+      end
+
+      # Returns a copy with the given attributes replaced.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [self]
+      # @raise [ArgumentError] If a key is not an attribute, or a value is not of its type.
+      # @rbs %a{rbs:test:skip}
+      #: (**untyped changes) -> self
+      def with(**changes)
+        DslHelpers.check_part_values(self.class, changes, to_h) unless Deprecation.called_from_library?(through: "with")
+        super
+      end
+    end
+
     # Checks attribute values against the types that a value object declares in ATTRIBUTE_TYPES.
     #
     # A type is +:boolean+ (true or false), +:string+, +:number+ (a finite Integer or Float),

@@ -9034,7 +9034,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal(c_blue, ws.sparkline_groups.first.color_series)
       assert_equal(c_theme, ws.sparkline_groups.first.color_high)
       assert_equal(c_blue, ws["C1"].value.runs.first.font.color)
-      assert_equal([c_red, c_blue], ws.conditional_formats.first.color_scale[:colors].map { |c| Xlsxrb::Elements::Color.normalize(c) })
+      assert_equal([c_red, c_blue], ws.conditional_formats.first.color_scale.colors)
       styled_xf = wb.styles.cell_format(ws["A1"].style_index)
       assert_equal(c_red, wb.styles.font(styled_xf.font_id).color)
       assert_equal(c_theme, wb.styles.fill(styled_xf.fill_id).foreground_color)

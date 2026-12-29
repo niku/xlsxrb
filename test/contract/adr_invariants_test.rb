@@ -210,7 +210,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       assert_equal(:left_header, ws.header_footer_images.first.position)
       assert_equal(:cell_is, ws.conditional_formats[0].type)
       assert_equal(:greater_than_or_equal, ws.conditional_formats[0].operator)
-      assert_equal(:three_arrows, ws.conditional_formats[1].icon_set[:icon_style])
+      assert_equal(:three_arrows, ws.conditional_formats[1].icon_set.icon_style)
       assert_equal(:text_length, ws.data_validations.first.type)
       assert_equal(:not_between, ws.data_validations.first.operator)
       assert_equal("TableStyleMedium2", ws.tables.first.style_info.name)
@@ -366,6 +366,22 @@ class AdrInvariantsTest < Test::Unit::TestCase
       end
     end
     assert_equal([["Project"], [1]], [workbook.custom_properties.keys, workbook.sheets[0].filter_columns.keys])
+  end
+
+  def test_adr_0057_the_parts_of_a_conditional_format_are_value_objects_that_make_the_rule_again
+    elements = Xlsxrb::Elements
+    thresholds = ->(*values) { values.map { |value| { type: :percent, value: value } } }
+    assert_made_again(
+      :conditional_format, :conditional_formats,
+      { sqref: "A1:A9", color_scale: { colors: [:red, "00FF00"] } },
+      { sqref: "A1:A9", color_scale: { thresholds: [{ type: :min }, { type: :formula, value: "$B$1", greater_than_or_equal: false }, { type: :max }], colors: [{ theme: 4, tint: 0.5 }, "FFFFFF", :blue] }, stop_if_true: true },
+      { sqref: "B1:B9", type: :data_bar },
+      { sqref: "B1:B9", data_bar: { thresholds: [{ type: :number, value: 1.5, greater_than_or_equal: true }, { type: :percentile, value: 90 }], color: "00FF00", min_length: 5, max_length: 80, show_value: false } },
+      { sqref: "C1:C9", type: :icon_set, icon_set: { icon_style: :four_arrows } },
+      { sqref: "C1:C9", icon_set: { icon_style: :three_flags, thresholds: thresholds.call(0, 40, 80), reverse: true, percent: false, show_value: false } },
+      { sqref: "D1:D9", icon_set: elements::IconSet.new(icon_style: :five_arrows, thresholds: thresholds.call(0, 10, 20, 30, 40), reverse: false, percent: true, show_value: true) },
+      classes: [elements::ColorScale, elements::DataBar, elements::IconSet, elements::ConditionalFormatThreshold]
+    )
   end
 
   def test_adr_0045_a_shortcut_reader_on_a_worksheet_has_a_writer_of_the_same_name
@@ -525,7 +541,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     held = lambda do |workbook|
       sheet = workbook.sheet("S")
       series = sheet.charts.last.series.first
-      [sheet.conditional_formats.map { |format| (format.color_scale || format.data_bar)[:thresholds].map { |threshold| threshold[:type] } },
+      [sheet.conditional_formats.map { |format| (format.color_scale || format.data_bar).thresholds.map(&:type) },
        sheet.tables.first.columns.map(&:totals_row_function), sheet.pivot_tables.first.data_fields.map(&:subtotal),
        options_of(sheet.charts.first)[:split_type], sheet.charts.last.value_axis[:cross_between] || sheet.charts.last.to_h[:val_axis_cross_between],
        series[:trendlines].map { |line| line[:type] }, series[:error_bars].map { |bars| bars[:value_type] }]
@@ -773,10 +789,10 @@ class AdrInvariantsTest < Test::Unit::TestCase
     built_cfs = built.sheet("S").conditional_formats
     loaded_cfs = loaded.sheet("S").conditional_formats
     assert_equal(built_cfs, loaded_cfs)
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), loaded_cfs[0].color_scale[:colors][0])
-    assert_equal(:min, loaded_cfs[0].color_scale[:thresholds][0][:type])
-    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), loaded_cfs[1].data_bar[:color])
-    assert_equal("0", loaded_cfs[2].icon_set[:thresholds][0][:value])
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), loaded_cfs[0].color_scale.colors[0])
+    assert_equal(:min, loaded_cfs[0].color_scale.thresholds[0].type)
+    assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), loaded_cfs[1].data_bar.color)
+    assert_equal("0", loaded_cfs[2].icon_set.thresholds[0].value)
     assert_raises(ArgumentError) do
       Xlsxrb.build do |b|
         b.sheet("S") { |s| s.conditional_format("A1:A2", type: :color_scale, color_scale: { thresholds: [{ type: "min" }, { type: :max }], colors: %w[FF0000 00FF00] }) }
@@ -1826,6 +1842,55 @@ class AdrInvariantsTest < Test::Unit::TestCase
   end
 
   private
+
+  # Checks that the elements which +method+ makes of each of +given+ are equal when they are built, streamed, and
+  # loaded, and that +method+ makes an equal one of the to_h of each (rule 8 of ADR 0057). Every attribute of +classes+ has
+  # to be given in at least one of them.
+  def assert_made_again(method, reader, *given, classes:, except: {})
+    make = lambda do |calls|
+      lambda do |w|
+        w.sheet("S") do |s|
+          s.row(%w[a b c d e f])
+          calls.each { |keywords| s.public_send(method, **keywords) }
+        end
+      end
+    end
+    load = ->(file) { Xlsxrb.load(StringIO.new(file)).sheets[0].public_send(reader) }
+    built = Xlsxrb.build(&make.call(given))
+    loaded = load.call(Xlsxrb.write(built))
+    assert_equal(given.size, loaded.size)
+    given.each_with_index do |keywords, index|
+      assert_equal(loaded[index], built.sheets[0].public_send(reader)[index], keywords.inspect)
+    end
+    assert_equal(loaded, load.call(Xlsxrb.write(&make.call(given))))
+
+    calls = loaded.map { |element| element.to_h.except(*except.fetch(:keywords, [])) }
+    again = Xlsxrb.build(&make.call(calls))
+    [again.sheets[0].public_send(reader), load.call(Xlsxrb.write(again)), load.call(Xlsxrb.write(&make.call(calls)))].each do |elements|
+      loaded.zip(elements) { |element, other| assert_equal(element, other, element.to_h.inspect) }
+    end
+
+    held = Hash.new { |names, klass| names[klass] = [] }
+    collect_held_attributes(loaded, held)
+    classes.each do |klass|
+      assert_equal([], klass.const_get(:VALUE_ATTRIBUTES, false) - held[klass] - except.fetch(klass, []), "#{klass} has attributes that no element here holds")
+    end
+  end
+
+  def collect_held_attributes(value, held)
+    case value
+    when Array then value.each { |entry| collect_held_attributes(entry, held) }
+    when Hash then value.each_value { |entry| collect_held_attributes(entry, held) }
+    when Xlsxrb::Elements::ValueObject
+      value.class.const_get(:VALUE_IVARS).each do |name, ivar|
+        attribute = value.instance_variable_get(ivar)
+        next if attribute.nil?
+
+        held[value.class] |= [name]
+        collect_held_attributes(attribute, held)
+      end
+    end
+  end
 
   # Calls every public reader of +object+ and of the library's objects those readers return (up
   # to three objects of a class), and fails for a result that is not deeply frozen.

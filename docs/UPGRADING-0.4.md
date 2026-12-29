@@ -96,8 +96,8 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `formula` of `conditional_format` and its block | `formulas` | The keyword raises; the methods are removed |
 | `std_dev` of `conditional_format`, its block, and `Elements::ConditionalFormat` | `standard_deviation` | The keyword raises; the methods are removed |
 | `colors`, `color`, and `icon_style` beside the type | `color_scale: { colors: }`, `data_bar: { color: }`, `icon_set: { icon_style: }` | The keywords raise; the methods of the block are removed |
-| `icon_set: { icon_set: }` | `icon_set: { icon_style: }` | Raises; the Hash that a rule holds has the new key |
-| `cfvo:`, `val:`, and `gte:` in `color_scale:`, `data_bar:`, and `icon_set:` | `thresholds:`, `value:`, and `greater_than_or_equal:` | Raises; the Hashes that a rule holds have the new keys |
+| `icon_set: { icon_set: }` | `icon_set: { icon_style: }` | Raises; the icon set that a rule holds has the new name |
+| `cfvo:`, `val:`, and `gte:` in `color_scale:`, `data_bar:`, and `icon_set:` | `thresholds:`, `value:`, and `greater_than_or_equal:` | Raises; the parts that a rule holds have the new names |
 | `dxf:` with only a font, a fill, or both | `font:` and `fill:` | Raises; `dxf:` stays for a border, a number format, an alignment, or a protection |
 
 ## Filters and sorting
@@ -414,6 +414,9 @@ These attributes return value objects, or an Array of them, where 0.3.x returned
 | :--- | :--- |
 | `sheet.hyperlinks["A1"]`, `sheet.hyperlinks.each { \|ref, link\| ... }` | `sheet.hyperlink("A1")` or `sheet.hyperlinks_by_ref["A1"]`, `sheet.hyperlinks.each { \|link\| link.ref ... }` |
 | `link.to_h` without the reference, and `link == other` for the same target on different cells | `link.to_h.except(:ref)`, `link.with(ref: nil) == other.with(ref: nil)` |
+| `rule.color_scale[:colors]`, `rule.data_bar[:color]`, `rule.icon_set[:reverse]` | `rule.color_scale.colors`, `rule.data_bar.color`, `rule.icon_set.reverse?` |
+| `rule.color_scale[:cfvo].map { \|cfvo\| cfvo[:val] }` | `rule.color_scale.thresholds.map(&:value)` |
+| `rule.with(icon_set: rule.icon_set.merge(reverse: true))` | `rule.with(icon_set: rule.icon_set.with(reverse: true))` |
 
 ## Changed behavior
 

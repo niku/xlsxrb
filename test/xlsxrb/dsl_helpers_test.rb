@@ -1403,7 +1403,7 @@ class DslHelpersTest < Test::Unit::TestCase
     cf = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
     own = [{ type: :number, value: 1 }, { type: nil, value: nil }, { greater_than_or_equal: true }]
-    own_out = [{ type: :number, value: "1" }, {}, { greater_than_or_equal: true }]
+    own_out = [{ type: :number, value: "1" }, {}, {}]
     first_two = [own.first(2), own_out.first(2)]
     five = [own + own.first(2), own_out + own_out.first(2)]
     two = [{ type: :min }, { type: :max }]
@@ -1495,10 +1495,13 @@ class DslHelpersTest < Test::Unit::TestCase
       { type: :data_bar, data_bar: { color: "5A8DD4" } } => { type: :data_bar, data_bar: { color: Xlsxrb::Elements::Color.new(rgb: "FF5A8DD4") } },
       { type: :data_bar } => { type: :data_bar },
       # nil and false stand for a part that is not given.
-      { type: :data_bar, data_bar: nil } => { type: :data_bar, data_bar: nil },
-      { type: :data_bar, data_bar: false } => { type: :data_bar, data_bar: false },
-      { type: :color_scale, color_scale: false } => { type: :color_scale, color_scale: false },
-      { type: :icon_set, icon_set: false } => { type: :icon_set, icon_set: false }
+      { type: :data_bar, data_bar: nil } => { type: :data_bar },
+      { type: :data_bar, data_bar: false } => { type: :data_bar },
+      { type: :color_scale, color_scale: false } => { type: :color_scale },
+      { type: :icon_set, icon_set: false } => { type: :icon_set },
+      # A value object is taken like the Hash of its keywords.
+      { icon_set: Xlsxrb::Elements::IconSet.new(icon_style: :four_arrows, thresholds: four) } => { type: :icon_set, icon_set: { icon_style: :four_arrows, thresholds: four } },
+      { data_bar: { thresholds: [Xlsxrb::Elements::ConditionalFormatThreshold.new(type: :min), { type: :max }] } } => { type: :data_bar, data_bar: { thresholds: [{ type: :min }, { type: :max }] } }
     }.each { |given, expected| assert_equal(expected, cf.call(**given), given.inspect) }
   end
 
@@ -2453,7 +2456,7 @@ class DslHelpersTest < Test::Unit::TestCase
 
     normalize = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
     assert_equal({}, normalize.call)
-    assert_equal({ type: :data_bar, data_bar: false }, normalize.call(type: :data_bar, data_bar: false))
+    assert_equal({ type: :data_bar }, normalize.call(type: :data_bar, data_bar: false))
     ["x", [1], { type: :min }].each do |cfvo|
       message = "data_bar thresholds: takes an Array of Hashes of type:, value:, greater_than_or_equal:, got #{cfvo.inspect}"
       assert_raise(ArgumentError.new(message)) { normalize.call(data_bar: { thresholds: cfvo }) }
