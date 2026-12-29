@@ -3019,6 +3019,38 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
+  test "the extension and the content type of an image follow its new name" do
+    held = ->(image) { [image.filename, image.extension, image.content_type] }
+    [Xlsxrb::Elements::BackgroundImage, Xlsxrb::Elements::HeaderFooterImage].each do |klass|
+      png = klass.new(filename: "a.png", extension: "png", content_type: "image/png")
+      {
+        { filename: "b.jpg" } => ["b.jpg", "jpg", "image/jpeg"], { filename: "b" } => ["b", "png", "image/png"], { filename: nil } => [nil, "png", "image/png"], { extension: "gif" } => ["a.png", "gif", "image/gif"],
+        { filename: "b.jpg", extension: "gif" } => ["b.jpg", "gif", "image/gif"], { filename: "b.jpg", content_type: "image/jpeg" } => ["b.jpg", "jpg", "image/jpeg"],
+        { content_type: "image/png" } => ["a.png", "png", "image/png"], { filename: "b.jpg", content_type: "image/png" } => ["b.jpg", "jpg", "image/jpeg"], { content_type: nil } => ["a.png", "png", nil]
+      }.each { |changes, expected| assert_equal(expected, held.call(png.with(**changes)), changes.inspect) }
+      assert_equal("The content_type given to #{klass.name.delete_prefix("Xlsxrb::")}#with is not written; the extension of filename: gives it, \"image/png\"", rejection { png.with(content_type: "image/gif") })
+      # An image without a content type gets one only from a call that gives it.
+      bare = klass.new(filename: "a.png", extension: "png")
+      assert_equal([["b.jpg", "jpg", nil], ["b.jpg", "jpg", "image/jpeg"]], [{}, { content_type: "image/jpeg" }].map { |type| held.call(bare.with(filename: "b.jpg", **type)) })
+    end
+  end
+
+  test "Image#with takes the content type from a new name and keeps what the call leaves out" do
+    image = Xlsxrb::Elements::Image.new(filename: "a.png", data: "x", from_column: 1, from_row: 1, width_emu: 5, height_emu: 6, unmapped_data: { link: "z", other: "o" })
+    assert_same(image, image.with)
+    {
+      { filename: "b.jpg" } => "image/jpeg", { filename: "b.xyz" } => "application/octet-stream", { filename: "b.jpg", content_type: "image/jpeg" } => "image/jpeg",
+      { content_type: "image/png" } => "image/png", { content_type: nil } => "image/png", { title: "t" } => "image/png"
+    }.each { |changes, type| assert_equal([changes.fetch(:filename, "a.png"), type], image.with(**changes).then { |changed| [changed.filename, changed.content_type] }, changes.inspect) }
+    assert_equal('The content_type given to Elements::Image#with is not written; the extension of filename: gives it, "image/png"', rejection { image.with(content_type: "image/gif") })
+    # The link of a picture is to the file of its old data.
+    links = { { data: "y" } => { other: "o" }, { data: "x" } => { link: "z", other: "o" }, { title: "t" } => { link: "z", other: "o" } }
+    links.each { |changes, held| assert_equal(held, image.with(**changes).unmapped_data, changes.inspect) }
+    ended = Xlsxrb::Elements::Image.new(filename: "a.png", to_column: 4, to_row: 5)
+    assert_equal([nil, nil, 5, 6], ended.with(width_emu: 5, height_emu: 6).then { |changed| [changed.to_column, changed.to_row, changed.width_emu, changed.height_emu] })
+    assert_equal("No image binary data available to write", assert_raise(Xlsxrb::Error) { ended.write_to("a.png") }.message)
+  end
+
   test "comment initialization with visible attribute" do
     c_default = Xlsxrb::Elements::Comment.new(text: "Note")
     assert_false(c_default.visible?)
@@ -3997,6 +4029,11 @@ class ElementsTest < Test::Unit::TestCase
     rule = Xlsxrb::Elements::ConditionalFormat
     assert_equal({ operater: 480 }, options_of(loaded_object(rule, sqref: "A1", operater: 480)))
     assert_equal("unknown keyword: :operater for Xlsxrb::Elements::ConditionalFormat; did you mean :operator?", rejection { rule.new(sqref: "A1", operater: 480) })
+    changed = loaded_object(rule, sqref: "A1", operater: 480).with(priority: 2)
+    assert_equal([{ operater: 480 }, 2], [options_of(changed), changed.priority])
+    [rule, Xlsxrb::Elements::Shape].each do |klass|
+      assert_equal("unknown keyword: :options for #{klass}; pass its keys as keywords", rejection { klass.new(options: { a: 1 }) })
+    end
   end
 
   test "MetadataRecord#to_h keeps nested arrays such as heading pairs" do
@@ -7567,6 +7604,25 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ tab_color: nil }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_tint: 0.5 }))
     existing = Xlsxrb::Elements::Color.new(rgb: "FF000000")
     assert_equal({ tab_color: existing }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color: existing, tab_color_theme: 1 }))
+  end
+
+  test "a value object that holds the hash of a password says where a password is taken" do
+    elements = Xlsxrb::Elements
+    password = ->(klass, key, member) { "unknown keyword: :#{key} for #{klass}; give the password in a Hash to with or to a builder, which hash it, or use :#{member} for a hash" }
+    {
+      [elements::SheetProtection, :password] => password.call(elements::SheetProtection, :password, :legacy_password_hash),
+      [elements::WorkbookProtection, :revisions_password] => password.call(elements::WorkbookProtection, :revisions_password, :legacy_revisions_password_hash),
+      [elements::Font, :password] => "unknown keyword: :password for Xlsxrb::Elements::Font"
+    }.each { |(klass, key), message| assert_equal(message, rejection { klass.new(key => "a") }) }
+  end
+
+  test "the colors of a palette are those of the styles that hold it, unless the styles are given their own" do
+    palette = { indexed: ["FF0000"], recent: [{ rgb: "0000FF" }] }
+    held = ->(entries) { Xlsxrb::Elements::Styles.new(entries).then { |styles| [styles.indexed_colors, styles.recent_colors] } }
+    alone = held.call({ colors: palette })
+    assert_equal([1, 1], alone.map(&:size))
+    assert_equal(alone, held.call({ colors: Xlsxrb::Elements::ColorPalette.new(**palette) }))
+    assert_equal([held.call({ indexed_colors: ["00FF00"] })[0], alone[1]], held.call({ colors: palette, indexed_colors: ["00FF00"] }))
   end
 
   test "a font with a new name leaves out what the old name came with" do
