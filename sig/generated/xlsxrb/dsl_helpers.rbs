@@ -1817,6 +1817,13 @@ module Xlsxrb
     # : (Hash[String, Elements::CustomProperty] properties, Elements::CustomProperty property) -> void
     def self.add_custom_property: (Hash[String, Elements::CustomProperty] properties, Elements::CustomProperty property) -> void
 
+    # Returns the place among +names+ of the sheet that +name+ names in Excel (ADR 0033), or nil. A sheet with
+    # exactly this name comes first, because a file can have two whose names are the same for Excel.
+    #
+    # @api private
+    # : (Array[untyped] names, untyped name) -> Integer?
+    def self.sheet_place: (Array[untyped] names, untyped name) -> Integer?
+
     # Returns the places of the sheets by the form of their names in which Excel compares them.
     #
     # @api private

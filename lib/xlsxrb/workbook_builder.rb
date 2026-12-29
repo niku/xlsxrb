@@ -454,7 +454,7 @@ module Xlsxrb
         seen_table_display_names: @seen_table_display_names,
         existing_defined_names: @defined_names,
         defined_name_keys: @defined_name_keys,
-        sheet_rows: ->(sheet, row) { @sheet_builders.find { |builder| builder.name.casecmp?(sheet) }&.row_values(row) }
+        sheet_rows: ->(sheet, row) { self[sheet]&.row_values(row) }
       )
       sheet_builder.code_name = code_name if code_name
       sheet_builder.tab_color = tab_color if tab_color
@@ -476,23 +476,25 @@ module Xlsxrb
     #     workbook["Summary"].row(["Rows", 1])
     #   end
     #
-    # @param name_or_index [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
+    # @param name_or_index [String, Symbol, Integer, nil] Sheet name, compared as Excel compares names, or 0-based sheet index.
     # @yield [sheet_builder]
     # @yieldparam sheet_builder [Xlsxrb::WorksheetBuilder]
-    # @return [WorksheetBuilder]
-    # @raise [ArgumentError] If the workbook has no sheet with that name or at that index.
+    # @return [WorksheetBuilder, nil] nil if the workbook has no sheet with that name or at that index.
+    # @raise [ArgumentError] If a block is given for a sheet that the workbook does not have.
     # @api public
-    #: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder
+    #: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder?
     def [](name_or_index = nil)
+      place = name_or_index.is_a?(Integer) ? name_or_index : DslHelpers.sheet_place(sheet_names, name_or_index) unless name_or_index.nil?
       sheet_builder = if name_or_index.nil?
                         @sheet_builders.last || sheet
-                      elsif name_or_index.is_a?(Integer)
-                        @sheet_builders[name_or_index] || raise(ArgumentError, "Sheet index #{name_or_index} out of bounds")
-                      else
-                        name = Ooxml::Utils.utf8_text(name_or_index.to_s)
-                        @sheet_builders.find { |sb| sb.name == name } || raise(ArgumentError, "Sheet '#{name}' does not exist. Create it with sheet.")
+                      elsif place
+                        @sheet_builders[place]
                       end
-      yield sheet_builder if block_given?
+      if block_given?
+        raise ArgumentError, "Sheet #{name_or_index.inspect} does not exist. Create it with sheet." unless sheet_builder
+
+        yield sheet_builder
+      end
       sheet_builder
     end
 
@@ -721,15 +723,16 @@ module Xlsxrb
       processed_sheets, styles_definition = process_styles(@sheet_builders.map(&:snapshot))
 
       # Auto-register print_area and print_titles defined names from sheet builders if not explicitly defined
+      print_name_given = ->(name, sheet) { @defined_names.any? { |dn| dn[:name] == name && dn[:local_sheet_name] && DslHelpers.sheet_place([sheet], dn[:local_sheet_name]) } }
       @sheet_builders.each do |sb|
-        set_print_area(sb.print_area, sheet: sb.name) if sb.print_area && @defined_names.none? { |dn| dn[:name] == "_xlnm.Print_Area" && dn[:local_sheet_name] == sb.name }
-        register_print_titles(rows: sb.print_titles.rows, columns: sb.print_titles.columns, sheet: sb.name) if sb.print_titles && @defined_names.none? { |dn| dn[:name] == "_xlnm.Print_Titles" && dn[:local_sheet_name] == sb.name }
+        set_print_area(sb.print_area, sheet: sb.name) if sb.print_area && !print_name_given.call("_xlnm.Print_Area", sb.name)
+        register_print_titles(rows: sb.print_titles.rows, columns: sb.print_titles.columns, sheet: sb.name) if sb.print_titles && !print_name_given.call("_xlnm.Print_Titles", sb.name)
       end
 
       active_tab_idx = if @active_sheet.is_a?(Integer)
                          @active_sheet
                        elsif @active_sheet
-                         idx = processed_sheets.find_index { |s| s.name == @active_sheet.to_s }
+                         idx = DslHelpers.sheet_place(sheet_names, @active_sheet)
                          raise ArgumentError, "Active sheet '#{@active_sheet}' not found" if idx.nil? && @strict_excel_mode
 
                          idx
@@ -749,7 +752,7 @@ module Xlsxrb
       first_sheet_idx = if @first_sheet.is_a?(Integer)
                           @first_sheet
                         elsif @first_sheet
-                          idx = processed_sheets.find_index { |s| s.name == @first_sheet.to_s }
+                          idx = DslHelpers.sheet_place(sheet_names, @first_sheet)
                           raise ArgumentError, "First sheet '#{@first_sheet}' not found" if idx.nil? && @strict_excel_mode
 
                           idx

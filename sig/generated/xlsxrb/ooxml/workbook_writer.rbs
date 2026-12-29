@@ -277,6 +277,9 @@ module Xlsxrb
 
       def build_custom_properties_xml: () -> untyped
 
+      # Returns the place of the sheet that +name+ names in Excel, or nil.
+      def sheet_place: (untyped name) -> untyped
+
       def resolve_active_tab_index: () -> untyped
 
       def resolve_first_sheet_index: () -> untyped

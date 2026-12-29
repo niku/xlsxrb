@@ -1335,14 +1335,14 @@ module Xlsxrb
     # Only the current sheet can be written; the writer of an earlier sheet raises
     # {Xlsxrb::Error} when rows or settings are given to it.
     #
-    # @param name_or_index [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
+    # @param name_or_index [String, Symbol, Integer, nil] Sheet name, compared as Excel compares names, or 0-based sheet index.
     # @yield [proxy]
     # @yieldparam proxy [WorksheetProxy]
-    # @return [WorksheetProxy]
-    # @raise [ArgumentError] If the workbook has no sheet with that name or at that index.
+    # @return [WorksheetProxy, nil] nil if the workbook has no sheet with that name or at that index.
+    # @raise [ArgumentError] If a block is given for a sheet that the workbook does not have.
     # @api public
-    # : (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
-    def []: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
+    # : (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy?
+    def []: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy?
 
     # Internal: Start or switch to a named sheet (internal helper).
     # @api private
@@ -1715,6 +1715,10 @@ module Xlsxrb
     # a name, or of its own for nil. nil stands for a row that the stream has written and not kept.
     # : (String own, String? name, Integer row_index) -> Array[untyped]?
     def pivot_header: (String own, String? name, Integer row_index) -> Array[untyped]?
+
+    # Whether +key+ is the name of the current sheet, in the form in which Excel compares names.
+    # : (String key) -> bool
+    def current_sheet?: (String key) -> bool
 
     # Keeps the header of a pivot table when its row comes later on this sheet.
     # : (Hash[Symbol, untyped] pivot) -> void

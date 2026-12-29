@@ -372,9 +372,7 @@ module Xlsxrb
         sheet_idx = case scope
                     when nil, :workbook then nil
                     when Integer then scope
-                    else
-                      key = DslHelpers.excel_name_key(scope.to_s)
-                      find_index { |candidate| DslHelpers.excel_name_key(candidate.name.to_s) == key } || return
+                    else DslHelpers.sheet_place(sheet_names, scope) || return
                     end
 
         named = [name.to_s, "_xlnm.#{name}"].lazy.map { |text| defined_names.select { |defined| defined.name.to_s.casecmp?(text) } }.find(&:any?) || EMPTY_ARRAY
@@ -391,8 +389,8 @@ module Xlsxrb
       #
       # @param identifier [Integer, String, Symbol] 0-based index or sheet name. A negative index counts
       #   from the end among the sheets of the workbook, as a negative index of Array#[] does.
-      #   A name that differs from the one of a sheet only as two names that are the same in Excel do, such as by
-      #   case, returns nil with a warning, and the sheet from 0.4.0 on.
+      #   Names are compared as Excel compares them, so "sales" finds the sheet "Sales". Of two sheets
+      #   whose names are the same in Excel, each is found by its own.
       # @return [Elements::Worksheet, nil] The sheet, or nil if the workbook has none at the index or of the name.
       # @api public
       #: (?Integer | String | Symbol identifier) -> Elements::Worksheet?
@@ -402,23 +400,11 @@ module Xlsxrb
         when Integer
           sheets.at(identifier)
         when String, Symbol
-          target = identifier.to_s
-          find { |s| s.name == target } || warn_same_sheet_name(target)
+          place = DslHelpers.sheet_place(sheet_names, identifier)
+          sheets[place] if place
         end
       end
       alias [] sheet
-
-      # Warns if a sheet has a name that is +target+ for Excel, which 0.4.0 finds (ADR 0033).
-      #
-      #: (String target) -> nil
-      def warn_same_sheet_name(target)
-        key = DslHelpers.excel_name_key(target)
-        same = find { |sheet| DslHelpers.excel_name_key(sheet.name.to_s) == key } or return
-
-        Deprecation.warn("Elements::Workbook#sheet found no sheet #{target.inspect}, and will find #{same.name.inspect}, whose name is the same in Excel, in version 0.4.0. " \
-                         "Give #{same.name.inspect} to get it now.", uplevel: nil)
-      end
-      private :warn_same_sheet_name
 
       # Returns all embedded images across all worksheets.
       #

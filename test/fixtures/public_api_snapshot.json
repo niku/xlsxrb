@@ -10321,7 +10321,7 @@
     "Xlsxrb::StreamWriter#[]": {
       "kind": "method",
       "signatures": [
-        "(?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy"
+        "(?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy?"
       ],
       "deprecated": false
     },
@@ -11985,7 +11985,7 @@
     "Xlsxrb::WorkbookBuilder#[]": {
       "kind": "method",
       "signatures": [
-        "(?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder"
+        "(?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder?"
       ],
       "deprecated": false
     },

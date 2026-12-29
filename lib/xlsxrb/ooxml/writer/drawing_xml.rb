@@ -1499,7 +1499,7 @@ module Xlsxrb
           sheet, defined_name = name.split("!", 2)
           return false unless sheet && defined_name
 
-          defined_name.match?(/\A[^\s!]+\z/) && @sheets.each_key.any? { |key| key.casecmp?(sheet) }
+          defined_name.match?(/\A[^\s!]+\z/) && !DslHelpers.sheet_place(@sheets.keys, sheet).nil?
         end
 
         # : (XmlBuilder xml, untyped ser, ::Integer idx, ::String g_type, untyped chart) -> void

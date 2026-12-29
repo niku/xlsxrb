@@ -3331,6 +3331,16 @@ module Xlsxrb
       properties[property.name] = property
     end
 
+    # Returns the place among +names+ of the sheet that +name+ names in Excel (ADR 0033), or nil. A sheet with
+    # exactly this name comes first, because a file can have two whose names are the same for Excel.
+    #
+    # @api private
+    #: (Array[untyped] names, untyped name) -> Integer?
+    def self.sheet_place(names, name)
+      text = Ooxml::Utils.utf8_text(name.to_s)
+      names.index(text) || excel_name_key(text).then { |key| names.index { |held| held && excel_name_key(held) == key } }
+    end
+
     # Returns the places of the sheets by the form of their names in which Excel compares them.
     #
     # @api private

@@ -1029,7 +1029,7 @@ module Xlsxrb
             local_id = dn[:local_sheet_id]
             target_name = (dn[:sheet] || dn[:local_sheet_name])&.to_s
             if !local_id && target_name
-              matched_idx = @sheets.find_index { |s| (s.respond_to?(:name) ? s.name : s[:name]) == target_name }
+              matched_idx = sheet_place(target_name)
               local_id = matched_idx if matched_idx
             end
             dn_attrs[:localSheetId] = local_id.to_s if local_id
@@ -2256,6 +2256,11 @@ module Xlsxrb
         io.string
       end
 
+      # Returns the place of the sheet that +name+ names in Excel, or nil.
+      def sheet_place(name)
+        DslHelpers.sheet_place(@sheets.map { |sheet| sheet.respond_to?(:name) ? sheet.name : sheet[:name] }, name)
+      end
+
       def resolve_active_tab_index
         active_tab = @workbook_view[:active_sheet_index]
         if active_tab.nil?
@@ -2268,9 +2273,7 @@ module Xlsxrb
 
         if active_tab.is_a?(String) || active_tab.is_a?(Symbol)
           target_name = active_tab.to_s
-          idx = @sheets.find_index do |s|
-            (s.respond_to?(:name) ? s.name : s[:name]) == target_name
-          end
+          idx = sheet_place(target_name)
           raise ArgumentError, "Active sheet '#{target_name}' not found" if idx.nil?
 
           active_tab = idx
@@ -2296,9 +2299,7 @@ module Xlsxrb
 
         if first_sheet.is_a?(String) || first_sheet.is_a?(Symbol)
           target_name = first_sheet.to_s
-          idx = @sheets.find_index do |s|
-            (s.respond_to?(:name) ? s.name : s[:name]) == target_name
-          end
+          idx = sheet_place(target_name)
           raise ArgumentError, "First sheet '#{target_name}' not found" if idx.nil?
 
           first_sheet = idx

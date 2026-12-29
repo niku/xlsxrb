@@ -9787,4 +9787,31 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_raise(ArgumentError.new(message.call("#with"))) { Xlsxrb::Elements::Shape.new(preset: :rect).with(key => 1) }
     end
   end
+
+  test "a sheet is found by a name that is its own in Excel in every setting of a workbook, built and streamed" do
+    book = lambda do |w|
+      w.sheet("Straße") do |s|
+        s.row(%w[Name Total])
+        s.row(["a", 1])
+        s.print_area = "A1:B2"
+      end
+      w.sheet("Report") do |s|
+        s.row([1])
+        s.pivot_table("STRASSE!A1:B2", row_fields: ["Name"], data_fields: ["Total"], destination: "D1")
+        s.chart(type: :column, series: [{ name: "strasse!Total", categories: "'Straße'!$A$2:$A$2", values: "'Straße'!$B$2:$B$2" }])
+      end
+      w.defined_name("_xlnm.Print_Area", "STRASSE!$A$1:$B$1", scope: "STRASSE") if w.is_a?(Xlsxrb::WorkbookBuilder)
+      w.active_sheet = "ＲＥＰＯＲＴ"
+      w.first_sheet = :report
+    end
+    built = Xlsxrb.write(Xlsxrb.build(&book))
+    streamed = StringIO.new.tap { |io| Xlsxrb.write(io, &book) }.string
+    [built, streamed].each do |bytes|
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      assert_equal([1, 1], [loaded.active_sheet_index, loaded.first_sheet_index])
+      assert_equal([["_xlnm.Print_Area", 0]], loaded.defined_names.map { |name| [name.name, name.local_sheet_id] })
+      assert_include(zip_entry(bytes, "xl/charts/chart1.xml"), "<c:f>strasse!Total</c:f>")
+      assert_include(zip_entry(bytes, "xl/pivotCache/pivotCacheDefinition1.xml"), 'cacheField name="Total"')
+    end
+  end
 end

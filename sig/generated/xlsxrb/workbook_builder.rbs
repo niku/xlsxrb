@@ -259,14 +259,14 @@ module Xlsxrb
     #     workbook["Summary"].row(["Rows", 1])
     #   end
     #
-    # @param name_or_index [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
+    # @param name_or_index [String, Symbol, Integer, nil] Sheet name, compared as Excel compares names, or 0-based sheet index.
     # @yield [sheet_builder]
     # @yieldparam sheet_builder [Xlsxrb::WorksheetBuilder]
-    # @return [WorksheetBuilder]
-    # @raise [ArgumentError] If the workbook has no sheet with that name or at that index.
+    # @return [WorksheetBuilder, nil] nil if the workbook has no sheet with that name or at that index.
+    # @raise [ArgumentError] If a block is given for a sheet that the workbook does not have.
     # @api public
-    # : (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder
-    def []: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder
+    # : (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder?
+    def []: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetBuilder) -> void } -> WorksheetBuilder?
 
     # Adds a defined name (named range or formula) to the workbook.
     # Bare cell references and coordinate keywords are automatically formatted with sheet quotes and absolute $ references.

@@ -2076,7 +2076,7 @@ module Xlsxrb
     # Returns the values of a row for the header of a pivot table: of this sheet, or of another one of the workbook.
     #: (String? sheet, Integer row_index) -> Array[untyped]?
     def pivot_header(sheet, row_index)
-      sheet.nil? || sheet.casecmp?(name) ? row_values(row_index) : @sheet_rows&.call(sheet, row_index)
+      sheet.nil? || DslHelpers.sheet_place([name], sheet) ? row_values(row_index) : @sheet_rows&.call(sheet, row_index)
     end
 
     #: (Hash[Symbol, untyped] pivot) -> Array[String]?

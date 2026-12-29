@@ -296,19 +296,14 @@ module Xlsxrb
       #
       # @param identifier [Integer, String, Symbol] 0-based index or sheet name. A negative index counts
       #   from the end among the sheets of the workbook, as a negative index of Array#[] does.
-      #   A name that differs from the one of a sheet only as two names that are the same in Excel do, such as by
-      #   case, returns nil with a warning, and the sheet from 0.4.0 on.
+      #   Names are compared as Excel compares them, so "sales" finds the sheet "Sales". Of two sheets
+      #   whose names are the same in Excel, each is found by its own.
       # @return [Elements::Worksheet, nil] The sheet, or nil if the workbook has none at the index or of the name.
       # @api public
       # : (?Integer | String | Symbol identifier) -> Elements::Worksheet?
       def sheet: (?Integer | String | Symbol identifier) -> Elements::Worksheet?
 
       alias [] sheet
-
-      # Warns if a sheet has a name that is +target+ for Excel, which 0.4.0 finds (ADR 0033).
-      #
-      # : (String target) -> nil
-      def warn_same_sheet_name: (String target) -> nil
 
       # Returns all embedded images across all worksheets.
       #

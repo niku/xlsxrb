@@ -1995,23 +1995,25 @@ module Xlsxrb
     # Only the current sheet can be written; the writer of an earlier sheet raises
     # {Xlsxrb::Error} when rows or settings are given to it.
     #
-    # @param name_or_index [String, Symbol, Integer, nil] Sheet name or 0-based sheet index.
+    # @param name_or_index [String, Symbol, Integer, nil] Sheet name, compared as Excel compares names, or 0-based sheet index.
     # @yield [proxy]
     # @yieldparam proxy [WorksheetProxy]
-    # @return [WorksheetProxy]
-    # @raise [ArgumentError] If the workbook has no sheet with that name or at that index.
+    # @return [WorksheetProxy, nil] nil if the workbook has no sheet with that name or at that index.
+    # @raise [ArgumentError] If a block is given for a sheet that the workbook does not have.
     # @api public
-    #: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy
+    #: (?String | Symbol | Integer | nil name_or_index) ?{ (WorksheetProxy) -> void } -> WorksheetProxy?
     def [](name_or_index = nil)
+      place = name_or_index.is_a?(Integer) ? name_or_index : DslHelpers.sheet_place(sheet_names, name_or_index) unless name_or_index.nil?
       target_name = if name_or_index.nil?
                       @current_sheet || sheet.name
-                    elsif name_or_index.is_a?(Integer)
-                      all_names = sheet_names
-                      all_names[name_or_index] || raise(ArgumentError, "Sheet index #{name_or_index} out of bounds")
-                    else
-                      Ooxml::Utils.utf8_text(name_or_index.to_s)
+                    elsif place
+                      sheet_names[place]
                     end
-      raise ArgumentError, "Sheet '#{target_name}' does not exist. Create it with sheet." unless sheet_names.include?(target_name)
+      unless target_name
+        raise ArgumentError, "Sheet #{name_or_index.inspect} does not exist. Create it with sheet." if block_given?
+
+        return
+      end
 
       proxy = @sheet_proxies[target_name] || WorksheetProxy.new(self, target_name)
       yield proxy if block_given?
@@ -3625,20 +3627,26 @@ module Xlsxrb
     # a name, or of its own for nil. nil stands for a row that the stream has written and not kept.
     #: (String own, String? name, Integer row_index) -> Array[untyped]?
     def pivot_header(own, name, row_index)
-      name ||= own
-      held, written = if @current_sheet&.casecmp?(name)
+      key = DslHelpers.excel_name_key(name || own)
+      held, written = if current_sheet?(key)
                         [@current_held_rows, @current_row_index]
                       else
-                        @held_sheets[name.downcase]
+                        @held_sheets[key]
                       end
       held[row_index] || (row_index < written ? nil : []) if held && written
+    end
+
+    # Whether +key+ is the name of the current sheet, in the form in which Excel compares names.
+    #: (String key) -> bool
+    def current_sheet?(key)
+      @current_sheet ? DslHelpers.excel_name_key(@current_sheet) == key : false
     end
 
     # Keeps the header of a pivot table when its row comes later on this sheet.
     #: (Hash[Symbol, untyped] pivot) -> void
     def hold_pivot_header(pivot)
       name, row = DslHelpers.pivot_source_header(pivot[:source_ref])
-      @current_checked_rows[row] = true if row && (name.nil? || @current_sheet&.casecmp?(name))
+      @current_checked_rows[row] = true if row && (name.nil? || current_sheet?(DslHelpers.excel_name_key(name)))
     end
 
     # Names the fields of the pivot tables that were given before the header of their source. Their
@@ -3770,7 +3778,7 @@ module Xlsxrb
 
       @zip.finish_entry
       @sheets << sheet_data
-      @held_sheets[@current_sheet.downcase] = [@current_held_rows, @current_row_index]
+      @held_sheets[DslHelpers.excel_name_key(@current_sheet)] = [@current_held_rows, @current_row_index]
 
       @current_sheet = nil
       @dynamic_formulas ||= @current_row_writer.dynamic_formulas?

@@ -6627,10 +6627,8 @@ class PublicApiTest < Test::Unit::TestCase
       w[] { |s| s.row([2]) }
       assert_equal(["Sheet1"], w.sheet_names)
 
-      assert_equal("Sheet 'A' does not exist. Create it with sheet.", assert_raise(ArgumentError) { w["A"] }.message)
-      assert_equal("Sheet 'sheet1' does not exist. Create it with sheet.", assert_raise(ArgumentError) { w["sheet1"] }.message)
-      assert_equal("Sheet index 1 out of bounds", assert_raise(ArgumentError) { w[1] }.message)
-      assert_raise(ArgumentError) { w["A"] { |s| s.row([3]) } }
+      assert_equal([nil, nil, w[0]], [w["A"], w[1], w["sheet1"]])
+      assert_raise_with_message(ArgumentError, 'Sheet "A" does not exist. Create it with sheet.') { w["A"] { |s| s.row([3]) } }
       assert_equal(["Sheet1"], w.sheet_names)
     end
 
@@ -6677,10 +6675,9 @@ class PublicApiTest < Test::Unit::TestCase
         w["A"]
         w[0]
         w[]
-        messages << assert_raise(ArgumentError) { w["B"] }.message
-        messages << assert_raise(ArgumentError) { w["a"] }.message
-        messages << assert_raise(ArgumentError) { w[1] }.message
-        assert_raise(ArgumentError) { w["B"] { |s| s.row([1]) } }
+        assert_equal([nil, nil, "A", "A"], [w["B"], w[1], w["a"].name, w[:Ａ].name])
+        messages << assert_raise(ArgumentError) { w["B"] { |s| s.row([1]) } }.message
+        messages << assert_raise(ArgumentError) { w[1] { |s| s.row([1]) } }.message
         w.sheet("C")
         messages << assert_raise(Xlsxrb::Error) { w["A"].row([2]) }.message
         names = w.sheet_names
@@ -6689,19 +6686,18 @@ class PublicApiTest < Test::Unit::TestCase
 
     assert_equal("", err)
     assert_equal(%w[A C], names)
-    assert_equal(["Sheet 'B' does not exist. Create it with sheet.",
-                  "Sheet 'a' does not exist. Create it with sheet.",
-                  "Sheet index 1 out of bounds",
+    assert_equal(['Sheet "B" does not exist. Create it with sheet.',
+                  "Sheet 1 does not exist. Create it with sheet.",
                   "Sheet 'A' is no longer active. In streaming mode, you cannot write to a previous sheet."], messages)
 
     build_messages = []
     Xlsxrb.build do |w|
       w.sheet("A")
-      build_messages << assert_raise(ArgumentError) { w["B"] }.message
-      build_messages << assert_raise(ArgumentError) { w["a"] }.message
-      build_messages << assert_raise(ArgumentError) { w[1] }.message
+      assert_equal([nil, nil, "A", "A"], [w["B"], w[1], w["a"].name, w[:Ａ].name])
+      build_messages << assert_raise(ArgumentError) { w["B"] { |s| s.row([1]) } }.message
+      build_messages << assert_raise(ArgumentError) { w[1] { |s| s.row([1]) } }.message
     end
-    assert_equal(messages.first(3), build_messages)
+    assert_equal(messages.first(2), build_messages)
   end
 
   test "style options and the Xlsxrb::Colors helpers emit no deprecation warning" do

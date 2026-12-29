@@ -8080,21 +8080,22 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
-  test "Workbook#sheet warns for a name that is another one of a sheet only in the way that Excel ignores" do
+  test "Workbook#sheet compares names as Excel does" do
     workbook = Xlsxrb::Elements::Workbook.new(sheets: %w[Sales Ä 売上ア].map { |name| Xlsxrb::Elements::Worksheet.new(name: name) })
-    { "sales" => "Sales", SALES: "Sales", "ä" => "Ä", "売上ｱ" => "売上ア" }.each do |given, name|
-      message = "Elements::Workbook#sheet found no sheet #{given.to_s.inspect}, and will find #{name.inspect}, whose name is the same in Excel, in version 0.4.0. Give #{name.inspect} to get it now."
-      assert_deprecated(message) { assert_nil(workbook.sheet(given)) }
-      assert_deprecated(message) { assert_nil(workbook[given]) }
-    end
     assert_equal("", capture_warnings do
-      assert_equal(["Sales", "Ä", nil, nil, nil], ["Sales", :Ä, "Sale", "", 5].map { |given| workbook[given]&.name })
+      { "sales" => "Sales", SALES: "Sales", "ä" => "Ä", "売上ｱ" => "売上ア", "Sales" => "Sales", Ä: "Ä" }.each do |given, name|
+        assert_equal([name, name], [workbook.sheet(given).name, workbook[given].name], given.inspect)
+      end
+      ["Sale", "", "Sales ", "A", 5].each { |given| assert_nil(workbook[given], given.inspect) }
       assert_nil(Xlsxrb::Elements::Workbook.new(sheets: [])["Sales"])
-      assert_nil(Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: nil)])["Sales"])
+      unnamed = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: nil)])
+      ["Sales", ""].each { |given| assert_nil(unnamed[given]) }
     end)
     # Two sheets of a file may have names that differ by case only, and each is found by its own.
-    both = Xlsxrb::Elements::Workbook.new(sheets: %w[a A].map { |name| Xlsxrb::Elements::Worksheet.new(name: name) })
-    assert_equal("", capture_warnings { assert_equal(%w[A a], [both["A"].name, both["a"].name]) })
+    names = [Xlsxrb::Elements::DefinedName.new(name: "N", value: "1", local_sheet_id: 0), Xlsxrb::Elements::DefinedName.new(name: "N", value: "2", local_sheet_id: 1)]
+    both = Xlsxrb::Elements::Workbook.new(sheets: %w[a A].map { |name| Xlsxrb::Elements::Worksheet.new(name: name) }, defined_names: names)
+    assert_equal(%w[A a], [both["A"].name, both["a"].name])
+    assert_equal(%w[2 1 1], %w[A a ａ].map { |scope| both.defined_name("N", scope: scope).value })
   end
 
   test "PivotTable#destination is the place of a pivot table" do
