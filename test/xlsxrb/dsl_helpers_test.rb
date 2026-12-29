@@ -6806,6 +6806,33 @@ class DslHelpersDifferentialFormatTest < Test::Unit::TestCase
   end
 end
 
+class DslHelpersPartValuesTest < Test::Unit::TestCase
+  %w[text_degrees stored_text_rotation check_part_values].each { |name| cover "Xlsxrb::DslHelpers.#{name}" }
+
+  setup do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    @helpers = Xlsxrb::DslHelpers
+  end
+
+  test "a file holds the degrees below zero of a text as 91 to 180" do
+    { 90 => 90, 91 => -1, 135 => -45, 180 => -90, 0 => 0 }.each { |stored, degrees| assert_equal([degrees, stored], [@helpers.text_degrees(stored), @helpers.stored_text_rotation(degrees)]) }
+    [255, 181, nil, "91", 91.5].each { |other| assert_equal([other] * 2, [@helpers.text_degrees(other), @helpers.stored_text_rotation(other)]) }
+  end
+
+  test "a value of a part is of the type of its keyword, unless the part holds it" do
+    elements = Xlsxrb::Elements
+    check = ->(name, *given) { rejection { @helpers.check_part_values(elements.const_get(name), *given) } }
+    flag = "Elements::ConditionalFormatThreshold greater_than_or_equal: takes true or false, got 1"
+    wrong = { type: :number, greater_than_or_equal: 1 }
+    {
+      [:DataBar, { min_length: "x" }] => 'Elements::DataBar min_length: takes an Integer in 0..4294967295, got "x"', [:DataBar, { min_length: "x" }, { min_length: "x" }] => nil,
+      [:DataBar, { min_length: "x" }, { min_length: "y" }] => 'Elements::DataBar min_length: takes an Integer in 0..4294967295, got "x"', [:DataBar, { min_length: 1 }] => nil,
+      [:IconSet, { thresholds: [{ type: :number }, wrong] }] => flag, [:ColorScale, { thresholds: wrong }] => nil, [:ColorScale, { thresholds: [elements::ConditionalFormatThreshold.new(type: :min)] }] => nil, [:ColorScale, { thresholds: nil }] => nil,
+      [:Top10Filter, { value: "x" }] => 'Elements::Top10Filter value: takes a finite number, got "x"'
+    }.each { |given, message| assert_equal(message, check.call(*given), given.inspect) }
+  end
+end
+
 class DslHelpersHeldChangesTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.held_table_changes"
   cover "Xlsxrb::DslHelpers.held_object_options"
