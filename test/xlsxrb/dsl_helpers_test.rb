@@ -271,6 +271,35 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(true, dv[:show_error_message])
   end
 
+  test "normalize_data_validation gives the items of a list as a formula, and messages with the line breaks of a file" do
+    given = ->(**opts) { Xlsxrb::DslHelpers.normalize_data_validation("A1", **opts).first }
+    assert_equal({ type: :list, formula1: '"a""b"",c,1"', show_error_message: true, sqref: "A1" }, given.call(list: ['a"b"', "c", 1], formula1: nil))
+    assert_equal("\"\u3042,\u00e9\"", given.call(list: ["\u3042".encode("Shift_JIS"), "\u00e9"])[:formula1])
+    assert_equal("x\ny\nz\nw", given.call(list: ["a"], prompt: "x_X000A_y\r\nz\rw")[:prompt])
+    assert_equal([false, true, true], [false, nil, true].map { |shown| given.call(list: ["a"], show_error_message: shown)[:show_error_message] })
+  end
+
+  test "normalize_data_validation says what it cannot take, and where" do
+    given = ->(*args, **opts, &block) { assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_data_validation(*args, **opts, &block) }.message }
+    %i[formula1 formula2].each do |key|
+      assert_equal("\"2024-01-01\" in #{key}: of a data validation is no date or time but a calculation; give a Date or a Time", given.call("A1", type: :date, formula1: 1, formula2: 2, key => "2024-01-01"))
+    end
+    twice = 'keyword :sqref for data validation is not written to the file; use the first argument, "A1", or sqref: alone'
+    assert_equal([twice, twice], [given.call("A1", sqref: "B1", list: ["a"]), given.call("A1", sqref: "B1") { |rule| rule.type(:list) }])
+    assert_match(/\AThe data validation on A1 C1 is of type :whole and has no formula1:/, given.call("A1 C1", type: :whole))
+    assert_match(/data validation rows/, given.call(columns: 0, rows: "x"))
+    assert_match(/data validation except_rows/, given.call(columns: 0, except_rows: "x"))
+  end
+
+  test "an ignored error names an error, and its range once" do
+    assert_nothing_raised { [{}, { sqref: "A1" }].each { |range| Xlsxrb::DslHelpers.check_ignored_error("A1", { number_stored_as_text: true, **range }) } }
+    none = "ignored_error on A1 names no error to ignore, such as number_stored_as_text: true"
+    {
+      {} => none, { sqref: "A1" } => none, { number_stored_as_text: false } => none,
+      { number_stored_as_text: true, sqref: "B1" } => "keyword :sqref for ignored_error is not written to the file; use the first argument"
+    }.each { |flags, message| assert_equal(message, assert_raise(ArgumentError) { Xlsxrb::DslHelpers.check_ignored_error("A1", flags) }.message) }
+  end
+
   test "normalize_data_validation respects explicit show_message false" do
     res = Xlsxrb::DslHelpers.normalize_data_validation("A1", prompt: "Hello", show_input_message: false)
     assert_equal(false, res.first[:show_input_message])
