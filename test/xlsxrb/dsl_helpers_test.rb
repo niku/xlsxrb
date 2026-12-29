@@ -7052,6 +7052,206 @@ class DslHelpersHeldChangesTest < Test::Unit::TestCase
   end
 end
 
+class DslHelpersSheetPartsTest < Test::Unit::TestCase
+  %w[
+    comment_entry comment_box threaded_comment_entry threaded_comment_time guid hyperlink_entry object_options lookup_reference range_links covering_link resized_drawing check_placed_end
+    number_text check_shown_header_footer sheet_view_attributes page_setup_attributes check_panes cells_of_sheet sparklines_of_sheet named_pivot_table grouped_row rows_of_sheet check_grouped_rows
+    given_options check_custom_property_value normalize_app_properties reject_unused_block check_show_data_as
+  ].each { |name| cover "Xlsxrb::DslHelpers.#{name}" }
+
+  setup do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    @elements = Xlsxrb::Elements
+  end
+
+  # What the helper returns, or the message of the ArgumentError that it raises.
+  def result(name, *, **)
+    Xlsxrb::DslHelpers.public_send(name, *, **)
+  rescue ArgumentError => e
+    e.message
+  end
+
+  # Checks the result for each list of arguments.
+  def assert_results(name, results)
+    results.each { |given, expected| assert_equal([expected], [result(name, *given)], "#{name} #{given.inspect}") }
+  end
+
+  test "a comment has the text, the author, and the place that are given, or those of the comment that is given" do
+    plain = { author: "Author", visible: false }
+    other = @elements::Comment.new(ref: "B2", text: "t", author: "X", visible: true)
+    rich = @elements::RichText.new(runs: [{ text: "a" }])
+    comment = ->(**given) { @elements::Comment.new(ref: "A1", **plain, **given) }
+    box = { from_column: 1, from_column_offset: 15, from_row: 0, from_row_offset: 10, to_column: 5, to_column_offset: 0, to_row: 4, to_row_offset: 4 }
+    assert_results(:comment_entry, {
+                     ["A1", "hi", plain] => comment.call(text: "hi"), ["A1", 5, plain] => comment.call(text: "5"), ["A1", rich, plain] => comment.call(text: rich), ["A1", "x", { author: :Me, visible: true }] => comment.call(text: "x", author: "Me", visible: true),
+                     ["A1", other, plain] => comment.call(text: "t", author: "X", visible: true), ["A1", other, { **plain, author: "X" }] => comment.call(text: "t", author: "X", visible: true),
+                     ["A1", other, { **plain, author: "Y" }] => "keyword :author for comment is not written to the file; use that of the comment given",
+                     ["A1", other, { **plain, author: nil }] => comment.call(text: "t", author: "X", visible: true), ["A1", [], plain] => "comment text: takes a String or a Symbol or a finite number, got []",
+                     ["A1", nil, plain] => "The comment on A1 has no text", ["A1", "x", { **plain, visible: 1 }] => "comment visible: takes true or false, got 1", ["A1", "x", { **plain, to_column: 5 }] => comment.call(text: "x", **box)
+                   })
+  end
+
+  test "the box of a comment keeps its size where one end is given, and ends in the sheet" do
+    box = { from_column: 2, from_column_offset: 15, from_row: 1, from_row_offset: 10, to_column: 4, to_column_offset: 15, to_row: 5, to_row_offset: 4 }
+    assert_results(:comment_box, {
+                     ["B2", {}] => {}, ["B2", { to_column: nil }] => {}, ["B2", { from_column: 3 }] => { **box, from_column: 3, from_column_offset: 0, to_column: 5 }, ["B2", { from_row: 3 }] => { **box, from_row: 3, from_row_offset: 0, to_row: 7 },
+                     ["B2", { from_column: 3, from_column_offset: 2 }] => { **box, from_column: 3, from_column_offset: 2, to_column: 5 }, ["B2", { from_row: 3, from_row_offset: 2 }] => { **box, from_row: 3, from_row_offset: 2, to_row: 7 },
+                     ["B2", { from_column_offset: 1, from_row_offset: 2 }] => { **box, from_column_offset: 1, from_row_offset: 2 },
+                     ["B2", { to_column: 9 }] => { **box, to_column: 9, to_column_offset: 0 }, ["B2", { to_row: 9 }] => { **box, to_row: 9, to_row_offset: 0 }, ["B2", { to_column: 9, to_column_offset: 1 }] => { **box, to_column: 9, to_column_offset: 1 },
+                     ["B2", { from_column: 16_383 }] => { **box, from_column: 16_383, from_column_offset: 0, to_column: 16_383 }, ["B2", { from_row: 1_048_575 }] => { **box, from_row: 1_048_575, from_row_offset: 0, to_row: 1_048_575 },
+                     ["B2", { from_column: 9, to_column: 2 }] => "Invalid comment anchor: to_column (2) must be >= from_column (9)"
+                   })
+  end
+
+  test "a threaded comment has the ids and the time that are given, or new ones" do
+    plain = { author: "Author", resolved: false }
+    small = "00000000-0000-0000-0000-00000000000a"
+    id = "{#{small.upcase}}"
+    time = Time.utc(2026, 1, 2, 3, 4, 5)
+    held = { ref: "A1", text: "hi", author: "Author", created: time, id: id, author_id: "AD:Author", provider_id: "AD" }
+    other = @elements::ThreadedComment.new(ref: "B2", text: "hi", author: "Author", created: time, id: id, resolved: true)
+    given = { **plain, created: time + 0.5, id: small }
+    assert_results(:threaded_comment_entry, {
+                     ["A1", "hi", given] => held, ["A1", :hi, { **given, id: " #{id} ", created: "2026-01-02T03:04:05Z" }] => held, ["A1", "hi", { **given, created: "2026-01-02T03:04:05.5Z" }] => { **held, created: time + 0.5 },
+                     ["A1", "hi", { **given, resolved: true, parent_id: small, author_id: "i", provider_id: "p" }] => { **held, parent_id: id, resolved: true, author_id: "i", provider_id: "p" },
+                     ["A1", other, given] => "keyword :created for threaded_comment is not written to the file; use that of the threaded_comment given", ["A1", other, { **given, author: "Y", created: nil }] => "keyword :author for threaded_comment is not written to the file; use that of the threaded_comment given", ["A1", "hi", { **given, author: nil }] => { **held, author_id: "AD:" }.except(:author),
+                     ["A1", @elements::ThreadedComment.new(**held, author: "Z"), { **plain, created: nil, id: nil }] => { **held, author: "Z", author_id: "AD:Z" }, ["A1", [], given] => "threaded_comment text: takes a String or a Symbol or a finite number, got []",
+                     ["A1", nil, given] => "The threaded comment on A1 has no text", ["A1", "hi", { **given, author: 1 }] => "threaded_comment author: takes a String, got 1",
+                     ["A1", "hi", { **given, parent_id: "x" }] => 'threaded_comment parent_id: takes the GUID of the comment that it answers, got "x"', ["A1", "hi", { **given, created: "x" }] => 'threaded_comment created: takes a Time, a Date, or a String in ISO 8601, got "x"'
+                   })
+    assert_equal({ **held, resolved: true }, result(:threaded_comment_entry, "A1", other, { **given, created: time, id: id }))
+    text = +"hi"
+    author = +"Me"
+    before = Time.now.floor
+    made = Array.new(2) { result(:threaded_comment_entry, "A1", text, { author: author, resolved: false, id: "" }) }
+    [text, author].each { |string| string << "x" }
+    assert_equal([%w[hi Me]] * 2, made.map { |entry| entry.values_at(:text, :author) })
+    assert_equal(2, made.map { |entry| entry[:id] }.grep(/\A\{\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\}\z/).uniq.size)
+    assert_true(made.all? { |entry| entry[:id] == entry[:id].upcase && entry[:created].between?(before, Time.now) && entry[:created].nsec.zero? })
+  end
+
+  test "a link has the target and the texts that are given, or those of the link that is given" do
+    none = { location: nil, display: nil, tooltip: nil }
+    other = @elements::Hyperlink.new(ref: "B2", url: "http://a", tooltip: "t")
+    require "uri"
+    assert_results(:hyperlink_entry, {
+                     ["A1", "http://a", none] => { cell: "A1", url: "http://a" }, ["A1", URI("http://a/b"), none] => { cell: "A1", url: "http://a/b" }, ["A1", nil, { location: "S!A1", display: :d, tooltip: "t" }] => { cell: "A1", location: "S!A1", display: "d", tooltip: "t" },
+                     ["A1", other, none] => { cell: "A1", url: "http://a", tooltip: "t" }, ["A1", other, { **none, display: "d" }] => { cell: "A1", url: "http://a", tooltip: "t", display: "d" },
+                     ["A1", other, { **none, tooltip: "u" }] => "keyword :tooltip for hyperlink is not written to the file; use that of the hyperlink given",
+                     ["A1", 1, none] => "hyperlink url: takes a String or a Symbol, got 1", ["A1", "http://a", { **none, tooltip: 1 }] => { cell: "A1", url: "http://a", tooltip: "1" }, ["A1", nil, none] => "hyperlink requires url or location:"
+                   })
+  end
+
+  test "a cell is looked up by its reference, or by the index of its row and its column" do
+    refused = ->(what, given) { "cell takes the reference of a cell#{what}, got #{given.inspect}" }
+    index = ->(given) { "cell takes the index of a row from 0 with a column, got #{given.inspect}" }
+    assert_results(:lookup_reference, {
+                     [:cell, "$b$2", nil] => "B2", [:cell, :b2, nil] => "B2", [:cell, 0, "b"] => "B1", [:cell, 1, 1] => "B2", [:cell, -1, 1] => index.call(-1), [:cell, "A1", 1] => index.call("A1"),
+                     [:cell, "A1:B2", nil] => refused.call("", "A1:B2"), [:cell, "", nil] => refused.call("", ""), [:cell, "A", nil] => refused.call("", "A"), [:cell, 3, nil] => refused.call("", 3)
+                   })
+    { "a1:$B$2" => "A1:B2", "A1" => "A1", "A1:B2:C3" => refused.call(" or a range", "A1:B2:C3"), "A1:" => refused.call(" or a range", "A1:") }.each { |given, expected| assert_equal(expected, result(:lookup_reference, :cell, given, nil, ranges: true)) }
+  end
+
+  test "a cell has the first link of the ranges that hold it" do
+    links = result(:range_links, { "A1" => 1, "B2:C4" => 2, "C3:D5" => 3, "A:B" => 4 })
+    assert_equal([[1, 3, 1, 2, 2], [2, 4, 2, 3, 3]], links)
+    assert_true([links, *links].all?(&:frozen?))
+    assert_results(:covering_link, { [links, "B2"] => 2, [links, "C4"] => 2, [links, "D5"] => 3, [links, "A1"] => nil, [links, "D2"] => nil, [links, "B5"] => nil, [links, "??"] => nil, [[], "B2"] => nil })
+  end
+
+  test "a drawing that gets a size of its own no longer ends at a cell" do
+    ends = { to_column: nil, to_row: nil, to_column_offset: nil, to_row_offset: nil }
+    size = { width_emu: 1, height_emu: 2 }
+    half = ->(given, other) { "#{given}: 1 is not written for a drawing that ends at a cell; give #{other}: too" }
+    assert_results(:resized_drawing, {
+                     [size, { to_column: 3, to_row: 3 }] => ends, [size, { to_column: 3, edit_as: :absolute }] => { **ends, edit_as: nil }, [{ width_emu: 1 }, { width_emu: 5, height_emu: 2 }] => ends, [{ width_emu: 1, height_emu: nil }, { width_emu: 5, height_emu: 2 }] => ends,
+                     [{ width_emu: 1 }, { to_column: 3 }] => half.call(:width_emu, :height_emu), [{ height_emu: 1 }, { width_emu: nil }] => half.call(:height_emu, :width_emu),
+                     [{ width_emu: 1, name: "x" }, { to_column: 3 }] => half.call(:width_emu, :height_emu), [{ height_emu: 1 }, { width_emu: 5 }] => ends, [{ width_emu: 1 }, { height_emu: 5 }] => ends,
+                     [{}, {}] => {}, [{ width_emu: nil }, {}] => {}, [{ **size, to_column: 3 }, {}] => {}, [{ **size, to_row: nil }, {}] => {}
+                   })
+    unwritten = ->(given) { "#{given} of image is not written for a drawing with width_emu: and height_emu: and without to_column: and to_row:" }
+    assert_results(:check_placed_end, {
+                     [:image, {}] => nil, [:image, { to_column_offset: 0, to_row_offset: nil, edit_as: :one_cell }] => nil, [:image, { to_column_offset: 1, to_row_offset: 2 }] => unwritten.call("to_column_offset: 1"),
+                     [:image, { to_row_offset: 2, edit_as: :absolute }] => unwritten.call("to_row_offset: 2"), [:image, { edit_as: :absolute }] => unwritten.call("edit_as: :absolute")
+                   })
+  end
+
+  test "a number with more digits than a cell shows is written as a Float where it is one" do
+    assert_results(:number_text, {
+                     [12] => "12", [BigDecimal("1.50")] => "1.5", [BigDecimal("1e-3")] => "0.001", [10**253] => "1#{"0" * 253}", [10**254] => "1.0e+254", [BigDecimal("0.#{"1" * 300}")] => "0.1111111111111111", [10**400] => "1#{"0" * 400}"
+                   })
+  end
+
+  test "the settings of a sheet that Excel does not show or write are rejected" do
+    zoom = ->(key, number) { "sheet_view #{key}: #{number} is not written; a zoom is 10 to 400, or 0 for none" }
+    assert_results(:sheet_view_attributes, {
+                     [{}] => {}, [{ workbook_view_id: 0, zoom_scale_normal: 0, color_id: 0 }] => { color_id: 0 }, [{ zoom_scale_normal: 10, view: :page_layout }] => { zoom_scale_normal: 10, view: :page_layout }, [{ "top_left_cell" => "$b$2" }] => { top_left_cell: "B2" }, [{ top_left_cell: :b2 }] => { top_left_cell: "B2" },
+                     [{ workbook_view_id: 1 }] => "sheet_view workbook_view_id: 1 is not written; a workbook has one view, 0", [{ zoom_scale_normal: 1 }] => zoom.call(:zoom_scale_normal, 1), [{ zoom_scale_page_layout_view: 9 }] => zoom.call(:zoom_scale_page_layout_view, 9),
+                     [{ zoom_scale_sheet_layout_view: 5 }] => zoom.call(:zoom_scale_sheet_layout_view, 5), [{ top_left_cell: "A1:B2" }] => 'sheet_view top_left_cell: "A1:B2" is no cell of a sheet', [{ x: 1 }] => "unknown keyword: :x for Xlsxrb::Elements::SheetView",
+                     [{ view: "x" }] => 'Invalid view: "x" (expected a canonical Symbol such as :normal, :page_break_preview, :page_layout)'
+                   })
+    setup = @elements::PageSetup.new(id: "r", orientation: :landscape)
+    assert_results(:page_setup_attributes, {
+                     [nil] => {}, [false] => {}, [1] => "page_setup=: takes a Hash of options, or the object that a sheet or a workbook holds for them, got 1", [{ orientation: :landscape, copies: 0 }] => { orientation: :landscape, copies: 0 }, [{ horizontal_dpi: 0, vertical_dpi: 0 }] => {}, [{ horizontal_dpi: 300, vertical_dpi: 1 }] => { horizontal_dpi: 300, vertical_dpi: 1 }, [setup] => { orientation: :landscape, id: "r" },
+                     [{ id: "r" }] => "keyword :id for page_setup is not written to the file", [{ x: 1 }] => "unknown keyword: :x for Xlsxrb::Elements::PageSetup", [{ orientation: "x" }] => 'Invalid orientation: "x" (expected a canonical Symbol such as :default, :portrait, :landscape)'
+                   })
+    shown = ->(names, flag) { "header_footer #{names} is shown only with #{flag}: true" }
+    { { even_header: "a", even_footer: "b" } => shown.call("even_header: and even_footer:", :different_odd_even), { first_footer: "a" } => shown.call("first_footer:", :different_first) }.each { |texts, message| assert_equal(message, result(:check_shown_header_footer, texts, texts)) }
+    [{}, { odd_header: "a" }, { even_header: "a", different_odd_even: true }, { even_header: "a", different_odd_even: false }].each { |texts| assert_not_kind_of(String, result(:check_shown_header_footer, texts, texts)) }
+    assert_nil(result(:check_shown_header_footer, { even_header: "a" }, @elements::HeaderFooter.new(even_header: "a")))
+    assert_results(:check_panes, { [{}, nil] => nil, [nil, {}] => nil, [{}, {}] => "split_pane is not written next to freeze_pane; a sheet has one of them" })
+  end
+
+  test "the rows of a group are rows that the sheet has" do
+    missing = ->(rows) { "group_rows is given the row #{rows}, which the sheet does not have; write such a row with row([])" }
+    outside = ->(row) { "group_rows: the index #{row} is no row of a sheet, 0..1048575" }
+    assert_results(:check_grouped_rows, { [[]] => nil, [[3]] => missing.call("3"), [[5, 3]] => missing.call("3 and 1 more"), [[5, 3, 4]] => missing.call("3 and 2 more") })
+    assert_results(:rows_of_sheet, { [[0, 1_048_575], "group_rows"] => [0, 1_048_575], [[0, 1_048_576], "group_rows"] => outside.call(1_048_576), [[-1], "group_rows"] => outside.call(-1) })
+    assert_results(:grouped_row, { [3] => 3, ["3"] => 'group_rows rows: takes the 0-based index of a row, a Range of them, or an Array of both, got "3"' })
+  end
+
+  test "cells without a sheet are those of the sheet, and a name is left as it is" do
+    assert_results(:cells_of_sheet, {
+                     ["=A1:B2", "It's"] => "'It''s'!A1:B2", ["A:B", "S"] => "'S'!A:B", [:A1, "S"] => "'S'!A1", ["=T!A1", "S"] => "T!A1", %w[name S] => "name", ["=name", "S"] => "name", ["A1", nil] => "A1", [1, "S"] => 1, [nil, "S"] => nil
+                   })
+    other = { sqref: "A2", formula: "T!B1:C1" }
+    lines = [{ sqref: "A1", formula: "B1:C1" }, other, @elements::Sparkline.new(sqref: "A3", formula: "B3:C3")]
+    placed = result(:sparklines_of_sheet, lines, "S")
+    assert_equal([{ sqref: "A1", formula: "'S'!B1:C1" }, other, { sqref: "A3", formula: "'S'!B3:C3" }], placed)
+    assert_same(other, placed[1])
+    assert_nil(result(:sparklines_of_sheet, nil, "S"))
+  end
+
+  test "a data field without a caption is named after its field, and shows its data as one of the ways of Excel" do
+    sum = { field: 1, subtotal: :sum, name: Xlsxrb::DslHelpers.pivot_data_field_name(:sum, 1, nil) }
+    named = { field: 2, subtotal: :count, name: "n" }
+    assert_equal({ row_fields: [0], data_fields: [{ **sum, name: "Sum of b" }, named], field_names: %w[a b c] }, result(:named_pivot_table, { row_fields: [0], data_fields: [sum, named] }, %w[a b c]))
+    ways = ":normal, :difference, :percent, :percent_difference, :run_total, :percent_of_row, :percent_of_column, :percent_of_total, :index"
+    assert_results(:check_show_data_as, {
+                     [nil] => nil, [:percent_of_total] => nil, ["percentOfTotal"] => 'Invalid show_data_as: "percentOfTotal" of pivot_table data_fields; use :percent_of_total', ["percent"] => 'Invalid show_data_as: "percent" of pivot_table data_fields; use :percent',
+                     [:bogus] => "pivot_table data_fields show_data_as: takes one of #{ways}, got :bogus"
+                   })
+  end
+
+  test "the options and the properties of a workbook are of the kind that a file holds" do
+    refused = ->(given) { "what: takes a Hash of options, or the object that a sheet or a workbook holds for them, got #{given.inspect}" }
+    assert_results(:given_options, {
+                     ["what", nil] => {}, ["what", false] => {}, ["what", { a: 1 }] => { a: 1 }, ["what", [[:a, 1]]] => { a: 1 }, ["what", @elements::SheetView.new(view: :normal)] => { view: :normal }, ["what", [1]] => refused.call([1]), ["what", [[:a, 1], 1]] => refused.call([[:a, 1], 1]), ["what", 1..2] => refused.call(1..2), ["what", 1] => refused.call(1)
+                   })
+    form = "the value of a custom property: takes a text, a number, true, false, or a date, got"
+    taken = [1, "x", :x, 1.5, true, false, Time.now, Date.new(2026, 1, 2)]
+    assert_results(:check_custom_property_value, { **taken.to_h { |value| [[value, nil], nil] }, [[], nil] => "#{form} []", [{}, :string] => "#{form} {}", [nil, nil] => "#{form} nil", [[], :number] => nil })
+    pairs = "app_properties heading_pairs: takes an Array of the name and the number of each kind of parts, got"
+    names = "app_properties titles_of_parts: takes an Array of names, got"
+    assert_results(:normalize_app_properties, {
+                     [{}] => {}, [{ "application" => "x", company: "c" }] => { app_name: "x", company: "c" }, [@elements::AppProperties.new(company: "c")] => { company: "c" }, [{ company: 1 }] => "app_properties company: takes a String, got 1", [{ x: 1 }] => "unknown keyword: :x for Xlsxrb::Elements::AppProperties", [{ 1 => 2 }] => "unknown keyword: 1 for Xlsxrb::Elements::AppProperties",
+                     [{ titles_of_parts: %w[a b] }] => { titles_of_parts: %w[a b] }, [{ titles_of_parts: "a" }] => "#{names} \"a\"", [{ titles_of_parts: ["a", 1] }] => "#{names} [\"a\", 1]", [{ titles_of_parts: { "a" => 1 } }] => "#{names} #{{ "a" => 1 }.inspect}", [{ titles_of_parts: nil }] => { titles_of_parts: nil },
+                     [{ heading_pairs: [["a", 1]] }] => { heading_pairs: [["a", 1]] }, [{ heading_pairs: { "a" => 1 } }] => { heading_pairs: { "a" => 1 } }, [{ heading_pairs: [["a", 1], ["b"]] }] => "#{pairs} [[\"a\", 1], [\"b\"]]", [{ heading_pairs: "a" }] => "#{pairs} \"a\""
+                   })
+    assert_equal("row takes no block: use build", result(:reject_unused_block, "row", "use build"))
+  end
+end
+
 class DslHelpersPivotNamesTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.pivot_source_header"
   cover "Xlsxrb::DslHelpers.pivot_header_names"
