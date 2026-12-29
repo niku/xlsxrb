@@ -6781,7 +6781,7 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
-  test "a flag is read with a question mark, and its reader without one warns" do
+  test "a flag is read with a question mark only" do
     drawing_classes = [Xlsxrb::Elements::DrawingLine, Xlsxrb::Elements::DrawingFill, Xlsxrb::Elements::DrawingGradient]
     flags = drawing_part_members.transform_values { |members| members.select { |_name, (_given, held)| held.equal?(true) }.keys }
     flags.merge!(drawing_classes.zip([%i[none], %i[none], %i[scaled rotate_with_shape]]).to_h)
@@ -6790,19 +6790,18 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(33, flags.values.sum(&:size))
     flags.each do |klass, names|
       names.each do |name|
-        warning = "#{klass.name.delete_prefix("Xlsxrb::")}##{name} is deprecated and will be removed in 0.4.0; use #{name}?."
         [true, false, nil].each do |value|
           object = klass.new(name => value)
-          assert_deprecated(warning) { assert_equal([value], [object.public_send(name)]) }
-          assert_equal(value, object.public_send(:"#{name}?"), warning) unless value.nil?
+          assert_equal(value, object.to_h[name], "#{klass} #{name}") unless klass == Xlsxrb::Elements::Shape
+          assert_equal(value ? true : false, object.public_send(:"#{name}?"), "#{klass}##{name}?") unless value.nil?
         end
       end
     end
-    # No other value object has a reader of a flag under both names.
+    # No value object has a reader of a flag under both names.
     both = Xlsxrb::Elements.constants.filter_map { |name| Xlsxrb::Elements.const_get(name) if name != :Cell }.grep(Class).flat_map do |klass|
       klass.public_instance_methods(false).select { |name| name.match?(/\w\z/) && klass.method_defined?(:"#{name}?") }.map { |name| [klass, name] }
     end
-    assert_equal(flags.reject { |_klass, names| names.empty? }.flat_map { |klass, names| names.map { |name| [klass, name] } }.sort_by(&:to_s), both.uniq.sort_by(&:to_s)) unless defined?(RBS::Test)
+    assert_equal([], both.uniq) unless defined?(RBS::Test)
   end
 
   test "a value object of the effects or the text of a shape names the part that is not one" do

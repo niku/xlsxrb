@@ -4258,13 +4258,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingBlur#grow": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingBlur#grow?": {
       "kind": "method",
       "signatures": [
@@ -4419,13 +4412,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingFill#none": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingFill#none?": {
       "kind": "method",
       "signatures": [
@@ -4453,13 +4439,6 @@
         "Float?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::DrawingFont#bold": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::DrawingFont#bold?": {
       "kind": "method",
@@ -4496,13 +4475,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingFont#dirty": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingFont#dirty?": {
       "kind": "method",
       "signatures": [
@@ -4524,13 +4496,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingFont#error": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingFont#error?": {
       "kind": "method",
       "signatures": [
@@ -4545,13 +4510,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingFont#italic": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingFont#italic?": {
       "kind": "method",
       "signatures": [
@@ -4565,13 +4523,6 @@
         "Float?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::DrawingFont#kumimoji": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::DrawingFont#kumimoji?": {
       "kind": "method",
@@ -4601,26 +4552,12 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingFont#no_proof": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingFont#no_proof?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::DrawingFont#normalize_height": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::DrawingFont#normalize_height?": {
       "kind": "method",
@@ -4635,13 +4572,6 @@
         "Float?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::DrawingFont#smart_tag_clean": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::DrawingFont#smart_tag_clean?": {
       "kind": "method",
@@ -4678,26 +4608,12 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingFont#underline_fill_follows_text": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingFont#underline_fill_follows_text?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::DrawingFont#underline_line_follows_text": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::DrawingFont#underline_line_follows_text?": {
       "kind": "method",
@@ -4741,26 +4657,12 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingGradient#rotate_with_shape": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingGradient#rotate_with_shape?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::DrawingGradient#scaled": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::DrawingGradient#scaled?": {
       "kind": "method",
@@ -4909,13 +4811,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingLine#none": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingLine#none?": {
       "kind": "method",
       "signatures": [
@@ -4972,13 +4867,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingOuterShadow#rotate_with_shape": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingOuterShadow#rotate_with_shape?": {
       "kind": "method",
       "signatures": [
@@ -5014,13 +4902,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingParagraph#east_asian_line_break": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingParagraph#east_asian_line_break?": {
       "kind": "method",
       "signatures": [
@@ -5035,13 +4916,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingParagraph#hanging_punctuation": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingParagraph#hanging_punctuation?": {
       "kind": "method",
       "signatures": [
@@ -5055,13 +4929,6 @@
         "Float?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::DrawingParagraph#latin_line_break": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::DrawingParagraph#latin_line_break?": {
       "kind": "method",
@@ -5090,13 +4957,6 @@
         "Float?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::DrawingParagraph#rtl": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::DrawingParagraph#rtl?": {
       "kind": "method",
@@ -5181,13 +5041,6 @@
         "Float?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::DrawingReflection#rotate_with_shape": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::DrawingReflection#rotate_with_shape?": {
       "kind": "method",
@@ -5301,13 +5154,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingTextBody#anchor_center": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingTextBody#anchor_center?": {
       "kind": "method",
       "signatures": [
@@ -5336,13 +5182,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingTextBody#compatible_line_spacing": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingTextBody#compatible_line_spacing?": {
       "kind": "method",
       "signatures": [
@@ -5350,26 +5189,12 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingTextBody#force_anti_alias": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingTextBody#force_anti_alias?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::DrawingTextBody#from_word_art": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::DrawingTextBody#from_word_art?": {
       "kind": "method",
@@ -5399,13 +5224,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingTextBody#rtl_columns": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingTextBody#rtl_columns?": {
       "kind": "method",
       "signatures": [
@@ -5413,26 +5231,12 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingTextBody#spacing_first_last_paragraph": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::DrawingTextBody#spacing_first_last_paragraph?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::DrawingTextBody#upright": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::DrawingTextBody#upright?": {
       "kind": "method",
@@ -5574,13 +5378,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::FilterColumn#blank": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::FilterColumn#blank?": {
       "kind": "method",
       "signatures": [
@@ -5615,13 +5412,6 @@
         "Array[untyped]?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::FilterColumn#custom_filters_and": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::FilterColumn#custom_filters_and?": {
       "kind": "method",
@@ -7644,13 +7434,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Shape#locks_text": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Shape#locks_text?": {
       "kind": "method",
       "signatures": [
@@ -7665,26 +7448,12 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Shape#no_group": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Shape#no_group?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Shape#no_rotation": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Shape#no_rotation?": {
       "kind": "method",

@@ -2202,17 +2202,6 @@ module Xlsxrb
         @blank ? true : false
       end
 
-      # Returns the value {#blank?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#blank?}; {#to_h} has the key +:blank+ only when it is set.
-      # @api public
-      #: () -> bool?
-      def blank
-        Deprecation.warn("Elements::FilterColumn#blank is deprecated and will be removed in 0.4.0; use blank?.")
-        @blank
-      end
-
       # Returns whether both conditions of a custom filter have to match, and not one of them.
       #
       # @return [Boolean]
@@ -2220,17 +2209,6 @@ module Xlsxrb
       #: () -> bool
       def custom_filters_and?
         @custom_filters_and ? true : false
-      end
-
-      # Returns the value {#custom_filters_and?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#custom_filters_and?}; {#to_h} has the key +:custom_filters_and+ only when it is set.
-      # @api public
-      #: () -> bool?
-      def custom_filters_and
-        Deprecation.warn("Elements::FilterColumn#custom_filters_and is deprecated and will be removed in 0.4.0; use custom_filters_and?.")
-        @custom_filters_and
       end
 
       # Builds a FilterColumn from the filter Hash that the reader and Worksheet#filter_column
@@ -4603,17 +4581,6 @@ module Xlsxrb
         nested_value(:locks_text) != false
       end
 
-      # Returns the value {#locks_text?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#locks_text?}; {#to_h} has the key +:locks_text+ only when it is set.
-      # @api public
-      #: () -> bool?
-      def locks_text
-        Deprecation.warn("Elements::Shape#locks_text is deprecated and will be removed in 0.4.0; use locks_text?.")
-        nested_value(:locks_text)
-      end
-
       # Returns whether the shape cannot be grouped with others.
       #
       # @return [Boolean]
@@ -4623,17 +4590,6 @@ module Xlsxrb
         nested_value(:no_group) ? true : false
       end
 
-      # Returns the value {#no_group?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#no_group?}; {#to_h} has the key +:no_group+ only when it is set.
-      # @api public
-      #: () -> bool?
-      def no_group
-        Deprecation.warn("Elements::Shape#no_group is deprecated and will be removed in 0.4.0; use no_group?.")
-        nested_value(:no_group)
-      end
-
       # Returns whether the shape cannot be rotated.
       #
       # @return [Boolean]
@@ -4641,17 +4597,6 @@ module Xlsxrb
       #: () -> bool
       def no_rotation?
         nested_value(:no_rotation) ? true : false
-      end
-
-      # Returns the value {#no_rotation?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#no_rotation?}; {#to_h} has the key +:no_rotation+ only when it is set.
-      # @api public
-      #: () -> bool?
-      def no_rotation
-        Deprecation.warn("Elements::Shape#no_rotation is deprecated and will be removed in 0.4.0; use no_rotation?.")
-        nested_value(:no_rotation)
       end
 
       # Returns a new shape with the given attributes replaced. A nested keyword, such as

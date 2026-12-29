@@ -1508,28 +1508,12 @@ module Xlsxrb
       # : () -> bool
       def blank?: () -> bool
 
-      # Returns the value {#blank?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#blank?}; {#to_h} has the key +:blank+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def blank: () -> bool?
-
       # Returns whether both conditions of a custom filter have to match, and not one of them.
       #
       # @return [Boolean]
       # @api public
       # : () -> bool
       def custom_filters_and?: () -> bool
-
-      # Returns the value {#custom_filters_and?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#custom_filters_and?}; {#to_h} has the key +:custom_filters_and+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def custom_filters_and: () -> bool?
 
       # Builds a FilterColumn from the filter Hash that the reader and Worksheet#filter_column
       # use: { type: :filters, values: [...], calendar_type:, date_group_items: [...] },
@@ -3162,14 +3146,6 @@ module Xlsxrb
       # : () -> bool
       def locks_text?: () -> bool
 
-      # Returns the value {#locks_text?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#locks_text?}; {#to_h} has the key +:locks_text+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def locks_text: () -> bool?
-
       # Returns whether the shape cannot be grouped with others.
       #
       # @return [Boolean]
@@ -3177,28 +3153,12 @@ module Xlsxrb
       # : () -> bool
       def no_group?: () -> bool
 
-      # Returns the value {#no_group?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#no_group?}; {#to_h} has the key +:no_group+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def no_group: () -> bool?
-
       # Returns whether the shape cannot be rotated.
       #
       # @return [Boolean]
       # @api public
       # : () -> bool
       def no_rotation?: () -> bool
-
-      # Returns the value {#no_rotation?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#no_rotation?}; {#to_h} has the key +:no_rotation+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def no_rotation: () -> bool?
 
       # Returns a new shape with the given attributes replaced. A nested keyword, such as
       # +line:+ or +fill:+, replaces everything the shape holds for that part, and nil for one

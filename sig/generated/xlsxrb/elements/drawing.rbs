@@ -225,28 +225,12 @@ module Xlsxrb
       # : () -> bool
       def scaled?: () -> bool
 
-      # Returns the value {#scaled?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#scaled?}; {#to_h} has the key +:scaled+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def scaled: () -> bool?
-
       # Returns whether the gradient turns with the shape.
       #
       # @return [Boolean]
       # @api public
       # : () -> bool
       def rotate_with_shape?: () -> bool
-
-      # Returns the value {#rotate_with_shape?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#rotate_with_shape?}; {#to_h} has the key +:rotate_with_shape+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def rotate_with_shape: () -> bool?
 
       # Converts the gradient to a Hash of non-nil attributes, with the color of each stop as a Hash.
       #
@@ -300,14 +284,6 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def none?: () -> bool
-
-      # Returns the value {#none?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#none?}; {#to_h} has the key +:none+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def none: () -> bool?
 
       # Returns the fill a part holds in the units and tokens of DrawingML, or nil for a part
       # that holds none. Of several kinds of fill, the one the writer writes is returned: no
@@ -406,14 +382,6 @@ module Xlsxrb
       # : () -> bool
       def none?: () -> bool
 
-      # Returns the value {#none?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#none?}; {#to_h} has the key +:none+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def none: () -> bool?
-
       # @api private
       # : (Symbol name, untyped value) -> Hash[Symbol, untyped]?
       def self.line_end: (Symbol name, untyped value) -> Hash[Symbol, untyped]?
@@ -485,14 +453,6 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def rotate_with_shape?: () -> bool
-
-      # Returns the value {#rotate_with_shape?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#rotate_with_shape?}; {#to_h} has the key +:rotate_with_shape+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def rotate_with_shape: () -> bool?
     end
 
     # An inner shadow: the shadow the edge of a shape, or of its text, throws inside it.
@@ -635,14 +595,6 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def rotate_with_shape?: () -> bool
-
-      # Returns the value {#rotate_with_shape?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#rotate_with_shape?}; {#to_h} has the key +:rotate_with_shape+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def rotate_with_shape: () -> bool?
     end
 
     # A blur of a whole shape or of its text.
@@ -668,14 +620,6 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def grow?: () -> bool
-
-      # Returns the value {#grow?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#grow?}; {#to_h} has the key +:grow+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def grow: () -> bool?
     end
 
     # The effects of a shape or of its text.
@@ -831,28 +775,12 @@ module Xlsxrb
       # : () -> bool
       def bold?: () -> bool
 
-      # Returns the value {#bold?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#bold?}; {#to_h} has the key +:bold+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def bold: () -> bool?
-
       # Returns whether the text is italic.
       #
       # @return [Boolean]
       # @api public
       # : () -> bool
       def italic?: () -> bool
-
-      # Returns the value {#italic?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#italic?}; {#to_h} has the key +:italic+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def italic: () -> bool?
 
       # Returns whether the text is left out of spell checking.
       #
@@ -861,14 +789,6 @@ module Xlsxrb
       # : () -> bool
       def no_proof?: () -> bool
 
-      # Returns the value {#no_proof?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#no_proof?}; {#to_h} has the key +:no_proof+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def no_proof: () -> bool?
-
       # Returns whether the characters are drawn at one height.
       #
       # @return [Boolean]
@@ -876,28 +796,12 @@ module Xlsxrb
       # : () -> bool
       def normalize_height?: () -> bool
 
-      # Returns the value {#normalize_height?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#normalize_height?}; {#to_h} has the key +:normalize_height+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def normalize_height: () -> bool?
-
       # Returns whether numbers in vertical text run horizontally.
       #
       # @return [Boolean]
       # @api public
       # : () -> bool
       def kumimoji?: () -> bool
-
-      # Returns the value {#kumimoji?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#kumimoji?}; {#to_h} has the key +:kumimoji+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def kumimoji: () -> bool?
 
       # Returns whether the text has changed since it was last checked. true when nothing is given, as in
       # ECMA-376.
@@ -907,28 +811,12 @@ module Xlsxrb
       # : () -> bool
       def dirty?: () -> bool
 
-      # Returns the value {#dirty?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#dirty?}; {#to_h} has the key +:dirty+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def dirty: () -> bool?
-
       # Returns whether the text has been checked for smart tags. true when nothing is given, as in ECMA-376.
       #
       # @return [Boolean]
       # @api public
       # : () -> bool
       def smart_tag_clean?: () -> bool
-
-      # Returns the value {#smart_tag_clean?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#smart_tag_clean?}; {#to_h} has the key +:smart_tag_clean+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def smart_tag_clean: () -> bool?
 
       # Returns whether the text has a spelling error.
       #
@@ -937,14 +825,6 @@ module Xlsxrb
       # : () -> bool
       def error?: () -> bool
 
-      # Returns the value {#error?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#error?}; {#to_h} has the key +:error+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def error: () -> bool?
-
       # Returns whether the line of the underline follows the line of the text.
       #
       # @return [Boolean]
@@ -952,28 +832,12 @@ module Xlsxrb
       # : () -> bool
       def underline_line_follows_text?: () -> bool
 
-      # Returns the value {#underline_line_follows_text?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#underline_line_follows_text?}; {#to_h} has the key +:underline_line_follows_text+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def underline_line_follows_text: () -> bool?
-
       # Returns whether the fill of the underline follows the fill of the text.
       #
       # @return [Boolean]
       # @api public
       # : () -> bool
       def underline_fill_follows_text?: () -> bool
-
-      # Returns the value {#underline_fill_follows_text?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#underline_fill_follows_text?}; {#to_h} has the key +:underline_fill_follows_text+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def underline_fill_follows_text: () -> bool?
     end
 
     # The insets of a text body: the distances between the edges of the shape and its text.
@@ -1135,28 +999,12 @@ module Xlsxrb
       # : () -> bool
       def anchor_center?: () -> bool
 
-      # Returns the value {#anchor_center?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#anchor_center?}; {#to_h} has the key +:anchor_center+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def anchor_center: () -> bool?
-
       # Returns whether the space before the first and after the last paragraph is kept.
       #
       # @return [Boolean]
       # @api public
       # : () -> bool
       def spacing_first_last_paragraph?: () -> bool
-
-      # Returns the value {#spacing_first_last_paragraph?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#spacing_first_last_paragraph?}; {#to_h} has the key +:spacing_first_last_paragraph+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def spacing_first_last_paragraph: () -> bool?
 
       # Returns whether the columns run from right to left.
       #
@@ -1165,28 +1013,12 @@ module Xlsxrb
       # : () -> bool
       def rtl_columns?: () -> bool
 
-      # Returns the value {#rtl_columns?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#rtl_columns?}; {#to_h} has the key +:rtl_columns+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def rtl_columns: () -> bool?
-
       # Returns whether the text was converted from WordArt.
       #
       # @return [Boolean]
       # @api public
       # : () -> bool
       def from_word_art?: () -> bool
-
-      # Returns the value {#from_word_art?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#from_word_art?}; {#to_h} has the key +:from_word_art+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def from_word_art: () -> bool?
 
       # Returns whether the text stays upright when the shape turns.
       #
@@ -1195,14 +1027,6 @@ module Xlsxrb
       # : () -> bool
       def upright?: () -> bool
 
-      # Returns the value {#upright?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#upright?}; {#to_h} has the key +:upright+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def upright: () -> bool?
-
       # Returns whether the line spacing is computed in the simplified way.
       #
       # @return [Boolean]
@@ -1210,28 +1034,12 @@ module Xlsxrb
       # : () -> bool
       def compatible_line_spacing?: () -> bool
 
-      # Returns the value {#compatible_line_spacing?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#compatible_line_spacing?}; {#to_h} has the key +:compatible_line_spacing+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def compatible_line_spacing: () -> bool?
-
       # Returns whether the text is always drawn with anti-aliasing.
       #
       # @return [Boolean]
       # @api public
       # : () -> bool
       def force_anti_alias?: () -> bool
-
-      # Returns the value {#force_anti_alias?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#force_anti_alias?}; {#to_h} has the key +:force_anti_alias+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def force_anti_alias: () -> bool?
     end
 
     # The spacing of a paragraph: the height of its lines and the space before and after it, each in points or
@@ -1426,14 +1234,6 @@ module Xlsxrb
       # : () -> bool
       def rtl?: () -> bool
 
-      # Returns the value {#rtl?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#rtl?}; {#to_h} has the key +:rtl+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def rtl: () -> bool?
-
       # Returns whether an East Asian word can be broken at the end of a line. true when nothing is given, as
       # in ECMA-376.
       #
@@ -1441,14 +1241,6 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def east_asian_line_break?: () -> bool
-
-      # Returns the value {#east_asian_line_break?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#east_asian_line_break?}; {#to_h} has the key +:east_asian_line_break+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def east_asian_line_break: () -> bool?
 
       # Returns whether a Latin word can be broken at the end of a line without a hyphen. true when nothing is
       # given, as in ECMA-376.
@@ -1458,28 +1250,12 @@ module Xlsxrb
       # : () -> bool
       def latin_line_break?: () -> bool
 
-      # Returns the value {#latin_line_break?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#latin_line_break?}; {#to_h} has the key +:latin_line_break+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def latin_line_break: () -> bool?
-
       # Returns whether punctuation at the end of a line stays on it in place of moving to the next one.
       #
       # @return [Boolean]
       # @api public
       # : () -> bool
       def hanging_punctuation?: () -> bool
-
-      # Returns the value {#hanging_punctuation?} is read from, or nil when it is not set.
-      #
-      # @return [Boolean, nil]
-      # @deprecated Removed in 0.4.0. Use {#hanging_punctuation?}; {#to_h} has the key +:hanging_punctuation+ only when it is set.
-      # @api public
-      # : () -> bool?
-      def hanging_punctuation: () -> bool?
     end
 
     # A run: a piece of the text of a shape that has one font.

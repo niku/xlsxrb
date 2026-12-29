@@ -33,3 +33,6 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `Elements::Dxf` | `Elements::DifferentialFormat` | Raises `NameError` |
 | `Elements::CalcProperties` | `Elements::CalculationProperties` | Raises `NameError` |
 | `Elements::SheetCalcProperties` | `Elements::SheetCalculationProperties` | Raises `NameError` |
+| A flag of `Elements::DrawingFont`, `DrawingLine`, `DrawingFill`, `DrawingGradient`, `DrawingOuterShadow`, `DrawingReflection`, `DrawingBlur`, `DrawingTextBody`, or `DrawingParagraph` read without `?`, as `font.bold` | The reader with `?`, as `font.bold?` | Removed |
+| `Elements::Shape#locks_text`, `#no_group`, `#no_rotation` | `#locks_text?`, `#no_group?`, `#no_rotation?` | Removed |
+| `Elements::FilterColumn#blank`, `#custom_filters_and` | `#blank?`, `#custom_filters_and?` | Removed |

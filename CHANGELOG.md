@@ -10,6 +10,7 @@
 - `page_setup_properties:` and `outline_properties:` of `sheet_properties`, `Elements::SheetProperties.new`, and `#with` raise `ArgumentError`; use `fit_to_page:`, `auto_page_breaks:`, `apply_styles:`, `summary_below:`, `summary_right:`, and `show_outline_symbols:`. The readers `Elements::SheetProperties#page_setup_properties` and `#outline_properties` are removed, and `to_h` no longer has these keys. `outline_properties` of a sheet stays.
 - `to_hash` of the value objects in `Elements` is removed; use `to_h` ([ADR 0043](docs/adr/0043-a-value-object-is-converted-to-a-hash-with-to-h.md)). Ruby calls `to_hash` for `**object` and `Hash#merge(object)`, which raise `TypeError` now: write `**object.to_h`.
 - `Elements::CellXf`, `Elements::Dxf`, `Elements::CalcProperties`, and `Elements::SheetCalcProperties` are removed; use `Elements::CellFormat`, `Elements::DifferentialFormat`, `Elements::CalculationProperties`, and `Elements::SheetCalculationProperties` ([ADR 0039](docs/adr/0039-names-spell-out-the-words-that-ooxml-shortens.md)).
+- The readers of flags without a question mark are removed: those of the `Elements::Drawing` classes (`font.bold`, `line.none`, `gradient.scaled`), `Elements::Shape#locks_text`, `#no_group`, and `#no_rotation`, and `Elements::FilterColumn#blank` and `#custom_filters_and`. Use the reader with one (`font.bold?`), which returns `true` or `false`; `to_h` has the key only when the flag is set.
 
 ## [0.3.8] - 2026-12-29
 
