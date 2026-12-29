@@ -4078,19 +4078,16 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", quiet)
   end
 
-  test "CoordinateAccess#[] warns for a row that is not an Integer beside a column" do
+  test "CoordinateAccess#[] raises for a row that is not an Integer beside a column" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "Hello")
     ws = Xlsxrb::Elements::Worksheet.new(name: "Coords", rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [cell])])
-    [["A", 0, nil], [:A1, "A", nil], ["0", 0, nil], ["0", -1, nil], [nil, 0, nil], [0..1, 0, nil], [0.0, 0, cell]].each do |row, column, found|
-      result = nil
-      warnings = capture_stderr_elements { result = ws[row, column] }
-      assert_equal(found, result, row.inspect)
-      message = "Worksheet#[] takes an Integer row index with a column, got #{row.inspect}. Another row will raise ArgumentError in version 0.4.0."
-      assert_match(/\A#{Regexp.escape(__FILE__)}:\d+: warning: \[Xlsxrb DEPRECATION\] #{Regexp.escape(message)}\n\z/, warnings)
+    [["A", 0], [:A1, "A"], ["0", 0], ["0", -1], [nil, 0], [0..1, 0], [0.0, 0]].each do |row, column|
+      message = "Worksheet#[] takes an Integer row index with a column, got #{row.inspect}"
+      assert_equal(message, assert_raises(ArgumentError, row.inspect) { ws[row, column] }.message)
     end
-    assert_equal("", capture_stderr_elements { [ws[0, 0], ws[-1, "A"], ws[7, 0], ws["A1"], ws["A1", nil]] })
+    assert_equal([cell, cell, nil, cell, cell], [ws[0, 0], ws[-1, "A"], ws[7, 0], ws["A1"], ws["A1", nil]])
   end
 
   test "CoordinateAccess#[] ignores the markers of an absolute reference, as Xlsxrb.parse_ref does" do

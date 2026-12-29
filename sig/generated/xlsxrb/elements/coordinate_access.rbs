@@ -60,8 +60,7 @@ module Xlsxrb
       #
       # @param ref_or_row [String, Symbol, Integer] Cell reference (e.g. "A1" or :A1) or 0-based row index.
       #   The markers of an absolute reference are ignored: "$A$1" is the cell that "A1" is.
-      #   A row that is given with a column is an Integer. Anything else, for which no row is found, is
-      #   deprecated and will raise ArgumentError in version 0.4.0.
+      #   A row that is given with a column is an Integer.
       # @param col [Integer, String, Symbol, nil] 0-based column index or column letter, given with a row index.
       # @return [Elements::Cell, nil] The cell, or nil if the sheet holds no cell there.
       #   A negative index counts from the end, as a negative index of Array#[] does. A negative row index
@@ -70,6 +69,7 @@ module Xlsxrb
       #   relative to one past the column index of the last cell of that row, as in {Elements::Row#[]}.
       #   An index that reaches before the first row or column returns nil.
       # @raise [ArgumentError] If a row index is given without a column (use {#row_at} for a row),
+      #   if what is given with a column is not an Integer,
       #   or if the reference is not a cell reference.
       # @api public
       # : (String | Symbol | Integer ref_or_row, ?Integer | String | Symbol | nil col) -> Elements::Cell?
