@@ -275,9 +275,9 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_includes(chart_xml, '<c:crossBetween val="midCat"/>')
     assert_includes(chart_xml, '<c:builtInUnit val="thousands"/>')
     loaded_chart = Xlsxrb.load(StringIO.new(chart_bytes)).sheet("C").charts.first
-    assert_equal(:column, loaded_chart.to_h[:bar_dir])
+    assert_equal(:column, loaded_chart.to_h[:bar_direction])
     assert_equal(:right, loaded_chart.legend.position)
-    assert_equal(:zero, loaded_chart.to_h[:disp_blanks_as])
+    assert_equal(:zero, loaded_chart.to_h[:display_blanks_as])
     assert_equal(:bottom, loaded_chart.category_axis[:position])
     assert_equal(:min_max, loaded_chart.to_h[:cat_axis_orientation])
     assert_equal(:next_to, loaded_chart.to_h[:cat_axis_tick_lbl_pos])
@@ -532,15 +532,15 @@ class AdrInvariantsTest < Test::Unit::TestCase
                "subtotal: :std_devp is deprecated; use :standard_deviation_p.", "subtotal: :varp is deprecated; use :variance_p.",
                "subtotal: :count_nums is deprecated; use :count_numbers.", "split_type: :pos is deprecated; use :position.",
                "value_axis cross_between: :mid_cat is deprecated; use :mid_category.", "trendlines type: :poly is deprecated; use :polynomial.",
-               "trendlines type: :moving_avg is deprecated; use :moving_average.", "error_bars val_type: :std_err is deprecated; use :standard_error.",
-               "error_bars val_type: :fixed_val is deprecated; use :fixed_value."]
+               "trendlines type: :moving_avg is deprecated; use :moving_average.", "error_bars value_type: :std_err is deprecated; use :standard_error.",
+               "error_bars value_type: :fixed_val is deprecated; use :fixed_value."]
     held = lambda do |workbook|
       sheet = workbook.sheet("S")
       series = sheet.charts.last.series.first
       [sheet.conditional_formats.map { |format| (format.color_scale || format.data_bar)[:thresholds].map { |cfvo| cfvo[:type] } },
        sheet.tables.first.columns.map(&:totals_row_function), sheet.pivot_tables.first.data_fields.map(&:subtotal),
        options_of(sheet.charts.first)[:split_type], sheet.charts.last.value_axis[:cross_between] || sheet.charts.last.to_h[:val_axis_cross_between],
-       series[:trendlines].map { |line| line[:type] }, series[:error_bars_list].map { |bars| bars[:val_type] }]
+       series[:trendlines].map { |line| line[:type] }, series[:error_bars].map { |bars| bars[:value_type] }]
     end
     values = [[%i[min num max], %i[num max]], [nil, :count_nums, :var], %i[std_devp varp count_nums], :pos, :mid_cat, %i[poly moving_avg], %i[std_err fixed_val]]
     # Under RBS runtime checks a reader that warns its outside callers warns the library as well, so
@@ -573,7 +573,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       assert_equal(%i[std_dev std_dev], %i[standard_deviation std_dev].map { |value| elements::TableColumn.new(name: "Qty", totals_row_function: value).totals_row_function })
       assert_equal(%i[varp varp], %i[variance_p varp].map { |value| elements::PivotDataField.new(field: 0, subtotal: value).subtotal })
       assert_equal(%i[num num], %i[number num].map { |value| elements::ConditionalFormat.new(type: :data_bar, data_bar: { thresholds: [{ type: value, value: 1 }, { type: :max }] }).data_bar[:thresholds].first[:type] })
-      assert_equal(%i[log log], %i[logarithmic log].map { |value| elements::Chart.new(type: :line, series: [{ trendline: { type: value } }]).series.first[:trendline][:type] })
+      assert_equal(%i[log log], %i[logarithmic log].map { |value| elements::Chart.new(type: :line, series: [{ trendlines: [{ type: value }] }]).series.first[:trendlines].first[:type] })
     end
     assert_equal([], constructed)
 
@@ -1122,8 +1122,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
               fill_color: "00FF00", line_color: "0000FF", line_width: 2, line_dash: "dash", font: { italic: true } }
     entry = Xlsxrb::Elements::ChartLegendEntry
     expected = Xlsxrb::Elements::ChartLegend.new(
-      position: :top_right, overlay: true, entries: [entry.new(idx: 0, delete: true), entry.new(idx: 1, font: { bold: true })],
-      layout: Xlsxrb::Elements::ChartLayout.new(target: :inner, x_mode: :edge, y_mode: :factor, x: 1.0, y: 0.25, w: 0.5, h: 0.5),
+      position: :top_right, overlay: true, entries: [entry.new(index: 0, delete: true), entry.new(index: 1, font: { bold: true })],
+      layout: Xlsxrb::Elements::ChartLayout.new(target: :inner, x_mode: :edge, y_mode: :factor, x: 1.0, y: 0.25, width: 0.5, height: 0.5),
       fill_color: "00FF00", line_color: "0000FF", line_width: 2.0, line_dash: "dash", font: { italic: true }
     )
     holder = ->(workbook) { workbook.sheet(0).charts.first }
@@ -1786,7 +1786,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
               series.line(color: +"00FF00")
               series.marker(symbol: :circle, fill: { color: +"0000FF" })
               series.data_labels(show_value: true, number_format: +"0")
-              series.trendline(name: +"Trend", type: :linear)
+              series.trendlines = { name: +"Trend", type: :linear }
               check.call(series)
             end
             unfrozen << "Xlsxrb::ChartBuilder#series" unless Ractor.shareable?(chart.series)

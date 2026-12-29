@@ -281,7 +281,7 @@ module Xlsxrb
             rid = attributes["r:id"] || attributes["id"] || attributes.find { |k, _| k.end_with?(":id") }&.last
             @current_chart[:rid] = rid if @inside_graphic_frame && @current_chart && rid && !@other_graphic
           when "graphicFrameLocks"
-            @current_chart[:frame_no_grp] = true if @inside_graphic_frame && @current_chart && %w[1 true].include?(attributes["noGrp"])
+            @current_chart[:frame_no_group] = true if @inside_graphic_frame && @current_chart && %w[1 true].include?(attributes["noGrp"])
           when "from"
             @inside_from = true if @inside_anchor
           when "to"
@@ -1208,9 +1208,13 @@ module Xlsxrb
         private_constant :GROUPING_DEFAULTS
 
         MANUAL_LAYOUT_KEYS = {
-          "layoutTarget" => :target, "xMode" => :x_mode, "yMode" => :y_mode, "wMode" => :w_mode, "hMode" => :h_mode,
-          "x" => :x, "y" => :y, "w" => :w, "h" => :h
+          "layoutTarget" => :target, "xMode" => :x_mode, "yMode" => :y_mode, "wMode" => :width_mode, "hMode" => :height_mode,
+          "x" => :x, "y" => :y, "w" => :width, "h" => :height
         }.freeze
+        PAGE_MARGIN_KEYS = {
+          "b" => :bottom, "l" => :left, "r" => :right, "t" => :top, "header" => :header, "footer" => :footer
+        }.freeze
+        private_constant :PAGE_MARGIN_KEYS
         private_constant :MANUAL_LAYOUT_KEYS
 
         SECONDARY_VALUE_AXIS_SETTINGS = %i[
@@ -1243,15 +1247,15 @@ module Xlsxrb
                     :sec_val_axis_title_font, :sec_val_axis_title_fill, :sec_val_axis_title_no_fill,
                     :sec_val_axis_title_line_color, :sec_val_axis_title_line_width, :sec_val_axis_title_line_dash, :sec_val_axis_title_no_line,
                     :sec_val_axis_title_layout, :sec_val_axis_title_rotation,
-                    :grouping, :bar_dir, :vary_colors, :plot_vis_only, :disp_blanks_as, :style, :auto_title_deleted,
+                    :grouping, :bar_direction, :vary_colors, :plot_visible_only, :display_blanks_as, :style, :auto_title_deleted,
                     :rounded_corners, :cat_axis_tick_lbl_pos, :val_axis_tick_lbl_pos,
                     :cat_axis_major_gridlines, :val_axis_major_gridlines,
                     :cat_axis_minor_gridlines, :val_axis_minor_gridlines,
-                    :show_d_lbls_over_max, :cat_axis_delete, :val_axis_delete,
+                    :show_data_labels_over_max, :cat_axis_delete, :val_axis_delete,
                     :cat_axis_orientation, :val_axis_orientation,
                     :gap_width, :overlap, :view_3d,
                     :gap_depth, :bar_shape,
-                    :bubble_3d, :bubble_scale, :show_neg_bubbles, :size_represents,
+                    :bubble_3d, :bubble_scale, :show_negative_bubbles, :size_represents,
                     :cat_axis_num_fmt, :val_axis_num_fmt,
                     :cat_axis_major_tick_mark, :cat_axis_minor_tick_mark,
                     :val_axis_major_tick_mark, :val_axis_minor_tick_mark,
@@ -1265,15 +1269,15 @@ module Xlsxrb
                     :cat_axis_scaling_max, :cat_axis_scaling_min,
                     :val_axis_scaling_max, :val_axis_scaling_min,
                     :cat_axis_log_base, :val_axis_log_base,
-                    :first_slice_ang, :hole_size,
+                    :first_slice_angle, :hole_size,
                     :smooth, :marker,
-                    :drop_lines, :hi_low_lines, :ser_lines,
+                    :drop_lines, :high_low_lines, :series_lines,
                     :up_down_bars,
                     :scatter_style, :radar_style,
                     :cat_axis_pos, :val_axis_pos,
                     :wireframe,
-                    :band_fmts, :pivot_fmts,
-                    :of_pie_type, :split_type, :split_pos, :cust_split, :second_pie_size,
+                    :band_formats, :pivot_formats,
+                    :of_pie_type, :split_type, :split_position, :custom_split, :second_pie_size,
                     :data_table,
                     :plot_area_fill, :plot_area_no_fill, :plot_area_line_color, :plot_area_line_width, :plot_area_line_dash, :plot_area_no_line,
                     :plot_area_layout,
@@ -1409,10 +1413,10 @@ module Xlsxrb
           @val_axis_title = nil
           @grouping = nil
           @group_grouping = nil
-          @bar_dir = nil
+          @bar_direction = nil
           @vary_colors = nil
-          @plot_vis_only = nil
-          @disp_blanks_as = nil
+          @plot_visible_only = nil
+          @display_blanks_as = nil
           @style = nil
           @auto_title_deleted = nil
           @rounded_corners = nil
@@ -1436,7 +1440,7 @@ module Xlsxrb
           @inside_gridlines_ln = false
           @inside_gridlines_solid_fill = false
           @gridlines_target = nil
-          @show_d_lbls_over_max = nil
+          @show_data_labels_over_max = nil
           @cat_axis_delete = nil
           @val_axis_delete = nil
           @cat_axis_orientation = nil
@@ -1447,7 +1451,7 @@ module Xlsxrb
           @bar_shape = nil
           @bubble_3d = nil
           @bubble_scale = nil
-          @show_neg_bubbles = nil
+          @show_negative_bubbles = nil
           @size_represents = nil
           @view_3d = nil
           @cat_axis_num_fmt = nil
@@ -1482,7 +1486,7 @@ module Xlsxrb
           @val_axis_scaling_min = nil
           @cat_axis_log_base = nil
           @val_axis_log_base = nil
-          @first_slice_ang = nil
+          @first_slice_angle = nil
           @hole_size = nil
           @smooth = nil
           @marker = nil
@@ -1491,12 +1495,12 @@ module Xlsxrb
           @inside_drop_lines_sp_pr = false
           @inside_drop_lines_ln = false
           @inside_drop_lines_solid_fill = false
-          @hi_low_lines = nil
+          @high_low_lines = nil
           @inside_hi_low_lines = false
           @inside_hi_low_lines_sp_pr = false
           @inside_hi_low_lines_ln = false
           @inside_hi_low_lines_solid_fill = false
-          @ser_lines = nil
+          @series_lines = nil
           @inside_ser_lines = false
           @inside_ser_lines_sp_pr = false
           @inside_ser_lines_ln = false
@@ -1521,12 +1525,12 @@ module Xlsxrb
           @cat_axis_disp_units = nil
           @val_axis_pos = nil
           @wireframe = nil
-          @band_fmts = nil
-          @pivot_fmts = []
+          @band_formats = nil
+          @pivot_formats = []
           @of_pie_type = nil
           @split_type = nil
-          @split_pos = nil
-          @cust_split = nil
+          @split_position = nil
+          @custom_split = nil
           @inside_cust_split = false
           @second_pie_size = nil
           @inside_band_fmts = false
@@ -1723,7 +1727,7 @@ module Xlsxrb
             @group_grouping = attributes["val"]
             @grouping ||= attributes["val"]
           when "barDir"
-            @bar_dir = attributes["val"] if attributes["val"]
+            @bar_direction = attributes["val"] if attributes["val"]
           when "varyColors"
             @vary_colors = !Utils.false_text?(attributes["val"])
           when "autoTitleDeleted"
@@ -1732,15 +1736,15 @@ module Xlsxrb
             @inside_view_3d = true
             @view_3d = {}
           when "rotX"
-            @view_3d[:rot_x] = attributes["val"].to_i if @inside_view_3d && attributes["val"]
+            @view_3d[:rotation_x] = attributes["val"].to_i if @inside_view_3d && attributes["val"]
           when "hPercent"
-            @view_3d[:h_percent] = attributes["val"].to_i if @inside_view_3d && attributes["val"]
+            @view_3d[:height_percent] = attributes["val"].to_i if @inside_view_3d && attributes["val"]
           when "rotY"
-            @view_3d[:rot_y] = attributes["val"].to_i if @inside_view_3d && attributes["val"]
+            @view_3d[:rotation_y] = attributes["val"].to_i if @inside_view_3d && attributes["val"]
           when "depthPercent"
             @view_3d[:depth_percent] = attributes["val"].to_i if @inside_view_3d && attributes["val"]
           when "rAngAx"
-            @view_3d[:r_ang_ax] = !Utils.false_text?(attributes["val"]) if @inside_view_3d
+            @view_3d[:right_angle_axes] = !Utils.false_text?(attributes["val"]) if @inside_view_3d
           when "perspective"
             @view_3d[:perspective] = attributes["val"].to_i if @inside_view_3d && attributes["val"]
           when "floor"
@@ -1778,11 +1782,11 @@ module Xlsxrb
           when "bubbleScale"
             @bubble_scale = attributes["val"]&.to_i if attributes["val"]
           when "showNegBubbles"
-            @show_neg_bubbles = !Utils.false_text?(attributes["val"])
+            @show_negative_bubbles = !Utils.false_text?(attributes["val"])
           when "sizeRepresents"
             @size_represents = attributes["val"] if attributes["val"]
           when "firstSliceAng"
-            @first_slice_ang = attributes["val"]&.to_i if attributes["val"]
+            @first_slice_angle = attributes["val"]&.to_i if attributes["val"]
           when "holeSize"
             @hole_size = attributes["val"]&.to_i if attributes["val"]
           when "smooth"
@@ -1839,22 +1843,22 @@ module Xlsxrb
           when "splitType"
             @split_type = attributes["val"] if attributes["val"]
           when "splitPos"
-            @split_pos = attributes["val"].to_f if attributes["val"]
+            @split_position = attributes["val"].to_f if attributes["val"]
           when "custSplit"
-            @cust_split = []
+            @custom_split = []
             @inside_cust_split = true
           when "secondPiePt"
-            @cust_split << attributes["val"].to_i if @inside_cust_split && attributes["val"]
+            @custom_split << attributes["val"].to_i if @inside_cust_split && attributes["val"]
           when "secondPieSize"
             @second_pie_size = attributes["val"].to_i if attributes["val"]
           when "dropLines"
             @drop_lines = true
             @inside_drop_lines = true
           when "hiLowLines"
-            @hi_low_lines = true
+            @high_low_lines = true
             @inside_hi_low_lines = true
           when "serLines"
-            @ser_lines = true
+            @series_lines = true
             @inside_ser_lines = true
           when "upDownBars"
             @inside_up_down_bars = true
@@ -1867,7 +1871,7 @@ module Xlsxrb
             @wireframe = !Utils.false_text?(attributes["val"])
           when "bandFmts"
             @inside_band_fmts = true
-            @band_fmts = []
+            @band_formats = []
           when "bandFmt"
             if @inside_band_fmts
               @inside_band_fmt = true
@@ -1910,9 +1914,9 @@ module Xlsxrb
           when "intercept"
             @current_trendline[:intercept] = attributes["val"].to_f if @inside_trendline && @current_trendline && attributes["val"]
           when "dispRSqr"
-            @current_trendline[:disp_r_sqr] = !Utils.false_text?(attributes["val"]) if @inside_trendline && @current_trendline
+            @current_trendline[:display_r_squared] = !Utils.false_text?(attributes["val"]) if @inside_trendline && @current_trendline
           when "dispEq"
-            @current_trendline[:disp_eq] = !Utils.false_text?(attributes["val"]) if @inside_trendline && @current_trendline
+            @current_trendline[:display_equation] = !Utils.false_text?(attributes["val"]) if @inside_trendline && @current_trendline
           when "trendlineLbl"
             @inside_trendline_lbl = true if @inside_trendline
           when "errBars"
@@ -1925,7 +1929,7 @@ module Xlsxrb
           when "errBarType"
             @current_err_bars[:bar_type] = attributes["val"] if @inside_err_bars && @current_err_bars && attributes["val"]
           when "errValType"
-            @current_err_bars[:val_type] = attributes["val"] if @inside_err_bars && @current_err_bars && attributes["val"]
+            @current_err_bars[:value_type] = attributes["val"] if @inside_err_bars && @current_err_bars && attributes["val"]
           when "noEndCap"
             @current_err_bars[:no_end_cap] = !Utils.false_text?(attributes["val"]) if @inside_err_bars && @current_err_bars
           when "plus"
@@ -2038,14 +2042,14 @@ module Xlsxrb
             elsif @inside_hi_low_lines_sp_pr
               @inside_hi_low_lines_ln = true
               if attributes["w"]
-                @hi_low_lines = {} if @hi_low_lines == true
-                @hi_low_lines[:line_width] = attributes["w"].to_i / 12_700.0
+                @high_low_lines = {} if @high_low_lines == true
+                @high_low_lines[:line_width] = attributes["w"].to_i / 12_700.0
               end
             elsif @inside_ser_lines_sp_pr
               @inside_ser_lines_ln = true
               if attributes["w"]
-                @ser_lines = {} if @ser_lines == true
-                @ser_lines[:line_width] = attributes["w"].to_i / 12_700.0
+                @series_lines = {} if @series_lines == true
+                @series_lines[:line_width] = attributes["w"].to_i / 12_700.0
               end
             elsif @inside_up_down_bar_sp_pr
               @inside_up_down_bar_ln = true
@@ -2231,7 +2235,7 @@ module Xlsxrb
             @inside_cat = true if @inside_ser
           when "val", "yVal"
             if @inside_err_bars && @current_err_bars && attributes["val"]
-              @current_err_bars[:val] = attributes["val"].to_f
+              @current_err_bars[:value] = attributes["val"].to_f
             elsif @inside_ser
               @inside_val = true
             end
@@ -2241,7 +2245,7 @@ module Xlsxrb
             @inside_f = true
             @text_buffer = +""
           when "numRef"
-            @current_ser[:cat_ref_type] = :num if @inside_ser && @inside_cat && @current_ser
+            @current_ser[:category_ref_type] = :num if @inside_ser && @inside_cat && @current_ser
           when "numCache"
             @inside_num_cache = true
             @cache_values = []
@@ -2329,15 +2333,15 @@ module Xlsxrb
             end
           when "idx"
             if @inside_pivot_fmt && @current_pivot_fmt && attributes["val"]
-              @current_pivot_fmt[:idx] = attributes["val"].to_i
+              @current_pivot_fmt[:index] = attributes["val"].to_i
             elsif @inside_band_fmt && @current_band_fmt && attributes["val"]
-              @current_band_fmt[:idx] = attributes["val"].to_i
+              @current_band_fmt[:index] = attributes["val"].to_i
             elsif @inside_dlbl && @current_dlbl && attributes["val"]
-              @current_dlbl[:idx] = attributes["val"].to_i
+              @current_dlbl[:index] = attributes["val"].to_i
             elsif @inside_dpt && @current_dpt && attributes["val"]
-              @current_dpt[:idx] = attributes["val"].to_i
+              @current_dpt[:index] = attributes["val"].to_i
             elsif @inside_legend_entry && @current_legend_entry && attributes["val"]
-              @current_legend_entry[:idx] = attributes["val"].to_i
+              @current_legend_entry[:index] = attributes["val"].to_i
             end
           when "delete"
             if @inside_dlbl && @current_dlbl && attributes["val"]
@@ -2381,21 +2385,21 @@ module Xlsxrb
             @inside_ser_tx = true if @inside_ser && !@inside_dlbl && !@inside_trendline_lbl
           when "showVal"
             if @inside_dlbl && @current_dlbl
-              @current_dlbl[:show_val] = !Utils.false_text?(attributes["val"])
+              @current_dlbl[:show_value] = !Utils.false_text?(attributes["val"])
             elsif @inside_dlbls
-              @dlbl_target[:show_val] = !Utils.false_text?(attributes["val"])
+              @dlbl_target[:show_value] = !Utils.false_text?(attributes["val"])
             end
           when "showCatName"
             if @inside_dlbl && @current_dlbl
-              @current_dlbl[:show_cat_name] = !Utils.false_text?(attributes["val"])
+              @current_dlbl[:show_category_name] = !Utils.false_text?(attributes["val"])
             elsif @inside_dlbls
-              @dlbl_target[:show_cat_name] = !Utils.false_text?(attributes["val"])
+              @dlbl_target[:show_category_name] = !Utils.false_text?(attributes["val"])
             end
           when "showSerName"
             if @inside_dlbl && @current_dlbl
-              @current_dlbl[:show_ser_name] = !Utils.false_text?(attributes["val"])
+              @current_dlbl[:show_series_name] = !Utils.false_text?(attributes["val"])
             elsif @inside_dlbls
-              @dlbl_target[:show_ser_name] = !Utils.false_text?(attributes["val"])
+              @dlbl_target[:show_series_name] = !Utils.false_text?(attributes["val"])
             end
           when "showPercent"
             if @inside_dlbl && @current_dlbl
@@ -2494,11 +2498,11 @@ module Xlsxrb
             if @inside_trendline_lbl && @current_trendline && attributes["formatCode"]
               nf = { format_code: attributes["formatCode"] }
               nf[:source_linked] = Utils.true_text?(attributes["sourceLinked"]) if attributes["sourceLinked"]
-              (@current_trendline[:label] ||= {})[:num_fmt] = nf
+              (@current_trendline[:label] ||= {})[:number_format] = nf
             elsif @inside_disp_units_lbl && attributes["formatCode"]
               nf = { format_code: attributes["formatCode"] }
               nf[:source_linked] = Utils.true_text?(attributes["sourceLinked"]) if attributes["sourceLinked"]
-              axis_disp_units_label[:num_fmt] = nf
+              axis_disp_units_label[:number_format] = nf
             elsif (@inside_cat_ax || @inside_val_ax) && attributes["formatCode"]
               nf = { format_code: attributes["formatCode"] }
               nf[:source_linked] = Utils.true_text?(attributes["sourceLinked"]) if attributes["sourceLinked"]
@@ -2514,11 +2518,11 @@ module Xlsxrb
             elsif @inside_dlbl && @current_dlbl && attributes["formatCode"]
               nf = { format_code: attributes["formatCode"] }
               nf[:source_linked] = Utils.true_text?(attributes["sourceLinked"]) if attributes["sourceLinked"]
-              @current_dlbl[:num_fmt] = nf
+              @current_dlbl[:number_format] = nf
             elsif @inside_dlbls && !@inside_dlbl && attributes["formatCode"]
               nf = { format_code: attributes["formatCode"] }
               nf[:source_linked] = Utils.true_text?(attributes["sourceLinked"]) if attributes["sourceLinked"]
-              @dlbl_target[:num_fmt] = nf
+              @dlbl_target[:number_format] = nf
             end
           when "majorTickMark"
             if attributes["val"]
@@ -2641,7 +2645,7 @@ module Xlsxrb
           when "builtInUnit"
             assign_axis(:disp_units, attributes["val"]) if @inside_disp_units && attributes["val"]
           when "custUnit"
-            assign_axis(:disp_units, { cust_unit: attributes["val"].to_f }) if @inside_disp_units && attributes["val"]
+            assign_axis(:disp_units, { custom_unit: attributes["val"].to_f }) if @inside_disp_units && attributes["val"]
           when "dispUnits"
             @inside_disp_units = true if @inside_cat_ax || @inside_val_ax
           when "dispUnitsLbl"
@@ -2747,9 +2751,9 @@ module Xlsxrb
               end
             end
           when "plotVisOnly"
-            @plot_vis_only = !Utils.false_text?(attributes["val"])
+            @plot_visible_only = !Utils.false_text?(attributes["val"])
           when "dispBlanksAs"
-            @disp_blanks_as = attributes["val"] if attributes["val"]
+            @display_blanks_as = attributes["val"] if attributes["val"]
           when "style"
             @style = attributes["val"]&.to_i if attributes["val"]
           when "roundedCorners"
@@ -2770,14 +2774,14 @@ module Xlsxrb
           when "userInterface"
             @protection[:user_interface] = !Utils.false_text?(attributes["val"]) if @inside_protection
           when "showDLblsOverMax"
-            @show_d_lbls_over_max = !Utils.false_text?(attributes["val"])
+            @show_data_labels_over_max = !Utils.false_text?(attributes["val"])
           when "dTable"
             @inside_d_table = true
             @data_table = {}
           when "showHorzBorder"
-            @data_table[:show_horz_border] = !Utils.false_text?(attributes["val"]) if @inside_d_table && @data_table
+            @data_table[:show_horizontal_border] = !Utils.false_text?(attributes["val"]) if @inside_d_table && @data_table
           when "showVertBorder"
-            @data_table[:show_vert_border] = !Utils.false_text?(attributes["val"]) if @inside_d_table && @data_table
+            @data_table[:show_vertical_border] = !Utils.false_text?(attributes["val"]) if @inside_d_table && @data_table
           when "showOutline"
             @data_table[:show_outline] = !Utils.false_text?(attributes["val"]) if @inside_d_table && @data_table
           when "showKeys"
@@ -2812,10 +2816,7 @@ module Xlsxrb
             @text_buffer = +""
           when "pageMargins"
             if @inside_print_settings
-              pm = {}
-              %w[b l r t header footer].each do |a|
-                pm[a.to_sym] = attributes[a].to_f if attributes[a]
-              end
+              pm = PAGE_MARGIN_KEYS.filter_map { |name, key| [key, attributes[name].to_f] if attributes[name] }.to_h
               @print_settings[:page_margins] = pm unless pm.empty?
             end
           when "pageSetup"
@@ -2869,7 +2870,7 @@ module Xlsxrb
               elsif @inside_val
                 @current_ser[:values] = @text_buffer.dup
               elsif @inside_bubble_size
-                @current_ser[:bubble_size_ref] = @text_buffer.dup
+                @current_ser[:bubble_sizes] = @text_buffer.dup
               elsif @inside_ser_tx
                 @current_ser[:name] = @text_buffer.dup
               end
@@ -2892,11 +2893,11 @@ module Xlsxrb
           when "numCache"
             if @inside_num_cache && @inside_ser && @current_ser
               if @inside_cat
-                @current_ser[:cat_cache] = @cache_values.dup
+                @current_ser[:categories_cache] = @cache_values.dup
               elsif @inside_val
-                @current_ser[:val_cache] = @cache_values.dup
+                @current_ser[:values_cache] = @cache_values.dup
               elsif @inside_bubble_size
-                @current_ser[:bubble_size_cache] = @cache_values.dup
+                @current_ser[:bubble_sizes_cache] = @cache_values.dup
               end
             end
             @inside_num_cache = false
@@ -2904,7 +2905,7 @@ module Xlsxrb
           when "strCache"
             if @inside_str_cache && @inside_ser && @current_ser
               if @inside_cat
-                @current_ser[:cat_cache] = @cache_values.dup
+                @current_ser[:categories_cache] = @cache_values.dup
               else
                 @current_ser[:name_cache] = @cache_values.dup
               end
@@ -2932,10 +2933,7 @@ module Xlsxrb
             @inside_dpt_solid_fill = false
             @inside_dpt_ln = false
           when "trendline"
-            if @inside_trendline && @current_trendline && @current_ser
-              (@current_ser[:trendlines] ||= []) << @current_trendline
-              @current_ser[:trendline] = @current_ser[:trendlines].first
-            end
+            (@current_ser[:trendlines] ||= []) << @current_trendline if @inside_trendline && @current_trendline && @current_ser
             @current_trendline = nil
             @inside_trendline = false
             @inside_trendline_name = false
@@ -2957,10 +2955,7 @@ module Xlsxrb
             @inside_trendline_lbl_solid_fill = false
             @trendline_lbl_font = nil
           when "errBars"
-            if @inside_err_bars && @current_err_bars && @current_ser
-              (@current_ser[:error_bars_list] ||= []) << @current_err_bars
-              @current_ser[:error_bars] = @current_ser[:error_bars_list].first
-            end
+            (@current_ser[:error_bars] ||= []) << @current_err_bars if @inside_err_bars && @current_err_bars && @current_ser
             @current_err_bars = nil
             @inside_err_bars = false
             @inside_err_bars_sp_pr = false
@@ -2977,7 +2972,7 @@ module Xlsxrb
             @inside_trendline_name = false
           when "ser"
             if @current_ser
-              @current_ser[:chart_type] = @current_chart_type if @current_chart_type
+              @current_ser[:type] = @current_chart_type if @current_chart_type
               @current_chart_series << @current_ser if @current_chart_series
               @series << @current_ser
             end
@@ -3191,6 +3186,7 @@ module Xlsxrb
           when "plotArea"
             @inside_plot_area = false
             assign_secondary_axis
+            @series.each { |series| series.delete(:type) } unless chart_type == "comboChart"
             assign_group_data_labels
           when "title"
             @title_depth -= 1
@@ -3377,7 +3373,7 @@ module Xlsxrb
             @inside_cust_split = false
           when "bandFmt"
             if @inside_band_fmt && @current_band_fmt
-              @band_fmts << @current_band_fmt
+              @band_formats << @current_band_fmt
               @current_band_fmt = nil
               @inside_band_fmt = false
               @inside_band_fmt_sp_pr = false
@@ -3388,7 +3384,7 @@ module Xlsxrb
             @inside_band_fmts = false
           when "pivotFmt"
             if @inside_pivot_fmt && @current_pivot_fmt
-              @pivot_fmts << @current_pivot_fmt
+              @pivot_formats << @current_pivot_fmt
               @current_pivot_fmt = nil
               @inside_pivot_fmt = false
               @inside_pivot_fmt_sp_pr = false
@@ -3583,11 +3579,11 @@ module Xlsxrb
             @drop_lines = {} if @drop_lines == true
             @drop_lines[name] = value
           elsif @inside_hi_low_lines_ln
-            @hi_low_lines = {} if @hi_low_lines == true
-            @hi_low_lines[name] = value
+            @high_low_lines = {} if @high_low_lines == true
+            @high_low_lines[name] = value
           elsif @inside_ser_lines_ln
-            @ser_lines = {} if @ser_lines == true
-            @ser_lines[name] = value
+            @series_lines = {} if @series_lines == true
+            @series_lines[name] = value
           elsif @inside_leader_lines_ln && @inside_dlbls
             (@dlbl_target[:leader_lines] ||= {})[name] = value
           elsif @inside_legend_sp_pr && @inside_legend_ln
@@ -3746,11 +3742,11 @@ module Xlsxrb
             @drop_lines = {} if @drop_lines == true
             @drop_lines[:line_color] = color_value
           elsif @inside_hi_low_lines_sp_pr && @inside_hi_low_lines_ln && @inside_hi_low_lines_solid_fill
-            @hi_low_lines = {} if @hi_low_lines == true
-            @hi_low_lines[:line_color] = color_value
+            @high_low_lines = {} if @high_low_lines == true
+            @high_low_lines[:line_color] = color_value
           elsif @inside_ser_lines_sp_pr && @inside_ser_lines_ln && @inside_ser_lines_solid_fill
-            @ser_lines = {} if @ser_lines == true
-            @ser_lines[:line_color] = color_value
+            @series_lines = {} if @series_lines == true
+            @series_lines[:line_color] = color_value
           elsif @inside_up_down_bar_sp_pr && @inside_up_down_bar_ln && @inside_up_down_bar_solid_fill
             bar_key = @inside_up_bars ? :up_bars : :down_bars
             @up_down_bars[bar_key] ||= {}

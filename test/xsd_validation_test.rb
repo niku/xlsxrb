@@ -1099,9 +1099,9 @@ class XsdValidationTest < Test::Unit::TestCase
         title: "Regional Pivot Chart",
         cat_ref: "Sheet1!$A$2:$A$3",
         val_ref: "Sheet1!$B$2:$B$3",
-        pivot_fmts: [
+        pivot_formats: [
           {
-            idx: 0,
+            index: 0,
             fill_color: "4F81BD",
             line_color: "1F497D",
             line_width: 1.5,
@@ -1134,9 +1134,9 @@ class XsdValidationTest < Test::Unit::TestCase
 
       charts = reader.charts
       assert_equal 1, charts.size
-      pfs = charts.first[:pivot_fmts]
+      pfs = charts.first[:pivot_formats]
       assert_equal 1, pfs.size
-      assert_equal 0, pfs.first[:idx]
+      assert_equal 0, pfs.first[:index]
       assert_equal "4F81BD", pfs.first[:fill_color]
       assert_equal "1F497D", pfs.first[:line_color]
       assert_equal "solid", pfs.first[:line_dash]

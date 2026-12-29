@@ -491,7 +491,7 @@ class DosProtectionTest < Test::Unit::TestCase
     point = ->(index, value) { %(<c:pt idx="#{index}"><c:v>#{value}</c:v></c:pt>) }
     cache = lambda do |*points|
       book = Xlsxrb.load(StringIO.new(workbook_with_chart("S!$A$1:$A$9", points.map { |index, value| point[index, value] }.join)))
-      book.sheet(0).charts.first.series.first.to_h[:val_cache]
+      book.sheet(0).charts.first.series.first.to_h[:values_cache]
     end
     assert_equal(%w[a b], cache[[0, "a"], [3_000_000_000, "x"], [-1, "x"], [10**20, "x"], [1, "b"]])
     assert_equal(["a", nil, nil, "b"], cache[[0, "a"], [3, "b"]])

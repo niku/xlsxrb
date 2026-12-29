@@ -53,6 +53,8 @@ class RemovedNamesTest < Test::Unit::TestCase
       line_color: "use line: { color: }", line_width: "use line: { width: } in points",
       src_rect: "use source_rect: in percent", alpha_mod_fix: "use alpha_modulation: in percent"
     }],
+    [E::ChartLayout, {}, { w: "use :width", h: "use :height", w_mode: "use :width_mode", h_mode: "use :height_mode" }],
+    [E::ChartLegendEntry, {}, { idx: "use :index" }],
     [E::ColorPalette, {}, { mru: "use :recent" }],
     [E::PivotDataField, {}, { num_fmt_id: "use :number_format_id" }],
     [E::AppProperties, {}, { doc_security: "use :document_security", shared_doc: "use :shared_document" }],
@@ -69,6 +71,9 @@ class RemovedNamesTest < Test::Unit::TestCase
 
   # The class and the public methods that it no longer has.
   METHODS = {
+    Xlsxrb::ChartBuilder => %i[view3d view3d= show_legend_key? show_legend_key=],
+    Xlsxrb::ChartBuilder::SeriesBuilder => %i[trendline trendline= bubble_size_ref bubble_size_ref= axis axis=],
+    E::ChartLayout => %i[w h w_mode h_mode], E::ChartLegendEntry => %i[idx],
     Xlsxrb.singleton_class => %i[valid_excel_date?],
     Xlsxrb::StreamSheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? type_cast? selection sheet_calc_properties full_calc_on_load?],
     Xlsxrb::StreamRow => %i[pad_empty_cells?],
@@ -177,6 +182,40 @@ class RemovedNamesTest < Test::Unit::TestCase
     [->(s) { s.shape(adjust_values: [{ name: "adj", fmla: "val 1" }]) }, "unknown keyword: :fmla for shape adjust_values:; use :formula"]
   ].freeze
 
+  CHART_LABELS = { num_fmt: ":number_format", show_val: ":show_value", show_cat_name: ":show_category_name", show_ser_name: ":show_series_name" }.freeze
+  CHART_AXIS = {
+    num_fmt: ":number_format", tick_lbl_pos: ":tick_label_position", tick_lbl_skip: ":tick_label_skip", lbl_algn: ":label_alignment", lbl_offset: ":label_offset",
+    no_multi_lvl_lbl: ":no_multi_level_labels", disp_units: ":display_units", rotation: ":label_rotation", pos: ":position"
+  }.freeze
+  CHART_LAYOUT = { w: ":width", h: ":height", w_mode: ":width_mode", h_mode: ":height_mode" }.freeze
+
+  # The removed keywords of +chart+, by the keywords that lead to the Hash they were given in.
+  CHART_KEYWORDS = {
+    [] => {
+      bar_dir: ":bar_direction", show_neg_bubbles: ":show_negative_bubbles", ser_lines: ":series_lines", band_fmts: ":band_formats", pivot_fmts: ":pivot_formats",
+      split_pos: ":split_position", cust_split: ":custom_split", hi_low_lines: ":high_low_lines", show_d_lbls_over_max: ":show_data_labels_over_max",
+      frame_no_grp: ":frame_no_group", first_slice_ang: ":first_slice_angle", disp_blanks_as: ":display_blanks_as", plot_vis_only: ":plot_visible_only",
+      view3d: ":view_3d", secondary_axis: ":secondary_value_axis", cat_ref: "series: [{ categories: }]", val_ref: "series: [{ values: }]",
+      show_legend_key: "data_labels: { show_legend_key: }"
+    },
+    %i[series] => {
+      cat_ref: ":categories", val_ref: ":values", cat_ref_type: ":category_ref_type", bubble_size_ref: ":bubble_sizes", cat_cache: ":categories_cache",
+      val_cache: ":values_cache", bubble_size_cache: ":bubble_sizes_cache", trendline: ":trendlines", error_bars_list: ":error_bars",
+      axis: "secondary_axis: true", chart_type: ":type"
+    },
+    %i[data_labels] => CHART_LABELS, %i[data_labels labels] => { idx: ":index", **CHART_LABELS }, %i[series data_labels] => CHART_LABELS,
+    %i[series data_points] => { idx: ":index" }, %i[series error_bars] => { val: ":value", val_type: ":value_type" },
+    %i[series trendlines] => { disp_r_sqr: ":display_r_squared", disp_eq: ":display_equation" }, %i[series trendlines label] => { num_fmt: ":number_format" },
+    %i[category_axis] => CHART_AXIS, %i[value_axis] => CHART_AXIS, %i[secondary_value_axis] => CHART_AXIS, %i[series_axis] => CHART_AXIS,
+    %i[value_axis display_units] => { cust_unit: ":custom_unit" }, %i[title layout] => CHART_LAYOUT, %i[plot_area layout] => CHART_LAYOUT, %i[legend layout] => CHART_LAYOUT,
+    %i[category_axis title layout] => CHART_LAYOUT, %i[legend entries] => { idx: ":index" }, %i[pivot_formats] => { idx: ":index" }, %i[band_formats] => { idx: ":index" },
+    %i[view_3d] => { rot_x: ":rotation_x", rot_y: ":rotation_y", h_percent: ":height_percent", r_ang_ax: ":right_angle_axes" },
+    %i[data_table] => { show_horz_border: ":show_horizontal_border", show_vert_border: ":show_vertical_border" },
+    %i[print_settings page_margins] => { l: ":left", r: ":right", t: ":top", b: ":bottom" },
+    %i[chart_space] => %i[style rounded_corners protection print_settings].to_h { |key| [key, "#{key}: as a keyword of chart"] }
+  }.freeze
+  CHART_LISTS = %i[series labels data_points trendlines error_bars entries pivot_formats band_formats].freeze
+
   setup { omit "Passes names the signatures do not have, which RBS runtime checks reject first" if defined?(RBS::Test) }
 
   test "a value object rejects a removed keyword in new and in with, and names the one to use" do
@@ -219,6 +258,23 @@ class RemovedNamesTest < Test::Unit::TestCase
     SHEET_CALLS.each do |call, message|
       errors = %i[build write].map { |way| assert_raise(ArgumentError, message) { Xlsxrb.public_send(way) { |w| w.sheet("S") { |s| call.call(s) } } }.message }
       assert_equal([message, message], errors)
+    end
+  end
+
+  test "a chart rejects a removed keyword as a keyword, in its block, and in a value object, and names the one to use" do
+    CHART_KEYWORDS.each do |path, removed|
+      removed.each do |name, advice|
+        inner = path.reverse.reduce({ name => 1 }) { |value, key| { key => CHART_LISTS.include?(key) ? [value] : value } }
+        rest = "unknown keyword: #{name.inspect} for %s; use #{advice}"
+        calls = { "chart" => ->(s) { s.chart(:line, **inner) }, "Elements::Chart" => ->(_) { E::Chart.new(type: :line, **inner) } }
+        setter = "#{path.first}="
+        calls["ChartBuilder##{setter}"] = ->(s) { s.chart(:line) { |chart| chart.public_send(setter, inner.fetch(path.first)) } } if Xlsxrb::ChartBuilder.method_defined?(setter)
+        calls.each do |context, call|
+          errors = %i[build write].map { |way| assert_raise(ArgumentError, "#{context} #{path} #{name}") { Xlsxrb.public_send(way) { |w| w.sheet("S") { |s| call.call(s) } } }.message }
+          part = context.include?("#") ? path.drop(1) : path
+          assert_equal([format(rest, [context, *part].join(" "))] * 2, errors)
+        end
+      end
     end
   end
 end

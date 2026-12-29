@@ -646,16 +646,6 @@ module RubyLsp
           documentation: "Sets 3D view properties."
         },
         {
-          label: "view3d",
-          detail: "(**kwargs) -> Object?",
-          documentation: "Deprecated: use view_3d."
-        },
-        {
-          label: "view3d=",
-          detail: "(value) -> Object?",
-          documentation: "Deprecated: use view_3d=."
-        },
-        {
           label: "category_axis",
           detail: "(**kwargs) -> Object?",
           documentation: "Gets or configures category axis properties."
@@ -684,16 +674,6 @@ module RubyLsp
           label: "secondary_value_axis=",
           detail: "(value) -> Object?",
           documentation: "Sets secondary value axis properties."
-        },
-        {
-          label: "show_legend_key?",
-          detail: "() -> bool",
-          documentation: "Deprecated: read show_legend_key of data_labels."
-        },
-        {
-          label: "show_legend_key=",
-          detail: "(value) -> bool?",
-          documentation: "Deprecated: use data_labels(show_legend_key: value)."
         },
         {
           label: "data_table",

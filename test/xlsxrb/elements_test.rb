@@ -4503,7 +4503,7 @@ class ElementsTest < Test::Unit::TestCase
       return Xlsxrb::Elements::NumberFormat.new(number_format_id: seed) if attr == :number_format
       return [Xlsxrb::Elements::SortCondition.new(ref: "A#{seed}")] if attr == :conditions && klass == Xlsxrb::Elements::SortState
       return Xlsxrb::Elements::ChartLegend.new(line_width: seed) if attr == :legend
-      return [Xlsxrb::Elements::ChartLegendEntry.new(idx: seed)] if attr == :entries
+      return [Xlsxrb::Elements::ChartLegendEntry.new(index: seed)] if attr == :entries
       return seed if attr == :idx || klass == Xlsxrb::Elements::SourceRect
       return Xlsxrb::Elements::GradientFill.new(degree: seed) if attr == :gradient
       return [Xlsxrb::Elements::GradientStop.new(position: seed)] if attr == :stops
@@ -5440,20 +5440,20 @@ class ElementsTest < Test::Unit::TestCase
       type: "barChart",
       grouping: "clustered",
       legend: { position: "tr", layout: { target: "inner", x_mode: "edge" } },
-      data_labels: { position: "outEnd", labels: [{ idx: 0, position: "inBase", layout: { w_mode: "factor" } }] },
-      category_axis: { position: "b", orientation: "minMax", tick_lbl_pos: "nextTo", major_tick_mark: "cross", crosses: "autoZero", lbl_algn: "ctr", base_time_unit: "days" },
-      value_axis: { position: "l", cross_between: "midCat", disp_units: { built_in_unit: "thousands" } },
+      data_labels: { position: "outEnd", labels: [{ index: 0, position: "inBase", layout: { width_mode: "factor" } }] },
+      category_axis: { position: "b", orientation: "minMax", tick_label_position: "nextTo", major_tick_mark: "cross", crosses: "autoZero", label_alignment: "ctr", base_time_unit: "days" },
+      value_axis: { position: "l", cross_between: "midCat", display_units: { built_in_unit: "thousands" } },
       series: [{
         type: "lineChart",
         shape: "coneToMax",
         marker: { symbol: "diamond" },
         marker_symbol: "circle",
-        data_points: [{ idx: 0, marker_symbol: "square" }],
-        trendline: { type: "movingAvg", label: { layout: { y_mode: "edge" } } },
-        error_bars: { direction: "y", bar_type: "both", val_type: "fixedVal" }
+        data_points: [{ index: 0, marker_symbol: "square" }],
+        trendlines: [{ type: "movingAvg", label: { layout: { y_mode: "edge" } } }],
+        error_bars: [{ direction: "y", bar_type: "both", value_type: "fixedVal" }]
       }],
-      bar_dir: "col",
-      disp_blanks_as: "zero",
+      bar_direction: "col",
+      display_blanks_as: "zero",
       scatter_style: "smoothMarker",
       radar_style: "filled",
       size_represents: "w",
@@ -5462,35 +5462,35 @@ class ElementsTest < Test::Unit::TestCase
       val_axis_disp_units: "millions",
       series_axis: { position: "b", orientation: "maxMin" },
       print_settings: { page_setup: { orientation: "landscape" } },
-      pivot_fmts: [{ idx: 0, marker: { symbol: "triangle" } }]
+      pivot_formats: [{ index: 0, marker: { symbol: "triangle" } }]
     )
 
     assert_equal(:top_right, chart.legend.position)
     assert_equal(Xlsxrb::Elements::ChartLayout.new(target: :inner, x_mode: :edge), chart.legend.layout)
     assert_equal(:out_end, chart.data_labels[:position])
     assert_equal(:in_base, chart.data_labels[:labels][0][:position])
-    assert_equal({ w_mode: :factor }, chart.data_labels[:labels][0][:layout])
+    assert_equal({ width_mode: :factor }, chart.data_labels[:labels][0][:layout])
     assert_equal(:bottom, chart.category_axis[:position])
     assert_equal(:min_max, chart.category_axis[:orientation])
-    assert_equal(:next_to, chart.category_axis[:tick_lbl_pos])
+    assert_equal(:next_to, chart.category_axis[:tick_label_position])
     assert_equal(:cross, chart.category_axis[:major_tick_mark])
     assert_equal(:auto_zero, chart.category_axis[:crosses])
-    assert_equal(:center, chart.category_axis[:lbl_algn])
+    assert_equal(:center, chart.category_axis[:label_alignment])
     assert_equal(:days, chart.category_axis[:base_time_unit])
     assert_equal(:left, chart.value_axis[:position])
     assert_equal(:mid_cat, chart.value_axis[:cross_between])
-    assert_equal({ built_in_unit: :thousands }, chart.value_axis[:disp_units])
+    assert_equal({ built_in_unit: :thousands }, chart.value_axis[:display_units])
     ser = chart.series.first
     assert_equal(:line, ser[:type])
     assert_equal(:cone_to_max, ser[:shape])
     assert_equal({ symbol: :diamond }, ser[:marker])
     assert_equal(:circle, ser[:marker_symbol])
     assert_equal(:square, ser[:data_points][0][:marker_symbol])
-    assert_equal(:moving_avg, ser[:trendline][:type])
-    assert_equal({ y_mode: :edge }, ser[:trendline][:label][:layout])
-    assert_equal({ direction: :y, bar_type: :both, val_type: :fixed_val }, ser[:error_bars])
-    assert_equal(:column, options_of(chart)[:bar_dir])
-    assert_equal(:zero, options_of(chart)[:disp_blanks_as])
+    assert_equal(:moving_avg, ser[:trendlines][0][:type])
+    assert_equal({ y_mode: :edge }, ser[:trendlines][0][:label][:layout])
+    assert_equal({ direction: :y, bar_type: :both, value_type: :fixed_val }, ser[:error_bars][0])
+    assert_equal(:column, options_of(chart)[:bar_direction])
+    assert_equal(:zero, options_of(chart)[:display_blanks_as])
     assert_equal(:smooth_marker, options_of(chart)[:scatter_style])
     assert_equal(:filled, options_of(chart)[:radar_style])
     assert_equal(:width, options_of(chart)[:size_represents])
@@ -5499,13 +5499,13 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(:millions, options_of(chart)[:val_axis_disp_units])
     assert_equal({ position: :bottom, orientation: :max_min }, options_of(chart)[:series_axis])
     assert_equal(:landscape, options_of(chart)[:print_settings][:page_setup][:orientation])
-    assert_equal(:triangle, options_of(chart)[:pivot_fmts][0][:marker][:symbol])
+    assert_equal(:triangle, options_of(chart)[:pivot_formats][0][:marker][:symbol])
 
-    unknown = Xlsxrb::Elements::Chart.new(type: "barChart", legend: { position: "extPos" }, bar_dir: "extDir")
+    unknown = Xlsxrb::Elements::Chart.new(type: "barChart", legend: { position: "extPos" }, bar_direction: "extDir")
     assert_equal("extPos", unknown.legend.position)
     assert_instance_of(String, unknown.legend.position)
-    assert_equal("extDir", options_of(unknown)[:bar_dir])
-    assert_instance_of(String, options_of(unknown)[:bar_dir])
+    assert_equal("extDir", options_of(unknown)[:bar_direction])
+    assert_instance_of(String, options_of(unknown)[:bar_direction])
   end
 
   test "ConditionalFormat normalizes color scale, data bar, and icon set hashes into frozen copies and keeps other values as given" do
@@ -6164,8 +6164,8 @@ class ElementsTest < Test::Unit::TestCase
       "stdDev" => ":standard_deviation", :stdDev => ":standard_deviation", "std_dev" => ":standard_deviation", "standard_deviation" => ":standard_deviation",
       "percentage" => ":percentage", :standard_eror => ":standard_error", "fixed_vale" => ":fixed_value", "zzzz" => nil, :std_er => nil
     }.each do |given, suggestion|
-      message = "Invalid val_type: #{given.inspect} #{expected}#{"; did you mean #{suggestion}?" if suggestion}"
-      assert_raise(ArgumentError.new(message)) { enums.normalize_input!(:chart_error_value_type, given, name: :val_type) }
+      message = "Invalid value_type: #{given.inspect} #{expected}#{"; did you mean #{suggestion}?" if suggestion}"
+      assert_raise(ArgumentError.new(message)) { enums.normalize_input!(:chart_error_value_type, given, name: :value_type) }
     end
     functions = "(expected a canonical Symbol such as :average, :count, :count_numbers, :max, :min, :product, :standard_deviation, :standard_deviation_p, :sum, :variance, :variance_p)"
     assert_raise(ArgumentError.new("Invalid data_consolidate_function: \"varp\" #{functions}; did you mean :variance_p?")) { enums.normalize_input!(:data_consolidate_function, "varp") }
@@ -7660,21 +7660,21 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Elements::Chart normalizes each closed enum of its axes and options" do
     axis = {
-      orientation: %w[maxMin max_min], position: %w[r right], tick_lbl_pos: %w[nextTo next_to], major_tick_mark: %w[out out], minor_tick_mark: %w[in in],
-      crosses: %w[autoZero auto_zero], cross_between: %w[midCat mid_cat], lbl_algn: %w[ctr center], base_time_unit: %w[days days], major_time_unit: %w[months months], minor_time_unit: %w[years years]
+      orientation: %w[maxMin max_min], position: %w[r right], tick_label_position: %w[nextTo next_to], major_tick_mark: %w[out out], minor_tick_mark: %w[in in],
+      crosses: %w[autoZero auto_zero], cross_between: %w[midCat mid_cat], label_alignment: %w[ctr center], base_time_unit: %w[days days], major_time_unit: %w[months months], minor_time_unit: %w[years years]
     }
     options = {
-      edit_as: %w[oneCell one_cell], bar_dir: %w[col column], disp_blanks_as: %w[span span], display_blanks_as: %w[gap gap], scatter_style: %w[lineMarker line_marker],
+      edit_as: %w[oneCell one_cell], bar_direction: %w[col column], display_blanks_as: %w[gap gap], scatter_style: %w[lineMarker line_marker],
       radar_style: %w[filled filled], bar_shape: %w[coneToMax cone_to_max], size_represents: %w[area area], of_pie_type: %w[pie pie], split_type: %w[percent percent]
     }
     %w[cat val sec_val ser].each do |prefix|
-      { orientation: :orientation, pos: :position, tick_lbl_pos: :tick_lbl_pos, major_tick_mark: :major_tick_mark, minor_tick_mark: :minor_tick_mark }.each do |suffix, key|
+      { orientation: :orientation, pos: :position, tick_lbl_pos: :tick_label_position, major_tick_mark: :major_tick_mark, minor_tick_mark: :minor_tick_mark }.each do |suffix, key|
         options[:"#{prefix}_axis_#{suffix}"] = axis[key]
       end
     end
     %w[cat val sec_val].each { |prefix| options[:"#{prefix}_axis_crosses"] = axis[:crosses] }
     %w[val sec_val].each { |prefix| options[:"#{prefix}_axis_cross_between"] = axis[:cross_between] }
-    options[:cat_axis_lbl_algn] = axis[:lbl_algn]
+    options[:cat_axis_lbl_algn] = axis[:label_alignment]
     %i[base_time_unit major_time_unit minor_time_unit].each { |key| options[:"cat_axis_#{key}"] = axis[key] }
 
     xml = ->(pairs) { pairs.transform_values(&:first) }
@@ -8300,14 +8300,14 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Chart holds its legend as a ChartLegend, with entries and a layout as value objects" do
-    entry = Xlsxrb::Elements::ChartLegendEntry.new(idx: 1, font: { bold: true })
+    entry = Xlsxrb::Elements::ChartLegendEntry.new(index: 1, font: { bold: true })
     layout = Xlsxrb::Elements::ChartLayout.new(target: :inner, x: 0.5)
-    given = { position: "tr", overlay: false, entries: [{ idx: 0, delete: true }, entry], layout: { target: "inner", x: 0.5 }, line_width: 2 }
+    given = { position: "tr", overlay: false, entries: [{ index: 0, delete: true }, entry], layout: { target: "inner", x: 0.5 }, line_width: 2 }
     chart = Xlsxrb::Elements::Chart.new(type: :bar, legend: given)
     legend = chart.legend
     assert_instance_of(Xlsxrb::Elements::ChartLegend, legend)
     assert_equal(:top_right, legend.position)
-    assert_equal([Xlsxrb::Elements::ChartLegendEntry.new(idx: 0, delete: true), entry], legend.entries)
+    assert_equal([Xlsxrb::Elements::ChartLegendEntry.new(index: 0, delete: true), entry], legend.entries)
     assert_same(entry, legend.entries[1])
     assert_true(legend.entries.frozen?)
     assert_equal(layout, legend.layout)
@@ -8315,7 +8315,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_same(legend, Xlsxrb::Elements::Chart.new(type: :bar, legend: legend).legend)
     assert_nil(Xlsxrb::Elements::Chart.new(type: :bar).legend)
     # to_h gives the legend, its entries, and its layout as the Hashes the constructors take.
-    as_hash = { position: :top_right, overlay: false, entries: [{ idx: 0, delete: true }, { idx: 1, font: { bold: true } }], layout: { target: :inner, x: 0.5 }, line_width: 2.0 }
+    as_hash = { position: :top_right, overlay: false, entries: [{ index: 0, delete: true }, { index: 1, font: { bold: true } }], layout: { target: :inner, x: 0.5 }, line_width: 2.0 }
     assert_equal(as_hash, legend.to_h)
     assert_equal(as_hash, chart.to_h[:legend])
     assert_equal(chart, Xlsxrb::Elements::Chart.new(**chart.to_h))
@@ -8328,7 +8328,7 @@ class ElementsTest < Test::Unit::TestCase
       { legend: { pos: :top } } => "unknown keyword: :pos for Xlsxrb::Elements::ChartLegend",
       { legend: { layout: "keep" } } => 'layout must be an Elements::ChartLayout, a Hash, or nil (got "keep")',
       { legend: { layout: { left: 1 } } } => "unknown keyword: :left for Xlsxrb::Elements::ChartLayout",
-      { legend: { entries: { idx: 0 } } } => "entries must be an Array or nil (got #{{ idx: 0 }.inspect})",
+      { legend: { entries: { index: 0 } } } => "entries must be an Array or nil (got #{{ index: 0 }.inspect})",
       { legend: { entries: [{ position: 0 }] } } => "unknown keyword: :position for Xlsxrb::Elements::ChartLegendEntry"
     }.each do |options, message|
       assert_equal(message, assert_raise(ArgumentError) { Xlsxrb::Elements::Chart.new(type: :bar, **options) }.message)
@@ -8415,13 +8415,13 @@ class ElementsTest < Test::Unit::TestCase
 
   test "ChartLegendEntry is a value with an index, whether it is removed, and a font" do
     font = { size: 9 }
-    entry = Xlsxrb::Elements::ChartLegendEntry.new(idx: 2, delete: true, font: font)
+    entry = Xlsxrb::Elements::ChartLegendEntry.new(index: 2, delete: true, font: font)
     assert_equal(2, entry.index)
     assert_equal([font, true, false], [entry.font, entry.font.frozen?, font.frozen?])
     assert_true(entry.delete?)
-    assert_equal({ idx: 2, delete: true, font: { size: 9 } }, entry.to_h)
+    assert_equal({ index: 2, delete: true, font: { size: 9 } }, entry.to_h)
     assert_equal(entry, Xlsxrb::Elements::ChartLegendEntry.new(**entry.to_h))
-    %i[idx delete font].each { |name| assert_not_equal(entry, entry.with(name => nil), name.to_s) }
+    %i[index delete font].each { |name| assert_not_equal(entry, entry.with(name => nil), name.to_s) }
     assert_true(entry.frozen?)
     plain = Xlsxrb::Elements::ChartLegendEntry.new
     assert_equal([nil, nil, false], [plain.index, plain.font, plain.delete?])
@@ -8431,85 +8431,36 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLegendEntry.new(position: 0) }
   end
 
-  test "ChartLegendEntry takes index: for what it holds as idx, and its idx reader warns" do
-    entry = Xlsxrb::Elements::ChartLegendEntry.new(index: 2, delete: true)
-    assert_equal("", capture_warnings do
-      assert_equal(2, entry.index)
-      assert_equal({ idx: 2, delete: true }, entry.to_h)
-      assert_equal(entry, Xlsxrb::Elements::ChartLegendEntry.new(idx: 2, delete: true))
-      assert_equal(entry, Xlsxrb::Elements::ChartLegendEntry.new(**entry.to_h))
-      assert_equal([3, 4, 2, nil], [entry.with(index: 3), entry.with(idx: 4), entry.with(delete: false), entry.with(index: nil)].map(&:index))
-      assert_same(entry, entry.with)
-      assert_equal({ idx: 2 }, entry.deconstruct_keys([:idx]))
-    end)
-    assert_raise(ArgumentError.new("Elements::ChartLegendEntry takes :index or :idx, not both")) { Xlsxrb::Elements::ChartLegendEntry.new(index: 1, idx: 1) }
-    assert_raise(ArgumentError.new("Elements::ChartLegendEntry takes :index or :idx, not both")) { entry.with(index: 1, idx: 1) }
-    unless defined?(RBS::Test)
-      warnings = capture_warnings { assert_equal(2, entry.idx) }
-      assert_equal(["#{__FILE__}:#{__LINE__ - 1}: warning: [Xlsxrb DEPRECATION] Elements::ChartLegendEntry#idx is deprecated and will be removed in 0.4.0; use index.\n"], warnings.lines)
-    end
-  end
-
-  test "MetadataRecord.renamed gives the value of the one keyword that has one, and raises for two" do
-    renamed = Xlsxrb::Elements::MetadataRecord.method(:renamed)
-    assert_equal(1, renamed.call(Xlsxrb::Elements::ChartLayout, :width, 1, :w, nil))
-    assert_equal(2, renamed.call(Xlsxrb::Elements::ChartLayout, :width, nil, :w, 2))
-    assert_nil(renamed.call(Xlsxrb::Elements::ChartLayout, :width, nil, :w, nil))
-    assert_equal(false, renamed.call(Xlsxrb::Elements::ChartLayout, :width, false, :w, nil))
-    assert_equal(false, renamed.call(Xlsxrb::Elements::ChartLayout, :width, nil, :w, false))
-    assert_raise(ArgumentError.new("Elements::ChartLayout takes :width or :w, not both")) { renamed.call(Xlsxrb::Elements::ChartLayout, :width, 1, :w, 1) }
-    assert_raise(ArgumentError.new("Elements::Font takes :size or :sz, not both")) { renamed.call(Xlsxrb::Elements::Font, :size, false, :sz, false) }
-  end
-
   test "ChartLayout is a value with a target, modes, and a position and size kept as Floats" do
-    layout = Xlsxrb::Elements::ChartLayout.new(target: "inner", x_mode: "edge", y_mode: "factor", w_mode: "edge", h_mode: "factor", x: 1, y: 2, w: 3, h: 4)
+    layout = Xlsxrb::Elements::ChartLayout.new(target: "inner", x_mode: "edge", y_mode: "factor", width_mode: "edge", height_mode: "factor", x: 1, y: 2, width: 3, height: 4)
     assert_equal(%i[inner edge factor edge factor], [layout.target, layout.x_mode, layout.y_mode, layout.width_mode, layout.height_mode])
     assert_equal([[Float, 1.0], [Float, 2.0], [Float, 3.0], [Float, 4.0]], [layout.x, layout.y, layout.width, layout.height].map { |value| [value.class, value] })
-    assert_equal({ target: :inner, x_mode: :edge, y_mode: :factor, w_mode: :edge, h_mode: :factor, x: 1.0, y: 2.0, w: 3.0, h: 4.0 }, layout.to_h)
+    assert_equal({ target: :inner, x_mode: :edge, y_mode: :factor, width_mode: :edge, height_mode: :factor, x: 1.0, y: 2.0, width: 3.0, height: 4.0 }, layout.to_h)
     assert_equal(layout, Xlsxrb::Elements::ChartLayout.new(**layout.to_h))
     assert_true(layout.eql?(Xlsxrb::Elements::ChartLayout.new(**layout.to_h)))
     assert_equal(layout.hash, Xlsxrb::Elements::ChartLayout.new(**layout.to_h).hash)
-    %i[target x_mode y_mode w_mode h_mode x y w h].each { |name| assert_not_equal(layout, layout.with(name => nil), name.to_s) }
+    %i[target x_mode y_mode width_mode height_mode x y width height].each { |name| assert_not_equal(layout, layout.with(name => nil), name.to_s) }
     assert_true(layout.frozen?)
     plain = Xlsxrb::Elements::ChartLayout.new
     assert_true(plain.empty?)
     assert_equal([nil] * 9, [plain.target, plain.x_mode, plain.y_mode, plain.width_mode, plain.height_mode, plain.x, plain.y, plain.width, plain.height])
     # Names that are not the schema's are kept, each read as the enum of its own attribute.
-    assert_equal(%w[outer2 edge2], [Xlsxrb::Elements::ChartLayout.new(target: "outer2").target, Xlsxrb::Elements::ChartLayout.new(w_mode: "edge2").width_mode])
+    assert_equal(%w[outer2 edge2], [Xlsxrb::Elements::ChartLayout.new(target: "outer2").target, Xlsxrb::Elements::ChartLayout.new(width_mode: "edge2").width_mode])
     assert_equal(:outer, Xlsxrb::Elements::ChartLayout.new(target: "outer").target)
     assert_equal("outer", Xlsxrb::Elements::ChartLayout.new(x_mode: "outer").x_mode)
     assert_equal("factor", Xlsxrb::Elements::ChartLayout.new(target: "factor").target)
     assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLayout.new(left: 1) }
   end
 
-  test "ChartLayout takes width:, height:, and their modes for what it holds as w, h, w_mode, and h_mode, and the old readers warn" do
+  test "ChartLayout changes its size and the modes of it" do
     layout = Xlsxrb::Elements::ChartLayout.new(x: 1, width: 3, height: 4, width_mode: "edge", height_mode: "factor")
-    held = { x: 1.0, w: 3.0, h: 4.0, w_mode: :edge, h_mode: :factor }
-    assert_equal("", capture_warnings do
-      assert_equal([3.0, 4.0, :edge, :factor], [layout.width, layout.height, layout.width_mode, layout.height_mode])
-      assert_equal(held, layout.to_h)
-      assert_equal(layout, Xlsxrb::Elements::ChartLayout.new(**held))
-      assert_equal(layout, Xlsxrb::Elements::ChartLayout.new(**layout.to_h))
-      assert_equal(held.merge(w: 5.0), layout.with(width: 5).to_h)
-      assert_equal(held.merge(h: 6.0), layout.with(height: 6).to_h)
-      assert_equal(held.merge(w_mode: :factor), layout.with(width_mode: :factor).to_h)
-      assert_equal(held.merge(h_mode: :edge), layout.with(height_mode: :edge).to_h)
-      assert_equal(held.except(:w, :h_mode), layout.with(width: nil, height_mode: nil).to_h)
-      assert_equal(held.merge(w: 7.0, x: 2.0), layout.with(w: 7, x: 2).to_h)
-      assert_same(layout, layout.with)
-    end)
-    { width: :w, height: :h, width_mode: :w_mode, height_mode: :h_mode }.each do |kept, old|
-      message = "Elements::ChartLayout takes #{kept.inspect} or #{old.inspect}, not both"
-      value = old.end_with?("mode") ? :edge : 1
-      assert_raise(ArgumentError.new(message)) { Xlsxrb::Elements::ChartLayout.new(kept => value, old => value) }
-      assert_raise(ArgumentError.new(message)) { layout.with(kept => value, old => value) }
-    end
-    unless defined?(RBS::Test)
-      { w: [3.0, "width"], h: [4.0, "height"], w_mode: [:edge, "width_mode"], h_mode: [:factor, "height_mode"] }.each do |old, (value, kept)|
-        warnings = capture_warnings { assert_equal(value, layout.public_send(old)) }
-        assert_equal(["#{__FILE__}:#{__LINE__ - 1}: warning: [Xlsxrb DEPRECATION] Elements::ChartLayout##{old} is deprecated and will be removed in 0.4.0; use #{kept}.\n"], warnings.lines)
-      end
-    end
+    held = { x: 1.0, width: 3.0, height: 4.0, width_mode: :edge, height_mode: :factor }
+    assert_equal(held.merge(width: 5.0), layout.with(width: 5).to_h)
+    assert_equal(held.merge(height: 6.0), layout.with(height: 6).to_h)
+    assert_equal(held.merge(width_mode: :factor), layout.with(width_mode: :factor).to_h)
+    assert_equal(held.merge(height_mode: :edge), layout.with(height_mode: :edge).to_h)
+    assert_equal(held.except(:width, :height_mode), layout.with(width: nil, height_mode: nil).to_h)
+    assert_same(layout, layout.with)
   end
 
   test "MetadataRecord.float gives a number as a Float and leaves other values alone" do
@@ -8963,18 +8914,17 @@ class ElementsTest < Test::Unit::TestCase
     build_series = lambda do
       [
         {
-          type: "lineChart", chart_type: "barChart", shape: "box", marker_symbol: "dash",
+          type: "lineChart", shape: "box", marker_symbol: "dash",
           marker: hash_subclass[{ symbol: "star", size: 5 }], data_labels: hash_subclass[{ position: "ctr" }],
-          data_points: array_subclass[{ idx: 0, marker_symbol: "plus" }, { idx: 1 }, "raw"],
-          trendline: { type: "poly", label: { layout: hash_subclass[{ x_mode: "edge" }] } },
-          trendlines: array_subclass[{ type: "exp" }, "raw"], error_bars: { direction: "x" },
-          error_bars_list: array_subclass[{ bar_type: "minus" }, "raw"]
+          data_points: array_subclass[{ index: 0, marker_symbol: "plus" }, { index: 1 }, "raw"],
+          trendlines: array_subclass[{ type: "poly", label: { layout: hash_subclass[{ x_mode: "edge" }] } }, "raw"],
+          error_bars: array_subclass[{ bar_type: "minus" }, "raw"]
         },
         { name: "S2" },
-        { marker: "m", data_labels: "d", data_points: "p", trendline: "t", trendlines: "ts", error_bars: "e", error_bars_list: "el" },
-        { marker: { size: 2 }, trendline: { label: "x" } },
-        { trendline: { label: { text: "a" }, order: 2 } },
-        { trendline: { label: { layout: "keep" } } }
+        { marker: "m", data_labels: "d", data_points: "p", trendlines: "ts", error_bars: "el" },
+        { marker: { size: 2 }, trendlines: [{ label: "x" }] },
+        { trendlines: [{ label: { text: "a" }, order: 2 }] },
+        { trendlines: [{ label: { layout: "keep" } }] }
       ]
     end
     series = build_series.call
@@ -8983,15 +8933,15 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(
       [
         {
-          type: :line, chart_type: :bar, shape: :box, marker_symbol: :dash, marker: { symbol: :star, size: 5 }, data_labels: { position: :center },
-          data_points: [{ idx: 0, marker_symbol: :plus }, { idx: 1 }, "raw"], trendline: { type: :poly, label: { layout: { x_mode: :edge } } },
-          trendlines: [{ type: :exp }, "raw"], error_bars: { direction: :x }, error_bars_list: [{ bar_type: :minus }, "raw"]
+          type: :line, shape: :box, marker_symbol: :dash, marker: { symbol: :star, size: 5 }, data_labels: { position: :center },
+          data_points: [{ index: 0, marker_symbol: :plus }, { index: 1 }, "raw"], trendlines: [{ type: :poly, label: { layout: { x_mode: :edge } } }, "raw"],
+          error_bars: [{ bar_type: :minus }, "raw"]
         },
         { name: "S2" },
-        { marker: "m", data_labels: "d", data_points: "p", trendline: "t", trendlines: "ts", error_bars: "e", error_bars_list: "el" },
-        { marker: { size: 2 }, trendline: { label: "x" } },
-        { trendline: { label: { text: "a" }, order: 2 } },
-        { trendline: { label: { layout: "keep" } } }
+        { marker: "m", data_labels: "d", data_points: "p", trendlines: "ts", error_bars: "el" },
+        { marker: { size: 2 }, trendlines: [{ label: "x" }] },
+        { trendlines: [{ label: { text: "a" }, order: 2 }] },
+        { trendlines: [{ label: { layout: "keep" } }] }
       ],
       chart.series
     )
@@ -9001,8 +8951,8 @@ class ElementsTest < Test::Unit::TestCase
 
     assert_equal({ labels: "keep" }, Xlsxrb::Elements::Chart.new(type: "barChart", data_labels: { labels: "keep" }).data_labels)
     assert_equal(
-      { labels: [{ layout: { h_mode: :edge } }, "raw", { position: :top, layout: "keep" }] },
-      Xlsxrb::Elements::Chart.new(type: "barChart", data_labels: { labels: [{ layout: hash_subclass[{ h_mode: "edge" }] }, "raw", { position: "t", layout: "keep" }] }).data_labels
+      { labels: [{ layout: { height_mode: :edge } }, "raw", { position: :top, layout: "keep" }] },
+      Xlsxrb::Elements::Chart.new(type: "barChart", data_labels: { labels: [{ layout: hash_subclass[{ height_mode: "edge" }] }, "raw", { position: "t", layout: "keep" }] }).data_labels
     )
   end
 
@@ -9013,29 +8963,29 @@ class ElementsTest < Test::Unit::TestCase
       type: "barChart",
       title_layout: hash_subclass[{ target: "inner", x_mode: "edge" }],
       plot_area_layout: hash_subclass[{ y_mode: "factor" }],
-      cat_axis_title_layout: hash_subclass[{ w_mode: "edge" }],
-      val_axis_title_layout: hash_subclass[{ h_mode: "factor" }],
+      cat_axis_title_layout: hash_subclass[{ width_mode: "edge" }],
+      val_axis_title_layout: hash_subclass[{ height_mode: "factor" }],
       sec_val_axis_disp_units: { built_in_unit: "hundreds" },
       series_axis: hash_subclass[{ position: "t" }],
       print_settings: hash_subclass[{ page_setup: hash_subclass[{ orientation: "portrait" }] }],
-      pivot_fmts: Class.new(Array)[hash_subclass[{ idx: 0, marker: hash_subclass[{ symbol: "x" }] }], { idx: 1 }, "raw", { marker: "plain" }, { marker: { size: 3 } }]
+      pivot_formats: Class.new(Array)[hash_subclass[{ index: 0, marker: hash_subclass[{ symbol: "x" }] }], { index: 1 }, "raw", { marker: "plain" }, { marker: { size: 3 } }]
     )
     assert_equal(
       {
         title_layout: { target: :inner, x_mode: :edge },
         plot_area_layout: { y_mode: :factor },
-        cat_axis_title_layout: { w_mode: :edge },
-        val_axis_title_layout: { h_mode: :factor },
+        cat_axis_title_layout: { width_mode: :edge },
+        val_axis_title_layout: { height_mode: :factor },
         sec_val_axis_disp_units: { built_in_unit: :hundreds },
         series_axis: { position: :top },
         print_settings: { page_setup: { orientation: :portrait } },
-        pivot_fmts: [{ idx: 0, marker: { symbol: :x } }, { idx: 1 }, "raw", { marker: "plain" }, { marker: { size: 3 } }]
+        pivot_formats: [{ index: 0, marker: { symbol: :x } }, { index: 1 }, "raw", { marker: "plain" }, { marker: { size: 3 } }]
       },
       options_of(chart)
     )
     assert_equal({ sec_val_axis_disp_units: :thousands }, options_of(Xlsxrb::Elements::Chart.new(type: "barChart", sec_val_axis_disp_units: "thousands")))
 
-    kept = { title_layout: "keep", plot_area_layout: "keep", cat_axis_title_layout: "keep", val_axis_title_layout: "keep", series_axis: "keep", print_settings: "keep", pivot_fmts: "keep" }
+    kept = { title_layout: "keep", plot_area_layout: "keep", cat_axis_title_layout: "keep", val_axis_title_layout: "keep", series_axis: "keep", print_settings: "keep", pivot_formats: "keep" }
     assert_equal(kept, options_of(Xlsxrb::Elements::Chart.new(type: "barChart", **kept)))
     assert_equal({ print_settings: { page_setup: "keep" } }, options_of(Xlsxrb::Elements::Chart.new(type: "barChart", print_settings: { page_setup: "keep" })))
     assert_equal({ print_settings: { page_setup: { paper_size: 9 } } }, options_of(Xlsxrb::Elements::Chart.new(type: "barChart", print_settings: { page_setup: { paper_size: 9 } })))

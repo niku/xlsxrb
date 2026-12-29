@@ -963,7 +963,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal("Multi Series", charts[0][:title])
     assert_equal(2, charts[0][:series].size)
     assert_equal("b", charts[0][:legend][:position])
-    assert_equal(true, charts[0][:data_labels][:show_val])
+    assert_equal(true, charts[0][:data_labels][:show_value])
     assert_equal("Category", charts[0][:cat_axis_title])
     assert_equal("Amount", charts[0][:val_axis_title])
   ensure
@@ -981,7 +981,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal(1, charts.size)
     assert_not_nil(charts[0][:legend][:entries])
     assert_equal(1, charts[0][:legend][:entries].size)
-    assert_equal(0, charts[0][:legend][:entries][0][:idx])
+    assert_equal(0, charts[0][:legend][:entries][0][:index])
     assert_equal(true, charts[0][:legend][:entries][0][:delete])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -2358,8 +2358,8 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal(30, charts[0][:view_3d][:rot_x])
-    assert_equal(20, charts[0][:view_3d][:rot_y])
+    assert_equal(30, charts[0][:view_3d][:rotation_x])
+    assert_equal(20, charts[0][:view_3d][:rotation_y])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -2474,7 +2474,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal(45, charts[0][:first_slice_ang])
+    assert_equal(45, charts[0][:first_slice_angle])
     assert_equal(50, charts[0][:hole_size])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -2507,7 +2507,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     charts = reader.charts
     assert_equal(1, charts.size)
     assert_equal(true, charts[0][:drop_lines])
-    assert_equal(true, charts[0][:hi_low_lines])
+    assert_equal(true, charts[0][:high_low_lines])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -2570,7 +2570,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     charts = reader.charts
     assert_equal(1, charts.size)
     assert_equal(80, charts[0][:bubble_scale])
-    assert_equal(false, charts[0][:show_neg_bubbles])
+    assert_equal(false, charts[0][:show_negative_bubbles])
     assert_equal("area", charts[0][:size_represents])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -2742,8 +2742,8 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     charts = reader.charts
     assert_equal(1, charts.size)
     dt = charts[0][:data_table]
-    assert_equal(true, dt[:show_horz_border])
-    assert_equal(false, dt[:show_vert_border])
+    assert_equal(true, dt[:show_horizontal_border])
+    assert_equal(false, dt[:show_vertical_border])
     assert_equal(true, dt[:show_outline])
     assert_equal(true, dt[:show_keys])
   ensure
@@ -2824,11 +2824,11 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     ser = charts[0][:series].first
     assert_not_nil(ser[:data_points])
     assert_equal(3, ser[:data_points].size)
-    assert_equal(0, ser[:data_points][0][:idx])
+    assert_equal(0, ser[:data_points][0][:index])
     assert_equal("FF0000", ser[:data_points][0][:fill_color])
-    assert_equal(1, ser[:data_points][1][:idx])
+    assert_equal(1, ser[:data_points][1][:index])
     assert_equal("00FF00", ser[:data_points][1][:fill_color])
-    assert_equal(2, ser[:data_points][2][:idx])
+    assert_equal(2, ser[:data_points][2][:index])
     assert_equal("0000FF", ser[:data_points][2][:fill_color])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -2913,15 +2913,15 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     charts = reader.charts
     assert_equal(1, charts.size)
     ser = charts[0][:series].first
-    tl = ser[:trendline]
+    tl = ser[:trendlines].first
     assert_not_nil(tl)
     assert_equal("linear", tl[:type])
     assert_equal("SDK Trend", tl[:name])
     assert_in_delta(3.0, tl[:forward])
     assert_in_delta(1.5, tl[:backward])
     assert_in_delta(2.0, tl[:intercept])
-    assert_equal(true, tl[:disp_r_sqr])
-    assert_equal(false, tl[:disp_eq])
+    assert_equal(true, tl[:display_r_squared])
+    assert_equal(false, tl[:display_equation])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3165,8 +3165,8 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal("edge", layout[:y_mode])
     assert_in_delta(0.1, layout[:x], 0.001)
     assert_in_delta(0.85, layout[:y], 0.001)
-    assert_in_delta(0.8, layout[:w], 0.001)
-    assert_in_delta(0.12, layout[:h], 0.001)
+    assert_in_delta(0.8, layout[:width], 0.001)
+    assert_in_delta(0.12, layout[:height], 0.001)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3230,8 +3230,8 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal("edge", layout[:y_mode])
     assert_in_delta(0.15, layout[:x], 0.001)
     assert_in_delta(0.1, layout[:y], 0.001)
-    assert_in_delta(0.75, layout[:w], 0.001)
-    assert_in_delta(0.65, layout[:h], 0.001)
+    assert_in_delta(0.75, layout[:width], 0.001)
+    assert_in_delta(0.65, layout[:height], 0.001)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3246,7 +3246,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     chart = reader.charts.first
     entries = chart[:legend][:entries]
     assert_equal(1, entries.size)
-    assert_equal(0, entries[0][:idx])
+    assert_equal(0, entries[0][:index])
     font = entries[0][:font]
     assert_not_nil(font)
     assert_equal(16, font[:size])
@@ -3314,7 +3314,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     chart = reader.charts.first
     ser = chart[:series][0]
     dlbl = ser[:data_labels][:labels][0]
-    assert_equal(0, dlbl[:idx])
+    assert_equal(0, dlbl[:index])
     assert_equal("SDK Custom", dlbl[:text])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -3330,7 +3330,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     chart = reader.charts.first
     ser = chart[:series][0]
     dlbl = ser[:data_labels][:labels][0]
-    assert_equal(1, dlbl[:idx])
+    assert_equal(1, dlbl[:index])
     assert_equal(true, dlbl[:delete])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -3346,9 +3346,9 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     chart = reader.charts.first
     ser = chart[:series][0]
     dlbl = ser[:data_labels][:labels][0]
-    assert_equal(0, dlbl[:idx])
-    assert_equal("0.00%", dlbl[:num_fmt][:format_code])
-    assert_equal(true, dlbl[:num_fmt][:source_linked])
+    assert_equal(0, dlbl[:index])
+    assert_equal("0.00%", dlbl[:number_format][:format_code])
+    assert_equal(true, dlbl[:number_format][:source_linked])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3363,7 +3363,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     chart = reader.charts.first
     ser = chart[:series][0]
     dlbl = ser[:data_labels][:labels][0]
-    assert_equal(0, dlbl[:idx])
+    assert_equal(0, dlbl[:index])
     assert_equal(" | ", dlbl[:separator])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -3379,7 +3379,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     chart = reader.charts.first
     ser = chart[:series][0]
     dlbl = ser[:data_labels][:labels][0]
-    assert_equal(0, dlbl[:idx])
+    assert_equal(0, dlbl[:index])
     assert_equal("FFCC00", dlbl[:fill_color])
     assert_equal("333333", dlbl[:line_color])
     assert_equal(1.5, dlbl[:line_width])
@@ -3397,7 +3397,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     chart = reader.charts.first
     ser = chart[:series][0]
     dlbl = ser[:data_labels][:labels][0]
-    assert_equal(0, dlbl[:idx])
+    assert_equal(0, dlbl[:index])
     font = dlbl[:font]
     assert_not_nil(font)
     assert_equal(16, font[:size])
@@ -3417,12 +3417,12 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_openxml_sdk_scenario_passes("reader_ser_lines_generated_by_sdk", xlsx_path)
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    ser_lines = chart[:ser_lines]
-    assert_not_nil(ser_lines)
-    assert_instance_of(Hash, ser_lines)
-    assert_equal("888888", ser_lines[:line_color])
-    assert_equal(1.0, ser_lines[:line_width])
-    assert_equal("dash", ser_lines[:line_dash])
+    series_lines = chart[:series_lines]
+    assert_not_nil(series_lines)
+    assert_instance_of(Hash, series_lines)
+    assert_equal("888888", series_lines[:line_color])
+    assert_equal(1.0, series_lines[:line_width])
+    assert_equal("dash", series_lines[:line_dash])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3435,15 +3435,15 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_openxml_sdk_scenario_passes("reader_band_fmts_generated_by_sdk", xlsx_path)
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    bf = chart[:band_fmts]
+    bf = chart[:band_formats]
     assert_not_nil(bf)
     assert_equal(2, bf.size)
-    assert_equal(0, bf[0][:idx])
+    assert_equal(0, bf[0][:index])
     assert_equal("FF0000", bf[0][:fill_color])
     assert_equal("333333", bf[0][:line_color])
     assert_equal(1.5, bf[0][:line_width])
     assert_equal("lgDash", bf[0][:line_dash])
-    assert_equal(1, bf[1][:idx])
+    assert_equal(1, bf[1][:index])
     assert_equal("00FF00", bf[1][:fill_color])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -3457,9 +3457,9 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_openxml_sdk_scenario_passes("reader_trendline_lbl_generated_by_sdk", xlsx_path)
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    tl = chart[:series][0][:trendline]
+    tl = chart[:series][0][:trendlines].first
     assert_not_nil(tl[:label])
-    nf = tl[:label][:num_fmt]
+    nf = tl[:label][:number_format]
     assert_not_nil(nf)
     assert_equal("0.000", nf[:format_code])
     assert_equal(false, nf[:source_linked])
@@ -3479,7 +3479,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_instance_of(Hash, du)
     assert_equal("thousands", du[:built_in_unit])
     assert_not_nil(du[:label])
-    nf = du[:label][:num_fmt]
+    nf = du[:label][:number_format]
     assert_not_nil(nf)
     assert_equal("#,##0.0", nf[:format_code])
     assert_equal(false, nf[:source_linked])
@@ -3498,7 +3498,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal("ofPieChart", chart[:chart_type])
     assert_equal("bar", chart[:of_pie_type])
     assert_equal("pos", chart[:split_type])
-    assert_equal(2, chart[:split_pos])
+    assert_equal(2, chart[:split_position])
     assert_equal(80, chart[:second_pie_size])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -3515,7 +3515,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal("ofPieChart", chart[:chart_type])
     assert_equal("pie", chart[:of_pie_type])
     assert_equal("cust", chart[:split_type])
-    assert_equal([0, 2], chart[:cust_split])
+    assert_equal([0, 2], chart[:custom_split])
     assert_equal(75, chart[:second_pie_size])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -3529,9 +3529,9 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_openxml_sdk_scenario_passes("reader_err_bars_cust_generated_by_sdk", xlsx_path)
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    eb = chart[:series].first[:error_bars]
+    eb = chart[:series].first[:error_bars].first
     assert_not_nil(eb)
-    assert_equal("cust", eb[:val_type])
+    assert_equal("cust", eb[:value_type])
     assert_equal("Sheet1!$B$1", eb[:plus])
     assert_equal("Sheet1!$C$1", eb[:minus])
   ensure
@@ -3580,13 +3580,11 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     ser = chart[:series][0]
-    assert_equal(2, ser[:error_bars_list].size)
-    assert_equal("x", ser[:error_bars_list][0][:direction])
-    assert_equal(0.5, ser[:error_bars_list][0][:val])
-    assert_equal("y", ser[:error_bars_list][1][:direction])
-    assert_equal(1.0, ser[:error_bars_list][1][:val])
-    # backward compat
-    assert_equal("x", ser[:error_bars][:direction])
+    assert_equal(2, ser[:error_bars].size)
+    assert_equal("x", ser[:error_bars][0][:direction])
+    assert_equal(0.5, ser[:error_bars][0][:value])
+    assert_equal("y", ser[:error_bars][1][:direction])
+    assert_equal(1.0, ser[:error_bars][1][:value])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -3658,7 +3656,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_openxml_sdk_scenario_passes("reader_trendline_lbl_styling_generated_by_sdk", xlsx_path)
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    tl = chart[:series][0][:trendline]
+    tl = chart[:series][0][:trendlines].first
     assert_not_nil(tl[:label])
     lbl = tl[:label]
     assert_equal("FFFF00", lbl[:fill_color])
@@ -3724,10 +3722,10 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_not_nil(ps)
     assert_equal("&CHeader Text", ps[:header_footer][:odd_header])
     assert_equal("&CPage &P", ps[:header_footer][:odd_footer])
-    assert_in_delta(0.75, ps[:page_margins][:b])
-    assert_in_delta(0.7, ps[:page_margins][:l])
-    assert_in_delta(0.7, ps[:page_margins][:r])
-    assert_in_delta(0.75, ps[:page_margins][:t])
+    assert_in_delta(0.75, ps[:page_margins][:bottom])
+    assert_in_delta(0.7, ps[:page_margins][:left])
+    assert_in_delta(0.7, ps[:page_margins][:right])
+    assert_in_delta(0.75, ps[:page_margins][:top])
     assert_in_delta(0.3, ps[:page_margins][:header])
     assert_in_delta(0.3, ps[:page_margins][:footer])
     assert_equal("landscape", ps[:page_setup][:orientation])
@@ -3786,8 +3784,8 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_not_nil(tl)
     assert_in_delta(0.15, tl[:x])
     assert_in_delta(0.03, tl[:y])
-    assert_in_delta(0.7, tl[:w])
-    assert_in_delta(0.06, tl[:h])
+    assert_in_delta(0.7, tl[:width])
+    assert_in_delta(0.06, tl[:height])
 
     ctl = charts[0][:cat_axis_title_layout]
     assert_not_nil(ctl)
@@ -3805,7 +3803,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    tl = charts[0][:series].first[:trendline][:label]
+    tl = charts[0][:series].first[:trendlines].first[:label]
     assert_not_nil(tl)
     assert_equal("SDK Trend", tl[:text])
     assert_not_nil(tl[:layout])
@@ -3823,7 +3821,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    eb = charts[0][:series].first[:error_bars]
+    eb = charts[0][:series].first[:error_bars].first
     assert_not_nil(eb)
     assert_equal("CC0000", eb[:fill_color])
     assert_equal("0000CC", eb[:line_color])

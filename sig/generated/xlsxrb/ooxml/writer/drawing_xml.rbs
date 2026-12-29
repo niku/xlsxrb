@@ -185,8 +185,8 @@ module Xlsxrb
         # : (XmlBuilder xml, ax_id: ::Integer, prefix: ::Symbol, chart: untyped, ?default_pos: ::String, ?default_crosses: ::String?, ?cross_ax_id: ::Integer) -> void
         def write_val_ax_xml: (untyped xml, ax_id: untyped, prefix: untyped, chart: untyped, ?default_pos: untyped, ?default_crosses: untyped, ?cross_ax_id: untyped) -> untyped
 
-        # : (XmlBuilder xml, untyped disp_units) -> void
-        def write_disp_units_xml: (untyped xml, untyped disp_units) -> untyped
+        # : (XmlBuilder xml, untyped display_units) -> void
+        def write_disp_units_xml: (untyped xml, untyped display_units) -> untyped
 
         # : (XmlBuilder xml, untyped chart) -> void
         def write_chart_top_title_xml: (untyped xml, untyped chart) -> untyped
@@ -244,17 +244,21 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped lbl) -> void
         def write_data_label_flags_xml: (untyped xml, untyped lbl) -> untyped
 
+        # Returns the parts of a series that are given as one Hash or as an Array of them.
+        # : (untyped value) -> untyped
+        def part_list: (untyped value) -> untyped
+
         # : (XmlBuilder xml, untyped trendline) -> void
         def write_trendline_xml: (untyped xml, untyped trendline) -> untyped
 
         # : (XmlBuilder xml, untyped err_bars) -> void
         def write_error_bars_xml: (untyped xml, untyped err_bars) -> untyped
 
-        # : (XmlBuilder xml, untyped pivot_fmts) -> void
-        def write_chart_pivot_fmts_xml: (untyped xml, untyped pivot_fmts) -> untyped
+        # : (XmlBuilder xml, untyped pivot_formats) -> void
+        def write_chart_pivot_fmts_xml: (untyped xml, untyped pivot_formats) -> untyped
 
-        # : (XmlBuilder xml, untyped band_fmts) -> void
-        def write_band_fmts_xml: (untyped xml, untyped band_fmts) -> untyped
+        # : (XmlBuilder xml, untyped band_formats) -> void
+        def write_band_fmts_xml: (untyped xml, untyped band_formats) -> untyped
 
         # : (XmlBuilder xml, untyped udb) -> void
         def write_up_down_bars_xml: (untyped xml, untyped udb) -> untyped
@@ -289,7 +293,7 @@ module Xlsxrb
         def write_chart_legend_xml: (untyped xml, untyped legend) -> untyped
 
         # The margins of a printed chart, all of which the file needs, with what Excel writes for them.
-        PRINT_MARGINS: Hash[Symbol, Float]
+        PRINT_MARGINS: Hash[Symbol, [ Symbol, Float ]]
 
         # : (XmlBuilder xml, untyped print_settings) -> void
         def write_chart_print_settings_xml: (untyped xml, untyped print_settings) -> untyped

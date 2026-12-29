@@ -41,7 +41,7 @@ module Xlsxrb
     log_base = (2..1000)
     from_zero = (0..)
     from_one = (1..)
-    category = { log_base: log_base, lbl_offset: (0..1000), tick_lbl_skip: from_one, tick_mark_skip: from_one }.freeze
+    category = { log_base: log_base, label_offset: (0..1000), tick_label_skip: from_one, tick_mark_skip: from_one }.freeze
     units = { major_unit: from_zero, minor_unit: from_zero }.freeze
     marker = (2..72)
     CHART_RANGES = {
@@ -49,10 +49,10 @@ module Xlsxrb
         gap_width: (0..500), gap_depth: (0..500), overlap: (-100..100), first_slice_angle: (0..360), hole_size: (0..90), bubble_scale: (0..300), style: (1..48)
       }.freeze,
       category_axis: category, axis_with_units: { **category, **units }.freeze, value_axis: { log_base: log_base, **units }.freeze,
-      series_axis: category.slice(:tick_lbl_skip, :tick_mark_skip).freeze,
+      series_axis: category.slice(:tick_label_skip, :tick_mark_skip).freeze,
       series: { marker_size: marker }.freeze, data_point: { marker_size: marker }.freeze, pivot_marker: { size: marker }.freeze,
       trendline: { order: (2..6), period: (2..255) }.freeze,
-      view_3d: { rot_x: (-90..90), rot_y: (0..360), h_percent: (5..500), depth_percent: (20..2000), perspective: (0..240) }.freeze
+      view_3d: { rotation_x: (-90..90), rotation_y: (0..360), height_percent: (5..500), depth_percent: (20..2000), perspective: (0..240) }.freeze
     }.freeze
     # The sizes of a font in points, and the ones of a title in the hundredths of a point it is stored in.
     FONT_SIZES = (1..4000)
@@ -438,9 +438,9 @@ module Xlsxrb
           units = kind.equal?(:category_axis) && (points || part[:type].equal?(:date))
           check_chart_numbers(kind, units ? :axis_with_units : kind, part, context)
           check_chart_fonts(kind, part, context)
-          refuse(context, "has an entry without index:") if INDEXED.include?(kind) && part[:idx].nil?
+          refuse(context, "has an entry without index:") if INDEXED.include?(kind) && part[:index].nil?
           check_log_axis(part, context) if part[:log_base]
-          refuse(context, "has built_in_unit: and custom_unit:, which are two units") if kind.equal?(:display_units) && part[:built_in_unit] && part[:cust_unit]
+          refuse(context, "has built_in_unit: and custom_unit:, which are two units") if kind.equal?(:display_units) && part[:built_in_unit] && part[:custom_unit]
         end
         check_chart_series(chart)
       end
@@ -453,7 +453,7 @@ module Xlsxrb
         order, = series.each_with_index.map { |item, index| item[:order] || index }.tally.find { |_, count| count > 1 }
         refuse("The order #{order} of a chart series", "is the one of another series, where a series without order: has its index") if order
         flat = types.empty? ? DslHelpers.chart_series_type({}, chart[:type]) : (types - SURFACES).first
-        refuse("band_formats: of a chart", "is given for a series of type #{flat.inspect}") if chart[:band_fmts] && flat && !SURFACES.include?(flat)
+        refuse("band_formats: of a chart", "is given for a series of type #{flat.inspect}") if chart[:band_formats] && flat && !SURFACES.include?(flat)
         series.zip(types) { |item, type| check_label_positions(item[:data_labels] || chart[:data_labels], type, item[:grouping] || chart[:grouping]) }
       end
 

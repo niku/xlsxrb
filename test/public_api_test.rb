@@ -1081,13 +1081,16 @@ class PublicApiTest < Test::Unit::TestCase
     assert_removed_keyword(:style_info, :pivot_table_style, given, **pivot, xml: xml) { |s, info| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1], destination: "E1", **info) }
   end
 
-  test "a chart series takes the cells of its bubble sizes as bubble_sizes and warns for bubble_size_ref" do
-    options = { part: "xl/charts/chart1.xml", xml: "<c:bubbleSize><c:numRef><c:f>S!$C$1:$C$2</c:f>" }
-    assert_renamed_keyword(:bubble_sizes, :bubble_size_ref, "S!$C$1:$C$2", context: "chart series", **options) { |s, sizes| s.chart(:bubble, series: [{ categories: "S!$A$1:$A$2", values: "S!$B$1:$B$2", **sizes }]) }
-    assert_renamed_keyword(:bubble_sizes, :bubble_size_ref, "S!$C$1:$C$2", context: "ChartBuilder#series", **options) { |s, sizes| s.chart(:bubble) { |c| c.series(categories: "S!$A$1:$A$2", values: "S!$B$1:$B$2", **sizes) } }
+  test "a chart series takes the cells of its bubble sizes as bubble_sizes" do
+    data = { categories: "S!$A$1:$A$2", values: "S!$B$1:$B$2", bubble_sizes: "S!$C$1:$C$2" }
+    [->(s) { s.chart(:bubble, series: [data]) }, ->(s) { s.chart(:bubble) { |c| c.series(**data) } }].each do |sheet|
+      [Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S", &sheet) }), Xlsxrb.write { |w| w.sheet("S", &sheet) }].each do |bytes|
+        assert_include(chart_part(bytes), "<c:bubbleSize><c:numRef><c:f>S!$C$1:$C$2</c:f>")
+      end
+    end
   end
 
-  test "a chart takes the series of a loaded chart without a warning, and their values under the names of their references" do
+  test "a chart takes the series of a loaded chart without a warning" do
     define = lambda do |type, series|
       lambda do |w|
         w.sheet("S") do |s|
@@ -1108,11 +1111,6 @@ class PublicApiTest < Test::Unit::TestCase
         end
       end
       assert_not_include(warnings, "] keyword ")
-    end
-    { categories_cache: :cat_cache, values_cache: :val_cache, bubble_sizes_cache: :bubble_size_cache }.each do |name, old|
-      series = { values: "S!$B$1:$B$2" }
-      assert_not_include(capture_warnings { Xlsxrb.build(&define.call(:bubble, [{ **series, name => ["1"] }])) }, "] keyword ")
-      assert_include(capture_warnings { Xlsxrb.build(&define.call(:bubble, [{ **series, old => ["1"] }])) }, "keyword #{old.inspect} for chart series is deprecated; use #{name.inspect}. It will be rejected in version 0.4.0.")
     end
   end
 
@@ -2158,10 +2156,10 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "chart series write spPr before invertIfNegative, markers, and data points" do
     writer = Xlsxrb::Ooxml::Writer.new
-    bar = { type: :bar, series: [{ values: "S!$A$1:$A$2", name: "S!$B$1", fill_color: "FF0000", invert_if_negative: false, data_points: [{ idx: 0, fill_color: "00FF00" }] }] }
+    bar = { type: :bar, series: [{ values: "S!$A$1:$A$2", name: "S!$B$1", fill_color: "FF0000", invert_if_negative: false, data_points: [{ index: 0, fill_color: "00FF00" }] }] }
     ser = writer.send(:generate_chart_xml, bar)[%r{<c:ser>.*?</c:ser>}m]
     assert_equal(%w[idx order tx spPr invertIfNegative dPt], ser.scan(/<c:(idx|order|tx|spPr|invertIfNegative|dPt|marker)\b/).flatten.uniq)
-    line = { type: :line, series: [{ values: "S!$A$1:$A$2", line_color: "FF0000", marker_symbol: "circle", data_points: [{ idx: 0, marker_symbol: "square" }] }] }
+    line = { type: :line, series: [{ values: "S!$A$1:$A$2", line_color: "FF0000", marker_symbol: "circle", data_points: [{ index: 0, marker_symbol: "square" }] }] }
     ser = writer.send(:generate_chart_xml, line)[%r{<c:ser>.*?</c:ser>}m]
     assert_equal(%w[idx order spPr marker dPt], ser.scan(/<c:(idx|order|spPr|marker|dPt)\b/).flatten.uniq)
   end
@@ -2393,7 +2391,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_match(%r{<c:firstSliceAng val="90"/><c:holeSize val="30"/>}, chart_xml.call(first_slice_angle: 90, hole_size: 30))
   end
 
-  test "loaded combo charts preserve per-series chart_type on to_data roundtrip" do
+  test "loaded combo charts preserve the type of each series on to_data roundtrip" do
     built = Xlsxrb.build do |b|
       b.sheet("S") do |s|
         s.row(%w[Cat S1 S2])
@@ -2417,7 +2415,7 @@ class PublicApiTest < Test::Unit::TestCase
     reloaded = Xlsxrb.load(StringIO.new(resaved))
     reloaded_chart = reloaded.sheet(0).charts.first
     assert_equal(:combo, reloaded_chart.type)
-    assert_equal(%i[bar line], reloaded_chart.series.map { |ser| ser[:chart_type] })
+    assert_equal(%i[bar line], reloaded_chart.series.map { |ser| ser[:type] })
   end
 
   test "sheet tab colors accept color names and hex" do
@@ -3530,7 +3528,7 @@ class PublicApiTest < Test::Unit::TestCase
     series = ->(index, labels) { "<c:ser><c:idx val=\"#{index}\"/><c:order val=\"#{index}\"/>#{labels}<c:val><c:numRef><c:f>S!$A$1:$A$3</c:f></c:numRef></c:val></c:ser>" }
     group = ->(type, first, own, common) { "<c:#{type}>#{own.each_with_index.map { |labels, index| series.call(first + index, labels) }.join}#{common}<c:axId val=\"1\"/><c:axId val=\"2\"/></c:#{type}>" }
     axes = "#{chart_axis("catAx", 1, 2, "b")}#{chart_axis("valAx", 2, 1, "l")}"
-    held = { shown => { position: :top, show_val: true }, hidden => { show_val: false }, one => { labels: [{ idx: 1, show_val: true }], show_val: false } }
+    held = { shown => { position: :top, show_value: true }, hidden => { show_value: false }, one => { labels: [{ index: 1, show_value: true }], show_value: false } }
     # The labels of the series and of each group, those the chart has, those each series holds, and
     # those each series is written with.
     [
@@ -3612,7 +3610,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal(written, chart_xml.call(Xlsxrb.write(loaded)))
     options = loaded.sheet("S").charts.first.to_h
     places = { title_layout: 0.01, plot_area_layout: 0.03, cat_axis_title_layout: 0.04, val_axis_title_layout: 0.05, sec_val_axis_title_layout: 0.06 }
-    assert_equal(places.transform_values { |x| { x_mode: :edge, y_mode: :edge, x: x, y: 0.2, w: 0.5, h: 0.4 } }, options.slice(*places.keys))
+    assert_equal(places.transform_values { |x| { x_mode: :edge, y_mode: :edge, x: x, y: 0.2, width: 0.5, height: 0.4 } }, options.slice(*places.keys))
   end
 
   test "a chart keeps the modes of the layout of a title, and a display-unit label does not move the plot area" do
@@ -3683,8 +3681,8 @@ class PublicApiTest < Test::Unit::TestCase
     end
     chart = load_chart.call(series: [values], pivot_formats: pivot_formats, up_down_bars: true)
     marker = { symbol: :circle, size: 9 }
-    assert_equal([{ idx: 0, fill_color: "FF0000", line_color: "00FF00", line_width: 2.0, line_dash: :dash, marker: marker }, { idx: 1, no_fill: true }],
-                 chart[:pivot_fmts].map { |format| format.merge(format.slice(:line_dash).transform_values(&:to_sym)) })
+    assert_equal([{ index: 0, fill_color: "FF0000", line_color: "00FF00", line_width: 2.0, line_dash: :dash, marker: marker }, { index: 1, no_fill: true }],
+                 chart[:pivot_formats].map { |format| format.merge(format.slice(:line_dash).transform_values(&:to_sym)) })
     assert_equal(true, chart[:up_down_bars])
     [{ fill: { none: true } }, { line: { dash: :dash } }].each do |box|
       load_chart.call(series: [{ **values, data_labels: { show_value: true, **box } }])
@@ -5226,7 +5224,6 @@ class PublicApiTest < Test::Unit::TestCase
     cb.view_3d(rotation_x: 30)
     cb.category_axis(title: "Months")
     cb.value_axis(title: "Revenue")
-    without_warnings { cb.show_legend_key = true }
 
     cb.series do |s|
       s.name = "Q1"
@@ -5235,7 +5232,7 @@ class PublicApiTest < Test::Unit::TestCase
       s.marker symbol: :circle
       s.fill color: "FF0000"
       s.line color: "FF0000"
-      s.trendline type: :linear
+      s.trendlines = { type: :linear }
       s.data_labels show_value: false
       s.smooth = true
       s.shape = :cone
@@ -8351,7 +8348,7 @@ class PublicApiTest < Test::Unit::TestCase
           assert_equal(75, c.gap_width)
           assert_nil(c.data_table)
           assert_nil(c.data_table(show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true))
-          assert_equal({ show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true }, c.data_table)
+          assert_equal({ show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true }, c.data_table)
         end
 
         s.chart(:doughnut, title: "Donut", from_column: 4, from_row: 13, to_column: 10, to_row: 25) do |c|
@@ -8361,7 +8358,7 @@ class PublicApiTest < Test::Unit::TestCase
           assert_equal(60, c.hole_size)
           assert_equal(90, c.first_slice_angle)
           c.data_table = true
-          assert_equal({ show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true }, c.data_table)
+          assert_equal({ show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true }, c.data_table)
           c.data_table = false
           assert_nil(c.data_table)
         end
@@ -8370,7 +8367,7 @@ class PublicApiTest < Test::Unit::TestCase
           c.series(values: "Charts!$B$2:$B$3", categories: "Charts!$A$2:$A$3", name: "Q1")
           c.series(values: "Charts!$C$2:$C$3", categories: "Charts!$A$2:$A$3", name: "Q2")
           assert_nil(c.series_axis(orientation: :max_min, position: :bottom, tick_label_position: :next_to, tick_label_skip: 2))
-          assert_equal({ orientation: :max_min, position: :bottom, tick_lbl_pos: :next_to, tick_lbl_skip: 2 }, c.series_axis)
+          assert_equal({ orientation: :max_min, position: :bottom, tick_label_position: :next_to, tick_label_skip: 2 }, c.series_axis)
           c.series_axis = { orientation: :max_min, position: :bottom, tick_label_position: :next_to, tick_label_skip: 2 }
         end
       end
@@ -8400,9 +8397,9 @@ class PublicApiTest < Test::Unit::TestCase
       [loaded, resaved].each do |wb|
         charts = wb.sheet("Charts").charts
         assert_equal(75, charts[0].gap_width)
-        assert_equal({ show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true }, options_of(charts[0])[:data_table])
+        assert_equal({ show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true }, options_of(charts[0])[:data_table])
         assert_equal(60, options_of(charts[1])[:hole_size])
-        assert_equal(90, options_of(charts[1])[:first_slice_ang])
+        assert_equal(90, options_of(charts[1])[:first_slice_angle])
         assert_nil(options_of(charts[1])[:data_table])
         assert_equal(:max_min, options_of(charts[2])[:ser_axis_orientation])
         assert_equal(:next_to, options_of(charts[2])[:ser_axis_tick_lbl_pos])

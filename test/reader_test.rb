@@ -1508,11 +1508,11 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("C1", 20)
     writer.add_chart(type: :bar, title: "Multi",
                      series: [
-                       { cat_ref: "Sheet1!$A$1:$A$3", val_ref: "Sheet1!$B$1:$B$3" },
-                       { cat_ref: "Sheet1!$A$1:$A$3", val_ref: "Sheet1!$C$1:$C$3" }
+                       { categories: "Sheet1!$A$1:$A$3", values: "Sheet1!$B$1:$B$3" },
+                       { categories: "Sheet1!$A$1:$A$3", values: "Sheet1!$C$1:$C$3" }
                      ],
                      legend: { position: "b" },
-                     data_labels: { show_val: true },
+                     data_labels: { show_value: true },
                      cat_axis_title: "Category",
                      val_axis_title: "Value")
     writer.write(xlsx_path)
@@ -1524,7 +1524,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("Multi", charts[0][:title])
     assert_equal(2, charts[0][:series].size)
     assert_equal("b", charts[0][:legend][:position])
-    assert_equal(true, charts[0][:data_labels][:show_val])
+    assert_equal(true, charts[0][:data_labels][:show_value])
     assert_equal("Category", charts[0][:cat_axis_title])
     assert_equal("Value", charts[0][:val_axis_title])
   ensure
@@ -2915,7 +2915,7 @@ class ReaderTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
-  test "round-trips chart frame_no_grp attribute" do
+  test "round-trips chart frame_no_group attribute" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-test", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -2924,13 +2924,13 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "test")
     writer.add_chart(type: :bar, title: "Sales",
                      cat_ref: "Sheet1!$A$1:$A$1", val_ref: "Sheet1!$A$1:$A$1",
-                     frame_no_grp: true)
+                     frame_no_group: true)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     assert_equal(1, charts.size)
-    assert_equal(true, charts[0][:frame_no_grp])
+    assert_equal(true, charts[0][:frame_no_group])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -5872,14 +5872,14 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "a")
     writer.add_chart(type: :bar, title: "Stacked",
                      cat_ref: "Sheet1!$A$1:$A$1", val_ref: "Sheet1!$A$1:$A$1",
-                     grouping: "stacked", bar_dir: "bar")
+                     grouping: "stacked", bar_direction: "bar")
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     assert_equal(1, charts.size)
     assert_equal("stacked", charts[0][:grouping])
-    assert_equal("bar", charts[0][:bar_dir])
+    assert_equal("bar", charts[0][:bar_direction])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -6398,14 +6398,14 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     plot_vis_only: true, disp_blanks_as: "zero")
+                     series: [{ values: "Sheet1!$A$1" }],
+                     plot_visible_only: true, display_blanks_as: "zero")
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    assert_equal(true, chart[:plot_vis_only])
-    assert_equal("zero", chart[:disp_blanks_as])
+    assert_equal(true, chart[:plot_visible_only])
+    assert_equal("zero", chart[:display_blanks_as])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -6418,7 +6418,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      vary_colors: true)
     writer.write(xlsx_path)
 
@@ -6437,7 +6437,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      style: 26)
     writer.write(xlsx_path)
 
@@ -6456,7 +6456,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      legend: { position: "b", overlay: true })
     writer.write(xlsx_path)
 
@@ -6476,7 +6476,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      auto_title_deleted: true)
     writer.write(xlsx_path)
 
@@ -6495,7 +6495,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      rounded_corners: true)
     writer.write(xlsx_path)
 
@@ -6514,7 +6514,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      data_labels: { show_bubble_size: true })
     writer.write(xlsx_path)
 
@@ -6533,8 +6533,8 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     data_labels: { show_val: true, separator: ", " })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     data_labels: { show_value: true, separator: ", " })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -6552,8 +6552,8 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     data_labels: { position: "outEnd", show_val: true })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     data_labels: { position: "outEnd", show_value: true })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -6571,7 +6571,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_tick_lbl_pos: "low",
                      val_axis_tick_lbl_pos: "none")
     writer.write(xlsx_path)
@@ -6592,7 +6592,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_major_gridlines: true)
     writer.write(xlsx_path)
 
@@ -6612,7 +6612,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_minor_gridlines: true)
     writer.write(xlsx_path)
 
@@ -6632,7 +6632,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_major_gridlines: { line_color: "CCCCCC", line_width: 0.5, line_dash: "dash" })
     writer.write(xlsx_path)
 
@@ -6655,13 +6655,13 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     show_d_lbls_over_max: true)
+                     series: [{ values: "Sheet1!$A$1" }],
+                     show_data_labels_over_max: true)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    assert_equal(true, chart[:show_d_lbls_over_max])
+    assert_equal(true, chart[:show_data_labels_over_max])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -6674,7 +6674,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_delete: true, val_axis_delete: false)
     writer.write(xlsx_path)
 
@@ -6694,7 +6694,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_orientation: "maxMin")
     writer.write(xlsx_path)
 
@@ -6714,7 +6714,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      gap_width: 200, overlap: -25)
     writer.write(xlsx_path)
 
@@ -6734,19 +6734,19 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     view_3d: { rot_x: 15, rot_y: 20, r_ang_ax: true, perspective: 30,
-                                h_percent: 150, depth_percent: 200 })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     view_3d: { rotation_x: 15, rotation_y: 20, right_angle_axes: true, perspective: 30,
+                                height_percent: 150, depth_percent: 200 })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     v3d = chart[:view_3d]
-    assert_equal(15, v3d[:rot_x])
-    assert_equal(20, v3d[:rot_y])
-    assert_equal(true, v3d[:r_ang_ax])
+    assert_equal(15, v3d[:rotation_x])
+    assert_equal(20, v3d[:rotation_y])
+    assert_equal(true, v3d[:right_angle_axes])
     assert_equal(30, v3d[:perspective])
-    assert_equal(150, v3d[:h_percent])
+    assert_equal(150, v3d[:height_percent])
     assert_equal(200, v3d[:depth_percent])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -6760,7 +6760,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_num_fmt: { format_code: "General", source_linked: true },
                      val_axis_num_fmt: { format_code: "0.00", source_linked: false })
     writer.write(xlsx_path)
@@ -6783,7 +6783,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_major_tick_mark: "out", cat_axis_minor_tick_mark: "in",
                      val_axis_major_tick_mark: "cross", val_axis_minor_tick_mark: "none")
     writer.write(xlsx_path)
@@ -6806,7 +6806,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_crosses: "autoZero", val_axis_crosses: "max")
     writer.write(xlsx_path)
 
@@ -6826,7 +6826,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_cross_between: "between",
                      val_axis_major_unit: 10, val_axis_minor_unit: 2)
     writer.write(xlsx_path)
@@ -6848,7 +6848,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_scaling_min: 0, val_axis_scaling_max: 100)
     writer.write(xlsx_path)
 
@@ -6868,7 +6868,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_log_base: 10)
     writer.write(xlsx_path)
 
@@ -6887,13 +6887,13 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :doughnut,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     first_slice_ang: 90, hole_size: 50)
+                     series: [{ values: "Sheet1!$A$1" }],
+                     first_slice_angle: 90, hole_size: 50)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    assert_equal(90, chart[:first_slice_ang])
+    assert_equal(90, chart[:first_slice_angle])
     assert_equal(50, chart[:hole_size])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -6907,7 +6907,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      smooth: true, marker: true)
     writer.write(xlsx_path)
 
@@ -6927,10 +6927,10 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :scatter,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      scatter_style: "smoothMarker")
     writer.add_chart(type: :radar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      radar_style: "filled")
     writer.write(xlsx_path)
 
@@ -6950,7 +6950,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_pos: "t", val_axis_pos: "r")
     writer.write(xlsx_path)
 
@@ -6970,7 +6970,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar3d,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      gap_depth: 150, bar_shape: "cylinder")
     writer.write(xlsx_path)
 
@@ -7005,16 +7005,16 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bubble,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      bubble_3d: true, bubble_scale: 200,
-                     show_neg_bubbles: false, size_represents: "w")
+                     show_negative_bubbles: false, size_represents: "w")
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     assert_equal(true, chart[:bubble_3d])
     assert_equal(200, chart[:bubble_scale])
-    assert_equal(false, chart[:show_neg_bubbles])
+    assert_equal(false, chart[:show_negative_bubbles])
     assert_equal("w", chart[:size_represents])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -7028,7 +7028,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_crosses_at: 3.5, val_axis_crosses_at: 10.0)
     writer.write(xlsx_path)
 
@@ -7048,7 +7048,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :surface,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      wireframe: true)
     writer.write(xlsx_path)
 
@@ -7067,7 +7067,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :surface3d,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      wireframe: true)
     writer.write(xlsx_path)
 
@@ -7087,14 +7087,14 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     data_table: { show_horz_border: true, show_keys: true })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     data_table: { show_horizontal_border: true, show_keys: true })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     assert_not_nil(chart[:data_table])
-    assert_equal(true, chart[:data_table][:show_horz_border])
+    assert_equal(true, chart[:data_table][:show_horizontal_border])
     assert_equal(true, chart[:data_table][:show_keys])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -7108,7 +7108,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1", fill_color: "00FF00" }])
+                     series: [{ values: "Sheet1!$A$1", fill_color: "00FF00" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -7172,7 +7172,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      plot_area_fill: "CCCCCC")
     writer.write(xlsx_path)
 
@@ -7191,15 +7191,15 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }, { val_ref: "Sheet1!$A$2" }],
-                     legend: { position: "b", entries: [{ idx: 1, delete: true }] })
+                     series: [{ values: "Sheet1!$A$1" }, { values: "Sheet1!$A$2" }],
+                     legend: { position: "b", entries: [{ index: 1, delete: true }] })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     assert_equal("b", chart[:legend][:position])
     assert_equal(1, chart[:legend][:entries].size)
-    assert_equal(1, chart[:legend][:entries][0][:idx])
+    assert_equal(1, chart[:legend][:entries][0][:index])
     assert_equal(true, chart[:legend][:entries][0][:delete])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -7213,7 +7213,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1", line_color: "0000FF", line_width: 2 }])
+                     series: [{ values: "Sheet1!$A$1", line_color: "0000FF", line_width: 2 }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -7232,7 +7232,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1", fill_color: "FF0000", line_color: "0000FF", line_width: 1.5 }])
+                     series: [{ values: "Sheet1!$A$1", fill_color: "FF0000", line_color: "0000FF", line_width: 1.5 }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -7252,7 +7252,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1", marker_symbol: "square", marker_size: 6 }])
+                     series: [{ values: "Sheet1!$A$1", marker_symbol: "square", marker_size: 6 }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -7271,7 +7271,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1", marker_symbol: "circle", marker_size: 6,
+                     series: [{ values: "Sheet1!$A$1", marker_symbol: "circle", marker_size: 6,
                                 marker_fill: "FF0000", marker_line_color: "000000", marker_line_width: 1 }])
     writer.write(xlsx_path)
 
@@ -7294,7 +7294,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1", marker_symbol: "circle",
+                     series: [{ values: "Sheet1!$A$1", marker_symbol: "circle",
                                 marker_line_color: "000000", marker_line_dash: "dash" }])
     writer.write(xlsx_path)
 
@@ -7314,7 +7314,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1", marker_symbol: "circle",
+                     series: [{ values: "Sheet1!$A$1", marker_symbol: "circle",
                                 marker_no_fill: true }])
     writer.write(xlsx_path)
 
@@ -7334,7 +7334,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1", marker_symbol: "circle",
+                     series: [{ values: "Sheet1!$A$1", marker_symbol: "circle",
                                 marker_fill: "FF0000", marker_no_line: true }])
     writer.write(xlsx_path)
 
@@ -7354,7 +7354,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1", invert_if_negative: true }])
+                     series: [{ values: "Sheet1!$A$1", invert_if_negative: true }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -7373,8 +7373,8 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1", explosion: 25,
-                                data_points: [{ idx: 0, explosion: 50 }] }])
+                     series: [{ values: "Sheet1!$A$1", explosion: 25,
+                                data_points: [{ index: 0, explosion: 50 }] }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -7394,7 +7394,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :scatter,
-                     series: [{ cat_ref: "Sheet1!$A$1", val_ref: "Sheet1!$B$1" }])
+                     series: [{ categories: "Sheet1!$A$1", values: "Sheet1!$B$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -7414,19 +7414,19 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
+                     series: [{ values: "Sheet1!$A$1",
                                 error_bars: { direction: "y", bar_type: "both",
-                                              val_type: "fixedVal", no_end_cap: true, val: 5 } }])
+                                              value_type: "fixedVal", no_end_cap: true, value: 5 } }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    eb = chart[:series].first[:error_bars]
+    eb = chart[:series].first[:error_bars].first
     assert_equal("y", eb[:direction])
     assert_equal("both", eb[:bar_type])
-    assert_equal("fixedVal", eb[:val_type])
+    assert_equal("fixedVal", eb[:value_type])
     assert_equal(true, eb[:no_end_cap])
-    assert_equal(5.0, eb[:val])
+    assert_equal(5.0, eb[:value])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7439,9 +7439,9 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
+                     series: [{ values: "Sheet1!$A$1",
                                 error_bars: { direction: "y", bar_type: "both",
-                                              val_type: "fixedVal", val: 5,
+                                              value_type: "fixedVal", value: 5,
                                               line_color: "00FF00",
                                               line_width: 1.5,
                                               line_dash: "lgDash" } }])
@@ -7449,7 +7449,7 @@ class ReaderTest < Test::Unit::TestCase
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    eb = chart[:series].first[:error_bars]
+    eb = chart[:series].first[:error_bars].first
     assert_not_nil(eb)
     assert_equal("00FF00", eb[:line_color])
     assert_in_delta(1.5, eb[:line_width])
@@ -7468,18 +7468,18 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B1", 0.5)
     writer.set_cell("C1", 0.3)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
+                     series: [{ values: "Sheet1!$A$1",
                                 error_bars: { direction: "y", bar_type: "both",
-                                              val_type: "cust",
+                                              value_type: "cust",
                                               plus: "Sheet1!$B$1",
                                               minus: "Sheet1!$C$1" } }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    eb = chart[:series].first[:error_bars]
+    eb = chart[:series].first[:error_bars].first
     assert_not_nil(eb)
-    assert_equal("cust", eb[:val_type])
+    assert_equal("cust", eb[:value_type])
     assert_equal("Sheet1!$B$1", eb[:plus])
     assert_equal("Sheet1!$C$1", eb[:minus])
   ensure
@@ -7495,8 +7495,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.set_cell("A2", 2)
     writer.add_chart(type: :bar3d,
-                     series: [{ val_ref: "Sheet1!$A$1", shape: "cone" },
-                              { val_ref: "Sheet1!$A$2", shape: "pyramid" }])
+                     series: [{ values: "Sheet1!$A$1", shape: "cone" },
+                              { values: "Sheet1!$A$2", shape: "pyramid" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -7516,10 +7516,10 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.set_cell("B1", 2)
     writer.add_chart(type: :scatter,
-                     series: [{ cat_ref: "Sheet1!$A$1", val_ref: "Sheet1!$B$1",
-                                error_bars_list: [
-                                  { direction: "x", bar_type: "both", val_type: "fixedVal", val: 0.5 },
-                                  { direction: "y", bar_type: "both", val_type: "fixedVal", val: 1.0 }
+                     series: [{ categories: "Sheet1!$A$1", values: "Sheet1!$B$1",
+                                error_bars: [
+                                  { direction: "x", bar_type: "both", value_type: "fixedVal", value: 0.5 },
+                                  { direction: "y", bar_type: "both", value_type: "fixedVal", value: 1.0 }
                                 ] }])
     writer.write(xlsx_path)
 
@@ -7527,13 +7527,11 @@ class ReaderTest < Test::Unit::TestCase
     chart = reader.charts.first
     ser = chart[:series][0]
 
-    assert_equal(2, ser[:error_bars_list].size)
-    assert_equal("x", ser[:error_bars_list][0][:direction])
-    assert_equal(0.5, ser[:error_bars_list][0][:val])
-    assert_equal("y", ser[:error_bars_list][1][:direction])
-    assert_equal(1.0, ser[:error_bars_list][1][:val])
-    # backward compat: :error_bars is first element
-    assert_equal("x", ser[:error_bars][:direction])
+    assert_equal(2, ser[:error_bars].size)
+    assert_equal("x", ser[:error_bars][0][:direction])
+    assert_equal(0.5, ser[:error_bars][0][:value])
+    assert_equal("y", ser[:error_bars][1][:direction])
+    assert_equal(1.0, ser[:error_bars][1][:value])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7546,19 +7544,19 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                data_labels: { show_val: true, position: "outEnd" } },
-                              { val_ref: "Sheet1!$A$2" }],
-                     data_labels: { show_cat_name: true })
+                     series: [{ values: "Sheet1!$A$1",
+                                data_labels: { show_value: true, position: "outEnd" } },
+                              { values: "Sheet1!$A$2" }],
+                     data_labels: { show_category_name: true })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     ser0 = chart[:series][0]
-    assert_equal(true, ser0[:data_labels][:show_val])
+    assert_equal(true, ser0[:data_labels][:show_value])
     assert_equal("outEnd", ser0[:data_labels][:position])
     ser1 = chart[:series][1]
-    assert_equal(true, ser1[:data_labels][:show_cat_name])
+    assert_equal(true, ser1[:data_labels][:show_category_name])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7571,7 +7569,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_font: { size: 12, bold: true, color: "FF0000", name: "Arial" },
                      val_axis_font: { size: 10, italic: true })
     writer.write(xlsx_path)
@@ -7598,7 +7596,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar, title: "Test", title_overlay: true,
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -7616,7 +7614,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1", order: 5 }])
+                     series: [{ values: "Sheet1!$A$1", order: 5 }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -7635,14 +7633,14 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bubble,
-                     series: [{ cat_ref: "Sheet1!$A$1", val_ref: "Sheet1!$B$1",
-                                bubble_size_ref: "Sheet1!$C$1" }])
+                     series: [{ categories: "Sheet1!$A$1", values: "Sheet1!$B$1",
+                                bubble_sizes: "Sheet1!$C$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     ser = chart[:series].first
-    assert_equal("Sheet1!$C$1", ser[:bubble_size_ref])
+    assert_equal("Sheet1!$C$1", ser[:bubble_sizes])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7655,14 +7653,14 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     drop_lines: true, hi_low_lines: true)
+                     series: [{ values: "Sheet1!$A$1" }],
+                     drop_lines: true, high_low_lines: true)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     assert_equal(true, chart[:drop_lines])
-    assert_equal(true, chart[:hi_low_lines])
+    assert_equal(true, chart[:high_low_lines])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7675,13 +7673,13 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     hi_low_lines: { line_color: "CC0000", line_width: 0.5, line_dash: "dot" })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     high_low_lines: { line_color: "CC0000", line_width: 0.5, line_dash: "dot" })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    hl = chart[:hi_low_lines]
+    hl = chart[:high_low_lines]
     assert_equal({ line_color: "CC0000", line_width: 0.5, line_dash: "dot" }, hl)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -7695,7 +7693,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      drop_lines: { line_color: "0000FF", line_width: 1.0, line_dash: "sysDot" })
     writer.write(xlsx_path)
 
@@ -7716,13 +7714,13 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      grouping: "stacked",
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     ser_lines: true)
+                     series: [{ values: "Sheet1!$A$1" }],
+                     series_lines: true)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    assert_equal(true, chart[:ser_lines])
+    assert_equal(true, chart[:series_lines])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7736,13 +7734,13 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      grouping: "stacked",
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     ser_lines: { line_color: "999999", line_width: 0.75, line_dash: "lgDash" })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     series_lines: { line_color: "999999", line_width: 0.75, line_dash: "lgDash" })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    sl = chart[:ser_lines]
+    sl = chart[:series_lines]
     assert_equal({ line_color: "999999", line_width: 0.75, line_dash: "lgDash" }, sl)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -7756,19 +7754,19 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.add_chart(type: :surface,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     band_fmts: [{ idx: 0, fill_color: "FF0000" },
-                                 { idx: 1, fill_color: "00FF00" }])
+                     series: [{ values: "Sheet1!$A$1" }],
+                     band_formats: [{ index: 0, fill_color: "FF0000" },
+                                    { index: 1, fill_color: "00FF00" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    bf = chart[:band_fmts]
+    bf = chart[:band_formats]
     assert_not_nil(bf)
     assert_equal(2, bf.size)
-    assert_equal(0, bf[0][:idx])
+    assert_equal(0, bf[0][:index])
     assert_equal("FF0000", bf[0][:fill_color])
-    assert_equal(1, bf[1][:idx])
+    assert_equal(1, bf[1][:index])
     assert_equal("00FF00", bf[1][:fill_color])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -7782,16 +7780,16 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.add_chart(type: :surface,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     band_fmts: [{ idx: 0, fill_color: "AABBCC", line_color: "112233", line_width: 2.0, line_dash: "dash" }])
+                     series: [{ values: "Sheet1!$A$1" }],
+                     band_formats: [{ index: 0, fill_color: "AABBCC", line_color: "112233", line_width: 2.0, line_dash: "dash" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    bf = chart[:band_fmts]
+    bf = chart[:band_formats]
     assert_not_nil(bf)
     assert_equal(1, bf.size)
-    assert_equal(0, bf[0][:idx])
+    assert_equal(0, bf[0][:index])
     assert_equal("AABBCC", bf[0][:fill_color])
     assert_equal("112233", bf[0][:line_color])
     assert_equal(2.0, bf[0][:line_width])
@@ -7811,10 +7809,10 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_chart(type: :of_pie,
                      of_pie_type: "bar",
                      split_type: "pos",
-                     split_pos: 3,
+                     split_position: 3,
                      second_pie_size: 75,
                      gap_width: 100,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -7822,7 +7820,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("ofPieChart", chart[:chart_type])
     assert_equal("bar", chart[:of_pie_type])
     assert_equal("pos", chart[:split_type])
-    assert_equal(3.0, chart[:split_pos])
+    assert_equal(3.0, chart[:split_position])
     assert_equal(75, chart[:second_pie_size])
     assert_equal(100, chart[:gap_width])
   ensure
@@ -7842,8 +7840,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_chart(type: :of_pie,
                      of_pie_type: "pie",
                      split_type: "cust",
-                     cust_split: [1, 3],
-                     series: [{ val_ref: "Sheet1!$A$1:$A$4" }])
+                     custom_split: [1, 3],
+                     series: [{ values: "Sheet1!$A$1:$A$4" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -7851,7 +7849,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("ofPieChart", chart[:chart_type])
     assert_equal("pie", chart[:of_pie_type])
     assert_equal("cust", chart[:split_type])
-    assert_equal([1, 3], chart[:cust_split])
+    assert_equal([1, 3], chart[:custom_split])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -7864,7 +7862,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      up_down_bars: { gap_width: 200 })
     writer.write(xlsx_path)
 
@@ -7884,7 +7882,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      up_down_bars: { gap_width: 100,
                                      up_bars: { fill_color: "00FF00", line_color: "008000", line_width: 1.0 },
                                      down_bars: { fill_color: "FF0000", line_color: "800000", line_width: 0.5 } })
@@ -7912,7 +7910,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_tick_lbl_skip: 2, cat_axis_tick_mark_skip: 3)
     writer.write(xlsx_path)
 
@@ -7932,7 +7930,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_lbl_offset: 50, cat_axis_no_multi_lvl_lbl: true)
     writer.write(xlsx_path)
 
@@ -7952,7 +7950,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_auto: true, cat_axis_lbl_algn: "ctr")
     writer.write(xlsx_path)
 
@@ -7972,7 +7970,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_disp_units: "thousands")
     writer.write(xlsx_path)
 
@@ -7991,7 +7989,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_disp_units: { built_in_unit: "thousands",
                                             label: { fill_color: "FFFF00",
                                                      line_color: "0000FF",
@@ -8025,10 +8023,10 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A2", 20)
     writer.set_cell("A3", 30)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$3",
-                                data_points: [{ idx: 0, fill_color: "FF0000" },
-                                              { idx: 1, fill_color: "00FF00" },
-                                              { idx: 2, fill_color: "0000FF" }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$3",
+                                data_points: [{ index: 0, fill_color: "FF0000" },
+                                              { index: 1, fill_color: "00FF00" },
+                                              { index: 2, fill_color: "0000FF" }] }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -8036,11 +8034,11 @@ class ReaderTest < Test::Unit::TestCase
     ser = chart[:series].first
     assert_not_nil(ser[:data_points])
     assert_equal(3, ser[:data_points].size)
-    assert_equal(0, ser[:data_points][0][:idx])
+    assert_equal(0, ser[:data_points][0][:index])
     assert_equal("FF0000", ser[:data_points][0][:fill_color])
-    assert_equal(1, ser[:data_points][1][:idx])
+    assert_equal(1, ser[:data_points][1][:index])
     assert_equal("00FF00", ser[:data_points][1][:fill_color])
-    assert_equal(2, ser[:data_points][2][:idx])
+    assert_equal(2, ser[:data_points][2][:index])
     assert_equal("0000FF", ser[:data_points][2][:fill_color])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -8055,15 +8053,15 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, fill_color: "FF0000", line_color: "000000", line_width: 2 }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, fill_color: "FF0000", line_color: "000000", line_width: 2 }] }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     ser = chart[:series].first
     dp = ser[:data_points][0]
-    assert_equal(0, dp[:idx])
+    assert_equal(0, dp[:index])
     assert_equal("FF0000", dp[:fill_color])
     assert_equal("000000", dp[:line_color])
     assert_equal(2.0, dp[:line_width])
@@ -8080,26 +8078,26 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.set_cell("A2", 2)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                trendline: { type: "poly", order: 3,
-                                             forward: 2.5, backward: 1.0,
-                                             intercept: 0.5,
-                                             disp_r_sqr: true, disp_eq: false,
-                                             name: "MyTrend" } }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                trendlines: { type: "poly", order: 3,
+                                              forward: 2.5, backward: 1.0,
+                                              intercept: 0.5,
+                                              display_r_squared: true, display_equation: false,
+                                              name: "MyTrend" } }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     ser = chart[:series].first
-    tl = ser[:trendline]
+    tl = ser[:trendlines].first
     assert_not_nil(tl)
     assert_equal("poly", tl[:type])
     assert_equal(3, tl[:order])
     assert_in_delta(2.5, tl[:forward])
     assert_in_delta(1.0, tl[:backward])
     assert_in_delta(0.5, tl[:intercept])
-    assert_equal(true, tl[:disp_r_sqr])
-    assert_equal(false, tl[:disp_eq])
+    assert_equal(true, tl[:display_r_squared])
+    assert_equal(false, tl[:display_equation])
     assert_equal("MyTrend", tl[:name])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -8114,17 +8112,17 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.set_cell("A2", 2)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                trendline: { type: "linear",
-                                             line_color: "FF0000",
-                                             line_width: 2.0,
-                                             line_dash: "dash" } }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                trendlines: { type: "linear",
+                                              line_color: "FF0000",
+                                              line_width: 2.0,
+                                              line_dash: "dash" } }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
     ser = chart[:series].first
-    tl = ser[:trendline]
+    tl = ser[:trendlines].first
     assert_not_nil(tl)
     assert_equal("linear", tl[:type])
     assert_equal("FF0000", tl[:line_color])
@@ -8142,16 +8140,16 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                trendline: { type: "linear", disp_eq: true,
-                                             label: { num_fmt: "0.00%" } } }])
+                     series: [{ values: "Sheet1!$A$1",
+                                trendlines: { type: "linear", display_equation: true,
+                                              label: { number_format: "0.00%" } } }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    tl = chart[:series][0][:trendline]
+    tl = chart[:series][0][:trendlines].first
     assert_not_nil(tl[:label])
-    assert_equal({ format_code: "0.00%", source_linked: false }, tl[:label][:num_fmt])
+    assert_equal({ format_code: "0.00%", source_linked: false }, tl[:label][:number_format])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -8164,19 +8162,19 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                trendline: { type: "linear", disp_eq: true,
-                                             label: { num_fmt: "0.00%",
-                                                      fill_color: "FFFF00",
-                                                      line_color: "0000FF",
-                                                      line_width: 1.5,
-                                                      line_dash: "dash",
-                                                      font: { size: 10, bold: true, color: "FF0000" } } } }])
+                     series: [{ values: "Sheet1!$A$1",
+                                trendlines: { type: "linear", display_equation: true,
+                                              label: { number_format: "0.00%",
+                                                       fill_color: "FFFF00",
+                                                       line_color: "0000FF",
+                                                       line_width: 1.5,
+                                                       line_dash: "dash",
+                                                       font: { size: 10, bold: true, color: "FF0000" } } } }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    tl = chart[:series][0][:trendline]
+    tl = chart[:series][0][:trendlines].first
     lbl = tl[:label]
     assert_not_nil(lbl)
     assert_equal("FFFF00", lbl[:fill_color])
@@ -8199,7 +8197,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A2", 4)
     writer.set_cell("A3", 9)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$3",
+                     series: [{ values: "Sheet1!$A$1:$A$3",
                                 trendlines: [
                                   { type: "linear", name: "Linear" },
                                   { type: "poly", order: 2, name: "Quadratic" }
@@ -8215,8 +8213,6 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("poly", ser[:trendlines][1][:type])
     assert_equal("Quadratic", ser[:trendlines][1][:name])
     assert_equal(2, ser[:trendlines][1][:order])
-    # backward compat: :trendline returns first
-    assert_equal("linear", ser[:trendline][:type])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -8375,7 +8371,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A2", 20)
     writer.add_chart(type: :bar,
                      title: { text: "My Chart", font: { bold: true, italic: true, size: 1400, color: "FF0000", name: "Arial" } },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -8399,7 +8395,7 @@ class ReaderTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
-    writer.add_chart(type: :bar, title: "Plain Title", series: [{ val_ref: "Sheet1!$A$1:$A$1" }])
+    writer.add_chart(type: :bar, title: "Plain Title", series: [{ values: "Sheet1!$A$1:$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -8419,7 +8415,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
+                     series: [{ values: "Sheet1!$A$1:$A$2",
                                 line_color: "FF0000", line_width: 2,
                                 line_cap: "rnd", line_join: "round" }])
     writer.write(xlsx_path)
@@ -8442,7 +8438,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
+                     series: [{ values: "Sheet1!$A$1:$A$2",
                                 line_color: "FF0000", line_dash: "lgDash" }])
     writer.write(xlsx_path)
 
@@ -8463,7 +8459,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :scatter,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
+                     series: [{ values: "Sheet1!$A$1:$A$2",
                                 no_fill: true, no_line: true }])
     writer.write(xlsx_path)
 
@@ -8485,8 +8481,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2", smooth: true },
-                              { val_ref: "Sheet1!$A$1:$A$2", smooth: false }])
+                     series: [{ values: "Sheet1!$A$1:$A$2", smooth: true },
+                              { values: "Sheet1!$A$1:$A$2", smooth: false }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10069,7 +10065,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "Cat")
     writer.set_cell("B1", 10)
     writer.add_chart(type: :bar, cat_ref: "Sheet1!A1", val_ref: "Sheet1!B1",
-                     plot_area_layout: { target: "inner", x: 0.1, y: 0.2, w: 0.7, h: 0.6 })
+                     plot_area_layout: { target: "inner", x: 0.1, y: 0.2, width: 0.7, height: 0.6 })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10080,8 +10076,8 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("inner", layout[:target])
     assert_in_delta(0.1, layout[:x], 0.001)
     assert_in_delta(0.2, layout[:y], 0.001)
-    assert_in_delta(0.7, layout[:w], 0.001)
-    assert_in_delta(0.6, layout[:h], 0.001)
+    assert_in_delta(0.7, layout[:width], 0.001)
+    assert_in_delta(0.6, layout[:height], 0.001)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10096,7 +10092,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B1", 10)
     writer.add_chart(type: :bar, cat_ref: "Sheet1!A1", val_ref: "Sheet1!B1",
                      legend: { position: "r",
-                               entries: [{ idx: 0, font: { size: 14, bold: true, name: "Arial" } }] })
+                               entries: [{ index: 0, font: { size: 14, bold: true, name: "Arial" } }] })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10104,7 +10100,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(1, charts.size)
     entries = charts[0][:legend][:entries]
     assert_equal(1, entries.size)
-    assert_equal(0, entries[0][:idx])
+    assert_equal(0, entries[0][:index])
     assert_equal(14, entries[0][:font][:size])
     assert_equal(true, entries[0][:font][:bold])
     assert_equal("Arial", entries[0][:font][:name])
@@ -10123,10 +10119,10 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B2", 20)
     writer.add_chart(type: :pie, cat_ref: "Sheet1!A1:A2", val_ref: "Sheet1!B1:B2",
                      data_labels: {
-                       show_val: true,
+                       show_value: true,
                        labels: [
-                         { idx: 0, show_percent: true, position: "bestFit" },
-                         { idx: 1, show_cat_name: true }
+                         { index: 0, show_percent: true, position: "bestFit" },
+                         { index: 1, show_category_name: true }
                        ]
                      })
     writer.write(xlsx_path)
@@ -10135,13 +10131,13 @@ class ReaderTest < Test::Unit::TestCase
     charts = reader.charts
     assert_equal(1, charts.size)
     dl = charts[0][:data_labels]
-    assert_equal(true, dl[:show_val])
+    assert_equal(true, dl[:show_value])
     assert_equal(2, dl[:labels].size)
-    assert_equal(0, dl[:labels][0][:idx])
+    assert_equal(0, dl[:labels][0][:index])
     assert_equal(true, dl[:labels][0][:show_percent])
     assert_equal("bestFit", dl[:labels][0][:position])
-    assert_equal(1, dl[:labels][1][:idx])
-    assert_equal(true, dl[:labels][1][:show_cat_name])
+    assert_equal(1, dl[:labels][1][:index])
+    assert_equal(true, dl[:labels][1][:show_category_name])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10155,7 +10151,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "Cat")
     writer.set_cell("B1", 10)
     writer.add_chart(type: :bar, cat_ref: "Sheet1!A1", val_ref: "Sheet1!B1",
-                     view_3d: { rot_x: 15, rot_y: 20 },
+                     view_3d: { rotation_x: 15, rotation_y: 20 },
                      floor: { fill_color: "FF0000" },
                      back_wall: { fill_color: "00FF00", line_color: "0000FF", line_width: 12_700 })
     writer.write(xlsx_path)
@@ -10199,7 +10195,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "Cat")
     writer.set_cell("B1", 10)
     writer.add_chart(type: :bar, cat_ref: "Sheet1!A1", val_ref: "Sheet1!B1",
-                     series: [{ val_ref: "Sheet1!B1", fill_color: { scheme: "accent2" } }])
+                     series: [{ values: "Sheet1!B1", fill_color: { scheme: "accent2" } }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10271,21 +10267,21 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B2", 200)
     writer.set_cell("C1", "Revenue")
     writer.add_chart(type: :bar, series: [
-                       { name: "Sheet1!$C$1", cat_ref: "Sheet1!$A$1:$A$2", val_ref: "Sheet1!$B$1:$B$2" }
+                       { name: "Sheet1!$C$1", categories: "Sheet1!$A$1:$A$2", values: "Sheet1!$B$1:$B$2" }
                      ])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     ser = charts[0][:series][0]
-    assert_equal(%w[Q1 Q2], ser[:cat_cache])
-    assert_equal(%w[100 200], ser[:val_cache])
+    assert_equal(%w[Q1 Q2], ser[:categories_cache])
+    assert_equal(%w[100 200], ser[:values_cache])
     assert_equal(["Revenue"], ser[:name_cache])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
-  test "round-trips cat_ref_type for scatter chart numRef" do
+  test "round-trips category_ref_type for scatter chart numRef" do
     xlsx_tempfile = Tempfile.new(["xlsxrb-test", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -10296,15 +10292,15 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B1", 10)
     writer.set_cell("B2", 20)
     writer.add_chart(type: :scatter, series: [
-                       { cat_ref: "Sheet1!$A$1:$A$2", val_ref: "Sheet1!$B$1:$B$2" }
+                       { categories: "Sheet1!$A$1:$A$2", values: "Sheet1!$B$1:$B$2" }
                      ])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     ser = charts[0][:series][0]
-    assert_equal(:num, ser[:cat_ref_type])
-    assert_equal(["1.0", "2.0"], ser[:cat_cache])
+    assert_equal(:num, ser[:category_ref_type])
+    assert_equal(["1.0", "2.0"], ser[:categories_cache])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10318,7 +10314,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      legend: { position: "b", fill_color: "FFFF00", line_color: "0000FF", line_width: 1.5 },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10341,7 +10337,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      data_table: { show_keys: true, fill_color: "DDDDDD", line_color: "111111", line_width: 0.5,
                                    font: { size: 10, bold: true, name: "Calibri" } },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10366,19 +10362,19 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 50)
     writer.add_chart(type: :bar,
-                     data_labels: { show_val: true,
-                                    num_fmt: { format_code: "0.00%", source_linked: true },
+                     data_labels: { show_value: true,
+                                    number_format: { format_code: "0.00%", source_linked: true },
                                     fill_color: "EEEEFF", line_color: "444444",
                                     font: { size: 11, bold: true, name: "Verdana" } },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     dl = charts[0][:data_labels]
-    assert_equal(true, dl[:show_val])
-    assert_equal("0.00%", dl[:num_fmt][:format_code])
-    assert_equal(true, dl[:num_fmt][:source_linked])
+    assert_equal(true, dl[:show_value])
+    assert_equal("0.00%", dl[:number_format][:format_code])
+    assert_equal(true, dl[:number_format][:source_linked])
     assert_equal("EEEEFF", dl[:fill_color])
     assert_equal("444444", dl[:line_color])
     assert_equal(11.0, dl[:font][:size])
@@ -10398,7 +10394,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      cat_axis_title: { text: "Cats", font: { bold: true, size: 1400, name: "Calibri" } },
                      val_axis_title: { text: "Vals", font: { italic: true, color: "00FF00" } },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10423,7 +10419,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      title: { text: "Revenue", fill_color: "FFEECC", line_color: "CC6600", line_width: 0.5 },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10445,7 +10441,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      title: { text: "Revenue", no_fill: true },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10470,7 +10466,7 @@ class ReaderTest < Test::Unit::TestCase
                      title_line_color: "000000",
                      title_line_width: 1.0,
                      title_line_dash: "dash",
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10497,15 +10493,15 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, no_fill: true }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, no_fill: true }] }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     dp = charts[0][:series][0][:data_points]
     assert_equal(1, dp.size)
-    assert_equal(0, dp[0][:idx])
+    assert_equal(0, dp[0][:index])
     assert_equal(true, dp[0][:no_fill])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -10519,7 +10515,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      floor: { no_fill: true },
                      side_wall: { no_fill: true })
     writer.write(xlsx_path)
@@ -10540,7 +10536,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :stock,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      up_down_bars: { up_bars: { no_fill: true }, down_bars: { no_fill: true } })
     writer.write(xlsx_path)
 
@@ -10561,8 +10557,8 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     data_labels: { show_val: true, no_fill: true })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     data_labels: { show_value: true, no_fill: true })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10580,7 +10576,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      legend: { position: "r", line_color: "000000", line_dash: "dash" })
     writer.write(xlsx_path)
 
@@ -10599,7 +10595,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      data_table: { show_keys: true, line_color: "999999", line_dash: "dot" })
     writer.write(xlsx_path)
 
@@ -10618,8 +10614,8 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     data_labels: { show_val: true, line_color: "333333", line_dash: "lgDash" })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     data_labels: { show_value: true, line_color: "333333", line_dash: "lgDash" })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10638,8 +10634,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, line_color: "FF0000", line_dash: "dashDot" }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, line_color: "FF0000", line_dash: "dashDot" }] }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10659,8 +10655,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, fill_color: "FF0000", no_line: true }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, fill_color: "FF0000", no_line: true }] }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10680,8 +10676,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, marker_symbol: "diamond", marker_size: 8 }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, marker_symbol: "diamond", marker_size: 8 }] }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10702,8 +10698,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, marker_symbol: "square", marker_size: 6,
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, marker_symbol: "square", marker_size: 6,
                                                 marker_fill: "00FF00", marker_line_color: "0000FF",
                                                 marker_line_width: 1.5 }] }])
     writer.write(xlsx_path)
@@ -10727,8 +10723,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, marker_symbol: "circle",
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, marker_symbol: "circle",
                                                 marker_no_fill: true, marker_no_line: true }] }])
     writer.write(xlsx_path)
 
@@ -10750,8 +10746,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, marker_symbol: "triangle",
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, marker_symbol: "triangle",
                                                 marker_line_color: "FF0000", marker_line_dash: "dash" }] }])
     writer.write(xlsx_path)
 
@@ -10772,8 +10768,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", -5)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 1, invert_if_negative: true, fill_color: "FF0000" }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 1, invert_if_negative: true, fill_color: "FF0000" }] }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10794,9 +10790,9 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("B1", 20)
     writer.set_cell("C1", 5)
     writer.add_chart(type: :bubble,
-                     series: [{ cat_ref: "Sheet1!$A$1", val_ref: "Sheet1!$B$1",
-                                bubble_size_ref: "Sheet1!$C$1",
-                                data_points: [{ idx: 0, bubble_3d: true }] }])
+                     series: [{ categories: "Sheet1!$A$1", values: "Sheet1!$B$1",
+                                bubble_sizes: "Sheet1!$C$1",
+                                data_points: [{ index: 0, bubble_3d: true }] }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10816,9 +10812,9 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_val: true,
-                                    labels: [{ idx: 0, text: "Custom" }] },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     data_labels: { show_value: true,
+                                    labels: [{ index: 0, text: "Custom" }] },
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -10838,16 +10834,16 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_val: true,
-                                    labels: [{ idx: 1, delete: true }] },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     data_labels: { show_value: true,
+                                    labels: [{ index: 1, delete: true }] },
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     dl = charts[0][:data_labels]
     assert_equal(true, dl[:labels][0][:delete])
-    assert_equal(1, dl[:labels][0][:idx])
+    assert_equal(1, dl[:labels][0][:index])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10861,19 +10857,19 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_val: true,
-                                    labels: [{ idx: 0,
-                                               num_fmt: { format_code: "0.00%", source_linked: true } }] },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     data_labels: { show_value: true,
+                                    labels: [{ index: 0,
+                                               number_format: { format_code: "0.00%", source_linked: true } }] },
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     dl = charts[0][:data_labels]
     lbl = dl[:labels][0]
-    assert_equal(0, lbl[:idx])
-    assert_equal("0.00%", lbl[:num_fmt][:format_code])
-    assert_equal(true, lbl[:num_fmt][:source_linked])
+    assert_equal(0, lbl[:index])
+    assert_equal("0.00%", lbl[:number_format][:format_code])
+    assert_equal(true, lbl[:number_format][:source_linked])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -10887,16 +10883,16 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_val: true,
-                                    labels: [{ idx: 0, separator: " - " }] },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     data_labels: { show_value: true,
+                                    labels: [{ index: 0, separator: " - " }] },
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     dl = charts[0][:data_labels]
     lbl = dl[:labels][0]
-    assert_equal(0, lbl[:idx])
+    assert_equal(0, lbl[:index])
     assert_equal(" - ", lbl[:separator])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -10911,17 +10907,17 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_val: true,
-                                    labels: [{ idx: 0, fill_color: "AABB00",
+                     data_labels: { show_value: true,
+                                    labels: [{ index: 0, fill_color: "AABB00",
                                                line_color: "112233", line_width: 1.5 }] },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     dl = charts[0][:data_labels]
     lbl = dl[:labels][0]
-    assert_equal(0, lbl[:idx])
+    assert_equal(0, lbl[:index])
     assert_equal("AABB00", lbl[:fill_color])
     assert_equal("112233", lbl[:line_color])
     assert_equal(1.5, lbl[:line_width])
@@ -10938,17 +10934,17 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_val: true,
-                                    labels: [{ idx: 0,
+                     data_labels: { show_value: true,
+                                    labels: [{ index: 0,
                                                font: { size: 14, bold: true, color: "FF0000" } }] },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     dl = charts[0][:data_labels]
     lbl = dl[:labels][0]
-    assert_equal(0, lbl[:idx])
+    assert_equal(0, lbl[:index])
     assert_equal(14, lbl[:font][:size])
     assert_equal(true, lbl[:font][:bold])
     assert_equal("FF0000", lbl[:font][:color])
@@ -10964,7 +10960,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :stock,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      up_down_bars: { up_bars: { line_color: "00FF00", line_dash: "dot" },
                                      down_bars: { line_color: "FF0000", line_dash: "dash" } })
     writer.write(xlsx_path)
@@ -10986,7 +10982,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      floor: { line_color: "000000", line_dash: "sysDot" })
     writer.write(xlsx_path)
 
@@ -11005,7 +11001,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      chart_fill: "EEEEEE",
                      chart_line_color: "333333",
                      chart_line_width: 1.0)
@@ -11028,7 +11024,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      chart_line_color: "333333",
                      chart_line_dash: "lgDash")
     writer.write(xlsx_path)
@@ -11048,7 +11044,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      chart_no_fill: true)
     writer.write(xlsx_path)
 
@@ -11069,7 +11065,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      cat_axis_title: { text: "Category", fill_color: "FFEECC", line_color: "CC6600", line_width: 0.5 },
                      val_axis_title: { text: "Value", fill_color: "EEFFEE", line_color: "006600", line_width: 1.0 },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -11097,7 +11093,7 @@ class ReaderTest < Test::Unit::TestCase
                      title: { text: "My Chart", line_color: "000000", line_dash: "dot" },
                      cat_axis_title: { text: "Category", line_color: "FF0000", line_dash: "dash" },
                      val_axis_title: { text: "Value", line_color: "00FF00", line_dash: "dashDot" },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -11148,7 +11144,7 @@ class ReaderTest < Test::Unit::TestCase
                      val_axis_title: "Value",
                      val_axis_title_font: { italic: true, size: 1000 },
                      val_axis_title_no_fill: true,
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -11177,8 +11173,8 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     data_labels: { show_val: true, show_leader_lines: true,
+                     series: [{ values: "Sheet1!$A$1" }],
+                     data_labels: { show_value: true, show_leader_lines: true,
                                     leader_lines: { line_color: "FF0000", line_width: 0.5, line_dash: "dash" } })
     writer.write(xlsx_path)
 
@@ -11203,8 +11199,8 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     legend: { position: "b", layout: { x: 0.1, y: 0.8, w: 0.8, h: 0.15 } },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     legend: { position: "b", layout: { x: 0.1, y: 0.8, width: 0.8, height: 0.15 } },
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -11213,8 +11209,8 @@ class ReaderTest < Test::Unit::TestCase
     assert_not_nil(layout)
     assert_in_delta(0.1, layout[:x], 0.001)
     assert_in_delta(0.8, layout[:y], 0.001)
-    assert_in_delta(0.8, layout[:w], 0.001)
-    assert_in_delta(0.15, layout[:h], 0.001)
+    assert_in_delta(0.8, layout[:width], 0.001)
+    assert_in_delta(0.15, layout[:height], 0.001)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -11227,7 +11223,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      protection: { chart_object: true, data: true, formatting: false,
                                    selection: true, user_interface: true })
     writer.write(xlsx_path)
@@ -11253,10 +11249,10 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      print_settings: {
                        header_footer: { odd_header: "&CTitle", odd_footer: "&CPage &P" },
-                       page_margins: { b: 0.75, l: 0.7, r: 0.7, t: 0.75, header: 0.3, footer: 0.3 },
+                       page_margins: { bottom: 0.75, left: 0.7, right: 0.7, top: 0.75, header: 0.3, footer: 0.3 },
                        page_setup: { orientation: "landscape", paper_size: 9 }
                      })
     writer.write(xlsx_path)
@@ -11267,10 +11263,10 @@ class ReaderTest < Test::Unit::TestCase
     assert_not_nil(ps)
     assert_equal("&CTitle", ps[:header_footer][:odd_header])
     assert_equal("&CPage &P", ps[:header_footer][:odd_footer])
-    assert_in_delta(0.75, ps[:page_margins][:b])
-    assert_in_delta(0.7, ps[:page_margins][:l])
-    assert_in_delta(0.7, ps[:page_margins][:r])
-    assert_in_delta(0.75, ps[:page_margins][:t])
+    assert_in_delta(0.75, ps[:page_margins][:bottom])
+    assert_in_delta(0.7, ps[:page_margins][:left])
+    assert_in_delta(0.7, ps[:page_margins][:right])
+    assert_in_delta(0.75, ps[:page_margins][:top])
     assert_in_delta(0.3, ps[:page_margins][:header])
     assert_in_delta(0.3, ps[:page_margins][:footer])
     assert_equal("landscape", ps[:page_setup][:orientation])
@@ -11287,9 +11283,9 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      print_settings: {
-                       page_margins: { b: 1.0, l: 0.5, r: 0.5, t: 1.0, header: 0.5, footer: 0.5 }
+                       page_margins: { bottom: 1.0, left: 0.5, right: 0.5, top: 1.0, header: 0.5, footer: 0.5 }
                      })
     writer.write(xlsx_path)
 
@@ -11297,8 +11293,8 @@ class ReaderTest < Test::Unit::TestCase
     chart = reader.charts.first
     ps = chart[:print_settings]
     assert_not_nil(ps)
-    assert_in_delta(1.0, ps[:page_margins][:b])
-    assert_in_delta(0.5, ps[:page_margins][:l])
+    assert_in_delta(1.0, ps[:page_margins][:bottom])
+    assert_in_delta(0.5, ps[:page_margins][:left])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -11311,9 +11307,9 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                data_labels: { show_val: true,
-                                               labels: [{ idx: 0, layout: { x: 0.05, y: -0.03 }, show_val: true }] } }])
+                     series: [{ values: "Sheet1!$A$1",
+                                data_labels: { show_value: true,
+                                               labels: [{ index: 0, layout: { x: 0.05, y: -0.03 }, show_value: true }] } }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -11336,7 +11332,7 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      chart_font: { size: 12, bold: true, name: "Arial", color: "333333" })
     writer.write(xlsx_path)
 
@@ -11360,8 +11356,8 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     title: { text: "Positioned", layout: { x: 0.1, y: 0.02, w: 0.8, h: 0.05 } },
+                     series: [{ values: "Sheet1!$A$1" }],
+                     title: { text: "Positioned", layout: { x: 0.1, y: 0.02, width: 0.8, height: 0.05 } },
                      cat_axis_title: { text: "Cat", layout: { x: 0.3, y: 0.9 } },
                      val_axis_title: { text: "Val", layout: { x: 0.01, y: 0.4 } })
     writer.write(xlsx_path)
@@ -11373,8 +11369,8 @@ class ReaderTest < Test::Unit::TestCase
     assert_not_nil(tl)
     assert_in_delta(0.1, tl[:x])
     assert_in_delta(0.02, tl[:y])
-    assert_in_delta(0.8, tl[:w])
-    assert_in_delta(0.05, tl[:h])
+    assert_in_delta(0.8, tl[:width])
+    assert_in_delta(0.05, tl[:height])
 
     ctl = chart[:cat_axis_title_layout]
     assert_not_nil(ctl)
@@ -11397,15 +11393,15 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                trendline: { type: "linear",
-                                             label: { text: "Custom Trend",
-                                                      layout: { x: 0.45, y: 0.25 } } } }])
+                     series: [{ values: "Sheet1!$A$1",
+                                trendlines: { type: "linear",
+                                              label: { text: "Custom Trend",
+                                                       layout: { x: 0.45, y: 0.25 } } } }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    tl = chart[:series].first[:trendline][:label]
+    tl = chart[:series].first[:trendlines].first[:label]
     assert_not_nil(tl)
     assert_equal("Custom Trend", tl[:text])
     assert_not_nil(tl[:layout])
@@ -11423,14 +11419,14 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                error_bars: { val_type: "fixedVal", val: 5,
+                     series: [{ values: "Sheet1!$A$1",
+                                error_bars: { value_type: "fixedVal", value: 5,
                                               fill_color: "FF0000", line_color: "0000FF" } }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    eb = chart[:series].first[:error_bars]
+    eb = chart[:series].first[:error_bars].first
     assert_not_nil(eb)
     assert_equal("FF0000", eb[:fill_color])
     assert_equal("0000FF", eb[:line_color])
@@ -11446,13 +11442,13 @@ class ReaderTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                error_bars: { val_type: "fixedVal", val: 5, no_fill: true } }])
+                     series: [{ values: "Sheet1!$A$1",
+                                error_bars: { value_type: "fixedVal", value: 5, no_fill: true } }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     chart = reader.charts.first
-    eb = chart[:series].first[:error_bars]
+    eb = chart[:series].first[:error_bars].first
     assert_not_nil(eb)
     assert_equal(true, eb[:no_fill])
   ensure
@@ -11466,7 +11462,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      title: "Rotated",
                      title_rotation: -5_400_000,
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -11485,7 +11481,7 @@ class ReaderTest < Test::Unit::TestCase
                      cat_axis_title_rotation: -5_400_000,
                      val_axis_title: "Value",
                      val_axis_title_rotation: 0,
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)

@@ -477,7 +477,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
                  ]
                else
                  s0 = { name: "S1", categories: "ChartData!$A$2:$A$5", values: "ChartData!$B$2:$B$5" }
-                 s0[:trendline] = { type: :linear } if args[:with_trendline] && TRENDLINE_TYPES.include?(ctype)
+                 s0[:trendlines] = { type: :linear } if args[:with_trendline] && TRENDLINE_TYPES.include?(ctype)
                  list = [s0]
                  list << { name: "S2", categories: "ChartData!$A$2:$A$5", values: "ChartData!$C$2:$C$5" } if args[:two_series]
                  list
@@ -488,7 +488,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         title: "Q1 & Q2 <#{ctype}>",
         series: series,
         legend: { position: args[:legend_pos] },
-        data_labels: (args[:with_data_labels] ? { show_val: true } : nil),
+        data_labels: (args[:with_data_labels] ? { show_value: true } : nil),
         from_column: 5,
         from_row: slot * 12,
         to_column: 12,
@@ -565,7 +565,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
                   sb.name = sr[:name]
                   sb.categories = sr[:categories]
                   sb.values = sr[:values]
-                  sb.trendline = sr[:trendline] if sr[:trendline]
+                  sb.trendlines = sr[:trendlines] if sr[:trendlines]
                 end
               end
             end

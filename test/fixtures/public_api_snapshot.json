@@ -891,20 +891,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::ChartBuilder#show_legend_key=": {
-      "kind": "method",
-      "signatures": [
-        "(bool? value) -> bool?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ChartBuilder#show_legend_key?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::ChartBuilder#style": {
       "kind": "method",
       "signatures": [
@@ -961,20 +947,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::ChartBuilder#view3d": {
-      "kind": "method",
-      "signatures": [
-        "(**untyped kwargs) -> untyped"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ChartBuilder#view3d=": {
-      "kind": "method",
-      "signatures": [
-        "(untyped value) -> untyped"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::ChartBuilder#view_3d": {
       "kind": "method",
       "signatures": [
@@ -988,34 +960,6 @@
         "(untyped value) -> untyped"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::ChartBuilder::SeriesBuilder#axis": {
-      "kind": "method",
-      "signatures": [
-        "() -> (Symbol | String | nil)"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ChartBuilder::SeriesBuilder#axis=": {
-      "kind": "method",
-      "signatures": [
-        "(Symbol | String | nil value) -> (Symbol | String | nil)"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ChartBuilder::SeriesBuilder#bubble_size_ref": {
-      "kind": "method",
-      "signatures": [
-        "() -> untyped"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ChartBuilder::SeriesBuilder#bubble_size_ref=": {
-      "kind": "method",
-      "signatures": [
-        "(untyped value) -> untyped"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::ChartBuilder::SeriesBuilder#bubble_sizes": {
       "kind": "method",
@@ -1254,20 +1198,6 @@
         "() -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::ChartBuilder::SeriesBuilder#trendline": {
-      "kind": "method",
-      "signatures": [
-        "(**untyped kwargs) -> untyped"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ChartBuilder::SeriesBuilder#trendline=": {
-      "kind": "method",
-      "signatures": [
-        "(untyped value) -> untyped"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::ChartBuilder::SeriesBuilder#trendlines": {
       "kind": "method",
@@ -2998,31 +2928,17 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ChartLayout#h": {
-      "kind": "method",
-      "signatures": [
-        "() -> Float?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::ChartLayout#h_mode": {
-      "kind": "method",
-      "signatures": [
-        "() -> (Symbol | String)?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::ChartLayout#height": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Float?"
+        "Float?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::ChartLayout#height_mode": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> (Symbol | String)?"
+        "(Symbol | String)?"
       ],
       "deprecated": false
     },
@@ -3033,38 +2949,17 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ChartLayout#w": {
-      "kind": "method",
-      "signatures": [
-        "() -> Float?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::ChartLayout#w_mode": {
-      "kind": "method",
-      "signatures": [
-        "() -> (Symbol | String)?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::ChartLayout#width": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Float?"
+        "Float?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::ChartLayout#width_mode": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> (Symbol | String)?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ChartLayout#with": {
-      "kind": "method",
-      "signatures": [
-        "(**untyped changes) -> self"
+        "(Symbol | String)?"
       ],
       "deprecated": false
     },
@@ -3201,24 +3096,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::ChartLegendEntry#idx": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::ChartLegendEntry#index": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ChartLegendEntry#with": {
-      "kind": "method",
-      "signatures": [
-        "(**untyped changes) -> self"
+        "Integer?"
       ],
       "deprecated": false
     },

@@ -81,25 +81,6 @@ module Xlsxrb
         end.freeze
       end
 
-      # Returns the value of an attribute that a constructor takes under two keywords: the one
-      # 0.4.0 keeps and the one the attribute is held under.
-      #
-      # @api private
-      # @param klass [Class] The class of the value object, for the error message.
-      # @param kept [Symbol] The keyword that 0.4.0 keeps.
-      # @param value [Object, nil] What +kept+ was given.
-      # @param old [Symbol] The keyword the attribute is held under.
-      # @param old_value [Object, nil] What +old+ was given.
-      # @return [Object, nil]
-      # @raise [ArgumentError] If both keywords are given a value.
-      #: (untyped klass, Symbol kept, untyped value, Symbol old, untyped old_value) -> untyped
-      def self.renamed(klass, kept, value, old, old_value)
-        return old_value if value.nil?
-        return value if old_value.nil?
-
-        raise ArgumentError, "#{klass.name.delete_prefix("Xlsxrb::")} takes #{kept.inspect} or #{old.inspect}, not both"
-      end
-
       # Returns a number as the Float that a file gives for it, and any other value as it is.
       #
       # @api private
@@ -3323,9 +3304,6 @@ module Xlsxrb
     # Manual layout of a part of a chart (<c:manualLayout> in <c:layout>): where the part is
     # and how large, as fractions of the chart.
     #
-    # The width, the height, and how each is read are held as +w+, +h+, +w_mode+, and +h_mode+,
-    # the keys of +to_h+; 0.4.0 holds them as +width+, +height+, +width_mode+, and +height_mode+.
-    #
     # @example
     #   layout = Elements::ChartLayout.new(x_mode: :edge, y_mode: :edge, x: 0.7, y: 0.1, width: 0.25)
     #   layout.x #=> 0.7
@@ -3335,12 +3313,9 @@ module Xlsxrb
     class ChartLayout
       include MetadataRecord
 
-      # The keywords that 0.4.0 holds in place of the ones a layout holds today, each with the
-      # attribute it gives.
-      REPLACING_KEYWORDS = Ractor.make_shareable({ width: :w, height: :h, width_mode: :w_mode, height_mode: :h_mode })
-      private_constant :REPLACING_KEYWORDS
+      REMOVED_KEYWORDS = { w: "use :width", h: "use :height", w_mode: "use :width_mode", h_mode: "use :height_mode" }.freeze
 
-      value_attributes :target, :x_mode, :y_mode, :w_mode, :h_mode, :x, :y, :w, :h, extra_keywords: REPLACING_KEYWORDS.keys
+      value_attributes :target, :x_mode, :y_mode, :width_mode, :height_mode, :x, :y, :width, :height
 
       # What the layout places (`:inner` or `:outer`), or nil.
       attr_reader :target #: (Symbol | String)?
@@ -3352,127 +3327,36 @@ module Xlsxrb
       attr_reader :x #: Float?
       # Vertical position as a fraction of the chart height, or nil.
       attr_reader :y #: Float?
+      # Width as a fraction of the chart width, or nil.
+      attr_reader :width #: Float?
+      # Height as a fraction of the chart height, or nil.
+      attr_reader :height #: Float?
+      # How +width+ is read (`:edge` or `:factor`), or nil.
+      attr_reader :width_mode #: (Symbol | String)?
+      # How +height+ is read (`:edge` or `:factor`), or nil.
+      attr_reader :height_mode #: (Symbol | String)?
 
       # @param target [Symbol, String, nil] What the layout places; an OOXML name such as "inner" becomes its Symbol.
       # @param x_mode [Symbol, String, nil] How +x+ is read.
       # @param y_mode [Symbol, String, nil] How +y+ is read.
-      # @param w_mode [Symbol, String, nil] How the width is read. 0.4.0 takes +width_mode:+ in its place.
-      # @param h_mode [Symbol, String, nil] How the height is read. 0.4.0 takes +height_mode:+ in its place.
-      # @param x [Numeric, nil] Horizontal position; kept as a Float.
-      # @param y [Numeric, nil] Vertical position; kept as a Float.
-      # @param w [Numeric, nil] Width; kept as a Float. 0.4.0 takes +width:+ in its place.
-      # @param h [Numeric, nil] Height; kept as a Float. 0.4.0 takes +height:+ in its place.
-      # @param width [Numeric, nil] Width; kept as a Float.
-      # @param height [Numeric, nil] Height; kept as a Float.
       # @param width_mode [Symbol, String, nil] How the width is read.
       # @param height_mode [Symbol, String, nil] How the height is read.
-      # @raise [ArgumentError] If +width:+, +height:+, +width_mode:+, or +height_mode:+ is given together with
-      #   the keyword it replaces.
-      #: (?target: (Symbol | String)?, ?x_mode: (Symbol | String)?, ?y_mode: (Symbol | String)?, ?w_mode: (Symbol | String)?, ?h_mode: (Symbol | String)?, ?x: Numeric?, ?y: Numeric?, ?w: Numeric?, ?h: Numeric?, ?width: Numeric?, ?height: Numeric?, ?width_mode: (Symbol | String)?, ?height_mode: (Symbol | String)?) -> void
-      def initialize(target: nil, x_mode: nil, y_mode: nil, w_mode: nil, h_mode: nil, x: nil, y: nil, w: nil, h: nil, # rubocop:disable Naming/MethodParameterName
-                     width: nil, height: nil, width_mode: nil, height_mode: nil)
+      # @param x [Numeric, nil] Horizontal position; kept as a Float.
+      # @param y [Numeric, nil] Vertical position; kept as a Float.
+      # @param width [Numeric, nil] Width; kept as a Float.
+      # @param height [Numeric, nil] Height; kept as a Float.
+      #: (?target: (Symbol | String)?, ?x_mode: (Symbol | String)?, ?y_mode: (Symbol | String)?, ?width_mode: (Symbol | String)?, ?height_mode: (Symbol | String)?, ?x: Numeric?, ?y: Numeric?, ?width: Numeric?, ?height: Numeric?) -> void
+      def initialize(target: nil, x_mode: nil, y_mode: nil, width_mode: nil, height_mode: nil, x: nil, y: nil, width: nil, height: nil) # rubocop:disable Naming/MethodParameterName
         @target = Enums.from_xml(:chart_layout_target, target)
         @x_mode = Enums.from_xml(:chart_layout_mode, x_mode)
         @y_mode = Enums.from_xml(:chart_layout_mode, y_mode)
-        @w_mode = Enums.from_xml(:chart_layout_mode, MetadataRecord.renamed(ChartLayout, :width_mode, width_mode, :w_mode, w_mode))
-        @h_mode = Enums.from_xml(:chart_layout_mode, MetadataRecord.renamed(ChartLayout, :height_mode, height_mode, :h_mode, h_mode))
+        @width_mode = Enums.from_xml(:chart_layout_mode, width_mode)
+        @height_mode = Enums.from_xml(:chart_layout_mode, height_mode)
         @x = MetadataRecord.float(x)
         @y = MetadataRecord.float(y)
-        @w = MetadataRecord.float(MetadataRecord.renamed(ChartLayout, :width, width, :w, w))
-        @h = MetadataRecord.float(MetadataRecord.renamed(ChartLayout, :height, height, :h, h))
+        @width = MetadataRecord.float(width)
+        @height = MetadataRecord.float(height)
         freeze
-      end
-
-      # Returns a new layout with the given attributes replaced. +width:+, +height:+,
-      # +width_mode:+, and +height_mode:+ replace what the layout holds as +w+, +h+, +w_mode+,
-      # and +h_mode+.
-      #
-      # @param changes [Hash{Symbol => Object}] Attribute overrides.
-      # @return [ChartLayout]
-      # @api public
-      #: (**untyped changes) -> self
-      def with(**changes)
-        super(**REPLACING_KEYWORDS.slice(*changes.keys).to_h { |_, held| [held, nil] }, **changes)
-      end
-
-      # Returns the width as a fraction of the chart width, or nil.
-      #
-      # @return [Float, nil]
-      # @api public
-      #: () -> Float?
-      def width
-        @w
-      end
-
-      # Returns the height as a fraction of the chart height, or nil.
-      #
-      # @return [Float, nil]
-      # @api public
-      #: () -> Float?
-      def height
-        @h
-      end
-
-      # Returns how the width is read (`:edge` or `:factor`), or nil.
-      #
-      # @return [Symbol, String, nil]
-      # @api public
-      #: () -> (Symbol | String)?
-      def width_mode
-        @w_mode
-      end
-
-      # Returns how the height is read (`:edge` or `:factor`), or nil.
-      #
-      # @return [Symbol, String, nil]
-      # @api public
-      #: () -> (Symbol | String)?
-      def height_mode
-        @h_mode
-      end
-
-      # Returns the width as a fraction of the chart width, or nil.
-      #
-      # @return [Float, nil]
-      # @deprecated Removed in 0.4.0. Use {#width}.
-      # @api public
-      #: () -> Float?
-      def w
-        Deprecation.warn("Elements::ChartLayout#w is deprecated and will be removed in 0.4.0; use width.")
-        @w
-      end
-
-      # Returns the height as a fraction of the chart height, or nil.
-      #
-      # @return [Float, nil]
-      # @deprecated Removed in 0.4.0. Use {#height}.
-      # @api public
-      #: () -> Float?
-      def h
-        Deprecation.warn("Elements::ChartLayout#h is deprecated and will be removed in 0.4.0; use height.")
-        @h
-      end
-
-      # Returns how the width is read (`:edge` or `:factor`), or nil.
-      #
-      # @return [Symbol, String, nil]
-      # @deprecated Removed in 0.4.0. Use {#width_mode}.
-      # @api public
-      #: () -> (Symbol | String)?
-      def w_mode
-        Deprecation.warn("Elements::ChartLayout#w_mode is deprecated and will be removed in 0.4.0; use width_mode.")
-        @w_mode
-      end
-
-      # Returns how the height is read (`:edge` or `:factor`), or nil.
-      #
-      # @return [Symbol, String, nil]
-      # @deprecated Removed in 0.4.0. Use {#height_mode}.
-      # @api public
-      #: () -> (Symbol | String)?
-      def h_mode
-        Deprecation.warn("Elements::ChartLayout#h_mode is deprecated and will be removed in 0.4.0; use height_mode.")
-        @h_mode
       end
     end
 
@@ -3487,54 +3371,24 @@ module Xlsxrb
     class ChartLegendEntry
       include MetadataRecord
 
-      value_attributes :idx, :delete, :font, extra_keywords: %i[index]
+      REMOVED_KEYWORDS = { idx: "use :index" }.freeze
 
+      value_attributes :index, :delete, :font
+
+      # 0-based index of the entry in the legend, or nil.
+      attr_reader :index #: Integer?
       # Font options of the entry, or nil.
       attr_reader :font #: Hash[Symbol, untyped]?
 
-      # @param idx [Integer, nil] 0-based index of the entry in the legend. 0.4.0 takes +index:+ in its place;
-      #   the index is held as +idx+, the key of +to_h+, until then.
+      # @param index [Integer, nil] 0-based index of the entry in the legend.
       # @param delete [Boolean, nil] Whether the entry is removed from the legend.
       # @param font [Hash, nil] Font options of the entry; a file holds them only for an entry that is not removed.
-      # @param index [Integer, nil] 0-based index of the entry in the legend.
-      # @raise [ArgumentError] If +index:+ is given together with +idx:+.
-      #: (?idx: Integer?, ?delete: bool?, ?font: Hash[Symbol, untyped]?, ?index: Integer?) -> void
-      def initialize(idx: nil, delete: nil, font: nil, index: nil)
-        @idx = MetadataRecord.renamed(ChartLegendEntry, :index, index, :idx, idx)
+      #: (?index: Integer?, ?delete: bool?, ?font: Hash[Symbol, untyped]?) -> void
+      def initialize(index: nil, delete: nil, font: nil)
+        @index = index
         @delete = delete
         @font = font
         freeze
-      end
-
-      # Returns a new entry with the given attributes replaced. +index:+ replaces what the
-      # entry holds as +idx+.
-      #
-      # @param changes [Hash{Symbol => Object}] Attribute overrides.
-      # @return [ChartLegendEntry]
-      # @api public
-      #: (**untyped changes) -> self
-      def with(**changes)
-        changes.key?(:index) ? super(idx: nil, **changes) : super
-      end
-
-      # Returns the 0-based index of the entry in the legend, or nil.
-      #
-      # @return [Integer, nil]
-      # @api public
-      #: () -> Integer?
-      def index
-        @idx
-      end
-
-      # Returns the 0-based index of the entry in the legend, or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#index}.
-      # @api public
-      #: () -> Integer?
-      def idx
-        Deprecation.warn("Elements::ChartLegendEntry#idx is deprecated and will be removed in 0.4.0; use index.")
-        @idx
       end
 
       # Returns whether the entry is removed from the legend.
@@ -3549,9 +3403,9 @@ module Xlsxrb
     # Legend of a chart (<c:legend>).
     #
     # @example
-    #   legend = Elements::ChartLegend.new(position: :bottom, entries: [{ idx: 0, delete: true }])
+    #   legend = Elements::ChartLegend.new(position: :bottom, entries: [{ index: 0, delete: true }])
     #   legend.position        #=> :bottom
-    #   legend.entries.first   #=> #<Xlsxrb::Elements::ChartLegendEntry idx=0, delete=true, font=nil>
+    #   legend.entries.first   #=> #<Xlsxrb::Elements::ChartLegendEntry index=0, delete=true, font=nil>
     #
     # @example Read the border and the fill of a legend
     #   legend = Elements::ChartLegend.new(line: { color: "FF0000", width: 1.5 }, fill: { none: true })
@@ -3843,8 +3697,8 @@ module Xlsxrb
         target: :chart_layout_target,
         x_mode: :chart_layout_mode,
         y_mode: :chart_layout_mode,
-        w_mode: :chart_layout_mode,
-        h_mode: :chart_layout_mode
+        width_mode: :chart_layout_mode,
+        height_mode: :chart_layout_mode
       }.freeze
       DATA_LABELS_ENUMS = {
         position: :chart_data_label_position,
@@ -3854,37 +3708,33 @@ module Xlsxrb
       AXIS_ENUMS = {
         orientation: :chart_axis_orientation,
         position: :chart_axis_position,
-        tick_lbl_pos: :chart_tick_label_position,
+        tick_label_position: :chart_tick_label_position,
         major_tick_mark: :chart_tick_mark,
         minor_tick_mark: :chart_tick_mark,
         crosses: :chart_axis_crosses,
         cross_between: :chart_axis_cross_between,
-        lbl_algn: :chart_label_alignment,
+        label_alignment: :chart_label_alignment,
         base_time_unit: :chart_time_unit,
         major_time_unit: :chart_time_unit,
         minor_time_unit: :chart_time_unit,
-        disp_units: DISP_UNITS_ENUMS
+        display_units: DISP_UNITS_ENUMS
       }.freeze
       TRENDLINE_ENUMS = { type: :chart_trendline_type, label: { layout: LAYOUT_ENUMS }.freeze }.freeze
-      ERROR_BARS_ENUMS = { direction: :chart_error_direction, bar_type: :chart_error_bar_type, val_type: :chart_error_value_type }.freeze
+      ERROR_BARS_ENUMS = { direction: :chart_error_direction, bar_type: :chart_error_bar_type, value_type: :chart_error_value_type }.freeze
       SERIES_ENUMS = {
         type: :chart_type,
-        chart_type: :chart_type,
         grouping: :chart_grouping,
         shape: :chart_bar_shape,
         marker_symbol: :chart_marker_style,
         marker: { symbol: :chart_marker_style }.freeze,
         data_labels: DATA_LABELS_ENUMS,
         data_points: { marker_symbol: :chart_marker_style }.freeze,
-        trendline: TRENDLINE_ENUMS,
         trendlines: TRENDLINE_ENUMS,
-        error_bars: ERROR_BARS_ENUMS,
-        error_bars_list: ERROR_BARS_ENUMS
+        error_bars: ERROR_BARS_ENUMS
       }.freeze
       OPTION_ENUMS = {
         edit_as: :edit_as,
-        bar_dir: :chart_bar_direction,
-        disp_blanks_as: :chart_display_blanks_as,
+        bar_direction: :chart_bar_direction,
         display_blanks_as: :chart_display_blanks_as,
         scatter_style: :chart_scatter_style,
         radar_style: :chart_radar_style,
@@ -3932,7 +3782,7 @@ module Xlsxrb
         sec_val_axis_title_layout: LAYOUT_ENUMS,
         series_axis: AXIS_ENUMS,
         print_settings: { page_setup: { orientation: :orientation }.freeze }.freeze,
-        pivot_fmts: { marker: { symbol: :chart_marker_style }.freeze }.freeze
+        pivot_formats: { marker: { symbol: :chart_marker_style }.freeze }.freeze
       }.freeze
       private_constant :LAYOUT_ENUMS, :DATA_LABELS_ENUMS, :DISP_UNITS_ENUMS, :AXIS_ENUMS,
                        :TRENDLINE_ENUMS, :ERROR_BARS_ENUMS, :SERIES_ENUMS, :OPTION_ENUMS

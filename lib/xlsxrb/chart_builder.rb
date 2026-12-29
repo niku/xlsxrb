@@ -19,34 +19,34 @@ module Xlsxrb
   class ChartBuilder
     TITLE_KEYS = %i[text font line fill fill_color no_fill line_color line_width line_dash no_line rotation layout overlay].freeze
     SERIES_KEYS = %i[
-      name categories cat_ref_type values bubble_size_ref type chart_type grouping axis secondary_axis order
+      name categories category_ref_type values bubble_sizes type grouping secondary_axis order
       fill fill_color no_fill line line_color no_line line_width line_cap line_join line_miter_limit line_dash
       marker marker_symbol marker_size marker_fill marker_no_fill marker_line_color marker_line_width marker_line_dash marker_no_line
-      smooth shape invert_if_negative explosion data_points data_labels trendline trendlines error_bars error_bars_list
+      smooth shape invert_if_negative explosion data_points data_labels trendlines error_bars
     ].freeze
     SERIES_KEY_ALIASES = { cat_ref: :categories, val_ref: :values }.freeze
     AXIS_KEY_ALIASES = { pos: :position }.freeze
     LEGEND_KEYS = %i[position overlay entries layout line fill fill_color no_fill line_color line_width line_dash no_line font].freeze
     PLOT_AREA_KEYS = %i[line fill fill_color no_fill line_color line_width line_dash no_line layout].freeze
-    CHART_SPACE_KEYS = %i[line fill fill_color no_fill line_color line_width line_dash no_line font rounded_corners style protection print_settings].freeze
+    CHART_SPACE_KEYS = %i[line fill fill_color no_fill line_color line_width line_dash no_line font].freeze
     DATA_LABELS_KEYS = %i[
-      position show_legend_key show_val show_cat_name show_ser_name show_percent show_bubble_size separator
-      num_fmt font line fill fill_color no_fill line_color line_width line_dash no_line show_leader_lines leader_lines labels
+      position show_legend_key show_value show_category_name show_series_name show_percent show_bubble_size separator
+      number_format font line fill fill_color no_fill line_color line_width line_dash no_line show_leader_lines leader_lines labels
     ].freeze
-    VIEW3D_KEYS = %i[rot_x rot_y h_percent depth_percent r_ang_ax perspective].freeze
+    VIEW3D_KEYS = %i[rotation_x rotation_y height_percent depth_percent right_angle_axes perspective].freeze
     CATEGORY_AXIS_KEYS = %i[
-      title num_fmt position major_gridlines minor_gridlines font line line_color line_width line_dash no_line fill no_fill
-      min max label_rotation rotation orientation delete major_tick_mark minor_tick_mark tick_lbl_pos
-      crosses crosses_at auto lbl_algn lbl_offset tick_lbl_skip tick_mark_skip no_multi_lvl_lbl
+      title number_format position major_gridlines minor_gridlines font line line_color line_width line_dash no_line fill no_fill
+      min max label_rotation orientation delete major_tick_mark minor_tick_mark tick_label_position
+      crosses crosses_at auto label_alignment label_offset tick_label_skip tick_mark_skip no_multi_level_labels
       log_base type base_time_unit major_time_unit minor_time_unit major_unit minor_unit
     ].freeze
     VALUE_AXIS_KEYS = %i[
-      title num_fmt position major_gridlines minor_gridlines font line line_color line_width line_dash no_line fill no_fill
-      min max major_unit minor_unit label_rotation rotation crosses crosses_at cross_between delete orientation
-      log_base disp_units major_tick_mark minor_tick_mark tick_lbl_pos
+      title number_format position major_gridlines minor_gridlines font line line_color line_width line_dash no_line fill no_fill
+      min max major_unit minor_unit label_rotation crosses crosses_at cross_between delete orientation
+      log_base display_units major_tick_mark minor_tick_mark tick_label_position
     ].freeze
-    DATA_TABLE_KEYS = %i[show_horz_border show_vert_border show_outline show_keys line fill fill_color no_fill line_color line_width line_dash no_line font].freeze
-    SERIES_AXIS_KEYS = %i[orientation delete position major_tick_mark minor_tick_mark tick_lbl_pos tick_lbl_skip tick_mark_skip].freeze
+    DATA_TABLE_KEYS = %i[show_horizontal_border show_vertical_border show_outline show_keys line fill fill_color no_fill line_color line_width line_dash no_line font].freeze
+    SERIES_AXIS_KEYS = %i[orientation delete position major_tick_mark minor_tick_mark tick_label_position tick_label_skip tick_mark_skip].freeze
 
     private_constant :TITLE_KEYS, :SERIES_KEYS, :SERIES_KEY_ALIASES, :AXIS_KEY_ALIASES, :LEGEND_KEYS,
                      :PLOT_AREA_KEYS, :CHART_SPACE_KEYS, :DATA_LABELS_KEYS, :VIEW3D_KEYS,
@@ -243,7 +243,6 @@ module Xlsxrb
         Elements.frozen_value(@options[:chart_space])
       else
         validated = DslHelpers.checked_chart_part(:chart_space, DslHelpers.validate_allowed_keywords(kwargs, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space", changes: DslHelpers::CHART_SPACE_KEYWORDS), "ChartBuilder#chart_space", [:chart_space])
-        DslHelpers.validate_enum_fields!(validated[:print_settings][:page_setup], { orientation: :orientation }) if validated[:print_settings].is_a?(Hash) && validated[:print_settings][:page_setup].is_a?(Hash)
         @options[:chart_space] = DslHelpers.normalize_drawing_box_colors!(validated, "chart chart_space")
         nil
       end
@@ -258,7 +257,6 @@ module Xlsxrb
     def chart_space=(value)
       if value.is_a?(Hash)
         validated = DslHelpers.checked_chart_part(:chart_space, DslHelpers.validate_allowed_keywords(value, allowed: CHART_SPACE_KEYS, context: "ChartBuilder#chart_space=", changes: DslHelpers::CHART_SPACE_KEYWORDS), "ChartBuilder#chart_space=", [:chart_space])
-        DslHelpers.validate_enum_fields!(validated[:print_settings][:page_setup], { orientation: :orientation }) if validated[:print_settings].is_a?(Hash) && validated[:print_settings][:page_setup].is_a?(Hash)
         @options[:chart_space] = DslHelpers.normalize_drawing_box_colors!(validated, "chart chart_space")
       else
         @options[:chart_space] = value
@@ -381,39 +379,6 @@ module Xlsxrb
       @options[:view_3d] = value.is_a?(Hash) ? DslHelpers.checked_chart_part(:view_3d, DslHelpers.validate_allowed_keywords(value, allowed: VIEW3D_KEYS, context: "ChartBuilder#view_3d=", changes: DslHelpers::CHART_VIEW3D_KEYWORDS), "ChartBuilder#view_3d=", [:view_3d]) : value
     end
 
-    # Gets or configures 3D view properties for 3D charts.
-    #
-    # @overload view3d
-    #   Returns the configured view3d property.
-    #   @return [Object]
-    # @overload view3d(**kwargs)
-    #   Configures view3d using keyword arguments.
-    #   @return [void]
-    # @deprecated Removed in 0.4.0. Use {#view_3d}.
-    # @api public
-    #: (**untyped kwargs) -> untyped
-    def view3d(**kwargs)
-      Deprecation.warn("ChartBuilder#view3d is deprecated and will be removed in 0.4.0; use view_3d.")
-      if kwargs.empty?
-        Elements.frozen_value(@options[:view3d])
-      else
-        @options[:view3d] = DslHelpers.checked_chart_part(:view_3d, DslHelpers.validate_allowed_keywords(kwargs, allowed: VIEW3D_KEYS, context: "ChartBuilder#view3d", changes: DslHelpers::CHART_VIEW3D_KEYWORDS), "ChartBuilder#view3d", [:view_3d])
-        nil
-      end
-    end
-
-    # Sets 3D view properties.
-    #
-    # @param value [Object]
-    # @return [Object]
-    # @deprecated Removed in 0.4.0. Use {#view_3d=}.
-    # @api public
-    #: (untyped value) -> untyped
-    def view3d=(value)
-      Deprecation.warn("ChartBuilder#view3d= is deprecated and will be removed in 0.4.0; use view_3d=.")
-      @options[:view3d] = value.is_a?(Hash) ? DslHelpers.checked_chart_part(:view_3d, DslHelpers.validate_allowed_keywords(value, allowed: VIEW3D_KEYS, context: "ChartBuilder#view3d=", changes: DslHelpers::CHART_VIEW3D_KEYWORDS), "ChartBuilder#view3d=", [:view_3d]) : value
-    end
-
     # Gets or configures the category axis properties for this chart.
     #
     # @overload category_axis
@@ -530,7 +495,7 @@ module Xlsxrb
     #: (untyped value) -> untyped
     def data_table=(value)
       if value == true
-        @options[:data_table] = { show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true }
+        @options[:data_table] = { show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true }
       elsif value == false || value.nil?
         @options.delete(:data_table)
       else
@@ -613,7 +578,7 @@ module Xlsxrb
     # @api public
     #: () -> Integer?
     def first_slice_angle
-      @options[:first_slice_ang]
+      @options[:first_slice_angle]
     end
 
     # Sets the angle of the first pie/doughnut slice in degrees (`<c:firstSliceAng>`, 0..360).
@@ -623,31 +588,7 @@ module Xlsxrb
     # @api public
     #: (Integer? value) -> Integer?
     def first_slice_angle=(value)
-      @options[:first_slice_ang] = value
-    end
-
-    # Returns whether to show the legend key in data labels.
-    #
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Read +show_legend_key+ of {#data_labels}.
-    # @api public
-    #: () -> bool
-    def show_legend_key?
-      Deprecation.warn("ChartBuilder#show_legend_key? is deprecated and will be removed in 0.4.0; read show_legend_key of data_labels.")
-      @options[:show_legend_key] ? true : false
-    end
-
-    # Sets whether to show the legend key in data labels. The value is written only when
-    # {#data_labels} is given as keywords too.
-    #
-    # @param value [Boolean, nil]
-    # @return [Boolean, nil]
-    # @deprecated Removed in 0.4.0. Use +data_labels(show_legend_key: value)+.
-    # @api public
-    #: (bool? value) -> bool?
-    def show_legend_key=(value)
-      Deprecation.warn("ChartBuilder#show_legend_key= is deprecated and will be removed in 0.4.0; use data_labels(show_legend_key: value).")
-      @options[:show_legend_key] = value
+      @options[:first_slice_angle] = value
     end
 
     # @api private
@@ -658,7 +599,7 @@ module Xlsxrb
     end
     private :validate_series_options
 
-    # Returns the keywords of the legend under the names the 0.3 series stores, checked.
+    # Returns the keywords of the legend, checked.
     #
     # @api private
     #: (Hash[untyped, untyped] value, String setter) -> Hash[Symbol, untyped]
@@ -673,7 +614,7 @@ module Xlsxrb
     AXIS_KINDS = { category_axis: :category_axis, value_axis: :value_axis, secondary_value_axis: :value_axis, series_axis: :series_axis }.freeze
     private_constant :AXIS_KINDS
 
-    # Returns the keywords of an axis under the names the 0.3 series stores, checked.
+    # Returns the keywords of an axis, checked.
     #
     # @api private
     #: (Symbol name, Array[Symbol] allowed, String context, Hash[untyped, untyped] value) -> Hash[Symbol, untyped]
@@ -694,13 +635,12 @@ module Xlsxrb
         none color width dash custom_dash cap compound alignment join miter_limit head_end tail_end
         no_line line_color line_width line_dash line_cap line_join line_miter_limit
       ].freeze
-      TRENDLINE_KEYS = %i[name type order period forward backward intercept disp_r_sqr disp_eq line line_color line_width line_dash no_line label].freeze
       DATA_LABELS_KEYS = %i[
-        position show_legend_key show_val show_cat_name show_ser_name show_percent show_bubble_size separator
-        num_fmt font line fill fill_color no_fill line_color line_width line_dash no_line show_leader_lines leader_lines labels
+        position show_legend_key show_value show_category_name show_series_name show_percent show_bubble_size separator
+        number_format font line fill fill_color no_fill line_color line_width line_dash no_line show_leader_lines leader_lines labels
       ].freeze
 
-      private_constant :MARKER_KEYS, :FILL_KEYS, :LINE_KEYS, :TRENDLINE_KEYS, :DATA_LABELS_KEYS
+      private_constant :MARKER_KEYS, :FILL_KEYS, :LINE_KEYS, :DATA_LABELS_KEYS
 
       # Creates a new builder for a chart series definition.
       #: (**untyped kwargs) -> void
@@ -712,7 +652,6 @@ module Xlsxrb
                        DslHelpers.validate_allowed_keywords(kwargs, allowed: SERIES_KEYS, context: "ChartBuilder::SeriesBuilder#initialize")
                      )
                    end
-        @options[:secondary_axis] = (@options[:axis].to_s == "secondary") if @options.key?(:axis) && !@options.key?(:secondary_axis)
       end
 
       # @return [Hash{Symbol => Object}]
@@ -924,39 +863,6 @@ module Xlsxrb
         hold(:data_points, value, "data_points=")
       end
 
-      # Gets or configures trendline for this series.
-      #
-      # @overload trendline
-      #   Returns the configured trendline property.
-      #   @return [Object]
-      # @overload trendline(**kwargs)
-      #   Configures trendline using keyword arguments.
-      #   @return [void]
-      # @deprecated Removed in 0.4.0. Use {#trendlines}.
-      # @api public
-      #: (**untyped kwargs) -> untyped
-      def trendline(**kwargs)
-        Deprecation.warn("ChartBuilder::SeriesBuilder#trendline is deprecated and will be removed in 0.4.0; use trendlines.")
-        if kwargs.empty?
-          Elements.frozen_value(@options[:trendline])
-        else
-          @options[:trendline] = DslHelpers.validate_chart_trendline!(DslHelpers.checked_chart_part(:trendline, DslHelpers.validate_allowed_keywords(kwargs, allowed: TRENDLINE_KEYS, context: "ChartBuilder::SeriesBuilder#trendline", changes: DslHelpers::CHART_TRENDLINE_KEYWORDS), "ChartBuilder::SeriesBuilder#trendline", %i[series trendline]))
-          nil
-        end
-      end
-
-      # Sets trendline for this series.
-      #
-      # @param value [Object]
-      # @return [Object]
-      # @deprecated Removed in 0.4.0. Use {#trendlines=}.
-      # @api public
-      #: (untyped value) -> untyped
-      def trendline=(value)
-        Deprecation.warn("ChartBuilder::SeriesBuilder#trendline= is deprecated and will be removed in 0.4.0; use trendlines=.")
-        @options[:trendline] = value.is_a?(Hash) ? DslHelpers.validate_chart_trendline!(DslHelpers.checked_chart_part(:trendline, DslHelpers.validate_allowed_keywords(value, allowed: TRENDLINE_KEYS, context: "ChartBuilder::SeriesBuilder#trendline=", changes: DslHelpers::CHART_TRENDLINE_KEYWORDS), "ChartBuilder::SeriesBuilder#trendline=", %i[series trendline])) : value
-      end
-
       # Gets or configures data labels for this series.
       #
       # @overload data_labels
@@ -1127,7 +1033,7 @@ module Xlsxrb
       # @api public
       #: () -> untyped
       def bubble_sizes
-        Elements.frozen_value(@options[:bubble_size_ref])
+        Elements.frozen_value(@options[:bubble_sizes])
       end
 
       # Sets the reference to the cells with the sizes of the bubbles of this series (e.g. "Sheet1!$C$2:$C$10").
@@ -1137,30 +1043,7 @@ module Xlsxrb
       # @api public
       #: (untyped value) -> untyped
       def bubble_sizes=(value)
-        @options[:bubble_size_ref] = value
-      end
-
-      # Gets the reference to the sizes of the bubbles of this series.
-      #
-      # @return [Object]
-      # @deprecated Removed in 0.4.0. Use {#bubble_sizes}.
-      # @api public
-      #: () -> untyped
-      def bubble_size_ref
-        Deprecation.warn("ChartBuilder::SeriesBuilder#bubble_size_ref is deprecated and will be removed in 0.4.0; use bubble_sizes.")
-        Elements.frozen_value(@options[:bubble_size_ref])
-      end
-
-      # Sets the reference to the sizes of the bubbles of this series.
-      #
-      # @param value [Object]
-      # @return [Object]
-      # @deprecated Removed in 0.4.0. Use {#bubble_sizes=}.
-      # @api public
-      #: (untyped value) -> untyped
-      def bubble_size_ref=(value)
-        Deprecation.warn("ChartBuilder::SeriesBuilder#bubble_size_ref= is deprecated and will be removed in 0.4.0; use bubble_sizes=.")
-        @options[:bubble_size_ref] = value
+        @options[:bubble_sizes] = value
       end
 
       # Gets what the categories of this series are read as: +:num+ for numbers, or nil for texts.
@@ -1169,7 +1052,7 @@ module Xlsxrb
       # @api public
       #: () -> Symbol?
       def category_ref_type
-        @options[:cat_ref_type]
+        @options[:category_ref_type]
       end
 
       # Sets what the categories of this series are read as, as +category_ref_type:+ of a series
@@ -1180,7 +1063,7 @@ module Xlsxrb
       # @api public
       #: (Symbol? value) -> Symbol?
       def category_ref_type=(value)
-        @options[:cat_ref_type] = value
+        @options[:category_ref_type] = value
       end
 
       # Gets the place of this series among those of the chart, from 0.
@@ -1200,31 +1083,6 @@ module Xlsxrb
       #: (Integer? value) -> Integer?
       def order=(value)
         @options[:order] = value
-      end
-
-      # Gets the axis (:primary or :secondary) for this series.
-      #
-      # @return [Symbol, String, nil]
-      # @deprecated Removed in 0.4.0. Use {#secondary_axis?}.
-      # @api public
-      #: () -> (Symbol | String | nil)
-      def axis
-        Deprecation.warn("ChartBuilder::SeriesBuilder#axis is deprecated and will be removed in 0.4.0; use secondary_axis?.")
-        Elements.frozen_value(@options[:axis])
-      end
-
-      # Sets the axis for this series.
-      #
-      # @param value [Symbol, String, nil]
-      # @return [Symbol, String, nil]
-      # @deprecated Removed in 0.4.0. Use {#secondary_axis=}.
-      # @api public
-      #: (Symbol | String | nil value) -> (Symbol | String | nil)
-      def axis=(value)
-        Deprecation.warn("ChartBuilder::SeriesBuilder#axis= is deprecated and will be removed in 0.4.0; use secondary_axis=.")
-        @options[:axis] = value
-        @options[:secondary_axis] = (value.to_s == "secondary")
-        value
       end
 
       private

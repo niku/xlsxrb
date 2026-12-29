@@ -973,11 +973,11 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_chart(type: :bar, title: "Sales",
                      series: [
-                       { cat_ref: "Sheet1!$A$1:$A$3", val_ref: "Sheet1!$B$1:$B$3", name: "Sheet1!$B$1" },
-                       { cat_ref: "Sheet1!$A$1:$A$3", val_ref: "Sheet1!$C$1:$C$3", name: "Sheet1!$C$1" }
+                       { categories: "Sheet1!$A$1:$A$3", values: "Sheet1!$B$1:$B$3", name: "Sheet1!$B$1" },
+                       { categories: "Sheet1!$A$1:$A$3", values: "Sheet1!$C$1:$C$3", name: "Sheet1!$C$1" }
                      ],
                      legend: { position: "b" },
-                     data_labels: { show_val: true, show_cat_name: false },
+                     data_labels: { show_value: true, show_category_name: false },
                      cat_axis_title: "Category",
                      val_axis_title: "Value")
 
@@ -1438,7 +1438,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", "a")
     writer.add_chart(type: :bar, title: "Stacked",
                      cat_ref: "Sheet1!$A$1:$A$1", val_ref: "Sheet1!$A$1:$A$1",
-                     grouping: "stacked", bar_dir: "bar")
+                     grouping: "stacked", bar_direction: "bar")
     xlsx_path = File.join(Dir.tmpdir, "chart_grp_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -1541,12 +1541,12 @@ class WriterTest < Test::Unit::TestCase
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
 
-  test "add_chart with frame_no_grp emits graphicFrameLocks" do
+  test "add_chart with frame_no_group emits graphicFrameLocks" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "x")
     writer.add_chart(type: :bar, title: "Sales",
                      cat_ref: "Sheet1!$A$1:$A$1", val_ref: "Sheet1!$A$1:$A$1",
-                     frame_no_grp: true)
+                     frame_no_group: true)
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-gflocks", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -4660,8 +4660,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     plot_vis_only: true, disp_blanks_as: "zero")
+                     series: [{ values: "Sheet1!$A$1" }],
+                     plot_visible_only: true, display_blanks_as: "zero")
     xlsx_path = File.join(Dir.tmpdir, "chart_pvo_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -4675,7 +4675,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      vary_colors: true)
     xlsx_path = File.join(Dir.tmpdir, "chart_vc_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4689,7 +4689,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      style: 26)
     xlsx_path = File.join(Dir.tmpdir, "chart_style_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4703,7 +4703,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      auto_title_deleted: true)
     xlsx_path = File.join(Dir.tmpdir, "auto_title_deleted_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4717,7 +4717,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      rounded_corners: true)
     xlsx_path = File.join(Dir.tmpdir, "rounded_corners_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4731,7 +4731,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      protection: { chart_object: true, data: true, formatting: false,
                                    selection: true, user_interface: true })
     xlsx_path = File.join(Dir.tmpdir, "chart_protection_#{Process.pid}.xlsx")
@@ -4752,7 +4752,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      data_labels: { show_bubble_size: true })
     xlsx_path = File.join(Dir.tmpdir, "show_bubble_size_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4766,8 +4766,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     data_labels: { show_val: true, separator: ", " })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     data_labels: { show_value: true, separator: ", " })
     xlsx_path = File.join(Dir.tmpdir, "separator_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -4780,8 +4780,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     data_labels: { show_val: true, show_leader_lines: true,
+                     series: [{ values: "Sheet1!$A$1" }],
+                     data_labels: { show_value: true, show_leader_lines: true,
                                     leader_lines: { line_color: "FF0000", line_width: 0.5, line_dash: "dash" } })
     xlsx_path = File.join(Dir.tmpdir, "leader_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4796,8 +4796,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     data_labels: { show_val: true, show_leader_lines: true, leader_lines: true })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     data_labels: { show_value: true, show_leader_lines: true, leader_lines: true })
     xlsx_path = File.join(Dir.tmpdir, "leader_plain_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -4811,8 +4811,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     data_labels: { position: "outEnd", show_val: true })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     data_labels: { position: "outEnd", show_value: true })
     xlsx_path = File.join(Dir.tmpdir, "dlblpos_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -4825,7 +4825,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_tick_lbl_pos: "low",
                      val_axis_tick_lbl_pos: "none")
     xlsx_path = File.join(Dir.tmpdir, "tick_lbl_pos_#{Process.pid}.xlsx")
@@ -4841,7 +4841,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_major_gridlines: true)
     xlsx_path = File.join(Dir.tmpdir, "gridlines_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4856,7 +4856,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_minor_gridlines: true)
     xlsx_path = File.join(Dir.tmpdir, "minor_gridlines_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4871,7 +4871,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_major_gridlines: { line_color: "CCCCCC", line_width: 0.5, line_dash: "dash" })
     xlsx_path = File.join(Dir.tmpdir, "gridlines_sppr_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4885,7 +4885,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      chart_fill: "EEEEEE",
                      chart_line_color: "333333",
                      chart_line_width: 1.0)
@@ -4901,7 +4901,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      chart_line_color: "333333",
                      chart_line_dash: "lgDash")
     xlsx_path = File.join(Dir.tmpdir, "chart_space_ld_#{Process.pid}.xlsx")
@@ -4916,7 +4916,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      chart_no_fill: true)
     xlsx_path = File.join(Dir.tmpdir, "chart_space_nf_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4930,8 +4930,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     show_d_lbls_over_max: true)
+                     series: [{ values: "Sheet1!$A$1" }],
+                     show_data_labels_over_max: true)
     xlsx_path = File.join(Dir.tmpdir, "show_dlbls_over_max_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -4944,7 +4944,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_delete: true, val_axis_delete: false)
     xlsx_path = File.join(Dir.tmpdir, "axis_delete_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4959,7 +4959,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_orientation: "maxMin")
     xlsx_path = File.join(Dir.tmpdir, "axis_orient_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4974,7 +4974,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      gap_width: 200, overlap: -25)
     xlsx_path = File.join(Dir.tmpdir, "gap_width_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -4989,7 +4989,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      legend: { position: "b", overlay: true })
     xlsx_path = File.join(Dir.tmpdir, "legend_overlay_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5003,9 +5003,9 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     view_3d: { rot_x: 15, rot_y: 20, r_ang_ax: true, perspective: 30,
-                                h_percent: 150, depth_percent: 200 })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     view_3d: { rotation_x: 15, rotation_y: 20, right_angle_axes: true, perspective: 30,
+                                height_percent: 150, depth_percent: 200 })
     xlsx_path = File.join(Dir.tmpdir, "view3d_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5018,7 +5018,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_num_fmt: { format_code: "General", source_linked: true },
                      val_axis_num_fmt: { format_code: "0.00", source_linked: false })
     xlsx_path = File.join(Dir.tmpdir, "axis_numfmt_#{Process.pid}.xlsx")
@@ -5034,7 +5034,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_major_tick_mark: "out", cat_axis_minor_tick_mark: "in",
                      val_axis_major_tick_mark: "cross", val_axis_minor_tick_mark: "none")
     xlsx_path = File.join(Dir.tmpdir, "tick_marks_#{Process.pid}.xlsx")
@@ -5050,7 +5050,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_crosses: "autoZero", val_axis_crosses: "max")
     xlsx_path = File.join(Dir.tmpdir, "axis_crosses_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5065,7 +5065,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_cross_between: "between",
                      val_axis_major_unit: 10, val_axis_minor_unit: 2)
     xlsx_path = File.join(Dir.tmpdir, "val_ax_ext_#{Process.pid}.xlsx")
@@ -5080,7 +5080,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_scaling_min: 0, val_axis_scaling_max: 100)
     xlsx_path = File.join(Dir.tmpdir, "scaling_minmax_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5094,7 +5094,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_log_base: 10)
     xlsx_path = File.join(Dir.tmpdir, "logbase_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5108,8 +5108,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :doughnut,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     first_slice_ang: 90, hole_size: 50)
+                     series: [{ values: "Sheet1!$A$1" }],
+                     first_slice_angle: 90, hole_size: 50)
     xlsx_path = File.join(Dir.tmpdir, "doughnut_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5123,7 +5123,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      smooth: true, marker: true)
     xlsx_path = File.join(Dir.tmpdir, "line_smooth_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5138,10 +5138,10 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :scatter,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      scatter_style: "smoothMarker")
     writer.add_chart(type: :radar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      radar_style: "filled")
     xlsx_path = File.join(Dir.tmpdir, "scatter_radar_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5157,7 +5157,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_pos: "t", val_axis_pos: "r")
     xlsx_path = File.join(Dir.tmpdir, "axis_pos_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5172,7 +5172,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar3d,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      gap_depth: 150, bar_shape: "cylinder")
     xlsx_path = File.join(Dir.tmpdir, "bar3d_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5201,7 +5201,7 @@ class WriterTest < Test::Unit::TestCase
       Tempfile.create(["bubble3d", ".xlsx"]) do |file|
         writer = Xlsxrb::Ooxml::Writer.new
         writer.set_cell("A1", 1)
-        writer.add_chart(series: [{ val_ref: "Sheet1!$A$1" }, { val_ref: "Sheet1!$A$1", bubble_size_ref: "Sheet1!$A$1" }], **options)
+        writer.add_chart(series: [{ values: "Sheet1!$A$1" }, { values: "Sheet1!$A$1", bubble_sizes: "Sheet1!$A$1" }], **options)
         writer.write(file.path)
         read_xml_from_xlsx(file.path, "xl/charts/chart1.xml").scan(%r{<c:bubble3D[^>]*/>(?=</c:ser>)|<c:bubble3D[^>]*>})
       end
@@ -5216,9 +5216,9 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bubble,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      bubble_3d: true, bubble_scale: 200,
-                     show_neg_bubbles: false, size_represents: "w")
+                     show_negative_bubbles: false, size_represents: "w")
     xlsx_path = File.join(Dir.tmpdir, "bubble_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5234,7 +5234,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_crosses_at: 3.5, val_axis_crosses_at: 10.0)
     xlsx_path = File.join(Dir.tmpdir, "crosses_at_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5250,7 +5250,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :surface,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      wireframe: true)
     xlsx_path = File.join(Dir.tmpdir, "wireframe_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5264,7 +5264,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :surface3d,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      wireframe: true)
     xlsx_path = File.join(Dir.tmpdir, "surface3d_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5283,7 +5283,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(
       type: :surface3d,
-      series: [{ val_ref: "Sheet1!$A$1" }],
+      series: [{ values: "Sheet1!$A$1" }],
       ser_axis_orientation: "maxMin",
       ser_axis_delete: true,
       ser_axis_pos: "t",
@@ -5305,8 +5305,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     data_table: { show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     data_table: { show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true })
     xlsx_path = File.join(Dir.tmpdir, "dtable_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5323,7 +5323,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1", fill_color: "FF0000" }])
+                     series: [{ values: "Sheet1!$A$1", fill_color: "FF0000" }])
     xlsx_path = File.join(Dir.tmpdir, "ser_fill_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5336,7 +5336,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      plot_area_fill: "F0F0F0")
     xlsx_path = File.join(Dir.tmpdir, "plotfill_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5350,8 +5350,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     legend: { position: "r", entries: [{ idx: 0, delete: true }] })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     legend: { position: "r", entries: [{ index: 0, delete: true }] })
     xlsx_path = File.join(Dir.tmpdir, "legentry_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5364,9 +5364,9 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      legend: { position: "r",
-                               entries: [{ idx: 0, font: { size: 12, bold: true, name: "Arial" } }] })
+                               entries: [{ index: 0, font: { size: 12, bold: true, name: "Arial" } }] })
     xlsx_path = File.join(Dir.tmpdir, "legentry_font_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5380,7 +5380,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1", line_color: "0000FF", line_width: 2 }])
+                     series: [{ values: "Sheet1!$A$1", line_color: "0000FF", line_width: 2 }])
     xlsx_path = File.join(Dir.tmpdir, "ser_line_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5393,7 +5393,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1", fill_color: "FF0000", line_color: "0000FF", line_width: 1 }])
+                     series: [{ values: "Sheet1!$A$1", fill_color: "FF0000", line_color: "0000FF", line_width: 1 }])
     xlsx_path = File.join(Dir.tmpdir, "ser_fill_line_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5407,7 +5407,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1", marker_symbol: "diamond", marker_size: 8 }])
+                     series: [{ values: "Sheet1!$A$1", marker_symbol: "diamond", marker_size: 8 }])
     xlsx_path = File.join(Dir.tmpdir, "ser_marker_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5420,7 +5420,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1", marker_symbol: "circle", marker_size: 6,
+                     series: [{ values: "Sheet1!$A$1", marker_symbol: "circle", marker_size: 6,
                                 marker_fill: "FF0000", marker_line_color: "000000", marker_line_width: 1 }])
     xlsx_path = File.join(Dir.tmpdir, "ser_mkfill_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5434,7 +5434,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1", marker_symbol: "circle",
+                     series: [{ values: "Sheet1!$A$1", marker_symbol: "circle",
                                 marker_line_color: "000000", marker_line_dash: "dash" }])
     xlsx_path = File.join(Dir.tmpdir, "ser_mkld_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5448,7 +5448,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1", marker_symbol: "circle",
+                     series: [{ values: "Sheet1!$A$1", marker_symbol: "circle",
                                 marker_no_fill: true }])
     xlsx_path = File.join(Dir.tmpdir, "ser_mknf_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5462,7 +5462,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1", marker_symbol: "circle",
+                     series: [{ values: "Sheet1!$A$1", marker_symbol: "circle",
                                 marker_fill: "FF0000", marker_no_line: true }])
     xlsx_path = File.join(Dir.tmpdir, "ser_mknl_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5476,7 +5476,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1", invert_if_negative: true }])
+                     series: [{ values: "Sheet1!$A$1", invert_if_negative: true }])
     xlsx_path = File.join(Dir.tmpdir, "ser_iin_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5489,8 +5489,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1", explosion: 25,
-                                data_points: [{ idx: 0, explosion: 50 }] }])
+                     series: [{ values: "Sheet1!$A$1", explosion: 25,
+                                data_points: [{ index: 0, explosion: 50 }] }])
     xlsx_path = File.join(Dir.tmpdir, "ser_exp_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5504,7 +5504,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :scatter,
-                     series: [{ cat_ref: "Sheet1!$A$1", val_ref: "Sheet1!$B$1" }])
+                     series: [{ categories: "Sheet1!$A$1", values: "Sheet1!$B$1" }])
     xlsx_path = File.join(Dir.tmpdir, "scatter_xy_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5520,9 +5520,9 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
+                     series: [{ values: "Sheet1!$A$1",
                                 error_bars: { direction: "y", bar_type: "both",
-                                              val_type: "fixedVal", no_end_cap: true, val: 5 } }])
+                                              value_type: "fixedVal", no_end_cap: true, value: 5 } }])
     xlsx_path = File.join(Dir.tmpdir, "errbars_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5540,9 +5540,9 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
+                     series: [{ values: "Sheet1!$A$1",
                                 error_bars: { direction: "y", bar_type: "both",
-                                              val_type: "fixedVal", val: 5,
+                                              value_type: "fixedVal", value: 5,
                                               line_color: "00FF00",
                                               line_width: 1.5,
                                               line_dash: "lgDash" } }])
@@ -5561,9 +5561,9 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B1", 0.5)
     writer.set_cell("C1", 0.3)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
+                     series: [{ values: "Sheet1!$A$1",
                                 error_bars: { direction: "y", bar_type: "both",
-                                              val_type: "cust",
+                                              value_type: "cust",
                                               plus: "Sheet1!$B$1",
                                               minus: "Sheet1!$C$1" } }])
     xlsx_path = File.join(Dir.tmpdir, "errbars_cust_#{Process.pid}.xlsx")
@@ -5582,8 +5582,8 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.set_cell("A2", 2)
     writer.add_chart(type: :bar3d,
-                     series: [{ val_ref: "Sheet1!$A$1", shape: "cone" },
-                              { val_ref: "Sheet1!$A$2", shape: "pyramid" }])
+                     series: [{ values: "Sheet1!$A$1", shape: "cone" },
+                              { values: "Sheet1!$A$2", shape: "pyramid" }])
     xlsx_path = File.join(Dir.tmpdir, "ser_shape_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5600,10 +5600,10 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.set_cell("B1", 2)
     writer.add_chart(type: :scatter,
-                     series: [{ cat_ref: "Sheet1!$A$1", val_ref: "Sheet1!$B$1",
-                                error_bars_list: [
-                                  { direction: "x", bar_type: "both", val_type: "fixedVal", val: 0.5 },
-                                  { direction: "y", bar_type: "both", val_type: "fixedVal", val: 1.0 }
+                     series: [{ categories: "Sheet1!$A$1", values: "Sheet1!$B$1",
+                                error_bars: [
+                                  { direction: "x", bar_type: "both", value_type: "fixedVal", value: 0.5 },
+                                  { direction: "y", bar_type: "both", value_type: "fixedVal", value: 1.0 }
                                 ] }])
     xlsx_path = File.join(Dir.tmpdir, "multi_errbar_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5619,10 +5619,10 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                data_labels: { show_val: true, position: "outEnd" } },
-                              { val_ref: "Sheet1!$A$2" }],
-                     data_labels: { show_cat_name: true })
+                     series: [{ values: "Sheet1!$A$1",
+                                data_labels: { show_value: true, position: "outEnd" } },
+                              { values: "Sheet1!$A$2" }],
+                     data_labels: { show_category_name: true })
     xlsx_path = File.join(Dir.tmpdir, "ser_dlbl_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5636,7 +5636,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_font: { size: 12, bold: true, color: "FF0000", name: "Arial" },
                      val_axis_font: { size: 10, italic: true })
     xlsx_path = File.join(Dir.tmpdir, "axfont_#{Process.pid}.xlsx")
@@ -5652,7 +5652,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar, title: "Test", title_overlay: true,
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_path = File.join(Dir.tmpdir, "title_ov_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5665,7 +5665,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1", order: 5 }])
+                     series: [{ values: "Sheet1!$A$1", order: 5 }])
     xlsx_path = File.join(Dir.tmpdir, "ser_order_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5678,8 +5678,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bubble,
-                     series: [{ cat_ref: "Sheet1!$A$1", val_ref: "Sheet1!$B$1",
-                                bubble_size_ref: "Sheet1!$C$1" }])
+                     series: [{ categories: "Sheet1!$A$1", values: "Sheet1!$B$1",
+                                bubble_sizes: "Sheet1!$C$1" }])
     xlsx_path = File.join(Dir.tmpdir, "bub_size_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5692,8 +5692,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     drop_lines: true, hi_low_lines: true)
+                     series: [{ values: "Sheet1!$A$1" }],
+                     drop_lines: true, high_low_lines: true)
     xlsx_path = File.join(Dir.tmpdir, "drop_hilow_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5707,7 +5707,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      drop_lines: { line_color: "0000FF", line_width: 1.0, line_dash: "sysDot" })
     xlsx_path = File.join(Dir.tmpdir, "drop_sppr_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5721,8 +5721,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     hi_low_lines: { line_color: "CC0000", line_width: 0.5, line_dash: "dot" })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     high_low_lines: { line_color: "CC0000", line_width: 0.5, line_dash: "dot" })
     xlsx_path = File.join(Dir.tmpdir, "hilow_sppr_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5736,8 +5736,8 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      grouping: "stacked",
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     ser_lines: true)
+                     series: [{ values: "Sheet1!$A$1" }],
+                     series_lines: true)
     xlsx_path = File.join(Dir.tmpdir, "ser_lines_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5751,8 +5751,8 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      grouping: "stacked",
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     ser_lines: { line_color: "999999", line_width: 0.75, line_dash: "lgDash" })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     series_lines: { line_color: "999999", line_width: 0.75, line_dash: "lgDash" })
     xlsx_path = File.join(Dir.tmpdir, "ser_lines_sppr_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5765,9 +5765,9 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.add_chart(type: :surface,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     band_fmts: [{ idx: 0, fill_color: "FF0000" },
-                                 { idx: 1, fill_color: "00FF00" }])
+                     series: [{ values: "Sheet1!$A$1" }],
+                     band_formats: [{ index: 0, fill_color: "FF0000" },
+                                    { index: 1, fill_color: "00FF00" }])
     xlsx_path = File.join(Dir.tmpdir, "band_fmts_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5780,8 +5780,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
     writer.add_chart(type: :surface,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     band_fmts: [{ idx: 0, fill_color: "AABBCC", line_color: "112233", line_width: 2.0, line_dash: "dash" }])
+                     series: [{ values: "Sheet1!$A$1" }],
+                     band_formats: [{ index: 0, fill_color: "AABBCC", line_color: "112233", line_width: 2.0, line_dash: "dash" }])
     xlsx_path = File.join(Dir.tmpdir, "band_fmts_line_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5797,10 +5797,10 @@ class WriterTest < Test::Unit::TestCase
     writer.add_chart(type: :of_pie,
                      of_pie_type: "bar",
                      split_type: "pos",
-                     split_pos: 3,
+                     split_position: 3,
                      second_pie_size: 75,
                      gap_width: 100,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     xlsx_path = File.join(Dir.tmpdir, "of_pie_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5823,8 +5823,8 @@ class WriterTest < Test::Unit::TestCase
     writer.add_chart(type: :of_pie,
                      of_pie_type: "pie",
                      split_type: "cust",
-                     cust_split: [1, 3],
-                     series: [{ val_ref: "Sheet1!$A$1:$A$4" }])
+                     custom_split: [1, 3],
+                     series: [{ values: "Sheet1!$A$1:$A$4" }])
     xlsx_path = File.join(Dir.tmpdir, "cust_split_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5839,7 +5839,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      up_down_bars: { gap_width: 150 })
     xlsx_path = File.join(Dir.tmpdir, "updown_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5853,7 +5853,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      up_down_bars: { gap_width: 100,
                                      up_bars: { fill_color: "00FF00", line_color: "008000", line_width: 1.0 },
                                      down_bars: { fill_color: "FF0000", line_color: "800000", line_width: 0.5 } })
@@ -5870,7 +5870,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_tick_lbl_skip: 2, cat_axis_tick_mark_skip: 3)
     xlsx_path = File.join(Dir.tmpdir, "tick_skip_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5885,7 +5885,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_lbl_offset: 50, cat_axis_no_multi_lvl_lbl: true)
     xlsx_path = File.join(Dir.tmpdir, "lbl_offset_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5900,7 +5900,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_auto: true, cat_axis_lbl_algn: "ctr")
     xlsx_path = File.join(Dir.tmpdir, "auto_lblalgn_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5915,7 +5915,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_disp_units: "thousands")
     xlsx_path = File.join(Dir.tmpdir, "disp_units_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -5929,9 +5929,9 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_disp_units: { built_in_unit: "thousands",
-                                            label: { num_fmt: "#,##0" } })
+                                            label: { number_format: "#,##0" } })
     xlsx_path = File.join(Dir.tmpdir, "disp_units_lbl_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -5944,7 +5944,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_disp_units: { built_in_unit: "thousands",
                                             label: { fill_color: "FFFF00",
                                                      line_color: "0000FF",
@@ -5965,7 +5965,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      val_axis_disp_units: { built_in_unit: "thousands",
                                             label: { no_fill: true } })
     xlsx_path = File.join(Dir.tmpdir, "disp_units_lbl_nofill_#{Process.pid}.xlsx")
@@ -5982,10 +5982,10 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A2", 20)
     writer.set_cell("A3", 30)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$3",
-                                data_points: [{ idx: 0, fill_color: "FF0000" },
-                                              { idx: 1, fill_color: "00FF00" },
-                                              { idx: 2, fill_color: "0000FF" }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$3",
+                                data_points: [{ index: 0, fill_color: "FF0000" },
+                                              { index: 1, fill_color: "00FF00" },
+                                              { index: 2, fill_color: "0000FF" }] }])
     xlsx_path = File.join(Dir.tmpdir, "dpt_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6001,8 +6001,8 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, fill_color: "FF0000", line_color: "000000", line_width: 2 }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, fill_color: "FF0000", line_color: "000000", line_width: 2 }] }])
     xlsx_path = File.join(Dir.tmpdir, "dpt_ln_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6016,8 +6016,8 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, fill_color: "FF0000", no_line: true }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, fill_color: "FF0000", no_line: true }] }])
     xlsx_path = File.join(Dir.tmpdir, "dpt_nln_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6031,8 +6031,8 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, marker_symbol: "diamond", marker_size: 8 }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, marker_symbol: "diamond", marker_size: 8 }] }])
     xlsx_path = File.join(Dir.tmpdir, "dpt_mkr_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6046,8 +6046,8 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, marker_symbol: "square", marker_size: 6,
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, marker_symbol: "square", marker_size: 6,
                                                 marker_fill: "00FF00", marker_line_color: "0000FF", marker_line_width: 1.5 }] }])
     xlsx_path = File.join(Dir.tmpdir, "dpt_mkr_sp_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -6062,8 +6062,8 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, marker_symbol: "circle", marker_no_fill: true, marker_no_line: true }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, marker_symbol: "circle", marker_no_fill: true, marker_no_line: true }] }])
     xlsx_path = File.join(Dir.tmpdir, "dpt_mkr_nf_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6077,8 +6077,8 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 0, marker_symbol: "triangle",
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 0, marker_symbol: "triangle",
                                                 marker_line_color: "FF0000", marker_line_dash: "dash" }] }])
     xlsx_path = File.join(Dir.tmpdir, "dpt_mkr_ld_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -6093,8 +6093,8 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", -5)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                data_points: [{ idx: 1, invert_if_negative: true, fill_color: "FF0000" }] }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                data_points: [{ index: 1, invert_if_negative: true, fill_color: "FF0000" }] }])
     xlsx_path = File.join(Dir.tmpdir, "dpt_iin_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6109,9 +6109,9 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B1", 20)
     writer.set_cell("C1", 5)
     writer.add_chart(type: :bubble,
-                     series: [{ cat_ref: "Sheet1!$A$1", val_ref: "Sheet1!$B$1",
-                                bubble_size_ref: "Sheet1!$C$1",
-                                data_points: [{ idx: 0, bubble_3d: true, fill_color: "FF0000" }] }])
+                     series: [{ categories: "Sheet1!$A$1", values: "Sheet1!$B$1",
+                                bubble_sizes: "Sheet1!$C$1",
+                                data_points: [{ index: 0, bubble_3d: true, fill_color: "FF0000" }] }])
     xlsx_path = File.join(Dir.tmpdir, "dpt_b3d_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6125,9 +6125,9 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_val: true,
-                                    labels: [{ idx: 0, text: "Custom Label" }] },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     data_labels: { show_value: true,
+                                    labels: [{ index: 0, text: "Custom Label" }] },
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     xlsx_path = File.join(Dir.tmpdir, "dlbl_tx_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6141,9 +6141,9 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_val: true,
-                                    labels: [{ idx: 1, delete: true }] },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     data_labels: { show_value: true,
+                                    labels: [{ index: 1, delete: true }] },
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     xlsx_path = File.join(Dir.tmpdir, "dlbl_delete_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6157,10 +6157,10 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_val: true,
-                                    labels: [{ idx: 0,
-                                               num_fmt: { format_code: "0.00%", source_linked: true } }] },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     data_labels: { show_value: true,
+                                    labels: [{ index: 0,
+                                               number_format: { format_code: "0.00%", source_linked: true } }] },
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     xlsx_path = File.join(Dir.tmpdir, "dlbl_numfmt_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6174,9 +6174,9 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_val: true,
-                                    labels: [{ idx: 0, separator: " - " }] },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     data_labels: { show_value: true,
+                                    labels: [{ index: 0, separator: " - " }] },
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     xlsx_path = File.join(Dir.tmpdir, "dlbl_sep_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6190,10 +6190,10 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_val: true,
-                                    labels: [{ idx: 0, fill_color: "AABB00",
+                     data_labels: { show_value: true,
+                                    labels: [{ index: 0, fill_color: "AABB00",
                                                line_color: "112233", line_width: 1.5 }] },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     xlsx_path = File.join(Dir.tmpdir, "dlbl_sppr_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6207,10 +6207,10 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :pie,
-                     data_labels: { show_val: true,
-                                    labels: [{ idx: 0,
+                     data_labels: { show_value: true,
+                                    labels: [{ index: 0,
                                                font: { size: 14, bold: true, color: "FF0000" } }] },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
     xlsx_path = File.join(Dir.tmpdir, "dlbl_font_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6224,10 +6224,10 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.set_cell("A2", 2)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                trendline: { type: "poly", order: 3, forward: 2.5,
-                                             disp_r_sqr: true, disp_eq: true,
-                                             name: "MyTrend" } }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                trendlines: { type: "poly", order: 3, forward: 2.5,
+                                              display_r_squared: true, display_equation: true,
+                                              name: "MyTrend" } }])
     xlsx_path = File.join(Dir.tmpdir, "trendline_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6247,11 +6247,11 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.set_cell("A2", 2)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
-                                trendline: { type: "linear",
-                                             line_color: "FF0000",
-                                             line_width: 2.0,
-                                             line_dash: "dash" } }])
+                     series: [{ values: "Sheet1!$A$1:$A$2",
+                                trendlines: { type: "linear",
+                                              line_color: "FF0000",
+                                              line_width: 2.0,
+                                              line_dash: "dash" } }])
     xlsx_path = File.join(Dir.tmpdir, "trendline_sppr_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6265,9 +6265,9 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                trendline: { type: "linear", disp_eq: true,
-                                             label: { num_fmt: "0.00%" } } }])
+                     series: [{ values: "Sheet1!$A$1",
+                                trendlines: { type: "linear", display_equation: true,
+                                              label: { number_format: "0.00%" } } }])
     xlsx_path = File.join(Dir.tmpdir, "trendline_lbl_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6280,14 +6280,14 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                trendline: { type: "linear", disp_eq: true,
-                                             label: { num_fmt: "0.00%",
-                                                      fill_color: "FFFF00",
-                                                      line_color: "0000FF",
-                                                      line_width: 1.5,
-                                                      line_dash: "dash",
-                                                      font: { size: 10, bold: true, color: "FF0000" } } } }])
+                     series: [{ values: "Sheet1!$A$1",
+                                trendlines: { type: "linear", display_equation: true,
+                                              label: { number_format: "0.00%",
+                                                       fill_color: "FFFF00",
+                                                       line_color: "0000FF",
+                                                       line_width: 1.5,
+                                                       line_dash: "dash",
+                                                       font: { size: 10, bold: true, color: "FF0000" } } } }])
     xlsx_path = File.join(Dir.tmpdir, "trendline_lbl_sppr_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6303,9 +6303,9 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                trendline: { type: "linear", disp_eq: true,
-                                             label: { no_fill: true } } }])
+                     series: [{ values: "Sheet1!$A$1",
+                                trendlines: { type: "linear", display_equation: true,
+                                              label: { no_fill: true } } }])
     xlsx_path = File.join(Dir.tmpdir, "trendline_lbl_nofill_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/charts/chart1.xml")
@@ -6320,7 +6320,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A2", 4)
     writer.set_cell("A3", 9)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$3",
+                     series: [{ values: "Sheet1!$A$1:$A$3",
                                 trendlines: [
                                   { type: "linear", name: "Linear" },
                                   { type: "poly", order: 2, name: "Quadratic" }
@@ -6448,7 +6448,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A2", 20)
     writer.add_chart(type: :bar,
                      title: { text: "My Chart", font: { bold: true, italic: true, size: 1400, color: "FF0000", name: "Arial" } },
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2" }])
+                     series: [{ values: "Sheet1!$A$1:$A$2" }])
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-chart-title", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -6464,7 +6464,7 @@ class WriterTest < Test::Unit::TestCase
   test "add_chart with title as plain string still works" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 10)
-    writer.add_chart(type: :bar, title: "Simple Title", series: [{ val_ref: "Sheet1!$A$1:$A$1" }])
+    writer.add_chart(type: :bar, title: "Simple Title", series: [{ values: "Sheet1!$A$1:$A$1" }])
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-chart-plain", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -6482,7 +6482,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
+                     series: [{ values: "Sheet1!$A$1:$A$2",
                                 line_color: "FF0000", line_width: 2,
                                 line_cap: "rnd", line_join: "round" }])
 
@@ -6503,7 +6503,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
+                     series: [{ values: "Sheet1!$A$1:$A$2",
                                 line_color: "FF0000", line_dash: "dash" }])
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-serdash", ".xlsx"])
@@ -6522,7 +6522,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :scatter,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2",
+                     series: [{ values: "Sheet1!$A$1:$A$2",
                                 no_fill: true, no_line: true }])
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-sernofill", ".xlsx"])
@@ -6541,7 +6541,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.set_cell("A2", 20)
     writer.add_chart(type: :line,
-                     series: [{ val_ref: "Sheet1!$A$1:$A$2", smooth: true }])
+                     series: [{ values: "Sheet1!$A$1:$A$2", smooth: true }])
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-sersmooth", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -7738,10 +7738,10 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B2", 20)
     writer.add_chart(type: :pie, cat_ref: "Sheet1!A1:A2", val_ref: "Sheet1!B1:B2",
                      data_labels: {
-                       show_val: true,
+                       show_value: true,
                        labels: [
-                         { idx: 0, show_percent: true, position: "bestFit" },
-                         { idx: 1, show_cat_name: true }
+                         { index: 0, show_percent: true, position: "bestFit" },
+                         { index: 1, show_category_name: true }
                        ]
                      })
 
@@ -7763,7 +7763,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", "Cat")
     writer.set_cell("B1", 10)
     writer.add_chart(type: :bar, cat_ref: "Sheet1!A1", val_ref: "Sheet1!B1",
-                     view_3d: { rot_x: 15, rot_y: 20 },
+                     view_3d: { rotation_x: 15, rotation_y: 20 },
                      floor: { fill_color: "FF0000" },
                      back_wall: { fill_color: "00FF00", line_color: "0000FF", line_width: 12_700 })
 
@@ -7800,7 +7800,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", "Cat")
     writer.set_cell("B1", 10)
     writer.add_chart(type: :bar, cat_ref: "Sheet1!A1", val_ref: "Sheet1!B1",
-                     series: [{ val_ref: "Sheet1!B1", fill_color: { scheme: "accent2" } }])
+                     series: [{ values: "Sheet1!B1", fill_color: { scheme: "accent2" } }])
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-scheme-chart", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -7864,7 +7864,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B3", 30)
     writer.set_cell("C1", "Sales")
     writer.add_chart(type: :bar, series: [
-                       { name: "Sheet1!$C$1", cat_ref: "Sheet1!$A$1:$A$3", val_ref: "Sheet1!$B$1:$B$3" }
+                       { name: "Sheet1!$C$1", categories: "Sheet1!$A$1:$A$3", values: "Sheet1!$B$1:$B$3" }
                      ])
     xlsx_tempfile = Tempfile.new(["xlsxrb-cache", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -7896,7 +7896,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B1", 10)
     writer.set_cell("B2", 20)
     writer.add_chart(type: :scatter, series: [
-                       { cat_ref: "Sheet1!$A$1:$A$2", val_ref: "Sheet1!$B$1:$B$2" }
+                       { categories: "Sheet1!$A$1:$A$2", values: "Sheet1!$B$1:$B$2" }
                      ])
     xlsx_tempfile = Tempfile.new(["xlsxrb-numxval", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -7915,7 +7915,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      legend: { position: "b", fill_color: "FFFF00", line_color: "0000FF", line_width: 1.5 },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-legendsp", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -7931,8 +7931,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     legend: { position: "b", layout: { x: 0.1, y: 0.8, w: 0.8, h: 0.15 } },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     legend: { position: "b", layout: { x: 0.1, y: 0.8, width: 0.8, height: 0.15 } },
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-legendlayout", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -7950,7 +7950,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      data_table: { show_keys: true, fill_color: "CCCCCC", line_color: "333333", line_width: 0.5,
                                    font: { size: 9, bold: true, name: "Arial" } },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-dtable-sp", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -7967,11 +7967,11 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 100)
     writer.add_chart(type: :bar,
-                     data_labels: { show_val: true,
-                                    num_fmt: { format_code: "$#,##0", source_linked: true },
+                     data_labels: { show_value: true,
+                                    number_format: { format_code: "$#,##0", source_linked: true },
                                     fill_color: "FFFFCC", line_color: "999999", line_width: 0.75,
                                     font: { size: 8, bold: true } },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-dlbls-fmt", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -7991,7 +7991,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      cat_axis_title: { text: "Category", font: { bold: true, size: 1400, name: "Arial" } },
                      val_axis_title: { text: "Value", font: { italic: true, color: "FF0000" } },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-axtitle", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8010,7 +8010,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      cat_axis_title: { text: "Category", fill_color: "FFEECC", line_color: "CC6600", line_width: 0.5 },
                      val_axis_title: { text: "Value", fill_color: "EEFFEE", line_color: "006600", line_width: 1.0 },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-axtitlesp", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8030,7 +8030,7 @@ class WriterTest < Test::Unit::TestCase
                      title: { text: "My Chart", line_color: "000000", line_dash: "dot" },
                      cat_axis_title: { text: "Category", line_color: "FF0000", line_dash: "dash" },
                      val_axis_title: { text: "Value", line_color: "00FF00", line_dash: "dashDot" },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-titleld", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8050,7 +8050,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      cat_axis_title: { text: "Category", no_fill: true },
                      val_axis_title: { text: "Value", no_fill: true },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-axtitlenf", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8073,7 +8073,7 @@ class WriterTest < Test::Unit::TestCase
                      title_line_color: "000000",
                      title_line_width: 1.0,
                      title_line_dash: "dash",
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-titleflat", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8092,7 +8092,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      title: "NoFill Title",
                      title_no_fill: true,
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-titlenf", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8117,7 +8117,7 @@ class WriterTest < Test::Unit::TestCase
                      val_axis_title: "Value",
                      val_axis_title_font: { italic: true, size: 1000 },
                      val_axis_title_no_fill: true,
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-axtitleflat", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8138,7 +8138,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      cat_axis_fill: "F0F0F0",
                      val_axis_fill: "E0E0E0",
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-axfill", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8157,7 +8157,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      cat_axis_no_fill: true,
                      val_axis_no_fill: true,
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-axnofill", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8174,8 +8174,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     plot_area_layout: { target: "inner", x: 0.1, y: 0.2, w: 0.7, h: 0.6 },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     plot_area_layout: { target: "inner", x: 0.1, y: 0.2, width: 0.7, height: 0.6 },
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-palayout", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8192,7 +8192,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      legend: { position: "r", line_color: "000000", line_dash: "dash" },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-legdash", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8209,7 +8209,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      data_table: { show_keys: true, line_color: "999999", line_dash: "dot" },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-dtdash", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8226,7 +8226,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      title: { text: "My Chart", font: { bold: true }, fill_color: "DDFFDD", line_color: "008800", line_width: 1.0 },
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-titlesp", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8242,8 +8242,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     print_settings: { page_margins: { b: 0.75, l: 0.7, r: 0.7, t: 0.75, header: 0.3, footer: 0.3 } })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     print_settings: { page_margins: { bottom: 0.75, left: 0.7, right: 0.7, top: 0.75, header: 0.3, footer: 0.3 } })
     xlsx_tempfile = Tempfile.new(["xlsxrb-printset", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8259,7 +8259,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      print_settings: { page_setup: { orientation: "landscape", paper_size: 1 } })
     xlsx_tempfile = Tempfile.new(["xlsxrb-printset2", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -8277,7 +8277,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      print_settings: { header_footer: { odd_header: "&CHeader", odd_footer: "&CPage &P" } })
     xlsx_tempfile = Tempfile.new(["xlsxrb-printset3", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -8294,10 +8294,10 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      print_settings: {
                        header_footer: { odd_header: "&CTitle", odd_footer: "&CPage &P" },
-                       page_margins: { b: 1.0, l: 0.5, r: 0.5, t: 1.0, header: 0.5, footer: 0.5 },
+                       page_margins: { bottom: 1.0, left: 0.5, right: 0.5, top: 1.0, header: 0.5, footer: 0.5 },
                        page_setup: { orientation: "portrait", paper_size: 9 }
                      })
     xlsx_tempfile = Tempfile.new(["xlsxrb-printsetfull", ".xlsx"])
@@ -8315,9 +8315,9 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                data_labels: { show_val: true,
-                                               labels: [{ idx: 0, layout: { x: 0.05, y: -0.03 }, show_val: true }] } }])
+                     series: [{ values: "Sheet1!$A$1",
+                                data_labels: { show_value: true,
+                                               labels: [{ index: 0, layout: { x: 0.05, y: -0.03 }, show_value: true }] } }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-dlbllayout", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8333,7 +8333,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      chart_font: { size: 12, bold: true, name: "Arial", color: "333333" })
     xlsx_tempfile = Tempfile.new(["xlsxrb-chartfont", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -8350,8 +8350,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
-                     title: { text: "My Chart", layout: { x: 0.1, y: 0.02, w: 0.8, h: 0.05 } })
+                     series: [{ values: "Sheet1!$A$1" }],
+                     title: { text: "My Chart", layout: { x: 0.1, y: 0.02, width: 0.8, height: 0.05 } })
     xlsx_tempfile = Tempfile.new(["xlsxrb-titlelayout", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8367,9 +8367,9 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1" }],
+                     series: [{ values: "Sheet1!$A$1" }],
                      cat_axis_title: { text: "Categories", layout: { x: 0.3, y: 0.9 } },
-                     val_axis_title: { text: "Values", layout: { x: 0.01, y: 0.4, w: 0.04, h: 0.3 } })
+                     val_axis_title: { text: "Values", layout: { x: 0.01, y: 0.4, width: 0.04, height: 0.3 } })
     xlsx_tempfile = Tempfile.new(["xlsxrb-axtitlelayout", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8386,10 +8386,10 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                trendline: { type: "linear",
-                                             label: { text: "Trend Label",
-                                                      layout: { x: 0.5, y: 0.3 } } } }])
+                     series: [{ values: "Sheet1!$A$1",
+                                trendlines: { type: "linear",
+                                              label: { text: "Trend Label",
+                                                       layout: { x: 0.5, y: 0.3 } } } }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-tllayout", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8405,8 +8405,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                error_bars: { val_type: "fixedVal", val: 5,
+                     series: [{ values: "Sheet1!$A$1",
+                                error_bars: { value_type: "fixedVal", value: 5,
                                               fill_color: "FF0000", line_color: "0000FF" } }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-ebfill", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -8423,8 +8423,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
-                     series: [{ val_ref: "Sheet1!$A$1",
-                                error_bars: { val_type: "fixedVal", val: 5, no_fill: true } }])
+                     series: [{ values: "Sheet1!$A$1",
+                                error_bars: { value_type: "fixedVal", value: 5, no_fill: true } }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-ebnofill", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8442,7 +8442,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_chart(type: :bar,
                      title: "Rotated",
                      title_rotation: -5_400_000,
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-titlerot", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close
@@ -8462,7 +8462,7 @@ class WriterTest < Test::Unit::TestCase
                      cat_axis_title_rotation: -5_400_000,
                      val_axis_title: "Value",
                      val_axis_title_rotation: 0,
-                     series: [{ val_ref: "Sheet1!$A$1" }])
+                     series: [{ values: "Sheet1!$A$1" }])
     xlsx_tempfile = Tempfile.new(["xlsxrb-axtitlerot", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
     xlsx_tempfile.close

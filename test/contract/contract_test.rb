@@ -172,8 +172,8 @@ class ContractTest < Test::Unit::TestCase
     chart = reader.charts[0]
     assert_not_nil(chart[:data_labels],
                    "Data labels should be present [data_labels]. Check Writer#generate_chart_xml data label element.")
-    assert_equal(true, chart[:data_labels][:show_val],
-                 "Data labels show_val should be true [data_labels.show_val].")
+    assert_equal(true, chart[:data_labels][:show_value],
+                 "Data labels show_value should be true [data_labels.show_value].")
   ensure
     tmp&.close!
   end

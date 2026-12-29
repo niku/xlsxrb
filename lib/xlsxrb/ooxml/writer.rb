@@ -1384,8 +1384,8 @@ module Xlsxrb
       # Adds a chart to the given sheet.
       # type: :bar, :line, :pie. title: chart title string.
       # data_ref: e.g. "Sheet1!$A$1:$B$4". cat_ref/val_ref for explicit series.
-      # : (?type: ::Symbol, ?title: untyped?, ?title_overlay: untyped?, ?title_font: untyped?, ?title_fill_color: untyped?, ?title_no_fill: untyped?, ?title_line_color: untyped?, ?title_line_width: untyped?, ?title_line_dash: untyped?, ?title_rotation: untyped?, ?auto_title_deleted: untyped?, ?pivot_fmts: untyped?, ?cat_ref: untyped?, ?val_ref: untyped?, ?series: untyped?, ?legend: untyped?, ?data_labels: untyped?, ?cat_axis_title: untyped?, ?val_axis_title: untyped?, ?cat_axis_title_font: untyped?, ?cat_axis_title_fill: untyped?, ?cat_axis_title_no_fill: untyped?, ?cat_axis_title_line_color: untyped?, ?cat_axis_title_line_width: untyped?, ?cat_axis_title_line_dash: untyped?, ?cat_axis_title_rotation: untyped?, ?val_axis_title_font: untyped?, ?val_axis_title_fill: untyped?, ?val_axis_title_no_fill: untyped?, ?val_axis_title_line_color: untyped?, ?val_axis_title_line_width: untyped?, ?val_axis_title_line_dash: untyped?, ?val_axis_title_rotation: untyped?, ?cat_axis_tick_lbl_pos: untyped?, ?val_axis_tick_lbl_pos: untyped?, ?cat_axis_major_gridlines: untyped?, ?val_axis_major_gridlines: untyped?, ?cat_axis_minor_gridlines: untyped?, ?val_axis_minor_gridlines: untyped?, ?cat_axis_delete: untyped?, ?val_axis_delete: untyped?, ?cat_axis_orientation: untyped?, ?val_axis_orientation: untyped?, ?cat_axis_num_fmt: untyped?, ?val_axis_num_fmt: untyped?, ?cat_axis_major_tick_mark: untyped?, ?cat_axis_minor_tick_mark: untyped?, ?val_axis_major_tick_mark: untyped?, ?val_axis_minor_tick_mark: untyped?, ?cat_axis_crosses: untyped?, ?val_axis_crosses: untyped?, ?cat_axis_crosses_at: untyped?, ?val_axis_crosses_at: untyped?, ?cat_axis_tick_lbl_skip: untyped?, ?cat_axis_tick_mark_skip: untyped?, ?cat_axis_lbl_offset: untyped?, ?cat_axis_auto: untyped?, ?cat_axis_lbl_algn: untyped?, ?cat_axis_no_multi_lvl_lbl: untyped?, ?val_axis_cross_between: untyped?, ?val_axis_major_unit: untyped?, ?val_axis_minor_unit: untyped?, ?cat_axis_scaling_max: untyped?, ?cat_axis_scaling_min: untyped?, ?val_axis_scaling_max: untyped?, ?val_axis_scaling_min: untyped?, ?cat_axis_log_base: untyped?, ?val_axis_log_base: untyped?, ?val_axis_disp_units: untyped?, ?gap_width: untyped?, ?gap_depth: untyped?, ?overlap: untyped?, ?first_slice_ang: untyped?, ?hole_size: untyped?, ?smooth: untyped?, ?marker: untyped?, ?scatter_style: untyped?, ?radar_style: untyped?, ?bar_shape: untyped?, ?bubble_3d: untyped?, ?bubble_scale: untyped?, ?show_neg_bubbles: untyped?, ?size_represents: untyped?, ?wireframe: untyped?, ?grouping: untyped?, ?bar_dir: untyped?, ?vary_colors: untyped?, ?style: untyped?, ?rounded_corners: untyped?, ?view_3d: untyped?, ?cat_axis_pos: untyped?, ?val_axis_pos: untyped?, ?name: untyped?, ?description: untyped?, ?frame_title: untyped?, ?frame_hidden: untyped?, ?frame_macro: untyped?, ?frame_no_grp: untyped?, ?from_col: ::Integer, ?from_row: ::Integer, ?to_col: ::Integer?, ?to_row: ::Integer?, ?from_col_off: untyped?, ?from_row_off: untyped?, ?to_col_off: untyped?, ?to_row_off: untyped?, ?edit_as: untyped?, ?published: untyped?, ?locks_with_sheet: untyped?, ?prints_with_sheet: untyped?, ?plot_vis_only: untyped?, ?disp_blanks_as: untyped?, ?show_d_lbls_over_max: untyped?, ?data_table: untyped?, ?plot_area_fill: untyped?, ?plot_area_no_fill: untyped?, ?plot_area_line_color: untyped?, ?plot_area_line_width: untyped?, ?plot_area_line_dash: untyped?, ?plot_area_layout: untyped?, ?floor: untyped?, ?side_wall: untyped?, ?back_wall: untyped?, ?drop_lines: untyped?, ?hi_low_lines: untyped?, ?ser_lines: untyped?, ?up_down_bars: untyped?, ?band_fmts: untyped?, ?of_pie_type: untyped?, ?split_type: untyped?, ?split_pos: untyped?, ?cust_split: untyped?, ?second_pie_size: untyped?, ?cat_axis_label_rotation: untyped?, ?val_axis_label_rotation: untyped?, ?cat_axis_font: untyped?, ?val_axis_font: untyped?, ?cat_axis_line_color: untyped?, ?cat_axis_line_width: untyped?, ?cat_axis_line_dash: untyped?, ?val_axis_line_color: untyped?, ?val_axis_line_width: untyped?, ?val_axis_line_dash: untyped?, ?cat_axis_fill: untyped?, ?cat_axis_no_fill: untyped?, ?val_axis_fill: untyped?, ?val_axis_no_fill: untyped?, ?cat_axis_type: untyped?, ?cat_axis_base_time_unit: untyped?, ?cat_axis_major_time_unit: untyped?, ?cat_axis_minor_time_unit: untyped?, ?cat_axis_major_unit: untyped?, ?cat_axis_minor_unit: untyped?, ?chart_fill: untyped?, ?chart_no_fill: untyped?, ?chart_line_color: untyped?, ?chart_line_width: untyped?, ?chart_line_dash: untyped?, ?protection: untyped?, ?print_settings: untyped?, ?chart_font: untyped?, ?secondary_value_axis: untyped?, ?secondary_axis: untyped?, ?category_axis: untyped?, ?value_axis: untyped?, ?series_axis: untyped?, ?sheet: untyped?, **untyped extra_options) -> untyped
-      def add_chart(type: :bar, title: nil, title_overlay: nil, title_font: nil, title_fill_color: nil, title_no_fill: nil, title_line_color: nil, title_line_width: nil, title_line_dash: nil, title_rotation: nil, auto_title_deleted: nil, pivot_fmts: nil, cat_ref: nil, val_ref: nil, series: nil, legend: nil, data_labels: nil, cat_axis_title: nil, val_axis_title: nil, cat_axis_title_font: nil, cat_axis_title_fill: nil, cat_axis_title_no_fill: nil, cat_axis_title_line_color: nil, cat_axis_title_line_width: nil, cat_axis_title_line_dash: nil, cat_axis_title_rotation: nil, val_axis_title_font: nil, val_axis_title_fill: nil, val_axis_title_no_fill: nil, val_axis_title_line_color: nil, val_axis_title_line_width: nil, val_axis_title_line_dash: nil, val_axis_title_rotation: nil, cat_axis_tick_lbl_pos: nil, val_axis_tick_lbl_pos: nil, cat_axis_major_gridlines: nil, val_axis_major_gridlines: nil, cat_axis_minor_gridlines: nil, val_axis_minor_gridlines: nil, cat_axis_delete: nil, val_axis_delete: nil, cat_axis_orientation: nil, val_axis_orientation: nil, cat_axis_num_fmt: nil, val_axis_num_fmt: nil, cat_axis_major_tick_mark: nil, cat_axis_minor_tick_mark: nil, val_axis_major_tick_mark: nil, val_axis_minor_tick_mark: nil, cat_axis_crosses: nil, val_axis_crosses: nil, cat_axis_crosses_at: nil, val_axis_crosses_at: nil, cat_axis_tick_lbl_skip: nil, cat_axis_tick_mark_skip: nil, cat_axis_lbl_offset: nil, cat_axis_auto: nil, cat_axis_lbl_algn: nil, cat_axis_no_multi_lvl_lbl: nil, val_axis_cross_between: nil, val_axis_major_unit: nil, val_axis_minor_unit: nil, cat_axis_scaling_max: nil, cat_axis_scaling_min: nil, val_axis_scaling_max: nil, val_axis_scaling_min: nil, cat_axis_log_base: nil, val_axis_log_base: nil, val_axis_disp_units: nil, gap_width: nil, gap_depth: nil, overlap: nil, first_slice_ang: nil, first_slice_angle: nil, hole_size: nil, smooth: nil, marker: nil, scatter_style: nil, radar_style: nil, bar_shape: nil, bubble_3d: nil, bubble_scale: nil, show_neg_bubbles: nil, size_represents: nil, wireframe: nil, grouping: nil, bar_dir: nil, vary_colors: nil, style: nil, rounded_corners: nil, view_3d: nil, cat_axis_pos: nil, val_axis_pos: nil, name: nil, description: nil, frame_title: nil, frame_hidden: nil, frame_macro: nil, frame_no_grp: nil, from_col: 0, from_row: 0, to_col: nil, to_row: nil, from_col_off: nil, from_row_off: nil, to_col_off: nil, to_row_off: nil, edit_as: nil, published: nil, locks_with_sheet: nil, prints_with_sheet: nil, plot_vis_only: nil, disp_blanks_as: nil, show_d_lbls_over_max: nil, data_table: nil, plot_area_fill: nil, plot_area_no_fill: nil, plot_area_line_color: nil, plot_area_line_width: nil, plot_area_line_dash: nil, plot_area_layout: nil, floor: nil, side_wall: nil, back_wall: nil, drop_lines: nil, hi_low_lines: nil, ser_lines: nil, up_down_bars: nil, band_fmts: nil, of_pie_type: nil, split_type: nil, split_pos: nil, cust_split: nil, second_pie_size: nil, cat_axis_label_rotation: nil, val_axis_label_rotation: nil, cat_axis_font: nil, val_axis_font: nil, cat_axis_line_color: nil, cat_axis_line_width: nil, cat_axis_line_dash: nil, val_axis_line_color: nil, val_axis_line_width: nil, val_axis_line_dash: nil, cat_axis_fill: nil, cat_axis_no_fill: nil, val_axis_fill: nil, val_axis_no_fill: nil, cat_axis_type: nil, cat_axis_base_time_unit: nil, cat_axis_major_time_unit: nil, cat_axis_minor_time_unit: nil, cat_axis_major_unit: nil, cat_axis_minor_unit: nil, chart_fill: nil, chart_no_fill: nil, chart_line_color: nil, chart_line_width: nil, chart_line_dash: nil, protection: nil, print_settings: nil, chart_font: nil, secondary_value_axis: nil, secondary_axis: nil, category_axis: nil, value_axis: nil, series_axis: nil, sheet: nil, **extra_options)
+      # : (?type: ::Symbol, ?title: untyped?, ?title_overlay: untyped?, ?title_font: untyped?, ?title_fill_color: untyped?, ?title_no_fill: untyped?, ?title_line_color: untyped?, ?title_line_width: untyped?, ?title_line_dash: untyped?, ?title_rotation: untyped?, ?auto_title_deleted: untyped?, ?pivot_formats: untyped?, ?cat_ref: untyped?, ?val_ref: untyped?, ?series: untyped?, ?legend: untyped?, ?data_labels: untyped?, ?cat_axis_title: untyped?, ?val_axis_title: untyped?, ?cat_axis_title_font: untyped?, ?cat_axis_title_fill: untyped?, ?cat_axis_title_no_fill: untyped?, ?cat_axis_title_line_color: untyped?, ?cat_axis_title_line_width: untyped?, ?cat_axis_title_line_dash: untyped?, ?cat_axis_title_rotation: untyped?, ?val_axis_title_font: untyped?, ?val_axis_title_fill: untyped?, ?val_axis_title_no_fill: untyped?, ?val_axis_title_line_color: untyped?, ?val_axis_title_line_width: untyped?, ?val_axis_title_line_dash: untyped?, ?val_axis_title_rotation: untyped?, ?cat_axis_tick_lbl_pos: untyped?, ?val_axis_tick_lbl_pos: untyped?, ?cat_axis_major_gridlines: untyped?, ?val_axis_major_gridlines: untyped?, ?cat_axis_minor_gridlines: untyped?, ?val_axis_minor_gridlines: untyped?, ?cat_axis_delete: untyped?, ?val_axis_delete: untyped?, ?cat_axis_orientation: untyped?, ?val_axis_orientation: untyped?, ?cat_axis_num_fmt: untyped?, ?val_axis_num_fmt: untyped?, ?cat_axis_major_tick_mark: untyped?, ?cat_axis_minor_tick_mark: untyped?, ?val_axis_major_tick_mark: untyped?, ?val_axis_minor_tick_mark: untyped?, ?cat_axis_crosses: untyped?, ?val_axis_crosses: untyped?, ?cat_axis_crosses_at: untyped?, ?val_axis_crosses_at: untyped?, ?cat_axis_tick_lbl_skip: untyped?, ?cat_axis_tick_mark_skip: untyped?, ?cat_axis_lbl_offset: untyped?, ?cat_axis_auto: untyped?, ?cat_axis_lbl_algn: untyped?, ?cat_axis_no_multi_lvl_lbl: untyped?, ?val_axis_cross_between: untyped?, ?val_axis_major_unit: untyped?, ?val_axis_minor_unit: untyped?, ?cat_axis_scaling_max: untyped?, ?cat_axis_scaling_min: untyped?, ?val_axis_scaling_max: untyped?, ?val_axis_scaling_min: untyped?, ?cat_axis_log_base: untyped?, ?val_axis_log_base: untyped?, ?val_axis_disp_units: untyped?, ?gap_width: untyped?, ?gap_depth: untyped?, ?overlap: untyped?, ?first_slice_angle: untyped?, ?hole_size: untyped?, ?smooth: untyped?, ?marker: untyped?, ?scatter_style: untyped?, ?radar_style: untyped?, ?bar_shape: untyped?, ?bubble_3d: untyped?, ?bubble_scale: untyped?, ?show_negative_bubbles: untyped?, ?size_represents: untyped?, ?wireframe: untyped?, ?grouping: untyped?, ?bar_direction: untyped?, ?vary_colors: untyped?, ?style: untyped?, ?rounded_corners: untyped?, ?view_3d: untyped?, ?cat_axis_pos: untyped?, ?val_axis_pos: untyped?, ?name: untyped?, ?description: untyped?, ?frame_title: untyped?, ?frame_hidden: untyped?, ?frame_macro: untyped?, ?frame_no_group: untyped?, ?from_col: ::Integer, ?from_row: ::Integer, ?to_col: ::Integer?, ?to_row: ::Integer?, ?from_col_off: untyped?, ?from_row_off: untyped?, ?to_col_off: untyped?, ?to_row_off: untyped?, ?edit_as: untyped?, ?published: untyped?, ?locks_with_sheet: untyped?, ?prints_with_sheet: untyped?, ?plot_visible_only: untyped?, ?display_blanks_as: untyped?, ?show_data_labels_over_max: untyped?, ?data_table: untyped?, ?plot_area_fill: untyped?, ?plot_area_no_fill: untyped?, ?plot_area_line_color: untyped?, ?plot_area_line_width: untyped?, ?plot_area_line_dash: untyped?, ?plot_area_layout: untyped?, ?floor: untyped?, ?side_wall: untyped?, ?back_wall: untyped?, ?drop_lines: untyped?, ?high_low_lines: untyped?, ?series_lines: untyped?, ?up_down_bars: untyped?, ?band_formats: untyped?, ?of_pie_type: untyped?, ?split_type: untyped?, ?split_position: untyped?, ?custom_split: untyped?, ?second_pie_size: untyped?, ?cat_axis_label_rotation: untyped?, ?val_axis_label_rotation: untyped?, ?cat_axis_font: untyped?, ?val_axis_font: untyped?, ?cat_axis_line_color: untyped?, ?cat_axis_line_width: untyped?, ?cat_axis_line_dash: untyped?, ?val_axis_line_color: untyped?, ?val_axis_line_width: untyped?, ?val_axis_line_dash: untyped?, ?cat_axis_fill: untyped?, ?cat_axis_no_fill: untyped?, ?val_axis_fill: untyped?, ?val_axis_no_fill: untyped?, ?cat_axis_type: untyped?, ?cat_axis_base_time_unit: untyped?, ?cat_axis_major_time_unit: untyped?, ?cat_axis_minor_time_unit: untyped?, ?cat_axis_major_unit: untyped?, ?cat_axis_minor_unit: untyped?, ?chart_fill: untyped?, ?chart_no_fill: untyped?, ?chart_line_color: untyped?, ?chart_line_width: untyped?, ?chart_line_dash: untyped?, ?protection: untyped?, ?print_settings: untyped?, ?chart_font: untyped?, ?secondary_value_axis: untyped?, ?category_axis: untyped?, ?value_axis: untyped?, ?series_axis: untyped?, ?sheet: untyped?, **untyped extra_options) -> untyped
+      def add_chart(type: :bar, title: nil, title_overlay: nil, title_font: nil, title_fill_color: nil, title_no_fill: nil, title_line_color: nil, title_line_width: nil, title_line_dash: nil, title_rotation: nil, auto_title_deleted: nil, pivot_formats: nil, cat_ref: nil, val_ref: nil, series: nil, legend: nil, data_labels: nil, cat_axis_title: nil, val_axis_title: nil, cat_axis_title_font: nil, cat_axis_title_fill: nil, cat_axis_title_no_fill: nil, cat_axis_title_line_color: nil, cat_axis_title_line_width: nil, cat_axis_title_line_dash: nil, cat_axis_title_rotation: nil, val_axis_title_font: nil, val_axis_title_fill: nil, val_axis_title_no_fill: nil, val_axis_title_line_color: nil, val_axis_title_line_width: nil, val_axis_title_line_dash: nil, val_axis_title_rotation: nil, cat_axis_tick_lbl_pos: nil, val_axis_tick_lbl_pos: nil, cat_axis_major_gridlines: nil, val_axis_major_gridlines: nil, cat_axis_minor_gridlines: nil, val_axis_minor_gridlines: nil, cat_axis_delete: nil, val_axis_delete: nil, cat_axis_orientation: nil, val_axis_orientation: nil, cat_axis_num_fmt: nil, val_axis_num_fmt: nil, cat_axis_major_tick_mark: nil, cat_axis_minor_tick_mark: nil, val_axis_major_tick_mark: nil, val_axis_minor_tick_mark: nil, cat_axis_crosses: nil, val_axis_crosses: nil, cat_axis_crosses_at: nil, val_axis_crosses_at: nil, cat_axis_tick_lbl_skip: nil, cat_axis_tick_mark_skip: nil, cat_axis_lbl_offset: nil, cat_axis_auto: nil, cat_axis_lbl_algn: nil, cat_axis_no_multi_lvl_lbl: nil, val_axis_cross_between: nil, val_axis_major_unit: nil, val_axis_minor_unit: nil, cat_axis_scaling_max: nil, cat_axis_scaling_min: nil, val_axis_scaling_max: nil, val_axis_scaling_min: nil, cat_axis_log_base: nil, val_axis_log_base: nil, val_axis_disp_units: nil, gap_width: nil, gap_depth: nil, overlap: nil, first_slice_angle: nil, hole_size: nil, smooth: nil, marker: nil, scatter_style: nil, radar_style: nil, bar_shape: nil, bubble_3d: nil, bubble_scale: nil, show_negative_bubbles: nil, size_represents: nil, wireframe: nil, grouping: nil, bar_direction: nil, vary_colors: nil, style: nil, rounded_corners: nil, view_3d: nil, cat_axis_pos: nil, val_axis_pos: nil, name: nil, description: nil, frame_title: nil, frame_hidden: nil, frame_macro: nil, frame_no_group: nil, from_col: 0, from_row: 0, to_col: nil, to_row: nil, from_col_off: nil, from_row_off: nil, to_col_off: nil, to_row_off: nil, edit_as: nil, published: nil, locks_with_sheet: nil, prints_with_sheet: nil, plot_visible_only: nil, display_blanks_as: nil, show_data_labels_over_max: nil, data_table: nil, plot_area_fill: nil, plot_area_no_fill: nil, plot_area_line_color: nil, plot_area_line_width: nil, plot_area_line_dash: nil, plot_area_layout: nil, floor: nil, side_wall: nil, back_wall: nil, drop_lines: nil, high_low_lines: nil, series_lines: nil, up_down_bars: nil, band_formats: nil, of_pie_type: nil, split_type: nil, split_position: nil, custom_split: nil, second_pie_size: nil, cat_axis_label_rotation: nil, val_axis_label_rotation: nil, cat_axis_font: nil, val_axis_font: nil, cat_axis_line_color: nil, cat_axis_line_width: nil, cat_axis_line_dash: nil, val_axis_line_color: nil, val_axis_line_width: nil, val_axis_line_dash: nil, cat_axis_fill: nil, cat_axis_no_fill: nil, val_axis_fill: nil, val_axis_no_fill: nil, cat_axis_type: nil, cat_axis_base_time_unit: nil, cat_axis_major_time_unit: nil, cat_axis_minor_time_unit: nil, cat_axis_major_unit: nil, cat_axis_minor_unit: nil, chart_fill: nil, chart_no_fill: nil, chart_line_color: nil, chart_line_width: nil, chart_line_dash: nil, protection: nil, print_settings: nil, chart_font: nil, secondary_value_axis: nil, category_axis: nil, value_axis: nil, series_axis: nil, sheet: nil, **extra_options)
         sheet_name = sheet || @sheet_order.first
         raise ArgumentError, "unknown sheet: #{sheet_name}" unless @charts_data.key?(sheet_name)
 
@@ -1398,7 +1398,7 @@ module Xlsxrb
         chart[:to_row_off] = to_row_off if to_row_off
         chart[:series] = (series || [{ categories: cat_ref, values: val_ref }])
         chart[:auto_title_deleted] = auto_title_deleted unless auto_title_deleted.nil?
-        chart[:pivot_fmts] = pivot_fmts if pivot_fmts
+        chart[:pivot_formats] = pivot_formats if pivot_formats
         chart[:title_overlay] = title_overlay unless title_overlay.nil?
         chart[:title_font] = title_font if title_font
         chart[:title_fill_color] = title_fill_color if title_fill_color
@@ -1461,8 +1461,7 @@ module Xlsxrb
         chart[:cat_axis_log_base] = cat_axis_log_base if cat_axis_log_base
         chart[:val_axis_log_base] = val_axis_log_base if val_axis_log_base
         chart[:val_axis_disp_units] = val_axis_disp_units if val_axis_disp_units
-        slice_angle = first_slice_angle || first_slice_ang
-        chart[:first_slice_ang] = slice_angle if slice_angle
+        chart[:first_slice_angle] = first_slice_angle if first_slice_angle
         chart[:hole_size] = hole_size if hole_size
         chart[:smooth] = smooth unless smooth.nil?
         chart[:marker] = marker unless marker.nil?
@@ -1475,18 +1474,18 @@ module Xlsxrb
         chart[:bar_shape] = bar_shape if bar_shape
         chart[:bubble_3d] = bubble_3d unless bubble_3d.nil?
         chart[:bubble_scale] = bubble_scale if bubble_scale
-        chart[:show_neg_bubbles] = show_neg_bubbles unless show_neg_bubbles.nil?
+        chart[:show_negative_bubbles] = show_negative_bubbles unless show_negative_bubbles.nil?
         chart[:size_represents] = size_represents if size_represents
         chart[:overlap] = overlap if overlap
         chart[:grouping] = grouping if grouping
-        chart[:bar_dir] = bar_dir if bar_dir
+        chart[:bar_direction] = bar_direction if bar_direction
         chart[:vary_colors] = vary_colors unless vary_colors.nil?
         chart[:wireframe] = wireframe unless wireframe.nil?
-        chart[:band_fmts] = band_fmts if band_fmts
+        chart[:band_formats] = band_formats if band_formats
         chart[:of_pie_type] = of_pie_type if of_pie_type
         chart[:split_type] = split_type if split_type
-        chart[:split_pos] = split_pos if split_pos
-        chart[:cust_split] = cust_split if cust_split
+        chart[:split_position] = split_position if split_position
+        chart[:custom_split] = custom_split if custom_split
         chart[:second_pie_size] = second_pie_size if second_pie_size
         chart[:style] = style if style
         chart[:rounded_corners] = rounded_corners unless rounded_corners.nil?
@@ -1499,16 +1498,15 @@ module Xlsxrb
         chart[:frame_title] = frame_title if frame_title
         chart[:frame_hidden] = frame_hidden unless frame_hidden.nil?
         chart[:frame_macro] = frame_macro if frame_macro
-        chart[:frame_no_grp] = frame_no_grp unless frame_no_grp.nil?
+        chart[:frame_no_group] = frame_no_group unless frame_no_group.nil?
         chart[:edit_as] = edit_as if edit_as
         chart[:published] = published unless published.nil?
         chart[:locks_with_sheet] = locks_with_sheet unless locks_with_sheet.nil?
         chart[:prints_with_sheet] = prints_with_sheet unless prints_with_sheet.nil?
-        chart[:plot_vis_only] = plot_vis_only unless plot_vis_only.nil?
-        chart[:disp_blanks_as] = disp_blanks_as if disp_blanks_as
-        chart[:disp_blanks_as] ||= extra_options[:display_blanks_as] if extra_options && extra_options[:display_blanks_as]
-        chart[:show_d_lbls_over_max] = show_d_lbls_over_max unless show_d_lbls_over_max.nil?
-        chart[:data_table] = data_table == true ? { show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true } : data_table if data_table
+        chart[:plot_visible_only] = plot_visible_only unless plot_visible_only.nil?
+        chart[:display_blanks_as] = display_blanks_as if display_blanks_as
+        chart[:show_data_labels_over_max] = show_data_labels_over_max unless show_data_labels_over_max.nil?
+        chart[:data_table] = data_table == true ? { show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true } : data_table if data_table
         chart[:plot_area_fill] = plot_area_fill if plot_area_fill
         chart[:plot_area_no_fill] = plot_area_no_fill unless plot_area_no_fill.nil?
         chart[:plot_area_line_color] = plot_area_line_color if plot_area_line_color
@@ -1516,8 +1514,8 @@ module Xlsxrb
         chart[:plot_area_line_dash] = plot_area_line_dash if plot_area_line_dash
         chart[:plot_area_layout] = plot_area_layout if plot_area_layout
         chart[:drop_lines] = drop_lines unless drop_lines.nil?
-        chart[:hi_low_lines] = hi_low_lines unless hi_low_lines.nil?
-        chart[:ser_lines] = ser_lines unless ser_lines.nil?
+        chart[:high_low_lines] = high_low_lines unless high_low_lines.nil?
+        chart[:series_lines] = series_lines unless series_lines.nil?
         chart[:up_down_bars] = up_down_bars if up_down_bars
         chart[:cat_axis_label_rotation] = cat_axis_label_rotation if cat_axis_label_rotation
         chart[:val_axis_label_rotation] = val_axis_label_rotation if val_axis_label_rotation
@@ -1549,16 +1547,13 @@ module Xlsxrb
         chart[:chart_font] = chart_font if chart_font
         chart[:category_axis] = category_axis if category_axis
         chart[:value_axis] = value_axis if value_axis
-        chart[:secondary_value_axis] = secondary_value_axis || secondary_axis if secondary_value_axis || secondary_axis
+        chart[:secondary_value_axis] = secondary_value_axis if secondary_value_axis
         chart[:series_axis] = series_axis if series_axis
         chart.merge!(extra_options) if extra_options && !extra_options.empty?
-        chart[:data_table] = { show_horz_border: true, show_vert_border: true, show_outline: true, show_keys: true } if chart[:data_table] == true
+        chart[:data_table] = { show_horizontal_border: true, show_vertical_border: true, show_outline: true, show_keys: true } if chart[:data_table] == true
 
         title_overlay = chart[:title][:overlay] if chart[:title].is_a?(Hash)
         chart[:title_overlay] = title_overlay if chart[:title_overlay].nil? && !title_overlay.nil?
-        chart[:plot_vis_only] = chart[:plot_visible_only] if chart[:plot_vis_only].nil? && !chart[:plot_visible_only].nil?
-        chart[:view_3d] ||= chart[:view3d]
-        chart[:data_labels] = { show_legend_key: chart[:show_legend_key] }.merge(chart[:data_labels]) if !chart[:show_legend_key].nil? && chart[:data_labels].is_a?(Hash)
 
         if chart[:plot_area].is_a?(Hash)
           pa = chart[:plot_area]
@@ -1580,17 +1575,13 @@ module Xlsxrb
           chart[:chart_line_dash] ||= cs[:line_dash]
           chart[:chart_no_line] = cs[:no_line] if chart[:chart_no_line].nil? && !cs[:no_line].nil?
           chart[:chart_font] ||= cs[:font]
-          chart[:rounded_corners] = cs[:rounded_corners] if chart[:rounded_corners].nil? && !cs[:rounded_corners].nil?
-          chart[:style] ||= cs[:style]
-          chart[:protection] ||= cs[:protection]
-          chart[:print_settings] ||= cs[:print_settings]
         end
 
         if chart[:category_axis].is_a?(Hash)
           ca = chart[:category_axis]
           chart[:cat_axis_title] ||= ca[:title]
-          chart[:cat_axis_num_fmt] ||= ca[:num_fmt]
-          chart[:cat_axis_pos] ||= ca[:position] || ca[:pos]
+          chart[:cat_axis_num_fmt] ||= ca[:number_format]
+          chart[:cat_axis_pos] ||= ca[:position]
           chart[:cat_axis_major_gridlines] = ca[:major_gridlines] if chart[:cat_axis_major_gridlines].nil? && !ca[:major_gridlines].nil?
           chart[:cat_axis_minor_gridlines] = ca[:minor_gridlines] if chart[:cat_axis_minor_gridlines].nil? && !ca[:minor_gridlines].nil?
           chart[:cat_axis_font] ||= ca[:font]
@@ -1602,20 +1593,20 @@ module Xlsxrb
           chart[:cat_axis_no_fill] = ca[:no_fill] if chart[:cat_axis_no_fill].nil? && !ca[:no_fill].nil?
           chart[:cat_axis_scaling_min] ||= ca[:min]
           chart[:cat_axis_scaling_max] ||= ca[:max]
-          chart[:cat_axis_label_rotation] ||= ca[:label_rotation] || ca[:rotation]
+          chart[:cat_axis_label_rotation] ||= ca[:label_rotation]
           chart[:cat_axis_orientation] ||= ca[:orientation]
           chart[:cat_axis_delete] = ca[:delete] if chart[:cat_axis_delete].nil? && !ca[:delete].nil?
           chart[:cat_axis_major_tick_mark] ||= ca[:major_tick_mark]
           chart[:cat_axis_minor_tick_mark] ||= ca[:minor_tick_mark]
-          chart[:cat_axis_tick_lbl_pos] ||= ca[:tick_lbl_pos]
+          chart[:cat_axis_tick_lbl_pos] ||= ca[:tick_label_position]
           chart[:cat_axis_crosses] ||= ca[:crosses]
           chart[:cat_axis_crosses_at] ||= ca[:crosses_at]
-          chart[:cat_axis_lbl_algn] ||= ca[:lbl_algn]
+          chart[:cat_axis_lbl_algn] ||= ca[:label_alignment]
           chart[:cat_axis_auto] = ca[:auto] if chart[:cat_axis_auto].nil? && !ca[:auto].nil?
-          chart[:cat_axis_lbl_offset] ||= ca[:lbl_offset]
-          chart[:cat_axis_tick_lbl_skip] ||= ca[:tick_lbl_skip]
+          chart[:cat_axis_lbl_offset] ||= ca[:label_offset]
+          chart[:cat_axis_tick_lbl_skip] ||= ca[:tick_label_skip]
           chart[:cat_axis_tick_mark_skip] ||= ca[:tick_mark_skip]
-          chart[:cat_axis_no_multi_lvl_lbl] = ca[:no_multi_lvl_lbl] if chart[:cat_axis_no_multi_lvl_lbl].nil? && !ca[:no_multi_lvl_lbl].nil?
+          chart[:cat_axis_no_multi_lvl_lbl] = ca[:no_multi_level_labels] if chart[:cat_axis_no_multi_lvl_lbl].nil? && !ca[:no_multi_level_labels].nil?
           chart[:cat_axis_log_base] ||= ca[:log_base]
           chart[:cat_axis_type] ||= ca[:type]
           chart[:cat_axis_base_time_unit] ||= ca[:base_time_unit]
@@ -1628,8 +1619,8 @@ module Xlsxrb
         if chart[:value_axis].is_a?(Hash)
           va = chart[:value_axis]
           chart[:val_axis_title] ||= va[:title]
-          chart[:val_axis_num_fmt] ||= va[:num_fmt]
-          chart[:val_axis_pos] ||= va[:position] || va[:pos]
+          chart[:val_axis_num_fmt] ||= va[:number_format]
+          chart[:val_axis_pos] ||= va[:position]
           chart[:val_axis_major_gridlines] = va[:major_gridlines] if chart[:val_axis_major_gridlines].nil? && !va[:major_gridlines].nil?
           chart[:val_axis_minor_gridlines] = va[:minor_gridlines] if chart[:val_axis_minor_gridlines].nil? && !va[:minor_gridlines].nil?
           chart[:val_axis_font] ||= va[:font]
@@ -1643,24 +1634,24 @@ module Xlsxrb
           chart[:val_axis_scaling_max] ||= va[:max]
           chart[:val_axis_major_unit] ||= va[:major_unit]
           chart[:val_axis_minor_unit] ||= va[:minor_unit]
-          chart[:val_axis_label_rotation] ||= va[:label_rotation] || va[:rotation]
+          chart[:val_axis_label_rotation] ||= va[:label_rotation]
           chart[:val_axis_orientation] ||= va[:orientation]
           chart[:val_axis_delete] = va[:delete] if chart[:val_axis_delete].nil? && !va[:delete].nil?
           chart[:val_axis_major_tick_mark] ||= va[:major_tick_mark]
           chart[:val_axis_minor_tick_mark] ||= va[:minor_tick_mark]
-          chart[:val_axis_tick_lbl_pos] ||= va[:tick_lbl_pos]
+          chart[:val_axis_tick_lbl_pos] ||= va[:tick_label_position]
           chart[:val_axis_crosses] ||= va[:crosses]
           chart[:val_axis_crosses_at] ||= va[:crosses_at]
           chart[:val_axis_cross_between] ||= va[:cross_between]
           chart[:val_axis_log_base] ||= va[:log_base]
-          chart[:val_axis_disp_units] ||= va[:disp_units]
+          chart[:val_axis_disp_units] ||= va[:display_units]
         end
 
         if chart[:secondary_value_axis].is_a?(Hash)
           sva = chart[:secondary_value_axis]
           chart[:sec_val_axis_title] ||= sva[:title]
-          chart[:sec_val_axis_num_fmt] ||= sva[:num_fmt]
-          chart[:sec_val_axis_pos] ||= sva[:position] || sva[:pos] || "r"
+          chart[:sec_val_axis_num_fmt] ||= sva[:number_format]
+          chart[:sec_val_axis_pos] ||= sva[:position] || "r"
           chart[:sec_val_axis_major_gridlines] = sva[:major_gridlines] unless sva[:major_gridlines].nil?
           chart[:sec_val_axis_minor_gridlines] = sva[:minor_gridlines] unless sva[:minor_gridlines].nil?
           chart[:sec_val_axis_font] ||= sva[:font]
@@ -1674,28 +1665,28 @@ module Xlsxrb
           chart[:sec_val_axis_scaling_max] ||= sva[:max]
           chart[:sec_val_axis_major_unit] ||= sva[:major_unit]
           chart[:sec_val_axis_minor_unit] ||= sva[:minor_unit]
-          chart[:sec_val_axis_label_rotation] ||= sva[:label_rotation] || sva[:rotation]
+          chart[:sec_val_axis_label_rotation] ||= sva[:label_rotation]
           chart[:sec_val_axis_crosses_at] ||= sva[:crosses_at]
           chart[:sec_val_axis_crosses] ||= sva[:crosses] || ("max" unless chart[:sec_val_axis_crosses_at])
           chart[:sec_val_axis_cross_between] ||= sva[:cross_between]
           chart[:sec_val_axis_delete] = sva[:delete] unless sva[:delete].nil?
           chart[:sec_val_axis_orientation] ||= sva[:orientation]
           chart[:sec_val_axis_log_base] ||= sva[:log_base]
-          chart[:sec_val_axis_disp_units] ||= sva[:disp_units]
+          chart[:sec_val_axis_disp_units] ||= sva[:display_units]
           chart[:sec_val_axis_major_tick_mark] ||= sva[:major_tick_mark]
           chart[:sec_val_axis_minor_tick_mark] ||= sva[:minor_tick_mark]
-          chart[:sec_val_axis_tick_lbl_pos] ||= sva[:tick_lbl_pos]
+          chart[:sec_val_axis_tick_lbl_pos] ||= sva[:tick_label_position]
         end
 
         if chart[:series_axis].is_a?(Hash)
           sa = chart[:series_axis]
           chart[:ser_axis_orientation] ||= sa[:orientation]
           chart[:ser_axis_delete] = sa[:delete] if chart[:ser_axis_delete].nil? && !sa[:delete].nil?
-          chart[:ser_axis_pos] ||= sa[:position] || sa[:pos]
+          chart[:ser_axis_pos] ||= sa[:position]
           chart[:ser_axis_major_tick_mark] ||= sa[:major_tick_mark]
           chart[:ser_axis_minor_tick_mark] ||= sa[:minor_tick_mark]
-          chart[:ser_axis_tick_lbl_pos] ||= sa[:tick_lbl_pos]
-          chart[:ser_axis_tick_lbl_skip] ||= sa[:tick_lbl_skip]
+          chart[:ser_axis_tick_lbl_pos] ||= sa[:tick_label_position]
+          chart[:ser_axis_tick_lbl_skip] ||= sa[:tick_label_skip]
           chart[:ser_axis_tick_mark_skip] ||= sa[:tick_mark_skip]
         end
 
@@ -2273,12 +2264,12 @@ module Xlsxrb
         target: ["c:layoutTarget", :chart_layout_target].freeze,
         x_mode: ["c:xMode", :chart_layout_mode].freeze,
         y_mode: ["c:yMode", :chart_layout_mode].freeze,
-        w_mode: ["c:wMode", :chart_layout_mode].freeze,
-        h_mode: ["c:hMode", :chart_layout_mode].freeze,
-        x: ["c:x", nil].freeze, y: ["c:y", nil].freeze, w: ["c:w", nil].freeze, h: ["c:h", nil].freeze
+        width_mode: ["c:wMode", :chart_layout_mode].freeze,
+        height_mode: ["c:hMode", :chart_layout_mode].freeze,
+        x: ["c:x", nil].freeze, y: ["c:y", nil].freeze, width: ["c:w", nil].freeze, height: ["c:h", nil].freeze
       }.freeze
       # A title has no inner part to lay out, and a data label has the size of its text.
-      TITLE_LAYOUT_KEYS = %i[x_mode y_mode w_mode h_mode x y w h].freeze
+      TITLE_LAYOUT_KEYS = %i[x_mode y_mode width_mode height_mode x y width height].freeze
       LABEL_LAYOUT_KEYS = %i[x_mode y_mode x y].freeze
 
       private

@@ -193,7 +193,6 @@ class RubyLspAddonTest < Test::Unit::TestCase
     assert_includes(labels, "type")
     assert_includes(labels, "plot_visible_only?")
     assert_includes(labels, "view_3d")
-    assert_includes(labels, "show_legend_key?")
 
     title_item = results.find { |i| i.label == "title=" }
     assert_includes(title_item.detail, "Xlsxrb::ChartBuilder")

@@ -110,6 +110,8 @@ module Xlsxrb
 
         MANUAL_LAYOUT_KEYS: untyped
 
+        PAGE_MARGIN_KEYS: untyped
+
         SECONDARY_VALUE_AXIS_SETTINGS: untyped
 
         attr_reader title: untyped
@@ -218,13 +220,13 @@ module Xlsxrb
 
         attr_reader grouping: untyped
 
-        attr_reader bar_dir: untyped
+        attr_reader bar_direction: untyped
 
         attr_reader vary_colors: untyped
 
-        attr_reader plot_vis_only: untyped
+        attr_reader plot_visible_only: untyped
 
-        attr_reader disp_blanks_as: untyped
+        attr_reader display_blanks_as: untyped
 
         attr_reader style: untyped
 
@@ -244,7 +246,7 @@ module Xlsxrb
 
         attr_reader val_axis_minor_gridlines: untyped
 
-        attr_reader show_d_lbls_over_max: untyped
+        attr_reader show_data_labels_over_max: untyped
 
         attr_reader cat_axis_delete: untyped
 
@@ -268,7 +270,7 @@ module Xlsxrb
 
         attr_reader bubble_scale: untyped
 
-        attr_reader show_neg_bubbles: untyped
+        attr_reader show_negative_bubbles: untyped
 
         attr_reader size_represents: untyped
 
@@ -324,7 +326,7 @@ module Xlsxrb
 
         attr_reader val_axis_log_base: untyped
 
-        attr_reader first_slice_ang: untyped
+        attr_reader first_slice_angle: untyped
 
         attr_reader hole_size: untyped
 
@@ -334,9 +336,9 @@ module Xlsxrb
 
         attr_reader drop_lines: untyped
 
-        attr_reader hi_low_lines: untyped
+        attr_reader high_low_lines: untyped
 
-        attr_reader ser_lines: untyped
+        attr_reader series_lines: untyped
 
         attr_reader up_down_bars: untyped
 
@@ -350,17 +352,17 @@ module Xlsxrb
 
         attr_reader wireframe: untyped
 
-        attr_reader band_fmts: untyped
+        attr_reader band_formats: untyped
 
-        attr_reader pivot_fmts: untyped
+        attr_reader pivot_formats: untyped
 
         attr_reader of_pie_type: untyped
 
         attr_reader split_type: untyped
 
-        attr_reader split_pos: untyped
+        attr_reader split_position: untyped
 
-        attr_reader cust_split: untyped
+        attr_reader custom_split: untyped
 
         attr_reader second_pie_size: untyped
 

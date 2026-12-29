@@ -2804,16 +2804,15 @@ module Xlsxrb
 
     # Warns about a chart of type +:bar+ or +:bar3d+ whose direction is left out, because 0.4.0 changes what it writes.
     #
-    # @param options [Hash] Chart options under the names the 0.3 series stores.
+    # @param options [Hash] The keywords of a chart.
     # @return [void]
     # @api private
     # : (Hash[Symbol, untyped] options) -> void
     def self.warn_bar_chart_without_direction: (Hash[Symbol, untyped] options) -> void
 
-    # Returns the keywords given to +chart+ under the names the 0.3 series stores, checked against
-    # the keywords of a chart, with the +line:+ and the +fill:+ of each part as
+    # Returns the keywords given to +chart+, checked against the keywords of a chart, with the +line:+ and the +fill:+ of each part as
     # {chart_part_drawing} returns them and each enumeration value and color checked. Warns where
-    # the caller gave a keyword that 0.4.0 rejects, as {rename_keywords} and {warn_chart_part} describe.
+    # the caller gave a keyword that 0.4.0 rejects, as {warn_chart_part} describes.
     #
     # @param options [Hash{Symbol => Object}] The keywords given to +chart+.
     # @return [Hash{Symbol => Object}]
@@ -2826,8 +2825,7 @@ module Xlsxrb
     # {chart_part_drawing} returns them, and each enumeration value and color checked. The
     # builders call this again with what the block of +chart+ set.
     #
-    # @param options [Hash{Symbol => Object}] The keywords of a chart, under the names the 0.3
-    #   series stores.
+    # @param options [Hash{Symbol => Object}] The keywords of a chart.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] As {check_chart_drawing_twins!}, {chart_part_drawing}, and
     #   {validate_chart_options!} describe.
@@ -2839,8 +2837,7 @@ module Xlsxrb
     # and in the parts inside it. 0.4.0 rejects such a keyword.
     #
     # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
-    # @param value [Object] The value of the keyword that gives the part, under the names the 0.3
-    #   series stores; a value that is neither a Hash nor an Array of Hashes has no keywords.
+    # @param value [Object] The value of the keyword that gives the part; a value that is neither a Hash nor an Array of Hashes has no keywords.
     # @param context [String] What takes the part, for the warnings.
     # @param old [Boolean] Whether to warn for the keywords that 0.4.0 rejects and that are
     #   written until then, which is not done for the names that a loaded chart has.
@@ -2849,19 +2846,12 @@ module Xlsxrb
     # : (Symbol kind, untyped value, String context, ?old: bool) -> void
     def self.warn_chart_part: (Symbol kind, untyped value, String context, ?old: bool) -> void
 
-    # Returns the name that 0.4.0 gives to a keyword of a chart or of its parts that is stored under
-    # another name, for messages, and any other keyword as it is.
-    #
-    # @api private
-    # : (untyped key) -> untyped
-    def self.chart_part_name: (untyped key) -> untyped
-
     # Returns +value+, a part of a chart given to a setter of +ChartBuilder+, after the warnings
     # of {warn_chart_part} and the checks of {chart_part} and {chart_part_drawing}. The builder
     # keeps the part as it was given, which is what its readers return; +chart+ converts it.
     #
     # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
-    # @param value [Object] The part, under the names the 0.3 series stores.
+    # @param value [Object] The part.
     # @param setter [String] The setter that takes the part, for the warnings.
     # @param path [Array<Symbol>] The keywords that lead to the part in +chart+, for the messages of the errors.
     # @return [Object]
@@ -2871,7 +2861,7 @@ module Xlsxrb
     def self.checked_chart_part: (Symbol kind, untyped value, String setter, Array[Symbol] path) -> untyped
 
     # Returns a part of a chart with the +line:+ and the +fill:+ of the part, and of the parts
-    # inside it, as the flat keywords the 0.3 series stores (+line_color+, +line_width+,
+    # inside it, as the flat keywords a chart holds (+line_color+, +line_width+,
     # +fill_color+, +no_fill+, ...), which the writer reads. A part that was converted is
     # returned as it is.
     #
@@ -2908,7 +2898,7 @@ module Xlsxrb
     def self.held_chart_markers: (untyped value, (Symbol | String)? chart_type) -> untyped
 
     # Returns +part+, a series or a data point of a chart, with its +marker:+ as the flat
-    # keywords the 0.3 series stores (+marker_symbol+, +marker_fill+, +marker_line_color+, ...).
+    # keywords a chart holds (+marker_symbol+, +marker_fill+, +marker_line_color+, ...).
     # A key of the marker that is not written is left out, and a +marker:+ that is not a Hash stays.
     #
     # @raise [ArgumentError] If +marker:+ is given together with a keyword it replaces.
@@ -3005,8 +2995,7 @@ module Xlsxrb
     # returns them. The builders call this with the keywords of +chart+, and again with those
     # and what its block set; what it returns it takes again without a change.
     #
-    # @param options [Hash{Symbol => Object}] The keywords of a chart, under the names the 0.3
-    #   series stores.
+    # @param options [Hash{Symbol => Object}] The keywords of a chart.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] As {held_chart_series} and {held_chart_marker} describe.
     # @api private
@@ -3086,32 +3075,22 @@ module Xlsxrb
     def self.unlabeled_series: (Array[Hash[Symbol, untyped]] series, Array[Hash[Symbol, untyped]] held) -> Array[Hash[Symbol, untyped]]
 
     # Returns a part of a chart without what a new keyword in it replaces. The parts of a loaded chart hold
-    # the names of the 0.3 series, so that a Hash of it to which +line:+ or +number_format:+ was
-    # added has the +line_color+ or the +num_fmt+ of the file beside the new value. A value that
-    # is not the one of the file is left in the part, where the two are refused together.
+    # the line and the fill as flat keywords, so that a Hash of it to which +line:+ was added has
+    # the +line_color+ of the file beside the new value. A value that is not the one of the file is
+    # left in the part, where the two are refused together.
     #
     # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
-    # @param changes [Hash] The keywords of the part whose names change, as {rename_keywords} takes them.
     # @param value [Object] The part, or an Array of parts.
     # @param held [Array<Hash>] The parts of this kind that the chart holds.
     # @api private
-    # : (Symbol kind, Hash[Symbol, untyped] changes, untyped value, Array[Hash[Symbol, untyped]] held) -> untyped
-    def self.changed_chart_part: (Symbol kind, Hash[Symbol, untyped] changes, untyped value, Array[Hash[Symbol, untyped]] held) -> untyped
+    # : (Symbol kind, untyped value, Array[Hash[Symbol, untyped]] held) -> untyped
+    def self.changed_chart_part: (Symbol kind, untyped value, Array[Hash[Symbol, untyped]] held) -> untyped
 
     # Returns the names under which a part of a chart holds what its keyword +key+ gives.
     #
     # @api private
-    # : (Symbol kind, Hash[Symbol, untyped] changes, Symbol key) -> Array[Symbol]
-    def self.stored_chart_names: (Symbol kind, Hash[Symbol, untyped] changes, Symbol key) -> Array[Symbol]
-
-    # Returns a series without the older one of two keywords for the same part. A series of a file
-    # holds its trendlines and its error bars under both +trendline+ and +trendlines+, and
-    # +error_bars+ and +error_bars_list+, so that a new value under one stands beside the value
-    # of the file under the other.
-    #
-    # @api private
-    # : (Hash[Symbol, untyped] series, Array[Hash[Symbol, untyped]] held) -> Hash[Symbol, untyped]
-    def self.changed_series_parts: (Hash[Symbol, untyped] series, Array[Hash[Symbol, untyped]] held) -> Hash[Symbol, untyped]
+    # : (Symbol kind, Symbol key) -> Array[Symbol]
+    def self.stored_chart_names: (Symbol kind, Symbol key) -> Array[Symbol]
 
     # Returns one keyword given to {Elements::Chart} as {held_chart_changes} describes. A value that
     # +chart+ of a builder raises for is held as it is after a warning, since a value object takes any value until 0.4.0.
@@ -3151,8 +3130,7 @@ module Xlsxrb
     # A value that is neither is returned as it is.
     #
     # @param kind [Symbol] The kind of the part, a key of CHART_PARTS.
-    # @param value [Object] The value of the keyword that gives the part, under the names the 0.3
-    #   series stores.
+    # @param value [Object] The value of the keyword that gives the part.
     # @param context [String] What takes the part, for messages: +chart+ and the keywords that
     #   lead to the part.
     # @return [Object]
@@ -3365,15 +3343,14 @@ module Xlsxrb
     # The keywords of a series that name the cells of its data.
     CHART_REFERENCES: untyped
 
-    # Returns a series of a chart as a chart holds it: +trendlines:+ given as one Hash becomes an
-    # Array of it, and +error_bars:+ given as an Array is held as +error_bars_list+.
+    # Returns a series of a chart as a chart holds it: +trendlines:+ and +error_bars:+ given as one
+    # Hash become an Array of it.
     #
     # @param series [Hash{Symbol => Object}] The keywords of a series.
     # @param context [String] What takes the series, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If the data is given as something else than the range of its cells, if
-    #   the name is neither a String nor a Symbol, or if one of these forms, which 0.3.4 added, is given together with the keyword that 0.4.0 rejects. A pair in the forms taken before is written as it was, with the
-    #   warning for the keyword that 0.4.0 rejects.
+    # @raise [ArgumentError] If the data is given as something else than the range of its cells, or if
+    #   the name is neither a String nor a Symbol.
     # @api private
     # : (Hash[Symbol, untyped] series, String context) -> Hash[Symbol, untyped]
     def self.held_chart_series: (Hash[Symbol, untyped] series, String context) -> Hash[Symbol, untyped]
@@ -3972,9 +3949,9 @@ module Xlsxrb
 
     CHART_KEYS: untyped
 
-    # Chart keywords whose names change in 0.4.0, for {rename_keywords}: +renames+ maps the new name
-    # to the name the 0.3 series stores, +deprecated+ maps a name that is going away to what replaces
-    # it, and +nested+ maps the keyword of a Hash, or of an Array of Hashes, to the table for it.
+    # The chart keywords that 0.4.0 removed, for {reject_removed_keywords}: +removed+ maps a name to
+    # what replaces it, and +nested+ maps the keyword of a Hash, or of an Array of Hashes, to the table
+    # for it.
     CHART_NUMBER_FORMAT_KEYWORDS: untyped
 
     CHART_LAYOUT_KEYWORDS: untyped
@@ -4015,6 +3992,9 @@ module Xlsxrb
     # : Array[[Array[Symbol], Symbol, Symbol]]
     CHART_FLAT_KEYWORDS: untyped
 
+    # The keywords of a chart that give one keyword of the plot area or of the chart space.
+    CHART_AREA_KEYWORDS: untyped
+
     # The chart keywords that give the line or the fill of a part outside its Hash: the keys that
     # lead to the Hash of the part, +:line+ or +:fill+, and the keyword.
     CHART_FLAT_DRAWING: untyped
@@ -4031,7 +4011,7 @@ module Xlsxrb
 
     CHART_DATA_TABLE_KEYWORDS: untyped
 
-    # The keywords of +chart_space:+ that belong to the whole chart and stay keywords of +chart+.
+    # The keywords of +chart_space:+ that belong to the whole chart and are keywords of +chart+.
     CHART_SPACE_KEYWORDS: untyped
 
     CHART_KEYWORDS: untyped
@@ -4048,15 +4028,8 @@ module Xlsxrb
     # What the name of an option starts with that a chart holds for a title, an axis, or an area.
     CHART_FLAT_PREFIXES: untyped
 
-    # The options of the line and of the fill, which one Hash gives together, and the options that
-    # a part holds under either of two names.
+    # The options of the line and of the fill, which one Hash gives together.
     CHART_OPTION_GROUPS: untyped
-
-    # The options of a chart that are stored under either of two names, each with the other one.
-    CHART_OPTION_TWINS: untyped
-
-    # The keywords of a series that give one part and a list of them.
-    CHART_SERIES_TWINS: untyped
 
     # The types of a series that has a marker in the file.
     CHART_MARKER_TYPES: untyped
@@ -4066,8 +4039,8 @@ module Xlsxrb
     CHART_MARKER_NAMES: untyped
 
     # The parts of a chart that {chart_part} and {warn_chart_part} look into, by kind, each as
-    # the lambda above returns it. The keywords are those the 0.3 series stores. A series also
-    # lists +cat_cache+ and +val_cache+, which a loaded series holds, and +line+, +fill+, and
+    # the lambda above returns it. The keywords are those a chart holds. A series also
+    # lists +categories_cache+ and +values_cache+, which a loaded series holds, and +line+, +fill+, and
     # +marker+, which +ChartBuilder::SeriesBuilder+ stores. An unknown keyword of a legend, of its
     # layout, or of one of its entries raises where {validate_chart_legend!} checks it. The
     # +line:+ and the +fill:+ of a series are parts for the long names of their keys only.
@@ -4106,8 +4079,6 @@ module Xlsxrb
 
     # The keywords that take a list of parts: +:only+ a list, or +:or_one+ one part too.
     CHART_LISTS: untyped
-
-    CHART_KEYWORD_NAMES: untyped
 
     # The width and the height in points of the box that an image of a header or a footer fits into.
     HEADER_IMAGE_BOX: untyped
@@ -4318,30 +4289,12 @@ module Xlsxrb
     # @param allowed [Array<Symbol>] Permitted keyword symbols.
     # @param context [String] Context label used in error messages.
     # @param aliases [Hash{Symbol => Symbol, String}] Deprecated/renamed keys to hint when rejected, with a name or a text.
-    # @param changes [Hash, nil] Keywords whose names change in 0.4.0, as {rename_keywords} takes them;
-    #   the result has them under the names the 0.3 series stores, which are the names in +allowed+.
-    # @param renamed [Hash, nil] Such changes for keywords that the caller has renamed already: they
-    #   are not renamed and do not warn again, and a misspelled keyword is answered with a new name.
+    # @param changes [Hash, nil] Keywords that 0.4.0 removed from +opts+ and from the Hashes in it, as
+    #   {reject_removed_keywords} takes them.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided.
-    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol | String], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
-    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol | String], ?changes: Hash[Symbol, untyped]?, ?renamed: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
-
-    # Returns +value+ with the keywords that +changes+ renames stored under the names the 0.3 series
-    # uses, in a Hash and in every Hash of an Array, and warns for each keyword that 0.4.0 rejects.
-    #
-    # @param value [Object] A Hash of keywords, an Array of such Hashes, or a value to return as it is.
-    # @param changes [Hash] +:renames+ maps a new name to the name in use, +:deprecated+ maps a name
-    #   that is going away to the Symbol or the text of what replaces it, +:nested+ maps a keyword
-    #   to the changes for its value, and +:read+ lists the keys by which a part of a loaded workbook is
-    #   known: its names are those of the reader, so it does not warn, and it is returned frozen.
-    # @param context [String] What the keywords belong to, for messages.
-    # @param warn [Boolean] Whether to warn, which is not done for what a reader returns.
-    # @return [Object]
-    # @raise [ArgumentError] If a keyword is given under both its new name and the name in use.
-    # @api private
-    # : (untyped value, Hash[Symbol, untyped] changes, String context, ?warn: bool) -> untyped
-    def self.rename_keywords: (untyped value, Hash[Symbol, untyped] changes, String context, ?warn: bool) -> untyped
+    # : (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol | String], ?changes: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+    def self.validate_allowed_keywords: (Hash[untyped, untyped] opts, allowed: Array[Symbol], context: String, ?aliases: Hash[Symbol?, Symbol | String], ?changes: Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
 
     # Raises for a keyword that 0.4.0 removed, in a Hash and in every Hash of an Array.
     #
@@ -4355,25 +4308,18 @@ module Xlsxrb
     # : (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
     def self.reject_removed_keywords: (untyped value, Hash[Symbol, untyped] changes, String context) -> untyped
 
-    # Returns whether +part+ is one that a loaded workbook holds: it is frozen and has the keys that
-    # +changes+ lists under +:read+.
+    # Returns whether +series+ is one that a loaded chart holds, which is frozen and has its place among
+    # the series.
     #
     # @api private
-    # : (Hash[untyped, untyped] part, Hash[Symbol, untyped] changes) -> bool
-    def self.read_part?: (Hash[untyped, untyped] part, Hash[Symbol, untyped] changes) -> bool
+    # : (Hash[untyped, untyped] series) -> bool
+    def self.read_series?: (Hash[untyped, untyped] series) -> bool
 
     # Warns that the keyword +key+ of +context+ is rejected from 0.4.0, naming +replacement+.
     #
     # @api private
     # : (Symbol key, Symbol | String replacement, String context) -> nil
     def self.warn_deprecated_keyword: (Symbol key, Symbol | String replacement, String context) -> nil
-
-    # Returns the keywords to suggest for a misspelled one: +allowed+ with the names that +changes+
-    # renames or deprecates replaced by the new names.
-    #
-    # @api private
-    # : (Array[Symbol] allowed, Hash[Symbol, untyped] changes) -> Array[Symbol]
-    def self.current_keywords: (Array[Symbol] allowed, Hash[Symbol, untyped] changes) -> Array[Symbol]
 
     # Normalizes and validates keyword options for {Elements::AppProperties}, mapping +:application+ to +:app_name+.
     #

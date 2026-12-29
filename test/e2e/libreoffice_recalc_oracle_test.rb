@@ -33,9 +33,9 @@ class LibreofficeRecalcOracleTest < Test::Unit::TestCase
     def cell_snapshot(cell):
         text = cell.getString()
         err = cell.getError()
-        val_type = str(cell.getType().value)
+        value_type = str(cell.getType().value)
         return {
-            "type": val_type,
+            "type": value_type,
             "value": cell.getValue(),
             "string": text,
             "formula": cell.getFormula(),

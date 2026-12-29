@@ -48,20 +48,6 @@ module Xlsxrb
       # : (untyped klass, Symbol name, untyped values) -> Array[untyped]?
       def self.parts: (untyped klass, Symbol name, untyped values) -> Array[untyped]?
 
-      # Returns the value of an attribute that a constructor takes under two keywords: the one
-      # 0.4.0 keeps and the one the attribute is held under.
-      #
-      # @api private
-      # @param klass [Class] The class of the value object, for the error message.
-      # @param kept [Symbol] The keyword that 0.4.0 keeps.
-      # @param value [Object, nil] What +kept+ was given.
-      # @param old [Symbol] The keyword the attribute is held under.
-      # @param old_value [Object, nil] What +old+ was given.
-      # @return [Object, nil]
-      # @raise [ArgumentError] If both keywords are given a value.
-      # : (untyped klass, Symbol kept, untyped value, Symbol old, untyped old_value) -> untyped
-      def self.renamed: (untyped klass, Symbol kept, untyped value, Symbol old, untyped old_value) -> untyped
-
       # Returns a number as the Float that a file gives for it, and any other value as it is.
       #
       # @api private
@@ -2272,9 +2258,6 @@ module Xlsxrb
     # Manual layout of a part of a chart (<c:manualLayout> in <c:layout>): where the part is
     # and how large, as fractions of the chart.
     #
-    # The width, the height, and how each is read are held as +w+, +h+, +w_mode+, and +h_mode+,
-    # the keys of +to_h+; 0.4.0 holds them as +width+, +height+, +width_mode+, and +height_mode+.
-    #
     # @example
     #   layout = Elements::ChartLayout.new(x_mode: :edge, y_mode: :edge, x: 0.7, y: 0.1, width: 0.25)
     #   layout.x #=> 0.7
@@ -2284,9 +2267,7 @@ module Xlsxrb
     class ChartLayout
       include MetadataRecord
 
-      # The keywords that 0.4.0 holds in place of the ones a layout holds today, each with the
-      # attribute it gives.
-      REPLACING_KEYWORDS: untyped
+      REMOVED_KEYWORDS: untyped
 
       # What the layout places (`:inner` or `:outer`), or nil.
       attr_reader target: (Symbol | String)?
@@ -2303,93 +2284,29 @@ module Xlsxrb
       # Vertical position as a fraction of the chart height, or nil.
       attr_reader y: Float?
 
+      # Width as a fraction of the chart width, or nil.
+      attr_reader width: Float?
+
+      # Height as a fraction of the chart height, or nil.
+      attr_reader height: Float?
+
+      # How +width+ is read (`:edge` or `:factor`), or nil.
+      attr_reader width_mode: (Symbol | String)?
+
+      # How +height+ is read (`:edge` or `:factor`), or nil.
+      attr_reader height_mode: (Symbol | String)?
+
       # @param target [Symbol, String, nil] What the layout places; an OOXML name such as "inner" becomes its Symbol.
       # @param x_mode [Symbol, String, nil] How +x+ is read.
       # @param y_mode [Symbol, String, nil] How +y+ is read.
-      # @param w_mode [Symbol, String, nil] How the width is read. 0.4.0 takes +width_mode:+ in its place.
-      # @param h_mode [Symbol, String, nil] How the height is read. 0.4.0 takes +height_mode:+ in its place.
-      # @param x [Numeric, nil] Horizontal position; kept as a Float.
-      # @param y [Numeric, nil] Vertical position; kept as a Float.
-      # @param w [Numeric, nil] Width; kept as a Float. 0.4.0 takes +width:+ in its place.
-      # @param h [Numeric, nil] Height; kept as a Float. 0.4.0 takes +height:+ in its place.
-      # @param width [Numeric, nil] Width; kept as a Float.
-      # @param height [Numeric, nil] Height; kept as a Float.
       # @param width_mode [Symbol, String, nil] How the width is read.
       # @param height_mode [Symbol, String, nil] How the height is read.
-      # @raise [ArgumentError] If +width:+, +height:+, +width_mode:+, or +height_mode:+ is given together with
-      #   the keyword it replaces.
-      # : (?target: (Symbol | String)?, ?x_mode: (Symbol | String)?, ?y_mode: (Symbol | String)?, ?w_mode: (Symbol | String)?, ?h_mode: (Symbol | String)?, ?x: Numeric?, ?y: Numeric?, ?w: Numeric?, ?h: Numeric?, ?width: Numeric?, ?height: Numeric?, ?width_mode: (Symbol | String)?, ?height_mode: (Symbol | String)?) -> void
-      def initialize: (?target: (Symbol | String)?, ?x_mode: (Symbol | String)?, ?y_mode: (Symbol | String)?, ?w_mode: (Symbol | String)?, ?h_mode: (Symbol | String)?, ?x: Numeric?, ?y: Numeric?, ?w: Numeric?, ?h: Numeric?, ?width: Numeric?, ?height: Numeric?, ?width_mode: (Symbol | String)?, ?height_mode: (Symbol | String)?) -> void
-
-      # Returns a new layout with the given attributes replaced. +width:+, +height:+,
-      # +width_mode:+, and +height_mode:+ replace what the layout holds as +w+, +h+, +w_mode+,
-      # and +h_mode+.
-      #
-      # @param changes [Hash{Symbol => Object}] Attribute overrides.
-      # @return [ChartLayout]
-      # @api public
-      # : (**untyped changes) -> self
-      def with: (**untyped changes) -> self
-
-      # Returns the width as a fraction of the chart width, or nil.
-      #
-      # @return [Float, nil]
-      # @api public
-      # : () -> Float?
-      def width: () -> Float?
-
-      # Returns the height as a fraction of the chart height, or nil.
-      #
-      # @return [Float, nil]
-      # @api public
-      # : () -> Float?
-      def height: () -> Float?
-
-      # Returns how the width is read (`:edge` or `:factor`), or nil.
-      #
-      # @return [Symbol, String, nil]
-      # @api public
-      # : () -> (Symbol | String)?
-      def width_mode: () -> (Symbol | String)?
-
-      # Returns how the height is read (`:edge` or `:factor`), or nil.
-      #
-      # @return [Symbol, String, nil]
-      # @api public
-      # : () -> (Symbol | String)?
-      def height_mode: () -> (Symbol | String)?
-
-      # Returns the width as a fraction of the chart width, or nil.
-      #
-      # @return [Float, nil]
-      # @deprecated Removed in 0.4.0. Use {#width}.
-      # @api public
-      # : () -> Float?
-      def w: () -> Float?
-
-      # Returns the height as a fraction of the chart height, or nil.
-      #
-      # @return [Float, nil]
-      # @deprecated Removed in 0.4.0. Use {#height}.
-      # @api public
-      # : () -> Float?
-      def h: () -> Float?
-
-      # Returns how the width is read (`:edge` or `:factor`), or nil.
-      #
-      # @return [Symbol, String, nil]
-      # @deprecated Removed in 0.4.0. Use {#width_mode}.
-      # @api public
-      # : () -> (Symbol | String)?
-      def w_mode: () -> (Symbol | String)?
-
-      # Returns how the height is read (`:edge` or `:factor`), or nil.
-      #
-      # @return [Symbol, String, nil]
-      # @deprecated Removed in 0.4.0. Use {#height_mode}.
-      # @api public
-      # : () -> (Symbol | String)?
-      def h_mode: () -> (Symbol | String)?
+      # @param x [Numeric, nil] Horizontal position; kept as a Float.
+      # @param y [Numeric, nil] Vertical position; kept as a Float.
+      # @param width [Numeric, nil] Width; kept as a Float.
+      # @param height [Numeric, nil] Height; kept as a Float.
+      # : (?target: (Symbol | String)?, ?x_mode: (Symbol | String)?, ?y_mode: (Symbol | String)?, ?width_mode: (Symbol | String)?, ?height_mode: (Symbol | String)?, ?x: Numeric?, ?y: Numeric?, ?width: Numeric?, ?height: Numeric?) -> void
+      def initialize: (?target: (Symbol | String)?, ?x_mode: (Symbol | String)?, ?y_mode: (Symbol | String)?, ?width_mode: (Symbol | String)?, ?height_mode: (Symbol | String)?, ?x: Numeric?, ?y: Numeric?, ?width: Numeric?, ?height: Numeric?) -> void
     end
 
     # Entry of a chart legend that is formatted or removed (<c:legendEntry>).
@@ -2403,41 +2320,19 @@ module Xlsxrb
     class ChartLegendEntry
       include MetadataRecord
 
+      REMOVED_KEYWORDS: untyped
+
+      # 0-based index of the entry in the legend, or nil.
+      attr_reader index: Integer?
+
       # Font options of the entry, or nil.
       attr_reader font: Hash[Symbol, untyped]?
 
-      # @param idx [Integer, nil] 0-based index of the entry in the legend. 0.4.0 takes +index:+ in its place;
-      #   the index is held as +idx+, the key of +to_h+, until then.
+      # @param index [Integer, nil] 0-based index of the entry in the legend.
       # @param delete [Boolean, nil] Whether the entry is removed from the legend.
       # @param font [Hash, nil] Font options of the entry; a file holds them only for an entry that is not removed.
-      # @param index [Integer, nil] 0-based index of the entry in the legend.
-      # @raise [ArgumentError] If +index:+ is given together with +idx:+.
-      # : (?idx: Integer?, ?delete: bool?, ?font: Hash[Symbol, untyped]?, ?index: Integer?) -> void
-      def initialize: (?idx: Integer?, ?delete: bool?, ?font: Hash[Symbol, untyped]?, ?index: Integer?) -> void
-
-      # Returns a new entry with the given attributes replaced. +index:+ replaces what the
-      # entry holds as +idx+.
-      #
-      # @param changes [Hash{Symbol => Object}] Attribute overrides.
-      # @return [ChartLegendEntry]
-      # @api public
-      # : (**untyped changes) -> self
-      def with: (**untyped changes) -> self
-
-      # Returns the 0-based index of the entry in the legend, or nil.
-      #
-      # @return [Integer, nil]
-      # @api public
-      # : () -> Integer?
-      def index: () -> Integer?
-
-      # Returns the 0-based index of the entry in the legend, or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#index}.
-      # @api public
-      # : () -> Integer?
-      def idx: () -> Integer?
+      # : (?index: Integer?, ?delete: bool?, ?font: Hash[Symbol, untyped]?) -> void
+      def initialize: (?index: Integer?, ?delete: bool?, ?font: Hash[Symbol, untyped]?) -> void
 
       # Returns whether the entry is removed from the legend.
       # @return [Boolean]
@@ -2449,9 +2344,9 @@ module Xlsxrb
     # Legend of a chart (<c:legend>).
     #
     # @example
-    #   legend = Elements::ChartLegend.new(position: :bottom, entries: [{ idx: 0, delete: true }])
+    #   legend = Elements::ChartLegend.new(position: :bottom, entries: [{ index: 0, delete: true }])
     #   legend.position        #=> :bottom
-    #   legend.entries.first   #=> #<Xlsxrb::Elements::ChartLegendEntry idx=0, delete=true, font=nil>
+    #   legend.entries.first   #=> #<Xlsxrb::Elements::ChartLegendEntry index=0, delete=true, font=nil>
     #
     # @example Read the border and the fill of a legend
     #   legend = Elements::ChartLegend.new(line: { color: "FF0000", width: 1.5 }, fill: { none: true })

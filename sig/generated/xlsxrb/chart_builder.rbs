@@ -255,28 +255,6 @@ module Xlsxrb
     # : (untyped value) -> untyped
     def view_3d=: (untyped value) -> untyped
 
-    # Gets or configures 3D view properties for 3D charts.
-    #
-    # @overload view3d
-    #   Returns the configured view3d property.
-    #   @return [Object]
-    # @overload view3d(**kwargs)
-    #   Configures view3d using keyword arguments.
-    #   @return [void]
-    # @deprecated Removed in 0.4.0. Use {#view_3d}.
-    # @api public
-    # : (**untyped kwargs) -> untyped
-    def view3d: (**untyped kwargs) -> untyped
-
-    # Sets 3D view properties.
-    #
-    # @param value [Object]
-    # @return [Object]
-    # @deprecated Removed in 0.4.0. Use {#view_3d=}.
-    # @api public
-    # : (untyped value) -> untyped
-    def view3d=: (untyped value) -> untyped
-
     # Gets or configures the category axis properties for this chart.
     #
     # @overload category_axis
@@ -425,29 +403,11 @@ module Xlsxrb
     # : (Integer? value) -> Integer?
     def first_slice_angle=: (Integer? value) -> Integer?
 
-    # Returns whether to show the legend key in data labels.
-    #
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Read +show_legend_key+ of {#data_labels}.
-    # @api public
-    # : () -> bool
-    def show_legend_key?: () -> bool
-
-    # Sets whether to show the legend key in data labels. The value is written only when
-    # {#data_labels} is given as keywords too.
-    #
-    # @param value [Boolean, nil]
-    # @return [Boolean, nil]
-    # @deprecated Removed in 0.4.0. Use +data_labels(show_legend_key: value)+.
-    # @api public
-    # : (bool? value) -> bool?
-    def show_legend_key=: (bool? value) -> bool?
-
     # @api private
     # : (Hash[Symbol, untyped] opts, String setter) -> Hash[Symbol, untyped]
     def validate_series_options: (Hash[Symbol, untyped] opts, String setter) -> Hash[Symbol, untyped]
 
-    # Returns the keywords of the legend under the names the 0.3 series stores, checked.
+    # Returns the keywords of the legend, checked.
     #
     # @api private
     # : (Hash[untyped, untyped] value, String setter) -> Hash[Symbol, untyped]
@@ -455,7 +415,7 @@ module Xlsxrb
 
     AXIS_KINDS: untyped
 
-    # Returns the keywords of an axis under the names the 0.3 series stores, checked.
+    # Returns the keywords of an axis, checked.
     #
     # @api private
     # : (Symbol name, Array[Symbol] allowed, String context, Hash[untyped, untyped] value) -> Hash[Symbol, untyped]
@@ -470,8 +430,6 @@ module Xlsxrb
       FILL_KEYS: untyped
 
       LINE_KEYS: untyped
-
-      TRENDLINE_KEYS: untyped
 
       DATA_LABELS_KEYS: untyped
 
@@ -637,28 +595,6 @@ module Xlsxrb
       # : (untyped value) -> untyped
       def data_points=: (untyped value) -> untyped
 
-      # Gets or configures trendline for this series.
-      #
-      # @overload trendline
-      #   Returns the configured trendline property.
-      #   @return [Object]
-      # @overload trendline(**kwargs)
-      #   Configures trendline using keyword arguments.
-      #   @return [void]
-      # @deprecated Removed in 0.4.0. Use {#trendlines}.
-      # @api public
-      # : (**untyped kwargs) -> untyped
-      def trendline: (**untyped kwargs) -> untyped
-
-      # Sets trendline for this series.
-      #
-      # @param value [Object]
-      # @return [Object]
-      # @deprecated Removed in 0.4.0. Use {#trendlines=}.
-      # @api public
-      # : (untyped value) -> untyped
-      def trendline=: (untyped value) -> untyped
-
       # Gets or configures data labels for this series.
       #
       # @overload data_labels
@@ -801,23 +737,6 @@ module Xlsxrb
       # : (untyped value) -> untyped
       def bubble_sizes=: (untyped value) -> untyped
 
-      # Gets the reference to the sizes of the bubbles of this series.
-      #
-      # @return [Object]
-      # @deprecated Removed in 0.4.0. Use {#bubble_sizes}.
-      # @api public
-      # : () -> untyped
-      def bubble_size_ref: () -> untyped
-
-      # Sets the reference to the sizes of the bubbles of this series.
-      #
-      # @param value [Object]
-      # @return [Object]
-      # @deprecated Removed in 0.4.0. Use {#bubble_sizes=}.
-      # @api public
-      # : (untyped value) -> untyped
-      def bubble_size_ref=: (untyped value) -> untyped
-
       # Gets what the categories of this series are read as: +:num+ for numbers, or nil for texts.
       #
       # @return [Symbol, nil]
@@ -848,23 +767,6 @@ module Xlsxrb
       # @api public
       # : (Integer? value) -> Integer?
       def order=: (Integer? value) -> Integer?
-
-      # Gets the axis (:primary or :secondary) for this series.
-      #
-      # @return [Symbol, String, nil]
-      # @deprecated Removed in 0.4.0. Use {#secondary_axis?}.
-      # @api public
-      # : () -> (Symbol | String | nil)
-      def axis: () -> (Symbol | String | nil)
-
-      # Sets the axis for this series.
-      #
-      # @param value [Symbol, String, nil]
-      # @return [Symbol, String, nil]
-      # @deprecated Removed in 0.4.0. Use {#secondary_axis=}.
-      # @api public
-      # : (Symbol | String | nil value) -> (Symbol | String | nil)
-      def axis=: (Symbol | String | nil value) -> (Symbol | String | nil)
 
       private
 

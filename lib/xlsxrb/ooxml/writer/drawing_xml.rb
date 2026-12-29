@@ -61,16 +61,16 @@ module Xlsxrb
               xml.tag("c:chart") do
                 write_chart_top_title_xml(xml, chart)
                 xml.empty_tag("c:autoTitleDeleted", { val: chart[:auto_title_deleted] ? 1 : 0 }) unless chart[:auto_title_deleted].nil?
-                write_chart_pivot_fmts_xml(xml, chart[:pivot_fmts]) if chart[:pivot_fmts] && !chart[:pivot_fmts].empty?
+                write_chart_pivot_fmts_xml(xml, chart[:pivot_formats]) if chart[:pivot_formats] && !chart[:pivot_formats].empty?
                 write_view_3d_xml(xml, chart[:view_3d]) if chart[:view_3d]
                 write_chart_walls_xml(xml, chart)
 
                 write_plot_area_xml(xml, chart, chart_type)
 
                 write_chart_legend_xml(xml, chart[:legend]) unless chart[:legend].equal?(false)
-                xml.empty_tag("c:plotVisOnly", { val: chart[:plot_vis_only] ? 1 : 0 }) unless chart[:plot_vis_only].nil?
-                xml.empty_tag("c:dispBlanksAs", { val: Elements::Enums.to_xml(:chart_display_blanks_as, chart[:disp_blanks_as]) }) if chart[:disp_blanks_as]
-                xml.empty_tag("c:showDLblsOverMax", { val: chart[:show_d_lbls_over_max] ? 1 : 0 }) unless chart[:show_d_lbls_over_max].nil?
+                xml.empty_tag("c:plotVisOnly", { val: chart[:plot_visible_only] ? 1 : 0 }) unless chart[:plot_visible_only].nil?
+                xml.empty_tag("c:dispBlanksAs", { val: Elements::Enums.to_xml(:chart_display_blanks_as, chart[:display_blanks_as]) }) if chart[:display_blanks_as]
+                xml.empty_tag("c:showDLblsOverMax", { val: chart[:show_data_labels_over_max] ? 1 : 0 }) unless chart[:show_data_labels_over_max].nil?
               end
 
               if chart[:chart_fill] || chart[:chart_no_fill] || chart[:chart_line_color] || chart[:chart_line_dash] || chart[:chart_no_line]
@@ -371,7 +371,7 @@ module Xlsxrb
                     hidden: (1 if chart[:frame_hidden])
                   }
                 )
-                if chart[:frame_no_grp]
+                if chart[:frame_no_group]
                   xml.tag("xdr:cNvGraphicFramePr") { xml.empty_tag("a:graphicFrameLocks", { noGrp: 1 }) }
                 else
                   xml.empty_tag("xdr:cNvGraphicFramePr")
@@ -1244,22 +1244,22 @@ module Xlsxrb
           end
         end
 
-        # : (XmlBuilder xml, untyped disp_units) -> void
-        def write_disp_units_xml(xml, disp_units)
-          return if disp_units.is_a?(Hash) && !disp_units[:built_in_unit] && !disp_units[:cust_unit]
+        # : (XmlBuilder xml, untyped display_units) -> void
+        def write_disp_units_xml(xml, display_units)
+          return if display_units.is_a?(Hash) && !display_units[:built_in_unit] && !display_units[:custom_unit]
 
           xml.tag("c:dispUnits") do
-            if disp_units.is_a?(Hash)
-              xml.empty_tag("c:builtInUnit", { val: Elements::Enums.to_xml(:chart_built_in_unit, disp_units[:built_in_unit]) }) if disp_units[:built_in_unit]
-              xml.empty_tag("c:custUnit", { val: disp_units[:cust_unit] }) if disp_units[:cust_unit]
-              if (dul = disp_units[:label])
+            if display_units.is_a?(Hash)
+              xml.empty_tag("c:builtInUnit", { val: Elements::Enums.to_xml(:chart_built_in_unit, display_units[:built_in_unit]) }) if display_units[:built_in_unit]
+              xml.empty_tag("c:custUnit", { val: display_units[:custom_unit] }) if display_units[:custom_unit]
+              if (dul = display_units[:label])
                 xml.tag("c:dispUnitsLbl") do
                   write_simple_sp_pr_from_hash(xml, dul)
                   write_axis_txpr(xml, nil, dul[:font]) if dul[:font]
                 end
               end
             else
-              xml.empty_tag("c:builtInUnit", { val: Elements::Enums.to_xml(:chart_built_in_unit, disp_units) })
+              xml.empty_tag("c:builtInUnit", { val: Elements::Enums.to_xml(:chart_built_in_unit, display_units) })
             end
           end
         end
@@ -1289,11 +1289,11 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped v3d) -> void
         def write_view_3d_xml(xml, v3d)
           xml.tag("c:view3D") do
-            xml.empty_tag("c:rotX", { val: v3d[:rot_x] }) if v3d[:rot_x]
-            xml.empty_tag("c:hPercent", { val: v3d[:h_percent] }) if v3d[:h_percent]
-            xml.empty_tag("c:rotY", { val: v3d[:rot_y] }) if v3d[:rot_y]
+            xml.empty_tag("c:rotX", { val: v3d[:rotation_x] }) if v3d[:rotation_x]
+            xml.empty_tag("c:hPercent", { val: v3d[:height_percent] }) if v3d[:height_percent]
+            xml.empty_tag("c:rotY", { val: v3d[:rotation_y] }) if v3d[:rotation_y]
             xml.empty_tag("c:depthPercent", { val: v3d[:depth_percent] }) if v3d[:depth_percent]
-            xml.empty_tag("c:rAngAx", { val: v3d[:r_ang_ax] ? 1 : 0 }) unless v3d[:r_ang_ax].nil?
+            xml.empty_tag("c:rAngAx", { val: v3d[:right_angle_axes] ? 1 : 0 }) unless v3d[:right_angle_axes].nil?
             xml.empty_tag("c:perspective", { val: v3d[:perspective] }) if v3d[:perspective]
           end
         end
@@ -1365,7 +1365,7 @@ module Xlsxrb
         def group_chart_series(all_series, chart_type)
           groups = []
           all_series.each_with_index do |ser, idx|
-            raw_type = ser[:type] || (chart_type == "comboChart" ? ser[:chart_type] : nil)
+            raw_type = ser[:type]
             s_type = if raw_type
                        # The type is written as an element name, so only known types are accepted.
                        CHART_TYPE_MAP[raw_type] || CHART_TYPE_MAP.values.find { |element| element == raw_type.to_s } ||
@@ -1375,7 +1375,7 @@ module Xlsxrb
                      else
                        chart_type
                      end
-            s_sec = ser[:secondary_axis] || ser[:axis] == :secondary || ser[:axis] == "secondary"
+            s_sec = ser[:secondary_axis]
             s_val_ax = s_sec ? 3 : 2
 
             group = groups.find { |g| g[:type] == s_type && g[:val_ax_id] == s_val_ax }
@@ -1413,7 +1413,7 @@ module Xlsxrb
           xml.tag("c:#{g_type}") do
             xml.empty_tag("c:ofPieType", { val: Elements::Enums.to_xml(:chart_of_pie_type, chart[:of_pie_type]) || "pie" }) if g_type == "ofPieChart"
             if %w[barChart bar3DChart].include?(g_type)
-              xml.empty_tag("c:barDir", { val: Elements::Enums.to_xml(:chart_bar_direction, chart[:bar_dir]) || "col" })
+              xml.empty_tag("c:barDir", { val: Elements::Enums.to_xml(:chart_bar_direction, chart[:bar_direction]) || "col" })
               xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, grouping) || "clustered" })
             elsif GROUPING_CHARTS.include?(g_type)
               # Lines over clustered columns stand on their own, and the schema has no clustered ones.
@@ -1427,13 +1427,13 @@ module Xlsxrb
 
             grp[:series].each { |ser, idx| write_chart_series_xml(xml, ser, idx, g_type, chart) }
 
-            write_band_fmts_xml(xml, chart[:band_fmts]) if chart[:band_fmts]
+            write_band_fmts_xml(xml, chart[:band_formats]) if chart[:band_formats]
             xml.empty_tag("c:gapWidth", { val: chart[:gap_width] }) if chart[:gap_width]
             xml.empty_tag("c:splitType", { val: Elements::Enums.to_xml(:chart_split_type, chart[:split_type]) }) if chart[:split_type]
-            xml.empty_tag("c:splitPos", { val: chart[:split_pos] }) if chart[:split_pos]
-            if chart[:cust_split]&.any?
+            xml.empty_tag("c:splitPos", { val: chart[:split_position] }) if chart[:split_position]
+            if chart[:custom_split]&.any?
               xml.tag("c:custSplit") do
-                chart[:cust_split].each { |idx| xml.empty_tag("c:secondPiePt", { val: idx || "" }) }
+                chart[:custom_split].each { |idx| xml.empty_tag("c:secondPiePt", { val: idx || "" }) }
               end
             end
             xml.empty_tag("c:secondPieSize", { val: chart[:second_pie_size] }) if chart[:second_pie_size]
@@ -1442,15 +1442,15 @@ module Xlsxrb
             xml.empty_tag("c:overlap", { val: chart[:overlap] }) if chart[:overlap]
             xml.empty_tag("c:shape", { val: Elements::Enums.to_xml(:chart_bar_shape, chart[:bar_shape]) }) if chart[:bar_shape]
             xml.empty_tag("c:bubbleScale", { val: chart[:bubble_scale] }) if chart[:bubble_scale]
-            xml.empty_tag("c:showNegBubbles", { val: chart[:show_neg_bubbles] ? 1 : 0 }) unless chart[:show_neg_bubbles].nil?
+            xml.empty_tag("c:showNegBubbles", { val: chart[:show_negative_bubbles] ? 1 : 0 }) unless chart[:show_negative_bubbles].nil?
             xml.empty_tag("c:sizeRepresents", { val: Elements::Enums.to_xml(:chart_size_represents, chart[:size_represents]) }) if chart[:size_represents]
             # Doughnut charts carry both; Excel's defaults are 0 and 50.
-            first_slice_ang = chart[:first_slice_ang] || (0 if g_type == "doughnutChart")
+            first_slice_angle = chart[:first_slice_angle] || (0 if g_type == "doughnutChart")
             hole_size = chart[:hole_size] || (50 if g_type == "doughnutChart")
-            xml.empty_tag("c:firstSliceAng", { val: first_slice_ang }) if first_slice_ang
+            xml.empty_tag("c:firstSliceAng", { val: first_slice_angle }) if first_slice_angle
             xml.empty_tag("c:holeSize", { val: hole_size }) if hole_size
-            write_line_sp_tag(xml, "c:serLines", chart[:ser_lines]) if chart[:ser_lines]
-            write_line_sp_tag(xml, "c:hiLowLines", chart[:hi_low_lines]) if chart[:hi_low_lines]
+            write_line_sp_tag(xml, "c:serLines", chart[:series_lines]) if chart[:series_lines]
+            write_line_sp_tag(xml, "c:hiLowLines", chart[:high_low_lines]) if chart[:high_low_lines]
             write_up_down_bars_xml(xml, chart[:up_down_bars]) if chart[:up_down_bars]
             xml.empty_tag("c:marker", { val: chart[:marker] ? 1 : 0 }) unless chart[:marker].nil?
             xml.empty_tag("c:smooth", { val: chart[:smooth] ? 1 : 0 }) unless chart[:smooth].nil?
@@ -1511,18 +1511,16 @@ module Xlsxrb
             if (dl = ser[:data_labels].nil? ? chart[:data_labels] : ser[:data_labels])
               write_data_labels_xml(xml, dl)
             end
-            trendline_list = ser[:trendlines] || (ser[:trendline] ? [ser[:trendline]] : [])
-            trendline_list.each { |tl| write_trendline_xml(xml, tl) }
-            err_bars_list = ser[:error_bars_list] || (ser[:error_bars] ? [ser[:error_bars]] : [])
-            err_bars_list.each { |eb| write_error_bars_xml(xml, eb) }
+            part_list(ser[:trendlines]).each { |tl| write_trendline_xml(xml, tl) }
+            part_list(ser[:error_bars]).each { |eb| write_error_bars_xml(xml, eb) }
 
             uses_xy = XY_CHARTS.include?(g_type)
             cat_tag = uses_xy ? "xVal" : "cat"
             val_tag = uses_xy ? "yVal" : "val"
-            cat_ref = ser[:categories] || ser[:cat_ref]
+            cat_ref = ser[:categories]
             if cat_ref
               xml.tag("c:#{cat_tag}") do
-                if uses_xy || ser[:cat_ref_type] == :num
+                if uses_xy || ser[:category_ref_type] == :num
                   xml.tag("c:numRef") do
                     xml.text_tag("c:f", cat_ref)
                     write_num_cache_xml(xml, cat_ref)
@@ -1535,7 +1533,7 @@ module Xlsxrb
                 end
               end
             end
-            val_ref = ser[:values] || ser[:val_ref]
+            val_ref = ser[:values]
             if val_ref
               xml.tag("c:#{val_tag}") do
                 xml.tag("c:numRef") do
@@ -1544,11 +1542,11 @@ module Xlsxrb
                 end
               end
             end
-            if ser[:bubble_size_ref]
+            if ser[:bubble_sizes]
               xml.tag("c:bubbleSize") do
                 xml.tag("c:numRef") do
-                  xml.text_tag("c:f", ser[:bubble_size_ref])
-                  write_num_cache_xml(xml, ser[:bubble_size_ref])
+                  xml.text_tag("c:f", ser[:bubble_sizes])
+                  write_num_cache_xml(xml, ser[:bubble_sizes])
                 end
               end
             end
@@ -1608,7 +1606,7 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped data_point) -> void
         def write_data_point_xml(xml, data_point)
           xml.tag("c:dPt") do
-            xml.empty_tag("c:idx", { val: data_point[:idx] || "" })
+            xml.empty_tag("c:idx", { val: data_point[:index] || "" })
             xml.empty_tag("c:invertIfNegative", { val: data_point[:invert_if_negative] ? 1 : 0 }) unless data_point[:invert_if_negative].nil?
             write_marker_xml(xml, data_point)
             xml.empty_tag("c:bubble3D", { val: data_point[:bubble_3d] ? 1 : 0 }) unless data_point[:bubble_3d].nil?
@@ -1629,7 +1627,7 @@ module Xlsxrb
           xml.tag("c:dLbls") do
             data_labels[:labels]&.each do |lbl|
               xml.tag("c:dLbl") do
-                xml.empty_tag("c:idx", { val: lbl[:idx] || "" })
+                xml.empty_tag("c:idx", { val: lbl[:index] || "" })
                 if lbl[:delete]
                   xml.empty_tag("c:delete", { val: 1 })
                 else
@@ -1643,7 +1641,7 @@ module Xlsxrb
                       end
                     end
                   end
-                  if (lnf = lbl[:num_fmt])
+                  if (lnf = lbl[:number_format])
                     lnf = { format_code: lnf } unless lnf.is_a?(Hash)
                     xml.empty_tag("c:numFmt", { formatCode: lnf[:format_code] || "", sourceLinked: (1 if lnf[:source_linked]) })
                   end
@@ -1653,7 +1651,7 @@ module Xlsxrb
                 end
               end
             end
-            if (nf = data_labels[:num_fmt])
+            if (nf = data_labels[:number_format])
               nf = { format_code: nf } unless nf.is_a?(Hash)
               xml.empty_tag("c:numFmt", { formatCode: nf[:format_code] || "", sourceLinked: (1 if nf[:source_linked]) })
             end
@@ -1669,12 +1667,18 @@ module Xlsxrb
         def write_data_label_flags_xml(xml, lbl)
           xml.empty_tag("c:dLblPos", { val: Elements::Enums.to_xml(:chart_data_label_position, lbl[:position]) }) if lbl[:position]
           xml.empty_tag("c:showLegendKey", { val: lbl[:show_legend_key] ? 1 : 0 }) unless lbl[:show_legend_key].nil?
-          xml.empty_tag("c:showVal", { val: lbl[:show_val] ? 1 : 0 }) unless lbl[:show_val].nil?
-          xml.empty_tag("c:showCatName", { val: lbl[:show_cat_name] ? 1 : 0 }) unless lbl[:show_cat_name].nil?
-          xml.empty_tag("c:showSerName", { val: lbl[:show_ser_name] ? 1 : 0 }) unless lbl[:show_ser_name].nil?
+          xml.empty_tag("c:showVal", { val: lbl[:show_value] ? 1 : 0 }) unless lbl[:show_value].nil?
+          xml.empty_tag("c:showCatName", { val: lbl[:show_category_name] ? 1 : 0 }) unless lbl[:show_category_name].nil?
+          xml.empty_tag("c:showSerName", { val: lbl[:show_series_name] ? 1 : 0 }) unless lbl[:show_series_name].nil?
           xml.empty_tag("c:showPercent", { val: lbl[:show_percent] ? 1 : 0 }) unless lbl[:show_percent].nil?
           xml.empty_tag("c:showBubbleSize", { val: lbl[:show_bubble_size] ? 1 : 0 }) unless lbl[:show_bubble_size].nil?
           xml.text_tag("c:separator", lbl[:separator]) if lbl[:separator]
+        end
+
+        # Returns the parts of a series that are given as one Hash or as an Array of them.
+        # : (untyped value) -> untyped
+        def part_list(value)
+          value.is_a?(Hash) ? [value] : value || []
         end
 
         # : (XmlBuilder xml, untyped trendline) -> void
@@ -1692,8 +1696,8 @@ module Xlsxrb
             xml.empty_tag("c:forward", { val: trendline[:forward] }) if trendline[:forward]
             xml.empty_tag("c:backward", { val: trendline[:backward] }) if trendline[:backward]
             xml.empty_tag("c:intercept", { val: trendline[:intercept] }) if trendline[:intercept]
-            xml.empty_tag("c:dispRSqr", { val: trendline[:disp_r_sqr] ? 1 : 0 }) unless trendline[:disp_r_sqr].nil?
-            xml.empty_tag("c:dispEq", { val: trendline[:disp_eq] ? 1 : 0 }) unless trendline[:disp_eq].nil?
+            xml.empty_tag("c:dispRSqr", { val: trendline[:display_r_squared] ? 1 : 0 }) unless trendline[:display_r_squared].nil?
+            xml.empty_tag("c:dispEq", { val: trendline[:display_equation] ? 1 : 0 }) unless trendline[:display_equation].nil?
             if (lbl = trendline[:label])
               xml.tag("c:trendlineLbl") do
                 write_layout_xml(xml, lbl[:layout], keys: TITLE_LAYOUT_KEYS)
@@ -1706,7 +1710,7 @@ module Xlsxrb
                     end
                   end
                 end
-                if (nf = lbl[:num_fmt])
+                if (nf = lbl[:number_format])
                   nf_src = nf.is_a?(Hash) ? nf : { format_code: nf }
                   nf_linked = nf_src[:source_linked] ? 1 : 0
                   xml.empty_tag("c:numFmt", { formatCode: nf_src[:format_code] || "", sourceLinked: nf_linked })
@@ -1723,21 +1727,21 @@ module Xlsxrb
           xml.tag("c:errBars") do
             xml.empty_tag("c:errDir", { val: Elements::Enums.to_xml(:chart_error_direction, err_bars[:direction]) }) if err_bars[:direction]
             xml.empty_tag("c:errBarType", { val: Elements::Enums.to_xml(:chart_error_bar_type, err_bars[:bar_type]) || "both" })
-            xml.empty_tag("c:errValType", { val: Elements::Enums.to_xml(:chart_error_value_type, err_bars[:val_type]) || "fixedVal" })
+            xml.empty_tag("c:errValType", { val: Elements::Enums.to_xml(:chart_error_value_type, err_bars[:value_type]) || "fixedVal" })
             xml.empty_tag("c:noEndCap", { val: err_bars[:no_end_cap] ? 1 : 0 }) unless err_bars[:no_end_cap].nil?
             xml.tag("c:plus") { xml.tag("c:numRef") { xml.text_tag("c:f", err_bars[:plus]) } } if err_bars[:plus]
             xml.tag("c:minus") { xml.tag("c:numRef") { xml.text_tag("c:f", err_bars[:minus]) } } if err_bars[:minus]
-            xml.empty_tag("c:val", { val: err_bars[:val] }) if err_bars[:val]
+            xml.empty_tag("c:val", { val: err_bars[:value] }) if err_bars[:value]
             write_simple_sp_pr_from_hash(xml, err_bars)
           end
         end
 
-        # : (XmlBuilder xml, untyped pivot_fmts) -> void
-        def write_chart_pivot_fmts_xml(xml, pivot_fmts)
+        # : (XmlBuilder xml, untyped pivot_formats) -> void
+        def write_chart_pivot_fmts_xml(xml, pivot_formats)
           xml.tag("c:pivotFmts") do
-            pivot_fmts.each do |pf|
+            pivot_formats.each do |pf|
               xml.tag("c:pivotFmt") do
-                xml.empty_tag("c:idx", { val: pf[:idx] || 0 })
+                xml.empty_tag("c:idx", { val: pf[:index] || 0 })
                 write_simple_sp_pr_from_hash(xml, pf)
                 if (m = pf[:marker])
                   xml.tag("c:marker") do
@@ -1750,12 +1754,12 @@ module Xlsxrb
           end
         end
 
-        # : (XmlBuilder xml, untyped band_fmts) -> void
-        def write_band_fmts_xml(xml, band_fmts)
+        # : (XmlBuilder xml, untyped band_formats) -> void
+        def write_band_fmts_xml(xml, band_formats)
           xml.tag("c:bandFmts") do
-            band_fmts.each do |bf|
+            band_formats.each do |bf|
               xml.tag("c:bandFmt") do
-                xml.empty_tag("c:idx", { val: bf[:idx] || "" })
+                xml.empty_tag("c:idx", { val: bf[:index] || "" })
                 write_simple_sp_pr_from_hash(xml, bf)
               end
             end
@@ -1904,8 +1908,8 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped data_table) -> void
         def write_chart_data_table_xml(xml, data_table)
           xml.tag("c:dTable") do
-            xml.empty_tag("c:showHorzBorder", { val: data_table[:show_horz_border] ? 1 : 0 }) unless data_table[:show_horz_border].nil?
-            xml.empty_tag("c:showVertBorder", { val: data_table[:show_vert_border] ? 1 : 0 }) unless data_table[:show_vert_border].nil?
+            xml.empty_tag("c:showHorzBorder", { val: data_table[:show_horizontal_border] ? 1 : 0 }) unless data_table[:show_horizontal_border].nil?
+            xml.empty_tag("c:showVertBorder", { val: data_table[:show_vertical_border] ? 1 : 0 }) unless data_table[:show_vertical_border].nil?
             xml.empty_tag("c:showOutline", { val: data_table[:show_outline] ? 1 : 0 }) unless data_table[:show_outline].nil?
             xml.empty_tag("c:showKeys", { val: data_table[:show_keys] ? 1 : 0 }) unless data_table[:show_keys].nil?
             write_simple_sp_pr_from_hash(xml, data_table)
@@ -1922,7 +1926,7 @@ module Xlsxrb
             xml.empty_tag("c:legendPos", { val: legend_pos })
             legend&.[](:entries)&.each do |entry|
               xml.tag("c:legendEntry") do
-                xml.empty_tag("c:idx", { val: entry[:idx] || "" })
+                xml.empty_tag("c:idx", { val: entry[:index] || "" })
                 if !entry[:delete].nil?
                   xml.empty_tag("c:delete", { val: entry[:delete] ? 1 : 0 })
                 elsif entry[:font]
@@ -1938,7 +1942,10 @@ module Xlsxrb
         end
 
         # The margins of a printed chart, all of which the file needs, with what Excel writes for them.
-        PRINT_MARGINS = { b: 0.75, l: 0.7, r: 0.7, t: 0.75, header: 0.3, footer: 0.3 }.freeze #: Hash[Symbol, Float]
+        PRINT_MARGINS = {
+          b: [:bottom, 0.75].freeze, l: [:left, 0.7].freeze, r: [:right, 0.7].freeze, t: [:top, 0.75].freeze,
+          header: [:header, 0.3].freeze, footer: [:footer, 0.3].freeze
+        }.freeze #: Hash[Symbol, [Symbol, Float]]
         private_constant :PRINT_MARGINS
 
         # : (XmlBuilder xml, untyped print_settings) -> void
@@ -1955,7 +1962,7 @@ module Xlsxrb
               end
             end
             if (pm = print_settings[:page_margins])
-              xml.empty_tag("c:pageMargins", PRINT_MARGINS.to_h { |side, margin| [side, pm[side] || margin] })
+              xml.empty_tag("c:pageMargins", PRINT_MARGINS.to_h { |name, (side, margin)| [name, pm[side] || margin] })
             end
             if (psu = print_settings[:page_setup])
               xml.empty_tag(

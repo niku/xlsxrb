@@ -241,3 +241,77 @@ The old keywords took English Metric Units, thousandths of a percent, 60,000ths 
 | `ln_spc_reduction` of `autofit:` | `line_spacing_reduction` | Raises |
 | `width:`, `height:`, `left:`, `top:` of `Elements::Shape.new` | `width_emu:`, `height_emu:`, `from_column:`, `from_row:` | Raises |
 | `type:` of `Elements::Shape.new` | None; no file has it | Raises |
+
+## Charts
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `bar_dir:` of `chart` | `bar_direction:` | Raises |
+| `show_neg_bubbles:` of `chart` | `show_negative_bubbles:` | Raises |
+| `ser_lines:` of `chart` | `series_lines:` | Raises |
+| `band_fmts:` of `chart` | `band_formats:` | Raises |
+| `pivot_fmts:` of `chart` | `pivot_formats:` | Raises |
+| `split_pos:` of `chart` | `split_position:` | Raises |
+| `cust_split:` of `chart` | `custom_split:` | Raises |
+| `hi_low_lines:` of `chart` | `high_low_lines:` | Raises |
+| `show_d_lbls_over_max:` of `chart` | `show_data_labels_over_max:` | Raises |
+| `frame_no_grp:` of `chart` | `frame_no_group:` | Raises |
+| `first_slice_ang:` of `chart` | `first_slice_angle:` | Raises |
+| `disp_blanks_as:` of `chart` | `display_blanks_as:` | Raises |
+| `plot_vis_only:` of `chart` | `plot_visible_only:` | Raises |
+| `view3d:` of `chart` | `view_3d:` | Raises |
+| `secondary_axis:` of `chart` | `secondary_value_axis:` | Raises |
+| `show_legend_key:` of `chart` | `data_labels: { show_legend_key: }` | Raises |
+| `cat_ref:` of `chart` | `series: [{ categories: }]` | Raises |
+| `val_ref:` of `chart` | `series: [{ values: }]` | Raises |
+| `cat_ref_type:` of a chart series | `category_ref_type:` | Raises |
+| `bubble_size_ref:` of a chart series | `bubble_sizes:` | Raises |
+| `cat_cache:` of a chart series | `categories_cache:` | Raises |
+| `val_cache:` of a chart series | `values_cache:` | Raises |
+| `bubble_size_cache:` of a chart series | `bubble_sizes_cache:` | Raises |
+| `trendline:` of a chart series | `trendlines:` | Raises |
+| `error_bars_list:` of a chart series | `error_bars:` | Raises |
+| `chart_type:` of a chart series | `type:` | Raises |
+| `axis: :secondary` of a chart series | `secondary_axis: true` | Raises |
+| `num_fmt:` of a chart axis | `number_format:` | Raises |
+| `tick_lbl_pos:` of a chart axis | `tick_label_position:` | Raises |
+| `tick_lbl_skip:` of a chart axis | `tick_label_skip:` | Raises |
+| `lbl_algn:` of a chart axis | `label_alignment:` | Raises |
+| `lbl_offset:` of a chart axis | `label_offset:` | Raises |
+| `no_multi_lvl_lbl:` of a chart axis | `no_multi_level_labels:` | Raises |
+| `disp_units:` of a chart axis | `display_units:` | Raises |
+| `rotation:` of a chart axis | `label_rotation:` | Raises |
+| `cust_unit:` of `display_units:` of a chart axis | `custom_unit:` | Raises |
+| `num_fmt:` of `data_labels:` | `number_format:` | Raises |
+| `show_val:` of `data_labels:` | `show_value:` | Raises |
+| `show_cat_name:` of `data_labels:` | `show_category_name:` | Raises |
+| `show_ser_name:` of `data_labels:` | `show_series_name:` | Raises |
+| `idx:` of `labels:`, `data_points:`, `entries:`, `pivot_formats:`, `band_formats:` | `index:` | Raises |
+| `disp_r_sqr:` of `trendlines:` | `display_r_squared:` | Raises |
+| `disp_eq:` of `trendlines:` | `display_equation:` | Raises |
+| `num_fmt:` of `label:` of `trendlines:` | `number_format:` | Raises |
+| `val:` of `error_bars:` | `value:` | Raises |
+| `val_type:` of `error_bars:` | `value_type:` | Raises |
+| `w:` of `layout:` | `width:` | Raises |
+| `h:` of `layout:` | `height:` | Raises |
+| `w_mode:` of `layout:` | `width_mode:` | Raises |
+| `h_mode:` of `layout:` | `height_mode:` | Raises |
+| `rot_x:` of `view_3d:` | `rotation_x:` | Raises |
+| `rot_y:` of `view_3d:` | `rotation_y:` | Raises |
+| `h_percent:` of `view_3d:` | `height_percent:` | Raises |
+| `r_ang_ax:` of `view_3d:` | `right_angle_axes:` | Raises |
+| `show_horz_border:` of `data_table:` | `show_horizontal_border:` | Raises |
+| `show_vert_border:` of `data_table:` | `show_vertical_border:` | Raises |
+| `l:` of `page_margins:` | `left:` | Raises |
+| `r:` of `page_margins:` | `right:` | Raises |
+| `t:` of `page_margins:` | `top:` | Raises |
+| `b:` of `page_margins:` | `bottom:` | Raises |
+| `style:` of `chart_space:` | `style:` of `chart` | Raises |
+| `rounded_corners:` of `chart_space:` | `rounded_corners:` of `chart` | Raises |
+| `protection:` of `chart_space:` | `protection:` of `chart` | Raises |
+| `print_settings:` of `chart_space:` | `print_settings:` of `chart` | Raises |
+| `ChartBuilder#view3d`, `#view3d=` | `#view_3d`, `#view_3d=` | `NoMethodError` |
+| `ChartBuilder#show_legend_key?`, `#show_legend_key=` | `#data_labels` | `NoMethodError` |
+| `SeriesBuilder#trendline`, `#bubble_size_ref`, `#axis`, and their setters of the block of a chart | `#trendlines`, `#bubble_sizes`, `#secondary_axis?`, and their setters | `NoMethodError` |
+| `Elements::ChartLayout#w`, `#h`, `#w_mode`, `#h_mode` | `#width`, `#height`, `#width_mode`, `#height_mode` | `NoMethodError` |
+| `Elements::ChartLegendEntry#idx` | `#index` | `NoMethodError` |

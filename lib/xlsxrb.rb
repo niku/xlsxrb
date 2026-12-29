@@ -2736,10 +2736,10 @@ module Xlsxrb
             chart[:cat_axis_title_rotation] = cl.cat_axis_title_rotation if cl.cat_axis_title_rotation
             chart[:val_axis_title_rotation] = cl.val_axis_title_rotation if cl.val_axis_title_rotation
             chart[:grouping] = cl.grouping if cl.grouping
-            chart[:bar_dir] = cl.bar_dir if cl.bar_dir
+            chart[:bar_direction] = cl.bar_direction if cl.bar_direction
             chart[:vary_colors] = cl.vary_colors unless cl.vary_colors.nil?
-            chart[:plot_vis_only] = cl.plot_vis_only unless cl.plot_vis_only.nil?
-            chart[:disp_blanks_as] = cl.disp_blanks_as if cl.disp_blanks_as
+            chart[:plot_visible_only] = cl.plot_visible_only unless cl.plot_visible_only.nil?
+            chart[:display_blanks_as] = cl.display_blanks_as if cl.display_blanks_as
             chart[:style] = cl.style if cl.style
             chart[:auto_title_deleted] = cl.auto_title_deleted unless cl.auto_title_deleted.nil?
             chart[:rounded_corners] = cl.rounded_corners unless cl.rounded_corners.nil?
@@ -2749,7 +2749,7 @@ module Xlsxrb
             chart[:val_axis_major_gridlines] = cl.val_axis_major_gridlines if cl.val_axis_major_gridlines
             chart[:cat_axis_minor_gridlines] = cl.cat_axis_minor_gridlines if cl.cat_axis_minor_gridlines
             chart[:val_axis_minor_gridlines] = cl.val_axis_minor_gridlines if cl.val_axis_minor_gridlines
-            chart[:show_d_lbls_over_max] = cl.show_d_lbls_over_max unless cl.show_d_lbls_over_max.nil?
+            chart[:show_data_labels_over_max] = cl.show_data_labels_over_max unless cl.show_data_labels_over_max.nil?
             chart[:cat_axis_delete] = cl.cat_axis_delete unless cl.cat_axis_delete.nil?
             chart[:val_axis_delete] = cl.val_axis_delete unless cl.val_axis_delete.nil?
             chart[:cat_axis_orientation] = cl.cat_axis_orientation if cl.cat_axis_orientation
@@ -2768,7 +2768,7 @@ module Xlsxrb
             chart[:bar_shape] = cl.bar_shape if cl.bar_shape
             chart[:bubble_3d] = cl.bubble_3d unless cl.bubble_3d.nil?
             chart[:bubble_scale] = cl.bubble_scale if cl.bubble_scale
-            chart[:show_neg_bubbles] = cl.show_neg_bubbles unless cl.show_neg_bubbles.nil?
+            chart[:show_negative_bubbles] = cl.show_negative_bubbles unless cl.show_negative_bubbles.nil?
             chart[:size_represents] = cl.size_represents if cl.size_represents
             chart[:view_3d] = cl.view_3d if cl.view_3d
             chart[:cat_axis_num_fmt] = cl.cat_axis_num_fmt if cl.cat_axis_num_fmt
@@ -2797,25 +2797,25 @@ module Xlsxrb
             chart[:val_axis_scaling_min] = cl.val_axis_scaling_min if cl.val_axis_scaling_min
             chart[:cat_axis_log_base] = cl.cat_axis_log_base if cl.cat_axis_log_base
             chart[:val_axis_log_base] = cl.val_axis_log_base if cl.val_axis_log_base
-            chart[:first_slice_ang] = cl.first_slice_ang if cl.first_slice_ang
+            chart[:first_slice_angle] = cl.first_slice_angle if cl.first_slice_angle
             chart[:hole_size] = cl.hole_size if cl.hole_size
             chart[:smooth] = cl.smooth unless cl.smooth.nil?
             chart[:marker] = cl.marker unless cl.marker.nil?
             chart[:drop_lines] = cl.drop_lines unless cl.drop_lines.nil?
-            chart[:hi_low_lines] = cl.hi_low_lines unless cl.hi_low_lines.nil?
-            chart[:ser_lines] = cl.ser_lines unless cl.ser_lines.nil?
+            chart[:high_low_lines] = cl.high_low_lines unless cl.high_low_lines.nil?
+            chart[:series_lines] = cl.series_lines unless cl.series_lines.nil?
             chart[:up_down_bars] = cl.up_down_bars if cl.up_down_bars
-            chart[:pivot_fmts] = cl.pivot_fmts unless cl.pivot_fmts.empty?
+            chart[:pivot_formats] = cl.pivot_formats unless cl.pivot_formats.empty?
             chart[:scatter_style] = cl.scatter_style if cl.scatter_style
             chart[:radar_style] = cl.radar_style if cl.radar_style
             chart[:cat_axis_pos] = cl.cat_axis_pos if cl.cat_axis_pos
             chart[:val_axis_pos] = cl.val_axis_pos if cl.val_axis_pos
             chart[:wireframe] = cl.wireframe unless cl.wireframe.nil?
-            chart[:band_fmts] = cl.band_fmts if cl.band_fmts
+            chart[:band_formats] = cl.band_formats if cl.band_formats
             chart[:of_pie_type] = cl.of_pie_type if cl.of_pie_type
             chart[:split_type] = cl.split_type if cl.split_type
-            chart[:split_pos] = cl.split_pos if cl.split_pos
-            chart[:cust_split] = cl.cust_split if cl.cust_split&.any?
+            chart[:split_position] = cl.split_position if cl.split_position
+            chart[:custom_split] = cl.custom_split if cl.custom_split&.any?
             chart[:second_pie_size] = cl.second_pie_size if cl.second_pie_size
             chart[:data_table] = cl.data_table if cl.data_table
             chart[:plot_area_fill] = cl.plot_area_fill if cl.plot_area_fill
@@ -2865,7 +2865,7 @@ module Xlsxrb
               title: cl.cat_axis_title,
               major_gridlines: cl.cat_axis_major_gridlines,
               minor_gridlines: cl.cat_axis_minor_gridlines,
-              num_fmt: cl.cat_axis_num_fmt,
+              number_format: cl.cat_axis_num_fmt,
               position: cl.cat_axis_pos,
               max: cl.cat_axis_scaling_max,
               min: cl.cat_axis_scaling_min,
@@ -2879,7 +2879,7 @@ module Xlsxrb
               title: cl.val_axis_title,
               major_gridlines: cl.val_axis_major_gridlines,
               minor_gridlines: cl.val_axis_minor_gridlines,
-              num_fmt: cl.val_axis_num_fmt,
+              number_format: cl.val_axis_num_fmt,
               position: cl.val_axis_pos,
               max: cl.val_axis_scaling_max,
               min: cl.val_axis_scaling_min,
@@ -2896,7 +2896,7 @@ module Xlsxrb
                 title: cl.sec_val_axis_title,
                 major_gridlines: cl.sec_val_axis_major_gridlines,
                 minor_gridlines: cl.sec_val_axis_minor_gridlines,
-                num_fmt: cl.sec_val_axis_num_fmt,
+                number_format: cl.sec_val_axis_num_fmt,
                 position: cl.sec_val_axis_pos,
                 max: cl.sec_val_axis_scaling_max,
                 min: cl.sec_val_axis_scaling_min,

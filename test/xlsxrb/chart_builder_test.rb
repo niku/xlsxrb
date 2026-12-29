@@ -13,7 +13,6 @@ class ChartBuilderTest < Test::Unit::TestCase
     builder.style = 10
     builder.plot_visible_only = true
     builder.display_blanks_as = :zero
-    without_warnings { builder.show_legend_key = false }
 
     assert_equal(:bar, builder.type)
     assert_equal("Q1 Revenue", builder.title)
@@ -21,9 +20,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal(10, builder.style)
     assert_equal(true, builder.plot_visible_only?)
     assert_equal(:zero, builder.display_blanks_as)
-    assert_equal(false, without_warnings { builder.show_legend_key? })
     assert_false(builder.respond_to?(:plot_visible_only))
-    assert_false(builder.respond_to?(:show_legend_key))
 
     ret_s1 = builder.series do |s|
       s.name = "Target"
@@ -52,7 +49,6 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal(10, opts[:style])
     assert_equal(true, opts[:plot_visible_only])
     assert_equal(:zero, opts[:display_blanks_as])
-    assert_equal(false, opts[:show_legend_key])
     assert_equal(2, opts[:series].size)
     assert_equal(2, builder.series.size)
 
@@ -76,7 +72,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     builder.category_axis = "cat_axis_spec"
     builder.value_axis = "val_axis_spec"
     builder.view_3d = "standard_3d"
-    builder.data_labels = "show_val"
+    builder.data_labels = "show_value"
 
     opts = builder.options
     assert_equal("bottom", opts[:legend])
@@ -91,8 +87,8 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal("val_axis_spec", builder.value_axis)
     assert_equal("standard_3d", opts[:view_3d])
     assert_equal("standard_3d", builder.view_3d)
-    assert_equal("show_val", opts[:data_labels])
-    assert_equal("show_val", builder.data_labels)
+    assert_equal("show_value", opts[:data_labels])
+    assert_equal("show_value", builder.data_labels)
 
     # title(**kwargs)
     assert_nil(builder.title(text: "Sales", font: { size: 1400 }))
@@ -112,7 +108,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     sb.name = "Line1"
     assert_nil(sb.marker(symbol: :circle, size: 5))
     assert_nil(sb.line(color: "FF0000", width: 2.25))
-    assert_nil(sb.trendline(type: :linear))
+    sb.trendlines = { type: :linear }
     assert_nil(sb.data_labels(show_value: true))
     sb.shape = :pyramid
     sb.type = :scatter
@@ -120,8 +116,8 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal("Line1", sb.name)
     assert_equal({ symbol: :circle, size: 5 }, sb.marker)
     assert_equal({ color: "FF0000", width: 2.25 }, sb.line)
-    assert_equal({ type: :linear }, sb.trendline)
-    assert_equal({ show_val: true }, sb.data_labels)
+    assert_equal({ type: :linear }, sb.trendlines)
+    assert_equal({ show_value: true }, sb.data_labels)
     assert_equal(:pyramid, sb.shape)
     assert_equal(:scatter, sb.type)
 
@@ -129,8 +125,8 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal("Line1", opts[:name])
     assert_equal({ symbol: :circle, size: 5 }, opts[:marker])
     assert_equal({ color: "FF0000", width: 2.25 }, opts[:line])
-    assert_equal({ type: :linear }, opts[:trendline])
-    assert_equal({ show_val: true }, opts[:data_labels])
+    assert_equal({ type: :linear }, opts[:trendlines])
+    assert_equal({ show_value: true }, opts[:data_labels])
     assert_equal(:pyramid, opts[:shape])
     assert_equal(:scatter, opts[:type])
 
@@ -141,8 +137,6 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal("blue", sb.fill)
     without_warnings { sb.line = "dashed" }
     assert_equal("dashed", sb.line)
-    sb.trendline = "exponential"
-    assert_equal("exponential", sb.trendline)
     sb.data_labels = "all"
     assert_equal("all", sb.data_labels)
   end
@@ -161,13 +155,13 @@ class ChartBuilderTest < Test::Unit::TestCase
       s.name = "Secondary Line"
       s.type = :line
       s.values = "Sheet1!$C$2:$C$10"
-      s.axis = :secondary
-      assert_equal(:secondary, s.axis)
+      s.secondary_axis = true
+      assert_true(s.secondary_axis?)
     end
 
     builder.series do |s|
       s.name = "Tertiary Series"
-      s.axis = :secondary
+      s.secondary_axis = true
     end
 
     opts = builder.options
@@ -175,9 +169,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     assert_equal({ title: "Secondary Units", major_gridlines: false }, opts[:secondary_value_axis])
     assert_equal(3, opts[:series].size)
     assert_nil(opts[:series][0][:secondary_axis])
-    assert_equal(:secondary, opts[:series][1][:axis])
     assert_equal(true, opts[:series][1][:secondary_axis])
-    assert_equal(:secondary, opts[:series][2][:axis])
     assert_equal(true, opts[:series][2][:secondary_axis])
 
     # Direct setter test
@@ -202,7 +194,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     end
 
     series_builder = Xlsxrb::ChartBuilder::SeriesBuilder.new
-    %i[marker fill line trendline data_labels].each do |method_name|
+    %i[marker fill line data_labels].each do |method_name|
       err = assert_raise(ArgumentError, "SeriesBuilder##{method_name}") do
         series_builder.public_send(method_name, __unknown_opt__: true)
       end
@@ -210,15 +202,12 @@ class ChartBuilderTest < Test::Unit::TestCase
     end
   end
 
-  test "first_slice_angle sets the first_slice_ang option, and the first_slice_ang methods are removed" do
+  test "first_slice_angle sets the first_slice_angle option" do
     builder = Xlsxrb::ChartBuilder.new
     assert_nil(builder.first_slice_angle)
     builder.first_slice_angle = 90
     assert_equal(90, builder.first_slice_angle)
-    assert_equal(90, builder.options[:first_slice_ang])
-
-    refute_respond_to(builder, :first_slice_ang)
-    refute_respond_to(builder, :first_slice_ang=)
+    assert_equal(90, builder.options[:first_slice_angle])
   end
 
   test "chart_builder series preserves keyword arguments when block is also given" do
@@ -259,7 +248,7 @@ class ChartBuilderTest < Test::Unit::TestCase
     )
 
     series_builder = Xlsxrb::ChartBuilder::SeriesBuilder.new
-    %i[marker= fill= line= trendline= data_labels=].each do |setter|
+    %i[marker= fill= line= data_labels=].each do |setter|
       err = assert_raise(ArgumentError, "SeriesBuilder##{setter}") do
         series_builder.public_send(setter, { __unknown_opt__: true })
       end
