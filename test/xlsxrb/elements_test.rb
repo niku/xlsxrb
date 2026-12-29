@@ -4486,7 +4486,7 @@ class ElementsTest < Test::Unit::TestCase
         end
       end
       return ["f#{seed}"] if attr == :formulas
-      return [{ name: "Col#{seed}" }] if attr == :columns && klass == Xlsxrb::Elements::Table
+      return [{ id: 1, name: "Col#{seed}" }] if attr == :columns && klass == Xlsxrb::Elements::Table
       return { name: "Style#{seed}" } if attr == :style_info
       return Time.utc(2000 + seed) if attr == :created && klass == Xlsxrb::Elements::ThreadedComment
       return [{ sqref: "A#{seed}", formula: "B#{seed}" }] if attr == :sparklines
@@ -5350,6 +5350,13 @@ class ElementsTest < Test::Unit::TestCase
     assert_same(font, fonts.last)
     assert_true(fonts.frozen?)
     assert_equal(snapshot, inputs)
+  end
+
+  test "Table gives each column without an id the one of its place" do
+    column = Xlsxrb::Elements::TableColumn
+    table = Xlsxrb::Elements::Table.new(columns: ["a", { name: "b", totals_row_function: :sum }, column.new(name: "c"), { name: "d", id: 9 }, column.new(name: "e", id: 7)])
+    assert_equal([["a", 1], ["b", 2], ["c", 3], ["d", 9], ["e", 7]], table.columns.map { |one| [one.name, one.id] })
+    assert_equal(:sum, table.columns[1].totals_row_function)
   end
 
   test "Table#totals_row_shown? prefers the explicit flag and otherwise reports whether totals_row_count is positive" do
@@ -8171,11 +8178,11 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Table builds its columns and style info from hashes" do
-    column = Xlsxrb::Elements::TableColumn.new(name: "A")
+    column = Xlsxrb::Elements::TableColumn.new(id: 1, name: "A")
     style = Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleLight1", show_row_stripes: true)
     table = Xlsxrb::Elements::Table.new(columns: [column, { name: "B" }], style_info: { name: "TableStyleLight1", show_row_stripes: true })
     assert_same(column, table.columns.first)
-    assert_equal(Xlsxrb::Elements::TableColumn.new(name: "B"), table.columns.last)
+    assert_equal(Xlsxrb::Elements::TableColumn.new(id: 2, name: "B"), table.columns.last)
     assert_equal(style, table.style_info)
     assert_same(style, Xlsxrb::Elements::Table.new(style_info: style).style_info)
     assert_nil(Xlsxrb::Elements::Table.new.style_info)

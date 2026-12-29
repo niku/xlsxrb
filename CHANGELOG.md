@@ -73,6 +73,9 @@
 - An OOXML token given for `dash:`, `cap:`, or `join:` of a line of a chart, such as `"sysDash"`, raises `ArgumentError` that names the Symbol, such as `:system_dash` ([ADR 0040](docs/adr/0040-enumeration-values-spell-out-the-words-that-ooxml-shortens.md)).
 - The enumeration values `:num`, `:count_nums`, `:std_dev`, `:std_devp`, `:var`, `:varp`, `:mid_cat`, `:cust`, `:pos`, `:val`, `:exp`, `:log`, `:moving_avg`, `:poly`, `:fixed_val`, and `:std_err` raise `ArgumentError` in `conditional_format`, `table`, `pivot_table`, and `chart`. Use the Symbol that spells the word out, which the message names: `:number`, `:count_numbers`, `:standard_deviation`, `:standard_deviation_p`, `:variance`, `:variance_p`, `:mid_category`, `:custom`, `:position`, `:value`, `:exponential`, `:logarithmic`, `:moving_average`, `:polynomial`, `:fixed_value`, and `:standard_error` ([ADR 0040](docs/adr/0040-enumeration-values-spell-out-the-words-that-ooxml-shortens.md)).
 
+### Fixed
+- A column of a table that is given with options, as in `t.column("Total", totals_row_function: :sum)`, has its `id` in a built workbook. It had `nil`, and the table was not equal to the one loaded from the file.
+
 ## [0.3.8] - 2026-12-29
 
 ### Added

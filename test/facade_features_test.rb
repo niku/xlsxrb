@@ -445,7 +445,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       streamed_io = StringIO.new
       Xlsxrb.write(streamed_io, &definition)
 
-      assert_equal({ name: "b", calculated_column_formula: "[@a]*2" }, built.sheets[0].tables[0].columns[1].to_h, name)
+      assert_equal({ id: 2, name: "b", calculated_column_formula: "[@a]*2" }, built.sheets[0].tables[0].columns[1].to_h, name)
       assert_match(calculated, columns_xml.call(built_io), name)
       assert_equal(columns_xml.call(streamed_io), columns_xml.call(built_io), name)
     end
@@ -486,7 +486,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       end
     end
 
-    assert_equal({ name: "b" }, workbook.sheets[0].tables[0].columns[1].to_h)
+    assert_equal({ id: 2, name: "b" }, workbook.sheets[0].tables[0].columns[1].to_h)
   end
 
   test "a table column takes every key of a table column when built, streamed, and loaded" do
@@ -514,7 +514,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     rewritten_io = StringIO.new
     Xlsxrb.write(rewritten_io, loaded)
 
-    assert_equal({ name: "a", **keys }, built.sheets[0].tables[0].columns[0].to_h)
+    assert_equal({ id: 1, name: "a", **keys }, built.sheets[0].tables[0].columns[0].to_h)
     assert_equal([{ id: 1, name: "a", **keys }, { id: 2, name: "b" }], loaded.sheets[0].tables[0].columns.map(&:to_h))
     assert_equal(loaded.sheets[0].tables[0].columns, Xlsxrb.load(StringIO.new(built_io.string)).sheets[0].tables[0].columns)
     assert_equal(loaded.sheets[0].tables, Xlsxrb.load(StringIO.new(rewritten_io.string)).sheets[0].tables)

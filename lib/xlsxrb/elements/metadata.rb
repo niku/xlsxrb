@@ -2906,11 +2906,13 @@ module Xlsxrb
         @totals_row_count = row_count(totals_row_count, totals_row_shown)
         @header_row_count = row_count(header_row_count, header_row_shown)
         @columns = (columns || []).each_with_index.map do |column, index|
-          case column
-          when TableColumn then column
-          when String, Symbol then TableColumn.new(name: column.to_s, id: index + 1)
-          else TableColumn.new(**column)
-          end
+          column = case column
+                   when TableColumn then column
+                   when String, Symbol then TableColumn.new(name: column.to_s)
+                   else TableColumn.new(**column)
+                   end
+          # The id that the file gets.
+          column.id ? column : column.with(id: index + 1)
         end
         @style_info = case style_info
                       when Hash then TableStyleInfo.new(**style_info)

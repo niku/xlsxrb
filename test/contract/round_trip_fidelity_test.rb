@@ -28,14 +28,13 @@ class RoundTripFidelityTest < Test::Unit::TestCase
   BUILT_AND_LOADED = {
     # A built chart and a built pivot table hold what the call gave, and hold what the file has in 0.4.0 (ADR 0010).
     /\Asheets\[\]\.charts\[\]/ => GALLERY_CHARTS,
-    /\Asheets\[\]\.pivot_tables\[\]/ => %w[pivot_table],
-    # The columns that the block of a table gives have no id until they are written.
-    /\Asheets\[\]\.tables\[\]\.columns\[\]\.id\z/ => %w[table_header_and_totals]
+    /\Asheets\[\]\.pivot_tables\[\]/ => %w[pivot_table]
   }.freeze
 
   # Between the workbook loaded from the file of a built one and the one loaded from the file of a stream:
   BUILT_AND_STREAMED = {
-    # Only the file of a built workbook marks the first sheet as selected if the caller marks none.
+    # A stream has written the first sheet before it knows that no other one is marked as selected. Excel shows the
+    # first one in both cases. This difference stays.
     /\Asheets\[\]\.sheet_view\.tab_selected\z/ => GALLERY.keys,
     # A stream has no cells left to take the cached values of a chart from.
     /\Asheets\[\]\.charts\[\]\.series\[\]\.\w+_cache\z/ => GALLERY_CHARTS,
