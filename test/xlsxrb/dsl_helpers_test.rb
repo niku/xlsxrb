@@ -5,6 +5,8 @@ require_relative "../support/chart_samples"
 
 class DslHelpersTest < Test::Unit::TestCase
   cover Xlsxrb::DslHelpers
+  # A class that covers a method by its name is the only one that mutant runs for it.
+  cover "Xlsxrb::DslHelpers.normalize_conditional_format"
 
   # --- normalize_merge_range ---
 
@@ -6585,5 +6587,228 @@ class DslHelpersMergeRangeIndexTest < Test::Unit::TestCase
     visit.call(index.instance_variable_get(:@root), 0)
     assert_equal([2], depths.uniq)
     assert_equal(rectangles.map { |bounds| bounds.join(",") }.sort, ranges.sort)
+  end
+end
+
+class DslHelpersConditionalFormatTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.normalize_conditional_format"
+  cover "Xlsxrb::DslHelpers.with_one_format"
+
+  setup do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+  end
+
+  # The rule that the options give on A1, without its range, or the message of the ArgumentError that they raise.
+  def rule(**options)
+    Xlsxrb::DslHelpers.normalize_conditional_format("A1", **options)[0].except(:sqref)
+  rescue ArgumentError => e
+    e.message
+  end
+
+  # What is held of the format that is given to a rule that compares with 1.
+  def format_of(**options)
+    held = rule(type: :cell_is, operator: :equal, formulas: 1, **options)
+    held.is_a?(Hash) ? held.except(:type, :operator, :formulas) : held
+  end
+
+  test "a color of a format is taken by its name, and an option that is nil or a part that is false is none" do
+    red = "FFFF0000"
+    thin = Xlsxrb::Elements::Border.new(top: { style: :thin })
+    {
+      { fill_color: :red } => { fill_color: red }, { font_color: :red } => { font_color: red }, { font: { color: :red } } => { font: { color: red } }, { fill: { foreground_color: :red } } => { fill: { foreground_color: red } },
+      { dxf: { font: { color: :red }, border: { top: :thin } } } => { dxf: { font: { color: red }, border: thin } }, { dxf: { "border" => { "top" => :thin } } } => { dxf: { border: thin } },
+      { font: { "bold" => true } } => { font: { bold: true } }, { fill: { "foreground_color" => "FF0000" } } => { fill: { foreground_color: "FF0000" } },
+      { fill_color: nil, bold: nil, font_size: nil } => {}, { font: false, fill: false } => {}, { bold: false, stop_if_true: nil } => { bold: false, stop_if_true: nil }, { dxf: false } => { dxf: false }
+    }.each { |given, held| assert_equal(held, format_of(**given), given.inspect) }
+  end
+
+  test "a format that is not written as it is given is rejected" do
+    font = "(expected a Hash such as { name: \"Arial\", size: 12 }, or font_name: \"Arial\")"
+    fill = "(expected a Hash such as { pattern_type: :solid, foreground_color: \"FFFF00\" }, or fill_color: \"FFFF00\")"
+    {
+      { font: 1 } => "Invalid font: 1 #{font}", { fill: 1 } => "Invalid fill: 1 #{fill}", { dxf: 1 } => "Invalid dxf: 1 (expected a Hash such as { border: { top: { style: :thin } } })",
+      { font: { name: 1 } } => "conditional_format font: Invalid font_name: 1 (expected a String)", { rank: "x" } => 'conditional_format rank: takes an Integer in 0..4294967295, got "x"',
+      { style: {} } => "unknown keyword: :style for conditional_format; use font: and fill:", { formula: "1" } => "unknown keyword: :formula for conditional_format; use :formulas",
+      { fill: { gradient: {}, pattern_type: :solid } } => "keyword :pattern_type for a conditional_format fill with a gradient is not written to the file"
+    }.each { |given, message| assert_equal(message, format_of(**given), given.inspect) }
+    border = { top: :thin }
+    [{ fill: { pattern_type: "solid" } }, { dxf: { fill: { pattern_type: "solid" }, border: border } }].each { |given| assert_match(/\AInvalid pattern_type: "solid" .* did you mean :solid\?\z/, format_of(**given)) }
+    [{ font: { scheme: "minor" } }, { dxf: { font: { scheme: "minor" }, border: border } }].each { |given| assert_match(/\Aconditional_format font: Invalid scheme: "minor" .* did you mean :minor\?\z/, format_of(**given)) }
+    assert_match(/\AInvalid underline: "double" /, format_of(underline: "double"))
+  end
+
+  test "a fill with a gradient holds the gradient alone" do
+    gradient = Xlsxrb::Elements::GradientFill.new(type: :linear, stops: [{ position: 0, color: "FF0000" }, { position: 1, color: "00FF00" }])
+    [{ gradient: gradient.to_h }, { "gradient" => gradient }, Xlsxrb::Elements::Fill.new(gradient: gradient)].each { |fill| assert_equal({ fill: { gradient: gradient } }, format_of(fill: fill), fill.inspect) }
+  end
+
+  test "a formula is held as text, and a date, or a number that a sheet does not have, is not taken as text" do
+    formulas = lambda do |given|
+      held = rule(type: :expression, formulas: given)
+      held.is_a?(Hash) ? held[:formulas] : held
+    end
+    where = "in formulas: of a conditional format is no date or time but a calculation; give a Date or a Time"
+    {
+      Date.new(2026, 1, 2) => ["DATE(2026,1,2)"], [1, 1.5, true, "=A1"] => ["1", "1.5", "TRUE", "A1"], "2026-01-02" => "\"2026-01-02\" #{where}", [1, "2026/1/2"] => "\"2026/1/2\" #{where}",
+      Float::NAN => "formulas: of a conditional format has NaN, which is no number of a sheet", [1, Float::INFINITY] => "formulas: of a conditional format has Infinity, which is no number of a sheet"
+    }.each { |given, held| assert_equal(held, formulas.call(given), given.inspect) }
+  end
+
+  test "the text of a rule is a copy that a change of the given one does not reach" do
+    text = +"a"
+    held = rule(text: text)[:text]
+    text << "b"
+    assert_equal(["a", true, "x"], [held, held.frozen?, rule(text: :x)[:text]])
+    assert_nil(rule(type: :contains_errors, text: nil)[:text])
+    assert_equal("conditional_format text: takes a String or a Symbol or a finite number, got false", rule(text: false))
+  end
+
+  test "a rule that draws has what is given of its scale, bar, or icons" do
+    {
+      { type: :color_scale } => {}, { type: :color_scale, color_scale: nil } => {}, { type: :icon_set, icon_set: false } => {}, { type: :data_bar, color_scale: nil, icon_set: false } => {},
+      { color_scale: {} } => { color_scale: {} }, { icon_set: {} } => { icon_set: {} }, { type: :data_bar, data_bar: {} } => { data_bar: {} }
+    }.each do |given, held|
+      type = given[:type] || given.keys[0]
+      assert_equal({ type: type, **held }, rule(**given), given.inspect)
+    end
+    assert_equal("keyword :icon_set for a conditional_format of type :color_scale is not written to the file", rule(type: :color_scale, icon_set: { icon_style: :three_arrows }))
+  end
+
+  test "the ranges of a rule are given once, and a message about the rule names the first ones" do
+    rules = ->(sqref, **options, &block) { Xlsxrb::DslHelpers.normalize_conditional_format(sqref, type: :expression, **options, &block) }
+    twice = 'keyword :sqref for conditional format is not written to the file; use the first argument, "A2", or sqref: alone'
+    assert_equal([twice] * 2, [rejection { rules.call("A2", sqref: "B2", formulas: 1) }, rejection { rules.call("A2", sqref: "B2", formulas: 1) { |builder| builder } }])
+
+    cells = (0..Xlsxrb::MAX_REFS_PER_VALIDATION).map { |row| "A#{(row * 2) + 1}" }
+    parts = rules.call(cells.join(" "), formulas: 1).map { |held| held[:sqref] }
+    assert_equal([2, "A#{(cells.size * 2) - 1}"], [parts.size, parts[1]])
+    assert_equal(cells, parts.flat_map(&:split))
+    assert_equal("The conditional format on #{parts[0]} is of type :expression and has no formulas:", rejection { rules.call(cells.join(" ")) })
+  end
+
+  test "a part of the format is given once, as an option of the rule or in dxf:" do
+    helper = Xlsxrb::DslHelpers.method(:with_one_format)
+    thin = { top: { style: :thin } }
+    red = Xlsxrb::Elements::Color.normalize("FF0000")
+    {
+      {} => {}, { bold: true } => { bold: true }, { dxf: { border: thin } } => { dxf: { border: thin } }, { differential_format_id: 0, text: "a" } => { differential_format_id: 0, text: "a" },
+      { dxf: nil, differential_format_id: nil, bold: true } => { dxf: nil, differential_format_id: nil, bold: true }, { differential_format_id: nil, dxf: { border: thin } } => { differential_format_id: nil, dxf: { border: thin } },
+      { differential_format_id: 0, dxf: false } => { differential_format_id: 0 },
+      { bold: true, text: "a", dxf: { border: thin, fill: nil } } => { text: "a", dxf: { border: thin, font: { bold: true } } },
+      { bold: true, dxf: { border: thin, font: { italic: true } } } => { dxf: { border: thin, font: { italic: true, bold: true } } },
+      { font: { color: "FF0000" }, dxf: { font: { color: "FF0000", bold: nil } } } => { dxf: { font: { color: red } } },
+      { font: { superscript: true }, dxf: { border: thin } } => { dxf: { border: thin, font: { vertical_align: :superscript } } },
+      { bold: true, dxf: { font: { subscript: true } } } => { dxf: { font: { vertical_align: :subscript, bold: true } } },
+      { font: { bold: true, size: nil }, dxf: { font: { size: 5 } } } => { dxf: { font: { size: 5, bold: true } } },
+      { fill_color: "FF0000", dxf: { fill: { pattern_type: :solid, foreground_color: "FF0000", background_color: "FF0000" } } } => { dxf: { fill: { pattern_type: :solid, foreground_color: red, background_color: red } } },
+      { bold: true, dxf: Xlsxrb::Elements::DifferentialFormat.new(font: { italic: true }) } => { dxf: { font: { italic: true, bold: true } } }
+    }.each do |given, held|
+      assert_equal([given, held], given.dup.then { |options| [options, helper.call(options)] })
+    end
+    own = "next to differential_format_id:, which is the whole format"
+    {
+      { bold: true, dxf: { font: { bold: false } } } => "font: of a conditional format is given with another one in dxf:; give one of them",
+      { fill: { pattern_type: :solid }, dxf: { fill: { foreground_color: "FF0000" } } } => "fill: of a conditional format is given with another one in dxf:; give one of them",
+      { differential_format_id: 0, bold: true } => "font: of a conditional format is not written #{own}", { differential_format_id: 0, dxf: { border: thin } } => "dxf: of a conditional format is not written #{own}",
+      { differential_format_id: 0, fill_color: "FF0000", dxf: {} } => "fill: and dxf: of a conditional format are not written #{own}"
+    }.each { |given, message| assert_equal(message, rejection { helper.call(given) }, given.inspect) }
+  end
+end
+
+class DslHelpersHeldChangesTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.held_table_changes"
+  cover "Xlsxrb::DslHelpers.held_object_options"
+  cover "Xlsxrb::DslHelpers.check_object_options"
+  cover "Xlsxrb::DslHelpers.held_shape_changes"
+  cover "Xlsxrb::DslHelpers.reject_unwritten_shape_keyword"
+  cover "Xlsxrb::DslHelpers.held_rule_changes"
+  cover "Xlsxrb::DslHelpers.held_visual_changes"
+  cover "Xlsxrb::DslHelpers.held_visual_part"
+  cover "Xlsxrb::DslHelpers.made_rule_formula"
+
+  setup do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    @helpers = Xlsxrb::DslHelpers
+    @elements = Xlsxrb::Elements
+  end
+
+  test "a keyword that a rule or a shape does not have is rejected, and one without a value or as it is held is not" do
+    options = ->(klass, given, held = {}) { rejection { @helpers.held_object_options(klass, given, held) } }
+    rule = @elements::ConditionalFormat
+    shape = @elements::Shape
+    {
+      [rule, { bogus: 1 }] => "unknown keyword: :bogus for Xlsxrb::Elements::ConditionalFormat", [rule, { typ: 1 }] => "unknown keyword: :typ for Xlsxrb::Elements::ConditionalFormat; did you mean :type?",
+      [rule, { text: "a", bogus: 1 }, { bogus: 2 }] => "unknown keyword: :bogus for Xlsxrb::Elements::ConditionalFormat", [rule, { bogus: nil, text: "a" }] => nil, [rule, { bogus: 1 }, { bogus: 1 }] => nil, [rule, { bogus: nil }, { bogus: 1 }] => nil,
+      # The constructor names what replaces a removed keyword.
+      [rule, { dxf_id: 1 }] => nil, [shape, { bold: true }] => "unknown keyword: :bold for Xlsxrb::Elements::Shape", [shape, { width: 1 }] => "unknown keyword: :width for Elements::Shape; use :width_emu",
+      [shape, { left: 1 }, { text: "a" }] => "unknown keyword: :left for Elements::Shape#with; use :from_column", [shape, { type: "sp" }] => "unknown keyword: :type for Elements::Shape", [shape, { width: nil }] => nil
+    }.each { |given, message| assert_equal(message, options.call(*given), given.inspect) }
+  end
+
+  test "a shape that is given a keyword of its text and no text has an empty one" do
+    changes = ->(given, held = {}) { @helpers.held_object_options(@elements::Shape, given, held) }
+    assert_equal({ text: "a" }, changes.call({ text: "a" }))
+    assert_equal({ preset: :rect }, changes.call({ preset: :rect }))
+    assert_equal("", changes.call({ text_body: { anchor: :top } })[:text])
+    assert_equal(%i[text_body], changes.call({ text_body: { anchor: :top } }, { text: "a" }).keys)
+    assert_equal("Invalid Elements::Shape text_body: 1 (expected a Hash)", rejection { changes.call({ text_body: 1 }) })
+  end
+
+  test "the formula that was made from a rule on a text is made again when the rule changes" do
+    formula = ->(text, cell) { ["NOT(ISERROR(SEARCH(\"#{text}\",#{cell})))"] }
+    held = { type: :contains_text, operator: :contains_text, text: "x", sqref: "A2:B3 C1", formulas: formula.call("x", "A1") }
+    change = ->(given, before = held) { @helpers.held_object_options(@elements::ConditionalFormat, given, before) }
+    {
+      { text: "y" } => { text: "y", operator: :contains_text, formulas: formula.call("y", "A1") }, { sqref: "B2" } => { sqref: "B2", operator: :contains_text, formulas: formula.call("x", "B2") },
+      { type: :ends_with } => { type: :ends_with, operator: :ends_with, formulas: ['RIGHT(A1,LEN("x"))="x"'] }, { type: :contains_errors } => { type: :contains_errors, formulas: ["ISERROR(A1)"] },
+      { text: "y", operator: :between } => { text: "y", operator: :between, formulas: formula.call("y", "A1") }, { text: "y", formulas: "=A1" } => { text: "y", formulas: "A1" }
+    }.each { |given, changes| assert_equal(changes, change.call(given), given.inspect) }
+    [{ priority: 3 }, { type: :cell_is }, { text: "" }, { sqref: "??" }, { sqref: "A1 ??" }, { sqref: "" }, { sqref: nil }].each { |given| assert_equal(given, change.call(given)) }
+    [{ formulas: ["A1>1"] }, { sqref: nil }, { sqref: "??" }].each { |own| assert_equal({ text: "y" }, change.call({ text: "y" }, { **held, **own }), own.inspect) }
+    assert_equal({ text: "y", type: :contains_text }, change.call({ text: "y", type: :contains_text }, {}))
+    assert_equal({ data_bar: @helpers.normalize_data_bar({ color: "FF0000" }) }, change.call({ data_bar: { color: "FF0000" } }))
+  end
+
+  test "a new scale, bar, or icon set of a rule brings the thresholds and the colors that fit it" do
+    held = { type: :color_scale, sqref: "A1", color_scale: @helpers.normalize_color_scale({ colors: %w[FF0000 00FF00] }) }
+    scale = held[:color_scale]
+    three = %w[F8696B FFFFFF 63BE7B]
+    made = @helpers.normalize_color_scale({ colors: three })
+    own = { **scale, thresholds: [{ type: :number, value: "1" }, { type: :max }] }
+    change = ->(given, before = held) { @helpers.held_visual_changes(given, before) }
+    [{}, { sqref: "B1" }, { color_scale: nil }, { color_scale: scale }].each { |given| assert_same(given, change.call(given)) }
+    {
+      { colors: three } => made, { **scale, colors: three } => made, @elements::ColorScale.new(**scale, colors: three) => made,
+      { colors: %w[FF0000 00FF00], thresholds: [{ type: :number, value: 1 }, { type: :max }] } => own
+    }.each { |given, part| assert_equal({ sqref: "B1", color_scale: part }, change.call({ sqref: "B1", color_scale: given }), given.inspect) }
+    assert_equal({ data_bar: @helpers.normalize_data_bar({ color: "FF0000" }), icon_set: @helpers.normalize_icon_set({ icon_style: :four_arrows }) }, change.call({ data_bar: { color: "FF0000" }, icon_set: { icon_style: :four_arrows } }))
+    reversed = { **own, colors: own[:colors].reverse }
+    assert_equal([{ color_scale: reversed }, { color_scale: made }], [reversed, { **own, colors: three }].map { |given| change.call({ color_scale: given }, { color_scale: own }) })
+    icons = { icon_set: @helpers.normalize_icon_set({ icon_style: :three_arrows }) }
+    assert_equal({ icon_set: @helpers.normalize_icon_set({ icon_style: :four_arrows }) }, change.call({ icon_set: { **icons[:icon_set], icon_style: :four_arrows } }, icons))
+    {
+      { color_scale: { colors: three, thresholds: [{ type: :min }, { type: :max }, { type: :percent, value: 9 }, { type: :max }] } } => "The conditional format gives 3 in colors: and 4 in thresholds: of color_scale:, which takes 2 or 3 of both",
+      { data_bar: { cfvo: [] } } => "unknown keyword: :cfvo for data_bar; use :thresholds", { data_bar: { thresholds: [{ type: :min }, { type: :number, val: 1 }] } } => "unknown keyword: :val for data_bar thresholds; use :value",
+      { icon_set: @elements::IconSet.new(icon_style: :three_arrows, thresholds: [{ type: :min }]) } => "The conditional format gives 1 in thresholds: of icon_set:, which takes one for each of its 3 icons"
+    }.each { |given, message| assert_equal(message, rejection { change.call(given) }) }
+  end
+
+  test "the display name, the filter, and the columns of a table follow what is changed" do
+    make = ->(**given) { @elements::Table.new(name: "T", ref: "A1:B9", **given) }
+    filtered = make.call(display_name: "T", auto_filter: { ref: "A1:B9" })
+    totals = make.call(display_name: "Shown", totals_row_count: 1, auto_filter: { ref: "A1:B8" })
+    own = make.call(display_name: "T", auto_filter: { ref: "A1:A9" })
+    unfiltered = make.call(auto_filter: false)
+    {
+      [filtered, {}] => { auto_filter: { ref: "A1:B9" } }, [unfiltered, {}] => {}, [own, { ref: "A1:B2" }] => { ref: "A1:B2", auto_filter: { ref: "A1:A9" } },
+      [filtered, { name: "N" }] => { name: "N", display_name: "N", auto_filter: { ref: "A1:B9" } }, [filtered, { name: nil }] => { name: nil, auto_filter: { ref: "A1:B9" } },
+      [filtered, { name: "N", display_name: "D" }] => { name: "N", display_name: "D", auto_filter: { ref: "A1:B9" } }, [totals, { name: "N" }] => { name: "N", auto_filter: { ref: "A1:B8" } },
+      [filtered, { ref: "C1:D5" }] => { ref: "C1:D5", auto_filter: { ref: "C1:D5" } }, [totals, { ref: "C1:D5" }] => { ref: "C1:D5", auto_filter: { ref: "C1:D4" } }, [filtered, { ref: nil }] => { ref: nil, auto_filter: { ref: "A1:B9" } },
+      [filtered, { totals_row_count: 2 }] => { totals_row_count: 2, auto_filter: { ref: "A1:B7" } }, [filtered, { totals_row_shown: true }] => { totals_row_shown: true, auto_filter: { ref: "A1:B8" } },
+      [filtered, { totals_row_shown: false }] => { totals_row_shown: false, auto_filter: { ref: "A1:B9" } }, [totals, { totals_row_shown: true }] => { totals_row_shown: true, auto_filter: { ref: "A1:B8" } },
+      [filtered, { auto_filter: { ref: "A1:A2" }, ref: "A1:B2" }] => { ref: "A1:B2", auto_filter: { ref: "A1:A2" } }, [filtered, { auto_filter: false, ref: "A1:B2" }] => { ref: "A1:B2", auto_filter: false },
+      [totals.with(totals_row_count: 2), { totals_row_shown: true }] => { totals_row_shown: true, auto_filter: { ref: "A1:B7" } }, [@elements::Table.new(name: "T"), { ref: "A1:B2" }] => { ref: "A1:B2" },
+      [unfiltered, { columns: ["c", :d, { name: "e" }] }] => { columns: [{ name: "c" }, { name: "d" }, { name: "e" }] }, [unfiltered, { columns: "c" }] => { columns: "c" }
+    }.each { |(table, changes), held| assert_equal(held, @helpers.held_table_changes(changes, table), changes.inspect) }
   end
 end
