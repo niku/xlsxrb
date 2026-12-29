@@ -7868,10 +7868,12 @@ module Xlsxrb
       return if texts.any? { |text| text.nil? || text.empty? }
 
       seen = {} #: Hash[String, true]
+      # The last number that each text got: the ones before it are taken, and are not tried again.
+      numbers = Hash.new(1) #: Hash[String, Integer]
       texts.map do |text|
         name = text.to_s
-        number = 1
-        name = "#{text}#{number += 1}" while seen.key?(name.downcase)
+        key = name.downcase
+        name = "#{text}#{numbers[key] += 1}" while seen.key?(name.downcase)
         seen[name.downcase] = true
         name
       end

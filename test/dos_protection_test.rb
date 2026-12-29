@@ -191,6 +191,16 @@ class DosProtectionTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb.read(StringIO.new(bytes), max_cells: -1) { |_s| nil } }
   end
 
+  test "the names of the fields of a pivot table take time in proportion to equal header cells" do
+    omit "RBS runtime checks take most of the time" if defined?(RBS::Test)
+
+    header = ["a"] * 16_384
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    names = Xlsxrb::DslHelpers.pivot_header_names("A1:XFD2") { header }
+    assert_operator(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2) # It took 60 s.
+    assert_equal(["a", *(2..16_384).map { |number| "a#{number}" }], names)
+  end
+
   test "the errors of a loaded workbook take time in proportion to its protected ranges and rules" do
     omit "RBS runtime checks take most of the time" if defined?(RBS::Test)
 

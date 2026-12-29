@@ -149,6 +149,7 @@
 - A stream writes the names of the print areas and the print titles after the other defined names, by sheet, as a built workbook has them. They were in the order of the calls, so the two workbooks were not equal.
 - A chart of a loaded workbook has the date or the time of a cell that was changed with `with` as a number in its cached values. It had the text of the date as a category, and no point as a value, in programs that show the cached values.
 - The size of a font of a chart is rounded to a hundredth of a point: `font: { size: 8.7 }` of an axis is written as 8.7 points. It was cut off, and written as 8.69.
+- `pivot_table` takes the names of its fields from a header row with many equal texts in a time that grows with their number only. A source with the same text in each of its 16,000 header cells took a minute.
 
 ## [0.3.8] - 2026-12-29
 

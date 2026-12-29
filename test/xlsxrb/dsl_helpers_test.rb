@@ -6812,3 +6812,50 @@ class DslHelpersHeldChangesTest < Test::Unit::TestCase
     }.each { |(table, changes), held| assert_equal(held, @helpers.held_table_changes(changes, table), changes.inspect) }
   end
 end
+
+class DslHelpersPivotNamesTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.pivot_source_header"
+  cover "Xlsxrb::DslHelpers.pivot_header_names"
+  cover "Xlsxrb::DslHelpers.pivot_header_text"
+
+  # The names of the fields of a source whose header row has the values.
+  def names(source, values)
+    Xlsxrb::DslHelpers.pivot_header_names(source) { values }
+  end
+
+  test "pivot_source_header gives the sheet, the row, and the columns of the header of a range" do
+    header = Xlsxrb::DslHelpers.method(:pivot_source_header)
+    {
+      "B2:C4" => [nil, 1, 1, 2], "$B$2:$C$4" => [nil, 1, 1, 2], "A1" => [nil, 0, 0, 0], "S!B2:C4" => ["S", 1, 1, 2], "'It''s'!A1:B2" => ["It's", 0, 0, 1], "'a!b'!A1:B2" => ["a!b", 0, 0, 1], "'$'!A1:B2" => ["$", 0, 0, 1],
+      "Table1" => nil, "S!Table1" => nil, "" => nil, nil => nil
+    }.each { |source, place| assert_equal(place, header.call(source), source.inspect) }
+  end
+
+  test "the names of the fields of a pivot table are the texts of the header of its source" do
+    asked = []
+    values = ->(*place) { (asked << place) && ["x", "a", 1, "y"] }
+    assert_equal([%w[a 1], %w[a 1]], ["B3:C9", "'S 1'!B3:C9"].map { |source| Xlsxrb::DslHelpers.pivot_header_names(source, &values) })
+    assert_equal([[nil, 2], ["S 1", 2]], asked)
+    assert_nil(Xlsxrb::DslHelpers.pivot_header_names("Table1", &values))
+    assert_equal(2, asked.size)
+    [nil, ["a"], ["a", nil], ["a", ""], ["a", Float::NAN], ["a", Date.new(2026, 1, 2)]].each { |row| assert_nil(names("A1:B9", row), row.inspect) }
+  end
+
+  test "a header cell that is no text gives the text that Excel shows" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    elements = Xlsxrb::Elements
+    formula = ->(value) { elements::Formula.new(expression: "A2", cached_value: value) }
+    {
+      1 => "1", 2.0 => "2", 2.5 => "2.5", -0.5 => "-0.5", 1e15 => "1000000000000000", true => "TRUE", false => "FALSE", a: "a", formula.call("f") => "f", formula.call(3.0) => "3", elements::RichText.new(runs: [{ text: "r" }, { text: "t" }]) => "rt",
+      "\u3042".encode("UTF-16LE") => "\u3042"
+    }.each { |value, text| assert_equal([value.is_a?(Symbol) ? value.to_s : text], names("A1:A2", [value]), value.inspect) }
+    [formula.call(nil), Float::INFINITY, Rational(1, 2)].each { |value| assert_nil(names("A1:A2", [value]), value.inspect) }
+  end
+
+  test "a name that another field has gets the next number that no field has" do
+    {
+      %w[a a a] => %w[a a2 a3], %w[a A b a] => %w[a A2 b a3], %w[a a2 a a] => %w[a a2 a3 a4], %w[a a a2 a2 a] => %w[a a2 a22 a23 a3], %w[a3 a a a a] => %w[a3 a a2 a4 a5]
+    }.each { |header, fields| assert_equal(fields, names("A1:#{%w[A B C D E][header.size - 1]}9", header), header.inspect) }
+  end
+end
