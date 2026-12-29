@@ -306,8 +306,8 @@ class ApiSymmetryTest < Test::Unit::TestCase
       [mem_err, stream_err]
     end
 
-    errs = run_both.call { |w| w.sheet("Summary", sheet_calc_properties: { full_calc_on_load: true }) }
-    errs.each { |e| assert_match(/unknown keyword: :sheet_calc_properties for Xlsxrb::Elements::SheetProperties/, e.message) }
+    errs = run_both.call { |w| w.sheet("Summary", sheet_calculation_properties: { full_calculation_on_load: true }) }
+    errs.each { |e| assert_match(/unknown keyword: :sheet_calculation_properties for Xlsxrb::Elements::SheetProperties/, e.message) }
 
     errs2 = run_both.call do |w|
       w.sheet("Summary") { |s| s.sheet_properties(unknown_option: true) }
@@ -463,8 +463,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
     end
 
     # Guard against introducing new **opts builder methods without strict validation or allowlisting.
-    # The names that 0.4.0 removes pass their keywords to the methods checked above.
-    verified_strict = workbook_calls.keys + worksheet_calls.keys + %i[sheet_properties calc_properties sheet_calc_properties]
+    verified_strict = workbook_calls.keys + worksheet_calls.keys + %i[sheet_properties]
     [Xlsxrb::WorkbookBuilder, Xlsxrb::WorksheetBuilder, Xlsxrb::StreamWriter].each do |klass|
       keyrest_methods = klass.public_instance_methods(false).select do |m|
         next false if m.to_s.include?("__RBS_TEST_")

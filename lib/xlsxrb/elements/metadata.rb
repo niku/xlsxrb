@@ -233,16 +233,11 @@ module Xlsxrb
     class AppProperties
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
-
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { document_security: :doc_security, shared_document: :shared_doc }.freeze
-      private_constant :RENAMED_ATTRIBUTES
+      REMOVED_KEYWORDS = { doc_security: "use :document_security", shared_doc: "use :shared_document" }.freeze # :nodoc:
 
       value_attributes(
-        :app_name, :app_version, :doc_security, :scale_crop, :heading_pairs,
-        :titles_of_parts, :manager, :company, :links_up_to_date, :shared_doc,
+        :app_name, :app_version, :document_security, :scale_crop, :heading_pairs,
+        :titles_of_parts, :manager, :company, :links_up_to_date, :shared_document,
         :hyperlink_base, :hyperlinks_changed
       )
 
@@ -261,43 +256,25 @@ module Xlsxrb
       # Base URL for relative hyperlinks.
       attr_reader :hyperlink_base #: String?
 
-      # +doc_security:+ is also taken as +document_security:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      # +shared_doc:+ is also taken as +shared_document:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      #
-      #: (?app_name: String?, ?app_version: String?, ?doc_security: Integer?, ?scale_crop: bool?, ?heading_pairs: Array[untyped]?, ?titles_of_parts: Array[untyped]?, ?manager: String?, ?company: String?, ?links_up_to_date: bool?, ?shared_doc: bool?, ?hyperlink_base: String?, ?hyperlinks_changed: bool?) -> void
-      def initialize(app_name: nil, app_version: nil, doc_security: nil, scale_crop: nil, heading_pairs: nil, titles_of_parts: nil, manager: nil, company: nil, links_up_to_date: nil, shared_doc: nil, hyperlink_base: nil, hyperlinks_changed: nil)
+      #: (?app_name: String?, ?app_version: String?, ?document_security: Integer?, ?scale_crop: bool?, ?heading_pairs: Array[untyped]?, ?titles_of_parts: Array[untyped]?, ?manager: String?, ?company: String?, ?links_up_to_date: bool?, ?shared_document: bool?, ?hyperlink_base: String?, ?hyperlinks_changed: bool?) -> void
+      def initialize(app_name: nil, app_version: nil, document_security: nil, scale_crop: nil, heading_pairs: nil, titles_of_parts: nil, manager: nil, company: nil, links_up_to_date: nil, shared_document: nil, hyperlink_base: nil, hyperlinks_changed: nil)
         @app_name = app_name
         @app_version = app_version
-        @doc_security = doc_security
+        @document_security = document_security
         @scale_crop = scale_crop
         @heading_pairs = heading_pairs
         @titles_of_parts = titles_of_parts
         @manager = manager
         @company = company
         @links_up_to_date = links_up_to_date
-        @shared_doc = shared_doc
+        @shared_document = shared_document
         @hyperlink_base = hyperlink_base
         @hyperlinks_changed = hyperlinks_changed
         freeze
       end
 
       # Returns the document security level code.
-      # @return [Integer, nil]
-      # @api public
-      #: () -> Integer?
-      def document_security
-        @doc_security
-      end
-
-      # Returns the document security level code.
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#document_security}.
-      # @api public
-      #: () -> Integer?
-      def doc_security
-        Deprecation.warn("Elements::AppProperties#doc_security is deprecated and will be removed in 0.4.0; use document_security.")
-        @doc_security
-      end
+      attr_reader :document_security #: Integer?
 
       # Returns whether scale and crop are enabled.
       # @return [Boolean]
@@ -320,17 +297,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def shared_document?
-        @shared_doc ? true : false
-      end
-
-      # Returns whether the document is shared.
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#shared_document?}.
-      # @api public
-      #: () -> bool
-      def shared_doc?
-        Deprecation.warn("Elements::AppProperties#shared_doc? is deprecated and will be removed in 0.4.0; use shared_document?.")
-        shared_document?
+        @shared_document ? true : false
       end
 
       # Returns whether hyperlinks have changed.
@@ -441,22 +408,15 @@ module Xlsxrb
     class CalculationProperties
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
+      REMOVED_KEYWORDS = { full_calc_on_load: "use :full_calculation_on_load" }.freeze # :nodoc:
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { full_calculation_on_load: :full_calc_on_load }.freeze
-      private_constant :RENAMED_ATTRIBUTES
+      value_attributes :full_calculation_on_load
 
-      value_attributes :full_calc_on_load
+      ATTRIBUTE_TYPES = { full_calculation_on_load: :boolean }.freeze # :nodoc:
 
-      ATTRIBUTE_TYPES = { full_calc_on_load: :boolean }.freeze # :nodoc:
-
-      # +full_calc_on_load:+ is also taken as +full_calculation_on_load:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      #
-      #: (?full_calc_on_load: bool?) -> void
-      def initialize(full_calc_on_load: nil)
-        @full_calc_on_load = full_calc_on_load
+      #: (?full_calculation_on_load: bool?) -> void
+      def initialize(full_calculation_on_load: nil)
+        @full_calculation_on_load = full_calculation_on_load
         freeze
       end
 
@@ -465,17 +425,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def full_calculation_on_load?
-        @full_calc_on_load ? true : false
-      end
-
-      # Returns whether full calculation is performed on load.
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#full_calculation_on_load?}.
-      # @api public
-      #: () -> bool
-      def full_calc_on_load?
-        Deprecation.warn("Elements::CalculationProperties#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.")
-        full_calculation_on_load?
+        @full_calculation_on_load ? true : false
       end
     end
 
@@ -718,23 +668,18 @@ module Xlsxrb
     class HeaderFooter
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
-
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { scale_with_document: :scale_with_doc }.freeze
-      private_constant :RENAMED_ATTRIBUTES
+      REMOVED_KEYWORDS = { scale_with_doc: "use :scale_with_document" }.freeze # :nodoc:
 
       value_attributes(
         :odd_header, :odd_footer, :even_header, :even_footer,
         :first_header, :first_footer, :different_odd_even, :different_first,
-        :scale_with_doc, :align_with_margins
+        :scale_with_document, :align_with_margins
       )
 
       ATTRIBUTE_TYPES = {
         odd_header: :string, odd_footer: :string, even_header: :string, even_footer: :string,
         first_header: :string, first_footer: :string, different_odd_even: :boolean,
-        different_first: :boolean, scale_with_doc: :boolean, align_with_margins: :boolean
+        different_first: :boolean, scale_with_document: :boolean, align_with_margins: :boolean
       }.freeze # :nodoc:
 
       # Header text for odd pages.
@@ -750,10 +695,8 @@ module Xlsxrb
       # Footer text for the first page.
       attr_reader :first_footer #: String?
 
-      # +scale_with_doc:+ is also taken as +scale_with_document:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      #
-      #: (?odd_header: String?, ?odd_footer: String?, ?even_header: String?, ?even_footer: String?, ?first_header: String?, ?first_footer: String?, ?different_odd_even: bool?, ?different_first: bool?, ?scale_with_doc: bool?, ?align_with_margins: bool?) -> void
-      def initialize(odd_header: nil, odd_footer: nil, even_header: nil, even_footer: nil, first_header: nil, first_footer: nil, different_odd_even: nil, different_first: nil, scale_with_doc: nil, align_with_margins: nil)
+      #: (?odd_header: String?, ?odd_footer: String?, ?even_header: String?, ?even_footer: String?, ?first_header: String?, ?first_footer: String?, ?different_odd_even: bool?, ?different_first: bool?, ?scale_with_document: bool?, ?align_with_margins: bool?) -> void
+      def initialize(odd_header: nil, odd_footer: nil, even_header: nil, even_footer: nil, first_header: nil, first_footer: nil, different_odd_even: nil, different_first: nil, scale_with_document: nil, align_with_margins: nil)
         @odd_header = odd_header
         @odd_footer = odd_footer
         @even_header = even_header
@@ -762,7 +705,7 @@ module Xlsxrb
         @first_footer = first_footer
         @different_odd_even = different_odd_even
         @different_first = different_first
-        @scale_with_doc = scale_with_doc
+        @scale_with_document = scale_with_document
         @align_with_margins = align_with_margins
         freeze
       end
@@ -788,17 +731,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def scale_with_document?
-        @scale_with_doc.nil? || @scale_with_doc ? true : false
-      end
-
-      # Returns whether header and footer scale with document (ECMA-376 default: true).
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#scale_with_document?}.
-      # @api public
-      #: () -> bool
-      def scale_with_doc?
-        Deprecation.warn("Elements::HeaderFooter#scale_with_doc? is deprecated and will be removed in 0.4.0; use scale_with_document?.")
-        scale_with_document?
+        @scale_with_document.nil? || @scale_with_document ? true : false
       end
 
       # Returns whether header and footer align with page margins (ECMA-376 default: true).
@@ -1645,22 +1578,15 @@ module Xlsxrb
     class SheetCalculationProperties
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
+      REMOVED_KEYWORDS = { full_calc_on_load: "use :full_calculation_on_load" }.freeze # :nodoc:
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { full_calculation_on_load: :full_calc_on_load }.freeze
-      private_constant :RENAMED_ATTRIBUTES
+      value_attributes :full_calculation_on_load
 
-      value_attributes :full_calc_on_load
+      ATTRIBUTE_TYPES = { full_calculation_on_load: :boolean }.freeze # :nodoc:
 
-      ATTRIBUTE_TYPES = { full_calc_on_load: :boolean }.freeze # :nodoc:
-
-      # +full_calc_on_load:+ is also taken as +full_calculation_on_load:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      #
-      #: (?full_calc_on_load: bool?) -> void
-      def initialize(full_calc_on_load: nil)
-        @full_calc_on_load = full_calc_on_load
+      #: (?full_calculation_on_load: bool?) -> void
+      def initialize(full_calculation_on_load: nil)
+        @full_calculation_on_load = full_calculation_on_load
         freeze
       end
 
@@ -1669,17 +1595,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def full_calculation_on_load?
-        @full_calc_on_load ? true : false
-      end
-
-      # Returns whether full calculation is performed on load.
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#full_calculation_on_load?}.
-      # @api public
-      #: () -> bool
-      def full_calc_on_load?
-        Deprecation.warn("Elements::SheetCalculationProperties#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.")
-        full_calculation_on_load?
+        @full_calculation_on_load ? true : false
       end
     end
 
@@ -3548,15 +3464,10 @@ module Xlsxrb
     class IgnoredError
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
-
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { evaluation_error: :eval_error }.freeze
-      private_constant :RENAMED_ATTRIBUTES
+      REMOVED_KEYWORDS = { eval_error: "use :evaluation_error" }.freeze # :nodoc:
 
       value_attributes(
-        :sqref, :eval_error, :two_digit_text_year, :number_stored_as_text,
+        :sqref, :evaluation_error, :two_digit_text_year, :number_stored_as_text,
         :formula, :formula_range, :unlocked_formula, :empty_cell_reference,
         :list_data_validation, :calculated_column
       )
@@ -3564,12 +3475,10 @@ module Xlsxrb
       # Cell or range sequence reference where error checks are suppressed.
       attr_reader :sqref #: String?
 
-      # +eval_error:+ is also taken as +evaluation_error:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      #
-      #: (?sqref: String?, ?eval_error: bool?, ?two_digit_text_year: bool?, ?number_stored_as_text: bool?, ?formula: bool?, ?formula_range: bool?, ?unlocked_formula: bool?, ?empty_cell_reference: bool?, ?list_data_validation: bool?, ?calculated_column: bool?) -> void
-      def initialize(sqref: nil, eval_error: nil, two_digit_text_year: nil, number_stored_as_text: nil, formula: nil, formula_range: nil, unlocked_formula: nil, empty_cell_reference: nil, list_data_validation: nil, calculated_column: nil)
+      #: (?sqref: String?, ?evaluation_error: bool?, ?two_digit_text_year: bool?, ?number_stored_as_text: bool?, ?formula: bool?, ?formula_range: bool?, ?unlocked_formula: bool?, ?empty_cell_reference: bool?, ?list_data_validation: bool?, ?calculated_column: bool?) -> void
+      def initialize(sqref: nil, evaluation_error: nil, two_digit_text_year: nil, number_stored_as_text: nil, formula: nil, formula_range: nil, unlocked_formula: nil, empty_cell_reference: nil, list_data_validation: nil, calculated_column: nil)
         @sqref = sqref
-        @eval_error = eval_error
+        @evaluation_error = evaluation_error
         @two_digit_text_year = two_digit_text_year
         @number_stored_as_text = number_stored_as_text
         @formula = formula
@@ -3586,17 +3495,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def evaluation_error?
-        @eval_error ? true : false
-      end
-
-      # Returns whether evaluation error check is ignored.
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#evaluation_error?}.
-      # @api public
-      #: () -> bool
-      def eval_error?
-        Deprecation.warn("Elements::IgnoredError#eval_error? is deprecated and will be removed in 0.4.0; use evaluation_error?.")
-        evaluation_error?
+        @evaluation_error ? true : false
       end
 
       # Returns whether two-digit text year check is ignored.

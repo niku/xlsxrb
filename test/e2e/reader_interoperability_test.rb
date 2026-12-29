@@ -329,9 +329,9 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
     assert_equal(1, wv[:active_tab])
     assert_equal(0, wv[:first_sheet])
 
-    cp = reader.calc_properties
+    cp = reader.calculation_properties
     assert_equal(191_029, cp[:calc_id])
-    assert_equal(true, cp[:full_calc_on_load])
+    assert_equal(true, cp[:full_calculation_on_load])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

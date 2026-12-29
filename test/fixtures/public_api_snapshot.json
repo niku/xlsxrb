@@ -2221,17 +2221,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::AppProperties#doc_security": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::AppProperties#document_security": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Integer?"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -2276,13 +2269,6 @@
         "() -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::AppProperties#shared_doc?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::AppProperties#shared_document?": {
       "kind": "method",
@@ -2437,13 +2423,6 @@
         "(Symbol | String | Integer)?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::CalculationProperties#full_calc_on_load?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::CalculationProperties#full_calculation_on_load?": {
       "kind": "method",
@@ -5784,13 +5763,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::HeaderFooter#scale_with_doc?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::HeaderFooter#scale_with_document?": {
       "kind": "method",
       "signatures": [
@@ -5944,13 +5916,6 @@
         "() -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::IgnoredError#eval_error?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::IgnoredError#evaluation_error?": {
       "kind": "method",
@@ -7468,13 +7433,6 @@
         "(**untyped changes) -> self"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::SheetCalculationProperties#full_calc_on_load?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::SheetCalculationProperties#full_calculation_on_load?": {
       "kind": "method",
@@ -9100,17 +9058,10 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Workbook#calc_properties": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::CalculationProperties"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Workbook#calculation_properties": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Elements::CalculationProperties"
+        "untyped"
       ],
       "deprecated": false
     },
@@ -9205,13 +9156,6 @@
         "() -> Integer?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Workbook#full_calc_on_load?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Workbook#full_calculation_on_load?": {
       "kind": "method",
@@ -9714,13 +9658,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Worksheet#full_calc_on_load?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Worksheet#full_calculation_on_load?": {
       "kind": "method",
       "signatures": [
@@ -9909,13 +9846,6 @@
         "Array[Elements::Shape]"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Worksheet#sheet_calc_properties": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::SheetCalculationProperties?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Worksheet#sheet_calculation_properties": {
       "kind": "method",
@@ -10478,13 +10408,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::StreamSheet#full_calc_on_load?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::StreamSheet#full_calculation_on_load?": {
       "kind": "method",
       "signatures": [
@@ -10674,13 +10597,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::StreamSheet#sheet_calc_properties": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::SheetCalculationProperties?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::StreamSheet#sheet_calculation_properties": {
       "kind": "method",
       "signatures": [
@@ -10864,21 +10780,6 @@
         "(Hash[Symbol, untyped] | Elements::AppProperties | nil props) -> void"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::StreamWriter#calc_properties": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::CalculationProperties",
-        "(**untyped opts) -> void"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::StreamWriter#calc_properties=": {
-      "kind": "method",
-      "signatures": [
-        "(untyped props) -> void"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::StreamWriter#calculation_properties": {
       "kind": "method",
@@ -11344,7 +11245,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#ignored_error": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol sqref, ?evaluation_error: bool, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
+        "(String | Symbol sqref, ?evaluation_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
       ],
       "deprecated": false
     },
@@ -11562,21 +11463,6 @@
         "(?preset: Symbol, ?text: (String | Symbol | Numeric)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_calc_properties": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::SheetCalculationProperties?",
-        "(**untyped opts) -> void"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::StreamWriter::WorksheetProxy#sheet_calc_properties=": {
-      "kind": "method",
-      "signatures": [
-        "((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::StreamWriter::WorksheetProxy#sheet_calculation_properties": {
       "kind": "method",
@@ -12629,21 +12515,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::WorkbookBuilder#calc_properties": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::CalculationProperties",
-        "(**untyped opts) -> void"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::WorkbookBuilder#calc_properties=": {
-      "kind": "method",
-      "signatures": [
-        "(untyped props) -> void"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::WorkbookBuilder#calculation_properties": {
       "kind": "method",
       "signatures": [
@@ -13087,7 +12958,7 @@
     "Xlsxrb::WorksheetBuilder#ignored_error": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol sqref, ?evaluation_error: bool, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
+        "(String | Symbol sqref, ?evaluation_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void"
       ],
       "deprecated": false
     },
@@ -13305,21 +13176,6 @@
         "(?preset: Symbol, ?text: (String | Symbol | Numeric)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, **untyped opts) -> void"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::WorksheetBuilder#sheet_calc_properties": {
-      "kind": "method",
-      "signatures": [
-        "() -> Elements::SheetCalculationProperties?",
-        "(**untyped opts) -> void"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::WorksheetBuilder#sheet_calc_properties=": {
-      "kind": "method",
-      "signatures": [
-        "((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::WorksheetBuilder#sheet_calculation_properties": {
       "kind": "method",

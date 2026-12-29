@@ -81,7 +81,7 @@ module Xlsxrb
 
         attr_reader workbook_views: untyped
 
-        attr_reader calc_properties: untyped
+        attr_reader calculation_properties: untyped
 
         attr_reader defined_names: untyped
 

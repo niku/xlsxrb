@@ -1048,7 +1048,7 @@ module Xlsxrb
       wb_view[:tab_ratio] = wb_parsed[:tab_ratio] unless wb_parsed[:tab_ratio].nil?
 
       calc_props = {}
-      calc_props[:full_calc_on_load] = wb_parsed[:full_calc_on_load] unless wb_parsed[:full_calc_on_load].nil?
+      calc_props[:full_calculation_on_load] = wb_parsed[:full_calculation_on_load] unless wb_parsed[:full_calculation_on_load].nil?
 
       wb_prot = wb_parsed[:workbook_protection]
 
@@ -1066,7 +1066,7 @@ module Xlsxrb
         defined_names: defined_names,
         workbook_properties: wb_props,
         workbook_view: wb_view,
-        calc_properties: calc_props,
+        calculation_properties: calc_props,
         workbook_protection: wb_prot,
         core_properties: core_props,
         app_properties: app_props,
@@ -1384,7 +1384,7 @@ module Xlsxrb
     wb_view = (workbook.unmapped_data[:workbook_view] || {}).merge(
       workbook.respond_to?(:workbook_view) && workbook.workbook_view ? workbook.workbook_view.to_h : {}
     )
-    wb_calc = (workbook.unmapped_data[:calc_properties] || {}).merge(
+    wb_calc = (workbook.unmapped_data[:calculation_properties] || {}).merge(
       workbook.respond_to?(:calculation_properties) && workbook.calculation_properties ? workbook.calculation_properties.to_h : {}
     )
     wb_core = workbook.core_properties if workbook.respond_to?(:core_properties)
@@ -1431,7 +1431,7 @@ module Xlsxrb
         workbook_protection: wb_prot,
         workbook_properties: wb_properties,
         workbook_view: wb_view,
-        calc_properties: wb_calc,
+        calculation_properties: wb_calc,
         external_links: external_links,
         theme: theme,
         workbook_attributes: workbook_attributes,
@@ -1459,7 +1459,7 @@ module Xlsxrb
           workbook_protection: wb_prot,
           workbook_properties: wb_properties,
           workbook_view: wb_view,
-          calc_properties: wb_calc,
+          calculation_properties: wb_calc,
           external_links: external_links,
           theme: theme,
           workbook_attributes: workbook_attributes,
@@ -1480,7 +1480,7 @@ module Xlsxrb
         workbook_protection: wb_prot,
         workbook_properties: wb_properties,
         workbook_view: wb_view,
-        calc_properties: wb_calc,
+        calculation_properties: wb_calc,
         external_links: external_links,
         theme: theme,
         workbook_attributes: workbook_attributes,
@@ -1859,8 +1859,8 @@ module Xlsxrb
       formula && formula.type == :shared && formula.ref.nil? ? formula.expression.bytesize : 0
     end
 
-    #: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calc_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?max_cells: Integer?, ?cell_counter: untyped) -> Elements::Worksheet
-    def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selections: nil, sheet_calc_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil, max_cells: nil, cell_counter: nil)
+    #: (String name, String? sheet_xml, Array[String | Elements::RichText] shared_strings, untyped styles, ?state: Symbol, ?zip_reader: Ooxml::ZipReader?, ?entry_name: String?, ?hyperlinks: Hash[String, untyped]?, ?comments: Array[Hash[Symbol, untyped]]?, ?images: Array[Elements::Image]?, ?date1904: bool, ?dimension: String?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[Hash[Symbol, untyped]]?, ?shapes: Array[Hash[Symbol, untyped]]?, ?freeze_pane: Hash[Symbol, untyped]?, ?page_setup: Hash[Symbol, untyped]?, ?page_margins: Hash[Symbol, untyped]?, ?header_footer: Hash[Symbol, untyped]?, ?print_options: Hash[Symbol, untyped]?, ?sheet_protection: Hash[Symbol, untyped]?, ?sheet_view: Hash[Symbol, untyped]?, ?sheet_properties: Hash[Symbol, untyped]?, ?sheet_format: Hash[Symbol, untyped]?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[Hash[Symbol, untyped]]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[Hash[Symbol, untyped]]?, ?phonetic_properties: Hash[Symbol, untyped]?, ?selections: (Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]])?, ?sheet_calculation_properties: Hash[Symbol, untyped]?, ?background_image: Hash[Symbol, untyped]?, ?threaded_comments: Array[Hash[Symbol, untyped]]?, ?columns: Array[Elements::Column]?, ?pivot_tables: Array[Hash[Symbol, untyped]]?, ?split_pane: Hash[Symbol, untyped]?, ?filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, ?sort_state: Hash[Symbol, untyped]?, ?header_footer_images: (Array[Elements::HeaderFooterImage] | Array[Hash[Symbol, untyped]])?, ?charts: (Array[Elements::Chart] | Array[Hash[Symbol, untyped]])?, ?sparkline_groups: (Array[Elements::SparklineGroup] | Array[Hash[Symbol, untyped]])?, ?print_area: String?, ?print_titles: (Elements::PrintTitles | Hash[Symbol, untyped])?, ?persons_resolver: untyped?, ?max_cells: Integer?, ?cell_counter: untyped) -> Elements::Worksheet
+    def build_worksheet(name, sheet_xml, shared_strings, styles, state: :visible, zip_reader: nil, entry_name: nil, hyperlinks: nil, comments: nil, images: nil, date1904: false, dimension: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selections: nil, sheet_calculation_properties: nil, background_image: nil, threaded_comments: nil, columns: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil, charts: nil, sparkline_groups: nil, print_area: nil, print_titles: nil, persons_resolver: nil, max_cells: nil, cell_counter: nil)
       sheet_dimension = dimension || sheet_xml&.slice(/<(?:[a-zA-Z0-9_.-]+:)?dimension\b[^>]*\bref=["']([^"']+)["']/, 1)
       if sheet_xml.nil?
         return Elements::Worksheet.new(
@@ -1880,7 +1880,7 @@ module Xlsxrb
           print_options: print_options || {}, sheet_protection: sheet_protection, sheet_view: sheet_view || {},
           sheet_properties: sheet_properties || {}, sheet_format: sheet_format || {}, row_breaks: row_breaks || [], column_breaks: column_breaks || [],
           protected_ranges: protected_ranges || [], cell_watches: cell_watches || [], ignored_errors: ignored_errors || [],
-          phonetic_properties: phonetic_properties, selections: selections, sheet_calc_properties: sheet_calc_properties,
+          phonetic_properties: phonetic_properties, selections: selections, sheet_calculation_properties: sheet_calculation_properties,
           background_image: background_image,
           threaded_comments: threaded_comments || []
         )
@@ -1957,7 +1957,7 @@ module Xlsxrb
         cell_watches: cell_watches,
         ignored_errors: ignored_errors,
         phonetic_properties: phonetic_properties,
-        sheet_calc_properties: sheet_calc_properties,
+        sheet_calculation_properties: sheet_calculation_properties,
         sparkline_groups: sparkline_groups
       )
 
@@ -2014,7 +2014,7 @@ module Xlsxrb
         ignored_errors: meta[:ignored_errors],
         phonetic_properties: meta[:phonetic_properties],
         selections: meta[:selections],
-        sheet_calc_properties: meta[:sheet_calc_properties],
+        sheet_calculation_properties: meta[:sheet_calculation_properties],
         background_image: sheet_bg_image,
         threaded_comments: sheet_threaded_comments
       )
@@ -2059,8 +2059,8 @@ module Xlsxrb
       xml_src
     end
 
-    #: (String metadata_xml, columns: Array[Elements::Column]?, merged_cells: Array[String]?, auto_filter: String?, filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, sort_state: Hash[Symbol, untyped]?, freeze_pane: Hash[Symbol, untyped]?, split_pane: Hash[Symbol, untyped]?, sheet_view: Hash[Symbol, untyped]?, selections: untyped?, sheet_protection: Hash[Symbol, untyped]?, sheet_properties: Hash[Symbol, untyped]?, sheet_format: Hash[Symbol, untyped]?, page_setup: Hash[Symbol, untyped]?, page_margins: Hash[Symbol, untyped]?, header_footer: Hash[Symbol, untyped]?, print_options: Hash[Symbol, untyped]?, row_breaks: Array[untyped]?, column_breaks: Array[untyped]?, protected_ranges: Array[Hash[Symbol, untyped]]?, cell_watches: Array[String]?, ignored_errors: Array[Hash[Symbol, untyped]]?, phonetic_properties: Hash[Symbol, untyped]?, sheet_calc_properties: Hash[Symbol, untyped]?, sparkline_groups: untyped?) -> Hash[Symbol, untyped]
-    def parse_worksheet_metadata(metadata_xml, columns:, merged_cells:, auto_filter:, filter_columns:, sort_state:, freeze_pane:, split_pane:, sheet_view:, selections:, sheet_protection:, sheet_properties:, sheet_format:, page_setup:, page_margins:, header_footer:, print_options:, row_breaks:, column_breaks:, protected_ranges:, cell_watches:, ignored_errors:, phonetic_properties:, sheet_calc_properties:, sparkline_groups:)
+    #: (String metadata_xml, columns: Array[Elements::Column]?, merged_cells: Array[String]?, auto_filter: String?, filter_columns: Hash[Integer, Hash[Symbol, untyped]]?, sort_state: Hash[Symbol, untyped]?, freeze_pane: Hash[Symbol, untyped]?, split_pane: Hash[Symbol, untyped]?, sheet_view: Hash[Symbol, untyped]?, selections: untyped?, sheet_protection: Hash[Symbol, untyped]?, sheet_properties: Hash[Symbol, untyped]?, sheet_format: Hash[Symbol, untyped]?, page_setup: Hash[Symbol, untyped]?, page_margins: Hash[Symbol, untyped]?, header_footer: Hash[Symbol, untyped]?, print_options: Hash[Symbol, untyped]?, row_breaks: Array[untyped]?, column_breaks: Array[untyped]?, protected_ranges: Array[Hash[Symbol, untyped]]?, cell_watches: Array[String]?, ignored_errors: Array[Hash[Symbol, untyped]]?, phonetic_properties: Hash[Symbol, untyped]?, sheet_calculation_properties: Hash[Symbol, untyped]?, sparkline_groups: untyped?) -> Hash[Symbol, untyped]
+    def parse_worksheet_metadata(metadata_xml, columns:, merged_cells:, auto_filter:, filter_columns:, sort_state:, freeze_pane:, split_pane:, sheet_view:, selections:, sheet_protection:, sheet_properties:, sheet_format:, page_setup:, page_margins:, header_footer:, print_options:, row_breaks:, column_breaks:, protected_ranges:, cell_watches:, ignored_errors:, phonetic_properties:, sheet_calculation_properties:, sparkline_groups:)
       listeners = []
 
       col_listener = if columns.nil? && Ooxml::Utils.element?(metadata_xml, "cols")
@@ -2105,7 +2105,7 @@ module Xlsxrb
                         l
                       end
       need_pr = (sheet_properties.nil? && Ooxml::Utils.element?(metadata_xml, "sheetPr")) ||
-                (sheet_calc_properties.nil? && Ooxml::Utils.element?(metadata_xml, "sheetCalcPr"))
+                (sheet_calculation_properties.nil? && Ooxml::Utils.element?(metadata_xml, "sheetCalcPr"))
       pr_listener = if need_pr
                       l = Ooxml::Reader::SheetPropertiesListener.new
                       listeners << l
@@ -2211,7 +2211,7 @@ module Xlsxrb
         cell_watches: cell_watches || (cw_listener ? cw_listener.watches : []),
         ignored_errors: ignored_errors || (ie_listener ? ie_listener.errors : []),
         phonetic_properties: phonetic_properties || pp_listener&.phonetic_pr,
-        sheet_calc_properties: sheet_calc_properties || pr_listener&.sheet_calc_properties,
+        sheet_calculation_properties: sheet_calculation_properties || pr_listener&.sheet_calculation_properties,
         sparkline_groups: resolved_sparklines
       }
     end

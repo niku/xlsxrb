@@ -51,7 +51,7 @@ module Xlsxrb
       @workbook_protection = nil
       @workbook_properties = { update_links: :never }
       @workbook_view = {}
-      @calc_properties = {}
+      @calculation_properties = {}
       @active_sheet = nil
       @first_sheet = nil
     end
@@ -364,10 +364,10 @@ module Xlsxrb
     #: () -> Elements::CalculationProperties
     #: (**untyped opts) -> void
     def calculation_properties(**opts)
-      return Elements::CalculationProperties.new(**@calc_properties) if opts.empty?
+      return Elements::CalculationProperties.new(**@calculation_properties) if opts.empty?
 
       check_open!
-      @calc_properties.merge!(DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, opts, "calculation_properties"))
+      @calculation_properties.merge!(DslHelpers.validate_strict_keywords(Elements::CalculationProperties, opts))
       @settings.called(:calculation_properties)
       nil
     end
@@ -381,34 +381,8 @@ module Xlsxrb
     def calculation_properties=(props)
       check_open!
       props = DslHelpers.given_options("calculation_properties=", props) unless props.is_a?(Elements::CalculationProperties)
-      @calc_properties = DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, props, "calculation_properties=")
+      @calculation_properties = DslHelpers.validate_strict_keywords(Elements::CalculationProperties, props)
       @settings.assigned(:calculation_properties, props)
-      nil
-    end
-
-    # Configures or queries workbook calculation properties (<calcPr>).
-    #
-    # @param opts [Hash] Workbook calculation properties map.
-    # @return [Elements::CalculationProperties, void]
-    # @deprecated Removed in 0.4.0. Use {#calculation_properties}.
-    # @api public
-    #: () -> Elements::CalculationProperties
-    #: (**untyped opts) -> void
-    def calc_properties(**opts)
-      Deprecation.warn("WorkbookBuilder#calc_properties is deprecated and will be removed in 0.4.0; use calculation_properties.")
-      calculation_properties(**opts)
-    end
-
-    # Sets workbook calculation properties.
-    #
-    # @param props [Hash, Elements::MetadataRecord]
-    # @return [void]
-    # @deprecated Removed in 0.4.0. Use {#calculation_properties=}.
-    # @api public
-    #: (untyped props) -> void
-    def calc_properties=(props)
-      Deprecation.warn("WorkbookBuilder#calc_properties= is deprecated and will be removed in 0.4.0; use calculation_properties=.")
-      self.calculation_properties = props
       nil
     end
 
@@ -876,7 +850,7 @@ module Xlsxrb
         defined_names: dns,
         workbook_properties: @workbook_properties,
         workbook_view: wb_view,
-        calc_properties: @calc_properties,
+        calculation_properties: @calculation_properties,
         core_properties: DslHelpers.written_core_properties(@core_properties),
         app_properties: DslHelpers.written_app_properties(@app_properties),
         custom_properties: @custom_properties.values,

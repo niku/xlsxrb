@@ -5,12 +5,12 @@ require_relative "support/excel_rules"
 require "zip"
 
 class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
-  def write_and_read(workbook_properties: {}, workbook_view: {}, calc_properties: {})
+  def write_and_read(workbook_properties: {}, workbook_view: {}, calculation_properties: {})
     workbook = Xlsxrb::Elements::Workbook.new(
       sheets: [Xlsxrb::Elements::Worksheet.new(name: "A"), Xlsxrb::Elements::Worksheet.new(name: "B")],
       workbook_properties: workbook_properties,
       workbook_view: workbook_view,
-      calc_properties: calc_properties
+      calculation_properties: calculation_properties
     )
     Tempfile.create(["workbook_view", ".xlsx"]) do |f|
       f.binmode
@@ -24,17 +24,17 @@ class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
     write_and_read(
       workbook_properties: { update_links: :never },
       workbook_view: { active_sheet_index: 1 },
-      calc_properties: { full_calc_on_load: true }
+      calculation_properties: { full_calculation_on_load: true }
     ) do |reader|
       assert_equal(1, reader.workbook_views[:active_tab])
-      assert_equal(true, reader.calc_properties[:full_calc_on_load])
+      assert_equal(true, reader.calculation_properties[:full_calculation_on_load])
     end
   end
 
   test "write omits book views and calc properties unless they are requested" do
     write_and_read(workbook_properties: { update_links: :never }) do |reader|
       assert_nil(reader.workbook_views[:active_tab])
-      assert_nil(reader.calc_properties[:full_calc_on_load])
+      assert_nil(reader.calculation_properties[:full_calculation_on_load])
     end
   end
 
@@ -94,7 +94,7 @@ class WorkbookViewAndCalcPropertiesTest < Test::Unit::TestCase
     end
   end
 
-  test "WorkbookBuilder and StreamWriter support workbook_view and calc_properties and sync with top-level view accessors" do
+  test "WorkbookBuilder and StreamWriter support workbook_view and calculation_properties and sync with top-level view accessors" do
     wb = Xlsxrb.build do |b|
       b.workbook_view(active_sheet_index: 1, first_sheet_index: 2, show_sheet_tabs: false, tab_ratio: 420)
       assert_equal(1, b.active_sheet)

@@ -98,7 +98,7 @@ module Xlsxrb
       def sheet_properties: (?sheet: untyped) -> untyped
 
       # Returns sheet calculation properties (<sheetCalcPr>) for the given sheet, or nil if not present.
-      def sheet_calc_properties: (?sheet: untyped) -> untyped
+      def sheet_calculation_properties: (?sheet: untyped) -> untyped
 
       # Returns outline and grouping properties (<outlinePr>) for the given sheet.
       def outline_properties: (?sheet: untyped) -> untyped
@@ -194,7 +194,7 @@ module Xlsxrb
       def workbook_protection: () -> untyped
 
       # Returns calc properties (e.g. { calc_id: 191029 }).
-      def calc_properties: () -> untyped
+      def calculation_properties: () -> untyped
 
       # Returns file recovery properties hash.
       def file_recovery_properties: () -> untyped

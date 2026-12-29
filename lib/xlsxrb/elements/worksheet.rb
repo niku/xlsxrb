@@ -137,17 +137,6 @@ module Xlsxrb
         @sheet_calc_pr
       end
 
-      # Returns worksheet calculation properties (<sheetCalcPr>), or nil if none configured.
-      #
-      # @return [Elements::SheetCalculationProperties, nil]
-      # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties}.
-      # @api public
-      #: () -> Elements::SheetCalculationProperties?
-      def sheet_calc_properties
-        Deprecation.warn("Elements::Worksheet#sheet_calc_properties is deprecated and will be removed in 0.4.0; use sheet_calculation_properties.")
-        @sheet_calc_pr
-      end
-
       # @param name [String] The worksheet name (max 31 characters).
       # @param rows [Array<Elements::Row>] Rows in the sheet.
       # @param columns [Array<Elements::Column>] Column definitions.
@@ -186,13 +175,11 @@ module Xlsxrb
       # @param phonetic_properties [Hash, nil] Phonetic text properties.
       # @param selection [Hash, Array<Hash>, nil] Active cell and selection settings.
       # @param selections [Array<Hash>, nil] The selection of each pane; giving +selection+ too raises ArgumentError.
-      # @param sheet_calc_properties [Hash, nil] Worksheet calculation properties.
-      # @param sheet_calculation_properties [Hash, nil] The name that version 0.4.0 gives +sheet_calc_properties+;
-      #   giving both raises ArgumentError.
+      # @param sheet_calculation_properties [Hash, nil] Worksheet calculation properties.
       # @param background_image [Hash, nil] Worksheet background image specification.
       # @param threaded_comments [Array<Hash>] Threaded comments in the sheet.
-      #: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column | Hash[Symbol, untyped]]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: (Hash[String, untyped] | Array[untyped])?, ?comments: Array[untyped]?, ?images: Array[Elements::Image | Hash[Symbol, untyped]]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?selections: Array[untyped]?, ?sheet_calc_properties: untyped, ?sheet_calculation_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
-      def initialize(name:, rows: nil, columns: nil, charts: nil, data_validations: nil, unmapped_data: nil, errors: nil, conditional_formats: nil, state: nil, hyperlinks: nil, comments: nil, images: nil, styles: nil, date1904: false, dimension: nil, print_area: nil, print_titles: nil, sparkline_groups: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, selections: nil, sheet_calc_properties: nil, sheet_calculation_properties: nil, background_image: nil, threaded_comments: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil)
+      #: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column | Hash[Symbol, untyped]]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: (Hash[String, untyped] | Array[untyped])?, ?comments: Array[untyped]?, ?images: Array[Elements::Image | Hash[Symbol, untyped]]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?selections: Array[untyped]?, ?sheet_calculation_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
+      def initialize(name:, rows: nil, columns: nil, charts: nil, data_validations: nil, unmapped_data: nil, errors: nil, conditional_formats: nil, state: nil, hyperlinks: nil, comments: nil, images: nil, styles: nil, date1904: false, dimension: nil, print_area: nil, print_titles: nil, sparkline_groups: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, selections: nil, sheet_calculation_properties: nil, background_image: nil, threaded_comments: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil)
         @name = name
         @rows = (rows || []).freeze
         previous = -1
@@ -307,9 +294,7 @@ module Xlsxrb
         raise ArgumentError, "#{self.class} takes :selections or :selection, not both" if selection && selections
 
         @selections = self.class.elements_of(Selection, selections || [selection].flatten.compact)
-        raise ArgumentError, "#{self.class} takes :sheet_calculation_properties or :sheet_calc_properties, not both" if sheet_calc_properties && sheet_calculation_properties
-
-        calc = sheet_calculation_properties || sheet_calc_properties || @unmapped_data[:sheet_calc_properties] || @unmapped_data[:sheet_calc_pr]
+        calc = sheet_calculation_properties || @unmapped_data[:sheet_calculation_properties] || @unmapped_data[:sheet_calc_pr]
         @sheet_calc_pr = self.class.optional_element(SheetCalculationProperties, calc)
         @background_image = self.class.optional_element(BackgroundImage, background_image || @unmapped_data[:background_image])
         @pivot_tables = self.class.elements_of(PivotTable, pivot_tables || @unmapped_data[:pivot_tables])
@@ -380,17 +365,6 @@ module Xlsxrb
       #: () -> bool
       def full_calculation_on_load?
         @sheet_calc_pr&.full_calculation_on_load? || false
-      end
-
-      # Returns whether full calculation on load is enabled on this worksheet.
-      #
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#full_calculation_on_load?}.
-      # @api public
-      #: () -> bool
-      def full_calc_on_load?
-        Deprecation.warn("Elements::Worksheet#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.")
-        full_calculation_on_load?
       end
 
       # Returns the outline settings of the worksheet: where the summary rows and columns of grouped
@@ -692,7 +666,6 @@ module Xlsxrb
       # @api public
       #: (**untyped) -> Elements::Worksheet
       def with(**changes)
-        changes = RenamedAttributes.held(self.class, changes)
         current = { **to_h, unmapped_data: unmapped_data, errors: errors }
         # New rows can cover another range, so the dimension is computed again unless it is given.
         current[:dimension] = nil if changes.key?(:rows)
@@ -746,17 +719,10 @@ module Xlsxrb
       end
       private :scaled_by_page_setup
 
-      # The name that version 0.4.0 gives the calculation properties, with the attribute that holds them.
-      RENAMED_ATTRIBUTES = { sheet_calculation_properties: :sheet_calc_properties }.freeze
-      private_constant :RENAMED_ATTRIBUTES
-
-      # Support pattern matching. A pattern that asks for +sheet_calculation_properties+
-      # is given them under that name beside the attributes of {#to_h}.
+      # Support pattern matching.
       #: (Array[Symbol]?) -> Hash[Symbol, untyped]
-      def deconstruct_keys(keys)
-        attributes = { **to_h, unmapped_data: unmapped_data, errors: errors, dimension: dimension, code_name: code_name }
-        attributes[:sheet_calculation_properties] = @sheet_calc_pr if keys&.include?(:sheet_calculation_properties)
-        attributes.freeze
+      def deconstruct_keys(_keys)
+        { **to_h, unmapped_data: unmapped_data, errors: errors, dimension: dimension, code_name: code_name }.freeze
       end
 
       ROW_ATTRIBUTES = %i[@rows].freeze
@@ -948,7 +914,7 @@ module Xlsxrb
           column_breaks: @column_breaks, protected_ranges: @protected_ranges,
           cell_watches: @cell_watches, ignored_errors: @ignored_errors,
           phonetic_properties: @phonetic_properties, selections: @selections,
-          sheet_calc_properties: @sheet_calc_pr,
+          sheet_calculation_properties: @sheet_calc_pr,
           background_image: @background_image, threaded_comments: @threaded_comments,
           pivot_tables: @pivot_tables, split_pane: @split_pane,
           filter_columns: @filter_columns, sort_state: @sort_state,

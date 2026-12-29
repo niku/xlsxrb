@@ -6552,17 +6552,14 @@ module Xlsxrb
     CONDITIONAL_FORMAT_HINTS = { format: "font: and fill:", style: "font: and fill:" }.freeze
     private_constant :CONDITIONAL_FORMAT_HINTS
 
-    # The names that the colors and the pattern of a fill had before 0.4.0, each with the one it has now.
-    #
-    # @api private
     # The name that the outline level of cell_style had before 0.4.0.
     #
     # @api private
     CELL_STYLE_CHANGES = { removed: { i_level: :outline_level }.freeze }.freeze
+    # The names that the colors and the pattern of a fill had before 0.4.0, each with the one it has now.
+    #
+    # @api private
     REMOVED_FILL_KEYWORDS = { pattern: :pattern_type, fg_color: :foreground_color, bg_color: :background_color }.freeze
-    # The application properties whose names change in 0.4.0 (ADR 0054).
-    APP_PROPERTIES_KEYWORDS = { renames: { document_security: :doc_security, shared_document: :shared_doc }.freeze }.freeze
-    private_constant :APP_PROPERTIES_KEYWORDS
     # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039), and the keywords that
     # 0.4.0 rejects because another keyword takes the same value: the formulas, and the color, colors,
     # and icons that belong to the data bar, color scale, and icon set. {warn_dxf_of_font_and_fill}
@@ -8374,31 +8371,13 @@ module Xlsxrb
     # Symbolizes keys and validates +opts+ against an {Elements::StrictKeywords} metadata class.
     #
     # @param klass [Class] Target Elements metadata class.
-    # @param opts [Hash] Raw keyword options.
+    # @param opts [Hash, Elements::MetadataRecord, nil] Raw keyword options, or a value object to take them from.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided, or a value does not match the type
     #   that +klass+ declares for it in ATTRIBUTE_TYPES.
-    #: (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+    #: (Class klass, untyped opts) -> Hash[Symbol, untyped]
     def self.validate_strict_keywords(klass, opts)
-      own_texts(Elements::AttributeTypes.check!(klass, Elements::StrictKeywords.normalize(klass, symbol_keys(opts))))
-    end
-
-    # Returns the keywords that the DSL was given for a value object whose attributes are renamed in
-    # 0.4.0, checked as {validate_strict_keywords} checks them and under the names that the object
-    # holds. In a Hash, a keyword under its new name is renamed and one under the name of the 0.3
-    # series warns. A value object is taken as it is: its attributes have no other names yet.
-    #
-    # @param klass [Class] Elements class that declares RENAMED_ATTRIBUTES.
-    # @param spec [Hash, Elements::MetadataRecord, nil] Keywords, or a value object to take them from.
-    # @param context [String] What the keywords belong to, for messages.
-    # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is unknown, given under both of its names, or of the wrong type.
-    # @api private
-    #: (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
-    def self.validate_renamed_keywords(klass, spec, context)
-      return validate_strict_keywords(klass, spec.to_h) unless spec.is_a?(Hash)
-
-      validate_strict_keywords(klass, rename_keywords(symbol_keys(spec), { renames: klass.const_get(:RENAMED_ATTRIBUTES) }, context))
+      own_texts(Elements::AttributeTypes.check!(klass, Elements::StrictKeywords.normalize(klass, symbol_keys(opts.to_h))))
     end
 
     # Returns +held+, the format of a sheet, with the options that sheet_format is given. A file has a
@@ -8677,7 +8656,7 @@ module Xlsxrb
     # @raise [ArgumentError] If any unknown keyword is provided.
     #: (Hash[untyped, untyped] | Elements::AppProperties opts) -> Hash[Symbol, untyped]
     def self.normalize_app_properties(opts)
-      opts = opts.is_a?(Hash) ? rename_keywords(symbol_keys(opts), APP_PROPERTIES_KEYWORDS, "app_properties") : opts.to_h
+      opts = opts.is_a?(Hash) ? symbol_keys(opts) : opts.to_h
       mapped = {} #: Hash[Symbol, untyped]
       opts.each do |k, v|
         sym = k.to_sym
@@ -8962,8 +8941,8 @@ module Xlsxrb
         revision: [:string, Elements::AttributeTypes::UNSIGNED_INT].freeze
       }.freeze,
       app_properties: {
-                                                                                                         **option_typed.call(:string, :app_name, :app_version, :manager, :company, :hyperlink_base),
-        **option_typed.call(:boolean, :scale_crop, :links_up_to_date, :shared_doc, :hyperlinks_changed), doc_security: option_integer
+                                                                                                              **option_typed.call(:string, :app_name, :app_version, :manager, :company, :hyperlink_base),
+        **option_typed.call(:boolean, :scale_crop, :links_up_to_date, :shared_document, :hyperlinks_changed), document_security: option_integer
       }.freeze,
       default_font: {
         **option_typed.call(:boolean, :bold, :italic, :strike), size: (1.0..409.0),
@@ -8974,7 +8953,7 @@ module Xlsxrb
         size: (1.0..409.0), name: :text, family: (0..14), charset: (0..255)
       }.freeze,
       ignored_error: option_typed.call(
-        :boolean, :eval_error, :two_digit_text_year, :number_stored_as_text, :formula, :formula_range, :unlocked_formula, :empty_cell_reference,
+        :boolean, :evaluation_error, :two_digit_text_year, :number_stored_as_text, :formula, :formula_range, :unlocked_formula, :empty_cell_reference,
         :list_data_validation, :calculated_column
       ),
       outline_properties: option_typed.call(:boolean, *OUTLINE_PROPERTY_KEYS),
@@ -9004,8 +8983,7 @@ module Xlsxrb
     }.freeze
     # The options above that have another name in a message: the one that 0.4.0 keeps.
     OPTION_NAMES = {
-      std_dev: :standard_deviation, dxf_id: :differential_format_id,
-      doc_security: :document_security, shared_doc: :shared_document, eval_error: :evaluation_error
+      std_dev: :standard_deviation, dxf_id: :differential_format_id
     }.freeze
     private_constant :OPTION_TYPES, :WRITABLE_OPTION_TYPES, :OPTION_NAMES
 

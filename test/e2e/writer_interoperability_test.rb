@@ -312,7 +312,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_workbook_property(:default_theme_version, 166_925)
     writer.set_workbook_view(:active_tab, 1)
     writer.set_calc_property(:calc_id, 191_029)
-    writer.set_calc_property(:full_calc_on_load, true)
+    writer.set_calc_property(:full_calculation_on_load, true)
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_workbook_properties_test", xlsx_path)
@@ -1910,7 +1910,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "123")
-    writer.add_ignored_error(sqref: "A1:B2", number_stored_as_text: true, eval_error: true)
+    writer.add_ignored_error(sqref: "A1:B2", number_stored_as_text: true, evaluation_error: true)
     writer.write(xlsx_path)
 
     assert_openxml_sdk_scenario_passes("writer_ignored_errors_test", xlsx_path)

@@ -411,14 +411,14 @@ module Xlsxrb
       class WorkbookListener
         include REXML::SAX2Listener
 
-        attr_reader :sheets, :workbook_properties, :workbook_views, :calc_properties, :defined_names,
+        attr_reader :sheets, :workbook_properties, :workbook_views, :calculation_properties, :defined_names,
                     :workbook_protection, :file_version, :file_sharing, :conformance, :file_recovery_properties
 
         def initialize
           @sheets = []
           @workbook_properties = {}
           @workbook_views = {}
-          @calc_properties = {}
+          @calculation_properties = {}
           @file_recovery_properties = {}
           @defined_names = []
           @workbook_protection = nil
@@ -529,31 +529,31 @@ module Xlsxrb
             @workbook_views[:auto_filter_date_grouping] = %w[1 true].include?(afdg) unless afdg.nil?
           when "calcPr"
             ci = attributes["calcId"]
-            @calc_properties[:calc_id] = ci.to_i if ci
+            @calculation_properties[:calc_id] = ci.to_i if ci
             cm = attributes["calcMode"]
-            @calc_properties[:calc_mode] = cm if cm
+            @calculation_properties[:calc_mode] = cm if cm
             fcol = attributes["fullCalcOnLoad"]
-            @calc_properties[:full_calc_on_load] = %w[1 true].include?(fcol) unless fcol.nil?
+            @calculation_properties[:full_calculation_on_load] = %w[1 true].include?(fcol) unless fcol.nil?
             iter = attributes["iterate"]
-            @calc_properties[:iterate] = %w[1 true].include?(iter) unless iter.nil?
+            @calculation_properties[:iterate] = %w[1 true].include?(iter) unless iter.nil?
             ic = attributes["iterateCount"]
-            @calc_properties[:iterate_count] = ic.to_i if ic
+            @calculation_properties[:iterate_count] = ic.to_i if ic
             id = attributes["iterateDelta"]
-            @calc_properties[:iterate_delta] = id.to_f if id
+            @calculation_properties[:iterate_delta] = id.to_f if id
             rm = attributes["refMode"]
-            @calc_properties[:ref_mode] = rm if rm
+            @calculation_properties[:ref_mode] = rm if rm
             cc = attributes["calcCompleted"]
-            @calc_properties[:calc_completed] = %w[1 true].include?(cc) unless cc.nil?
+            @calculation_properties[:calc_completed] = %w[1 true].include?(cc) unless cc.nil?
             cos = attributes["calcOnSave"]
-            @calc_properties[:calc_on_save] = %w[1 true].include?(cos) unless cos.nil?
+            @calculation_properties[:calc_on_save] = %w[1 true].include?(cos) unless cos.nil?
             fprec = attributes["fullPrecision"]
-            @calc_properties[:full_precision] = %w[1 true].include?(fprec) unless fprec.nil?
+            @calculation_properties[:full_precision] = %w[1 true].include?(fprec) unless fprec.nil?
             conc = attributes["concurrentCalc"]
-            @calc_properties[:concurrent_calc] = %w[1 true].include?(conc) unless conc.nil?
+            @calculation_properties[:concurrent_calc] = %w[1 true].include?(conc) unless conc.nil?
             cmc = attributes["concurrentManualCount"]
-            @calc_properties[:concurrent_manual_count] = cmc.to_i if cmc
+            @calculation_properties[:concurrent_manual_count] = cmc.to_i if cmc
             ffc = attributes["forceFullCalc"]
-            @calc_properties[:force_full_calc] = %w[1 true].include?(ffc) unless ffc.nil?
+            @calculation_properties[:force_full_calc] = %w[1 true].include?(ffc) unless ffc.nil?
           when "fileRecoveryPr"
             ar = attributes["autoRecover"]
             @file_recovery_properties[:auto_recover] = %w[1 true].include?(ar) unless ar.nil?

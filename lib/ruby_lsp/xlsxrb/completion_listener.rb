@@ -42,11 +42,6 @@ module RubyLsp
           documentation: "Configures or queries workbook calculation properties (e.g. `:full_calculation_on_load`)."
         },
         {
-          label: "calc_properties",
-          detail: "(**opts) -> Elements::CalculationProperties | void",
-          documentation: "Deprecated; removed in 0.4.0. Use calculation_properties."
-        },
-        {
           label: "workbook_protection",
           detail: "(**opts) -> void",
           documentation: "Configures workbook protection options (e.g. `structure: true`, `windows: true`)."
@@ -108,11 +103,6 @@ module RubyLsp
           label: "calculation_properties",
           detail: "(**opts) -> Elements::CalculationProperties | void",
           documentation: "Configures or queries workbook calculation properties."
-        },
-        {
-          label: "calc_properties",
-          detail: "(**opts) -> Elements::CalculationProperties | void",
-          documentation: "Deprecated; removed in 0.4.0. Use calculation_properties."
         },
         {
           label: "workbook_protection",
@@ -301,11 +291,6 @@ module RubyLsp
           label: "sheet_calculation_properties",
           detail: "(**opts) -> Elements::SheetCalculationProperties | nil | void",
           documentation: "Configures or queries worksheet calculation properties (e.g. `s.sheet_calculation_properties(full_calculation_on_load: true)`)."
-        },
-        {
-          label: "sheet_calc_properties",
-          detail: "(**opts) -> Elements::SheetCalculationProperties | nil | void",
-          documentation: "Deprecated; removed in 0.4.0. Use sheet_calculation_properties."
         }
       ].freeze
 
@@ -362,11 +347,6 @@ module RubyLsp
           label: "calculation_properties",
           detail: "() -> Elements::CalculationProperties",
           documentation: "Returns the workbook calculation properties (`<calcPr>`)."
-        },
-        {
-          label: "calc_properties",
-          detail: "() -> Elements::CalculationProperties",
-          documentation: "Deprecated; removed in 0.4.0. Use calculation_properties."
         },
         {
           label: "active_sheet",

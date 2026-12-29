@@ -807,7 +807,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
       phonetic: worksheet.phonetic_properties&.to_h,
       code_name: worksheet.code_name,
       fit_to_page: worksheet.fit_to_page?,
-      full_calc_on_load: worksheet.full_calculation_on_load?
+      full_calculation_on_load: worksheet.full_calculation_on_load?
     }
   end
 
@@ -957,7 +957,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
             cw = ["A1"]
             pp = { font_id: 0, type: :halfwidth_katakana, alignment: :left }
             cn = "SheetCode1"
-            scp = { full_calc_on_load: args[:full_calc] }
+            scp = { full_calculation_on_load: args[:full_calc] }
             s.with(ignored_errors: ie, cell_watches: cw, phonetic_props: pp, code_name: cn, sheet_calc_pr: scp, dirty: true)
           end
           c.run do |sut, args|
@@ -966,7 +966,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
               cell_watches: ["A1"],
               phonetic_props: { font_id: 0, type: :halfwidth_katakana, alignment: :left },
               code_name: "SheetCode1",
-              sheet_calc_pr: { full_calc_on_load: args[:full_calc] }
+              sheet_calc_pr: { full_calculation_on_load: args[:full_calc] }
             )
           end
         end

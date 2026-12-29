@@ -69,7 +69,7 @@ module Xlsxrb
       }.freeze
 
       STRUCTURED_WORKBOOK_KEYS = %i[external_links theme workbook_attributes
-                                    facade defined_names workbook_properties workbook_view calc_properties
+                                    facade defined_names workbook_properties workbook_view calculation_properties
                                     core_properties app_properties workbook_protection custom_properties].freeze
 
       STRUCTURED_SHEET_KEYS = %i[
@@ -78,7 +78,7 @@ module Xlsxrb
         selection page_setup page_margins header_footer print_options
         sheet_protection sheet_view sheet_properties sheet_format row_breaks
         column_breaks protected_ranges cell_watches ignored_errors
-        phonetic_properties sheet_calc_properties background_image scenarios data_consolidate
+        phonetic_properties sheet_calculation_properties background_image scenarios data_consolidate
         threaded_comments outline_properties filter_columns sort_state
         header_footer_images auto_filter print_area print_titles merged_cells
       ].freeze

@@ -906,8 +906,8 @@ module Xlsxrb
     # @param opts [Hash] Error check flags to ignore (e.g. number_stored_as_text: true, evaluation_error: true).
     # @return [void]
     # @api public
-    # : (String | Symbol sqref, ?evaluation_error: bool, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
-    def ignored_error: (String | Symbol sqref, ?evaluation_error: bool, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
+    # : (String | Symbol sqref, ?evaluation_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
+    def ignored_error: (String | Symbol sqref, ?evaluation_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
 
     # Returns ignored error rules configured for this worksheet.
     #
@@ -1086,26 +1086,6 @@ module Xlsxrb
     # @api public
     # : ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
     def sheet_calculation_properties=: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
-
-    # Configures or queries worksheet calculation properties (<sheetCalcPr>).
-    #
-    # @param opts [Hash] Calculation properties options.
-    # @return [Elements::SheetCalculationProperties, nil, void]
-    # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties}.
-    # @api public
-    # : () -> Elements::SheetCalculationProperties?
-    # : (**untyped opts) -> void
-    def sheet_calc_properties: () -> Elements::SheetCalculationProperties?
-                             | (**untyped opts) -> void
-
-    # Sets worksheet calculation properties (<sheetCalcPr>).
-    #
-    # @param spec [Hash, Elements::SheetCalculationProperties, nil] Calculation properties hash or value object.
-    # @return [Hash, Elements::SheetCalculationProperties, nil]
-    # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties=}.
-    # @api public
-    # : ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
-    def sheet_calc_properties=: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
 
     # Ends the building of the workbook: rows can no longer be added to the sheet.
     #

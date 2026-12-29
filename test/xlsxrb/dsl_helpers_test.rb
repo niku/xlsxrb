@@ -2084,8 +2084,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([], warned.call { ["", "a", false].each { |text| helpers.warn_missing_text("x", text) } })
 
     none = "ignored_error on A1 names no error to ignore, such as number_stored_as_text: true#{ending}"
-    assert_equal([none, none], warned.call { [{}, { formula: false, eval_error: nil }].each { |flags| helpers.warn_no_ignored_error("A1", flags) } })
-    assert_equal([], warned.call { helpers.warn_no_ignored_error("A1", { formula: false, eval_error: true }) })
+    assert_equal([none, none], warned.call { [{}, { formula: false, evaluation_error: nil }].each { |flags| helpers.warn_no_ignored_error("A1", flags) } })
+    assert_equal([], warned.call { helpers.warn_no_ignored_error("A1", { formula: false, evaluation_error: true }) })
 
     sparkline = Xlsxrb::Elements::Sparkline
     without = [{ sqref: "A1" }, { sqref: "A2", formula: "" }, { sqref: "A3", formula: nil }, sparkline.new(sqref: "A4")]
@@ -3117,21 +3117,12 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/unknown keyword: :creatror for Xlsxrb::Elements::CoreProperties; did you mean :creator\?/, err.message)
   end
 
-  test "validate_renamed_keywords takes a keyword of a Hash under either name and a value object as it is" do
+  test "validate_strict_keywords takes a value object and nil" do
     helpers = Xlsxrb::DslHelpers
     klass = Xlsxrb::Elements::CalculationProperties
-    held = { full_calc_on_load: true }
-    assert_equal("", capture_warnings { assert_equal(held, helpers.validate_renamed_keywords(klass, { "full_calculation_on_load" => true }, "calculation_properties")) })
-    assert_equal("", capture_warnings { assert_equal(held, helpers.validate_renamed_keywords(klass, Class.new(Hash)[full_calculation_on_load: true], "calculation_properties")) })
-    assert_equal("", capture_warnings { assert_equal([held, {}], [helpers.validate_renamed_keywords(klass, klass.new(full_calculation_on_load: true), "c"), helpers.validate_renamed_keywords(klass, nil, "c")]) })
-    assert_deprecated("keyword :full_calc_on_load for calculation_properties is deprecated; use :full_calculation_on_load. It will be rejected in version 0.4.0.") { assert_equal(held, helpers.validate_renamed_keywords(klass, { "full_calc_on_load" => true }, "calculation_properties")) }
-    assert_raise(ArgumentError.new("calculation_properties takes :full_calculation_on_load or :full_calc_on_load, not both")) do
-      capture_warnings { helpers.validate_renamed_keywords(klass, { full_calculation_on_load: true, "full_calc_on_load" => true }, "calculation_properties") }
-    end
-    assert_raise(ArgumentError.new("unknown keyword: :bogus for Xlsxrb::Elements::CalculationProperties")) { helpers.validate_renamed_keywords(klass, { bogus: 1 }, "calculation_properties") }
-    return if defined?(RBS::Test)
-
-    assert_raise(ArgumentError.new("Invalid full_calc_on_load: 1 (expected true or false)")) { helpers.validate_renamed_keywords(klass, { full_calculation_on_load: 1 }, "calculation_properties") }
+    assert_equal({ full_calculation_on_load: true }, helpers.validate_strict_keywords(klass, klass.new(full_calculation_on_load: true)))
+    assert_equal({ full_calculation_on_load: true }, helpers.validate_strict_keywords(klass, Class.new(Hash)[full_calculation_on_load: true]))
+    assert_equal({}, helpers.validate_strict_keywords(klass, nil))
   end
 
   test "validate_strict_keywords rejects values that do not match the types the class declares" do

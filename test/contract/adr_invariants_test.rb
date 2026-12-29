@@ -603,14 +603,14 @@ class AdrInvariantsTest < Test::Unit::TestCase
       assert_raises(ArgumentError) { Xlsxrb::Elements::WorkbookProperties.new(first_sheet: 0) }
       assert_raises(ArgumentError) { Xlsxrb::Elements::WorkbookProperties.new(show_sheet_tabs: false) }
       assert_raises(ArgumentError) { Xlsxrb::Elements::WorkbookProperties.new(tab_ratio: 500) }
-      assert_raises(ArgumentError) { Xlsxrb::Elements::WorkbookProperties.new(full_calc_on_load: true) }
+      assert_raises(ArgumentError) { Xlsxrb::Elements::WorkbookProperties.new(full_calculation_on_load: true) }
     end
 
     built_default = Xlsxrb.build do |b|
       b.sheet("One") { |s| s.row([1]) }
       b.sheet("Two") { |s| s.row([2]) }
       unless defined?(RBS::Test)
-        %i[active_sheet first_sheet show_sheet_tabs tab_ratio full_calc_on_load].each do |moved_key|
+        %i[active_sheet first_sheet show_sheet_tabs tab_ratio full_calculation_on_load].each do |moved_key|
           assert_raises(ArgumentError) { b.workbook_properties(moved_key => 0) }
         end
       end
@@ -674,14 +674,14 @@ class AdrInvariantsTest < Test::Unit::TestCase
     [Xlsxrb::WorksheetBuilder, Xlsxrb::StreamWriter::WorksheetProxy].each do |klass|
       methods = klass.public_instance_methods(false)
       assert_empty(%i[repeat_rows repeat_columns] & methods, "#{klass} must not expose removed repeat aliases")
-      assert_empty(%i[sheet_calc_properties sheet_calc_properties=] - methods, "#{klass} must expose canonical sheet_calc_properties methods")
+      assert_empty(%i[sheet_calculation_properties sheet_calculation_properties=] - methods, "#{klass} must expose canonical sheet_calculation_properties methods")
     end
 
     mem_wb = Xlsxrb.build do |b|
       b.sheet("S") do |s|
         s.sheet_calculation_properties(full_calculation_on_load: true)
         assert_true(s.sheet_calculation_properties.full_calculation_on_load?)
-        s.sheet_calculation_properties = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
+        s.sheet_calculation_properties = Xlsxrb::Elements::SheetCalculationProperties.new(full_calculation_on_load: true)
         unless defined?(RBS::Test)
           assert_raises(ArgumentError) { s.sheet_calculation_properties(__unknown__: true) }
           assert_raises(ArgumentError) { s.sheet_calculation_properties = { __unknown__: true } }
@@ -696,7 +696,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.sheet_calculation_properties(full_calculation_on_load: true)
         assert_true(s.sheet_calculation_properties.full_calculation_on_load?)
-        s.sheet_calculation_properties = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
+        s.sheet_calculation_properties = Xlsxrb::Elements::SheetCalculationProperties.new(full_calculation_on_load: true)
         unless defined?(RBS::Test)
           assert_raises(ArgumentError) { s.sheet_calculation_properties(__unknown__: true) }
           assert_raises(ArgumentError) { s.sheet_calculation_properties = { __unknown__: true } }
@@ -1669,7 +1669,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       loaded = Xlsxrb.load(StringIO.new(written))
       [built, loaded, Xlsxrb.load(StringIO.new(streamed))].each do |workbook|
         assert_equal(flags.transform_values { value }, workbook.workbook_properties.to_h.slice(*flags.keys))
-        assert_equal({ full_calc_on_load: value }, workbook.calculation_properties.to_h)
+        assert_equal({ full_calculation_on_load: value }, workbook.calculation_properties.to_h)
         assert_equal(protection.transform_values { value }, workbook.workbook_protection.to_h)
       end
       assert_equal(loaded, built)

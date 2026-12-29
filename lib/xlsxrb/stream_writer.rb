@@ -176,7 +176,7 @@ module Xlsxrb
       @workbook_protection = nil
       @workbook_properties = { update_links: :never }
       @workbook_view = {}
-      @calc_properties = {}
+      @calculation_properties = {}
       @active_sheet = nil
       @first_sheet = nil
     end
@@ -368,10 +368,10 @@ module Xlsxrb
     #: () -> Elements::CalculationProperties
     #: (**untyped opts) -> void
     def calculation_properties(**opts)
-      return Elements::CalculationProperties.new(**@calc_properties) if opts.empty?
+      return Elements::CalculationProperties.new(**@calculation_properties) if opts.empty?
 
       check_open!
-      @calc_properties.merge!(DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, opts, "calculation_properties"))
+      @calculation_properties.merge!(DslHelpers.validate_strict_keywords(Elements::CalculationProperties, opts))
       @settings.called(:calculation_properties)
       nil
     end
@@ -385,34 +385,8 @@ module Xlsxrb
     def calculation_properties=(props)
       check_open!
       props = DslHelpers.given_options("calculation_properties=", props) unless props.is_a?(Elements::CalculationProperties)
-      @calc_properties = DslHelpers.validate_renamed_keywords(Elements::CalculationProperties, props, "calculation_properties=")
+      @calculation_properties = DslHelpers.validate_strict_keywords(Elements::CalculationProperties, props)
       @settings.assigned(:calculation_properties, props)
-      nil
-    end
-
-    # Configures or queries workbook calculation properties (<calcPr>).
-    #
-    # @param opts [Hash] Workbook calculation properties map.
-    # @return [Elements::CalculationProperties, void]
-    # @deprecated Removed in 0.4.0. Use {#calculation_properties}.
-    # @api public
-    #: () -> Elements::CalculationProperties
-    #: (**untyped opts) -> void
-    def calc_properties(**opts)
-      Deprecation.warn("StreamWriter#calc_properties is deprecated and will be removed in 0.4.0; use calculation_properties.")
-      calculation_properties(**opts)
-    end
-
-    # Sets workbook calculation properties.
-    #
-    # @param props [Hash, Elements::MetadataRecord]
-    # @return [void]
-    # @deprecated Removed in 0.4.0. Use {#calculation_properties=}.
-    # @api public
-    #: (untyped props) -> void
-    def calc_properties=(props)
-      Deprecation.warn("StreamWriter#calc_properties= is deprecated and will be removed in 0.4.0; use calculation_properties=.")
-      self.calculation_properties = props
       nil
     end
 
@@ -1652,7 +1626,7 @@ module Xlsxrb
       # @param opts [Hash] Error check flags to ignore.
       # @return [void]
       # @api public
-      #: (String | Symbol sqref, ?evaluation_error: bool, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
+      #: (String | Symbol sqref, ?evaluation_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
       def ignored_error(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1947,31 +1921,6 @@ module Xlsxrb
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
         @writer.__send__(:_sheet_sheet_calc_properties=, spec)
-      end
-
-      # Configures or queries worksheet calculation properties (<sheetCalcPr>).
-      #
-      # @param opts [Hash] Calculation properties options.
-      # @return [Elements::SheetCalculationProperties, nil, void]
-      # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties}.
-      # @api public
-      #: () -> Elements::SheetCalculationProperties?
-      #: (**untyped opts) -> void
-      def sheet_calc_properties(**opts)
-        Deprecation.warn("StreamWriter::WorksheetProxy#sheet_calc_properties is deprecated and will be removed in 0.4.0; use sheet_calculation_properties.")
-        sheet_calculation_properties(**opts)
-      end
-
-      # Sets worksheet calculation properties (<sheetCalcPr>).
-      #
-      # @param spec [Hash, Elements::SheetCalculationProperties, nil] Calculation properties hash or value object.
-      # @return [Hash, Elements::SheetCalculationProperties, nil]
-      # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties=}.
-      # @api public
-      #: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
-      def sheet_calc_properties=(spec)
-        Deprecation.warn("StreamWriter::WorksheetProxy#sheet_calc_properties= is deprecated and will be removed in 0.4.0; use sheet_calculation_properties=.")
-        self.sheet_calculation_properties = spec
       end
 
       private
@@ -2459,7 +2408,7 @@ module Xlsxrb
         workbook_protection: @workbook_protection,
         workbook_properties: @workbook_properties,
         workbook_view: wb_view,
-        calc_properties: @calc_properties,
+        calculation_properties: @calculation_properties,
         dynamic_formulas: @dynamic_formulas
       )
       wb_writer.write_package_parts(@zip)
@@ -3115,7 +3064,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       return Elements::HeaderFooter.new(**@current_header_footer) if opts.empty?
 
-      @current_header_footer.merge!(DslHelpers.validate_renamed_keywords(Elements::HeaderFooter, opts, "header_footer"))
+      @current_header_footer.merge!(DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts))
       ExcelInput.check_header_footer(opts) if @strict_excel_mode
       DslHelpers.warn_unshown_header_footer(@current_header_footer, opts)
       @current_settings.called(:header_footer)
@@ -3125,7 +3074,7 @@ module Xlsxrb
     def _sheet_header_footer=(opts)
       sheet if @current_sheet.nil?
       opts = DslHelpers.given_options("header_footer=", opts) unless opts.is_a?(Elements::HeaderFooter)
-      @current_header_footer = DslHelpers.validate_renamed_keywords(Elements::HeaderFooter, opts, "header_footer=")
+      @current_header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts)
       ExcelInput.check_header_footer(@current_header_footer) if @strict_excel_mode
       DslHelpers.warn_unshown_header_footer(@current_header_footer, opts)
       @current_settings.assigned(:header_footer, opts)
@@ -3382,7 +3331,7 @@ module Xlsxrb
     def _sheet_ignored_error(sqref, **opts)
       sheet if @current_sheet.nil?
       sqref = DslHelpers.sqref!(sqref, context: "ignored_error")
-      @current_ignored_errors << DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_renamed_keywords(Elements::IgnoredError, opts.merge(sqref: sqref), "ignored_error"))
+      @current_ignored_errors << DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref)))
       DslHelpers.warn_no_ignored_error(sqref, opts)
       nil
     end
@@ -3449,7 +3398,7 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       return @current_sheet_calc_pr && Elements::SheetCalculationProperties.new(**@current_sheet_calc_pr) if opts.empty?
 
-      validated = DslHelpers.validate_renamed_keywords(Elements::SheetCalculationProperties, opts, "sheet_calculation_properties")
+      validated = DslHelpers.validate_strict_keywords(Elements::SheetCalculationProperties, opts)
       @current_sheet_calc_pr = (@current_sheet_calc_pr || {}).merge(validated)
       @current_settings.called(:sheet_calculation_properties)
       nil
@@ -3457,7 +3406,7 @@ module Xlsxrb
 
     def _sheet_sheet_calc_properties=(spec)
       sheet if @current_sheet.nil?
-      @current_sheet_calc_pr = (DslHelpers.validate_renamed_keywords(Elements::SheetCalculationProperties, spec, "sheet_calculation_properties=") unless spec.nil?)
+      @current_sheet_calc_pr = (DslHelpers.validate_strict_keywords(Elements::SheetCalculationProperties, spec) unless spec.nil?)
       @current_settings.assigned(:sheet_calculation_properties, spec)
       spec
     end

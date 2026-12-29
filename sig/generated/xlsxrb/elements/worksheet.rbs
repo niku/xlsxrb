@@ -170,14 +170,6 @@ module Xlsxrb
       # : () -> Elements::SheetCalculationProperties?
       def sheet_calculation_properties: () -> Elements::SheetCalculationProperties?
 
-      # Returns worksheet calculation properties (<sheetCalcPr>), or nil if none configured.
-      #
-      # @return [Elements::SheetCalculationProperties, nil]
-      # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties}.
-      # @api public
-      # : () -> Elements::SheetCalculationProperties?
-      def sheet_calc_properties: () -> Elements::SheetCalculationProperties?
-
       # @param name [String] The worksheet name (max 31 characters).
       # @param rows [Array<Elements::Row>] Rows in the sheet.
       # @param columns [Array<Elements::Column>] Column definitions.
@@ -216,13 +208,11 @@ module Xlsxrb
       # @param phonetic_properties [Hash, nil] Phonetic text properties.
       # @param selection [Hash, Array<Hash>, nil] Active cell and selection settings.
       # @param selections [Array<Hash>, nil] The selection of each pane; giving +selection+ too raises ArgumentError.
-      # @param sheet_calc_properties [Hash, nil] Worksheet calculation properties.
-      # @param sheet_calculation_properties [Hash, nil] The name that version 0.4.0 gives +sheet_calc_properties+;
-      #   giving both raises ArgumentError.
+      # @param sheet_calculation_properties [Hash, nil] Worksheet calculation properties.
       # @param background_image [Hash, nil] Worksheet background image specification.
       # @param threaded_comments [Array<Hash>] Threaded comments in the sheet.
-      # : (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column | Hash[Symbol, untyped]]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: (Hash[String, untyped] | Array[untyped])?, ?comments: Array[untyped]?, ?images: Array[Elements::Image | Hash[Symbol, untyped]]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?selections: Array[untyped]?, ?sheet_calc_properties: untyped, ?sheet_calculation_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
-      def initialize: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column | Hash[Symbol, untyped]]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: (Hash[String, untyped] | Array[untyped])?, ?comments: Array[untyped]?, ?images: Array[Elements::Image | Hash[Symbol, untyped]]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?selections: Array[untyped]?, ?sheet_calc_properties: untyped, ?sheet_calculation_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
+      # : (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column | Hash[Symbol, untyped]]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: (Hash[String, untyped] | Array[untyped])?, ?comments: Array[untyped]?, ?images: Array[Elements::Image | Hash[Symbol, untyped]]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?selections: Array[untyped]?, ?sheet_calculation_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
+      def initialize: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column | Hash[Symbol, untyped]]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: (Hash[String, untyped] | Array[untyped])?, ?comments: Array[untyped]?, ?images: Array[Elements::Image | Hash[Symbol, untyped]]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: String?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?selections: Array[untyped]?, ?sheet_calculation_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
 
       # Returns whether the worksheet uses the 1904 date system.
       #
@@ -268,14 +258,6 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def full_calculation_on_load?: () -> bool
-
-      # Returns whether full calculation on load is enabled on this worksheet.
-      #
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#full_calculation_on_load?}.
-      # @api public
-      # : () -> bool
-      def full_calc_on_load?: () -> bool
 
       # Returns the outline settings of the worksheet: where the summary rows and columns of grouped
       # rows and columns sit, and whether outline symbols and outline styles are used.
@@ -538,11 +520,7 @@ module Xlsxrb
       # : (Hash[Symbol, untyped] changes) -> Hash[Symbol, untyped]
       def scaled_by_page_setup: (Hash[Symbol, untyped] changes) -> Hash[Symbol, untyped]
 
-      # The name that version 0.4.0 gives the calculation properties, with the attribute that holds them.
-      RENAMED_ATTRIBUTES: untyped
-
-      # Support pattern matching. A pattern that asks for +sheet_calculation_properties+
-      # is given them under that name beside the attributes of {#to_h}.
+      # Support pattern matching.
       # : (Array[Symbol]?) -> Hash[Symbol, untyped]
       def deconstruct_keys: (Array[Symbol]?) -> Hash[Symbol, untyped]
 

@@ -92,8 +92,8 @@ module Xlsxrb
       @header_footer_images = header_footer_images
       @max_cells = max_cells
       @cell_counter = cell_counter
-      @sheet_calc_properties = nil
-      @sheet_calc_properties_loaded = false
+      @sheet_calculation_properties = nil
+      @sheet_calculation_properties_loaded = false
     end
 
     # Returns a one-line summary. The rows are not read for it.
@@ -362,7 +362,7 @@ module Xlsxrb
         ignored_errors: ignored_errors,
         phonetic_properties: phonetic_properties,
         selections: selections,
-        sheet_calc_properties: sheet_calculation_properties,
+        sheet_calculation_properties: sheet_calculation_properties,
         background_image: background_image,
         header_footer_images: header_footer_images,
         max_cells: @max_cells,
@@ -788,43 +788,21 @@ module Xlsxrb
       sheet_calculation_properties&.full_calculation_on_load? || false
     end
 
-    # Returns whether full calculation on load is enabled on this worksheet.
-    #
-    # @return [Boolean]
-    # @deprecated Removed in 0.4.0. Use {#full_calculation_on_load?}.
-    # @api public
-    #: () -> bool
-    def full_calc_on_load?
-      Deprecation.warn("StreamSheet#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.")
-      full_calculation_on_load?
-    end
-
-    # Returns sheet calculation properties (<sheetCalcPr>), or nil if not present.
-    #
-    # @return [Elements::SheetCalculationProperties, nil]
-    # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties}.
-    # @api public
-    #: () -> Elements::SheetCalculationProperties?
-    def sheet_calc_properties
-      Deprecation.warn("StreamSheet#sheet_calc_properties is deprecated and will be removed in 0.4.0; use sheet_calculation_properties.")
-      sheet_calculation_properties
-    end
-
     # Returns sheet calculation properties (<sheetCalcPr>), or nil if not present.
     #
     # @return [Elements::SheetCalculationProperties, nil]
     # @api public
     #: () -> Elements::SheetCalculationProperties?
     def sheet_calculation_properties
-      return @sheet_calc_properties if @sheet_calc_properties_loaded
+      return @sheet_calculation_properties if @sheet_calculation_properties_loaded
 
-      @sheet_calc_properties_loaded = true
-      return @sheet_calc_properties = nil unless Ooxml::Utils.element?(raw_sheet_xml, "sheetCalcPr")
+      @sheet_calculation_properties_loaded = true
+      return @sheet_calculation_properties = nil unless Ooxml::Utils.element?(raw_sheet_xml, "sheetCalcPr")
 
       listener = Ooxml::Reader::SheetPropertiesListener.new
       Ooxml::XmlParser.parse(raw_sheet_xml, listener)
-      raw = listener.sheet_calc_properties
-      @sheet_calc_properties = raw ? Elements::SheetCalculationProperties.new(**raw) : nil
+      raw = listener.sheet_calculation_properties
+      @sheet_calculation_properties = raw ? Elements::SheetCalculationProperties.new(**raw) : nil
     end
 
     # Returns the worksheet tab color specification, or nil if not set.

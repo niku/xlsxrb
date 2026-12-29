@@ -31,7 +31,7 @@ module Xlsxrb
         if xml_string.nil? || xml_string.empty?
           return {
             sheets: [], date1904: false, date1904_given: false, defined_names: [], active_tab: nil,
-            full_calc_on_load: nil, first_sheet: nil, show_sheet_tabs: nil,
+            full_calculation_on_load: nil, first_sheet: nil, show_sheet_tabs: nil,
             tab_ratio: nil, code_name: nil, filter_privacy: nil,
             default_theme_version: nil, refresh_all_connections: nil,
             update_links: nil, workbook_protection: nil, external_references: [], kept_attributes: {}
@@ -46,7 +46,7 @@ module Xlsxrb
           date1904_given: listener.date1904_given,
           defined_names: listener.defined_names,
           active_tab: listener.active_tab,
-          full_calc_on_load: listener.full_calc_on_load,
+          full_calculation_on_load: listener.full_calculation_on_load,
           first_sheet: listener.first_sheet,
           show_sheet_tabs: listener.show_sheet_tabs,
           tab_ratio: listener.tab_ratio,
@@ -84,7 +84,7 @@ module Xlsxrb
         }.transform_values(&:freeze).freeze
         private_constant :WORKBOOK_PROTECTION_ATTRIBUTES
 
-        attr_reader :sheets, :date1904, :date1904_given, :defined_names, :active_tab, :full_calc_on_load, :first_sheet, :show_sheet_tabs, :tab_ratio, :code_name, :filter_privacy, :default_theme_version, :refresh_all_connections, :update_links, :workbook_protection, :external_references, :kept_attributes
+        attr_reader :sheets, :date1904, :date1904_given, :defined_names, :active_tab, :full_calculation_on_load, :first_sheet, :show_sheet_tabs, :tab_ratio, :code_name, :filter_privacy, :default_theme_version, :refresh_all_connections, :update_links, :workbook_protection, :external_references, :kept_attributes
 
         def initialize
           @sheets = []
@@ -92,7 +92,7 @@ module Xlsxrb
           @date1904_given = false
           @defined_names = []
           @active_tab = nil
-          @full_calc_on_load = nil
+          @full_calculation_on_load = nil
           @first_sheet = nil
           @show_sheet_tabs = nil
           @tab_ratio = nil
@@ -159,7 +159,7 @@ module Xlsxrb
             @tab_ratio = tr.to_i if tr
           when "calcPr"
             fcol = attrs["fullCalcOnLoad"]
-            @full_calc_on_load = %w[1 true].include?(fcol) unless fcol.nil?
+            @full_calculation_on_load = %w[1 true].include?(fcol) unless fcol.nil?
           when "workbookProtection"
             prot = {}
             attrs.each do |attr, value|

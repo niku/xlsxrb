@@ -3528,18 +3528,15 @@ module Xlsxrb
     # The words that others have for the format of a rule.
     CONDITIONAL_FORMAT_HINTS: untyped
 
-    # The names that the colors and the pattern of a fill had before 0.4.0, each with the one it has now.
-    #
-    # @api private
     # The name that the outline level of cell_style had before 0.4.0.
     #
     # @api private
     CELL_STYLE_CHANGES: untyped
 
+    # The names that the colors and the pattern of a fill had before 0.4.0, each with the one it has now.
+    #
+    # @api private
     REMOVED_FILL_KEYWORDS: untyped
-
-    # The application properties whose names change in 0.4.0 (ADR 0054).
-    APP_PROPERTIES_KEYWORDS: untyped
 
     # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039), and the keywords that
     # 0.4.0 rejects because another keyword takes the same value: the formulas, and the color, colors,
@@ -4342,26 +4339,12 @@ module Xlsxrb
     # Symbolizes keys and validates +opts+ against an {Elements::StrictKeywords} metadata class.
     #
     # @param klass [Class] Target Elements metadata class.
-    # @param opts [Hash] Raw keyword options.
+    # @param opts [Hash, Elements::MetadataRecord, nil] Raw keyword options, or a value object to take them from.
     # @return [Hash{Symbol => Object}]
     # @raise [ArgumentError] If any unknown keyword is provided, or a value does not match the type
     #   that +klass+ declares for it in ATTRIBUTE_TYPES.
-    # : (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
-    def self.validate_strict_keywords: (Class klass, Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
-
-    # Returns the keywords that the DSL was given for a value object whose attributes are renamed in
-    # 0.4.0, checked as {validate_strict_keywords} checks them and under the names that the object
-    # holds. In a Hash, a keyword under its new name is renamed and one under the name of the 0.3
-    # series warns. A value object is taken as it is: its attributes have no other names yet.
-    #
-    # @param klass [Class] Elements class that declares RENAMED_ATTRIBUTES.
-    # @param spec [Hash, Elements::MetadataRecord, nil] Keywords, or a value object to take them from.
-    # @param context [String] What the keywords belong to, for messages.
-    # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If a keyword is unknown, given under both of its names, or of the wrong type.
-    # @api private
-    # : (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
-    def self.validate_renamed_keywords: (Class klass, untyped spec, String context) -> Hash[Symbol, untyped]
+    # : (Class klass, untyped opts) -> Hash[Symbol, untyped]
+    def self.validate_strict_keywords: (Class klass, untyped opts) -> Hash[Symbol, untyped]
 
     # Returns +held+, the format of a sheet, with the options that sheet_format is given. A file has a
     # default row height whenever it has another option, which is 15 points unless one is given, and

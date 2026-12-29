@@ -22,7 +22,7 @@ module Xlsxrb
         alias << write
       end
 
-      def self.write: (untyped target, sheets: untyped, ?shared_strings: untyped, ?shared_strings_index: untyped, ?styles: untyped, ?defined_names: untyped, ?core_properties: untyped, ?app_properties: untyped, ?custom_properties: untyped, ?workbook_protection: untyped, ?workbook_properties: untyped, ?workbook_view: untyped, ?calc_properties: untyped, ?external_links: untyped, ?theme: untyped, ?workbook_attributes: untyped, ?compression_level: untyped) -> untyped
+      def self.write: (untyped target, sheets: untyped, ?shared_strings: untyped, ?shared_strings_index: untyped, ?styles: untyped, ?defined_names: untyped, ?core_properties: untyped, ?app_properties: untyped, ?custom_properties: untyped, ?workbook_protection: untyped, ?workbook_properties: untyped, ?workbook_view: untyped, ?calculation_properties: untyped, ?external_links: untyped, ?theme: untyped, ?workbook_attributes: untyped, ?compression_level: untyped) -> untyped
 
       # The table style a table is written with when it names none.
       DEFAULT_TABLE_STYLE_NAME: ::String
@@ -46,7 +46,7 @@ module Xlsxrb
       # : (untyped styles) -> String
       def self.styles_xml: (untyped styles) -> String
 
-      def initialize: (sheets: untyped, ?shared_strings: untyped, ?shared_strings_index: untyped, ?styles: untyped, ?defined_names: untyped, ?core_properties: untyped, ?app_properties: untyped, ?custom_properties: untyped, ?workbook_protection: untyped, ?workbook_properties: untyped, ?workbook_view: untyped, ?calc_properties: untyped, ?external_links: untyped, ?theme: untyped, ?workbook_attributes: untyped, ?dynamic_formulas: untyped, ?compression_level: untyped) -> untyped
+      def initialize: (sheets: untyped, ?shared_strings: untyped, ?shared_strings_index: untyped, ?styles: untyped, ?defined_names: untyped, ?core_properties: untyped, ?app_properties: untyped, ?custom_properties: untyped, ?workbook_protection: untyped, ?workbook_properties: untyped, ?workbook_view: untyped, ?calculation_properties: untyped, ?external_links: untyped, ?theme: untyped, ?workbook_attributes: untyped, ?dynamic_formulas: untyped, ?compression_level: untyped) -> untyped
 
       # Writes the package to +target+, a path or a writable IO, and returns its size in bytes.
       # : (untyped target) -> Integer

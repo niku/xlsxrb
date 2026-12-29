@@ -71,3 +71,15 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `sz:` and `vert_align:` in `font:` of `conditional_format` | `size:` and `vertical_align:` | Raises |
 | `pattern:`, `color:`, and `fill_color:` in `fill:` of `conditional_format` | `pattern_type:` and `foreground_color:` | Raises |
 | `num_fmt:` in `dxf:` of `conditional_format` | `number_format:` | Raises |
+
+## Workbook properties
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `calc_properties`, `calc_properties=`, and `calc_properties:` of a workbook | `calculation_properties` ([ADR 0039](adr/0039-names-spell-out-the-words-that-ooxml-shortens.md)) | Removed; the keyword raises |
+| `sheet_calc_properties`, `sheet_calc_properties=`, and `sheet_calc_properties:` of a sheet | `sheet_calculation_properties` | Removed; the keyword raises |
+| `#full_calc_on_load?`, `full_calc_on_load:` | `#full_calculation_on_load?`, `full_calculation_on_load:` | Removed; the keyword raises |
+| `doc_security` and `shared_doc` of `app_properties` and `Elements::AppProperties` | `document_security` and `shared_document` ([ADR 0054](adr/0054-names-spell-out-shortened-words-and-say-what-a-part-holds.md)) | The readers are removed; the keywords raise |
+| `scale_with_doc` of `header_footer` and `Elements::HeaderFooter` | `scale_with_document` | The reader is removed; the keyword raises |
+| `eval_error` of `ignored_error` and `Elements::IgnoredError` | `evaluation_error` | The reader is removed; the keyword raises |
+| The keys of these names in `to_h` | The new names | `to_h` has the new keys |

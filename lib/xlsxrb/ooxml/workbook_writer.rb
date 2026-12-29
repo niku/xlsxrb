@@ -33,13 +33,13 @@ module Xlsxrb
       def self.write(target, sheets:, shared_strings: [], shared_strings_index: nil, styles: nil,
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
-                     workbook_view: nil, calc_properties: nil, external_links: nil, theme: nil, workbook_attributes: nil,
+                     workbook_view: nil, calculation_properties: nil, external_links: nil, theme: nil, workbook_attributes: nil,
                      compression_level: DEFAULT_COMPRESSION_LEVEL)
         writer = new(sheets: sheets, shared_strings: shared_strings, shared_strings_index: shared_strings_index, styles: styles,
                      defined_names: defined_names, core_properties: core_properties,
                      app_properties: app_properties, custom_properties: custom_properties,
                      workbook_protection: workbook_protection, workbook_properties: workbook_properties,
-                     workbook_view: workbook_view, calc_properties: calc_properties, external_links: external_links, theme: theme, workbook_attributes: workbook_attributes,
+                     workbook_view: workbook_view, calculation_properties: calculation_properties, external_links: external_links, theme: theme, workbook_attributes: workbook_attributes,
                      compression_level: compression_level)
         writer.write_to(target)
       end
@@ -75,7 +75,7 @@ module Xlsxrb
       def initialize(sheets:, shared_strings: [], shared_strings_index: nil, styles: nil,
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
-                     workbook_view: nil, calc_properties: nil, external_links: nil, theme: nil, workbook_attributes: nil, dynamic_formulas: false,
+                     workbook_view: nil, calculation_properties: nil, external_links: nil, theme: nil, workbook_attributes: nil, dynamic_formulas: false,
                      compression_level: DEFAULT_COMPRESSION_LEVEL)
         @sheets = sheets
         @shared_strings = shared_strings || []
@@ -89,7 +89,7 @@ module Xlsxrb
         @workbook_protection = workbook_protection.is_a?(Elements::MetadataRecord) ? workbook_protection.to_h : workbook_protection
         @workbook_properties = workbook_properties.is_a?(Elements::MetadataRecord) ? workbook_properties.to_h : (workbook_properties || { update_links: :never })
         @workbook_view = workbook_view.is_a?(Elements::MetadataRecord) ? workbook_view.to_h : (workbook_view || {})
-        @calc_properties = calc_properties.is_a?(Elements::MetadataRecord) ? calc_properties.to_h : (calc_properties || {})
+        @calculation_properties = calculation_properties.is_a?(Elements::MetadataRecord) ? calculation_properties.to_h : (calculation_properties || {})
         @external_links = external_links || [] # The links to other workbooks that Xlsxrb.load kept.
         @theme = theme # The theme that Xlsxrb.load kept.
         @dynamic_formulas = dynamic_formulas # Whether a sheet that is written already has a formula that spills.
@@ -931,7 +931,7 @@ module Xlsxrb
 
         # Calculation properties: ask Excel to recalculate every formula when the file is opened
         calc_attrs = {}
-        calc_attrs[:fullCalcOnLoad] = boolean_text(@calc_properties[:full_calc_on_load]) unless @calc_properties[:full_calc_on_load].nil?
+        calc_attrs[:fullCalcOnLoad] = boolean_text(@calculation_properties[:full_calculation_on_load]) unless @calculation_properties[:full_calculation_on_load].nil?
         calc_attrs.merge!(@workbook_attributes["calcPr"])
         b.empty_tag("calcPr", calc_attrs) unless calc_attrs.empty?
 
@@ -2047,7 +2047,7 @@ module Xlsxrb
         app_val = @app_properties[:app_name] || @app_properties[:application]
         b.text_tag("Application", app_val) if app_val
         b.text_tag("AppVersion", @app_properties[:app_version]) if @app_properties[:app_version]
-        b.text_tag("DocSecurity", @app_properties[:doc_security].to_s) unless @app_properties[:doc_security].nil?
+        b.text_tag("DocSecurity", @app_properties[:document_security].to_s) unless @app_properties[:document_security].nil?
         b.text_tag("ScaleCrop", @app_properties[:scale_crop] ? "true" : "false") unless @app_properties[:scale_crop].nil?
         # The schema has no list without entries.
         if @app_properties[:heading_pairs] && !@app_properties[:heading_pairs].empty?
@@ -2072,7 +2072,7 @@ module Xlsxrb
         b.text_tag("Manager", @app_properties[:manager]) if @app_properties[:manager]
         b.text_tag("Company", @app_properties[:company]) if @app_properties[:company]
         b.text_tag("LinksUpToDate", @app_properties[:links_up_to_date] ? "true" : "false") unless @app_properties[:links_up_to_date].nil?
-        b.text_tag("SharedDoc", @app_properties[:shared_doc] ? "true" : "false") unless @app_properties[:shared_doc].nil?
+        b.text_tag("SharedDoc", @app_properties[:shared_document] ? "true" : "false") unless @app_properties[:shared_document].nil?
         b.text_tag("HyperlinkBase", @app_properties[:hyperlink_base]) if @app_properties[:hyperlink_base]
         b.text_tag("HyperlinksChanged", @app_properties[:hyperlinks_changed] ? "true" : "false") unless @app_properties[:hyperlinks_changed].nil?
         b.close_tag("Properties")

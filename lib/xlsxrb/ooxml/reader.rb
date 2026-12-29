@@ -334,7 +334,7 @@ module Xlsxrb
       end
 
       # Returns sheet calculation properties (<sheetCalcPr>) for the given sheet, or nil if not present.
-      def sheet_calc_properties(sheet: nil)
+      def sheet_calculation_properties(sheet: nil)
         worksheet_xml = load_worksheet_xml(sheet)
         return nil if worksheet_xml.nil? || worksheet_xml.empty?
 
@@ -609,8 +609,8 @@ module Xlsxrb
       end
 
       # Returns calc properties (e.g. { calc_id: 191029 }).
-      def calc_properties
-        parse_workbook_metadata[:calc_properties]
+      def calculation_properties
+        parse_workbook_metadata[:calculation_properties]
       end
 
       # Returns file recovery properties hash.
@@ -1120,7 +1120,7 @@ module Xlsxrb
       def parse_workbook_metadata
         workbook_xml = extract_zip_entry(resolve_workbook_entry)
         if workbook_xml.nil? || workbook_xml.empty?
-          return { workbook_properties: {}, workbook_views: {}, calc_properties: {}, file_recovery_properties: {},
+          return { workbook_properties: {}, workbook_views: {}, calculation_properties: {}, file_recovery_properties: {},
                    workbook_protection: nil }
         end
 
@@ -1131,7 +1131,7 @@ module Xlsxrb
         {
           workbook_properties: listener.workbook_properties,
           workbook_views: listener.workbook_views,
-          calc_properties: listener.calc_properties,
+          calculation_properties: listener.calculation_properties,
           defined_names: listener.defined_names,
           workbook_protection: listener.workbook_protection,
           file_version: listener.file_version,
@@ -1594,7 +1594,7 @@ module Xlsxrb
         listener = SheetPropertiesListener.new
         parser.listen(listener)
         parser.parse
-        listener.sheet_calc_properties
+        listener.sheet_calculation_properties
       end
 
       def parse_worksheet_phonetic_pr(xml)

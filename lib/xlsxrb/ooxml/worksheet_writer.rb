@@ -1616,7 +1616,7 @@ module Xlsxrb
         attrs = {}
         attrs[:differentOddEven] = "1" if opts[:different_odd_even]
         attrs[:differentFirst] = "1" if opts[:different_first]
-        attrs[:scaleWithDoc] = "0" if opts[:scale_with_doc] == false
+        attrs[:scaleWithDoc] = "0" if opts[:scale_with_document] == false
         attrs[:alignWithMargins] = "0" if opts[:align_with_margins] == false
         texts = {
           "oddHeader" => opts[:odd_header], "oddFooter" => opts[:odd_footer], "evenHeader" => opts[:even_header],
@@ -1667,7 +1667,7 @@ module Xlsxrb
         errors.each do |ie|
           ie = ie.to_h if ie.is_a?(Elements::MetadataRecord)
           attrs = { sqref: ie[:sqref].to_s }
-          attrs[:evalError] = "1" if ie[:eval_error]
+          attrs[:evalError] = "1" if ie[:evaluation_error]
           attrs[:twoDigitTextYear] = "1" if ie[:two_digit_text_year]
           attrs[:numberStoredAsText] = "1" if ie[:number_stored_as_text]
           attrs[:formula] = "1" if ie[:formula]
@@ -1696,7 +1696,7 @@ module Xlsxrb
 
         props = props.to_h if props.is_a?(Elements::MetadataRecord)
         attrs = {}
-        attrs[:fullCalcOnLoad] = props[:full_calc_on_load] ? "1" : "0" unless props[:full_calc_on_load].nil?
+        attrs[:fullCalcOnLoad] = props[:full_calculation_on_load] ? "1" : "0" unless props[:full_calculation_on_load].nil?
         @builder.empty_tag("sheetCalcPr", attrs) unless attrs.empty?
       end
 

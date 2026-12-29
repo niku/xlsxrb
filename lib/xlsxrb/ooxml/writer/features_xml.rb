@@ -783,7 +783,7 @@ module Xlsxrb
             xml.tag("Properties", { xmlns: APP_NS, "xmlns:vt": VT_NS }) do
               xml.text_tag("Application", app_val) if app_val
               xml.text_tag("AppVersion", @app_properties[:app_version]) if @app_properties[:app_version]
-              xml.text_tag("DocSecurity", @app_properties[:doc_security].to_s) unless @app_properties[:doc_security].nil?
+              xml.text_tag("DocSecurity", @app_properties[:document_security].to_s) unless @app_properties[:document_security].nil?
               unless @app_properties[:scale_crop].nil?
                 xml.text_tag("ScaleCrop", @app_properties[:scale_crop] ? "true" : "false")
               end
@@ -811,7 +811,7 @@ module Xlsxrb
               unless @app_properties[:links_up_to_date].nil?
                 xml.text_tag("LinksUpToDate", @app_properties[:links_up_to_date] ? "true" : "false")
               end
-              xml.text_tag("SharedDoc", @app_properties[:shared_doc] ? "true" : "false") unless @app_properties[:shared_doc].nil?
+              xml.text_tag("SharedDoc", @app_properties[:shared_document] ? "true" : "false") unless @app_properties[:shared_document].nil?
               xml.text_tag("HyperlinkBase", @app_properties[:hyperlink_base]) if @app_properties[:hyperlink_base]
               unless @app_properties[:hyperlinks_changed].nil?
                 xml.text_tag("HyperlinksChanged", @app_properties[:hyperlinks_changed] ? "true" : "false")

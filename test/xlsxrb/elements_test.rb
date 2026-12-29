@@ -1445,7 +1445,7 @@ class ElementsTest < Test::Unit::TestCase
     {
       sheets: [types::Worksheet.new(name: "T")], styles: { fonts: [{ bold: true }] }, unmapped_data: { key: 1 },
       errors: ["message"], defined_names: [{ name: "N", value: "S!$A$1" }], workbook_properties: { date1904: true },
-      workbook_view: { tab_ratio: 500 }, calc_properties: { full_calc_on_load: true }, core_properties: { title: "T" },
+      workbook_view: { tab_ratio: 500 }, calculation_properties: { full_calculation_on_load: true }, core_properties: { title: "T" },
       app_properties: { company: "C" }, workbook_protection: { lock_structure: true },
       custom_properties: [{ name: "P", value: 1 }]
     }.each do |name, value|
@@ -2897,25 +2897,25 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("A:B", sheet_builder.print_titles.columns)
   end
 
-  # --- Worksheet#full_calc_on_load? ---
+  # --- Worksheet#full_calculation_on_load? ---
 
-  test "worksheet full_calc_on_load? evaluates sheet_calc_properties" do
-    ws1 = Xlsxrb::Elements::Worksheet.new(name: "S1", sheet_calc_properties: { full_calc_on_load: true })
+  test "worksheet full_calculation_on_load? evaluates sheet_calculation_properties" do
+    ws1 = Xlsxrb::Elements::Worksheet.new(name: "S1", sheet_calculation_properties: { full_calculation_on_load: true })
     assert_true(ws1.full_calculation_on_load?)
 
-    ws2 = Xlsxrb::Elements::Worksheet.new(name: "S2", sheet_calc_properties: { full_calc_on_load: false })
+    ws2 = Xlsxrb::Elements::Worksheet.new(name: "S2", sheet_calculation_properties: { full_calculation_on_load: false })
     assert_false(ws2.full_calculation_on_load?)
 
     ws3 = Xlsxrb::Elements::Worksheet.new(name: "S3")
     assert_false(ws3.full_calculation_on_load?)
 
-    ws4 = Xlsxrb::Elements::Worksheet.new(name: "S4", sheet_calc_properties: Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true))
+    ws4 = Xlsxrb::Elements::Worksheet.new(name: "S4", sheet_calculation_properties: Xlsxrb::Elements::SheetCalculationProperties.new(full_calculation_on_load: true))
     assert_true(ws4.full_calculation_on_load?)
 
-    ws5 = Xlsxrb::Elements::Worksheet.new(name: "S5", sheet_calc_properties: Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: false))
+    ws5 = Xlsxrb::Elements::Worksheet.new(name: "S5", sheet_calculation_properties: Xlsxrb::Elements::SheetCalculationProperties.new(full_calculation_on_load: false))
     assert_false(ws5.full_calculation_on_load?)
 
-    ws6 = Xlsxrb::Elements::Worksheet.new(name: "S6", sheet_calc_properties: Xlsxrb::Elements::SheetCalculationProperties.new)
+    ws6 = Xlsxrb::Elements::Worksheet.new(name: "S6", sheet_calculation_properties: Xlsxrb::Elements::SheetCalculationProperties.new)
     assert_false(ws6.full_calculation_on_load?)
   end
 
@@ -3074,13 +3074,13 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(ps0.draft?)
 
     # HeaderFooter
-    hf1 = Xlsxrb::Elements::HeaderFooter.new(different_first: true, different_odd_even: true, scale_with_doc: true, align_with_margins: true)
+    hf1 = Xlsxrb::Elements::HeaderFooter.new(different_first: true, different_odd_even: true, scale_with_document: true, align_with_margins: true)
     assert_true(hf1.different_first?)
     assert_true(hf1.different_odd_even?)
     assert_true(hf1.scale_with_document?)
     assert_true(hf1.align_with_margins?)
 
-    hf0 = Xlsxrb::Elements::HeaderFooter.new(different_first: false, different_odd_even: false, scale_with_doc: false, align_with_margins: false)
+    hf0 = Xlsxrb::Elements::HeaderFooter.new(different_first: false, different_odd_even: false, scale_with_document: false, align_with_margins: false)
     assert_false(hf0.different_first?)
     assert_false(hf0.different_odd_even?)
     assert_false(hf0.scale_with_document?)
@@ -3229,9 +3229,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_include(err.message, ":show_row_column_headers")
 
     # SheetCalculationProperties
-    scp1 = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true)
+    scp1 = Xlsxrb::Elements::SheetCalculationProperties.new(full_calculation_on_load: true)
     assert_true(scp1.full_calculation_on_load?)
-    scp0 = Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: false)
+    scp0 = Xlsxrb::Elements::SheetCalculationProperties.new(full_calculation_on_load: false)
     assert_false(scp0.full_calculation_on_load?)
 
     # PageBreak
@@ -3304,9 +3304,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(wbv_default.show_sheet_tabs?)
 
     # CalculationProperties
-    cp1 = Xlsxrb::Elements::CalculationProperties.new(full_calc_on_load: true)
+    cp1 = Xlsxrb::Elements::CalculationProperties.new(full_calculation_on_load: true)
     assert_true(cp1.full_calculation_on_load?)
-    cp0 = Xlsxrb::Elements::CalculationProperties.new(full_calc_on_load: false)
+    cp0 = Xlsxrb::Elements::CalculationProperties.new(full_calculation_on_load: false)
     assert_false(cp0.full_calculation_on_load?)
     cp_default = Xlsxrb::Elements::CalculationProperties.new
     assert_false(cp_default.full_calculation_on_load?)
@@ -3484,7 +3484,7 @@ class ElementsTest < Test::Unit::TestCase
 
     # IgnoredError
     ie1 = Xlsxrb::Elements::IgnoredError.new(
-      sqref: "A1:B2", eval_error: true, two_digit_text_year: true,
+      sqref: "A1:B2", evaluation_error: true, two_digit_text_year: true,
       number_stored_as_text: true, formula: true, formula_range: true,
       unlocked_formula: true, empty_cell_reference: true,
       list_data_validation: true, calculated_column: true
@@ -3500,7 +3500,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(ie1.calculated_column?)
 
     ie0 = Xlsxrb::Elements::IgnoredError.new(
-      sqref: "A1:B2", eval_error: false, two_digit_text_year: false,
+      sqref: "A1:B2", evaluation_error: false, two_digit_text_year: false,
       number_stored_as_text: false, formula: false, formula_range: false,
       unlocked_formula: false, empty_cell_reference: false,
       list_data_validation: false, calculated_column: false
@@ -3742,13 +3742,13 @@ class ElementsTest < Test::Unit::TestCase
 
   test "ADR 0004 & 0006 metadata predicates and normalization" do
     # AppProperties predicates
-    app_t = Xlsxrb::Elements::AppProperties.new(scale_crop: true, links_up_to_date: true, shared_doc: true, hyperlinks_changed: true)
+    app_t = Xlsxrb::Elements::AppProperties.new(scale_crop: true, links_up_to_date: true, shared_document: true, hyperlinks_changed: true)
     assert_true(app_t.scale_crop?)
     assert_true(app_t.links_up_to_date?)
     assert_true(app_t.shared_document?)
     assert_true(app_t.hyperlinks_changed?)
 
-    app_f = Xlsxrb::Elements::AppProperties.new(scale_crop: false, links_up_to_date: false, shared_doc: false, hyperlinks_changed: false)
+    app_f = Xlsxrb::Elements::AppProperties.new(scale_crop: false, links_up_to_date: false, shared_document: false, hyperlinks_changed: false)
     assert_false(app_f.scale_crop?)
     assert_false(app_f.links_up_to_date?)
     assert_false(app_f.shared_document?)
@@ -3779,8 +3779,8 @@ class ElementsTest < Test::Unit::TestCase
     )
     assert_true(sp_t.filter_mode?)
     assert_true(sp_t.enable_format_conditions_calculation?)
-    refute_respond_to(sp_t, :full_calc_on_load?)
-    assert_raises(ArgumentError) { Xlsxrb::Elements::SheetProperties.new(full_calc_on_load: true) } unless defined?(RBS::Test)
+    refute_respond_to(sp_t, :full_calculation_on_load?)
+    assert_raises(ArgumentError) { Xlsxrb::Elements::SheetProperties.new(full_calculation_on_load: true) } unless defined?(RBS::Test)
     assert_true(sp_t.tab_color.auto?)
     assert_true(sp_t.auto_page_breaks?)
     assert_true(sp_t.sync_horizontal?)
@@ -4513,7 +4513,7 @@ class ElementsTest < Test::Unit::TestCase
     bool_attrs = %i[blank custom_filters_and hide_drop_down totals_row_shown pt no_line].freeze
     float_attrs = %i[header footer tab_color_tint tint manual_max manual_min line_weight x_split y_split default_row_height default_column_width base_column_width width height].freeze
     int_attrs = %i[
-      doc_security active_sheet_index first_sheet_index tab_ratio spin_count revisions_spin_count
+      document_security active_sheet_index first_sheet_index tab_ratio spin_count revisions_spin_count
       paper_size scale fit_to_width fit_to_height first_page_number copies horizontal_dpi vertical_dpi
       active_cell_id row outline_level_row outline_level_column workbook_view_id
       zoom_scale zoom_scale_normal zoom_scale_page_layout_view zoom_scale_sheet_layout_view color_id
@@ -4938,7 +4938,7 @@ class ElementsTest < Test::Unit::TestCase
     wb_explicit_view = Xlsxrb::Elements::Workbook.new(
       sheets: [vis_ws, hidden_ws],
       workbook_view: Xlsxrb::Elements::WorkbookView.new(active_sheet_index: 0, first_sheet_index: 1, show_sheet_tabs: false, tab_ratio: 400),
-      calc_properties: Xlsxrb::Elements::CalculationProperties.new(full_calc_on_load: true)
+      calculation_properties: Xlsxrb::Elements::CalculationProperties.new(full_calculation_on_load: true)
     )
     assert_equal(0, wb_explicit_view.active_sheet_index)
     assert_equal(vis_ws, wb_explicit_view.active_sheet)
@@ -4952,7 +4952,7 @@ class ElementsTest < Test::Unit::TestCase
       sheets: [vis_ws, hidden_ws],
       unmapped_data: {
         workbook_view: { active_sheet_index: 0, first_sheet_index: 1, show_sheet_tabs: false, tab_ratio: 300 },
-        calc_properties: { full_calc_on_load: true }
+        calculation_properties: { full_calculation_on_load: true }
       }
     )
     assert_equal(1, wb_from_unmapped.first_sheet_index)
@@ -4964,7 +4964,7 @@ class ElementsTest < Test::Unit::TestCase
       sheets: [vis_ws, hidden_ws],
       unmapped_data: {
         workbook_view: { active_sheet_index: 0, first_sheet_index: 1 },
-        calc_properties: { full_calc_on_load: true }
+        calculation_properties: { full_calculation_on_load: true }
       }
     )
     assert_equal(1, wb_from_unmapped.first_sheet_index)
@@ -4972,12 +4972,12 @@ class ElementsTest < Test::Unit::TestCase
 
     updated_wb = wb_from_unmapped.with(
       workbook_view: { first_sheet_index: 0 },
-      calc_properties: { full_calc_on_load: false }
+      calculation_properties: { full_calculation_on_load: false }
     )
     assert_equal(0, updated_wb.first_sheet_index)
     assert_false(updated_wb.full_calculation_on_load?)
     assert_nil(updated_wb.unmapped_data[:workbook_view])
-    assert_nil(updated_wb.unmapped_data[:calc_properties])
+    assert_nil(updated_wb.unmapped_data[:calculation_properties])
 
     # Sheet state, merge range format, column errors/width bounds, row errors/height bounds, and child cells
     bad_col_neg = Xlsxrb::Elements::Column.new(index: 0, width: -0.1)
@@ -7529,7 +7529,7 @@ class ElementsTest < Test::Unit::TestCase
       sheet_protection: { sheet: true }, sheet_view: { zoom_scale: 50 }, sheet_properties: { tab_color: "FFFF0000" }, sheet_format: { default_row_height: 20 },
       row_breaks: [{ id: 1 }], column_breaks: [{ id: 1 }], protected_ranges: [{ name: "E", sqref: "A1" }], cell_watches: ["A1"],
       ignored_errors: [{ sqref: "A1" }], phonetic_properties: { font_id: 1 }, selection: { active_cell: "B2" },
-      sheet_calc_properties: { full_calc_on_load: true }, background_image: { data: "x" },
+      sheet_calculation_properties: { full_calculation_on_load: true }, background_image: { data: "x" },
       images: [elements::Image.new(filename: "a.png", data: "x")], print_area: "A1:B2", print_titles: { rows: "1:1" },
       sparkline_groups: [{ sparklines: [{ sqref: "C1", formula: "A1:B1" }] }], pivot_tables: [{ name: "P" }], split_pane: { x_split: 100 },
       filter_columns: { 0 => { blank: true } }, sort_state: { ref: "A1:B2" }, header_footer_images: [{ data: "x", position: :left_header }],
@@ -8912,9 +8912,9 @@ class ElementsTest < Test::Unit::TestCase
       ],
       elements::HeaderFooter => [
         { odd_header: "&L", odd_footer: "", even_header: "a", even_footer: "b", first_header: "c", first_footer: "d", different_odd_even: true,
-          different_first: false, scale_with_doc: true, align_with_margins: false },
+          different_first: false, scale_with_document: true, align_with_margins: false },
         { odd_header: { left: "L" }, odd_footer: 1, even_header: :a, even_footer: [], first_header: true, first_footer: 1.5, different_odd_even: 1,
-          different_first: "no", scale_with_doc: 0, align_with_margins: :a }
+          different_first: "no", scale_with_document: 0, align_with_margins: :a }
       ],
       elements::PrintOptions => [
         { grid_lines: true, grid_lines_set: false, headings: true, horizontal_centered: false, vertical_centered: true },
@@ -8959,8 +8959,8 @@ class ElementsTest < Test::Unit::TestCase
         { width: 300, hidden: false, custom_width: true, collapsed: false, best_fit: true, outline_level: 0, index: "a" },
         { width: "20", hidden: 0, custom_width: "a", collapsed: :a, best_fit: 1, outline_level: -1 }
       ],
-      elements::CalculationProperties => [{ full_calc_on_load: true }, { full_calc_on_load: 1 }],
-      elements::SheetCalculationProperties => [{ full_calc_on_load: false }, { full_calc_on_load: "a" }]
+      elements::CalculationProperties => [{ full_calculation_on_load: true }, { full_calculation_on_load: 1 }],
+      elements::SheetCalculationProperties => [{ full_calculation_on_load: false }, { full_calculation_on_load: "a" }]
     }.each do |klass, (valid, invalid)|
       assert_equal(0, count.call(klass, **valid), klass.name)
       assert_equal(invalid.size, count.call(klass, **invalid), klass.name)
@@ -9013,18 +9013,17 @@ class ElementsTest < Test::Unit::TestCase
     {
       workbook_properties: [elements::WorkbookProperties, { code_name: "Book" }],
       workbook_view: [elements::WorkbookView, { active_sheet_index: 1 }],
-      calc_properties: [elements::CalculationProperties, { full_calc_on_load: true }],
+      calculation_properties: [elements::CalculationProperties, { full_calculation_on_load: true }],
       core_properties: [elements::CoreProperties, { title: "T" }],
       app_properties: [elements::AppProperties, { company: "C" }],
       workbook_protection: [elements::WorkbookProtection, { lock_structure: true }]
     }.each do |name, (klass, fields)|
       record = klass.new(**fields)
       other = { name => { fields.keys.first => fields.values.first == true ? false : fields.values.first * 2 } }
-      reader = name == :calc_properties ? :calculation_properties : name
-      assert_equal(klass.new, defaults.public_send(reader), name) unless name == :workbook_protection
-      assert_equal(record, workbook.new(name => fields).public_send(reader), name)
-      assert_equal(record, workbook.new(unmapped_data: { name => fields }).public_send(reader), name)
-      assert_same(record, workbook.new(name => record, unmapped_data: other).public_send(reader), name)
+      assert_equal(klass.new, defaults.public_send(name), name) unless name == :workbook_protection
+      assert_equal(record, workbook.new(name => fields).public_send(name), name)
+      assert_equal(record, workbook.new(unmapped_data: { name => fields }).public_send(name), name)
+      assert_same(record, workbook.new(name => record, unmapped_data: other).public_send(name), name)
     end
     name = elements::DefinedName.new(name: "N", value: "1")
     names = [name, { name: "M", value: "2" }]
@@ -9107,12 +9106,12 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Workbook#with drops the unmapped data of the attributes it replaces" do
-    unmapped = { calc_properties: { full_calc_on_load: true }, core_properties: { title: "T" }, sheets: 1 }
+    unmapped = { calculation_properties: { full_calculation_on_load: true }, core_properties: { title: "T" }, sheets: 1 }
     workbook = Xlsxrb::Elements::Workbook.new(unmapped_data: unmapped)
-    changed = workbook.with(calc_properties: { full_calc_on_load: false }, sheets: [])
+    changed = workbook.with(calculation_properties: { full_calculation_on_load: false }, sheets: [])
     assert_equal({ core_properties: { title: "T" }, sheets: 1 }, changed.unmapped_data)
-    assert_equal({ calc_properties: { full_calc_on_load: true }, core_properties: { title: "T" }, sheets: 1 }, unmapped)
-    assert_equal({ a: 1 }, workbook.with(calc_properties: { full_calc_on_load: false }, unmapped_data: { a: 1 }).unmapped_data)
+    assert_equal({ calculation_properties: { full_calculation_on_load: true }, core_properties: { title: "T" }, sheets: 1 }, unmapped)
+    assert_equal({ a: 1 }, workbook.with(calculation_properties: { full_calculation_on_load: false }, unmapped_data: { a: 1 }).unmapped_data)
     assert_equal(["e"], workbook.with(errors: ["e"]).deconstruct_keys(%i[errors])[:errors].map(&:to_s))
   end
 
@@ -9588,7 +9587,7 @@ class ElementsTest < Test::Unit::TestCase
     shapes: [Xlsxrb::Elements::Shape, { id: 2, name: "Box" }],
     protected_ranges: [Xlsxrb::Elements::ProtectedRange, { name: "R", sqref: "A1" }],
     selections: [Xlsxrb::Elements::Selection, { active_cell: "B2" }],
-    ignored_errors: [Xlsxrb::Elements::IgnoredError, { sqref: "A1", eval_error: true }],
+    ignored_errors: [Xlsxrb::Elements::IgnoredError, { sqref: "A1", evaluation_error: true }],
     pivot_tables: [Xlsxrb::Elements::PivotTable, { name: "P", ref: "A1:B2" }],
     header_footer_images: [Xlsxrb::Elements::HeaderFooterImage, { position: "LH", path: "a.png" }]
   }.freeze
@@ -9604,18 +9603,13 @@ class ElementsTest < Test::Unit::TestCase
     page_margins: [Xlsxrb::Elements::PageMargins, { left: 1.0 }],
     sheet_protection: [Xlsxrb::Elements::SheetProtection, { sheet: true }],
     phonetic_properties: [Xlsxrb::Elements::PhoneticProperties, { font_id: 1 }],
-    sheet_calc_properties: [Xlsxrb::Elements::SheetCalculationProperties, { full_calc_on_load: true }],
+    sheet_calculation_properties: [Xlsxrb::Elements::SheetCalculationProperties, { full_calculation_on_load: true }],
     background_image: [Xlsxrb::Elements::BackgroundImage, { path: "bg.png" }],
     split_pane: [Xlsxrb::Elements::SplitPane, { x_split: 100 }],
     sort_state: [Xlsxrb::Elements::SortState, { ref: "A1:A3" }]
   }.freeze
-  # The reader of an attribute of Worksheet: one that does not warn where 0.4.0 renames the attribute.
-  def worksheet_reader(key)
-    key == :sheet_calc_properties ? :sheet_calculation_properties : key
-  end
-
   # Keywords that Worksheet.new also reads from unmapped_data when the keyword is omitted or nil.
-  WORKSHEET_UNMAPPED_FALLBACKS = %i[sheet_format protected_ranges ignored_errors phonetic_properties sheet_calc_properties background_image
+  WORKSHEET_UNMAPPED_FALLBACKS = %i[sheet_format protected_ranges ignored_errors phonetic_properties sheet_calculation_properties background_image
                                     pivot_tables split_pane sort_state header_footer_images].freeze
 
   test "Worksheet.new builds list elements from Hashes, keeps elements as given, and reads nil as none" do
@@ -9638,13 +9632,13 @@ class ElementsTest < Test::Unit::TestCase
   test "Worksheet.new builds single elements from Hashes, keeps elements as given, and reads nil as the default or none" do
     WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).each do |key, (klass, spec)|
       element = klass.new(**spec)
-      built = Xlsxrb::Elements::Worksheet.new(name: "S", key => spec).public_send(worksheet_reader(key))
+      built = Xlsxrb::Elements::Worksheet.new(name: "S", key => spec).public_send(key)
       assert_equal(element, built, key)
       assert_instance_of(klass, built, key)
-      assert_same(element, Xlsxrb::Elements::Worksheet.new(name: "S", key => element).public_send(worksheet_reader(key)), key)
+      assert_same(element, Xlsxrb::Elements::Worksheet.new(name: "S", key => element).public_send(key), key)
 
       expected_nil = WORKSHEET_DEFAULTED_ELEMENTS.key?(key) ? klass.new : nil
-      assert_equal(expected_nil, Xlsxrb::Elements::Worksheet.new(name: "S", key => nil).public_send(worksheet_reader(key)), key)
+      assert_equal(expected_nil, Xlsxrb::Elements::Worksheet.new(name: "S", key => nil).public_send(key), key)
     end
   end
 
@@ -9653,14 +9647,14 @@ class ElementsTest < Test::Unit::TestCase
       klass, spec = WORKSHEET_LIST_ELEMENTS[key] || WORKSHEET_DEFAULTED_ELEMENTS[key] || WORKSHEET_OPTIONAL_ELEMENTS.fetch(key)
       value = WORKSHEET_LIST_ELEMENTS.key?(key) ? [spec] : spec
       expected = WORKSHEET_LIST_ELEMENTS.key?(key) ? [klass.new(**spec)] : klass.new(**spec)
-      assert_equal(expected, Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: { key => value }).public_send(worksheet_reader(key)), key)
+      assert_equal(expected, Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: { key => value }).public_send(key), key)
 
       given = WORKSHEET_LIST_ELEMENTS.key?(key) ? [] : klass.new
-      assert_equal(given, Xlsxrb::Elements::Worksheet.new(name: "S", key => given, unmapped_data: { key => value }).public_send(worksheet_reader(key)), key)
+      assert_equal(given, Xlsxrb::Elements::Worksheet.new(name: "S", key => given, unmapped_data: { key => value }).public_send(key), key)
     end
 
-    calc = Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: { sheet_calc_pr: { full_calc_on_load: true } })
-    assert_equal(Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true), calc.sheet_calculation_properties)
+    calc = Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: { sheet_calc_pr: { full_calculation_on_load: true } })
+    assert_equal(Xlsxrb::Elements::SheetCalculationProperties.new(full_calculation_on_load: true), calc.sheet_calculation_properties)
     assert_equal(%w[A1], Xlsxrb::Elements::Worksheet.new(name: "S", unmapped_data: { cell_watches: %w[A1] }).cell_watches)
   end
 
@@ -9835,8 +9829,8 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Worksheet#to_h includes the calculation properties" do
-    ws = Xlsxrb::Elements::Worksheet.new(name: "S", sheet_calc_properties: { full_calc_on_load: true })
-    assert_equal(Xlsxrb::Elements::SheetCalculationProperties.new(full_calc_on_load: true), ws.to_h[:sheet_calc_properties])
+    ws = Xlsxrb::Elements::Worksheet.new(name: "S", sheet_calculation_properties: { full_calculation_on_load: true })
+    assert_equal(Xlsxrb::Elements::SheetCalculationProperties.new(full_calculation_on_load: true), ws.to_h[:sheet_calculation_properties])
     assert_equal(ws, Xlsxrb::Elements::Worksheet.new(**ws.to_h))
   end
 
@@ -9873,8 +9867,8 @@ class ElementsTest < Test::Unit::TestCase
     lists = WORKSHEET_LIST_ELEMENTS.transform_values { |klass, spec| [klass.new(**spec)] }
     singles = WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).transform_values { |klass, spec| klass.new(**spec) }
     values = WORKSHEET_PLAIN_VALUES.merge(lists, singles)
-    # sheet_calculation_properties and selection are other keywords of sheet_calc_properties and selections.
-    keywords = Xlsxrb::Elements::Worksheet.instance_method(:initialize).parameters.map(&:last) - %i[sheet_calculation_properties selection]
+    # selection is another keyword of selections.
+    keywords = Xlsxrb::Elements::Worksheet.instance_method(:initialize).parameters.map(&:last) - %i[selection]
     assert_equal(keywords.sort, values.keys.sort)
 
     read = ->(ws) { { **ws.to_h, unmapped_data: ws.unmapped_data, errors: ws.errors.map(&:to_s) } }
@@ -10647,24 +10641,20 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ std_dev: 1, custom: true }, Xlsxrb::Elements::ConditionalFormat.new(standard_deviation: 1, custom: true).to_h)
   end
 
-  test "document properties, headers, and ignored errors read whole words, and warn for doc and eval" do
+  test "document properties, headers, and ignored errors read whole words" do
     types = Xlsxrb::Elements
-    app = assert_renamed_attribute(types::AppProperties, :document_security, :doc_security, 2, 4)
-    assert_deprecated("Elements::AppProperties#doc_security is deprecated and will be removed in 0.4.0; use document_security.") { assert_equal(2, app.doc_security) }
-    app = assert_renamed_attribute(types::AppProperties, :shared_document, :shared_doc, true, false, reader: :shared_document?)
-    assert_deprecated("Elements::AppProperties#shared_doc? is deprecated and will be removed in 0.4.0; use shared_document?.") { assert_true(app.shared_doc?) }
-    header = assert_renamed_attribute(types::HeaderFooter, :scale_with_document, :scale_with_doc, false, true, reader: :scale_with_document?)
-    assert_deprecated("Elements::HeaderFooter#scale_with_doc? is deprecated and will be removed in 0.4.0; use scale_with_document?.") { assert_false(header.scale_with_doc?) }
-    error = assert_renamed_attribute(types::IgnoredError, :evaluation_error, :eval_error, true, false, reader: :evaluation_error?)
-    assert_deprecated("Elements::IgnoredError#eval_error? is deprecated and will be removed in 0.4.0; use evaluation_error?.") { assert_true(error.eval_error?) }
+    assert_removed_attribute(types::AppProperties, :document_security, :doc_security, 2, 4)
+    assert_removed_attribute(types::AppProperties, :shared_document, :shared_doc, true, false, reader: :shared_document?)
+    assert_removed_attribute(types::HeaderFooter, :scale_with_document, :scale_with_doc, false, true, reader: :scale_with_document?)
+    assert_removed_attribute(types::IgnoredError, :evaluation_error, :eval_error, true, false, reader: :evaluation_error?)
   end
 
   test "a misspelled keyword is answered with the name that 0.4.0 gives it" do
     types = Xlsxrb::Elements
     assert_raise(ArgumentError.new("unknown keyword: :evaluation_eror for Xlsxrb::Elements::IgnoredError; did you mean :evaluation_error?")) { types::IgnoredError.new(evaluation_eror: true) }
     assert_raise(ArgumentError.new("unknown keyword: :titel for Xlsxrb::Elements::CoreProperties; did you mean :title?")) { types::CoreProperties.new(titel: "a") }
-    assert_not_include(types::StrictKeywords.suggested_names(types::AppProperties), :doc_security)
-    assert_equal(%i[document_security shared_document], types::StrictKeywords.suggested_names(types::AppProperties).last(2))
+    assert_not_include(types::StrictKeywords.suggested_names(types::SortCondition), :dxf_id)
+    assert_equal(:differential_format_id, types::StrictKeywords.suggested_names(types::SortCondition).last)
   end
 
   test "Styles holds its formats and recent colors under spelled-out names" do
@@ -10733,66 +10723,40 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { assert_equal(%w[0.000 0.00], [styles.number_format(0), styles.number_format(1)]) })
   end
 
-  test "the calculation properties of a workbook and of a sheet read full_calculation_on_load?, and warn for full_calc_on_load?" do
+  test "the calculation properties of a workbook and of a sheet read full_calculation_on_load?" do
     types = Xlsxrb::Elements
-    { types::CalculationProperties => "CalculationProperties", types::SheetCalculationProperties => "SheetCalculationProperties" }.each do |klass, name|
-      properties = assert_renamed_attribute(klass, :full_calculation_on_load, :full_calc_on_load, true, false, reader: :full_calculation_on_load?)
-      assert_deprecated("Elements::#{name}#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.") { assert_true(properties.full_calc_on_load?) }
+    [types::CalculationProperties, types::SheetCalculationProperties].each do |klass|
+      assert_removed_attribute(klass, :full_calculation_on_load, :full_calc_on_load, true, false, reader: :full_calculation_on_load?)
       assert_equal("", capture_warnings { assert_equal([false, false], [klass.new.full_calculation_on_load?, klass.new(full_calculation_on_load: false).full_calculation_on_load?]) })
-      assert_deprecated("Elements::#{name}#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.") { assert_false(klass.new.full_calc_on_load?) }
     end
   end
 
-  test "Workbook reads its calculation properties as calculation_properties and full_calculation_on_load?, and warns for the calc names" do
+  test "Workbook reads its calculation properties as calculation_properties and full_calculation_on_load?" do
     types = Xlsxrb::Elements
     full = types::CalculationProperties.new(full_calculation_on_load: true)
-    workbook = assert_renamed_attribute(types::Workbook, :calculation_properties, :calc_properties, full, types::CalculationProperties.new)
-    assert_equal("", capture_warnings { assert_equal([true, false], [workbook.full_calculation_on_load?, types::Workbook.new.full_calculation_on_load?]) })
-    assert_deprecated("Elements::Workbook#calc_properties is deprecated and will be removed in 0.4.0; use calculation_properties.") { assert_same(full, workbook.calc_properties) }
-    assert_deprecated("Elements::Workbook#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.") { assert_true(workbook.full_calc_on_load?) }
-    assert_deprecated("Elements::Workbook#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.") { assert_false(types::Workbook.new.full_calc_on_load?) }
-
-    # A pattern is given what it asks for under either name, with the errors when it asks for them.
-    assert_equal("", capture_warnings { assert_equal({ calculation_properties: full, sheets: [] }, workbook.deconstruct_keys(%i[calculation_properties sheets])) })
-    assert_equal({ calc_properties: full, calculation_properties: full, errors: workbook.errors }, workbook.deconstruct_keys(%i[calc_properties calculation_properties errors]))
+    workbook = types::Workbook.new(calculation_properties: full)
+    assert_same(full, workbook.calculation_properties)
+    assert_equal([true, false], [workbook.full_calculation_on_load?, types::Workbook.new.full_calculation_on_load?])
+    assert_false(workbook.with(calculation_properties: types::CalculationProperties.new).full_calculation_on_load?)
+    assert_equal({ calculation_properties: full, sheets: [] }, workbook.deconstruct_keys(%i[calculation_properties sheets]))
   end
 
-  test "Worksheet takes and reads its calculation properties as sheet_calculation_properties, and warns for the calc readers" do
+  test "Worksheet takes and reads its calculation properties as sheet_calculation_properties" do
     types = Xlsxrb::Elements
     full = types::SheetCalculationProperties.new(full_calculation_on_load: true)
     off = types::SheetCalculationProperties.new(full_calculation_on_load: false)
-    sheet = nil
-    quiet = capture_warnings do
-      sheet = types::Worksheet.new(name: "S", sheet_calculation_properties: full)
-      assert_equal([full, full, true], [sheet.sheet_calculation_properties, sheet.to_h[:sheet_calc_properties], sheet.full_calculation_on_load?])
-      assert_not_include(sheet.to_h, :sheet_calculation_properties)
-      assert_equal(full, types::Worksheet.new(name: "S", sheet_calculation_properties: { full_calc_on_load: true }).sheet_calculation_properties)
-      assert_equal([sheet, sheet.hash], [types::Worksheet.new(**sheet.to_h), types::Worksheet.new(name: "S", sheet_calc_properties: full).hash])
-      assert_not_equal(sheet, sheet.with(sheet_calculation_properties: off))
-      assert_equal([off, off], [sheet.with(sheet_calculation_properties: off).sheet_calculation_properties, sheet.with(sheet_calc_properties: off).sheet_calculation_properties])
-      assert_equal([nil, false], [types::Worksheet.new(name: "S").sheet_calculation_properties, types::Worksheet.new(name: "S").full_calculation_on_load?])
-      assert_equal(false, sheet.with(sheet_calculation_properties: off).full_calculation_on_load?)
-
-      # A pattern is given the properties under the name it asks by, beside the attributes it was given before.
-      assert_equal(sheet.deconstruct_keys(nil).merge(sheet_calculation_properties: full), sheet.deconstruct_keys(%i[name sheet_calculation_properties]))
-      assert_not_include(sheet.deconstruct_keys(nil), :sheet_calculation_properties)
-      assert_not_include(sheet.deconstruct_keys([:name]), :sheet_calculation_properties)
-      assert_true(sheet.deconstruct_keys([:sheet_calculation_properties]).frozen?)
-      matched = case sheet
-                in { sheet_calculation_properties: found, name: "S" } then found
-                end
-      assert_same(full, matched)
-    end
-    assert_equal("", quiet)
-
-    error = assert_raise(ArgumentError) { types::Worksheet.new(name: "S", sheet_calculation_properties: full, sheet_calc_properties: full) }
-    assert_equal("Xlsxrb::Elements::Worksheet takes :sheet_calculation_properties or :sheet_calc_properties, not both", error.message)
-    error = assert_raise(ArgumentError) { sheet.with(sheet_calculation_properties: full, sheet_calc_properties: full) }
-    assert_equal("Xlsxrb::Elements::Worksheet takes :sheet_calculation_properties or :sheet_calc_properties, not both", error.message)
-
-    assert_deprecated("Elements::Worksheet#sheet_calc_properties is deprecated and will be removed in 0.4.0; use sheet_calculation_properties.") { assert_same(full, sheet.sheet_calc_properties) }
-    assert_deprecated("Elements::Worksheet#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.") { assert_true(sheet.full_calc_on_load?) }
-    assert_deprecated("Elements::Worksheet#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.") { assert_false(types::Worksheet.new(name: "S").full_calc_on_load?) }
+    sheet = types::Worksheet.new(name: "S", sheet_calculation_properties: full)
+    assert_equal([full, full, true], [sheet.sheet_calculation_properties, sheet.to_h[:sheet_calculation_properties], sheet.full_calculation_on_load?])
+    assert_equal(full, types::Worksheet.new(name: "S", sheet_calculation_properties: { full_calculation_on_load: true }).sheet_calculation_properties)
+    assert_equal([sheet, sheet.hash], [types::Worksheet.new(**sheet.to_h), types::Worksheet.new(name: "S", sheet_calculation_properties: full).hash])
+    assert_not_equal(sheet, sheet.with(sheet_calculation_properties: off))
+    assert_equal([off, false], [sheet.with(sheet_calculation_properties: off).sheet_calculation_properties, sheet.with(sheet_calculation_properties: off).full_calculation_on_load?])
+    assert_equal([nil, false], [types::Worksheet.new(name: "S").sheet_calculation_properties, types::Worksheet.new(name: "S").full_calculation_on_load?])
+    assert_true(sheet.deconstruct_keys([:sheet_calculation_properties]).frozen?)
+    matched = case sheet
+              in { sheet_calculation_properties: found, name: "S" } then found
+              end
+    assert_same(full, matched)
   end
 end
 

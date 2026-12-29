@@ -513,14 +513,14 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", "ok")
     writer.app_property(:app_name, "Xlsxrb")
     writer.app_property(:app_version, "1.5")
-    writer.app_property(:doc_security, 0)
+    writer.app_property(:document_security, 0)
     writer.app_property(:scale_crop, false)
     writer.app_property(:heading_pairs, [["Worksheets", 1]])
     writer.app_property(:titles_of_parts, ["Sheet1"])
     writer.app_property(:manager, "Alice")
     writer.app_property(:company, "Acme")
     writer.app_property(:links_up_to_date, true)
-    writer.app_property(:shared_doc, false)
+    writer.app_property(:shared_document, false)
     writer.app_property(:hyperlink_base, "https://example.org/")
     writer.app_property(:hyperlinks_changed, true)
 
@@ -630,11 +630,11 @@ class WriterTest < Test::Unit::TestCase
   test "stores calc properties" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_calc_property(:calc_id, 191_029)
-    writer.set_calc_property(:full_calc_on_load, true)
+    writer.set_calc_property(:full_calculation_on_load, true)
 
-    props = writer.calc_properties
+    props = writer.calculation_properties
     assert_equal(191_029, props[:calc_id])
-    assert_equal(true, props[:full_calc_on_load])
+    assert_equal(true, props[:full_calculation_on_load])
   end
 
   test "calc properties extended attributes" do
@@ -3614,7 +3614,7 @@ class WriterTest < Test::Unit::TestCase
   test "headerFooter emits scaleWithDoc and alignWithMargins" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_header_footer(:odd_header, "&CHello")
-    writer.set_header_footer(:scale_with_doc, false)
+    writer.set_header_footer(:scale_with_document, false)
     writer.set_header_footer(:align_with_margins, false)
     writer.set_cell("A1", "hf")
 
@@ -4223,7 +4223,7 @@ class WriterTest < Test::Unit::TestCase
   test "emits sheetCalcPr fullCalcOnLoad" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "data")
-    writer.set_sheet_property(:full_calc_on_load, true)
+    writer.set_sheet_property(:full_calculation_on_load, true)
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-scp", ".xlsx"])
     xlsx_path = xlsx_tempfile.path
@@ -4284,7 +4284,7 @@ class WriterTest < Test::Unit::TestCase
   test "emits ignoredErrors element" do
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "123")
-    writer.add_ignored_error(sqref: "A1:B2", number_stored_as_text: true, eval_error: true)
+    writer.add_ignored_error(sqref: "A1:B2", number_stored_as_text: true, evaluation_error: true)
     xlsx_path = File.join(Dir.tmpdir, "ignored_errors_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/worksheets/sheet1.xml")
@@ -8905,7 +8905,7 @@ class WriterTest < Test::Unit::TestCase
     assert_equal "SheetCode", ws.code_name
     assert_equal true, ws.fit_to_page?
     assert_equal true, ws.full_calculation_on_load?
-    assert_equal({ full_calc_on_load: true }, ws.sheet_calculation_properties.to_h)
+    assert_equal({ full_calculation_on_load: true }, ws.sheet_calculation_properties.to_h)
 
     dom_xlsx = Xlsxrb.write(wb)
     reread = Xlsxrb.load(StringIO.new(dom_xlsx))
@@ -8914,20 +8914,20 @@ class WriterTest < Test::Unit::TestCase
     assert_equal "SheetCode", r_ws.code_name
     assert_equal true, r_ws.fit_to_page?
     assert_equal true, r_ws.full_calculation_on_load?
-    assert_equal({ full_calc_on_load: true }, r_ws.sheet_calculation_properties.to_h)
-    refute(r_ws.sheet_properties.to_h.key?(:full_calc_on_load))
+    assert_equal({ full_calculation_on_load: true }, r_ws.sheet_calculation_properties.to_h)
+    refute(r_ws.sheet_properties.to_h.key?(:full_calculation_on_load))
 
-    # Verify explicit full_calc_on_load: false round-trips on SheetCalculationProperties
+    # Verify explicit full_calculation_on_load: false round-trips on SheetCalculationProperties
     wb_false = Xlsxrb.build do |b|
       b.sheet("SFalse") { |s| s.sheet_calculation_properties(full_calculation_on_load: false) }
     end
     reread_false = Xlsxrb.load(StringIO.new(Xlsxrb.write(wb_false)))
     assert_false(reread_false.sheet(0).full_calculation_on_load?)
-    assert_equal({ full_calc_on_load: false }, reread_false.sheet(0).sheet_calculation_properties.to_h)
+    assert_equal({ full_calculation_on_load: false }, reread_false.sheet(0).sheet_calculation_properties.to_h)
     Xlsxrb.read(StringIO.new(Xlsxrb.write(wb_false))) do |ss|
       assert_false(ss.full_calculation_on_load?)
-      assert_equal({ full_calc_on_load: false }, ss.sheet_calculation_properties.to_h)
-      refute(ss.sheet_properties.to_h.key?(:full_calc_on_load))
+      assert_equal({ full_calculation_on_load: false }, ss.sheet_calculation_properties.to_h)
+      refute(ss.sheet_properties.to_h.key?(:full_calculation_on_load))
     end
 
     # Test streaming writer & streaming reader
@@ -8955,7 +8955,7 @@ class WriterTest < Test::Unit::TestCase
     assert_equal "StreamSheetCode", stream_read_code
     assert_equal true, stream_read_ftp
     assert_equal true, stream_read_fcol
-    assert_equal({ full_calc_on_load: true }, stream_read_calc)
+    assert_equal({ full_calculation_on_load: true }, stream_read_calc)
 
     # Check XML output
     wb_xml = read_xml_from_xlsx(buf.string, "xl/workbook.xml")

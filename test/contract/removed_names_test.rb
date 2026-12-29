@@ -23,7 +23,12 @@ class RemovedNamesTest < Test::Unit::TestCase
     [E::CellStyle, {}, { i_level: "use :outline_level", xf_id: "use :cell_style_format_id" }],
     [E::Fill, {}, { fg_color: "use :foreground_color", bg_color: "use :background_color" }],
     [E::ColorPalette, {}, { mru: "use :recent" }],
-    [E::PivotDataField, {}, { num_fmt_id: "use :number_format_id" }]
+    [E::PivotDataField, {}, { num_fmt_id: "use :number_format_id" }],
+    [E::AppProperties, {}, { doc_security: "use :document_security", shared_doc: "use :shared_document" }],
+    [E::HeaderFooter, {}, { scale_with_doc: "use :scale_with_document" }],
+    [E::IgnoredError, {}, { eval_error: "use :evaluation_error" }],
+    [E::CalculationProperties, {}, { full_calc_on_load: "use :full_calculation_on_load" }],
+    [E::SheetCalculationProperties, {}, { full_calc_on_load: "use :full_calculation_on_load" }]
   ].freeze
 
   # The entries of the styles, which are given as a Hash, with the names they had.
@@ -34,9 +39,9 @@ class RemovedNamesTest < Test::Unit::TestCase
   # The class and the public methods that it no longer has.
   METHODS = {
     Xlsxrb.singleton_class => %i[valid_excel_date?],
-    Xlsxrb::StreamSheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? type_cast? selection],
+    Xlsxrb::StreamSheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? type_cast? selection sheet_calc_properties full_calc_on_load?],
     Xlsxrb::StreamRow => %i[pad_empty_cells?],
-    E::Worksheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? selection],
+    E::Worksheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? selection sheet_calc_properties full_calc_on_load?],
     E::MetadataRecord => %i[to_hash],
     E::Hyperlink => %i[to_hash],
     E::Cell => %i[style],
@@ -52,6 +57,16 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::Fill => %i[fg_color bg_color],
     E::ColorPalette => %i[mru],
     E::PivotDataField => %i[num_fmt_id],
+    E::AppProperties => %i[doc_security shared_doc?],
+    E::HeaderFooter => %i[scale_with_doc?],
+    E::IgnoredError => %i[eval_error?],
+    E::CalculationProperties => %i[full_calc_on_load?],
+    E::SheetCalculationProperties => %i[full_calc_on_load?],
+    E::Workbook => %i[calc_properties full_calc_on_load?],
+    Xlsxrb::WorkbookBuilder => %i[calc_properties calc_properties=],
+    Xlsxrb::StreamWriter => %i[calc_properties calc_properties=],
+    Xlsxrb::WorksheetBuilder => %i[sheet_calc_properties sheet_calc_properties=],
+    Xlsxrb::StreamWriter::WorksheetProxy => %i[sheet_calc_properties sheet_calc_properties=],
     E::SheetProperties => %i[page_setup_properties outline_properties]
   }.freeze
 

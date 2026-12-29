@@ -16,15 +16,8 @@ module Xlsxrb
       [Enumerable].each { |m| include m }
 
       include ValueObject
-      # new, with, and a pattern take the calculation properties under either of their names.
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { calculation_properties: :calc_properties }.freeze
-      private_constant :RENAMED_ATTRIBUTES
-
-      value_attributes :sheets, :shared_strings, :styles, :unmapped_data, :errors, :defined_names, :workbook_properties, :workbook_view, :calc_properties, :core_properties, :app_properties, :workbook_protection, :custom_properties
+      value_attributes :sheets, :shared_strings, :styles, :unmapped_data, :errors, :defined_names, :workbook_properties, :workbook_view, :calculation_properties, :core_properties, :app_properties, :workbook_protection, :custom_properties
 
       # Worksheets in this workbook.
       attr_reader :sheets #: Array[Elements::Worksheet]
@@ -51,7 +44,7 @@ module Xlsxrb
       attr_reader :custom_properties #: Hash[String, Elements::CustomProperty]
 
       STALE_UNMAPPED_KEYS = %i[
-        defined_names workbook_properties workbook_view calc_properties core_properties app_properties workbook_protection custom_properties
+        defined_names workbook_properties workbook_view calculation_properties core_properties app_properties workbook_protection custom_properties
       ].freeze
       VALID_SHEET_STATES = %i[visible hidden very_hidden].freeze
       MERGE_RANGE_PATTERN = /\A[A-Za-z]{1,3}\d+(:[A-Za-z]{1,3}\d+)?\z/
@@ -94,16 +87,15 @@ module Xlsxrb
       # @param defined_names [Array<Hash>, nil] Defined names list.
       # @param workbook_properties [Elements::WorkbookProperties, Hash, nil] Workbook properties.
       # @param workbook_view [Elements::WorkbookView, Hash, nil] Workbook view settings.
-      # @param calc_properties [Elements::CalculationProperties, Hash, nil] Workbook calculation properties; also taken
-      #   as +calculation_properties:+, the name that version 0.4.0 gives them. Giving both raises ArgumentError.
+      # @param calculation_properties [Elements::CalculationProperties, Hash, nil] Workbook calculation properties.
       # @param core_properties [Elements::CoreProperties, Hash, nil] Core properties.
       # @param app_properties [Elements::AppProperties, Hash, nil] App properties.
       # @param workbook_protection [Elements::WorkbookProtection, Hash, nil] Workbook protection.
       # @param custom_properties [Hash, Array, nil] Custom properties.
       # @param date1904 [Boolean] Whether the workbook uses the 1904 date system.
-      #: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalculationProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      #: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calculation_properties: (Elements::CalculationProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
       def initialize(sheets: [], shared_strings: [], styles: nil, unmapped_data: {}, errors: nil, defined_names: nil,
-                     workbook_properties: nil, workbook_view: nil, calc_properties: nil,
+                     workbook_properties: nil, workbook_view: nil, calculation_properties: nil,
                      core_properties: nil, app_properties: nil, workbook_protection: nil,
                      custom_properties: nil, date1904: false)
         properties = record(WorkbookProperties, workbook_properties || unmapped_data[:workbook_properties])
@@ -123,7 +115,7 @@ module Xlsxrb
         @defined_names = (defined_names || unmapped_data[:defined_names] || []).map { |name| record(DefinedName, name) }.freeze
         @workbook_properties = properties
         @workbook_view = record(WorkbookView, workbook_view || unmapped_data[:workbook_view])
-        @calc_properties = record(CalculationProperties, calc_properties || unmapped_data[:calc_properties])
+        @calculation_properties = record(CalculationProperties, calculation_properties || unmapped_data[:calculation_properties])
         @core_properties = record(CoreProperties, core_properties || unmapped_data[:core_properties])
         @app_properties = record(AppProperties, app_properties || unmapped_data[:app_properties])
         protection = workbook_protection || unmapped_data[:workbook_protection]
@@ -352,20 +344,7 @@ module Xlsxrb
       # @return [Elements::CalculationProperties]
       # @api public
       #: () -> Elements::CalculationProperties
-      def calculation_properties
-        @calc_properties
-      end
-
-      # Returns the workbook calculation properties (<calcPr>).
-      #
-      # @return [Elements::CalculationProperties]
-      # @deprecated Removed in 0.4.0. Use {#calculation_properties}.
-      # @api public
-      #: () -> Elements::CalculationProperties
-      def calc_properties
-        Deprecation.warn("Elements::Workbook#calc_properties is deprecated and will be removed in 0.4.0; use calculation_properties.")
-        @calc_properties
-      end
+      attr_reader :calculation_properties
 
       # Returns whether Excel is instructed to perform a full recalculation when loading the workbook.
       #
@@ -373,18 +352,7 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def full_calculation_on_load?
-        @calc_properties.full_calculation_on_load?
-      end
-
-      # Returns whether Excel is instructed to perform a full recalculation when loading the workbook.
-      #
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#full_calculation_on_load?}.
-      # @api public
-      #: () -> bool
-      def full_calc_on_load?
-        Deprecation.warn("Elements::Workbook#full_calc_on_load? is deprecated and will be removed in 0.4.0; use full_calculation_on_load?.")
-        full_calculation_on_load?
+        @calculation_properties.full_calculation_on_load?
       end
 
       # Returns the defined name matching name (and optionally sheet), or nil.
@@ -503,7 +471,6 @@ module Xlsxrb
       def with(**changes)
         return self if changes.empty?
 
-        changes = RenamedAttributes.held(self.class, changes)
         new_sheets = changes[:sheets]
         # Entries that are no worksheets are held as they are, and reported by errors.
         if [sheets, new_sheets].all? { |list| list.is_a?(Array) && list.all?(Worksheet) }

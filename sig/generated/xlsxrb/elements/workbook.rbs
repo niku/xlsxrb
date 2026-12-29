@@ -13,11 +13,6 @@ module Xlsxrb
     class Workbook
       include ValueObject
 
-      include RenamedAttributes
-
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES: untyped
-
       # Worksheets in this workbook.
       attr_reader sheets: Array[Elements::Worksheet]
 
@@ -85,15 +80,14 @@ module Xlsxrb
       # @param defined_names [Array<Hash>, nil] Defined names list.
       # @param workbook_properties [Elements::WorkbookProperties, Hash, nil] Workbook properties.
       # @param workbook_view [Elements::WorkbookView, Hash, nil] Workbook view settings.
-      # @param calc_properties [Elements::CalculationProperties, Hash, nil] Workbook calculation properties; also taken
-      #   as +calculation_properties:+, the name that version 0.4.0 gives them. Giving both raises ArgumentError.
+      # @param calculation_properties [Elements::CalculationProperties, Hash, nil] Workbook calculation properties.
       # @param core_properties [Elements::CoreProperties, Hash, nil] Core properties.
       # @param app_properties [Elements::AppProperties, Hash, nil] App properties.
       # @param workbook_protection [Elements::WorkbookProtection, Hash, nil] Workbook protection.
       # @param custom_properties [Hash, Array, nil] Custom properties.
       # @param date1904 [Boolean] Whether the workbook uses the 1904 date system.
-      # : (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalculationProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
-      def initialize: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calc_properties: (Elements::CalculationProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      # : (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calculation_properties: (Elements::CalculationProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      def initialize: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calculation_properties: (Elements::CalculationProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
 
       # Iterate over worksheets.
       #
@@ -268,15 +262,7 @@ module Xlsxrb
       # @return [Elements::CalculationProperties]
       # @api public
       # : () -> Elements::CalculationProperties
-      def calculation_properties: () -> Elements::CalculationProperties
-
-      # Returns the workbook calculation properties (<calcPr>).
-      #
-      # @return [Elements::CalculationProperties]
-      # @deprecated Removed in 0.4.0. Use {#calculation_properties}.
-      # @api public
-      # : () -> Elements::CalculationProperties
-      def calc_properties: () -> Elements::CalculationProperties
+      attr_reader calculation_properties: untyped
 
       # Returns whether Excel is instructed to perform a full recalculation when loading the workbook.
       #
@@ -284,14 +270,6 @@ module Xlsxrb
       # @api public
       # : () -> bool
       def full_calculation_on_load?: () -> bool
-
-      # Returns whether Excel is instructed to perform a full recalculation when loading the workbook.
-      #
-      # @return [Boolean]
-      # @deprecated Removed in 0.4.0. Use {#full_calculation_on_load?}.
-      # @api public
-      # : () -> bool
-      def full_calc_on_load?: () -> bool
 
       # Returns the defined name matching name (and optionally sheet), or nil.
       #

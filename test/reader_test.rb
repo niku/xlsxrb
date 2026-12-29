@@ -617,14 +617,14 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "hello")
     writer.app_property(:app_name, "Xlsxrb")
     writer.app_property(:app_version, "16.0300")
-    writer.app_property(:doc_security, 0)
+    writer.app_property(:document_security, 0)
     writer.app_property(:scale_crop, false)
     writer.app_property(:heading_pairs, [["Worksheets", 1]])
     writer.app_property(:titles_of_parts, ["Sheet1"])
     writer.app_property(:manager, "Alice Manager")
     writer.app_property(:company, "Acme Corp")
     writer.app_property(:links_up_to_date, true)
-    writer.app_property(:shared_doc, false)
+    writer.app_property(:shared_document, false)
     writer.app_property(:hyperlink_base, "https://example.com/")
     writer.app_property(:hyperlinks_changed, true)
     writer.write(xlsx_path)
@@ -633,14 +633,14 @@ class ReaderTest < Test::Unit::TestCase
     props = reader.app_properties
     assert_equal("Xlsxrb", props[:app_name])
     assert_equal("16.0300", props[:app_version])
-    assert_equal(0, props[:doc_security])
+    assert_equal(0, props[:document_security])
     assert_equal(false, props[:scale_crop])
     assert_equal([["Worksheets", 1]], props[:heading_pairs])
     assert_equal(["Sheet1"], props[:titles_of_parts])
     assert_equal("Alice Manager", props[:manager])
     assert_equal("Acme Corp", props[:company])
     assert_equal(true, props[:links_up_to_date])
-    assert_equal(false, props[:shared_doc])
+    assert_equal(false, props[:shared_document])
     assert_equal("https://example.com/", props[:hyperlink_base])
     assert_equal(true, props[:hyperlinks_changed])
 
@@ -717,7 +717,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_workbook_view(:active_tab, 1)
     writer.set_workbook_view(:first_sheet, 0)
     writer.set_calc_property(:calc_id, 191_029)
-    writer.set_calc_property(:full_calc_on_load, true)
+    writer.set_calc_property(:full_calculation_on_load, true)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -729,9 +729,9 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(1, wv[:active_tab])
     assert_equal(0, wv[:first_sheet])
 
-    cp = reader.calc_properties
+    cp = reader.calculation_properties
     assert_equal(191_029, cp[:calc_id])
-    assert_equal(true, cp[:full_calc_on_load])
+    assert_equal(true, cp[:full_calculation_on_load])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -4722,7 +4722,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
-    cp = reader.calc_properties
+    cp = reader.calculation_properties
     assert_equal(false, cp[:full_precision])
     assert_equal(false, cp[:concurrent_calc])
     assert_equal(4, cp[:concurrent_manual_count])
@@ -4856,14 +4856,14 @@ class ReaderTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_header_footer(:odd_header, "&CHello")
-    writer.set_header_footer(:scale_with_doc, false)
+    writer.set_header_footer(:scale_with_document, false)
     writer.set_header_footer(:align_with_margins, false)
     writer.set_cell("A1", "hf")
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     hf = reader.header_footer
-    assert_equal(false, hf[:scale_with_doc])
+    assert_equal(false, hf[:scale_with_document])
     assert_equal(false, hf[:align_with_margins])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -5516,12 +5516,12 @@ class ReaderTest < Test::Unit::TestCase
 
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "test")
-    writer.set_sheet_property(:full_calc_on_load, true)
+    writer.set_sheet_property(:full_calculation_on_load, true)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
-    assert_equal({ full_calc_on_load: true }, reader.sheet_calc_properties)
-    refute(reader.sheet_properties.key?(:full_calc_on_load))
+    assert_equal({ full_calculation_on_load: true }, reader.sheet_calculation_properties)
+    refute(reader.sheet_properties.key?(:full_calculation_on_load))
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -5602,7 +5602,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("A1", errors[0][:sqref])
     assert_equal(true, errors[0][:number_stored_as_text])
     assert_equal(true, errors[0][:formula_range])
-    assert_nil(errors[0][:eval_error])
+    assert_nil(errors[0][:evaluation_error])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end

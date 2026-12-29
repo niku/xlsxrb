@@ -30,7 +30,7 @@ module Xlsxrb
 
         attr_reader active_tab: untyped
 
-        attr_reader full_calc_on_load: untyped
+        attr_reader full_calculation_on_load: untyped
 
         attr_reader first_sheet: untyped
 

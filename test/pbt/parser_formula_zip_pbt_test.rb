@@ -847,7 +847,7 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
       first_sheet: parsed[:first_sheet],
       show_sheet_tabs: parsed[:show_sheet_tabs],
       tab_ratio: parsed[:tab_ratio],
-      full_calc_on_load: parsed[:full_calc_on_load],
+      full_calculation_on_load: parsed[:full_calculation_on_load],
       workbook_protection: parsed[:workbook_protection],
       defined_names: parsed[:defined_names].map do |dn|
         [dn[:name], dn[:hidden] ? true : false, dn[:local_sheet_id], dn[:comment], dn[:value]]
@@ -865,7 +865,7 @@ class ParserFormulaZipPbtTest < Test::Unit::TestCase
       first_sheet: listener.workbook_views[:first_sheet],
       show_sheet_tabs: listener.workbook_views[:show_sheet_tabs],
       tab_ratio: listener.workbook_views[:tab_ratio],
-      full_calc_on_load: listener.calc_properties[:full_calc_on_load],
+      full_calculation_on_load: listener.calculation_properties[:full_calculation_on_load],
       workbook_protection: prot,
       defined_names: listener.defined_names.map do |dn|
         [dn[:name], dn[:hidden] ? true : false, dn[:local_sheet_id], dn[:comment], dn[:value]]

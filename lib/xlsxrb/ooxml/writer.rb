@@ -73,7 +73,7 @@ module Xlsxrb
         @file_sharing = {}
         @workbook_properties = {}
         @workbook_views = {}
-        @calc_properties = {}
+        @calculation_properties = {}
         @file_recovery_properties = {}
         @sheet_states = {}
         @defined_names = []
@@ -1167,16 +1167,16 @@ module Xlsxrb
         @workbook_views.dup
       end
 
-      # Sets a calc property (e.g. :calc_id, :full_calc_on_load).
+      # Sets a calc property (e.g. :calc_id, :full_calculation_on_load).
       # : (untyped name, untyped value) -> untyped
       def set_calc_property(name, value)
-        @calc_properties[name] = value
+        @calculation_properties[name] = value
       end
 
       # Returns calc properties hash.
       # : () -> untyped
-      def calc_properties
-        @calc_properties.dup
+      def calculation_properties
+        @calculation_properties.dup
       end
 
       # Sets a file recovery property (e.g. :auto_recover, :crash_save).
@@ -1249,7 +1249,7 @@ module Xlsxrb
       end
 
       # Adds an ignored error entry for the given sheet.
-      # Options: sqref:, eval_error:, two_digit_text_year:, number_stored_as_text:, formula:,
+      # Options: sqref:, evaluation_error:, two_digit_text_year:, number_stored_as_text:, formula:,
       #   formula_range:, unlocked_formula:, empty_cell_reference:, list_data_validation:, calculated_column:
       # : (?sheet: untyped?, **untyped opts) -> untyped
       def add_ignored_error(sheet: nil, **opts)
@@ -2613,7 +2613,7 @@ module Xlsxrb
             end
 
             write_sheet_data_xml(xml, sheet_cells, sheet_row_attrs, sheet_cell_styles, sst, cell_phonetic, cell_metadata)
-            xml.empty_tag("sheetCalcPr", { fullCalcOnLoad: 1 }) if sheet_props[:full_calc_on_load]
+            xml.empty_tag("sheetCalcPr", { fullCalcOnLoad: 1 }) if sheet_props[:full_calculation_on_load]
             write_sheet_protection_xml(xml, sheet_prot) if sheet_prot
             write_protected_ranges_xml(xml, prot_ranges) unless prot_ranges.empty?
             WorksheetWriter.write_scenarios(xml, sheet_scenarios) if sheet_scenarios
@@ -2733,7 +2733,7 @@ module Xlsxrb
                     "ignoredError",
                     {
                       sqref: ie[:sqref] || "",
-                      evalError: (1 if ie[:eval_error]),
+                      evalError: (1 if ie[:evaluation_error]),
                       twoDigitTextYear: (1 if ie[:two_digit_text_year]),
                       numberStoredAsText: (1 if ie[:number_stored_as_text]),
                       formula: (1 if ie[:formula]),
@@ -3104,13 +3104,13 @@ module Xlsxrb
 
       # : (XmlBuilder xml) -> void
       def write_workbook_calc_pr_xml(xml)
-        return if @calc_properties.empty?
+        return if @calculation_properties.empty?
 
-        cp = @calc_properties
+        cp = @calculation_properties
         attrs = {
           calcId: cp[:calc_id],
           calcMode: cp[:calc_mode],
-          fullCalcOnLoad: xml_bool_attr(cp[:full_calc_on_load]),
+          fullCalcOnLoad: xml_bool_attr(cp[:full_calculation_on_load]),
           iterate: xml_bool_attr(cp[:iterate]),
           iterateCount: cp[:iterate_count],
           iterateDelta: cp[:iterate_delta],
@@ -3491,7 +3491,7 @@ module Xlsxrb
           {
             differentFirst: (1 if sheet_hf[:different_first]),
             differentOddEven: (1 if sheet_hf[:different_odd_even]),
-            scaleWithDoc: (0 if sheet_hf[:scale_with_doc] == false),
+            scaleWithDoc: (0 if sheet_hf[:scale_with_document] == false),
             alignWithMargins: (0 if sheet_hf[:align_with_margins] == false)
           }
         ) do

@@ -215,26 +215,6 @@ module Xlsxrb
     # : (untyped props) -> void
     def calculation_properties=: (untyped props) -> void
 
-    # Configures or queries workbook calculation properties (<calcPr>).
-    #
-    # @param opts [Hash] Workbook calculation properties map.
-    # @return [Elements::CalculationProperties, void]
-    # @deprecated Removed in 0.4.0. Use {#calculation_properties}.
-    # @api public
-    # : () -> Elements::CalculationProperties
-    # : (**untyped opts) -> void
-    def calc_properties: () -> Elements::CalculationProperties
-                       | (**untyped opts) -> void
-
-    # Sets workbook calculation properties.
-    #
-    # @param props [Hash, Elements::MetadataRecord]
-    # @return [void]
-    # @deprecated Removed in 0.4.0. Use {#calculation_properties=}.
-    # @api public
-    # : (untyped props) -> void
-    def calc_properties=: (untyped props) -> void
-
     # Returns the list of worksheet names added to this workbook so far.
     #
     # @return [Array<String>] Worksheet names.

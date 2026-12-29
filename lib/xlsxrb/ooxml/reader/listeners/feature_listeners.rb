@@ -244,7 +244,7 @@ module Xlsxrb
             @properties[:manager] = @text_buffer.dup
             @current_field = nil
           when "DocSecurity"
-            @properties[:doc_security] = @text_buffer.to_i
+            @properties[:document_security] = @text_buffer.to_i
             @current_field = nil
           when "ScaleCrop"
             @properties[:scale_crop] = %w[true 1].include?(@text_buffer)
@@ -253,7 +253,7 @@ module Xlsxrb
             @properties[:links_up_to_date] = %w[true 1].include?(@text_buffer)
             @current_field = nil
           when "SharedDoc"
-            @properties[:shared_doc] = %w[true 1].include?(@text_buffer)
+            @properties[:shared_document] = %w[true 1].include?(@text_buffer)
             @current_field = nil
           when "HyperlinkBase"
             @properties[:hyperlink_base] = @text_buffer.dup
@@ -449,11 +449,11 @@ module Xlsxrb
       class SheetPropertiesListener
         include REXML::SAX2Listener
 
-        attr_reader :properties, :sheet_calc_properties
+        attr_reader :properties, :sheet_calculation_properties
 
         def initialize
           @properties = {}
-          @sheet_calc_properties = nil
+          @sheet_calculation_properties = nil
           @inside_sheet_pr = false
         end
 
@@ -507,7 +507,7 @@ module Xlsxrb
             end
           when "sheetCalcPr"
             fcol = attributes["fullCalcOnLoad"]
-            @sheet_calc_properties = { full_calc_on_load: %w[1 true].include?(fcol) } unless fcol.nil?
+            @sheet_calculation_properties = { full_calculation_on_load: %w[1 true].include?(fcol) } unless fcol.nil?
           end
         end
 
@@ -681,7 +681,7 @@ module Xlsxrb
         end
 
         IGNORED_ERROR_BOOL_ATTRS = {
-          "evalError" => :eval_error, "twoDigitTextYear" => :two_digit_text_year,
+          "evalError" => :evaluation_error, "twoDigitTextYear" => :two_digit_text_year,
           "numberStoredAsText" => :number_stored_as_text, "formula" => :formula,
           "formulaRange" => :formula_range, "unlockedFormula" => :unlocked_formula,
           "emptyCellReference" => :empty_cell_reference, "listDataValidation" => :list_data_validation,
@@ -1379,7 +1379,7 @@ module Xlsxrb
             doe = attributes["differentOddEven"]
             @header_footer[:different_odd_even] = true if %w[1 true].include?(doe)
             swd = attributes["scaleWithDoc"]
-            @header_footer[:scale_with_doc] = !%w[0 false].include?(swd) if swd
+            @header_footer[:scale_with_document] = !%w[0 false].include?(swd) if swd
             awm = attributes["alignWithMargins"]
             @header_footer[:align_with_margins] = !%w[0 false].include?(awm) if awm
           when "oddHeader", "oddFooter", "evenHeader", "evenFooter", "firstHeader", "firstFooter"

@@ -1238,7 +1238,7 @@ module Xlsxrb
       return Elements::HeaderFooter.new(**@header_footer) if opts.empty?
 
       check_open!
-      @header_footer.merge!(DslHelpers.validate_renamed_keywords(Elements::HeaderFooter, opts, "header_footer"))
+      @header_footer.merge!(DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts))
       ExcelInput.check_header_footer(opts) if @strict_excel_mode
       DslHelpers.warn_unshown_header_footer(@header_footer, opts)
       @settings.called(:header_footer)
@@ -1254,7 +1254,7 @@ module Xlsxrb
     def header_footer=(opts)
       check_open!
       opts = DslHelpers.given_options("header_footer=", opts) unless opts.is_a?(Elements::HeaderFooter)
-      @header_footer = DslHelpers.validate_renamed_keywords(Elements::HeaderFooter, opts, "header_footer=")
+      @header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts)
       ExcelInput.check_header_footer(@header_footer) if @strict_excel_mode
       DslHelpers.warn_unshown_header_footer(@header_footer, opts)
       @settings.assigned(:header_footer, opts)
@@ -1808,11 +1808,11 @@ module Xlsxrb
     # @param opts [Hash] Error check flags to ignore (e.g. number_stored_as_text: true, evaluation_error: true).
     # @return [void]
     # @api public
-    #: (String | Symbol sqref, ?evaluation_error: bool, ?eval_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
+    #: (String | Symbol sqref, ?evaluation_error: bool, ?two_digit_text_year: bool, ?number_stored_as_text: bool, ?formula: bool, ?formula_range: bool, ?unlocked_formula: bool, ?empty_cell_reference: bool, ?list_data_validation: bool, ?calculated_column: bool) -> void
     def ignored_error(sqref, **opts)
       check_open!
       sqref = DslHelpers.sqref!(sqref, context: "ignored_error")
-      @ignored_errors << DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_renamed_keywords(Elements::IgnoredError, opts.merge(sqref: sqref), "ignored_error"))
+      @ignored_errors << DslHelpers.check_option_types(:ignored_error, DslHelpers.validate_strict_keywords(Elements::IgnoredError, opts.merge(sqref: sqref)))
       DslHelpers.warn_no_ignored_error(sqref, opts)
       nil
     end
@@ -2056,7 +2056,7 @@ module Xlsxrb
       return @sheet_calc_pr && Elements::SheetCalculationProperties.new(**@sheet_calc_pr) if opts.empty?
 
       check_open!
-      validated = DslHelpers.validate_renamed_keywords(Elements::SheetCalculationProperties, opts, "sheet_calculation_properties")
+      validated = DslHelpers.validate_strict_keywords(Elements::SheetCalculationProperties, opts)
       @sheet_calc_pr = (@sheet_calc_pr || {}).merge(validated)
       @settings.called(:sheet_calculation_properties)
       nil
@@ -2070,34 +2070,9 @@ module Xlsxrb
     #: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
     def sheet_calculation_properties=(spec)
       check_open!
-      @sheet_calc_pr = (DslHelpers.validate_renamed_keywords(Elements::SheetCalculationProperties, spec, "sheet_calculation_properties=") unless spec.nil?)
+      @sheet_calc_pr = (DslHelpers.validate_strict_keywords(Elements::SheetCalculationProperties, spec) unless spec.nil?)
       @settings.assigned(:sheet_calculation_properties, spec)
       spec
-    end
-
-    # Configures or queries worksheet calculation properties (<sheetCalcPr>).
-    #
-    # @param opts [Hash] Calculation properties options.
-    # @return [Elements::SheetCalculationProperties, nil, void]
-    # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties}.
-    # @api public
-    #: () -> Elements::SheetCalculationProperties?
-    #: (**untyped opts) -> void
-    def sheet_calc_properties(**opts)
-      Deprecation.warn("WorksheetBuilder#sheet_calc_properties is deprecated and will be removed in 0.4.0; use sheet_calculation_properties.")
-      sheet_calculation_properties(**opts)
-    end
-
-    # Sets worksheet calculation properties (<sheetCalcPr>).
-    #
-    # @param spec [Hash, Elements::SheetCalculationProperties, nil] Calculation properties hash or value object.
-    # @return [Hash, Elements::SheetCalculationProperties, nil]
-    # @deprecated Removed in 0.4.0. Use {#sheet_calculation_properties=}.
-    # @api public
-    #: ((Hash[Symbol, untyped] | Elements::SheetCalculationProperties)? spec) -> (Hash[Symbol, untyped] | Elements::SheetCalculationProperties | nil)
-    def sheet_calc_properties=(spec)
-      Deprecation.warn("WorksheetBuilder#sheet_calc_properties= is deprecated and will be removed in 0.4.0; use sheet_calculation_properties=.")
-      self.sheet_calculation_properties = spec
     end
 
     # Ends the building of the workbook: rows can no longer be added to the sheet.
@@ -2258,7 +2233,7 @@ module Xlsxrb
         ignored_errors: @ignored_errors,
         phonetic_properties: @phonetic_properties,
         selection: @selection,
-        sheet_calc_properties: @sheet_calc_pr,
+        sheet_calculation_properties: @sheet_calc_pr,
         background_image: @background_image,
         header_footer_images: @header_footer_images,
         pivot_tables: @pivot_tables

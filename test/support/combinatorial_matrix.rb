@@ -50,7 +50,7 @@ module Xlsxrb
         columns custom_properties defined_names ignored_errors sheet_names show_sheet_tabs? styles
         merged_cells hyperlinks hyperlinks_by_ref tables data_validations conditional_formats comments threaded_comments sparkline_groups
         pivot_tables row_breaks column_breaks protected_ranges cell_watches filter_columns selections
-        calc_properties calc_properties= sheet_calc_properties sheet_calc_properties=
+        calculation_properties sheet_calculation_properties
       ].freeze
 
       FEATURE_NAMES = FEATURE_DSL_COVERAGE.keys.freeze
