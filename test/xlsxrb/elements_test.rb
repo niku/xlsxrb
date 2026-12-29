@@ -6166,6 +6166,85 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown keyword: :format_code for Xlsxrb::Elements::Cell#with; use :number_format")) { full.with(format_code: "0") }
   end
 
+  test "a cell takes a formula with its result as its value, and a new value is the result of its formula" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    formula = Xlsxrb::Elements::Formula
+    sum = formula.new(expression: "SUM(A1)", cached_value: 3)
+    cell = ->(**held) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, **held) }
+    held = ->(made) { [made.value, made.formula_expression, made.formula&.cached_value, made.raw_value] }
+    [
+      [cell.call(value: sum), [3, "SUM(A1)", 3, nil]], [cell.call(value: sum, formula: "B9"), [3, "B9", nil, nil]],
+      [cell.call(value: 1).with(value: sum), [3, "SUM(A1)", 3, nil]], [cell.call(value: 1).with(value: sum, formula: "B9"), [3, "B9", nil, nil]],
+      [cell.call(value: sum).with(value: formula.new(expression: "B1", cached_value: 4)), [4, "B1", 4, nil]],
+      [cell.call(value: sum).with(value: 9), [9, "SUM(A1)", 9, nil]], [cell.call(value: sum).with(value: 9, formula: nil), [9, nil, nil, nil]],
+      # A formula without a result stays without one.
+      [cell.call(formula: "A2", value: 2).with(value: 9), [9, "A2", nil, nil]],
+      # The text that a file has for a value goes with the value.
+      [cell.call(value: 1, raw_value: "1.0").with(value: 1), [1, nil, nil, "1.0"]], [cell.call(value: 1, raw_value: "1.0").with(value: 1.0), [1.0, nil, nil, nil]],
+      [cell.call(value: 1, raw_value: "1.0").with(value: 2), [2, nil, nil, nil]], [cell.call(value: 1, raw_value: "1.0").with(value: 2, raw_value: "2.0"), [2, nil, nil, "2.0"]]
+    ].each { |made, expected| assert_equal(expected, held.call(made)) }
+    assert_equal([nil, nil], [cell.call(value: 1).formula_expression, cell.call(formula: "").formula_expression])
+  end
+
+  test "Cell#with takes a number format next to the index of a style, and names the keyword of a style" do
+    cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 1, number_format: "0")
+    assert_equal(["0.0", 1], cell.with(number_format: "0.0", style_index: 1).then { |changed| [changed.number_format, changed.style_index] })
+    assert_equal("0", cell.with(number_format: "0").number_format)
+    assert_equal("The number_format given to Elements::Cell#with is not written; give style_index: the index of a style of the workbook that has the number format", rejection { cell.with(number_format: "0.0") })
+    assert_equal("The comment given to Elements::Cell#with is not written; give it to the worksheet with Elements::Worksheet#with(comments:)", rejection { cell.with(comment: "a") })
+    assert_equal("unknown keyword: :style for Xlsxrb::Elements::Cell; give the Integer index of a style in the styles of the workbook as :style_index", rejection { cell.with(style: 1) })
+  end
+
+  test "a chart keeps the look of its title when a text is given for it" do
+    chart = Xlsxrb::Elements::Chart.new(type: :bar, title: { text: "a", font: { size: 20 }, overlay: true })
+    changed = chart.with(title: "b", type: :line)
+    assert_equal([:line, "b", 20, true], [changed.type, changed.title.text, changed.title.font.size, changed.title.overlay?])
+    assert_equal(["c", nil, nil], [chart.with(title: { text: "c" }).title.text, chart.with(title: { text: "c" }).title.font, chart.with(title: nil).title])
+    assert_equal("b", Xlsxrb::Elements::Chart.new(type: :bar).with(title: "b").title.text)
+    assert_same(chart, chart.with)
+  end
+
+  test "each part of a chart names the keyword that replaces a removed one, in new and in with" do
+    chart = Xlsxrb::Elements::Chart
+    message = "unknown keyword: :bar_dir for Xlsxrb::Elements::Chart; use :bar_direction"
+    assert_equal([message, message], [rejection { chart.new(type: :bar, bar_dir: :col) }, rejection { chart.new(type: :bar).with(bar_dir: :col) }])
+    klass = Class.new do
+      include Xlsxrb::Elements::ChartRecord
+
+      const_set(:PART, :legend)
+      const_set(:ALLOWED_KEYWORDS, %i[position].freeze)
+      const_set(:VALUE_IVARS, { position: :@position }.freeze)
+      attr_reader :position
+    end
+    assert_match(/unknown keyword: :pos for .*; use :position/, rejection { klass.new(pos: :left) })
+    # What a file has is held as it is, and does not change afterwards.
+    held = klass.holding({ position: [+"future"] })
+    assert_equal([["future"], true, true, true], [held.position, held.frozen?, held.position.frozen?, held.position[0].frozen?])
+    assert_predicate(klass.holding({ position: +"future" }).position, :frozen?)
+  end
+
+  test "a chart takes markers for the series of a type that has them" do
+    marked = [{ values: "S!$A$1", marker: { symbol: :dot } }]
+    chart = ->(type) { Xlsxrb::Elements::Chart.new(type: type) }
+    refused = ->(type) { "keyword :marker for a series of type #{type.inspect} is not written to the file" }
+    assert_equal(%i[dot dot], [chart.call(:line).with(series: marked), Xlsxrb::Elements::Chart.new(type: :line, series: marked)].map { |made| made.series[0].marker.symbol })
+    assert_equal([refused.call(:bar), refused.call(:area)], [rejection { chart.call(:bar).with(series: marked) }, rejection { Xlsxrb::Elements::Chart.new(type: :area, series: marked) }])
+    assert_equal([refused.call(:bar), refused.call(:area)], [rejection { chart.call(:line).with(series: marked, type: :bar) }, rejection { chart.call(:line).with(series: [{ type: :area, **marked[0] }]) }])
+  end
+
+  test "AutoFilter.changes_apart gives the criteria that a filter holds as changes of the sheet" do
+    apart = ->(changes, held = nil) { Xlsxrb::Elements::AutoFilter.changes_apart(changes, held) }
+    filter = Xlsxrb::Elements::AutoFilter.new(ref: "A1:B2", filter_columns: { 0 => ["a"] })
+    columns = filter.to_h[:filter_columns]
+    assert_equal({ auto_filter: { ref: "A1:B2" }, filter_columns: columns, sort_state: nil }, apart.call({ auto_filter: filter }))
+    assert_equal({ auto_filter: { ref: "A1:B2" }, filter_columns: 1, sort_state: nil }, apart.call({ auto_filter: filter, filter_columns: 1 }))
+    # What the sheet has already is not a change.
+    assert_equal({ name: "S", auto_filter: { ref: "A1:B2" } }, apart.call({ name: "S" }, filter))
+    assert_equal({ auto_filter: { ref: "A1:B2" } }, apart.call({ auto_filter: { ref: "A1:B2" } }))
+    [{}, { auto_filter: nil }, { auto_filter: "A1:B2" }].each { |changes| assert_equal(changes, apart.call(changes)) }
+  end
+
   test "Image picks a content type from the file extension, defaults from_column to zero, and freezes hash options" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
@@ -7434,6 +7513,37 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
+  test "a color that is given another way takes away the old one with its tint" do
+    color = ->(**held) { Xlsxrb::Elements::Color.new(**held) }
+    tinted = color.call(theme: 1, tint: 0.5)
+    {
+      { theme: 2 } => { theme: 2, tint: 0.5 }, { tint: 0.1 } => { theme: 1, tint: 0.1 }, { rgb: "00FF00" } => { rgb: "00FF00" }, { rgb: "00FF00", tint: 0.2 } => { rgb: "00FF00", tint: 0.2 },
+      { theme: nil, indexed: 4 } => { indexed: 4 }, { theme: 2, rgb: "00FF00" } => { theme: 2, rgb: "00FF00" }, { theme: nil } => { tint: 0.5 }, { auto: false } => { theme: 1, tint: 0.5, auto: false }
+    }.each { |changes, held| assert_equal(color.call(**held), tinted.with(**changes), changes.inspect) }
+    assert_equal(color.call(theme: 1, tint: 0.3), color.call(rgb: "FF0000", tint: 0.5).with(theme: 1, tint: 0.3))
+  end
+
+  test "a new width of a column counts as set, unless the call says otherwise" do
+    column = ->(**held) { Xlsxrb::Elements::Column.new(index: 0, **held) }
+    assert_equal([true, false, false, true], [{ width: 5 }, {}, { width: 5, custom_width: false }, { custom_width: true }].map { |held| column.call(**held).custom_width? })
+    unset = column.call(width: 5, custom_width: false)
+    { { width: 6 } => true, { width: 6, custom_width: false } => false, { width: nil } => false, { hidden: true } => false }.each { |changes, set| assert_equal(set, unset.with(**changes).custom_width?, changes.inspect) }
+  end
+
+  test "the place of a comment is beside its cell, and inside the sheet" do
+    last_column = Xlsxrb::MAX_COLUMN - 1
+    last_row = Xlsxrb::MAX_ROW - 1
+    {
+      [0, 0] => [1, 15, 0, 10, 3, 15, 4, 4], [last_column - 3, last_row - 4] => [last_column - 2, 15, last_row - 4, 10, last_column, 15, last_row, 4],
+      [last_column, last_row] => [last_column - 2, 15, last_row - 4, 10, last_column, 15, last_row, 4]
+    }.each { |cell, place| assert_equal(place, Xlsxrb::Elements::Comment.default_anchor(*cell), cell.inspect) }
+  end
+
+  test "the type of a custom property is that of its value" do
+    values = { integer: [1], float: [1.5, 1r, BigDecimal("1.5")], boolean: [true, false], date: [Date.new(2024, 1, 1), Time.utc(2024)], string: ["a", :a] }
+    values.each { |type, given| given.each { |value| assert_equal(type, Xlsxrb::Elements::CustomProperty.infer_type(value), value.inspect) } }
+  end
+
   test "Color.fold_tab_color folds the flat tab color keys into one Color without changing the given hash" do
     plain = { a: 1 }
     assert_same(plain, Xlsxrb::Elements::Color.fold_tab_color(plain))
@@ -7445,6 +7555,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ tab_color: Xlsxrb::Elements::Color.new(indexed: 6) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_indexed: 6 }))
     assert_equal({ tab_color: Xlsxrb::Elements::Color.new(auto: true) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_auto: true }))
     assert_equal({ tab_color: nil }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_auto: false }))
+    assert_equal({ tab_color: Xlsxrb::Elements::Color.new(indexed: 5) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_indexed: 5, tab_color_auto: true }))
+    assert_equal({ tab_color: Xlsxrb::Elements::Color.new(theme: 1) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_theme: 1, tab_color_auto: true }))
+    assert_equal({ tab_color: Xlsxrb::Elements::Color.new(rgb: "FF0000", tint: 0.5) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color: "FF0000", tab_color_tint: 0.5 }))
+    assert_equal({ tab_color: "FF0000" }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color: "FF0000", tab_color_theme: 1 }))
+    assert_equal({ tab_color: Xlsxrb::Elements::Color.new(theme: 1) }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color: Xlsxrb::Elements::Color.new(theme: 1), tab_color_tint: 0.5 }))
     assert_equal({ tab_color: nil }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color_tint: 0.5 }))
     existing = Xlsxrb::Elements::Color.new(rgb: "FF000000")
     assert_equal({ tab_color: existing }, Xlsxrb::Elements::Color.fold_tab_color({ tab_color: existing, tab_color_theme: 1 }))
@@ -10272,6 +10387,7 @@ class ElementsTest < Test::Unit::TestCase
           assert_equal([Date.new(2026, 1, 2), Time.utc(2026, 1, 2, 10), 0], [read.call(value, :to_date), read.call(value, :to_time), read.call(value, :to_time).utc_offset], value.to_s)
         end
         assert_equal(Time.utc(2026, 3, 8, 2, 30), read.call("2026-03-08 02:30", :to_time))
+        assert_predicate(read.call("2026-01-02 10:00", :to_time), :utc?)
         assert_equal(Time.utc(2026, 1, 2, 10, 0, 1.25r), read.call("2026-01-02 10:00:01.25", :to_time))
         offset = read.call("2026-01-02T19:00:00+09:00", :to_time)
         assert_equal([Time.utc(2026, 1, 2, 10), 32_400, true], [offset, offset.utc_offset, offset.frozen?])
