@@ -578,8 +578,9 @@ module Xlsxrb
         unmapped.each { |node| @builder.write_unmapped(node) }
       end
 
-      # Highly optimized row writing for StreamWriter that avoids allocating intermediate Hashes.
-      def write_row_values(row_index, values, styles: nil, style_map: nil, sst: nil, sst_index: nil, attrs: nil)
+      # Highly optimized row writing for StreamWriter that avoids allocating intermediate Hashes. Without
+      # +shared_strings+, a SharedStringsWriter, the texts are written into the cells.
+      def write_row_values(row_index, values, styles: nil, style_map: nil, shared_strings: nil, attrs: nil)
         start unless @started
 
         row_num = row_index + 1
@@ -589,6 +590,7 @@ module Xlsxrb
         known_formulas = @shared_formulas.size
 
         if styles.nil? && attrs.nil? && @column_styles.nil?
+          shared_texts = shared_strings&.texts
           buf << '<row r="' << row_num_str << '">'
           col_index = 0
           max_len = values.length
@@ -610,17 +612,8 @@ module Xlsxrb
             when String
               DslHelpers.check_cell_text_length!(value) if @strict_excel_mode && value.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 
-              if sst_index
-                idx = sst_index[value]
-                unless idx
-                  DslHelpers.check_cell_text_encoding!(value)
-                  # The text as it is now, because the caller may fill the same String again. A Hash
-                  # takes such a copy of a String that is not frozen in any case.
-                  text = value.frozen? ? value : -value
-                  sst << text
-                  idx = sst.size - 1
-                  sst_index[text] = idx
-                end
+              if shared_strings
+                idx = shared_texts[value] || shared_text_index(value, shared_strings)
                 idx_str = idx < 65_536 ? INTEGER_STRINGS[idx] : idx.to_s
                 buf << '<c r="' << col_ref << row_num_str << '" t="s"><v>' << idx_str << "</v></c>"
               else
@@ -687,8 +680,8 @@ module Xlsxrb
               raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.is_a?(Xlsxrb::Elements::RichText)
 
               ExcelInput.check_rich_text(value, "#{col_ref}#{row_num_str}") if @strict_excel_mode
-              if sst_index
-                idx = shared_string_index(value, sst_index, sst)
+              if shared_strings
+                idx = shared_rich_text_index(value, shared_strings)
                 idx_str = idx < 65_536 ? INTEGER_STRINGS[idx] : idx.to_s
                 buf << "<c r=\"#{col_ref}#{row_num_str}\" t=\"s\"><v>#{idx_str}</v></c>"
               elsif value.is_a?(Xlsxrb::Elements::RichText)
@@ -735,7 +728,7 @@ module Xlsxrb
           max_len = [max_len, styles_len].max
         end
 
-        write_styled_cells(buf, values, max_len, row_num_str, styles, is_styles_collection, single_style_id, row_style_id, style_map, sst, sst_index)
+        write_styled_cells(buf, values, max_len, row_num_str, styles, is_styles_collection, single_style_id, row_style_id, style_map, shared_strings)
 
         buf << "</row>"
         row_place = nil
@@ -821,8 +814,9 @@ module Xlsxrb
       # Writes the cells of a row that has cell styles, row attributes, or column styles.
       # It is not inlined in write_row_values because YJIT ran the same loop there about
       # 1.6 times slower, after the row attribute handling.
-      def write_styled_cells(buf, values, max_len, row_num_str, styles, is_styles_collection, single_style_id, row_style_id, style_map, sst, sst_index)
+      def write_styled_cells(buf, values, max_len, row_num_str, styles, is_styles_collection, single_style_id, row_style_id, style_map, shared_strings)
         style_attrs = @style_attrs
+        shared_texts = shared_strings&.texts
         column_ids = @column_styles && column_style_ids(style_map)
         col_index = 0
         while col_index < max_len
@@ -850,15 +844,8 @@ module Xlsxrb
           when String
             DslHelpers.check_cell_text_length!(value) if @strict_excel_mode && value.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 
-            if sst_index
-              idx = sst_index[value]
-              unless idx
-                DslHelpers.check_cell_text_encoding!(value)
-                text = value.frozen? ? value : -value
-                sst << text
-                idx = sst.size - 1
-                sst_index[text] = idx
-              end
+            if shared_strings
+              idx = shared_texts[value] || shared_text_index(value, shared_strings)
               buf << '<c r="' << col_ref << row_num_str << s_attr << '" t="s"><v>' << (INTEGER_STRINGS[idx] || idx.to_s) << "</v></c>"
             else
               write_inline_text(buf << '<c r="' << col_ref << row_num_str << s_attr << '" t="inlineStr"', value)
@@ -888,7 +875,7 @@ module Xlsxrb
             s_attr = style_attrs[time_style_id] ||= -%(" s="#{time_style_id}) if time_style_id.is_a?(Integer)
             buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904).to_s << "</v></c>"
           else
-            write_complex_cell(buf, col_ref, row_num_str, value, style_id, sst, sst_index)
+            write_complex_cell(buf, col_ref, row_num_str, value, style_id, shared_strings)
           end
         end
       rescue ArgumentError => e
@@ -971,7 +958,7 @@ module Xlsxrb
 
       # Writes a cell for write_styled_cells whose value is a formula, rich text, BigDecimal,
       # cell error, or another value that write_styled_cells does not write itself.
-      def write_complex_cell(buf, col_ref, row_num_str, value, style_id, sst, sst_index)
+      def write_complex_cell(buf, col_ref, row_num_str, value, style_id, shared_strings)
         formula_expr = nil
         formula_ca = false
         formula_type = nil
@@ -992,14 +979,8 @@ module Xlsxrb
           type, xml_val = resolve_formula_cached_value(value.cached_value)
         when Xlsxrb::Elements::RichText
           ExcelInput.check_rich_text(value, "#{col_ref}#{row_num_str}") if @strict_excel_mode
-          if sst_index
-            idx = sst_index[value]
-            unless idx
-              sst << value
-              idx = sst.size - 1
-              sst_index[value] = idx
-            end
-            xml_val = idx
+          if shared_strings
+            xml_val = shared_rich_text_index(value, shared_strings)
             type = "s"
           else
             xml_val = value
@@ -1068,6 +1049,28 @@ module Xlsxrb
         index = sst_index[value] || (sst && (sst_index[value] = sst.push(value).size - 1))
         long_texts[value] = index if long_texts && index
         index
+      end
+
+      # Returns the place in the shared strings of a stream of a text that is not among those it holds.
+      #: (String value, SharedStringsWriter shared_strings) -> Integer
+      def shared_text_index(value, shared_strings)
+        shared_strings.index(value) do |buf|
+          DslHelpers.check_cell_text_encoding!(value) unless value.ascii_only?
+          text = escape_text(value)
+          buf << (XmlBuilder.outer_space?(text) ? '<si><t xml:space="preserve">' : "<si><t>") << text << "</t></si>"
+        end
+      end
+
+      # Returns the place of the rich text of a cell in the shared strings of a stream.
+      #: (Elements::RichText value, SharedStringsWriter shared_strings) -> Integer
+      def shared_rich_text_index(value, shared_strings)
+        known = shared_strings.place_of_rich_text(value)
+        return known if known
+
+        xml = +"<si>"
+        write_rich_text_runs(xml, value)
+        xml << "</si>"
+        shared_strings.index(xml, value) { |buf| buf << xml }
       end
 
       # Returns the text of a whole number of a cell.
@@ -1929,6 +1932,12 @@ module Xlsxrb
       #: (String buf, Elements::RichText rich_text) -> void
       def write_inline_rich_text(buf, rich_text)
         buf << "><is>"
+        write_rich_text_runs(buf, rich_text)
+        buf << "</is></c>"
+      end
+
+      #: (String buf, Elements::RichText rich_text) -> void
+      def write_rich_text_runs(buf, rich_text)
         rich_text.runs.each do |run|
           # Every attribute of the font, nil where the font does not set it.
           font = run.font&.deconstruct_keys(nil)
@@ -1965,7 +1974,6 @@ module Xlsxrb
           text = escape_text(run.text.to_s)
           buf << XmlBuilder.text_start_tag(text) << text << "</t></r>"
         end
-        buf << "</is></c>"
       end
 
       FORMULA_C_TYPE_ATTRS = {

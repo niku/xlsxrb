@@ -12,6 +12,7 @@ require_relative "ooxml/shared_strings_parser"
 require_relative "ooxml/styles_parser"
 require_relative "ooxml/workbook_parser"
 require_relative "ooxml/worksheet_parser"
+require_relative "ooxml/shared_strings_writer"
 require_relative "ooxml/worksheet_writer"
 require_relative "ooxml/workbook_writer"
 

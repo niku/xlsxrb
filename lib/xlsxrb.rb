@@ -1189,9 +1189,10 @@ module Xlsxrb
   #
   # @api public
   # @param shared_strings [Boolean] Whether to intern strings in a shared strings table (`xl/sharedStrings.xml`).
-  #   When set to `false`, strings are emitted directly as inline strings (`<c t="inlineStr">`), providing flat
-  #   $O(1)$ constant memory during streaming write. Disabling shared strings is recommended when streaming
-  #   large datasets where cells contain unique text (e.g. log exports, transaction details).
+  #   With a block the memory it takes has a fixed limit, whatever the number of strings; large tables go to a
+  #   temporary file unless the target is in memory or a password is given. When set to `false`, strings are
+  #   emitted directly as inline strings (`<c t="inlineStr">`), which take longer to read.
+  #   See docs/adr/0055-streamed-shared-strings-are-held-in-bounded-memory.md.
   # @param compression_level [Integer, nil] ZIP deflate compression level (0..9, or Zlib::DEFAULT_COMPRESSION
   #   for zlib's level 6). Defaults to {DEFAULT_COMPRESSION_LEVEL}. Higher levels write smaller files more slowly;
   #   level 0 stores entries without compression. See docs/adr/0009-default-zip-compression-level.md.

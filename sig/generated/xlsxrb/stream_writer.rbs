@@ -49,9 +49,10 @@ module Xlsxrb
     # @param strict_excel_mode [Boolean] Whether to enforce Microsoft Excel specification limits.
     # @param default_font [String, Hash, Elements::Font, nil] Optional default font name, options Hash (e.g. `{ name: "Arial", size: 12 }`), or {Elements::Font}.
     # @param shared_strings [Boolean] Whether to intern strings into a shared strings table (`xl/sharedStrings.xml`).
-    #   When set to `false`, strings are written directly as inline strings (`<c t="inlineStr">`), maintaining flat
-    #   $O(1)$ constant memory regardless of row count or unique string cardinality. Note that disabling shared strings
-    #   may slightly increase archive size (typically 3-5%) on datasets with high repetition.
+    #   The memory it takes has a fixed limit, whatever the number of strings; large tables go to a temporary file
+    #   unless the target is a StringIO. When set to `false`, strings are written directly as inline strings
+    #   (`<c t="inlineStr">`), which takes other programs longer to read.
+    #   See docs/adr/0055-streamed-shared-strings-are-held-in-bounded-memory.md.
     # @param compression_level [Integer, nil] ZIP deflate compression level (0..9, or Zlib::DEFAULT_COMPRESSION
     #   for zlib's level 6). Defaults to {Xlsxrb::DEFAULT_COMPRESSION_LEVEL}. Higher levels write smaller files more slowly;
     #   level 0 stores entries without compression. See docs/adr/0009-default-zip-compression-level.md.

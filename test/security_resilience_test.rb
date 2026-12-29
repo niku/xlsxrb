@@ -492,8 +492,8 @@ class SecurityResilienceTest < Test::Unit::TestCase
     io = StringIO.new
     ws = Xlsxrb::Ooxml::WorksheetWriter.new(io)
     ws.write_row(0, [{ column_index: 0, formula: shared_obj }, { column_index: 1, value: rt }], attrs: row_attrs)
-    ws.write_row_values(1, [shared_obj, rt], sst: nil, sst_index: nil, attrs: row_attrs)
-    ws.write_row_values(2, [shared_obj, rt], styles: [0, 0], sst: nil, sst_index: nil, attrs: row_attrs)
+    ws.write_row_values(1, [shared_obj, rt], attrs: row_attrs)
+    ws.write_row_values(2, [shared_obj, rt], styles: [0, 0], attrs: row_attrs)
     ws.finish
 
     ws_doc = REXML::Document.new(io.string)

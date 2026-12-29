@@ -1691,6 +1691,7 @@ module Xlsxrb
 
       def write_shared_strings_xml(zip)
         return if @shared_strings.empty?
+        return @shared_strings.write_to(zip) if @shared_strings.is_a?(SharedStringsWriter)
 
         zip.start_entry("xl/sharedStrings.xml")
         count_str = @shared_strings.size.to_s

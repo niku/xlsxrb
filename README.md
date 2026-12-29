@@ -33,7 +33,7 @@ Maintaining a gem that supports both reading and writing across streaming and in
 ### Design Principles
 
 - Zero Runtime Dependencies: Built strictly on the Ruby standard library and bundled gems (`zlib`, `rexml`, etc.) with zero third-party runtime dependencies.
-- Streaming Support: Low-memory row streaming for reading and writing spreadsheets ($O(1)$ memory on reads; writes buffer unique shared strings).
+- Streaming Support: Low-memory row streaming for reading and writing spreadsheets (reads hold one row and the shared strings; writes hold one row and a bounded part of the shared strings).
 - OpenXML Interoperability: Compliant with ISO/IEC 29500 (ECMA-376) and validated against the Microsoft [Open XML SDK](https://github.com/dotnet/Open-XML-SDK).
 - AI-Assisted Maintenance: Uses AI coding agents for automated quality assurance and verification workflows. Operational guidelines are defined in [AGENTS.md](AGENTS.md).
 - Ruby 3.4+: Requires Ruby 3.4 or higher.

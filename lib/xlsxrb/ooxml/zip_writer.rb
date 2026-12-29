@@ -21,6 +21,9 @@ module Xlsxrb
       VERSION_ZIP64 = 45
       DATA_DESCRIPTOR_FLAG = 0x0008
       UTF8_FLAG = 0x0800
+      # How many bytes of an entry are copied at a time.
+      COPY_SIZE = 65_536
+      private_constant :COPY_SIZE
 
       def self.open(target, compression_level: DEFAULT_COMPRESSION_LEVEL, &block)
         io = target.is_a?(String) ? File.open(target, "wb") : target
@@ -164,8 +167,15 @@ module Xlsxrb
 
         if compressed_size.positive?
           source_io.seek(data_offset, IO::SEEK_SET)
-          IO.copy_stream(source_io, @io, compressed_size)
-          @bytes_written += compressed_size
+          # IO.copy_stream writes to the file at to_path of a target that has one, and not to the target.
+          copied = 0
+          while copied < compressed_size
+            chunk = source_io.read([compressed_size - copied, COPY_SIZE].min)
+            raise Xlsxrb::Error, "The source of #{path} ends after #{copied} of #{compressed_size} bytes" if chunk.nil?
+
+            write_bytes(chunk)
+            copied += chunk.bytesize
+          end
         end
 
         @entries << {

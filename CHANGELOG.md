@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Changed
+- The memory that a streamed workbook takes for its shared strings has a fixed limit, whatever the number of different texts: with 1,000,000 rows of four different texts a process grew by about 900 MB and now grows by 70 to 100 MB, and the file is written in less time. Large tables go to a temporary file without a name, unless the target is in memory or the workbook is encrypted. Two texts are taken for one when their hash and their checksum are equal, with a probability of about 10⁻¹⁷ for a large file, and the `sst` element has no `count` and `uniqueCount` ([ADR 0055](docs/adr/0055-streamed-shared-strings-are-held-in-bounded-memory.md)).
+
 ## [0.3.8] - 2026-12-29
 
 ### Added

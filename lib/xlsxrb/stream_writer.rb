@@ -63,9 +63,10 @@ module Xlsxrb
     # @param strict_excel_mode [Boolean] Whether to enforce Microsoft Excel specification limits.
     # @param default_font [String, Hash, Elements::Font, nil] Optional default font name, options Hash (e.g. `{ name: "Arial", size: 12 }`), or {Elements::Font}.
     # @param shared_strings [Boolean] Whether to intern strings into a shared strings table (`xl/sharedStrings.xml`).
-    #   When set to `false`, strings are written directly as inline strings (`<c t="inlineStr">`), maintaining flat
-    #   $O(1)$ constant memory regardless of row count or unique string cardinality. Note that disabling shared strings
-    #   may slightly increase archive size (typically 3-5%) on datasets with high repetition.
+    #   The memory it takes has a fixed limit, whatever the number of strings; large tables go to a temporary file
+    #   unless the target is a StringIO. When set to `false`, strings are written directly as inline strings
+    #   (`<c t="inlineStr">`), which takes other programs longer to read.
+    #   See docs/adr/0055-streamed-shared-strings-are-held-in-bounded-memory.md.
     # @param compression_level [Integer, nil] ZIP deflate compression level (0..9, or Zlib::DEFAULT_COMPRESSION
     #   for zlib's level 6). Defaults to {Xlsxrb::DEFAULT_COMPRESSION_LEVEL}. Higher levels write smaller files more slowly;
     #   level 0 stores entries without compression. See docs/adr/0009-default-zip-compression-level.md.
@@ -85,13 +86,8 @@ module Xlsxrb
       @owns_io = target.is_a?(String)
       @zip = Ooxml::ZipWriter.new(@io, compression_level: @compression_level)
       @closed = false
-      if @shared_strings
-        @sst = []
-        @sst_index = {}
-      else
-        @sst = nil
-        @sst_index = nil
-      end
+      # What is held in memory for the target, such as a workbook to encrypt, is not written to a file for the texts.
+      @shared_strings_writer = (Ooxml::SharedStringsWriter.new(compression_level: @compression_level, temporary_file: !@io.is_a?(StringIO)) if @shared_strings)
       @sheets = []
       @held_sheets = {} #: Hash[String, [Hash[Integer, Array[untyped]], Integer]]
       @sheet_proxies = {} # sheet name => the WorksheetProxy that sheet and [] return
@@ -2462,8 +2458,7 @@ module Xlsxrb
       app_properties = DslHelpers.written_app_properties(@app_properties)
       wb_writer = Ooxml::WorkbookWriter.new(
         sheets: @sheets,
-        shared_strings: @sst,
-        shared_strings_index: @sst_index,
+        shared_strings: @shared_strings_writer,
         styles: styles_definition,
         defined_names: resolved_names.empty? ? nil : resolved_names,
         core_properties: core_properties.empty? ? nil : core_properties,
@@ -2490,6 +2485,7 @@ module Xlsxrb
     # @api private
     #: () -> void
     def cleanup!
+      @shared_strings_writer&.close
       if @zip && !@zip.instance_variable_get(:@closed)
         begin
           @zip.close
@@ -2589,7 +2585,7 @@ module Xlsxrb
         attrs[:style_index] = row_style_id if row_style_id
       end
 
-      @current_row_writer.write_row_values(row_index, values, styles: cell_styles, style_map: @style_name_to_id, sst: @sst, sst_index: @sst_index, attrs: attrs)
+      @current_row_writer.write_row_values(row_index, values, styles: cell_styles, style_map: @style_name_to_id, shared_strings: @shared_strings_writer, attrs: attrs)
       # What the row changes is kept only now that its cells are written, so that a row that raises leaves nothing.
       @current_row_index += 1
       if @strict_excel_mode

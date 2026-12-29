@@ -1585,11 +1585,10 @@ class OoxmlTest < Test::Unit::TestCase
   test "worksheet_writer write_row_values serializes styled shared-string cells" do
     io = StringIO.new
     writer = Xlsxrb::Ooxml::WorksheetWriter.new(io)
-    sst = []
-    sst_index = {}
+    shared = Xlsxrb::Ooxml::SharedStringsWriter.new
 
     writer.start
-    writer.write_row_values(0, ["name", 10, nil], styles: { 0 => "header", 2 => "header" }, style_map: { "header" => 3 }, sst: sst, sst_index: sst_index)
+    writer.write_row_values(0, ["name", 10, nil], styles: { 0 => "header", 2 => "header" }, style_map: { "header" => 3 }, shared_strings: shared)
     writer.finish
 
     xml = io.string
@@ -1597,8 +1596,7 @@ class OoxmlTest < Test::Unit::TestCase
     assert_include(xml, '<c r="A1" s="3" t="s"><v>0</v></c>')
     assert_include(xml, '<c r="B1"><v>10</v></c>')
     assert_include(xml, '<c r="C1" s="3"/>')
-    assert_equal(["name"], sst)
-    assert_equal(0, sst_index["name"])
+    assert_equal({ "name" => 0 }, shared.texts)
   end
 
   test "worksheet_writer emits fallback <v>0</v> for formula cells without cached value" do
@@ -1635,15 +1633,14 @@ class OoxmlTest < Test::Unit::TestCase
 
   test "worksheet_writer write_row_values writes formula-prefixed strings as text instead of formulas" do
     io = StringIO.new
-    sst = []
-    sst_index = {}
+    shared = Xlsxrb::Ooxml::SharedStringsWriter.new
     writer = Xlsxrb::Ooxml::WorksheetWriter.new(io)
     writer.start
-    writer.write_row_values(0, ["=SUM(A1:A5)"], sst: sst, sst_index: sst_index)
+    writer.write_row_values(0, ["=SUM(A1:A5)"], shared_strings: shared)
     writer.finish
 
     xml = io.string
-    assert_equal ["=SUM(A1:A5)"], sst
+    assert_equal({ "=SUM(A1:A5)" => 0 }, shared.texts)
     assert_include(xml, '<c r="A1" t="s"><v>0</v></c>')
     assert_not_include(xml, "<f>")
   end

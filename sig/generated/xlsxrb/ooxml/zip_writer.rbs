@@ -21,6 +21,9 @@ module Xlsxrb
 
       UTF8_FLAG: ::Integer
 
+      # How many bytes of an entry are copied at a time.
+      COPY_SIZE: ::Integer
+
       def self.open: (untyped target, ?compression_level: untyped) ?{ (?) -> untyped } -> untyped
 
       # @return [Integer] Deflate compression level (0..9).

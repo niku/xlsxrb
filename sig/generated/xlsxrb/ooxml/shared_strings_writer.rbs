@@ -1,0 +1,95 @@
+# Generated from lib/xlsxrb/ooxml/shared_strings_writer.rb with RBS::Inline
+
+module Xlsxrb
+  module Ooxml
+    # The shared strings of a workbook that is streamed (xl/sharedStrings.xml). A text is compressed when
+    # it arrives, and what is compressed goes to a temporary file once it is large, so the memory does not
+    # grow with the number of texts. See docs/adr/0055-streamed-shared-strings-are-held-in-bounded-memory.md.
+    #
+    # @api private
+    class SharedStringsWriter
+      # Whether String#hash has the 63 bits of a 64-bit Ruby. In a 32-bit one, as in WebAssembly, it has 31.
+      WIDE_HASH: untyped
+
+      # How many bytes the texts that are held themselves may take. A Hash finds one of them sooner than its
+      # fingerprint is made, so a workbook of few texts is written as fast as one that holds all of them.
+      TEXTS_LIMIT: ::Integer
+
+      # The same without fingerprints.
+      ONLY_TEXTS_LIMIT: ::Integer
+
+      # How many texts are known by their fingerprint. The table of a Hash with one more has twice the size.
+      FINGERPRINTS_LIMIT: ::Integer
+
+      # How many rich texts are known by the object they are.
+      OBJECTS_LIMIT: ::Integer
+
+      # How many bytes of compressed XML are held in memory before a temporary file takes them.
+      MEMORY_LIMIT: ::Integer
+
+      # How many bytes of XML are compressed at a time.
+      BUFFER_SIZE: ::Integer
+
+      CHECKSUM_MASK: ::Integer
+
+      START: untyped
+
+      # The texts and rich texts that are held themselves, with their places in the shared strings.
+      attr_reader texts: Hash[String | Elements::RichText, Integer]
+
+      # @param compression_level [Integer] The deflate compression level of the part.
+      # @param temporary_file [Boolean] Whether a temporary file may hold the part. It stays in memory without one.
+      # @param fingerprints [Boolean] Whether texts are known by their fingerprint once {#texts} is full.
+      # : (?compression_level: Integer, ?temporary_file: bool, ?fingerprints: bool, ?texts_limit: Integer, ?fingerprints_limit: Integer, ?memory_limit: Integer) -> void
+      def initialize: (?compression_level: Integer, ?temporary_file: bool, ?fingerprints: bool, ?texts_limit: Integer, ?fingerprints_limit: Integer, ?memory_limit: Integer) -> void
+
+      # Returns whether there is no text.
+      # : () -> bool
+      def empty?: () -> bool
+
+      # Returns the place of a rich text that is known by itself. A Hash reads a rich text to its end for each
+      # lookup, and every cell can have the same long one, so the last ones are known by the object they are.
+      # : (Elements::RichText rich_text) -> Integer?
+      def place_of_rich_text: (Elements::RichText rich_text) -> Integer?
+
+      # Returns the place in the shared strings of a text that is not in {#texts}. The block appends the
+      # +si+ element of a text that is not known to a String. A rich text is given next to its +si+ element.
+      #
+      # Two texts of an equal hash and an equal CRC-32 are the same text.
+      # : (String text, ?Elements::RichText? rich_text) { (String) -> void } -> Integer
+      def index: (String text, ?Elements::RichText? rich_text) { (String) -> void } -> Integer
+
+      # Writes the part to an archive. No text can be added after it.
+      # : (ZipWriter zip) -> void
+      def write_to: (ZipWriter zip) -> void
+
+      # Gives the memory and the temporary file back. The file has no name, so it is gone when it is closed,
+      # or when the process ends without this.
+      # : () -> void
+      def close: () -> void
+
+      private
+
+      # : (Elements::RichText rich_text, Integer place) -> Integer
+      def keep_object: (Elements::RichText rich_text, Integer place) -> Integer
+
+      # : () -> Zlib::Deflate
+      def deflater: () -> Zlib::Deflate
+
+      # : () -> void
+      def compress: () -> void
+
+      # Holds bytes of the compressed part in the temporary file or in memory.
+      # : (String bytes) -> void
+      def keep: (String bytes) -> void
+
+      # Moves what is held in memory to a temporary file, if one can be made.
+      # : () -> void
+      def move_to_file: () -> void
+
+      # Appends to the temporary file, or moves what it has back to memory if the disk is full.
+      # : (String bytes) -> void
+      def write_to_file: (String bytes) -> void
+    end
+  end
+end

@@ -9065,14 +9065,14 @@ class WriterTest < Test::Unit::TestCase
     tmp_img&.close!
   end
 
-  test "WorksheetWriter#write_row_values safely writes strings as inlineStr when sst_index is nil" do
+  test "WorksheetWriter#write_row_values safely writes strings as inlineStr without shared strings" do
     io = StringIO.new
     writer = Xlsxrb::Ooxml::WorksheetWriter.new(io)
     writer.start
     rt1 = Xlsxrb::Elements::RichText.new(runs: [Xlsxrb::Elements::RichTextRun.new(text: "rt_unstyled")])
     rt2 = Xlsxrb::Elements::RichText.new(runs: [Xlsxrb::Elements::RichTextRun.new(text: "rt_styled")])
-    writer.write_row_values(0, ["hello", rt1, 123], sst: nil, sst_index: nil)
-    writer.write_row_values(1, ["world", rt2], styles: [1, 2], sst: nil, sst_index: nil)
+    writer.write_row_values(0, ["hello", rt1, 123])
+    writer.write_row_values(1, ["world", rt2], styles: [1, 2])
     writer.finish
 
     xml = io.string

@@ -380,7 +380,7 @@ Ooxml::WorksheetWriter     ── converts array → <row><c>…</c></row> XML
 Ooxml::ZipWriter           ── compresses & writes to target
 ```
 
-Key memory invariant: rows are written and flushed immediately; no row Array accumulates.
+Key memory invariant: rows are written and flushed immediately; no row Array accumulates. `Ooxml::SharedStringsWriter` compresses the shared strings as they arrive and holds a bounded part of them in memory ([ADR 0055](adr/0055-streamed-shared-strings-are-held-in-bounded-memory.md)).
 
 ---
 
