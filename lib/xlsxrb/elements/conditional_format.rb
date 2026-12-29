@@ -283,15 +283,13 @@ module Xlsxrb
       #
       # @return [Integer, nil]
       # @api public
-      #: () -> Integer?
-      attr_reader :differential_format_id
+      attr_reader :differential_format_id #: Integer?
 
       # Returns the number of standard deviations from the mean that an :above_average rule takes (`stdDev`), or nil.
       #
       # @return [Integer, nil]
       # @api public
-      #: () -> Integer?
-      attr_reader :standard_deviation
+      attr_reader :standard_deviation #: Integer?
 
       # Returns whether rule matches above average values (ECMA-376 default: true for :above_average rules).
       # @return [Boolean]

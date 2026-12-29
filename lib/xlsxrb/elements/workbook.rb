@@ -346,8 +346,7 @@ module Xlsxrb
       #
       # @return [Elements::CalculationProperties]
       # @api public
-      #: () -> Elements::CalculationProperties
-      attr_reader :calculation_properties
+      attr_reader :calculation_properties #: Elements::CalculationProperties
 
       # Returns whether Excel is instructed to perform a full recalculation when loading the workbook.
       #

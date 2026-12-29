@@ -5205,7 +5205,7 @@
     "Xlsxrb::Elements::ConditionalFormat#differential_format_id": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -5275,7 +5275,7 @@
     "Xlsxrb::Elements::ConditionalFormat#standard_deviation": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -11356,7 +11356,7 @@
     "Xlsxrb::Elements::Workbook#calculation_properties": {
       "kind": "attr_reader",
       "signatures": [
-        "untyped"
+        "Elements::CalculationProperties"
       ],
       "deprecated": false
     },
