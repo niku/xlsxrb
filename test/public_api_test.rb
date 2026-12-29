@@ -1022,7 +1022,6 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "the properties and the header of a workbook that was read are given to another without a warning" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     bytes = Xlsxrb.write do |w|
       w.app_properties(document_security: 2, shared_document: true)
       w.sheet("S") { |s| s.row([1]) || s.header_footer(odd_header: "a", scale_with_document: false) }
@@ -1054,7 +1053,6 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "a color scale, a data bar, and an icon set that were read are given to a builder without a warning" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     limits = [{ type: :number, value: 1, greater_than_or_equal: false }, { type: :percent, value: 50 }, { type: :max }]
     define = lambda do |parts|
       lambda do |w|
@@ -1076,8 +1074,6 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "pivot_table takes its style as style_info only" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
     pivot = { part: "xl/pivotTables/pivotTable1.xml", context: "pivot_table" }
     style = { name: "PivotStyleLight16", show_column_headers: true }
     xml = '<pivotTableStyleInfo name="PivotStyleLight16" showColHeaders="1"/>'
@@ -1193,7 +1189,6 @@ class PublicApiTest < Test::Unit::TestCase
   end
 
   test "the DSL takes an index into the styles under a name that spells out the words before _id" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     # Excel does not open a file with an index of a format that is not there.
     sheet = { part: "xl/worksheets/sheet1.xml", strict: false }
     rule = { type: :cell_is, operator: :greater_than, formulas: "1" }

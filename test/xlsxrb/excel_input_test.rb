@@ -448,12 +448,10 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_nil(rejection { Xlsxrb.write(StringIO.new, &after) })
   end
 
-  # Returns the problems that the parts of a chart have, and the warnings about them.
+  # Returns the problems that the parts of a chart have.
   def chart_problems(**options)
     chart = Xlsxrb::DslHelpers.held_chart_keywords(Xlsxrb::DslHelpers.chart_keywords({ type: :line, series: [{ values: "S!$A$1:$A$2" }], **options }))
-    problems = Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_chart(chart) }
-    warnings = capture_warnings { rejection { Xlsxrb::ExcelInput.check_chart(chart) } }
-    problems + warnings.scan(/DEPRECATION\] (.*)/).flatten
+    Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_chart(chart) }
   end
 
   test "check_chart finds the numbers of a chart that Excel does not open" do

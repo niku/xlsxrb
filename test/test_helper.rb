@@ -145,25 +145,9 @@ module Test
         $VERBOSE = old_verbose if old_verbose.nil?
       end
 
-      # Runs the block without its warnings and returns what the block returns, for a test
-      # that calls something deprecated on the way to what it checks.
-      def without_warnings
-        result = nil
-        capture_warnings { result = yield }
-        result
-      end
-
       # Returns what a value object holds besides its attributes, or nil.
       def options_of(record)
         record.instance_variable_get(:@options)
-      end
-
-      # Asserts that the block, written on one line, gives one deprecation warning with +message+ that names that line.
-      def assert_deprecated(message, &block)
-        warnings = capture_warnings(&block)
-        assert_equal("[Xlsxrb DEPRECATION] #{message}\n", warnings.sub(/\A.*?: warning: /, ""))
-        # Under RBS runtime checks the caller of a method is their wrapper, so the place is compared without them.
-        assert_equal(block.source_location.first(2).join(":"), warnings[/\A(.*?): warning: /, 1]) unless defined?(RBS::Test)
       end
 
       # Returns the message of the ArgumentError that the block raises, or nil when it raises none.

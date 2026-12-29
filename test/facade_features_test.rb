@@ -1274,7 +1274,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a table has a comment, formats, criteria of its filter, and a sort state when built, streamed, and loaded" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     formats = %i[header_row data totals_row header_row_border table_border totals_row_border].to_h { |part| [:"#{part}_differential_format_id", 0] }
     styles = { header_row_cell_style: "Heading 1", data_cell_style: "Normal", totals_row_cell_style: "Total" }
     options = {
@@ -1312,8 +1311,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_true(Xlsxrb.load(StringIO.new(files[0])).valid?)
   end
 
-  test "a table warns for a comment, a format, a filter, or a sort state that Excel does not open or that is not written" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+  test "a table raises for a comment, a format, a filter, or a sort state that Excel does not open or that is not written" do
     {
       { comment: "x" * 255 } => nil,
       { comment: "x" * 256 } => "The comment of the table on A1:B3",
@@ -1622,7 +1620,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   # A loaded chart holds its parts under the names of the 0.3 series, some of them twice.
   test "a changed part of a loaded chart is written under each name that gives it" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     line = { color: "FF0000", width: 1 }
     axis = { number_format: "0", tick_label_position: :low, line: line }
     workbook = Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build do |w|
@@ -1693,7 +1690,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a new color scale, data bar, or icon set of a rule is read as conditional_format reads it" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     workbook = Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build do |w|
       w.sheet("S") do |s|
         s.row([1])
@@ -1766,7 +1762,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "category_ref_type of a series raises for a value that is not written" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     series = { categories: "S!$A$1:$B$1", values: "S!$A$2:$B$2" }
     { nil => "strRef", :str => "strRef", :num => "numRef", false => "strRef" }.each do |type, tag|
       results = built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type: :line, series: [{ **series, category_ref_type: type }]) }
@@ -2745,7 +2740,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "the name of a table column takes the line break of its header cell and gives it back" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     definition = lambda do |w|
       w.sheet("S") do |s|
         s << %W[Unit\nprice Total] << [1, 2]
@@ -3216,7 +3210,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a loaded workbook holds the OOXML tokens of its line options and is written again without a warning" do
-    first = without_warnings { Xlsxrb.write(&LINE_OPTIONS_DEFINITION) }
+    first = Xlsxrb.write(&LINE_OPTIONS_DEFINITION)
     loaded = Xlsxrb.load(StringIO.new(first))
     shape = loaded.sheets.first.shapes.first.to_h
     assert_equal({ line_dash: "sysDash", line_cap: "rnd", line_compound: "dbl", line_align: "ctr", line_join: "bevel",
@@ -3758,9 +3752,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       end
     end
     tmp = Tempfile.new(["facade_icon_set_forms", ".xlsx"])
-    without_warnings { Xlsxrb.write(tmp.path, &definition) }
+    Xlsxrb.write(tmp.path, &definition)
 
-    built = without_warnings { Xlsxrb.build(&definition) }.sheets.first.conditional_formats.map { |rule| rule.to_h[:icon_set] }
+    built = Xlsxrb.build(&definition).sheets.first.conditional_formats.map { |rule| rule.to_h[:icon_set] }
     loaded = Xlsxrb.load(tmp.path).sheets.first.conditional_formats.map { |rule| rule.to_h[:icon_set] }
 
     assert_equal([:four_arrows] * 2, built.map { |icons| icons[:icon_style] })
@@ -3811,7 +3805,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a formula that a file holds with a leading = is read as the file holds it" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     sheet = Xlsxrb::Elements::Worksheet.new(
       name: "S",
       conditional_formats: [{ sqref: "A1:A5", type: :expression, priority: 1, formulas: ["=A1>5"] }],
@@ -3861,7 +3854,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "a built icon set holds the name of its icons once, as the one read back does" do
     [{ icon_style: :five_arrows }, { "icon_style" => :five_arrows, reverse: nil }].each do |icons|
-      built = without_warnings { Xlsxrb.build { |w| w.sheet("Rules") { |s| s.row([1]) || s.conditional_format("A1:A5", type: :icon_set, icon_set: icons) } } }
+      built = Xlsxrb.build { |w| w.sheet("Rules") { |s| s.row([1]) || s.conditional_format("A1:A5", type: :icon_set, icon_set: icons) } }
       loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
       held = built.sheets[0].conditional_formats[0].icon_set
       assert_equal(%i[icon_style thresholds], held.compact.keys.sort, icons.inspect)
@@ -4447,7 +4440,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       end
     end
 
-    without_warnings { [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)] }.each do |bytes|
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
       from_builder, from_keywords, empty = (1..3).map { |index| zip_entry(bytes, "xl/charts/chart#{index}.xml") }
       assert_equal(from_keywords, from_builder)
       ['<c:roundedCorners val="1"/>', '<c:style val="5"/>', '<c:protection><c:chartObject val="1"/></c:protection>', '<c:rotX val="20"/>',
@@ -4953,7 +4946,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     [-> { Xlsxrb.write(Xlsxrb.build(&write)) }, -> { Xlsxrb.write(&write) }].map do |call|
       file = nil
-      warnings = capture_warnings { file = call.call }.scan(/DEPRECATION\] (.*?) (?:It will|Pass false)/).flatten
+      warnings = capture_warnings { file = call.call }.scan(/DEPRECATION\] (.*)/).flatten
       [read_part(file, part), warnings]
     end
   end
@@ -4986,7 +4979,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a rule without a type has the one that its options tell" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     part = "xl/worksheets/sheet1.xml"
     { color_scale: { color_scale: { colors: %w[FF0000 00FF00] } }, data_bar: { data_bar: { color: "FF0000" } }, icon_set: { icon_set: { icon_style: :three_arrows } },
       cell_is: { operator: :equal, formulas: "1" }, expression: { formulas: "A2>1", fill: { foreground_color: "FFFF00" } } }.each do |type, options|
@@ -4997,7 +4989,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a table takes its range as ref: alone" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     options = { columns: %w[a b], name: "T" }
     expected = built_and_streamed("xl/tables/table1.xml") { |s| s.table("A1:B2", **options) }
     assert_equal([[], []], expected.map(&:last))
@@ -5017,14 +5008,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     [-> { Xlsxrb.write(Xlsxrb.build(&write)) }, -> { Xlsxrb.write(&write) }].map do |call|
       file = nil
-      warnings = capture_warnings { file = call.call }.scan(/DEPRECATION\] (.*?) It will/).flatten
+      warnings = capture_warnings { file = call.call }.scan(/DEPRECATION\] (.*)/).flatten
       sheet = Xlsxrb.load(StringIO.new(file)).sheet(0)
       [sheet.hyperlinks.values, sheet.comments, sheet.threaded_comments, warnings]
     end
   end
 
   test "a comment, a threaded comment, and a link that were read give their options" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     note = Xlsxrb.comment("t", author: "B", visible: true)
     id = "{11111111-2222-3333-4444-555555555555}"
     first = written_notes do |s|
@@ -5372,7 +5362,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a block replaces the range and the names that a rule and a table are given" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     sheet = nil
     warnings = capture_warnings do
       sheet = Xlsxrb.build do |w|
@@ -6037,8 +6026,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     # A chart that was read has its direction, so that it does not warn.
     chart = read[0].charts[0]
     assert_equal("", capture_warnings { Xlsxrb.write(without_kept_parts(read)) })
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
     assert_equal("", capture_warnings { Xlsxrb.write(without_kept_parts(read.with(sheets: [read[0].with(charts: [chart.with(title: "T")])]))) })
   end
 
@@ -6344,7 +6331,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "legend: false writes a chart without a legend, and a chart without legend: has one" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     charts = {
       false => [->(s) { s.chart(:line, legend: false) }, ->(s) { s.chart(:line) { |chart| chart.legend = false } }],
       true => [->(s) { s.chart(:line) }, ->(s) { s.chart(:line, legend: nil) }, ->(s) { s.chart(:line, legend: {}) }, ->(s) { s.chart(:line) { |chart| chart.legend = nil } }]
@@ -6523,7 +6509,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { marker: { symbol: :bogus } } => "Invalid symbol: :bogus"
     }.each do |given, message|
       [->(definition) { Xlsxrb.build(&definition) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
-        error = assert_raise(ArgumentError, message) { without_warnings { write.call(one_sheet_with_chart { |s| s.chart(:line, series: [{ values: "S!$B$1:$C$1", **given }]) }) } }
+        error = assert_raise(ArgumentError, message) { write.call(one_sheet_with_chart { |s| s.chart(:line, series: [{ values: "S!$B$1:$C$1", **given }]) }) }
         assert_true(error.message.start_with?(message), error.message)
       end
     end
@@ -6558,7 +6544,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { title: { text: "T", line: { dash: :sys_dash } } } => "Invalid chart title: { line: { dash: } }: :sys_dash"
     }.each do |options, message|
       [->(definition) { Xlsxrb.build(&definition) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
-        error = assert_raise(ArgumentError, message) { without_warnings { write.call(one_sheet_with_chart { |s| s.chart(:line, **options) }) } }
+        error = assert_raise(ArgumentError, message) { write.call(one_sheet_with_chart { |s| s.chart(:line, **options) }) }
         assert_true(error.message.start_with?(message), error.message)
       end
     end
@@ -6680,7 +6666,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     expected_xml = "<a:schemeClr val=\"accent1\"><a:lumMod val=\"75000\"/>#{types.map { |type| "<a:#{type}/>" }.join}</a:schemeClr>"
 
-    without_warnings { [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)] }.each do |bytes|
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
       drawing = zip_entry(bytes, "xl/drawings/drawing1.xml")
       assert_include(drawing, expected_xml)
       assert_include(drawing, '<a:schemeClr val="accent2"><a:gray/></a:schemeClr>')
@@ -6817,8 +6803,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "options of the types they take give no warning" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
     definition = lambda do |w|
       w.default_font(:Arial, 12, bold: true, color: "FF0000", family: 2, charset: 128)
       w.core_properties(title: "T", revision: 2)
@@ -7209,7 +7193,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   def pivot_names(&)
     [-> { Xlsxrb.write(Xlsxrb.build(&)) }, -> { Xlsxrb.write(&) }].map do |call|
       file = nil
-      warnings = capture_warnings { file = call.call }.scan(/DEPRECATION\] (.*?) It will/).flatten
+      warnings = capture_warnings { file = call.call }.scan(/DEPRECATION\] (.*)/).flatten
       cache = read_part(file, "xl/pivotCache/pivotCacheDefinition1.xml")
       table = read_part(file, "xl/pivotTables/pivotTable1.xml")
       [cache[/<worksheetSource[^>]*>/], cache.scan(/<cacheField name="([^"]*)"/).flatten, table.scan(/<dataField name="([^"]*)"/).flatten, warnings]
@@ -7371,7 +7355,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       rescue ArgumentError => e
         message = e.message
       end
-      message || warnings.scan(/DEPRECATION\] (.*?) (?:It will|Excel does)/).flatten
+      message || warnings.scan(/DEPRECATION\] (.*)/).flatten
     end
     assert_equal(notes[0], notes[1])
     notes[0]
@@ -9355,7 +9339,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       rescue ArgumentError => e
         message = e.message
       end
-      message || warnings.scan(/DEPRECATION\] (.*?) (?:It will|Excel does)/).flatten
+      message || warnings.scan(/DEPRECATION\] (.*)/).flatten
     end
     assert_equal(notes[0], notes[1])
     notes[0]

@@ -845,7 +845,7 @@ class StyleBuilderTest < Test::Unit::TestCase
         builder.fill = { pattern_type: :solid, foreground_color: "FF00FF00" }
 
         # The Hash of a fill names its colors as the 0.3 series holds them, which warns.
-        assert_same(given, without_warnings { builder.fill = given })
+        assert_same(given, builder.fill = given)
         assert_equal(fill, builder.fill)
       end
     end

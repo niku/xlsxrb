@@ -1483,7 +1483,7 @@ class DslHelpersTest < Test::Unit::TestCase
       { type: :icon_set, icon_set: :four_arrows } => "Invalid icon_set: :four_arrows #{format(icons, style: ":four_arrows")}",
       { icon_set: :four_arrows } => "Invalid icon_set: :four_arrows #{format(icons, style: ":four_arrows")}",
       { icon_set: 5 } => "Invalid icon_set: 5 #{format(icons, style: ":three_arrows")}"
-    }.each { |given, message| assert_raise(ArgumentError.new(message), given.inspect) { without_warnings { cf.call(**given) } } }
+    }.each { |given, message| assert_raise(ArgumentError.new(message), given.inspect) { cf.call(**given) } }
 
     # The Hashes the messages show are taken.
     red = Xlsxrb::Elements::Color.new(rgb: "FFF8696B")
@@ -1499,7 +1499,7 @@ class DslHelpersTest < Test::Unit::TestCase
       { type: :data_bar, data_bar: false } => { type: :data_bar, data_bar: false },
       { type: :color_scale, color_scale: false } => { type: :color_scale, color_scale: false },
       { type: :icon_set, icon_set: false } => { type: :icon_set, icon_set: false }
-    }.each { |given, expected| assert_equal(expected, without_warnings { cf.call(**given) }, given.inspect) }
+    }.each { |given, expected| assert_equal(expected, cf.call(**given), given.inspect) }
   end
 
   test "hyperlinks_by_ref returns the links by the reference of their cell, the last one of a cell" do
@@ -3690,23 +3690,20 @@ class DslHelpersTest < Test::Unit::TestCase
   end
 
   test "B4 aligns DrawingML color parsing with SpreadsheetML and rejects non-FF alpha" do
-    # The keywords a shape holds warn where they are given.
-    without_warnings do
-      assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#F00"))
-      assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("FFFF0000"))
-      assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#ffFF0000"))
-      assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "FFFF0000")))
+    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#F00"))
+    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("FFFF0000"))
+    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!("#ffFF0000"))
+    assert_equal("FF0000", Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "FFFF0000")))
 
-      assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!("F00") }
-      err = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!("80FF0000") }
-      assert_include(err.message, "fill_alpha:/line_alpha:")
-      err_obj = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "80FF0000")) }
-      assert_include(err_obj.message, "fill_alpha:/line_alpha:")
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!("F00") }
+    err = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!("80FF0000") }
+    assert_include(err.message, "fill_alpha:/line_alpha:")
+    err_obj = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_drawing_color!(Xlsxrb::Elements::Color.new(rgb: "80FF0000")) }
+    assert_include(err_obj.message, "fill_alpha:/line_alpha:")
 
-      ["F00", "80FF0000", Xlsxrb::Elements::Color.new(rgb: "80FF0000")].each do |bad|
-        assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, fill_color: bad) } } }
-        assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.shape(preset: :rect, line_color: bad) } } }
-      end
+    ["F00", "80FF0000", Xlsxrb::Elements::Color.new(rgb: "80FF0000")].each do |bad|
+      assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.shape(preset: :rect, fill_color: bad) } } }
+      assert_raise(ArgumentError) { Xlsxrb.write(StringIO.new) { |w| w.sheet("S") { |s| s.shape(preset: :rect, line_color: bad) } } }
     end
   end
 
@@ -5138,10 +5135,6 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
 
   def helpers
     Xlsxrb::DslHelpers
-  end
-
-  def deprecations(text)
-    text.lines.map { |line| line[/DEPRECATION\] (.*) It will be rejected in version 0\.4\.0\.$/, 1] }
   end
 
   test "shape_keywords checks the names and leaves the nested keywords" do

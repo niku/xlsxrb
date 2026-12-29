@@ -110,20 +110,9 @@ class SecurityAndFuzzingPbtTest < Test::Unit::TestCase
   XML
 
   FUZZ_TIMEOUT_SECONDS = 1.0
-  STANDARD_SEED_MUTEX = Mutex.new
 
   def setup
     omit "Skip property-based tests under RBS runtime testing to prevent OOM / slowdown" if defined?(RBS::Test)
-  end
-
-  def silence_deprecation_stderr
-    STANDARD_SEED_MUTEX.synchronize do
-      original_stderr = $stderr
-      $stderr = StringIO.new
-      yield
-    ensure
-      $stderr = original_stderr
-    end
   end
 
   def populate_adversarial_workbook(workbook, payload_one, payload_two, raw_payload, sheet_name, custom_key)

@@ -5625,7 +5625,7 @@ class ElementsTest < Test::Unit::TestCase
   test "Cell.new converts hyperlink, comment, and threaded comment inputs and takes an Integer style_index" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    cell = ->(**kwargs) { without_warnings { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, **kwargs) } }
+    cell = ->(**kwargs) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, **kwargs) }
     assert_equal([5, nil], [cell.call(style_index: 5), cell.call].map(&:style_index))
     assert_equal([{}, true], cell.call(unmapped_data: nil).unmapped_data.then { |u| [u, u.frozen?] })
     assert_equal({ source: 1 }, cell.call(unmapped_data: { source: 1 }).unmapped_data)
@@ -7913,7 +7913,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ name: "n", **held_line, fill_color: "FF0000" }, shape.to_h)
     assert_equal(shape_class.new(name: "n", **held_line, fill_color: "FF0000"), shape)
     assert_equal(shape, shape_class.new(**shape.to_h))
-    assert_equal(shape, without_warnings { shape_class.new(name: "n", line: line, fill: elements::DrawingFill.new(color: "FF0000")) })
+    assert_equal(shape, shape_class.new(name: "n", line: line, fill: elements::DrawingFill.new(color: "FF0000")))
     assert_equal(elements::DrawingLine.new(**line), shape.line)
     assert_equal(elements::DrawingFill.new(color: "FF0000"), shape.fill)
     assert_true(shape.frozen?)
@@ -7986,8 +7986,6 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "a workbook with a sort state, a sparkline group, and a table is built, written, and read without a warning" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
     definition = lambda do |w|
       w.sheet("S") do |s|
         s.row(%w[a b])
@@ -8009,8 +8007,6 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "a workbook built with a conditional format reads its options without a warning" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
     warnings = capture_warnings do
       Xlsxrb.build do |b|
         b.sheet("S") do |s|
@@ -8060,8 +8056,6 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "a workbook built with style names and inline styles for cells, rows, and columns warns for none of them" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
     warnings = capture_warnings do
       built = Xlsxrb.build do |b|
         b.style(:head, bold: true)
@@ -9713,9 +9707,7 @@ class ElementsTest < Test::Unit::TestCase
     singles = WORKSHEET_DEFAULTED_ELEMENTS.merge(WORKSHEET_OPTIONAL_ELEMENTS).transform_values { |klass, spec| klass.new(**spec) }
     blank = Xlsxrb::Elements::Worksheet.new(name: "Blank")
     changed = WORKSHEET_PLAIN_VALUES.merge(lists, singles)
-    unequal = nil
-    # The row iteration options among the keywords warn until they are removed in 0.4.0.
-    capture_warnings { unequal = changed.reject { |key, value| blank == blank.with(key => value) } }
+    unequal = changed.reject { |key, value| blank == blank.with(key => value) }
     assert_operator(unequal.size, :>, 30)
     unequal.each { |key, value| assert_not_equal(blank.hash, blank.with(key => value).hash, key) }
     assert_equal(blank.hash, Xlsxrb::Elements::Worksheet.new(name: "Blank").hash)

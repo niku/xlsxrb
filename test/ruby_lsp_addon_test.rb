@@ -50,7 +50,6 @@ class RubyLspAddonTest < Test::Unit::TestCase
   end
 
   def test_shown_examples_of_sheet_methods_run
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     examples = RubyLsp::Xlsxrb::CompletionListener::WORKSHEET_PROXY_ITEMS.filter_map { |item| item[:documentation][/```ruby\n(.*)\n```/m, 1] || item[:documentation][/`(s\.\w+[ (].*?)`\)/, 1] }
     assert_operator(examples.size, :>=, 12)
     examples.each do |code|
