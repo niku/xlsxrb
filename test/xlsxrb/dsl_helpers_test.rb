@@ -4328,6 +4328,12 @@ class DslHelpersNormalizeColumnIndicesTest < Test::Unit::TestCase
     # Array
     assert_equal([0, 2, 4], Xlsxrb::DslHelpers.normalize_column_indices([0, "C", :E]))
   end
+
+  test "normalize_column_indices warns for a range without columns" do
+    warnings = capture_warnings { assert_equal([], Xlsxrb::DslHelpers.normalize_column_indices("C".."A")) }
+    assert_include(warnings, 'The range "C".."A" of columns is empty, and nothing is written for it. It will raise ArgumentError in version 0.4.0.')
+    assert_equal("", capture_warnings { assert_equal([2], Xlsxrb::DslHelpers.normalize_column_indices(2..2)) })
+  end
 end
 
 class DslHelpersAbsoluteRangeTest < Test::Unit::TestCase
@@ -4895,8 +4901,41 @@ class DslHelpersNormalizeDefinedNameValueTest < Test::Unit::TestCase
     {
       { columns: "B".."D" } => "$B:$D", { columns: "B"..."D" } => "$B:$C", { columns: :B...:D } => "$B:$C", { columns: 2 } => "$C:$C",
       { columns: "B".."C", rows: 3 } => "$B$4:$C$4", { columns: 1...3, rows: 2...4 } => "$B$3:$C$4", { rows: 1..1 } => "$A$2",
-      { columns: "B", rows: 1..2, range: "D4" } => "$D$4"
+      { columns: "B", rows: 1..2, range: "D4" } => "$D$4", { columns: Class.new(Range).new(1, 2) } => "$B:$C"
     }.each { |given, expected| assert_equal(expected, value.call(**given), given.inspect) }
+  end
+
+  test "normalize_defined_name_value warns for what it does not write" do
+    value = Xlsxrb::DslHelpers.method(:normalize_defined_name_value)
+    later = "It will raise ArgumentError in version 0.4.0."
+    {
+      -> { value.call("A1", range: "B2") } => ["$B$2", "defined_name takes one of the value and range:, not both. #{later}"],
+      -> { value.call("A1", columns: 1) } => ["$B:$B", "defined_name takes one of the value and columns: or rows:, not both. #{later}"],
+      -> { value.call("A1", columns: 0, rows: 1) } => ["$A$2", "defined_name takes one of the value and columns: or rows:, not both. #{later}"],
+      -> { value.call(rows: 0, range: "D4") } => ["$D$4", "defined_name takes one of range: and columns: or rows:, not both. #{later}"],
+      -> { value.call(columns: 1, rows: 0, range: "D4") } => ["$D$4", "defined_name takes one of range: and columns: or rows:, not both. #{later}"],
+      -> { value.call("0.1", sheet: "S") } => ["0.1", "defined_name sheet: \"S\" is not written, because 0.1 is not a range of cells without a sheet. #{later}"],
+      -> { value.call([1]) } => ["[1]", "the value of a defined name: takes a formula, a number, true, false, or a date, got [1]. #{later}"]
+    }.each do |call, (expected, message)|
+      warnings = capture_warnings { assert_equal(expected, call.call) }
+      assert_equal(1, warnings.scan("DEPRECATION").size, warnings)
+      assert_include(warnings, message)
+    end
+    assert_match(/rows: of defined_name/, capture_warnings { assert_equal("$A$2", value.call(rows: 1)) })
+    assert_equal("", capture_warnings { assert_equal(["$B$2", "$B:$B", "0.1"], [value.call(columns: 1, rows: 1), value.call(columns: 1), value.call(0.1)]) })
+  end
+
+  test "normalize_defined_name_value rejects rows that are no indexes" do
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_defined_name_value(columns: 0, rows: "1".."2") }
+    assert_equal('defined_name rows: takes the 0-based index of a row, or a Range of them, got "1".."2"', error.message)
+  end
+
+  test "normalize_defined_name_value puts a range without a sheet on the default one" do
+    value = Xlsxrb::DslHelpers.method(:normalize_defined_name_value)
+    warnings = capture_warnings do
+      assert_equal(["'D'!$A$1", "'S'!$A$1", "0.1"], [value.call("A1", default_sheet: "D"), value.call("A1", sheet: "S", default_sheet: "D"), value.call("0.1", default_sheet: "D")])
+    end
+    assert_equal("", warnings)
   end
 end
 
@@ -4948,6 +4987,19 @@ class DslHelpersTruncateCellTextTest < Test::Unit::TestCase
     sjis = truncate.call((hiragana * 40_000).encode(Encoding::Windows_31J))
     assert_equal([Encoding::UTF_8, hiragana * 32_767], [sjis.encoding, sjis])
   end
+
+  test "truncate_cell_text takes an instance of a subclass of String" do
+    assert_equal("x" * 32_767, Xlsxrb::DslHelpers.truncate_cell_text(Class.new(String).new("x" * 32_768)))
+  end
+
+  test "truncate_cell_text rejects what is no String" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    [nil, false, 5, :text].each do |value|
+      error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.truncate_cell_text(value) }
+      assert_equal("truncate_cell_text takes a String, got #{value.inspect}", error.message)
+    end
+  end
 end
 
 class DslHelpersSanitizeSheetNameTest < Test::Unit::TestCase
@@ -4962,6 +5014,12 @@ class DslHelpersSanitizeSheetNameTest < Test::Unit::TestCase
     assert_equal([0x3042].pack("U") * 31, Xlsxrb::DslHelpers.sanitize_sheet_name([0x3042].pack("U") * 40))
     # An apostrophe left at the end by the cut is replaced, as for other names.
     assert_equal("#{"x" * 28}__", Xlsxrb::DslHelpers.sanitize_sheet_name("#{"x" * 28}''#{emoji}"))
+  end
+
+  test "sanitize_sheet_name replaces bytes that are no characters" do
+    assert_equal("a_b", Xlsxrb::DslHelpers.sanitize_sheet_name("a\xFFb"))
+    assert_equal("ab", Xlsxrb::DslHelpers.sanitize_sheet_name("a\xFFb", replace_char: ""))
+    assert_equal("\u8868", Xlsxrb::DslHelpers.sanitize_sheet_name("\u8868".b))
   end
 
   test "sanitize_sheet_name with nil, empty string, or whitespace defaults to 'Sheet'" do

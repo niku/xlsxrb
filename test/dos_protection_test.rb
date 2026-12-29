@@ -521,6 +521,8 @@ class DosProtectionTest < Test::Unit::TestCase
   end
 
   test "one long rich text that many cells share is read, checked, and written once" do
+    omit "Time limits do not hold under RBS runtime checks, which wrap every method call" if defined?(RBS::Test)
+
     rich = Xlsxrb::Elements::RichText.new(runs: Array.new(2000) { { text: "a", font: { bold: true } } })
     within(10, "a stream") do
       @shared = Xlsxrb.write { |w| w.sheet("S") { |s| 4000.times { s.row([rich]) } } }

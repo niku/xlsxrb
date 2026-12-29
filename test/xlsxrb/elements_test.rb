@@ -593,6 +593,18 @@ class ElementsTest < Test::Unit::TestCase
     assert_empty(Xlsxrb::Elements::Cell.validate(0, 0, Xlsxrb::Elements::CellError.new(code: "#REF!")))
 
     # Combined: invalid row with supported Formula value should only report row error
+    [Class.new(String).new("a\xFF"), "a\xFF".b].each { |text| assert_equal(1, Xlsxrb::Elements::Cell.validate(0, 0, text).size) }
+
+    # A number that a Float does not hold, and text that is too long, are reported by themselves.
+    require "bigdecimal"
+    max = Float::MAX.to_i
+    large = ["cell number is larger than #{Float::MAX}, and Excel does not open a file with it"]
+    [10**400, -(10**400), BigDecimal("1e400")].each { |number| assert_equal(large, Xlsxrb::Elements::Cell.validate(0, 0, number).map(&:message)) }
+    [max, -max, BigDecimal("1.5"), Rational(1, 3)].each { |number| assert_same(Xlsxrb::Elements::EMPTY_ERRORS, Xlsxrb::Elements::Cell.validate(0, 0, number)) if Xlsxrb::Elements::Cell.valid_value?(number) }
+    [Float::NAN, Float::INFINITY].each { |number| assert_equal(["unsupported value type: Float (#{number})"], Xlsxrb::Elements::Cell.validate(0, 0, number).map { |error| error.message[/\A.*?\)/] }) }
+    assert_equal(["cell text exceeds Excel limit of 32,767 characters (counted in UTF-16 code units, got 32768)"], Xlsxrb::Elements::Cell.validate(0, 0, "x" * 32_768).map(&:message))
+    ["x" * 32_767, "\u3042" * 32_767].each { |text| assert_same(Xlsxrb::Elements::EMPTY_ERRORS, Xlsxrb::Elements::Cell.validate(0, 0, text)) }
+
     errs3 = Xlsxrb::Elements::Cell.validate(-1, 0, Xlsxrb::Elements::Formula.new(expression: "A1")).map(&:to_s)
     assert_equal(1, errs3.size)
     assert(errs3.first.include?("row_index must be a non-negative Integer"))
