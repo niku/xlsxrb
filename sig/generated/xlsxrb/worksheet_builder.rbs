@@ -184,13 +184,13 @@ module Xlsxrb
     def outline_properties: () -> Elements::OutlineProperties
                           | (?summary_below: bool?, ?summary_right: bool?, ?show_outline_symbols: bool?, ?apply_styles: bool?, **untyped opts) -> void
 
-    # Sets worksheet outline and grouping view properties.
+    # Sets worksheet outline and grouping view properties, in place of the ones it has.
     #
-    # @param opts [Hash, Elements::OutlineProperties] Outline properties.
+    # @param opts [Hash, Elements::OutlineProperties, nil] Outline properties; nil clears them.
     # @return [void]
     # @api public
-    # : (Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void
-    def outline_properties=: (Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void
+    # : ((Hash[Symbol, untyped] | Elements::OutlineProperties)? opts) -> void
+    def outline_properties=: ((Hash[Symbol, untyped] | Elements::OutlineProperties)? opts) -> void
 
     # Adds a chart to the worksheet.
     #
@@ -654,7 +654,7 @@ module Xlsxrb
     def print_titles: () -> Elements::PrintTitles?
                     | (?rows: (String | Integer | Range[Integer])?, ?columns: (String | Integer | Symbol | Range[untyped])?) -> void
 
-    # Sets repeating print titles for the worksheet.
+    # Sets repeating print titles for the worksheet, in place of the ones it has.
     #
     # @param opts [Elements::PrintTitles, Hash, nil] Options with :rows and/or :columns.
     # @return [Elements::PrintTitles, Hash, nil]

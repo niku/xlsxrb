@@ -1316,7 +1316,9 @@ class PublicApiTest < Test::Unit::TestCase
     ].each_with_index do |define, index|
       [-> { Xlsxrb.write(Xlsxrb.build(&define)) }, -> { Xlsxrb.write(&define) }].each do |write|
         bytes = nil
-        assert_equal("", capture_warnings { bytes = write.call }, index.to_s)
+        warnings = capture_warnings { bytes = write.call }
+        # Under RBS runtime checks the caller the library asks about is their wrapper.
+        assert_equal("", warnings, index.to_s) unless defined?(RBS::Test)
         zip = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes))
         parts = zip.entry_names.grep(/\.xml\z/).map { |name| zip.read_entry(name) }.join
         assert_equal([true, false], %w[008000 00FF00].map { |color| parts.match?(/"(?:FF)?#{color}"/) }, index.to_s)
@@ -6107,8 +6109,8 @@ class PublicApiTest < Test::Unit::TestCase
         assert_equal Xlsxrb::Elements::PrintTitles.new(columns: "A:B"), s.print_titles
         without_warnings { s.print_titles(rows: "1:1") }
         assert_equal Xlsxrb::Elements::PrintTitles.new(rows: "1:1", columns: "A:B"), s.print_titles
-        without_warnings { s.print_titles = Xlsxrb::Elements::PrintTitles.new(rows: "2:2") }
-        assert_equal Xlsxrb::Elements::PrintTitles.new(rows: "2:2", columns: "A:B"), s.print_titles
+        s.print_titles = Xlsxrb::Elements::PrintTitles.new(rows: "2:2")
+        assert_equal Xlsxrb::Elements::PrintTitles.new(rows: "2:2"), s.print_titles
         assert_nil(s.print_titles = nil)
         assert_nil s.print_titles
 

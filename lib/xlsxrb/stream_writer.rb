@@ -717,10 +717,10 @@ module Xlsxrb
 
       # Sets worksheet-level outline and grouping view properties.
       #
-      # @param opts [Hash, Elements::OutlineProperties] Outline properties.
+      # @param opts [Hash, Elements::OutlineProperties, nil] Outline properties; nil clears them.
       # @return [void]
       # @api public
-      #: (Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void
+      #: ((Hash[Symbol, untyped] | Elements::OutlineProperties)? opts) -> void
       def outline_properties=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -1203,11 +1203,7 @@ module Xlsxrb
       def print_titles=(opts)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        if opts.nil?
-          @writer.__send__(:_sheet_clear_print_titles, sheet: @sheet_name)
-        else
-          @writer.__send__(:_sheet_print_titles=, DslHelpers.given_options("print_titles=", opts))
-        end
+        @writer.__send__(:_sheet_print_titles=, DslHelpers.given_options("print_titles=", opts))
         opts
       end
       # simplecov:enable
@@ -2690,8 +2686,9 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       h = DslHelpers.given_options("outline_properties=", opts)
       validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
-      @current_settings.merged(:outline_properties, @current_sheet_properties.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS), validated)
-      _sheet_outline_properties(**validated)
+      check_sheet_setting_before_rows!("outline_properties=")
+      DslHelpers.check_option_types(:outline_properties, validated)
+      @current_sheet_properties = @current_sheet_properties.except(*DslHelpers::OUTLINE_PROPERTY_KEYS).merge(validated.compact)
       @current_settings.assigned(:outline_properties, opts)
       nil
     end
@@ -3588,33 +3585,24 @@ module Xlsxrb
         return Elements::PrintTitles.new(rows: @current_print_titles[:rows], columns: @current_print_titles[:columns])
       end
 
-      c = DslHelpers.normalize_print_titles_columns(columns)
-      r = DslHelpers.normalize_print_titles_rows(rows)
-      prev = @current_print_titles
-      r ||= prev[:rows] if prev
-      c ||= prev[:columns] if prev
-      @current_print_titles = { rows: r, columns: c }.compact
-      ExcelInput.check_print_titles(r, c)
-      DslHelpers.remove_defined_name(@defined_names, @defined_name_keys, "_xlnm.Print_Titles", sheet)
-      defined_name("_xlnm.Print_Titles", DslHelpers.print_titles_formula(sheet, r, c), scope: sheet)
+      hold_print_titles(sheet, { **@current_print_titles.to_h, **DslHelpers.print_titles_options(rows: rows, columns: columns) })
       @current_settings.called(:print_titles)
       nil
     end
 
     #: (Hash[Symbol, untyped] opts) -> void
     def _sheet_print_titles=(opts)
-      @current_settings.merged(:print_titles, @current_print_titles, opts)
-      _sheet_print_titles(**opts, sheet: @current_sheet)
+      hold_print_titles(@current_sheet, DslHelpers.print_titles_options(**opts))
       @current_settings.assigned(:print_titles, opts)
       nil
     end
 
-    #: (sheet: String) -> void
-    def _sheet_clear_print_titles(sheet:)
-      @current_print_titles = nil
-      @current_settings.assigned(:print_titles, nil)
+    # Holds +titles+ as the print titles of a sheet, and as the defined name that stands for them in a file. Without any, it has none.
+    #: (untyped sheet, Hash[Symbol, String] titles) -> void
+    def hold_print_titles(sheet, titles)
+      @current_print_titles = titles.empty? ? nil : titles
       DslHelpers.remove_defined_name(@defined_names, @defined_name_keys, "_xlnm.Print_Titles", sheet)
-      nil
+      defined_name("_xlnm.Print_Titles", DslHelpers.print_titles_formula(sheet, titles[:rows], titles[:columns]), scope: sheet) if @current_print_titles
     end
 
     #: (untyped names, untyped sheets) -> untyped

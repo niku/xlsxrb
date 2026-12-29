@@ -10868,7 +10868,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#outline_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void"
+        "((Hash[Symbol, untyped] | Elements::OutlineProperties)? opts) -> void"
       ],
       "deprecated": false
     },
@@ -12511,7 +12511,7 @@
     "Xlsxrb::WorksheetBuilder#outline_properties=": {
       "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void"
+        "((Hash[Symbol, untyped] | Elements::OutlineProperties)? opts) -> void"
       ],
       "deprecated": false
     },

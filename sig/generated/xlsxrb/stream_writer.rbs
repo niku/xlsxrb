@@ -410,11 +410,11 @@ module Xlsxrb
 
       # Sets worksheet-level outline and grouping view properties.
       #
-      # @param opts [Hash, Elements::OutlineProperties] Outline properties.
+      # @param opts [Hash, Elements::OutlineProperties, nil] Outline properties; nil clears them.
       # @return [void]
       # @api public
-      # : (Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void
-      def outline_properties=: (Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void
+      # : ((Hash[Symbol, untyped] | Elements::OutlineProperties)? opts) -> void
+      def outline_properties=: ((Hash[Symbol, untyped] | Elements::OutlineProperties)? opts) -> void
 
       # Adds a chart to the active sheet.
       #
@@ -1697,8 +1697,9 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] opts) -> void
     def _sheet_print_titles=: (Hash[Symbol, untyped] opts) -> void
 
-    # : (sheet: String) -> void
-    def _sheet_clear_print_titles: (sheet: String) -> void
+    # Holds +titles+ as the print titles of a sheet, and as the defined name that stands for them in a file. Without any, it has none.
+    # : (untyped sheet, Hash[Symbol, String] titles) -> void
+    def hold_print_titles: (untyped sheet, Hash[Symbol, String] titles) -> void
 
     # : (untyped names, untyped sheets) -> untyped
     def resolve_defined_names: (untyped names, untyped sheets) -> untyped

@@ -2721,8 +2721,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       # The assignment after the method replaces everything and does not warn.
       assert_equal("", capture_warnings { owner.public_send(:"#{name}=", { **first, **second }) }, name)
       assert_deprecated(warning) { owner.public_send(name, *arguments.call(first)[0], **arguments.call(first)[1]) }
-      next if name == :outline_properties # Its assignment does not clear it until 0.4.0.
-
       quiet = capture_warnings do
         owner.public_send(:"#{name}=", nil)
         owner.public_send(name, *arguments.call(second)[0], **arguments.call(second)[1])
@@ -2746,28 +2744,44 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(StringIO.new, &block)
   end
 
-  test "print_titles= and outline_properties= warn about an option they keep" do
-    message = lambda do |name, kept|
-      "#{name}= without #{kept}, which was given before, is deprecated; give every option. It will replace the whole setting in version 0.4.0."
-    end
-    block = lambda do |w|
-      w.sheet("S") do |s|
-        s.print_titles(rows: "1:1", columns: "A:A")
-        assert_deprecated(message.call(:print_titles, "columns:")) { s.print_titles = { rows: "2:2" } }
-        assert_equal({ rows: "2:2", columns: "A:A" }, s.print_titles.to_h)
-        assert_deprecated(message.call(:print_titles, "rows:, columns:")) { s.print_titles = {} }
-        assert_equal("", capture_warnings { s.print_titles = Xlsxrb::Elements::PrintTitles.new(rows: "3:3", columns: "B:B") })
-        assert_equal("", capture_warnings { s.print_titles = nil })
-        assert_equal("", capture_warnings { s.print_titles = { rows: "2:2" } })
+  test "print_titles= and outline_properties= replace every option of the setting" do
+    results = %i[build write].map do |way|
+      seen = []
+      made = Xlsxrb.public_send(way) do |w|
+        w.sheet("S") do |s|
+          s.print_titles(rows: "1:1", columns: "A:A")
+          s.print_titles = { rows: "2:2" }
+          seen << s.print_titles.to_h
+          s.print_titles = {}
+          seen << s.print_titles
+          s.print_titles = Xlsxrb::Elements::PrintTitles.new(rows: "3:3", columns: "B:B")
+          seen << s.print_titles.to_h
+          s.print_titles = nil
+          seen << s.print_titles
+          s.print_titles = { columns: 0..1 }
+          # RBS runtime checks reject the keyword first.
+          assert_raise(ArgumentError) { s.print_titles = { row: 1 } } unless defined?(RBS::Test)
+          seen << s.print_titles.to_h
 
-        s.outline_properties(summary_below: false, summary_right: true)
-        assert_deprecated(message.call(:outline_properties, "summary_right:")) { s.outline_properties = { summary_below: true } }
-        assert_equal([true, true], [s.outline_properties.summary_below?, s.outline_properties.summary_right?])
-        assert_equal("", capture_warnings { s.outline_properties = { summary_below: false, summary_right: false } })
+          s.sheet_properties(code_name: "Code", summary_below: false, summary_right: true)
+          s.outline_properties = { summary_right: false }
+          seen << s.outline_properties.to_h << s.sheet_properties.to_h
+          s.outline_properties = nil
+          seen << s.outline_properties.to_h
+          s.outline_properties = { summary_below: false }
+          s.row([1])
+        end
+        w.sheet("T") { |s| s.print_titles(rows: 0) || s.print_titles = nil }
       end
+      bytes = way == :build ? Xlsxrb.write(made) : made
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      seen << loaded[0].print_titles.to_h << loaded[0].sheet_properties.to_h << loaded[1].print_titles
     end
-    Xlsxrb.build(&block)
-    Xlsxrb.write(StringIO.new, &block)
+    code = { code_name: "Code" }
+    expected = [{ rows: "2:2" }, nil, { rows: "3:3", columns: "B:B" }, nil, { columns: "A:B" }, { summary_right: false }, { **code, summary_right: false }, {},
+                { columns: "A:B" }, { **code, summary_below: false }, nil]
+    assert_equal(expected, results[0])
+    assert_equal(expected, results[1])
   end
 
   test "the name of a table column takes the line break of its header cell and gives it back" do

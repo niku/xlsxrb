@@ -514,11 +514,6 @@ module Xlsxrb
       # Records that a setting was assigned. nil and an empty value clear it.
       # : (Symbol name, untyped value) -> void
       def assigned: (Symbol name, untyped value) -> void
-
-      # Warns if an assignment that adds to the options +held+ of a setting keeps one that +options+
-      # does not give, and lets the method of the setting add them.
-      # : (Symbol name, Hash[Symbol, untyped]? held, Hash[Symbol, untyped] options) -> void
-      def merged: (Symbol name, Hash[Symbol, untyped]? held, Hash[Symbol, untyped] options) -> void
     end
 
     # 2D R-tree spatial index for disjoint 0-based [r1, c1, r2, c2] rectangles.
@@ -1543,6 +1538,13 @@ module Xlsxrb
     # @return [String, nil]
     # : (untyped rows) -> String?
     def self.normalize_print_titles_rows: (untyped rows) -> String?
+
+    # Returns the options given to +print_titles+ as the ranges that a sheet holds, without the ones not given.
+    #
+    # @raise [ArgumentError] If a value names no rows or columns.
+    # @api private
+    # : (?rows: untyped, ?columns: untyped) -> Hash[Symbol, String]
+    def self.print_titles_options: (?rows: untyped, ?columns: untyped) -> Hash[Symbol, String]
 
     # Normalizes print titles repeating column specification to an Excel range string (e.g. "A:B").
     # Accepts 0-based Integer, Symbol, Range, or Excel column range string.

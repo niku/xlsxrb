@@ -954,18 +954,6 @@ module Xlsxrb
       def assigned(name, value)
         @given[name] = value && !(value.respond_to?(:empty?) && value.empty?) ? true : false
       end
-
-      # Warns if an assignment that adds to the options +held+ of a setting keeps one that +options+
-      # does not give, and lets the method of the setting add them.
-      #: (Symbol name, Hash[Symbol, untyped]? held, Hash[Symbol, untyped] options) -> void
-      def merged(name, held, options)
-        kept = (held || Elements::EMPTY_HASH).compact.keys.select { |key| options[key].nil? }
-        unless kept.empty?
-          Deprecation.warn("#{name}= without #{kept.map { |key| "#{key}:" }.join(", ")}, which was given before, is deprecated; " \
-                           "give every option. It will replace the whole setting in version 0.4.0.", uplevel: nil)
-        end
-        @given[name] = false
-      end
     end
 
     # 2D R-tree spatial index for disjoint 0-based [r1, c1, r2, c2] rectangles.
@@ -2825,6 +2813,17 @@ module Xlsxrb
       else
         printed_run(rows)
       end
+    end
+
+    # Returns the options given to +print_titles+ as the ranges that a sheet holds, without the ones not given.
+    #
+    # @raise [ArgumentError] If a value names no rows or columns.
+    # @api private
+    #: (?rows: untyped, ?columns: untyped) -> Hash[Symbol, String]
+    def self.print_titles_options(rows: nil, columns: nil)
+      titles = { rows: normalize_print_titles_rows(rows), columns: normalize_print_titles_columns(columns) } #: Hash[Symbol, untyped]
+      ExcelInput.check_print_titles(titles.fetch(:rows), titles.fetch(:columns))
+      titles.compact
     end
 
     # Normalizes print titles repeating column specification to an Excel range string (e.g. "A:B").

@@ -539,18 +539,18 @@ module Xlsxrb
       nil
     end
 
-    # Sets worksheet outline and grouping view properties.
+    # Sets worksheet outline and grouping view properties, in place of the ones it has.
     #
-    # @param opts [Hash, Elements::OutlineProperties] Outline properties.
+    # @param opts [Hash, Elements::OutlineProperties, nil] Outline properties; nil clears them.
     # @return [void]
     # @api public
-    #: (Hash[Symbol, untyped] | Elements::OutlineProperties opts) -> void
+    #: ((Hash[Symbol, untyped] | Elements::OutlineProperties)? opts) -> void
     def outline_properties=(opts)
       check_open!
       h = DslHelpers.given_options("outline_properties=", opts)
       validated = DslHelpers.validate_allowed_keywords(h, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
-      @settings.merged(:outline_properties, @sheet_properties.slice(*DslHelpers::OUTLINE_PROPERTY_KEYS), validated)
-      outline_properties(**validated)
+      DslHelpers.check_option_types(:outline_properties, validated)
+      @sheet_properties = @sheet_properties.except(*DslHelpers::OUTLINE_PROPERTY_KEYS).merge(validated.compact)
       @settings.assigned(:outline_properties, opts)
       nil
     end
@@ -1360,15 +1360,12 @@ module Xlsxrb
       return @print_titles ? Elements::PrintTitles.new(**@print_titles.to_h) : nil if rows.nil? && columns.nil?
 
       check_open!
-      norm_rows = rows.nil? ? @print_titles&.rows : DslHelpers.normalize_print_titles_rows(rows)
-      norm_cols = columns.nil? ? @print_titles&.columns : DslHelpers.normalize_print_titles_columns(columns)
-      ExcelInput.check_print_titles(norm_rows, norm_cols)
-      @print_titles = Elements::PrintTitles.new(rows: norm_rows, columns: norm_cols)
+      @print_titles = Elements::PrintTitles.new(**@print_titles.to_h, **DslHelpers.print_titles_options(rows: rows, columns: columns))
       @settings.called(:print_titles)
       nil
     end
 
-    # Sets repeating print titles for the worksheet.
+    # Sets repeating print titles for the worksheet, in place of the ones it has.
     #
     # @param opts [Elements::PrintTitles, Hash, nil] Options with :rows and/or :columns.
     # @return [Elements::PrintTitles, Hash, nil]
@@ -1376,13 +1373,8 @@ module Xlsxrb
     #: (Elements::PrintTitles | Hash[Symbol, untyped] | nil opts) -> (Elements::PrintTitles | Hash[Symbol, untyped] | nil)
     def print_titles=(opts)
       check_open!
-      if opts.nil?
-        @print_titles = nil
-      else
-        h = DslHelpers.given_options("print_titles=", opts)
-        @settings.merged(:print_titles, @print_titles.to_h, h)
-        print_titles(**h)
-      end
+      titles = DslHelpers.print_titles_options(**DslHelpers.given_options("print_titles=", opts))
+      @print_titles = titles.empty? ? nil : Elements::PrintTitles.new(**titles)
       @settings.assigned(:print_titles, opts)
       opts
     end

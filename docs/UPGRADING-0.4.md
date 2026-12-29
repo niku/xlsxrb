@@ -414,3 +414,4 @@ These calls exist in both versions and give another result in 0.4.0. 0.3.8 warns
 | :--- | :--- | :--- |
 | `:green` as a color (warned) | `00FF00`; `008000` in 0.4.0, as in CSS | `:lime` |
 | `collapsed: true` of `group_rows` and `group_columns` without `hidden: true` (warned) | The group is marked and visible; it is hidden in 0.4.0 | Leave out `collapsed:`. To mark a collapsed group, give `collapsed: true` to the `row` or the `column` that stands for a collapsed group |
+| `print_titles = { rows: }` and `outline_properties = { summary_below: }` after another option was given (warned) | The other option is kept; the assignment replaces the whole setting in 0.4.0 | Give every option in the assignment |

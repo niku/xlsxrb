@@ -2649,6 +2649,20 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("A:C", Xlsxrb::DslHelpers.normalize_print_titles_columns(0..2))
   end
 
+  test "print_titles_options gives the ranges of the rows and the columns that are given" do
+    options = Xlsxrb::DslHelpers.method(:print_titles_options)
+    assert_equal([{}, {}], [options.call, options.call(rows: nil, columns: nil)])
+    assert_equal([{ rows: "1:1" }, { columns: "A:B" }, { rows: "1:2", columns: "C:C" }], [options.call(rows: 0), options.call(columns: 0..1), options.call(rows: 0..1, columns: :c)])
+    { { rows: 1_048_576 } => "print_titles rows: \"1048577:1048577\"", { columns: "XFE:XFE" } => "print_titles columns: \"XFE:XFE\"" }.each do |given, problem|
+      reported = begin
+        capture_warnings { options.call(**given) }
+      rescue ArgumentError => e
+        e.message
+      end
+      assert_include(reported, problem)
+    end
+  end
+
   test "normalize_print_titles_columns reads nil, one column, and column range text" do
     assert_nil(Xlsxrb::DslHelpers.normalize_print_titles_columns(nil))
     assert_equal("B:B", Xlsxrb::DslHelpers.normalize_print_titles_columns(1))
@@ -6815,17 +6829,6 @@ class DslHelpersSettingsTest < Test::Unit::TestCase
       settings.assigned(:sheet_view, value)
       assert_match(/: \[Xlsxrb DEPRECATION\] sheet_view for a setting/, capture_warnings { settings.called(:sheet_view) })
     end
-  end
-
-  test "Settings warns when an assignment keeps an option that it does not give" do
-    settings = Xlsxrb::DslHelpers::Settings.new
-    settings.called(:print_titles)
-    kept = capture_warnings { settings.merged(:print_titles, { rows: 1, columns: 2, other: nil, last: 3 }, { rows: 5, columns: nil }) }
-    assert_include(kept, "print_titles= without columns:, last:, which was given before, is deprecated; give every option. " \
-                         "It will replace the whole setting in version 0.4.0.")
-    assert_equal("", capture_warnings { settings.called(:print_titles) })
-    assert_equal("", capture_warnings { settings.merged(:print_titles, nil, { rows: 5 }) })
-    assert_equal("", capture_warnings { settings.merged(:print_titles, { rows: 1 }, { rows: 5 }) })
   end
 
   test "with_selection replaces the selection of the same pane and keeps the others" do
