@@ -5331,6 +5331,10 @@ module Xlsxrb
 
     # Gradient of a fill (<gradientFill>): its kind, its direction or bounds, and its stops.
     #
+    # The gradient of a cell and the one of a shape or a chart ({DrawingGradient}) have the names and the units of
+    # their own elements. This one has its direction as +degree+ and the positions of its stops from 0 to 1; the
+    # other has +angle+ and positions from 0 to 100, in percent. The Hash of one does not make the other.
+    #
     # @example
     #   gradient = Elements::GradientFill.new(type: :linear, degree: 90, stops: [{ position: 0, color: "FFFFFF" }, { position: 1, color: "4F81BD" }])
     #   gradient.degree        #=> 90.0

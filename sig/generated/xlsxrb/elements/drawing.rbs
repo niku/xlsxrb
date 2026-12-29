@@ -169,6 +169,10 @@ module Xlsxrb
 
     # A DrawingML gradient fill: its stops, and its direction or its path.
     #
+    # The gradient of the fill of a cell ({GradientFill}) has other names and units, those of its own element: its
+    # direction is +degree+, and the positions of its stops are from 0 to 1. Here they are +angle+ and positions
+    # from 0 to 100, in percent. The Hash of one does not make the other.
+    #
     # @example
     #   gradient = Elements::DrawingGradient.new(stops: [{ position: 0, color: "FFFFFF" }, { position: 100, color: "4F81BD" }], angle: 90)
     #   gradient.angle                  #=> 90.0

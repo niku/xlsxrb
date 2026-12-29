@@ -407,8 +407,9 @@ module Xlsxrb
     # It is nil when the fill is not a gradient.
     #
     # @param type [String, nil] The gradient type.
-    # @param degree [Numeric, nil] The degree.
-    # @param stops [Array<Hash>, nil] The gradient stops, each +{ position:, color: }+.
+    # @param degree [Numeric, nil] The direction of a linear gradient in degrees. The gradient of a shape has it as +angle+.
+    # @param stops [Array<Hash>, nil] The gradient stops, each +{ position:, color: }+ with a position from 0 to 1. Those of
+    #   a shape are from 0 to 100.
     # @param left [Numeric, nil] The left edge of the inner rectangle of a gradient of the type +:path+, from 0 to 1.
     # @param right [Numeric, nil] Its right edge.
     # @param top [Numeric, nil] Its top edge.

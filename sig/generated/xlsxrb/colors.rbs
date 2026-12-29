@@ -25,6 +25,9 @@ module Xlsxrb
     # Converts any supported color representation (palette index 0..63, CSS name, #RGB, #RRGGBB, #AARRGGBB, integer RGB)
     # to a normalized hex string.
     #
+    # It has 6 digits, as a color is written in CSS and in a drawing. {Elements::Color#rgb} has 8, with the alpha
+    # channel first, as a cell has it in the file; +alpha: true+ gives this form.
+    #
     # @example
     #   Xlsxrb::Colors.to_hex(12)                      #=> "0000FF"
     #   Xlsxrb::Colors.to_hex(12, alpha: true)         #=> "FF0000FF"
@@ -33,7 +36,7 @@ module Xlsxrb
     #   Xlsxrb::Colors.to_hex(0xFF0000)                #=> "FF0000"
     #
     # @param color [Integer, String, Symbol, nil]
-    # @param alpha [Boolean] Whether to include the alpha channel (default false -> "RRGGBB").
+    # @param alpha [Boolean] Whether to include the alpha channel, as "AARRGGBB" (default false, "RRGGBB").
     # @return [String, nil]
     # @api public
     # : (Integer | String | Symbol | nil color, ?alpha: bool) -> String?
