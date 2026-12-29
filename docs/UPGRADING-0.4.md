@@ -1,8 +1,12 @@
 # Upgrading from 0.3.x to 0.4.0
 
-This guide lists the breaking changes in 0.4.0. The tables up to "Enumeration values" list the calls that 0.3.x reported with a `[Xlsxrb DEPRECATION]` warning (written with `Kernel.warn` by `Xlsxrb::Deprecation.warn`) and that 0.4.0 removes. "Changed behavior" lists the calls that stay and do something else, "Changed units" the numbers that have another unit, "Value objects in place of Hashes" the attributes that return an object, and "Calls that raise" the calls that 0.3.x carried out with a warning.
+This guide lists the breaking changes in 0.4.0. The tables up to "Enumeration values" list the names and values that 0.4.0 removes or changes, with what takes their place. "Value objects in place of Hashes" lists the attributes that return an object, "Changed behavior" the calls that stay and do something else, "Changed units" the numbers that have another unit, and "Calls that raise" the calls that 0.3.x carried out.
 
-To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning the test suite prints, and then move to 0.4.0.
+To upgrade:
+
+1. Move to 0.3.8 and resolve every `[Xlsxrb DEPRECATION]` warning the test suite prints (written with `Kernel.warn` by `Xlsxrb::Deprecation.warn`). 0.3.8 warns for the removed methods and for the removed keywords and values that are given to a method of a workbook, a sheet, or a builder.
+2. Search the program for what 0.3.8 does not warn about: the old names given to `new` and `with` of most classes in `Xlsxrb::Elements`, as in `Elements::Chart.new(bar_dir: :col)`, the old keys read from `to_h` or matched by a pattern, the attributes in "Value objects in place of Hashes", the calls in "Changed behavior" that are not marked "warned", and the numbers in "Changed units".
+3. Move to 0.4.0, and change the numbers in "Changed units" in the same step: 0.3.8 takes the old units only.
 
 "Raises" in the last column means `ArgumentError`. "Removed" means that the method no longer exists, so a call raises `NoMethodError`.
 
@@ -144,7 +148,7 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `Elements::PivotDataField#show_data_as` as the String of the file | The Symbol | Changed |
 | `pivot.cache[:source_sheet]`, `pivot.cache[:fields][0][:name]` | `pivot.cache.source_sheet`, `pivot.cache.fields[0].name`; `pivot.field_names` for all names | Raises `NoMethodError` |
 | `pivot.to_h[:fields][0][:axis] == "axisRow"`, and `"ascending"` as `sort_type` | `pivot.fields[0].axis == :row`, `:ascending` | Changed |
-| `pivot.cache[:records]` with `{ x: 0 }` for a shared value | `pivot.cache.records` with the values | Changed |
+| `pivot.cache[:records]`, with `{ x: 0 }` for a shared value, a Float for each number, and a String for a date | `pivot.cache.records`, with the value itself, an Integer for a number without a fraction, and a `Date` or a `Time` | Changed |
 | `pivot.row_fields.nil?`, and the same of `column_fields`, `page_fields`, and `data_fields` | `pivot.row_fields.empty?` | Changed |
 | `source_ref` of a loaded pivot table, which was `nil`, and `cache[:source_ref]` | `source_ref` returns `"Data!A1:D7"`; `cache.source_ref` is the range alone | Changed |
 | `source_ref`, `source_name`, `field_names`, and `items` in `Elements::PivotTable#to_h` | `source_ref` and `field_names` as methods; `to_h` has all four in `cache` | Changed |
@@ -230,13 +234,20 @@ The old keywords took English Metric Units, thousandths of a percent, 60,000ths 
 | `text_warp:` of `shape` | `text_body: { warp: }` | Raises |
 | `autofit:` of `shape` | `text_body: { autofit: }` | Raises |
 | `text_paragraphs:` of `shape` | `paragraphs:` | Raises |
+| `align`, `font_align`, `indent`, `spacing`, `level`, `bullet`, and the other options of the paragraph in an entry of `text_paragraphs:` | `paragraph: { alignment:, font_alignment:, margin_left:, spacing:, level:, bullet: }` in the entry, with the names that the `text_` keywords have above | Raises |
+| `end_para_rpr` in an entry of `text_paragraphs:` | `end_paragraph_font` | Raises |
 | `textlink:` of `shape` | `text_link:` | Raises |
 | `f_locks_text:` of `shape` | `locks_text:` | Raises |
 | `no_grp:` of `shape` | `no_group:` | Raises |
 | `no_rot:` of `shape` | `no_rotation:` | Raises |
 | `fmla:` in `adjust_values:` of `shape` | `formula:` | Raises |
 | `blur_rad`, `dist`, `dir`, `algn`, `rot_with_shape`, `rad` in the effects of `shape` | `blur_radius`, `distance`, `direction`, `alignment`, `rotate_with_shape`, `radius` | Raises |
-| `st_a`, `end_a`, `fade_dir`, `sx`, `sy`, `kx`, `ky` in the effects of `shape` | `start_alpha`, `end_alpha`, `fade_direction`, `scale_x`, `scale_y`, `skew_x`, `skew_y` | Raises |
+| `st_a`, `end_a`, `fade_dir`, `sx`, `sy`, `kx`, `ky` in `reflection:` of `shape` | `start_alpha`, `end_alpha`, `fade_direction`, `scale_x`, `scale_y`, `skew_x`, `skew_y` | Raises |
+| `w`, `len` in `head_end:` and `tail_end:` | `width`, `length` | Raises |
+| `d`, `sp` in `line_custom_dash:` | `dash`, `space` in percent | Raises |
+| `pos` of a stop, `rot_with_shape`, and `l`, `t`, `r`, `b` of `tile_rect` in `gradient_fill:` | `position` in percent, `rotate_with_shape`, and `left`, `top`, `right`, `bottom` in percent | Raises |
+| `fg_color`, `bg_color` in `pattern_fill:` | `foreground_color`, `background_color` | Raises |
+| `{ type: "lumMod", val: 60_000 }` in the transforms of a color | `{ type: :luminance_modulation, value: 60 }` | Raises |
 | `alpha` beside the color of a shadow or a glow of `shape` | `color: { alpha: }` in percent | Raises |
 | `kern`, `cap`, `lang`, `alt_lang`, `err`, `bmk` in `text_font:` and the other fonts of `shape` | `kerning`, `capitals`, `language`, `alternative_language`, `error`, `bookmark` | Raises |
 | `normalize_h`, `smt_clean`, `ea_font`, `cs_font`, `sym_font` in the fonts of `shape` | `normalize_height`, `smart_tag_clean`, `east_asian_font`, `complex_script_font`, `symbol_font` | Raises |
@@ -252,7 +263,7 @@ The old keywords took English Metric Units, thousandths of a percent, 60,000ths 
 
 ## Charts
 
-The options of the title, of an axis, of the plot area, and of the chart space are given in the Hash of that part, and the line, the fill, and the marker of a part as `line:`, `fill:`, and `marker:`. The widths of `line:` are in points: divide an old width of an axis, the plot area, a wall, or the floor by 12,700. The parts of a chart that was read have these names too, see "Value objects in place of Hashes".
+The options of the title, of an axis, of the plot area, and of the chart space are given in the Hash of that part, and the line, the fill, and the marker of a part as `line:`, `fill:`, and `marker:`. The widths of `line:` are in points: divide an old width of an axis, the plot area, a wall, or the floor by 12,700. The size of the font of a title is in points and a rotation is in degrees: divide an old size by 100 and an old rotation by 60,000. 0.3.8 takes these two in the old units in the nested keywords too, so change them with the move to 0.4.0. The parts of a chart that was read have these names too, see "Value objects in place of Hashes".
 
 | 0.3.x | 0.4.0 | What happens to the old name |
 | :--- | :--- | :--- |
@@ -281,7 +292,7 @@ The options of the title, of an axis, of the plot area, and of the chart space a
 | `bubble_size_cache:` of a chart series | `bubble_sizes_cache:` | Raises |
 | `trendline:` of a chart series | `trendlines:` | Raises |
 | `error_bars_list:` of a chart series | `error_bars:` | Raises |
-| `chart_type:` of a chart series | `type:` | Raises |
+| `chart_type:` of a chart series, which 0.3.x did not write | `type:`, which makes a combination chart, or none | Raises |
 | `axis: :secondary` of a chart series | `secondary_axis: true` | Raises |
 | `num_fmt:` of a chart axis | `number_format:` | Raises |
 | `tick_lbl_pos:` of a chart axis | `tick_label_position:` | Raises |
@@ -290,7 +301,7 @@ The options of the title, of an axis, of the plot area, and of the chart space a
 | `lbl_offset:` of a chart axis | `label_offset:` | Raises |
 | `no_multi_lvl_lbl:` of a chart axis | `no_multi_level_labels:` | Raises |
 | `disp_units:` of a chart axis | `display_units:` | Raises |
-| `rotation:` of a chart axis | `label_rotation:` | Raises |
+| `rotation:` of a chart axis | `label_rotation:` in degrees | Raises |
 | `cust_unit:` of `display_units:` of a chart axis | `custom_unit:` | Raises |
 | `num_fmt:` of `data_labels:` | `number_format:` | Raises |
 | `show_val:` of `data_labels:` | `show_value:` | Raises |
@@ -326,21 +337,21 @@ The options of the title, of an axis, of the plot area, and of the chart space a
 | `Elements::ChartLayout#w`, `#h`, `#w_mode`, `#h_mode` | `#width`, `#height`, `#width_mode`, `#height_mode` | `NoMethodError` |
 | `Elements::ChartLegendEntry#idx` | `#index` | `NoMethodError` |
 | `title_overlay:` of `chart` | `title: { overlay: }` | Raises |
-| `title_font:` of `chart` | `title: { font: }` | Raises |
+| `title_font:` of `chart` | `title: { font: }`, the size in points | Raises |
 | `title_fill_color:` of `chart` | `title: { fill: { color: } }` | Raises |
 | `title_no_fill:` of `chart` | `title: { fill: { none: true } }` | Raises |
 | `title_line_color:` of `chart` | `title: { line: { color: } }` | Raises |
 | `title_line_width:` of `chart` | `title: { line: { width: } }` | Raises |
 | `title_line_dash:` of `chart` | `title: { line: { dash: } }` | Raises |
-| `title_rotation:` of `chart` | `title: { rotation: }` | Raises |
+| `title_rotation:` of `chart` | `title: { rotation: }` in degrees | Raises |
 | `cat_axis_title:`, `val_axis_title:`, `sec_val_axis_title:` of `chart` | `title:` of the Hash of the axis | Raises |
-| `cat_axis_title_font:`, `val_axis_title_font:`, `sec_val_axis_title_font:` of `chart` | `title: { font: }` of the Hash of the axis | Raises |
+| `cat_axis_title_font:`, `val_axis_title_font:`, `sec_val_axis_title_font:` of `chart` | `title: { font: }` of the Hash of the axis, the size in points | Raises |
 | `cat_axis_title_fill:`, `val_axis_title_fill:`, `sec_val_axis_title_fill:` of `chart` | `title: { fill: { color: } }` of the Hash of the axis | Raises |
 | `cat_axis_title_no_fill:`, `val_axis_title_no_fill:`, `sec_val_axis_title_no_fill:` of `chart` | `title: { fill: { none: true } }` of the Hash of the axis | Raises |
 | `cat_axis_title_line_color:`, `val_axis_title_line_color:`, `sec_val_axis_title_line_color:` of `chart` | `title: { line: { color: } }` of the Hash of the axis | Raises |
 | `cat_axis_title_line_width:`, `val_axis_title_line_width:`, `sec_val_axis_title_line_width:` of `chart` | `title: { line: { width: } }` of the Hash of the axis | Raises |
 | `cat_axis_title_line_dash:`, `val_axis_title_line_dash:`, `sec_val_axis_title_line_dash:` of `chart` | `title: { line: { dash: } }` of the Hash of the axis | Raises |
-| `cat_axis_title_rotation:`, `val_axis_title_rotation:`, `sec_val_axis_title_rotation:` of `chart` | `title: { rotation: }` of the Hash of the axis | Raises |
+| `cat_axis_title_rotation:`, `val_axis_title_rotation:`, `sec_val_axis_title_rotation:` of `chart` | `title: { rotation: }` of the Hash of the axis, in degrees | Raises |
 | `cat_axis_tick_lbl_pos:`, `val_axis_tick_lbl_pos:`, `sec_val_axis_tick_lbl_pos:`, `ser_axis_tick_lbl_pos:` of `chart` | `tick_label_position:` of the Hash of the axis | Raises |
 | `cat_axis_major_gridlines:`, `val_axis_major_gridlines:`, `sec_val_axis_major_gridlines:` of `chart` | `major_gridlines:` of the Hash of the axis | Raises |
 | `cat_axis_minor_gridlines:`, `val_axis_minor_gridlines:`, `sec_val_axis_minor_gridlines:` of `chart` | `minor_gridlines:` of the Hash of the axis | Raises |
@@ -371,7 +382,7 @@ The options of the title, of an axis, of the plot area, and of the chart space a
 | `plot_area_line_width:` of `chart` | `plot_area: { line: { width: } }` in points | Raises |
 | `plot_area_line_dash:` of `chart` | `plot_area: { line: { dash: } }` | Raises |
 | `plot_area_layout:` of `chart` | `plot_area: { layout: }` | Raises |
-| `cat_axis_label_rotation:`, `val_axis_label_rotation:`, `sec_val_axis_label_rotation:` of `chart` | `label_rotation:` of the Hash of the axis | Raises |
+| `cat_axis_label_rotation:`, `val_axis_label_rotation:`, `sec_val_axis_label_rotation:` of `chart` | `label_rotation:` of the Hash of the axis, in degrees | Raises |
 | `cat_axis_font:`, `val_axis_font:`, `sec_val_axis_font:` of `chart` | `font:` of the Hash of the axis | Raises |
 | `cat_axis_line_color:`, `val_axis_line_color:`, `sec_val_axis_line_color:` of `chart` | `line: { color: }` of the Hash of the axis | Raises |
 | `cat_axis_line_width:`, `val_axis_line_width:`, `sec_val_axis_line_width:` of `chart` | `line: { width: }` in points of the Hash of the axis | Raises |
@@ -396,7 +407,7 @@ The options of the title, of an axis, of the plot area, and of the chart space a
 | `marker_fill:`, `marker_no_fill:` of a chart series or a data point | `marker: { fill: { color: } }`, `marker: { fill: { none: true } }` | Raises |
 | `marker_line_color:`, `marker_line_width:`, `marker_line_dash:`, `marker_no_line:` of a chart series or a data point | `marker: { line: { color: } }`, `marker: { line: { width: } }`, `marker: { line: { dash: } }`, `marker: { line: { none: true } }` | Raises |
 | `line_color:` and the other flat names in `line:`, `fill:`, and `marker:` of the block of a chart series | `color:` and the others without `line_`, `fill_`, or `no_` (`none: true`) | Raises |
-| `"sysDash"`, `"rnd"`, and the other tokens in the `line:` of a chart part | `:system_dash`, `:round`, and the other Symbols | Raises |
+| `line_dash: "sysDash"`, `line_cap: "rnd"`, and the other tokens of OOXML in the flat keywords of a line, and in the `line:` of a part given to `Elements::Chart.new` | `line: { dash: :system_dash }`, `line: { cap: :round }`, and the other Symbols | Raises |
 | `Elements::ChartLegend#line_color`, `#line_width`, `#line_dash` | `#line`, with its `color`, `width`, and `dash` | `NoMethodError` |
 | `Elements::ChartLegend#fill_color`, `#no_fill?` | `#fill`, with its `color` and `none?` | `NoMethodError` |
 
@@ -426,8 +437,8 @@ These attributes return value objects, or an Array of them, where 0.3.x returned
 | `rule.color_scale[:cfvo].map { \|cfvo\| cfvo[:val] }` | `rule.color_scale.thresholds.map(&:value)` |
 | `rule.with(icon_set: rule.icon_set.merge(reverse: true))` | `rule.with(icon_set: rule.icon_set.with(reverse: true))` |
 | `sheet.auto_filter == "A1:C9"`, `table.auto_filter[:ref]`, `s.auto_filter` in a block | `sheet.auto_filter&.ref == "A1:C9"`, `table.auto_filter&.ref`, `s.auto_filter&.ref` |
-| `table.auto_filter == false` | `table.auto_filter.nil?` |
-| `column.top10[:val]`, `column.dynamic_filter[:type]`, `column.icon_filter[:icon_set] == "3Arrows"` | `column.top10.value`, `column.dynamic_filter.type`, `column.icon_filter.icon_set == :three_arrows` |
+| `table.auto_filter == false`, `table.style_info == false` of an `Elements::Table` made with `false` | `table.auto_filter.nil?`, `table.style_info.nil?` |
+| `column.top10[:val]`, `column.dynamic_filter[:dynamic_type]`, `column.icon_filter[:icon_set] == "3Arrows"` | `column.top10.value`, `column.dynamic_filter.type`, `column.icon_filter.icon_set == :three_arrows` |
 | `column.custom_filters.map { \|filter\| filter[:val] }`, `column.date_group_items.first[:year]` | `column.custom_filters.map(&:value)`, `column.date_group_items.first.year` |
 | `column.custom_filters.first[:operator] == "greaterThan"`, `column.calendar_type == "gregorian"` | `column.custom_filters.first.operator == :greater_than`, `column.calendar_type == :gregorian` |
 | `shape.to_h[:line_width]`, `shape.to_h[:fill_color]`, `shape.to_h[:text_font]`, `shape in { line_dash: "dash" }` | `shape.line&.width` in points, `shape.fill&.color`, `shape.font`, `shape in { line: { dash: :dash } }` |
@@ -438,10 +449,10 @@ These attributes return value objects, or an Array of them, where 0.3.x returned
 | `chart.series.first[:values]`, `chart.series.first[:val_cache]` | `chart.series.first.values`, `chart.series.first.values_cache` |
 | `chart.series.first[:marker_symbol]`, `[:fill_color]`, `[:line_width]` | `chart.series.first.marker&.symbol`, `.fill&.color`, `.line&.width` |
 | `chart.series.map { \|series\| series.merge(smooth: true) }` | `chart.series.map { \|series\| series.with(smooth: true) }` |
-| `chart.category_axis[:number_format]`, `chart.to_h[:cat_axis_num_fmt]`, `chart.to_h[:cat_axis_title]` | `chart.category_axis&.number_format`, `chart.category_axis&.title&.text` |
+| `chart.category_axis[:num_fmt]`, `chart.to_h[:cat_axis_num_fmt]`, `chart.to_h[:cat_axis_title]` | `chart.category_axis&.number_format`, `chart.category_axis&.title&.text` |
 | `chart.to_h[:val_axis_scaling_min]`, `chart.to_h[:val_axis_line_width]` in English Metric Units | `chart.value_axis&.min`, `chart.value_axis&.line&.width` in points |
 | `chart.value_axis[:major_gridlines] == true` | `chart.value_axis&.major_gridlines`, an `Elements::ChartLines` or nil |
-| `chart.data_labels[:show_value]` | `chart.data_labels&.show_value?` |
+| `chart.data_labels[:show_val]` | `chart.data_labels&.show_value?` |
 | `chart.legend.font[:bold]` | `chart.legend.font&.bold?` |
 | `chart.to_h[:plot_area_fill]`, `chart.to_h[:chart_line_color]` | `chart.plot_area&.fill&.color`, `chart.chart_space&.line&.color` |
 | `chart.type == :column` of a chart made by `Xlsxrb.build` | `chart.type == :bar && chart.bar_direction == :column`, as after `Xlsxrb.load` |
@@ -461,7 +472,7 @@ These calls exist in both versions and give another result in 0.4.0. 0.3.8 warns
 | `table.auto_filter = nil`, `table.header_row_shown = nil`, `rule.bold = nil`, `rule.italic = nil`, `rule.above_average = nil` in a block (warned) | `nil` is taken for `false`; it gives no value in 0.4.0, so the default holds | `false` |
 | `chart(:line, title: "A") { \|c\| c.title = "B" }`, an option given as a keyword and in the block (warned) | The keyword is written; the block changes it in 0.4.0 | Give the option in one of them |
 | `chart(:bar)` and `chart(:bar3d)` without `bar_direction:` (warned) | Vertical bars; horizontal bars in 0.4.0 | `chart(:column)` and `chart(:column3d)` |
-| `cell.to_date` and `cell.to_time` for text without a year, a month, and a day (warned) | What the text leaves out is that of today; `nil` in 0.4.0 | `Date.parse(cell.to_s)`, `Time.parse(cell.to_s)` |
+| `cell.to_date` and `cell.to_time` for text without a year, a month, and a day, and `cell.to_time` for a day that does not exist, as `"2026-02-30"` (warned) | What the text leaves out is that of today, and the day is one of the next month; `nil` in 0.4.0 | `Date.parse(cell.to_s)`, `Time.parse(cell.to_s)` |
 | `cell.to_time` for text without a time zone (warned) | The local time zone; UTC in 0.4.0 | `Time.parse(cell.to_s)` |
 | `workbook["sales"]`, `workbook.sheet("sales")` of a workbook with a sheet `Sales` (warned) | `nil`; the sheet in 0.4.0 | `workbook.sheets.find { \|sheet\| sheet.name == "sales" }` |
 | `w["Missing"]` in `Xlsxrb.build` and in a stream, without a block | `ArgumentError`; `nil` in 0.4.0 | `w["Missing"] \|\| raise(ArgumentError, "no sheet")` |
@@ -491,36 +502,42 @@ These keywords and readers keep their names and take and return another unit in 
 
 ## Calls that raise
 
-0.3.x warned about these calls and wrote a file, in many cases without what was given or with something else in its place. 0.4.0 raises `ArgumentError`, in `Xlsxrb.build` and in a stream, and the sheet or the workbook stays as it was before the call.
+0.3.x warned about these calls, except where the table says otherwise, and went on, in many cases without what was given or with something else in its place. 0.4.0 raises `ArgumentError`, in `Xlsxrb.build` and in a stream, and the sheet or the workbook stays as it was before the call.
 
 | Call in 0.3.x | In 0.4.0 |
 | :--- | :--- |
 | A second call of the method of a setting, as `s.page_setup(orientation: :landscape)` and then `s.page_setup(scale: 50)` ([ADR 0050](adr/0050-a-setting-is-given-once-and-an-assignment-replaces-it.md)) | Give every option in one call, or replace the setting with `s.page_setup = { ... }` |
 | A second `selection` for the same pane | Give the cell and the range in one call, or replace the selections with `s.selection = { ... }` |
-| `Xlsxrb.parse_ref`, `parse_range`, `cell_to_ref`, `range_to_ref`, or `column_letter` with coordinates outside a worksheet | Check a row index against `Xlsxrb::MAX_ROW` and a column index against `Xlsxrb::MAX_COLUMN` first |
+| `Xlsxrb.parse_ref`, `parse_range`, `cell_to_ref`, `range_to_ref`, or `column_letter` with coordinates outside a worksheet | Check first that a row index is less than `Xlsxrb::MAX_ROW` (1,048,576) and a column index less than `Xlsxrb::MAX_COLUMN` (16,384) |
 | `sheet["1", "A"]`, a row that is not an Integer beside a column, on `Elements::Worksheet` | `sheet[0, "A"]` or `sheet["A1"]` |
+| `hyperlink("S!A1")`, `comment(-1, 0)`, and the same given to `threaded_comments_at` and `images_at` of a sheet that was read | The reference of a cell without a sheet, or the index of a row from 0 with a column |
 | `row("text")` and `row(:text)` in a stream | `row(["text"])` |
 | Two keys for one column in a Hash given to `row` or `cell_styles:`, as `{ "A" => 1, 0 => 2 }` | One key for each column |
 | A column given as digits in a text, as `row({ "1" => 5 })` or `column("1", width: 5)` | The letters (`"B"`) or the Integer index (`1`) |
 | `reading_order:` over 2, or `justify_last_line: "yes"`, in the alignment of a style | 0, 1, or 2, and `true` or `false` |
 | `s.header_footer(first_header: "a")`, a text of the first page or of even pages without the flag that shows it | `s.header_footer(first_header: "a", different_first: true)`, or `different_odd_even: true` for even pages |
-| `Elements::ChartLegend.new(overlay: 1)`, or another value of a part of a chart that `chart` rejects, given to a constructor or to `with` | A value that the message names |
+| `Elements::ChartLegend.new(overlay: 1)`, or a value of another type given to `new` or `with` of a chart or one of its parts, without a warning in 0.3.x | A value of the type that the message names |
 | A block given to `Xlsxrb.load` or `Elements::Workbook#sheet` | `Xlsxrb.read(source) { \|sheet\| ... }`, or the call without the block |
 | A keyword that is not written, as `table("A1:B9", connection_id: 3)`, `chart(:column, hole_size: 40)`, or `Elements::Chart.new(titel: "x")` ([ADR 0053](adr/0053-a-value-that-is-given-is-written-or-rejected.md)) | Leave it out, or use the one that the message names |
 | An option with a value of another type, as `conditional_format(..., bold: 1)` or `comment("A1", ["text"])` | A value of the type that the message names |
 | Two options that give the same thing, as `data_validation("A1", list: %w[a b], formula1: "S!$A$1:$A$9")` or `conditional_format("A1", rows: 1..2, ...)` | One of them |
+| `sort_state("A2:D9", [...], conditions: [...])`, without a warning in 0.3.x | The conditions once |
+| `shape(adjust_values: {})`, without a warning in 0.3.x | An Array of `{ name:, formula: }`, or no `adjust_values:` |
 | `list: ["Tokyo, Japan", "Paris"]`, an item with a comma | The items in cells, and `type: :list, formula1: "S!$A$1:$A$9"` |
 | `comment("A1", nil)`, `ignored_error("A1")`, `row_break(-1)`, `group_rows` without rows, or a sparkline without data | No call, or one with what is missing; an empty text is `""` |
 | A second `hyperlink` on a cell, a second `custom_property` of a name, or a second `style` of a name with another format | One link for each cell, and a name of its own for each style and property |
 | A `filter_column` on a sheet without an `auto_filter`, or for a column beside its range | `s.auto_filter = "A1:C9"`, and a column of it, by its letter or counted from 0 |
+| A rule without what its type needs, as `conditional_format("A2", type: :top10)` without `rank:`, `type: :expression` without `formulas:`, or `operator: :between` with one formula | The option that the message names |
 | A date or a time as text in a rule, as `formula1: "2026-01-01"` | A `Date` or a `Time` |
 | `values: "My Sheet!A1:A3"` of a chart series, or another text that names no cells | `values: "'My Sheet'!A1:A3"` |
+| A chart with an option that nothing in it uses, as `secondary_value_axis:` without a series that has `secondary_axis: true`, `grouping: :clustered` of a line chart, or custom error bars without amounts | No such option, or what it needs |
 | A pivot table in a stream without `field_names:` whose header comes after the first 16 rows of the sheet and before the call | `field_names:` with the names of the header |
 | A thread on a cell that has a comment or another thread | A thread on a cell of its own, or an answer with `parent_id:` |
 | A text outside cells with a control character, as a title from a terminal | The text without it, as `text.delete("\u0000-\u0008\u000B\u000C\u000E-\u001F")` |
 | `fill: { background_color: "FF0000" }` of a cell | `fill_color: "FF0000"` |
+| `number_format: 200`, the number of no built-in format | The code of the format, as `"0.000"` |
 | `workbook.with(sheets: [other.sheet(0)])` with styles or dates of another workbook | Build the sheet from the values of its rows |
-| `cell.with(hyperlink: ...)`, `cell.with(comment: ...)`, `cell.with(number_format: ...)` | `sheet.with(hyperlinks: ...)`, `sheet.with(comments: ...)`, and `style_index:` |
+| `cell.with(hyperlink: ...)`, `cell.with(comment: ...)`, `cell.with(number_format: ...)`; `image.with(content_type: ...)` | `sheet.with(hyperlinks: ...)`, `sheet.with(comments: ...)`, and `style_index:`; the extension of `filename:` |
 | A table whose header cells do not hold the names of its `columns:` ([ADR 0051](adr/0051-input-excel-cannot-open-is-rejected-where-it-is-given.md)) | Write the header row with the names, or `header_row_count: 0` for a table without one |
 | A table with `totals_row_count: 1` whose last row holds data, or without what the columns give for it | A row for the totals: the text of `totals_row_label:`, a number or `SUBTOTAL` formula for `totals_row_function:`, and an empty cell for a column without either |
 | A table without a row for data, as `table("A1:C1", ...)` | A range with one row of data at least |
