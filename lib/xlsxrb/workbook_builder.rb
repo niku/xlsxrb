@@ -1334,7 +1334,7 @@ module Xlsxrb
 
         priorities = DslHelpers.rule_priorities(ws.conditional_formats.map(&:priority))
         norm_cfs = ws.conditional_formats.each_with_index.map do |cf, idx|
-          opts = cf.options ? cf.options.dup : {}
+          opts = cf.to_h.except(*Elements::ConditionalFormat.const_get(:ALLOWED_KEYWORDS))
           opts.delete(:dxf)
           opts.delete(:format_id)
           opts.delete(:formula)
@@ -1345,7 +1345,7 @@ module Xlsxrb
           # rule with dxf: or differential_format_id: is written without them.
           rule_dxf = DslHelpers.extract_dxf_from_rule!(opts)
           unless dxf_id
-            raw_dxf = cf.options&.dig(:dxf) || rule_dxf
+            raw_dxf = cf.to_h[:dxf] || rule_dxf
             if raw_dxf && !raw_dxf.empty?
               dxf_hash = DslHelpers.dxf_keywords(raw_dxf.to_h)
               if dxf_hash[:fill].is_a?(Hash)

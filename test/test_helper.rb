@@ -158,9 +158,9 @@ module Test
         record.deconstruct_keys([name])[name]
       end
 
-      # Returns the options Hash of a value object without the warning of its options reader.
+      # Returns what a value object holds besides its attributes, or nil.
       def options_of(record)
-        record.deconstruct_keys([:options])[:options]
+        record.instance_variable_get(:@options)
       end
 
       # Asserts that the block, written on one line, gives one deprecation warning with +message+ that names that line.

@@ -3068,13 +3068,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Chart#options": {
-      "kind": "method",
-      "signatures": [
-        "() -> Hash[Symbol, untyped]?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Chart#overlap": {
       "kind": "attr_reader",
       "signatures": [
@@ -3746,13 +3739,6 @@
         "(Symbol | String)?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormat#options": {
-      "kind": "method",
-      "signatures": [
-        "() -> Hash[Symbol, untyped]?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::ConditionalFormat#percent?": {
       "kind": "method",
@@ -6785,13 +6771,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::PivotTable#options": {
-      "kind": "method",
-      "signatures": [
-        "() -> Hash[Symbol, untyped]?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::Elements::PivotTable#page_fields": {
       "kind": "attr_reader",
       "signatures": [
@@ -7461,13 +7440,6 @@
         "() -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Shape#options": {
-      "kind": "method",
-      "signatures": [
-        "() -> Hash[Symbol, untyped]?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Shape#paragraph": {
       "kind": "method",

@@ -12,6 +12,7 @@
 - `Elements::CellXf`, `Elements::Dxf`, `Elements::CalcProperties`, and `Elements::SheetCalcProperties` are removed; use `Elements::CellFormat`, `Elements::DifferentialFormat`, `Elements::CalculationProperties`, and `Elements::SheetCalculationProperties` ([ADR 0039](docs/adr/0039-names-spell-out-the-words-that-ooxml-shortens.md)).
 - The readers of flags without a question mark are removed: those of the `Elements::Drawing` classes (`font.bold`, `line.none`, `gradient.scaled`), `Elements::Shape#locks_text`, `#no_group`, and `#no_rotation`, and `Elements::FilterColumn#blank` and `#custom_filters_and`. Use the reader with one (`font.bold?`), which returns `true` or `false`; `to_h` has the key only when the flag is set.
 - `selection` of a sheet no longer reads: use `selections`, which is always an Array of `Elements::Selection`. `Elements::Worksheet#selection` and `StreamSheet#selection` are removed, `selection` without an argument raises `ArgumentError` in `Xlsxrb.build` and in a stream, and `Elements::Worksheet#to_h` has the key `:selections` in place of `:selection`. Writing with `selection("B2")` and `selection = { active_cell: "B2" }` stays.
+- `options` of `Elements::Chart`, `Elements::Shape`, `Elements::PivotTable`, and `Elements::ConditionalFormat` is removed, and `options:` of their `new` and `with` raises `ArgumentError`. Read an option from `to_h`, which has each one under its own key (`chart.to_h[:gap_depth]`), and give the keys as keywords (`Elements::Chart.new(gap_depth: 100)`).
 
 ## [0.3.8] - 2026-12-29
 

@@ -12,7 +12,11 @@ class RemovedNamesTest < Test::Unit::TestCase
     [E::SheetProperties, {}, {
       page_setup_properties: "use :fit_to_page and :auto_page_breaks",
       outline_properties: "use :apply_styles, :summary_below, :summary_right, and :show_outline_symbols"
-    }]
+    }],
+    [E::Chart, {}, { options: "pass its keys as keywords" }],
+    [E::Shape, {}, { options: "pass its keys as keywords" }],
+    [E::PivotTable, {}, { options: "pass its keys as keywords" }],
+    [E::ConditionalFormat, {}, { options: "pass its keys as keywords" }]
   ].freeze
 
   # The class and the public methods that it no longer has.
@@ -23,6 +27,10 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::Worksheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? selection],
     E::MetadataRecord => %i[to_hash],
     E::Hyperlink => %i[to_hash],
+    E::Chart => %i[options],
+    E::Shape => %i[options],
+    E::PivotTable => %i[options],
+    E::ConditionalFormat => %i[options],
     E::Styles => %i[to_hash],
     E::SheetProperties => %i[page_setup_properties outline_properties]
   }.freeze

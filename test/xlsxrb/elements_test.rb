@@ -2495,7 +2495,7 @@ class ElementsTest < Test::Unit::TestCase
         show_row_stripes: true,
         show_column_stripes: false,
         cache: { cache_id: 1, source_ref: "Source!A1:Z100" },
-        options: { pre_opt: 42 },
+        pre_opt: 42,
         custom_flag: true
       )
     end
@@ -4657,7 +4657,7 @@ class ElementsTest < Test::Unit::TestCase
       refute_kind_of(Data, empty_obj, "#{klass} must not inherit from Data")
       assert_same(empty_obj, empty_obj.with)
 
-      attrs = klass.const_get(:VALUE_ATTRIBUTES, false)
+      attrs = klass.const_get(:VALUE_ATTRIBUTES, false) - %i[options]
       empty_deconstructed = empty_obj.deconstruct_keys(nil)
       expected_empty_h = {}
       attrs.each do |attr|
@@ -5613,7 +5613,7 @@ class ElementsTest < Test::Unit::TestCase
     cf = without_warnings do
       Xlsxrb::Elements::ConditionalFormat.new(
         sqref: "A1:A9", type: "colorScale", operator: "greaterThan", formulas: 5, time_period: "today",
-        color_scale: color_scale, data_bar: data_bar, icon_set: icon_set, options: { a: 1 }, b: 2
+        color_scale: color_scale, data_bar: data_bar, icon_set: icon_set, a: 1, b: 2
       )
     end
     color = ->(rgb) { Xlsxrb::Elements::Color.new(rgb: rgb) }
@@ -5922,11 +5922,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ left: side.to_h, outline: false }, Xlsxrb::Elements::Border.new(left: side, outline: false).to_h)
   end
 
-  test "MetadataRecord#to_h converts nested records and structs to hashes, keeps rich text, and folds options under the attributes" do
+  test "MetadataRecord#to_h converts nested records and structs to hashes, keeps rich text, and has each option under its own key" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     point = Struct.new(:a)
-    assert_equal({ name: "n", text: { a: 1 }, bar: 2, foo: 1 }, without_warnings { Xlsxrb::Elements::Shape.new(name: "n", text: point.new(1), options: { name: "ignored", bar: 2 }, foo: 1) }.to_h)
+    assert_equal({ name: "n", text: { a: 1 }, bar: 2, foo: 1 }, without_warnings { Xlsxrb::Elements::Shape.new(name: "n", text: point.new(1), bar: 2, foo: 1) }.to_h)
     assert_equal({ name: "n", text: { x: 1 } }, Xlsxrb::Elements::Shape.new(name: "n", text: { x: 1 }).to_h)
     assert_equal(
       { heading_pairs: [["Worksheets", 2], { a: 1 }], titles_of_parts: ["Sheet1"] },
@@ -5937,7 +5937,7 @@ class ElementsTest < Test::Unit::TestCase
       { heading_pairs: [["Worksheets", 2], { a: 1 }] },
       Xlsxrb::Elements::AppProperties.new(heading_pairs: pairs[pairs["Worksheets", 2].freeze, point.new(1)]).to_h
     )
-    assert_equal({ name: "n", k: 1 }, without_warnings { Xlsxrb::Elements::Shape.new(name: "n", options: Class.new(Hash)[k: 1]) }.to_h)
+    assert_equal({ name: "n", k: 1 }, without_warnings { Xlsxrb::Elements::Shape.new(name: "n", k: 1) }.to_h)
     rich = Xlsxrb::Elements::RichText.new(runs: [Xlsxrb::Elements::RichTextRun.new(text: "x")])
     assert_same(rich, Xlsxrb::Elements::Comment.new(ref: "A1", text: rich).to_h[:text])
   end
@@ -7766,7 +7766,7 @@ class ElementsTest < Test::Unit::TestCase
 
     xml = ->(pairs) { pairs.transform_values(&:first) }
     canonical = ->(pairs) { pairs.transform_values { |pair| pair.last.to_sym } }
-    chart = without_warnings { Xlsxrb::Elements::Chart.new(type: "barChart", category_axis: xml.call(axis), value_axis: xml.call(axis), secondary_value_axis: xml.call(axis), options: xml.call(options)) }
+    chart = without_warnings { Xlsxrb::Elements::Chart.new(type: "barChart", category_axis: xml.call(axis), value_axis: xml.call(axis), secondary_value_axis: xml.call(axis), **xml.call(options)) }
     assert_equal([canonical.call(axis)] * 3, [chart.category_axis, chart.value_axis, chart.secondary_value_axis])
     assert_equal(canonical.call(options), options_of(chart))
     assert_nil(options_of(Xlsxrb::Elements::Chart.new(type: "barChart")))
@@ -7869,7 +7869,6 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", shape_class.new(name: "n").with(end_paragraph_font: {}).text)
     assert_nil(shape_class.new(name: "n", font: nil).text)
     assert_nil(shape_class.new(name: "n", text_font: { italic: true }).text)
-    assert_nil(without_warnings { shape_class.new(options: { text: "y" }, font: {}) }.text)
     assert_raise(ArgumentError.new("Elements::Shape takes :font or :text_font, not both")) { shape_class.new(font: {}, text_font: {}) }
     assert_raise(ArgumentError.new("Invalid Elements::Shape font: { size: }: 1400 (expected a number from 1 to 409, in points)")) { shape_class.new(font: { size: 1400 }) }
   end
@@ -7997,7 +7996,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ name: "n", **held_line, fill_color: "FF0000" }, shape.to_h)
     assert_equal(shape_class.new(name: "n", **held_line, fill_color: "FF0000"), shape)
     assert_equal(shape, shape_class.new(**shape.to_h))
-    assert_equal(shape, without_warnings { shape_class.new(name: "n", options: { line: line }, fill: elements::DrawingFill.new(color: "FF0000")) })
+    assert_equal(shape, without_warnings { shape_class.new(name: "n", line: line, fill: elements::DrawingFill.new(color: "FF0000")) })
     assert_equal(elements::DrawingLine.new(**line), shape.line)
     assert_equal(elements::DrawingFill.new(color: "FF0000"), shape.fill)
     assert_true(shape.frozen?)
@@ -8041,64 +8040,6 @@ class ElementsTest < Test::Unit::TestCase
   OPTIONS_CLASSES = {
     Xlsxrb::Elements::Chart => :style, Xlsxrb::Elements::Shape => :rotation, Xlsxrb::Elements::PivotTable => :indent, Xlsxrb::Elements::ConditionalFormat => nil
   }.freeze
-
-  test "Chart, Shape, PivotTable, and ConditionalFormat warn for reading options, which leaves in 0.4.0, at the line that reads it" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-    # Under RBS runtime checks the caller of a method is the wrapper, so the line is compared without them.
-    place = ->(warnings) { defined?(RBS::Test) ? nil : warnings[/\A(.*?): warning: /, 1] }
-    attribute = ->(klass) { klass.equal?(Xlsxrb::Elements::ConditionalFormat) ? :sqref : :name }
-    OPTIONS_CLASSES.each do |klass, option|
-      name = klass.name.delete_prefix("Xlsxrb::")
-      record = without_warnings { klass.new(attribute.call(klass) => "A1", option || :custom => 1) }
-      read = nil
-      line = __LINE__ + 1
-      warnings = capture_warnings { read = record.options }
-      assert_equal({ option || :custom => 1 }, read)
-      assert_equal("[Xlsxrb DEPRECATION] #{name}#options is deprecated and will be removed in 0.4.0; " \
-                   "read an option from to_h, which holds each one under its own key.\n", warnings.sub(/\A.*?: warning: /, ""))
-      assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-      # to_h holds the option under its own key and does not warn, and neither do ==, hash, and inspect.
-      quiet = capture_warnings do
-        assert_equal(1, record.to_h[option || :custom])
-        assert_equal(record, klass.new(**record.to_h)) if option
-        assert_equal(record.hash, klass.new(**record.to_h).hash) if option
-        assert_equal(record, record.with(**record.to_h))
-        record.inspect
-      end
-      assert_equal("", quiet)
-    end
-  end
-
-  test "Chart, Shape, PivotTable, and ConditionalFormat warn for an options Hash given to new or with, at the line that gives it" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
-    place = ->(warnings) { defined?(RBS::Test) ? nil : warnings[/\A(.*?): warning: /, 1] }
-    attribute = ->(klass) { klass.equal?(Xlsxrb::Elements::ConditionalFormat) ? :sqref : :name }
-    OPTIONS_CLASSES.each do |klass, option|
-      message = "[Xlsxrb DEPRECATION] options: for #{klass.name.delete_prefix("Xlsxrb::")} is deprecated and will be removed in 0.4.0; " \
-                "pass its keys as keywords instead.\n"
-      record = nil
-      line = __LINE__ + 1
-      warnings = capture_warnings { record = klass.new(options: { custom: 1 }) }
-      assert_equal(message, warnings.sub(/\A.*?: warning: /, ""))
-      assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-      changed = nil
-      line = __LINE__ + 1
-      warnings = capture_warnings { changed = record.with(options: { custom: 2 }) }
-      assert_equal(message, warnings.sub(/\A.*?: warning: /, ""))
-      assert_include([nil, "#{__FILE__}:#{line}"], place.call(warnings))
-      # The keys given as keywords make the same object and do not warn, and neither does a change of
-      # another attribute, although with gives the options Hash it holds to new.
-      assert_equal([record, changed], without_warnings { [klass.new(custom: 1), klass.new(custom: 2)] })
-      quiet = capture_warnings do
-        assert_equal(klass.new(option => 1), klass.new.with(option => 1)) if option
-        assert_equal({ attribute.call(klass) => "A1", custom: 1 }, record.with(attribute.call(klass) => "A1").to_h.slice(attribute.call(klass), :custom))
-        assert_equal(klass.new, klass.new(options: nil))
-        assert_equal(klass.new, record.with(options: nil))
-      end
-      assert_equal("", quiet)
-    end
-  end
 
   test "Chart, Shape, PivotTable, and ConditionalFormat warn for a keyword they do not have, given to new or with, and hold it" do
     omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
@@ -8434,7 +8375,7 @@ class ElementsTest < Test::Unit::TestCase
   test "PivotTable holds its data fields as PivotDataFields and keeps extra options" do
     field = Xlsxrb::Elements::PivotDataField.new(field: 1)
     fields = [{ field: 0, subtotal: "countNums" }, field]
-    pivot = without_warnings { Xlsxrb::Elements::PivotTable.new(data_fields: fields, options: { a: 1 }, b: 2) }
+    pivot = without_warnings { Xlsxrb::Elements::PivotTable.new(data_fields: fields, a: 1, b: 2) }
     assert_equal([Xlsxrb::Elements::PivotDataField.new(field: 0, subtotal: :count_nums), field], pivot.data_fields)
     assert_same(field, pivot.data_fields[1])
     assert_true(pivot.data_fields.frozen?)
@@ -8455,7 +8396,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ a: 1, b: 2 }, options_of(pivot))
     assert_nil(options_of(Xlsxrb::Elements::PivotTable.new))
     assert_nil(Xlsxrb::Elements::PivotTable.new.data_fields)
-    assert_equal({ a: 1, b: 2 }, options_of(without_warnings { Xlsxrb::Elements::Shape.new(options: { a: 1 }, b: 2) }))
+    assert_equal({ a: 1, b: 2 }, options_of(without_warnings { Xlsxrb::Elements::Shape.new(a: 1, b: 2) }))
     assert_nil(options_of(Xlsxrb::Elements::Shape.new))
   end
 

@@ -38,3 +38,5 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | A flag of `Elements::DrawingFont`, `DrawingLine`, `DrawingFill`, `DrawingGradient`, `DrawingOuterShadow`, `DrawingReflection`, `DrawingBlur`, `DrawingTextBody`, or `DrawingParagraph` read without `?`, as `font.bold` | The reader with `?`, as `font.bold?` | Removed |
 | `Elements::Shape#locks_text`, `#no_group`, `#no_rotation` | `#locks_text?`, `#no_group?`, `#no_rotation?` | Removed |
 | `Elements::FilterColumn#blank`, `#custom_filters_and` | `#blank?`, `#custom_filters_and?` | Removed |
+| `#options` of `Elements::Chart`, `Shape`, `PivotTable`, and `ConditionalFormat` | `#to_h`, which has each option under its own key | Removed, also from a pattern (`in { options: }`) |
+| `options:` of `new` and `with` of the four classes | The keys of the Hash as keywords | Raises `ArgumentError` |

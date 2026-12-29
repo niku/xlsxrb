@@ -2760,17 +2760,6 @@ module Xlsxrb
       # Icon set definition hash. Its thresholds are held as those of a color scale.
       attr_reader :icon_set #: Hash[Symbol, untyped]?
 
-      # Returns the Hash of the formatting options that are not attributes, or nil.
-      #
-      # @return [Hash{Symbol => Object}, nil]
-      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
-      # @api public
-      #: () -> Hash[Symbol, untyped]?
-      def options
-        Deprecation.warn("Elements::ConditionalFormat#options is deprecated and will be removed in 0.4.0; read an option from to_h, which holds each one under its own key.") unless Deprecation.called_from_library?
-        @options
-      end
-
       # Normalizes the options of a color scale, data bar, or icon set into a frozen copy.
       #
       # @api private
@@ -4174,17 +4163,6 @@ module Xlsxrb
         @legend || nil
       end
 
-      # Returns the Hash of the chart styling and layout options that are not attributes, or nil.
-      #
-      # @return [Hash{Symbol => Object}, nil]
-      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
-      # @api public
-      #: () -> Hash[Symbol, untyped]?
-      def options
-        Deprecation.warn("Elements::Chart#options is deprecated and will be removed in 0.4.0; read an option from to_h, which holds each one under its own key.")
-        @options
-      end
-
       #: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(name: nil, title: nil, type: nil, series: nil, legend: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, grouping: nil, gap_width: nil, overlap: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, width_emu: nil, height_emu: nil, data_labels: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
@@ -4409,17 +4387,6 @@ module Xlsxrb
       attr_reader :width_emu #: Integer?
       # Height in EMUs of a drawing that has no ending cell, or nil.
       attr_reader :height_emu #: Integer?
-
-      # Returns the Hash of the shape styling and layout options that are not attributes, or nil.
-      #
-      # @return [Hash{Symbol => Object}, nil]
-      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
-      # @api public
-      #: () -> Hash[Symbol, untyped]?
-      def options
-        Deprecation.warn("Elements::Shape#options is deprecated and will be removed in 0.4.0; read an option from to_h, which holds each one under its own key.")
-        @options
-      end
 
       #: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize(id: nil, name: nil, type: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, width_emu: nil, height_emu: nil, options: nil, **extra)
@@ -4830,17 +4797,6 @@ module Xlsxrb
       attr_reader :page_wrap #: Integer?
       # Parsed PivotCache metadata hash, or nil.
       attr_reader :cache #: Hash[Symbol, untyped]?
-
-      # Returns the Hash of the layout and style options that are not attributes, or nil.
-      #
-      # @return [Hash{Symbol => Object}, nil]
-      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
-      # @api public
-      #: () -> Hash[Symbol, untyped]?
-      def options
-        Deprecation.warn("Elements::PivotTable#options is deprecated and will be removed in 0.4.0; read an option from to_h, which holds each one under its own key.")
-        @options
-      end
 
       # Returns the name of the style and the parts of the pivot table that it formats.
       #

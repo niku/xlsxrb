@@ -155,6 +155,10 @@ module Xlsxrb
       module With
         # : (**untyped changes) -> self
         def with: (**untyped changes) -> self
+
+        # What the object holds besides its attributes is no attribute: {#to_h} has each option under its own key.
+        # : (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+        def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
       end
     end
 

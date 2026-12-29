@@ -220,7 +220,8 @@ module Xlsxrb
       # @return [Hash{Symbol => Object}]
       #: (Class klass, Hash[Symbol, untyped] kwargs, ?untyped object) -> Hash[Symbol, untyped]
       def self.held(klass, kwargs, object = nil)
-        Deprecation.warn("options: for #{klass.name.delete_prefix("Xlsxrb::")} is deprecated and will be removed in 0.4.0; pass its keys as keywords instead.", uplevel: nil) unless kwargs[:options].nil?
+        raise ArgumentError, "unknown keyword: :options for #{klass}; pass its keys as keywords" if kwargs.key?(:options)
+
         DslHelpers.held_object_options(klass, kwargs, object ? object.to_h : EMPTY_HASH)
       end
 
@@ -230,6 +231,12 @@ module Xlsxrb
         def with(**changes)
           changes = OptionKeywords.held(self.class, changes, self) unless Deprecation.called_from_library?(through: "with")
           super
+        end
+
+        # What the object holds besides its attributes is no attribute: {#to_h} has each option under its own key.
+        #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+        def deconstruct_keys(keys)
+          super.except(:options).freeze
         end
       end
     end

@@ -1904,14 +1904,6 @@ module Xlsxrb
       # Icon set definition hash. Its thresholds are held as those of a color scale.
       attr_reader icon_set: Hash[Symbol, untyped]?
 
-      # Returns the Hash of the formatting options that are not attributes, or nil.
-      #
-      # @return [Hash{Symbol => Object}, nil]
-      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
-      # @api public
-      # : () -> Hash[Symbol, untyped]?
-      def options: () -> Hash[Symbol, untyped]?
-
       # Normalizes the options of a color scale, data bar, or icon set into a frozen copy.
       #
       # @api private
@@ -2924,14 +2916,6 @@ module Xlsxrb
       # : () -> Elements::ChartLegend?
       def legend: () -> Elements::ChartLegend?
 
-      # Returns the Hash of the chart styling and layout options that are not attributes, or nil.
-      #
-      # @return [Hash{Symbol => Object}, nil]
-      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
-      # @api public
-      # : () -> Hash[Symbol, untyped]?
-      def options: () -> Hash[Symbol, untyped]?
-
       # : (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?name: String?, ?title: (String | Hash[Symbol, untyped])?, ?type: (String | Symbol)?, ?series: Array[untyped]?, ?legend: (Elements::ChartLegend | Hash[Symbol, untyped] | false)?, ?category_axis: untyped, ?value_axis: untyped, ?secondary_value_axis: untyped, ?grouping: untyped, ?gap_width: untyped, ?overlap: untyped, ?from_column: untyped, ?from_row: untyped, ?to_column: untyped, ?to_row: untyped, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?data_labels: untyped?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
@@ -3037,14 +3021,6 @@ module Xlsxrb
 
       # Height in EMUs of a drawing that has no ending cell, or nil.
       attr_reader height_emu: Integer?
-
-      # Returns the Hash of the shape styling and layout options that are not attributes, or nil.
-      #
-      # @return [Hash{Symbol => Object}, nil]
-      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
-      # @api public
-      # : () -> Hash[Symbol, untyped]?
-      def options: () -> Hash[Symbol, untyped]?
 
       # : (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
       def initialize: (?id: Integer?, ?name: String?, ?type: String?, ?text: String?, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Integer?, ?from_row_offset: Integer?, ?to_column_offset: Integer?, ?to_row_offset: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
@@ -3336,14 +3312,6 @@ module Xlsxrb
 
       # Parsed PivotCache metadata hash, or nil.
       attr_reader cache: Hash[Symbol, untyped]?
-
-      # Returns the Hash of the layout and style options that are not attributes, or nil.
-      #
-      # @return [Hash{Symbol => Object}, nil]
-      # @deprecated Removed in 0.4.0. Read an option from {#to_h}, which holds each one under its own key.
-      # @api public
-      # : () -> Hash[Symbol, untyped]?
-      def options: () -> Hash[Symbol, untyped]?
 
       # Returns the name of the style and the parts of the pivot table that it formats.
       #
