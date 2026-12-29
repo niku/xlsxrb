@@ -742,7 +742,6 @@ module Xlsxrb
         rows = Array(sheet.rows).grep(Elements::Row).to_h { |row| [row.index, row] }
         sheet.tables.each do |held|
           table = held.to_h
-          table = table.merge(columns: (table[:columns] || []).map { |column| column.is_a?(String) ? column : column.to_h })
           check_table(table, sheet.auto_filter&.ref)
           values = lambda do |index|
             cells = rows[index]&.cells || []
