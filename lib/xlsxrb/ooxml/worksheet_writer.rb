@@ -1360,7 +1360,8 @@ module Xlsxrb
       def write_conditional_formatting(rules)
         rules = rules.map { |r| r.is_a?(Elements::MetadataRecord) ? r.to_h : r }
         # A rule without a priority takes its position among the sheet's rules, as WorkbookBuilder numbers them.
-        rules = rules.each_with_index.map { |r, i| r[:priority] ? r : r.merge(priority: i + 1) }
+        priorities = DslHelpers.rule_priorities(rules.map { |r| r[:priority] })
+        rules = rules.zip(priorities).map { |r, priority| r[:priority] ? r : r.merge(priority: priority) }
         # Group rules by sqref
         grouped = {}
         rules.each do |rule|

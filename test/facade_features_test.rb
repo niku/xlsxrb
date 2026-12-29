@@ -9353,6 +9353,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a rule without a priority gets none that another rule has" do
+    { [nil, 1] => [2, 1], [2, nil, nil] => [2, 3, 4], [nil, nil] => [1, 2], [5, nil] => [5, 2], [nil, 2, nil] => [1, 2, 3] }.each do |given, written|
+      define = lambda do |w|
+        w.sheet("S") do |s|
+          s.row([1])
+          given.each_with_index { |priority, index| s.conditional_format("A1:A#{index + 2}", type: :expression, formulas: "TRUE", bold: true, priority: priority) }
+        end
+      end
+      [Xlsxrb.build(&define), Xlsxrb.load(StringIO.new(Xlsxrb.write(&define)))].each { |workbook| assert_equal(written, workbook[0].conditional_formats.map(&:priority), given.inspect) }
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

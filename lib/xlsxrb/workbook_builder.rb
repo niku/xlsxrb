@@ -1336,12 +1336,13 @@ module Xlsxrb
       updated_sheets = sheets.map do |ws|
         next ws if ws.conditional_formats.empty?
 
+        priorities = DslHelpers.rule_priorities(ws.conditional_formats.map(&:priority))
         norm_cfs = ws.conditional_formats.each_with_index.map do |cf, idx|
           opts = cf.options ? cf.options.dup : {}
           opts.delete(:dxf)
           opts.delete(:format_id)
           opts.delete(:formula)
-          priority = cf.priority || (idx + 1)
+          priority = priorities[idx]
           dxf_id = cf.differential_format_id
 
           # The font and fill options leave the rule whether or not they are its format: a

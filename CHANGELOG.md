@@ -333,6 +333,7 @@
 - `font:`, `fill:`, `bold:`, and the other keywords for the look of a `conditional_format` are written together with `dxf:`, which takes a border and the other parts. They were left out in silence next to it. Next to `differential_format_id:`, which names a whole format, they and `dxf:` warn, and will raise `ArgumentError` in 0.4.0.
 - `show_error_message: false` and `show_input_message: false` of a `data_validation` with an `error:` or a `prompt:` are kept by `Xlsxrb.build`, and by `load` and `write`. A sheet that took every value refused some after it was read and written.
 - A `text_rotation:` below 0 in `dxf:` of a `conditional_format` is written as in a style, as 135 for -45. The value -45 is not allowed in the file.
+- A `conditional_format` without a `priority:` gets a number that no other rule of the sheet has. A rule given `priority: 1` after it had the same one.
 
 ### Security
 - Limit the memory and time that the cached values of a chart take. One value with a large number in a chart of a crafted file made `Xlsxrb.load` allocate gigabytes, and `Xlsxrb.write` did not finish for a chart whose reference spans a whole sheet.

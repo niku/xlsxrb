@@ -6569,6 +6569,23 @@ module Xlsxrb
       end
     end
 
+    # Returns the priorities of the rules of a sheet from those that are given: a rule without one has
+    # its position, or the next number that no other rule has.
+    #
+    # @api private
+    #: (Array[Integer?] given) -> Array[Integer]
+    def self.rule_priorities(given)
+      taken = given.compact.to_h { |priority| [priority, true] }
+      last = 0
+      given.each_with_index.map do |priority, index|
+        next priority if priority
+
+        last = [last, index].max + 1
+        last += 1 while taken.key?(last)
+        last
+      end
+    end
+
     # Returns the options of a rule with the font and the fill of its keywords put into dxf:, which a
     # rule has one of. A number of a format of the workbook takes none of them.
     #
