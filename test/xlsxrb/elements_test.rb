@@ -2968,9 +2968,11 @@ class ElementsTest < Test::Unit::TestCase
     panes = ->(ws) { ws.selections.map { |one| [one.pane, one.active_cell] } }
     {
       { freeze_pane: nil } => [[nil, "C3"]], { freeze_pane: { row: 1, column: 0 } } => [[:bottom_left, "A3"]], { freeze_pane: nil, split_pane: split } => selections.map(&:values),
-      { freeze_pane: nil, selections: selections.last(1) } => [[:bottom_right, "C3"]], { freeze_pane: nil, selection: { active_cell: "B2" } } => [[nil, "B2"]], { name: "T" } => selections.map(&:values)
+      { freeze_pane: nil, selections: selections.last(1) } => [[:bottom_right, "C3"]], { freeze_pane: nil, selection: { active_cell: "B2" } } => [[nil, "B2"]], { name: "T" } => selections.map(&:values),
+      { freeze_pane: { row: 1 }, selections: selections.first(1) } => [[:top_right, "C1"]], { split_pane: { x_split: 1 } } => selections.map(&:values)
     }.each { |changes, held| assert_equal(held, panes.call(frozen.with(**changes)), changes) }
-    assert_equal([[nil, "C3"]], panes.call(frozen.with(freeze_pane: nil, split_pane: split).with(split_pane: nil)))
+    divided = frozen.with(freeze_pane: nil, split_pane: split)
+    assert_equal([[[nil, "C3"]], selections.map(&:values)], [divided.with(split_pane: nil), divided.with(freeze_pane: nil)].map(&panes))
     fit = sheet.with(page_setup: { fit_to_width: 1 })
     assert_true(fit.sheet_properties.fit_to_page?)
   end
