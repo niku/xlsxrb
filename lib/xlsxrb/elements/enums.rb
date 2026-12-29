@@ -169,6 +169,7 @@ module Xlsxrb
           doughnut: "doughnutChart",
           radar: "radarChart",
           bar3d: "bar3DChart",
+          column3d: "bar3DChart",
           line3d: "line3DChart",
           pie3d: "pie3DChart",
           area3d: "area3DChart",

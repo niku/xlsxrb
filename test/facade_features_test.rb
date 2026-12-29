@@ -6130,8 +6130,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       zip_entry(bytes, "xl/charts/chart1.xml").then { |xml| [xml[%r{<c:serAx>.*?<c:delete val="(\d)"/>.*</c:serAx>}, 1], xml[/3DChart>.*3DChart>/].scan("<c:axId ").size] }
     end
     {
-      [:line3d, {}] => ["1", 3], [:line3d, { series_axis: {} }] => ["0", 3], [:line3d, { series_axis: { delete: true } }] => ["1", 3], [:bar3d, {}] => [nil, 2],
-      [:bar3d, { grouping: :standard, series_axis: { tick_label_position: :low } }] => ["0", 3], [:area3d, { series_axis: {} }] => ["0", 3]
+      [:line3d, {}] => ["1", 3], [:line3d, { series_axis: {} }] => ["0", 3], [:line3d, { series_axis: { delete: true } }] => ["1", 3], [:column3d, {}] => [nil, 2],
+      [:column3d, { grouping: :standard, series_axis: { tick_label_position: :low } }] => ["0", 3], [:area3d, { series_axis: {} }] => ["0", 3]
     }.each do |(type, options), expected|
       define = one_sheet_with_chart { |s| s.chart(type, series: [{ values: "S!$B$1:$C$1" }], **options) }
       warnings = capture_warnings do
@@ -6304,21 +6304,24 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "a chart of type :bar without a direction warns that 0.4.0 writes horizontal bars, in build and stream" do
+  test "a chart of type :bar or :bar3d without a direction warns that 0.4.0 writes horizontal bars, in build and stream" do
     omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
 
-    message = "warning: [Xlsxrb DEPRECATION] chart type :bar without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. " \
-              "Use type :column for vertical bars, or pass bar_direction: :bar to chart for horizontal bars.\n"
+    message = lambda do |type, column|
+      "warning: [Xlsxrb DEPRECATION] chart type #{type.inspect} without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. " \
+        "Use type #{column.inspect} for vertical bars, or pass bar_direction: :bar to chart for horizontal bars.\n"
+    end
     series = [{ values: "S!$B$1:$C$1" }]
     direction = ->(bytes) { zip_entry(bytes, "xl/charts/chart1.xml")[/<c:barDir val="(\w+)"/, 1] }
     {
-      ->(s) { s.chart(:bar, series: series) } => __LINE__,
-      ->(s) { s.chart(type: :bar, series: series) } => __LINE__,
-      ->(s) { s.chart(:bar) { |c| c.series = series } } => __LINE__,
-      ->(s) { s.chart(series: series) { |c| c.type = :bar } } => __LINE__
-    }.each do |chart, line|
+      ->(s) { s.chart(:bar, series: series) } => [__LINE__, :bar, :column],
+      ->(s) { s.chart(type: :bar, series: series) } => [__LINE__, :bar, :column],
+      ->(s) { s.chart(:bar) { |c| c.series = series } } => [__LINE__, :bar, :column],
+      ->(s) { s.chart(series: series) { |c| c.type = :bar } } => [__LINE__, :bar, :column],
+      ->(s) { s.chart(:bar3d, series: series) } => [__LINE__, :bar3d, :column3d]
+    }.each do |chart, (line, *types)|
       [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
-        assert_equal("#{__FILE__}:#{line}: #{message}", capture_warnings { assert_equal("col", direction.call(write.call(one_sheet_with_chart(&chart)))) })
+        assert_equal("#{__FILE__}:#{line}: #{message.call(*types)}", capture_warnings { assert_equal("col", direction.call(write.call(one_sheet_with_chart(&chart)))) })
       end
     end
 
@@ -6327,12 +6330,33 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       ->(s) { s.chart(:bar, series: series, bar_direction: :column) } => "col",
       ->(s) { s.chart(:column, series: series) } => "col",
       ->(s) { s.chart(series: series) } => "col",
-      ->(s) { s.chart(:bar3d, series: series) } => "col"
+      ->(s) { s.chart(:column3d, series: series) } => "col",
+      ->(s) { s.chart(series: series) { |c| c.type = :column3d } } => "col",
+      ->(s) { s.chart(:bar3d, series: series, bar_direction: :bar) } => "bar",
+      ->(s) { s.chart(:bar3d, series: series, bar_direction: :column) } => "col"
     }.each do |chart, expected|
       [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
         assert_equal("", capture_warnings { assert_equal(expected, direction.call(write.call(one_sheet_with_chart(&chart)))) })
       end
     end
+  end
+
+  test "a chart of type :column3d takes and writes what one of type :bar3d with vertical bars does, and is read as one" do
+    series = [{ values: "S!$B$1:$C$1", shape: :cone, trendlines: [{ type: :linear }] }]
+    options = { series: series, bar_shape: :cylinder, gap_width: 50, gap_depth: 60, grouping: :clustered, data_labels: { show_value: true }, view_3d: { rotation_x: 10 } }
+    written, expected = [{ type: :column3d }, { type: :bar3d, bar_direction: :column }].map { |type| built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(**type, **options) } }
+    assert_equal([[], []], written.map(&:last))
+    assert_equal(expected, written)
+    assert_include(written[0][0], "<c:bar3DChart>")
+    book = Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:column3d, **options) })
+    read = Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))
+    assert_equal(%i[column3d bar3d], [book, read].map { |workbook| workbook[0].charts[0].type })
+    # A chart that was read has its direction, so that it does not warn.
+    chart = read[0].charts[0]
+    assert_equal("", capture_warnings { Xlsxrb.write(read) })
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+
+    assert_equal("", capture_warnings { Xlsxrb.write(read.with(sheets: [read[0].with(charts: [chart.with(title: "T")])])) })
   end
 
   test "chart warns for an abbreviated keyword whose spelled-out name was already accepted" do

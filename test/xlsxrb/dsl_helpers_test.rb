@@ -2457,7 +2457,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { Xlsxrb::DslHelpers.normalize_sheet_properties_options({ summary_below: false }) })
   end
 
-  test "warn_bar_chart_without_direction warns at the caller for the type :bar with no direction, and for nothing else" do
+  test "warn_bar_chart_without_direction warns at the caller for the types :bar and :bar3d with no direction, and for nothing else" do
     message = "chart type :bar without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. " \
               "Use type :column for vertical bars, or pass bar_direction: :bar to chart for horizontal bars."
     [{ type: :bar }, { type: :bar, bar_dir: nil, title: "T" }].each do |options|
@@ -2465,7 +2465,9 @@ class DslHelpersTest < Test::Unit::TestCase
 
       assert_equal(["[Xlsxrb DEPRECATION] #{message}\n"], warnings.lines.map { |line| line.sub(/\A.*?: warning: /, "") })
     end
-    [{ type: :bar, bar_dir: :col }, { type: :bar, bar_dir: :bar }, { type: :bar, bar_dir: false }, { type: :column }, { type: :bar3d }, { bar_dir: nil }, {}].each do |options|
+    warnings = capture_warnings { Xlsxrb::DslHelpers.warn_bar_chart_without_direction({ type: :bar3d }) }
+    assert_include(warnings, "chart type :bar3d without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. Use type :column3d for vertical bars, or")
+    [{ type: :bar, bar_dir: :col }, { type: :bar, bar_dir: :bar }, { type: :bar, bar_dir: false }, { type: :column }, { type: :column3d }, { type: :bar3d, bar_dir: :col }, { bar_dir: nil }, {}].each do |options|
       assert_equal("", capture_warnings { Xlsxrb::DslHelpers.warn_bar_chart_without_direction(options) }, options.inspect)
     end
     return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.

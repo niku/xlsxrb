@@ -457,7 +457,7 @@ module Xlsxrb
       #     chart_builder.series(values: "Sheet1!$B$2:$B$5", categories: "Sheet1!$A$2:$A$5", name: "Revenue")
       #   end
       #
-      # @param type [Symbol, String, nil] The chart type (:bar, :col, :line, :pie, :scatter, :area, :doughnut, :radar).
+      # @param type [Symbol, String, nil] The chart type (:column, :bar, :column3d, :bar3d, :line, :pie, :scatter, :area, :doughnut, :radar).
       # @param options [Hash] Additional chart options.
       # @yield [chart_builder]
       # @yieldparam chart_builder [Xlsxrb::ChartBuilder]

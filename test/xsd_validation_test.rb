@@ -363,8 +363,8 @@ class XsdValidationTest < Test::Unit::TestCase
     end
     parts = {
       "c:dropLines" => %i[line area line3d area3d stock combo], "c:wireframe" => %i[surface surface3d], "c:firstSliceAng" => %i[pie doughnut], "c:overlap" => %i[bar column combo],
-      "c:gapDepth" => %i[bar3d line3d area3d], "c:bubbleScale" => %i[bubble], "c:custSplit" => %i[of_pie], "c:upDownBars" => %i[line stock combo],
-      "c:trendline" => %i[bar line area scatter bar3d line3d area3d stock bubble combo column], "c:explosion" => %i[pie doughnut pie3d of_pie], "c:bubbleSize" => %i[bubble]
+      "c:gapDepth" => %i[bar3d column3d line3d area3d], "c:bubbleScale" => %i[bubble], "c:custSplit" => %i[of_pie], "c:upDownBars" => %i[line stock combo],
+      "c:trendline" => %i[bar line area scatter bar3d line3d area3d stock bubble combo column column3d], "c:explosion" => %i[pie doughnut pie3d of_pie], "c:bubbleSize" => %i[bubble]
     }
     [-> { Xlsxrb.write(tmp.path, Xlsxrb.build(strict_excel_mode: false, &define)) }, -> { Xlsxrb.write(tmp.path, strict_excel_mode: false, &define) }].each do |write|
       assert_match(/keyword :hole_size for chart with series of type :bar is not written.*keyword :smooth for chart series of type :bar is not written/m, capture_warnings(&write))

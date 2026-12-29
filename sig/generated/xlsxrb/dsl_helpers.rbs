@@ -2895,7 +2895,10 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> void
     def self.warn_chart_line_tokens: (Hash[Symbol, untyped] options) -> void
 
-    # Warns about a chart of type +:bar+ whose direction is left out, because 0.4.0 changes what it writes.
+    # The types of a chart with vertical bars, by the type that takes a direction.
+    COLUMN_TYPES: untyped
+
+    # Warns about a chart of type +:bar+ or +:bar3d+ whose direction is left out, because 0.4.0 changes what it writes.
     #
     # @param options [Hash] Chart options under the names the 0.3 series stores.
     # @return [void]
@@ -3401,7 +3404,7 @@ module Xlsxrb
     def self.warn_flag: (String name, untyped value) -> void
 
     # Returns the type that a series of a chart is written as: its own, or the one of the chart. A
-    # column chart is a bar chart with a direction.
+    # column chart is a bar chart with a direction, in 3-D too.
     #
     # @api private
     # : (Hash[Symbol, untyped] series, untyped chart_type) -> untyped

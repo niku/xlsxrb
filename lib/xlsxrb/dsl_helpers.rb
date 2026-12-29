@@ -5327,17 +5327,23 @@ module Xlsxrb
       warn_line_tokens(options, CHART_OPTION_ENUMS)
     end
 
-    # Warns about a chart of type +:bar+ whose direction is left out, because 0.4.0 changes what it writes.
+    # The types of a chart with vertical bars, by the type that takes a direction.
+    COLUMN_TYPES = { bar: :column, bar3d: :column3d }.freeze
+    private_constant :COLUMN_TYPES
+
+    # Warns about a chart of type +:bar+ or +:bar3d+ whose direction is left out, because 0.4.0 changes what it writes.
     #
     # @param options [Hash] Chart options under the names the 0.3 series stores.
     # @return [void]
     # @api private
     #: (Hash[Symbol, untyped] options) -> void
     def self.warn_bar_chart_without_direction(options)
-      return unless options[:type] == :bar && options[:bar_dir].nil?
+      type = options[:type]
+      column = COLUMN_TYPES[type]
+      return unless column && options[:bar_dir].nil?
 
-      Deprecation.warn("chart type :bar without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. " \
-                       "Use type :column for vertical bars, or pass bar_direction: :bar to chart for horizontal bars.", uplevel: nil)
+      Deprecation.warn("chart type #{type.inspect} without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. " \
+                       "Use type #{column.inspect} for vertical bars, or pass bar_direction: :bar to chart for horizontal bars.", uplevel: nil)
     end
 
     # Returns the keywords given to +chart+ under the names the 0.3 series stores, checked against
@@ -6347,14 +6353,14 @@ module Xlsxrb
     end
 
     # Returns the type that a series of a chart is written as: its own, or the one of the chart. A
-    # column chart is a bar chart with a direction.
+    # column chart is a bar chart with a direction, in 3-D too.
     #
     # @api private
     #: (Hash[Symbol, untyped] series, untyped chart_type) -> untyped
     def self.chart_series_type(series, chart_type)
       combo = chart_type.equal?(:combo)
       type = series[:type] || (series[:chart_type] if combo) || (chart_type unless combo) || :bar
-      type.equal?(:column) ? :bar : type
+      COLUMN_TYPES.key(type) || type
     end
 
     # Returns the type of each series of a chart, or of the one series that a chart without any stands for.
@@ -6441,7 +6447,7 @@ module Xlsxrb
     end
 
     # The types whose series stand beside each other.
-    CLUSTERED_TYPES = %i[bar column bar3d].freeze
+    CLUSTERED_TYPES = %i[bar column bar3d column3d].freeze
     private_constant :CLUSTERED_TYPES
 
     # The keywords of a series that name the cells of its data.

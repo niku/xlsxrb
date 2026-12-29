@@ -2252,7 +2252,7 @@ module Xlsxrb
         surface3d: "surface3DChart",
         stock: "stockChart", bubble: "bubbleChart",
         of_pie: "ofPieChart",
-        combo: "comboChart", column: "barChart"
+        combo: "comboChart", column: "barChart", column3d: "bar3DChart"
       }.freeze
 
       # The elements of EG_ColorTransform in DrawingML. A transform's type is written as an
