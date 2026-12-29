@@ -160,7 +160,7 @@ class RemovedNamesTest < Test::Unit::TestCase
     [->(s) { s.conditional_format("A1", icon_set: { thresholds: [{ type: :number, value: 1, gte: false }] }) },
      "unknown keyword: :gte for icon_set thresholds; use :greater_than_or_equal"],
     [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", dxf: { font: { bold: true } }) },
-     "dxf: of conditional_format has no border:, number_format:, alignment:, or protection:; use font: and fill:"],
+     "dxf: of conditional_format takes a format with a border:, a number_format:, an alignment:, or a protection:; for a font and a fill alone, use font: and fill:"],
     [->(s) { s.table("A1:B2", columns: %w[a b], style: "TableStyleLight1") }, "unknown keyword: :style for table; use :style_info"],
     [->(s) { s.table("A1:B2", columns: %w[a b], show_row_stripes: false) }, "unknown keyword: :show_row_stripes for table; use style_info: { show_row_stripes: }"],
     [->(s) { s.table("A1:B2", columns: %w[a b], style: "TableStyleLight1") { |t| t.name = "T" } }, "unknown keyword: :style for TableBuilder; use :style_info"],

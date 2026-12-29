@@ -1396,7 +1396,7 @@ class DslHelpersTest < Test::Unit::TestCase
 
     font = { bold: true }
     format = Xlsxrb::Elements::DifferentialFormat.new(font: font, fill: { pattern_type: :solid })
-    refused = ArgumentError.new("dxf: of conditional_format has no border:, number_format:, alignment:, or protection:; use font: and fill:")
+    refused = ArgumentError.new("dxf: of conditional_format takes a format with a border:, a number_format:, an alignment:, or a protection:; for a font and a fill alone, use font: and fill:")
     [{ font: font }, { "fill" => nil, font: font, border: nil }, {}, { fill: { pattern_type: :solid } }, { "font" => font }, { "fill" => { pattern_type: :solid } }, format].each do |dxf|
       assert_raise(refused, dxf.inspect) { cf.call(dxf: dxf) }
       assert_raise(refused, dxf.inspect) { helpers.normalize_conditional_format("A1") { |rule| rule.dxf = dxf } }

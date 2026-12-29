@@ -6695,7 +6695,7 @@ module Xlsxrb
                when Elements::DifferentialFormat then [dxf.border, dxf.number_format, dxf.alignment, dxf.protection].compact
                else return
                end
-      raise ArgumentError, "dxf: of conditional_format has no border:, number_format:, alignment:, or protection:; use font: and fill:" if others.empty?
+      raise ArgumentError, "dxf: of conditional_format takes a format with a border:, a number_format:, an alignment:, or a protection:; for a font and a fill alone, use font: and fill:" if others.empty?
     end
 
     # Returns the rule type that the given options imply, or nil.
