@@ -4928,13 +4928,13 @@ module Xlsxrb
     # @api private
     #: (Symbol? type, Hash[Symbol, untyped] options, sheet: String?, strict: bool) ?{ (ChartBuilder) -> void } -> Elements::Chart
     def self.chart_entry(type, options, sheet:, strict:)
-      type = Elements::Enums.normalize_input!(:chart_type, type, name: :type) unless type.nil?
+      type = Elements::Enums.normalize_input!(:chart_type, type, name: :type)
       options = symbol_keys(options)
       options = { **options, type: type } if type
       if block_given?
         chart_members(:chart, options, [], strict: true)
         builder = ChartBuilder.new
-        builder.options.update(options.transform_values { |value| value.is_a?(Array) ? value.dup : value })
+        builder.options.update(options)
         builder.options[:series] = chart_series_list(options[:series]).dup if options[:series]
         yield builder
         options = builder.options
@@ -4946,7 +4946,8 @@ module Xlsxrb
       check_chart_references(chart)
       check_chart_keywords(chart)
       stacked = stacked_chart(chart).slice(:overlap)
-      ExcelInput.check_chart({ **chart, **stacked }) if strict
+      ExcelInput.check_chart(chart) if strict
+      # The offsets are checked as they were given, for a message to name them so.
       offsets = options.slice(*CHART_OFFSET_KEYS).compact
       placed = place_drawing!(:chart, { **CHART_OFFSET_KEYS.to_h { |key| [key, 0.0] }, **held, **offsets, **stacked })
       Elements::Chart.holding({ **placed, **placed.slice(*offsets.keys).transform_values(&:to_f) })
@@ -5707,12 +5708,12 @@ module Xlsxrb
       chart[:series]&.each do |item|
         CHART_REFERENCES.each do |key|
           cells = item[key]
-          next if cells.nil? || cells.to_s.match?(CHART_DATA)
+          next if cells.nil? || cells.match?(CHART_DATA)
 
           raise ArgumentError, "chart series #{key} #{cells.inspect} names no cells, and Excel leaves the data out; " \
                                "give a range, such as \"Sheet1!A1:A3\" or \"'My Sheet'!A1:A3\""
         end
-        item[:error_bars]&.grep(Hash) { |bars| check_error_bar_amounts(bars) }
+        item[:error_bars]&.each { |bars| check_error_bar_amounts(bars) }
       end
     end
 
@@ -5720,13 +5721,13 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] bars) -> void
     def self.check_error_bar_amounts(bars)
-      custom = bars[:value_type].to_s.match?(/\Acust(?:om)?\z/)
+      custom = bars[:value_type].equal?(:custom)
       amounts = bars.slice(:plus, :minus).compact
       raise ArgumentError, "error_bars: of value_type: :custom has no amounts; give plus: or minus:" if custom && amounts.empty?
 
       amounts.each do |key, cells|
         raise ArgumentError, "error_bars #{key}: #{cells.inspect} is not used by value_type: #{bars[:value_type].inspect}; it takes value_type: :custom" unless custom
-        raise ArgumentError, "error_bars #{key}: #{cells.inspect} names no cells; give a range, such as \"Sheet1!A1:A3\", or one amount as value:" unless cells.to_s.match?(CHART_DATA)
+        raise ArgumentError, "error_bars #{key}: #{cells.inspect} names no cells; give a range, such as \"Sheet1!A1:A3\", or one amount as value:" unless cells.match?(CHART_DATA)
       end
     end
 
