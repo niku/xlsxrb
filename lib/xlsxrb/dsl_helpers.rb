@@ -6051,19 +6051,6 @@ module Xlsxrb
       value.to_i
     end
 
-    # Warns for each option of a chart that a block gives another value than the keyword that
-    # +given+ holds. The one of the keyword is written.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
-    def self.warn_chart_block(given, held)
-      given.each do |key, value|
-        next if held[key] == value
-
-        Deprecation.warn("chart #{key}: is given as a keyword, and what the block gives for it is not written. The block will change what the keywords give in version 0.4.0, as the block of table does. Give it in one of them.", uplevel: nil)
-      end
-    end
-
     # Returns the name of a keyword of a chart part for messages: the one that 0.4.0 keeps, with
     # the keyword of the +marker:+ that a series or a data point holds as one of its own.
     #

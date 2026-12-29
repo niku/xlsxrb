@@ -565,7 +565,7 @@ module Xlsxrb
     #   "B2:B5", are those of this sheet.
     #   `width_emu:` and `height_emu:` give a size in EMUs in place of `to_column:` and `to_row:`.
     # @yield [builder]
-    # @yieldparam builder [Xlsxrb::ChartBuilder]
+    # @yieldparam builder [Xlsxrb::ChartBuilder] It has the options of the keywords, and changes them.
     # @return [void]
     # @api public
     #: (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
@@ -578,8 +578,7 @@ module Xlsxrb
         builder = ChartBuilder.new
         builder.options.update(options.transform_values(&:dup))
         yield builder
-        DslHelpers.warn_chart_block(options, builder.options)
-        options = DslHelpers.held_chart_drawing(builder.options.merge(options))
+        options = DslHelpers.held_chart_drawing(builder.options)
       end
       DslHelpers.warn_bar_chart_without_direction(options)
       options = DslHelpers.chart_of_sheet(DslHelpers.held_chart_keywords(options), @name)

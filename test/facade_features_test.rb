@@ -5523,7 +5523,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([[], []], [keys - old - [:values] - values.keys, values.keys - keys])
   end
 
-  test "the block of a chart reads the keywords, and what it gives for one of them warns" do
+  test "the block of a chart reads the keywords and changes what they give" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     series = { values: "S!$A$2:$B$2" }
     read = nil
@@ -5541,13 +5541,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([:line, "T", [series], false], read)
     assert_equal([[], []], plain.map(&:last))
     assert_equal(plain, same)
+    expected = { title: { title: "U" }, series: { series: [series, series] }, legend: { legend: { position: :top } }, type: { type: :area } }
     changes.each do |key, change|
-      warnings = capture_warnings { assert_equal(plain.map(&:first), built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:line, **given, &change) }.map(&:first), key) }
-      assert_equal("", warnings)
-      warnings = capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:line, **given, &change) } } }
-      assert_include(warnings, "chart #{key}: is given as a keyword, and what the block gives for it is not written. The block will change what the keywords give in version 0.4.0, as the block of table does. Give it in one of them.")
-      assert_equal(1, warnings.scan("DEPRECATION").size, key)
+      changed = built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:line, **given, &change) }
+      assert_equal(built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type: :line, **given, **expected.fetch(key)) }, changed, key)
+      assert_equal([[], []], changed.map(&:last), key)
+      assert_not_equal(plain, changed, key)
     end
+    # What the block takes away is not written, and the Hashes of the caller stay as they are.
+    without = built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:line, **given) { |b| b.title = nil } }
+    assert_equal(built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(:line, **given, title: nil) }, without)
+    assert_equal({ title: "T", series: [{ values: "S!$A$2:$B$2" }], legend: false }, given)
     ["x", 1, [1]].each do |value|
       assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:line) { |b| b.series = value } } } }
     end

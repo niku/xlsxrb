@@ -3281,13 +3281,6 @@ module Xlsxrb
     # : (String setter, untyped value) -> Integer?
     def self.integer_option: (String setter, untyped value) -> Integer?
 
-    # Warns for each option of a chart that a block gives another value than the keyword that
-    # +given+ holds. The one of the keyword is written.
-    #
-    # @api private
-    # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
-    def self.warn_chart_block: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
-
     # Returns the name of a keyword of a chart part for messages: the one that 0.4.0 keeps, with
     # the keyword of the +marker:+ that a series or a data point holds as one of its own.
     #

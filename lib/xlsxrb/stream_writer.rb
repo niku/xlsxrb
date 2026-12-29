@@ -742,7 +742,7 @@ module Xlsxrb
       # @param type [Symbol, String, nil] The chart type (:column, :bar, :column3d, :bar3d, :line, :pie, :scatter, :area, :doughnut, :radar).
       # @param options [Hash] Additional chart options.
       # @yield [chart_builder]
-      # @yieldparam chart_builder [Xlsxrb::ChartBuilder]
+      # @yieldparam chart_builder [Xlsxrb::ChartBuilder] It has the options of the keywords, and changes them.
       # @return [void]
       # @api public
       #: (?Symbol? type, **untyped options) ?{ (ChartBuilder) -> void } -> void
@@ -2702,8 +2702,7 @@ module Xlsxrb
         builder = ChartBuilder.new
         builder.options.update(options.transform_values(&:dup))
         yield builder
-        DslHelpers.warn_chart_block(options, builder.options)
-        options = DslHelpers.held_chart_drawing(builder.options.merge(options))
+        options = DslHelpers.held_chart_drawing(builder.options)
       end
       DslHelpers.warn_bar_chart_without_direction(options)
       options = DslHelpers.chart_of_sheet(DslHelpers.held_chart_keywords(options), @current_sheet)
