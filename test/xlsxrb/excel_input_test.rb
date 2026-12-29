@@ -585,6 +585,7 @@ class ExcelInputTest < Test::Unit::TestCase
     {
       { row_fields: [3] } => unknown.call(3), { column_fields: [-1] } => unknown.call(-1), { data_fields: [{ field: 3 }] } => unknown.call(3), { data_fields: [{ field: -2 }] } => unknown.call(-2),
       { field_names: %w[a b], data_fields: [{ field: 2 }] } => unknown.call(2, 2), { column_fields: [0] } => twice.call(0), { row_fields: [1, 0, 1] } => twice.call(1),
+      { field_names: ["a", "", "b"] } => ["The field 1 of a pivot table has an empty name in field_names:"], { field_names: %w[a b b] } => ['The field name "b" of a pivot table is given twice in field_names:'],
       { row_fields: [0, -2], column_fields: [-2] } => twice.call(-2), { data_fields: [1, 2, { field: 2 }] } => ['The data field "Sum of Field3" of a pivot table has the name of another one'],
       { items: { 1 => %w[a b B] } } => items.call('"b" twice'), { items: { 1 => ["b", Class.new(String).new("B")] } } => items.call('"b" twice'), { items: { 1 => [1, 1.0] } } => items.call("1 twice"), { items: { 1 => [nil, "x", nil] } } => items.call("nil twice"),
       { items: { 1 => ["\u00C4", "\u00E4".encode("UTF-16LE")] } } => items.call("\"\u00C4\" twice"), { items: { 1 => ["a" * 256, "b"] } } => items.call("a text of 256 characters, more than 255"),
@@ -598,6 +599,31 @@ class ExcelInputTest < Test::Unit::TestCase
     ].each { |options| assert_equal([], problems.call(**options), options.inspect) }
     assert_equal(items.call("a text of 256 characters, more than 255"), problems.call(items: { 1 => ["\u{1F600}" * 128] }))
     %i[first_header_row first_data_row].each { |key| assert_equal("pivot_table #{key}: takes an Integer in 0..4294967295, got \"x\"", rejection { problems.call(key => "x") }) }
+  end
+
+  test "check_pivot_base finds the field and the item that the values of a data field cannot be shown by" do
+    problems = lambda do |shown, base = nil, item = nil, **pivot|
+      field = { show_data_as: shown, base_field: base, base_item: item }
+      Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_pivot_base(field, { field_names: %w[a b], items: { 0 => %w[x y] }, **pivot }) }.map { |text| text.delete_prefix("show_data_as: #{shown.inspect} of a pivot table data field ") }
+    end
+    beyond = ->(field) { ["has base_field: #{field}, but the pivot table has 2 fields"] }
+    unknown = ->(item, count = 2) { ["has base_item: #{item}, but items: gives #{count} items for the field #{count.zero? ? 1 : 0}; 1048828 is the previous item, and 1048829 the next one"] }
+    %i[difference percent percent_difference].each do |shown|
+      assert_equal([["has no base_field:"], beyond.call(2), beyond.call(5), unknown.call(2), unknown.call(1, 0)], [[], [2], [5], [0, 2], [1, 1]].map { |given| problems.call(shown, *given) }, shown)
+      [[0], [1], [0, 1], [0, 1_048_828], [0, 1_048_829]].each { |given| assert_equal([], problems.call(shown, *given), [shown, *given].inspect) }
+    end
+    # A running total is of a field, and takes no item.
+    assert_equal([["has no base_field:"], beyond.call(2), [], []], [[], [2], [0], [0, 9]].map { |given| problems.call(:run_total, *given) })
+    assert_equal([[], [], []], [problems.call(:percent_of_total), problems.call(nil, 9, 9), problems.call(:percent, 9, field_names: nil)])
+  end
+
+  test "check_pivot_names raises for fields without names and for others than the source gives" do
+    said = ->(names, header) { rejection { Xlsxrb::ExcelInput.check_pivot_names({ source_ref: "S!A1:B2", field_names: names }, header) } }
+    unnamed = "The pivot table of S!A1:B2 has no field_names:, and not every header cell of its source is known and has a text, so Excel shows it empty"
+    assert_equal([unnamed, unnamed], [said.call(nil, nil), said.call(nil, %w[a b])])
+    assert_equal('The pivot table of S!A1:B2 has the field name "c", but its source gives "b", so Excel shows the field empty', said.call(%w[a c d], %w[a b e]))
+    # Excel compares the names without regard to case, and what is not known of the source is not compared.
+    [[%w[a b], %w[A b]], [[:a, "b"], %w[a b]], [%w[a b], nil], [%w[a b], %w[a]]].each { |names, header| assert_nil(said.call(names, header), [names, header].inspect) }
   end
 
   test "check_pivot_table finds the page fields that Excel does not take" do
