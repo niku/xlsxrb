@@ -391,6 +391,88 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(Time.utc(1904, 1, 1), c1904.to_time)
   end
 
+  # Values of which each keyword of a value object takes one, and those for the keywords that need another.
+  KEYWORD_VALUES = [
+    true, false, 1, 2, 0.5, "A1", "a", "0", "b", "FF0000", Time.at(0).utc, :x, ["a"], { 0 => ["a"] }, { color: "FF0000" }, { color: "FF0000", radius: 1 }, { color: "FF0000", distance: 1 }, { rgb: "FF0000" }, { bold: true }, { none: true },
+    { name: "a" }, { text: "a" }, { size: 10 }, { width: 1 }, { width: 0.5 }, { left: 1 }, { radius: 1 }, { value: 1 }, { show_value: true }, { format_code: "0" }, { symbol: :dot }, { type: :none }, { preset: :percent5 }, { index: 0 },
+    { ref: "A1:A2" }, { stops: [{ position: 0, color: "FF0000" }] }, [{ index: 0 }], [{ values: "S!$A$1" }], [{ ref: "A1:A2" }], [{ name: "a" }], [{ sqref: "A2" }]
+  ].freeze
+  KEYWORD_VALUES_BY_NAME = {
+    code: %w[#REF!], type: %i[string date above_average percent], layout: [{ x: 0.5 }], color_scale: [{ thresholds: [{ type: :min }, { type: :max }], colors: %w[FF0000 00FF00] }], thresholds: [[{ type: :min }, { type: :max }]], colors: [%w[FF0000 00FF00]],
+    up_bars: [{}], down_bars: [{}], label: [{}], reflection: [{}], header_footer: [{ odd_header: "a" }], page_setup: [{ orientation: :landscape }], records: [[[1]]], effects: [{ glow: { color: "FF0000", radius: 1 } }],
+    styles: [{ fonts: [] }], defined_names: [[{ name: "a", value: "1" }]], workbook_properties: [{ code_name: "a" }], workbook_view: [{ show_sheet_tabs: false }], calculation_properties: [{ full_calculation_on_load: true }],
+    core_properties: [{ title: "a" }], app_properties: [{ company: "a" }], workbook_protection: [{ lock_structure: true }], sparklines: [[{ location_ref: "A1", data_ref: "A2:A3" }]], category_ref_type: %i[num],
+    stops: [[{ position: 0, color: "FF0000" }]], transforms: [[{ type: :tint, value: 1 }]], spacing: [{ before: 1 }], tab_stops: [[{ position: 1 }]], runs: [[{ text: "a" }]], paragraph: [{ level: 1 }], paragraphs: [[{ text: "a" }]],
+    text_body: [{ wrap: :none }], adjust_values: [[{ name: "a", formula: "val 1" }]], custom_filters: [[{ operator: :equal, value: "1" }]], color_filter: [{ differential_format_id: 1 }], icon_filter: [{ icon_set: :three_arrows }],
+    date_group_items: [[{ year: 2024, date_time_grouping: :year }]], icon_style: %i[three_arrows], icon_set: %i[three_arrows], operator: %i[equal], date_time_grouping: %i[year], legend: [{ position: :left }],
+    category_axis: [{ delete: true }], value_axis: [{ delete: true }], series_axis: [{ delete: true }], view_3d: [{ rotation_x: 1 }], protection: [{ data: true }], print_settings: [{ page_margins: { left: 1 } }], custom_split: [[1]],
+    plot_area: [{ fill: { none: true } }], chart_space: [{ fill: { none: true } }], floor: [{ fill: { none: true } }], side_wall: [{ fill: { none: true } }], back_wall: [{ fill: { none: true } }], freeze_pane: [{ row: 1 }],
+    print_options: [{ headings: true }], sheet_protection: [{ sheet: true }], sheet_view: [{ zoom_scale: 80 }], sheet_properties: [{ code_name: "a" }], sheet_format: [{ default_row_height: 20 }], split_pane: [{ x_split: 1 }],
+    protected_ranges: [[{ name: "a", sqref: "A1" }]], ignored_errors: [[{ sqref: "A1", formula: true }]], sheet_calculation_properties: [{ full_calculation_on_load: true }], background_image: [{ data: "x".b }],
+    header_footer_images: [[{ position: :left_header }]], cache: [{ source_ref: "A1:A2" }], row_fields: [[1]], column_fields: [[1]], page_fields: [[{ field: 1 }]], data_fields: [[{ field: 1 }]]
+  }.freeze
+  # A comment has its place with all of these, and the others are taken from a file under other names, or not at all.
+  KEYWORDS_APART = {
+    Comment: %i[from_column from_column_offset from_row from_row_offset to_column to_column_offset to_row to_row_offset], PivotTable: %i[source_name items field_attrs], Worksheet: %i[selection],
+    Shape: %i[type width height left top custom_geometry]
+  }.freeze
+  # The attributes of a file that are on where they are not given, by the class that has them.
+  PREDICATES_ON_BY_DEFAULT = {
+    HeaderFooter: %i[scale_with_document align_with_margins], PivotCache: %i[save_data enable_refresh], PrintOptions: %i[grid_lines_set], PivotField: %i[subtotal_top outline default_subtotal compact],
+    SheetProtection: %i[allow_objects allow_scenarios allow_select_locked_cells allow_select_unlocked_cells], Border: %i[outline], DrawingReflection: %i[rotate_with_shape], DrawingBlur: %i[grow], DrawingOuterShadow: %i[rotate_with_shape],
+    CellProtection: %i[locked], DrawingParagraph: %i[east_asian_line_break latin_line_break], Shape: %i[locks_text locks_with_sheet prints_with_sheet], Image: %i[locks_with_sheet prints_with_sheet],
+    SheetProperties: %i[enable_format_conditions_calculation auto_page_breaks published summary_below show_outline_symbols summary_right], FilterColumn: %i[show_button], DrawingFont: %i[dirty smart_tag_clean], Table: %i[header_row_shown],
+    PivotTable: %i[row_grand_totals column_grand_totals compact_data show_headers show_missing show_multiple_label show_data_drop_down show_data_tips show_member_property_tips show_drill visual_totals enable_drill preserve_formatting multiple_field_filters compact],
+    OutlineProperties: %i[summary_below summary_right show_outline_symbols], ConditionalFormatThreshold: %i[greater_than_or_equal], DataBar: %i[show_value], IconSet: %i[show_value percent], ColorFilter: %i[cell_color], Top10Filter: %i[top],
+    Chart: %i[locks_with_sheet prints_with_sheet], WorkbookView: %i[show_sheet_tabs], PageSetup: %i[use_printer_defaults],
+    SheetView: %i[show_grid_lines show_row_column_headers show_zeros show_ruler default_grid_color show_outline_symbols show_white_space]
+  }.freeze
+
+  # Yields each class of value objects, its keywords, and the least that it can be made of.
+  def each_value_class
+    Xlsxrb::Elements.constants.sort.each do |name|
+      klass = Xlsxrb::Elements.const_get(name)
+      next unless klass.is_a?(Class) && klass.instance_methods(false).any?
+
+      parameters = klass.instance_method(:initialize).parameters
+      required = parameters.filter_map { |kind, key| key if kind == :keyreq }
+      least = [1, "A1", "a", [], :x, "#N/A"].repeated_permutation(required.size).lazy.map { |values| required.zip(values).to_h }.find { |given| made(klass, given) }
+      assert_not_nil(least, name)
+      yield name, klass, parameters.filter_map { |kind, key| key if %i[key keyreq].include?(kind) }, least
+    end
+  end
+
+  def made(klass, given)
+    klass.new(**given)
+  rescue ArgumentError, TypeError, NoMethodError
+    nil
+  end
+
+  test "each keyword of a value object gives the attribute of its name" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    lost = []
+    each_value_class do |name, klass, keywords, least|
+      (keywords - KEYWORDS_APART.fetch(name, [])).each do |keyword|
+        reader = klass.method_defined?(:"#{keyword}?") ? :"#{keyword}?" : keyword
+        without = klass.new(**least).public_send(reader)
+        values = KEYWORD_VALUES_BY_NAME.fetch(keyword, []) + KEYWORD_VALUES
+        lost << "#{name} #{keyword}" if values.none? { |value| made(klass, { **least, keyword => value })&.then { |made| made.public_send(reader) != without } }
+      end
+    end
+    assert_equal([], lost)
+  end
+
+  test "a predicate of a value object is true or false, and what the file format says where nothing is given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    others = { Cell: %i[formula hyperlink comment] }
+    each_value_class do |name, klass, keywords, least|
+      (keywords.select { |keyword| klass.method_defined?(:"#{keyword}?") } - others.fetch(name, [])).each do |keyword|
+        on = PREDICATES_ON_BY_DEFAULT.fetch(name, []).include?(keyword)
+        assert_equal([true, false, on, on], [{ keyword => true }, { keyword => false }, { keyword => nil }, {}].map { |given| klass.new(**least, **given).public_send(:"#{keyword}?") }, "#{name} #{keyword}")
+      end
+    end
+  end
+
   test "cell formula predicate and expression methods" do
     cell_no_f = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 42)
     assert_false(cell_no_f.formula?)
