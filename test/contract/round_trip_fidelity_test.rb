@@ -220,8 +220,8 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row(%w[a b c])
         s.auto_filter = "A1:C2"
-        s.filter_column(0, { type: :top10, val: 3 })
-        s.filter_column(1, { type: :top10, val: 3, top: false, percent: true })
+        s.filter_column(0, { type: :top10, value: 3 })
+        s.filter_column(1, { type: :top10, value: 3, top: false, percent: true })
       end
     end
     # ECMA-376 gives top the default true and percent the default false.
@@ -552,9 +552,9 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       { type: :dynamic, dynamic_type: :q1 } => '<dynamicFilter type="Q1"/>',
       { type: :dynamic, dynamic_type: :m12 } => '<dynamicFilter type="M12"/>',
       { type: :dynamic, dynamic_type: "lastWeek" } => '<dynamicFilter type="lastWeek"/>',
-      { type: :custom, operator: :greater_than, val: 1 } => '<customFilters><customFilter operator="greaterThan" val="1"/></customFilters>',
-      { type: :custom, operator: "lessThan", val: 1 } => '<customFilters><customFilter operator="lessThan" val="1"/></customFilters>',
-      { type: :custom, and: true, filters: [{ operator: :greater_than_or_equal, val: 1 }, { operator: :not_equal, val: 5 }] } =>
+      { type: :custom, operator: :greater_than, value: 1 } => '<customFilters><customFilter operator="greaterThan" val="1"/></customFilters>',
+      { type: :custom, operator: "lessThan", value: 1 } => '<customFilters><customFilter operator="lessThan" val="1"/></customFilters>',
+      { type: :custom, and: true, filters: [{ operator: :greater_than_or_equal, value: 1 }, { operator: :not_equal, value: 5 }] } =>
         '<customFilters and="1"><customFilter operator="greaterThanOrEqual" val="1"/><customFilter operator="notEqual" val="5"/></customFilters>',
       { type: :filters, calendar_type: :gregorian_us, date_group_items: [{ date_time_grouping: :month, year: 2024, month: 3 }] } =>
         '<filters calendarType="gregorianUs"><dateGroupItem dateTimeGrouping="month" year="2024" month="3"/></filters>',

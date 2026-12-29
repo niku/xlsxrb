@@ -233,7 +233,7 @@ module Xlsxrb
             given.push(["#{what} data_differential_format_id:", column[:data_dxf_id]], ["#{what} totals_row_differential_format_id:", column[:totals_row_dxf_id]])
           end
         end
-        filters.each { |index, filter| given << ["The filter of column #{index} has dxf_id:", (filter.is_a?(Elements::FilterColumn) ? filter.to_spec : filter)[:dxf_id]] }
+        filters.each { |index, filter| given << ["The filter of column #{index} has differential_format_id:", (filter.is_a?(Elements::FilterColumn) ? filter.to_spec : filter)[:dxf_id]] }
         conditions = sort_state.to_h.values_at(:conditions, :sort_conditions).compact.first || []
         conditions.map(&:to_h).each { |condition| given << ["The sort condition on #{condition[:ref]} has differential_format_id:", condition[:dxf_id]] }
         given.select { |_, index| index.is_a?(Integer) }
@@ -578,8 +578,8 @@ module Xlsxrb
       def check_filter_column(index, filter)
         what = "The filter of column #{index}"
         need = FILTER_NEEDS[filter[:type]]
-        refuse(what, "is of type #{filter[:type].inspect} and has no #{need}:") if need && filter[need].nil?
-        refuse(what, "is of type :top10 and has val: #{filter[:val]}, which is not in #{TOP_ITEMS}") if filter[:type] == :top10 && filter[:val].is_a?(Numeric) && !TOP_ITEMS.cover?(filter[:val])
+        refuse(what, "is of type #{filter[:type].inspect} and has no #{need == :val ? :value : need}:") if need && filter[need].nil?
+        refuse(what, "is of type :top10 and has value: #{filter[:val]}, which is not in #{TOP_ITEMS}") if filter[:type] == :top10 && filter[:val].is_a?(Numeric) && !TOP_ITEMS.cover?(filter[:val])
         refuse(what, icon_problem(filter[:icon_set], filter[:icon_id])) if filter[:type] == :icon_filter
         Array(filter[:date_group_items]).each { |item| check_date_group(what, item) }
       end

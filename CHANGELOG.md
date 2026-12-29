@@ -17,8 +17,10 @@
 - `Elements::PivotTable#ref` warns and is removed in 0.4.0; use `destination`.
 - `x:` and `t:` of an item in `fields:` of `pivot_table` warn and are rejected in 0.4.0; use `index:` and `type:`. The items that a pivot table which was read returns have the old names until then.
 - `bubble_size_ref:` of a series of a chart warns and is rejected in 0.4.0, and `bubble_size_ref` and `bubble_size_ref=` of its block are removed; use `bubble_sizes`. `cat_cache:`, `val_cache:`, and `bubble_size_cache:` warn too; use `categories_cache:`, `values_cache:`, and `bubble_sizes_cache:`. A series that was read has the old names until 0.4.0.
+- The short names of the criteria of `filter_column` warn and are rejected in 0.4.0: `val:`, `val_iso:`, `max_val:`, `max_val_iso:`, `filter_val:`, and `dxf_id:`. Use `value:`, `value_iso:`, `max_value:`, `max_value_iso:`, `filter_value:`, and `differential_format_id:`, which 0.3.7 added.
 
 ### Fixed
+- The criteria given to `filter_column` without `type:`, such as `{ top10: { value: 5 } }`, take the full names too. They were not written under these.
 - The series of a chart that was read can be given to `chart` without a warning. Their keys, such as `trendline` and `chart_type`, warned as if the caller had written them.
 - `with(ref: "K1")` moves a pivot table of a built workbook. It was written at its first place.
 

@@ -1284,7 +1284,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     styles = { header_row_cell_style: "Heading 1", data_cell_style: "Normal", totals_row_cell_style: "Total" }
     options = {
       comment: "a & b", **formats, **styles,
-      filter_columns: { 1 => { type: :top10, val: 1, top: true, percent: true }, 0 => %w[1 3] }, sort_state: { ref: "A2:B3", conditions: [{ ref: "B2:B3", descending: true }] }
+      filter_columns: { 1 => { type: :top10, value: 1, top: true, percent: true }, 0 => %w[1 3] }, sort_state: { ref: "A2:B3", conditions: [{ ref: "B2:B3", descending: true }] }
     }
     definition = lambda do |w|
       w.sheet("S") do |s|
@@ -1326,7 +1326,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { data_dxf_id: 0 } => "data_dxf_id",
       { sort_state: { ref: "A2:B3", column_sort: true, conditions: [{ ref: "A2:B2" }] } } => "The table on A1:B3 has a sort_state with column_sort:, and a table sorts its rows",
       { sort_state: { ref: "A2:B3", conditions: [{ ref: "A2:B3" }] } } => "The sort_state on A2:B3",
-      { filter_columns: { 0 => { type: :top10 } } } => "The filter of column 0 is of type :top10 and has no val:",
+      { filter_columns: { 0 => { type: :top10 } } } => "The filter of column 0 is of type :top10 and has no value:",
       { filter_columns: { 2 => ["1"] } } => "filter_columns 2 filters nothing; the table on A1:B3 has 2 columns, counted from 0",
       { filter_columns: { 1 => ["1"] }, auto_filter: false } => "filter_columns is given for the table on A1:B3, which has no filter, and is not written",
       { filter_columns: { 1 => ["1"] }, auto_filter: { ref: "A1:B3" } } => nil,
@@ -5194,7 +5194,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         end
         w.sheet("T") do |s|
           s.auto_filter = "A1:B3"
-          s.filter_column(1, { type: :color_filter, dxf_id: 1 })
+          s.filter_column(1, { type: :color_filter, differential_format_id: 1 })
           s.sort_state("A2:B3", conditions: [{ ref: "A2:A3", sort_by: :cell_color, differential_format_id: 1 }])
           # A later sheet adds the formats that an earlier one names.
           formats.each { |color| s.conditional_format("C1", type: :expression, formulas: "C1>0", font: { color: color }) }
@@ -5205,7 +5205,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       end
     end
     named = ["The conditional format on A2 has differential_format_id: 1", 'The column "a" of the table on A1:B2 has data_differential_format_id: 1', 'The column "b" of the table on A1:B2 has totals_row_differential_format_id: 2',
-             "The filter of column 1 has dxf_id: 1", "The sort condition on A2:A3 has differential_format_id: 1"]
+             "The filter of column 1 has differential_format_id: 1", "The sort condition on A2:A3 has differential_format_id: 1"]
     assert_equal([named.map { |text| "#{text}, and the workbook has no such format" }] * 2, run.call(true, []))
     assert_equal([named.map { |text| "#{text}, and the workbook has the formats 0..0" }] * 2, run.call(true, %w[FF0000]))
     assert_equal([["#{named[2]}, and the workbook has the formats 0..1"]] * 2, run.call(true, %w[FF0000 00FF00]))
@@ -5898,8 +5898,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     custom = '<filterColumn colId="1"><customFilters><customFilter operator="greaterThan" val="5"/></customFilters></filterColumn>'
     read = Xlsxrb::Elements::FilterColumn.new(column_id: 0, custom_filters: [{ operator: "greaterThan", val: "5" }])
-    [{ type: :custom, operator: :greater_than, val: 5 }, { "type" => "custom", "operator" => "greaterThan", "val" => "5" }, { type: :custom, filters: [{ "operator" => :greater_than, val: 5 }] },
-     { custom_filters: [{ operator: :greater_than, val: 5 }] }, read].each do |filter|
+    [{ type: :custom, operator: :greater_than, value: 5 }, { "type" => "custom", "operator" => "greaterThan", "value" => "5" }, { type: :custom, filters: [{ "operator" => :greater_than, value: 5 }] },
+     { custom_filters: [{ operator: :greater_than, value: 5 }] }, read, { custom_filters: read.custom_filters }, { type: :custom, filters: read.custom_filters }].each do |filter|
       assert_equal([[], custom], filter_results { |s| s.filter_column("B", filter) }, filter.inspect)
     end
     shown = ->(*values) { "<filterColumn colId=\"0\"><filters>#{values.map { |value| "<filter val=\"#{value}\"/>" }.join}</filters></filterColumn>" }
@@ -5921,22 +5921,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     calendar = { date_time_grouping: :month, year: 2024, month: 1 }
     {
       { type: :filters, values: ["a"], filters: ["b"] } => [unwritten.call(:filters, ":filters", "; use :values")],
-      { type: :custom, filters: [{ operator: :equal, val: 1, value: 2 }], val: 3, values: [1] } =>
-        [unwritten.call(:value, ":custom filters"), unwritten.call(:val, ":custom"), unwritten.call(:values, ":custom")],
-      { type: :top10, val: 3, filters: 1, hidden_button: 1 } => [unwritten.call(:filters, ":top10"), takes.call(" type: :top10 hidden_button", "true or false", 1)],
-      { type: :custom, operator: :bigger, val: 1 } =>
+      { type: :custom, filters: [{ operator: :equal, value: 1, values: 2 }], value: 3, values: [1] } =>
+        [unwritten.call(:values, ":custom filters"), unwritten.call(:value, ":custom"), unwritten.call(:values, ":custom")],
+      { type: :top10, value: 3, filters: 1, hidden_button: 1 } => [unwritten.call(:filters, ":top10"), takes.call(" type: :top10 hidden_button", "true or false", 1)],
+      { type: :custom, operator: :bigger, value: 1 } =>
         [takes.call(" type: :custom operator", "one of :equal, :less_than, :less_than_or_equal, :not_equal, :greater_than_or_equal, :greater_than", :bigger)],
-      { type: :custom, filters: [{ operator: :equal, val: nil }] * 3 } => [takes.call(" type: :custom filters", "one or two conditions", [{ operator: :equal, val: nil }] * 3)],
+      { type: :custom, filters: [{ operator: :equal, value: nil }] * 3 } => [takes.call(" type: :custom filters", "one or two conditions", [{ operator: :equal, val: nil }] * 3)],
       { type: :custom, filters: [] } => [takes.call(" type: :custom filters", "one or two conditions", [])],
       { type: :filters, values: ["a", nil] } => [takes.call(" type: :filters values", "an Array of texts and numbers", ["a", nil])],
       { type: :filters, date_group_items: [{ **calendar, hour: "1" }] } => [takes.call(" type: :filters date_group_items hour", "an Integer in 0..65535", "1")],
-      { type: :color_filter, dxf_id: -1 } => [takes.call(" type: :color_filter dxf_id", "an Integer in 0..4294967295", -1)],
+      { type: :color_filter, differential_format_id: -1 } => [takes.call(" type: :color_filter differential_format_id", "an Integer in 0..4294967295", -1)],
       nil => [takes.call("", "a Hash of criteria, an Array of values, or one value", nil)], (1..2) => [takes.call("", "a Hash of criteria, an Array of values, or one value", 1..2)]
     }.each { |filter, warnings| assert_equal(warnings, filter_results { |s| s.filter_column(0, filter) }.first, filter.inspect) }
 
     {
       { type: :filters, date_group_items: 1 } => "filter_column type: :filters date_group_items: takes an Array of Hashes of date_time_grouping:, year:, month:, day:, hour:, minute:, second:, got 1",
-      { type: :custom, filters: [1] } => "filter_column type: :custom filters: takes an Array of Hashes of operator:, val:, got [1]"
+      { type: :custom, filters: [1] } => "filter_column type: :custom filters: takes an Array of Hashes of operator:, value:, got [1]"
     }.each do |filter, message|
       %i[build write].each { |entry| assert_raise(ArgumentError.new(message)) { Xlsxrb.public_send(entry) { |w| w.sheet("S") { |s| s.filter_column(0, filter) } } } }
     end
@@ -5948,8 +5948,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "filter_column warns for criteria with which Excel does not open a file, unless strict_excel_mode is off" do
     dates = ->(**parts) { { type: :filters, date_group_items: [{ date_time_grouping: :second, year: 2024, **parts }] } }
     {
-      { type: :dynamic } => "is of type :dynamic and has no dynamic_type:", { type: :top10 } => "is of type :top10 and has no val:", { type: :icon_filter } => "is of type :icon_filter and has no icon_set:",
-      { type: :top10, val: 0 } => "is of type :top10 and has val: 0, which is not in 1..500", { type: :top10, val: 500.5 } => "is of type :top10 and has val: 500.5, which is not in 1..500",
+      { type: :dynamic } => "is of type :dynamic and has no dynamic_type:", { type: :top10 } => "is of type :top10 and has no value:", { type: :icon_filter } => "is of type :icon_filter and has no icon_set:",
+      { type: :top10, value: 0 } => "is of type :top10 and has value: 0, which is not in 1..500", { type: :top10, value: 500.5 } => "is of type :top10 and has value: 500.5, which is not in 1..500",
       { type: :icon_filter, icon_set: :four_arrows, icon_id: 4 } => "has icon_id: 4, but its icons are 0 to 3",
       { type: :filters, date_group_items: [{ date_time_grouping: :year }] } => "has a date group without year:", { type: :filters, date_group_items: [{ year: 2024 }] } => "has a date group without date_time_grouping:",
       dates.call(month: 13) => "has a date group with month: 13, which is not in 1..12", dates.call(day: 0) => "has a date group with day: 0, which is not in 1..31",
@@ -5960,7 +5960,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal([expected], filter_results { |s| s.filter_column(2, filter) }.first, filter.inspect)
       assert_equal([], filter_results(strict_excel_mode: false) { |s| s.filter_column(2, filter) }.first, filter.inspect)
     end
-    [{ type: :top10, val: 1 }, { type: :top10, val: 500 }, { type: :icon_filter, icon_set: :five_rating, icon_id: 4 }, { type: :icon_filter, icon_set: :three_arrows }, { type: :dynamic, dynamic_type: :q1 },
+    [{ type: :top10, value: 1 }, { type: :top10, value: 500 }, { type: :icon_filter, icon_set: :five_rating, icon_id: 4 }, { type: :icon_filter, icon_set: :three_arrows }, { type: :dynamic, dynamic_type: :q1 },
      { type: :color_filter }, dates.call(month: 12, day: 31, hour: 23, minute: 59, second: 59), dates.call(year: 0, month: 1, day: 1, hour: 0, minute: 0, second: 0)].each do |filter|
       assert_equal([], filter_results { |s| s.filter_column(2, filter) }.first, filter.inspect)
     end
@@ -9491,18 +9491,30 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "filter_column takes the full names of its criteria" do
+  test "filter_column takes the full names of its criteria and warns for the short ones" do
     {
       { type: :custom, operator: :greater_than, value: 5 } => { type: :custom, operator: :greater_than, val: 5 },
       { type: :custom, filters: [{ operator: :greater_than, value: 5 }, { "operator" => :less_than, "value" => 9 }] } => { type: :custom, filters: [{ operator: :greater_than, val: 5 }, { operator: :less_than, val: 9 }] },
       { type: :top10, value: 3, filter_value: 7 } => { type: :top10, val: 3, filter_val: 7 },
       { type: :dynamic, dynamic_type: :above_average, value: 1, max_value: 2 } => { type: :dynamic, dynamic_type: :above_average, val: 1, max_val: 2 },
-      { type: :color_filter, differential_format_id: 0 } => { type: :color_filter, dxf_id: 0 }
+      { type: :dynamic, dynamic_type: :today, value_iso: "2024-01-01", max_value_iso: "2024-01-02" } => { type: :dynamic, dynamic_type: :today, val_iso: "2024-01-01", max_val_iso: "2024-01-02" },
+      { type: :color_filter, differential_format_id: 0 } => { type: :color_filter, dxf_id: 0 },
+      { custom_filters: [{ operator: :equal, value: 5 }] } => { custom_filters: [{ operator: :equal, val: 5 }] },
+      { top10: { top: true, value: 3 } } => { top10: { top: true, val: 3 } }, { color_filter: { differential_format_id: 0 } } => { color_filter: { dxf_id: 0 } },
+      { dynamic_filter: { dynamic_type: :above_average, value: 1 } } => { dynamic_filter: { dynamic_type: :above_average, val: 1 } }
     }.each do |full, short|
-      assert_equal([[]], [full].map { |filter| filter_results { |s| s.filter_column(0, filter) }[0].grep(/keyword/) }, full.inspect)
-      assert_equal(*[full, short].map { |filter| filter_results { |s| s.filter_column(0, filter) } })
+      quiet, xml = filter_results { |s| s.filter_column(0, full) }
+      warnings, short_xml = filter_results { |s| s.filter_column(0, short) }
+      assert_equal([[], xml], [quiet.grep(/keyword/), short_xml], full.inspect)
+      keys = ->(part) { part.is_a?(Hash) ? part.flat_map { |key, value| [key.to_sym, *keys.call(value)] } : Array(part).grep(Hash).flat_map(&keys) }
+      old, new = [short, full].map { |filter| keys.call(filter) }
+      pattern = /\Akeyword :(\w+) for filter_column .* is deprecated; use :(\w+)\. It will be rejected in version 0\.4\.0\.\z/
+      renamed = warnings.filter_map { |line| pattern.match(line)&.captures&.map(&:to_sym) }
+      assert_equal((old - new).zip(new - old).uniq.sort, renamed.uniq.sort, short.inspect)
     end
-    assert_include(filter_results { |s| s.filter_column(0, { type: :custom, operator: :equal, val: 1, value: 2 }) }[0].join, "keyword :value")
+    both = filter_results { |s| s.filter_column(0, { type: :custom, operator: :equal, val: 1, value: 2 }) }[0]
+    assert_equal(["keyword :val for filter_column type: :custom is deprecated; use :value. It will be rejected in version 0.4.0.",
+                  "keyword :value for filter_column type: :custom is not written to the file. It will be rejected in version 0.4.0."], both)
   end
 
   test "the rows of a sheet are found when its attributes hold the names of elements" do

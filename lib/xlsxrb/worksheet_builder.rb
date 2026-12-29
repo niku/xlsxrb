@@ -653,7 +653,7 @@ module Xlsxrb
     # @param col_id [Integer, String, Symbol] 0-based index of the column in the range of the auto-filter, or a column
     #   letter ("A", :B), which stands for its own index until 0.4.0 and is warned about if the range does not start in column A.
     # @param filter [Hash, Array, Elements::FilterColumn] Filter criteria with their +type:+ (e.g. <tt>{ type: :custom,
-    #   operator: :greater_than, val: 5 }</tt>), the values that are shown, or a filter column of another sheet.
+    #   operator: :greater_than, value: 5 }</tt>), the values that are shown, or a filter column of another sheet.
     # @return [void]
     # @api public
     #: (Integer | String | Symbol col_id, (Hash[untyped, untyped] | Array[untyped] | Elements::FilterColumn | String | Numeric) filter) -> void

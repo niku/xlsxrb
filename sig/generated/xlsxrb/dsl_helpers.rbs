@@ -285,6 +285,9 @@ module Xlsxrb
     # The keywords of the criteria that the other methods take, by the short names of the file format.
     FILTER_KEYWORDS: untyped
 
+    # The Hashes of an {Elements::FilterColumn} that hold the criteria of one type.
+    FILTER_ATTRIBUTES: untyped
+
     FILTER_BUTTONS: untyped
 
     # The Hashes that a filter column holds a list of, by the type and the key.
@@ -304,9 +307,19 @@ module Xlsxrb
     # : (untyped filter, ?streamed: bool) -> Hash[Symbol, untyped]
     def self.filter_criteria: (untyped filter, ?streamed: bool) -> Hash[Symbol, untyped]
 
-    # Returns the criteria with the keywords of FILTER_KEYWORDS under the names that a worksheet holds.
+    # Returns the criteria with the keywords of FILTER_KEYWORDS under the names that a worksheet holds,
+    # and warns for these names, unless they are in a part of a filter column that was read.
     # : (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
     def self.filter_keywords: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
+
+    # Returns a Hash of criteria, or a list of them, as {filter_keywords} does. A part that is frozen is one
+    # of a filter column that was read, whose names its caller did not choose.
+    # : (untyped part, String context, ?warn: bool) -> untyped
+    def self.filter_part_keywords: (untyped part, String context, ?warn: bool) -> untyped
+
+    # Returns the name that filter_column takes a keyword of its criteria by, for messages.
+    # : (Symbol key) -> Symbol
+    def self.filter_keyword_name: (Symbol key) -> Symbol
 
     # Returns the criteria with their type as a Symbol. A Hash without a type holds the attributes
     # of a {Elements::FilterColumn}.

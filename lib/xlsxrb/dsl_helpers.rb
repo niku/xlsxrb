@@ -512,6 +512,8 @@ module Xlsxrb
     FILTER_KEYWORDS = {
       differential_format_id: :dxf_id, value: :val, value_iso: :val_iso, max_value: :max_val, max_value_iso: :max_val_iso, filter_value: :filter_val
     }.freeze
+    # The Hashes of an {Elements::FilterColumn} that hold the criteria of one type.
+    FILTER_ATTRIBUTES = { custom_filters: :custom, dynamic_filter: :dynamic, top10: :top10, color_filter: :color_filter }.freeze
     FILTER_BUTTONS = { hidden_button: :boolean, show_button: :boolean }.freeze
     # The Hashes that a filter column holds a list of, by the type and the key.
     FILTER_PARTS = {
@@ -526,7 +528,7 @@ module Xlsxrb
     SORT_CONDITION_VALUES = {
       descending: :boolean, sort_by: :sort_by, custom_list: :string, differential_format_id: criterion_index, icon_set: :cf_icon_set, icon_id: criterion_index
     }.freeze
-    private_constant :FILTER_KEYWORDS, :FILTER_VALUES, :FILTER_BUTTONS, :FILTER_PARTS, :SORT_CONDITION_VALUES
+    private_constant :FILTER_KEYWORDS, :FILTER_ATTRIBUTES, :FILTER_VALUES, :FILTER_BUTTONS, :FILTER_PARTS, :SORT_CONDITION_VALUES
 
     # Returns what filter_column is given as the Hash that a worksheet is written with (see
     # {Elements::FilterColumn.from_spec}), and warns about what of it is not written, or makes a file
@@ -550,14 +552,37 @@ module Xlsxrb
       Elements.frozen_value(checked_filter(spec, spec[:type]))
     end
 
-    # Returns the criteria with the keywords of FILTER_KEYWORDS under the names that a worksheet holds.
+    # Returns the criteria with the keywords of FILTER_KEYWORDS under the names that a worksheet holds,
+    # and warns for these names, unless they are in a part of a filter column that was read.
     #: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
     def self.filter_keywords(spec)
-      return spec if spec[:type].nil?
+      type = spec[:type]
+      if type.nil?
+        return spec.to_h { |key, part| [key, FILTER_ATTRIBUTES.key?(key) ? filter_part_keywords(part, "filter_column #{key}") : part] }
+      end
 
-      held = spec.transform_keys { |key| (short = FILTER_KEYWORDS[key]) && !spec.key?(short) ? short : key }
-      held[:filters] = held[:filters].map { |part| part.is_a?(Hash) ? filter_keywords({ type: :custom, **symbol_keys(part) }).except(:type) : part } if held[:filters].is_a?(Array)
+      context = "filter_column type: #{type.to_s.to_sym.inspect}"
+      held = filter_part_keywords(spec, context, warn: true)
+      held[:filters] = filter_part_keywords(held[:filters], "#{context} filters") if held[:filters].is_a?(Array)
       held
+    end
+
+    # Returns a Hash of criteria, or a list of them, as {filter_keywords} does. A part that is frozen is one
+    # of a filter column that was read, whose names its caller did not choose.
+    #: (untyped part, String context, ?warn: bool) -> untyped
+    def self.filter_part_keywords(part, context, warn: !part.frozen?)
+      return part.map { |item| filter_part_keywords(item, context) } if part.is_a?(Array)
+      return part unless part.is_a?(Hash)
+
+      spec = symbol_keys(part)
+      FILTER_KEYWORDS.each { |name, short| warn_deprecated_keyword(short, name, context) if spec.key?(short) } if warn
+      spec.transform_keys { |key| (short = FILTER_KEYWORDS[key]) && !spec.key?(short) ? short : key }
+    end
+
+    # Returns the name that filter_column takes a keyword of its criteria by, for messages.
+    #: (Symbol key) -> Symbol
+    def self.filter_keyword_name(key)
+      FILTER_KEYWORDS.key(key) || key
     end
 
     # Returns the criteria with their type as a Symbol. A Hash without a type holds the attributes
@@ -596,7 +621,7 @@ module Xlsxrb
       # The conditions of a custom filter are given as a list, or as the one condition itself.
       values = values.except(:operator, :val) if held.key?(:filters)
       single = spec.except(:type, *held.keys).compact
-      single.except(*values.keys).each_key { |key| warn_unwritten_keyword(key, (":values" if type == :filters && key == :filters), context) }
+      single.except(*values.keys).each_key { |key| warn_unwritten_keyword(filter_keyword_name(key), (":values" if type == :filters && key == :filters), context) }
       warn_criterion_values(single, values, context)
       Elements::FilterColumn.from_spec(0, { type: type, **single.slice(*values.keys), **held }).to_spec
     end
@@ -616,7 +641,7 @@ module Xlsxrb
     # @raise [ArgumentError] If +parts+ is not an Array of Hashes.
     #: (untyped parts, Hash[Symbol, untyped] values, String context) -> Array[Hash[Symbol, untyped]]
     def self.filter_parts(parts, values, context)
-      form = "an Array of Hashes of #{values.keys.map { |key| "#{key}:" }.join(", ")}"
+      form = "an Array of Hashes of #{values.keys.map { |key| "#{filter_keyword_name(key)}:" }.join(", ")}"
       reject_value(context, form, parts) unless parts.is_a?(Array) && parts.all?(Hash)
       warn_value(context, "one or two conditions", parts) if values.key?(:operator) && !parts.size.between?(1, 2)
       parts.map do |part|
@@ -633,10 +658,10 @@ module Xlsxrb
       values.each do |key, type|
         value = held[key]
         form = type.is_a?(Symbol) && Elements::Enums.category?(type) ? Elements::Enums.form(type, value) : value_form(type, value)
-        warn_value("#{context} #{key}", form, value) if form
+        warn_value("#{context} #{filter_keyword_name(key)}", form, value) if form
       end
     end
-    private_class_method :filter_keywords, :typed_filter, :checked_filter, :filter_values, :filter_parts, :warn_criterion_values
+    private_class_method :filter_keywords, :filter_part_keywords, :filter_keyword_name, :typed_filter, :checked_filter, :filter_values, :filter_parts, :warn_criterion_values
 
     # Notes in +letters+ the letter that the filter column with an index is given by, if it is given by one.
     #
