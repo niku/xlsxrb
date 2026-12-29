@@ -2641,14 +2641,14 @@ module Xlsxrb
       if range
         value = range
       elsif columns || rows
-        warn_whole_rows("defined_name") if columns.nil?
-        columns ||= 0
-        columns = column_run(columns.is_a?(Range) ? columns : (columns..columns))
+        columns = column_run(columns.is_a?(Range) ? columns : (columns..columns)) if columns
         rows = row_run(rows.is_a?(Range) ? rows : (rows..rows), "defined_name rows") if rows
-        value = if rows
+        value = if rows && columns
                   area_ref([columns.begin, columns.end], [rows.begin, rows.end])
-                else
+                elsif columns
                   "#{Elements::Cell._column_letter(columns.begin)}:#{Elements::Cell._column_letter(columns.end)}"
+                else
+                  "#{rows.begin + 1}:#{rows.end + 1}"
                 end
       end
 
@@ -3344,8 +3344,8 @@ module Xlsxrb
       sqrefs = if sqref
                  sqref!(sqref, context: context).split.each_slice(MAX_REFS_PER_VALIDATION).map { |refs| refs.join(" ") }
                elsif opts.key?(:columns) || opts.key?(:rows)
-                 warn_whole_rows(context) if opts[:columns].nil?
-                 col_runs = compress_runs(normalize_column_indices(opts[:columns] || 0))
+                 # rows: alone are whole rows, as columns: alone are whole columns.
+                 col_runs = opts[:columns].nil? ? [[0, MAX_COLUMN - 1]] : compress_runs(normalize_column_indices(opts[:columns]))
                  covered_rows = compress_runs(row_runs(opts[:rows] || (0..), "#{context} rows"))
                  except_rows = row_runs(opts[:except_rows], "#{context} except_rows")
                  chunked_sqrefs(col_runs, covered_rows.flat_map { |first, last| complement_runs(except_rows, first, last) })
@@ -3355,14 +3355,6 @@ module Xlsxrb
       raise ArgumentError, "#{context} sqref or coordinates (columns/rows) must be provided" if sqrefs.empty?
 
       sqrefs
-    end
-
-    # Warns for rows that are given without columns.
-    #
-    # @api private
-    #: (String context) -> void
-    def self.warn_whole_rows(context)
-      Deprecation.warn("rows: of #{context} without columns: means the cells of column A. It will mean whole rows in version 0.4.0, as columns: alone means whole columns; give columns: 0 for column A.", uplevel: nil)
     end
 
     DATA_VALIDATION_ENUMS = {

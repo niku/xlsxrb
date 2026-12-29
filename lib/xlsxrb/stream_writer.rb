@@ -1102,7 +1102,7 @@ module Xlsxrb
       # @param value [Object, nil] Value or formula expression.
       # @param hidden [Boolean] Whether the defined name is hidden.
       # @param columns [Integer, String, nil] Column index or letter for coordinate-based reference.
-      # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference.
+      # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference. Without +columns:+ the whole rows.
       # @param range [String, Symbol, nil] Cell range reference.
       # @param sheet [String, nil] Reference sheet name (defaults to current sheet).
       # @param scope [String, Symbol, nil] Scope identifier (:workbook or sheet name).
@@ -2182,7 +2182,7 @@ module Xlsxrb
     # @param scope [String, Symbol, nil] Local scope sheet name or :workbook.
     # @param hidden [Boolean] Whether the defined name is hidden.
     # @param columns [Integer, String, nil] Column index or letter for coordinate-based reference.
-    # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference.
+    # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference. Without +columns:+ the whole rows.
     # @param range [String, Symbol, nil] Cell range reference.
     # @param comment [String, nil] Comment that Excel shows for the name in its Name Manager.
     # @return [void]

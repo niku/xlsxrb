@@ -1291,7 +1291,7 @@ module Xlsxrb
     # @param value [Object, nil] Cell reference, formula, or constant.
     # @param hidden [Boolean] Whether the defined name is hidden from Excel's UI.
     # @param columns [Integer, String, nil] Column index or letter for coordinate-based reference.
-    # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference.
+    # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference. Without +columns:+ the whole rows.
     # @param range [String, Symbol, nil] Cell range reference (e.g. "A1:A10").
     # @param sheet [String, nil] Reference sheet name (defaults to current sheet).
     # @param scope [String, Symbol, nil] Scope identifier (:workbook or sheet name).

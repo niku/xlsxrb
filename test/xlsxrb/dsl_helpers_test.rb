@@ -1337,8 +1337,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([{ prompt: nil, error: nil, sqref: "A1" }], dv.call("A1", prompt: nil, error: nil))
     assert_equal([{ prompt: "5", show_input_message: true, sqref: "A1" }], dv.call("A1", prompt: :"5"))
     assert_equal(["A1 B2"], dv.call("A1 B2").map { |rule| rule[:sqref] })
-    assert_equal(["A1:A1048576"], dv.call(columns: nil).map { |rule| rule[:sqref] })
-    assert_equal(["A3"], dv.call(rows: 2).map { |rule| rule[:sqref] })
+    assert_equal(["A1:XFD1048576"], dv.call(columns: nil).map { |rule| rule[:sqref] })
+    assert_equal(["A3:XFD3"], dv.call(rows: 2).map { |rule| rule[:sqref] })
     assert_equal(["B1:B2 B4:B1048576"], dv.call(columns: 1, except_rows: 2).map { |rule| rule[:sqref] })
     assert_raise(ArgumentError.new("Invalid data validation sqref: \"\"")) { dv.call("") }
     assert_raise(ArgumentError.new("data validation sqref or coordinates (columns/rows) must be provided")) { dv.call(type: :whole) }
@@ -4421,9 +4421,9 @@ class DslHelpersNormalizeDefinedNameValueTest < Test::Unit::TestCase
     assert_equal("'O''Connor'!$A$1:$A$10", Xlsxrb::DslHelpers.normalize_defined_name_value(range: :"A1:A10", sheet: "O'Connor"))
     assert_equal("'Sheet1'!$A$2:$A$10", Xlsxrb::DslHelpers.normalize_defined_name_value(columns: 0, rows: 1..9, sheet: "Sheet1"))
     assert_equal("'Sheet1'!$C$2:$C$9", Xlsxrb::DslHelpers.normalize_defined_name_value(columns: "C", rows: 1...9, sheet: "Sheet1"))
-    assert_equal("'Sheet1'!$A$2:$A$5", Xlsxrb::DslHelpers.normalize_defined_name_value(rows: Class.new(Range).new(1, 4), sheet: "Sheet1"))
+    assert_equal("'Sheet1'!$2:$5", Xlsxrb::DslHelpers.normalize_defined_name_value(rows: Class.new(Range).new(1, 4), sheet: "Sheet1"))
     assert_equal("'Sheet1'!$C$5", Xlsxrb::DslHelpers.normalize_defined_name_value(columns: "C", rows: 4, sheet: "Sheet1"))
-    assert_equal("'Sheet1'!$A$5", Xlsxrb::DslHelpers.normalize_defined_name_value(rows: 4, sheet: "Sheet1"))
+    assert_equal("'Sheet1'!$5:$5", Xlsxrb::DslHelpers.normalize_defined_name_value(rows: 4, sheet: "Sheet1"))
     assert_equal("'Sheet1'!$C:$C", Xlsxrb::DslHelpers.normalize_defined_name_value(columns: "C", sheet: "Sheet1"))
     assert_equal("'Sheet1'!$A:$B", Xlsxrb::DslHelpers.normalize_defined_name_value("A:B", sheet: "Sheet1"))
     assert_equal("'Sheet1'!$1:$10", Xlsxrb::DslHelpers.normalize_defined_name_value("1:10", sheet: "Sheet1"))
@@ -4445,7 +4445,7 @@ class DslHelpersNormalizeDefinedNameValueTest < Test::Unit::TestCase
     value = ->(**opts) { Xlsxrb::DslHelpers.normalize_defined_name_value(**opts) }
     {
       { columns: "B".."D" } => "$B:$D", { columns: "B"..."D" } => "$B:$C", { columns: :B...:D } => "$B:$C", { columns: 2 } => "$C:$C",
-      { columns: "B".."C", rows: 3 } => "$B$4:$C$4", { columns: 1...3, rows: 2...4 } => "$B$3:$C$4", { rows: 1..1 } => "$A$2",
+      { columns: "B".."C", rows: 3 } => "$B$4:$C$4", { columns: 1...3, rows: 2...4 } => "$B$3:$C$4", { rows: 1..1 } => "$2:$2", { rows: 1...4 } => "$2:$4", { rows: 2, columns: 0 } => "$A$3",
       { columns: "B", rows: 1..2, range: "D4" } => "$D$4", { columns: Class.new(Range).new(1, 2) } => "$B:$C"
     }.each { |given, expected| assert_equal(expected, value.call(**given), given.inspect) }
   end
@@ -4466,8 +4466,7 @@ class DslHelpersNormalizeDefinedNameValueTest < Test::Unit::TestCase
       assert_equal(1, warnings.scan("DEPRECATION").size, warnings)
       assert_include(warnings, message)
     end
-    assert_match(/rows: of defined_name/, capture_warnings { assert_equal("$A$2", value.call(rows: 1)) })
-    assert_equal("", capture_warnings { assert_equal(["$B$2", "$B:$B", "0.1"], [value.call(columns: 1, rows: 1), value.call(columns: 1), value.call(0.1)]) })
+    assert_equal("", capture_warnings { assert_equal(["$B$2", "$B:$B", "$2:$2", "0.1"], [value.call(columns: 1, rows: 1), value.call(columns: 1), value.call(rows: 1), value.call(0.1)]) })
   end
 
   test "normalize_defined_name_value rejects rows that are no indexes" do

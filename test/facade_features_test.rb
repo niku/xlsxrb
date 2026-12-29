@@ -7498,7 +7498,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.data_validation(columns: 1.., rows: 2.., type: :whole, operator: :equal, formula1: 1)
       end
     end
-    assert_equal(["'S'!$A$2:$A$1048576", "'S'!$A:$C"], book.defined_names.first(2).map(&:value))
+    assert_equal(["'S'!$2:$1048576", "'S'!$A:$C"], book.defined_names.first(2).map(&:value))
     assert_equal(["1:2", "B:XFD"], book.sheet(0).print_titles.then { |titles| [titles.rows, titles.columns] })
     assert_equal("B3:XFD1048576", book.sheet(0).data_validations.first.sqref)
     assert_equal(['data validation rows takes the 0-based index of a row, a Range of them, or an Array of both, and "3" is left out.'],
@@ -8557,22 +8557,33 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "rows: without columns: warns, as it means column A today" do
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
-
-    message = "without columns: means the cells of column A. It will mean whole rows in version 0.4.0"
+  test "rows: without columns: means whole rows, as columns: without rows: means whole columns" do
     define = lambda do |w, places|
       w.sheet("S") do |s|
         s.row([1])
         s.conditional_format(**places, type: :duplicate_values, bold: true)
         s.data_validation(**places, type: :whole, operator: :equal, formula1: "1")
+        s.defined_name("M", **places.except(:except_rows))
       end
-      w.defined_name("N", sheet: "S", **places)
+      w.defined_name("N", sheet: "S", **places.except(:except_rows))
     end
-    { build: ->(places) { Xlsxrb.build { |w| define.call(w, places) } }, write: ->(places) { Xlsxrb.write { |w| define.call(w, places) } } }.each do |name, call|
-      warnings = capture_warnings { call.call({ rows: 1..3 }) }
-      ["conditional format", "data validation", "defined_name"].each { |context| assert_match(/rows: of #{context}\S* #{message}/, warnings, name.to_s) }
-      assert_equal("", capture_warnings { [{ rows: 1..3, columns: 0 }, { columns: 1 }].each(&call) })
+    {
+      { rows: 1..3 } => ["A2:XFD4", "$2:$4"],
+      { rows: 1 } => ["A2:XFD2", "$2:$2"],
+      { rows: 1..3, except_rows: 2 } => ["A2:XFD2 A4:XFD4", "$2:$4"],
+      { rows: 1..3, columns: 0 } => ["A2:A4", "$A$2:$A$4"],
+      { columns: 1 } => ["B1:B1048576", "$B:$B"]
+    }.each do |places, (sqref, reference)|
+      ways = { build: -> { Xlsxrb.write(Xlsxrb.build { |w| define.call(w, places) }) }, write: -> { Xlsxrb.write { |w| define.call(w, places) } } }
+      ways.each do |way, call|
+        bytes = nil
+        warnings = capture_warnings { bytes = call.call }
+        # Under RBS runtime checks the caller the library asks about is their wrapper.
+        assert_equal("", warnings, way.to_s) unless defined?(RBS::Test)
+        workbook = Xlsxrb.load(StringIO.new(bytes))
+        assert_equal([sqref, sqref, "'S'!#{reference}", "'S'!#{reference}"],
+                     [workbook[0].conditional_formats[0].sqref, workbook[0].data_validations[0].sqref, workbook.defined_name("M").value, workbook.defined_name("N").value], places.inspect)
+      end
     end
   end
 

@@ -1824,12 +1824,6 @@ module Xlsxrb
     # : ((String | Symbol)? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
     def self.target_sqrefs: ((String | Symbol)? sqref, Hash[Symbol, untyped] opts, String context) -> Array[String]
 
-    # Warns for rows that are given without columns.
-    #
-    # @api private
-    # : (String context) -> void
-    def self.warn_whole_rows: (String context) -> void
-
     DATA_VALIDATION_ENUMS: untyped
 
     CONDITIONAL_FORMAT_ENUMS: untyped
