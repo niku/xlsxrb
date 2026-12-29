@@ -1084,6 +1084,26 @@ class PublicApiTest < Test::Unit::TestCase
     assert_renamed_keyword(:style_info, :pivot_table_style, given, **pivot, xml: xml) { |s, info| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1], destination: "E1", **info) }
   end
 
+  test "pivot_table takes index and type for the items of its fields and warns for x and t" do
+    define = lambda do |fields|
+      lambda do |w|
+        w.sheet("S") do |s|
+          [%w[a b], ["x", 1]].each { |row| s.row(row) }
+          s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], destination: "E1", fields: fields)
+        end
+      end
+    end
+    warned = ->(fields) { capture_warnings { [Xlsxrb.build(&define.call(fields)), Xlsxrb.write(&define.call(fields))] }.scan(/DEPRECATION\] (keyword .*)/).flatten }
+    assert_equal([], warned.call([{ items: [{ index: 0 }, { type: :default }] }, {}]))
+    messages = [%i[x index], %i[t type]].map { |old, new| "keyword #{old.inspect} for pivot_table fields items is deprecated; use #{new.inspect}. It will be rejected in version 0.4.0." }
+    assert_equal(messages * 2, warned.call([{ items: [{ x: 0 }, { t: :default }] }, {}]))
+    assert_raise(ArgumentError.new("pivot_table fields items takes :index or :x, not both")) { Xlsxrb.build(&define.call([{ items: [{ x: 0, index: 0 }] }, {}])) }
+    # The items of a pivot table that was read have the names of the file.
+    read = Xlsxrb.load(StringIO.new(Xlsxrb.write(&define.call([])))).sheet("S").pivot_tables[0].to_h[:fields]
+    assert_equal([{ x: nil, t: "default" }], read[0][:items])
+    assert_equal([], warned.call(read))
+  end
+
   test "pivot_table takes the settings of its cache in cache and warns for the names with cache in front" do
     settings = {
       save_data: [false, 'saveData="0"'], enable_refresh: [false, 'enableRefresh="0"'], refreshed_by: ["Bot", 'refreshedBy="Bot"'], refreshed_version: [6, 'refreshedVersion="6"'],

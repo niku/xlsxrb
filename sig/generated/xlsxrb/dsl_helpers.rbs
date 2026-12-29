@@ -4611,6 +4611,17 @@ module Xlsxrb
 
     PIVOT_TABLE_KEYWORDS: untyped
 
+    # An item of a field of a pivot table, whose names in the file are letters (ADR 0054).
+    PIVOT_ITEM_KEYWORDS: untyped
+
+    # Returns the +fields:+ of a pivot table with the keywords of their items under the names in use,
+    # and warns for the names that 0.4.0 rejects. An item that is frozen is one of a workbook that was
+    # read, whose names its caller did not choose.
+    #
+    # @api private
+    # : (untyped fields) -> untyped
+    def self.rename_pivot_items: (untyped fields) -> untyped
+
     OPTION_TYPES: untyped
 
     # The types of the options above that no method can write a value of another type for. A value

@@ -6,6 +6,7 @@
 - `pivot_table` takes its style as `style_info:`, as `table` does: a name, a Hash, or an `Elements::PivotTableStyleInfo`. `Elements::PivotTable#style_info` returns it, with the flag `show_last_column?`, which had no reader.
 - `cache:` of `pivot_table` takes the settings of the cache: `save_data:`, `enable_refresh:`, `refreshed_by:`, `refreshed_version:`, `created_version:`, `record_count:`, and `optimize_memory:`.
 - `Elements::PivotTable#destination` returns the place of a pivot table, which `pivot_table` takes as `destination:`.
+- An item in `fields:` of `pivot_table` takes `index:` and `type:`, which the file calls `x` and `t`.
 
 ### Deprecated
 - The names with the shortened words `doc` and `eval` warn through `Xlsxrb::Deprecation` and are rejected or removed in 0.4.0: `doc_security:`, `shared_doc:`, `scale_with_doc:`, and `eval_error:`, and the readers `AppProperties#doc_security`, `AppProperties#shared_doc?`, `HeaderFooter#scale_with_doc?`, and `IgnoredError#eval_error?`. `to_h` of these objects keeps the old keys until then.
@@ -13,6 +14,7 @@
 - `pivot_table_style:` of `pivot_table` warns and is rejected in 0.4.0; use `style_info:`. `Elements::PivotTable#show_row_headers?`, `#show_column_headers?`, `#show_row_stripes?`, and `#show_column_stripes?` warn and are removed; use `style_info&.show_row_headers?` and so on. `new` and `with` take these flags without a warning until then.
 - `cache_save_data:` and the other keywords of `pivot_table` that start with `cache_` warn and are rejected in 0.4.0; use `cache: { save_data: }`. A key in `cache:` that is no setting of the cache warns too; it was not written.
 - `Elements::PivotTable#ref` warns and is removed in 0.4.0; use `destination`.
+- `x:` and `t:` of an item in `fields:` of `pivot_table` warn and are rejected in 0.4.0; use `index:` and `type:`. The items that a pivot table which was read returns have the old names until then.
 
 ### Fixed
 - `with(ref: "K1")` moves a pivot table of a built workbook. It was written at its first place.

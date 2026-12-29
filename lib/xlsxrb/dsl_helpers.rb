@@ -8838,7 +8838,26 @@ module Xlsxrb
         col_fields: :column_fields, dest_ref: :destination, **PIVOT_CACHE_SETTINGS.to_h { |key| [:"cache_#{key}", "cache: { #{key}: }".freeze] }
       }.freeze
     }.freeze
-    private_constant :PIVOT_TABLE_STYLE_KEYS, :PIVOT_TABLE_STYLE_KEYWORDS, :PIVOT_TABLE_KEYWORDS
+    # An item of a field of a pivot table, whose names in the file are letters (ADR 0054).
+    PIVOT_ITEM_KEYWORDS = { renames: { index: :x, type: :t }.freeze }.freeze
+    private_constant :PIVOT_TABLE_STYLE_KEYS, :PIVOT_TABLE_STYLE_KEYWORDS, :PIVOT_TABLE_KEYWORDS, :PIVOT_ITEM_KEYWORDS
+
+    # Returns the +fields:+ of a pivot table with the keywords of their items under the names in use,
+    # and warns for the names that 0.4.0 rejects. An item that is frozen is one of a workbook that was
+    # read, whose names its caller did not choose.
+    #
+    # @api private
+    #: (untyped fields) -> untyped
+    def self.rename_pivot_items(fields)
+      return fields unless fields.is_a?(Array)
+
+      fields.map do |field|
+        items = field[:items] if field.is_a?(Hash)
+        next field unless items.is_a?(Array)
+
+        field.merge(items: items.map { |item| rename_keywords(item, PIVOT_ITEM_KEYWORDS, "pivot_table fields items", warn: !item.frozen?) })
+      end
+    end
 
     # The types of the options of the methods that write what they are given without declaring a type,
     # as {Elements::AttributeTypes} takes them, by the method and by the name the option is held under.
@@ -9169,7 +9188,9 @@ module Xlsxrb
     # @return [Hash{Symbol => Object}]
     #: (untyped source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: untyped, ?name: untyped, ?field_names: untyped, ?items: untyped, **untyped opts) ?{ (String?, Integer) -> Array[untyped]? } -> Hash[Symbol, untyped]
     def self.normalize_pivot_table_options(source_ref, row_fields:, data_fields:, column_fields: nil, ref: nil, name: nil, field_names: nil, items: nil, **opts, &header)
-      opts = own_value(validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table", changes: PIVOT_TABLE_KEYWORDS))
+      opts = validate_allowed_keywords(opts, allowed: PIVOT_TABLE_KEYS, context: "pivot_table", changes: PIVOT_TABLE_KEYWORDS)
+      opts[:fields] = rename_pivot_items(opts.fetch(:fields)) if opts.key?(:fields)
+      opts = own_value(opts)
       name, data_fields, items = [name, data_fields, items].map { |given| own_value(given) }
       warn_deprecated_keyword(:ref, :destination, "pivot_table") if ref
       check_pivot_field_list!(:row_fields, row_fields)
