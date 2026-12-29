@@ -280,7 +280,7 @@ class ElementsTest < Test::Unit::TestCase
     time_val = Time.new(2025, 5, 20, 10, 30, 0, "+00:00")
     assert_equal(time_val, Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: time_val).to_time)
     assert_equal(Time.new(2026, 1, 1, 12, 0, 0, "+00:00"), Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 46_023.5).to_time)
-    assert_equal(Time.parse("2025-12-31 15:00:00"), Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "2025-12-31 15:00:00").to_time)
+    assert_equal(Time.utc(2025, 12, 31, 15), Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "2025-12-31 15:00:00").to_time)
     assert_nil(Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: "invalid-time").to_time)
   end
 
@@ -335,7 +335,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("42.5", make.call(rt_num).to_s)
     rt_date = Xlsxrb.rich_text("2026-01-01")
     assert_equal(Date.new(2026, 1, 1), make.call(rt_date).to_date)
-    assert_equal(Time.parse("2026-01-01"), make.call(rt_date).to_time)
+    assert_equal(Time.utc(2026, 1, 1), make.call(rt_date).to_time)
 
     # Formula (B1: delegate to cached_value)
     f_num = Xlsxrb.formula("1+1", cached_value: 42)
@@ -7028,7 +7028,7 @@ class ElementsTest < Test::Unit::TestCase
     noon = Time.utc(2026, 5, 4, 12, 30)
     {
       day => [day, Time.utc(2026, 5, 4)], noon => [day, noon], DateTime.new(2026, 5, 4, 12, 30) => [DateTime.new(2026, 5, 4, 12, 30), noon],
-      46_146 => [day, Time.utc(2026, 5, 4)], "4 May 2026" => [day, Time.parse("4 May 2026")], rich => [day, Time.parse("4 May 2026")],
+      46_146 => [day, Time.utc(2026, 5, 4)], "4 May 2026" => [day, Time.utc(2026, 5, 4)], rich => [day, Time.utc(2026, 5, 4)],
       "no date" => [nil, nil], nil => [nil, nil], true => [nil, nil], -1.0e12 => [nil, nil], Float::NAN => [nil, nil]
     }.each do |value, (date, time)|
       # A formula does not take rich text as its cached value.
@@ -9944,36 +9944,31 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([["1", true], ["0", true], ["1.5", true], ["12", true], ["a", true]], [true, false, BigDecimal("1.5"), 12, :a].map { |value| raw.call(value).then { |made| [made, made.frozen?] } })
   end
 
-  test "Cell#to_date and #to_time warn for text without a full date, and #to_time for text without a time zone" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
+  test "Cell#to_date and #to_time read text that has a full date, and #to_time reads one without a time zone as UTC" do
     zone = ENV.fetch("TZ", nil)
-    ENV["TZ"] = "Asia/Tokyo"
     cell = ->(value) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: value) }
-    warned = lambda do |value, method|
-      made = nil
-      warnings = capture_stderr_elements { made = cell.call(value).public_send(method) }
-      warnings.each_line { |line| assert_match(/\A#{Regexp.escape(__FILE__)}:\d+: warning: /, line) }
-      [made, warnings.scan(/DEPRECATION\] (.*)\n/).flatten]
+    rich = Xlsxrb::Elements::RichText.new(runs: [{ text: "2026-01-02 " }, { text: "10:00" }])
+    # 2026-03-08 02:30 is no time in New York.
+    %w[Asia/Tokyo UTC America/New_York].each do |name|
+      ENV["TZ"] = name
+      read = ->(value, method) { cell.call(value).public_send(method) }
+      assert_equal("", capture_stderr_elements do
+        ["12", "mar", "Monday", "report 12", "5/4", "10:30", "10:30 UTC", "2026", "2026-01", "2026-W01", "2026-02-30", "2026-02-30 10:00Z", "no date", "", "1" * 200, nil].each do |value|
+          assert_equal([nil, nil], [read.call(value, :to_date), read.call(value, :to_time)], value.inspect)
+        end
+        ["2026-01-02", "20260102", "2 Jan 2026", "2026-002", "2026-W01-5"].each do |text|
+          assert_equal([Date.new(2026, 1, 2), Time.utc(2026, 1, 2)], [read.call(text, :to_date), read.call(text, :to_time)], text)
+        end
+        ["2026-01-02 10:00", "2026-01-02 10:00 UTC", "2026-01-02T10:00:00Z", "Jan 2 2026 10:00 AM", rich].each do |value|
+          assert_equal([Date.new(2026, 1, 2), Time.utc(2026, 1, 2, 10), 0], [read.call(value, :to_date), read.call(value, :to_time), read.call(value, :to_time).utc_offset], value.to_s)
+        end
+        assert_equal(Time.utc(2026, 3, 8, 2, 30), read.call("2026-03-08 02:30", :to_time))
+        assert_equal(Time.utc(2026, 1, 2, 10, 0, 1.25r), read.call("2026-01-02 10:00:01.25", :to_time))
+        offset = read.call("2026-01-02T19:00:00+09:00", :to_time)
+        assert_equal([Time.utc(2026, 1, 2, 10), 32_400, true], [offset, offset.utc_offset, offset.frozen?])
+        [46_024, Date.new(2026, 1, 2)].each { |value| assert_equal(Time.utc(2026, 1, 2), read.call(value, :to_time)) }
+      end)
     end
-    incomplete = lambda do |method, text|
-      "Cell#to_#{method} fills in what #{text.inspect} leaves out of a year, a month, and a day; use #{method.capitalize}.parse(cell.to_s) for that. It will return nil in version 0.4.0."
-    end
-    ["12", "mar", "Monday", "report 12", "5/4"].each { |text| assert_equal([Date.parse(text), [incomplete.call("date", text)]], warned.call(text, :to_date)) }
-    ["12", "10:30", "5/4", "10:30 UTC"].each { |text| assert_equal([Time.parse(text), [incomplete.call("time", text)]], warned.call(text, :to_time)) }
-    rich = Xlsxrb::Elements::RichText.new(runs: [{ text: "1" }, { text: "2" }])
-    assert_equal([Date.parse("12"), [incomplete.call("date", "12")]], warned.call(rich, :to_date))
-    ["2026-01-02", "20260102", "2 Jan 2026", "2026-002", "2026-W01-5", "2026-01-02 10:00"].each { |text| assert_equal([Date.new(2026, 1, 2), []], warned.call(text, :to_date)) }
-
-    ["2026-01-02", "2026-01-02 10:00"].each do |text|
-      message = "Cell#to_time reads #{text.inspect} in the local time zone; use Time.parse(cell.to_s) for that. It will be read as UTC in version 0.4.0."
-      assert_equal([Time.parse(text), [message]], warned.call(text, :to_time))
-    end
-    ["2026-01-02 10:00 UTC", "2026-01-02T10:00:00Z", "2026-01-02T19:00:00+09:00"].each { |text| assert_equal([Time.utc(2026, 1, 2, 10), []], warned.call(text, :to_time)) }
-    [46_024, Date.new(2026, 1, 2)].each { |value| assert_equal([Time.utc(2026, 1, 2), []], warned.call(value, :to_time)) }
-    ["no date", "", "1" * 200, nil].each { |value| assert_equal([[nil, []]] * 2, [warned.call(value, :to_date), warned.call(value, :to_time)]) }
-    ENV["TZ"] = "UTC"
-    assert_equal([Time.utc(2026, 1, 2), []], warned.call("2026-01-02", :to_time))
   ensure
     ENV["TZ"] = zone
   end

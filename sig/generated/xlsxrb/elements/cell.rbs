@@ -353,8 +353,8 @@ module Xlsxrb
 
       # Converts the cell value (Date, Time, numeric serial date, or date string/RichText) to Date.
       # For {Elements::Formula}, converts its cached value. Out-of-range serials and unparseable values return +nil+.
-      # Text without a year, a month, and a day, such as "12" or "10:30", is deprecated: what it leaves out
-      # is that of today. Version 0.4.0 returns nil for it; +Date.parse(cell.to_s)+ goes on to fill it in.
+      # Text without a year, a month, and a day, such as "12" or "10:30", is no date and returns +nil+;
+      # +Date.parse(cell.to_s)+ fills in what it leaves out from today.
       #
       # @return [Date, nil]
       # @api public
@@ -364,29 +364,26 @@ module Xlsxrb
       # Converts the cell value (Time, Date, numeric serial datetime, or datetime string/RichText) to Time.
       # Plain +Date+ values are converted to UTC midnight to match numeric serial conversion.
       # For {Elements::Formula}, converts its cached value. Out-of-range serials and unparseable values return +nil+.
-      # Text without a year, a month, and a day is deprecated, as in {#to_date}. Text without a time zone is
-      # read in the local one, which is deprecated too: version 0.4.0 reads it as UTC, as it does numbers and
-      # dates. +Time.parse(cell.to_s)+ goes on to read both as they are read now.
+      # Text without a year, a month, and a day returns +nil+, as in {#to_date}. Text without a time zone is
+      # read as UTC, as numbers and dates are; +Time.parse(cell.to_s)+ reads it in the local time zone.
       #
       # @return [Time, nil]
       # @api public
       # : () -> Time?
       def to_time: () -> Time?
 
-      # Returns what +type+ (Date or Time) reads from +text+, or nil.
-      # : (untyped type, String text) -> untyped
-      def parsed_text: (untyped type, String text) -> untyped
+      # Returns the day that +text+ names, or nil if it names none.
+      # : (String text) -> Date?
+      def text_date: (String text) -> Date?
+
+      # Returns the time that +text+ names, in UTC unless it has a time zone, or nil if it names no day.
+      # : (String text) -> Time?
+      def text_time: (String text) -> Time?
 
       # Whether the parts that Date._parse finds name a day: a year with a month and a day, with a day
       # of the year, or with a week and a weekday.
       # : (Hash[Symbol, untyped] parts) -> bool
       def full_date?: (Hash[Symbol, untyped] parts) -> bool
-
-      # : (Time time, String text) -> void
-      def warn_text_time: (Time time, String text) -> void
-
-      # : (String method, String type, String text) -> void
-      def warn_incomplete_date: (String method, String type, String text) -> void
 
       # Pure calculation: converts a 0-based column index to an Excel letter.
       #

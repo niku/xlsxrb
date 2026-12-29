@@ -420,3 +420,5 @@ These calls exist in both versions and give another result in 0.4.0. 0.3.8 warns
 | `table.auto_filter = nil`, `table.header_row_shown = nil`, `rule.bold = nil`, `rule.italic = nil`, `rule.above_average = nil` in a block (warned) | `nil` is taken for `false`; it gives no value in 0.4.0, so the default holds | `false` |
 | `chart(:line, title: "A") { \|c\| c.title = "B" }`, an option given as a keyword and in the block (warned) | The keyword is written; the block changes it in 0.4.0 | Give the option in one of them |
 | `chart(:bar)` and `chart(:bar3d)` without `bar_direction:` (warned) | Vertical bars; horizontal bars in 0.4.0 | `chart(:column)` and `chart(:column3d)` |
+| `cell.to_date` and `cell.to_time` for text without a year, a month, and a day (warned) | What the text leaves out is that of today; `nil` in 0.4.0 | `Date.parse(cell.to_s)`, `Time.parse(cell.to_s)` |
+| `cell.to_time` for text without a time zone (warned) | The local time zone; UTC in 0.4.0 | `Time.parse(cell.to_s)` |
