@@ -373,7 +373,8 @@ class RubyLspAddonTest < Test::Unit::TestCase
     labels = results.map(&:label)
 
     assert_includes(labels, "pivot=")
-    assert_includes(labels, "icon_style=")
+    assert_includes(labels, "icon_set=")
+    assert_not_includes(labels, "icon_style=")
   end
 
   # 14. Negative test

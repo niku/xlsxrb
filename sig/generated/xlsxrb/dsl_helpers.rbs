@@ -1940,7 +1940,7 @@ module Xlsxrb
     # : (untyped value, untyped enums) -> void
     def self.warn_line_tokens: (untyped value, untyped enums) -> void
 
-    CFVO_ENUMS: untyped
+    THRESHOLD_ENUMS: untyped
 
     # The options that hold an enumeration value, by the part of a sheet that takes them, for
     # {warn_renamed_values}.
@@ -3528,10 +3528,19 @@ module Xlsxrb
     # The words that others have for the format of a rule.
     CONDITIONAL_FORMAT_HINTS: untyped
 
-    # The names that the index of the differential format of a conditional format had before 0.4.0 (ADR 0041).
+    # The keywords of a conditional format that 0.4.0 removed: shortened names (ADR 0039, ADR 0041), and
+    # those whose value another keyword takes.
     #
     # @api private
     REMOVED_RULE_KEYWORDS: untyped
+
+    # The names that the thresholds of a color scale, a data bar, and an icon set, and the icons of
+    # the last one, had before 0.4.0 (ADR 0054), as {reject_removed_keywords} takes them.
+    #
+    # @api private
+    THRESHOLD_CHANGES: untyped
+
+    VISUAL_RULE_CHANGES: untyped
 
     # The name that the outline level of cell_style had before 0.4.0.
     #
@@ -3542,27 +3551,6 @@ module Xlsxrb
     #
     # @api private
     REMOVED_FILL_KEYWORDS: untyped
-
-    # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039), and the keywords that
-    # 0.4.0 rejects because another keyword takes the same value: the formulas, and the color, colors,
-    # and icons that belong to the data bar, color scale, and icon set. {warn_dxf_of_font_and_fill}
-    # warns for dxf:.
-    #
-    # @api private
-    CONDITIONAL_FORMAT_KEYWORDS: untyped
-
-    # The thresholds of a color scale, a data bar, and an icon set, whose name changes in 0.4.0 (ADR 0054).
-    #
-    # @api private
-    VISUAL_RULE_KEYWORDS: untyped
-
-    # The keywords of a threshold whose names change in 0.4.0 (ADR 0054).
-    #
-    # @api private
-    THRESHOLD_KEYWORDS: untyped
-
-    # Those of an icon set, with the name of its icons, which 0.4.0 takes as icon_style: only.
-    ICON_SET_KEYWORDS: untyped
 
     # The names that the indexes of the differential formats of a table, and of its columns, had before 0.4.0 (ADR 0041).
     #
@@ -3699,7 +3687,7 @@ module Xlsxrb
     #
     # @api private
     # : (Symbol type, Hash[Symbol, untyped] part) -> String?
-    def self.mismatched_cfvo: (Symbol type, Hash[Symbol, untyped] part) -> String?
+    def self.mismatched_thresholds: (Symbol type, Hash[Symbol, untyped] part) -> String?
 
     # The formulas that Excel evaluates for the rules on texts, blanks, and errors. It writes them next
     # to the type, and a rule without one matches no cell.
@@ -3754,13 +3742,14 @@ module Xlsxrb
     # : (Symbol group, Hash[Symbol, untyped] options) -> void
     def self.warn_untaken_style: (Symbol group, Hash[Symbol, untyped] options) -> void
 
-    # Warns that dxf: of a conditional format is rejected from 0.4.0 where it holds a font, a fill,
-    # or both, which font: and fill: take. A format with another part (a border, a number format,
-    # an alignment, or a protection) has no other keyword, so it does not warn.
+    # Raises for dxf: of a conditional format that holds a font, a fill, or both, which font: and fill:
+    # take. A format with another part (a border, a number format, an alignment, or a protection) has
+    # no other keyword.
     #
+    # @raise [ArgumentError]
     # @api private
     # : (untyped dxf) -> void
-    def self.warn_dxf_of_font_and_fill: (untyped dxf) -> void
+    def self.reject_dxf_of_font_and_fill: (untyped dxf) -> void
 
     # Returns the rule type that the given options imply, or nil.
     #
@@ -3778,28 +3767,33 @@ module Xlsxrb
     def self.conditional_format_part!: (Symbol name, untyped value) { () -> String } -> untyped
 
     # Returns whether +part+ is a color scale, a data bar, or an icon set as a rule of a workbook holds
-    # it: frozen with its thresholds, and with its colors as {Elements::Color} or its icons as
-    # +icon_set:+. Given to a builder it has the names that 0.4.0 changes, which its caller did not
-    # choose, so there is no warning for them.
+    # it: frozen with its thresholds, and with its colors as {Elements::Color} or its icons. Given to a
+    # builder it has the values that 0.4.0 changes, which its caller did not choose, so there is no warning for them.
     #
     # @api private
     # : (untyped part) -> bool
     def self.held_visual_rule?: (untyped part) -> bool
 
-    # Returns the keywords of a color scale, a data bar, or an icon set under the names the 0.3 series
-    # holds, and warns for the names that 0.4.0 rejects unless +warn+ is false.
+    # Returns the keywords of a color scale, a data bar, or an icon set.
+    #
+    # @raise [ArgumentError] For a keyword that it does not take.
+    # @api private
+    # : (Hash[untyped, untyped] part, Symbol type, Array[Symbol] allowed) -> Hash[Symbol, untyped]
+    def self.visual_rule_keywords: (Hash[untyped, untyped] part, Symbol type, Array[Symbol] allowed) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (untyped scale) -> Hash[Symbol, untyped]
+    def self.normalize_color_scale: (untyped scale) -> Hash[Symbol, untyped]
+
+    # Returns the thresholds of a color scale that gives none, for its number of colors.
     #
     # @api private
-    # : (Hash[untyped, untyped] part, Array[Symbol] allowed, String context, Hash[Symbol, untyped] changes, bool warn) -> Hash[Symbol, untyped]
-    def self.visual_rule_keywords: (Hash[untyped, untyped] part, Array[Symbol] allowed, String context, Hash[Symbol, untyped] changes, bool warn) -> Hash[Symbol, untyped]
+    # : (Integer colors) -> Array[Hash[Symbol, untyped]]
+    def self.color_scale_thresholds: (Integer colors) -> Array[Hash[Symbol, untyped]]
 
     # @api private
-    # : (untyped scale, untyped colors, ?warn: bool) -> Hash[Symbol, untyped]
-    def self.normalize_color_scale: (untyped scale, untyped colors, ?warn: bool) -> Hash[Symbol, untyped]
-
-    # @api private
-    # : (untyped bar, ?warn: bool) -> untyped
-    def self.normalize_data_bar: (untyped bar, ?warn: bool) -> untyped
+    # : (untyped bar) -> untyped
+    def self.normalize_data_bar: (untyped bar) -> untyped
 
     ICON_THRESHOLDS: untyped
 
@@ -3813,32 +3807,31 @@ module Xlsxrb
     def self.icon_style_like: (untyped value) -> Symbol
 
     # @api private
-    # : (untyped icons, untyped style, ?warn: bool) -> Hash[Symbol, untyped]
-    def self.normalize_icon_set: (untyped icons, untyped style, ?warn: bool) -> Hash[Symbol, untyped]
+    # : (untyped icons) -> Hash[Symbol, untyped]
+    def self.normalize_icon_set: (untyped icons) -> Hash[Symbol, untyped]
 
     # @api private
-    # : (Hash[Symbol, untyped] opts, String context, bool warn) -> Hash[Symbol, untyped]
-    def self.normalize_cfvo_option: (Hash[Symbol, untyped] opts, String context, bool warn) -> Hash[Symbol, untyped]
+    # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.normalize_thresholds_option: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
 
-    # The keys of a threshold, a conditional format value object (cfvo), with the types of their values, and
+    # The keys of a threshold (a +cfvo+ in the file) with the types of their values, and
     # the types of the options of a color scale, a data bar, and an icon set.
-    CFVO_VALUES: untyped
+    THRESHOLD_VALUES: untyped
 
     VISUAL_RULE_VALUES: untyped
 
     # The types of the thresholds that have no value of their own.
-    CFVO_WITHOUT_VALUE: untyped
+    THRESHOLDS_WITHOUT_VALUE: untyped
 
-    # Validates and normalizes conditional format value object (CFVO) entries.
+    # Validates and normalizes thresholds.
     #
-    # @param cfvos [Array<Hash>]
+    # @param thresholds [Array<Hash>]
     # @param context [String] What holds them, for messages.
-    # @param warn [Boolean] Whether to warn for the names that 0.4.0 rejects.
     # @return [Array<Hash>]
-    # @raise [ArgumentError] If a +type:+ is unknown, or a keyword is given under both of its names.
+    # @raise [ArgumentError] If a +type:+ is unknown, or a keyword has the name that it had before 0.4.0.
     # @api private
-    # : (Array[Hash[untyped, untyped]] cfvos, String context, ?warn: bool) -> Array[Hash[Symbol, untyped]]
-    def self.normalize_cfvo_list!: (Array[Hash[untyped, untyped]] cfvos, String context, ?warn: bool) -> Array[Hash[Symbol, untyped]]
+    # : (Array[Hash[untyped, untyped]] thresholds, String context) -> Array[Hash[Symbol, untyped]]
+    def self.normalize_thresholds!: (Array[Hash[untyped, untyped]] thresholds, String context) -> Array[Hash[Symbol, untyped]]
 
     CF_COLOR_SCALE_KEYS: untyped
 
@@ -4639,9 +4632,6 @@ module Xlsxrb
     # The types of the options above that no method can write a value of another type for. A value
     # that matches one of these and not its type warns, and any other raises.
     WRITABLE_OPTION_TYPES: untyped
-
-    # The options above that have another name in a message: the one that 0.4.0 keeps.
-    OPTION_NAMES: untyped
 
     # Warns for each option of +method+ that is given as a value of another type, which the file
     # then holds as it is, or not at all, and raises for one that cannot be written.

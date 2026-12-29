@@ -955,7 +955,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       end
       sheet.row(["End", 0, 0, 0, "", "Total", 10, 0, 10, "", "Total", 14, 0, 14])
 
-      sheet.conditional_format("A2:A5", type: :cell_is, operator: :greater_than, formula: "0", fill_color: "FFEEEE") if spec[:needs_dxf]
+      sheet.conditional_format("A2:A5", type: :cell_is, operator: :greater_than, formulas: "0", fill_color: "FFEEEE") if spec[:needs_dxf]
       spec[:tables].each do |tbl|
         sheet.table(
           tbl[:ref],

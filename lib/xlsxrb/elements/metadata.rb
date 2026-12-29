@@ -2577,13 +2577,6 @@ module Xlsxrb
     class ConditionalFormat
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
-
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { standard_deviation: :std_dev }.freeze
-      private_constant :RENAMED_ATTRIBUTES
-
       OPTIONS_OF = :conditional_format
       private_constant :OPTIONS_OF
       singleton_class.prepend(OptionKeywords)
@@ -2593,12 +2586,16 @@ module Xlsxrb
         rules: "conditional formats are flat; pass rule attributes directly",
         dxf_id: "use :differential_format_id",
         format_id: "use :differential_format_id",
-        formula: "use :formulas"
+        std_dev: "use :standard_deviation",
+        formula: "use :formulas",
+        colors: "use color_scale: { colors: }",
+        color: "use data_bar: { color: }",
+        icon_style: "use icon_set: { icon_style: }"
       }.freeze
 
       value_attributes(
         :sqref, :type, :differential_format_id, :priority, :operator, :formulas, :text, :time_period,
-        :rank, :std_dev, :above_average, :equal_average, :bottom, :percent,
+        :rank, :standard_deviation, :above_average, :equal_average, :bottom, :percent,
         :stop_if_true, :color_scale, :data_bar, :icon_set, :pivot,
         :options,
         open_keywords: true
@@ -2623,7 +2620,7 @@ module Xlsxrb
       attr_reader :time_period #: (Symbol | String)?
       # Top/bottom N rank value.
       attr_reader :rank #: Integer?
-      # Color scale definition hash. Its thresholds are under +cfvo+, each with +type+, +val+, and +gte+.
+      # Color scale definition hash. Its +thresholds+ (+cfvo+ in the file) each have +type+, +value+, and +greater_than_or_equal+.
       attr_reader :color_scale #: Hash[Symbol, untyped]?
       # Data bar definition hash. Its thresholds are held as those of a color scale.
       attr_reader :data_bar #: Hash[Symbol, untyped]?
@@ -2637,7 +2634,6 @@ module Xlsxrb
       def self.normalize_rule_options(options)
         case options
         when Hash
-          options = DslHelpers.rename_keywords(options, DslHelpers::VISUAL_RULE_KEYWORDS, "a conditional format", warn: false)
           options.to_h { |key, value| [key, normalize_rule_option(key, value)] }.freeze
         else options
         end
@@ -2649,10 +2645,10 @@ module Xlsxrb
       #: (untyped key, untyped value) -> untyped
       def self.normalize_rule_option(key, value)
         case key
-        when :cfvo then normalize_cfvo_list(value)
+        when :thresholds then normalize_thresholds(value)
         when :colors then normalize_colors(value)
         when :color then Color.normalize(value)
-        when :icon_set then Enums.from_xml(:cf_icon_set, value)
+        when :icon_style then Enums.from_xml(:cf_icon_set, value)
         else value
         end
       end
@@ -2666,40 +2662,36 @@ module Xlsxrb
         end
       end
 
-      # Normalizes an array of the Hashes of thresholds (cfvo) by converting +type+ through {Enums} and +val+ to String.
+      # Normalizes an array of the Hashes of thresholds by converting +type+ through {Enums} and +value+ to String.
       #
       # @api private
-      #: (untyped cfvos) -> untyped
-      def self.normalize_cfvo_list(cfvos)
-        case cfvos
-        when Array then cfvos.map { |cfvo| normalize_cfvo(cfvo) }.freeze
-        else cfvos
+      #: (untyped thresholds) -> untyped
+      def self.normalize_thresholds(thresholds)
+        case thresholds
+        when Array then thresholds.map { |threshold| normalize_threshold(threshold) }.freeze
+        else thresholds
         end
       end
 
       # @api private
-      #: (untyped cfvo) -> untyped
-      def self.normalize_cfvo(cfvo)
-        case cfvo
+      #: (untyped threshold) -> untyped
+      def self.normalize_threshold(threshold)
+        case threshold
         when Hash
-          DslHelpers.rename_keywords(cfvo, DslHelpers::THRESHOLD_KEYWORDS, "a threshold", warn: false).to_h do |key, value|
+          threshold.to_h do |key, value|
             case key
             when :type then [key, Enums.from_xml(:cfvo_type, value)]
-            when :val then [key, value&.to_s]
+            when :value then [key, value&.to_s]
             else [key, value]
             end
           end.freeze
         else
-          cfvo
+          threshold
         end
       end
 
-      # The Hashes of +color_scale:+, +data_bar:+, and +icon_set:+ also take +cfvo:+ as +thresholds:+, and
-      # its +val:+ and +gte:+ as +value:+ and +greater_than_or_equal:+, the names that version 0.4.0 gives them.
-      # +std_dev:+ is also taken as +standard_deviation:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      #
-      #: (?sqref: String?, ?type: (Symbol | String)?, ?differential_format_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize(sqref: nil, type: nil, differential_format_id: nil, priority: nil, operator: nil, formulas: nil, text: nil, time_period: nil, rank: nil, std_dev: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, pivot: nil, options: nil, **extra)
+      #: (?sqref: String?, ?type: (Symbol | String)?, ?differential_format_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?standard_deviation: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize(sqref: nil, type: nil, differential_format_id: nil, priority: nil, operator: nil, formulas: nil, text: nil, time_period: nil, rank: nil, standard_deviation: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, pivot: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
         @sqref = sqref
         @type = Enums.from_xml(:cf_type, type)
@@ -2710,7 +2702,7 @@ module Xlsxrb
         @text = text
         @time_period = Enums.from_xml(:cf_time_period, time_period)
         @rank = rank
-        @std_dev = std_dev
+        @standard_deviation = standard_deviation
         @above_average = above_average
         @equal_average = equal_average
         @bottom = bottom
@@ -2736,20 +2728,7 @@ module Xlsxrb
       # @return [Integer, nil]
       # @api public
       #: () -> Integer?
-      def standard_deviation
-        @std_dev
-      end
-
-      # Returns the number of standard deviations from the mean that an :above_average rule takes (`stdDev`), or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#standard_deviation}.
-      # @api public
-      #: () -> Integer?
-      def std_dev
-        Deprecation.warn("Elements::ConditionalFormat#std_dev is deprecated and will be removed in 0.4.0; use standard_deviation.")
-        @std_dev
-      end
+      attr_reader :standard_deviation
 
       # Returns whether rule matches above average values (ECMA-376 default: true for :above_average rules).
       # @return [Boolean]

@@ -744,8 +744,8 @@ module Xlsxrb
     # @option opts [Hash] :icon_set The icon set of an +:icon_set+ rule (e.g. +{ icon_style: :three_arrows }+).
     #   Each of the three also takes +thresholds:+ (+cfvo+ in the file), where its colors or icons change: an Array of Hashes of
     #   +type:+ (+:number+, +:percent+, +:percentile+, +:formula+, +:min+, or +:max+), +value:+, and +greater_than_or_equal:+.
-    # @option opts [Hash] :dxf The format of matching cells as one Hash. Deprecated where it holds a font, a fill, or both:
-    #   0.4.0 takes these as +font:+ and +fill:+. A border, a number format, an alignment, or a protection is given here.
+    # @option opts [Hash] :dxf The format of matching cells as one Hash, where it has a border, a number format, an
+    #   alignment, or a protection. A font and a fill alone are given as +font:+ and +fill:+.
     # @option opts [Integer] :differential_format_id Pre-registered differential format index (dxfId).
     # @yield [conditional_format_builder] Optional block for configuration.
     # @return [void]
@@ -3382,9 +3382,9 @@ module Xlsxrb
     # @api public
     #: (?(String | Symbol)? sqref, **untyped opts) -> void
     def initialize(sqref = nil, **opts)
-      validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::CONDITIONAL_FORMAT_KEYS, context: "ConditionalFormatBuilder", aliases: DslHelpers::REMOVED_RULE_KEYWORDS, changes: DslHelpers::CONDITIONAL_FORMAT_KEYWORDS)
+      validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::CONDITIONAL_FORMAT_KEYS, context: "ConditionalFormatBuilder", aliases: DslHelpers::REMOVED_RULE_KEYWORDS)
       unless validated.empty?
-        DslHelpers.validate_enum_fields!(validated, { type: :cf_type, operator: :cf_operator, time_period: :cf_time_period, icon_style: :cf_icon_set })
+        DslHelpers.validate_enum_fields!(validated, { type: :cf_type, operator: :cf_operator, time_period: :cf_time_period })
         DslHelpers.validate_font_fill_enums!(validated)
       end
       @options = validated
@@ -3525,29 +3525,6 @@ module Xlsxrb
     #: (String | Numeric | Date | Time | _TimeLike | Array[String | Numeric | Date | Time | _TimeLike] | nil val) -> (String | Numeric | Date | Time | _TimeLike | Array[String | Numeric | Date | Time | _TimeLike] | nil)
     def formulas=(val)
       @options[:formulas] = val
-    end
-
-    # Returns the formula or operand expression(s) for the rule.
-    #
-    # @return [String, Numeric, Array<String, Numeric>, nil]
-    # @deprecated Removed in 0.4.0. Use {#formulas}.
-    # @api public
-    #: () -> (String | Numeric | Array[String | Numeric] | nil)
-    def formula
-      Deprecation.warn("ConditionalFormatBuilder#formula is deprecated and will be removed in 0.4.0; use formulas.")
-      Elements.frozen_value(@options[:formula])
-    end
-
-    # Sets the formula or operand expression(s) for the rule.
-    #
-    # @param val [String, Numeric, Array<String, Numeric>, nil] Formula expression(s).
-    # @return [String, Numeric, Array<String, Numeric>, nil]
-    # @deprecated Removed in 0.4.0. Use {#formulas=}.
-    # @api public
-    #: (String | Numeric | Array[String | Numeric] | nil val) -> (String | Numeric | Array[String | Numeric] | nil)
-    def formula=(val)
-      Deprecation.warn("ConditionalFormatBuilder#formula= is deprecated and will be removed in 0.4.0; use formulas=.")
-      @options[:formula] = val
     end
 
     # Returns the font styling options Hash for matching cells.
@@ -3828,7 +3805,7 @@ module Xlsxrb
     # @api public
     #: () -> Integer?
     def standard_deviation
-      @options[:std_dev]
+      @options[:standard_deviation]
     end
 
     # Sets the number of standard deviations from the mean for :above_average rules.
@@ -3838,30 +3815,7 @@ module Xlsxrb
     # @api public
     #: (Integer val) -> Integer
     def standard_deviation=(val)
-      @options[:std_dev] = DslHelpers.integer_option("ConditionalFormatBuilder#standard_deviation=", val)
-    end
-
-    # Returns the number of standard deviations from the mean for :above_average rules.
-    #
-    # @return [Integer, nil]
-    # @deprecated Removed in 0.4.0. Use {#standard_deviation}.
-    # @api public
-    #: () -> Integer?
-    def std_dev
-      Deprecation.warn("ConditionalFormatBuilder#std_dev is deprecated and will be removed in 0.4.0; use standard_deviation.")
-      standard_deviation
-    end
-
-    # Sets the number of standard deviations from the mean for :above_average rules.
-    #
-    # @param val [Integer] Standard deviation count.
-    # @return [Integer]
-    # @deprecated Removed in 0.4.0. Use {#standard_deviation=}.
-    # @api public
-    #: (Integer val) -> Integer
-    def std_dev=(val)
-      Deprecation.warn("ConditionalFormatBuilder#std_dev= is deprecated and will be removed in 0.4.0; use standard_deviation=.")
-      self.standard_deviation = val
+      @options[:standard_deviation] = DslHelpers.integer_option("ConditionalFormatBuilder#standard_deviation=", val)
     end
 
     # Returns the N value for :top10 rules.
@@ -3978,29 +3932,6 @@ module Xlsxrb
       @options[:color_scale] = val
     end
 
-    # Returns the color scale color stops array shorthand (`colors:`).
-    #
-    # @return [Array<String, Hash{Symbol => Object}>, nil]
-    # @deprecated Removed in 0.4.0. Use {#color_scale}.
-    # @api public
-    #: () -> Array[String | Hash[Symbol, untyped]]?
-    def colors
-      Deprecation.warn("ConditionalFormatBuilder#colors is deprecated and will be removed in 0.4.0; use color_scale.")
-      Elements.frozen_value(@options[:colors])
-    end
-
-    # Sets the color scale color stops array shorthand (`colors:`).
-    #
-    # @param val [Array<String, Hash{Symbol => Object}>, nil] Color stops.
-    # @return [Array<String, Hash{Symbol => Object}>, nil]
-    # @deprecated Removed in 0.4.0. Use {#color_scale=} with +colors:+.
-    # @api public
-    #: (Array[String | Hash[Symbol, untyped]]? val) -> Array[String | Hash[Symbol, untyped]]?
-    def colors=(val)
-      Deprecation.warn("ConditionalFormatBuilder#colors= is deprecated and will be removed in 0.4.0; use color_scale = { colors: }.")
-      @options[:colors] = val
-    end
-
     # Returns the data bar configuration Hash.
     #
     # @return [Hash{Symbol => Object}, nil]
@@ -4018,29 +3949,6 @@ module Xlsxrb
     #: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
     def data_bar=(val)
       @options[:data_bar] = val
-    end
-
-    # Returns the data bar fill color shorthand (`color:`).
-    #
-    # @return [String, Hash{Symbol => Object}, nil]
-    # @deprecated Removed in 0.4.0. Use {#data_bar}.
-    # @api public
-    #: () -> (String | Hash[Symbol, untyped] | nil)
-    def color
-      Deprecation.warn("ConditionalFormatBuilder#color is deprecated and will be removed in 0.4.0; use data_bar.")
-      Elements.frozen_value(@options[:color])
-    end
-
-    # Sets the data bar fill color shorthand (`color:`).
-    #
-    # @param val [String, Hash{Symbol => Object}, nil] Color value or color hash.
-    # @return [String, Hash{Symbol => Object}, nil]
-    # @deprecated Removed in 0.4.0. Use {#data_bar=} with +color:+.
-    # @api public
-    #: (String | Hash[Symbol, untyped] | nil val) -> (String | Hash[Symbol, untyped] | nil)
-    def color=(val)
-      Deprecation.warn("ConditionalFormatBuilder#color= is deprecated and will be removed in 0.4.0; use data_bar = { color: }.")
-      @options[:color] = val
     end
 
     # Returns the icon set configuration Hash.
@@ -4062,33 +3970,10 @@ module Xlsxrb
       @options[:icon_set] = val
     end
 
-    # Returns the icon set preset style shorthand (`icon_style:`).
-    #
-    # @return [Symbol, nil]
-    # @deprecated Removed in 0.4.0. Use {#icon_set}.
-    # @api public
-    #: () -> Symbol?
-    def icon_style
-      Deprecation.warn("ConditionalFormatBuilder#icon_style is deprecated and will be removed in 0.4.0; use icon_set.")
-      @options[:icon_style]
-    end
-
-    # Sets the icon set preset style shorthand (`icon_style:`).
-    #
-    # @param val [Symbol, nil] Icon set style (e.g. :three_arrows, :four_arrows).
-    # @return [Symbol, nil]
-    # @deprecated Removed in 0.4.0. Use {#icon_set=} with +icon_style:+.
-    # @api public
-    #: (Symbol? val) -> Symbol?
-    def icon_style=(val)
-      Deprecation.warn("ConditionalFormatBuilder#icon_style= is deprecated and will be removed in 0.4.0; use icon_set = { icon_style: }.")
-      @options[:icon_style] = Elements::Enums.normalize_input!(:cf_icon_set, val, name: :icon_style)
-    end
-
     # Returns the differential formatting options Hash (`dxf`).
     #
-    # A format that holds a font, a fill, or both warns when the rule is added: 0.4.0 takes these
-    # through {#font=} and {#fill=}.
+    # A format that holds nothing but a font or a fill raises +ArgumentError+ when the rule is added: {#font=}
+    # and {#fill=} take these.
     #
     # @return [Hash{Symbol => Object}, nil]
     # @api public

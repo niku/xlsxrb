@@ -616,20 +616,14 @@ module Xlsxrb
             bottom: rule[:bottom] ? 1 : nil,
             text: rule[:text],
             timePeriod: tp_str,
-            stdDev: rule[:std_dev]
+            stdDev: rule[:standard_deviation]
           }
 
           case type
           when :cell_is, :expression, :above_average, :top10, :duplicate_values, :unique_values,
                :contains_text, :not_contains_text, :begins_with, :ends_with,
                :contains_blanks, :not_contains_blanks, :contains_errors, :not_contains_errors, :time_period
-            formulas = if rule[:formulas]
-                         Array(rule[:formulas])
-                       elsif rule[:formula].is_a?(Array)
-                         rule[:formula]
-                       else
-                         [rule[:formula]].compact
-                       end
+            formulas = Array(rule[:formulas])
             if formulas.empty?
               xml.empty_tag("cfRule", rule_attrs)
             else
@@ -641,11 +635,11 @@ module Xlsxrb
             cs = rule[:color_scale]
             xml.tag("cfRule", rule_attrs) do
               xml.tag("colorScale") do
-                cs[:cfvo]&.each do |cfvo|
+                cs[:thresholds]&.each do |threshold|
                   xml.empty_tag("cfvo", {
-                                  type: Elements::Enums.to_xml(:cfvo_type, cfvo[:type]) || "",
-                                  val: cfvo[:val],
-                                  gte: cfvo[:gte] == false ? 0 : nil
+                                  type: Elements::Enums.to_xml(:cfvo_type, threshold[:type]) || "",
+                                  val: threshold[:value],
+                                  gte: threshold[:greater_than_or_equal] == false ? 0 : nil
                                 })
                 end
                 cs[:colors]&.each { |c| write_cf_color_xml(xml, c) }
@@ -659,11 +653,11 @@ module Xlsxrb
                         maxLength: db[:max_length],
                         showValue: xml_bool_attr(db[:show_value])
                       }) do
-                db[:cfvo]&.each do |cfvo|
+                db[:thresholds]&.each do |threshold|
                   xml.empty_tag("cfvo", {
-                                  type: Elements::Enums.to_xml(:cfvo_type, cfvo[:type]) || "",
-                                  val: cfvo[:val],
-                                  gte: cfvo[:gte] == false ? 0 : nil
+                                  type: Elements::Enums.to_xml(:cfvo_type, threshold[:type]) || "",
+                                  val: threshold[:value],
+                                  gte: threshold[:greater_than_or_equal] == false ? 0 : nil
                                 })
                 end
                 write_cf_color_xml(xml, db[:color]) if db[:color]
@@ -673,16 +667,16 @@ module Xlsxrb
             is = rule[:icon_set]
             xml.tag("cfRule", rule_attrs) do
               xml.tag("iconSet", {
-                        iconSet: Elements::Enums.to_xml(:cf_icon_set, is[:icon_set]),
+                        iconSet: Elements::Enums.to_xml(:cf_icon_set, is[:icon_style]),
                         reverse: xml_bool_attr(is[:reverse]),
                         percent: xml_bool_attr(is[:percent]),
                         showValue: xml_bool_attr(is[:show_value])
                       }) do
-                is[:cfvo]&.each do |cfvo|
+                is[:thresholds]&.each do |threshold|
                   xml.empty_tag("cfvo", {
-                                  type: Elements::Enums.to_xml(:cfvo_type, cfvo[:type]) || "",
-                                  val: cfvo[:val],
-                                  gte: cfvo[:gte] == false ? 0 : nil
+                                  type: Elements::Enums.to_xml(:cfvo_type, threshold[:type]) || "",
+                                  val: threshold[:value],
+                                  gte: threshold[:greater_than_or_equal] == false ? 0 : nil
                                 })
                 end
               end

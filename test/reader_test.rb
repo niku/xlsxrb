@@ -1202,20 +1202,20 @@ class ReaderTest < Test::Unit::TestCase
                                             formulas: "100", priority: 1, differential_format_id: 0)
     writer.add_conditional_format("B1:B10", type: :color_scale, priority: 2,
                                             color_scale: {
-                                              cfvo: [{ type: :min }, { type: :max }],
+                                              thresholds: [{ type: :min }, { type: :max }],
                                               colors: %w[FF0000FF FFFF0000]
                                             })
     writer.add_conditional_format("C1:C10", type: :data_bar, priority: 3,
                                             data_bar: {
-                                              cfvo: [{ type: :min }, { type: :max }],
+                                              thresholds: [{ type: :min }, { type: :max }],
                                               color: "FF638EC6"
                                             })
     writer.add_conditional_format("D1:D10", type: :icon_set, priority: 4,
                                             icon_set: {
                                               icon_style: :three_traffic_lights1,
-                                              cfvo: [{ type: :percent, val: "0" },
-                                                     { type: :percent, val: "33" },
-                                                     { type: :percent, val: "67" }]
+                                              thresholds: [{ type: :percent, value: "0" },
+                                                           { type: :percent, value: "33" },
+                                                           { type: :percent, value: "67" }]
                                             })
     writer.write(xlsx_path)
 
@@ -1231,17 +1231,17 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(["100"], cfs[0][:formulas])
 
     assert_equal("colorScale", cfs[1][:type])
-    assert_equal(2, cfs[1][:color_scale][:cfvo].size)
-    assert_equal(:min, cfs[1][:color_scale][:cfvo][0][:type])
+    assert_equal(2, cfs[1][:color_scale][:thresholds].size)
+    assert_equal(:min, cfs[1][:color_scale][:thresholds][0][:type])
     assert_equal([Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), Xlsxrb::Elements::Color.new(rgb: "FFFF0000")], cfs[1][:color_scale][:colors])
 
     assert_equal("dataBar", cfs[2][:type])
-    assert_equal(2, cfs[2][:data_bar][:cfvo].size)
+    assert_equal(2, cfs[2][:data_bar][:thresholds].size)
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF638EC6"), cfs[2][:data_bar][:color])
 
     assert_equal("iconSet", cfs[3][:type])
-    assert_equal("3TrafficLights1", cfs[3][:icon_set][:icon_set])
-    assert_equal(3, cfs[3][:icon_set][:cfvo].size)
+    assert_equal("3TrafficLights1", cfs[3][:icon_set][:icon_style])
+    assert_equal(3, cfs[3][:icon_set][:thresholds].size)
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -1255,7 +1255,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 50)
     writer.add_conditional_format("A1:A10", type: :data_bar, priority: 1,
                                             data_bar: {
-                                              cfvo: [{ type: :min }, { type: :max }],
+                                              thresholds: [{ type: :min }, { type: :max }],
                                               color: "FF638EC6",
                                               min_length: 5, max_length: 90, show_value: false
                                             })
@@ -1282,9 +1282,9 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_conditional_format("A1:A10", type: :icon_set, priority: 1,
                                             icon_set: {
                                               icon_style: :three_arrows,
-                                              cfvo: [{ type: :percent, val: "0" },
-                                                     { type: :percent, val: "33" },
-                                                     { type: :percent, val: "67" }],
+                                              thresholds: [{ type: :percent, value: "0" },
+                                                           { type: :percent, value: "33" },
+                                                           { type: :percent, value: "67" }],
                                               reverse: true, show_value: false
                                             })
     writer.write(xlsx_path)
@@ -1293,7 +1293,7 @@ class ReaderTest < Test::Unit::TestCase
     cfs = reader.conditional_formats
     assert_equal(1, cfs.size)
     is = cfs[0][:icon_set]
-    assert_equal("3Arrows", is[:icon_set])
+    assert_equal("3Arrows", is[:icon_style])
     assert_equal(true, is[:reverse])
     assert_equal(false, is[:show_value])
   ensure
@@ -3937,12 +3937,12 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 50)
     writer.add_conditional_format("A1:A10", type: :color_scale, priority: 1,
                                             color_scale: {
-                                              cfvo: [{ type: :min }, { type: :max }],
+                                              thresholds: [{ type: :min }, { type: :max }],
                                               colors: [{ theme: 4, tint: -0.25 }, { theme: 9 }]
                                             })
     writer.add_conditional_format("B1:B10", type: :data_bar, priority: 2,
                                             data_bar: {
-                                              cfvo: [{ type: :min }, { type: :max }],
+                                              thresholds: [{ type: :min }, { type: :max }],
                                               color: { indexed: 10 }
                                             })
     writer.write(xlsx_path)
@@ -4928,7 +4928,7 @@ class ReaderTest < Test::Unit::TestCase
     rules = reader.conditional_formats
     rule = rules.find { |r| r[:type] == "aboveAverage" }
     assert_not_nil(rule, "should find above_average rule")
-    assert_equal(2, rule[:std_dev])
+    assert_equal(2, rule[:standard_deviation])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -4943,7 +4943,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_conditional_format("A1:A10",
                                   type: :color_scale,
                                   color_scale: {
-                                    cfvo: [{ type: :min }, { type: :num, val: "50", gte: false }, { type: :max }],
+                                    thresholds: [{ type: :min }, { type: :num, value: "50", greater_than_or_equal: false }, { type: :max }],
                                     colors: [{ rgb: "FFFF0000" }, { rgb: "FFFFFF00" }, { rgb: "FF00FF00" }]
                                   })
     writer.write(xlsx_path)
@@ -4952,8 +4952,8 @@ class ReaderTest < Test::Unit::TestCase
     rules = reader.conditional_formats
     rule = rules.find { |r| r[:type] == "colorScale" }
     assert_not_nil(rule)
-    cfvos = rule[:color_scale][:cfvo]
-    assert_equal(false, cfvos[1][:gte])
+    cfvos = rule[:color_scale][:thresholds]
+    assert_equal(false, cfvos[1][:greater_than_or_equal])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -5817,7 +5817,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_conditional_format("A1:A5", type: :icon_set, priority: 1,
                                            icon_set: { icon_style: :three_arrows, percent: false,
-                                                       cfvo: [{ type: :min }, { type: :num, val: "33" }, { type: :num, val: "67" }] })
+                                                       thresholds: [{ type: :min }, { type: :num, value: "33" }, { type: :num, value: "67" }] })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)

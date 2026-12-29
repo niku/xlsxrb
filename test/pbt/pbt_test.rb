@@ -980,7 +980,7 @@ class PbtTest < Test::Unit::TestCase
   # Shared fixture helper for extended worksheet features tested across builders and readers.
   def self.apply_extended_sheet_features(sheet)
     sheet.data_validation("A1:B2", type: :whole, operator: :between, formula1: "0", formula2: "1000")
-    sheet.conditional_format("A1:B2", type: :cell_is, operator: :greater_than, formula: "10", fill_color: "FF00FF00")
+    sheet.conditional_format("A1:B2", type: :cell_is, operator: :greater_than, formulas: "10", fill_color: "FF00FF00")
     sheet.page_setup(orientation: :landscape, paper_size: 9)
     sheet.row_break(1)
   end

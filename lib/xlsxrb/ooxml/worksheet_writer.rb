@@ -1385,7 +1385,7 @@ module Xlsxrb
             r_attrs[:bottom] = "1" if rule[:bottom]
             r_attrs[:text] = rule[:text].to_s if rule[:text]
             r_attrs[:timePeriod] = Elements::Enums.to_xml(:cf_time_period, rule[:time_period]) if rule[:time_period]
-            r_attrs[:stdDev] = rule[:std_dev].to_s if rule[:std_dev]
+            r_attrs[:stdDev] = rule[:standard_deviation].to_s if rule[:standard_deviation]
 
             case type
             when :color_scale
@@ -1396,13 +1396,13 @@ module Xlsxrb
                 "FFFFEB84", # Yellow
                 "FF63BE7B"  # Green
               ]
-              cfvos = cs[:cfvo] || (colors.size == 2 ? [{ type: :min }, { type: :max }] : [{ type: :min }, { type: :percent, val: "50" }, { type: :max }])
+              thresholds = cs[:thresholds] || (colors.size == 2 ? [{ type: :min }, { type: :max }] : [{ type: :min }, { type: :percent, value: "50" }, { type: :max }])
               @builder.tag("colorScale") do |b|
-                cfvos.each do |cfvo|
-                  cfvo_attrs = { type: Elements::Enums.to_xml(:cfvo_type, cfvo[:type]) }
-                  cfvo_attrs[:val] = cfvo[:val].to_s if cfvo[:val]
-                  cfvo_attrs[:gte] = "0" if cfvo[:gte] == false
-                  b.empty_tag("cfvo", cfvo_attrs)
+                thresholds.each do |threshold|
+                  threshold_attrs = { type: Elements::Enums.to_xml(:cfvo_type, threshold[:type]) }
+                  threshold_attrs[:val] = threshold[:value].to_s if threshold[:value]
+                  threshold_attrs[:gte] = "0" if threshold[:greater_than_or_equal] == false
+                  b.empty_tag("cfvo", threshold_attrs)
                 end
                 colors.each do |c|
                   b.empty_tag("color", c.is_a?(Elements::Color) || c.is_a?(Hash) ? Utils.color_attributes(c) : { rgb: c.to_s })
@@ -1412,8 +1412,8 @@ module Xlsxrb
             when :data_bar
               @builder.open_tag("cfRule", r_attrs)
               db = rule[:data_bar] || {}
-              db_color = db[:color] || rule[:color] || "FF5A8DD4"
-              cfvos = db[:cfvo] || [
+              db_color = db[:color] || "FF5A8DD4"
+              thresholds = db[:thresholds] || [
                 { type: :min },
                 { type: :max }
               ]
@@ -1423,11 +1423,11 @@ module Xlsxrb
               db_attrs[:showValue] = db[:show_value] ? "1" : "0" unless db[:show_value].nil?
 
               @builder.tag("dataBar", db_attrs) do |b|
-                cfvos.each do |cfvo|
-                  cfvo_attrs = { type: Elements::Enums.to_xml(:cfvo_type, cfvo[:type]) }
-                  cfvo_attrs[:val] = cfvo[:val].to_s if cfvo[:val]
-                  cfvo_attrs[:gte] = "0" if cfvo[:gte] == false
-                  b.empty_tag("cfvo", cfvo_attrs)
+                thresholds.each do |threshold|
+                  threshold_attrs = { type: Elements::Enums.to_xml(:cfvo_type, threshold[:type]) }
+                  threshold_attrs[:val] = threshold[:value].to_s if threshold[:value]
+                  threshold_attrs[:gte] = "0" if threshold[:greater_than_or_equal] == false
+                  b.empty_tag("cfvo", threshold_attrs)
                 end
                 b.empty_tag("color", Utils.color_attributes(db_color.is_a?(Hash) ? db_color : Elements::Color.normalize(db_color)))
               end
@@ -1435,52 +1435,46 @@ module Xlsxrb
             when :icon_set
               @builder.open_tag("cfRule", r_attrs)
               is = rule[:icon_set] || {}
-              raw_icon_style = is[:icon_set] || rule[:icon_style] || "3Arrows"
+              raw_icon_style = is[:icon_style] || "3Arrows"
               icon_style = Elements::Enums.to_xml(:cf_icon_set, raw_icon_style)
-              cfvos = is[:cfvo] || if icon_style.to_s.start_with?("4")
-                                     [
-                                       { type: :percent, val: "0" },
-                                       { type: :percent, val: "25" },
-                                       { type: :percent, val: "50" },
-                                       { type: :percent, val: "75" }
-                                     ]
-                                   elsif icon_style.to_s.start_with?("5")
-                                     [
-                                       { type: :percent, val: "0" },
-                                       { type: :percent, val: "20" },
-                                       { type: :percent, val: "40" },
-                                       { type: :percent, val: "60" },
-                                       { type: :percent, val: "80" }
-                                     ]
-                                   else
-                                     [
-                                       { type: :percent, val: "0" },
-                                       { type: :percent, val: "33" },
-                                       { type: :percent, val: "67" }
-                                     ]
-                                   end
+              thresholds = is[:thresholds] || if icon_style.to_s.start_with?("4")
+                                                [
+                                                  { type: :percent, value: "0" },
+                                                  { type: :percent, value: "25" },
+                                                  { type: :percent, value: "50" },
+                                                  { type: :percent, value: "75" }
+                                                ]
+                                              elsif icon_style.to_s.start_with?("5")
+                                                [
+                                                  { type: :percent, value: "0" },
+                                                  { type: :percent, value: "20" },
+                                                  { type: :percent, value: "40" },
+                                                  { type: :percent, value: "60" },
+                                                  { type: :percent, value: "80" }
+                                                ]
+                                              else
+                                                [
+                                                  { type: :percent, value: "0" },
+                                                  { type: :percent, value: "33" },
+                                                  { type: :percent, value: "67" }
+                                                ]
+                                              end
               is_attrs = { iconSet: icon_style }
               is_attrs[:reverse] = is[:reverse] ? "1" : "0" unless is[:reverse].nil?
               is_attrs[:percent] = is[:percent] ? "1" : "0" unless is[:percent].nil?
               is_attrs[:showValue] = is[:show_value] ? "1" : "0" unless is[:show_value].nil?
 
               @builder.tag("iconSet", is_attrs) do |b|
-                cfvos.each do |cfvo|
-                  cfvo_attrs = { type: Elements::Enums.to_xml(:cfvo_type, cfvo[:type]) }
-                  cfvo_attrs[:val] = cfvo[:val].to_s if cfvo[:val]
-                  cfvo_attrs[:gte] = "0" if cfvo[:gte] == false
-                  b.empty_tag("cfvo", cfvo_attrs)
+                thresholds.each do |threshold|
+                  threshold_attrs = { type: Elements::Enums.to_xml(:cfvo_type, threshold[:type]) }
+                  threshold_attrs[:val] = threshold[:value].to_s if threshold[:value]
+                  threshold_attrs[:gte] = "0" if threshold[:greater_than_or_equal] == false
+                  b.empty_tag("cfvo", threshold_attrs)
                 end
               end
               @builder.close_tag("cfRule")
             else
-              formulas = if rule[:formulas]
-                           Array(rule[:formulas])
-                         elsif rule[:formula].is_a?(Array)
-                           rule[:formula]
-                         else
-                           [rule[:formula]].compact
-                         end
+              formulas = Array(rule[:formulas])
               if formulas.empty?
                 @builder.empty_tag("cfRule", r_attrs)
               else

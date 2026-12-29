@@ -3689,14 +3689,14 @@ module Xlsxrb
       end
     end
 
-    CFVO_ENUMS = { cfvo: { type: :cfvo_type }.freeze, thresholds: { type: :cfvo_type }.freeze }.freeze
+    THRESHOLD_ENUMS = { thresholds: { type: :cfvo_type }.freeze }.freeze
     # The options that hold an enumeration value, by the part of a sheet that takes them, for
     # {warn_renamed_values}.
     RENAMED_VALUE_ENUMS = {
       chart: CHART_OPTION_ENUMS,
       table_columns: { totals_row_function: :totals_row_function }.freeze,
       pivot_data_fields: { subtotal: :data_consolidate_function }.freeze,
-      conditional_format: { color_scale: CFVO_ENUMS, data_bar: CFVO_ENUMS, icon_set: CFVO_ENUMS }.freeze
+      conditional_format: { color_scale: THRESHOLD_ENUMS, data_bar: THRESHOLD_ENUMS, icon_set: THRESHOLD_ENUMS }.freeze
     }.freeze
     # The attributes of value objects that hold an enumeration value, by the name of their class, for {enum_problems}.
     OBJECT_ENUMS = {
@@ -3715,7 +3715,7 @@ module Xlsxrb
       }.freeze,
       DataValidation: DATA_VALIDATION_ENUMS,
       ConditionalFormat: {
-        **CONDITIONAL_FORMAT_ENUMS, color_scale: CFVO_ENUMS, data_bar: CFVO_ENUMS, icon_set: { **CFVO_ENUMS, icon_set: :cf_icon_set }.freeze
+        **CONDITIONAL_FORMAT_ENUMS, color_scale: THRESHOLD_ENUMS, data_bar: THRESHOLD_ENUMS, icon_set: { **THRESHOLD_ENUMS, icon_style: :cf_icon_set }.freeze
       }.freeze,
       TableColumn: { totals_row_function: :totals_row_function }.freeze,
       SparklineGroup: SPARKLINE_GROUP_ENUMS,
@@ -3732,7 +3732,7 @@ module Xlsxrb
       BorderSide: { style: :border_style }.freeze,
       Alignment: { horizontal: :horizontal_alignment, vertical: :vertical_alignment }.freeze
     }.freeze
-    private_constant :CFVO_ENUMS, :RENAMED_VALUE_ENUMS, :OBJECT_ENUMS
+    private_constant :THRESHOLD_ENUMS, :RENAMED_VALUE_ENUMS, :OBJECT_ENUMS
 
     # Returns one message for each enumeration value in a value object, or in those that it or a
     # list holds, that is neither a Symbol nor the OOXML text of its enumeration. Such a value
@@ -5827,6 +5827,8 @@ module Xlsxrb
       VISUAL_RULE_TYPES.reduce(given) do |changed, type|
         next changed if !given[type] || given[type] == held[type]
 
+        reject_removed_keywords(given[type], VISUAL_RULE_CHANGES.fetch(type), type.to_s)
+
         problem = nil
         part = begin
           held_visual_part(type, given[type], held[type] || {})
@@ -5835,7 +5837,7 @@ module Xlsxrb
           given[type]
         end
         # A warning from the rescue clause would name a line of this library.
-        problem ? warn_unwritten_value(problem) : warn_incomplete_rule("conditional format", mismatched_cfvo(type, part))
+        problem ? warn_unwritten_value(problem) : warn_incomplete_rule("conditional format", mismatched_thresholds(type, part))
         { **changed, type => part }
       end
     end
@@ -5843,17 +5845,15 @@ module Xlsxrb
     # @api private
     #: (Symbol type, untyped part, Hash[Symbol, untyped] before) -> Hash[Symbol, untyped]
     def self.held_visual_part(type, part, before)
-      # The Hash of a loaded rule names its icons as icon_set:, which the builders take as icon_style:.
-      part = { icon_style: part[:icon_set], **part.except(:icon_set) } if part.is_a?(Hash) && part[:icon_set] && part[:icon_set] == before[:icon_set]
       convert = lambda do |value|
         case type
-        when :color_scale then normalize_color_scale(value, nil, warn: false)
-        when :data_bar then normalize_data_bar(value, warn: false)
-        else normalize_icon_set(value, nil, warn: false)
+        when :color_scale then normalize_color_scale(value)
+        when :data_bar then normalize_data_bar(value)
+        else normalize_icon_set(value)
         end
       end
       made = convert.call(part)
-      made[:cfvo] && part[:cfvo] == before[:cfvo] && mismatched_cfvo(type, made) ? convert.call(part.except(:cfvo)) : made
+      made[:thresholds] && part[:thresholds] == before[:thresholds] && mismatched_thresholds(type, made) ? convert.call(part.except(:thresholds)) : made
     end
 
     # @api private
@@ -6552,10 +6552,24 @@ module Xlsxrb
     # The words that others have for the format of a rule.
     CONDITIONAL_FORMAT_HINTS = { format: "font: and fill:", style: "font: and fill:" }.freeze
     private_constant :CONDITIONAL_FORMAT_HINTS
-    # The names that the index of the differential format of a conditional format had before 0.4.0 (ADR 0041).
+    # The keywords of a conditional format that 0.4.0 removed: shortened names (ADR 0039, ADR 0041), and
+    # those whose value another keyword takes.
     #
     # @api private
-    REMOVED_RULE_KEYWORDS = { dxf_id: :differential_format_id, format_id: :differential_format_id }.freeze
+    REMOVED_RULE_KEYWORDS = {
+      dxf_id: :differential_format_id, format_id: :differential_format_id, std_dev: :standard_deviation, formula: :formulas,
+      colors: "color_scale: { colors: }", color: "data_bar: { color: }", icon_style: "icon_set: { icon_style: }"
+    }.freeze
+    visual_rule_removed = { cfvo: :thresholds }.freeze
+    # The names that the thresholds of a color scale, a data bar, and an icon set, and the icons of
+    # the last one, had before 0.4.0 (ADR 0054), as {reject_removed_keywords} takes them.
+    #
+    # @api private
+    THRESHOLD_CHANGES = { removed: { val: :value, gte: :greater_than_or_equal }.freeze }.freeze
+    VISUAL_RULE_CHANGES = %i[color_scale data_bar icon_set].to_h do |type|
+      removed = type == :icon_set ? { **visual_rule_removed, icon_set: :icon_style }.freeze : visual_rule_removed
+      [type, { removed: removed, nested: { thresholds: THRESHOLD_CHANGES }.freeze }.freeze]
+    end.freeze
 
     # The name that the outline level of cell_style had before 0.4.0.
     #
@@ -6565,30 +6579,6 @@ module Xlsxrb
     #
     # @api private
     REMOVED_FILL_KEYWORDS = { pattern: :pattern_type, fg_color: :foreground_color, bg_color: :background_color }.freeze
-    # The keywords of a conditional format whose names change in 0.4.0 (ADR 0039), and the keywords that
-    # 0.4.0 rejects because another keyword takes the same value: the formulas, and the color, colors,
-    # and icons that belong to the data bar, color scale, and icon set. {warn_dxf_of_font_and_fill}
-    # warns for dxf:.
-    #
-    # @api private
-    CONDITIONAL_FORMAT_KEYWORDS = {
-      renames: { standard_deviation: :std_dev }.freeze,
-      deprecated: {
-        formula: :formulas, color: "data_bar: { color: }",
-        colors: "color_scale: { colors: }", icon_style: "icon_set: { icon_style: }"
-      }.freeze
-    }.freeze
-    # The thresholds of a color scale, a data bar, and an icon set, whose name changes in 0.4.0 (ADR 0054).
-    #
-    # @api private
-    VISUAL_RULE_KEYWORDS = { renames: { thresholds: :cfvo }.freeze }.freeze
-    # The keywords of a threshold whose names change in 0.4.0 (ADR 0054).
-    #
-    # @api private
-    THRESHOLD_KEYWORDS = { renames: { value: :val, greater_than_or_equal: :gte }.freeze }.freeze
-    # Those of an icon set, with the name of its icons, which 0.4.0 takes as icon_style: only.
-    ICON_SET_KEYWORDS = { **VISUAL_RULE_KEYWORDS, deprecated: { icon_set: :icon_style }.freeze }.freeze
-    private_constant :ICON_SET_KEYWORDS
     # The names that the indexes of the differential formats of a table, and of its columns, had before 0.4.0 (ADR 0041).
     #
     # @api private
@@ -6830,7 +6820,7 @@ module Xlsxrb
         opts = builder.to_h
         sqref = nil
       else
-        opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", aliases: { **CONDITIONAL_FORMAT_HINTS, **REMOVED_RULE_KEYWORDS }, changes: CONDITIONAL_FORMAT_KEYWORDS)
+        opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", aliases: { **CONDITIONAL_FORMAT_HINTS, **REMOVED_RULE_KEYWORDS })
       end
       opts = opts.merge(named_colors(opts.slice(:fill_color, :font_color, :font, :fill, :dxf)))
       # A format is made for each of them that is held.
@@ -6841,7 +6831,7 @@ module Xlsxrb
       reject_removed_keywords(opts, REMOVED_FORMAT_KEYWORDS, "conditional_format")
       conditional_format_dxf(opts.slice(:font))
       opts[:dxf] = conditional_format_dxf(opts.fetch(:dxf)) if opts[:dxf]
-      warn_dxf_of_font_and_fill(opts[:dxf])
+      reject_dxf_of_font_and_fill(opts[:dxf])
       opts = opts.except(*TARGET_KEYS)
 
       check_option_types(:conditional_format, opts)
@@ -6854,8 +6844,7 @@ module Xlsxrb
       opts[:dxf] = differential_fill(opts[:dxf]) if opts[:dxf]
       opts[:fill] = gradient_only(opts[:fill].to_h) if opts[:fill].to_h[:gradient]
 
-      formula = opts.delete(:formula)
-      formulas = opts.delete(:formulas) { formula }
+      formulas = opts.delete(:formulas)
       # Array() takes a Time apart.
       formulas = [formulas] if date?(formulas)
       Array(formulas).each do |text|
@@ -6867,12 +6856,10 @@ module Xlsxrb
       misplaced = misplaced_rule_keys(type, opts)
       misplaced.each { |key| warn_unwritten_keyword(key, nil, "a conditional_format of type #{type.inspect}") }
       opts = opts.except(*misplaced)
-      colors = opts.delete(:colors)
-      icon_style = opts.delete(:icon_style)
       visual = {
-        color_scale: (normalize_color_scale(opts[:color_scale], colors) if opts.key?(:color_scale) || type == :color_scale),
+        color_scale: (normalize_color_scale(opts[:color_scale]) if opts.key?(:color_scale) || type == :color_scale),
         data_bar: normalize_data_bar(opts[:data_bar]),
-        icon_set: (normalize_icon_set(opts[:icon_set], icon_style) if opts.key?(:icon_set) || type == :icon_set)
+        icon_set: (normalize_icon_set(opts[:icon_set]) if opts.key?(:icon_set) || type == :icon_set)
       }
       opts.update(visual.reject { |_, value| [nil, {}].include?(value) })
 
@@ -6920,7 +6907,7 @@ module Xlsxrb
         needed = RANGE_OPERATORS.include?(operator) ? 2 : 1
         "has the operator #{operator.inspect}, which needs #{needed} in formulas:, and has #{count}" if operator && count < needed
       when :top10 then "is of type :top10 and has no rank: of 1 or more" if [nil, 0].include?(rule[:rank])
-      when :color_scale, :data_bar, :icon_set then mismatched_cfvo(type, rule[type] || {})
+      when :color_scale, :data_bar, :icon_set then mismatched_thresholds(type, rule[type] || {})
       when :expression then "is of type :expression and has no formulas:" if count.zero?
       when :time_period then "is of type :time_period and has no time_period:" if count.zero? && !rule[:time_period]
       when *TEXT_RULE_OPERATORS.keys then "is of type #{type.inspect} and has no text: of 1 to #{MAX_FORMULA_TEXT} characters" if count.zero?
@@ -6931,17 +6918,17 @@ module Xlsxrb
     #
     # @api private
     #: (Symbol type, Hash[Symbol, untyped] part) -> String?
-    def self.mismatched_cfvo(type, part)
-      cfvo = part[:cfvo] or return
+    def self.mismatched_thresholds(type, part)
+      thresholds = part[:thresholds] or return
       case type
       when :color_scale
         colors = [*part[:colors]].size
-        "gives #{colors} in colors: and #{cfvo.size} in thresholds: of color_scale:, which takes 2 or 3 of both" unless colors == cfvo.size && colors.between?(2, 3)
+        "gives #{colors} in colors: and #{thresholds.size} in thresholds: of color_scale:, which takes 2 or 3 of both" unless colors == thresholds.size && colors.between?(2, 3)
       when :data_bar
-        "gives #{cfvo.size} in thresholds: of data_bar:, which takes 2" unless cfvo.size == 2
+        "gives #{thresholds.size} in thresholds: of data_bar:, which takes 2" unless thresholds.size == 2
       else
-        icons = (Elements::Enums.to_xml(:cf_icon_set, part[:icon_set]) || "3").to_i
-        "gives #{cfvo.size} in thresholds: of icon_set:, which takes one for each of its #{icons} icons" unless cfvo.size == icons
+        icons = (Elements::Enums.to_xml(:cf_icon_set, part[:icon_style]) || "3").to_i
+        "gives #{thresholds.size} in thresholds: of icon_set:, which takes one for each of its #{icons} icons" unless thresholds.size == icons
       end
     end
 
@@ -7056,19 +7043,20 @@ module Xlsxrb
       warn_unwritten_value("conditional_format #{group}: #{e.message}")
     end
 
-    # Warns that dxf: of a conditional format is rejected from 0.4.0 where it holds a font, a fill,
-    # or both, which font: and fill: take. A format with another part (a border, a number format,
-    # an alignment, or a protection) has no other keyword, so it does not warn.
+    # Raises for dxf: of a conditional format that holds a font, a fill, or both, which font: and fill:
+    # take. A format with another part (a border, a number format, an alignment, or a protection) has
+    # no other keyword.
     #
+    # @raise [ArgumentError]
     # @api private
     #: (untyped dxf) -> void
-    def self.warn_dxf_of_font_and_fill(dxf)
+    def self.reject_dxf_of_font_and_fill(dxf)
       others = case dxf
                when Hash then dxf.compact.keys.map(&:to_s) - %w[font fill]
                when Elements::DifferentialFormat then [dxf.border, dxf.number_format, dxf.alignment, dxf.protection].compact
                else return
                end
-      warn_deprecated_keyword(:dxf, ":font and :fill", "conditional_format") if others.empty?
+      raise ArgumentError, "dxf: of conditional_format has no border:, number_format:, alignment:, or protection:; use font: and fill:" if others.empty?
     end
 
     # Returns the rule type that the given options imply, or nil.
@@ -7078,7 +7066,7 @@ module Xlsxrb
     def self.infer_conditional_format_type(opts)
       if opts[:time_period] then :time_period
       elsif opts[:rank] then :top10
-      elsif !opts.values_at(:above_average, :equal_average, :std_dev).compact.empty? then :above_average
+      elsif !opts.values_at(:above_average, :equal_average, :standard_deviation).compact.empty? then :above_average
       elsif opts[:text] then TEXT_RULE_OPERATORS.key(opts[:operator]) || :contains_text
       elsif (visual = VISUAL_RULE_TYPES.find { |key| opts[key] }) then visual
       elsif opts[:formulas] || opts[:formula] then opts[:operator] ? :cell_is : :expression
@@ -7099,54 +7087,60 @@ module Xlsxrb
     end
 
     # Returns whether +part+ is a color scale, a data bar, or an icon set as a rule of a workbook holds
-    # it: frozen with its thresholds, and with its colors as {Elements::Color} or its icons as
-    # +icon_set:+. Given to a builder it has the names that 0.4.0 changes, which its caller did not
-    # choose, so there is no warning for them.
+    # it: frozen with its thresholds, and with its colors as {Elements::Color} or its icons. Given to a
+    # builder it has the values that 0.4.0 changes, which its caller did not choose, so there is no warning for them.
     #
     # @api private
     #: (untyped part) -> bool
     def self.held_visual_rule?(part)
-      return false unless part.is_a?(Hash) && part.frozen? && part[:cfvo].is_a?(Array)
-      return false unless [part[:cfvo], *part[:cfvo]].all?(&:frozen?)
+      return false unless part.is_a?(Hash) && part.frozen? && part[:thresholds].is_a?(Array)
+      return false unless [part[:thresholds], *part[:thresholds]].all?(&:frozen?)
 
       drawn = [*part[:colors], part[:color]].compact
-      drawn.empty? ? part.key?(:icon_set) : drawn.all?(Elements::Color)
+      drawn.empty? ? part.key?(:icon_style) : drawn.all?(Elements::Color)
     end
 
-    # Returns the keywords of a color scale, a data bar, or an icon set under the names the 0.3 series
-    # holds, and warns for the names that 0.4.0 rejects unless +warn+ is false.
+    # Returns the keywords of a color scale, a data bar, or an icon set.
     #
+    # @raise [ArgumentError] For a keyword that it does not take.
     # @api private
-    #: (Hash[untyped, untyped] part, Array[Symbol] allowed, String context, Hash[Symbol, untyped] changes, bool warn) -> Hash[Symbol, untyped]
-    def self.visual_rule_keywords(part, allowed, context, changes, warn)
-      validate_allowed_keywords(rename_keywords(symbol_keys(part), changes, context, warn: warn), allowed: allowed, context: context, renamed: changes)
+    #: (Hash[untyped, untyped] part, Symbol type, Array[Symbol] allowed) -> Hash[Symbol, untyped]
+    def self.visual_rule_keywords(part, type, allowed)
+      validate_allowed_keywords(part, allowed: allowed, context: type.to_s, aliases: VISUAL_RULE_CHANGES.fetch(type).fetch(:removed))
     end
     private_class_method :visual_rule_keywords
 
     # @api private
-    #: (untyped scale, untyped colors, ?warn: bool) -> Hash[Symbol, untyped]
-    def self.normalize_color_scale(scale, colors, warn: !held_visual_rule?(scale))
+    #: (untyped scale) -> Hash[Symbol, untyped]
+    def self.normalize_color_scale(scale)
       scale = conditional_format_part!(:color_scale, scale) { '{ colors: ["F8696B", "63BE7B"] }' }
-      scale = visual_rule_keywords(scale || {}, CF_COLOR_SCALE_KEYS, "color_scale", VISUAL_RULE_KEYWORDS, warn)
-      colors = scale[:colors] || colors
-      if colors
+      scale = visual_rule_keywords(scale || {}, :color_scale, CF_COLOR_SCALE_KEYS)
+      if (colors = scale[:colors])
         reject_value("color_scale colors", "an Array of 2 or 3 colors", colors) unless colors.is_a?(Array)
 
         scale[:colors] = colors.map { |color| Elements::Color.normalize(color) }
-        scale[:cfvo] ||= colors.size == 2 ? [{ type: :min }, { type: :max }] : [{ type: :min }, { type: :percent, value: "50" }, { type: :max }]
+        scale[:thresholds] ||= color_scale_thresholds(colors.size)
       end
-      normalize_cfvo_option(scale, "color_scale", warn)
+      normalize_thresholds_option(scale, "color_scale")
+    end
+
+    # Returns the thresholds of a color scale that gives none, for its number of colors.
+    #
+    # @api private
+    #: (Integer colors) -> Array[Hash[Symbol, untyped]]
+    def self.color_scale_thresholds(colors)
+      colors == 2 ? [{ type: :min }, { type: :max }] : [{ type: :min }, { type: :percent, value: "50" }, { type: :max }]
     end
 
     # @api private
-    #: (untyped bar, ?warn: bool) -> untyped
-    def self.normalize_data_bar(bar, warn: !held_visual_rule?(bar))
+    #: (untyped bar) -> untyped
+    def self.normalize_data_bar(bar)
       # type: :data_bar alone gives the bar that a Hash without keys gives, so true is not a short form of it.
       bar = conditional_format_part!(:data_bar, bar) { '{ color: "5A8DD4" }, or type: :data_bar alone for the bar of the defaults' }
       case bar
       when Hash
-        bar = visual_rule_keywords(bar, CF_DATA_BAR_KEYS, "data_bar", VISUAL_RULE_KEYWORDS, warn)
-        normalize_cfvo_option(normalize_colors(bar, %i[color]), "data_bar", warn)
+        bar = visual_rule_keywords(bar, :data_bar, CF_DATA_BAR_KEYS)
+        normalize_thresholds_option(normalize_colors(bar, %i[color]), "data_bar")
       else bar
       end
     end
@@ -7169,65 +7163,61 @@ module Xlsxrb
     end
 
     # @api private
-    #: (untyped icons, untyped style, ?warn: bool) -> Hash[Symbol, untyped]
-    def self.normalize_icon_set(icons, style, warn: !held_visual_rule?(icons))
+    #: (untyped icons) -> Hash[Symbol, untyped]
+    def self.normalize_icon_set(icons)
       # icon_set: is the Hash of the icon set, which names its icons as icon_style:.
       icons = conditional_format_part!(:icon_set, icons) { "{ icon_style: #{icon_style_like(icons).inspect} }" }
-      icons = visual_rule_keywords(icons || {}, CF_ICON_SET_KEYS, "icon_set", ICON_SET_KEYWORDS, warn)
-      style = icons[:icon_set] || style || icons[:icon_style]
-      # The rule holds the name of its icons once, as a rule read from a file does.
-      icons = icons.except(:icon_style)
-      if style
-        icons[:icon_set] = Elements::Enums.normalize_input!(:cf_icon_set, style, name: :icon_style)
+      icons = visual_rule_keywords(icons || {}, :icon_set, CF_ICON_SET_KEYS)
+      if (style = icons[:icon_style])
+        icons[:icon_style] = Elements::Enums.normalize_input!(:cf_icon_set, style, name: :icon_style)
         thresholds = ICON_THRESHOLDS.fetch(Elements::Enums.to_xml(:cf_icon_set, style)[0], DEFAULT_ICON_THRESHOLDS)
-        icons[:cfvo] ||= thresholds.map { |value| { type: :percent, value: value } }
+        icons[:thresholds] ||= thresholds.map { |value| { type: :percent, value: value } }
       end
-      normalize_cfvo_option(icons, "icon_set", warn)
+      normalize_thresholds_option(icons, "icon_set")
     end
 
     # @api private
-    #: (Hash[Symbol, untyped] opts, String context, bool warn) -> Hash[Symbol, untyped]
-    def self.normalize_cfvo_option(opts, context, warn)
+    #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    def self.normalize_thresholds_option(opts, context)
       warn_criterion_values(opts, VISUAL_RULE_VALUES, context)
-      cfvo = opts[:cfvo] or return opts
-      reject_value("#{context} thresholds", "an Array of Hashes of type:, value:, greater_than_or_equal:", cfvo) unless cfvo.is_a?(Array) && cfvo.all?(Hash)
+      thresholds = opts[:thresholds] or return opts
+      reject_value("#{context} thresholds", "an Array of Hashes of type:, value:, greater_than_or_equal:", thresholds) unless thresholds.is_a?(Array) && thresholds.all?(Hash)
 
-      opts.merge(cfvo: normalize_cfvo_list!(cfvo, "#{context} thresholds", warn: warn))
+      opts.merge(thresholds: normalize_thresholds!(thresholds, "#{context} thresholds"))
     end
 
-    # The keys of a threshold, a conditional format value object (cfvo), with the types of their values, and
+    # The keys of a threshold (a +cfvo+ in the file) with the types of their values, and
     # the types of the options of a color scale, a data bar, and an icon set.
-    CFVO_VALUES = { type: :cfvo_type, value: :formula, greater_than_or_equal: :boolean }.freeze
+    THRESHOLD_VALUES = { type: :cfvo_type, value: :formula, greater_than_or_equal: :boolean }.freeze
     VISUAL_RULE_VALUES = {
       min_length: Elements::AttributeTypes::UNSIGNED_INT, max_length: Elements::AttributeTypes::UNSIGNED_INT, show_value: :boolean, reverse: :boolean, percent: :boolean
     }.freeze
     # The types of the thresholds that have no value of their own.
-    CFVO_WITHOUT_VALUE = %i[min max].freeze
-    private_constant :CFVO_VALUES, :VISUAL_RULE_VALUES, :CFVO_WITHOUT_VALUE
+    THRESHOLDS_WITHOUT_VALUE = %i[min max].freeze
+    private_constant :THRESHOLD_VALUES, :VISUAL_RULE_VALUES, :THRESHOLDS_WITHOUT_VALUE
 
-    # Validates and normalizes conditional format value object (CFVO) entries.
+    # Validates and normalizes thresholds.
     #
-    # @param cfvos [Array<Hash>]
+    # @param thresholds [Array<Hash>]
     # @param context [String] What holds them, for messages.
-    # @param warn [Boolean] Whether to warn for the names that 0.4.0 rejects.
     # @return [Array<Hash>]
-    # @raise [ArgumentError] If a +type:+ is unknown, or a keyword is given under both of its names.
+    # @raise [ArgumentError] If a +type:+ is unknown, or a keyword has the name that it had before 0.4.0.
     # @api private
-    #: (Array[Hash[untyped, untyped]] cfvos, String context, ?warn: bool) -> Array[Hash[Symbol, untyped]]
-    def self.normalize_cfvo_list!(cfvos, context, warn: true)
-      cfvos.map do |entry|
-        cfvo = rename_keywords(symbol_keys(entry), THRESHOLD_KEYWORDS, context, warn: warn)
-        type = Elements::Enums.normalize_input!(:cfvo_type, cfvo[:type], name: :type)
-        cfvo.except(:type, :val, :gte).each_key { |key| warn_unwritten_keyword(key, nil, context) }
-        warn_criterion_values(cfvo.transform_keys(THRESHOLD_KEYWORDS.fetch(:renames).invert), CFVO_VALUES, context)
-        warn_unwritten_value("#{context} of type #{type.inspect} has no value:") if type && !CFVO_WITHOUT_VALUE.include?(type) && cfvo[:val].nil?
-        { **cfvo.slice(:type, :val, :gte), type: type, val: (formula_string(cfvo[:val]) unless cfvo[:val].nil?) }.compact
+    #: (Array[Hash[untyped, untyped]] thresholds, String context) -> Array[Hash[Symbol, untyped]]
+    def self.normalize_thresholds!(thresholds, context)
+      thresholds.map do |entry|
+        threshold = reject_removed_keywords(symbol_keys(entry), THRESHOLD_CHANGES, context)
+        type = Elements::Enums.normalize_input!(:cfvo_type, threshold[:type], name: :type)
+        threshold.except(*THRESHOLD_VALUES.keys).each_key { |key| warn_unwritten_keyword(key, nil, context) }
+        warn_criterion_values(threshold, THRESHOLD_VALUES, context)
+        warn_unwritten_value("#{context} of type #{type.inspect} has no value:") if type && !THRESHOLDS_WITHOUT_VALUE.include?(type) && threshold[:value].nil?
+        { **threshold.slice(*THRESHOLD_VALUES.keys), type: type, value: (formula_string(threshold[:value]) unless threshold[:value].nil?) }.compact
       end
     end
 
-    CF_COLOR_SCALE_KEYS = %i[cfvo colors].freeze
-    CF_DATA_BAR_KEYS = %i[cfvo color min_length max_length show_value].freeze
-    CF_ICON_SET_KEYS = %i[icon_set icon_style cfvo reverse percent show_value].freeze
+    CF_COLOR_SCALE_KEYS = %i[thresholds colors].freeze
+    CF_DATA_BAR_KEYS = %i[thresholds color min_length max_length show_value].freeze
+    CF_ICON_SET_KEYS = %i[icon_style thresholds reverse percent show_value].freeze
     private_constant :CF_COLOR_SCALE_KEYS, :CF_DATA_BAR_KEYS, :CF_ICON_SET_KEYS
 
     FORBIDDEN_SHEET_CHARS = %r{[\\/?*\[\]:]|[\x00-\x08\x0B\x0C\x0E-\x1F]}
@@ -7641,10 +7631,10 @@ module Xlsxrb
     TABLE_STYLE_VALUES = { name: :text, **TABLE_STYLE_FLAGS.to_h { |key| [key, :boolean] } }.freeze
     private_constant :TABLE_COLUMN_VALUES, :TABLE_STYLE_VALUES
     CONDITIONAL_FORMAT_KEYS = %i[
-      sqref columns rows except_rows type operator formula formulas priority dxf differential_format_id
+      sqref columns rows except_rows type operator formulas priority dxf differential_format_id
       font fill fill_color font_color bold italic underline font_name font_size stop_if_true
-      above_average equal_average std_dev rank percent bottom text time_period
-      color_scale colors data_bar color icon_set icon_style pivot
+      above_average equal_average standard_deviation rank percent bottom text time_period
+      color_scale data_bar icon_set pivot
     ].freeze
     PIVOT_TABLE_KEYS = %i[
       source_ref row_fields data_fields col_fields column_fields dest_ref destination ref name
@@ -7886,7 +7876,7 @@ module Xlsxrb
         unread: true
       }.freeze,
       conditional_format: {
-        known: [].freeze, unwritten: { icon_style: "icon_set: { icon_style: }", colors: "color_scale: { colors: }", color: "data_bar: { color: }" }.freeze
+        known: [].freeze, unwritten: {}.freeze
       }.freeze,
       pivot_table: {
         known: ((PIVOT_TABLE_KEYS - %i[sheet]) | %i[first_data_column style_info]).freeze,
@@ -8909,7 +8899,7 @@ module Xlsxrb
       conditional_format: {
         **option_typed.call(:boolean, :bold, :italic, :stop_if_true, :above_average, :equal_average, :percent, :bottom, :pivot),
         font_name: :string, font_size: (1.0..409.0), text: %i[text number].freeze, **option_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :differential_format_id, :rank),
-        **option_typed.call(option_integer, :priority, :std_dev)
+        **option_typed.call(option_integer, :priority, :standard_deviation)
       }.freeze,
       data_validation: {
         **option_typed.call(:boolean, :allow_blank, :show_input_message, :show_error_message, :hide_drop_down),
@@ -8976,11 +8966,7 @@ module Xlsxrb
       table: option_typed.call(%i[number string].freeze, :header_row_count, :totals_row_count),
       image: option_typed.call(%i[number string].freeze, :rotation, :line_width), shape: option_typed.call(%i[number string].freeze, :rotation, :line_width)
     }.freeze
-    # The options above that have another name in a message: the one that 0.4.0 keeps.
-    OPTION_NAMES = {
-      std_dev: :standard_deviation
-    }.freeze
-    private_constant :OPTION_TYPES, :WRITABLE_OPTION_TYPES, :OPTION_NAMES
+    private_constant :OPTION_TYPES, :WRITABLE_OPTION_TYPES
 
     # Warns for each option of +method+ that is given as a value of another type, which the file
     # then holds as it is, or not at all, and raises for one that cannot be written.
@@ -8995,7 +8981,7 @@ module Xlsxrb
       OPTION_TYPES.fetch(method).each do |key, type|
         value = options[key]
         form = value_form(type, value) or next
-        name = "#{method} #{OPTION_NAMES.fetch(key, key)}"
+        name = "#{method} #{key}"
         writable = WRITABLE_OPTION_TYPES.dig(method, key)
         reject_value(name, form, value) if writable && !Elements::AttributeTypes.match?(writable, value)
 
@@ -9051,7 +9037,7 @@ module Xlsxrb
         next if value.is_a?(Elements::RichText)
 
         form = value_form(type, value) or next
-        "#{method} #{OPTION_NAMES.fetch(key, key)}: takes #{form}, got #{value.inspect}"
+        "#{method} #{key}: takes #{form}, got #{value.inspect}"
       end
     end
 

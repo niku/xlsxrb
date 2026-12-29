@@ -210,7 +210,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       assert_equal(:left_header, ws.header_footer_images.first.position)
       assert_equal(:cell_is, ws.conditional_formats[0].type)
       assert_equal(:greater_than_or_equal, ws.conditional_formats[0].operator)
-      assert_equal(:three_arrows, ws.conditional_formats[1].icon_set[:icon_set])
+      assert_equal(:three_arrows, ws.conditional_formats[1].icon_set[:icon_style])
       assert_equal(:text_length, ws.data_validations.first.type)
       assert_equal(:not_between, ws.data_validations.first.operator)
       assert_equal("TableStyleMedium2", ws.tables.first.style_info.name)
@@ -547,7 +547,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     held = lambda do |workbook|
       sheet = workbook.sheet("S")
       series = sheet.charts.last.series.first
-      [sheet.conditional_formats.map { |format| (format.color_scale || format.data_bar)[:cfvo].map { |cfvo| cfvo[:type] } },
+      [sheet.conditional_formats.map { |format| (format.color_scale || format.data_bar)[:thresholds].map { |cfvo| cfvo[:type] } },
        sheet.tables.first.columns.map(&:totals_row_function), sheet.pivot_tables.first.data_fields.map(&:subtotal),
        options_of(sheet.charts.first)[:split_type], sheet.charts.last.value_axis[:cross_between] || sheet.charts.last.to_h[:val_axis_cross_between],
        series[:trendlines].map { |line| line[:type] }, series[:error_bars_list].map { |bars| bars[:val_type] }]
@@ -582,7 +582,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     constructed = renamed.call do
       assert_equal(%i[std_dev std_dev], %i[standard_deviation std_dev].map { |value| elements::TableColumn.new(name: "Qty", totals_row_function: value).totals_row_function })
       assert_equal(%i[varp varp], %i[variance_p varp].map { |value| elements::PivotDataField.new(field: 0, subtotal: value).subtotal })
-      assert_equal(%i[num num], %i[number num].map { |value| elements::ConditionalFormat.new(type: :data_bar, data_bar: { cfvo: [{ type: value, val: 1 }, { type: :max }] }).data_bar[:cfvo].first[:type] })
+      assert_equal(%i[num num], %i[number num].map { |value| elements::ConditionalFormat.new(type: :data_bar, data_bar: { thresholds: [{ type: value, value: 1 }, { type: :max }] }).data_bar[:thresholds].first[:type] })
       assert_equal(%i[log log], %i[logarithmic log].map { |value| elements::Chart.new(type: :line, series: [{ trendline: { type: value } }]).series.first[:trendline][:type] })
     end
     assert_equal([], constructed)
@@ -811,12 +811,12 @@ class AdrInvariantsTest < Test::Unit::TestCase
     loaded_cfs = loaded.sheet("S").conditional_formats
     assert_equal(built_cfs, loaded_cfs)
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), loaded_cfs[0].color_scale[:colors][0])
-    assert_equal(:min, loaded_cfs[0].color_scale[:cfvo][0][:type])
+    assert_equal(:min, loaded_cfs[0].color_scale[:thresholds][0][:type])
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF0000FF"), loaded_cfs[1].data_bar[:color])
-    assert_equal("0", loaded_cfs[2].icon_set[:cfvo][0][:val])
+    assert_equal("0", loaded_cfs[2].icon_set[:thresholds][0][:value])
     assert_raises(ArgumentError) do
       Xlsxrb.build do |b|
-        b.sheet("S") { |s| s.conditional_format("A1:A2", type: :color_scale, color_scale: { cfvo: [{ type: "min" }, { type: :max }], colors: %w[FF0000 00FF00] }) }
+        b.sheet("S") { |s| s.conditional_format("A1:A2", type: :color_scale, color_scale: { thresholds: [{ type: "min" }, { type: :max }], colors: %w[FF0000 00FF00] }) }
       end
     end
   end

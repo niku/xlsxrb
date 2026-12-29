@@ -1766,11 +1766,6 @@ module Xlsxrb
     class ConditionalFormat
       include MetadataRecord
 
-      include RenamedAttributes
-
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES: untyped
-
       OPTIONS_OF: ::Symbol
 
       include OptionKeywords::With
@@ -1803,7 +1798,7 @@ module Xlsxrb
       # Top/bottom N rank value.
       attr_reader rank: Integer?
 
-      # Color scale definition hash. Its thresholds are under +cfvo+, each with +type+, +val+, and +gte+.
+      # Color scale definition hash. Its +thresholds+ (+cfvo+ in the file) each have +type+, +value+, and +greater_than_or_equal+.
       attr_reader color_scale: Hash[Symbol, untyped]?
 
       # Data bar definition hash. Its thresholds are held as those of a color scale.
@@ -1828,22 +1823,18 @@ module Xlsxrb
       # : (untyped colors) -> untyped
       def self.normalize_colors: (untyped colors) -> untyped
 
-      # Normalizes an array of the Hashes of thresholds (cfvo) by converting +type+ through {Enums} and +val+ to String.
+      # Normalizes an array of the Hashes of thresholds by converting +type+ through {Enums} and +value+ to String.
       #
       # @api private
-      # : (untyped cfvos) -> untyped
-      def self.normalize_cfvo_list: (untyped cfvos) -> untyped
+      # : (untyped thresholds) -> untyped
+      def self.normalize_thresholds: (untyped thresholds) -> untyped
 
       # @api private
-      # : (untyped cfvo) -> untyped
-      def self.normalize_cfvo: (untyped cfvo) -> untyped
+      # : (untyped threshold) -> untyped
+      def self.normalize_threshold: (untyped threshold) -> untyped
 
-      # The Hashes of +color_scale:+, +data_bar:+, and +icon_set:+ also take +cfvo:+ as +thresholds:+, and
-      # its +val:+ and +gte:+ as +value:+ and +greater_than_or_equal:+, the names that version 0.4.0 gives them.
-      # +std_dev:+ is also taken as +standard_deviation:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      #
-      # : (?sqref: String?, ?type: (Symbol | String)?, ?differential_format_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize: (?sqref: String?, ?type: (Symbol | String)?, ?differential_format_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      # : (?sqref: String?, ?type: (Symbol | String)?, ?differential_format_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?standard_deviation: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize: (?sqref: String?, ?type: (Symbol | String)?, ?differential_format_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?standard_deviation: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
 
       # Returns the index of the differential format of the rule (`dxfId`), or nil.
       #
@@ -1857,15 +1848,7 @@ module Xlsxrb
       # @return [Integer, nil]
       # @api public
       # : () -> Integer?
-      def standard_deviation: () -> Integer?
-
-      # Returns the number of standard deviations from the mean that an :above_average rule takes (`stdDev`), or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#standard_deviation}.
-      # @api public
-      # : () -> Integer?
-      def std_dev: () -> Integer?
+      attr_reader standard_deviation: untyped
 
       # Returns whether rule matches above average values (ECMA-376 default: true for :above_average rules).
       # @return [Boolean]

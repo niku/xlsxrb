@@ -888,20 +888,20 @@ class WriterTest < Test::Unit::TestCase
                                             formulas: "100", priority: 1, differential_format_id: 0)
     writer.add_conditional_format("B1:B10", type: :color_scale, priority: 2,
                                             color_scale: {
-                                              cfvo: [{ type: :min }, { type: :max }],
+                                              thresholds: [{ type: :min }, { type: :max }],
                                               colors: %w[FF0000FF FFFF0000]
                                             })
     writer.add_conditional_format("C1:C10", type: :data_bar, priority: 3,
                                             data_bar: {
-                                              cfvo: [{ type: :min }, { type: :max }],
+                                              thresholds: [{ type: :min }, { type: :max }],
                                               color: "FF638EC6"
                                             })
     writer.add_conditional_format("D1:D10", type: :icon_set, priority: 4,
                                             icon_set: {
                                               icon_style: :three_traffic_lights1,
-                                              cfvo: [{ type: :percent, val: "0" },
-                                                     { type: :percent, val: "33" },
-                                                     { type: :percent, val: "67" }]
+                                              thresholds: [{ type: :percent, value: "0" },
+                                                           { type: :percent, value: "33" },
+                                                           { type: :percent, value: "67" }]
                                             })
 
     cfs = writer.conditional_formats
@@ -917,7 +917,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.add_conditional_format("A1:A10", type: :data_bar, priority: 1,
                                             data_bar: {
-                                              cfvo: [{ type: :min }, { type: :max }],
+                                              thresholds: [{ type: :min }, { type: :max }],
                                               color: "FF638EC6",
                                               min_length: 5, max_length: 90, show_value: false
                                             })
@@ -932,9 +932,9 @@ class WriterTest < Test::Unit::TestCase
     writer.add_conditional_format("A1:A10", type: :icon_set, priority: 1,
                                             icon_set: {
                                               icon_style: :three_arrows,
-                                              cfvo: [{ type: :percent, val: "0" },
-                                                     { type: :percent, val: "33" },
-                                                     { type: :percent, val: "67" }],
+                                              thresholds: [{ type: :percent, value: "0" },
+                                                           { type: :percent, value: "33" },
+                                                           { type: :percent, value: "67" }],
                                               reverse: true, show_value: false
                                             })
     cfs = writer.conditional_formats
@@ -2838,12 +2838,12 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 50)
     writer.add_conditional_format("A1:A10", type: :color_scale, priority: 1,
                                             color_scale: {
-                                              cfvo: [{ type: :min }, { type: :max }],
+                                              thresholds: [{ type: :min }, { type: :max }],
                                               colors: [{ theme: 4, tint: -0.25 }, { theme: 9 }]
                                             })
     writer.add_conditional_format("B1:B10", type: :data_bar, priority: 2,
                                             data_bar: {
-                                              cfvo: [{ type: :min }, { type: :max }],
+                                              thresholds: [{ type: :min }, { type: :max }],
                                               color: { indexed: 10 }
                                             })
     writer.write(xlsx_path)
@@ -3695,7 +3695,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_conditional_format("A1:A10",
                                   type: :color_scale,
                                   color_scale: {
-                                    cfvo: [{ type: :min }, { type: :num, val: "50", gte: false }, { type: :max }],
+                                    thresholds: [{ type: :min }, { type: :num, value: "50", greater_than_or_equal: false }, { type: :max }],
                                     colors: [{ rgb: "FFFF0000" }, { rgb: "FFFFFF00" }, { rgb: "FF00FF00" }]
                                   })
 
@@ -4413,7 +4413,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_conditional_format("A1:A5", type: :icon_set, priority: 1,
                                            icon_set: { icon_style: :three_arrows, percent: false,
-                                                       cfvo: [{ type: :min }, { type: :num, val: "33" }, { type: :num, val: "67" }] })
+                                                       thresholds: [{ type: :min }, { type: :num, value: "33" }, { type: :num, value: "67" }] })
     xlsx_path = File.join(Dir.tmpdir, "icon_pct_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/worksheets/sheet1.xml")

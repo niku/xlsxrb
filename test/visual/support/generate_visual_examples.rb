@@ -587,7 +587,7 @@ module Xlsxrb
               s.row([20])
               s.row([60])
               s.row([100])
-              s.conditional_format("A1:A3", type: :data_bar, priority: 1, color: "FF0070C0")
+              s.conditional_format("A1:A3", type: :data_bar, priority: 1, data_bar: { color: "FF0070C0" })
             end
           end
         RUBY
@@ -601,7 +601,7 @@ module Xlsxrb
               s.row([25])
               s.row([50])
               s.row([75])
-              s.conditional_format("A1:A3", type: :icon_set, icon_style: :three_arrows, priority: 1)
+              s.conditional_format("A1:A3", type: :icon_set, icon_set: { icon_style: :three_arrows }, priority: 1)
             end
           end
         RUBY

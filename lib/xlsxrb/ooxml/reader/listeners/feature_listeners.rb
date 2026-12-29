@@ -1160,7 +1160,7 @@ module Xlsxrb
           @current_rule = nil
           @inside_formula = false
           @text_buffer = +""
-          @cfvo_target = nil
+          @threshold_target = nil
           @color_target = nil
           @ext_lst_depth = 0
         end
@@ -1192,29 +1192,29 @@ module Xlsxrb
             @current_rule[:text] = Utils.read_line_breaks(attributes["text"]) if attributes["text"]
             @current_rule[:time_period] = attributes["timePeriod"] if attributes["timePeriod"]
             sd = attributes["stdDev"]
-            @current_rule[:std_dev] = sd.to_i if sd
+            @current_rule[:standard_deviation] = sd.to_i if sd
           when "formula"
             @inside_formula = true
             @text_buffer = +""
           when "colorScale"
-            @current_rule[:color_scale] = { cfvo: [], colors: [] } if @current_rule
-            @cfvo_target = :color_scale
+            @current_rule[:color_scale] = { thresholds: [], colors: [] } if @current_rule
+            @threshold_target = :color_scale
             @color_target = :color_scale
           when "dataBar"
             if @current_rule
-              db = { cfvo: [] }
+              db = { thresholds: [] }
               db[:min_length] = attributes["minLength"].to_i if attributes["minLength"]
               db[:max_length] = attributes["maxLength"].to_i if attributes["maxLength"]
               sv = attributes["showValue"]
               db[:show_value] = %w[1 true].include?(sv) unless sv.nil?
               @current_rule[:data_bar] = db
             end
-            @cfvo_target = :data_bar
+            @threshold_target = :data_bar
             @color_target = :data_bar
           when "iconSet"
             if @current_rule
               # ECMA-376 gives the iconSet attribute the default 3TrafficLights1.
-              is = { cfvo: [], icon_set: attributes["iconSet"] || "3TrafficLights1" }
+              is = { thresholds: [], icon_style: attributes["iconSet"] || "3TrafficLights1" }
               rv = attributes["reverse"]
               is[:reverse] = %w[1 true].include?(rv) unless rv.nil?
               pct = attributes["percent"]
@@ -1223,13 +1223,13 @@ module Xlsxrb
               is[:show_value] = %w[1 true].include?(sv) unless sv.nil?
               @current_rule[:icon_set] = is
             end
-            @cfvo_target = :icon_set
+            @threshold_target = :icon_set
           when "cfvo"
-            cfvo = { type: Elements::Enums.from_xml(:cfvo_type, attributes["type"]) }
-            cfvo[:val] = attributes["val"] if attributes["val"]
+            threshold = { type: Elements::Enums.from_xml(:cfvo_type, attributes["type"]) }
+            threshold[:value] = attributes["val"] if attributes["val"]
             gte = attributes["gte"]
-            cfvo[:gte] = %w[1 true].include?(gte) unless gte.nil?
-            append_cfvo(cfvo)
+            threshold[:greater_than_or_equal] = %w[1 true].include?(gte) unless gte.nil?
+            append_threshold(threshold)
           when "color"
             color = Utils.read_color(attributes)
             append_cf_color(color) if color
@@ -1260,18 +1260,18 @@ module Xlsxrb
           when "conditionalFormatting"
             @current_sqref = nil
           when "colorScale", "dataBar", "iconSet"
-            @cfvo_target = nil
+            @threshold_target = nil
             @color_target = nil
           end
         end
 
         private
 
-        def append_cfvo(cfvo)
-          return unless @current_rule && @cfvo_target
+        def append_threshold(threshold)
+          return unless @current_rule && @threshold_target
 
-          container = @current_rule[@cfvo_target]
-          container[:cfvo] << cfvo if container
+          container = @current_rule[@threshold_target]
+          container[:thresholds] << threshold if container
         end
 
         def append_cf_color(color)

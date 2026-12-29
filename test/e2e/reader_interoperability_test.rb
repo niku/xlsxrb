@@ -546,13 +546,13 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
 
     assert_equal("colorScale", cfs[1][:type])
     cs = cfs[1][:color_scale]
-    assert_equal(2, cs[:cfvo].size)
-    assert_equal(:min, cs[:cfvo][0][:type])
+    assert_equal(2, cs[:thresholds].size)
+    assert_equal(:min, cs[:thresholds][0][:type])
     assert_equal([Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), Xlsxrb::Elements::Color.new(rgb: "FFFF0000")], cs[:colors])
 
     assert_equal("dataBar", cfs[2][:type])
     db = cfs[2][:data_bar]
-    assert_equal(2, db[:cfvo].size)
+    assert_equal(2, db[:thresholds].size)
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF63C384"), db[:color])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)

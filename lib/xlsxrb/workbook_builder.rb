@@ -1309,7 +1309,6 @@ module Xlsxrb
         norm_cfs = ws.conditional_formats.each_with_index.map do |cf, idx|
           opts = cf.to_h.except(*Elements::ConditionalFormat.const_get(:ALLOWED_KEYWORDS))
           opts.delete(:dxf)
-          opts.delete(:formula)
           priority = priorities[idx]
           dxf_id = cf.differential_format_id
 
@@ -1337,22 +1336,17 @@ module Xlsxrb
 
           formulas = cf.formulas
 
+          default_bar = { thresholds: [{ type: :min }, { type: :max }], color: Elements::Color.normalize("FF5A8DD4") }
           color_scale = cf.color_scale
           data_bar = cf.data_bar
           if cf.type == :color_scale && color_scale.nil?
-            colors = (opts.delete(:colors) || %w[FFF8696B FFFFEB84 FF63BE7B]).map { |c| Elements::Color.normalize(c) }
-            cfvos = colors.size == 2 ? [{ type: :min }, { type: :max }] : [{ type: :min }, { type: :percent, val: "50" }, { type: :max }]
-            color_scale = { cfvo: cfvos, colors: colors }
+            color_scale = DslHelpers.normalize_color_scale({ colors: %w[FFF8696B FFFFEB84 FF63BE7B] })
           elsif cf.type == :data_bar && data_bar.nil?
-            db_color = Elements::Color.normalize(opts.delete(:color) || "FF5A8DD4")
-            data_bar = { cfvo: [{ type: :min }, { type: :max }], color: db_color }
+            data_bar = default_bar
           elsif cf.type == :data_bar && data_bar.is_a?(Hash)
             # A bar given as a Hash holds the thresholds and the color that the file gets where it
-            # names none, as the bar read back from the file does. A color given beside the Hash
-            # stays where it is.
-            defaults = { cfvo: [{ type: :min }, { type: :max }] }
-            defaults[:color] = Elements::Color.normalize("FF5A8DD4") unless opts[:color]
-            data_bar = defaults.merge(data_bar.compact)
+            # names none, as the bar read back from the file does.
+            data_bar = default_bar.merge(data_bar.compact)
           end
 
           cf.with(
@@ -1361,7 +1355,7 @@ module Xlsxrb
             formulas: formulas,
             color_scale: color_scale,
             data_bar: data_bar,
-            icon_set: cf.icon_set || (DslHelpers.normalize_icon_set(nil, :three_arrows) if cf.type == :icon_set),
+            icon_set: cf.icon_set || (DslHelpers.normalize_icon_set({ icon_style: :three_arrows }) if cf.type == :icon_set),
             options: opts.empty? ? nil : opts
           )
         end

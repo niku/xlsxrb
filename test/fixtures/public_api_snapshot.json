@@ -1367,20 +1367,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::ConditionalFormatBuilder#color": {
-      "kind": "method",
-      "signatures": [
-        "() -> (String | Hash[Symbol, untyped] | nil)"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ConditionalFormatBuilder#color=": {
-      "kind": "method",
-      "signatures": [
-        "(String | Hash[Symbol, untyped] | nil val) -> (String | Hash[Symbol, untyped] | nil)"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::ConditionalFormatBuilder#color_scale": {
       "kind": "method",
       "signatures": [
@@ -1394,20 +1380,6 @@
         "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::ConditionalFormatBuilder#colors": {
-      "kind": "method",
-      "signatures": [
-        "() -> Array[String | Hash[Symbol, untyped]]?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ConditionalFormatBuilder#colors=": {
-      "kind": "method",
-      "signatures": [
-        "(Array[String | Hash[Symbol, untyped]]? val) -> Array[String | Hash[Symbol, untyped]]?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::ConditionalFormatBuilder#columns": {
       "kind": "method",
@@ -1577,20 +1549,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::ConditionalFormatBuilder#formula": {
-      "kind": "method",
-      "signatures": [
-        "() -> (String | Numeric | Array[String | Numeric] | nil)"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ConditionalFormatBuilder#formula=": {
-      "kind": "method",
-      "signatures": [
-        "(String | Numeric | Array[String | Numeric] | nil val) -> (String | Numeric | Array[String | Numeric] | nil)"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::ConditionalFormatBuilder#formulas": {
       "kind": "method",
       "signatures": [
@@ -1618,20 +1576,6 @@
         "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::ConditionalFormatBuilder#icon_style": {
-      "kind": "method",
-      "signatures": [
-        "() -> Symbol?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ConditionalFormatBuilder#icon_style=": {
-      "kind": "method",
-      "signatures": [
-        "(Symbol? val) -> Symbol?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::ConditionalFormatBuilder#initialize": {
       "kind": "method",
@@ -1765,20 +1709,6 @@
         "(Integer val) -> Integer"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::ConditionalFormatBuilder#std_dev": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ConditionalFormatBuilder#std_dev=": {
-      "kind": "method",
-      "signatures": [
-        "(Integer val) -> Integer"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::ConditionalFormatBuilder#stop_if_true=": {
       "kind": "method",
@@ -3685,18 +3615,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ConditionalFormat#standard_deviation": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Integer?"
+        "untyped"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::ConditionalFormat#std_dev": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::ConditionalFormat#stop_if_true?": {
       "kind": "method",

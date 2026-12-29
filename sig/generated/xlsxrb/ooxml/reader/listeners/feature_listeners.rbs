@@ -298,7 +298,7 @@ module Xlsxrb
 
         private
 
-        def append_cfvo: (untyped cfvo) -> untyped
+        def append_threshold: (untyped threshold) -> untyped
 
         def append_cf_color: (untyped color) -> untyped
 

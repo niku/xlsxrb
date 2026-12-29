@@ -306,8 +306,8 @@ module Xlsxrb
     # @option opts [Hash] :icon_set The icon set of an +:icon_set+ rule (e.g. +{ icon_style: :three_arrows }+).
     #   Each of the three also takes +thresholds:+ (+cfvo+ in the file), where its colors or icons change: an Array of Hashes of
     #   +type:+ (+:number+, +:percent+, +:percentile+, +:formula+, +:min+, or +:max+), +value:+, and +greater_than_or_equal:+.
-    # @option opts [Hash] :dxf The format of matching cells as one Hash. Deprecated where it holds a font, a fill, or both:
-    #   0.4.0 takes these as +font:+ and +fill:+. A border, a number format, an alignment, or a protection is given here.
+    # @option opts [Hash] :dxf The format of matching cells as one Hash, where it has a border, a number format, an
+    #   alignment, or a protection. A font and a fill alone are given as +font:+ and +fill:+.
     # @option opts [Integer] :differential_format_id Pre-registered differential format index (dxfId).
     # @yield [conditional_format_builder] Optional block for configuration.
     # @return [void]
@@ -2006,23 +2006,6 @@ module Xlsxrb
     # : (String | Numeric | Date | Time | _TimeLike | Array[String | Numeric | Date | Time | _TimeLike] | nil val) -> (String | Numeric | Date | Time | _TimeLike | Array[String | Numeric | Date | Time | _TimeLike] | nil)
     def formulas=: (String | Numeric | Date | Time | _TimeLike | Array[String | Numeric | Date | Time | _TimeLike] | nil val) -> (String | Numeric | Date | Time | _TimeLike | Array[String | Numeric | Date | Time | _TimeLike] | nil)
 
-    # Returns the formula or operand expression(s) for the rule.
-    #
-    # @return [String, Numeric, Array<String, Numeric>, nil]
-    # @deprecated Removed in 0.4.0. Use {#formulas}.
-    # @api public
-    # : () -> (String | Numeric | Array[String | Numeric] | nil)
-    def formula: () -> (String | Numeric | Array[String | Numeric] | nil)
-
-    # Sets the formula or operand expression(s) for the rule.
-    #
-    # @param val [String, Numeric, Array<String, Numeric>, nil] Formula expression(s).
-    # @return [String, Numeric, Array<String, Numeric>, nil]
-    # @deprecated Removed in 0.4.0. Use {#formulas=}.
-    # @api public
-    # : (String | Numeric | Array[String | Numeric] | nil val) -> (String | Numeric | Array[String | Numeric] | nil)
-    def formula=: (String | Numeric | Array[String | Numeric] | nil val) -> (String | Numeric | Array[String | Numeric] | nil)
-
     # Returns the font styling options Hash for matching cells.
     #
     # @return [Hash{Symbol => Object}, nil]
@@ -2248,23 +2231,6 @@ module Xlsxrb
     # : (Integer val) -> Integer
     def standard_deviation=: (Integer val) -> Integer
 
-    # Returns the number of standard deviations from the mean for :above_average rules.
-    #
-    # @return [Integer, nil]
-    # @deprecated Removed in 0.4.0. Use {#standard_deviation}.
-    # @api public
-    # : () -> Integer?
-    def std_dev: () -> Integer?
-
-    # Sets the number of standard deviations from the mean for :above_average rules.
-    #
-    # @param val [Integer] Standard deviation count.
-    # @return [Integer]
-    # @deprecated Removed in 0.4.0. Use {#standard_deviation=}.
-    # @api public
-    # : (Integer val) -> Integer
-    def std_dev=: (Integer val) -> Integer
-
     # Returns the N value for :top10 rules.
     #
     # @return [Integer, nil]
@@ -2355,23 +2321,6 @@ module Xlsxrb
     # : (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
     def color_scale=: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
 
-    # Returns the color scale color stops array shorthand (`colors:`).
-    #
-    # @return [Array<String, Hash{Symbol => Object}>, nil]
-    # @deprecated Removed in 0.4.0. Use {#color_scale}.
-    # @api public
-    # : () -> Array[String | Hash[Symbol, untyped]]?
-    def colors: () -> Array[String | Hash[Symbol, untyped]]?
-
-    # Sets the color scale color stops array shorthand (`colors:`).
-    #
-    # @param val [Array<String, Hash{Symbol => Object}>, nil] Color stops.
-    # @return [Array<String, Hash{Symbol => Object}>, nil]
-    # @deprecated Removed in 0.4.0. Use {#color_scale=} with +colors:+.
-    # @api public
-    # : (Array[String | Hash[Symbol, untyped]]? val) -> Array[String | Hash[Symbol, untyped]]?
-    def colors=: (Array[String | Hash[Symbol, untyped]]? val) -> Array[String | Hash[Symbol, untyped]]?
-
     # Returns the data bar configuration Hash.
     #
     # @return [Hash{Symbol => Object}, nil]
@@ -2386,23 +2335,6 @@ module Xlsxrb
     # @api public
     # : (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
     def data_bar=: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
-
-    # Returns the data bar fill color shorthand (`color:`).
-    #
-    # @return [String, Hash{Symbol => Object}, nil]
-    # @deprecated Removed in 0.4.0. Use {#data_bar}.
-    # @api public
-    # : () -> (String | Hash[Symbol, untyped] | nil)
-    def color: () -> (String | Hash[Symbol, untyped] | nil)
-
-    # Sets the data bar fill color shorthand (`color:`).
-    #
-    # @param val [String, Hash{Symbol => Object}, nil] Color value or color hash.
-    # @return [String, Hash{Symbol => Object}, nil]
-    # @deprecated Removed in 0.4.0. Use {#data_bar=} with +color:+.
-    # @api public
-    # : (String | Hash[Symbol, untyped] | nil val) -> (String | Hash[Symbol, untyped] | nil)
-    def color=: (String | Hash[Symbol, untyped] | nil val) -> (String | Hash[Symbol, untyped] | nil)
 
     # Returns the icon set configuration Hash.
     #
@@ -2419,27 +2351,10 @@ module Xlsxrb
     # : (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
     def icon_set=: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
 
-    # Returns the icon set preset style shorthand (`icon_style:`).
-    #
-    # @return [Symbol, nil]
-    # @deprecated Removed in 0.4.0. Use {#icon_set}.
-    # @api public
-    # : () -> Symbol?
-    def icon_style: () -> Symbol?
-
-    # Sets the icon set preset style shorthand (`icon_style:`).
-    #
-    # @param val [Symbol, nil] Icon set style (e.g. :three_arrows, :four_arrows).
-    # @return [Symbol, nil]
-    # @deprecated Removed in 0.4.0. Use {#icon_set=} with +icon_style:+.
-    # @api public
-    # : (Symbol? val) -> Symbol?
-    def icon_style=: (Symbol? val) -> Symbol?
-
     # Returns the differential formatting options Hash (`dxf`).
     #
-    # A format that holds a font, a fill, or both warns when the rule is added: 0.4.0 takes these
-    # through {#font=} and {#fill=}.
+    # A format that holds nothing but a font or a fill raises +ArgumentError+ when the rule is added: {#font=}
+    # and {#fill=} take these.
     #
     # @return [Hash{Symbol => Object}, nil]
     # @api public

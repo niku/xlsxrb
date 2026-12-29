@@ -87,3 +87,14 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `scale_with_doc` of `header_footer` and `Elements::HeaderFooter` | `scale_with_document` | The reader is removed; the keyword raises |
 | `eval_error` of `ignored_error` and `Elements::IgnoredError` | `evaluation_error` | The reader is removed; the keyword raises |
 | The keys of these names in `to_h` | The new names | `to_h` has the new keys |
+
+## Conditional formats
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `formula` of `conditional_format` and its block | `formulas` | The keyword raises; the methods are removed |
+| `std_dev` of `conditional_format`, its block, and `Elements::ConditionalFormat` | `standard_deviation` | The keyword raises; the methods are removed |
+| `colors`, `color`, and `icon_style` beside the type | `color_scale: { colors: }`, `data_bar: { color: }`, `icon_set: { icon_style: }` | The keywords raise; the methods of the block are removed |
+| `icon_set: { icon_set: }` | `icon_set: { icon_style: }` | Raises; the Hash that a rule holds has the new key |
+| `cfvo:`, `val:`, and `gte:` in `color_scale:`, `data_bar:`, and `icon_set:` | `thresholds:`, `value:`, and `greater_than_or_equal:` | Raises; the Hashes that a rule holds have the new keys |
+| `dxf:` with only a font, a fill, or both | `font:` and `fill:` | Raises; `dxf:` stays for a border, a number format, an alignment, or a protection |

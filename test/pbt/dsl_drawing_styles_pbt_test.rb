@@ -25,19 +25,19 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
     }.freeze
 
     VISUAL_RULES = {
-      color_scale_two: { sqref: "A2:A6", type: :color_scale, colors: %w[F8696B 63BE7B] }.freeze,
-      color_scale_three: { sqref: "B2:B6", type: :color_scale, colors: %w[F8696B FFEB84 63BE7B] }.freeze,
-      data_bar: { sqref: "C2:C6", type: :data_bar, color: "FF5A8DD4" }.freeze,
-      icon_set_three: { sqref: "D2:D6", type: :icon_set, icon_style: :three_arrows }.freeze,
-      icon_set_four: { sqref: "A2:D2", type: :icon_set, icon_style: :four_rating }.freeze,
-      icon_set_five: { sqref: "A3:D3", type: :icon_set, icon_style: :five_quarters }.freeze
+      color_scale_two: { sqref: "A2:A6", type: :color_scale, color_scale: { colors: %w[F8696B 63BE7B] } }.freeze,
+      color_scale_three: { sqref: "B2:B6", type: :color_scale, color_scale: { colors: %w[F8696B FFEB84 63BE7B] } }.freeze,
+      data_bar: { sqref: "C2:C6", type: :data_bar, data_bar: { color: "FF5A8DD4" } }.freeze,
+      icon_set_three: { sqref: "D2:D6", type: :icon_set, icon_set: { icon_style: :three_arrows } }.freeze,
+      icon_set_four: { sqref: "A2:D2", type: :icon_set, icon_set: { icon_style: :four_rating } }.freeze,
+      icon_set_five: { sqref: "A3:D3", type: :icon_set, icon_set: { icon_style: :five_quarters } }.freeze
     }.freeze
 
     def self.build_dxf_rule_spec(args)
       base = case args[:rule_kind]
-             when :cell_is_gt then { type: :cell_is, operator: :greater_than, formula: "10" }
-             when :cell_is_between then { type: :cell_is, operator: :between, formula: %w[5 50] }
-             when :expression then { type: :expression, formula: "A2>10" }
+             when :cell_is_gt then { type: :cell_is, operator: :greater_than, formulas: "10" }
+             when :cell_is_between then { type: :cell_is, operator: :between, formulas: %w[5 50] }
+             when :expression then { type: :expression, formulas: "A2>10" }
              when :top10 then { type: :top10, rank: 5, percent: args[:flag_a], bottom: args[:flag_b] }
              when :above_average then { type: :above_average, above_average: args[:flag_a], equal_average: args[:flag_b] }
              when :time_period then { type: :time_period, time_period: (args[:flag_a] ? :today : :this_month) }
@@ -50,7 +50,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
                    when :flat_b
                      { fill_color: "CCFFCC", italic: true }
                    when :dxf_hash
-                     { dxf: { font: { bold: true, color: "FF0000FF" }, fill: { pattern_type: :solid, foreground_color: "FFFFFF99" } } }
+                     { dxf: { font: { bold: true, color: "FF0000FF" }, fill: { pattern_type: :solid, foreground_color: "FFFFFF99" }, border: { top: { style: :thin } } } }
                    when :block_dsl
                      { fill_color: "FFCCCC", bold: true, stop_if_true: args[:flag_a], _block: true }
                    end
@@ -102,7 +102,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
           sheet.conditional_format(spec[:sqref], **coord_opts) do |cf|
             cf.type = clean[:type]
             cf.operator = clean[:operator] if clean[:operator]
-            cf.formula = clean[:formula] if clean[:formula]
+            cf.formulas = clean[:formulas] if clean[:formulas]
             cf.rank = clean[:rank] if clean[:rank]
             cf.percent = clean[:percent] unless clean[:percent].nil?
             cf.bottom = clean[:bottom] unless clean[:bottom].nil?

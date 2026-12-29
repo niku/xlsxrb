@@ -895,8 +895,8 @@ module Xlsxrb
       # @option opts [Hash] :icon_set The icon set of an +:icon_set+ rule (e.g. +{ icon_style: :three_arrows }+).
       #   Each of the three also takes +thresholds:+ (+cfvo+ in the file), where its colors or icons change: an Array of Hashes of
       #   +type:+ (+:number+, +:percent+, +:percentile+, +:formula+, +:min+, or +:max+), +value:+, and +greater_than_or_equal:+.
-      # @option opts [Hash] :dxf The format of matching cells as one Hash. Deprecated where it holds a font, a fill, or both:
-      #   0.4.0 takes these as +font:+ and +fill:+. A border, a number format, an alignment, or a protection is given here.
+      # @option opts [Hash] :dxf The format of matching cells as one Hash, where it has a border, a number format, an
+      #   alignment, or a protection. A font and a fill alone are given as +font:+ and +fill:+.
       # @option opts [Integer] :differential_format_id Pre-registered differential format index (dxfId).
       # @yield [conditional_format_builder] Optional block for configuration.
       # @return [void]

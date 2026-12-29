@@ -267,8 +267,8 @@ module Xlsxrb
         rule = rules.first or return
         refuse("The conditional format on #{rule[:sqref]}", "has no type:") if rule[:type].nil?
         refuse("The conditional format on #{rule[:sqref]}", "is of type :cell_is and has no operator:") if rule[:type] == :cell_is && rule[:operator].nil?
-        thresholds = rule.values_at(:color_scale, :data_bar, :icon_set).grep(Hash).flat_map { |part| part[:cfvo] || [] }
-        refuse("The conditional format on #{rule[:sqref]}", "has an entry of thresholds: without type:") if thresholds.any? { |cfvo| cfvo[:type].nil? }
+        thresholds = rule.values_at(:color_scale, :data_bar, :icon_set).grep(Hash).flat_map { |part| part[:thresholds] || [] }
+        refuse("The conditional format on #{rule[:sqref]}", "has an entry of thresholds: without type:") if thresholds.any? { |threshold| threshold[:type].nil? }
         check_formulas("a conditional format", rule[:formulas])
       end
 

@@ -1731,7 +1731,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         scale.with(color_scale: scale.color_scale) => [%w[min max], %w[FF0000 00FF00], nil],
         scale.with(color_scale: { colors: three }) => [["min", "percent 50", "max"], three, nil],
         scale.with(color_scale: scale.color_scale.merge(colors: three)) => [["min", "percent 50", "max"], three, nil],
-        scale.with(color_scale: scale.color_scale.merge(cfvo: [{ type: :num, val: 1 }, { type: :max }])) => [["num 1", "max"], %w[FF0000 00FF00], nil],
+        scale.with(color_scale: scale.color_scale.merge(thresholds: [{ type: :num, value: 1 }, { type: :max }])) => [["num 1", "max"], %w[FF0000 00FF00], nil],
         scale.with(color_scale: { thresholds: [{ type: :num, value: 1 }, { type: :max }], colors: %w[FF0000 00FF00] }) => [["num 1", "max"], %w[FF0000 00FF00], nil],
         bar.with(data_bar: { color: "FF0000" }) => [%w[min max], %w[FF0000], nil],
         icons.with(icon_set: { icon_style: :four_arrows }) => [four, [], "4Arrows"],
@@ -1742,14 +1742,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_empty(warnings)
     {
-      { color_scale: { cfvo: [{ type: :num, valu: 1 }, { type: :max }], colors: %w[FF0000 00FF00] } } => /keyword :valu for color_scale thresholds is not written to the file.*type :num has no value:/m,
+      { color_scale: { thresholds: [{ type: :num, valu: 1 }, { type: :max }], colors: %w[FF0000 00FF00] } } => /keyword :valu for color_scale thresholds is not written to the file.*type :num has no value:/m,
       { color_scale: { thresholds: [{ type: :min }, { type: :percent, value: 9 }], colors: three } } => /gives 3 in colors: and 2 in thresholds:/,
       { data_bar: true } => /Invalid data_bar: true/,
       { icon_set: "3Flags" } => /Invalid icon_set: "3Flags"/,
-      { icon_set: { icon_style: :nine } } => /nine/,
-      { icon_style: :four_arrows } => /use icon_set: \{ icon_style: \}/,
-      { colors: three } => /use color_scale: \{ colors: \}/,
-      { color: "FF0000" } => /use data_bar: \{ color: \}/
+      { icon_set: { icon_style: :nine } } => /nine/
     }.each { |changes, warning| assert_match(warning, capture_warnings { scale.with(**changes) }) }
   end
 
@@ -2355,11 +2352,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     gradient = { degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1, color: "00FF00" }] }
     written = '<fill><gradientFill degree="90.0"><stop position="0.0"><color rgb="FFFF0000"/></stop><stop position="1.0"><color rgb="FF00FF00"/></stop></gradientFill></fill>'
     rule = ->(**format) { ->(s) { s.conditional_format("A1", type: :expression, formulas: "TRUE", **format) } }
-    formats = [{ fill: { gradient: gradient } }, { fill: Xlsxrb::Elements::Fill.new(gradient: gradient) }, { dxf: { fill: { gradient: gradient } } }]
+    formats = [{ fill: { gradient: gradient } }, { fill: Xlsxrb::Elements::Fill.new(gradient: gradient) }]
     formats.each do |format|
-      without_warnings { built_and_streamed("xl/styles.xml", &rule.call(**format)) }.map(&:first).each { |xml| assert_equal("<dxf>#{written}</dxf>", xml[%r{<dxf>.*</dxf>}], format) }
+      built_and_streamed("xl/styles.xml", &rule.call(**format)).map(&:first).each { |xml| assert_equal("<dxf>#{written}</dxf>", xml[%r{<dxf>.*</dxf>}], format) }
+      assert_equal([], sheet_notes(&rule.call(**format)))
     end
-    formats.first(2).each { |format| assert_equal([], sheet_notes(&rule.call(**format))) }
     assert_equal([], sheet_notes(&rule.call(font: Xlsxrb::Elements::Font.new(bold: true))))
 
     notes = sheet_notes(&rule.call(fill: { gradient: gradient, pattern_type: :solid }))
@@ -3934,9 +3931,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("Rules") do |s|
         s.conditional_format("A1:A5", type: :icon_set, icon_set: { icon_style: :four_arrows })
-        # The forms that 0.4.0 rejects give the same rule.
-        s.conditional_format("B1:B5", type: :icon_set, icon_set: { icon_set: :four_arrows })
-        s.conditional_format("C1:C5", type: :icon_set, icon_style: :four_arrows)
+        s.conditional_format("B1:B5", icon_set: { "icon_style" => :four_arrows })
       end
     end
     tmp = Tempfile.new(["facade_icon_set_forms", ".xlsx"])
@@ -3945,7 +3940,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     built = without_warnings { Xlsxrb.build(&definition) }.sheets.first.conditional_formats.map { |rule| rule.to_h[:icon_set] }
     loaded = Xlsxrb.load(tmp.path).sheets.first.conditional_formats.map { |rule| rule.to_h[:icon_set] }
 
-    assert_equal([:four_arrows] * 3, built.map { |icons| icons[:icon_set] })
+    assert_equal([:four_arrows] * 2, built.map { |icons| icons[:icon_style] })
     assert_equal(built, loaded)
   ensure
     tmp&.close!
@@ -4019,15 +4014,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { font: { size: 12 } } => { font: { size: 12.0 } },
       { font: { superscript: true } } => { font: { vertical_align: :superscript } },
       { font: { subscript: true, bold: true } } => { font: { bold: true, vertical_align: :subscript } },
-      { dxf: { fill: { foreground_color: "FFFF00" } } } => { fill: yellow },
-      { dxf: { font: { size: 12, vertical_align: :subscript, superscript: true } } } => { font: { size: 12.0, vertical_align: :subscript } },
+      { dxf: { fill: { foreground_color: "FFFF00" }, protection: { locked: false } } } => { fill: yellow, protection: { locked: false } },
+      { font: { size: 12, vertical_align: :subscript, superscript: true } } => { font: { size: 12.0, vertical_align: :subscript } },
       { dxf: { number_format: number_format, font: { bold: true } } } => { font: { bold: true }, number_format: number_format }
     }.each do |options, dxf|
       definition = lambda do |w|
         w.sheet("Rules") do |s|
           s.row([1])
-          # dxf: warns where it holds nothing but a font and a fill.
-          without_warnings { s.conditional_format("A1:A5", type: :expression, formulas: "A1>0", **options) }
+          s.conditional_format("A1:A5", type: :expression, formulas: "A1>0", **options)
         end
       end
       built = Xlsxrb.build(&definition)
@@ -4043,12 +4037,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "a built icon set holds the name of its icons once, as the one read back does" do
-    [{ icon_style: :five_arrows }, { icon_set: :five_arrows }, { "icon_style" => :five_arrows, reverse: nil }].each do |icons|
+    [{ icon_style: :five_arrows }, { "icon_style" => :five_arrows, reverse: nil }].each do |icons|
       built = without_warnings { Xlsxrb.build { |w| w.sheet("Rules") { |s| s.row([1]) || s.conditional_format("A1:A5", type: :icon_set, icon_set: icons) } } }
       loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
       held = built.sheets[0].conditional_formats[0].icon_set
-      assert_equal(%i[cfvo icon_set], held.compact.keys.sort, icons.inspect)
-      assert_equal(:five_arrows, held[:icon_set], icons.inspect)
+      assert_equal(%i[icon_style thresholds], held.compact.keys.sort, icons.inspect)
+      assert_equal(:five_arrows, held[:icon_style], icons.inspect)
       assert_equal(loaded.sheets[0].conditional_formats[0].icon_set, held.compact, icons.inspect)
     end
   end
@@ -4071,14 +4065,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
     blue = Xlsxrb::Elements::Color.new(rgb: "FF5A8DD4")
     ends = [{ type: :min }, { type: :max }]
-    own = [{ type: :num, val: "1" }, { type: :max }]
+    own = [{ type: :num, value: "1" }, { type: :max }]
     xml = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml").force_encoding(Encoding::UTF_8)[%r{<dataBar.*</dataBar>}] } }
     {
-      { color: "FF0000" } => [{ cfvo: ends, color: red }, '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FFFF0000"/></dataBar>'],
-      { "color" => "FF0000", show_value: nil } => [{ cfvo: ends, color: red }, '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FFFF0000"/></dataBar>'],
-      { show_value: false } => [{ cfvo: ends, color: blue, show_value: false }, '<dataBar showValue="0"><cfvo type="min"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>'],
-      { cfvo: [{ type: :num, val: 1 }, { type: :max }], color: nil } => [{ cfvo: own, color: blue }, '<dataBar><cfvo type="num" val="1"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>'],
-      {} => [{ cfvo: ends, color: blue }, '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>']
+      { color: "FF0000" } => [{ thresholds: ends, color: red }, '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FFFF0000"/></dataBar>'],
+      { "color" => "FF0000", show_value: nil } => [{ thresholds: ends, color: red }, '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FFFF0000"/></dataBar>'],
+      { show_value: false } => [{ thresholds: ends, color: blue, show_value: false }, '<dataBar showValue="0"><cfvo type="min"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>'],
+      { thresholds: [{ type: :num, value: 1 }, { type: :max }], color: nil } => [{ thresholds: own, color: blue }, '<dataBar><cfvo type="num" val="1"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>'],
+      {} => [{ thresholds: ends, color: blue }, '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>']
     }.each do |bar, (held, written)|
       definition = ->(w) { w.sheet("Rules") { |s| s.conditional_format("A1:A5", type: :data_bar, data_bar: bar) || s.row([1]) } }
       built = Xlsxrb.build(&definition)
@@ -4091,19 +4085,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     # A bar that is false, which the signature of the rule does not allow, is the bar of the file.
     unless defined?(RBS::Test)
       built = Xlsxrb.build { |w| w.sheet("Rules") { |s| s.conditional_format("B1:B5", type: :data_bar, data_bar: false) } }
-      assert_equal([{ cfvo: ends, color: blue }], built.sheets[0].conditional_formats.map(&:data_bar))
+      assert_equal([{ thresholds: ends, color: blue }], built.sheets[0].conditional_formats.map(&:data_bar))
     end
-    # A color given beside the Hash stays beside it.
-    built = without_warnings { Xlsxrb.build { |w| w.sheet("Rules") { |s| s.conditional_format("A1:A5", type: :data_bar, color: "00FF00", data_bar: { show_value: false }) } } }
-    assert_equal({ cfvo: ends, show_value: false }, built.sheets[0].conditional_formats[0].data_bar)
-    assert_include(xml.call(Xlsxrb.write(built)), '<color rgb="FF00FF00"/>')
   end
 
   test "a built conditional format holds no font or fill option beside its format" do
     definition = lambda do |w|
       w.sheet("Rules") do |s|
         s.row([1])
-        without_warnings { s.conditional_format("A1:A5", type: :expression, formulas: "A1>0", dxf: { font: { bold: true } }, italic: true, fill_color: "FFFF00") }
+        without_warnings { s.conditional_format("A1:A5", type: :expression, formulas: "A1>0", dxf: { font: { bold: true }, protection: { locked: false } }, italic: true, fill_color: "FFFF00") }
         without_warnings { s.conditional_format("B1:B5", type: :expression, formulas: "B1>0", differential_format_id: 0, bold: true, font: { italic: true }, fill: { foreground_color: "FFFF00" }) }
       end
     end
@@ -4114,7 +4104,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     # Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do.
     assert_equal("", warnings) unless defined?(RBS::Test)
     yellow = { rgb: "FFFFFF00" }
-    assert_equal([{ font: { bold: true, italic: true }, fill: { pattern_type: :solid, foreground_color: yellow, background_color: yellow } }], built.styles.differential_formats.map(&:to_h))
+    assert_equal([{ font: { bold: true, italic: true }, fill: { pattern_type: :solid, foreground_color: yellow, background_color: yellow }, protection: { locked: false } }], built.styles.differential_formats.map(&:to_h))
     assert_equal(
       [
         { sqref: "A1:A5", type: :expression, differential_format_id: 0, priority: 1, formulas: ["A1>0"] },
@@ -4135,7 +4125,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     format = Xlsxrb::Elements::DifferentialFormat.new(fill: { pattern_type: :solid, foreground_color: "FFFF00" })
     assert_equal(solid, fills.call(fill_color: "FFFF00"))
     assert_equal(solid, fills.call(fill: { pattern_type: :solid, foreground_color: "FFFF00" }))
-    capture_warnings { assert_equal(solid, fills.call(dxf: format)) }
+    locked = "<protection locked=\"0\"/></dxf>"
+    assert_equal([solid[0].sub("</dxf>", locked)], fills.call(dxf: format.with(protection: { locked: false })))
     assert_equal(solid, fills.call(fill: { foreground_color: "FFFF00" }))
     border = { top: { style: :thin } }
     assert_equal(["<dxf><fill><patternFill patternType=\"solid\">#{both}</patternFill></fill><border><top style=\"thin\"/></border></dxf>"], fills.call(dxf: { fill: { foreground_color: "FFFF00" }, border: border }))
@@ -4299,7 +4290,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     avg_rule = rules.find { |r| r[:type] == "aboveAverage" }
     assert_not_nil(avg_rule)
     assert_equal(true, avg_rule[:equal_average])
-    assert_equal(1, avg_rule[:std_dev])
+    assert_equal(1, avg_rule[:standard_deviation])
 
     tp_rule = rules.find { |r| r[:type] == "timePeriod" }
     assert_not_nil(tp_rule)
@@ -9837,7 +9828,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "the color of a data bar is the same in a build and in a stream" do
     { "FF0000" => 'rgb="FFFF0000"', red: 'rgb="FFFF0000"', { theme: 1 } => 'theme="1"' }.each do |color, written|
-      files = built_and_streamed("xl/worksheets/sheet1.xml") { |s| s.conditional_format("A1:A2", type: :data_bar, color: color) }
+      files = built_and_streamed("xl/worksheets/sheet1.xml") { |s| s.conditional_format("A1:A2", type: :data_bar, data_bar: { color: color }) }
       assert_equal(["<color #{written}/>"] * 2, files.map { |xml, _warnings| xml[/<color [^>]*>/] })
     end
   end

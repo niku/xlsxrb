@@ -5597,9 +5597,9 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     hash_subclass = Class.new(Hash)
-    color_scale = hash_subclass[{ cfvo: [{ type: "min" }, { type: "percentile", val: 50 }, { type: "max", val: nil }, { val: 7 }, "raw"], colors: %w[FF0000 00FF00], extra: 1 }]
-    data_bar = hash_subclass[{ cfvo: [{ type: "num", val: 1.5 }], color: "0000FF", min_length: 10 }]
-    icon_set = hash_subclass[{ icon_set: "3Arrows", cfvo: [{ type: "percent", val: 33 }], reverse: true }]
+    color_scale = hash_subclass[{ thresholds: [{ type: "min" }, { type: "percentile", value: 50 }, { type: "max", value: nil }, { value: 7 }, "raw"], colors: %w[FF0000 00FF00], extra: 1 }]
+    data_bar = hash_subclass[{ thresholds: [{ type: "num", value: 1.5 }], color: "0000FF", min_length: 10 }]
+    icon_set = hash_subclass[{ icon_style: "3Arrows", thresholds: [{ type: "percent", value: 33 }], reverse: true }]
     given = [color_scale, data_bar, icon_set].map { |h| Marshal.load(Marshal.dump(h.to_h)) }
     cf = without_warnings do
       Xlsxrb::Elements::ConditionalFormat.new(
@@ -5609,15 +5609,15 @@ class ElementsTest < Test::Unit::TestCase
     end
     color = ->(rgb) { Xlsxrb::Elements::Color.new(rgb: rgb) }
     assert_equal(
-      { cfvo: [{ type: :min }, { type: :percentile, val: "50" }, { type: :max, val: nil }, { val: "7" }, "raw"], colors: [color.call("FFFF0000"), color.call("FF00FF00")], extra: 1 },
+      { thresholds: [{ type: :min }, { type: :percentile, value: "50" }, { type: :max, value: nil }, { value: "7" }, "raw"], colors: [color.call("FFFF0000"), color.call("FF00FF00")], extra: 1 },
       cf.color_scale
     )
-    assert_equal({ cfvo: [{ type: :num, val: "1.5" }], color: color.call("FF0000FF"), min_length: 10 }, cf.data_bar)
-    assert_equal({ icon_set: :three_arrows, cfvo: [{ type: :percent, val: "33" }], reverse: true }, cf.icon_set)
+    assert_equal({ thresholds: [{ type: :num, value: "1.5" }], color: color.call("FF0000FF"), min_length: 10 }, cf.data_bar)
+    assert_equal({ icon_style: :three_arrows, thresholds: [{ type: :percent, value: "33" }], reverse: true }, cf.icon_set)
     assert_equal(["5"], cf.formulas)
     assert_equal({ a: 1, b: 2 }, options_of(cf))
     assert_equal(given, [color_scale, data_bar, icon_set].map(&:to_h))
-    [cf.color_scale, cf.color_scale[:cfvo], cf.color_scale[:cfvo][0], cf.color_scale[:colors], cf.data_bar, cf.data_bar[:cfvo], cf.icon_set, cf.icon_set[:cfvo], cf.formulas].each do |value|
+    [cf.color_scale, cf.color_scale[:thresholds], cf.color_scale[:thresholds][0], cf.color_scale[:colors], cf.data_bar, cf.data_bar[:thresholds], cf.icon_set, cf.icon_set[:thresholds], cf.formulas].each do |value|
       assert_true(value.frozen?, value.inspect)
     end
 
@@ -5625,9 +5625,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(%w[x y z], [passthrough.color_scale, passthrough.data_bar, passthrough.icon_set])
     assert_nil(passthrough.formulas)
     assert_nil(options_of(passthrough))
-    assert_true(Xlsxrb::Elements::ConditionalFormat.normalize_cfvo_list([{ type: "min" }]).frozen?)
-    partial = Xlsxrb::Elements::ConditionalFormat.new(color_scale: { cfvo: "raw", colors: "FF0000" }, data_bar: { min_length: 1 }, icon_set: { show_value: false })
-    assert_equal({ cfvo: "raw", colors: "FF0000" }, partial.color_scale)
+    assert_true(Xlsxrb::Elements::ConditionalFormat.normalize_thresholds([{ type: "min" }]).frozen?)
+    partial = Xlsxrb::Elements::ConditionalFormat.new(color_scale: { thresholds: "raw", colors: "FF0000" }, data_bar: { min_length: 1 }, icon_set: { show_value: false })
+    assert_equal({ thresholds: "raw", colors: "FF0000" }, partial.color_scale)
     assert_equal({ min_length: 1 }, partial.data_bar)
     assert_equal({ show_value: false }, partial.icon_set)
   end
@@ -7778,22 +7778,22 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([6, 15, 7, 10, 8, 15, 11, 4], comment.default_anchor(5, 7))
   end
 
-  test "ConditionalFormat takes the thresholds under the names of 0.4.0 and holds them under those of 0.3" do
+  test "ConditionalFormat takes and holds its thresholds under spelled-out names" do
     format = Xlsxrb::Elements::ConditionalFormat
     given = [{ type: :number, value: 5, greater_than_or_equal: false }, { type: :max }]
-    held = [{ type: :num, val: "5", gte: false }, { type: :max }]
+    held = [{ type: :num, value: "5", greater_than_or_equal: false }, { type: :max }]
     %i[color_scale data_bar icon_set].each do |part|
-      warnings = capture_warnings { assert_equal({ cfvo: held }, format.new(part => { thresholds: given }).public_send(part)) }
+      warnings = capture_warnings { assert_equal({ thresholds: held }, format.new(part => { thresholds: given }).public_send(part)) }
       assert_not_include(warnings, "is deprecated")
-      assert_raise(ArgumentError.new("a conditional format takes :thresholds or :cfvo, not both")) { format.new(part => { thresholds: given, cfvo: held }) }
-      assert_raise(ArgumentError.new("a threshold takes :value or :val, not both")) { format.new(part => { thresholds: [{ value: 1, val: 1 }] }) }
+      assert_raise(ArgumentError.new("unknown keyword: :cfvo for #{part}; use :thresholds")) { format.new(part => { cfvo: held }) }
+      assert_raise(ArgumentError.new("unknown keyword: :val for #{part} thresholds; use :value")) { format.new(part => { thresholds: [{ val: 1 }] }) }
     end
   end
 
   test "ConditionalFormat keeps the unnamed cfvo entries and reads an above average rule" do
     format = Xlsxrb::Elements::ConditionalFormat
-    cfvo = [{ type: "num", val: 5, gte: false }, { type: :max, val: nil }]
-    assert_equal([{ type: :num, val: "5", gte: false }, { type: :max, val: nil }], format.new(type: "iconSet", icon_set: { cfvo: cfvo }).icon_set[:cfvo])
+    cfvo = [{ type: "num", value: 5, greater_than_or_equal: false }, { type: :max, value: nil }]
+    assert_equal([{ type: :num, value: "5", greater_than_or_equal: false }, { type: :max, value: nil }], format.new(type: "iconSet", icon_set: { thresholds: cfvo }).icon_set[:thresholds])
     { nil => true, true => true, false => false }.each do |given, expected|
       assert_equal(expected, format.new(type: :above_average, above_average: given).above_average?, given.inspect)
       assert_equal(given ? true : false, format.new(type: :top10, above_average: given).above_average?, given.inspect)
@@ -10634,11 +10634,10 @@ class ElementsTest < Test::Unit::TestCase
     assert_removed_attribute(Xlsxrb::Elements::CellStyle, :outline_level, :i_level, 1, 2)
   end
 
-  test "ConditionalFormat reads its standard deviations as standard_deviation, and warns for std_dev" do
-    rule = assert_renamed_attribute(Xlsxrb::Elements::ConditionalFormat, :standard_deviation, :std_dev, 2, 3)
-    assert_deprecated("Elements::ConditionalFormat#std_dev is deprecated and will be removed in 0.4.0; use standard_deviation.") { assert_equal(2, rule.std_dev) }
+  test "ConditionalFormat reads its standard deviations as standard_deviation" do
+    assert_removed_attribute(Xlsxrb::Elements::ConditionalFormat, :standard_deviation, :std_dev, 2, 3)
     # A keyword that is not an attribute is still held as an option beside the renamed one.
-    assert_equal({ std_dev: 1, custom: true }, Xlsxrb::Elements::ConditionalFormat.new(standard_deviation: 1, custom: true).to_h)
+    assert_equal({ standard_deviation: 1, custom: true }, Xlsxrb::Elements::ConditionalFormat.new(standard_deviation: 1, custom: true).to_h)
   end
 
   test "document properties, headers, and ignored errors read whole words" do
