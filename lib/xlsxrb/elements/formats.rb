@@ -300,7 +300,7 @@ module Xlsxrb
       def with(**changes)
         pattern = PATTERN_ATTRIBUTES.any? { |name| changes[name] }
         if changes[:gradient] then pattern ? super : super(pattern_type: nil, foreground_color: nil, background_color: nil, **changes)
-        elsif pattern && !changes.key?(:gradient) then super(gradient: nil, **changes)
+        elsif pattern then super(gradient: nil, **changes)
         else super
         end
       end
