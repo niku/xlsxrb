@@ -6784,36 +6784,34 @@ class DslHelpersSettingsTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers::Settings*"
   cover "Xlsxrb::DslHelpers.with_selection"
 
-  test "Settings warns when a method gives a setting that is given" do
-    again = "page_setup for a setting that is already given is deprecated; give every option in one call, " \
-            "or replace the setting with page_setup = { ... }. It will raise ArgumentError in version 0.4.0."
+  test "Settings raises when a method gives a setting that is given" do
+    again = ->(name) { ArgumentError.new("#{name} is already given; give every option in one call, or replace the setting with #{name} = { ... }") }
     settings = Xlsxrb::DslHelpers::Settings.new
-    assert_equal("", capture_warnings { settings.called(:page_setup) })
-    assert_equal("", capture_warnings { settings.called(:page_margins) })
-    assert_include(capture_warnings { settings.called(:page_setup) }, again)
+    settings.called(:page_setup)
+    settings.called(:page_margins)
+    2.times { assert_raise(again.call(:page_setup)) { settings.called(:page_setup) } }
 
     [nil, false, {}, []].each do |empty|
       settings.assigned(:page_setup, empty)
-      assert_equal("", capture_warnings { settings.called(:page_setup) })
+      settings.called(:page_setup)
     end
     [{ scale: 50 }, true, 1].each do |value|
       settings.assigned(:sheet_view, value)
-      assert_match(/: \[Xlsxrb DEPRECATION\] sheet_view for a setting/, capture_warnings { settings.called(:sheet_view) })
+      assert_raise(again.call(:sheet_view)) { settings.called(:sheet_view) }
     end
   end
 
-  test "with_selection replaces the selection of the same pane and keeps the others" do
+  test "with_selection adds the selection of a pane and takes no second one" do
     helper = Xlsxrb::DslHelpers.method(:with_selection)
     first = { active_cell: "A1", pane: nil }
     right = { active_cell: "B1", pane: :top_right }
     assert_same(first, helper.call(nil, first))
-    assert_equal("", capture_warnings { assert_equal([first, right], helper.call(first, right)) })
-    assert_equal("", capture_warnings { assert_equal([right, first], helper.call([right], first)) })
+    assert_equal([first, right], helper.call(first, right))
+    assert_equal([right, first], helper.call([right], first))
 
     again = { active_cell: "C1", pane: :top_left }
-    warning = capture_warnings { assert_equal([right, again], helper.call([first, right], again)) }
-    assert_include(warning, "A second selection for the pane :top_left is deprecated; give the cell and the range in one call, " \
-                            "or replace the selections with selection = { ... }. It will raise ArgumentError in version 0.4.0.")
-    assert_match(/pane :top_left/, capture_warnings { assert_same(first, helper.call(again, first)) })
+    error = ArgumentError.new("The pane :top_left already has a selection; give the cell and the range in one call, or replace the selections with selection = { ... }")
+    assert_raise(error) { helper.call([first, right], again) }
+    assert_raise(error) { helper.call(again, first) }
   end
 end

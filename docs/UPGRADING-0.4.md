@@ -1,6 +1,6 @@
 # Upgrading from 0.3.x to 0.4.0
 
-This guide lists the breaking changes in 0.4.0. The tables up to "Enumeration values" list the calls that 0.3.x reported with a `[Xlsxrb DEPRECATION]` warning (written with `Kernel.warn` by `Xlsxrb::Deprecation.warn`) and that 0.4.0 removes. "Changed behavior" lists the calls that stay and do something else, and "Changed units" the numbers that have another unit.
+This guide lists the breaking changes in 0.4.0. The tables up to "Enumeration values" list the calls that 0.3.x reported with a `[Xlsxrb DEPRECATION]` warning (written with `Kernel.warn` by `Xlsxrb::Deprecation.warn`) and that 0.4.0 removes. "Changed behavior" lists the calls that stay and do something else, "Changed units" the numbers that have another unit, and "Calls that raise" the calls that 0.3.x carried out with a warning.
 
 To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning the test suite prints, and then move to 0.4.0.
 
@@ -447,3 +447,12 @@ These keywords and readers keep their names and take and return another unit in 
 | `title_rotation`, `cat_axis_label_rotation`, `title_font[:size]`, and the same options of the other axes in `Elements::Chart#to_h` of a workbook that was read | The same names | Degrees and points, as Floats |
 | `split_pane(x_split: 2000, y_split: 1000)`, `split_pane = { x_split: 2000 }` | `split_pane(x_split: 100, y_split: 50)`, `split_pane = { x_split: 100 }` | Points, 0 or more; divide by 20. No old value is rejected: `x_split: 2000` splits at 2000 points |
 | `Elements::SplitPane#x_split`, `#y_split`, and the same keywords of `new` and `with` | The same names | Points, as a Float |
+
+## Calls that raise
+
+0.3.x warned about these calls and wrote a file, in many cases without what was given or with something else in its place. 0.4.0 raises `ArgumentError`, in `Xlsxrb.build` and in a stream, and the sheet or the workbook stays as it was before the call.
+
+| Call in 0.3.x | In 0.4.0 |
+| :--- | :--- |
+| A second call of the method of a setting, as `s.page_setup(orientation: :landscape)` and then `s.page_setup(scale: 50)` ([ADR 0050](adr/0050-a-setting-is-given-once-and-an-assignment-replaces-it.md)) | Give every option in one call, or replace the setting with `s.page_setup = { ... }` |
+| A second `selection` for the same pane | Give the cell and the range in one call, or replace the selections with `s.selection = { ... }` |

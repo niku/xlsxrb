@@ -166,6 +166,29 @@ module Test
         assert_equal(block.source_location.first(2).join(":"), warnings[/\A(.*?): warning: /, 1]) unless defined?(RBS::Test)
       end
 
+      # Asserts that the block, called with the sheet "S" and the workbook, raises ArgumentError with +message+ in
+      # Xlsxrb.build and in a stream, and that the file is then the one that is written without the call.
+      # +before+ is called with the same arguments first, for what the call needs. The block calls one method.
+      def assert_rejected(message, before: nil, strict: true, &call)
+        %i[build stream].each do |mode|
+          files = [true, false].map do |with_call|
+            definition = lambda do |w|
+              w.sheet("S") do |s|
+                before&.call(s, w)
+                if with_call
+                  error = assert_raise(ArgumentError, "#{mode}: #{message}") { call.call(s, w) }
+                  assert_equal(message, error.message, mode)
+                end
+                s.row(["end"])
+              end
+            end
+            bytes = mode == :build ? Xlsxrb.write(Xlsxrb.build(strict_excel_mode: strict, &definition)) : Xlsxrb.write(strict_excel_mode: strict, &definition)
+            Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.entry_names.sort.to_h { |name| [name, zip.read_entry(name)] } }
+          end
+          assert_equal(files[1], files[0], "#{mode}: what the rejected call left (#{message})")
+        end
+      end
+
       # Asserts that a value object takes, holds, and reads an attribute as +new+, and no longer as +old+, and
       # returns an instance that holds +value+. +reader+ names the reader of the attribute where it is not +new+,
       # as for a predicate, and +old_reader+ the one that is removed.

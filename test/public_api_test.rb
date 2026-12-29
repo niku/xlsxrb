@@ -6116,8 +6116,8 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil s.print_titles
         s.print_titles = { columns: "A:B" }
         assert_equal Xlsxrb::Elements::PrintTitles.new(columns: "A:B"), s.print_titles
-        without_warnings { s.print_titles(rows: "1:1") }
-        assert_equal Xlsxrb::Elements::PrintTitles.new(rows: "1:1", columns: "A:B"), s.print_titles
+        s.print_titles = { rows: "1:1" }
+        assert_equal Xlsxrb::Elements::PrintTitles.new(rows: "1:1"), s.print_titles
         s.print_titles = Xlsxrb::Elements::PrintTitles.new(rows: "2:2")
         assert_equal Xlsxrb::Elements::PrintTitles.new(rows: "2:2"), s.print_titles
         assert_nil(s.print_titles = nil)
@@ -8702,7 +8702,6 @@ class PublicApiTest < Test::Unit::TestCase
       Xlsxrb.write(StringIO.new) do |w|
         w.workbook_properties(date1904: true)
         w.sheet("S1") { |s| s.row([Date.new(2026, 1, 1)]) }
-        without_warnings { w.workbook_properties(date1904: true, code_name: "Book") }
         w.workbook_properties = { date1904: true, code_name: "Book2" }
         assert_equal("Book2", w.workbook_properties.code_name)
       end

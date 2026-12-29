@@ -972,13 +972,12 @@ module Xlsxrb
         @given = {} #: Hash[Symbol, bool]
       end
 
-      # Records that the method of a setting gave it, and warns if it was given before.
+      # Records that the method of a setting gives it, and raises if it was given before. A method calls
+      # this after its other checks and before it changes anything.
       #: (Symbol name) -> void
       def called(name)
-        if @given[name]
-          Deprecation.warn("#{name} for a setting that is already given is deprecated; give every option in one call, " \
-                           "or replace the setting with #{name} = { ... }. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
-        end
+        raise ArgumentError, "#{name} is already given; give every option in one call, or replace the setting with #{name} = { ... }" if @given[name]
+
         @given[name] = true
       end
 
@@ -8028,8 +8027,8 @@ module Xlsxrb
       held = [current].flatten.compact
       others = held.reject { |other| (other[:pane] || :top_left) == pane }
       if others.size < held.size
-        Deprecation.warn("A second selection for the pane #{pane.inspect} is deprecated; give the cell and the range in one call, " \
-                         "or replace the selections with selection = { ... }. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
+        raise ArgumentError, "The pane #{pane.inspect} already has a selection; give the cell and the range in one call, " \
+                             "or replace the selections with selection = { ... }"
       end
       others.empty? ? selection : [*others, selection]
     end

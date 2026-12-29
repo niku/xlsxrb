@@ -528,7 +528,8 @@ module Xlsxrb
       # : () -> void
       def initialize: () -> void
 
-      # Records that the method of a setting gave it, and warns if it was given before.
+      # Records that the method of a setting gives it, and raises if it was given before. A method calls
+      # this after its other checks and before it changes anything.
       # : (Symbol name) -> void
       def called: (Symbol name) -> void
 

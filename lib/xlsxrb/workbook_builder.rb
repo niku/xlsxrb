@@ -293,8 +293,8 @@ module Xlsxrb
       check_open!
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, opts)
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
-      @workbook_properties.merge!(validated)
       @settings.called(:workbook_properties)
+      @workbook_properties.merge!(validated)
       nil
     end
 
@@ -329,10 +329,10 @@ module Xlsxrb
 
       check_open!
       validated = DslHelpers.workbook_view_keywords(opts)
+      @settings.called(:workbook_view)
       @workbook_view.merge!(validated)
       @active_sheet = validated[:active_sheet_index] if validated.key?(:active_sheet_index)
       @first_sheet = validated[:first_sheet_index] if validated.key?(:first_sheet_index)
-      @settings.called(:workbook_view)
       nil
     end
 
@@ -367,8 +367,9 @@ module Xlsxrb
       return Elements::CalculationProperties.new(**@calculation_properties) if opts.empty?
 
       check_open!
-      @calculation_properties.merge!(DslHelpers.validate_strict_keywords(Elements::CalculationProperties, opts))
+      validated = DslHelpers.validate_strict_keywords(Elements::CalculationProperties, opts)
       @settings.called(:calculation_properties)
+      @calculation_properties.merge!(validated)
       nil
     end
 
@@ -554,8 +555,9 @@ module Xlsxrb
         @workbook_protection ? Elements::WorkbookProtection.new(**@workbook_protection) : nil
       else
         check_open!
-        @workbook_protection = DslHelpers.normalize_workbook_protection(opts)
+        protection = DslHelpers.normalize_workbook_protection(opts)
         @settings.called(:workbook_protection)
+        @workbook_protection = protection
         nil
       end
     end
@@ -589,8 +591,8 @@ module Xlsxrb
       validated = DslHelpers.check_option_types(:core_properties, DslHelpers.validate_strict_keywords(Elements::CoreProperties, opts))
       validated[:created] = Elements::CoreProperties.parse_timestamp(validated[:created], name: :created) if validated.key?(:created)
       validated[:modified] = Elements::CoreProperties.parse_timestamp(validated[:modified], name: :modified) if validated.key?(:modified)
-      @core_properties.merge!(validated)
       @settings.called(:core_properties)
+      @core_properties.merge!(validated)
       nil
     end
 
@@ -625,9 +627,10 @@ module Xlsxrb
       return Elements::AppProperties.new(**@app_properties) if opts.empty?
 
       check_open!
-      @app_properties.merge!(DslHelpers.normalize_app_properties(opts))
-      ExcelInput.check_app_version(@app_properties[:app_version]) if @strict_excel_mode
+      validated = DslHelpers.normalize_app_properties(opts)
+      ExcelInput.check_app_version(validated[:app_version]) if @strict_excel_mode
       @settings.called(:app_properties)
+      @app_properties.merge!(validated)
       nil
     end
 

@@ -2650,11 +2650,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.selection("A1")
         s.selection("C1", pane: :top_right)
         s.selection("B5", pane: :bottom_right)
-        again = ["A second selection for the pane ", " is deprecated; give the cell and the range in one call, or replace the selections " \
-                                                     "with selection = { ... }. It will raise ArgumentError in version 0.4.0."]
-        assert_deprecated(again.join(":top_left")) { s.selection("B2", pane: :top_left) }
-        assert_deprecated(again.join(":bottom_right")) { s.selection("D4:E5", pane: :bottom_right) }
-        expected = [top, { active_cell: "B2", sqref: "B2", pane: :top_left }, { active_cell: "D4", sqref: "D4:E5", pane: :bottom_right }]
+        again = ["The pane ", " already has a selection; give the cell and the range in one call, or replace the selections with selection = { ... }"]
+        assert_raise(ArgumentError.new(again.join(":top_left"))) { s.selection("B2", pane: :top_left) }
+        assert_raise(ArgumentError.new(again.join(":bottom_right"))) { s.selection("D4:E5", pane: :bottom_right) }
+        expected = [{ active_cell: "A1", sqref: "A1" }, top, { active_cell: "B5", sqref: "B5", pane: :bottom_right }]
         assert_equal(expected, s.selections.map(&:to_h))
         s.row([1])
       end
@@ -2722,32 +2721,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     app_properties: [{ company: "a" }, { manager: "b" }]
   }.freeze
 
-  test "a second call of the method of a setting warns, and an assignment replaces the setting" do
+  test "a second call of the method of a setting raises, and an assignment replaces the setting" do
     # sort_state takes its options by position.
     arguments = ->(options) { options.key?(:conditions) ? [options.values, {}] : [[], options] }
+    call = ->(owner, name, options) { owner.public_send(name, *arguments.call(options)[0], **arguments.call(options)[1]) }
     check = lambda do |owner, name, first, second|
-      # Under RBS runtime checks a call inside the library warns for the attribute that a sort state renames.
-      next if name == :sort_state && defined?(RBS::Test)
+      error = ArgumentError.new("#{name} is already given; give every option in one call, or replace the setting with #{name} = { ... }")
+      owner.public_send(name)
+      call.call(owner, name, first)
+      given = owner.public_send(name)
+      2.times { assert_raise(error) { call.call(owner, name, second) } }
+      assert_equal(given, owner.public_send(name), name)
 
-      warning = "#{name} for a setting that is already given is deprecated; give every option in one call, or replace the setting with " \
-                "#{name} = { ... }. It will raise ArgumentError in version 0.4.0."
-      quiet = capture_warnings do
-        owner.public_send(name)
-        owner.public_send(name, *arguments.call(first)[0], **arguments.call(first)[1])
-        owner.public_send(name)
-      end
-      assert_equal("", quiet, name)
-      assert_deprecated(warning) { owner.public_send(name, *arguments.call(second)[0], **arguments.call(second)[1]) }
-      assert_deprecated(warning) { owner.public_send(name, *arguments.call(second)[0], **arguments.call(second)[1]) }
-
-      # The assignment after the method replaces everything and does not warn.
-      assert_equal("", capture_warnings { owner.public_send(:"#{name}=", { **first, **second }) }, name)
-      assert_deprecated(warning) { owner.public_send(name, *arguments.call(first)[0], **arguments.call(first)[1]) }
-      quiet = capture_warnings do
-        owner.public_send(:"#{name}=", nil)
-        owner.public_send(name, *arguments.call(second)[0], **arguments.call(second)[1])
-      end
-      assert_equal("", quiet, name)
+      # The assignment after the method replaces everything.
+      owner.public_send(:"#{name}=", { **first, **second })
+      given = owner.public_send(name)
+      assert_raise(error) { call.call(owner, name, first) }
+      assert_equal(given, owner.public_send(name), name)
+      owner.public_send(:"#{name}=", nil)
+      call.call(owner, name, second)
     end
     block = lambda do |w|
       WORKBOOK_SETTINGS.each { |name, (first, second)| check.call(w, name, first, second) }
@@ -2758,12 +2750,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("T") do |s|
         SHEET_SETTINGS.each do |name, (first, _second)|
           unfreeze.call(s, name)
-          assert_equal("", capture_warnings { s.public_send(name, *arguments.call(first)[0], **arguments.call(first)[1]) }, name)
+          call.call(s, name, first)
         end
       end
     end
     Xlsxrb.build(&block)
     Xlsxrb.write(StringIO.new, &block)
+  end
+
+  test "the second call of the method of a setting leaves nothing in the file" do
+    SHEET_SETTINGS.each do |name, (first, second)|
+      next if name == :sort_state
+
+      assert_rejected("#{name} is already given; give every option in one call, or replace the setting with #{name} = { ... }",
+                      before: ->(s, _w) { s.public_send(name, **first) }) { |s, _w| s.public_send(name, **second) }
+    end
+    WORKBOOK_SETTINGS.each do |name, (first, second)|
+      assert_rejected("#{name} is already given; give every option in one call, or replace the setting with #{name} = { ... }",
+                      before: ->(_s, w) { w.public_send(name, **first) }) { |_s, w| w.public_send(name, **second) }
+    end
   end
 
   test "print_titles= and outline_properties= replace every option of the setting" do
@@ -2909,7 +2914,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "partial print_titles merge and single quotes in sheet names across builders" do
+  test "print_titles and single quotes in sheet names across builders" do
     sheet_name = "Master's Data"
     expected_rows = "2:3"
     expected_cols = "A:B"
@@ -2921,9 +2926,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.row(%w[H1 H2])
         s.row([1, 2])
         s.print_area = "A1:B2"
-        s.print_titles(rows: "1:1")
-        without_warnings { s.print_titles(columns: expected_cols) }
-        without_warnings { s.print_titles(rows: 1..2) }
+        s.print_titles(rows: 1..2, columns: expected_cols)
         live_build_pt = s.print_titles
       end
     end
@@ -2940,28 +2943,18 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(expected_cols, loaded_build.print_titles.columns)
       assert_equal(expected_ref, Xlsxrb::Ooxml::Reader.new(tmp_build.path).print_titles(sheet: sheet_name))
 
-      live_stream_first = nil
-      live_stream_merged = nil
-      live_stream_updated = nil
+      live_stream = nil
       Xlsxrb.write(tmp_stream.path) do |w|
         w.sheet(sheet_name) do |s|
           s.row(%w[H1 H2])
           s.row([1, 2])
           s.print_area = "A1:B2"
-          s.print_titles(rows: "1:1")
-          live_stream_first = s.print_titles
-          without_warnings { s.print_titles(columns: expected_cols) }
-          live_stream_merged = s.print_titles
-          without_warnings { s.print_titles(rows: 1..2) }
-          live_stream_updated = s.print_titles
+          s.print_titles(rows: 1..2, columns: expected_cols)
+          live_stream = s.print_titles
         end
       end
-      assert_equal("1:1", live_stream_first.rows)
-      assert_nil(live_stream_first.columns)
-      assert_equal("1:1", live_stream_merged.rows)
-      assert_equal(expected_cols, live_stream_merged.columns)
-      assert_equal(expected_rows, live_stream_updated.rows)
-      assert_equal(expected_cols, live_stream_updated.columns)
+      assert_equal(expected_rows, live_stream.rows)
+      assert_equal(expected_cols, live_stream.columns)
 
       loaded_stream = Xlsxrb.load(tmp_stream.path).sheet(0)
       assert_equal("A1:B2", loaded_stream.print_area)

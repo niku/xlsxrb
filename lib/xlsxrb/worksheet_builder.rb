@@ -533,8 +533,8 @@ module Xlsxrb
       validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::OUTLINE_PROPERTY_KEYS, context: "outline_properties")
       props = { summary_below: summary_below, summary_right: summary_right, show_outline_symbols: show_outline_symbols, apply_styles: apply_styles }.compact.merge(validated)
       DslHelpers.check_option_types(:outline_properties, props)
-      @sheet_properties.merge!(props)
       @settings.called(:outline_properties)
+      @sheet_properties.merge!(props)
       nil
     end
 
@@ -674,8 +674,8 @@ module Xlsxrb
 
       check_open!
       ExcelInput.check_sort_state(options, @auto_filter) if @strict_excel_mode
-      @sort_state = options
       @settings.called(:sort_state)
+      @sort_state = options
       nil
     end
 
@@ -975,10 +975,11 @@ module Xlsxrb
 
       check_open!
 
-      @freeze_pane = DslHelpers.freeze_pane_attributes(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
-      ExcelInput.check_freeze_pane(@freeze_pane) if @strict_excel_mode
-      DslHelpers.warn_two_panes(@freeze_pane, @split_pane)
+      pane = DslHelpers.freeze_pane_attributes(row: row, column: column, top_left_cell: top_left_cell, active_pane: active_pane)
+      ExcelInput.check_freeze_pane(pane) if @strict_excel_mode
+      DslHelpers.warn_two_panes(pane, @split_pane)
       @settings.called(:freeze_pane)
+      @freeze_pane = pane
       nil
     end
 
@@ -1023,9 +1024,10 @@ module Xlsxrb
 
       check_open!
 
-      @split_pane = DslHelpers.split_pane_attributes(x_split: x_split, y_split: y_split, top_left_cell: top_left_cell, active_pane: active_pane)
-      DslHelpers.warn_two_panes(@freeze_pane, @split_pane)
+      pane = DslHelpers.split_pane_attributes(x_split: x_split, y_split: y_split, top_left_cell: top_left_cell, active_pane: active_pane)
+      DslHelpers.warn_two_panes(@freeze_pane, pane)
       @settings.called(:split_pane)
+      @split_pane = pane
       nil
     end
 
@@ -1120,12 +1122,13 @@ module Xlsxrb
 
       check_open!
 
-      @page_margins = DslHelpers::DEFAULT_PAGE_MARGINS.merge(
+      margins = DslHelpers::DEFAULT_PAGE_MARGINS.merge(
         DslHelpers.normalize_page_margins(
           left: left, right: right, top: top, bottom: bottom, header: header, footer: footer
         )
       )
       @settings.called(:page_margins)
+      @page_margins = margins
       nil
     end
 
@@ -1162,10 +1165,10 @@ module Xlsxrb
 
       check_open!
       validated = DslHelpers.page_setup_attributes(opts)
-      @page_setup.merge!(validated)
       ExcelInput.check_page_setup(validated) if @strict_excel_mode
-      @sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@sheet_properties.key?(:fit_to_page)
       @settings.called(:page_setup)
+      @page_setup.merge!(validated)
+      @sheet_properties[:fit_to_page] = true if (validated.key?(:fit_to_width) || validated.key?(:fit_to_height)) && !@sheet_properties.key?(:fit_to_page)
       nil
     end
 
@@ -1224,10 +1227,11 @@ module Xlsxrb
       return Elements::HeaderFooter.new(**@header_footer) if opts.empty?
 
       check_open!
-      @header_footer.merge!(DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts))
-      ExcelInput.check_header_footer(opts) if @strict_excel_mode
-      DslHelpers.warn_unshown_header_footer(@header_footer, opts)
+      validated = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts)
+      ExcelInput.check_header_footer(validated) if @strict_excel_mode
+      DslHelpers.warn_unshown_header_footer(validated, opts)
       @settings.called(:header_footer)
+      @header_footer.merge!(validated)
       nil
     end
 
@@ -1261,8 +1265,9 @@ module Xlsxrb
       return Elements::PrintOptions.new(**@print_options) if opts.empty?
 
       check_open!
-      @print_options.merge!(DslHelpers.validate_strict_keywords(Elements::PrintOptions, opts))
+      validated = DslHelpers.validate_strict_keywords(Elements::PrintOptions, opts)
       @settings.called(:print_options)
+      @print_options.merge!(validated)
       nil
     end
 
@@ -1356,8 +1361,9 @@ module Xlsxrb
       return @print_titles ? Elements::PrintTitles.new(**@print_titles.to_h) : nil if rows.nil? && columns.nil?
 
       check_open!
-      @print_titles = Elements::PrintTitles.new(**@print_titles.to_h, **DslHelpers.print_titles_options(rows: rows, columns: columns))
+      titles = Elements::PrintTitles.new(**@print_titles.to_h, **DslHelpers.print_titles_options(rows: rows, columns: columns))
       @settings.called(:print_titles)
+      @print_titles = titles
       nil
     end
 
@@ -1390,8 +1396,9 @@ module Xlsxrb
         @sheet_protection ? Elements::SheetProtection.new(**@sheet_protection) : nil
       else
         check_open!
-        @sheet_protection = DslHelpers.normalize_protection_options(opts, element_class: Elements::SheetProtection)
+        protection = DslHelpers.normalize_protection_options(opts, element_class: Elements::SheetProtection)
         @settings.called(:sheet_protection)
+        @sheet_protection = protection
         nil
       end
     end
@@ -1629,8 +1636,8 @@ module Xlsxrb
 
       check_open!
       validated = DslHelpers.normalize_sheet_properties_options(opts)
-      @sheet_properties.merge!(validated)
       @settings.called(:sheet_properties)
+      @sheet_properties.merge!(validated)
       nil
     end
 
@@ -1663,8 +1670,9 @@ module Xlsxrb
       return Elements::SheetView.new(**@sheet_view) if opts.empty?
 
       check_open!
-      @sheet_view.merge!(DslHelpers.sheet_view_attributes(opts))
+      attributes = DslHelpers.sheet_view_attributes(opts)
       @settings.called(:sheet_view)
+      @sheet_view.merge!(attributes)
       nil
     end
 
@@ -1699,8 +1707,9 @@ module Xlsxrb
       return Elements::SheetFormat.new(**@sheet_format) if opts.empty?
 
       check_open!
-      @sheet_format = DslHelpers.sheet_format_attributes(@sheet_format, opts)
+      attributes = DslHelpers.sheet_format_attributes(@sheet_format, opts)
       @settings.called(:sheet_format)
+      @sheet_format = attributes
       nil
     end
 
@@ -2037,8 +2046,8 @@ module Xlsxrb
 
       check_open!
       validated = DslHelpers.validate_strict_keywords(Elements::SheetCalculationProperties, opts)
-      @sheet_calc_pr = (@sheet_calc_pr || {}).merge(validated)
       @settings.called(:sheet_calculation_properties)
+      @sheet_calc_pr = (@sheet_calc_pr || {}).merge(validated)
       nil
     end
 
