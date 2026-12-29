@@ -711,3 +711,84 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_equal([], build.call(workbook_properties: { code_name: "a" * 31 }, app_properties: { app_version: "16.0300" }, custom_properties: { "a" => 1 }))
   end
 end
+
+# A sheet that is loaded or made from value objects has not been through the checks of a builder.
+class ExcelInputSheetTest < Test::Unit::TestCase
+  %w[check_sheet check_sheet_comments check_sheet_settings check_sheet_tables].each { |name| cover "Xlsxrb::ExcelInput.#{name}" }
+
+  # What is found in a sheet with the parts.
+  def told_of(**parts)
+    sheet = Xlsxrb::Elements::Worksheet.new(name: "S", **parts)
+    Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_sheet(sheet) }
+  end
+
+  def row(index, *values)
+    Xlsxrb::Elements::Row.new(index: index, cells: values.each_with_index.map { |value, column| Xlsxrb::Elements::Cell.new(row_index: index, column_index: column, value: value) })
+  end
+
+  test "the check of a sheet tells of each of its parts" do
+    long = "a" * 256
+    rule = { sqref: "A1", type: :custom, formula1: "1" }
+    chart = { type: :column, series: [{ values: "S!$A$1:$A$2" }] }
+    pivot = { source_ref: "S!A1:C3", data_fields: [1] }
+    {
+      { data_validations: [rule, { **rule, formula1: "1+" }, { **rule, prompt: long }] } => ['The formula "1+" of a data validation ends with "+"', "The prompt of a data validation has 256 characters, more than 255"],
+      { conditional_formats: [{ sqref: "A1" }, { sqref: "A2", type: :cell_is, formulas: ["1"] }] } => ["The conditional format on A1 has no type:", "The conditional format on A2 is of type :cell_is and has no operator:"],
+      { sparkline_groups: [{ sparklines: [{ sqref: "A1", formula: "S!A1:B1" }] }, { sparklines: [] }] } => ["A sparkline_group has no sparklines"],
+      { hyperlinks: [{ ref: "A1", url: "http://a" }, { ref: "A2", url: "http://a", tooltip: long }] } => ["The tooltip of the link on A2 has 256 characters, more than 255"],
+      { charts: [chart, { **chart, gap_width: 501 }] } => ["chart gap_width: 501 is not in 0..500"],
+      { pivot_tables: [Xlsxrb::Elements::PivotTable.new(**pivot, row_fields: [5])] } => ["The field 5 of a pivot table is none of its source, which has 3, counted from 0"],
+      { comments: [{ ref: "A1", text: "a" }, { ref: "A2", text: "a" }, { ref: "A1", text: "b" }] } => ["A second comment on A1 is not possible"],
+      { auto_filter: "A1:B2", filter_columns: { 1 => { type: :top10, value: 501 } } } => ["The filter of column 1 is of type :top10 and has value: 501, which is not in 1..500"]
+    }.each { |parts, problems| assert_equal(problems, told_of(**parts), parts.keys[0].to_s) }
+    assert_equal([], told_of)
+  end
+
+  test "the check of a sheet tells of the ids of its threads, and of no thread without one" do
+    id = "{00000000-0000-0000-0000-000000000001}"
+    thread = { ref: "A1", text: "a" }
+    {
+      [thread, { **thread, text: "a" * 40_000 }] => [], [{ **thread, id: "x" }] => ["The threaded comment on A1 has the id x, which is no GUID"], [{ **thread, id: id }] => [],
+      [{ **thread, id: id }, { **thread, ref: "A2", id: id }] => ["The threaded comment on A2 has the id of another comment, #{id}"]
+    }.each { |threads, problems| assert_equal(problems, told_of(threaded_comments: threads), threads.inspect[0, 200]) }
+  end
+
+  test "the check of a sheet tells of its settings" do
+    links = (1..65_531).map { |row| Xlsxrb::Elements::Hyperlink.new(ref: "A#{row}", location: "A1") }
+    {
+      { header_footer: { odd_header: "a" * 256 } } => "The odd_header of a sheet has 256 characters, more than 255", { page_setup: { copies: 40_000 } } => "copies: 40000 of a page setup is more than 32767",
+      { print_titles: { rows: "1:x" } } => 'The print_titles rows: "1:x" is no range of rows of a sheet, such as "1:2"', { print_titles: { columns: "A:1" } } => 'The print_titles columns: "A:1" is no range of columns of a sheet, such as "A:B"',
+      { freeze_pane: { row: 1_048_576 } } => "A freeze_pane of 1048576 rows leaves no row of the sheet", { freeze_pane: { column: 16_384 } } => "A freeze_pane of 16384 columns leaves no column of the sheet",
+      { selections: [{ pane: :bottom_left, active_cell: "A1" }] } => "The selection of the pane bottomLeft is in none of the panes of the sheet",
+      { sheet_properties: { code_name: "a" * 32 } } => "The code_name of a sheet has 32 characters, more than 31", { sheet_properties: { sync_ref: "x" } } => 'The sync_ref "x" is no cell or range of a sheet',
+      { row_breaks: (1..1026).to_a } => "A sheet with 1025 row breaks has more than 1024", { column_breaks: (1..1025).to_a } => "A sheet with 1025 column breaks has more than 1024",
+      { hyperlinks: links } => "A sheet with 65531 hyperlinks has more than 65530", { protected_ranges: [{ name: "a", sqref: "A1" }, { name: "A", sqref: "A2" }] } => 'The protected range "A" has the name of another one'
+    }.each { |parts, problem| assert_equal([problem], told_of(**parts), parts.keys[0].to_s) }
+    lower = { selections: [{ pane: :bottom_left, active_cell: "A3" }] }
+    assert_equal([], told_of(**lower, freeze_pane: { row: 1 }, sheet_properties: { sync_ref: "A1:B2", code_name: "S" }, hyperlinks: links.drop(1), row_breaks: (1..1024).to_a))
+    assert_equal([], told_of(**lower, split_pane: { y_split: 20 }))
+  end
+
+  test "the check of a sheet compares the cells of a table with its columns" do
+    table = { ref: "A1:B3", name: "T", columns: %w[a b] }
+    header = row(0, "a", "b")
+    empty = 'The table on A1:B3 has a column "a", but its header cell A1 is empty'
+    {
+      { tables: [table] } => [empty], { tables: [table], rows: [header] } => [], { tables: [table], rows: [header, row(2, "x")] } => [], { tables: [table], rows: [row(1, "a", "b")] } => [empty],
+      { tables: [{ **table, columns: [{ name: "a" }, { name: "c" }] }], rows: [header] } => ['The table on A1:B3 has a column "c", but its header cell B1 holds "b"'],
+      { tables: [{ **table, totals_row_count: 1, columns: ["a", { name: "b", totals_row_label: "Sum" }] }], rows: [header, row(2, nil, "x")] } => ['The table on A1:B3 has totals_row_label: "Sum" for the column "b", but the totals cell B3 holds "x"'],
+      { tables: [table], rows: [header], auto_filter: "B2:C9" } => ["The auto_filter on B2:C9 is on the table on A1:B3, which has its own filter"], { tables: [table], rows: [header], auto_filter: "C1:D9" } => []
+    }.each { |parts, problems| assert_equal(problems, told_of(**parts), parts.inspect) }
+  end
+
+  test "the check of a sheet tells of its sort state when each condition has a range or none" do
+    outside = "The sort_state on A1:B2 with the condition on D1:D2 is outside of the range"
+    {
+      [{ ref: "A1:A2" }] => [], [{ ref: "D1:D2" }] => [outside], [{ ref: nil }] => ["The sort_state on A1:B2 has a condition without ref:"],
+      # Another check of the workbook tells of a reference that is none.
+      [{ ref: "??" }, { ref: "D1:D2" }] => []
+    }.each { |conditions, problems| assert_equal(problems, told_of(sort_state: { ref: "A1:B2", conditions: conditions }), conditions.inspect) }
+    columns = { sort_state: { ref: "A1:B2", column_sort: true, conditions: [{ ref: "A1:B1" }] } }
+    assert_equal([[], ["The sort_state on A1:B2 has column_sort: on a sheet with an auto_filter, which sorts rows"]], [told_of(**columns), told_of(**columns, auto_filter: "A1:B2")])
+  end
+end
