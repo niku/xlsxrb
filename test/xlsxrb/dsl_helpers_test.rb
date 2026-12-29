@@ -291,6 +291,79 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/data validation except_rows/, given.call(columns: 0, except_rows: "x"))
   end
 
+  test "panes_of names the panes that the frozen or the split rows and columns make" do
+    panes = { [nil, nil] => %w[topLeft], [1, nil] => %w[topLeft bottomLeft], [nil, 1] => %w[topLeft topRight], [1, 2] => %w[topLeft bottomLeft topRight bottomRight], [0, 0] => %w[topLeft], ["1", 2] => %w[topLeft topRight] }
+    panes.each do |(rows, columns), names|
+      freeze = { row: rows, column: columns }.compact
+      split = { y_split: rows, x_split: columns }.compact
+      assert_equal([names, names], [Xlsxrb::DslHelpers.panes_of(freeze, nil), Xlsxrb::DslHelpers.panes_of(nil, split)], "#{rows} #{columns}")
+    end
+    assert_equal(%w[topLeft bottomLeft], Xlsxrb::DslHelpers.panes_of({ row: 1 }, { x_split: 100 }))
+  end
+
+  test "given_sort_state leaves out what is nil, and says what a condition cannot hold" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    conditions = [{ ref: "A1:A2" }]
+    held = { ref: "A1:B2", conditions: conditions }
+    assert_equal([held, held], [Xlsxrb::DslHelpers.given_sort_state("A1:B2", conditions, { ref: nil, conditions: nil }), Xlsxrb::DslHelpers.given_sort_state("A1:B2", nil, { ref: nil, conditions: conditions, sort_method: nil })])
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.given_sort_state("A1:B2", [{ ref: "A1:A2", descending: 1 }], {}) }
+    assert_equal("sort_state conditions descending: takes true or false, got 1", error.message)
+  end
+
+  test "drawing_size! takes a size that a drawing can have, and nil" do
+    most = 27_273_042_316_900
+    assert_equal([nil, 0, 5, most], [nil, 0, 5, most].map { |size| Xlsxrb::DslHelpers.drawing_size!(:image, :width_emu, size) })
+    [-1, most + 1, 1.5, "5"].each do |size|
+      error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.drawing_size!(:image, :width_emu, size) }
+      assert_equal("Invalid image width_emu: #{size.inspect} (expected non-negative Integer)", error.message)
+    end
+  end
+
+  test "row_runs takes rows and ranges of rows, and says what is neither" do
+    assert_equal([[1..2, 4, 6..7], [3], [0..1], []], [[1..2, 4, 6..7], 3, 0..1, nil].map { |rows| Xlsxrb::DslHelpers.row_runs(rows, "c rows") })
+    {
+      "x" => 'c rows takes the 0-based index of a row, a Range of them, or an Array of both, got "x"',
+      [1, nil] => "c rows takes the 0-based index of a row, a Range of them, or an Array of both, got nil",
+      (-1..2) => "c rows: takes the 0-based index of a row, or a Range of them, got -1..2"
+    }.each { |rows, message| assert_equal(message, assert_raise(ArgumentError) { Xlsxrb::DslHelpers.row_runs(rows, "c rows") }.message) }
+  end
+
+  test "normalize_table_column holds texts of its own, and says what a column cannot hold" do
+    name = +"a"
+    [name, { name: name }].each do |column|
+      held = Xlsxrb::DslHelpers.normalize_table_column(column)
+      assert_equal(column, held)
+      assert_not_same(name, held.is_a?(Hash) ? held[:name] : held)
+    end
+    {
+      [1] => "table column name: takes a String or a Symbol or a finite number, got [1]", { name: [1] } => "table column name: takes a String or a Symbol or a finite number, got [1]",
+      { totals_row_label: 1 } => "table column totals_row_label: takes a String or a Symbol, got 1"
+    }.each { |column, message| assert_equal(message, assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_table_column(column) }.message) }
+  end
+
+  test "written_options takes the keywords of a part, and leaves what is no Hash" do
+    options = ->(given) { Xlsxrb::DslHelpers.written_options(given, Xlsxrb::Elements::TableStyleInfo, "table style_info") }
+    assert_equal([{ name: "a" }, "a", nil, false], [{ "name" => "a" }, "a", nil, false].map(&options))
+    assert_equal("keyword :bogus for table style_info is not written to the file", assert_raise(ArgumentError) { options.call({ "bogus" => 1 }) }.message)
+  end
+
+  test "place_drawing! gives a drawing its size or its end, and says what it does not write" do
+    corner = { from_column: 0, from_row: 0 }
+    size = { width_emu: 10, height_emu: 20 }
+    finish = { to_column: 5, to_row: 6 }
+    place = ->(options) { Xlsxrb::DslHelpers.place_drawing!(:image, { **corner, **options }) }
+    assert_equal({ **corner, **size }, place.call({ **size, to_column_offset: 0, to_row_offset: 0, edit_as: :one_cell }))
+    with_end = { **size, **finish, to_column_offset: 1, to_row_offset: 2, edit_as: :absolute }
+    assert_equal({ **corner, **with_end }, place.call(with_end))
+    beside = "of image is not written for a drawing with width_emu: and height_emu: and without to_column: and to_row:"
+    pair = "image width_emu and height_emu must both be provided together"
+    {
+      { width_emu: 10 } => pair, { height_emu: 0 } => pair, { **size, width_emu: "x" } => 'Invalid image width_emu: "x" (expected non-negative Integer)',
+      { **size, to_column_offset: 5 } => "to_column_offset: 5 #{beside}", { **size, to_row_offset: 5 } => "to_row_offset: 5 #{beside}", { **size, edit_as: :two_cell } => "edit_as: :two_cell #{beside}"
+    }.each { |options, message| assert_equal(message, assert_raise(ArgumentError) { place.call(options) }.message) }
+  end
+
   test "an ignored error names an error, and its range once" do
     assert_nothing_raised { [{}, { sqref: "A1" }].each { |range| Xlsxrb::DslHelpers.check_ignored_error("A1", { number_stored_as_text: true, **range }) } }
     none = "ignored_error on A1 names no error to ignore, such as number_stored_as_text: true"
@@ -6490,8 +6563,12 @@ class DslHelpersFilterTest < Test::Unit::TestCase
     png = "\x89PNG\r\n\x1A\n\0\0".b
     {
       [nil, {}] => ["png", {}], ["png", {}] => ["png", {}], [nil, { name: "n", description: "d", hidden: true }] => ["png", { name: "n", description: "d", hidden: true }],
-      [nil, { hidden: false, macro: "", name: nil }] => ["png", {}], [nil, { data: png, filename: "image1.PNG", content_type: "image/png" }] => ["png", {}], [nil, { filename: "a", content_type: nil }] => ["png", {}]
+      [nil, { hidden: false, macro: "", name: nil }] => ["png", {}], [nil, { data: png, file_data: png, filename: "image1.PNG", content_type: "image/png" }] => ["png", {}], [nil, { name: "", description: "" }] => ["png", { name: "", description: "" }], [nil, { filename: "a", content_type: nil }] => ["png", {}]
     }.each { |(extension, given), result| assert_equal(result, @helpers.image_file(png, extension, given), given.inspect) }
+    jpeg = "\xFF\xD8\xFF\xE0\0\0".b
+    assert_equal([["jpg", {}], ["jpeg", {}], ["jpeg", {}]], [[nil, {}], [nil, { filename: "a.JPEG" }], ["jpeg", { filename: "a.jpeg" }]].map { |extension, given| @helpers.image_file(jpeg, extension, given) })
+    assert_equal('keyword :filename for image is not written to the file; use extension: "jpg"', outcome { @helpers.image_file(jpeg, "jpg", { filename: "a.jpeg" }) })
+    assert_equal("unknown keyword: :bogus for image", outcome { @helpers.image_file(png, nil, { bogus: 1 }) })
     [["png", { filename: "a.gif" }], [nil, { filename: "a.gif" }], [nil, { content_type: "image/gif" }], [nil, { data: "x".b }], [nil, { file_data: "x".b }]].each do |extension, given|
       message = outcome { @helpers.image_file(png, extension, given) }
       assert_kind_of(String, message, given.inspect)
@@ -6582,6 +6659,28 @@ class DslHelpersPasswordTest < Test::Unit::TestCase
     assert_equal("password must be a non-empty String", err_empty.message)
     err_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: 1234 }) }
     assert_equal("password must be a non-empty String", err_int.message)
+  end
+
+  test "normalize_workbook_protection locks the structure for a password that comes without a lock" do
+    locks = ->(**opts) { Xlsxrb::DslHelpers.normalize_workbook_protection(opts).slice(:lock_structure, :lock_windows, :lock_revision) }
+    assert_equal({ lock_structure: true }, locks.call(password: "x"))
+    assert_equal({ lock_structure: true }, Xlsxrb::DslHelpers.normalize_workbook_protection({ "password" => "x" }).slice(:lock_structure))
+    with_a_lock = Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "x" })
+    assert_equal(["SHA-512", String, String], [with_a_lock[:algorithm_name], with_a_lock[:hash_value].class, with_a_lock[:salt_value].class])
+    [{ lock_structure: false }, { lock_windows: true }, { lock_revision: true }].each { |lock| assert_equal([lock, lock], [locks.call(password: "x", **lock), locks.call(password: nil, **lock)]) }
+    assert_equal([{}, {}], [locks.call(password: nil), locks.call(legacy_password_hash: "CC1D")])
+  end
+
+  test "normalize_workbook_protection takes the parts of a hash with the algorithm that made it" do
+    { "" => "revisions_", "revisions_" => "" }.each do |prefix, other|
+      { hash_value: "YQ==", salt_value: "YQ==", spin_count: 1 }.each do |name, value|
+        given = { "#{prefix}#{name}": value }
+        with_algorithm = { "#{prefix}algorithm_name": "SHA-512", **given }
+        assert_equal(with_algorithm, Xlsxrb::DslHelpers.normalize_workbook_protection(with_algorithm))
+        error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ "#{other}algorithm_name": "SHA-512", **given }) }
+        assert_equal("workbook_protection #{prefix}#{name}: is not written without #{prefix}algorithm_name:", error.message)
+      end
+    end
   end
 
   test "normalize_workbook_protection skips nil legacy hashes, names the key in errors, and rejects password with any pre-hashed field" do
