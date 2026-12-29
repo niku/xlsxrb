@@ -520,19 +520,6 @@ module Xlsxrb
     Ooxml::Utils.valid_excel_date?(serial, date1904: date1904)
   end
 
-  # Checks whether a number is a date serial within the range Excel supports.
-  #
-  # @deprecated Use {Xlsxrb.valid_serial?} instead. Removed in 0.4.0.
-  # @param serial [Object] Serial number candidate.
-  # @param date1904 [Boolean] Whether to use the 1904 date system.
-  # @return [Boolean]
-  # @api public
-  #: (untyped serial, ?date1904: bool) -> bool
-  def self.valid_excel_date?(serial, date1904: false)
-    Deprecation.warn("Xlsxrb.valid_excel_date? is deprecated and will be removed in 0.4.0; use Xlsxrb.valid_serial? instead.")
-    valid_serial?(serial, date1904: date1904)
-  end
-
   # Converts an Excel serial number to a Date.
   #
   # @example

@@ -694,13 +694,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb.valid_excel_date?": {
-      "kind": "method",
-      "signatures": [
-        "(untyped serial, ?date1904: bool) -> bool"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb.valid_serial?": {
       "kind": "method",
       "signatures": [
