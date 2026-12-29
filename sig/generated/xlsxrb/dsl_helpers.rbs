@@ -1647,11 +1647,12 @@ module Xlsxrb
     # : (String problem) -> void
     def self.warn_unwritten_value: (String problem) -> void
 
-    # Warns about a block that +method+ does not call.
+    # Rejects a block given to a method that does not call it.
     #
+    # @raise [ArgumentError] Always.
     # @api private
-    # : (String method, String instead) -> void
-    def self.warn_unused_block: (String method, String instead) -> void
+    # : (String method, String instead) -> bot
+    def self.reject_unused_block: (String method, String instead) -> bot
 
     # Warns about a page break whose place is no index, or is outside a worksheet, where it breaks nothing.
     #
@@ -2944,15 +2945,16 @@ module Xlsxrb
     # The texts of a header or footer that Excel shows only with a flag, by the flag.
     HEADER_FOOTER_FLAGS: untyped
 
-    # Warns for the texts of the first page and of even pages that are given without the flag they need.
+    # Raises for the texts of the first page and of even pages that are given without the flag they need.
     # A flag that is given as false is meant, as is a {Elements::HeaderFooter}, which may be one that was read.
     #
-    # @param held [Hash{Symbol => Object}] The options of the header and footer so far.
-    # @param given [Hash, Elements::HeaderFooter, nil] What was given last.
+    # @param options [Hash{Symbol => Object}] The options of the header and footer.
+    # @param given [Hash, Elements::HeaderFooter, nil] What was given for them.
     # @return [void]
+    # @raise [ArgumentError] If a text would not be shown.
     # @api private
-    # : (Hash[Symbol, untyped] held, untyped given) -> void
-    def self.warn_unshown_header_footer: (Hash[Symbol, untyped] held, untyped given) -> void
+    # : (Hash[Symbol, untyped] options, untyped given) -> void
+    def self.check_shown_header_footer: (Hash[Symbol, untyped] options, untyped given) -> void
 
     # Returns the keywords of a chart as a chart holds them, with its parts as {chart_part}
     # returns them. The builders call this with the keywords of +chart+, and again with those

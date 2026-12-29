@@ -3029,12 +3029,13 @@ module Xlsxrb
       Deprecation.warn("#{problem}. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
     end
 
-    # Warns about a block that +method+ does not call.
+    # Rejects a block given to a method that does not call it.
     #
+    # @raise [ArgumentError] Always.
     # @api private
-    #: (String method, String instead) -> void
-    def self.warn_unused_block(method, instead)
-      Deprecation.warn("#{method} does not call its block: #{instead}. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
+    #: (String method, String instead) -> bot
+    def self.reject_unused_block(method, instead)
+      raise ArgumentError, "#{method} takes no block: #{instead}"
     end
 
     # Warns about a page break whose place is no index, or is outside a worksheet, where it breaks nothing.
@@ -5369,22 +5370,21 @@ module Xlsxrb
     HEADER_FOOTER_FLAGS = Ractor.make_shareable({ different_first: %i[first_header first_footer], different_odd_even: %i[even_header even_footer] })
     private_constant :HEADER_FOOTER_FLAGS
 
-    # Warns for the texts of the first page and of even pages that are given without the flag they need.
+    # Raises for the texts of the first page and of even pages that are given without the flag they need.
     # A flag that is given as false is meant, as is a {Elements::HeaderFooter}, which may be one that was read.
     #
-    # @param held [Hash{Symbol => Object}] The options of the header and footer so far.
-    # @param given [Hash, Elements::HeaderFooter, nil] What was given last.
+    # @param options [Hash{Symbol => Object}] The options of the header and footer.
+    # @param given [Hash, Elements::HeaderFooter, nil] What was given for them.
     # @return [void]
+    # @raise [ArgumentError] If a text would not be shown.
     # @api private
-    #: (Hash[Symbol, untyped] held, untyped given) -> void
-    def self.warn_unshown_header_footer(held, given)
+    #: (Hash[Symbol, untyped] options, untyped given) -> void
+    def self.check_shown_header_footer(options, given)
       return if given.is_a?(Elements::HeaderFooter)
 
       HEADER_FOOTER_FLAGS.each do |flag, texts|
-        unshown = held[flag].nil? ? texts.select { |key| held[key] } : []
-        next if unshown.empty?
-
-        Deprecation.warn("header_footer #{unshown.map { |key| "#{key}:" }.join(" and ")} without #{flag}: true is not shown by Excel. It will raise ArgumentError in version 0.4.0.", uplevel: nil)
+        unshown = options[flag].nil? ? texts.select { |key| options[key] } : []
+        raise ArgumentError, "header_footer #{unshown.map { |key| "#{key}:" }.join(" and ")} is shown only with #{flag}: true" unless unshown.empty?
       end
     end
 

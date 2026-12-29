@@ -114,13 +114,13 @@ class ConcurrentTest < Test::Unit::TestCase
     result = Ractor.new do
       block = proc do |w|
         w.sheet("S") do |s|
-          s.header_footer(odd_header: "a", first_header: "b")
+          s.header_footer(odd_header: "a", first_header: "b", different_first: true)
           s.row(%w[Name Amount])
           s.row(["x", 1])
           s.row(["y", Xlsxrb.formula("XLOOKUP(1,B1:B2,B1:B2)", cached_value: 1)])
           s.chart(type: :bar, series: [{ categories: "A2:A3", values: "B2:B3" }], legend: { position: :right, line: { color: "FF0000" } })
           s.pivot_table("A1:B3", destination: "F1", row_fields: ["Name"], data_fields: ["Amount"])
-          s.sparkline_group(sparklines: [{ sqref: "C2", formula: "B2:B3" }])
+          s.sparkline_group(sparklines: [{ sqref: "C2", formula: "S!B2:B3" }])
           s.shape(preset: :rect, text: "t", fill: { color: "FF0000" }, line: { color: "00FF00" }, font: { bold: true }, effects: { glow: { radius: 5, color: "FF0000" } })
         end
       end

@@ -4567,31 +4567,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "header_footer warns for a text of the first or even pages without the flag that shows it" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
-    message = ->(keys, flag) { "header_footer #{keys} without #{flag}: true is not shown by Excel. It will raise ArgumentError in version 0.4.0." }
-    cases = {
-      { first_header: "F" } => [message.call("first_header:", "different_first")],
-      { first_header: "F", first_footer: "G" } => [message.call("first_header: and first_footer:", "different_first")],
-      { even_footer: "E", first_footer: "G" } => [message.call("first_footer:", "different_first"), message.call("even_footer:", "different_odd_even")],
-      { even_header: "E", different_first: true } => [message.call("even_header:", "different_odd_even")],
-      { first_header: "F", different_first: true } => [], { first_header: "F", different_first: false } => [],
-      { even_header: "E", different_odd_even: true } => [], { odd_header: "O" } => [], { different_first: true } => [], { first_header: nil } => []
-    }
-    build = ->(&block) { Xlsxrb.build { |w| w.sheet("S", &block) } }
-    stream = ->(&block) { Xlsxrb.write(StringIO.new("".b)) { |w| w.sheet("S", &block) } }
-    [build, stream].each do |write|
-      cases.each do |given, expected|
-        [->(s) { s.header_footer(**given) }, ->(s) { s.header_footer = given }].each do |set|
-          warnings = capture_warnings { write.call { |s| set.call(s) } }
-          assert_equal(expected, warnings.scan(/DEPRECATION\] (.*)\n/).flatten, given.inspect)
-          warnings.each_line { |line| assert_match(/\A#{Regexp.escape(__FILE__)}:\d+: /, line) }
-        end
-      end
-      # A header that was read may have a text that its file does not show.
-      assert_equal("", capture_warnings { write.call { |s| s.header_footer = Xlsxrb::Elements::HeaderFooter.new(first_header: "F") } })
+  test "header_footer raises for a text of the first or even pages without the flag that shows it" do
+    {
+      { first_header: "F" } => "header_footer first_header: is shown only with different_first: true",
+      { first_header: "F", first_footer: "G" } => "header_footer first_header: and first_footer: is shown only with different_first: true",
+      { even_footer: "E", first_footer: "G" } => "header_footer first_footer: is shown only with different_first: true",
+      { even_header: "E", different_first: true } => "header_footer even_header: is shown only with different_odd_even: true"
+    }.each do |given, message|
+      assert_rejected(message) { |s, _w| s.header_footer(**given) }
+      assert_rejected(message, before: ->(s, _w) { s.header_footer(odd_header: "O") }) { |s, _w| s.header_footer = given }
     end
+    # A flag that is given as false is meant, and a header that was read may have a text that its file does not show.
+    [{ first_header: "F", different_first: true }, { first_header: "F", different_first: false }, { even_header: "E", different_odd_even: true }, { odd_header: "O" },
+     { different_first: true }, { first_header: nil }].each do |given|
+      write = ->(w) { [->(s) { s.header_footer(**given) }, ->(s) { s.header_footer = given }].each_with_index { |set, index| w.sheet("S#{index}", &set) } }
+      Xlsxrb.build(&write)
+      Xlsxrb.write(StringIO.new, &write)
+    end
+    read = ->(w) { w.sheet("S") { |s| s.header_footer = Xlsxrb::Elements::HeaderFooter.new(first_header: "F") } }
+    [Xlsxrb.build(&read), Xlsxrb.load(StringIO.new(Xlsxrb.write(&read)))].each { |workbook| assert_equal("F", workbook[0].header_footer.first_header) }
   end
 
   test "pivot_table warns for column_fields that are not a list, and takes the one field as before" do
@@ -8366,16 +8360,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "a block that is given to load or to the sheet of a workbook that was read warns" do
+  test "a block that is given to load or to the sheet of a workbook that was read raises" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row([1]) } }
-    workbook = nil
-    warnings = capture_warnings { workbook = Xlsxrb.load(StringIO.new(bytes)) { |_| flunk } }
-    assert_include(warnings, "Xlsxrb.load does not call its block: it returns the workbook, and Xlsxrb.read yields the sheets to a block. It will raise ArgumentError in version 0.4.0.")
-    warnings = capture_warnings { assert_equal("S", workbook.sheet("S") { |_| flunk }.name) }
-    assert_include(warnings, "Elements::Workbook#sheet does not call its block")
-    assert_equal("", capture_warnings { [Xlsxrb.load(StringIO.new(bytes)), workbook.sheet("S"), workbook[0]] })
+    message = "Xlsxrb.load takes no block: it returns the workbook, and Xlsxrb.read yields the sheets to a block"
+    assert_raise(ArgumentError.new(message)) { Xlsxrb.load(StringIO.new(bytes)) { |_| flunk } }
+    workbook = Xlsxrb.load(StringIO.new(bytes))
+    message = "Elements::Workbook#sheet takes no block: it returns a sheet that was read, and Xlsxrb.build makes one"
+    assert_raise(ArgumentError.new(message)) { workbook.sheet("S") { |_| flunk } }
+    assert_equal(%w[S S], [workbook.sheet("S"), workbook[0]].map(&:name))
   end
 
   test "the cells of a shared formula may repeat the text of the first one" do

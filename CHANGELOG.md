@@ -55,6 +55,8 @@
 - A Hash of cell values or `cell_styles:` with two keys for one column, such as `{ "A" => 1, 0 => 2 }`, raises `ArgumentError`; only the last value was written.
 - A column given as a String or Symbol of digits, such as `row({ "1" => 5 })`, raises `ArgumentError` wherever a column is taken, as `Xlsxrb.column_index("1")` does. It was taken as an index counted from 0, so `"1"` was column B. Pass the letters of the column or an Integer.
 - The alignment of a style raises `ArgumentError` for a `reading_order:` other than 0, 1, and 2 and for a `justify_last_line:` that is not `true` or `false`. Excel knows no other reading order, and any value but `false` and `nil` justified the last line.
+- `header_footer` raises `ArgumentError` for `first_header:` and `first_footer:` without `different_first:`, and for `even_header:` and `even_footer:` without `different_odd_even:`: Excel shows these texts only with the flag. A flag given as `false` is taken as meant, and `header_footer=` takes an `Elements::HeaderFooter` that was read as it is.
+- `Xlsxrb.load` and `Elements::Workbook#sheet` raise `ArgumentError` for a block, which they did not call. `Xlsxrb.read` yields the sheets of a file to a block.
 
 ### Removed
 - `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:` of `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` raise `ArgumentError`; pass them to `each`, `each_row`, `each_cell`, or `each_row_values` ([ADR 0035](docs/adr/0035-row-iteration-options-belong-to-the-iteration.md)). `#trim_empty_rows?`, `#pad_empty_rows?`, and `#pad_empty_cells?` of `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?`, are removed, and `Elements::Worksheet#to_h` and pattern matching no longer have these keys.

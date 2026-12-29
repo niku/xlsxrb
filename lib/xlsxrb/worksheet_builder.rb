@@ -1229,7 +1229,7 @@ module Xlsxrb
       check_open!
       validated = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts)
       ExcelInput.check_header_footer(validated) if @strict_excel_mode
-      DslHelpers.warn_unshown_header_footer(validated, opts)
+      DslHelpers.check_shown_header_footer(validated, opts)
       @settings.called(:header_footer)
       @header_footer.merge!(validated)
       nil
@@ -1244,9 +1244,10 @@ module Xlsxrb
     def header_footer=(opts)
       check_open!
       opts = DslHelpers.given_options("header_footer=", opts) unless opts.is_a?(Elements::HeaderFooter)
-      @header_footer = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts)
-      ExcelInput.check_header_footer(@header_footer) if @strict_excel_mode
-      DslHelpers.warn_unshown_header_footer(@header_footer, opts)
+      validated = DslHelpers.validate_strict_keywords(Elements::HeaderFooter, opts)
+      ExcelInput.check_header_footer(validated) if @strict_excel_mode
+      DslHelpers.check_shown_header_footer(validated, opts)
+      @header_footer = validated
       @settings.assigned(:header_footer, opts)
       nil
     end

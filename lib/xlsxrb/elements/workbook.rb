@@ -392,10 +392,11 @@ module Xlsxrb
       #   Names are compared as Excel compares them, so "sales" finds the sheet "Sales". Of two sheets
       #   whose names are the same in Excel, each is found by its own.
       # @return [Elements::Worksheet, nil] The sheet, or nil if the workbook has none at the index or of the name.
+      # @raise [ArgumentError] If a block is given.
       # @api public
       #: (?Integer | String | Symbol identifier) -> Elements::Worksheet?
       def sheet(identifier = 0)
-        DslHelpers.warn_unused_block("Elements::Workbook#sheet", "it returns a sheet that was read, and Xlsxrb.build makes one") if block_given?
+        DslHelpers.reject_unused_block("Elements::Workbook#sheet", "it returns a sheet that was read, and Xlsxrb.build makes one") if block_given?
         case identifier
         when Integer
           sheets.at(identifier)

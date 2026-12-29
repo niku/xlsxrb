@@ -951,13 +951,13 @@ module Xlsxrb
   #   A row without cells counts as one cell.
   #   Defaults to {DEFAULT_MAX_CELLS} (10,000,000); +nil+ turns the limit off.
   # @return [Elements::Workbook] The fully loaded in-memory workbook.
-  # @raise [ArgumentError] If a String source holds xlsx data instead of a file path.
+  # @raise [ArgumentError] If a String source holds xlsx data instead of a file path, or a block is given.
   # @raise [ZipBombError] If an uncompressed entry exceeds max_uncompressed_size, or the entries together exceed max_total_uncompressed_size.
   # @raise [ResourceLimitError] If the workbook holds more cells than max_cells.
   # @api public
   #: (String | Pathname | IO | StringIO | _Readable | _Each[String] source, ?password: String?, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?max_cells: Integer?) -> Elements::Workbook
   def self.load(source, password: nil, max_uncompressed_size: nil, max_total_uncompressed_size: Ooxml::ZipReader::DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, max_cells: DEFAULT_MAX_CELLS)
-    DslHelpers.warn_unused_block("Xlsxrb.load", "it returns the workbook, and Xlsxrb.read yields the sheets to a block") if block_given?
+    DslHelpers.reject_unused_block("Xlsxrb.load", "it returns the workbook, and Xlsxrb.read yields the sheets to a block") if block_given?
     max_uncompressed_size = entry_size_limit(max_uncompressed_size)
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")

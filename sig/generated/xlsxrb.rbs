@@ -581,7 +581,7 @@ module Xlsxrb
   #   A row without cells counts as one cell.
   #   Defaults to {DEFAULT_MAX_CELLS} (10,000,000); +nil+ turns the limit off.
   # @return [Elements::Workbook] The fully loaded in-memory workbook.
-  # @raise [ArgumentError] If a String source holds xlsx data instead of a file path.
+  # @raise [ArgumentError] If a String source holds xlsx data instead of a file path, or a block is given.
   # @raise [ZipBombError] If an uncompressed entry exceeds max_uncompressed_size, or the entries together exceed max_total_uncompressed_size.
   # @raise [ResourceLimitError] If the workbook holds more cells than max_cells.
   # @api public
