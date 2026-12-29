@@ -6924,12 +6924,26 @@ module Xlsxrb
 
       dxf.to_h do |group, part|
         # Excel takes a number from 164 on for a code of its own, and lets several formats have one number.
-        next [group, { number_format_id: 164, **part.compact }] if %i[number_format num_fmt].include?(group) && part.is_a?(Hash) && !part[:num_fmt_id]
+        next [group, dxf_number_format(part)] if %i[number_format num_fmt].include?(group) && part.is_a?(Hash)
         next [group, part] unless STYLE_GROUPS.include?(group)
 
         held = option_group!(group, part || nil)
         [group, held.is_a?(Hash) ? conditional_format_style(group, held) : held]
       end
+    end
+
+    # Returns the number and the code of a format, of which a caller can leave out one.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] format) -> Hash[Symbol, untyped]
+    def self.dxf_number_format(format)
+      format = format.compact
+      return { number_format_id: 164, **format } unless (key = %i[number_format_id num_fmt_id].find { |name| format.key?(name) })
+      return format if format[:format_code]
+
+      code = Ooxml::Utils::BUILTIN_NUM_FMT_CODES[format[key]]
+      warn_unwritten_value("number_format of a conditional format has no format_code:, and #{format[key].inspect} is not the number of a built-in format") unless code
+      code ? { **format, format_code: code } : format
     end
 
     STYLE_GROUPS = %i[font fill border alignment protection].freeze

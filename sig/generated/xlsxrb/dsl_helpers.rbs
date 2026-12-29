@@ -3693,6 +3693,12 @@ module Xlsxrb
     # : (untyped dxf) -> untyped
     def self.conditional_format_dxf: (untyped dxf) -> untyped
 
+    # Returns the number and the code of a format, of which a caller can leave out one.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] format) -> Hash[Symbol, untyped]
+    def self.dxf_number_format: (Hash[Symbol, untyped] format) -> Hash[Symbol, untyped]
+
     STYLE_GROUPS: untyped
 
     # Returns the options of a group of a differential format, a border as a style holds it.

@@ -9422,6 +9422,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a built-in number format of a conditional format is written with its code" do
+    written = lambda do |format|
+      define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :expression, formulas: "TRUE", dxf: { number_format: format }) } }
+      [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].map { |bytes| zip_entry(bytes, "xl/styles.xml")[/<dxf>.*?<numFmt[^>]*>/] }.uniq
+    end
+    assert_equal(['<dxf><numFmt numFmtId="9" formatCode="0%"/>'], written.call({ number_format_id: 9 }))
+    assert_include(capture_warnings { written.call({ number_format_id: 170 }) }, "number_format of a conditional format has no format_code:, and 170 is not the number of a built-in format")
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|
