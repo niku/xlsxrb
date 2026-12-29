@@ -1935,7 +1935,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("My S") do |s|
         [%w[a b], ["x", 1], ["y", 2]].each { |row| s.row(row) }
         s.chart(type: :column, series: [series])
-        s.chart(:bubble) { |chart| chart.series(categories: "A2:A3", values: "B2:B3", bubble_size_ref: "Other!C1:C2") }
+        s.chart(:bubble) { |chart| chart.series(categories: "A2:A3", values: "B2:B3", bubble_sizes: "Other!C1:C2") }
         s.sparkline_group(sparklines: [Xlsxrb::Elements::Sparkline.new(formula: "A3:B3", sqref: "D9"), *given.keys.map.with_index { |cells, row| { sqref: "D#{row + 1}", formula: cells } }])
       end
       w.sheet("Other")
@@ -5706,10 +5706,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     values = {
       name: "N", categories: "S!$B$1:$B$2", category_ref_type: :num, type: :line, grouping: :stacked, secondary_axis: true, order: 3,
       fill: { color: "00FF00" }, line: line, marker: { symbol: :circle }, smooth: true, shape: :cone, invert_if_negative: true, explosion: 5,
-      bubble_size_ref: "S!$B$1:$B$2", data_points: [{ index: 0, fill: { color: "0000FF" } }], data_labels: { show_value: true },
+      bubble_sizes: "S!$B$1:$B$2", data_points: [{ index: 0, fill: { color: "0000FF" } }], data_labels: { show_value: true },
       trendlines: [{ type: :linear, line: line }], error_bars: [{ direction: :y, value_type: :percentage, value: 5 }]
     }
-    types = { smooth: :line, marker: :line, shape: :bar3d, explosion: :pie, bubble_size_ref: :bubble }
+    types = { smooth: :line, marker: :line, shape: :bar3d, explosion: :pie, bubble_sizes: :bubble }
     write = lambda do |type, given, &block|
       result = nil
       warnings = capture_warnings do
@@ -5736,19 +5736,21 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(value, read, key) unless value.is_a?(Hash) || value.is_a?(Array)
     end
     # Every other keyword of a series is one that 0.4.0 rejects, or part of one of these.
-    keys = Xlsxrb::ChartBuilder.const_get(:SERIES_KEYS).map { |key| { cat_ref_type: :category_ref_type }.fetch(key, key) }
+    keys = Xlsxrb::ChartBuilder.const_get(:SERIES_KEYS).map { |key| { cat_ref_type: :category_ref_type, bubble_size_ref: :bubble_sizes }.fetch(key, key) }
     old = %i[chart_type axis trendline error_bars_list] + keys.grep(/\A(?:no_|fill_|line_|marker_)/)
     assert_equal([[], []], [keys - old - [:values] - values.keys, values.keys - keys])
   end
 
-  test "trendline and axis of the block of a series warn" do
+  test "trendline, bubble_size_ref, and axis of the block of a series warn" do
     series = Xlsxrb::ChartBuilder::SeriesBuilder.new
     calls = {
       "trendline" => ["trendlines", -> { series.trendline }], "trendline=" => ["trendlines=", -> { series.trendline = { type: :linear } }],
+      "bubble_size_ref=" => ["bubble_sizes=", -> { series.bubble_size_ref = "S!A1" }], "bubble_size_ref" => ["bubble_sizes", -> { series.bubble_size_ref }],
       "axis" => ["secondary_axis?", -> { series.axis }], "axis=" => ["secondary_axis=", -> { series.axis = :secondary }]
     }
     calls.each { |name, (replacement, call)| assert_include(capture_warnings(&call), "ChartBuilder::SeriesBuilder##{name} is deprecated and will be removed in 0.4.0; use #{replacement}.") }
-    assert_equal({ trendline: { type: :linear }, axis: :secondary, secondary_axis: true }, series.options)
+    assert_equal({ trendline: { type: :linear }, bubble_size_ref: "S!A1", axis: :secondary, secondary_axis: true }, series.options)
+    assert_equal("S!A1", series.bubble_sizes)
   end
 
   test "the block of a chart reads the keywords, and what it gives for one of them warns" do

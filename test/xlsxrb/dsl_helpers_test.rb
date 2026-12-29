@@ -7022,9 +7022,24 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_raise(KeyError) { helpers.chart_part(:bogus, {}, "chart") }
   end
 
+  test "read_part? knows a part of a loaded workbook, whose names do not warn" do
+    changes = { renames: { new: :old }, read: %i[a b], nested: { old: { renames: { inner: :in } } } }
+    read = { a: 1, b: nil, old: { in: 1 }.freeze }.freeze
+    assert_equal([true, false, false, false], [read, read.dup, { a: 1 }.freeze, { b: 1 }.freeze].map { |part| helpers.read_part?(part, changes) })
+    assert_false(helpers.read_part?(read, changes.except(:read)))
+    assert_equal([], deprecations do
+      renamed = helpers.rename_keywords(read, changes, "part")
+      assert_equal([read, true], [renamed, renamed.frozen?])
+    end)
+    messages = ["keyword :old for part is deprecated; use :new. It will be rejected in version 0.4.0.", "keyword :in for part old is deprecated; use :inner. It will be rejected in version 0.4.0."]
+    assert_equal(messages, deprecations { assert_false(helpers.rename_keywords(read.dup, changes, "part").frozen?) })
+    assert_equal(messages, deprecations { assert_false(helpers.rename_keywords(read, changes.except(:read), "part").frozen?) })
+  end
+
   test "held_chart_series rejects data that is not the range of its cells, and a name that is not a text" do
     %i[categories values bubble_size_ref cat_ref val_ref].product([[1, 2], 1, true, "A1".."A3"]).each do |key, value|
-      assert_raise(ArgumentError.new("a series #{key}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{value.inspect}")) do
+      name = key == :bubble_size_ref ? :bubble_sizes : key
+      assert_raise(ArgumentError.new("a series #{name}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{value.inspect}")) do
         Xlsxrb::DslHelpers.held_chart_series({ key => value }, "a series")
       end
     end

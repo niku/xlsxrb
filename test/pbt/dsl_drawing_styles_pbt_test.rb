@@ -469,7 +469,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
     def self.build_chart_spec(slot, args)
       ctype = args[:chart_type]
       series = if ctype == :bubble
-                 [{ name: "Bubbles", categories: "ChartData!$B$2:$B$5", values: "ChartData!$C$2:$C$5", bubble_size_ref: "ChartData!$D$2:$D$5" }]
+                 [{ name: "Bubbles", categories: "ChartData!$B$2:$B$5", values: "ChartData!$C$2:$C$5", bubble_sizes: "ChartData!$D$2:$D$5" }]
                elsif ctype == :combo
                  [
                    { type: :bar, name: "Rev", categories: "ChartData!$A$2:$A$5", values: "ChartData!$B$2:$B$5" },

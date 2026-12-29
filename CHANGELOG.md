@@ -7,6 +7,7 @@
 - `cache:` of `pivot_table` takes the settings of the cache: `save_data:`, `enable_refresh:`, `refreshed_by:`, `refreshed_version:`, `created_version:`, `record_count:`, and `optimize_memory:`.
 - `Elements::PivotTable#destination` returns the place of a pivot table, which `pivot_table` takes as `destination:`.
 - An item in `fields:` of `pivot_table` takes `index:` and `type:`, which the file calls `x` and `t`.
+- A series of a chart takes the cells with the sizes of its bubbles as `bubble_sizes:`, and its block has `bubble_sizes` and `bubble_sizes=`. The cached values that a series which was read holds are taken as `categories_cache:`, `values_cache:`, and `bubble_sizes_cache:`, which are not written yet.
 
 ### Deprecated
 - The names with the shortened words `doc` and `eval` warn through `Xlsxrb::Deprecation` and are rejected or removed in 0.4.0: `doc_security:`, `shared_doc:`, `scale_with_doc:`, and `eval_error:`, and the readers `AppProperties#doc_security`, `AppProperties#shared_doc?`, `HeaderFooter#scale_with_doc?`, and `IgnoredError#eval_error?`. `to_h` of these objects keeps the old keys until then.
@@ -15,8 +16,10 @@
 - `cache_save_data:` and the other keywords of `pivot_table` that start with `cache_` warn and are rejected in 0.4.0; use `cache: { save_data: }`. A key in `cache:` that is no setting of the cache warns too; it was not written.
 - `Elements::PivotTable#ref` warns and is removed in 0.4.0; use `destination`.
 - `x:` and `t:` of an item in `fields:` of `pivot_table` warn and are rejected in 0.4.0; use `index:` and `type:`. The items that a pivot table which was read returns have the old names until then.
+- `bubble_size_ref:` of a series of a chart warns and is rejected in 0.4.0, and `bubble_size_ref` and `bubble_size_ref=` of its block are removed; use `bubble_sizes`. `cat_cache:`, `val_cache:`, and `bubble_size_cache:` warn too; use `categories_cache:`, `values_cache:`, and `bubble_sizes_cache:`. A series that was read has the old names until 0.4.0.
 
 ### Fixed
+- The series of a chart that was read can be given to `chart` without a warning. Their keys, such as `trendline` and `chart_type`, warned as if the caller had written them.
 - `with(ref: "K1")` moves a pivot table of a built workbook. It was written at its first place.
 
 ## [0.3.7] - 2026-12-29

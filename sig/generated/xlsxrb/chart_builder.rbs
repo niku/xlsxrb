@@ -786,9 +786,25 @@ module Xlsxrb
       # : (Integer? value) -> Integer?
       def explosion=: (Integer? value) -> Integer?
 
+      # Gets the reference to the cells with the sizes of the bubbles of this series.
+      #
+      # @return [Object]
+      # @api public
+      # : () -> untyped
+      def bubble_sizes: () -> untyped
+
+      # Sets the reference to the cells with the sizes of the bubbles of this series (e.g. "Sheet1!$C$2:$C$10").
+      #
+      # @param value [Object]
+      # @return [Object]
+      # @api public
+      # : (untyped value) -> untyped
+      def bubble_sizes=: (untyped value) -> untyped
+
       # Gets the reference to the sizes of the bubbles of this series.
       #
       # @return [Object]
+      # @deprecated Removed in 0.4.0. Use {#bubble_sizes}.
       # @api public
       # : () -> untyped
       def bubble_size_ref: () -> untyped
@@ -797,6 +813,7 @@ module Xlsxrb
       #
       # @param value [Object]
       # @return [Object]
+      # @deprecated Removed in 0.4.0. Use {#bubble_sizes=}.
       # @api public
       # : (untyped value) -> untyped
       def bubble_size_ref=: (untyped value) -> untyped

@@ -4460,8 +4460,9 @@ module Xlsxrb
     #
     # @param value [Object] A Hash of keywords, an Array of such Hashes, or a value to return as it is.
     # @param changes [Hash] +:renames+ maps a new name to the name in use, +:deprecated+ maps a name
-    #   that is going away to the Symbol or the text of what replaces it, and +:nested+ maps a keyword
-    #   to the changes for its value.
+    #   that is going away to the Symbol or the text of what replaces it, +:nested+ maps a keyword
+    #   to the changes for its value, and +:read+ lists the keys by which a part of a loaded workbook is
+    #   known: its names are those of the reader, so it does not warn, and it is returned frozen.
     # @param context [String] What the keywords belong to, for messages.
     # @param warn [Boolean] Whether to warn, which is not done for what a reader returns.
     # @return [Object]
@@ -4469,6 +4470,13 @@ module Xlsxrb
     # @api private
     # : (untyped value, Hash[Symbol, untyped] changes, String context, ?warn: bool) -> untyped
     def self.rename_keywords: (untyped value, Hash[Symbol, untyped] changes, String context, ?warn: bool) -> untyped
+
+    # Returns whether +part+ is one that a loaded workbook holds: it is frozen and has the keys that
+    # +changes+ lists under +:read+.
+    #
+    # @api private
+    # : (Hash[untyped, untyped] part, Hash[Symbol, untyped] changes) -> bool
+    def self.read_part?: (Hash[untyped, untyped] part, Hash[Symbol, untyped] changes) -> bool
 
     # Warns that the keyword +key+ of +context+ is rejected from 0.4.0, naming +replacement+.
     #

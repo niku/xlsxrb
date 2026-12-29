@@ -5364,6 +5364,7 @@ module Xlsxrb
         value.each { |item| warn_chart_part(kind, item, context, old: old) }
       elsif value.is_a?(Hash)
         spec = CHART_PARTS.fetch(kind)
+        old &&= !(kind.equal?(:series) && read_part?(value, CHART_SERIES_KEYWORDS))
         taken = spec.fetch(:taken)
         parts = spec.fetch(:parts)
         value.each do |key, item|
@@ -6442,7 +6443,7 @@ module Xlsxrb
       end
       CHART_REFERENCES.each do |key|
         cells = series[key]
-        raise ArgumentError, "#{context} #{key}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{cells.inspect}" if cells && !text?(cells)
+        raise ArgumentError, "#{context} #{chart_part_name(key)}: takes the range of the cells, such as \"Sheet1!$A$1:$A$3\", got #{cells.inspect}" if cells && !text?(cells)
       end
 
       name = series[:name]
@@ -7822,7 +7823,11 @@ module Xlsxrb
       nested: { page_margins: { renames: { left: :l, right: :r, top: :t, bottom: :b }.freeze }.freeze }.freeze
     }.freeze
     CHART_SERIES_KEYWORDS = {
-      renames: { category_ref_type: :cat_ref_type }.freeze,
+      renames: {
+        category_ref_type: :cat_ref_type, bubble_sizes: :bubble_size_ref,
+        categories_cache: :cat_cache, values_cache: :val_cache, bubble_sizes_cache: :bubble_size_cache
+      }.freeze,
+      read: %i[order chart_type].freeze,
       deprecated: { trendline: :trendlines, error_bars_list: :error_bars, axis: "secondary_axis: true", chart_type: :type }.freeze,
       nested: {
         data_labels: CHART_DATA_LABELS_KEYWORDS, trendline: CHART_TRENDLINE_KEYWORDS, trendlines: CHART_TRENDLINE_KEYWORDS,
@@ -8567,8 +8572,9 @@ module Xlsxrb
     #
     # @param value [Object] A Hash of keywords, an Array of such Hashes, or a value to return as it is.
     # @param changes [Hash] +:renames+ maps a new name to the name in use, +:deprecated+ maps a name
-    #   that is going away to the Symbol or the text of what replaces it, and +:nested+ maps a keyword
-    #   to the changes for its value.
+    #   that is going away to the Symbol or the text of what replaces it, +:nested+ maps a keyword
+    #   to the changes for its value, and +:read+ lists the keys by which a part of a loaded workbook is
+    #   known: its names are those of the reader, so it does not warn, and it is returned frozen.
     # @param context [String] What the keywords belong to, for messages.
     # @param warn [Boolean] Whether to warn, which is not done for what a reader returns.
     # @return [Object]
@@ -8582,7 +8588,9 @@ module Xlsxrb
       renames = changes.fetch(:renames, {})
       deprecated = changes.fetch(:deprecated, {})
       nested = changes.fetch(:nested, {})
-      value.each_with_object({}) do |(key, item), renamed|
+      read = read_part?(value, changes)
+      warn &&= !read
+      result = value.each_with_object({}) do |(key, item), renamed|
         name = renames.fetch(key, key)
         replacement = renames.key(key) || deprecated[key]
         warn_deprecated_keyword(key, replacement, context) if warn && replacement
@@ -8590,6 +8598,19 @@ module Xlsxrb
 
         renamed[name] = nested.key?(name) ? rename_keywords(item, nested.fetch(name), "#{context} #{key}", warn: warn) : item
       end
+      read ? result.freeze : result
+    end
+
+    # Returns whether +part+ is one that a loaded workbook holds: it is frozen and has the keys that
+    # +changes+ lists under +:read+.
+    #
+    # @api private
+    #: (Hash[untyped, untyped] part, Hash[Symbol, untyped] changes) -> bool
+    def self.read_part?(part, changes)
+      keys = changes[:read]
+      return false unless keys
+
+      part.frozen? && keys.all? { |key| part.key?(key) }
     end
 
     # Warns that the keyword +key+ of +context+ is rejected from 0.4.0, naming +replacement+.

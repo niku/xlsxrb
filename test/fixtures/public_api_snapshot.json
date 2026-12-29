@@ -1031,9 +1031,23 @@
       "signatures": [
         "() -> untyped"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::ChartBuilder::SeriesBuilder#bubble_size_ref=": {
+      "kind": "method",
+      "signatures": [
+        "(untyped value) -> untyped"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#bubble_sizes": {
+      "kind": "method",
+      "signatures": [
+        "() -> untyped"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ChartBuilder::SeriesBuilder#bubble_sizes=": {
       "kind": "method",
       "signatures": [
         "(untyped value) -> untyped"

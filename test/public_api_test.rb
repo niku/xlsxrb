@@ -1084,6 +1084,41 @@ class PublicApiTest < Test::Unit::TestCase
     assert_renamed_keyword(:style_info, :pivot_table_style, given, **pivot, xml: xml) { |s, info| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1], destination: "E1", **info) }
   end
 
+  test "a chart series takes the cells of its bubble sizes as bubble_sizes and warns for bubble_size_ref" do
+    options = { part: "xl/charts/chart1.xml", xml: "<c:bubbleSize><c:numRef><c:f>S!$C$1:$C$2</c:f>" }
+    assert_renamed_keyword(:bubble_sizes, :bubble_size_ref, "S!$C$1:$C$2", context: "chart series", **options) { |s, sizes| s.chart(:bubble, series: [{ categories: "S!$A$1:$A$2", values: "S!$B$1:$B$2", **sizes }]) }
+    assert_renamed_keyword(:bubble_sizes, :bubble_size_ref, "S!$C$1:$C$2", context: "ChartBuilder#series", **options) { |s, sizes| s.chart(:bubble) { |c| c.series(categories: "S!$A$1:$A$2", values: "S!$B$1:$B$2", **sizes) } }
+  end
+
+  test "a chart takes the series of a loaded chart without a warning, and their values under the names of their references" do
+    define = lambda do |type, series|
+      lambda do |w|
+        w.sheet("S") do |s|
+          [["x", 1, 2], ["y", 3, 4]].each { |row| s.row(row) }
+          s.chart(type, series: series)
+        end
+      end
+    end
+    line = { name: "S!$B$1", categories: "S!$A$1:$A$2", values: "S!$B$1:$B$2", trendlines: [{ type: :linear, line: { color: "FF0000" } }], line: { color: "00FF00" } }
+    { line: line, bubble: { categories: "S!$B$1:$B$2", values: "S!$C$1:$C$2", bubble_sizes: "S!$C$1:$C$2" } }.each do |type, given|
+      bytes = Xlsxrb.write(&define.call(type, [given]))
+      read = Xlsxrb.load(StringIO.new(bytes))[0].charts[0].series
+      # A stream writes the references of a chart without the values of their cells.
+      references = ->(series) { series.map { |part| part.reject { |key, _value| key.end_with?("_cache") } } }
+      warnings = capture_warnings do
+        [Xlsxrb.write(Xlsxrb.build(&define.call(type, read))), Xlsxrb.write(&define.call(type, read))].each do |again|
+          assert_equal(references.call(read), references.call(Xlsxrb.load(StringIO.new(again))[0].charts[0].series), type)
+        end
+      end
+      assert_not_include(warnings, "] keyword ")
+    end
+    { categories_cache: :cat_cache, values_cache: :val_cache, bubble_sizes_cache: :bubble_size_cache }.each do |name, old|
+      series = { values: "S!$B$1:$B$2" }
+      assert_not_include(capture_warnings { Xlsxrb.build(&define.call(:bubble, [{ **series, name => ["1"] }])) }, "] keyword ")
+      assert_include(capture_warnings { Xlsxrb.build(&define.call(:bubble, [{ **series, old => ["1"] }])) }, "keyword #{old.inspect} for chart series is deprecated; use #{name.inspect}. It will be rejected in version 0.4.0.")
+    end
+  end
+
   test "pivot_table takes index and type for the items of its fields and warns for x and t" do
     define = lambda do |fields|
       lambda do |w|

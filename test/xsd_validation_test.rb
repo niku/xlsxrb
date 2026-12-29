@@ -351,7 +351,7 @@ class XsdValidationTest < Test::Unit::TestCase
     }
     series = {
       categories: "S!$A$2:$A$4", values: "S!$B$2:$B$4", marker: { symbol: :circle }, data_points: [{ index: 0, fill: { color: "FF0000" } }], trendlines: [{ type: :linear }],
-      error_bars: { bar_type: :both, value_type: :fixed_value, value: 1 }, smooth: true, invert_if_negative: true, shape: :box, explosion: 5, bubble_size_ref: "S!$B$2:$B$4"
+      error_bars: { bar_type: :both, value_type: :fixed_value, value: 1 }, smooth: true, invert_if_negative: true, shape: :box, explosion: 5, bubble_sizes: "S!$B$2:$B$4"
     }
     types = Xlsxrb::Ooxml::Writer::CHART_TYPE_MAP.keys - %i[combo]
     define = lambda do |w|

@@ -1121,12 +1121,33 @@ module Xlsxrb
         @options[:explosion] = value
       end
 
-      # Gets the reference to the sizes of the bubbles of this series.
+      # Gets the reference to the cells with the sizes of the bubbles of this series.
       #
       # @return [Object]
       # @api public
       #: () -> untyped
+      def bubble_sizes
+        Elements.frozen_value(@options[:bubble_size_ref])
+      end
+
+      # Sets the reference to the cells with the sizes of the bubbles of this series (e.g. "Sheet1!$C$2:$C$10").
+      #
+      # @param value [Object]
+      # @return [Object]
+      # @api public
+      #: (untyped value) -> untyped
+      def bubble_sizes=(value)
+        @options[:bubble_size_ref] = value
+      end
+
+      # Gets the reference to the sizes of the bubbles of this series.
+      #
+      # @return [Object]
+      # @deprecated Removed in 0.4.0. Use {#bubble_sizes}.
+      # @api public
+      #: () -> untyped
       def bubble_size_ref
+        Deprecation.warn("ChartBuilder::SeriesBuilder#bubble_size_ref is deprecated and will be removed in 0.4.0; use bubble_sizes.")
         Elements.frozen_value(@options[:bubble_size_ref])
       end
 
@@ -1134,9 +1155,11 @@ module Xlsxrb
       #
       # @param value [Object]
       # @return [Object]
+      # @deprecated Removed in 0.4.0. Use {#bubble_sizes=}.
       # @api public
       #: (untyped value) -> untyped
       def bubble_size_ref=(value)
+        Deprecation.warn("ChartBuilder::SeriesBuilder#bubble_size_ref= is deprecated and will be removed in 0.4.0; use bubble_sizes=.")
         @options[:bubble_size_ref] = value
       end
 
