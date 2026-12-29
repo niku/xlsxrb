@@ -7329,36 +7329,18 @@ module Xlsxrb
     OUTLINE_PROPERTY_KEYS = %i[summary_below summary_right show_outline_symbols apply_styles].freeze
     SORT_STATE_KEYS = %i[ref conditions column_sort case_sensitive sort_method].freeze
 
-    # Returns the timestamp given to threaded_comment, and warns for the keyword that 0.4.0 rejects.
-    #
-    # @param created [Time, String, nil] What created: was given.
-    # @param created_at [Time, String, nil] What created_at: was given.
-    # @return [Time, String, nil]
-    # @raise [ArgumentError] If both keywords are given.
-    # @api private
-    #: (untyped created, untyped created_at) -> untyped
-    def self.threaded_comment_created(created, created_at)
-      return created if created_at.nil?
-
-      warn_deprecated_keyword(:created_at, :created, "threaded_comment")
-      raise ArgumentError, "threaded_comment takes :created or :created_at, not both" unless created.nil?
-
-      created_at
-    end
-
     # Returns a threaded comment as a sheet holds it and a loaded workbook has it, and warns for a
     # value that is not what its keyword takes.
     #
     # @param ref [String] The cell of the comment.
     # @param text [String]
-    # @param opts [Hash{Symbol => Object}] The keywords of threaded_comment, with created: and without created_at:.
+    # @param opts [Hash{Symbol => Object}] The keywords of threaded_comment.
     # @return [Hash{Symbol => Object}]
     # @api private
     #: (String ref, untyped text, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.threaded_comment_entry(ref, text, opts)
       if text.is_a?(Elements::ThreadedComment)
-        opts = object_options(text, opts.merge(created_at: opts[:created]), { author: "Author", resolved: false }, "threaded_comment")
-        opts = { **opts.except(:created_at), created: opts[:created_at] }
+        opts = object_options(text, opts, { author: "Author", resolved: false }, "threaded_comment")
         text = text.text
       end
       check_option_types(:threaded_comment, { text: text, **opts })
@@ -7370,7 +7352,7 @@ module Xlsxrb
         ref: ref,
         text: own_value(text&.to_s),
         author: author,
-        created_at: threaded_comment_time(opts[:created]),
+        created: threaded_comment_time(opts[:created]),
         id: opts[:id].to_s.empty? ? "{#{SecureRandom.uuid.upcase}}" : guid(opts[:id]),
         parent_id: (guid(parent_id) if parent_id),
         resolved: (true if opts[:resolved]),
@@ -7390,23 +7372,15 @@ module Xlsxrb
       "{#{id.to_s.strip.delete_prefix("{").delete_suffix("}").upcase}}"
     end
 
-    # Returns +created+ as the text of the file, the time of the call for nil. A String is written as
-    # it is, and one that is no time warns, as does a value of another kind, which is not written.
+    # Returns +created+ as the time that a threaded comment holds, the time of the call for nil. A Time is
+    # held to the second. A value that is no time warns and is not written.
     #
     # @api private
-    #: (untyped created) -> String
+    #: (untyped created) -> Time?
     def self.threaded_comment_time(created)
-      time = case created
-             when DateTime then created.to_time
-             when Date then Time.utc(created.year, created.month, created.day)
-             when Time then created
-             end
-      return time.getutc.strftime("%Y-%m-%dT%H:%M:%SZ") if time
-
-      held = created.is_a?(String) ? created : Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
-      known = created.nil? || (created.is_a?(String) && Elements::ThreadedComment.new(created_at: created).created)
-      warn_value("threaded_comment created", "a Time, a Date, or a String in ISO 8601", created) unless known
-      held
+      time = Elements::ThreadedComment.time(created.nil? ? Time.now : created)
+      warn_value("threaded_comment created", "a Time, a Date, or a String in ISO 8601", created) unless time
+      created.is_a?(String) ? time : time&.floor
     end
 
     # Warns for a group that is collapsed and not hidden, which 0.4.0 hides.

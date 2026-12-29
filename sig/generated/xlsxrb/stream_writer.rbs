@@ -614,9 +614,8 @@ module Xlsxrb
       # @param cell [String, Symbol] The cell reference (e.g. "A1").
       # @param text [String] The comment text.
       # @param author [String] The author name.
-      # @param created [Time, Date, String, nil] When the comment was created: a Time, a Date, or an ISO 8601 String that is
-      #   written as it is. Without it, the time of the call.
-      # @param created_at [String, Time, nil] Deprecated; rejected in 0.4.0. Use +created:+.
+      # @param created [Time, Date, String, nil] When the comment was created. A String is in ISO 8601, and in UTC
+      #   where it has no time zone. Without it, the time of the call.
       # @param id [String, nil] GUID of this comment, such as SecureRandom.uuid returns. Without it, a new one.
       # @param parent_id [String, nil] GUID of the comment before this one that starts the thread, for a reply.
       # @param resolved [Boolean, nil] Optional resolved flag.
@@ -624,8 +623,8 @@ module Xlsxrb
       # @param provider_id [String, nil] Optional provider ID.
       # @return [void]
       # @api public
-      # : (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
-      def threaded_comment: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+      # : (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+      def threaded_comment: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
 
       # Adds a Pivot Table to the sheet.
       #
@@ -1543,7 +1542,7 @@ module Xlsxrb
 
     def _sheet_comment: (untyped cell, untyped text, ?author: untyped, ?visible: untyped, ?from_column: untyped, ?from_column_offset: untyped, ?from_row: untyped, ?from_row_offset: untyped, ?to_column: untyped, ?to_column_offset: untyped, ?to_row: untyped, ?to_row_offset: untyped) -> untyped
 
-    def _sheet_threaded_comment: (untyped cell, untyped text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: untyped, ?parent_id: untyped, ?resolved: untyped, ?author_id: untyped, ?provider_id: untyped) -> untyped
+    def _sheet_threaded_comment: (untyped cell, untyped text, ?author: untyped, ?created: untyped, ?id: untyped, ?parent_id: untyped, ?resolved: untyped, ?author_id: untyped, ?provider_id: untyped) -> untyped
 
     def _sheet_sparkline_group: (sparklines: untyped, ?type: untyped, **untyped opts) -> untyped
 

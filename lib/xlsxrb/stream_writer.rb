@@ -968,9 +968,8 @@ module Xlsxrb
       # @param cell [String, Symbol] The cell reference (e.g. "A1").
       # @param text [String] The comment text.
       # @param author [String] The author name.
-      # @param created [Time, Date, String, nil] When the comment was created: a Time, a Date, or an ISO 8601 String that is
-      #   written as it is. Without it, the time of the call.
-      # @param created_at [String, Time, nil] Deprecated; rejected in 0.4.0. Use +created:+.
+      # @param created [Time, Date, String, nil] When the comment was created. A String is in ISO 8601, and in UTC
+      #   where it has no time zone. Without it, the time of the call.
       # @param id [String, nil] GUID of this comment, such as SecureRandom.uuid returns. Without it, a new one.
       # @param parent_id [String, nil] GUID of the comment before this one that starts the thread, for a reply.
       # @param resolved [Boolean, nil] Optional resolved flag.
@@ -978,7 +977,7 @@ module Xlsxrb
       # @param provider_id [String, nil] Optional provider ID.
       # @return [void]
       # @api public
-      #: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+      #: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
       def threaded_comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2879,11 +2878,11 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_threaded_comment(cell, text, author: "Author", created: nil, created_at: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
+    def _sheet_threaded_comment(cell, text, author: "Author", created: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
       ref_str = DslHelpers.cell_ref!(cell, context: "threaded_comment")
       sheet if @current_sheet.nil?
       entry = DslHelpers.threaded_comment_entry(
-        ref_str, text, { author: author, created: DslHelpers.threaded_comment_created(created, created_at), id: id, parent_id: parent_id, resolved: resolved,
+        ref_str, text, { author: author, created: created, id: id, parent_id: parent_id, resolved: resolved,
                          author_id: author_id, provider_id: provider_id }
       )
       ExcelInput.check_threaded_comment(entry, @current_threads, @current_commented_cells) if @strict_excel_mode

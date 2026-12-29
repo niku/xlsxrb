@@ -2057,7 +2057,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     # The time of a comment is optional in the file format.
     comment = change["xl/threadedComments/threadedComment1.xml", / dT="[^"]*"/, ""].sheet(0).threaded_comments.first
-    assert_equal(["text", "x", nil], [comment.text, comment.author, comment.created_at])
+    assert_equal(["text", "x", nil], [comment.text, comment.author, comment.created])
     assert_equal("text", change["xl/threadedComments/threadedComment1.xml", / personId="[^"]*"/, ""].sheet(0).threaded_comments.first.text)
     ["", "zzz", "-1", "FF00"].each do |rgb|
       assert_nil(change["xl/worksheets/sheet1.xml", /(<tabColor rgb=)"[^"]*"/, "\\1\"#{rgb}\""].sheet(0).sheet_properties&.tab_color)
@@ -7488,7 +7488,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     paths = [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }]
     {
       Time.utc(2024, 1, 31, 9, 30) => "2024-01-31T09:30:00Z", Date.new(2024, 1, 31) => "2024-01-31T00:00:00Z",
-      DateTime.new(2024, 1, 31, 9, 30, 0, "+9") => "2024-01-31T00:30:00Z", "2024-01-31T09:30:00.12" => "2024-01-31T09:30:00.12"
+      DateTime.new(2024, 1, 31, 9, 30, 0, "+9") => "2024-01-31T00:30:00Z", "2024-01-31T09:30:00.12" => "2024-01-31T09:30:00.12Z"
     }.each do |created, written|
       assert_equal([], option_warnings { paths.each { |path| assert_include(zip_entry(path.call(write.call(created)), "xl/threadedComments/threadedComment1.xml"), %(dT="#{written}")) } })
     end

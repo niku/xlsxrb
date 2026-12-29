@@ -3933,22 +3933,12 @@ module Xlsxrb
 
     SORT_STATE_KEYS: untyped
 
-    # Returns the timestamp given to threaded_comment, and warns for the keyword that 0.4.0 rejects.
-    #
-    # @param created [Time, String, nil] What created: was given.
-    # @param created_at [Time, String, nil] What created_at: was given.
-    # @return [Time, String, nil]
-    # @raise [ArgumentError] If both keywords are given.
-    # @api private
-    # : (untyped created, untyped created_at) -> untyped
-    def self.threaded_comment_created: (untyped created, untyped created_at) -> untyped
-
     # Returns a threaded comment as a sheet holds it and a loaded workbook has it, and warns for a
     # value that is not what its keyword takes.
     #
     # @param ref [String] The cell of the comment.
     # @param text [String]
-    # @param opts [Hash{Symbol => Object}] The keywords of threaded_comment, with created: and without created_at:.
+    # @param opts [Hash{Symbol => Object}] The keywords of threaded_comment.
     # @return [Hash{Symbol => Object}]
     # @api private
     # : (String ref, untyped text, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
@@ -3963,12 +3953,12 @@ module Xlsxrb
     # : (untyped id) -> String
     def self.guid: (untyped id) -> String
 
-    # Returns +created+ as the text of the file, the time of the call for nil. A String is written as
-    # it is, and one that is no time warns, as does a value of another kind, which is not written.
+    # Returns +created+ as the time that a threaded comment holds, the time of the call for nil. A Time is
+    # held to the second. A value that is no time warns and is not written.
     #
     # @api private
-    # : (untyped created) -> String
-    def self.threaded_comment_time: (untyped created) -> String
+    # : (untyped created) -> Time?
+    def self.threaded_comment_time: (untyped created) -> Time?
 
     # Warns for a group that is collapsed and not hidden, which 0.4.0 hides.
     #

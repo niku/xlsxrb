@@ -13,6 +13,7 @@
 - `Elements::PivotTable#to_h` and pattern matching of a pivot table that was built or read have `destination`, `style_info`, `column_grand_totals`, `first_data_column`, and `column_page_count` only, and the items of its `fields` have `index` and `type`.
 - `Elements::PivotTable.new` and `with` raise `ArgumentError` for a `style_info:` that `pivot_table` rejects; it was dropped with a warning.
 - `Elements::PivotDataField#show_data_as` of a workbook that was read returns the Symbol (`:percent_of_total`), and `new` and `with` hold it for a value of the file format.
+- `Elements::ThreadedComment` holds the time of the comment under `created`, as a `Time` in UTC, and `to_h` and pattern matching have it there. A comment that was read is written with `Z` after the time and to the millisecond, and a time in a file or a `created:` that is no time is not held.
 
 ### Removed
 - `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:` of `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` raise `ArgumentError`; pass them to `each`, `each_row`, `each_cell`, or `each_row_values` ([ADR 0035](docs/adr/0035-row-iteration-options-belong-to-the-iteration.md)). `#trim_empty_rows?`, `#pad_empty_rows?`, and `#pad_empty_cells?` of `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?`, are removed, and `Elements::Worksheet#to_h` and pattern matching no longer have these keys.
@@ -44,6 +45,7 @@
 - `Elements::PivotTable#ref`, `show_row_headers?`, `show_column_headers?`, `show_row_stripes?`, and `show_column_stripes?` are removed, and `new` and `with` raise `ArgumentError` for the four flags; use `destination` and `style_info`.
 - `x:` and `t:` of an item in `fields:` of `pivot_table` raise `ArgumentError`; use `index:` and `type:`.
 - The values of the file format given as `show_data_as:` of a data field of `pivot_table`, such as `"percentOfTotal"`, raise `ArgumentError`; use `:percent_of_total`.
+- `created_at:` of `threaded_comment` and `Elements::ThreadedComment` raises `ArgumentError`, and `Elements::ThreadedComment#created_at` is removed; use `created:` and `created`.
 
 ## [0.3.8] - 2026-12-29
 

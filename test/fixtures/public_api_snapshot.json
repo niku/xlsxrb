@@ -8660,23 +8660,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ThreadedComment#created": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Time?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::ThreadedComment#created_at": {
-      "kind": "method",
-      "signatures": [
-        "() -> untyped"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::ThreadedComment#deconstruct_keys": {
-      "kind": "method",
-      "signatures": [
-        "(Array[Symbol]? keys) -> Hash[Symbol, untyped]"
+        "Time?"
       ],
       "deprecated": false
     },
@@ -11439,7 +11425,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#threaded_comment": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+        "(String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
       ],
       "deprecated": false
     },
@@ -13082,7 +13068,7 @@
     "Xlsxrb::WorksheetBuilder#threaded_comment": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?created_at: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+        "(String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
       ],
       "deprecated": false
     },

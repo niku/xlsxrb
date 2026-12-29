@@ -140,3 +140,9 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `x:` and `t:` of an item in `fields:` | `index:` and `type:` | Raises |
 | `show_data_as: "percentOfTotal"` of a data field | `show_data_as: :percent_of_total` | Raises |
 | `Elements::PivotDataField#show_data_as` as the String of the file | The Symbol | Changed |
+
+## Comments and images
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `created_at:` of `threaded_comment` and `Elements::ThreadedComment`; `Elements::ThreadedComment#created_at` | `created:`; `created`, which is a `Time` | Raises; the method is removed |

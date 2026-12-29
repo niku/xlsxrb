@@ -1240,20 +1240,22 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal("", quiet) unless defined?(RBS::Test)
   end
 
-  test "threaded_comment takes created as a Time or a String, and created_at warns" do
-    xml = '<threadedComment ref="A1" dT="2026-07-01T09:30:00Z"'
-    part = "xl/threadedComments/threadedComment1.xml"
-    assert_renamed_keyword(:created, :created_at, "2026-07-01T09:30:00Z", context: "threaded_comment", part: part, xml: xml) { |s, keywords| s.threaded_comment("A1", "note", **keywords) }
-    assert_renamed_keyword(:created, :created_at, Time.new(2026, 7, 1, 18, 30, 0, "+09:00"), context: "threaded_comment", part: part, xml: xml) { |s, keywords| s.threaded_comment("A1", "note", **keywords) }
+  test "threaded_comment takes created as a Time or a String" do
+    ["2026-07-01T09:30:00Z", Time.new(2026, 7, 1, 18, 30, 0, "+09:00")].each do |created|
+      definition = ->(w) { w.sheet("S") { |s| s.row([1]) || s.threaded_comment("A1", "note", created: created) } }
+      [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+        assert_include(Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/threadedComments/threadedComment1.xml") }, '<threadedComment ref="A1" dT="2026-07-01T09:30:00Z"')
+      end
+    end
 
-    # A String is written as it is given, and a comment without the keyword gets the time of the call.
+    # A String keeps its fraction of a second, and a comment without the keyword gets the time of the call.
     definition = ->(w) { w.sheet("S") { |s| s.row([1]) || s.threaded_comment("A1", "as given", created: "2019-05-14T16:20:26.52") || s.threaded_comment("B1", "now") } }
     before = Time.now.utc.floor
     built = Xlsxrb.build(&definition)
     after = Time.now.utc
     [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))), Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition)))].each do |workbook|
       given, now = workbook.sheets[0].threaded_comments
-      assert_equal(["2019-05-14T16:20:26.52", Time.utc(2019, 5, 14, 16, 20, Rational(2652, 100))], [given.to_h[:created_at], given.created])
+      assert_equal(Time.utc(2019, 5, 14, 16, 20, Rational(2652, 100)), given.created)
       assert_true((before..(after + 5)).cover?(now.created), now.created.inspect)
     end
   end
@@ -7937,7 +7939,7 @@ class PublicApiTest < Test::Unit::TestCase
       assert_equal([["Second sheet note", "Alice"]], resaved.sheet(1).threaded_comments.map { |c| [c.text, c.author] })
     end
 
-    # Round-trip created_at, resolved, author_id (person.xml userId), and provider_id (person.xml providerId)
+    # Round-trip created, resolved, author_id (person.xml userId), and provider_id (person.xml providerId)
     [
       [
         "build",
@@ -7966,7 +7968,7 @@ class PublicApiTest < Test::Unit::TestCase
       loaded = Xlsxrb.load(StringIO.new(bytes))
       tc = loaded.sheet(0).threaded_comments.first
       assert_equal("Alice", tc.author, mode)
-      assert_equal([Time.utc(2026, 7, 1, 9, 30), "2026-07-01T09:30:00Z"], [tc.created, tc.to_h[:created_at]], mode)
+      assert_equal(Time.utc(2026, 7, 1, 9, 30), tc.created, mode)
       assert_equal(true, tc.resolved?, mode)
       assert_equal("u-alice", tc.author_id, mode)
       assert_equal("P", tc.provider_id, mode)
@@ -8112,7 +8114,7 @@ class PublicApiTest < Test::Unit::TestCase
     [Xlsxrb.write(built), Xlsxrb.write(&populate)].each do |bytes|
       loaded = Xlsxrb.load(StringIO.new(bytes))
       assert_equal([utc, utc, utc], [loaded.core_properties.created, loaded.core_properties.modified, loaded.custom_properties["Due"].value])
-      assert_equal([utc, "2026-01-01T18:04:05Z"], [loaded.sheets.first.threaded_comments.first.created, loaded.sheets.first.threaded_comments.first.to_h[:created_at]])
+      assert_equal(utc, loaded.sheets.first.threaded_comments.first.created)
     end
     created = local.call
     assert_equal(utc, Xlsxrb::Elements::CoreProperties.new(created: created).created)

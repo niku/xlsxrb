@@ -476,7 +476,7 @@ module Xlsxrb
               text: tc[:text],
               parent_id: tc[:parent_id],
               resolved: tc[:resolved],
-              created_at: tc[:created_at] || tc[:dt],
+              created: tc[:created] || tc[:dt],
               author_id: tc[:author_id] || tc[:person_id],
               provider_id: tc[:provider_id]
             )

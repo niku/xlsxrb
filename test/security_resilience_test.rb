@@ -298,7 +298,8 @@ class SecurityResilienceTest < Test::Unit::TestCase
       doc = REXML::Document.new(read_part(bytes, "xl/threadedComments/threadedComment1.xml"))
       comment = REXML::XPath.first(doc, "//*[local-name()='threadedComment']")
 
-      assert_equal ATTRIBUTE_BREAKOUT, comment.attributes["dT"]
+      # A value that is no time is not written.
+      assert_match(/\A[\d:TZ-]+\z/, comment.attributes["dT"])
       assert_include comment.attributes["id"].downcase, "<injected/>"
       assert_include comment.attributes["parentId"].downcase, "<injected/>"
       assert_nil comment.attributes["injected"]

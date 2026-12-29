@@ -1849,7 +1849,9 @@ module Xlsxrb
 
         dt = case timestamp
              when Time, DateTime
-               timestamp.to_time.getutc.strftime("%Y-%m-%dT%H:%M:%SZ")
+               time = timestamp.to_time.getutc
+               # Excel writes hundredths of a second.
+               "#{time.strftime("%Y-%m-%dT%H:%M:%S.%L").sub(/\.?0+\z/, "")}Z"
              when String
                timestamp
              else

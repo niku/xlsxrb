@@ -2375,14 +2375,9 @@ module Xlsxrb
     class ThreadedComment
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
+      REMOVED_KEYWORDS = { created_at: "use :created" }.freeze # :nodoc:
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { created: :created_at }.freeze
-      private_constant :RENAMED_ATTRIBUTES
-
-      value_attributes :id, :ref, :text, :author, :author_id, :created_at, :parent_id, :resolved, :provider_id
+      value_attributes :id, :ref, :text, :author, :author_id, :created, :parent_id, :resolved, :provider_id
 
       # Unique threaded comment identifier GUID.
       attr_reader :id #: String?
@@ -2399,11 +2394,16 @@ module Xlsxrb
       # Provider identifier string.
       attr_reader :provider_id #: String?
 
-      # +created:+ is taken in the place of +created_at:+.
-      #: (?id: String?, ?ref: String?, ?text: String?, ?author: String?, ?author_id: String?, ?created_at: untyped, ?parent_id: String?, ?resolved: bool?, ?provider_id: String?) -> void
+      # The time the comment was created (`dT`), in UTC, or nil for a comment without one.
+      attr_reader :created #: Time?
+
+      # @param created [Time, Date, String, nil] When the comment was created. A String is in ISO 8601: one without a time
+      #   zone, as Excel writes it, is in UTC, and one with only a date is the start of that day. A String that is no
+      #   time is held as nil.
+      #: (?id: String?, ?ref: String?, ?text: String?, ?author: String?, ?author_id: String?, ?created: untyped, ?parent_id: String?, ?resolved: bool?, ?provider_id: String?) -> void
       def initialize(
         id: nil, ref: nil, text: nil, author: nil,
-        author_id: nil, created_at: nil,
+        author_id: nil, created: nil,
         parent_id: nil, resolved: nil, provider_id: nil
       )
         @id = id
@@ -2411,55 +2411,29 @@ module Xlsxrb
         @text = text
         @author = author
         @author_id = author_id
-        @created_at = created_at
+        @created = self.class.time(created)
         @parent_id = parent_id
         @resolved = resolved
         @provider_id = provider_id
         freeze
       end
 
-      # Returns the time the comment was created (`dT`), in UTC.
+      # Returns +created+ as a Time in UTC, and nil for a value that is no time.
       #
-      # The comment holds the timestamp as the file has it, which is a String for a comment that was
-      # read. A timestamp without a time zone, as Excel writes it, is read as UTC, and one with only
-      # a date as the start of that day.
-      #
-      # @return [Time, nil] nil for a comment without a timestamp, and for a timestamp that is
-      #   neither a Time nor an ISO 8601 String.
-      # @api public
-      #: () -> Time?
-      def created
-        time = case (held = @created_at)
-               when Time then held.getutc
-               when /\A\d{4}-\d{2}-\d{2}\z/ then Time.iso8601("#{held}T00:00:00Z")
-               when /T[\d:.]+\z/ then Time.iso8601("#{held}Z")
-               when String then Time.iso8601(held).utc
+      # @api private
+      #: (untyped created) -> Time?
+      def self.time(created)
+        time = case created
+               when Time then created.getutc
+               when DateTime then created.to_time.utc
+               when Date then Time.utc(created.year, created.month, created.day)
+               when /\A\d{4}-\d{2}-\d{2}\z/ then Time.iso8601("#{created}T00:00:00Z")
+               when /T[\d:.]+\z/ then Time.iso8601("#{created}Z")
+               when String then Time.iso8601(created).utc
                end
         time.freeze
       rescue ArgumentError
         nil
-      end
-
-      # Returns the timestamp of the comment as it is held: a String for a comment that was read.
-      #
-      # @return [Object, nil]
-      # @deprecated Removed in 0.4.0. Use {#created}, which returns a Time.
-      # @api public
-      #: () -> untyped
-      def created_at
-        Deprecation.warn("Elements::ThreadedComment#created_at is deprecated and will be removed in 0.4.0; use created, which returns a Time.")
-        @created_at
-      end
-
-      # Returns the attributes a pattern asks for. +created+ is the Time that {#created} returns.
-      #
-      # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
-      # @return [Hash{Symbol => Object}]
-      # @api public
-      #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
-      def deconstruct_keys(keys)
-        asked = super
-        asked.key?(:created) ? asked.merge(created: created).freeze : asked
       end
 
       # Returns whether the threaded comment is resolved.
@@ -5499,6 +5473,6 @@ module Xlsxrb
       workbook_password: :legacy_password_hash,
       revisions_password: :legacy_revisions_password_hash
     }.freeze
-    ThreadedComment::KEY_ALIASES = { dt: :created_at, timestamp: :created_at, done: :resolved, person_id: :author_id, user_id: :author_id }.freeze
+    ThreadedComment::KEY_ALIASES = { dt: :created, timestamp: :created, done: :resolved, person_id: :author_id, user_id: :author_id }.freeze
   end
 end

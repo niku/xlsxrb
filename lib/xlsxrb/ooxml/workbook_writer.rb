@@ -442,7 +442,7 @@ module Xlsxrb
                 c[:cell] || c[:ref],
                 c[:text],
                 author: c[:author] || "Author",
-                timestamp: c[:timestamp] || c[:dt] || c[:created_at],
+                timestamp: c[:timestamp] || c[:dt] || c[:created],
                 id: c[:id],
                 parent_id: c[:parent_id],
                 done: c.key?(:done) ? c[:done] : c[:resolved],

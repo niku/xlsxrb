@@ -2056,7 +2056,7 @@ module Xlsxrb
             @current_comment = {
               ref: attributes["ref"],
               dt: timestamp,
-              created_at: timestamp,
+              created: timestamp,
               person_id: attributes["personId"],
               author_id: attributes["personId"],
               id: attributes["id"]

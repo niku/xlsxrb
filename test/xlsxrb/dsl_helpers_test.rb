@@ -2241,11 +2241,19 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("Invalid style_info: 16 (expected a style name String or a Hash)")) { pivot.call(style_info: 16) }
   end
 
-  test "threaded_comment_created returns the timestamp of either keyword and warns for created_at" do
+  test "threaded_comment_time returns the time that a comment holds, and warns for a value that is no time" do
     helpers = Xlsxrb::DslHelpers
-    time = Time.utc(2026, 1, 1)
-    assert_equal("", capture_warnings { assert_equal([time, "2026", nil, false], [helpers.threaded_comment_created(time, nil), helpers.threaded_comment_created("2026", nil), helpers.threaded_comment_created(nil, nil), helpers.threaded_comment_created(false, nil)]) })
-    "keyword :created_at for threaded_comment is deprecated; use :created. It will be rejected in version 0.4.0."
+    fraction = Rational(2652, 100)
+    assert_equal("", capture_warnings do
+      assert_equal(Time.utc(2026, 1, 2, 3, 4, 26), helpers.threaded_comment_time(Time.utc(2026, 1, 2, 3, 4, fraction)))
+      assert_equal(Time.utc(2026, 1, 2, 3, 4, fraction), helpers.threaded_comment_time("2026-01-02T03:04:26.52"))
+      assert_equal(Time.utc(2026, 1, 2), helpers.threaded_comment_time(Date.new(2026, 1, 2)))
+      now = helpers.threaded_comment_time(nil)
+      assert_equal([0, true, true], [now.nsec, now.utc?, (Time.now - now).between?(0, 60)])
+    end)
+    [false, 5, "soon"].each do |value|
+      assert_deprecated("threaded_comment created: takes a Time, a Date, or a String in ISO 8601, got #{value.inspect}. It will raise ArgumentError in version 0.4.0.") { assert_nil(helpers.threaded_comment_time(value)) }
+    end
   end
 
   test "sparkline_group_keywords symbolizes keys and rejects a removed and an unknown keyword" do

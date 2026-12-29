@@ -2603,21 +2603,14 @@ class ElementsTest < Test::Unit::TestCase
     tc4 = Xlsxrb::Elements::ThreadedComment.new(author_id: "auth1")
     assert_equal("auth1", tc4.author_id)
 
-    # created: is taken in the place of created_at:, which is the attribute that holds the timestamp.
+    # A comment holds created as a Time.
     klass = Xlsxrb::Elements::ThreadedComment
     tc5 = klass.new(created: "2026-01-01")
-    assert_equal("", capture_warnings do
-      assert_equal({ created_at: "2026-01-01" }, tc5.to_h.slice(:created, :created_at))
-      assert_equal([tc5, tc5.hash], [klass.new(**tc5.to_h), klass.new(created_at: "2026-01-01").hash])
-      assert_equal([Time.utc(2026, 1, 2), Time.utc(2026, 1, 3)], [tc5.with(created: "2026-01-02").created, tc5.with(created_at: "2026-01-03").created])
-    end)
-    [[klass, :new], [tc5, :with]].each do |receiver, method|
-      error = assert_raise(ArgumentError) { receiver.public_send(method, created: "2026-01-01", created_at: "2026-01-01") }
-      assert_equal("Xlsxrb::Elements::ThreadedComment takes :created or :created_at, not both", error.message)
-    end
-    assert_deprecated("Elements::ThreadedComment#created_at is deprecated and will be removed in 0.4.0; use created, which returns a Time.") { assert_equal("2026-01-01", tc5.created_at) }
-    # created reads what the comment holds as a Time in UTC. A time without a zone is UTC.
-    created = ->(held) { Xlsxrb::Elements::ThreadedComment.new(created_at: held).created }
+    assert_equal({ created: Time.utc(2026, 1, 1) }, tc5.to_h)
+    assert_equal([tc5, tc5.hash], [klass.new(**tc5.to_h), klass.new(created: Time.utc(2026, 1, 1)).hash])
+    assert_equal(Time.utc(2026, 1, 2), tc5.with(created: "2026-01-02").created)
+    # created is a Time in UTC. A time without a zone is UTC, and a value that is no time is nil.
+    created = ->(held) { Xlsxrb::Elements::ThreadedComment.new(created: held).created }
     quiet = capture_warnings do
       {
         "2026-01-01" => Time.utc(2026, 1, 1), "2026-01-01T18:04:05Z" => Time.utc(2026, 1, 1, 18, 4, 5),
@@ -2625,17 +2618,16 @@ class ElementsTest < Test::Unit::TestCase
         "2026-01-02T03:04:05+09:00" => Time.utc(2026, 1, 1, 18, 4, 5), "2026-01-01T13:04:05-05:00" => Time.utc(2026, 1, 1, 18, 4, 5),
         Time.new(2026, 1, 2, 3, 4, 5, "+09:00") => Time.utc(2026, 1, 1, 18, 4, 5), "2026-01-01T18:04:05.5Z" => Time.utc(2026, 1, 1, 18, 4, Rational(11, 2)),
         nil => nil, "" => nil, "yesterday" => nil, "T12:00:00" => nil, "2026-13-01T00:00:00" => nil, "2026-13-01" => nil, "x2026-01-01" => nil,
-        "2026-01-01x" => nil, "2026-01-01T18:04:05Zx" => nil, 45_000 => nil, :now => nil, Date.new(2026, 1, 1) => nil
+        "2026-01-01x" => nil, "2026-01-01T18:04:05Zx" => nil, 45_000 => nil, :now => nil,
+        Date.new(2026, 1, 1) => Time.utc(2026, 1, 1), DateTime.new(2026, 1, 2, 3, 4, 5, "+9") => Time.utc(2026, 1, 1, 18, 4, 5)
       }.each do |held, time|
         assert_equal([time, time&.utc?, true], [created.call(held), created.call(held)&.utc?, created.call(held).frozen?], held.inspect)
       end
       comment = Xlsxrb::Elements::ThreadedComment.new(created: "2026-01-01T18:04:05Z", text: "t")
-      # A pattern that asks for created gets the Time; one that asks for every attribute gets what to_h holds.
       assert_equal({ created: Time.utc(2026, 1, 1, 18, 4, 5), text: "t" }, comment.deconstruct_keys(%i[created text]))
       assert_true(comment.deconstruct_keys(%i[created]).frozen?)
       assert_equal({ text: "t" }, comment.deconstruct_keys(%i[text]))
-      assert_equal({ created_at: "2026-01-01T18:04:05Z" }, comment.deconstruct_keys(%i[created_at]))
-      assert_equal([false, "2026-01-01T18:04:05Z"], [comment.deconstruct_keys(nil).key?(:created), comment.deconstruct_keys(nil)[:created_at]])
+      assert_equal({}, comment.deconstruct_keys(%i[created_at]))
       assert_equal({ created: nil }, Xlsxrb::Elements::ThreadedComment.new(created: "soon").deconstruct_keys(%i[created]))
       matched = case comment
                 in { created: Time => time } then time
@@ -4530,6 +4522,7 @@ class ElementsTest < Test::Unit::TestCase
       return ["f#{seed}"] if attr == :formulas
       return [{ name: "Col#{seed}" }] if attr == :columns && klass == Xlsxrb::Elements::Table
       return { name: "Style#{seed}" } if attr == :style_info
+      return Time.utc(2000 + seed) if attr == :created && klass == Xlsxrb::Elements::ThreadedComment
       return [{ sqref: "A#{seed}", formula: "B#{seed}" }] if attr == :sparklines
       return format("FF%06X", seed) if attr == :rgb && klass == Xlsxrb::Elements::Color
       return format("%04X", seed) if %i[legacy_password_hash legacy_revisions_password_hash].include?(attr)

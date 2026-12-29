@@ -44,6 +44,7 @@ class RemovedNamesTest < Test::Unit::TestCase
     [E::NumberFormat, {}, { num_fmt_id: "use :number_format_id" }],
     [E::CellStyle, {}, { i_level: "use :outline_level", xf_id: "use :cell_style_format_id" }],
     [E::Fill, {}, { fg_color: "use :foreground_color", bg_color: "use :background_color" }],
+    [E::ThreadedComment, {}, { created_at: "use :created" }],
     [E::ColorPalette, {}, { mru: "use :recent" }],
     [E::PivotDataField, {}, { num_fmt_id: "use :number_format_id" }],
     [E::AppProperties, {}, { doc_security: "use :document_security", shared_doc: "use :shared_document" }],
@@ -85,6 +86,7 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::NumberFormat => %i[num_fmt_id],
     E::CellStyle => %i[i_level xf_id],
     E::Fill => %i[fg_color bg_color],
+    E::ThreadedComment => %i[created_at],
     E::ColorPalette => %i[mru],
     E::PivotDataField => %i[num_fmt_id],
     E::AppProperties => %i[doc_security shared_doc?],
@@ -154,7 +156,8 @@ class RemovedNamesTest < Test::Unit::TestCase
     [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], ref: "E1") }, "unknown keyword: :ref for pivot_table; use :destination"],
     [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], cache_save_data: false) }, "unknown keyword: :cache_save_data for pivot_table; use cache: { save_data: }"],
     [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], style_info: { show_col_stripes: true }) }, "unknown keyword: :show_col_stripes for pivot_table style_info; use :show_column_stripes"],
-    [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], fields: [{ items: [{ x: 0 }] }, {}]) }, "unknown keyword: :x for pivot_table fields items; use :index"]
+    [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], fields: [{ items: [{ x: 0 }] }, {}]) }, "unknown keyword: :x for pivot_table fields items; use :index"],
+    [->(s) { s.threaded_comment("A1", "t", created_at: Time.now) }, "unknown keyword: :created_at"]
   ].freeze
 
   setup { omit "Passes names the signatures do not have, which RBS runtime checks reject first" if defined?(RBS::Test) }
