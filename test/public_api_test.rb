@@ -1224,7 +1224,7 @@ class PublicApiTest < Test::Unit::TestCase
     [built, written].each { |workbook| assert_equal("", capture_warnings { assert_equal([1], workbook.sheets[0].conditional_formats.map(&:differential_format_id)) }) }
   end
 
-  test "writing a background or header image that has a path and no extension names the file as before, without a warning" do
+  test "writing a background or header image that has a name and no extension names the file as before, without a warning" do
     png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==".unpack1("m0")
     elements = Xlsxrb::Elements
     media = lambda do |background, header|
@@ -1232,10 +1232,10 @@ class PublicApiTest < Test::Unit::TestCase
       Xlsxrb::Ooxml::ZipReader.open(StringIO.new(Xlsxrb.write(elements::Workbook.new(sheets: [sheet]))), &:read_all).keys.grep(/media/).sort
     end
     quiet = capture_warnings do
-      # The extension of an image without one is taken from its path.
-      assert_equal(%w[xl/media/hf_image1.gif xl/media/sheet1_bg.jpeg], media.call({ path: "a.jpeg", data: png }, { path: "x/y.gif", data: png }))
+      # The extension of an image without one is taken from its name.
+      assert_equal(%w[xl/media/hf_image1.gif xl/media/sheet1_bg.jpeg], media.call({ filename: "a.jpeg", data: png }, { filename: "x/y.gif", data: png }))
       assert_equal(%w[xl/media/hf_image1.png xl/media/sheet1_bg.png], media.call({ data: png }, { data: png }))
-      assert_equal(%w[xl/media/hf_image1.tiff xl/media/sheet1_bg.bmp], media.call({ path: "a.jpeg", extension: "bmp", data: png }, { path: "x/y.gif", extension: "tiff", data: png }))
+      assert_equal(%w[xl/media/hf_image1.tiff xl/media/sheet1_bg.bmp], media.call({ filename: "a.jpeg", extension: "bmp", data: png }, { filename: "x/y.gif", extension: "tiff", data: png }))
     end
     assert_equal("", quiet) unless defined?(RBS::Test)
   end
@@ -1401,7 +1401,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::TableBuilder.new.style_info)
   end
 
-  test "background_image= warns for a keyword that another keyword replaces, and sort_state, default_font, and pivot_table raise" do
+  test "sort_state, default_font, pivot_table, and background_image= reject a keyword that another keyword replaced" do
     png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==".unpack1("m0")
     sheet = "xl/worksheets/sheet1.xml"
     conditions = [{ ref: "A1:A3", descending: true }]
@@ -1410,7 +1410,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_removed_keyword(:size, :sz, 14, context: "default_font", part: "xl/styles.xml", xml: '<sz val="14"/>', scope: :workbook) { |w, keywords| w.default_font("Arial", **keywords) }
     assert_removed_keyword(:size, :sz, 14, context: "default_font", part: "xl/styles.xml", xml: '<sz val="14"/>', scope: :workbook) { |w, keywords| w.default_font({ name: "Arial", **keywords }) }
     assert_removed_keyword(:destination, :ref, "G3", context: "pivot_table", part: "xl/pivotTables/pivotTable1.xml", xml: '<location ref="G3"') { |s, keywords| s.pivot_table("A1:A1", row_fields: [0], data_fields: [{ field: 0 }], **keywords) }
-    assert_renamed_keyword(:data, :file_data, png, context: "background_image", part: sheet, xml: "<picture r:id=", both: :reads) { |s, keywords| s.background_image = keywords }
+    assert_removed_keyword(:data, :file_data, png, context: "background_image", part: sheet, xml: "<picture r:id=") { |s, keywords| s.background_image = keywords }
 
     # A sort state that was read, or built, is given back without a warning.
     state = Xlsxrb::Elements::SortState.new(ref: "A1:B3", conditions: conditions)

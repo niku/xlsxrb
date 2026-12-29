@@ -11935,7 +11935,7 @@ class ReaderTest < Test::Unit::TestCase
     hf_img = ws.header_footer_images.first
     assert_instance_of(Xlsxrb::Elements::HeaderFooterImage, hf_img)
     assert_equal(:left_header, hf_img.position)
-    assert_equal(["image_lh.png", "xl/media/image_lh.png"], [hf_img.filename, hf_img.to_h[:path]])
+    assert_equal("image_lh.png", hf_img.filename)
     assert_equal("png", hf_img.extension)
     assert_equal("image/png", hf_img.content_type)
     assert_equal(fake_png, hf_img.data)
@@ -11945,7 +11945,7 @@ class ReaderTest < Test::Unit::TestCase
       st_img = st_sheet.header_footer_images.first
       assert_instance_of(Xlsxrb::Elements::HeaderFooterImage, st_img)
       assert_equal(:left_header, st_img.position)
-      assert_equal(["image_lh.png", "xl/media/image_lh.png"], [st_img.filename, st_img.to_h[:path]])
+      assert_equal("image_lh.png", st_img.filename)
       assert_equal("png", st_img.extension)
       assert_equal("image/png", st_img.content_type)
       assert_equal(fake_png, st_img.data)

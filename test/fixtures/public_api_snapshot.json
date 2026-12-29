@@ -2214,13 +2214,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::BackgroundImage#deconstruct_keys": {
-      "kind": "method",
-      "signatures": [
-        "(Array[Symbol]? keys) -> Hash[Symbol, untyped]"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::BackgroundImage#extension": {
       "kind": "attr_reader",
       "signatures": [
@@ -2229,18 +2222,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::BackgroundImage#filename": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> String?"
+        "String?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::BackgroundImage#path": {
-      "kind": "method",
-      "signatures": [
-        "() -> String?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Border#bottom": {
       "kind": "attr_reader",
@@ -5686,13 +5672,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::HeaderFooterImage#deconstruct_keys": {
-      "kind": "method",
-      "signatures": [
-        "(Array[Symbol]? keys) -> Hash[Symbol, untyped]"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::HeaderFooterImage#extension": {
       "kind": "attr_reader",
       "signatures": [
@@ -5701,9 +5680,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::HeaderFooterImage#filename": {
-      "kind": "method",
+      "kind": "attr_reader",
       "signatures": [
-        "() -> String?"
+        "String?"
       ],
       "deprecated": false
     },
@@ -5713,13 +5692,6 @@
         "Float?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::HeaderFooterImage#path": {
-      "kind": "method",
-      "signatures": [
-        "() -> String?"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::HeaderFooterImage#position": {
       "kind": "attr_reader",

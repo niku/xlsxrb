@@ -124,22 +124,11 @@ module Xlsxrb
           "#{message}; give the password in a Hash to with or to a builder, which hash it, or use #{member.inspect} for a hash"
         elsif member
           "#{message}; use #{member.inspect}"
-        elsif (suggestion = DslHelpers.closest_name(key, suggested_names(klass)))
+        elsif (suggestion = DslHelpers.closest_name(key, klass.const_get(:ALLOWED_KEYWORDS)))
           "#{message}; did you mean #{suggestion.to_sym.inspect}?"
         else
           message
         end
-      end
-
-      # Returns the keywords of +klass+ to suggest for a misspelled one: a name that version 0.4.0
-      # changes is suggested as it will be.
-      #: (Class klass) -> Array[Symbol]
-      def self.suggested_names(klass)
-        names = klass.const_get(:ALLOWED_KEYWORDS)
-        return names unless klass.const_defined?(:RENAMED_ATTRIBUTES)
-
-        renames = klass.const_get(:RENAMED_ATTRIBUTES)
-        names - renames.values + renames.keys
       end
     end
 
@@ -241,73 +230,6 @@ module Xlsxrb
           changes = held unless held.equal?(changes) || Deprecation.called_from_library?(through: "with")
           super
         end
-      end
-    end
-
-    # Takes the attributes of a value object under the names that version 0.4.0 gives them.
-    #
-    # A class lists them in RENAMED_ATTRIBUTES, each new name with the attribute that holds the
-    # value in the 0.3 series, prepends {Keywords} to its singleton class after {StrictKeywords}
-    # and before a module that asks who calls new, such as {OptionKeywords}, and includes this
-    # module after {ValueObject}. new and with then take either name, and a
-    # pattern can ask for either. to_h, ==, hash, inspect, and a pattern that asks for every
-    # attribute keep the names of the 0.3 series, so that +new(**to_h)+ gives an equal object.
-    #
-    # @api private
-    module RenamedAttributes # :nodoc: all
-      # Gives new the keywords under the names that hold the values.
-      module Keywords
-        # rbs-inline emits Class#new signatures that match initialize, which has no keyword of a new name.
-        # @rbs %a{rbs:test:skip}
-        #: (**untyped kwargs) -> untyped
-        def new(**kwargs)
-          super(**RenamedAttributes.held(self, kwargs))
-        end
-      end
-
-      # Returns +kwargs+ with each new name replaced by the attribute that holds its value.
-      #
-      # @param klass [Class] The value object class that declares RENAMED_ATTRIBUTES.
-      # @param kwargs [Hash{Symbol => Object}] Keyword arguments given to new or with.
-      # @return [Hash{Symbol => Object}]
-      # @raise [ArgumentError] If an attribute is given under both of its names.
-      #: (Class klass, Hash[Symbol, untyped] kwargs) -> Hash[Symbol, untyped]
-      def self.held(klass, kwargs)
-        renames = klass.const_get(:RENAMED_ATTRIBUTES)
-        kwargs.each_with_object({}) do |(key, value), held|
-          name = renames.fetch(key, key)
-          raise ArgumentError, "#{klass} takes #{renames.key(name).inspect} or #{name.inspect}, not both" if held.key?(name)
-
-          held[name] = value
-        end
-      end
-
-      # Returns a new instance with the given attributes replaced, each under either of its names.
-      #
-      # @param changes [Hash{Symbol => Object}] Attribute overrides.
-      # @return [self]
-      # @raise [ArgumentError] If an attribute is given under both of its names.
-      #: (**untyped changes) -> self
-      def with(**changes)
-        super(**RenamedAttributes.held(self.class, changes))
-      end
-
-      # Returns the attributes a pattern asks for, each under the name it was asked by. The class
-      # is asked for these attributes alone, so one that it computes when asked is not computed for
-      # a pattern that leaves it out.
-      #
-      # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
-      # @return [Hash{Symbol => Object}]
-      #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
-      def deconstruct_keys(keys)
-        return super if keys.nil?
-
-        renames = self.class.const_get(:RENAMED_ATTRIBUTES)
-        held = super(keys.map { |key| renames.fetch(key, key) })
-        keys.each_with_object({}) do |key, asked|
-          name = renames.fetch(key, key)
-          asked[key] = held.fetch(name) if held.key?(name)
-        end.freeze
       end
     end
 

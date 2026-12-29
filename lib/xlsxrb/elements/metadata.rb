@@ -1718,7 +1718,7 @@ module Xlsxrb
       # @api public
       #: (**untyped changes) -> self
       def with(**changes)
-        named = File.extname((changes[:filename] || changes[:path]).to_s).delete_prefix(".")
+        named = File.extname(changes[:filename].to_s).delete_prefix(".")
         extension = changes[:extension] || (named unless named.empty?)
         written = extension ? Image.content_type_of("image.#{extension}") : content_type
         asked = changes[:content_type]
@@ -1734,15 +1734,14 @@ module Xlsxrb
     class BackgroundImage
       include MetadataRecord
 
-      include RenamedAttributes
       include ImageFormat
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { filename: :path }.freeze
-      private_constant :RENAMED_ATTRIBUTES
+      REMOVED_KEYWORDS = { path: "use :filename" }.freeze # :nodoc:
 
-      value_attributes :path, :extension, :data, :content_type, extra_keywords: %i[filename]
+      value_attributes :filename, :extension, :data, :content_type
 
+      # Name of the image file, without its directory in the archive (e.g. "sheet1_bg.png").
+      attr_reader :filename #: String?
       # Image file extension without leading dot.
       attr_reader :extension #: String?
       # Raw binary image bytes.
@@ -1750,47 +1749,14 @@ module Xlsxrb
       # MIME content type.
       attr_reader :content_type #: String?
 
-      # @param path [String, nil] Path of the image in the archive (e.g. "xl/media/image1.png").
-      # @param filename [String, nil] Taken in the place of +path:+. Beside a +path:+ it is not
-      #   read, as in the versions that rejected it alone.
-      #: (?path: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?filename: String?) -> void
-      def initialize(path: nil, extension: nil, data: nil, content_type: nil, filename: nil)
-        @path = path || filename
+      # @param filename [String, nil] Name of the image file. The directory of a path is dropped.
+      #: (?filename: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      def initialize(filename: nil, extension: nil, data: nil, content_type: nil)
+        @filename = (File.basename(filename).freeze if filename)
         @extension = extension
         @data = data
         @content_type = content_type
         freeze
-      end
-
-      # Returns the name of the image file, without its directory in the archive (e.g. "image1.png").
-      #
-      # @return [String, nil] nil for an image without a path.
-      # @api public
-      #: () -> String?
-      def filename
-        File.basename(@path).freeze if @path
-      end
-
-      # Returns the path of the image in the archive (e.g. "xl/media/image1.png").
-      #
-      # @return [String, nil]
-      # @deprecated Removed in 0.4.0. Use {#filename}, which returns the name without the directory.
-      # @api public
-      #: () -> String?
-      def path
-        Deprecation.warn("Elements::BackgroundImage#path is deprecated and will be removed in 0.4.0; use filename, which returns the name without the directory.")
-        @path
-      end
-
-      # Returns the attributes a pattern asks for. +filename+ is what {#filename} returns.
-      #
-      # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
-      # @return [Hash{Symbol => Object}]
-      # @api public
-      #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
-      def deconstruct_keys(keys)
-        asked = super
-        asked.key?(:filename) ? asked.merge(filename: filename).freeze : asked
       end
     end
 
@@ -4475,18 +4441,16 @@ module Xlsxrb
     class HeaderFooterImage
       include MetadataRecord
 
-      include RenamedAttributes
       include ImageFormat
-      singleton_class.prepend(RenamedAttributes::Keywords)
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { filename: :path }.freeze
-      private_constant :RENAMED_ATTRIBUTES
+      REMOVED_KEYWORDS = { path: "use :filename" }.freeze # :nodoc:
 
-      value_attributes :position, :path, :extension, :data, :content_type, :width, :height
+      value_attributes :position, :filename, :extension, :data, :content_type, :width, :height
 
       # Header/footer slot (:left_header, :center_header, :right_header, :left_footer, etc.).
       attr_reader :position #: (Symbol | String)?
+      # Name of the image file, without its directory in the archive (e.g. "hf_image1.png").
+      attr_reader :filename #: String?
       # Image file extension without leading dot.
       attr_reader :extension #: String?
       # Raw binary image bytes.
@@ -4498,48 +4462,17 @@ module Xlsxrb
       # Height in points, as `width`.
       attr_reader :height #: Float?
 
-      # +filename:+ is taken in the place of +path:+.
-      #: (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?width: Numeric?, ?height: Numeric?) -> void
-      def initialize(position: nil, path: nil, extension: nil, data: nil, content_type: nil, width: nil, height: nil)
+      # @param filename [String, nil] Name of the image file. The directory of a path is dropped.
+      #: (?position: (Symbol | String)?, ?filename: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?width: Numeric?, ?height: Numeric?) -> void
+      def initialize(position: nil, filename: nil, extension: nil, data: nil, content_type: nil, width: nil, height: nil)
         @position = Enums.from_xml(:header_footer_position, position)
-        @path = path
+        @filename = (File.basename(filename).freeze if filename)
         @extension = extension
         @data = data
         @content_type = content_type
         @width = MetadataRecord.float(width)
         @height = MetadataRecord.float(height)
         freeze
-      end
-
-      # Returns the name of the image file, without its directory in the archive (e.g. "image1.png").
-      #
-      # @return [String, nil] nil for an image without a path.
-      # @api public
-      #: () -> String?
-      def filename
-        File.basename(@path).freeze if @path
-      end
-
-      # Returns the path of the image in the archive (e.g. "xl/media/image1.png").
-      #
-      # @return [String, nil]
-      # @deprecated Removed in 0.4.0. Use {#filename}, which returns the name without the directory.
-      # @api public
-      #: () -> String?
-      def path
-        Deprecation.warn("Elements::HeaderFooterImage#path is deprecated and will be removed in 0.4.0; use filename, which returns the name without the directory.")
-        @path
-      end
-
-      # Returns the attributes a pattern asks for. +filename+ is what {#filename} returns.
-      #
-      # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
-      # @return [Hash{Symbol => Object}]
-      # @api public
-      #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
-      def deconstruct_keys(keys)
-        asked = super
-        asked.key?(:filename) ? asked.merge(filename: filename).freeze : asked
       end
     end
 

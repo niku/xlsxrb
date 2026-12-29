@@ -2565,7 +2565,7 @@ module Xlsxrb
       mime = Elements::Image::MIME_TYPES.fetch(ext, "application/octet-stream")
 
       {
-        path: target_path,
+        filename: target_path,
         extension: ext,
         data: data.b,
         content_type: mime
@@ -2984,7 +2984,7 @@ module Xlsxrb
 
         Elements::HeaderFooterImage.new(
           position: shape[:id],
-          path: media_path,
+          filename: media_path,
           extension: ext,
           data: img_data,
           content_type: content_type,

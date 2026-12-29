@@ -1211,12 +1211,12 @@ module Xlsxrb
     class BackgroundImage
       include MetadataRecord
 
-      include RenamedAttributes
-
       include ImageFormat
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES: untyped
+      REMOVED_KEYWORDS: untyped
+
+      # Name of the image file, without its directory in the archive (e.g. "sheet1_bg.png").
+      attr_reader filename: String?
 
       # Image file extension without leading dot.
       attr_reader extension: String?
@@ -1227,34 +1227,9 @@ module Xlsxrb
       # MIME content type.
       attr_reader content_type: String?
 
-      # @param path [String, nil] Path of the image in the archive (e.g. "xl/media/image1.png").
-      # @param filename [String, nil] Taken in the place of +path:+. Beside a +path:+ it is not
-      #   read, as in the versions that rejected it alone.
-      # : (?path: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?filename: String?) -> void
-      def initialize: (?path: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?filename: String?) -> void
-
-      # Returns the name of the image file, without its directory in the archive (e.g. "image1.png").
-      #
-      # @return [String, nil] nil for an image without a path.
-      # @api public
-      # : () -> String?
-      def filename: () -> String?
-
-      # Returns the path of the image in the archive (e.g. "xl/media/image1.png").
-      #
-      # @return [String, nil]
-      # @deprecated Removed in 0.4.0. Use {#filename}, which returns the name without the directory.
-      # @api public
-      # : () -> String?
-      def path: () -> String?
-
-      # Returns the attributes a pattern asks for. +filename+ is what {#filename} returns.
-      #
-      # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
-      # @return [Hash{Symbol => Object}]
-      # @api public
-      # : (Array[Symbol]? keys) -> Hash[Symbol, untyped]
-      def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      # @param filename [String, nil] Name of the image file. The directory of a path is dropped.
+      # : (?filename: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
+      def initialize: (?filename: String?, ?extension: String?, ?data: String?, ?content_type: String?) -> void
     end
 
     # Table styles configuration in stylesheet (<tableStyles>).
@@ -3074,15 +3049,15 @@ module Xlsxrb
     class HeaderFooterImage
       include MetadataRecord
 
-      include RenamedAttributes
-
       include ImageFormat
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES: untyped
+      REMOVED_KEYWORDS: untyped
 
       # Header/footer slot (:left_header, :center_header, :right_header, :left_footer, etc.).
       attr_reader position: (Symbol | String)?
+
+      # Name of the image file, without its directory in the archive (e.g. "hf_image1.png").
+      attr_reader filename: String?
 
       # Image file extension without leading dot.
       attr_reader extension: String?
@@ -3099,32 +3074,9 @@ module Xlsxrb
       # Height in points, as `width`.
       attr_reader height: Float?
 
-      # +filename:+ is taken in the place of +path:+.
-      # : (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?width: Numeric?, ?height: Numeric?) -> void
-      def initialize: (?position: (Symbol | String)?, ?path: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?width: Numeric?, ?height: Numeric?) -> void
-
-      # Returns the name of the image file, without its directory in the archive (e.g. "image1.png").
-      #
-      # @return [String, nil] nil for an image without a path.
-      # @api public
-      # : () -> String?
-      def filename: () -> String?
-
-      # Returns the path of the image in the archive (e.g. "xl/media/image1.png").
-      #
-      # @return [String, nil]
-      # @deprecated Removed in 0.4.0. Use {#filename}, which returns the name without the directory.
-      # @api public
-      # : () -> String?
-      def path: () -> String?
-
-      # Returns the attributes a pattern asks for. +filename+ is what {#filename} returns.
-      #
-      # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
-      # @return [Hash{Symbol => Object}]
-      # @api public
-      # : (Array[Symbol]? keys) -> Hash[Symbol, untyped]
-      def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      # @param filename [String, nil] Name of the image file. The directory of a path is dropped.
+      # : (?position: (Symbol | String)?, ?filename: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?width: Numeric?, ?height: Numeric?) -> void
+      def initialize: (?position: (Symbol | String)?, ?filename: String?, ?extension: String?, ?data: String?, ?content_type: String?, ?width: Numeric?, ?height: Numeric?) -> void
     end
 
     # Font definition: a font of the stylesheet (<font>), or the font of a rich text run (<rPr>).

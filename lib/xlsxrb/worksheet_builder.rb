@@ -1505,11 +1505,9 @@ module Xlsxrb
       # as one let text that names a file put that file's bytes into the workbook (ADR 0012).
       case data
       when Hash
-        raise ArgumentError, "unknown keyword: :ext for background_image; use :extension" if data.key?(:ext)
-
+        DslHelpers.reject_removed_keywords(data, { removed: { ext: :extension, file_data: :data } }, "background_image")
         inferred_ext = data[:extension] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
-        DslHelpers.warn_deprecated_keyword(:file_data, :data, "background_image") if data.key?(:file_data)
-        data = data[:file_data] || data[:data]
+        data = data[:data]
       when Elements::Image
         inferred_ext = File.extname(data.filename).delete_prefix(".").downcase
         data = data.data
@@ -1524,7 +1522,7 @@ module Xlsxrb
       @background_image = Elements::BackgroundImage.new(
         data: bytes,
         extension: final_ext,
-        path: "background.#{final_ext}",
+        filename: "background.#{final_ext}",
         content_type: mime
       )
       val

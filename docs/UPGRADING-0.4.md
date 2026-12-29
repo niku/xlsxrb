@@ -146,3 +146,5 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | 0.3.x | 0.4.0 | What happens to the old name |
 | :--- | :--- | :--- |
 | `created_at:` of `threaded_comment` and `Elements::ThreadedComment`; `Elements::ThreadedComment#created_at` | `created:`; `created`, which is a `Time` | Raises; the method is removed |
+| `path:` and `#path` of `Elements::BackgroundImage` and `Elements::HeaderFooterImage` | `filename:`; `filename`, the name without the directory | Raises; the method is removed |
+| `background_image = { file_data: bytes }` | `background_image = { data: bytes }` | Raises |

@@ -2224,11 +2224,10 @@ module Xlsxrb
     # @api private
     #: (untyped part, ?Array[Symbol] names) -> untyped
     def self.without_defaults(part, names = part.to_h.keys)
-      renames = part.class.const_defined?(:RENAMED_ATTRIBUTES) ? part.class.const_get(:RENAMED_ATTRIBUTES) : Elements::EMPTY_HASH
       unwritten = part.to_h.slice(*names).select do |name, value|
         case value
         when true, false
-          predicate = :"#{renames.key(name) || name}?"
+          predicate = :"#{name}?"
           part.respond_to?(predicate) ? part.with(name => nil).public_send(predicate) == value : !value
         when String, Hash, Array then value.empty?
         end
@@ -5781,7 +5780,6 @@ module Xlsxrb
     def self.warn_object_options(klass, options, given, held)
       unwritten = options.fetch(:unwritten)
       known = klass.const_get(:ALLOWED_KEYWORDS) | options.fetch(:known)
-      known |= klass.const_get(:RENAMED_ATTRIBUTES).keys if klass.const_defined?(:RENAMED_ATTRIBUTES)
       given.each do |key, value|
         next if value.nil? || (held.key?(key) && held[key] == value)
 

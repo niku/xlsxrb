@@ -2694,35 +2694,15 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(["A1", "https://example.com"], matched)
   end
 
-  test "BackgroundImage and HeaderFooterImage read the name of their file as filename, and path warns" do
+  test "BackgroundImage and HeaderFooterImage hold the name of their file without its directory" do
     [Xlsxrb::Elements::BackgroundImage, Xlsxrb::Elements::HeaderFooterImage].each do |klass|
-      image = klass.new(path: "xl/media/image1.png", extension: "png")
-      quiet = capture_warnings do
-        assert_equal(["image1.png", true, nil], [image.filename, image.filename.frozen?, klass.new.filename])
-        assert_equal("bare.png", klass.new(path: "bare.png").filename)
-        # filename: is taken in the place of path:, which is the attribute that holds it.
-        named = klass.new(filename: "image2.png")
-        assert_equal({ path: "image2.png" }, named.to_h)
-        assert_equal([named, named.hash], [klass.new(**named.to_h), klass.new(path: "image2.png").hash])
-        assert_equal([{ path: "a/b.png", extension: "png" }, { path: "c/d.png", extension: "png" }], [image.with(filename: "a/b.png").to_h, image.with(path: "c/d.png").to_h])
-        # A pattern that asks for filename gets the name; one that asks for every attribute gets what to_h holds.
-        assert_equal({ filename: "image1.png", extension: "png" }, image.deconstruct_keys(%i[filename extension]))
-        assert_true(image.deconstruct_keys(%i[filename]).frozen?)
-        assert_equal({ filename: nil }, klass.new.deconstruct_keys(%i[filename]))
-        assert_equal([{ path: "xl/media/image1.png" }, { extension: "png" }], [image.deconstruct_keys(%i[path]), image.deconstruct_keys(%i[extension])])
-        assert_equal([false, "xl/media/image1.png"], [image.deconstruct_keys(nil).key?(:filename), image.deconstruct_keys(nil)[:path]])
-      end
-      assert_equal("", quiet)
-      name = klass.name.delete_prefix("Xlsxrb::")
-      assert_deprecated("#{name}#path is deprecated and will be removed in 0.4.0; use filename, which returns the name without the directory.") { assert_equal("xl/media/image1.png", image.path) }
-      error = assert_raise(ArgumentError) { image.with(filename: "a.png", path: "b.png") }
-      assert_equal("#{klass} takes :filename or :path, not both", error.message)
+      image = klass.new(filename: "xl/media/image1.png", extension: "png")
+      assert_equal(["image1.png", true, nil], [image.filename, image.filename.frozen?, klass.new.filename])
+      assert_equal({ filename: "image1.png", extension: "png" }, image.to_h)
+      assert_equal([image, image.hash], [klass.new(**image.to_h), klass.new(filename: "image1.png", extension: "png").hash])
+      assert_equal({ filename: "b.png", extension: "png" }, image.with(filename: "a/b.png").to_h)
+      assert_equal([{ filename: "image1.png" }, {}], [image.deconstruct_keys(%i[filename]), image.deconstruct_keys(%i[path])])
     end
-    # A header or footer image is given one of the two names.
-    error = assert_raise(ArgumentError) { Xlsxrb::Elements::HeaderFooterImage.new(filename: "a.png", path: "b.png") }
-    assert_equal("Xlsxrb::Elements::HeaderFooterImage takes :filename or :path, not both", error.message)
-    # A background image was given filename: beside path: by earlier readers, and reads the path.
-    assert_equal(["b/c.png", "a.png"], [Xlsxrb::Elements::BackgroundImage.new(filename: "a.png", path: "b/c.png").to_h[:path], Xlsxrb::Elements::BackgroundImage.new(filename: "a.png", path: nil).to_h[:path]])
   end
 
   test "comment initialization with visible attribute" do
@@ -9453,7 +9433,7 @@ class ElementsTest < Test::Unit::TestCase
     selections: [Xlsxrb::Elements::Selection, { active_cell: "B2" }],
     ignored_errors: [Xlsxrb::Elements::IgnoredError, { sqref: "A1", evaluation_error: true }],
     pivot_tables: [Xlsxrb::Elements::PivotTable, { name: "P", destination: "A1:B2" }],
-    header_footer_images: [Xlsxrb::Elements::HeaderFooterImage, { position: "LH", path: "a.png" }]
+    header_footer_images: [Xlsxrb::Elements::HeaderFooterImage, { position: "LH", filename: "a.png" }]
   }.freeze
   WORKSHEET_DEFAULTED_ELEMENTS = {
     page_setup: [Xlsxrb::Elements::PageSetup, { scale: 50 }],
@@ -9468,7 +9448,7 @@ class ElementsTest < Test::Unit::TestCase
     sheet_protection: [Xlsxrb::Elements::SheetProtection, { sheet: true }],
     phonetic_properties: [Xlsxrb::Elements::PhoneticProperties, { font_id: 1 }],
     sheet_calculation_properties: [Xlsxrb::Elements::SheetCalculationProperties, { full_calculation_on_load: true }],
-    background_image: [Xlsxrb::Elements::BackgroundImage, { path: "bg.png" }],
+    background_image: [Xlsxrb::Elements::BackgroundImage, { filename: "bg.png" }],
     split_pane: [Xlsxrb::Elements::SplitPane, { x_split: 100 }],
     sort_state: [Xlsxrb::Elements::SortState, { ref: "A1:A3" }]
   }.freeze
@@ -10405,74 +10385,6 @@ class ElementsTest < Test::Unit::TestCase
     omit "Lists formats without an id or a code, which the signature of number_formats forbids" if defined?(RBS::Test)
 
     assert_equal({ 166 => nil, nil => "0%" }, Xlsxrb::Elements::Styles.new(number_formats: [{ number_format_id: 166 }, { format_code: "0%" }]).number_formats)
-  end
-
-  # A value object whose attributes :long and :wide are held as :lng and :wid, and one attribute that keeps its name.
-  def renamed_sample
-    Class.new do
-      include Xlsxrb::Elements::MetadataRecord
-      # Records the attributes that the class is asked for.
-      include(Module.new { define_method(:deconstruct_keys) { |keys| self.class.const_get(:ASKED).push(keys) && super(keys) } })
-      include Xlsxrb::Elements::RenamedAttributes
-
-      singleton_class.prepend(Xlsxrb::Elements::RenamedAttributes::Keywords)
-      const_set(:RENAMED_ATTRIBUTES, { long: :lng, wide: :wid }.freeze)
-      const_set(:ASKED, [])
-      value_attributes :lng, :wid, :other
-
-      def initialize(lng: nil, wid: nil, other: nil)
-        @lng = lng
-        @wid = wid
-        @other = other
-        freeze
-      end
-
-      def self.to_s
-        "Sample"
-      end
-    end
-  end
-
-  test "RenamedAttributes takes an attribute under its new name in new and with, and holds it under the name of the 0.3 series" do
-    klass = renamed_sample
-    record = klass.new(long: 1, wid: 2, other: 3)
-    assert_equal({ lng: 1, wid: 2, other: 3 }, record.to_h)
-    assert_equal(record, klass.new(**record.to_h))
-    assert_equal({ lng: 1, wid: 2, other: 3 }, klass.new(lng: 1, wide: 2, other: 3).to_h)
-    assert_equal({ lng: 4, wid: 2, other: 3 }, record.with(long: 4).to_h)
-    assert_equal({ lng: 1, wid: 5, other: 6 }, record.with(wid: 5, other: 6).to_h)
-    assert_same(record, record.with)
-    assert_equal({ lng: false }, klass.new(long: false).to_h)
-    assert_equal("#<Sample lng=1, wid=2, other=3>", record.inspect)
-  end
-
-  test "RenamedAttributes raises for an attribute given under both of its names, in either order" do
-    klass = renamed_sample
-    message = "Sample takes :long or :lng, not both"
-    assert_raise(ArgumentError.new(message)) { klass.new(long: 1, lng: 1) }
-    assert_raise(ArgumentError.new(message)) { klass.new(lng: nil, long: nil) }
-    assert_raise(ArgumentError.new("Sample takes :wide or :wid, not both")) { klass.new.with(other: 1, wid: 1, wide: 2) }
-    assert_raise(ArgumentError.new("unknown keyword: :longer for Sample; did you mean :long?")) { klass.new(longer: 1) }
-  end
-
-  test "RenamedAttributes.held returns the keywords under the names that hold them, in the order given" do
-    held = Xlsxrb::Elements::RenamedAttributes.held(renamed_sample, { other: 1, wide: 2, lng: 3 })
-    assert_equal([[:other, 1], [:wid, 2], [:lng, 3]], held.to_a)
-    assert_equal({}, Xlsxrb::Elements::RenamedAttributes.held(renamed_sample, {}))
-  end
-
-  test "RenamedAttributes gives a pattern an attribute under the name it asks by" do
-    record = renamed_sample.new(long: 1, wide: nil, other: 3)
-    assert_equal({ lng: 1, wid: nil, other: 3 }, record.deconstruct_keys(nil))
-    assert_equal({ long: 1, wid: nil }, record.deconstruct_keys(%i[long wid missing]))
-    assert_equal([nil, %i[lng wid missing]], record.class.const_get(:ASKED))
-    assert_equal([[:lng, 1], [:long, 1], [:wide, nil], [:other, 3]], record.deconstruct_keys(%i[lng long wide other]).to_a)
-    assert_equal([{}, true], [record.deconstruct_keys([]), record.deconstruct_keys([:long]).frozen?])
-    matched = case record
-              in { long: Integer => long, other: }
-                [long, other]
-              end
-    assert_equal([1, 3], matched)
   end
 
   test "Fill holds its colors as foreground_color and background_color" do

@@ -791,19 +791,19 @@ module Xlsxrb
       end
 
       # Background and header or footer images take the part names they are written to, which are
-      # the paths a loaded workbook reports for them (ADR 0010).
+      # the names a loaded workbook reports for them (ADR 0010).
       hf_media_idx = 0
       final_sheets = final_sheets.each_with_index.map do |ws, sheet_idx|
         updates = {} #: Hash[Symbol, untyped]
         if (bg = ws.background_image) && bg.data && !bg.data.empty?
-          updates[:background_image] = bg.with(path: Ooxml::WorkbookWriter.background_media_path(sheet_idx + 1, media_extension_of(bg)))
+          updates[:background_image] = bg.with(filename: Ooxml::WorkbookWriter.background_media_path(sheet_idx + 1, media_extension_of(bg)))
         end
         unless ws.header_footer_images.empty?
           updates[:header_footer_images] = ws.header_footer_images.map do |img|
             next img if img.data.nil? || img.data.empty?
 
             hf_media_idx += 1
-            img.with(path: Ooxml::WorkbookWriter.header_footer_media_path(hf_media_idx, media_extension_of(img)))
+            img.with(filename: Ooxml::WorkbookWriter.header_footer_media_path(hf_media_idx, media_extension_of(img)))
           end
         end
         updates.empty? ? ws : ws.with(**updates)

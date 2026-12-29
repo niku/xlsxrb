@@ -1580,12 +1580,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     # across the sheets of the workbook.
     [built, loaded, streamed].each do |workbook|
       assert_equal(styles, workbook.sheets.flat_map(&:tables).to_h { |table| [table.name, table.style_info.to_h] })
-      assert_equal([nil, "xl/media/sheet2_bg.png", nil], workbook.sheets.map { |sheet| sheet.background_image&.to_h&.fetch(:path) })
       assert_equal([nil, "sheet2_bg.png", nil], workbook.sheets.map { |sheet| sheet.background_image&.filename })
-      assert_equal(
-        [%w[xl/media/hf_image1.png xl/media/hf_image2.png], %w[xl/media/hf_image3.png], []],
-        workbook.sheets.map { |sheet| sheet.header_footer_images.map { |image| image.to_h.fetch(:path) } }
-      )
       assert_equal([%w[hf_image1.png hf_image2.png], %w[hf_image3.png], []], workbook.sheets.map { |sheet| sheet.header_footer_images.map(&:filename) })
     end
     assert_equal(loaded.sheets.map(&:background_image), built.sheets.map(&:background_image))

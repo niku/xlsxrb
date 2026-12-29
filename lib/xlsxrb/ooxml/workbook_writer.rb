@@ -295,12 +295,9 @@ module Xlsxrb
                     elsif img.is_a?(Hash) && (img[:extension] || img[:ext])
                       img[:extension] || img[:ext]
                     else
-                      raw_path = if img.is_a?(Elements::HeaderFooterImage) then img.filename
-                                 elsif img.respond_to?(:path) then img.path
-                                 else img[:path] || img[:filename]
-                                 end
-                      ext_from_path = raw_path ? File.extname(raw_path.to_s).delete_prefix(".") : ""
-                      ext_from_path.empty? ? "png" : ext_from_path
+                      name = img.respond_to?(:filename) ? img.filename : img[:filename]
+                      named = File.extname(name.to_s).delete_prefix(".")
+                      named.empty? ? "png" : named
                     end
           hf_ext = media_extension(raw_ext.to_s.downcase)
           position = (img.respond_to?(:position) ? img.position : img[:position]) || "LH"
