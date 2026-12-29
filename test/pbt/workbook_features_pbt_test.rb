@@ -867,15 +867,15 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
              when :filters
                { type: :filters, values: %w[Alpha Beta], blank: (args[:flag_a] ? true : nil) }.compact
              when :custom_single
-               { type: :custom, operator: "greaterThan", val: "10" }
+               { type: :custom, operator: "greaterThan", value: "10" }
              when :custom_multi
-               { type: :custom, filters: [{ operator: "greaterThanOrEqual", val: "5" }, { operator: "lessThan", val: "50" }], and: args[:flag_a] }
+               { type: :custom, filters: [{ operator: "greaterThanOrEqual", value: "5" }, { operator: "lessThan", value: "50" }], and: args[:flag_a] }
              when :dynamic
                { type: :dynamic, dynamic_type: (args[:flag_a] ? "aboveAverage" : "today") }
              when :top10
-               { type: :top10, top: args[:flag_a], percent: args[:flag_b], val: 5 }
+               { type: :top10, top: args[:flag_a], percent: args[:flag_b], value: 5 }
              when :color_filter
-               { type: :color_filter, dxf_id: 0, cell_color: (args[:flag_a] ? nil : false) }.compact
+               { type: :color_filter, differential_format_id: 0, cell_color: (args[:flag_a] ? nil : false) }.compact
              when :icon_filter
                { type: :icon_filter, icon_set: "3Arrows", icon_id: (args[:flag_a] ? 1 : 2) }
              end
@@ -890,7 +890,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       conds << { ref: "C2:C5", descending: args[:desc1] } if args[:two_conds]
       {
         ref: "A2:D5",
-        sort_conditions: conds,
+        conditions: conds,
         case_sensitive: args[:case_sensitive],
         sort_method: args[:sort_method]
       }
@@ -980,7 +980,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       return unless spec[:sort_state]
 
       ss = spec[:sort_state]
-      sheet.sort_state(ss[:ref], ss[:sort_conditions], case_sensitive: ss[:case_sensitive], sort_method: ss[:sort_method])
+      sheet.sort_state(ss[:ref], ss[:conditions], case_sensitive: ss[:case_sensitive], sort_method: ss[:sort_method])
     end
   end
 
@@ -1034,7 +1034,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       assert_equal(exp_ss[:ref], act_ss.ref, "[#{label}] sort_state.ref")
       assert_equal(exp_ss[:case_sensitive] == true, act_ss.case_sensitive?, "[#{label}] sort_state.case_sensitive?")
       assert_equal(exp_ss[:sort_method], act_ss.sort_method, "[#{label}] sort_state.sort_method")
-      exp_conds = exp_ss[:sort_conditions].map { |sc| [sc[:ref], sc[:descending] ? true : false] }
+      exp_conds = exp_ss[:conditions].map { |sc| [sc[:ref], sc[:descending] ? true : false] }
       act_conds = (act_ss.conditions || []).map { |sc| [sc.ref, sc.descending?] }
       assert_equal(exp_conds, act_conds, "[#{label}] sort_state.conditions")
     end

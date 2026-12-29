@@ -167,10 +167,10 @@ module Xlsxrb
       # : (?sheet: untyped?) -> untyped
       def filter_columns: (?sheet: untyped) -> untyped
 
-      # Sets a sort state for the sheet. ref: sort range, sort_conditions: array of { ref:, descending: }.
+      # Sets a sort state for the sheet. ref: sort range, conditions: array of { ref:, descending: }.
       # Options: column_sort:, case_sensitive:, sort_method:
-      # : (untyped ref, untyped sort_conditions, ?sheet: untyped?, **untyped opts) -> untyped
-      def set_sort_state: (untyped ref, untyped sort_conditions, ?sheet: untyped, **untyped opts) -> untyped
+      # : (untyped ref, untyped conditions, ?sheet: untyped?, **untyped opts) -> untyped
+      def set_sort_state: (untyped ref, untyped conditions, ?sheet: untyped, **untyped opts) -> untyped
 
       # Returns sort state for the first (or given) sheet.
       # : (?sheet: untyped?) -> untyped

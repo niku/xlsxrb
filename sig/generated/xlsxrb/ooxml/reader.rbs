@@ -81,7 +81,7 @@ module Xlsxrb
       # Returns filter columns as { col_id => filter_hash }.
       def filter_columns: (?sheet: untyped) -> untyped
 
-      # Returns sort state as { ref: "A1:B10", sort_conditions: [...] } or nil.
+      # Returns sort state as { ref: "A1:B10", conditions: [...] } or nil.
       def sort_state: (?sheet: untyped) -> untyped
 
       # Returns data validations as an array of hashes.

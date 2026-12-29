@@ -493,14 +493,14 @@ module Xlsxrb
       # When called with arguments, updates sort state and returns nil.
       #
       # @param ref [String, Symbol, nil] The range to sort.
-      # @param sort_conditions [Array<Hash>, nil] Sort conditions array.
+      # @param conditions [Array<Hash>, nil] Sort conditions array.
       # @param opts [Hash] Additional sort options.
       # @return [Elements::SortState, nil, void]
       # @api public
       # : () -> Elements::SortState?
-      # : (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, **untyped opts) -> void
+      # : (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? conditions, **untyped opts) -> void
       def sort_state: () -> Elements::SortState?
-                    | (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, **untyped opts) -> void
+                    | (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? conditions, **untyped opts) -> void
 
       # Sets sort state configuration for the active sheet.
       #
@@ -1530,7 +1530,7 @@ module Xlsxrb
 
     def _sheet_filter_column: (untyped col_id, untyped filter) -> untyped
 
-    def _sheet_sort_state: (?untyped ref, ?untyped sort_conditions, ?case_sensitive: untyped, ?sort_method: untyped, **untyped opts) -> untyped
+    def _sheet_sort_state: (?untyped ref, ?untyped conditions, ?case_sensitive: untyped, ?sort_method: untyped, **untyped opts) -> untyped
 
     def _sheet_sort_state=: (untyped opts) -> untyped
 

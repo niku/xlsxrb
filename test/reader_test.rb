@@ -1041,8 +1041,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "hello")
     writer.set_auto_filter("A1:C10")
     writer.add_filter_column(0, { type: :filters, values: %w[A B] })
-    writer.add_filter_column(1, { type: :custom, operator: "greaterThan", val: "100" })
-    writer.add_filter_column(2, { type: :top10, top: true, percent: false, val: 5 })
+    writer.add_filter_column(1, { type: :custom, operator: "greaterThan", value: "100" })
+    writer.add_filter_column(2, { type: :top10, top: true, percent: false, value: 5 })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -1051,7 +1051,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(%w[A B], fc[0][:values])
     assert_equal(:custom, fc[1][:type])
     assert_equal("greaterThan", fc[1][:operator])
-    assert_equal("100", fc[1][:val])
+    assert_equal("100", fc[1][:value])
     assert_equal(:top10, fc[2][:type])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -1070,9 +1070,9 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     ss = reader.sort_state
     assert_equal("A1:B10", ss[:ref])
-    assert_equal(2, ss[:sort_conditions].size)
-    assert_equal("A1:A10", ss[:sort_conditions][0][:ref])
-    assert_equal(true, ss[:sort_conditions][1][:descending])
+    assert_equal(2, ss[:conditions].size)
+    assert_equal("A1:A10", ss[:conditions][0][:ref])
+    assert_equal(true, ss[:conditions][1][:descending])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -4173,7 +4173,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "H1")
     writer.set_cell("B1", "H2")
     writer.set_auto_filter("A1:B10")
-    writer.add_filter_column(0, { type: :color_filter, dxf_id: 0, cell_color: false })
+    writer.add_filter_column(0, { type: :color_filter, differential_format_id: 0, cell_color: false })
     writer.add_filter_column(1, { type: :icon_filter, icon_set: "3Arrows", icon_id: 2 })
     writer.write(xlsx_path)
 
@@ -4182,7 +4182,7 @@ class ReaderTest < Test::Unit::TestCase
 
     cf = filters[0]
     assert_equal(:color_filter, cf[:type])
-    assert_equal(0, cf[:dxf_id])
+    assert_equal(0, cf[:differential_format_id])
     assert_equal(false, cf[:cell_color])
 
     icf = filters[1]
@@ -5681,7 +5681,7 @@ class ReaderTest < Test::Unit::TestCase
                                   date_group_items: [{ date_time_grouping: "month", year: 2023, month: 6 }],
                                   hidden_button: true })
     writer.add_filter_column(1, { type: :dynamic, dynamic_type: "aboveAverage",
-                                  val: 50.0, max_val: 100.0 })
+                                  value: 50.0, max_value: 100.0 })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -5692,8 +5692,8 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("month", dg[:date_time_grouping])
     assert_equal(2023, dg[:year])
     assert_equal(6, dg[:month])
-    assert_equal(50.0, fcs[1][:val])
-    assert_equal(100.0, fcs[1][:max_val])
+    assert_equal(50.0, fcs[1][:value])
+    assert_equal(100.0, fcs[1][:max_value])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -5752,7 +5752,7 @@ class ReaderTest < Test::Unit::TestCase
     ss = reader.sort_state
     assert_equal(true, ss[:column_sort])
     assert_equal("stroke", ss[:sort_method])
-    sc = ss[:sort_conditions][0]
+    sc = ss[:conditions][0]
     assert_equal("value", sc[:sort_by])
     assert_equal("a,b,c", sc[:custom_list])
   ensure

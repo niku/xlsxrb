@@ -1661,10 +1661,9 @@ module Xlsxrb
     class SortState
       include MetadataRecord
 
-      value_attributes :ref, :column_sort, :case_sensitive, :sort_method, :conditions, open_keywords: true
+      value_attributes :ref, :column_sort, :case_sensitive, :sort_method, :conditions
 
-      singleton_class.prepend(UnknownKeywords)
-      include UnknownKeywords::With
+      REMOVED_KEYWORDS = { sort_conditions: "use :conditions" }.freeze
 
       # Sorted range reference.
       attr_reader :ref #: String?
@@ -1679,15 +1678,14 @@ module Xlsxrb
       # @param sort_method [Symbol, String, nil] Sort method.
       # @param conditions [Array<Elements::SortCondition, Hash>, nil] Sort conditions: each an
       #   {Elements::SortCondition}, or a Hash of its keywords (+{ ref: "B2:B10", descending: true }+).
-      #   +sort_conditions:+ is taken in its place, warns, and is rejected from 0.4.0.
       # @raise [ArgumentError] If +conditions+ is not an Array of these, or a Hash has an unknown key.
-      #: (?ref: String?, ?column_sort: bool?, ?case_sensitive: bool?, ?sort_method: (Symbol | String)?, ?conditions: Array[Elements::SortCondition | Hash[Symbol, untyped]]?, **untyped) -> void
-      def initialize(ref: nil, column_sort: nil, case_sensitive: nil, sort_method: nil, conditions: nil, **extra)
+      #: (?ref: String?, ?column_sort: bool?, ?case_sensitive: bool?, ?sort_method: (Symbol | String)?, ?conditions: Array[Elements::SortCondition | Hash[Symbol, untyped]]?) -> void
+      def initialize(ref: nil, column_sort: nil, case_sensitive: nil, sort_method: nil, conditions: nil)
         @ref = ref
         @column_sort = column_sort
         @case_sensitive = case_sensitive
         @sort_method = Enums.from_xml(:sort_method, sort_method)
-        @conditions = MetadataRecord.parts(SortCondition, :conditions, conditions || extra[:sort_conditions])
+        @conditions = MetadataRecord.parts(SortCondition, :conditions, conditions)
         freeze
       end
 
@@ -2014,6 +2012,7 @@ module Xlsxrb
 
       #: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[untyped]?, ?dynamic_filter: Hash[Symbol, untyped]?, ?top10: Hash[Symbol, untyped]?, ?color_filter: Hash[Symbol, untyped]?, ?icon_filter: Hash[Symbol, untyped]?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?, ?calendar_type: (String | Symbol)?, ?date_group_items: Array[Hash[Symbol, untyped]]?) -> void
       def initialize(column_id: nil, filters: nil, custom_filters: nil, dynamic_filter: nil, top10: nil, color_filter: nil, icon_filter: nil, hidden_button: false, show_button: true, blank: nil, custom_filters_and: nil, calendar_type: nil, date_group_items: nil)
+        DslHelpers.reject_filter_names({ custom_filters: custom_filters, dynamic_filter: dynamic_filter, top10: top10, color_filter: color_filter })
         @column_id = column_id
         @filters = filters
         @custom_filters = custom_filters
@@ -2082,7 +2081,7 @@ module Xlsxrb
 
       # Builds a FilterColumn from the filter Hash that the reader and Worksheet#filter_column
       # use: { type: :filters, values: [...], calendar_type:, date_group_items: [...] },
-      # { type: :custom, operator:, val: } or
+      # { type: :custom, operator:, value: } or
       # { type: :custom, filters: [...] }, { type: :dynamic, ... }, { type: :top10, ... },
       # { type: :color_filter, ... }, or { type: :icon_filter, ... }. A Hash with member
       # keys and no :type is passed to new as is.
@@ -2097,11 +2096,12 @@ module Xlsxrb
         type = spec[:type]
         return new(column_id: column_id, **spec.except(:column_id)) if type.nil?
 
+        DslHelpers.reject_filter_names(spec)
         base = { column_id: column_id, hidden_button: spec[:hidden_button], show_button: spec[:show_button] }
         detail = spec.except(:type, :hidden_button, :show_button)
         case type.to_sym
         when :filters then new(**base, filters: Array(detail[:values]), blank: detail[:blank], calendar_type: detail[:calendar_type], date_group_items: detail[:date_group_items])
-        when :custom then new(**base, custom_filters: detail[:filters] || [{ operator: detail[:operator], val: detail[:val] }], custom_filters_and: detail[:and])
+        when :custom then new(**base, custom_filters: detail[:filters] || [{ operator: detail[:operator], value: detail[:value] }], custom_filters_and: detail[:and])
         when :dynamic then new(**base, dynamic_filter: detail)
         when :top10 then new(**base, top10: detail)
         when :color_filter then new(**base, color_filter: detail)
@@ -2118,7 +2118,7 @@ module Xlsxrb
       def to_spec
         spec = if (filters && !filters.empty?) || @blank || calendar_type || (date_group_items && !date_group_items.empty?)
                  { type: :filters, values: filters || [], blank: @blank, calendar_type: calendar_type, date_group_items: date_group_items }.compact
-               elsif custom_filters && custom_filters.size == 1 then { type: :custom, operator: custom_filters.first[:operator], val: custom_filters.first[:val] }
+               elsif custom_filters && custom_filters.size == 1 then { type: :custom, operator: custom_filters.first[:operator], value: custom_filters.first[:value] }
                elsif custom_filters && !custom_filters.empty? then { type: :custom, filters: custom_filters, and: @custom_filters_and }.compact
                elsif dynamic_filter then { type: :dynamic, **dynamic_filter }
                elsif top10 then { type: :top10, **top10 }
@@ -5646,7 +5646,6 @@ module Xlsxrb
     FreezePane::KEY_ALIASES = { col: :column }.freeze
     SplitPane::KEY_ALIASES = { row: :y_split, column: :x_split, col: :x_split }.freeze
     SheetFormat::KEY_ALIASES = { default_col_width: :default_column_width, base_col_width: :base_column_width, outline_level_col: :outline_level_column }.freeze
-    SortState::KEY_ALIASES = { sort_conditions: :conditions }.freeze
     Table::KEY_ALIASES = { style: :style_info }.freeze
     SparklineGroup::KEY_ALIASES = { display_empty: :display_empty_cells_as, max: :manual_max, min: :manual_min }.freeze
     Sparkline::KEY_ALIASES = { data_ref: :formula, location_ref: :sqref }.freeze

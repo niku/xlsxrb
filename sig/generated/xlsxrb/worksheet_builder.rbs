@@ -256,16 +256,16 @@ module Xlsxrb
     # When called with arguments, updates sort state and returns nil.
     #
     # @param ref [String, Symbol, nil] The sorted range.
-    # @param sort_conditions [Array<Hash>, nil] List of sort condition definitions.
+    # @param conditions [Array<Hash>, nil] List of sort condition definitions.
     # @param case_sensitive [Boolean] Whether sorting is case sensitive.
     # @param sort_method [Symbol, nil] Sort method (:stroke, :pin_yin, :none).
     # @param opts [Hash] Additional sort state options.
     # @return [Elements::SortState, nil, void]
     # @api public
     # : () -> Elements::SortState?
-    # : (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
+    # : (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
     def sort_state: () -> Elements::SortState?
-                  | (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
+                  | (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
 
     # Sets column sort state for the sheet.
     #

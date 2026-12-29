@@ -494,8 +494,8 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
 
     ss = reader.sort_state
     assert_equal("A2:B10", ss[:ref])
-    assert_equal(2, ss[:sort_conditions].size)
-    assert_equal(true, ss[:sort_conditions][1][:descending])
+    assert_equal(2, ss[:conditions].size)
+    assert_equal(true, ss[:conditions][1][:descending])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -1899,7 +1899,7 @@ class ReaderInteroperabilityTest < Test::Unit::TestCase
 
     cf = filters[0]
     assert_equal(:color_filter, cf[:type])
-    assert_equal(0, cf[:dxf_id])
+    assert_equal(0, cf[:differential_format_id])
 
     icf = filters[1]
     assert_equal(:icon_filter, icf[:type])

@@ -667,16 +667,16 @@ module Xlsxrb
     # When called with arguments, updates sort state and returns nil.
     #
     # @param ref [String, Symbol, nil] The sorted range.
-    # @param sort_conditions [Array<Hash>, nil] List of sort condition definitions.
+    # @param conditions [Array<Hash>, nil] List of sort condition definitions.
     # @param case_sensitive [Boolean] Whether sorting is case sensitive.
     # @param sort_method [Symbol, nil] Sort method (:stroke, :pin_yin, :none).
     # @param opts [Hash] Additional sort state options.
     # @return [Elements::SortState, nil, void]
     # @api public
     #: () -> Elements::SortState?
-    #: (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
-    def sort_state(ref = nil, sort_conditions = nil, case_sensitive: false, sort_method: nil, **opts)
-      options = DslHelpers.given_sort_state(ref, sort_conditions, { case_sensitive: case_sensitive, sort_method: sort_method, **opts })
+    #: (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void
+    def sort_state(ref = nil, conditions = nil, case_sensitive: false, sort_method: nil, **opts)
+      options = DslHelpers.given_sort_state(ref, conditions, { case_sensitive: case_sensitive, sort_method: sort_method, **opts })
       return (Elements::SortState.new(**@sort_state) if @sort_state) if options.nil?
 
       check_open!

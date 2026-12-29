@@ -11424,7 +11424,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::SortState?",
-        "(?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, **untyped opts) -> void"
+        "(?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? conditions, **untyped opts) -> void"
       ],
       "deprecated": false
     },
@@ -13137,7 +13137,7 @@
       "kind": "method",
       "signatures": [
         "() -> Elements::SortState?",
-        "(?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void"
+        "(?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? conditions, ?case_sensitive: bool, ?sort_method: Symbol?, **untyped opts) -> void"
       ],
       "deprecated": false
     },

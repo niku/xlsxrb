@@ -471,7 +471,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("A1", "hello")
     writer.set_auto_filter("A1:C10")
     writer.add_filter_column(0, { type: :filters, values: %w[A B] })
-    writer.add_filter_column(1, { type: :custom, operator: "greaterThan", val: "100" })
+    writer.add_filter_column(1, { type: :custom, operator: "greaterThan", value: "100" })
     writer.set_sort_state("A1:B10", [{ ref: "A1:A10" }, { ref: "B1:B10", descending: true }])
     writer.write(xlsx_path)
 
@@ -1478,7 +1478,7 @@ class WriterInteroperabilityTest < Test::Unit::TestCase
     writer.set_cell("B1", "Header2")
     writer.set_auto_filter("A1:B10")
     writer.add_dxf(fill: { pattern_type: "solid", foreground_color: "FFFF0000" })
-    writer.add_filter_column(0, { type: :color_filter, dxf_id: 0 })
+    writer.add_filter_column(0, { type: :color_filter, differential_format_id: 0 })
     writer.add_filter_column(1, { type: :icon_filter, icon_set: "3Arrows", icon_id: 1 })
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-writer-e2e", ".xlsx"])

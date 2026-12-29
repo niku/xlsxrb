@@ -847,7 +847,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_auto_filter("A1:C10")
     writer.add_filter_column(0, { type: :filters, values: %w[A B] })
-    writer.add_filter_column(1, { type: :custom, operator: "greaterThan", val: "100" })
+    writer.add_filter_column(1, { type: :custom, operator: "greaterThan", value: "100" })
 
     fc = writer.filter_columns
     assert_equal(:filters, fc[0][:type])
@@ -861,8 +861,8 @@ class WriterTest < Test::Unit::TestCase
 
     ss = writer.sort_state
     assert_equal("A1:B10", ss[:ref])
-    assert_equal(2, ss[:sort_conditions].size)
-    assert_equal(true, ss[:sort_conditions][1][:descending])
+    assert_equal(2, ss[:conditions].size)
+    assert_equal(true, ss[:conditions][1][:descending])
   end
 
   test "stores data validations" do
@@ -3018,7 +3018,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", "Header1")
     writer.set_cell("B1", "Header2")
     writer.set_auto_filter("A1:B10")
-    writer.add_filter_column(0, { type: :color_filter, dxf_id: 0 })
+    writer.add_filter_column(0, { type: :color_filter, differential_format_id: 0 })
     writer.add_filter_column(1, { type: :icon_filter, icon_set: "3Arrows", icon_id: 1 })
     writer.write(xlsx_path)
 
@@ -3037,7 +3037,7 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "Header")
     writer.set_auto_filter("A1:A10")
-    writer.add_filter_column(0, { type: :color_filter, dxf_id: 1, cell_color: false })
+    writer.add_filter_column(0, { type: :color_filter, differential_format_id: 1, cell_color: false })
     writer.write(xlsx_path)
 
     xml = read_xml_from_xlsx(xlsx_path, "xl/worksheets/sheet1.xml")
@@ -4347,7 +4347,7 @@ class WriterTest < Test::Unit::TestCase
                                   calendar_type: "gregorian",
                                   date_group_items: [{ date_time_grouping: "year", year: 2024 }],
                                   hidden_button: true, show_button: false })
-    writer.add_filter_column(1, { type: :top10, top: true, val: 5, filter_val: 4.5 })
+    writer.add_filter_column(1, { type: :top10, top: true, value: 5, filter_value: 4.5 })
     xlsx_path = File.join(Dir.tmpdir, "af_ext_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/worksheets/sheet1.xml")
@@ -4364,8 +4364,8 @@ class WriterTest < Test::Unit::TestCase
     writer = Xlsxrb::Ooxml::Writer.new
     writer.set_cell("A1", "Name")
     writer.set_auto_filter("A1:B10")
-    writer.add_filter_column(0, { type: :top10, top: false, val: 5 })
-    writer.add_filter_column(1, { type: :top10, val: 5 })
+    writer.add_filter_column(0, { type: :top10, top: false, value: 5 })
+    writer.add_filter_column(1, { type: :top10, value: 5 })
     xlsx_path = File.join(Dir.tmpdir, "af_top10_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     xml = read_xml_from_xlsx(xlsx_path, "xl/worksheets/sheet1.xml")

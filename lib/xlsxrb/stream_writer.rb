@@ -824,12 +824,12 @@ module Xlsxrb
       # When called with arguments, updates sort state and returns nil.
       #
       # @param ref [String, Symbol, nil] The range to sort.
-      # @param sort_conditions [Array<Hash>, nil] Sort conditions array.
+      # @param conditions [Array<Hash>, nil] Sort conditions array.
       # @param opts [Hash] Additional sort options.
       # @return [Elements::SortState, nil, void]
       # @api public
       #: () -> Elements::SortState?
-      #: (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? sort_conditions, **untyped opts) -> void
+      #: (?(String | Symbol)? ref, ?Array[Hash[untyped, untyped]]? conditions, **untyped opts) -> void
       def sort_state(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2765,9 +2765,9 @@ module Xlsxrb
       nil
     end
 
-    def _sheet_sort_state(ref = nil, sort_conditions = nil, case_sensitive: false, sort_method: nil, **opts)
+    def _sheet_sort_state(ref = nil, conditions = nil, case_sensitive: false, sort_method: nil, **opts)
       sheet if @current_sheet.nil?
-      options = DslHelpers.given_sort_state(ref, sort_conditions, { case_sensitive: case_sensitive, sort_method: sort_method, **opts })
+      options = DslHelpers.given_sort_state(ref, conditions, { case_sensitive: case_sensitive, sort_method: sort_method, **opts })
       return (Elements::SortState.new(**@current_sort_state) if @current_sort_state) if options.nil?
 
       ExcelInput.check_sort_state(options, @current_auto_filter) if @strict_excel_mode

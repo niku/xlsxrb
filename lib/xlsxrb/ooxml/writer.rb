@@ -432,14 +432,14 @@ module Xlsxrb
         @filter_columns[sheet_name] || {}
       end
 
-      # Sets a sort state for the sheet. ref: sort range, sort_conditions: array of { ref:, descending: }.
+      # Sets a sort state for the sheet. ref: sort range, conditions: array of { ref:, descending: }.
       # Options: column_sort:, case_sensitive:, sort_method:
-      # : (untyped ref, untyped sort_conditions, ?sheet: untyped?, **untyped opts) -> untyped
-      def set_sort_state(ref, sort_conditions, sheet: nil, **opts)
+      # : (untyped ref, untyped conditions, ?sheet: untyped?, **untyped opts) -> untyped
+      def set_sort_state(ref, conditions, sheet: nil, **opts)
         sheet_name = sheet || @sheet_order.first
         raise ArgumentError, "unknown sheet: #{sheet_name}" unless @sort_state.key?(sheet_name)
 
-        ss = { ref: ref, sort_conditions: sort_conditions }
+        ss = { ref: ref, conditions: conditions }
         %i[column_sort case_sensitive sort_method].each do |key|
           ss[key] = opts[key] if opts.key?(key)
         end
@@ -2641,7 +2641,7 @@ module Xlsxrb
                   sortMethod: Elements::Enums.to_xml(:sort_method, sheet_sort[:sort_method])
                 }
               ) do
-                sheet_sort[:sort_conditions].each do |sc|
+                sheet_sort[:conditions].each do |sc|
                   xml.empty_tag(
                     "sortCondition",
                     {

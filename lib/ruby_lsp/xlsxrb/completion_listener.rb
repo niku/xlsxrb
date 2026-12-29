@@ -264,7 +264,7 @@ module RubyLsp
         },
         {
           label: "sort_state",
-          detail: "(ref = nil, sort_conditions = nil, case_sensitive: false, sort_method: nil) -> Elements::SortState | nil | void",
+          detail: "(ref = nil, conditions = nil, case_sensitive: false, sort_method: nil) -> Elements::SortState | nil | void",
           documentation: "Configures sort state conditions on a cell range."
         },
         {

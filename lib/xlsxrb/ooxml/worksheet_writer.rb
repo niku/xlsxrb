@@ -99,30 +99,30 @@ module Xlsxrb
             c_attrs[:and] = "1" if filter[:and]
             builder.open_tag("customFilters", c_attrs)
             filter[:filters].each do |cf|
-              builder.empty_tag("customFilter", { operator: Elements::Enums.to_xml(:filter_operator, cf[:operator]), val: cf[:val].to_s })
+              builder.empty_tag("customFilter", { operator: Elements::Enums.to_xml(:filter_operator, cf[:operator]), val: cf[:value].to_s })
             end
           else
             builder.open_tag("customFilters")
-            builder.empty_tag("customFilter", { operator: Elements::Enums.to_xml(:filter_operator, filter[:operator]), val: filter[:val].to_s })
+            builder.empty_tag("customFilter", { operator: Elements::Enums.to_xml(:filter_operator, filter[:operator]), val: filter[:value].to_s })
           end
           builder.close_tag("customFilters")
         when :dynamic
           d_attrs = { type: Elements::Enums.to_xml(:dynamic_filter_type, filter[:dynamic_type]).to_s }
-          d_attrs[:val] = filter[:val].to_s unless filter[:val].nil?
-          d_attrs[:valIso] = filter[:val_iso].to_s if filter[:val_iso]
-          d_attrs[:maxVal] = filter[:max_val].to_s unless filter[:max_val].nil?
-          d_attrs[:maxValIso] = filter[:max_val_iso].to_s if filter[:max_val_iso]
+          d_attrs[:val] = filter[:value].to_s unless filter[:value].nil?
+          d_attrs[:valIso] = filter[:value_iso].to_s if filter[:value_iso]
+          d_attrs[:maxVal] = filter[:max_value].to_s unless filter[:max_value].nil?
+          d_attrs[:maxValIso] = filter[:max_value_iso].to_s if filter[:max_value_iso]
           builder.empty_tag("dynamicFilter", d_attrs)
         when :top10
           t_attrs = {}
           t_attrs[:top] = filter[:top] ? "1" : "0" unless filter[:top].nil?
           t_attrs[:percent] = filter[:percent] ? "1" : "0" unless filter[:percent].nil?
-          t_attrs[:val] = filter[:val].to_s if filter[:val]
-          t_attrs[:filterVal] = filter[:filter_val].to_s unless filter[:filter_val].nil?
+          t_attrs[:val] = filter[:value].to_s if filter[:value]
+          t_attrs[:filterVal] = filter[:filter_value].to_s unless filter[:filter_value].nil?
           builder.empty_tag("top10", t_attrs)
         when :color_filter
           cf_attrs = {}
-          cf_attrs[:dxfId] = filter[:dxf_id].to_s unless filter[:dxf_id].nil?
+          cf_attrs[:dxfId] = filter[:differential_format_id].to_s unless filter[:differential_format_id].nil?
           cf_attrs[:cellColor] = "0" if filter[:cell_color] == false
           builder.empty_tag("colorFilter", cf_attrs)
         when :icon_filter
@@ -209,7 +209,7 @@ module Xlsxrb
         ss_attrs[:caseSensitive] = "1" if sort_state[:case_sensitive]
         ss_attrs[:sortMethod] = Elements::Enums.to_xml(:sort_method, sort_state[:sort_method]) if sort_state[:sort_method]
         builder.open_tag("sortState", ss_attrs)
-        (sort_state[:sort_conditions] || sort_state[:conditions] || []).each do |sc|
+        (sort_state[:conditions] || []).each do |sc|
           sc_attrs = { ref: sc[:ref] }
           sc_attrs[:descending] = "1" if sc[:descending]
           sc_attrs[:sortBy] = sc[:sort_by].to_s if sc[:sort_by]

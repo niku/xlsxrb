@@ -967,9 +967,9 @@ class ContractTest < Test::Unit::TestCase
     sort = reader.sort_state
     assert_not_nil(sort, "Sort state should be written with auto_filter")
     assert_equal("A1:A10", sort[:ref])
-    assert_equal(1, sort[:sort_conditions].size)
-    assert_equal("A1:A10", sort[:sort_conditions][0][:ref])
-    assert_equal(true, sort[:sort_conditions][0][:descending])
+    assert_equal(1, sort[:conditions].size)
+    assert_equal("A1:A10", sort[:conditions][0][:ref])
+    assert_equal(true, sort[:conditions][0][:descending])
   ensure
     tmp&.close!
   end

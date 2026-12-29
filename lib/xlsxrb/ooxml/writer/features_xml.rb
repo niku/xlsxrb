@@ -559,21 +559,21 @@ module Xlsxrb
             if filter[:filters]
               xml.tag("customFilters", { and: filter[:and] ? 1 : nil }) do
                 filter[:filters].each do |cf|
-                  xml.empty_tag("customFilter", { operator: cf[:operator] || "", val: cf[:val] || "" })
+                  xml.empty_tag("customFilter", { operator: cf[:operator] || "", val: cf[:value] || "" })
                 end
               end
             else
               xml.tag("customFilters") do
-                xml.empty_tag("customFilter", { operator: filter[:operator] || "", val: filter[:val] || "" })
+                xml.empty_tag("customFilter", { operator: filter[:operator] || "", val: filter[:value] || "" })
               end
             end
           when :dynamic
             xml.empty_tag("dynamicFilter", {
                             type: filter[:dynamic_type] || "",
-                            val: filter[:val],
-                            valIso: filter[:val_iso],
-                            maxVal: filter[:max_val],
-                            maxValIso: filter[:max_val_iso]
+                            val: filter[:value],
+                            valIso: filter[:value_iso],
+                            maxVal: filter[:max_value],
+                            maxValIso: filter[:max_value_iso]
                           })
           when :top10
             # top defaults to true in the schema, so false is written.
@@ -581,12 +581,12 @@ module Xlsxrb
             xml.empty_tag("top10", {
                             top: top,
                             percent: filter[:percent] ? 1 : nil,
-                            val: filter[:val] || "",
-                            filterVal: filter[:filter_val]
+                            val: filter[:value] || "",
+                            filterVal: filter[:filter_value]
                           })
           when :color_filter
             xml.empty_tag("colorFilter", {
-                            dxfId: filter[:dxf_id] || "",
+                            dxfId: filter[:differential_format_id] || "",
                             cellColor: filter[:cell_color] == false ? 0 : nil
                           })
           when :icon_filter

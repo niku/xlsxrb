@@ -5820,7 +5820,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     custom = '<filterColumn colId="1"><customFilters><customFilter operator="greaterThan" val="5"/></customFilters></filterColumn>'
-    read = Xlsxrb::Elements::FilterColumn.new(column_id: 0, custom_filters: [{ operator: "greaterThan", val: "5" }])
+    read = Xlsxrb::Elements::FilterColumn.new(column_id: 0, custom_filters: [{ operator: "greaterThan", value: "5" }])
     [{ type: :custom, operator: :greater_than, value: 5 }, { "type" => "custom", "operator" => "greaterThan", "value" => "5" }, { type: :custom, filters: [{ "operator" => :greater_than, value: 5 }] },
      { custom_filters: [{ operator: :greater_than, value: 5 }] }, read, { custom_filters: read.custom_filters }, { type: :custom, filters: read.custom_filters }].each do |filter|
       assert_equal([[], custom], filter_results { |s| s.filter_column("B", filter) }, filter.inspect)
@@ -5849,7 +5849,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { type: :top10, value: 3, filters: 1, hidden_button: 1 } => [unwritten.call(:filters, ":top10"), takes.call(" type: :top10 hidden_button", "true or false", 1)],
       { type: :custom, operator: :bigger, value: 1 } =>
         [takes.call(" type: :custom operator", "one of :equal, :less_than, :less_than_or_equal, :not_equal, :greater_than_or_equal, :greater_than", :bigger)],
-      { type: :custom, filters: [{ operator: :equal, value: nil }] * 3 } => [takes.call(" type: :custom filters", "one or two conditions", [{ operator: :equal, val: nil }] * 3)],
+      { type: :custom, filters: [{ operator: :equal, value: nil }] * 3 } => [takes.call(" type: :custom filters", "one or two conditions", [{ operator: :equal, value: nil }] * 3)],
       { type: :custom, filters: [] } => [takes.call(" type: :custom filters", "one or two conditions", [])],
       { type: :filters, values: ["a", nil] } => [takes.call(" type: :filters values", "an Array of texts and numbers", ["a", nil])],
       { type: :filters, date_group_items: [{ **calendar, hour: "1" }] } => [takes.call(" type: :filters date_group_items hour", "an Integer in 0..65535", "1")],
@@ -8731,7 +8731,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         end
       end
     end
-    { { type: :color, dxf_id: 0 } => "unknown filter type: :color", { values: ["1"] } => "unknown keyword: :values" }.each do |criteria, message|
+    { { type: :color, differential_format_id: 0 } => "unknown filter type: :color", { values: ["1"] } => "unknown keyword: :values" }.each do |criteria, message|
       bytes = nil
       warnings = capture_warnings { bytes = Xlsxrb.write(&filter.call(criteria)) }
       assert_include(warnings, "The criteria of filter_column are not written: #{message}")
@@ -9435,30 +9435,37 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "filter_column takes the full names of its criteria and warns for the short ones" do
+  test "filter_column names its criteria in full, and rejects the short names" do
     {
-      { type: :custom, operator: :greater_than, value: 5 } => { type: :custom, operator: :greater_than, val: 5 },
-      { type: :custom, filters: [{ operator: :greater_than, value: 5 }, { "operator" => :less_than, "value" => 9 }] } => { type: :custom, filters: [{ operator: :greater_than, val: 5 }, { operator: :less_than, val: 9 }] },
-      { type: :top10, value: 3, filter_value: 7 } => { type: :top10, val: 3, filter_val: 7 },
-      { type: :dynamic, dynamic_type: :above_average, value: 1, max_value: 2 } => { type: :dynamic, dynamic_type: :above_average, val: 1, max_val: 2 },
-      { type: :dynamic, dynamic_type: :today, value_iso: "2024-01-01", max_value_iso: "2024-01-02" } => { type: :dynamic, dynamic_type: :today, val_iso: "2024-01-01", max_val_iso: "2024-01-02" },
-      { type: :color_filter, differential_format_id: 0 } => { type: :color_filter, dxf_id: 0 },
-      { custom_filters: [{ operator: :equal, value: 5 }] } => { custom_filters: [{ operator: :equal, val: 5 }] },
-      { top10: { top: true, value: 3 } } => { top10: { top: true, val: 3 } }, { color_filter: { differential_format_id: 0 } } => { color_filter: { dxf_id: 0 } },
-      { dynamic_filter: { dynamic_type: :above_average, value: 1 } } => { dynamic_filter: { dynamic_type: :above_average, val: 1 } }
-    }.each do |full, short|
-      quiet, xml = filter_results { |s| s.filter_column(0, full) }
-      warnings, short_xml = filter_results { |s| s.filter_column(0, short) }
-      assert_equal([[], xml], [quiet.grep(/keyword/), short_xml], full.inspect)
-      keys = ->(part) { part.is_a?(Hash) ? part.flat_map { |key, value| [key.to_sym, *keys.call(value)] } : Array(part).grep(Hash).flat_map(&keys) }
-      old, new = [short, full].map { |filter| keys.call(filter) }
-      pattern = /\Akeyword :(\w+) for filter_column .* is deprecated; use :(\w+)\. It will be rejected in version 0\.4\.0\.\z/
-      renamed = warnings.filter_map { |line| pattern.match(line)&.captures&.map(&:to_sym) }
-      assert_equal((old - new).zip(new - old).uniq.sort, renamed.uniq.sort, short.inspect)
+      { type: :custom, operator: :greater_than, value: 5 } => ["type: :custom", { value: :val }],
+      { type: :custom, filters: [{ operator: :greater_than, value: 5 }, { "operator" => :less_than, "value" => 9 }] } => ["type: :custom filters", { value: :val }],
+      { type: :top10, value: 3, filter_value: 7 } => ["type: :top10", { value: :val, filter_value: :filter_val }],
+      { type: :dynamic, dynamic_type: :above_average, value: 1, max_value: 2 } => ["type: :dynamic", { value: :val, max_value: :max_val }],
+      { type: :dynamic, dynamic_type: :today, value_iso: "2024-01-01", max_value_iso: "2024-01-02" } => ["type: :dynamic", { value_iso: :val_iso, max_value_iso: :max_val_iso }],
+      { type: :color_filter, differential_format_id: 0 } => ["type: :color_filter", { differential_format_id: :dxf_id }],
+      { custom_filters: [{ operator: :equal, value: 5 }] } => ["custom_filters", { value: :val }],
+      { top10: { top: true, value: 3 } } => ["top10", { value: :val }], { color_filter: { differential_format_id: 0 } } => ["color_filter", { differential_format_id: :dxf_id }],
+      { dynamic_filter: { dynamic_type: :above_average, value: 1 } } => ["dynamic_filter", { value: :val }]
+    }.each do |given, (context, names)|
+      assert_equal([], filter_results { |s| s.filter_column(0, given) }[0].grep(/keyword/), given.inspect)
+      names.each do |name, old|
+        rename = lambda do |part|
+          if part.is_a?(Array)
+            part.map(&rename)
+          else
+            (if part.is_a?(Hash)
+               part.to_h { |key, value| [key.to_sym == name ? old : key, rename.call(value)] }
+             else
+               part
+             end)
+          end
+        end
+        %i[build write].each do |entry|
+          message = "unknown keyword: #{old.inspect} for filter_column #{context}; use #{name.inspect}"
+          assert_raise(ArgumentError.new(message)) { Xlsxrb.public_send(entry) { |w| w.sheet("S") { |s| s.filter_column(0, rename.call(given)) } } }
+        end
+      end
     end
-    both = filter_results { |s| s.filter_column(0, { type: :custom, operator: :equal, val: 1, value: 2 }) }[0]
-    assert_equal(["keyword :val for filter_column type: :custom is deprecated; use :value. It will be rejected in version 0.4.0.",
-                  "keyword :value for filter_column type: :custom is not written to the file. It will be rejected in version 0.4.0."], both)
   end
 
   test "the rows of a sheet are found when its attributes hold the names of elements" do

@@ -282,11 +282,8 @@ module Xlsxrb
 
     FILTER_VALUES: untyped
 
-    # The keywords of the criteria that the other methods take, by the short names of the file format.
-    FILTER_KEYWORDS: untyped
-
-    # The Hashes of an {Elements::FilterColumn} that hold the criteria of one type.
-    FILTER_ATTRIBUTES: untyped
+    # The names that the criteria had before 0.4.0, as {reject_removed_keywords} takes them.
+    FILTER_CHANGES: untyped
 
     FILTER_BUTTONS: untyped
 
@@ -307,19 +304,16 @@ module Xlsxrb
     # : (untyped filter, ?streamed: bool) -> Hash[Symbol, untyped]
     def self.filter_criteria: (untyped filter, ?streamed: bool) -> Hash[Symbol, untyped]
 
-    # Returns the criteria with the keywords of FILTER_KEYWORDS under the names that a worksheet holds,
-    # and warns for these names, unless they are in a part of a filter column that was read.
+    # Returns the criteria of a filter column of one type, or the attributes of a {Elements::FilterColumn}
+    # as a Hash without a type.
+    #
+    # @raise [ArgumentError] If a keyword has the name that it had before 0.4.0.
+    # @api private
     # : (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
-    def self.filter_keywords: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
+    def self.reject_filter_names: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
 
-    # Returns a Hash of criteria, or a list of them, as {filter_keywords} does. A part that is frozen is one
-    # of a filter column that was read, whose names its caller did not choose.
-    # : (untyped part, String context, ?warn: bool) -> untyped
-    def self.filter_part_keywords: (untyped part, String context, ?warn: bool) -> untyped
-
-    # Returns the name that filter_column takes a keyword of its criteria by, for messages.
-    # : (Symbol key) -> Symbol
-    def self.filter_keyword_name: (Symbol key) -> Symbol
+    # : (untyped part, String context) -> void
+    def self.reject_filter_part: (untyped part, String context) -> void
 
     # Returns the criteria with their type as a Symbol. A Hash without a type holds the attributes
     # of a {Elements::FilterColumn}.
@@ -378,13 +372,13 @@ module Xlsxrb
     # so reads the sort state.
     #
     # @param ref [String, Symbol, nil] The first argument.
-    # @param sort_conditions [Array<Hash>, nil] The second argument.
+    # @param conditions [Array<Hash>, nil] The second argument.
     # @param opts [Hash] The keywords.
     # @return [Hash{Symbol => Object}, nil]
     # @raise [ArgumentError] If a keyword, a reference, or a sort method is invalid.
     # @api private
-    # : (untyped ref, untyped sort_conditions, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]?
-    def self.given_sort_state: (untyped ref, untyped sort_conditions, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]?
+    # : (untyped ref, untyped conditions, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]?
+    def self.given_sort_state: (untyped ref, untyped conditions, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]?
 
     # The keywords of +image+ that 0.4.0 rejects, each with what replaces it, as {rename_keywords}
     # takes them.
@@ -3958,9 +3952,6 @@ module Xlsxrb
 
     SORT_STATE_KEYS: untyped
 
-    # The keyword of sort_state that 0.4.0 rejects because conditions: takes the same value.
-    SORT_STATE_KEYWORDS: untyped
-
     # Returns the timestamp given to threaded_comment, and warns for the keyword that 0.4.0 rejects.
     #
     # @param created [Time, String, nil] What created: was given.
@@ -4008,7 +3999,7 @@ module Xlsxrb
     # : (untyped collapsed, untyped hidden, String kind) -> void
     def self.warn_collapsed_group: (untyped collapsed, untyped hidden, String kind) -> void
 
-    # Returns the keywords of a sort state with Symbol keys, and warns for the one that 0.4.0 rejects.
+    # Returns the keywords of a sort state with Symbol keys.
     #
     # @param opts [Hash] Keywords of sort_state, or the Hash given to sort_state=.
     # @return [Hash{Symbol => Object}]

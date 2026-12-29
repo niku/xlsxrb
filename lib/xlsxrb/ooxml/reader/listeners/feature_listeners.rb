@@ -57,13 +57,13 @@ module Xlsxrb
             @custom_filters_and = Utils.true_text?(attributes["and"])
             @custom_filters_list = []
           when "customFilter"
-            @custom_filters_list << { operator: attributes["operator"], val: Utils.read_line_breaks(attributes["val"]) } if @inside_custom_filters
+            @custom_filters_list << { operator: attributes["operator"], value: Utils.read_line_breaks(attributes["val"]) } if @inside_custom_filters
           when "dynamicFilter"
             df = { type: :dynamic, dynamic_type: attributes["type"] }
-            df[:val] = attributes["val"].to_f if attributes["val"]
-            df[:val_iso] = attributes["valIso"] if attributes["valIso"]
-            df[:max_val] = attributes["maxVal"].to_f if attributes["maxVal"]
-            df[:max_val_iso] = attributes["maxValIso"] if attributes["maxValIso"]
+            df[:value] = attributes["val"].to_f if attributes["val"]
+            df[:value_iso] = attributes["valIso"] if attributes["valIso"]
+            df[:max_value] = attributes["maxVal"].to_f if attributes["maxVal"]
+            df[:max_value_iso] = attributes["maxValIso"] if attributes["maxValIso"]
             @current_filter = df
           when "top10"
             t10 = {
@@ -72,12 +72,12 @@ module Xlsxrb
               # takes the top values, not the bottom ones.
               top: !%w[0 false].include?(attributes["top"]),
               percent: %w[1 true].include?(attributes["percent"]),
-              val: attributes["val"]&.to_f&.to_i
+              value: attributes["val"]&.to_f&.to_i
             }
-            t10[:filter_val] = attributes["filterVal"].to_f if attributes["filterVal"]
+            t10[:filter_value] = attributes["filterVal"].to_f if attributes["filterVal"]
             @current_filter = t10
           when "colorFilter"
-            cf = { type: :color_filter, dxf_id: attributes["dxfId"]&.to_i }
+            cf = { type: :color_filter, differential_format_id: attributes["dxfId"]&.to_i }
             cf[:cell_color] = false if Utils.false_text?(attributes["cellColor"])
             @current_filter = cf
           when "iconFilter"
@@ -100,7 +100,7 @@ module Xlsxrb
           when "customFilters"
             if @custom_filters_list.size == 1
               cf = @custom_filters_list.first
-              @current_filter = { type: :custom, operator: cf[:operator], val: cf[:val] }
+              @current_filter = { type: :custom, operator: cf[:operator], value: cf[:value] }
             else
               @current_filter = { type: :custom, filters: @custom_filters_list, and: @custom_filters_and }
             end
@@ -136,7 +136,7 @@ module Xlsxrb
         def initialize
           @sort_state = nil
           @inside_sort_state = false
-          @sort_conditions = []
+          @conditions = []
         end
 
         def start_element(_uri, local_name, qname, attributes)
@@ -144,7 +144,7 @@ module Xlsxrb
           case name
           when "sortState"
             @inside_sort_state = true
-            ss = { ref: attributes["ref"], sort_conditions: [] }
+            ss = { ref: attributes["ref"], conditions: [] }
             ss[:column_sort] = true if Utils.true_text?(attributes["columnSort"])
             ss[:case_sensitive] = true if Utils.true_text?(attributes["caseSensitive"])
             ss[:sort_method] = attributes["sortMethod"] if attributes["sortMethod"]
@@ -161,7 +161,7 @@ module Xlsxrb
             sc[:icon_set] = attributes["iconSet"] if attributes["iconSet"]
             iid = attributes["iconId"]
             sc[:icon_id] = iid.to_i if iid
-            @sort_conditions << sc
+            @conditions << sc
           end
         end
 
@@ -169,7 +169,7 @@ module Xlsxrb
           name = element_name(local_name, qname)
           return unless name == "sortState" && @inside_sort_state
 
-          @sort_state[:sort_conditions] = @sort_conditions
+          @sort_state[:conditions] = @conditions
           @inside_sort_state = false
         end
 

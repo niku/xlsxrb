@@ -22,6 +22,7 @@ class RemovedNamesTest < Test::Unit::TestCase
       dxf_id: "use :differential_format_id", format_id: "use :differential_format_id", std_dev: "use :standard_deviation", formula: "use :formulas",
       colors: "use color_scale: { colors: }", color: "use data_bar: { color: }", icon_style: "use icon_set: { icon_style: }"
     }],
+    [E::SortState, {}, { sort_conditions: "use :conditions" }],
     [E::SortCondition, {}, { dxf_id: "use :differential_format_id" }],
     [E::TableColumn, {}, {
       data_dxf_id: "use :data_differential_format_id", header_row_dxf_id: "use :header_row_differential_format_id", totals_row_dxf_id: "use :totals_row_differential_format_id"
@@ -120,6 +121,8 @@ class RemovedNamesTest < Test::Unit::TestCase
      "unknown keyword: :gte for icon_set thresholds; use :greater_than_or_equal"],
     [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", dxf: { font: { bold: true } }) },
      "dxf: of conditional_format has no border:, number_format:, alignment:, or protection:; use font: and fill:"],
+    [->(s) { s.sort_state("A1:A2", nil, sort_conditions: [{ ref: "A1:A2" }]) }, "unknown keyword: :sort_conditions for sort_state; use :conditions"],
+    [->(s) { s.filter_column(0, { type: :top10, val: 1 }) }, "unknown keyword: :val for filter_column type: :top10; use :value"],
     [->(s) { s.table("A1:A2", columns: %w[a], header_row_dxf_id: 0) }, "unknown keyword: :header_row_dxf_id for table; use :header_row_differential_format_id"],
     [->(s) { s.table("A1:A2", table_border_dxf_id: 0, &:name) }, "unknown keyword: :table_border_dxf_id for TableBuilder; use :table_border_differential_format_id"],
     [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [{ field: 1, num_fmt_id: 2 }]) }, "unknown keyword: :num_fmt_id for pivot_table data_fields; use :number_format_id"]

@@ -475,12 +475,10 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.sort_state_options(options)
       options = options.reject { |key, value| SORT_STATE_FLAGS.include?(key) && !value }
-      %i[sort_conditions conditions].each do |key|
-        given = with_references(options[key], :ref) { |ref| range_ref!(ref, context: "sort_state condition") }
-        conditions = Elements::MetadataRecord.parts(Elements::SortCondition, key, given)
-        next unless conditions
-
-        options[key] = conditions.map do |condition|
+      given = with_references(options[:conditions], :ref) { |ref| range_ref!(ref, context: "sort_state condition") }
+      conditions = Elements::MetadataRecord.parts(Elements::SortCondition, :conditions, given)
+      if conditions
+        options[:conditions] = conditions.map do |condition|
           held = condition.to_h
           warn_criterion_values(held, SORT_CONDITION_VALUES, "sort_state conditions")
           # to_h leaves out what is nil, so the only value this drops is a flag that is off.
@@ -502,22 +500,22 @@ module Xlsxrb
     unsigned_short = (0..65_535)
     FILTER_VALUES = {
       filters: { blank: :boolean, calendar_type: :calendar_type }.freeze,
-      custom: { and: :boolean, operator: :filter_operator, val: criterion_value }.freeze,
-      dynamic: { dynamic_type: :dynamic_filter_type, val: :number, val_iso: :string, max_val: :number, max_val_iso: :string }.freeze,
-      top10: { top: :boolean, percent: :boolean, val: :number, filter_val: :number }.freeze,
-      color_filter: { dxf_id: criterion_index, cell_color: :boolean }.freeze,
+      custom: { and: :boolean, operator: :filter_operator, value: criterion_value }.freeze,
+      dynamic: { dynamic_type: :dynamic_filter_type, value: :number, value_iso: :string, max_value: :number, max_value_iso: :string }.freeze,
+      top10: { top: :boolean, percent: :boolean, value: :number, filter_value: :number }.freeze,
+      color_filter: { differential_format_id: criterion_index, cell_color: :boolean }.freeze,
       icon_filter: { icon_set: :cf_icon_set, icon_id: criterion_index }.freeze
     }.freeze
-    # The keywords of the criteria that the other methods take, by the short names of the file format.
-    FILTER_KEYWORDS = {
-      differential_format_id: :dxf_id, value: :val, value_iso: :val_iso, max_value: :max_val, max_value_iso: :max_val_iso, filter_value: :filter_val
+    # The names that the criteria had before 0.4.0, as {reject_removed_keywords} takes them.
+    FILTER_CHANGES = {
+      removed: {
+        dxf_id: :differential_format_id, val: :value, val_iso: :value_iso, max_val: :max_value, max_val_iso: :max_value_iso, filter_val: :filter_value
+      }.freeze
     }.freeze
-    # The Hashes of an {Elements::FilterColumn} that hold the criteria of one type.
-    FILTER_ATTRIBUTES = { custom_filters: :custom, dynamic_filter: :dynamic, top10: :top10, color_filter: :color_filter }.freeze
     FILTER_BUTTONS = { hidden_button: :boolean, show_button: :boolean }.freeze
     # The Hashes that a filter column holds a list of, by the type and the key.
     FILTER_PARTS = {
-      custom: { filters: { operator: :filter_operator, val: criterion_value }.freeze }.freeze,
+      custom: { filters: { operator: :filter_operator, value: criterion_value }.freeze }.freeze,
       filters: {
         date_group_items: {
           date_time_grouping: :date_time_grouping, year: unsigned_short, month: unsigned_short, day: unsigned_short,
@@ -528,7 +526,7 @@ module Xlsxrb
     SORT_CONDITION_VALUES = {
       descending: :boolean, sort_by: :sort_by, custom_list: :string, differential_format_id: criterion_index, icon_set: :cf_icon_set, icon_id: criterion_index
     }.freeze
-    private_constant :FILTER_KEYWORDS, :FILTER_ATTRIBUTES, :FILTER_VALUES, :FILTER_BUTTONS, :FILTER_PARTS, :SORT_CONDITION_VALUES
+    private_constant :FILTER_CHANGES, :FILTER_VALUES, :FILTER_BUTTONS, :FILTER_PARTS, :SORT_CONDITION_VALUES
 
     # Returns what filter_column is given as the Hash that a worksheet is written with (see
     # {Elements::FilterColumn.from_spec}), and warns about what of it is not written, or makes a file
@@ -543,47 +541,41 @@ module Xlsxrb
     def self.filter_criteria(filter, streamed: false)
       spec = case filter
              when Elements::FilterColumn then filter.to_spec
-             when Hash then typed_filter(filter_keywords(symbol_keys(filter)), streamed)
+             when Hash then typed_filter(reject_filter_names(symbol_keys(filter)), streamed)
              when Array then filter.empty? ? {} : { type: :filters, values: filter }
              else
-               warn_value("filter_column", "a Hash of criteria, an Array of values, or one value", filter) if value_form(FILTER_VALUES.fetch(:custom).fetch(:val), filter) || filter.nil?
+               warn_value("filter_column", "a Hash of criteria, an Array of values, or one value", filter) if value_form(FILTER_VALUES.fetch(:custom).fetch(:value), filter) || filter.nil?
                { type: :filters, values: [filter.to_s] }
              end
       Elements.frozen_value(checked_filter(spec, spec[:type]))
     end
 
-    # Returns the criteria with the keywords of FILTER_KEYWORDS under the names that a worksheet holds,
-    # and warns for these names, unless they are in a part of a filter column that was read.
+    # Returns the criteria of a filter column of one type, or the attributes of a {Elements::FilterColumn}
+    # as a Hash without a type.
+    #
+    # @raise [ArgumentError] If a keyword has the name that it had before 0.4.0.
+    # @api private
     #: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
-    def self.filter_keywords(spec)
+    def self.reject_filter_names(spec)
       type = spec[:type]
       if type.nil?
-        return spec.to_h { |key, part| [key, FILTER_ATTRIBUTES.key?(key) ? filter_part_keywords(part, "filter_column #{key}") : part] }
+        %i[custom_filters dynamic_filter top10 color_filter].each { |key| reject_filter_part(spec[key], "filter_column #{key}") }
+        return spec
       end
 
       context = "filter_column type: #{type.to_s.to_sym.inspect}"
-      held = filter_part_keywords(spec, context, warn: true)
-      held[:filters] = filter_part_keywords(held[:filters], "#{context} filters") if held[:filters].is_a?(Array)
-      held
+      reject_filter_part(spec[:filters], "#{context} filters")
+      reject_filter_part(spec, context)
+      spec
     end
 
-    # Returns a Hash of criteria, or a list of them, as {filter_keywords} does. A part that is frozen is one
-    # of a filter column that was read, whose names its caller did not choose.
-    #: (untyped part, String context, ?warn: bool) -> untyped
-    def self.filter_part_keywords(part, context, warn: !part.frozen?)
-      return part.map { |item| filter_part_keywords(item, context) } if part.is_a?(Array)
-      return part unless part.is_a?(Hash)
+    #: (untyped part, String context) -> void
+    def self.reject_filter_part(part, context)
+      return part.each { |item| reject_filter_part(item, context) } if part.is_a?(Array)
 
-      spec = symbol_keys(part)
-      FILTER_KEYWORDS.each { |name, short| warn_deprecated_keyword(short, name, context) if spec.key?(short) } if warn
-      spec.transform_keys { |key| (short = FILTER_KEYWORDS[key]) && !spec.key?(short) ? short : key }
+      reject_removed_keywords(symbol_keys(part), FILTER_CHANGES, context) if part.is_a?(Hash)
     end
-
-    # Returns the name that filter_column takes a keyword of its criteria by, for messages.
-    #: (Symbol key) -> Symbol
-    def self.filter_keyword_name(key)
-      FILTER_KEYWORDS.key(key) || key
-    end
+    private_class_method :reject_filter_part
 
     # Returns the criteria with their type as a Symbol. A Hash without a type holds the attributes
     # of a {Elements::FilterColumn}.
@@ -619,9 +611,9 @@ module Xlsxrb
       held[:values] = filter_values(spec[:values], context) if type == :filters && spec.key?(:values)
       values = { **FILTER_VALUES.fetch(type), **FILTER_BUTTONS }
       # The conditions of a custom filter are given as a list, or as the one condition itself.
-      values = values.except(:operator, :val) if held.key?(:filters)
+      values = values.except(:operator, :value) if held.key?(:filters)
       single = spec.except(:type, *held.keys).compact
-      single.except(*values.keys).each_key { |key| warn_unwritten_keyword(filter_keyword_name(key), (":values" if type == :filters && key == :filters), context) }
+      single.except(*values.keys).each_key { |key| warn_unwritten_keyword(key, (":values" if type == :filters && key == :filters), context) }
       warn_criterion_values(single, values, context)
       Elements::FilterColumn.from_spec(0, { type: type, **single.slice(*values.keys), **held }).to_spec
     end
@@ -641,7 +633,7 @@ module Xlsxrb
     # @raise [ArgumentError] If +parts+ is not an Array of Hashes.
     #: (untyped parts, Hash[Symbol, untyped] values, String context) -> Array[Hash[Symbol, untyped]]
     def self.filter_parts(parts, values, context)
-      form = "an Array of Hashes of #{values.keys.map { |key| "#{filter_keyword_name(key)}:" }.join(", ")}"
+      form = "an Array of Hashes of #{values.keys.map { |key| "#{key}:" }.join(", ")}"
       reject_value(context, form, parts) unless parts.is_a?(Array) && parts.all?(Hash)
       warn_value(context, "one or two conditions", parts) if values.key?(:operator) && !parts.size.between?(1, 2)
       parts.map do |part|
@@ -658,10 +650,10 @@ module Xlsxrb
       values.each do |key, type|
         value = held[key]
         form = type.is_a?(Symbol) && Elements::Enums.category?(type) ? Elements::Enums.form(type, value) : value_form(type, value)
-        warn_value("#{context} #{filter_keyword_name(key)}", form, value) if form
+        warn_value("#{context} #{key}", form, value) if form
       end
     end
-    private_class_method :filter_keywords, :filter_part_keywords, :filter_keyword_name, :typed_filter, :checked_filter, :filter_values, :filter_parts, :warn_criterion_values
+    private_class_method :typed_filter, :checked_filter, :filter_values, :filter_parts, :warn_criterion_values
 
     # Notes in +letters+ the letter that the filter column with an index is given by, if it is given by one.
     #
@@ -711,18 +703,19 @@ module Xlsxrb
     # so reads the sort state.
     #
     # @param ref [String, Symbol, nil] The first argument.
-    # @param sort_conditions [Array<Hash>, nil] The second argument.
+    # @param conditions [Array<Hash>, nil] The second argument.
     # @param opts [Hash] The keywords.
     # @return [Hash{Symbol => Object}, nil]
     # @raise [ArgumentError] If a keyword, a reference, or a sort method is invalid.
     # @api private
-    #: (untyped ref, untyped sort_conditions, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]?
-    def self.given_sort_state(ref, sort_conditions, opts)
+    #: (untyped ref, untyped conditions, Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]?
+    def self.given_sort_state(ref, conditions, opts)
       opts = validate_enum_fields!(sort_state_keywords(opts).compact, { sort_method: :sort_method })
-      return if [ref, sort_conditions, *opts.values].none?
+      return if [ref, conditions, *opts.values].none?
+      raise ArgumentError, "sort_state takes its conditions as the second argument or as conditions:, not both" if conditions && opts[:conditions]
 
       warn_unwritten_value("sort_state is given the range #{ref} and ref: #{opts.fetch(:ref)}") if ref && opts[:ref] && opts[:ref] != ref
-      sort_state_options({ ref: ref, sort_conditions: sort_conditions }.compact.merge(opts))
+      sort_state_options({ ref: ref, conditions: conditions }.compact.merge(opts))
     end
 
     # The keywords of +image+ that 0.4.0 rejects, each with what replaces it, as {rename_keywords}
@@ -7409,10 +7402,7 @@ module Xlsxrb
     end
 
     OUTLINE_PROPERTY_KEYS = %i[summary_below summary_right show_outline_symbols apply_styles].freeze
-    SORT_STATE_KEYS = %i[ref sort_conditions conditions column_sort case_sensitive sort_method].freeze
-    # The keyword of sort_state that 0.4.0 rejects because conditions: takes the same value.
-    SORT_STATE_KEYWORDS = { deprecated: { sort_conditions: :conditions }.freeze }.freeze
-    private_constant :SORT_STATE_KEYWORDS
+    SORT_STATE_KEYS = %i[ref conditions column_sort case_sensitive sort_method].freeze
 
     # Returns the timestamp given to threaded_comment, and warns for the keyword that 0.4.0 rejects.
     #
@@ -7509,7 +7499,7 @@ module Xlsxrb
                        "Add hidden: true to hide them, or pass collapsed: true to #{kind.delete_suffix("s")} for the one that stands for a collapsed group.", uplevel: nil)
     end
 
-    # Returns the keywords of a sort state with Symbol keys, and warns for the one that 0.4.0 rejects.
+    # Returns the keywords of a sort state with Symbol keys.
     #
     # @param opts [Hash] Keywords of sort_state, or the Hash given to sort_state=.
     # @return [Hash{Symbol => Object}]
@@ -7517,8 +7507,8 @@ module Xlsxrb
     # @api private
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.sort_state_keywords(opts)
-      opts = rename_keywords(symbol_keys(opts), SORT_STATE_KEYWORDS, "sort_state")
-      check_option_types(:sort_state, validate_allowed_keywords(opts, allowed: SORT_STATE_KEYS, context: "Xlsxrb::Elements::SortState"))
+      validated = validate_allowed_keywords(symbol_keys(opts), allowed: SORT_STATE_KEYS, context: "sort_state", aliases: { sort_conditions: :conditions })
+      check_option_types(:sort_state, validated)
     end
 
     SPARKLINE_GROUP_KEYS = %i[

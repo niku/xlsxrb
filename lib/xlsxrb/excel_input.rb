@@ -28,7 +28,7 @@ module Xlsxrb
     TOP_ITEMS = (1..500)
     DATE_PARTS = { year: (0..9999), month: (1..12), day: (1..31), hour: (0..23), minute: (0..59), second: (0..59) }.freeze
     # What a filter of a type has to have.
-    FILTER_NEEDS = { dynamic: :dynamic_type, top10: :val, icon_filter: :icon_set }.freeze
+    FILTER_NEEDS = { dynamic: :dynamic_type, top10: :value, icon_filter: :icon_set }.freeze
     # The first characters and the others that the name of a protected range does not have.
     NOT_A_RANGE_NAME = /\A[0-9.?]|[\x00-\x7F&&[^A-Za-z0-9_.\\? ]]/
     # One area of a sheet, or a name, with the name of its sheet.
@@ -233,8 +233,8 @@ module Xlsxrb
             given.push(["#{what} data_differential_format_id:", column[:data_differential_format_id]], ["#{what} totals_row_differential_format_id:", column[:totals_row_differential_format_id]])
           end
         end
-        filters.each { |index, filter| given << ["The filter of column #{index} has differential_format_id:", (filter.is_a?(Elements::FilterColumn) ? filter.to_spec : filter)[:dxf_id]] }
-        conditions = sort_state.to_h.values_at(:conditions, :sort_conditions).compact.first || []
+        filters.each { |index, filter| given << ["The filter of column #{index} has differential_format_id:", (filter.is_a?(Elements::FilterColumn) ? filter.to_spec : filter)[:differential_format_id]] }
+        conditions = sort_state.to_h[:conditions] || []
         conditions.map(&:to_h).each { |condition| given << ["The sort condition on #{condition[:ref]} has differential_format_id:", condition[:differential_format_id]] }
         given.select { |_, index| index.is_a?(Integer) }
       end
@@ -578,8 +578,8 @@ module Xlsxrb
       def check_filter_column(index, filter)
         what = "The filter of column #{index}"
         need = FILTER_NEEDS[filter[:type]]
-        refuse(what, "is of type #{filter[:type].inspect} and has no #{need == :val ? :value : need}:") if need && filter[need].nil?
-        refuse(what, "is of type :top10 and has value: #{filter[:val]}, which is not in #{TOP_ITEMS}") if filter[:type] == :top10 && filter[:val].is_a?(Numeric) && !TOP_ITEMS.cover?(filter[:val])
+        refuse(what, "is of type #{filter[:type].inspect} and has no #{need}:") if need && filter[need].nil?
+        refuse(what, "is of type :top10 and has value: #{filter[:value]}, which is not in #{TOP_ITEMS}") if filter[:type] == :top10 && filter[:value].is_a?(Numeric) && !TOP_ITEMS.cover?(filter[:value])
         refuse(what, icon_problem(filter[:icon_set], filter[:icon_id])) if filter[:type] == :icon_filter
         Array(filter[:date_group_items]).each { |item| check_date_group(what, item) }
       end
@@ -593,7 +593,7 @@ module Xlsxrb
         what = "The sort_state on #{sort_state[:ref]}"
         columns = sort_state[:column_sort] == true
         refuse(what, "has column_sort: on a sheet with an auto_filter, which sorts rows") if columns && auto_filter
-        conditions = sort_state[:conditions] || sort_state[:sort_conditions] || []
+        conditions = sort_state[:conditions] || []
         refuse(what, "has #{conditions.size} conditions, more than #{MAX_SORT_CONDITIONS}") if conditions.size > MAX_SORT_CONDITIONS
         refs = conditions.map { |condition| condition[:ref] }
         refuse(what, "has two conditions for #{refs.find { |ref| refs.count(ref) > 1 }}") if refs.uniq.size < refs.size

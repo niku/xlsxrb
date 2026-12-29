@@ -728,14 +728,16 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([nil, nil], [state.call, state.call(nil, nil, case_sensitive: false, sort_method: nil)])
     assert_equal({ ref: "A1:B3" }, state.call("a1:b3", nil, case_sensitive: false))
     assert_equal({ ref: "A1:B3", conditions: [{ ref: "A1:A3" }], case_sensitive: true, sort_method: :stroke }, state.call(nil, nil, ref: "A1:B3", conditions: [{ ref: "A1:A3" }], case_sensitive: true, sort_method: :stroke))
-    assert_equal({ ref: "A1:B3", sort_conditions: [{ ref: "A1:A3" }] }, state.call("A1:B3", [{ ref: "A1:A3" }]))
+    assert_equal({ ref: "A1:B3", conditions: [{ ref: "A1:A3" }] }, state.call("A1:B3", [{ ref: "A1:A3" }]))
     warnings = ->(&call) { capture_warnings(&call).scan(/DEPRECATION\] (.*)/).flatten }
     assert_equal([], warnings.call { state.call("A1:B3", nil, ref: "A1:B3") })
     assert_equal(["sort_state is given the range A1:B3 and ref: A1:B9. It will raise ArgumentError in version 0.4.0."], warnings.call { assert_equal({ ref: "A1:B9" }, state.call("A1:B3", nil, ref: "A1:B9")) })
     none = ["sort_state has no ref:, the range that is sorted, and Excel does not open a file without it. It will raise ArgumentError in version 0.4.0."]
-    assert_equal(none, warnings.call { assert_equal({ sort_conditions: [{ ref: "A1:A3" }] }, state.call(nil, [{ ref: "A1:A3" }])) })
+    assert_equal(none, warnings.call { assert_equal({ conditions: [{ ref: "A1:A3" }] }, state.call(nil, [{ ref: "A1:A3" }])) })
     assert_equal(none, warnings.call { assert_equal({ case_sensitive: true }, state.call(nil, nil, case_sensitive: true)) })
     assert_raise(ArgumentError) { state.call("A1:B3", nil, sort_method: :zzz) }
+    twice = ArgumentError.new("sort_state takes its conditions as the second argument or as conditions:, not both")
+    assert_raise(twice) { state.call("A1:B3", [{ ref: "A1:A3" }], conditions: [{ ref: "A1:A3" }]) }
     assert_raise(ArgumentError) { state.call(nil, nil, zzz: nil) }
   end
 
@@ -1881,31 +1883,29 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { assert_equal({ lng: 1 }, helpers.validate_allowed_keywords({ lng: 1 }, allowed: %i[lng other], context: "c", renamed: renamed)) })
     assert_raise(ArgumentError.new("unknown keyword: :long_name for c")) { helpers.validate_allowed_keywords({ long_name: 1 }, allowed: %i[lng other], context: "c", renamed: renamed) }
 
-    # Conditions of a sort state, under either keyword of the conditions.
-    %i[sort_conditions conditions].each do |key|
-      assert_equal("", capture_warnings { assert_equal({ ref: "A1", key => [{ ref: "A1", differential_format_id: 0 }] }, helpers.sort_state_options({ ref: "A1", key => [{ ref: "A1", differential_format_id: 0 }] })) })
-    end
+    # Conditions of a sort state.
+    state = { ref: "A1", conditions: [{ ref: "A1", differential_format_id: 0 }] }
+    assert_equal("", capture_warnings { assert_equal(state, helpers.sort_state_options(state)) })
   end
 
   test "sort_state_options gives the options as a file holds them" do
     helpers = Xlsxrb::DslHelpers
     given = { ref: "A1:B9", column_sort: false, case_sensitive: nil, sort_method: :stroke,
-              sort_conditions: [{ ref: "A1:A9", descending: false }, { ref: "B1:B9", descending: true, icon_set: "3Arrows" }, { ref: "A1:A9", descending: nil }] }
+              conditions: [{ ref: "A1:A9", descending: false }, { ref: "B1:B9", descending: true, icon_set: "3Arrows" }, { ref: "A1:A9", descending: nil }] }
     copy = Marshal.load(Marshal.dump(given))
-    assert_equal({ ref: "A1:B9", sort_method: :stroke, sort_conditions: [{ ref: "A1:A9" }, { ref: "B1:B9", descending: true, icon_set: :three_arrows }, { ref: "A1:A9" }] },
+    assert_equal({ ref: "A1:B9", sort_method: :stroke, conditions: [{ ref: "A1:A9" }, { ref: "B1:B9", descending: true, icon_set: :three_arrows }, { ref: "A1:A9" }] },
                  helpers.sort_state_options(given))
     assert_equal(copy, given)
     assert_equal({ column_sort: true, case_sensitive: true, conditions: [{ ref: "A1", descending: true }] },
                  helpers.sort_state_options({ column_sort: true, case_sensitive: true, conditions: [Xlsxrb::Elements::SortCondition.new(ref: "A1", descending: true)] }))
     # A key that is not a flag keeps a value that is off, and a state without conditions gets none.
     assert_equal({ ref: nil, sort_method: false }, helpers.sort_state_options({ ref: nil, sort_method: false }))
-    assert_equal({ sort_conditions: [], conditions: [] }, helpers.sort_state_options({ sort_conditions: [], conditions: [] }))
-    assert_equal({ sort_conditions: nil, conditions: [{ ref: "A1" }] }, helpers.sort_state_options({ sort_conditions: nil, conditions: [{ ref: "A1" }] }))
+    [[], nil].each { |none| assert_equal({ conditions: none }, helpers.sort_state_options({ conditions: none })) }
 
-    error = assert_raise(ArgumentError) { helpers.sort_state_options({ sort_conditions: [{ col_id: 0 }] }) }
+    error = assert_raise(ArgumentError) { helpers.sort_state_options({ conditions: [{ col_id: 0 }] }) }
     assert_equal("unknown keyword: :col_id for Xlsxrb::Elements::SortCondition; did you mean :icon_id?", error.message)
-    error = assert_raise(ArgumentError) { helpers.sort_state_options({ sort_conditions: "A1" }) }
-    assert_equal('sort_conditions must be an Array or nil (got "A1")', error.message)
+    error = assert_raise(ArgumentError) { helpers.sort_state_options({ conditions: "A1" }) }
+    assert_equal('conditions must be an Array or nil (got "A1")', error.message)
     error = assert_raise(ArgumentError) { helpers.sort_state_options({ conditions: ["A1"] }) }
     assert_equal('conditions must hold Elements::SortCondition or Hash values (got "A1")', error.message)
   end
@@ -2006,8 +2006,8 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     assert_raise(ArgumentError.new('Invalid sparkline_group range: "zz"')) { helpers.sparkline_entries([{ sqref: "zz" }]) }
 
-    assert_equal({ ref: "A1:B2", sort_conditions: [{ ref: "A1:A2", descending: true }] },
-                 helpers.sort_state_options({ ref: "$a$1:$b$2", sort_conditions: [{ ref: :"a1:a2", descending: true }] }))
+    assert_equal({ ref: "A1:B2", conditions: [{ ref: "A1:A2", descending: true }] },
+                 helpers.sort_state_options({ ref: "$a$1:$b$2", conditions: [{ ref: :"a1:a2", descending: true }] }))
     assert_raise(ArgumentError.new('Invalid sort_state range: "zz"')) { helpers.sort_state_options({ ref: "zz" }) }
     assert_raise(ArgumentError.new('Invalid sort_state condition range: "zz"')) { helpers.sort_state_options({ conditions: [{ ref: "zz" }] }) }
   end
@@ -2308,16 +2308,16 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_deprecated(rejected.call("t")) { assert_equal([{ data_formula: "1", calculated_column_formula: "2" }], helpers.rename_table_columns([{ data_formula: "1", calculated_column_formula: "2" }], "t")) }
   end
 
-  test "sort_state_keywords symbolizes keys, warns for sort_conditions, and rejects an unknown keyword" do
+  test "sort_state_keywords symbolizes keys and rejects a removed and an unknown keyword" do
     helpers = Xlsxrb::DslHelpers
     given = { "ref" => "A1:B2", conditions: [] }
     assert_equal("", capture_warnings { assert_equal({ ref: "A1:B2", conditions: [] }, helpers.sort_state_keywords(given)) })
     assert_equal({ "ref" => "A1:B2", conditions: [] }, given)
-    rejected = "keyword :sort_conditions for sort_state is deprecated; use :conditions. It will be rejected in version 0.4.0."
-    assert_deprecated(rejected) { assert_equal({ sort_conditions: [1] }, helpers.sort_state_keywords({ "sort_conditions" => [1] })) }
-    assert_deprecated(rejected) { assert_equal({ sort_conditions: [1], conditions: [2] }, helpers.sort_state_keywords({ sort_conditions: [1], conditions: [2] })) }
-    assert_raise(ArgumentError.new("unknown keyword: :sort_condition for Xlsxrb::Elements::SortState; did you mean :sort_conditions?")) { helpers.sort_state_keywords({ sort_condition: 1 }) }
-    assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for Xlsxrb::Elements::SortState")) { helpers.sort_state_keywords({ "zzzzzz" => 1 }) }
+    [{ "sort_conditions" => [1] }, { sort_conditions: [1], conditions: [2] }].each do |old|
+      assert_raise(ArgumentError.new("unknown keyword: :sort_conditions for sort_state; use :conditions")) { helpers.sort_state_keywords(old) }
+    end
+    assert_raise(ArgumentError.new("unknown keyword: :condition for sort_state; did you mean :conditions?")) { helpers.sort_state_keywords({ condition: 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for sort_state")) { helpers.sort_state_keywords({ "zzzzzz" => 1 }) }
   end
 
   test "symbol_keys gives a Symbol for a String and keeps what is no name" do

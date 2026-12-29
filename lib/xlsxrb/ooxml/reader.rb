@@ -292,7 +292,7 @@ module Xlsxrb
         parse_worksheet_filter_columns(worksheet_xml)
       end
 
-      # Returns sort state as { ref: "A1:B10", sort_conditions: [...] } or nil.
+      # Returns sort state as { ref: "A1:B10", conditions: [...] } or nil.
       def sort_state(sheet: nil)
         worksheet_xml = load_worksheet_xml(sheet)
         return nil if worksheet_xml.nil? || worksheet_xml.empty?

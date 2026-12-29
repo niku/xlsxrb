@@ -1468,35 +1468,32 @@ class PublicApiTest < Test::Unit::TestCase
     %i[build stream].each { |mode| assert_equal(flagged, read.call(without_warnings { write.call(mode, old_block) }), mode.to_s) }
   end
 
-  test "sort_state, pivot_table, and background_image= warn for a keyword that another keyword replaces, and default_font raises" do
+  test "pivot_table and background_image= warn for a keyword that another keyword replaces, and sort_state and default_font raise" do
     png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==".unpack1("m0")
     sheet = "xl/worksheets/sheet1.xml"
     conditions = [{ ref: "A1:A3", descending: true }]
-    assert_renamed_keyword(:conditions, :sort_conditions, conditions, context: "sort_state", part: sheet, xml: '<sortCondition ref="A1:A3" descending="1"/>', both: :reads) { |s, keywords| s.sort_state("A1:B3", nil, **keywords) }
-    assert_renamed_keyword(:conditions, :sort_conditions, conditions, context: "sort_state", part: sheet, xml: '<sortCondition ref="A1:A3" descending="1"/>', both: :reads) { |s, keywords| s.sort_state = { ref: "A1:B3", **keywords } }
+    assert_removed_keyword(:conditions, :sort_conditions, conditions, context: "sort_state", part: sheet, xml: '<sortCondition ref="A1:A3" descending="1"/>') { |s, keywords| s.sort_state("A1:B3", nil, **keywords) }
+    assert_removed_keyword(:conditions, :sort_conditions, conditions, context: "sort_state", part: sheet, xml: '<sortCondition ref="A1:A3" descending="1"/>') { |s, keywords| s.sort_state = { ref: "A1:B3", **keywords } }
     assert_removed_keyword(:size, :sz, 14, context: "default_font", part: "xl/styles.xml", xml: '<sz val="14"/>', scope: :workbook) { |w, keywords| w.default_font("Arial", **keywords) }
     assert_removed_keyword(:size, :sz, 14, context: "default_font", part: "xl/styles.xml", xml: '<sz val="14"/>', scope: :workbook) { |w, keywords| w.default_font({ name: "Arial", **keywords }) }
     assert_renamed_keyword(:destination, :ref, "G3", context: "pivot_table", part: "xl/pivotTables/pivotTable1.xml", xml: '<location ref="G3"', both: :reads) { |s, keywords| s.pivot_table("A1:A1", row_fields: [0], data_fields: [{ field: 0 }], **keywords) }
     assert_renamed_keyword(:data, :file_data, png, context: "background_image", part: sheet, xml: "<picture r:id=", both: :reads) { |s, keywords| s.background_image = keywords }
 
-    # What is given under both keywords is read as before: the pivot table is placed at destination:, and the sort
-    # conditions written are those of conditions: in a built workbook and those of sort_conditions: in a stream.
-    { build: "B1:B3", stream: "A1:A3" }.each do |mode, written|
+    # What is given under both keywords is read as before: the pivot table is placed at destination:.
+    %i[build stream].each do |mode|
       definition = lambda do |w|
         w.sheet("S") do |s|
           s.row([1])
-          s.sort_state("A1:B3", nil, sort_conditions: [{ ref: "A1:A3" }], conditions: [{ ref: "B1:B3" }])
           s.pivot_table("A1:A1", row_fields: [0], data_fields: [{ field: 0 }], ref: "G3", destination: "H4")
         end
       end
       parts = without_warnings { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition)), &:read_all) }
-      assert_equal([%(<sortCondition ref="#{written}"/>)], parts[sheet].scan(%r{<sortCondition[^>]*/>}), mode.to_s)
       assert_include(parts["xl/pivotTables/pivotTable1.xml"], '<location ref="H4"', mode.to_s)
     end
     # A sort state that was read, or built, is given back without a warning.
     state = Xlsxrb::Elements::SortState.new(ref: "A1:B3", conditions: conditions)
     assert_equal("", capture_warnings { Xlsxrb.build { |w| w.sheet("S") { |s| (s.sort_state = state) && s.sort_state(sort_method: nil) } } }) unless defined?(RBS::Test)
-    assert_raise(ArgumentError.new("unknown keyword: :sort_condition for Xlsxrb::Elements::SortState; did you mean :sort_conditions?")) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sort_state("A1:B3", nil, sort_condition: []) } } }
+    assert_raise(ArgumentError.new("unknown keyword: :condition for sort_state; did you mean :conditions?")) { Xlsxrb.build { |w| w.sheet("S") { |s| s.sort_state("A1:B3", nil, condition: []) } } }
   end
 
   test "conditional_format takes each value by one keyword, in a build, in a stream, and in the block" do
@@ -1952,9 +1949,9 @@ class PublicApiTest < Test::Unit::TestCase
   test "filter columns are readable and written from value objects" do
     specs = {
       0 => { type: :filters, values: %w[1 5], blank: true },
-      1 => { type: :custom, operator: "greaterThan", val: "2" },
-      2 => { type: :custom, filters: [{ operator: "greaterThan", val: "1" }, { operator: "lessThan", val: "9" }], and: true },
-      3 => { type: :top10, top: true, percent: false, val: 3 }
+      1 => { type: :custom, operator: "greaterThan", value: "2" },
+      2 => { type: :custom, filters: [{ operator: "greaterThan", value: "1" }, { operator: "lessThan", value: "9" }], and: true },
+      3 => { type: :top10, top: true, percent: false, value: 3 }
     }
     built = Xlsxrb.build do |b|
       b.sheet("S") do |s|
@@ -4275,10 +4272,10 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#filter_column captures options" do
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
-        s.filter_column(0, { type: :custom, operator: "equal", val: "A" })
+        s.filter_column(0, { type: :custom, operator: "equal", value: "A" })
       end
     end
-    assert_equal([{ operator: "equal", val: "A" }], wb.sheet(0).filter_columns[0].custom_filters)
+    assert_equal([{ operator: "equal", value: "A" }], wb.sheet(0).filter_columns[0].custom_filters)
     assert_raise_message(/\Aunknown keyword: :val for Xlsxrb::Elements::FilterColumn/) do
       Xlsxrb.build { |w| w.sheet("S1") { |s| s.filter_column(0, { val: "A" }) } }
     end
@@ -8277,10 +8274,10 @@ class PublicApiTest < Test::Unit::TestCase
   test "all filterColumn types, button flags, and sortState options roundtrip via build, stream, and to_data" do
     filter_specs = {
       0 => { type: :filters, values: %w[Alpha Beta], blank: true, hidden_button: true },
-      1 => { type: :custom, filters: [{ operator: "greaterThanOrEqual", val: "5" }, { operator: "lessThan", val: "50" }], and: true, show_button: false },
+      1 => { type: :custom, filters: [{ operator: "greaterThanOrEqual", value: "5" }, { operator: "lessThan", value: "50" }], and: true, show_button: false },
       2 => { type: :dynamic, dynamic_type: "aboveAverage" },
-      3 => { type: :top10, top: true, percent: false, val: 5 },
-      4 => { type: :color_filter, dxf_id: 0, cell_color: false },
+      3 => { type: :top10, top: true, percent: false, value: 5 },
+      4 => { type: :color_filter, differential_format_id: 0, cell_color: false },
       5 => { type: :icon_filter, icon_set: "3Arrows", icon_id: 1 }
     }
     populate = lambda do |wb|
