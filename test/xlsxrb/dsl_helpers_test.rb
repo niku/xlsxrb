@@ -4736,6 +4736,34 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     Xlsxrb::DslHelpers
   end
 
+  test "nested_shape gives what a shape of a file holds under the keywords of shape" do
+    red = { rgb: "FF0000", transforms: [] }
+    held = {
+      line: [{ line_color: "FF0000", line_alpha: 50_000, line_width: 12_700, line_dash: "dash" }, { no_line: true }, { line_color: "FF0000", line_color_transforms: [{ type: "tint", val: 40_000 }] }],
+      fill: [{ fill_color: "FF0000", fill_alpha: 50_000 }, { no_fill: true }, { fill_color: "FF0000", fill_color_transforms: [{ type: "tint", val: 40_000 }] }, { gradient_fill: { stops: [{ position: 0, color: "FF0000" }] } }, { pattern_fill: { preset: "pct5" } }],
+      paragraph: [{ text_align: "ctr", text_level: 1 }], adjust_values: [{ adjust_values: [{ name: "adj", fmla: "val 1" }] }], no_group: [{ no_grp: true }]
+    }
+    parts = {
+      line: [{ color: { **red, alpha: 50.0 }, width: 1.0, dash: :dash }, { none: true }, { color: { **red, transforms: [{ type: :tint, value: 40.0 }] } }],
+      fill: [{ color: { **red, alpha: 50.0 } }, { none: true }, { color: { **red, transforms: [{ type: :tint, value: 40.0 }] } }, { gradient: { stops: [{ color: red }] } }, { pattern: { preset: :percent5 } }],
+      paragraph: [{ alignment: :center, level: 1 }], adjust_values: [[{ name: "adj", formula: "val 1" }]], no_group: [true]
+    }
+    held.each do |key, shapes|
+      found = shapes.map { |shape| helpers.nested_shape({ name: "n", **shape }) }
+      assert_equal([[key, :name]] * shapes.size, found.map { |shape| shape.keys.sort_by { |name| name == :name ? 1 : 0 } })
+      assert_equal(parts.fetch(key), found.map { |shape| shape.fetch(key).then { |part| part.is_a?(Xlsxrb::Elements::MetadataRecord) ? part.to_h : part } })
+    end
+    assert_equal({ name: "n" }, helpers.nested_shape({ name: "n" }))
+  end
+
+  test "to_ooxml of a shape gives what the writer writes, two margins under one name" do
+    shape = Xlsxrb::Elements::Shape.new(paragraph: { margin_left: 1, margin_right: 2, alignment: :center }, font: { size: 10.55 }, effects: { glow: { color: "FF0000", radius: 1 } })
+    given = shape.to_ooxml
+    assert_equal([{ text: "", font: { size: 1055 }, align: "ctr", indent: { left: 12_700, right: 25_400 } }], given[:text_paragraphs])
+    assert_equal({ glow: { color: "FF0000", rad: 12_700 } }, given.slice(:glow))
+    assert_equal({ text_paragraphs: [{ font: { size: "big" } }] }, helpers.ooxml_shape({ paragraphs: [{ font: { size: "big" } }] }))
+  end
+
   test "shape_keywords checks the names and leaves the nested keywords" do
     assert_equal({}, helpers.shape_keywords({}))
     given = { "title" => "t", line: { width: 1 }, fill: { color: :red } }
@@ -5694,6 +5722,29 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     end
   rescue ArgumentError => e
     e.message
+  end
+
+  test "removed_chart_keyword names the keyword of a part of a chart to use instead" do
+    {
+      %i[legend pos] => ":position", %i[series axis] => "secondary_axis: true", %i[chart_space style] => "style: as a keyword of chart", %i[legend bogus] => nil,
+      %i[legend line_width] => "line: { width: }", %i[axis line_width] => "line: { width: }, which takes points", %i[axis line_dash] => "line: { dash: }",
+      %i[series marker_size] => "marker: { size: }", %i[series marker_line_width] => "marker: { line: { width: } }", %i[legend marker_size] => nil
+    }.each { |(kind, key), replacement| assert_equal([replacement], [Xlsxrb::DslHelpers.removed_chart_keyword(kind, key)], "#{kind} #{key}") }
+  end
+
+  test "a part of a chart is an object of its kind, with the line and the fill that it says" do
+    color = { rgb: "FF0000", transforms: [] }
+    assert_equal([{ color: color }, { width: 1.0 }, { none: true }], [[:fill, { none: false, color: "FF0000" }], [:line, { "none" => false, color: nil, width: 1 }], [:line, { none: true }]].map { |key, value| held_of(:plot_area, key, value) })
+    assert_equal([nil, nil], [{ none: false }, { color: nil }].map { |value| members(:plot_area, { fill: value }, [:plot_area], strict: true)[:fill] })
+    settings = members(:print_settings, { page_setup: { orientation: :landscape }, page_margins: { left: 1 }, header_footer: { odd_header: "a" } }, [:print_settings], strict: true)
+    assert_equal({ page_setup: Xlsxrb::Elements::PageSetup, page_margins: Xlsxrb::Elements::PageMargins, header_footer: Xlsxrb::Elements::HeaderFooter }, settings.transform_values(&:class))
+    assert_equal([:landscape, 1.0, "a"], [settings[:page_setup].orientation, settings[:page_margins].left, settings[:header_footer].odd_header])
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    {
+      { fill: { color: "x y" } } => 'Invalid chart plot_area: { fill: { color: } }: "x y" (expected a 6-digit RGB String, "#RGB", a named color Symbol, or an opaque Elements::Color)', { fill: { bogus: 1 } } => "unknown keyword: :bogus for chart plot_area: { fill: }",
+      { fill: 1 } => "chart plot_area fill: takes a Hash, got 1"
+    }.each { |given, message| assert_equal(message, assert_raise(ArgumentError) { members(:plot_area, given, [:plot_area], strict: true) }.message) }
   end
 
   test "a part of a chart takes false, true, and a text where these say what it is" do
@@ -7534,6 +7585,28 @@ class DslHelpersHeldValuesTest < Test::Unit::TestCase
   end
 end
 
+class DslHelpersNamesTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.given_name"
+  cover "Xlsxrb::DslHelpers.sheet_place"
+
+  test "given_name takes a String or a Symbol, and gives a text of its own" do
+    given = +"a"
+    assert_equal(["a", "a", ""], [given, :a, ""].map { |name| Xlsxrb::DslHelpers.given_name("the name of a style", name) })
+    assert_not_same(given, Xlsxrb::DslHelpers.given_name("the name of a style", given))
+    assert_equal(Encoding::UTF_8, Xlsxrb::DslHelpers.given_name("the name of a style", "\u3042".encode("Shift_JIS")).encoding)
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.given_name("the name of a style", 1) }
+    assert_equal("the name of a style: takes a String or a Symbol, got 1", error.message)
+    ["a\u0001", :"a\x01"].each { |name| assert_match(/has U\+0001, which XML cannot hold/, assert_raise(ArgumentError) { Xlsxrb::DslHelpers.given_name("the name of a style", name) }.message) }
+  end
+
+  test "sheet_place finds a sheet by its exact name first, then as Excel compares names" do
+    {
+      [%w[a A], "A"] => 1, [%w[a A], :a] => 0, [%w[Data data], "DATA"] => 0, [%w[Other Data], :dATA] => 1, [[nil, "Data"], "data"] => 1,
+      [["\u00e9"], "\u00c9".b] => 0, [["1"], 1] => 0, [["Data"], "x"] => nil, [[nil], "x"] => nil, [[], "x"] => nil
+    }.each { |(names, name), place| assert_equal([place], [Xlsxrb::DslHelpers.sheet_place(names, name)], "#{name.inspect} in #{names}") }
+  end
+end
+
 class DslHelpersPivotNamesTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.pivot_source_header"
   cover "Xlsxrb::DslHelpers.pivot_header_names"
@@ -7580,26 +7653,3 @@ class DslHelpersPivotNamesTest < Test::Unit::TestCase
     }.each { |header, fields| assert_equal(fields, names("A1:#{%w[A B C D E][header.size - 1]}9", header), header.inspect) }
   end
 end
-
-class DslHelpersNamesTest < Test::Unit::TestCase
-  cover "Xlsxrb::DslHelpers.given_name"
-  cover "Xlsxrb::DslHelpers.sheet_place"
-
-  test "given_name takes a String or a Symbol, and gives a text of its own" do
-    given = +"a"
-    assert_equal(["a", "a", ""], [given, :a, ""].map { |name| Xlsxrb::DslHelpers.given_name("the name of a style", name) })
-    assert_not_same(given, Xlsxrb::DslHelpers.given_name("the name of a style", given))
-    assert_equal(Encoding::UTF_8, Xlsxrb::DslHelpers.given_name("the name of a style", "\u3042".encode("Shift_JIS")).encoding)
-    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.given_name("the name of a style", 1) }
-    assert_equal("the name of a style: takes a String or a Symbol, got 1", error.message)
-    ["a\u0001", :"a\x01"].each { |name| assert_match(/has U\+0001, which XML cannot hold/, assert_raise(ArgumentError) { Xlsxrb::DslHelpers.given_name("the name of a style", name) }.message) }
-  end
-
-  test "sheet_place finds a sheet by its exact name first, then as Excel compares names" do
-    {
-      [%w[a A], "A"] => 1, [%w[a A], :a] => 0, [%w[Data data], "DATA"] => 0, [%w[Other Data], :dATA] => 1, [[nil, "Data"], "data"] => 1,
-      [["\u00e9"], "\u00c9".b] => 0, [["1"], 1] => 0, [["Data"], "x"] => nil, [[nil], "x"] => nil, [[], "x"] => nil
-    }.each { |(names, name), place| assert_equal([place], [Xlsxrb::DslHelpers.sheet_place(names, name)], "#{name.inspect} in #{names}") }
-  end
-end
-
