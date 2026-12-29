@@ -4604,6 +4604,11 @@ module Xlsxrb
     # Pivot table keywords whose names change in 0.4.0 (ADR 0039), as {rename_keywords} takes them.
     PIVOT_TABLE_STYLE_KEYWORDS: untyped
 
+    # The settings of the cache of a pivot table, which +cache:+ takes, and what the cache of a loaded one has besides them.
+    PIVOT_CACHE_SETTINGS: untyped
+
+    PIVOT_CACHE_CONTENTS: untyped
+
     PIVOT_TABLE_KEYWORDS: untyped
 
     OPTION_TYPES: untyped
@@ -4674,6 +4679,15 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] options) -> void
     def self.check_pivot_table_shapes!: (Hash[Symbol, untyped] options) -> void
+
+    # Returns the options of a pivot table with the settings in +cache:+ also under the names that the
+    # 0.3 series holds them, and warns for a key of it that is no setting. The number of records of
+    # a cache that was read counts the records of its own file, so it is left out.
+    #
+    # @raise [ArgumentError] If a setting is given in +cache:+ and beside it.
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.with_pivot_cache_settings: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
     # Warns for each number and flag of a pivot table that is given as a value of another type, for
     # a +show_data_as:+ that is not the Symbol of a value the file format has, and for items that

@@ -8824,9 +8824,15 @@ module Xlsxrb
     PIVOT_TABLE_STYLE_KEYWORDS = {
       renames: { show_column_headers: :show_col_headers, show_column_stripes: :show_col_stripes }.freeze
     }.freeze
+    # The settings of the cache of a pivot table, which +cache:+ takes, and what the cache of a loaded one has besides them.
+    PIVOT_CACHE_SETTINGS = %i[save_data enable_refresh refreshed_by refreshed_version created_version record_count optimize_memory].freeze
+    PIVOT_CACHE_CONTENTS = %i[source_type source_ref source_sheet source_name fields records].freeze
+    private_constant :PIVOT_CACHE_SETTINGS, :PIVOT_CACHE_CONTENTS
     PIVOT_TABLE_KEYWORDS = {
       renames: { style_info: :pivot_table_style, column_grand_totals: :col_grand_totals, first_data_column: :first_data_col, column_page_count: :col_page_count }.freeze,
-      deprecated: { col_fields: :column_fields, dest_ref: :destination }.freeze
+      deprecated: {
+        col_fields: :column_fields, dest_ref: :destination, **PIVOT_CACHE_SETTINGS.to_h { |key| [:"cache_#{key}", "cache: { #{key}: }".freeze] }
+      }.freeze
     }.freeze
     private_constant :PIVOT_TABLE_STYLE_KEYS, :PIVOT_TABLE_STYLE_KEYWORDS, :PIVOT_TABLE_KEYWORDS
 
@@ -9034,7 +9040,8 @@ module Xlsxrb
       data_fields: { **pivot_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :num_fmt_id, :base_item), base_field: (-2_147_483_648..2_147_483_647) }.freeze,
       pivot_table_style: pivot_typed.call(:boolean, :show_row_headers, :show_col_headers, :show_row_stripes, :show_col_stripes, :show_last_column)
     }.freeze
-    PIVOT_KEYWORD_NAMES = [PIVOT_TABLE_KEYWORDS, PIVOT_TABLE_STYLE_KEYWORDS, PIVOT_DATA_FIELD_KEYWORDS].reduce({}) { |names, changes| names.merge(changes.fetch(:renames).invert) }.freeze
+    PIVOT_KEYWORD_NAMES = [PIVOT_TABLE_KEYWORDS, PIVOT_TABLE_STYLE_KEYWORDS, PIVOT_DATA_FIELD_KEYWORDS].reduce({}) { |names, changes| names.merge(changes.fetch(:renames).invert) }
+                                                                                                       .merge(PIVOT_CACHE_SETTINGS.to_h { |key| [:"cache_#{key}", :"cache #{key}"] }).freeze
     private_constant :PIVOT_TABLE_SHAPES, :PIVOT_VALUE_TYPES, :PIVOT_KEYWORD_NAMES
 
     # Raises for an option of a pivot table that is not of the kind the writer reads.
@@ -9051,6 +9058,29 @@ module Xlsxrb
 
         raise ArgumentError, "pivot_table #{key}: takes #{form}, got #{value.inspect}"
       end
+    end
+
+    # Returns the options of a pivot table with the settings in +cache:+ also under the names that the
+    # 0.3 series holds them, and warns for a key of it that is no setting. The number of records of
+    # a cache that was read counts the records of its own file, so it is left out.
+    #
+    # @raise [ArgumentError] If a setting is given in +cache:+ and beside it.
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    def self.with_pivot_cache_settings(options)
+      cache = options[:cache] or return options
+
+      cache = symbol_keys(cache)
+      cache.except(*PIVOT_CACHE_SETTINGS, *PIVOT_CACHE_CONTENTS).each_key { |key| warn_unwritten_keyword(key, nil, "pivot_table cache") }
+      settings = cache.slice(*PIVOT_CACHE_SETTINGS)
+      settings.delete(:record_count) if cache.key?(:source_type)
+      held = settings.to_h do |key, value|
+        name = :"cache_#{key}"
+        raise ArgumentError, "pivot_table takes cache: { #{key}: } or #{name.inspect}, not both" if options.key?(name)
+
+        [name, value]
+      end
+      { **options, **held, cache: cache }
     end
 
     # Warns for each number and flag of a pivot table that is given as a value of another type, for
@@ -9141,6 +9171,7 @@ module Xlsxrb
       check_pivot_field_list!(:row_fields, row_fields)
       check_pivot_field_list!(:data_fields, data_fields)
       check_pivot_table_shapes!({ **opts, items: items })
+      opts = with_pivot_cache_settings(opts)
       reject_value("pivot_table field_names", "an Array of names", field_names) unless field_names.nil? || field_names.is_a?(Array)
       opts[:pivot_table_style] = normalize_pivot_table_style(opts.fetch(:pivot_table_style)) if opts.key?(:pivot_table_style)
       source_ref = second_range(pivot_source_ref!(source_ref), opts.delete(:source_ref), "pivot_table") { |given| pivot_source_ref!(given) }

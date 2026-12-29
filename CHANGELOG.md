@@ -4,11 +4,13 @@
 - `app_properties` takes `document_security:` and `shared_document:`, `header_footer` takes `scale_with_document:`, and `ignored_error` takes `evaluation_error:` ([ADR 0054](docs/adr/0054-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). `Elements::AppProperties`, `Elements::HeaderFooter`, and `Elements::IgnoredError` have readers with these names. A misspelled keyword is answered with the new name.
 - `color_scale:`, `data_bar:`, and `icon_set:` of `conditional_format` take `thresholds:`, the values at which the colors or the icons change, each with `type:`, `value:`, and `greater_than_or_equal:`. It is the `cfvo` element of the file ([ADR 0054](docs/adr/0054-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). `Elements::ConditionalFormat.new` takes the same names.
 - `pivot_table` takes its style as `style_info:`, as `table` does: a name, a Hash, or an `Elements::PivotTableStyleInfo`. `Elements::PivotTable#style_info` returns it, with the flag `show_last_column?`, which had no reader.
+- `cache:` of `pivot_table` takes the settings of the cache: `save_data:`, `enable_refresh:`, `refreshed_by:`, `refreshed_version:`, `created_version:`, `record_count:`, and `optimize_memory:`.
 
 ### Deprecated
 - The names with the shortened words `doc` and `eval` warn through `Xlsxrb::Deprecation` and are rejected or removed in 0.4.0: `doc_security:`, `shared_doc:`, `scale_with_doc:`, and `eval_error:`, and the readers `AppProperties#doc_security`, `AppProperties#shared_doc?`, `HeaderFooter#scale_with_doc?`, and `IgnoredError#eval_error?`. `to_h` of these objects keeps the old keys until then.
 - `cfvo:` of a color scale, a data bar, and an icon set, and its `val:` and `gte:`, warn and are rejected in 0.4.0; use `thresholds:` with `value:` and `greater_than_or_equal:`. `ConditionalFormat#color_scale`, `#data_bar`, and `#icon_set` return Hashes with the old keys until then, and giving such a Hash to `conditional_format` does not warn.
 - `pivot_table_style:` of `pivot_table` warns and is rejected in 0.4.0; use `style_info:`. `Elements::PivotTable#show_row_headers?`, `#show_column_headers?`, `#show_row_stripes?`, and `#show_column_stripes?` warn and are removed; use `style_info&.show_row_headers?` and so on. `new` and `with` take these flags without a warning until then.
+- `cache_save_data:` and the other keywords of `pivot_table` that start with `cache_` warn and are rejected in 0.4.0; use `cache: { save_data: }`. A key in `cache:` that is no setting of the cache warns too; it was not written.
 
 ## [0.3.7] - 2026-12-29
 

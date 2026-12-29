@@ -1084,6 +1084,44 @@ class PublicApiTest < Test::Unit::TestCase
     assert_renamed_keyword(:style_info, :pivot_table_style, given, **pivot, xml: xml) { |s, info| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1], destination: "E1", **info) }
   end
 
+  test "pivot_table takes the settings of its cache in cache and warns for the names with cache in front" do
+    settings = {
+      save_data: [false, 'saveData="0"'], enable_refresh: [false, 'enableRefresh="0"'], refreshed_by: ["Bot", 'refreshedBy="Bot"'], refreshed_version: [6, 'refreshedVersion="6"'],
+      created_version: [5, 'createdVersion="5"'], record_count: [1, 'recordCount="1"'], optimize_memory: [true, 'optimizeMemory="1"']
+    }
+    definition = lambda do |options|
+      lambda do |w|
+        w.sheet("S") do |s|
+          [%w[a b], ["x", 1]].each { |row| s.row(row) }
+          s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [1], destination: "E1", **options)
+        end
+      end
+    end
+    files = ->(options) { [Xlsxrb.write(Xlsxrb.build(&definition.call(options))), Xlsxrb.write(&definition.call(options))] }
+    warned = ->(&block) { capture_warnings(&block).scan(/DEPRECATION\] (keyword .*)/).flatten }
+    settings.each do |key, (value, xml)|
+      flat = :"cache_#{key}"
+      nested = nil
+      assert_equal([], warned.call { nested = files.call(cache: { key => value }) }, key.inspect)
+      message = "keyword #{flat.inspect} for pivot_table is deprecated; use cache: { #{key}: }. It will be rejected in version 0.4.0."
+      assert_equal([message] * 2, warned.call { assert_equal(nested, files.call(flat => value), key.inspect) })
+      nested.each { |bytes| assert_include(Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/pivotCache/pivotCacheDefinition1.xml") }, xml) }
+      error = assert_raise(ArgumentError) { without_warnings { files.call(flat => value, cache: { key => value }) } }
+      assert_equal("pivot_table takes cache: { #{key}: } or #{flat.inspect}, not both", error.message)
+    end
+    all = settings.transform_values(&:first)
+    assert_equal(all, Xlsxrb.build(&definition.call(cache: all))[0].pivot_tables[0].cache)
+    assert_equal(["keyword :save_dat for pivot_table cache is not written to the file. It will be rejected in version 0.4.0."] * 2, warned.call { files.call(cache: { save_dat: false }) })
+    assert_match(/pivot_table cache record_count: takes an Integer in .*, got "x"/, capture_warnings { Xlsxrb.build(&definition.call(cache: { record_count: "x" })) }) unless defined?(RBS::Test)
+
+    # The cache of a pivot table that was read holds more than the settings, and counts its own records.
+    read = Xlsxrb.load(StringIO.new(files.call(cache: { **all, record_count: 7 })[0]))[0].pivot_tables[0].cache
+    assert_equal([7, "worksheet"], read.values_at(:record_count, :source_type))
+    again = nil
+    assert_equal([], warned.call { again = files.call(cache: read) })
+    again.each { |bytes| assert_equal(read.except(:record_count), Xlsxrb.load(StringIO.new(bytes))[0].pivot_tables[0].cache) }
+  end
+
   test "conditional_format takes the standard deviations as standard_deviation and warns for std_dev" do
     xml = '<cfRule type="aboveAverage" priority="1" stdDev="2"/>'
     assert_renamed_keyword(:standard_deviation, :std_dev, 2, context: "conditional_format", part: "xl/worksheets/sheet1.xml", xml: xml) { |s, deviation| s.conditional_format("A1:A9", **deviation) }
