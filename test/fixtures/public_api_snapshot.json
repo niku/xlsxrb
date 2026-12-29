@@ -48,10 +48,6 @@
       "kind": "class",
       "deprecated": false
     },
-    "Xlsxrb::Elements::CalcProperties": {
-      "kind": "class",
-      "deprecated": true
-    },
     "Xlsxrb::Elements::CalculationProperties": {
       "kind": "class",
       "deprecated": false
@@ -75,10 +71,6 @@
     "Xlsxrb::Elements::CellStyle": {
       "kind": "class",
       "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf": {
-      "kind": "class",
-      "deprecated": true
     },
     "Xlsxrb::Elements::Chart": {
       "kind": "class",
@@ -236,10 +228,6 @@
       "kind": "class",
       "deprecated": false
     },
-    "Xlsxrb::Elements::Dxf": {
-      "kind": "class",
-      "deprecated": true
-    },
     "Xlsxrb::Elements::Fill": {
       "kind": "class",
       "deprecated": false
@@ -359,10 +347,6 @@
     "Xlsxrb::Elements::Shape": {
       "kind": "class",
       "deprecated": false
-    },
-    "Xlsxrb::Elements::SheetCalcProperties": {
-      "kind": "class",
-      "deprecated": true
     },
     "Xlsxrb::Elements::SheetCalculationProperties": {
       "kind": "class",
@@ -2454,20 +2438,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::CalcProperties#full_calc_on_load?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::CalcProperties#full_calculation_on_load?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::CalculationProperties#full_calc_on_load?": {
       "kind": "method",
       "signatures": [
@@ -3015,125 +2985,6 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::CellStyle#xf_id": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::CellXf#alignment": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Elements::Alignment?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#apply_alignment?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#apply_border?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#apply_fill?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#apply_font?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#apply_number_format?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#apply_protection?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#border_id": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#cell_style_format_id": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#fill_id": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#font_id": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#num_fmt_id": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::CellXf#number_format_id": {
-      "kind": "method",
-      "signatures": [
-        "() -> Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#pivot_button?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#protection": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Elements::CellProtection?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#quote_prefix?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::CellXf#xf_id": {
       "kind": "method",
       "signatures": [
         "() -> Integer?"
@@ -5674,48 +5525,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Dxf#alignment": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Elements::Alignment?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Dxf#border": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Elements::Border?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Dxf#fill": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Elements::Fill?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Dxf#font": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Elements::Font?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Dxf#number_format": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Elements::NumberFormat?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Dxf#protection": {
-      "kind": "attr_reader",
-      "signatures": [
-        "Elements::CellProtection?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::Fill#background_color": {
       "kind": "method",
       "signatures": [
@@ -7993,20 +7802,6 @@
       "kind": "method",
       "signatures": [
         "(**untyped changes) -> self"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::SheetCalcProperties#full_calc_on_load?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::Elements::SheetCalcProperties#full_calculation_on_load?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
       ],
       "deprecated": false
     },

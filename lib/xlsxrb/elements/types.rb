@@ -10,49 +10,6 @@ module Xlsxrb
     EMPTY_CELLS = [].freeze # :nodoc:
     EMPTY_ARRAY = [].freeze # :nodoc:
 
-    # The classes that version 0.3.4 renamed, each under the name it had with the name it has now.
-    RENAMED_CLASSES = {
-      CellXf: :CellFormat, Dxf: :DifferentialFormat,
-      CalcProperties: :CalculationProperties, SheetCalcProperties: :SheetCalculationProperties
-    }.freeze
-    private_constant :RENAMED_CLASSES
-
-    # @rbs!
-    #   # Cell format record under the name it had before 0.3.4.
-    #   # @deprecated Removed in 0.4.0. Use {Elements::CellFormat}.
-    #   # @api public
-    #   class CellXf = CellFormat
-    #
-    #   # Differential format under the name it had before 0.3.4.
-    #   # @deprecated Removed in 0.4.0. Use {Elements::DifferentialFormat}.
-    #   # @api public
-    #   class Dxf = DifferentialFormat
-    #
-    #   # Workbook calculation properties under the name they had before 0.3.4.
-    #   # @deprecated Removed in 0.4.0. Use {Elements::CalculationProperties}.
-    #   # @api public
-    #   class CalcProperties = CalculationProperties
-    #
-    #   # Worksheet calculation properties under the name they had before 0.3.4.
-    #   # @deprecated Removed in 0.4.0. Use {Elements::SheetCalculationProperties}.
-    #   # @api public
-    #   class SheetCalcProperties = SheetCalculationProperties
-
-    # Resolves a class under the name it had before 0.3.4, with a deprecation warning at the place
-    # that names it. The old names are not constants of this module, so +constants+ and
-    # +const_defined?+ do not list them.
-    #
-    # @api private
-    # @param name [Symbol] The constant that was not found.
-    # @return [Class]
-    # @raise [NameError] If +name+ is not a name that a class had.
-    #: (Symbol name) -> untyped
-    def self.const_missing(name)
-      current = RENAMED_CLASSES.fetch(name) { super }
-      Deprecation.warn("Elements::#{name} is deprecated and will be removed in 0.4.0; use Elements::#{current}.")
-      const_get(current)
-    end
-
     # Returns +value+ as a value that cannot be changed in place (ADR 0015): +value+ itself when
     # it and everything it holds are frozen, and otherwise a frozen copy, so that the object the
     # caller gave is left as it was. A String, a Time, or a Date is copied; an Array or a Hash

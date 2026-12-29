@@ -10821,18 +10821,6 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(%i[document_security shared_document], types::StrictKeywords.suggested_names(types::AppProperties).last(2))
   end
 
-  test "a class that 0.3.4 renamed is still found under its old name, with a warning where it is named" do
-    types = Xlsxrb::Elements
-    assert_deprecated("Elements::CellXf is deprecated and will be removed in 0.4.0; use Elements::CellFormat.") { assert_same(types::CellFormat, types::CellXf) }
-    assert_deprecated("Elements::Dxf is deprecated and will be removed in 0.4.0; use Elements::DifferentialFormat.") { assert_same(types::DifferentialFormat, types::Dxf) }
-    assert_deprecated("Elements::CalcProperties is deprecated and will be removed in 0.4.0; use Elements::CalculationProperties.") { assert_same(types::CalculationProperties, types::CalcProperties) }
-    assert_deprecated("Elements::SheetCalcProperties is deprecated and will be removed in 0.4.0; use Elements::SheetCalculationProperties.") { assert_same(types::SheetCalculationProperties, types.const_get(:SheetCalcProperties)) }
-    assert_equal("", capture_warnings { assert_equal("Xlsxrb::Elements::CellFormat", types::CellFormat.name) })
-    error = assert_raise(NameError) { types.const_get(:CellXfs) }
-    assert_equal(["uninitialized constant Xlsxrb::Elements::CellXfs", :CellXfs], [error.message, error.name])
-    assert_equal([], %i[CellXf Dxf CalcProperties SheetCalcProperties].select { |name| types.const_defined?(name) })
-  end
-
   test "Styles reads its formats and recent colors under spelled-out names, and warns for the shortened ones" do
     types = Xlsxrb::Elements
     date = types::CellFormat.new(num_fmt_id: 14)

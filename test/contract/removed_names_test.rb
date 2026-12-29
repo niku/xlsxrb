@@ -27,6 +27,9 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::SheetProperties => %i[page_setup_properties outline_properties]
   }.freeze
 
+  # The constants that Elements no longer has.
+  CONSTANTS = %i[CellXf Dxf CalcProperties SheetCalcProperties].freeze
+
   # What a sheet is given, and the message.
   SHEET_CALLS = [
     [->(s) { s.sheet_properties(page_setup_properties: { fit_to_page: true }) },
@@ -52,6 +55,10 @@ class RemovedNamesTest < Test::Unit::TestCase
 
   test "a removed method does not exist" do
     METHODS.each { |klass, names| assert_equal([], names.select { |name| klass.method_defined?(name) }, klass.inspect) }
+  end
+
+  test "a removed constant does not exist" do
+    CONSTANTS.each { |name| assert_raise(NameError, name.inspect) { E.const_get(name) } }
   end
 
   test "a sheet rejects a removed keyword in a build and in a stream, and names the one to use" do

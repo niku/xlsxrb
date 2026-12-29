@@ -29,3 +29,7 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | 0.3.x | 0.4.0 | What happens to the old name |
 | :--- | :--- | :--- |
 | `to_hash` of a value object, `**object`, `Hash#merge(object)` | `to_h`, `**object.to_h`, `Hash#merge(object.to_h)` ([ADR 0043](adr/0043-a-value-object-is-converted-to-a-hash-with-to-h.md)) | Removed; the implicit forms raise `TypeError` |
+| `Elements::CellXf` | `Elements::CellFormat` ([ADR 0039](adr/0039-names-spell-out-the-words-that-ooxml-shortens.md)) | Raises `NameError` |
+| `Elements::Dxf` | `Elements::DifferentialFormat` | Raises `NameError` |
+| `Elements::CalcProperties` | `Elements::CalculationProperties` | Raises `NameError` |
+| `Elements::SheetCalcProperties` | `Elements::SheetCalculationProperties` | Raises `NameError` |
