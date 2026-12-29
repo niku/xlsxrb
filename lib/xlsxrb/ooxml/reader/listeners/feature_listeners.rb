@@ -66,14 +66,11 @@ module Xlsxrb
             df[:max_value_iso] = attributes["maxValIso"] if attributes["maxValIso"]
             @current_filter = df
           when "top10"
-            t10 = {
-              type: :top10,
-              # ECMA-376 gives top the default true: without the attribute the filter
-              # takes the top values, not the bottom ones.
-              top: !%w[0 false].include?(attributes["top"]),
-              percent: %w[1 true].include?(attributes["percent"]),
-              value: attributes["val"]&.to_f&.to_i
-            }
+            t10 = { type: :top10 }
+            t10[:top] = !Utils.false_text?(attributes["top"]) if attributes["top"]
+            t10[:percent] = Utils.true_text?(attributes["percent"]) if attributes["percent"]
+            number = attributes["val"]&.to_f
+            t10[:value] = number == number.floor ? number.to_i : number if number&.finite?
             t10[:filter_value] = attributes["filterVal"].to_f if attributes["filterVal"]
             @current_filter = t10
           when "colorFilter"
@@ -106,11 +103,11 @@ module Xlsxrb
             end
             @inside_custom_filters = false
           when "filterColumn"
-            # A column without criteria can still have its button hidden.
+            # A column can be there without criteria, and can then still have its button hidden.
             filter = @current_filter || {}
             filter[:hidden_button] = true if @fc_hidden_button
             filter[:show_button] = false if @fc_show_button == false
-            @filter_columns[@current_col_id] = filter if @current_col_id && !filter.empty?
+            @filter_columns[@current_col_id] = filter if @current_col_id
             @current_col_id = nil
             @current_filter = nil
           end

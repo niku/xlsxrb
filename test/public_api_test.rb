@@ -1842,8 +1842,8 @@ class PublicApiTest < Test::Unit::TestCase
   test "filter columns are readable and written from value objects" do
     specs = {
       0 => { type: :filters, values: %w[1 5], blank: true },
-      1 => { type: :custom, operator: "greaterThan", value: "2" },
-      2 => { type: :custom, filters: [{ operator: "greaterThan", value: "1" }, { operator: "lessThan", value: "9" }], and: true },
+      1 => { type: :custom, operator: :greater_than, value: "2" },
+      2 => { type: :custom, filters: [{ operator: :greater_than, value: "1" }, { operator: :less_than, value: "9" }], and: true },
       3 => { type: :top10, top: true, percent: false, value: 3 }
     }
     built = Xlsxrb.build do |b|
@@ -3252,7 +3252,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.auto_filter = "A1:B10"
       end
     end
-    assert_equal("A1:B10", wb.sheet(0).auto_filter)
+    assert_equal("A1:B10", wb.sheet(0).auto_filter.ref)
     assert_equal({}, wb.sheet(0).unmapped_data)
   end
 
@@ -4156,7 +4156,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     filter = wb.sheet(0).auto_filter
-    assert_equal "A1:B10", filter
+    assert_equal Xlsxrb::Elements::AutoFilter.new(ref: "A1:B10"), filter
   end
 
   test "WorksheetBuilder#filter_column captures options" do
@@ -4166,7 +4166,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.filter_column(0, { type: :custom, operator: "equal", value: "A" })
       end
     end
-    assert_equal([{ operator: "equal", value: "A" }], wb.sheet(0).filter_columns[0].custom_filters)
+    assert_equal([{ operator: :equal, value: "A" }], wb.sheet(0).filter_columns[0].custom_filters.map(&:to_h))
     assert_raise_message(/\Aunknown keyword: :val for Xlsxrb::Elements::FilterColumn/) do
       Xlsxrb.build { |w| w.sheet("S1") { |s| s.filter_column(0, { val: "A" }) } }
     end
@@ -5306,19 +5306,19 @@ class PublicApiTest < Test::Unit::TestCase
       # StreamSheet via block
       Xlsxrb.read(f.path) do |stream_sheet|
         assert_equal(["A1:B1"], stream_sheet.merged_cells)
-        assert_equal("A1:C2", stream_sheet.auto_filter)
+        assert_equal("A1:C2", stream_sheet.auto_filter.ref)
 
         # Elements::Worksheet via load
         loaded_ws = stream_sheet.load
         assert_kind_of(Xlsxrb::Elements::Worksheet, loaded_ws)
         assert_equal(["A1:B1"], loaded_ws.merged_cells)
-        assert_equal("A1:C2", loaded_ws.auto_filter)
+        assert_equal("A1:C2", loaded_ws.auto_filter.ref)
       end
 
       # Elements::Workbook via load
       loaded_wb = Xlsxrb.load(f.path)
       assert_equal(["A1:B1"], loaded_wb.sheet(0).merged_cells)
-      assert_equal("A1:C2", loaded_wb.sheet(0).auto_filter)
+      assert_equal("A1:C2", loaded_wb.sheet(0).auto_filter.ref)
     end
   end
 
@@ -6816,7 +6816,7 @@ class PublicApiTest < Test::Unit::TestCase
           s.group_rows(outline_level: 1) { |sub| sub.row([3, 4]) }
           s.merge("A1:B1")
           s.auto_filter = "A1:B2"
-          assert_equal("A1:B2", s.auto_filter)
+          assert_equal("A1:B2", s.auto_filter.ref)
           assert_equal(:visible, s.state)
           s.ignored_error("A1", evaluation_error: true)
           assert_equal(1, s.ignored_errors.size)
@@ -7184,7 +7184,7 @@ class PublicApiTest < Test::Unit::TestCase
       builder_styles = b.styles
       b.sheet("Main") do |s|
         s.auto_filter = "A1:C10"
-        assert_equal "A1:C10", s.auto_filter
+        assert_equal "A1:C10", s.auto_filter.ref
         ret_fc = s.filter_column("A", ["Val"])
         assert_nil ret_fc
         ret_sort = s.sort_state("A1:C10", [{ ref: "A1:A10" }])
@@ -7559,7 +7559,7 @@ class PublicApiTest < Test::Unit::TestCase
         # auto_filter getter/setter
         assert_nil s.auto_filter
         s.auto_filter = "A1:D10"
-        assert_equal "A1:D10", s.auto_filter
+        assert_equal "A1:D10", s.auto_filter.ref
         s.auto_filter = nil
         assert_nil s.auto_filter
 
@@ -7688,7 +7688,7 @@ class PublicApiTest < Test::Unit::TestCase
         # auto_filter
         assert_nil s.auto_filter
         s.auto_filter = "A1:C5"
-        assert_equal "A1:C5", s.auto_filter
+        assert_equal "A1:C5", s.auto_filter.ref
         s.auto_filter = nil
         assert_nil s.auto_filter
 
@@ -8130,11 +8130,11 @@ class PublicApiTest < Test::Unit::TestCase
   test "all filterColumn types, button flags, and sortState options roundtrip via build, stream, and to_data" do
     filter_specs = {
       0 => { type: :filters, values: %w[Alpha Beta], blank: true, hidden_button: true },
-      1 => { type: :custom, filters: [{ operator: "greaterThanOrEqual", value: "5" }, { operator: "lessThan", value: "50" }], and: true, show_button: false },
-      2 => { type: :dynamic, dynamic_type: "aboveAverage" },
+      1 => { type: :custom, filters: [{ operator: :greater_than_or_equal, value: "5" }, { operator: :less_than, value: "50" }], and: true, show_button: false },
+      2 => { type: :dynamic, dynamic_type: :above_average },
       3 => { type: :top10, top: true, percent: false, value: 5 },
       4 => { type: :color_filter, differential_format_id: 0, cell_color: false },
-      5 => { type: :icon_filter, icon_set: "3Arrows", icon_id: 1 }
+      5 => { type: :icon_filter, icon_set: :three_arrows, icon_id: 1 }
     }
     populate = lambda do |wb|
       wb.sheet("S") do |s|
@@ -8158,7 +8158,7 @@ class PublicApiTest < Test::Unit::TestCase
 
       [loaded, resaved].each do |wb|
         ws = wb.sheet(0)
-        assert_equal("A1:F2", ws.auto_filter)
+        assert_equal("A1:F2", ws.auto_filter.ref)
         assert_equal(filter_specs, ws.filter_columns.transform_values(&:to_spec))
         assert_equal(true, ws.filter_columns[0].hidden_button?)
         assert_equal(false, ws.filter_columns[1].show_button?)

@@ -384,6 +384,46 @@ class AdrInvariantsTest < Test::Unit::TestCase
     )
   end
 
+  def test_adr_0057_a_filter_is_a_value_object_that_makes_the_filter_again
+    elements = Xlsxrb::Elements
+    held = elements::AutoFilter.new(ref: "A1:F9", filter_columns: { 1 => elements::FilterColumn.new(custom_filters: [elements::CustomFilter.new(operator: :not_equal, value: 5)]) })
+    assert_made_again(
+      :auto_filter=, :auto_filter,
+      { ref: "A1:F9" },
+      { ref: "A1:F9", filter_columns: { 0 => %w[x y], "B" => { type: :filters, blank: true, calendar_type: :japan, date_group_items: [{ date_time_grouping: :second, year: 2026, month: 3, day: 9, hour: 8, minute: 7, second: 6 }] } } },
+      { ref: "A1:F9", filter_columns: { 0 => { type: :custom, operator: :greater_than, value: 5 }, 1 => { type: :custom, and: true, filters: [{ operator: :not_equal, value: "a" }, { value: 1.5 }] } } },
+      { ref: "A1:F9", filter_columns: { 0 => { type: :custom, and: false, filters: [{ value: true }, { value: "b*" }] }, 1 => { type: :filters, values: [1], blank: false }, 2 => { hidden_button: true }, 3 => {} } },
+      { ref: "A1:F9", filter_columns: { 0 => { type: :dynamic, dynamic_type: :this_month, value: 5, max_value: 9.5, value_iso: "2026-01-01T00:00:00", max_value_iso: "2026-02-01T00:00:00" } } },
+      { ref: "A1:F9", filter_columns: { 0 => { type: :top10, value: 5 }, 1 => { type: :top10, top: false, percent: true, value: 12.5, filter_value: 3 }, 2 => { type: :top10, top: true, percent: false, value: 1 } } },
+      { ref: "A1:F9", filter_columns: { 0 => { type: :color_filter, cell_color: true }, 1 => { type: :color_filter, cell_color: false }, 2 => { type: :icon_filter, icon_set: :three_arrows, icon_id: 2 } } },
+      { ref: "A1:F9", filter_columns: { 0 => ["x"] }, sort_state: { ref: "A2:F9", conditions: [{ ref: "A2:A9", descending: true }] } },
+      held.to_h,
+      classes: [elements::AutoFilter, elements::Top10Filter, elements::DynamicFilter, elements::ColorFilter, elements::IconFilter, elements::CustomFilter, elements::DateGroupItem, elements::FilterColumn],
+      except: { elements::ColorFilter => [:differential_format_id] }
+    )
+  end
+
+  def test_adr_0057_a_stream_gives_the_filter_that_a_loaded_sheet_has
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.auto_filter = Xlsxrb::Elements::AutoFilter.new(ref: "B1:C9", filter_columns: { 1 => ["x"] }, sort_state: { ref: "B2:C9" })
+        # A range alone moves the filter and keeps its criteria.
+        s.auto_filter = "B1:D9"
+        assert_equal(["B1:D9", { 1 => ["x"] }, "B2:C9"], [s.auto_filter.ref, s.auto_filter.filter_columns.transform_values(&:filters), s.auto_filter.sort_state.ref])
+        s.row(%w[a b c d])
+      end
+      w.sheet("T") { |s| s.row(%w[a]) && assert_nil(s.auto_filter) }
+    end
+    file = Xlsxrb.write(&definition)
+    built = Xlsxrb.build(&definition)
+    held = built.sheets.map(&:auto_filter)
+    assert_equal(["B1:D9", nil], held.map { |filter| filter&.ref })
+    assert_equal(held, Xlsxrb.load(StringIO.new(file)).sheets.map(&:auto_filter))
+    read = []
+    Xlsxrb.read(StringIO.new(file)) { |sheet| read << sheet.auto_filter }
+    assert_equal(held, read)
+  end
+
   def test_adr_0045_a_shortcut_reader_on_a_worksheet_has_a_writer_of_the_same_name
     # Rules 2 and 3: the readers that a worksheet shares with its sheet properties are the ones the sheet of the DSL writes under the same
     # name. The outline settings are four values of the sheet properties, which the worksheet gives as one object, as the DSL takes them.
@@ -1845,28 +1885,32 @@ class AdrInvariantsTest < Test::Unit::TestCase
 
   # Checks that the elements which +method+ makes of each of +given+ are equal when they are built, streamed, and
   # loaded, and that +method+ makes an equal one of the to_h of each (rule 8 of ADR 0057). Every attribute of +classes+ has
-  # to be given in at least one of them.
+  # to be given in at least one of them. A setter gets each of +given+ on a sheet of its own.
   def assert_made_again(method, reader, *given, classes:, except: {})
+    setter = method.end_with?("=")
     make = lambda do |calls|
       lambda do |w|
-        w.sheet("S") do |s|
-          s.row(%w[a b c d e f])
-          calls.each { |keywords| s.public_send(method, **keywords) }
+        (setter ? calls.zip : [calls]).each_with_index do |calls_of_sheet, index|
+          w.sheet("S#{index}") do |s|
+            s.row(%w[a b c d e f])
+            calls_of_sheet.each { |keywords| setter ? s.public_send(method, keywords) : s.public_send(method, **keywords) }
+          end
         end
       end
     end
-    load = ->(file) { Xlsxrb.load(StringIO.new(file)).sheets[0].public_send(reader) }
+    read = ->(workbook) { workbook.sheets.flat_map { |sheet| sheet.public_send(reader) } }
+    load = ->(file) { read.call(Xlsxrb.load(StringIO.new(file))) }
     built = Xlsxrb.build(&make.call(given))
     loaded = load.call(Xlsxrb.write(built))
     assert_equal(given.size, loaded.size)
     given.each_with_index do |keywords, index|
-      assert_equal(loaded[index], built.sheets[0].public_send(reader)[index], keywords.inspect)
+      assert_equal(loaded[index], read.call(built)[index], keywords.inspect)
     end
     assert_equal(loaded, load.call(Xlsxrb.write(&make.call(given))))
 
     calls = loaded.map { |element| element.to_h.except(*except.fetch(:keywords, [])) }
     again = Xlsxrb.build(&make.call(calls))
-    [again.sheets[0].public_send(reader), load.call(Xlsxrb.write(again)), load.call(Xlsxrb.write(&make.call(calls)))].each do |elements|
+    [read.call(again), load.call(Xlsxrb.write(again)), load.call(Xlsxrb.write(&make.call(calls)))].each do |elements|
       loaded.zip(elements) { |element, other| assert_equal(element, other, element.to_h.inspect) }
     end
 

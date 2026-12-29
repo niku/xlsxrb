@@ -1036,7 +1036,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     split_pane: [:cell, ->(s, ref) { s.split_pane(x_split: 1000, top_left_cell: ref) }, ->(s) { s.split_pane.top_left_cell }],
     active_cell: [:cell, ->(s, ref) { s.selection(ref) }, ->(s) { s.selections[0].active_cell }],
     pivot_table: [:cell, ->(s, ref) { s.pivot_table("A1:B4", row_fields: [0], data_fields: [{ field: 1 }], field_names: %w[a b], destination: ref) }, ->(s) { s.pivot_tables[0].destination }],
-    auto_filter: [:range, ->(s, ref) { s.auto_filter = ref }, lambda(&:auto_filter)],
+    auto_filter: [:range, ->(s, ref) { s.auto_filter = ref }, ->(s) { s.auto_filter.ref }],
     sort_state: [:range, ->(s, ref) { s.sort_state(ref, [{ ref: "A1" }]) }, ->(s) { s.sort_state.ref }],
     sort_condition: [:range, ->(s, ref) { s.sort_state("A1:Z99", [{ ref: ref }]) }, ->(s) { s.sort_state.conditions[0].ref }],
     table: [:range, ->(s, ref) { s.table(ref, columns: %w[a b]) }, ->(s) { s.tables[0].ref }],
@@ -4286,11 +4286,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     [mem_bytes, stream_bytes].each do |bytes|
       loaded = Xlsxrb.load(StringIO.new(bytes))
-      assert_equal({ ref: "A1:C4" }, loaded.sheet(0).tables[0].auto_filter)
+      assert_equal("A1:C4", loaded.sheet(0).tables[0].auto_filter.ref)
       assert_nil(loaded.sheet(0).tables[1].auto_filter)
 
       Xlsxrb.read(StringIO.new(bytes)) do |stream_sheet|
-        assert_equal({ ref: "A1:C4" }, stream_sheet.tables[0].auto_filter)
+        assert_equal("A1:C4", stream_sheet.tables[0].auto_filter.ref)
         assert_nil(stream_sheet.tables[1].auto_filter)
       end
 
@@ -4300,7 +4300,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       refute_includes(resaved_entries.fetch("xl/tables/table2.xml"), "<autoFilter")
 
       reloaded = Xlsxrb.load(StringIO.new(resaved_bytes))
-      assert_equal({ ref: "A1:C4" }, reloaded.sheet(0).tables[0].auto_filter)
+      assert_equal("A1:C4", reloaded.sheet(0).tables[0].auto_filter.ref)
       assert_nil(reloaded.sheet(0).tables[1].auto_filter)
     end
   end
@@ -5646,8 +5646,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       dates.call(second: 60) => "has a date group with second: 60, which is not in 0..59", dates.call(year: 10_000) => "has a date group with year: 10000, which is not in 0..9999"
     }.each do |filter, problem|
       told = "The filter of column 2 #{problem}"
-      # A number of items is read as an Integer, and 500.5 is one with a part that is no item.
-      assert_refused_by_excel(told, before: ->(s, _w) { (s.auto_filter = "A1:C3") && nil }, loaded: (told unless filter[:value].is_a?(Float))) { |s, _w| s.filter_column(2, filter) }
+      assert_refused_by_excel(told, before: ->(s, _w) { (s.auto_filter = "A1:C3") && nil }) { |s, _w| s.filter_column(2, filter) }
     end
     [{ type: :top10, value: 1 }, { type: :top10, value: 500 }, { type: :icon_filter, icon_set: :five_rating, icon_id: 4 }, { type: :icon_filter, icon_set: :three_arrows }, { type: :dynamic, dynamic_type: :q1 },
      { type: :color_filter }, dates.call(month: 12, day: 31, hour: 23, minute: 59, second: 59), dates.call(year: 0, month: 1, day: 1, hour: 0, minute: 0, second: 0)].each do |filter|
@@ -5792,7 +5791,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       ->(s, _w) { s.row([1], cell_styles: false) } => "row cell_styles: takes a style, or an Array or a Hash of styles, where a style is its name, its index, or a Hash of its options, got false",
       ->(s, _w) { s.row([1], cell_styles: [0], row_style: :default) && s.row([1], cell_styles: { A: { bold: true } }, row_style: { bold: true }) } => nil,
       table.call(id: 3) => unwritten.call(:id, "table"), table.call(connection_id: 1) => unwritten.call(:connection_id, "table"), table.call(published: nil) => nil,
-      table.call(auto_filter: "A1") => 'table auto_filter: takes true, false, or a Hash of ref:, got "A1"',
+      table.call(auto_filter: "A1") => 'table auto_filter: takes true, false, an Elements::AutoFilter, or a Hash of ref:, got "A1"',
       table.call(auto_filter: { ref: "A1:B2" }) => nil, table.call(auto_filter: true) => nil
     }.each_with_index do |(options, message), index|
       define = ->(w) { w.sheet("S") { |s| options.call(s, w) } }
@@ -5826,10 +5825,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       end
     end
     built = Xlsxrb.build(&define)
-    assert_equal({ ref: "A1:A3" }, built.sheet(0).tables.first.auto_filter)
+    assert_equal("A1:A3", built.sheet(0).tables.first.auto_filter.ref)
     [Xlsxrb.write(built), Xlsxrb.write(&define)].each do |bytes|
       assert_equal([["A1:A4", "A1:A3"]], zip_entry(bytes, "xl/tables/table1.xml").scan(/ ref="([^"]+)".*<autoFilter ref="([^"]+)"/))
-      assert_equal({ ref: "A1:A3" }, Xlsxrb.load(StringIO.new(bytes)).sheet(0).tables.first.auto_filter)
+      assert_equal("A1:A3", Xlsxrb.load(StringIO.new(bytes)).sheet(0).tables.first.auto_filter.ref)
     end
   end
 
@@ -7304,16 +7303,16 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     [book, Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))].each do |workbook|
       table = workbook.sheet(0).tables.first
-      held = ->(**changes) { table.with(**changes).then { |changed| [changed.name, changed.display_name, changed.auto_filter] } }
-      assert_equal(["Other_", "Other_", { ref: "A1:B3" }], held.call(name: "Other_"))
-      assert_equal(["Other_", "Shown", { ref: "A1:B2" }], held.call(name: "Other_", display_name: "Shown", ref: "A1:B2"))
-      assert_equal(["Sales", "Sales", { ref: "A1:B2" }], held.call(totals_row_count: 1))
-      assert_equal(["Sales", "Sales", { ref: "A1:B2" }], held.call(totals_row_shown: true))
-      assert_equal(["Sales", "Sales", false], held.call(ref: "A1:B2", auto_filter: false))
+      held = ->(**changes) { table.with(**changes).then { |changed| [changed.name, changed.display_name, changed.auto_filter&.ref] } }
+      assert_equal(["Other_", "Other_", "A1:B3"], held.call(name: "Other_"))
+      assert_equal(["Other_", "Shown", "A1:B2"], held.call(name: "Other_", display_name: "Shown", ref: "A1:B2"))
+      assert_equal(["Sales", "Sales", "A1:B2"], held.call(totals_row_count: 1))
+      assert_equal(["Sales", "Sales", "A1:B2"], held.call(totals_row_shown: true))
+      assert_equal(["Sales", "Sales", nil], held.call(ref: "A1:B2", auto_filter: false))
       assert_equal(%w[c d], table.with(columns: ["c", :d]).columns.map(&:name))
     end
     own = book.sheet(0).tables.first.with(display_name: "Shown", auto_filter: { ref: "A1:A3" }).with(name: "Other_", ref: "A1:B2")
-    assert_equal(["Shown", { ref: "A1:A3" }], [own.display_name, own.auto_filter])
+    assert_equal(["Shown", "A1:A3"], [own.display_name, own.auto_filter.ref])
   end
 
   test "a value object takes a formula in the forms the builders do" do
@@ -9164,6 +9163,56 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_nil(raised)
   end
 
+  test "auto_filter= takes a range or a whole filter, and table takes a filter that agrees with its other keywords" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    criteria = { ref: "a1:$B$3", filter_columns: { "B" => ["x"] }, sort_state: { ref: "a2:b3", conditions: [{ ref: "a2:a3", descending: false }] } }
+    %i[build write].each do |entry|
+      results = []
+      Xlsxrb.public_send(entry) do |w|
+        w.sheet("S") do |s|
+          s.filter_column(0, ["old"])
+          s.auto_filter = criteria
+          results << s.auto_filter.to_h
+          s.auto_filter = { ref: "A1:B2" }
+          results << s.auto_filter.filter_columns.keys
+          s.auto_filter = Xlsxrb::Elements::AutoFilter.new(ref: "A1:B2")
+          results << [s.auto_filter.filter_columns, s.auto_filter.sort_state, s.sort_state]
+          s.auto_filter = nil
+          results << s.auto_filter
+          [
+            [{ filter_columns: {} }, "auto_filter has no ref:, the range that is filtered"],
+            [{ ref: "A1:B2", filter_columns: ["x"] }, 'auto_filter filter_columns: takes a Hash of criteria by the index of their column in the range, or by its letter, got ["x"]'],
+            [{ ref: "A1:B2", sort_state: "A1" }, 'auto_filter sort_state: takes a Hash of ref: and conditions:, or an Elements::SortState, got "A1"'],
+            [{ ref: "A1:B2", range: "A1" }, /\Aunknown keyword: :range for auto_filter/],
+            [{ ref: "A1:B2", filter_columns: { 0 => { type: :dynamic } } }, /has no dynamic_type:/]
+          ].each do |filter, message|
+            error = assert_raise(ArgumentError, filter.inspect) { s.auto_filter = filter }
+            message.is_a?(Regexp) ? assert_match(message, error.message) : assert_equal(message, error.message)
+          end
+          assert_nil(s.auto_filter)
+        end
+      end
+      assert_equal(
+        [{ ref: "A1:B3", filter_columns: { 1 => { column_id: 1, filters: ["x"], hidden_button: false, show_button: true } }, sort_state: { ref: "A2:B3", conditions: [{ ref: "A2:A3" }] } }, [1], [{}, nil, nil], nil],
+        results
+      )
+    end
+
+    filter = Xlsxrb::Elements::AutoFilter.new(ref: "A1:B3", filter_columns: { 1 => ["x"] }, sort_state: { ref: "A2:B3", conditions: [{ ref: "A2:A3" }] })
+    table = lambda do |**options|
+      Xlsxrb.build do |w|
+        w.sheet("S") do |s|
+          [%w[a b], [1, 2], [3, 4]].each { |row| s.row(row) }
+          s.table("A1:B3", columns: %w[a b], **options)
+        end
+      end.sheets[0].tables[0]
+    end
+    [{ auto_filter: filter }, { auto_filter: filter.to_h }, { auto_filter: filter, filter_columns: { 1 => ["x"] }, sort_state: filter.sort_state }].each { |options| assert_equal(filter, table.call(**options).auto_filter) }
+    error = assert_raise(ArgumentError) { table.call(auto_filter: filter, filter_columns: { 1 => ["y"] }) }
+    assert_equal("table is given filter_columns: and an auto_filter: with other filter_columns; give one of them", error.message)
+  end
+
   test "a filter button stays hidden in a column without criteria" do
     file = Xlsxrb.write do |w|
       w.sheet("S") do |s|
@@ -9188,7 +9237,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal([[1, true]], workbook.sheet("T").tables.first.filter_columns.map { |index, column| [index, Xlsxrb::Elements::FilterColumn.from_spec(index, column.to_h).hidden_button?] })
     end
     plain = rewrite_entry(file, "xl/worksheets/sheet1.xml") { |xml| xml.sub(' showButton="0"', "") }
-    assert_equal([0, 2], Xlsxrb.load(StringIO.new(plain)).sheet("S").filter_columns.keys)
+    assert_equal([[0, false], [1, true], [2, false]], Xlsxrb.load(StringIO.new(plain)).sheet("S").filter_columns.map { |index, column| [index, column == Xlsxrb::Elements::FilterColumn.new(column_id: index)] })
   end
 
   test "the text that a formula gives keeps its white space and may be empty" do

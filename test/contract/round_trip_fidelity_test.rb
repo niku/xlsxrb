@@ -139,7 +139,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal({ grid_lines: true }, s.print_options.to_h)
         assert_equal({ sheet: true }, s.sheet_protection.to_h)
         assert_equal ["C1:D2"], s.merged_cells
-        assert_equal "F1:G2", s.auto_filter
+        assert_equal "F1:G2", s.auto_filter.ref
         assert_equal [{ id: 5, max: 16_383, manual: true }], s.row_breaks.map(&:to_h)
         assert_equal [{ id: 3, max: 1_048_575, manual: true }], s.column_breaks.map(&:to_h)
         assert_equal([{ ref: "A2", url: "https://example.com", tooltip: "Example" }], s.hyperlinks.map(&:to_h))
@@ -272,8 +272,8 @@ class RoundTripFidelityTest < Test::Unit::TestCase
 
     loaded = Xlsxrb.load(StringIO.new(source))
     filters = loaded.sheet(0).filter_columns
-    assert_equal([true, false], [filters[0].top10[:top], filters[0].top10[:percent]])
-    assert_equal([false, true], [filters[1].top10[:top], filters[1].top10[:percent]])
+    assert_equal([true, false], [filters[0].top10.top?, filters[0].top10.percent?])
+    assert_equal([false, true], [filters[1].top10.top?, filters[1].top10.percent?])
 
     written = sheet_xml(Xlsxrb.write(loaded)).scan(/<top10[^>]*>/)
     assert_no_match(/top="0"/, written[0])
@@ -281,7 +281,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
 
     spelled_out = with_sheet_xml(source) { |xml| xml.sub('<top10 val="3"/>', '<top10 top="true" percent="true" val="3"/>').sub('top="0" percent="1"', 'top="false" percent="false"') }
     filters = Xlsxrb.load(StringIO.new(spelled_out)).sheet(0).filter_columns
-    assert_equal([[true, true], [false, false]], [0, 1].map { |i| [filters[i].top10[:top], filters[i].top10[:percent]] })
+    assert_equal([[true, true], [false, false]], [0, 1].map { |i| [filters[i].top10.top?, filters[i].top10.percent?] })
   end
 
   def test_auto_page_breaks_is_written_in_build_and_stream
@@ -332,8 +332,9 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
     [built, loaded].each do |workbook|
       filters = workbook.sheet(0).filter_columns
-      assert_equal(["gregorian", nil, "japan"], filters.values.map(&:calendar_type))
-      assert_equal([date_group_items, [{ date_time_grouping: "year", year: 2023 }], nil], filters.values.map(&:date_group_items))
+      assert_equal([:gregorian, nil, :japan], filters.values.map(&:calendar_type))
+      assert_equal([[[:month, 2024, 3, nil], [:second, 2024, 3, 6]], [[:year, 2023, nil, nil]], nil],
+                   filters.values.map { |filter| filter.date_group_items&.map { |item| [item.date_time_grouping, item.year, item.month, item.second] } })
       assert_equal([["x"], [], ["y"]], filters.values.map(&:filters))
     end
     Xlsxrb.read(StringIO.new(streamed)) { |stream_sheet| assert_equal(loaded.sheet(0).filter_columns, stream_sheet.filter_columns) }

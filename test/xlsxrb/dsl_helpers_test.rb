@@ -699,10 +699,10 @@ class DslHelpersTest < Test::Unit::TestCase
   test "given_sort_state returns what a call gives, and nil for a call that reads" do
     state = ->(*given, **opts) { Xlsxrb::DslHelpers.given_sort_state(given[0], given[1], opts) }
     assert_equal([nil, nil], [state.call, state.call(nil, nil, case_sensitive: false, sort_method: nil)])
-    assert_equal({ ref: "A1:B3" }, state.call("a1:b3", nil, case_sensitive: false))
+    assert_equal({ ref: "A1:B3", conditions: [] }, state.call("a1:b3", nil, case_sensitive: false))
     assert_equal({ ref: "A1:B3", conditions: [{ ref: "A1:A3" }], case_sensitive: true, sort_method: :stroke }, state.call(nil, nil, ref: "A1:B3", conditions: [{ ref: "A1:A3" }], case_sensitive: true, sort_method: :stroke))
     assert_equal({ ref: "A1:B3", conditions: [{ ref: "A1:A3" }] }, state.call("A1:B3", [{ ref: "A1:A3" }]))
-    assert_equal({ ref: "A1:B3" }, state.call("A1:B3", nil, ref: "A1:B3"))
+    assert_equal({ ref: "A1:B3", conditions: [] }, state.call("A1:B3", nil, ref: "A1:B3"))
     assert_equal("sort_state is given the range A1:B3 and ref: A1:B9; give one of them", rejection { state.call("A1:B3", nil, ref: "A1:B9") })
     none = "sort_state has no ref:, the range that is sorted, and Excel does not open a file without it"
     assert_equal([none, none], [rejection { state.call(nil, [{ ref: "A1:A3" }]) }, rejection { state.call(nil, nil, case_sensitive: true) }])
@@ -1753,8 +1753,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ ref: "A1:B9", column_sort: true, case_sensitive: true, conditions: [{ ref: "A1", descending: true }] },
                  helpers.sort_state_options({ ref: "a1:b9", column_sort: true, case_sensitive: true, conditions: [Xlsxrb::Elements::SortCondition.new(ref: "A1", descending: true)] }))
     # A key that is not a flag keeps a value that is off, and a state without conditions gets none.
-    assert_equal({ ref: "A1", sort_method: false }, helpers.sort_state_options({ ref: "A1", sort_method: false }))
-    [[], nil].each { |none| assert_equal({ ref: "A1", conditions: none }, helpers.sort_state_options({ ref: "A1", conditions: none })) }
+    assert_equal({ ref: "A1", sort_method: false, conditions: [] }, helpers.sort_state_options({ ref: "A1", sort_method: false }))
+    [[], nil].each { |none| assert_equal({ ref: "A1", conditions: [] }, helpers.sort_state_options({ ref: "A1", conditions: none })) }
     [{}, { ref: nil }].each do |without|
       assert_raise(ArgumentError.new("sort_state has no ref:, the range that is sorted, and Excel does not open a file without it")) { helpers.sort_state_options({ **without, sort_method: :stroke }) }
     end

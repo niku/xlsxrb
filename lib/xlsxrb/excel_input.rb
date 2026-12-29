@@ -158,7 +158,7 @@ module Xlsxrb
         sheet.filter_columns.each { |index, filter| check_filter_column(index, filter.to_spec) }
         sort_state = sheet.sort_state.to_h
         conditions = sort_state[:conditions] || []
-        check_sort_state(sort_state, sheet.auto_filter) if conditions.all? { |condition| condition[:ref].nil? || DslHelpers.parse_merge_bounds(condition[:ref]) }
+        check_sort_state(sort_state, sheet.auto_filter&.ref) if conditions.all? { |condition| condition[:ref].nil? || DslHelpers.parse_merge_bounds(condition[:ref]) }
       end
 
       # Checks the properties of a workbook. Its tab_ratio has a type that holds the numbers Excel takes.
@@ -238,7 +238,7 @@ module Xlsxrb
             given.push(["#{what} data_differential_format_id:", column[:data_differential_format_id]], ["#{what} totals_row_differential_format_id:", column[:totals_row_differential_format_id]])
           end
         end
-        filters.each { |index, filter| given << ["The filter of column #{index} has differential_format_id:", (filter.is_a?(Elements::FilterColumn) ? filter.to_spec : filter)[:differential_format_id]] }
+        filters.each { |index, filter| given << ["The filter of column #{index} has differential_format_id:", Elements::FilterColumn.spec_of(index, filter)[:differential_format_id]] }
         conditions = sort_state.to_h[:conditions] || []
         conditions.map(&:to_h).each { |condition| given << ["The sort condition on #{condition[:ref]} has differential_format_id:", condition[:differential_format_id]] }
         given.select { |_, index| index.is_a?(Integer) }
@@ -578,7 +578,7 @@ module Xlsxrb
         refuse("The table on #{table[:ref]}", "has no row for data") if bounds[2] - bounds[0] < header_rows(table) + table[:totals_row_count].to_i
         check_filter(table, auto_filter)
         check_length("The comment of the table on #{table[:ref]}", :table_comment, table[:comment])
-        table[:filter_columns].to_h.each { |index, filter| check_filter_column(index, filter.is_a?(Elements::FilterColumn) ? filter.to_spec : filter) }
+        table[:filter_columns].to_h.each { |index, filter| check_filter_column(index, Elements::FilterColumn.spec_of(index, filter)) }
         check_table_sort(table)
         table[:columns].each { |column| check_table_column("The column #{shown((column.is_a?(Hash) ? column[:name] : column).to_s)} of the table on #{table[:ref]}", column) }
       end
@@ -732,7 +732,7 @@ module Xlsxrb
         sheet.tables.each do |held|
           table = held.to_h
           table = table.merge(columns: (table[:columns] || []).map { |column| column.is_a?(String) ? column : column.to_h })
-          check_table(table, sheet.auto_filter)
+          check_table(table, sheet.auto_filter&.ref)
           values = lambda do |index|
             cells = rows[index]&.cells || []
             cells.to_h { |cell| [cell.column_index, cell.formula || cell.value] }

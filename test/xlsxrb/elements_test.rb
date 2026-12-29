@@ -1306,7 +1306,7 @@ class ElementsTest < Test::Unit::TestCase
   test "worksheet handles merged_cells and auto_filter" do
     ws = Xlsxrb::Elements::Worksheet.new(name: "MergedSheet", merged_cells: ["A1:B2"], auto_filter: "A1:E10")
     assert_equal(["A1:B2"], ws.merged_cells)
-    assert_equal("A1:E10", ws.auto_filter)
+    assert_equal("A1:E10", ws.auto_filter.ref)
 
     ws_empty = Xlsxrb::Elements::Worksheet.new(name: "EmptySheet")
     assert_equal([], ws_empty.merged_cells)
@@ -1315,12 +1315,12 @@ class ElementsTest < Test::Unit::TestCase
     # with
     ws_updated = ws_empty.with(merged_cells: ["C1:D3"], auto_filter: "B2:F20")
     assert_equal(["C1:D3"], ws_updated.merged_cells)
-    assert_equal("B2:F20", ws_updated.auto_filter)
+    assert_equal("B2:F20", ws_updated.auto_filter.ref)
 
     # deconstruct_keys
     keys = ws.deconstruct_keys(nil)
     assert_equal(["A1:B2"], keys[:merged_cells])
-    assert_equal("A1:E10", keys[:auto_filter])
+    assert_equal(Xlsxrb::Elements::AutoFilter.new(ref: "A1:E10"), keys[:auto_filter])
 
     # == and hash
     same_ws = Xlsxrb::Elements::Worksheet.new(name: "MergedSheet", merged_cells: ["A1:B2"], auto_filter: "A1:E10")
@@ -2752,7 +2752,7 @@ class ElementsTest < Test::Unit::TestCase
     fc_all = Xlsxrb::Elements::FilterColumn.new(
       column_id: 1,
       filters: ["A"],
-      custom_filters: [{ op: "gt", value: "10" }],
+      custom_filters: [{ operator: "greaterThan", value: 10 }],
       dynamic_filter: { type: "aboveAverage" },
       top10: { value: 5 },
       color_filter: { differential_format_id: 0 },
@@ -2762,11 +2762,11 @@ class ElementsTest < Test::Unit::TestCase
     )
     assert_equal(1, fc_all.column_id)
     assert_equal(["A"], fc_all.filters)
-    assert_equal([{ op: "gt", value: "10" }], fc_all.custom_filters)
-    assert_equal({ type: "aboveAverage" }, fc_all.dynamic_filter)
-    assert_equal({ value: 5 }, fc_all.top10)
-    assert_equal({ differential_format_id: 0 }, fc_all.color_filter)
-    assert_equal({ icon_id: 1 }, fc_all.icon_filter)
+    assert_equal([Xlsxrb::Elements::CustomFilter.new(operator: :greater_than, value: "10")], fc_all.custom_filters)
+    assert_equal(Xlsxrb::Elements::DynamicFilter.new(type: :above_average), fc_all.dynamic_filter)
+    assert_equal(Xlsxrb::Elements::Top10Filter.new(value: 5), fc_all.top10)
+    assert_equal(Xlsxrb::Elements::ColorFilter.new(differential_format_id: 0), fc_all.color_filter)
+    assert_equal(Xlsxrb::Elements::IconFilter.new(icon_id: 1), fc_all.icon_filter)
     assert_true(fc_all.hidden_button?)
     assert_true(fc_all.show_button?)
 
@@ -2787,19 +2787,19 @@ class ElementsTest < Test::Unit::TestCase
 
   test "filter_column from_spec and to_spec carry every kind of filter" do
     fc = Xlsxrb::Elements::FilterColumn
-    date_groups = [{ date_time_grouping: "month", year: 2024, month: 3 }]
+    date_groups = [{ date_time_grouping: :month, year: 2024, month: 3 }]
 
     filters = fc.from_spec(1, { type: :filters, values: %w[A B], blank: true, calendar_type: "gregorian", date_group_items: date_groups, show_button: false })
-    assert_equal([1, %w[A B], true, "gregorian", date_groups], [filters.column_id, filters.filters, filters.blank?, filters.calendar_type, filters.date_group_items])
+    assert_equal([1, %w[A B], true, :gregorian, date_groups], [filters.column_id, filters.filters, filters.blank?, filters.calendar_type, filters.date_group_items.map(&:to_h)])
     assert_equal([false, false], [filters.hidden_button?, filters.show_button?])
-    assert_equal({ type: :filters, values: %w[A B], blank: true, calendar_type: "gregorian", date_group_items: date_groups, show_button: false }, filters.to_spec)
+    assert_equal({ type: :filters, values: %w[A B], blank: true, calendar_type: :gregorian, date_group_items: date_groups, show_button: false }, filters.to_spec)
     assert_equal(filters, fc.from_spec(1, filters.to_spec))
     assert_equal(["A"], fc.from_spec(0, { type: "filters", values: "A" }).filters)
     assert_equal([], fc.from_spec(0, { type: :filters }).filters)
 
     assert_equal({ type: :filters, values: [], blank: true }, fc.new(column_id: 0, blank: true).to_spec)
     assert_equal({ type: :filters, values: [], blank: true }, fc.new(column_id: 0, filters: [], blank: true).to_spec)
-    assert_equal({ type: :filters, values: [], calendar_type: "japan" }, fc.new(column_id: 0, calendar_type: "japan").to_spec)
+    assert_equal({ type: :filters, values: [], calendar_type: :japan }, fc.new(column_id: 0, calendar_type: "japan").to_spec)
     assert_equal({ type: :filters, values: [], date_group_items: date_groups }, fc.new(column_id: 0, filters: [], date_group_items: date_groups).to_spec)
     assert_equal({ type: :filters, values: ["A"], date_group_items: [] }, fc.new(column_id: 0, filters: ["A"], date_group_items: []).to_spec)
     assert_equal({}, fc.new(column_id: 0).to_spec)
@@ -2809,22 +2809,22 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ type: :top10, value: 3 }, fc.new(column_id: 0, filters: [], date_group_items: [], top10: { value: 3 }).to_spec)
 
     single = fc.from_spec(2, { type: :custom, operator: "greaterThan", value: "3", hidden_button: true })
-    assert_equal([[{ operator: "greaterThan", value: "3" }], false, true], [single.custom_filters, single.custom_filters_and?, single.hidden_button?])
-    assert_equal({ type: :custom, operator: "greaterThan", value: "3", hidden_button: true }, single.to_spec)
-    pair = [{ operator: "greaterThan", value: "3" }, { operator: "lessThan", value: "9" }]
+    assert_equal([[{ operator: :greater_than, value: "3" }], false, true], [single.custom_filters.map(&:to_h), single.custom_filters_and?, single.hidden_button?])
+    assert_equal({ type: :custom, operator: :greater_than, value: "3", hidden_button: true }, single.to_spec)
+    pair = [{ operator: :greater_than, value: "3" }, { operator: :less_than, value: "9" }]
     both = fc.from_spec(2, { type: :custom, filters: pair, and: true })
-    assert_equal([pair, true], [both.custom_filters, both.custom_filters_and?])
+    assert_equal([pair, true], [both.custom_filters.map(&:to_h), both.custom_filters_and?])
     assert_equal({ type: :custom, filters: pair, and: true }, both.to_spec)
     assert_equal({ type: :custom, filters: pair }, fc.new(column_id: 2, custom_filters: pair).to_spec)
 
     {
-      dynamic: [:dynamic_filter, { dynamic_type: "today", value: 1.0 }],
+      dynamic: [:dynamic_filter, { dynamic_type: :today, value: 1.0 }],
       top10: [:top10, { top: false, percent: true, value: 5 }],
       color_filter: [:color_filter, { differential_format_id: 2, cell_color: false }],
-      icon_filter: [:icon_filter, { icon_set: "3Arrows", icon_id: 1 }]
+      icon_filter: [:icon_filter, { icon_set: :three_arrows, icon_id: 1 }]
     }.each do |type, (reader, detail)|
       column = fc.from_spec(3, { type: type, hidden_button: true, show_button: false, **detail })
-      assert_equal(detail, column.public_send(reader))
+      assert_equal(detail.transform_keys(dynamic_type: :type), column.public_send(reader).to_h)
       assert_equal([3, true, false], [column.column_id, column.hidden_button?, column.show_button?])
       assert_equal({ type: type, **detail, hidden_button: true, show_button: false }, column.to_spec)
       assert_equal({ type: type, **detail }, fc.new(column_id: 3, reader => detail).to_spec)
@@ -4448,12 +4448,11 @@ class ElementsTest < Test::Unit::TestCase
       min_row max_row min_column max_column
     ].freeze
     hash_attrs = %i[
-      dynamic_filter top10 color_filter icon_filter
-      color_scale data_bar icon_set auto_filter options cache color foreground_color background_color gradient
+      color_scale data_bar icon_set options cache color foreground_color background_color gradient
       protection
     ].freeze
     array_attrs = %i[
-      heading_pairs titles_of_parts conditions styles indexed recent filters custom_filters
+      heading_pairs titles_of_parts conditions styles indexed recent filters
       series row_fields column_fields data_fields page_fields
     ].freeze
     drawing_classes = [
@@ -4527,6 +4526,22 @@ class ElementsTest < Test::Unit::TestCase
       return seed if %i[field base_field base_item].include?(attr) && klass == Xlsxrb::Elements::PivotDataField
       return Xlsxrb::Elements::Enums.symbols_for(:cf_icon_set)[seed % 17] if attr == :icon_style
       return Xlsxrb::Elements::Enums.symbols_for(:cfvo_type)[seed % 6] if attr == :type && klass == Xlsxrb::Elements::ConditionalFormatThreshold
+
+      filters = Xlsxrb::Elements
+      return Xlsxrb::Elements::Enums.symbols_for(:filter_operator)[seed % 6] if attr == :operator && klass == filters::CustomFilter
+      return Xlsxrb::Elements::Enums.symbols_for(:dynamic_filter_type)[seed % 20] if attr == :type && klass == filters::DynamicFilter
+      return Xlsxrb::Elements::Enums.symbols_for(:date_time_grouping)[seed % 6] if attr == :date_time_grouping
+      return Xlsxrb::Elements::Enums.symbols_for(:cf_icon_set)[seed % 17] if attr == :icon_set && klass == filters::IconFilter
+      return [filters::CustomFilter.new(value: seed)] if attr == :custom_filters
+      return [filters::DateGroupItem.new(year: seed)] if attr == :date_group_items
+      return { 1 => filters::FilterColumn.new(column_id: 1, filters: ["v#{seed}"]) } if attr == :filter_columns
+      return filters::SortState.new(ref: "A#{seed}") if attr == :sort_state
+      return filters::AutoFilter.new(ref: "A#{seed}") if attr == :auto_filter
+      return filters::DynamicFilter.new(value: seed) if attr == :dynamic_filter
+      return filters::Top10Filter.new(value: seed) if attr == :top10
+      return filters::ColorFilter.new(differential_format_id: seed) if attr == :color_filter
+      return filters::IconFilter.new(icon_id: seed) if attr == :icon_filter
+      return seed if [filters::Top10Filter, filters::DateGroupItem, filters::IconFilter, filters::DynamicFilter].include?(klass) && %i[value max_value filter_value icon_id year month day hour minute second].include?(attr)
       return "set#{seed}" if attr == :icon_set && klass == Xlsxrb::Elements::SortCondition
       return seed if %i[differential_format_id icon_id].include?(attr) && klass == Xlsxrb::Elements::SortCondition
       return seed + 0.5 if %i[x y width height].include?(attr) && klass == Xlsxrb::Elements::ChartLayout
@@ -4543,7 +4558,7 @@ class ElementsTest < Test::Unit::TestCase
       return seed + 0.5 if float_attrs.include?(attr)
       return seed if int_attrs.include?(attr)
       return { k: seed } if hash_attrs.include?(attr)
-      return [{ k: seed }] if %i[conditions styles recent date_group_items].include?(attr)
+      return [{ k: seed }] if %i[conditions styles recent].include?(attr)
       return ["i#{seed}"] if array_attrs.include?(attr)
 
       "v#{seed}"
@@ -4554,10 +4569,11 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(92, metadata_classes.size)
+    assert_equal(99, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
+      [Xlsxrb::Elements::AutoFilter, :filter_columns] => {},
       [Xlsxrb::Elements::FilterColumn, :hidden_button] => false,
       [Xlsxrb::Elements::FilterColumn, :show_button] => true,
       [Xlsxrb::Elements::DefinedName, :value] => "",
@@ -4618,6 +4634,8 @@ class ElementsTest < Test::Unit::TestCase
                          kwargs[:columns].map { |c| Xlsxrb::Elements::TableColumn.new(**c) }
                        elsif klass == Xlsxrb::Elements::Table && attr == :style_info
                          Xlsxrb::Elements::TableStyleInfo.new(**kwargs[:style_info])
+                       elsif klass == Xlsxrb::Elements::Table && attr == :auto_filter
+                         kwargs[:auto_filter].with(**kwargs.slice(:filter_columns, :sort_state))
                        elsif klass == Xlsxrb::Elements::PivotTable && attr == :style_info
                          Xlsxrb::Elements::PivotTableStyleInfo.new(**kwargs[:style_info])
                        elsif klass == Xlsxrb::Elements::SparklineGroup && attr == :sparklines
@@ -5612,6 +5630,63 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
+  test "the parts of a filter read their flags and enumerations, reject what filter_column rejects, and take what a file holds" do
+    elements = Xlsxrb::Elements
+    top = elements::Top10Filter
+    color = elements::ColorFilter
+    condition = elements::CustomFilter
+    assert_equal([true, true, false], [top.new, top.new(top: true), top.new(top: false)].map(&:top?))
+    assert_equal([false, true, false], [top.new, top.new(percent: true), top.new(percent: false)].map(&:percent?))
+    assert_equal([true, true, false], [color.new, color.new(cell_color: true), color.new(cell_color: false)].map(&:cell_color?))
+    assert_equal(["false", "1.5", "x", nil], [false, 1.5, "x", nil].map { |value| condition.new(value: value).value })
+    assert_equal(:greater_than, condition.new(operator: "greaterThan").operator)
+    assert_equal(%i[above_average three_arrows month], [elements::DynamicFilter.new(type: "aboveAverage").type, elements::IconFilter.new(icon_set: "3Arrows").icon_set, elements::DateGroupItem.new(date_time_grouping: "month").date_time_grouping])
+    column = elements::FilterColumn.new(filters: [1, true, "x"], show_button: nil, hidden_button: nil, dynamic_filter: { dynamic_type: :today, value: 1 })
+    assert_equal([%w[1 true x], true, false, elements::DynamicFilter.new(type: :today, value: 1)], [column.filters, column.show_button?, column.hidden_button?, column.dynamic_filter])
+    # A name that the schema does not have is kept when a file gives it.
+    unknown = loaded_object(condition, operator: "near", value: "1")
+    assert_equal(%w[near 2], [unknown.operator, unknown.with(value: 2).value])
+
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    {
+      -> { condition.new(operator: :near) } => /\AElements::CustomFilter operator: takes one of .*, got :near\z/,
+      -> { condition.new(val: 1) } => "unknown keyword: :val for Xlsxrb::Elements::CustomFilter; use :value",
+      -> { top.new(top: 1) } => "Elements::Top10Filter top: takes true or false, got 1",
+      -> { top.new.with(value: "5") } => 'Elements::Top10Filter value: takes a finite number, got "5"',
+      -> { color.new(dxf_id: 1) } => "unknown keyword: :dxf_id for Xlsxrb::Elements::ColorFilter; use :differential_format_id",
+      -> { elements::DynamicFilter.new(type: :someday) } => /\AElements::DynamicFilter type: takes one of .*, got :someday\z/,
+      -> { elements::IconFilter.new(icon_id: -1) } => /\AElements::IconFilter icon_id: takes .*, got -1\z/,
+      -> { elements::DateGroupItem.new(year: "2026") } => /\AElements::DateGroupItem year: takes .*, got "2026"\z/,
+      -> { elements::FilterColumn.new(filters: "x") } => 'filters must be an Array or nil (got "x")',
+      -> { elements::FilterColumn.new(top10: color.new) } => /\Atop10 must be an Elements::Top10Filter, a Hash, or nil \(got /,
+      -> { elements::AutoFilter.new(filter_columns: ["x"]) } => 'filter_columns must be a Hash by column index or nil (got ["x"])',
+      -> { elements::Worksheet.new(name: "S", auto_filter: 1) } => "auto_filter must be an Elements::AutoFilter, a Hash, or nil (got 1)"
+    }.each do |call, message|
+      error = assert_raise(ArgumentError, message.inspect) { call.call }
+      message.is_a?(Regexp) ? assert_match(message, error.message) : assert_equal(message, error.message)
+    end
+  end
+
+  test "with moves the filter of a sheet and of a table by its range, and replaces its criteria by those of another filter" do
+    elements = Xlsxrb::Elements
+    held = { filter_columns: { 0 => ["a"] }, sort_state: { ref: "A2:B9" } }
+    other = elements::AutoFilter.new(ref: "A1:B5", filter_columns: { 1 => ["b"] })
+    [elements::Worksheet.new(name: "S", auto_filter: "A1:B9", **held), elements::Table.new(name: "T", ref: "A1:B9", auto_filter: { ref: "A1:B9", **held })].each do |owner|
+      read = ->(changed) { [changed.auto_filter&.ref, changed.filter_columns.to_h.transform_values(&:filters), changed.sort_state&.ref] }
+      assert_equal(["A1:B9", { 0 => ["a"] }, "A2:B9"], read.call(owner))
+      assert_equal([owner.filter_columns, owner.sort_state], [owner.auto_filter.filter_columns, owner.auto_filter.sort_state])
+      [{ ref: "A1:B7" }, "A1:B7"].each { |range| assert_equal(["A1:B7", { 0 => ["a"] }, "A2:B9"], read.call(owner.with(auto_filter: range))) }
+      assert_equal(["A1:B5", { 1 => ["b"] }, nil], read.call(owner.with(auto_filter: other)))
+      assert_equal(["A1:B5", { 1 => ["b"] }, nil], read.call(owner.with(auto_filter: other.to_h)))
+      assert_equal(["A1:B5", { 0 => ["c"] }, nil], read.call(owner.with(auto_filter: other, filter_columns: { 0 => ["c"] })))
+      assert_equal(["A1:B9", {}, "A2:B9"], read.call(owner.with(filter_columns: nil)))
+      assert_equal(["A1:B9", { 0 => ["a"] }, nil], read.call(owner.with(sort_state: nil)))
+      assert_equal(["A1:B9", { 0 => ["a"] }, "A3:B9"], read.call(owner.with(sort_state: { ref: "A3:B9" })))
+      assert_nil(owner.with(auto_filter: nil).auto_filter)
+    end
+  end
+
   test "RichTextRun holds its font as an Elements::Font, made from a Hash of its keywords, and rejects anything else" do
     font = Xlsxrb::Elements::Font.new(bold: true, underline: :single, vertical_align: :superscript, scheme: :minor, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000"))
     run_font = ->(given) { Xlsxrb::Elements::RichTextRun.new(text: "a", font: given).font }
@@ -6027,19 +6102,27 @@ class ElementsTest < Test::Unit::TestCase
 
   test "FilterColumn.from_spec builds each filter type and to_spec turns it back into the same spec" do
     filter_column = Xlsxrb::Elements::FilterColumn
-    two = [{ operator: :less_than, value: 1 }, { operator: :greater_than, value: 9 }]
+    two = [{ operator: :less_than, value: "1" }, { operator: :greater_than, value: "9" }]
     [
       [{ type: :filters, values: "x", blank: true, hidden_button: true, show_button: false },
        { column_id: 3, filters: ["x"], hidden_button: true, show_button: false, blank: true },
        { type: :filters, values: ["x"], blank: true, hidden_button: true, show_button: false }],
-      [{ type: "custom", operator: :greater_than, value: 5 }, { column_id: 3, custom_filters: [{ operator: :greater_than, value: 5 }], hidden_button: false, show_button: true },
-       { type: :custom, operator: :greater_than, value: 5 }],
+      [{ type: "custom", operator: :greater_than, value: 5 }, { column_id: 3, custom_filters: [{ operator: :greater_than, value: "5" }], hidden_button: false, show_button: true },
+       { type: :custom, operator: :greater_than, value: "5" }],
+      # Both of one condition match, and a flag that is off is not written.
+      [{ type: :custom, filters: two.first(1), and: true }, { column_id: 3, custom_filters: two.first(1), hidden_button: false, show_button: true }, { type: :custom, **two.first }],
+      [{ type: :custom, filters: two, and: false }, { column_id: 3, custom_filters: two, hidden_button: false, show_button: true }, { type: :custom, filters: two }],
+      [{ type: :filters, values: [1, true], blank: false, calendar_type: "gregorian", date_group_items: [{ date_time_grouping: "year", year: 2026 }] },
+       { column_id: 3, filters: %w[1 true], calendar_type: :gregorian, date_group_items: [{ date_time_grouping: :year, year: 2026 }], hidden_button: false, show_button: true },
+       { type: :filters, values: %w[1 true], calendar_type: :gregorian, date_group_items: [{ date_time_grouping: :year, year: 2026 }] }],
       [{ type: :custom, filters: two, and: true }, { column_id: 3, custom_filters: two, hidden_button: false, show_button: true, custom_filters_and: true },
        { type: :custom, filters: two, and: true }],
-      [{ type: :dynamic, kind: :today, hidden_button: nil, show_button: nil }, { column_id: 3, dynamic_filter: { kind: :today }, hidden_button: false, show_button: true },
-       { type: :dynamic, kind: :today }],
+      [{ type: :dynamic, dynamic_type: "today", value: 5, hidden_button: nil, show_button: nil }, { column_id: 3, dynamic_filter: { type: :today, value: 5 }, hidden_button: false, show_button: true },
+       { type: :dynamic, dynamic_type: :today, value: 5 }],
       [{ type: :top10, top: true, value: 3 }, { column_id: 3, top10: { top: true, value: 3 }, hidden_button: false, show_button: true }, { type: :top10, top: true, value: 3 }],
       [{ type: :color_filter, differential_format_id: 1 }, { column_id: 3, color_filter: { differential_format_id: 1 }, hidden_button: false, show_button: true }, { type: :color_filter, differential_format_id: 1 }],
+      [{ type: :color_filter, cell_color: true }, { column_id: 3, color_filter: {}, hidden_button: false, show_button: true }, { type: :color_filter }],
+      [{ type: :color_filter, cell_color: false }, { column_id: 3, color_filter: { cell_color: false }, hidden_button: false, show_button: true }, { type: :color_filter, cell_color: false }],
       [{ type: :icon_filter, icon_set: :three_arrows, icon_id: 0 }, { column_id: 3, icon_filter: { icon_set: :three_arrows, icon_id: 0 }, hidden_button: false, show_button: true },
        { type: :icon_filter, icon_set: :three_arrows, icon_id: 0 }],
       [{ filters: ["a"], column_id: 99 }, { column_id: 3, filters: ["a"], hidden_button: false, show_button: true }, { type: :filters, values: ["a"] }]
@@ -8877,9 +8960,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(plain.blank?)
     assert_nil(plain.to_h[:blank])
     custom = filter.from_spec(0, { type: :custom, value: 5, hidden_button: true, show_button: false })
-    assert_equal([[{ operator: nil, value: 5 }], true, false], [custom.custom_filters, custom.hidden_button?, custom.show_button?])
-    assert_equal({ type: :custom, operator: nil, value: 5, hidden_button: true, show_button: false }, custom.to_spec)
-    assert_equal([{ operator: :equal, value: nil }], filter.from_spec(0, { type: :custom, operator: :equal }).custom_filters)
+    assert_equal([[{ value: "5" }], true, false], [custom.custom_filters.map(&:to_h), custom.hidden_button?, custom.show_button?])
+    assert_equal({ type: :custom, operator: nil, value: "5", hidden_button: true, show_button: false }, custom.to_spec)
+    assert_equal([{ operator: :equal }], filter.from_spec(0, { type: :custom, operator: :equal }).custom_filters.map(&:to_h))
     assert_equal({ type: :custom, operator: nil, value: nil }, filter.new(custom_filters: [{}]).to_spec)
     assert_raise(ArgumentError.new("unknown filter type: :nope")) { filter.from_spec(0, { type: :nope }) }
   end
@@ -9597,7 +9680,7 @@ class ElementsTest < Test::Unit::TestCase
     print_titles: Xlsxrb::Elements::PrintTitles.new(rows: "1:1"),
     sparkline_groups: [Xlsxrb::Elements::SparklineGroup.new(type: :column)],
     merged_cells: ["A1:B1"],
-    auto_filter: "A1:B3",
+    auto_filter: Xlsxrb::Elements::AutoFilter.new(ref: "A1:B3"),
     tables: [Xlsxrb::Elements::Table.new(id: 1, name: "T", ref: "D1:D2")],
     sheet_properties: Xlsxrb::Elements::SheetProperties.new(code_name: "Code"),
     row_breaks: [Xlsxrb::Elements::PageBreak.new(id: 3)],
@@ -9619,9 +9702,11 @@ class ElementsTest < Test::Unit::TestCase
     read = ->(ws) { { **ws.to_h, unmapped_data: ws.unmapped_data, errors: ws.errors.map(&:to_s) } }
     full = Xlsxrb::Elements::Worksheet.new(**values)
     blank = Xlsxrb::Elements::Worksheet.new(name: "Blank", dimension: "Z9")
-    assert_equal(values, read.call(full))
-    assert_equal(values, read.call(full.with))
-    assert_equal(values, read.call(blank.with(**values)))
+    # The filter of a worksheet has its criteria and its sort state.
+    held = { **values, auto_filter: values[:auto_filter].with(filter_columns: values[:filter_columns], sort_state: values[:sort_state]) }
+    assert_equal(held, read.call(full))
+    assert_equal(held, read.call(full.with))
+    assert_equal(held, read.call(blank.with(**values)))
 
     values.each do |key, value|
       expected = read.call(blank).merge(key => value)

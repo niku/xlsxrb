@@ -777,27 +777,30 @@ module Xlsxrb
         @writer.__send__(:_sheet_hyperlink, ...)
       end
 
-      # Returns the auto-filter range on the active sheet, or nil if none.
+      # Returns the auto-filter of the active sheet with its range, criteria, and sort state, or nil if none.
       #
-      # @return [String, nil]
+      # @return [Elements::AutoFilter, nil]
       # @api public
-      #: () -> String?
+      #: () -> Elements::AutoFilter?
       def auto_filter
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
         @writer.__send__(:_sheet_auto_filter)
       end
 
-      # Sets the auto-filter range on the active sheet.
+      # Sets the auto-filter of the active sheet. A range alone leaves the criteria of {#filter_column} and the sort state as
+      # they are; a filter with +filter_columns:+ or +sort_state:+ replaces both.
       #
-      # @param range [String, Symbol, nil] The cell range (e.g. "A1:D10").
-      # @return [String, nil]
+      # @param filter [String, Symbol, Elements::AutoFilter, Hash, nil] The cell range (e.g. "A1:D10"), the filter of
+      #   another sheet, or a Hash of +ref:+, +filter_columns:+, and +sort_state:+.
+      # @return [void]
+      # @raise [ArgumentError] If the range or a keyword is invalid.
       # @api public
-      #: ((String | Symbol)? range) -> String?
-      def auto_filter=(range)
+      #: ((String | Symbol | Elements::AutoFilter | Hash[Symbol, untyped])? filter) -> void
+      def auto_filter=(filter)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
-        @writer.__send__(:_sheet_auto_filter=, range)
+        @writer.__send__(:_sheet_auto_filter=, filter)
       end
 
       # Sets filter criteria for a column in the auto-filter.
@@ -2738,17 +2741,24 @@ module Xlsxrb
 
     def _sheet_auto_filter
       ensure_sheet_started!
-      @current_auto_filter
+      Elements::Worksheet.new(name: @current_sheet, auto_filter: @current_auto_filter, filter_columns: _sheet_held_as(:filter_columns), sort_state: @current_sort_state).auto_filter
     end
 
-    def _sheet_auto_filter=(range)
+    def _sheet_auto_filter=(filter)
       ensure_sheet_started!
-      range = Elements.frozen_value(DslHelpers.range_ref!(range, context: "auto_filter")) unless range.nil?
+      given = DslHelpers.given_auto_filter(filter)
+      range = given.fetch(:ref)
       if @strict_excel_mode
         @current_tables.each { |table| ExcelInput.check_filter(table, range) }
-        ExcelInput.check_sort_state(@current_sort_state, range)
+        given[:filter_columns]&.each { |column, criteria| ExcelInput.check_filter_column(column, criteria) }
+        ExcelInput.check_sort_state(given.fetch(:sort_state, @current_sort_state), range)
       end
       @current_auto_filter = range
+      return unless given.key?(:filter_columns)
+
+      @current_filter_columns = given.fetch(:filter_columns)
+      @current_sort_state = given.fetch(:sort_state)
+      @current_settings.assigned(:sort_state, @current_sort_state)
     end
 
     def _sheet_filter_column(col_id, filter)

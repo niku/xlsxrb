@@ -131,7 +131,11 @@ module Xlsxrb
           val = instance_variable_get(ivar)
           next if val.nil?
 
-          res[name] = val.is_a?(Array) ? val.map { |v| MetadataRecord.plain(v) }.freeze : MetadataRecord.plain(val)
+          res[name] = case val
+                      when Array then val.map { |v| MetadataRecord.plain(v) }.freeze
+                      when Hash then val.each_value.any?(MetadataRecord) ? val.transform_values { |v| MetadataRecord.plain(v) }.freeze : val
+                      else MetadataRecord.plain(val)
+                      end
         end
         # Options are folded in under the attributes, which take precedence over them.
         res.delete(:options)&.each { |ok, ov| res[ok] ||= ov }

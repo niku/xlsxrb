@@ -616,26 +616,39 @@ module Xlsxrb
       nil
     end
 
-    # Returns the auto-filter range for the worksheet, or nil if none.
+    # Returns the auto-filter of the worksheet with its range, criteria, and sort state, or nil if none.
     #
-    # @return [String, nil]
+    # @return [Elements::AutoFilter, nil]
     # @api public
-    attr_reader :auto_filter #: String?
+    #: () -> Elements::AutoFilter?
+    def auto_filter
+      Elements::Worksheet.new(name: @name, auto_filter: @auto_filter, filter_columns: filter_columns, sort_state: @sort_state).auto_filter
+    end
 
-    # Sets the auto-filter range for the worksheet.
+    # Sets the auto-filter of the worksheet. A range alone leaves the criteria of {#filter_column} and the sort state as they are; a
+    # filter with +filter_columns:+ or +sort_state:+ replaces both.
     #
-    # @param range [String, Symbol, nil] Cell range (e.g. "A1:E100").
-    # @return [String, nil]
+    # @param filter [String, Symbol, Elements::AutoFilter, Hash, nil] Cell range (e.g. "A1:E100"), the filter of another
+    #   sheet, or a Hash of +ref:+, +filter_columns:+, and +sort_state:+.
+    # @return [void]
+    # @raise [ArgumentError] If the range or a keyword is invalid.
     # @api public
-    #: ((String | Symbol)? range) -> String?
-    def auto_filter=(range)
+    #: ((String | Symbol | Elements::AutoFilter | Hash[Symbol, untyped])? filter) -> void
+    def auto_filter=(filter)
       check_open!
-      range = Elements.frozen_value(DslHelpers.range_ref!(range, context: "auto_filter")) unless range.nil?
+      given = DslHelpers.given_auto_filter(filter)
+      range = given.fetch(:ref)
       if @strict_excel_mode
         @tables.each { |table| ExcelInput.check_filter(table, range) }
-        ExcelInput.check_sort_state(@sort_state, range)
+        given[:filter_columns]&.each { |column, criteria| ExcelInput.check_filter_column(column, criteria) }
+        ExcelInput.check_sort_state(given.fetch(:sort_state, @sort_state), range)
       end
       @auto_filter = range
+      return unless given.key?(:filter_columns)
+
+      @filter_columns = given.fetch(:filter_columns)
+      @sort_state = given.fetch(:sort_state)
+      @settings.assigned(:sort_state, @sort_state)
     end
 
     # Configures filtering rules on a specific column of an auto-filter.

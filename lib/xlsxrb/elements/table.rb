@@ -160,8 +160,6 @@ module Xlsxrb
       attr_reader :header_row_count #: Integer?
       # Column definitions within the table.
       attr_reader :columns #: Array[Elements::TableColumn]
-      # AutoFilter settings scoped to the table, or nil.
-      attr_reader :auto_filter #: (Hash[Symbol, untyped] | bool)?
       # Criteria of the filter by the 0-based index of their column in the table, as {Worksheet#filter_columns} holds them, or nil.
       attr_reader :filter_columns #: Hash[Integer, Elements::FilterColumn]?
       # How the rows of the table are sorted, or nil.
@@ -187,6 +185,15 @@ module Xlsxrb
       # Named cell style of the totals row.
       attr_reader :totals_row_cell_style #: String?
 
+      # Returns the filter with its criteria and the sort state of the table, or nil for a table without one. {#to_h} has
+      # `auto_filter: false` for a table that was made without a filter.
+      # @return [Elements::AutoFilter, nil]
+      # @api public
+      #: () -> Elements::AutoFilter?
+      def auto_filter
+        @auto_filter || nil
+      end
+
       # Returns the style, or nil for a table without one. A table that was made without `style_info:`
       # returns nil too, and is written with the default style; {#to_h} has `style_info: false` for a
       # table that was made without a style.
@@ -198,7 +205,7 @@ module Xlsxrb
         @style_info || nil
       end
 
-      #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped] | String | Symbol]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped] | bool)?, ?auto_filter: (Hash[Symbol, untyped] | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, ?filter_columns: Hash[Integer, Elements::FilterColumn | Hash[Symbol, untyped] | Array[untyped]]?, ?sort_state: (Elements::SortState | Hash[Symbol, untyped])?, ?comment: String?, ?header_row_differential_format_id: Integer?, ?data_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_border_differential_format_id: Integer?, ?table_border_differential_format_id: Integer?, ?totals_row_border_differential_format_id: Integer?, ?header_row_cell_style: String?, ?data_cell_style: String?, ?totals_row_cell_style: String?) -> void
+      #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped] | String | Symbol]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped] | bool)?, ?auto_filter: (Elements::AutoFilter | Hash[Symbol, untyped] | String | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, ?filter_columns: Hash[Integer, Elements::FilterColumn | Hash[Symbol, untyped] | Array[untyped]]?, ?sort_state: (Elements::SortState | Hash[Symbol, untyped])?, ?comment: String?, ?header_row_differential_format_id: Integer?, ?data_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_border_differential_format_id: Integer?, ?table_border_differential_format_id: Integer?, ?totals_row_border_differential_format_id: Integer?, ?header_row_cell_style: String?, ?data_cell_style: String?, ?totals_row_cell_style: String?) -> void
       def initialize(id: nil, name: nil, display_name: nil, ref: nil, totals_row_count: nil, header_row_count: nil, columns: nil, style_info: nil, auto_filter: nil, totals_row_shown: nil, header_row_shown: nil,
                      filter_columns: nil, sort_state: nil, comment: nil, header_row_differential_format_id: nil, data_differential_format_id: nil, totals_row_differential_format_id: nil,
                      header_row_border_differential_format_id: nil, table_border_differential_format_id: nil, totals_row_border_differential_format_id: nil,
@@ -222,16 +229,14 @@ module Xlsxrb
                       when Hash then TableStyleInfo.new(**style_info)
                       else style_info
                       end
-        @auto_filter = auto_filter
+        # true is the filter that the table gets without the keyword, too.
+        filter = [nil, true, false].include?(auto_filter) ? auto_filter || nil : AutoFilter.of(auto_filter)
+        filter = nil if filter == true
         @totals_row_shown = totals_row_shown
-        @filter_columns = case filter_columns
-                          when Hash then (FilterColumn.by_index(filter_columns).freeze unless filter_columns.empty?)
-                          else filter_columns
-                          end
-        @sort_state = case sort_state
-                      when Hash then SortState.new(**sort_state)
-                      else sort_state
-                      end
+        filter_columns ||= filter&.filter_columns || EMPTY_HASH
+        @filter_columns = (FilterColumn.by_index(filter_columns).freeze unless filter_columns.empty?)
+        @sort_state = MetadataRecord.part(SortState, :sort_state, sort_state || filter&.sort_state)
+        @auto_filter = filter ? AutoFilter.new(ref: filter.ref, filter_columns: @filter_columns, sort_state: @sort_state) : (false if auto_filter == false)
         @comment = comment
         @header_row_differential_format_id = header_row_differential_format_id
         @data_differential_format_id = data_differential_format_id

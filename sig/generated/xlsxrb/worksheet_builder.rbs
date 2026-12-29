@@ -225,19 +225,23 @@ module Xlsxrb
     # : (String | Symbol cell, ?(String | Symbol | URI::Generic | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
     def hyperlink: (String | Symbol cell, ?(String | Symbol | URI::Generic | Elements::Hyperlink)? url, ?display: String?, ?tooltip: String?, ?location: String?) -> void
 
-    # Returns the auto-filter range for the worksheet, or nil if none.
+    # Returns the auto-filter of the worksheet with its range, criteria, and sort state, or nil if none.
     #
-    # @return [String, nil]
+    # @return [Elements::AutoFilter, nil]
     # @api public
-    attr_reader auto_filter: String?
+    # : () -> Elements::AutoFilter?
+    def auto_filter: () -> Elements::AutoFilter?
 
-    # Sets the auto-filter range for the worksheet.
+    # Sets the auto-filter of the worksheet. A range alone leaves the criteria of {#filter_column} and the sort state as they are; a
+    # filter with +filter_columns:+ or +sort_state:+ replaces both.
     #
-    # @param range [String, Symbol, nil] Cell range (e.g. "A1:E100").
-    # @return [String, nil]
+    # @param filter [String, Symbol, Elements::AutoFilter, Hash, nil] Cell range (e.g. "A1:E100"), the filter of another
+    #   sheet, or a Hash of +ref:+, +filter_columns:+, and +sort_state:+.
+    # @return [void]
+    # @raise [ArgumentError] If the range or a keyword is invalid.
     # @api public
-    # : ((String | Symbol)? range) -> String?
-    def auto_filter=: ((String | Symbol)? range) -> String?
+    # : ((String | Symbol | Elements::AutoFilter | Hash[Symbol, untyped])? filter) -> void
+    def auto_filter=: ((String | Symbol | Elements::AutoFilter | Hash[Symbol, untyped])? filter) -> void
 
     # Configures filtering rules on a specific column of an auto-filter.
     #

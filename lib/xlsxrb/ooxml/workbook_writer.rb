@@ -2044,7 +2044,7 @@ module Xlsxrb
           b.empty_tag("autoFilter", { ref: filter_ref })
         elsif filter_ref
           b.open_tag("autoFilter", { ref: filter_ref })
-          criteria.sort_by(&:first).each { |index, filter| WorksheetWriter.write_filter_column(b, index, filter.is_a?(Elements::FilterColumn) ? filter.to_spec : filter) }
+          criteria.sort_by(&:first).each { |index, filter| WorksheetWriter.write_filter_column(b, index, Elements::FilterColumn.spec_of(index, filter)) }
           b.close_tag("autoFilter")
         end
         WorksheetWriter.write_sort_state(b, tbl[:sort_state].to_h) if tbl[:sort_state]

@@ -281,7 +281,7 @@ module Xlsxrb
 
     # Returns the options of a sort state as a file holds them: without a flag that is
     # off, and with each condition as the keywords of {Elements::SortCondition}, without
-    # +descending:+ when it is off.
+    # +descending:+ when it is off, and with no conditions as an empty Array.
     #
     # @param options [Hash] Options of sort_state, already checked against SORT_STATE_KEYS.
     # @return [Hash]
@@ -351,6 +351,16 @@ module Xlsxrb
     # Raises for a value of a filter or a sort condition that is not of its type.
     # : (Hash[Symbol, untyped] held, Hash[Symbol, untyped] values, String context) -> void
     def self.check_criterion_values: (Hash[Symbol, untyped] held, Hash[Symbol, untyped] values, String context) -> void
+
+    AUTO_FILTER_KEYS: untyped
+
+    # Returns what auto_filter= is given: its range under +:ref+, and the criteria and the sort state of a filter
+    # that has them under +:filter_columns+ and +:sort_state+.
+    #
+    # @raise [ArgumentError] If the range, a keyword, or one of these is invalid.
+    # @api private
+    # : (untyped filter) -> Hash[Symbol, untyped]
+    def self.given_auto_filter: (untyped filter) -> Hash[Symbol, untyped]
 
     # Adds the criteria of a filter column to +columns+, by the letter or the index that the column is given
     # by. A letter is a column of the sheet, and its place in the range of the auto_filter is known when the
@@ -1054,6 +1064,14 @@ module Xlsxrb
     # @raise [ArgumentError] If a keyword is unknown.
     # : (String | Symbol ref, columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> Hash[Symbol, untyped]
     def self.normalize_table_options: (String | Symbol ref, columns: untyped, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> Hash[Symbol, untyped]
+
+    # Replaces the filter of a table that holds criteria or a sort state by its range, and gives the others under the
+    # keywords that a table has for them.
+    #
+    # @raise [ArgumentError] If the filter is of another kind, has an unknown key, or holds others than these keywords give.
+    # @api private
+    # : (Hash[Symbol, untyped] opts) -> void
+    def self.hold_table_filter!: (Hash[Symbol, untyped] opts) -> void
 
     # Replaces the criteria of the filter of a table and its sort state by what a table holds of them,
     # taken as filter_column and sort_state take them for a sheet.
@@ -3605,6 +3623,12 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] opts) -> Symbol?
     def self.infer_conditional_format_type: (Hash[Symbol, untyped] opts) -> Symbol?
+
+    # Returns a value object that is given for a part as the Hash of its attributes, and any other value as it is.
+    #
+    # @api private
+    # : (untyped part) -> untyped
+    def self.part_keywords: (untyped part) -> untyped
 
     # Returns +value+, the color_scale:, data_bar:, or icon_set: of a conditional format, when it
     # is a Hash, or that of a value object, or nil or false for none.

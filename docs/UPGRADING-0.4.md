@@ -104,7 +104,7 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 
 | 0.3.x | 0.4.0 | What happens to the old name |
 | :--- | :--- | :--- |
-| `val`, `val_iso`, `max_val`, `max_val_iso`, `filter_val`, and `dxf_id` in the criteria of `filter_column` and in the Hashes of `Elements::FilterColumn` | `value`, `value_iso`, `max_value`, `max_value_iso`, `filter_value`, and `differential_format_id` | Raises; the Hashes that a filter column holds have the new keys |
+| `val`, `val_iso`, `max_val`, `max_val_iso`, `filter_val`, and `dxf_id` in the criteria of `filter_column` and in the Hashes of `Elements::FilterColumn` | `value`, `value_iso`, `max_value`, `max_value_iso`, `filter_value`, and `differential_format_id` | Raises; the value objects that a filter column holds have the new names |
 | `sort_conditions:` of `sort_state` and `Elements::SortState` | `conditions:` | Raises |
 | An unknown keyword of `Elements::SortState.new` or `with` | | Raises |
 
@@ -417,6 +417,11 @@ These attributes return value objects, or an Array of them, where 0.3.x returned
 | `rule.color_scale[:colors]`, `rule.data_bar[:color]`, `rule.icon_set[:reverse]` | `rule.color_scale.colors`, `rule.data_bar.color`, `rule.icon_set.reverse?` |
 | `rule.color_scale[:cfvo].map { \|cfvo\| cfvo[:val] }` | `rule.color_scale.thresholds.map(&:value)` |
 | `rule.with(icon_set: rule.icon_set.merge(reverse: true))` | `rule.with(icon_set: rule.icon_set.with(reverse: true))` |
+| `sheet.auto_filter == "A1:C9"`, `table.auto_filter[:ref]`, `s.auto_filter` in a block | `sheet.auto_filter&.ref == "A1:C9"`, `table.auto_filter&.ref`, `s.auto_filter&.ref` |
+| `table.auto_filter == false` | `table.auto_filter.nil?` |
+| `column.top10[:val]`, `column.dynamic_filter[:type]`, `column.icon_filter[:icon_set] == "3Arrows"` | `column.top10.value`, `column.dynamic_filter.type`, `column.icon_filter.icon_set == :three_arrows` |
+| `column.custom_filters.map { \|filter\| filter[:val] }`, `column.date_group_items.first[:year]` | `column.custom_filters.map(&:value)`, `column.date_group_items.first.year` |
+| `column.custom_filters.first[:operator] == "greaterThan"`, `column.calendar_type == "gregorian"` | `column.custom_filters.first.operator == :greater_than`, `column.calendar_type == :gregorian` |
 
 ## Changed behavior
 

@@ -154,7 +154,7 @@ module RubyLsp
         },
         {
           label: "auto_filter=",
-          detail: "(range) -> String?",
+          detail: "(filter) -> void",
           documentation: "Shows the filter buttons of Excel over a cell range (e.g. `s.auto_filter = \"A1:D100\"`)."
         },
         {

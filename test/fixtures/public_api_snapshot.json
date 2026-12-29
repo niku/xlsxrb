@@ -36,6 +36,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::AutoFilter": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::BackgroundImage": {
       "kind": "class",
       "deprecated": false
@@ -92,6 +96,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::ColorFilter": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::ColorPalette": {
       "kind": "class",
       "deprecated": false
@@ -124,6 +132,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::CustomFilter": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::CustomProperty": {
       "kind": "class",
       "deprecated": false
@@ -133,6 +145,10 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::DataValidation": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DateGroupItem": {
       "kind": "class",
       "deprecated": false
     },
@@ -240,6 +256,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::DynamicFilter": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Fill": {
       "kind": "class",
       "deprecated": false
@@ -277,6 +297,10 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Hyperlink": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::IconFilter": {
       "kind": "class",
       "deprecated": false
     },
@@ -429,6 +453,10 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::ThreadedComment": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Top10Filter": {
       "kind": "class",
       "deprecated": false
     },
@@ -2146,6 +2174,27 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::AutoFilter#filter_columns": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Hash[Integer, Elements::FilterColumn]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::AutoFilter#ref": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::AutoFilter#sort_state": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Elements::SortState?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::BackgroundImage#content_type": {
       "kind": "attr_reader",
       "signatures": [
@@ -3126,6 +3175,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::ColorFilter#cell_color?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ColorFilter#differential_format_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::ColorPalette#indexed": {
       "kind": "attr_reader",
       "signatures": [
@@ -3672,6 +3735,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::CustomFilter#operator": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::CustomFilter#value": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::CustomProperty#==": {
       "kind": "method",
       "signatures": [
@@ -3851,6 +3928,55 @@
       "kind": "attr_reader",
       "signatures": [
         "(String | Symbol)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DateGroupItem#date_time_grouping": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DateGroupItem#day": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DateGroupItem#hour": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DateGroupItem#minute": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DateGroupItem#month": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DateGroupItem#second": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DateGroupItem#year": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
       ],
       "deprecated": false
     },
@@ -5065,6 +5191,41 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::DynamicFilter#max_value": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Numeric?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DynamicFilter#max_value_iso": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DynamicFilter#type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DynamicFilter#value": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Numeric?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DynamicFilter#value_iso": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Fill#background_color": {
       "kind": "attr_reader",
       "signatures": [
@@ -5110,14 +5271,14 @@
     "Xlsxrb::Elements::FilterColumn#calendar_type": {
       "kind": "attr_reader",
       "signatures": [
-        "(String | Symbol)?"
+        "(Symbol | String)?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::FilterColumn#color_filter": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::ColorFilter?"
       ],
       "deprecated": false
     },
@@ -5131,7 +5292,7 @@
     "Xlsxrb::Elements::FilterColumn#custom_filters": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[untyped]?"
+        "Array[Elements::CustomFilter]?"
       ],
       "deprecated": false
     },
@@ -5145,21 +5306,21 @@
     "Xlsxrb::Elements::FilterColumn#date_group_items": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Hash[Symbol, untyped]]?"
+        "Array[Elements::DateGroupItem]?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::FilterColumn#dynamic_filter": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::DynamicFilter?"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::FilterColumn#filters": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[untyped]?"
+        "Array[String]?"
       ],
       "deprecated": false
     },
@@ -5173,7 +5334,7 @@
     "Xlsxrb::Elements::FilterColumn#icon_filter": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::IconFilter?"
       ],
       "deprecated": false
     },
@@ -5187,7 +5348,7 @@
     "Xlsxrb::Elements::FilterColumn#top10": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::Top10Filter?"
       ],
       "deprecated": false
     },
@@ -5692,6 +5853,20 @@
       "kind": "attr_reader",
       "signatures": [
         "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::IconFilter#icon_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::IconFilter#icon_set": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
       ],
       "deprecated": false
     },
@@ -8228,9 +8403,9 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::Table#auto_filter": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "(Hash[Symbol, untyped] | bool)?"
+        "() -> Elements::AutoFilter?"
       ],
       "deprecated": false
     },
@@ -8609,6 +8784,34 @@
       "kind": "method",
       "signatures": [
         "() -> String"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Top10Filter#filter_value": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Numeric?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Top10Filter#percent?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Top10Filter#top?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::Top10Filter#value": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Numeric?"
       ],
       "deprecated": false
     },
@@ -9155,7 +9358,7 @@
     "Xlsxrb::Elements::Worksheet#auto_filter": {
       "kind": "attr_reader",
       "signatures": [
-        "String?"
+        "Elements::AutoFilter?"
       ],
       "deprecated": false
     },
@@ -9919,7 +10122,7 @@
     "Xlsxrb::StreamSheet#auto_filter": {
       "kind": "method",
       "signatures": [
-        "() -> String?"
+        "() -> Elements::AutoFilter?"
       ],
       "deprecated": false
     },
@@ -10685,14 +10888,14 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#auto_filter": {
       "kind": "method",
       "signatures": [
-        "() -> String?"
+        "() -> Elements::AutoFilter?"
       ],
       "deprecated": false
     },
     "Xlsxrb::StreamWriter::WorksheetProxy#auto_filter=": {
       "kind": "method",
       "signatures": [
-        "((String | Symbol)? range) -> String?"
+        "((String | Symbol | Elements::AutoFilter | Hash[Symbol, untyped])? filter) -> void"
       ],
       "deprecated": false
     },
@@ -12326,16 +12529,16 @@
       "deprecated": false
     },
     "Xlsxrb::WorksheetBuilder#auto_filter": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "String?"
+        "() -> Elements::AutoFilter?"
       ],
       "deprecated": false
     },
     "Xlsxrb::WorksheetBuilder#auto_filter=": {
       "kind": "method",
       "signatures": [
-        "((String | Symbol)? range) -> String?"
+        "((String | Symbol | Elements::AutoFilter | Hash[Symbol, untyped])? filter) -> void"
       ],
       "deprecated": false
     },

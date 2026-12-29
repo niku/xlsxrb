@@ -79,7 +79,7 @@ class StreamSheetTest < Test::Unit::TestCase
     sheet = Xlsxrb::StreamSheet.new("Features", xml.b, [])
 
     assert_equal(["A1:B2", "C3:D4"], sheet.merged_cells)
-    assert_equal("A1:E100", sheet.auto_filter)
+    assert_equal("A1:E100", sheet.auto_filter.ref)
 
     assert_equal(1, sheet.data_validations.size)
     assert_equal("C2:C50", sheet.data_validations.first.sqref)
@@ -769,7 +769,7 @@ class StreamSheetTest < Test::Unit::TestCase
       next unless sheet.name == "Data"
 
       assert_equal([["A1"], ["C1:D1"], "A1:B2", Xlsxrb::Elements::OutlineProperties.new(summary_below: false), ["A1"], "A1:B2"],
-                   [sheet.hyperlinks.map(&:ref), sheet.merged_cells, sheet.auto_filter, sheet.outline_properties, sheet.cell_watches, sheet.print_area])
+                   [sheet.hyperlinks.map(&:ref), sheet.merged_cells, sheet.auto_filter&.ref, sheet.outline_properties, sheet.cell_watches, sheet.print_area])
       assert_equal([[0], 1, 1, ["one"], ["B2"], []],
                    [sheet.columns.map(&:index), sheet.images.size, sheet.images_at("G1").size, sheet.threaded_comments_at("B2").map(&:text), sheet.threaded_comments_by_ref.keys, sheet.threaded_comments_at("Z9")])
     end

@@ -557,13 +557,13 @@ module Xlsxrb
                         end
     end
 
-    # Returns the auto-filter range (e.g. "A1:E100") for this worksheet, or nil if none.
+    # Returns the auto-filter of this worksheet with its range, criteria, and sort state, or nil if none.
     #
-    # @return [String, nil]
+    # @return [Elements::AutoFilter, nil]
     # @api public
-    #: () -> String?
+    #: () -> Elements::AutoFilter?
     def auto_filter
-      @auto_filter ||= auto_filter_data[:ref].freeze
+      @auto_filter ||= (ref = auto_filter_data[:ref]) && Elements::AutoFilter.new(ref: ref, filter_columns: filter_columns, sort_state: sort_state)
     end
 
     # Returns column filter rules defined for this worksheet.

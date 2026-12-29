@@ -334,12 +334,12 @@ module Xlsxrb
     # : () -> Array[String]
     def merged_cells: () -> Array[String]
 
-    # Returns the auto-filter range (e.g. "A1:E100") for this worksheet, or nil if none.
+    # Returns the auto-filter of this worksheet with its range, criteria, and sort state, or nil if none.
     #
-    # @return [String, nil]
+    # @return [Elements::AutoFilter, nil]
     # @api public
-    # : () -> String?
-    def auto_filter: () -> String?
+    # : () -> Elements::AutoFilter?
+    def auto_filter: () -> Elements::AutoFilter?
 
     # Returns column filter rules defined for this worksheet.
     #

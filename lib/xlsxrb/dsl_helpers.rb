@@ -481,7 +481,7 @@ module Xlsxrb
 
     # Returns the options of a sort state as a file holds them: without a flag that is
     # off, and with each condition as the keywords of {Elements::SortCondition}, without
-    # +descending:+ when it is off.
+    # +descending:+ when it is off, and with no conditions as an empty Array.
     #
     # @param options [Hash] Options of sort_state, already checked against SORT_STATE_KEYS.
     # @return [Hash]
@@ -492,13 +492,11 @@ module Xlsxrb
       options = options.reject { |key, value| SORT_STATE_FLAGS.include?(key) && !value }
       given = with_references(options[:conditions], :ref) { |ref| range_ref!(ref, context: "sort_state condition") }
       conditions = Elements::MetadataRecord.parts(Elements::SortCondition, :conditions, given)
-      if conditions
-        options[:conditions] = conditions.map do |condition|
-          held = condition.to_h
-          check_criterion_values(held, SORT_CONDITION_VALUES, "sort_state conditions")
-          # to_h leaves out what is nil, so the only value this drops is a flag that is off.
-          held.select { |_name, value| value }
-        end
+      options[:conditions] = (conditions || []).map do |condition|
+        held = condition.to_h
+        check_criterion_values(held, SORT_CONDITION_VALUES, "sort_state conditions")
+        # to_h leaves out what is nil, so the only value this drops is a flag that is off.
+        held.select { |_name, value| value }
       end
       raise ArgumentError, "sort_state has no ref:, the range that is sorted, and Excel does not open a file without it" if options[:ref].nil?
 
@@ -552,7 +550,7 @@ module Xlsxrb
     def self.filter_criteria(filter)
       spec = case filter
              when Elements::FilterColumn then filter.to_spec
-             when Hash then typed_filter(reject_filter_names(symbol_keys(filter)))
+             when Hash then typed_filter(reject_filter_names(symbol_keys(filter).transform_values { |part| part_keywords(part) }))
              when Array then filter.empty? ? {} : { type: :filters, values: filter }
              else
                reject_value("filter_column", "a Hash of criteria, an Array of values, or one value", filter) if value_form(FILTER_VALUES.fetch(:custom).fetch(:value), filter) || filter.nil?
@@ -639,6 +637,7 @@ module Xlsxrb
     #: (untyped parts, Hash[Symbol, untyped] values, String context) -> Array[Hash[Symbol, untyped]]
     def self.filter_parts(parts, values, context)
       form = "an Array of Hashes of #{values.keys.map { |key| "#{key}:" }.join(", ")}"
+      parts = parts.map { |part| part_keywords(part) } if parts.is_a?(Array)
       reject_value(context, form, parts) unless parts.is_a?(Array) && parts.all?(Hash)
       reject_value(context, "one or two conditions", parts) if values.key?(:operator) && !parts.size.between?(1, 2)
       parts.map do |part|
@@ -659,6 +658,36 @@ module Xlsxrb
       end
     end
     private_class_method :typed_filter, :checked_filter, :filter_values, :filter_parts, :check_criterion_values
+
+    AUTO_FILTER_KEYS = %i[ref filter_columns sort_state].freeze
+    private_constant :AUTO_FILTER_KEYS
+
+    # Returns what auto_filter= is given: its range under +:ref+, and the criteria and the sort state of a filter
+    # that has them under +:filter_columns+ and +:sort_state+.
+    #
+    # @raise [ArgumentError] If the range, a keyword, or one of these is invalid.
+    # @api private
+    #: (untyped filter) -> Hash[Symbol, untyped]
+    def self.given_auto_filter(filter)
+      return { ref: nil } if filter.nil?
+      return { ref: range_ref!(filter, context: "auto_filter").freeze } unless filter.is_a?(Hash) || filter.is_a?(Elements::AutoFilter)
+
+      parts = validate_allowed_keywords(filter.to_h, allowed: AUTO_FILTER_KEYS, context: "auto_filter")
+      raise ArgumentError, "auto_filter has no ref:, the range that is filtered" if parts[:ref].nil?
+
+      held = { ref: range_ref!(parts[:ref], context: "auto_filter").freeze } #: Hash[Symbol, untyped]
+      return held unless parts.key?(:filter_columns) || parts.key?(:sort_state)
+
+      criteria = parts[:filter_columns] || {}
+      reject_value("auto_filter filter_columns", "a Hash of criteria by the index of their column in the range, or by its letter", criteria) unless criteria.is_a?(Hash)
+      state = parts[:sort_state]
+      reject_value("auto_filter sort_state", "a Hash of ref: and conditions:, or an Elements::SortState", state) unless state.nil? || state.is_a?(Hash) || state.is_a?(Elements::SortState)
+      {
+        **held,
+        filter_columns: criteria.to_h { |column, filter_of_column| [filter_column_key(column), filter_criteria(filter_of_column)] },
+        sort_state: (given_sort_state(nil, nil, state.to_h) if state)
+      }
+    end
 
     # Adds the criteria of a filter column to +columns+, by the letter or the index that the column is given
     # by. A letter is a column of the sheet, and its place in the range of the auto_filter is known when the
@@ -1865,8 +1894,7 @@ module Xlsxrb
       opts[:totals_row_count] ||= 1 if opts[:totals_row_shown]
       check_option_types(:table, { name: name, display_name: display_name, **opts })
       TABLE_UNWRITTEN_KEYS.each { |key| reject_unwritten_keyword(key, nil, "table") if opts.key?(key) }
-      filter = opts[:auto_filter]
-      reject_value("table auto_filter", "true, false, or a Hash of ref:", filter) unless [nil, true, false].include?(filter) || (filter.is_a?(Hash) && filter[:ref])
+      hold_table_filter!(opts)
       table_filter_options!(opts, ref)
       # false is a table without a style.
       case (style = opts[:style_info])
@@ -1886,6 +1914,29 @@ module Xlsxrb
         name: name && Ooxml::Utils.utf8_text(name.to_s),
         display_name: display_name && Ooxml::Utils.utf8_text(display_name.to_s)
       }.compact.merge(opts)
+    end
+
+    # Replaces the filter of a table that holds criteria or a sort state by its range, and gives the others under the
+    # keywords that a table has for them.
+    #
+    # @raise [ArgumentError] If the filter is of another kind, has an unknown key, or holds others than these keywords give.
+    # @api private
+    #: (Hash[Symbol, untyped] opts) -> void
+    def self.hold_table_filter!(opts)
+      filter = part_keywords(opts[:auto_filter])
+      filter = validate_allowed_keywords(filter, allowed: AUTO_FILTER_KEYS, context: "table auto_filter") if filter.is_a?(Hash)
+      reject_value("table auto_filter", "true, false, an Elements::AutoFilter, or a Hash of ref:", filter) unless [nil, true, false].include?(filter) || (filter.is_a?(Hash) && filter[:ref])
+      return unless filter.is_a?(Hash)
+
+      held = Elements::AutoFilter.new(**filter)
+      given = Elements::AutoFilter.new(ref: held.ref, filter_columns: opts[:filter_columns] || held.filter_columns, sort_state: opts[:sort_state] || held.sort_state)
+      %i[filter_columns sort_state].each do |name|
+        next if filter[name].nil?
+        raise ArgumentError, "table is given #{name}: and an auto_filter: with other #{name}; give one of them" unless given.public_send(name) == held.public_send(name)
+
+        opts[name] ||= filter[name]
+      end
+      opts[:auto_filter] = { ref: held.ref }
     end
 
     # Replaces the criteria of the filter of a table and its sort state by what a table holds of them,
@@ -1965,11 +2016,10 @@ module Xlsxrb
       made[:columns] = columns.map { |column| column.is_a?(String) || column.is_a?(Symbol) ? { name: column.to_s } : column } if columns.is_a?(Array)
       made[:display_name] = changes[:name] if changes[:name] && !changes.key?(:display_name) && table.display_name == table.name
       ref = changes.fetch(:ref, table.ref)
-      filter = table.auto_filter
-      follows = !changes.key?(:auto_filter) && filter.is_a?(Hash) && filter[:ref] == table_filter_ref(table.ref.to_s, table.totals_row_count)
+      follows = !changes.key?(:auto_filter) && table.auto_filter&.ref == table_filter_ref(table.ref.to_s, table.totals_row_count)
       totals = changes.fetch(:totals_row_count) { changes[:totals_row_shown] && table.totals_row_count.to_i.zero? ? 1 : table.totals_row_count }
-      made[:auto_filter] = { **filter, ref: table_filter_ref(ref, totals) } if follows && ref.is_a?(String)
-      { **changes, **made }
+      made[:auto_filter] = { ref: table_filter_ref(ref, totals) } if follows && ref.is_a?(String)
+      { **Elements::AutoFilter.changes_apart(changes, table.auto_filter), **made }
     end
 
     # Returns the columns of a table with Symbol keys and without the numbers that the table gives them
@@ -5485,7 +5535,7 @@ module Xlsxrb
 
         reject_removed_keywords(given[type], VISUAL_RULE_CHANGES.fetch(type), type.to_s)
 
-        part = held_visual_part(type, Elements::MetadataRecord.plain(given[type]), held[type] || {})
+        part = held_visual_part(type, part_keywords(given[type]), held[type] || {})
         check_rule("conditional format", mismatched_thresholds(type, part))
         { **changed, type => part }
       end
@@ -6675,6 +6725,14 @@ module Xlsxrb
       end
     end
 
+    # Returns a value object that is given for a part as the Hash of its attributes, and any other value as it is.
+    #
+    # @api private
+    #: (untyped part) -> untyped
+    def self.part_keywords(part)
+      part.is_a?(Elements::MetadataRecord) ? part.to_h : part
+    end
+
     # Returns +value+, the color_scale:, data_bar:, or icon_set: of a conditional format, when it
     # is a Hash, or that of a value object, or nil or false for none.
     #
@@ -6683,7 +6741,7 @@ module Xlsxrb
     # @raise [ArgumentError] If it is a value of another kind.
     #: (Symbol name, untyped value) { () -> String } -> untyped
     def self.conditional_format_part!(name, value)
-      value = value.to_h if value.is_a?(Elements::MetadataRecord)
+      value = part_keywords(value)
       return value if !value || value.is_a?(Hash)
 
       raise ArgumentError, "Invalid #{name}: #{value.inspect} (expected a Hash such as #{yield})"
@@ -6770,7 +6828,7 @@ module Xlsxrb
     def self.normalize_thresholds_option(opts, context)
       check_criterion_values(opts, VISUAL_RULE_VALUES, context)
       thresholds = opts[:thresholds] or return opts
-      thresholds = thresholds.map { |entry| Elements::MetadataRecord.plain(entry) } if thresholds.is_a?(Array)
+      thresholds = thresholds.map { |entry| part_keywords(entry) } if thresholds.is_a?(Array)
       reject_value("#{context} thresholds", "an Array of Hashes of type:, value:, greater_than_or_equal:", thresholds) unless thresholds.is_a?(Array) && thresholds.all?(Hash)
 
       opts.merge(thresholds: normalize_thresholds!(thresholds, "#{context} thresholds"))
@@ -6812,7 +6870,13 @@ module Xlsxrb
       ConditionalFormatThreshold: THRESHOLD_VALUES,
       ColorScale: Elements::EMPTY_HASH,
       DataBar: VISUAL_RULE_VALUES,
-      IconSet: { icon_style: :cf_icon_set, **VISUAL_RULE_VALUES }.freeze
+      IconSet: { icon_style: :cf_icon_set, **VISUAL_RULE_VALUES }.freeze,
+      Top10Filter: FILTER_VALUES.fetch(:top10),
+      DynamicFilter: FILTER_VALUES.fetch(:dynamic).transform_keys { |key| key == :dynamic_type ? :type : key }.freeze,
+      ColorFilter: FILTER_VALUES.fetch(:color_filter),
+      IconFilter: FILTER_VALUES.fetch(:icon_filter),
+      CustomFilter: FILTER_PARTS.fetch(:custom).fetch(:filters),
+      DateGroupItem: FILTER_PARTS.fetch(:filters).fetch(:date_group_items)
     }.freeze
     # The parts that these hold themselves, each with the name of its class.
     PART_PARTS = %i[ColorScale DataBar IconSet].to_h { |name| [name, { thresholds: :ConditionalFormatThreshold }.freeze] }.freeze
