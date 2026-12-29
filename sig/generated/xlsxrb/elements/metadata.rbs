@@ -1969,13 +1969,13 @@ module Xlsxrb
       # Top/bottom N rank value.
       attr_reader rank: Integer?
 
-      # Color scale definition hash.
+      # Color scale definition hash. Its thresholds are under +cfvo+, each with +type+, +val+, and +gte+.
       attr_reader color_scale: Hash[Symbol, untyped]?
 
-      # Data bar definition hash.
+      # Data bar definition hash. Its thresholds are held as those of a color scale.
       attr_reader data_bar: Hash[Symbol, untyped]?
 
-      # Icon set definition hash.
+      # Icon set definition hash. Its thresholds are held as those of a color scale.
       attr_reader icon_set: Hash[Symbol, untyped]?
 
       # Returns the Hash of the formatting options that are not attributes, or nil.
@@ -1992,7 +1992,7 @@ module Xlsxrb
       # : (untyped options) -> untyped
       def self.normalize_rule_options: (untyped options) -> untyped
 
-      # Normalizes one option of a rule: +cfvo+ entries, colors, and the icon set name.
+      # Normalizes one option of a rule: the thresholds, colors, and the icon set name.
       #
       # @api private
       # : (untyped key, untyped value) -> untyped
@@ -2002,7 +2002,7 @@ module Xlsxrb
       # : (untyped colors) -> untyped
       def self.normalize_colors: (untyped colors) -> untyped
 
-      # Normalizes an array of CFVO hashes by converting +type+ through {Enums} and +val+ to String.
+      # Normalizes an array of the Hashes of thresholds (cfvo) by converting +type+ through {Enums} and +val+ to String.
       #
       # @api private
       # : (untyped cfvos) -> untyped
@@ -2012,6 +2012,8 @@ module Xlsxrb
       # : (untyped cfvo) -> untyped
       def self.normalize_cfvo: (untyped cfvo) -> untyped
 
+      # The Hashes of +color_scale:+, +data_bar:+, and +icon_set:+ also take +cfvo:+ as +thresholds:+, and
+      # its +val:+ and +gte:+ as +value:+ and +greater_than_or_equal:+, the names that version 0.4.0 gives them.
       # +std_dev:+ is also taken as +standard_deviation:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
       # +dxf_id:+ is also taken as +differential_format_id:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
       #

@@ -2863,11 +2863,11 @@ module Xlsxrb
       attr_reader :time_period #: (Symbol | String)?
       # Top/bottom N rank value.
       attr_reader :rank #: Integer?
-      # Color scale definition hash.
+      # Color scale definition hash. Its thresholds are under +cfvo+, each with +type+, +val+, and +gte+.
       attr_reader :color_scale #: Hash[Symbol, untyped]?
-      # Data bar definition hash.
+      # Data bar definition hash. Its thresholds are held as those of a color scale.
       attr_reader :data_bar #: Hash[Symbol, untyped]?
-      # Icon set definition hash.
+      # Icon set definition hash. Its thresholds are held as those of a color scale.
       attr_reader :icon_set #: Hash[Symbol, untyped]?
 
       # Returns the Hash of the formatting options that are not attributes, or nil.
@@ -2887,12 +2887,14 @@ module Xlsxrb
       #: (untyped options) -> untyped
       def self.normalize_rule_options(options)
         case options
-        when Hash then options.to_h { |key, value| [key, normalize_rule_option(key, value)] }.freeze
+        when Hash
+          options = DslHelpers.rename_keywords(options, DslHelpers::VISUAL_RULE_KEYWORDS, "a conditional format", warn: false)
+          options.to_h { |key, value| [key, normalize_rule_option(key, value)] }.freeze
         else options
         end
       end
 
-      # Normalizes one option of a rule: +cfvo+ entries, colors, and the icon set name.
+      # Normalizes one option of a rule: the thresholds, colors, and the icon set name.
       #
       # @api private
       #: (untyped key, untyped value) -> untyped
@@ -2915,7 +2917,7 @@ module Xlsxrb
         end
       end
 
-      # Normalizes an array of CFVO hashes by converting +type+ through {Enums} and +val+ to String.
+      # Normalizes an array of the Hashes of thresholds (cfvo) by converting +type+ through {Enums} and +val+ to String.
       #
       # @api private
       #: (untyped cfvos) -> untyped
@@ -2931,7 +2933,7 @@ module Xlsxrb
       def self.normalize_cfvo(cfvo)
         case cfvo
         when Hash
-          cfvo.to_h do |key, value|
+          DslHelpers.rename_keywords(cfvo, DslHelpers::THRESHOLD_KEYWORDS, "a threshold", warn: false).to_h do |key, value|
             case key
             when :type then [key, Enums.from_xml(:cfvo_type, value)]
             when :val then [key, value&.to_s]
@@ -2943,6 +2945,8 @@ module Xlsxrb
         end
       end
 
+      # The Hashes of +color_scale:+, +data_bar:+, and +icon_set:+ also take +cfvo:+ as +thresholds:+, and
+      # its +val:+ and +gte:+ as +value:+ and +greater_than_or_equal:+, the names that version 0.4.0 gives them.
       # +std_dev:+ is also taken as +standard_deviation:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
       # +dxf_id:+ is also taken as +differential_format_id:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
       #

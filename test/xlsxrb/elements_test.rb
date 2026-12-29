@@ -7853,6 +7853,18 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([6, 15, 7, 10, 8, 15, 11, 4], comment.default_anchor(5, 7))
   end
 
+  test "ConditionalFormat takes the thresholds under the names of 0.4.0 and holds them under those of 0.3" do
+    format = Xlsxrb::Elements::ConditionalFormat
+    given = [{ type: :number, value: 5, greater_than_or_equal: false }, { type: :max }]
+    held = [{ type: :num, val: "5", gte: false }, { type: :max }]
+    %i[color_scale data_bar icon_set].each do |part|
+      warnings = capture_warnings { assert_equal({ cfvo: held }, format.new(part => { thresholds: given }).public_send(part)) }
+      assert_not_include(warnings, "is deprecated")
+      assert_raise(ArgumentError.new("a conditional format takes :thresholds or :cfvo, not both")) { format.new(part => { thresholds: given, cfvo: held }) }
+      assert_raise(ArgumentError.new("a threshold takes :value or :val, not both")) { format.new(part => { thresholds: [{ value: 1, val: 1 }] }) }
+    end
+  end
+
   test "ConditionalFormat keeps the unnamed cfvo entries and reads an above average rule" do
     format = Xlsxrb::Elements::ConditionalFormat
     cfvo = [{ type: "num", val: 5, gte: false }, { type: :max, val: nil }]

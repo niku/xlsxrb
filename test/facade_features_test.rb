@@ -1736,6 +1736,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         scale.with(color_scale: { colors: three }) => [["min", "percent 50", "max"], three, nil],
         scale.with(color_scale: scale.color_scale.merge(colors: three)) => [["min", "percent 50", "max"], three, nil],
         scale.with(color_scale: scale.color_scale.merge(cfvo: [{ type: :num, val: 1 }, { type: :max }])) => [["num 1", "max"], %w[FF0000 00FF00], nil],
+        scale.with(color_scale: { thresholds: [{ type: :num, value: 1 }, { type: :max }], colors: %w[FF0000 00FF00] }) => [["num 1", "max"], %w[FF0000 00FF00], nil],
         bar.with(data_bar: { color: "FF0000" }) => [%w[min max], %w[FF0000], nil],
         icons.with(icon_set: { icon_style: :four_arrows }) => [four, [], "4Arrows"],
         icons.with(icon_set: icons.icon_set.merge(icon_style: :four_arrows)) => [four, [], "4Arrows"],
@@ -1745,8 +1746,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_empty(warnings)
     {
-      { color_scale: { cfvo: [{ type: :num, value: 1 }, { type: :max }], colors: %w[FF0000 00FF00] } } => /keyword :value for color_scale cfvo is not written to the file; use :val.*type :num has no val:/m,
-      { color_scale: { cfvo: [{ type: :min }, { type: :percent, val: 9 }], colors: three } } => /gives 3 in colors: and 2 in cfvo:/,
+      { color_scale: { cfvo: [{ type: :num, valu: 1 }, { type: :max }], colors: %w[FF0000 00FF00] } } => /keyword :valu for color_scale thresholds is not written to the file.*type :num has no value:/m,
+      { color_scale: { thresholds: [{ type: :min }, { type: :percent, value: 9 }], colors: three } } => /gives 3 in colors: and 2 in thresholds:/,
       { data_bar: true } => /Invalid data_bar: true/,
       { icon_set: "3Flags" } => /Invalid icon_set: "3Flags"/,
       { icon_set: { icon_style: :nine } } => /nine/,
@@ -3974,7 +3975,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         s.row([1, Xlsxrb.formula("=A2*2")])
         s.conditional_format("A1:A5", type: :expression, formulas: "=A1>5", bold: true)
         s.conditional_format("B1:B5", type: :cell_is, operator: :between, formulas: ["=1", "=10"], bold: true)
-        s.conditional_format("C1:C5", type: :color_scale, color_scale: { colors: %w[FF0000 00FF00], cfvo: [{ type: :formula, val: "=MIN(C1:C5)" }, { type: :max }] })
+        s.conditional_format("C1:C5", type: :color_scale, color_scale: { colors: %w[FF0000 00FF00], thresholds: [{ type: :formula, value: "=MIN(C1:C5)" }, { type: :max }] })
         s.data_validation("D1:D5", type: :whole, operator: :between, formula1: "=1", formula2: "=10")
         s.defined_name("First", "=S!$A$1")
         s.table("A1:B2", columns: [{ name: "a", totals_row_formula: "=SUM([a])" }, { name: "b", formula: "=[@a]*2" }])
@@ -5122,9 +5123,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     warned = lambda do |strict, part|
       capture_warnings do
         Xlsxrb.write(strict_excel_mode: strict) { |w| w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", **part) } }
-      end.scan("has an entry of cfvo: without type:").size
+      end.scan("has an entry of thresholds: without type:").size
     end
-    { color_scale: { cfvo: [{ val: 1 }, { type: :max }], colors: %w[FF0000 00FF00] }, data_bar: { cfvo: [{ val: 1 }, { type: :max }] } }.each do |type, part|
+    { color_scale: { thresholds: [{ value: 1 }, { type: :max }], colors: %w[FF0000 00FF00] }, data_bar: { thresholds: [{ value: 1 }, { type: :max }] } }.each do |type, part|
       assert_equal([1, 0], [true, false].map { |strict| warned.call(strict, { type: type, type => part }) }, type.inspect)
     end
   end

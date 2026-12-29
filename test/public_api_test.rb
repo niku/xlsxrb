@@ -1039,6 +1039,40 @@ class PublicApiTest < Test::Unit::TestCase
     end)
   end
 
+  test "conditional_format takes the limits of a scale, a bar, and icons as thresholds and warns for cfvo, val, and gte" do
+    sheet = { part: "xl/worksheets/sheet1.xml" }
+    ends = [{ type: :min }, { type: :max }]
+    icons = [{ type: :percent, value: 0 }, { type: :percent, value: 10 }, { type: :percent, value: 20 }]
+    assert_renamed_keyword(:thresholds, :cfvo, ends, **sheet, context: "color_scale", xml: '<cfvo type="min"/><cfvo type="max"/><color rgb="FFFF0000"/>') { |s, limits| s.conditional_format("A1:A9", color_scale: { colors: %w[FF0000 00FF00], **limits }) }
+    assert_renamed_keyword(:thresholds, :cfvo, ends, **sheet, context: "data_bar", xml: '<dataBar><cfvo type="min"/><cfvo type="max"/>') { |s, limits| s.conditional_format("A1:A9") { |cf| cf.data_bar = { color: "FF0000", **limits } } }
+    assert_renamed_keyword(:thresholds, :cfvo, icons, **sheet, context: "icon_set", xml: '<cfvo type="percent" val="20"/></iconSet>') { |s, limits| s.conditional_format("A1:A9", icon_set: { icon_style: :three_arrows, **limits }) }
+    limit = { type: :number, value: 5 }
+    assert_renamed_keyword(:value, :val, 5, **sheet, context: "data_bar thresholds", xml: '<cfvo type="num" val="5"/>') { |s, value| s.conditional_format("A1:A9", data_bar: { thresholds: [{ type: :number, **value }, { type: :max }] }) }
+    assert_renamed_keyword(:greater_than_or_equal, :gte, false, **sheet, context: "data_bar thresholds", xml: 'val="5" gte="0"/>') { |s, equal| s.conditional_format("A1:A9", data_bar: { thresholds: [{ **limit, **equal }, { type: :max }] }) }
+  end
+
+  test "a color scale, a data bar, and an icon set that were read are given to a builder without a warning" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+    limits = [{ type: :number, value: 1, greater_than_or_equal: false }, { type: :percent, value: 50 }, { type: :max }]
+    define = lambda do |parts|
+      lambda do |w|
+        w.sheet("S") do |s|
+          s.row([1])
+          parts.each { |part| s.conditional_format("A1:A9", **part) }
+        end
+      end
+    end
+    bytes = Xlsxrb.write(&define.call([{ color_scale: { colors: %w[FF0000 00FF00 0000FF], thresholds: limits } }, { data_bar: { color: "FF0000", thresholds: limits.first(2) } },
+                                       { icon_set: { icon_style: :three_flags, thresholds: limits } }]))
+    held = lambda do |workbook|
+      workbook[0].conditional_formats.map { |rule| { color_scale: rule.color_scale, data_bar: rule.data_bar, icon_set: rule.icon_set }.compact }
+    end
+    read = held.call(Xlsxrb.load(StringIO.new(bytes)))
+    assert_equal("", capture_warnings do
+      [Xlsxrb.write(Xlsxrb.build(&define.call(read))), Xlsxrb.write(&define.call(read))].each { |again| assert_equal(read, held.call(Xlsxrb.load(StringIO.new(again)))) }
+    end)
+  end
+
   test "conditional_format takes the standard deviations as standard_deviation and warns for std_dev" do
     xml = '<cfRule type="aboveAverage" priority="1" stdDev="2"/>'
     assert_renamed_keyword(:standard_deviation, :std_dev, 2, context: "conditional_format", part: "xl/worksheets/sheet1.xml", xml: xml) { |s, deviation| s.conditional_format("A1:A9", **deviation) }

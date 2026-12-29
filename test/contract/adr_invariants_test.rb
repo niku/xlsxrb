@@ -539,8 +539,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
         w.sheet("S") do |s|
           s.row(%w[Region Qty Price])
           3.times { |i| s.row(["r#{i}", i + 1, i * 2.5]) }
-          s.conditional_format("B2:B4", type: :color_scale, color_scale: { colors: %w[FF0000 00FF00 0000FF], cfvo: [{ type: :min }, { type: v[:number], val: 2 }, { type: :max }] })
-          s.conditional_format("C2:C4") { |cf| cf.type = :data_bar and cf.data_bar = { cfvo: [{ type: v[:number], val: 0 }, { type: :max }], color: "FF0000" } }
+          s.conditional_format("B2:B4", type: :color_scale, color_scale: { colors: %w[FF0000 00FF00 0000FF], thresholds: [{ type: :min }, { type: v[:number], value: 2 }, { type: :max }] })
+          s.conditional_format("C2:C4") { |cf| cf.type = :data_bar and cf.data_bar = { thresholds: [{ type: v[:number], value: 0 }, { type: :max }], color: "FF0000" } }
           s.table("A1:C4", name: "Sales", columns: [{ name: "Region" }, { name: "Qty", totals_row_function: v[:count_numbers] }, { name: "Price", totals_row_function: v[:variance] }])
           s.pivot_table("A1:C4", row_fields: [0], destination: "H1", field_names: %w[Region Qty Price],
                                  data_fields: [{ field: 1, subtotal: v[:standard_deviation_p] }, { field: 2, subtotal: v[:variance_p] }, { field: 2, subtotal: v[:count_numbers] }])
@@ -556,7 +556,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     old = { number: :num, count_numbers: :count_nums, variance: :var, standard_deviation_p: :std_devp, variance_p: :varp, position: :pos,
             mid_category: :mid_cat, polynomial: :poly, moving_average: :moving_avg, standard_error: :std_err, fixed_value: :fixed_val }
     new = old.keys.to_h { |name| [name, name] }
-    renames = ["cfvo type: :num is deprecated; use :number.", "cfvo type: :num is deprecated; use :number.",
+    renames = ["thresholds type: :num is deprecated; use :number.", "thresholds type: :num is deprecated; use :number.",
                "totals_row_function: :count_nums is deprecated; use :count_numbers.", "totals_row_function: :var is deprecated; use :variance.",
                "subtotal: :std_devp is deprecated; use :standard_deviation_p.", "subtotal: :varp is deprecated; use :variance_p.",
                "subtotal: :count_nums is deprecated; use :count_numbers.", "split_type: :pos is deprecated; use :position.",
@@ -819,9 +819,9 @@ class AdrInvariantsTest < Test::Unit::TestCase
     built = Xlsxrb.build do |b|
       b.sheet("S") do |s|
         s.row([1, 2, 3])
-        s.conditional_format("A1:A3", type: :color_scale, color_scale: { cfvo: [{ type: :min }, { type: :max }], colors: %w[FF0000 00FF00] })
-        s.conditional_format("B1:B3", type: :data_bar, data_bar: { cfvo: [{ type: :min }, { type: :max }], color: "0000FF" })
-        s.conditional_format("C1:C3", type: :icon_set, icon_set: { icon_style: :three_arrows, cfvo: [{ type: :percent, val: 0 }, { type: :percent, val: 33 }, { type: :percent, val: 67 }] })
+        s.conditional_format("A1:A3", type: :color_scale, color_scale: { thresholds: [{ type: :min }, { type: :max }], colors: %w[FF0000 00FF00] })
+        s.conditional_format("B1:B3", type: :data_bar, data_bar: { thresholds: [{ type: :min }, { type: :max }], color: "0000FF" })
+        s.conditional_format("C1:C3", type: :icon_set, icon_set: { icon_style: :three_arrows, thresholds: [{ type: :percent, value: 0 }, { type: :percent, value: 33 }, { type: :percent, value: 67 }] })
       end
     end
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))

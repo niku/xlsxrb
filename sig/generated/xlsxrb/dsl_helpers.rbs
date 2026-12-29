@@ -3527,7 +3527,17 @@ module Xlsxrb
     # @api private
     CONDITIONAL_FORMAT_KEYWORDS: untyped
 
-    # The name of the icons inside icon_set:, which 0.4.0 takes as icon_style: only.
+    # The thresholds of a color scale, a data bar, and an icon set, whose name changes in 0.4.0 (ADR 0054).
+    #
+    # @api private
+    VISUAL_RULE_KEYWORDS: untyped
+
+    # The keywords of a threshold whose names change in 0.4.0 (ADR 0054).
+    #
+    # @api private
+    THRESHOLD_KEYWORDS: untyped
+
+    # Those of an icon set, with the name of its icons, which 0.4.0 takes as icon_style: only.
     ICON_SET_KEYWORDS: untyped
 
     # The index of the differential format of a sort condition, whose name changes in 0.4.0 (ADR 0041).
@@ -3747,13 +3757,29 @@ module Xlsxrb
     # : (Symbol name, untyped value) { () -> String } -> untyped
     def self.conditional_format_part!: (Symbol name, untyped value) { () -> String } -> untyped
 
+    # Returns whether +part+ is a color scale, a data bar, or an icon set as a rule of a workbook holds
+    # it: frozen with its thresholds, and with its colors as {Elements::Color} or its icons as
+    # +icon_set:+. Given to a builder it has the names that 0.4.0 changes, which its caller did not
+    # choose, so there is no warning for them.
+    #
     # @api private
-    # : (untyped scale, untyped colors) -> Hash[Symbol, untyped]
-    def self.normalize_color_scale: (untyped scale, untyped colors) -> Hash[Symbol, untyped]
+    # : (untyped part) -> bool
+    def self.held_visual_rule?: (untyped part) -> bool
+
+    # Returns the keywords of a color scale, a data bar, or an icon set under the names the 0.3 series
+    # holds, and warns for the names that 0.4.0 rejects unless +warn+ is false.
+    #
+    # @api private
+    # : (Hash[untyped, untyped] part, Array[Symbol] allowed, String context, Hash[Symbol, untyped] changes, bool warn) -> Hash[Symbol, untyped]
+    def self.visual_rule_keywords: (Hash[untyped, untyped] part, Array[Symbol] allowed, String context, Hash[Symbol, untyped] changes, bool warn) -> Hash[Symbol, untyped]
 
     # @api private
-    # : (untyped bar) -> untyped
-    def self.normalize_data_bar: (untyped bar) -> untyped
+    # : (untyped scale, untyped colors, ?warn: bool) -> Hash[Symbol, untyped]
+    def self.normalize_color_scale: (untyped scale, untyped colors, ?warn: bool) -> Hash[Symbol, untyped]
+
+    # @api private
+    # : (untyped bar, ?warn: bool) -> untyped
+    def self.normalize_data_bar: (untyped bar, ?warn: bool) -> untyped
 
     ICON_THRESHOLDS: untyped
 
@@ -3767,12 +3793,12 @@ module Xlsxrb
     def self.icon_style_like: (untyped value) -> Symbol
 
     # @api private
-    # : (untyped icons, untyped style) -> Hash[Symbol, untyped]
-    def self.normalize_icon_set: (untyped icons, untyped style) -> Hash[Symbol, untyped]
+    # : (untyped icons, untyped style, ?warn: bool) -> Hash[Symbol, untyped]
+    def self.normalize_icon_set: (untyped icons, untyped style, ?warn: bool) -> Hash[Symbol, untyped]
 
     # @api private
-    # : (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
-    def self.normalize_cfvo_option: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
+    # : (Hash[Symbol, untyped] opts, String context, bool warn) -> Hash[Symbol, untyped]
+    def self.normalize_cfvo_option: (Hash[Symbol, untyped] opts, String context, bool warn) -> Hash[Symbol, untyped]
 
     # The keys of a threshold, a conditional format value object (cfvo), with the types of their values, and
     # the types of the options of a color scale, a data bar, and an icon set.
@@ -3787,11 +3813,12 @@ module Xlsxrb
     #
     # @param cfvos [Array<Hash>]
     # @param context [String] What holds them, for messages.
+    # @param warn [Boolean] Whether to warn for the names that 0.4.0 rejects.
     # @return [Array<Hash>]
-    # @raise [ArgumentError] If a +type:+ is unknown.
+    # @raise [ArgumentError] If a +type:+ is unknown, or a keyword is given under both of its names.
     # @api private
-    # : (Array[Hash[untyped, untyped]] cfvos, String context) -> Array[Hash[Symbol, untyped]]
-    def self.normalize_cfvo_list!: (Array[Hash[untyped, untyped]] cfvos, String context) -> Array[Hash[Symbol, untyped]]
+    # : (Array[Hash[untyped, untyped]] cfvos, String context, ?warn: bool) -> Array[Hash[Symbol, untyped]]
+    def self.normalize_cfvo_list!: (Array[Hash[untyped, untyped]] cfvos, String context, ?warn: bool) -> Array[Hash[Symbol, untyped]]
 
     CF_COLOR_SCALE_KEYS: untyped
 

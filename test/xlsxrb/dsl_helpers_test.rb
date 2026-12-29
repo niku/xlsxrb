@@ -857,9 +857,9 @@ class DslHelpersTest < Test::Unit::TestCase
     needs = ->(operator, needed, count) { ["has the operator #{operator.inspect}, which needs #{needed} in formulas:, and has #{count}"] }
     text = ->(type) { ["is of type #{type.inspect} and has no text: of 1 to 255 characters"] }
     rank = ["is of type :top10 and has no rank: of 1 or more"]
-    scale = ->(colors, cfvo) { ["gives #{colors} in colors: and #{cfvo} in cfvo: of color_scale:, which takes 2 or 3 of both"] }
-    bar = ->(cfvo) { ["gives #{cfvo} in cfvo: of data_bar:, which takes 2"] }
-    icons = ->(cfvo, count) { ["gives #{cfvo} in cfvo: of icon_set:, which takes one for each of its #{count} icons"] }
+    scale = ->(colors, cfvo) { ["gives #{colors} in colors: and #{cfvo} in thresholds: of color_scale:, which takes 2 or 3 of both"] }
+    bar = ->(cfvo) { ["gives #{cfvo} in thresholds: of data_bar:, which takes 2"] }
+    icons = ->(cfvo, count) { ["gives #{cfvo} in thresholds: of icon_set:, which takes one for each of its #{count} icons"] }
     limits = ->(count) { [{ type: :min }] * count }
     reds = ->(count) { %w[FF0000] * count }
     {
@@ -870,17 +870,17 @@ class DslHelpersTest < Test::Unit::TestCase
       { type: :begins_with, text: "a" * 256 } => text.call(:begins_with), { type: :ends_with, operator: :ends_with } => text.call(:ends_with),
       { type: :top10 } => rank, { rank: 0 } => rank,
       { color_scale: { colors: reds.call(1) }, type: :color_scale } => scale.call(1, 3), { color_scale: { colors: reds.call(4) }, type: :color_scale } => scale.call(4, 3), { color_scale: { cfvo: limits.call(3), colors: reds.call(2) }, type: :color_scale } => scale.call(2, 3),
-      { color_scale: { cfvo: limits.call(1), colors: reds.call(1) }, type: :color_scale } => scale.call(1, 1), { color_scale: { cfvo: limits.call(2) }, type: :color_scale } => scale.call(0, 2),
-      { color_scale: { cfvo: limits.call(4), colors: reds.call(4) }, type: :color_scale } => scale.call(4, 4),
-      { data_bar: { cfvo: limits.call(1) }, type: :data_bar } => bar.call(1), { data_bar: { cfvo: limits.call(3) }, type: :data_bar } => bar.call(3),
-      { icon_set: { cfvo: limits.call(2) }, type: :icon_set } => icons.call(2, 3), { icon_set: { icon_style: :five_arrows, cfvo: limits.call(3) }, type: :icon_set } => icons.call(3, 5)
+      { color_scale: { thresholds: limits.call(1), colors: reds.call(1) }, type: :color_scale } => scale.call(1, 1), { color_scale: { thresholds: limits.call(2) }, type: :color_scale } => scale.call(0, 2),
+      { color_scale: { thresholds: limits.call(4), colors: reds.call(4) }, type: :color_scale } => scale.call(4, 4),
+      { data_bar: { thresholds: limits.call(1) }, type: :data_bar } => bar.call(1), { data_bar: { thresholds: limits.call(3) }, type: :data_bar } => bar.call(3),
+      { icon_set: { thresholds: limits.call(2) }, type: :icon_set } => icons.call(2, 3), { icon_set: { icon_style: :five_arrows, thresholds: limits.call(3) }, type: :icon_set } => icons.call(3, 5)
     }.each { |options, expected| assert_equal(expected, problems.call(**options), options.inspect) }
     [
       {}, { priority: 1 }, { type: :cell_is, operator: nil }, { type: :cell_is, formulas: 1 }, { type: :cell_is, operator: :between, formulas: [1, 2] }, { type: :cell_is, operator: :less_than, formulas: 1 }, { type: :expression, formulas: "TRUE" },
       { time_period: :today }, { type: :time_period, formulas: "TRUE" }, { text: "x" }, { type: :contains_text, formulas: "TRUE" }, { rank: 1 }, { type: :contains_blanks }, { type: :unique_values }, { type: :above_average },
       { type: :color_scale }, { type: :color_scale, color_scale: {} }, { type: :color_scale, color_scale: { colors: reds.call(2) } }, { type: :color_scale, color_scale: { cfvo: limits.call(3), colors: reds.call(3) } },
-      { type: :data_bar }, { type: :data_bar, data_bar: { color: "FF0000" } }, { type: :data_bar, data_bar: { cfvo: limits.call(2) } },
-      { type: :icon_set }, { type: :icon_set, icon_set: { icon_style: :four_arrows } }, { type: :icon_set, icon_set: { icon_style: :four_arrows, cfvo: limits.call(4) } }, { type: :icon_set, icon_set: { cfvo: limits.call(3) } }
+      { type: :data_bar }, { type: :data_bar, data_bar: { color: "FF0000" } }, { type: :data_bar, data_bar: { thresholds: limits.call(2) } },
+      { type: :icon_set }, { type: :icon_set, icon_set: { icon_style: :four_arrows } }, { type: :icon_set, icon_set: { icon_style: :four_arrows, thresholds: limits.call(4) } }, { type: :icon_set, icon_set: { thresholds: limits.call(3) } }
     ].each { |options| assert_equal([], problems.call(**options), options.inspect) }
     # One call warns once, whatever number of rules it makes.
     ranges = (1..Xlsxrb::MAX_REFS_PER_VALIDATION).map { |row| "C#{row}" }
@@ -1620,6 +1620,20 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/\AInvalid type: "num" /, error.message)
   end
 
+  test "held_visual_rule? tells a scale, a bar, or icons that a workbook holds from what a caller writes" do
+    held = Xlsxrb::DslHelpers.method(:held_visual_rule?)
+    color = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
+    limits = [{ type: :min }.freeze, { type: :max }.freeze].freeze
+    [{ cfvo: limits, colors: [color, color] }, { cfvo: limits, color: color }, { cfvo: limits, icon_set: :three_arrows }, { cfvo: limits, color: nil, icon_set: nil }].each do |part|
+      assert_true(held.call(part.freeze), part.inspect)
+      assert_false(held.call(part.dup), part.inspect)
+    end
+    [
+      nil, false, "x", {}, { cfvo: nil }, { cfvo: "x" }, { cfvo: limits }, { cfvo: limits.dup, color: color }, { cfvo: [limits[0], { type: :max }].freeze, color: color },
+      { cfvo: limits, color: "FF0000" }, { cfvo: limits, colors: [color, "FF0000"] }, { cfvo: limits, icon_style: :three_arrows }, { cfvo: limits, color: "FF0000", icon_set: :three_arrows }
+    ].each { |part| assert_false(held.call(part.freeze), part.inspect) }
+  end
+
   test "option_group! returns a Hash, nil, and what converts to a Hash, takes false as nil, and raises for another value" do
     [nil, {}, { bold: true }, Xlsxrb::Elements::Font.new(bold: true)].each { |value| assert_same(value, Xlsxrb::DslHelpers.option_group!(:font, value)) }
     assert_nil(Xlsxrb::DslHelpers.option_group!(:font, false))
@@ -1786,7 +1800,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_same(hourly, dv.call(:time, hourly).first)
 
     assert_equal([{ type: :num, val: "DATE(2024,1,31)" }, { type: :num, val: "5" }, { type: :min }],
-                 helpers.normalize_cfvo_list!([{ type: :num, val: date }, { type: :num, val: 5 }, { type: :min, val: nil }], "cfvo"))
+                 helpers.normalize_cfvo_list!([{ type: :num, val: date }, { type: :num, val: 5 }, { type: :min, val: nil }], "cfvo", warn: false))
     assert_equal("DATE(2024,1,31)", helpers.normalize_defined_name_value(date))
   end
 
@@ -1796,9 +1810,9 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(["A1>5"], cf.call(type: :expression, formulas: "=A1>5")[:formulas])
     assert_equal(["1", "=10", "A1"], cf.call(type: :cell_is, formulas: ["=1", "==10", :"=A1"])[:formulas])
     assert_equal(%w[1 10], cf.call(type: :cell_is, formulas: [1, "10"])[:formulas])
-    scale = cf.call(type: :color_scale, color_scale: { colors: %w[FF0000 00FF00], cfvo: [{ type: :formula, val: "=MIN(A1:A9)" }, { type: :num, val: 5 }] })
+    scale = cf.call(type: :color_scale, color_scale: { colors: %w[FF0000 00FF00], thresholds: [{ type: :formula, value: "=MIN(A1:A9)" }, { type: :num, value: 5 }] })
     assert_equal([{ type: :formula, val: "MIN(A1:A9)" }, { type: :num, val: "5" }], scale[:color_scale][:cfvo])
-    assert_equal([{ type: :formula, val: "A1" }, { type: :max }], helpers.normalize_cfvo_list!([{ type: :formula, val: :"=A1" }, { type: :max, val: nil }], "cfvo"))
+    assert_equal([{ type: :formula, val: "A1" }, { type: :max }], helpers.normalize_cfvo_list!([{ type: :formula, val: :"=A1" }, { type: :max, val: nil }], "cfvo", warn: false))
 
     dv = ->(**opts) { helpers.normalize_data_validation("A1", **opts).first.except(:show_error_message) }
     assert_equal({ type: :whole, formula1: "1", formula2: "=10", sqref: "A1" }, dv.call(type: :whole, formula1: "=1", formula2: "==10"))
@@ -1820,18 +1834,20 @@ class DslHelpersTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     list = lambda do |entry|
       held = nil
-      warnings = capture_warnings { held = Xlsxrb::DslHelpers.normalize_cfvo_list!([entry], "icon_set cfvo") }
+      warnings = capture_warnings { held = Xlsxrb::DslHelpers.normalize_cfvo_list!([entry], "icon_set thresholds") }
       [held.first, *warnings.scan(/DEPRECATION\] (.*)/).flatten]
     end
     later = "It will raise ArgumentError in version 0.4.0."
-    assert_equal([{ type: :num, val: "3", gte: false }], list.call({ "type" => :number, "val" => 3, "gte" => false }))
+    assert_equal([{ type: :num, val: "3", gte: false }], list.call({ "type" => :number, "value" => 3, "greater_than_or_equal" => false }))
     %i[min max].each { |type| assert_equal([{ type: type }], list.call({ type: type })) }
     assert_equal([{}], list.call({}))
-    assert_equal([{ type: :percent }, "icon_set cfvo of type :percent has no val:. #{later}"], list.call({ type: :percent }))
-    held, *warnings = list.call({ type: :max, value: 3, zz: 1, gte: 1 })
+    assert_equal([{ type: :percent }, "icon_set thresholds of type :percent has no value:. #{later}"], list.call({ type: :percent }))
+    held, *warnings = list.call({ type: :max, valu: 3, zz: 1, greater_than_or_equal: 1 })
     assert_equal({ type: :max, gte: 1 }, held)
     assert_equal(3, warnings.size, warnings.inspect)
-    [/:value.*:val/, /:zz/, /gte: .*true or false.*1/].zip(warnings) { |pattern, warning| assert_match(pattern, warning) }
+    old = %i[val gte].zip(%i[value greater_than_or_equal]).map { |names| "keyword #{names[0].inspect} for icon_set thresholds is deprecated; use #{names[1].inspect}. It will be rejected in version 0.4.0." }
+    assert_equal([{ type: :num, val: "3", gte: false }, *old], list.call({ type: :num, val: 3, gte: false }))
+    [/keyword :valu for icon_set thresholds is not written/, /:zz/, /greater_than_or_equal: .*true or false.*1/].zip(warnings) { |pattern, warning| assert_match(pattern, warning) }
   end
 
   test "normalize_table_options converts names, columns, and totals rows without changing its input" do
@@ -2786,8 +2802,8 @@ class DslHelpersTest < Test::Unit::TestCase
       assert_equal({ dxf: { font: nil } }, normalize.call(dxf: { font: nil }))
     end
     ["x", [1], { type: :min }].each do |cfvo|
-      message = "data_bar cfvo: takes an Array of Hashes of type:, val:, gte:, got #{cfvo.inspect}"
-      assert_raise(ArgumentError.new(message)) { normalize.call(data_bar: { cfvo: cfvo }) }
+      message = "data_bar thresholds: takes an Array of Hashes of type:, value:, greater_than_or_equal:, got #{cfvo.inspect}"
+      assert_raise(ArgumentError.new(message)) { normalize.call(data_bar: { thresholds: cfvo }) }
     end
     ["x", :red, 1..2].each { |colors| assert_raise(ArgumentError.new("color_scale colors: takes an Array of 2 or 3 colors, got #{colors.inspect}")) { normalize.call(color_scale: { colors: colors }) } }
     assert_equal({ font: nil }, normalize.call(font: nil))
@@ -2925,8 +2941,8 @@ class DslHelpersTest < Test::Unit::TestCase
 
   test "conditional_format_rules gives the rules of normalize_conditional_format and warns for the renamed values of the keywords and of the block" do
     helpers = Xlsxrb::DslHelpers
-    warning = "[Xlsxrb DEPRECATION] cfvo type: :num is deprecated; use :number. It will be rejected in version 0.4.0."
-    scale = ->(type) { { colors: %w[FF0000 00FF00], cfvo: [{ type: :min }, { type: type, val: 5 }] } }
+    warning = "[Xlsxrb DEPRECATION] thresholds type: :num is deprecated; use :number. It will be rejected in version 0.4.0."
+    scale = ->(type) { { colors: %w[FF0000 00FF00], thresholds: [{ type: :min }, { type: type, value: 5 }] } }
     held = helpers.normalize_conditional_format("A1:A9", type: :color_scale, color_scale: scale.call(:num))
     assert_equal([{ type: :min }, { type: :num, val: "5" }], held.first[:color_scale][:cfvo])
     configure = ->(type) { ->(builder) { builder.type = :color_scale and builder.color_scale = scale.call(type) } }
