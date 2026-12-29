@@ -318,7 +318,7 @@
 - A date in a cell with a named style of `cell_style` keeps the style. The format with the date had no name in Excel.
 - `cell_style` with the name of a style that is there replaces it, whatever the case of the name, as Excel has one style of a name. `cell_style("Normal", ...)` changes the style Normal; a second one of the name was written.
 - `Elements::Workbook#defined_name` finds a name whatever the case of its letters, as Excel does.
-- A number format is taken as one of a date only for letters that show a date. `row.values(type_cast: true)`, `Cell#typed_value`, and `to_date` gave a date for a number with a format such as `_-* #,##0.00 _D_M_-` or `0_s`, whose letters only leave space, and a number for a date shown as a weekday or an era in Japanese (`aaa`, `gge`).
+- A number format is taken as one of a date only for letters that show a date. `row.values(type_cast: true)`, `Cell#typed_value`, and `to_date` gave a date for a number with a format such as `_-* #,##0.00 _D_M_-` or `0_s`, whose letters only leave space, and a number for a date shown as a weekday or an era in Japanese (`aaa`, `gge`). Letters next to digits, as in `0 kg`, are a text.
 - A stream rejects a cell style beside the last column of a sheet, as `Xlsxrb.build` does. It wrote a cell in the column XFE.
 - A formula with a text such as `"_x0041_"` is read back as it was given. Excel and `load` took it as the letter A.
 - A String that is filled again after it is given to a link, a sheet name, a property, a header, or another option no longer changes what is written. All of them got the last text, and a sheet of a stream could get a name that is not allowed.

@@ -9374,6 +9374,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a format with letters next to digits or with a General of another language shows no date" do
+    {
+      "0 kg" => :number, "0.00 EUR" => :number, "EUR 0.00" => :number, "0e0" => :number, "G/標準" => :number, "[DBNum1][$-804]G/通用格式" => :number, "G/표준" => :number,
+      '_("$"* #,##0.00_);_(@_)' => :number, "@" => :text, '"x"@' => :text, "gge" => :date, "aaa" => :date, "0 d" => :date
+    }.each { |code, type| assert_equal(type, Xlsxrb::NumberFormatter.format_type(code), code) }
+    assert_equal(["45000.5", "45000.5円", "R"], ["G/標準", 'G/標準"円"', "g"].map { |code| Xlsxrb.format_value(45_000.5, code) })
+    assert_equal(:number, Xlsxrb.build { |w| w.sheet("S") { |s| s.row([12.5], row_style: { number_format: 44 }) } }[0]["A1"].format_type)
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

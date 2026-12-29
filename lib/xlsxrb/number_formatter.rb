@@ -28,7 +28,7 @@ module Xlsxrb
     # What a format code is made of: quoted text, a character after a backslash, "_" (a space as wide as
     # the next character), or "*" (the next character fills the column), brackets, the names of
     # date parts, and single characters.
-    TOKEN_RE = %r{"[^"]*"?|[\\_*].|\[[^\]]*\]|general|am/pm|a/p|e[+-]|y+|m+|d+|h+|s+|g+|e+|a{3,}|.}im
+    TOKEN_RE = %r{"[^"]*"?|[\\_*].|\[[^\]]*\]|general|g/[^\x00-\x7F]+|am/pm|a/p|e[+-]|y+|m+|d+|h+|s+|g+|e+|a{3,}|.}im
     # A section applies to the numbers that a condition such as [>=100] names.
     CONDITION_RE = /\A\[(<=|>=|<>|<|>|=)(-?\d+(?:\.\d+)?)\]\z/
     ELAPSED_RE = /\A\[(h+|m+|s+)\]\z/i
@@ -163,12 +163,14 @@ module Xlsxrb
 
         # A backslash shows the character after it, an underscore leaves its width, and an asterisk repeats it.
         stripped = code.gsub(/"[^"]*"|[\\_*]./m, "")
-                       .gsub(/General/i, "")
+                       .gsub(%r{General|G/[^\x00-\x7F]+}i, "")
                        .gsub(%r{am?/pm?}i, "h")
                        .gsub(/\[(?!h\]|m\]|s\]|hh\]|mm\]|ss\])[^\]]*\]/i, "")
 
         # The name of a weekday or the year of an era in Japanese, but not the exponent of a number.
-        has_date = stripped.match?(/[yd]|a{3}|g|e(?![+-])/i) || (stripped.match?(/[mM]/) && !stripped.match?(/[hsHS]/))
+        # Next to digits they are a text, as in 0 kg.
+        digits = stripped.match?(/[0#?]/)
+        has_date = stripped.match?(/[yd]/i) || (!digits && stripped.match?(/a{3}|g|e(?![+-])/i)) || (stripped.match?(/[mM]/) && !stripped.match?(/[hsHS]/))
         has_time = stripped.match?(/[hs]/i)
 
         if has_date && has_time
@@ -177,7 +179,7 @@ module Xlsxrb
           :date
         elsif has_time
           :time
-        elsif stripped.include?("@")
+        elsif stripped.include?("@") && !digits
           :text
         else
           :number
@@ -333,7 +335,8 @@ module Xlsxrb
 
       def parse_letters(token)
         case token
-        when /\Ageneral\z/i then :general
+        # Excel in Japanese, Chinese, and Korean writes General as G/ and a word.
+        when %r{\A(?:general\z|g/)}i then :general
         when /\Ae[+-]\z/i then :exponent
         when /\A[ymdhs]/i, %r{\Aa(?:aa|m?/)}i then :date
         when /\A[ge]/i then :era
