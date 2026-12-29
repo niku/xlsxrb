@@ -415,8 +415,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
     %w[font_id fill_id border_id builtin_id icon_id number_format_id cell_style_format_id differential_format_id header_row_differential_format_id].each do |name|
       assert_include(current, name)
     end
-    # Rule 8: the names that are behind are still there, and warn.
-    assert_equal(%w[data_dxf_id dxf_id header_row_dxf_id totals_row_dxf_id], behind)
+    # Rule 8: no name is behind.
+    assert_equal([], behind)
 
     # An index is named after the list it points into, so its reader and the reader that takes it share their words.
     definition = lambda do |w|
@@ -438,11 +438,6 @@ class AdrInvariantsTest < Test::Unit::TestCase
         assert_equal(0, format.number_format_id)
       end
       assert_equal("", warnings)
-    end
-    rule = Xlsxrb::Elements::ConditionalFormat.new(differential_format_id: 1)
-    assert_deprecated("Elements::ConditionalFormat#dxf_id is deprecated and will be removed in 0.4.0; use differential_format_id.") { assert_equal(1, rule.dxf_id) }
-    assert_raise(ArgumentError.new("Xlsxrb::Elements::ConditionalFormat takes :differential_format_id or :dxf_id, not both")) do
-      Xlsxrb::Elements::ConditionalFormat.new(differential_format_id: 1, dxf_id: 1)
     end
   end
 
@@ -1055,7 +1050,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
     condition = Xlsxrb::Elements::SortCondition
     conditions = [condition.new(ref: "A1:A2", descending: true), condition.new(ref: "B1:B2", sort_by: "icon", icon_set: :three_arrows, icon_id: 1),
-                  condition.new(ref: "C1:C2", sort_by: "cellColor", dxf_id: 0, custom_list: "x,y")]
+                  condition.new(ref: "C1:C2", sort_by: "cellColor", differential_format_id: 0, custom_list: "x,y")]
     holder = ->(workbook) { workbook.sheet(0).sort_state }
     assert_adr_0037_part(conditions, :conditions, dsl, holder: holder, read: lambda(&:conditions))
     # Whether the sort orders columns is kept by a built sheet, a loaded one, and a streamed one.

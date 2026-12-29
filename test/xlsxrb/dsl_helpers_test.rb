@@ -1380,12 +1380,12 @@ class DslHelpersTest < Test::Unit::TestCase
     helpers = Xlsxrb::DslHelpers
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
     given_font = { name: "Arial", size: 9, color: :blue }
-    rule = { type: :cell_is, font: given_font, font_color: :red, bold: nil, fill: { pattern_type: :none, background_color: :red, foreground_color: :red }, dxf_id: 1 }
+    rule = { type: :cell_is, font: given_font, font_color: :red, bold: nil, fill: { pattern_type: :none, background_color: :red, foreground_color: :red }, differential_format_id: 1 }
     assert_equal(
       { font: { name: "Arial", size: 9, color: red, bold: nil }, fill: { pattern_type: :none, background_color: red, foreground_color: red } },
       helpers.extract_dxf_from_rule!(rule)
     )
-    assert_equal({ type: :cell_is, dxf_id: 1 }, rule)
+    assert_equal({ type: :cell_is, differential_format_id: 1 }, rule)
     assert_equal({ name: "Arial", size: 9, color: :blue }, given_font)
     assert_equal({ fill: { pattern_type: :solid, foreground_color: red, background_color: red } }, helpers.extract_dxf_from_rule!({ fill: { pattern_type: :none }, fill_color: :red }))
     assert_equal({ fill: { pattern_type: :solid, foreground_color: nil } }, helpers.extract_dxf_from_rule!({ fill_color: nil }))
@@ -1476,21 +1476,13 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({}, cf.call)
     assert_equal({ stop_if_true: true }, cf.call(stop_if_true: true))
     assert_equal("", capture_warnings { assert_equal([%w[1 2], %w[9], %w[9], nil], [[1, 2], 9, "=9", nil].map { |given| cf.call(formulas: given)[:formulas] }) })
-    assert_equal("", capture_warnings { assert_equal([{ dxf_id: 3 }, { dxf_id: nil }], [cf.call(differential_format_id: 3), cf.call(differential_format_id: nil)]) })
+    assert_equal("", capture_warnings { assert_equal([{ differential_format_id: 3 }, { differential_format_id: nil }], [cf.call(differential_format_id: 3), cf.call(differential_format_id: nil)]) })
     # The names that 0.4.0 rejects are read as before.
     without_warnings do
       assert_equal({ type: :cell_is, formulas: %w[1 2] }, cf.call(type: :cell_is, formula: 9, formulas: [1, 2]))
       assert_equal({ type: :cell_is, formulas: %w[9] }, cf.call(type: :cell_is, formula: 9))
       assert_equal({ type: :cell_is }, cf.call(type: :cell_is, formula: 9, formulas: nil))
-      assert_equal({ dxf_id: 3 }, cf.call(format_id: 3))
-      assert_equal({ dxf_id: 4 }, cf.call(format_id: 3, dxf_id: 4))
-      assert_equal({ dxf_id: 4 }, cf.call(format_id: 3, differential_format_id: 4))
-      assert_equal({ dxf_id: 3 }, cf.call(format_id: 3, dxf_id: nil))
-      assert_equal({}, cf.call(format_id: nil))
     end
-    assert_deprecated("keyword :dxf_id for conditional_format is deprecated; use :differential_format_id. It will be rejected in version 0.4.0.") { assert_equal(3, Xlsxrb::DslHelpers.normalize_conditional_format("A1", dxf_id: 3).first[:dxf_id]) }
-    assert_deprecated("keyword :format_id for conditional_format is deprecated; use :differential_format_id. It will be rejected in version 0.4.0.") { assert_equal(3, Xlsxrb::DslHelpers.normalize_conditional_format("A1", format_id: 3).first[:dxf_id]) }
-    assert_raise(ArgumentError.new("conditional_format takes :differential_format_id or :dxf_id, not both")) { without_warnings { cf.call(differential_format_id: 3, dxf_id: 4) } }
     [
       { type: "cellIs" }, { operator: "equal" }, { time_period: "today" }, { underline: "single" }, { font: { underline: "single" } },
       { fill: { pattern: "solid" } }, { dxf: { font: { underline: "single" } } }, { dxf: { fill: { pattern: "solid" } } }
@@ -1888,23 +1880,20 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("src_rect must be an Elements::SourceRect, a Hash, or nil (got [1])", error.message)
   end
 
-  test "the DSL takes an index into the styles under its spelled-out name and stores it under the name of the 0.3 series" do
+  test "the DSL takes an index into the styles under its spelled-out name" do
     helpers = Xlsxrb::DslHelpers
-    rejected = ->(old, new, context) { "keyword :#{old} for #{context} is deprecated; use :#{new}. It will be rejected in version 0.4.0." }
 
     # Table columns: a Hash, each Hash of an Array, and nothing else.
     quiet = capture_warnings do
-      assert_equal({ name: "a", data_dxf_id: 1, header_row_dxf_id: 2, totals_row_dxf_id: 3 },
+      assert_equal({ name: "a", data_differential_format_id: 1, header_row_differential_format_id: 2, totals_row_differential_format_id: 3 },
                    helpers.rename_table_columns({ "name" => "a", "data_differential_format_id" => 1, header_row_differential_format_id: 2, totals_row_differential_format_id: 3 }))
       column = Xlsxrb::Elements::TableColumn.new(id: 3, name: "c")
-      assert_equal(["a", :b, { name: "c", data_dxf_id: 1 }, { name: "c" }, nil], helpers.rename_table_columns(["a", :b, { "name" => "c", data_differential_format_id: 1 }, column, nil]))
-      assert_equal(["a", nil, [[{ data_dxf_id: 1 }]]], [helpers.rename_table_columns("a"), helpers.rename_table_columns(nil), helpers.rename_table_columns([[{ data_differential_format_id: 1 }]])])
+      assert_equal(["a", :b, { name: "c", data_differential_format_id: 1 }, { name: "c" }, nil], helpers.rename_table_columns(["a", :b, { "name" => "c", data_differential_format_id: 1 }, column, nil]))
+      assert_equal(["a", nil, [[{ data_differential_format_id: 1 }]]], [helpers.rename_table_columns("a"), helpers.rename_table_columns(nil), helpers.rename_table_columns([[{ data_differential_format_id: 1 }]])])
     end
     assert_equal("", quiet)
-    assert_deprecated(rejected.call(:data_dxf_id, :data_differential_format_id, "table column")) { assert_equal({ data_dxf_id: 1 }, helpers.rename_table_columns({ "data_dxf_id" => 1 })) }
-    assert_deprecated(rejected.call(:header_row_dxf_id, :header_row_differential_format_id, "table column")) { assert_equal([{ header_row_dxf_id: 1 }], helpers.rename_table_columns([{ header_row_dxf_id: 1 }])) }
-    assert_deprecated(rejected.call(:totals_row_dxf_id, :totals_row_differential_format_id, "t")) { assert_equal([{ totals_row_dxf_id: 1 }], helpers.rename_table_columns([{ totals_row_dxf_id: 1 }], "t")) }
-    assert_raise(ArgumentError.new("t takes :data_differential_format_id or :data_dxf_id, not both")) { without_warnings { helpers.rename_table_columns({ data_differential_format_id: 1, "data_dxf_id" => 1 }, "t") } }
+    assert_raise(ArgumentError.new("unknown keyword: :data_dxf_id for table column; use :data_differential_format_id")) { helpers.rename_table_columns({ "data_dxf_id" => 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :totals_row_dxf_id for t; use :totals_row_differential_format_id")) { helpers.rename_table_columns([{ totals_row_dxf_id: 1 }], "t") }
 
     # Pivot data fields: each Hash of the list.
     assert_equal([{ field: 0, number_format_id: 2 }, "Sales", 1], helpers.rename_pivot_data_fields([{ "field" => 0, "number_format_id" => 2 }, "Sales", 1]))
@@ -1916,7 +1905,7 @@ class DslHelpersTest < Test::Unit::TestCase
     # A misspelled keyword is answered with the spelled-out name, in a data field and in a table column.
     assert_raise(ArgumentError.new("unknown keyword: :number_format for pivot_table data_fields; did you mean :number_format_id?")) { pivot.call({ field: 1, number_format: 2 }) }
     assert_raise(ArgumentError.new("unknown keyword: :data_differential_format for table column; did you mean :data_differential_format_id?")) { helpers.normalize_table_column({ name: "a", data_differential_format: 1 }) }
-    assert_equal({ name: "a", data_dxf_id: 1 }, helpers.normalize_table_column({ name: "a", data_dxf_id: 1 }))
+    assert_equal({ name: "a", data_differential_format_id: 1 }, helpers.normalize_table_column({ name: "a", data_differential_format_id: 1 }))
     renamed = { renames: { long_name: :lng } }
     assert_raise(ArgumentError.new("unknown keyword: :long_nam for c; did you mean :long_name?")) { helpers.validate_allowed_keywords({ long_nam: 1 }, allowed: %i[lng other], context: "c", renamed: renamed) }
     assert_raise(ArgumentError.new("unknown keyword: :ln for c; did you mean :lng?")) { helpers.validate_allowed_keywords({ ln: 1 }, allowed: %i[lng other], context: "c") }
@@ -1925,10 +1914,7 @@ class DslHelpersTest < Test::Unit::TestCase
 
     # Conditions of a sort state, under either keyword of the conditions.
     %i[sort_conditions conditions].each do |key|
-      assert_equal("", capture_warnings { assert_equal({ ref: "A1", key => [{ ref: "A1", dxf_id: 0 }] }, helpers.sort_state_options({ ref: "A1", key => [{ ref: "A1", differential_format_id: 0 }] })) })
-      warnings = capture_warnings { assert_equal({ ref: "A1", key => [{ ref: "A1", dxf_id: 0 }] }, helpers.sort_state_options({ ref: "A1", key => [{ ref: "A1", dxf_id: 0 }] })) }
-      assert_include(warnings, "[Xlsxrb DEPRECATION] #{rejected.call(:dxf_id, :differential_format_id, "sort_state conditions")}\n")
-      assert_raise(ArgumentError.new("sort_state conditions takes :differential_format_id or :dxf_id, not both")) { without_warnings { helpers.sort_state_options({ key => [{ differential_format_id: 0, dxf_id: 0 }] }) } }
+      assert_equal("", capture_warnings { assert_equal({ ref: "A1", key => [{ ref: "A1", differential_format_id: 0 }] }, helpers.sort_state_options({ ref: "A1", key => [{ ref: "A1", differential_format_id: 0 }] })) })
     end
   end
 

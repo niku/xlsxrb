@@ -2469,23 +2469,6 @@ module Xlsxrb
     # : (Integer val) -> Integer
     def differential_format_id=: (Integer val) -> Integer
 
-    # Gets the differential format identifier (dxfId).
-    #
-    # @return [Integer, nil]
-    # @deprecated Removed in 0.4.0. Use {#differential_format_id}.
-    # @api public
-    # : () -> Integer?
-    def dxf_id: () -> Integer?
-
-    # Sets the differential format identifier (dxfId).
-    #
-    # @param val [Integer] Differential format ID.
-    # @return [Integer]
-    # @deprecated Removed in 0.4.0. Use {#differential_format_id=}.
-    # @api public
-    # : (Integer val) -> Integer
-    def dxf_id=: (Integer val) -> Integer
-
     # Returns the conditional formatting configuration options Hash.
     #
     # @return [Hash{Symbol => Object}]

@@ -1609,14 +1609,9 @@ module Xlsxrb
     class SortCondition
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
+      REMOVED_KEYWORDS = { dxf_id: "use :differential_format_id" }.freeze # :nodoc:
 
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { differential_format_id: :dxf_id }.freeze
-      private_constant :RENAMED_ATTRIBUTES
-
-      value_attributes :ref, :descending, :sort_by, :custom_list, :dxf_id, :icon_set, :icon_id
+      value_attributes :ref, :descending, :sort_by, :custom_list, :differential_format_id, :icon_set, :icon_id
 
       # Range that the condition orders.
       attr_reader :ref #: String?
@@ -1633,42 +1628,24 @@ module Xlsxrb
       # @param descending [Boolean, nil] Whether the order is descending.
       # @param sort_by [Symbol, String, nil] What the condition orders by: :value, :cell_color, :font_color, or :icon. It is held as its OOXML name.
       # @param custom_list [String, nil] Custom list that gives the order.
-      # @param dxf_id [Integer, nil] Index of the differential format to order by.
+      # @param differential_format_id [Integer, nil] Index of the differential format to order by.
       # @param icon_set [Symbol, String, nil] Icon set to order by; an OOXML name such as "3Arrows" becomes its Symbol.
       # @param icon_id [Integer, nil] Index of the icon in the icon set.
-      # +dxf_id:+ is also taken as +differential_format_id:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
       #
-      #: (?ref: String?, ?descending: bool?, ?sort_by: (String | Symbol)?, ?custom_list: String?, ?dxf_id: Integer?, ?icon_set: (Symbol | String)?, ?icon_id: Integer?) -> void
-      def initialize(ref: nil, descending: nil, sort_by: nil, custom_list: nil, dxf_id: nil, icon_set: nil, icon_id: nil)
+      #: (?ref: String?, ?descending: bool?, ?sort_by: (String | Symbol)?, ?custom_list: String?, ?differential_format_id: Integer?, ?icon_set: (Symbol | String)?, ?icon_id: Integer?) -> void
+      def initialize(ref: nil, descending: nil, sort_by: nil, custom_list: nil, differential_format_id: nil, icon_set: nil, icon_id: nil)
         @ref = ref
         @descending = descending
         @sort_by = sort_by.is_a?(Symbol) ? Enums.to_xml(:sort_by, sort_by) : sort_by
         @custom_list = custom_list
-        @dxf_id = dxf_id
+        @differential_format_id = differential_format_id
         @icon_set = Enums.from_xml(:cf_icon_set, icon_set)
         @icon_id = icon_id
         freeze
       end
 
       # Returns the index of the differential format to order by (`dxfId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @api public
-      #: () -> Integer?
-      def differential_format_id
-        @dxf_id
-      end
-
-      # Returns the index of the differential format to order by (`dxfId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#differential_format_id}.
-      # @api public
-      #: () -> Integer?
-      def dxf_id
-        Deprecation.warn("Elements::SortCondition#dxf_id is deprecated and will be removed in 0.4.0; use differential_format_id.")
-        @dxf_id
-      end
+      attr_reader :differential_format_id #: Integer?
 
       # Returns whether the order is descending.
       # @return [Boolean]
@@ -2604,7 +2581,7 @@ module Xlsxrb
       singleton_class.prepend(RenamedAttributes::Keywords)
 
       # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { standard_deviation: :std_dev, differential_format_id: :dxf_id }.freeze
+      RENAMED_ATTRIBUTES = { standard_deviation: :std_dev }.freeze
       private_constant :RENAMED_ATTRIBUTES
 
       OPTIONS_OF = :conditional_format
@@ -2614,12 +2591,13 @@ module Xlsxrb
 
       REMOVED_KEYWORDS = {
         rules: "conditional formats are flat; pass rule attributes directly",
+        dxf_id: "use :differential_format_id",
         format_id: "use :differential_format_id",
         formula: "use :formulas"
       }.freeze
 
       value_attributes(
-        :sqref, :type, :dxf_id, :priority, :operator, :formulas, :text, :time_period,
+        :sqref, :type, :differential_format_id, :priority, :operator, :formulas, :text, :time_period,
         :rank, :std_dev, :above_average, :equal_average, :bottom, :percent,
         :stop_if_true, :color_scale, :data_bar, :icon_set, :pivot,
         :options,
@@ -2719,14 +2697,13 @@ module Xlsxrb
       # The Hashes of +color_scale:+, +data_bar:+, and +icon_set:+ also take +cfvo:+ as +thresholds:+, and
       # its +val:+ and +gte:+ as +value:+ and +greater_than_or_equal:+, the names that version 0.4.0 gives them.
       # +std_dev:+ is also taken as +standard_deviation:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      # +dxf_id:+ is also taken as +differential_format_id:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
       #
-      #: (?sqref: String?, ?type: (Symbol | String)?, ?dxf_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
-      def initialize(sqref: nil, type: nil, dxf_id: nil, priority: nil, operator: nil, formulas: nil, text: nil, time_period: nil, rank: nil, std_dev: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, pivot: nil, options: nil, **extra)
+      #: (?sqref: String?, ?type: (Symbol | String)?, ?differential_format_id: Integer?, ?priority: Integer?, ?operator: (Symbol | String)?, ?formulas: (Array[untyped] | String | Numeric)?, ?text: String?, ?time_period: (Symbol | String)?, ?rank: Integer?, ?std_dev: Integer?, ?above_average: bool?, ?equal_average: bool?, ?bottom: bool?, ?percent: bool?, ?stop_if_true: bool?, ?color_scale: Hash[Symbol, untyped]?, ?data_bar: Hash[Symbol, untyped]?, ?icon_set: Hash[Symbol, untyped]?, ?pivot: bool?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
+      def initialize(sqref: nil, type: nil, differential_format_id: nil, priority: nil, operator: nil, formulas: nil, text: nil, time_period: nil, rank: nil, std_dev: nil, above_average: nil, equal_average: nil, bottom: nil, percent: nil, stop_if_true: nil, color_scale: nil, data_bar: nil, icon_set: nil, pivot: nil, options: nil, **extra)
         opts = (options || {}).merge(extra)
         @sqref = sqref
         @type = Enums.from_xml(:cf_type, type)
-        @dxf_id = dxf_id
+        @differential_format_id = differential_format_id
         @priority = priority
         @operator = Enums.from_xml(:cf_operator, operator)
         @formulas = (Array(formulas).map(&:to_s).freeze unless formulas.nil?)
@@ -2752,20 +2729,7 @@ module Xlsxrb
       # @return [Integer, nil]
       # @api public
       #: () -> Integer?
-      def differential_format_id
-        @dxf_id
-      end
-
-      # Returns the index of the differential format of the rule (`dxfId`), or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#differential_format_id}.
-      # @api public
-      #: () -> Integer?
-      def dxf_id
-        Deprecation.warn("Elements::ConditionalFormat#dxf_id is deprecated and will be removed in 0.4.0; use differential_format_id.")
-        @dxf_id
-      end
+      attr_reader :differential_format_id
 
       # Returns the number of standard deviations from the mean that an :above_average rule takes (`stdDev`), or nil.
       #
@@ -2843,16 +2807,11 @@ module Xlsxrb
     class TableColumn
       include MetadataRecord
 
-      include RenamedAttributes
-      singleton_class.prepend(RenamedAttributes::Keywords)
-
-      # The names that version 0.4.0 gives the attributes, with the attributes that hold them.
-      RENAMED_ATTRIBUTES = { data_differential_format_id: :data_dxf_id, header_row_differential_format_id: :header_row_dxf_id, totals_row_differential_format_id: :totals_row_dxf_id }.freeze
-      private_constant :RENAMED_ATTRIBUTES
+      REMOVED_KEYWORDS = { data_dxf_id: "use :data_differential_format_id", header_row_dxf_id: "use :header_row_differential_format_id", totals_row_dxf_id: "use :totals_row_differential_format_id" }.freeze # :nodoc:
 
       value_attributes(
-        :id, :name, :totals_row_function, :totals_row_label, :totals_row_formula, :data_dxf_id, :calculated_column_formula, :data_cell_style,
-        :unique_name, :header_row_dxf_id, :totals_row_dxf_id, :header_row_cell_style, :totals_row_cell_style
+        :id, :name, :totals_row_function, :totals_row_label, :totals_row_formula, :data_differential_format_id, :calculated_column_formula, :data_cell_style,
+        :unique_name, :header_row_differential_format_id, :totals_row_differential_format_id, :header_row_cell_style, :totals_row_cell_style
       )
 
       FORMULA_ATTRIBUTES = %i[totals_row_formula calculated_column_formula].freeze
@@ -2881,88 +2840,33 @@ module Xlsxrb
       # Named cell style applied to the totals cell of the column.
       attr_reader :totals_row_cell_style #: String?
 
-      # +data_dxf_id:+ is also taken as +data_differential_format_id:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      # +header_row_dxf_id:+ is also taken as +header_row_differential_format_id:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      # +totals_row_dxf_id:+ is also taken as +totals_row_differential_format_id:+, the name that version 0.4.0 gives it; giving both raises ArgumentError.
-      #
-      #: (?id: Integer?, ?name: String?, ?totals_row_function: (Symbol | String)?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_dxf_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?, ?unique_name: String?, ?header_row_dxf_id: Integer?, ?totals_row_dxf_id: Integer?, ?header_row_cell_style: String?, ?totals_row_cell_style: String?) -> void
-      def initialize(id: nil, name: nil, totals_row_function: nil, totals_row_label: nil, totals_row_formula: nil, data_dxf_id: nil, calculated_column_formula: nil, data_cell_style: nil,
-                     unique_name: nil, header_row_dxf_id: nil, totals_row_dxf_id: nil, header_row_cell_style: nil, totals_row_cell_style: nil)
+      #: (?id: Integer?, ?name: String?, ?totals_row_function: (Symbol | String)?, ?totals_row_label: String?, ?totals_row_formula: String?, ?data_differential_format_id: Integer?, ?calculated_column_formula: String?, ?data_cell_style: String?, ?unique_name: String?, ?header_row_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_cell_style: String?, ?totals_row_cell_style: String?) -> void
+      def initialize(id: nil, name: nil, totals_row_function: nil, totals_row_label: nil, totals_row_formula: nil, data_differential_format_id: nil, calculated_column_formula: nil, data_cell_style: nil,
+                     unique_name: nil, header_row_differential_format_id: nil, totals_row_differential_format_id: nil, header_row_cell_style: nil, totals_row_cell_style: nil)
         @id = id
         @name = name
         @totals_row_function = Enums.from_xml(:totals_row_function, totals_row_function)
         @totals_row_label = totals_row_label
         @totals_row_formula = totals_row_formula
-        @data_dxf_id = data_dxf_id
+        @data_differential_format_id = data_differential_format_id
         @calculated_column_formula = calculated_column_formula
         @data_cell_style = data_cell_style
         @unique_name = unique_name
-        @header_row_dxf_id = header_row_dxf_id
-        @totals_row_dxf_id = totals_row_dxf_id
+        @header_row_differential_format_id = header_row_differential_format_id
+        @totals_row_differential_format_id = totals_row_differential_format_id
         @header_row_cell_style = header_row_cell_style
         @totals_row_cell_style = totals_row_cell_style
         freeze
       end
 
       # Returns the index of the differential format of the totals cell of the column, or nil.
-      #
-      # @return [Integer, nil]
-      # @api public
-      #: () -> Integer?
-      def totals_row_differential_format_id
-        @totals_row_dxf_id
-      end
-
-      # Returns the index of the differential format of the totals cell of the column, or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#totals_row_differential_format_id}.
-      # @api public
-      #: () -> Integer?
-      def totals_row_dxf_id
-        Deprecation.warn("Elements::TableColumn#totals_row_dxf_id is deprecated and will be removed in 0.4.0; use totals_row_differential_format_id.")
-        @totals_row_dxf_id
-      end
+      attr_reader :totals_row_differential_format_id #: Integer?
 
       # Returns the index of the differential format of the header cell of the column, or nil.
-      #
-      # @return [Integer, nil]
-      # @api public
-      #: () -> Integer?
-      def header_row_differential_format_id
-        @header_row_dxf_id
-      end
-
-      # Returns the index of the differential format of the header cell of the column, or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#header_row_differential_format_id}.
-      # @api public
-      #: () -> Integer?
-      def header_row_dxf_id
-        Deprecation.warn("Elements::TableColumn#header_row_dxf_id is deprecated and will be removed in 0.4.0; use header_row_differential_format_id.")
-        @header_row_dxf_id
-      end
+      attr_reader :header_row_differential_format_id #: Integer?
 
       # Returns the index of the differential format of the data cells of the column, or nil.
-      #
-      # @return [Integer, nil]
-      # @api public
-      #: () -> Integer?
-      def data_differential_format_id
-        @data_dxf_id
-      end
-
-      # Returns the index of the differential format of the data cells of the column, or nil.
-      #
-      # @return [Integer, nil]
-      # @deprecated Removed in 0.4.0. Use {#data_differential_format_id}.
-      # @api public
-      #: () -> Integer?
-      def data_dxf_id
-        Deprecation.warn("Elements::TableColumn#data_dxf_id is deprecated and will be removed in 0.4.0; use data_differential_format_id.")
-        @data_dxf_id
-      end
+      attr_reader :data_differential_format_id #: Integer?
     end
 
     # Table style information (<tableStyleInfo>).

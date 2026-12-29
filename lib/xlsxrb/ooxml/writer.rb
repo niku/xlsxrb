@@ -580,7 +580,7 @@ module Xlsxrb
         end
       end
 
-      # Registers a differential format (dxf) for conditional formatting. Returns dxf_id.
+      # Registers a differential format (dxf) for conditional formatting. Returns its index.
       # Opts: font (hash), fill (hash), border (hash), num_fmt (hash).
       # : (**untyped opts) -> untyped
       def add_dxf(**opts)
@@ -659,7 +659,7 @@ module Xlsxrb
       end
 
       # Adds a table style definition. Returns the style name.
-      # elements: array of { type:, dxf_id:, size: }
+      # elements: array of { type:, differential_format_id:, size: }
       # : (name: untyped, ?elements: untyped, ?pivot: untyped?, ?table: untyped?) -> untyped
       def add_table_style(name:, elements: [], pivot: nil, table: nil)
         @table_styles[:styles] ||= []
@@ -982,7 +982,7 @@ module Xlsxrb
 
       # Adds a conditional formatting rule to the specified range.
       # Options: type (:cell_is, :expression, :color_scale, :data_bar, :icon_set),
-      # operator, priority, formula/formulas, format_id, color_scale, data_bar, icon_set.
+      # operator, priority, formula/formulas, differential_format_id, color_scale, data_bar, icon_set.
       # : (?untyped sqref, ?sheet: untyped?, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> untyped
       def add_conditional_format(sqref = nil, sheet: nil, **opts, &)
         sheet_name = sheet || @sheet_order.first
@@ -990,17 +990,9 @@ module Xlsxrb
 
         normalized_list = DslHelpers.normalize_conditional_format(sqref, **opts, &)
         normalized_list.each do |rule|
-          if (rule[:dxf_id] || rule[:format_id]).nil?
+          if rule[:differential_format_id].nil?
             dxf = rule.delete(:dxf) || DslHelpers.extract_dxf_from_rule!(rule)
-            if dxf && !dxf.empty?
-              did = @differential_formats.index(dxf) || add_dxf(**dxf)
-              rule[:dxf_id] = did
-              rule[:format_id] = did
-            end
-          elsif rule[:dxf_id] && rule[:format_id].nil?
-            rule[:format_id] = rule[:dxf_id]
-          elsif rule[:format_id] && rule[:dxf_id].nil?
-            rule[:dxf_id] = rule[:format_id]
+            rule[:differential_format_id] = @differential_formats.index(dxf) || add_dxf(**dxf) if dxf && !dxf.empty?
           end
           @conditional_formats[sheet_name] << rule
         end
@@ -1029,8 +1021,8 @@ module Xlsxrb
         }
         tbl[:style] = style if style
         %i[header_row_count totals_row_shown published comment insert_row insert_row_shift
-           header_row_dxf_id data_dxf_id totals_row_dxf_id
-           header_row_border_dxf_id table_border_dxf_id totals_row_border_dxf_id
+           header_row_differential_format_id data_differential_format_id totals_row_differential_format_id
+           header_row_border_differential_format_id table_border_differential_format_id totals_row_border_differential_format_id
            header_row_cell_style totals_row_cell_style connection_id table_type
            auto_filter show_first_column show_last_column show_row_stripes show_column_stripes].each do |key|
           tbl[key] = opts[key] if opts.key?(key)
@@ -2657,7 +2649,7 @@ module Xlsxrb
                       descending: (1 if sc[:descending]),
                       sortBy: sc[:sort_by],
                       customList: sc[:custom_list],
-                      dxfId: sc[:dxf_id],
+                      dxfId: sc[:differential_format_id],
                       iconSet: Elements::Enums.to_xml(:cf_icon_set, sc[:icon_set]),
                       iconId: sc[:icon_id]
                     }
@@ -2860,12 +2852,12 @@ module Xlsxrb
               totalsRowCount: (trc if trc.positive?),
               totalsRowShown: totals_row_shown_attr,
               published: (1 if tbl[:published]),
-              headerRowDxfId: tbl[:header_row_dxf_id],
-              dataDxfId: tbl[:data_dxf_id],
-              totalsRowDxfId: tbl[:totals_row_dxf_id],
-              headerRowBorderDxfId: tbl[:header_row_border_dxf_id],
-              tableBorderDxfId: tbl[:table_border_dxf_id],
-              totalsRowBorderDxfId: tbl[:totals_row_border_dxf_id],
+              headerRowDxfId: tbl[:header_row_differential_format_id],
+              dataDxfId: tbl[:data_differential_format_id],
+              totalsRowDxfId: tbl[:totals_row_differential_format_id],
+              headerRowBorderDxfId: tbl[:header_row_border_differential_format_id],
+              tableBorderDxfId: tbl[:table_border_differential_format_id],
+              totalsRowBorderDxfId: tbl[:totals_row_border_differential_format_id],
               headerRowCellStyle: tbl[:header_row_cell_style],
               totalsRowCellStyle: tbl[:totals_row_cell_style],
               connectionId: tbl[:connection_id],
@@ -2893,9 +2885,9 @@ module Xlsxrb
                     name: Utils.file_line_breaks(col_name),
                     totalsRowFunction: Elements::Enums.to_xml(:totals_row_function, trf),
                     totalsRowLabel: col[:totals_row_label],
-                    dataDxfId: col[:data_dxf_id],
-                    totalsRowDxfId: col[:totals_row_dxf_id],
-                    headerRowDxfId: col[:header_row_dxf_id],
+                    dataDxfId: col[:data_differential_format_id],
+                    totalsRowDxfId: col[:totals_row_differential_format_id],
+                    headerRowDxfId: col[:header_row_differential_format_id],
                     headerRowCellStyle: col[:header_row_cell_style],
                     dataCellStyle: col[:data_cell_style],
                     totalsRowCellStyle: col[:totals_row_cell_style]

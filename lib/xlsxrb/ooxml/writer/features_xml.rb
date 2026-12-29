@@ -601,7 +601,7 @@ module Xlsxrb
         def write_cf_rule(xml, rule)
           type = Elements::Enums.from_xml(:cf_type, rule[:type])
           rule_type = Elements::Enums.to_xml(:cf_type, type)
-          did = rule[:dxf_id] || rule[:format_id]
+          did = rule[:differential_format_id]
           tp_str = Elements::Enums.to_xml(:cf_time_period, rule[:time_period])
           rule_attrs = {
             type: rule_type,

@@ -18,6 +18,11 @@ class RemovedNamesTest < Test::Unit::TestCase
     [E::Shape, {}, { options: "pass its keys as keywords" }],
     [E::PivotTable, {}, { options: "pass its keys as keywords" }],
     [E::ConditionalFormat, {}, { options: "pass its keys as keywords" }],
+    [E::ConditionalFormat, {}, { dxf_id: "use :differential_format_id", format_id: "use :differential_format_id" }],
+    [E::SortCondition, {}, { dxf_id: "use :differential_format_id" }],
+    [E::TableColumn, {}, {
+      data_dxf_id: "use :data_differential_format_id", header_row_dxf_id: "use :header_row_differential_format_id", totals_row_dxf_id: "use :totals_row_differential_format_id"
+    }],
     [E::CellFormat, {}, { num_fmt_id: "use :number_format_id", xf_id: "use :cell_style_format_id" }],
     [E::NumberFormat, {}, { num_fmt_id: "use :number_format_id" }],
     [E::CellStyle, {}, { i_level: "use :outline_level", xf_id: "use :cell_style_format_id" }],
@@ -49,7 +54,10 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::Chart => %i[options],
     E::Shape => %i[options],
     E::PivotTable => %i[options],
-    E::ConditionalFormat => %i[options],
+    E::ConditionalFormat => %i[options dxf_id],
+    E::SortCondition => %i[dxf_id],
+    E::TableColumn => %i[data_dxf_id header_row_dxf_id totals_row_dxf_id],
+    Xlsxrb::ConditionalFormatBuilder => %i[dxf_id dxf_id=],
     E::Styles => %i[to_hash cell_xfs cell_xf cell_style_xfs cell_style_xf dxfs dxf mru_colors],
     E::CellFormat => %i[num_fmt_id xf_id],
     E::NumberFormat => %i[num_fmt_id],
@@ -93,6 +101,11 @@ class RemovedNamesTest < Test::Unit::TestCase
     [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", font: { sz: 9 }) }, "unknown keyword: :sz for conditional_format font; use :size"],
     [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", dxf: { fill: { color: :red } }) },
      "unknown keyword: :color for conditional_format dxf fill; use :foreground_color"],
+    [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", dxf_id: 0) }, "unknown keyword: :dxf_id for conditional_format; use :differential_format_id"],
+    [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", format_id: 0) }, "unknown keyword: :format_id for conditional_format; use :differential_format_id"],
+    [->(s) { s.conditional_format("A1", format_id: 0, &:rank) }, "unknown keyword: :format_id for ConditionalFormatBuilder; use :differential_format_id"],
+    [->(s) { s.table("A1:A2", columns: %w[a], header_row_dxf_id: 0) }, "unknown keyword: :header_row_dxf_id for table; use :header_row_differential_format_id"],
+    [->(s) { s.table("A1:A2", table_border_dxf_id: 0, &:name) }, "unknown keyword: :table_border_dxf_id for TableBuilder; use :table_border_differential_format_id"],
     [->(s) { s.pivot_table("S!A1:B2", row_fields: [0], data_fields: [{ field: 1, num_fmt_id: 2 }]) }, "unknown keyword: :num_fmt_id for pivot_table data_fields; use :number_format_id"]
   ].freeze
 

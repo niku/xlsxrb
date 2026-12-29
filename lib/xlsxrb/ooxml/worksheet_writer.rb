@@ -214,7 +214,7 @@ module Xlsxrb
           sc_attrs[:descending] = "1" if sc[:descending]
           sc_attrs[:sortBy] = sc[:sort_by].to_s if sc[:sort_by]
           sc_attrs[:customList] = sc[:custom_list].to_s if sc[:custom_list]
-          sc_attrs[:dxfId] = sc[:dxf_id].to_s unless sc[:dxf_id].nil?
+          sc_attrs[:dxfId] = sc[:differential_format_id].to_s unless sc[:differential_format_id].nil?
           sc_attrs[:iconSet] = Elements::Enums.to_xml(:cf_icon_set, sc[:icon_set]) if sc[:icon_set]
           sc_attrs[:iconId] = sc[:icon_id].to_s unless sc[:icon_id].nil?
           builder.empty_tag("sortCondition", sc_attrs)
@@ -1375,7 +1375,7 @@ module Xlsxrb
 
             r_attrs = { type: cf_type, priority: rule[:priority].to_s }
             r_attrs[:operator] = Elements::Enums.to_xml(:cf_operator, rule[:operator]) if rule[:operator]
-            did = rule[:dxf_id] || rule[:format_id]
+            did = rule[:differential_format_id]
             r_attrs[:dxfId] = did.to_s if did
             r_attrs[:stopIfTrue] = "1" if rule[:stop_if_true]
             r_attrs[:aboveAverage] = "0" if rule[:above_average] == false

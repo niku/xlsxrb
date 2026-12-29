@@ -225,7 +225,7 @@ module Xlsxrb
       # : (untyped cell_address, ?cm: Integer?, ?vm: Integer?, ?sheet: untyped?) -> untyped
       def set_cell_metadata: (untyped cell_address, ?cm: untyped, ?vm: untyped, ?sheet: untyped) -> untyped
 
-      # Registers a differential format (dxf) for conditional formatting. Returns dxf_id.
+      # Registers a differential format (dxf) for conditional formatting. Returns its index.
       # Opts: font (hash), fill (hash), border (hash), num_fmt (hash).
       # : (**untyped opts) -> untyped
       def add_dxf: (**untyped opts) -> untyped
@@ -263,7 +263,7 @@ module Xlsxrb
       def set_table_styles_option: (untyped name, untyped value) -> untyped
 
       # Adds a table style definition. Returns the style name.
-      # elements: array of { type:, dxf_id:, size: }
+      # elements: array of { type:, differential_format_id:, size: }
       # : (name: untyped, ?elements: untyped, ?pivot: untyped?, ?table: untyped?) -> untyped
       def add_table_style: (name: untyped, ?elements: untyped, ?pivot: untyped, ?table: untyped) -> untyped
 
@@ -421,7 +421,7 @@ module Xlsxrb
 
       # Adds a conditional formatting rule to the specified range.
       # Options: type (:cell_is, :expression, :color_scale, :data_bar, :icon_set),
-      # operator, priority, formula/formulas, format_id, color_scale, data_bar, icon_set.
+      # operator, priority, formula/formulas, differential_format_id, color_scale, data_bar, icon_set.
       # : (?untyped sqref, ?sheet: untyped?, **untyped opts) ?{ (ConditionalFormatBuilder) -> void } -> untyped
       def add_conditional_format: (?untyped sqref, ?sheet: untyped, **untyped opts) ?{ (?) -> untyped } -> untyped
 

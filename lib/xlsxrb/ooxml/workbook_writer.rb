@@ -1272,7 +1272,7 @@ module Xlsxrb
             flags = style.slice(:pivot, :table).compact.transform_values { |flag| flag ? "1" : "0" }
             parts = style[:elements] || []
             builder.tag("tableStyle", { name: style[:name], **flags, count: parts.size.to_s }) do |_|
-              parts.each { |part| builder.empty_tag("tableStyleElement", { type: part[:type]&.to_s, size: part[:size]&.to_s, dxfId: part[:dxf_id]&.to_s }.compact) }
+              parts.each { |part| builder.empty_tag("tableStyleElement", { type: part[:type]&.to_s, size: part[:size]&.to_s, dxfId: part[:differential_format_id]&.to_s }.compact) }
             end
           end
         end
@@ -1296,7 +1296,7 @@ module Xlsxrb
           next if rules.nil? || rules.empty?
 
           sheet[:conditional_formats] = rules.map do |rule|
-            next rule if rule.respond_to?(:differential_format_id) ? rule.differential_format_id : (rule.is_a?(Hash) && (rule[:dxf_id] || rule[:format_id]))
+            next rule if rule.respond_to?(:differential_format_id) ? rule.differential_format_id : (rule.is_a?(Hash) && rule[:differential_format_id])
 
             normalized = rule.is_a?(Hash) ? rule.dup : rule.to_h.dup
             dxf = normalized.delete(:dxf) || extract_dxf_from_rule!(normalized)
@@ -1318,7 +1318,7 @@ module Xlsxrb
                          @styles[:differential_formats].size - 1
                        end
                      end
-            normalized[:dxf_id] = dxf_id
+            normalized[:differential_format_id] = dxf_id
             normalized
           end
         end
@@ -1936,9 +1936,9 @@ module Xlsxrb
             col_attrs[:uniqueName] = col[:unique_name].to_s if col[:unique_name]
             col_attrs[:totalsRowFunction] = Elements::Enums.to_xml(:totals_row_function, trf) if trf
             col_attrs[:totalsRowLabel] = col[:totals_row_label].to_s if col[:totals_row_label]
-            col_attrs[:dataDxfId] = col[:data_dxf_id].to_s if col[:data_dxf_id]
-            col_attrs[:totalsRowDxfId] = col[:totals_row_dxf_id].to_s if col[:totals_row_dxf_id]
-            col_attrs[:headerRowDxfId] = col[:header_row_dxf_id].to_s if col[:header_row_dxf_id]
+            col_attrs[:dataDxfId] = col[:data_differential_format_id].to_s if col[:data_differential_format_id]
+            col_attrs[:totalsRowDxfId] = col[:totals_row_differential_format_id].to_s if col[:totals_row_differential_format_id]
+            col_attrs[:headerRowDxfId] = col[:header_row_differential_format_id].to_s if col[:header_row_differential_format_id]
             col_attrs[:headerRowCellStyle] = col[:header_row_cell_style].to_s if col[:header_row_cell_style]
             col_attrs[:dataCellStyle] = col[:data_cell_style].to_s if col[:data_cell_style]
             col_attrs[:totalsRowCellStyle] = col[:totals_row_cell_style].to_s if col[:totals_row_cell_style]

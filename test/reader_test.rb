@@ -1227,7 +1227,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("cellIs", cfs[0][:type])
     assert_equal("greaterThan", cfs[0][:operator])
     assert_equal(1, cfs[0][:priority])
-    assert_equal(0, cfs[0][:dxf_id])
+    assert_equal(0, cfs[0][:differential_format_id])
     assert_equal(["100"], cfs[0][:formulas])
 
     assert_equal("colorScale", cfs[1][:type])
@@ -1411,9 +1411,9 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "Item")
     writer.set_cell("B1", "Price")
     writer.add_table("A1:B5", columns: [
-                       { name: "Item", totals_row_label: "Total", header_row_dxf_id: 1 },
-                       { name: "Price", totals_row_function: "sum", data_dxf_id: 2,
-                         totals_row_dxf_id: 3, data_cell_style: "Currency" }
+                       { name: "Item", totals_row_label: "Total", header_row_differential_format_id: 1 },
+                       { name: "Price", totals_row_function: "sum", data_differential_format_id: 2,
+                         totals_row_differential_format_id: 3, data_cell_style: "Currency" }
                      ], totals_row_count: 1)
     writer.write(xlsx_path)
 
@@ -1421,9 +1421,9 @@ class ReaderTest < Test::Unit::TestCase
     tbls = reader.tables
     cols = tbls[0][:columns]
     assert_equal("Total", cols[0][:totals_row_label])
-    assert_equal(1, cols[0][:header_row_dxf_id])
-    assert_equal(2, cols[1][:data_dxf_id])
-    assert_equal(3, cols[1][:totals_row_dxf_id])
+    assert_equal(1, cols[0][:header_row_differential_format_id])
+    assert_equal(2, cols[1][:data_differential_format_id])
+    assert_equal(3, cols[1][:totals_row_differential_format_id])
     assert_equal("Currency", cols[1][:data_cell_style])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
@@ -5262,8 +5262,8 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_table_styles_option(:default_table_style, "TableStyleMedium2")
     writer.set_table_styles_option(:default_pivot_style, "PivotStyleLight16")
     writer.add_table_style(name: "MyStyle", elements: [
-                             { type: "wholeTable", dxf_id: dxf_id },
-                             { type: "headerRow", dxf_id: dxf_id, size: 2 }
+                             { type: "wholeTable", differential_format_id: dxf_id },
+                             { type: "headerRow", differential_format_id: dxf_id, size: 2 }
                            ], pivot: false)
     writer.write(xlsx_path)
 
@@ -5278,7 +5278,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(false, style[:pivot])
     assert_equal(2, style[:elements].size)
     assert_equal("wholeTable", style[:elements][0][:type])
-    assert_equal(dxf_id, style[:elements][0][:dxf_id])
+    assert_equal(dxf_id, style[:elements][0][:differential_format_id])
     assert_equal("headerRow", style[:elements][1][:type])
     assert_equal(2, style[:elements][1][:size])
   ensure
@@ -5537,7 +5537,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_table("A1:B5", columns: %w[Name Age],
                               header_row_count: 0, published: true, comment: "My table",
                               insert_row: true, insert_row_shift: true,
-                              header_row_dxf_id: 1, data_dxf_id: 2, totals_row_dxf_id: 3)
+                              header_row_differential_format_id: 1, data_differential_format_id: 2, totals_row_differential_format_id: 3)
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
@@ -5549,9 +5549,9 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal("My table", tbl[:comment])
     assert_equal(true, tbl[:insert_row])
     assert_equal(true, tbl[:insert_row_shift])
-    assert_equal(1, tbl[:header_row_dxf_id])
-    assert_equal(2, tbl[:data_dxf_id])
-    assert_equal(3, tbl[:totals_row_dxf_id])
+    assert_equal(1, tbl[:header_row_differential_format_id])
+    assert_equal(2, tbl[:data_differential_format_id])
+    assert_equal(3, tbl[:totals_row_differential_format_id])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)
   end
@@ -5565,9 +5565,9 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", "Name")
     writer.set_cell("B1", "Age")
     writer.add_table("A1:B5", columns: %w[Name Age],
-                              header_row_border_dxf_id: 10,
-                              table_border_dxf_id: 11,
-                              totals_row_border_dxf_id: 12,
+                              header_row_border_differential_format_id: 10,
+                              table_border_differential_format_id: 11,
+                              totals_row_border_differential_format_id: 12,
                               header_row_cell_style: "HeaderStyle",
                               totals_row_cell_style: "TotalsStyle",
                               table_type: "queryTable")
@@ -5576,9 +5576,9 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     tbls = reader.tables
     tbl = tbls[0]
-    assert_equal(10, tbl[:header_row_border_dxf_id])
-    assert_equal(11, tbl[:table_border_dxf_id])
-    assert_equal(12, tbl[:totals_row_border_dxf_id])
+    assert_equal(10, tbl[:header_row_border_differential_format_id])
+    assert_equal(11, tbl[:table_border_differential_format_id])
+    assert_equal(12, tbl[:totals_row_border_differential_format_id])
     assert_equal("HeaderStyle", tbl[:header_row_cell_style])
     assert_equal("TotalsStyle", tbl[:totals_row_cell_style])
     assert_equal("queryTable", tbl[:table_type])

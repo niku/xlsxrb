@@ -3528,6 +3528,11 @@ module Xlsxrb
     # The words that others have for the format of a rule.
     CONDITIONAL_FORMAT_HINTS: untyped
 
+    # The names that the index of the differential format of a conditional format had before 0.4.0 (ADR 0041).
+    #
+    # @api private
+    REMOVED_RULE_KEYWORDS: untyped
+
     # The name that the outline level of cell_style had before 0.4.0.
     #
     # @api private
@@ -3559,10 +3564,12 @@ module Xlsxrb
     # Those of an icon set, with the name of its icons, which 0.4.0 takes as icon_style: only.
     ICON_SET_KEYWORDS: untyped
 
-    # The index of the differential format of a sort condition, whose name changes in 0.4.0 (ADR 0041).
-    SORT_CONDITION_KEYWORDS: untyped
+    # The names that the indexes of the differential formats of a table, and of its columns, had before 0.4.0 (ADR 0041).
+    #
+    # @api private
+    REMOVED_TABLE_FORMAT_KEYWORDS: untyped
 
-    # The indexes of the differential formats of a table column, whose names change in 0.4.0 (ADR 0041).
+    # The keywords of a table column that 0.4.0 removes or removed.
     #
     # @api private
     TABLE_COLUMN_KEYWORDS: untyped
@@ -4066,8 +4073,7 @@ module Xlsxrb
     TABLE_FORMAT_KEYS: untyped
 
     # The keywords of a table that no file is written with: a new table gets its id from its place, and
-    # the others name a connection or a state that only a file which was read has, or a format by an
-    # abbreviation of the keyword that is written.
+    # the others name a connection or a state that only a file which was read has.
     TABLE_UNWRITTEN_KEYS: untyped
 
     # The flags of the style of a table. 0.4.0 takes them in +style_info:+ and rejects them next to it.

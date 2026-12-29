@@ -1611,7 +1611,7 @@ class PbtTest < Test::Unit::TestCase
             if state.extended_features.fetch(sname)
               assert_extended_sheet_features(b_sheet)
               assert_extended_sheet_features(s_sheet)
-              assert_equal b_sheet.conditional_formats.map(&:dxf_id), s_sheet.conditional_formats.map(&:dxf_id)
+              assert_equal b_sheet.conditional_formats.map(&:differential_format_id), s_sheet.conditional_formats.map(&:differential_format_id)
             end
 
             expected_rows.each_with_index do |exp_row, r_idx|

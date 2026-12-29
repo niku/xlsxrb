@@ -240,7 +240,7 @@ module Xlsxrb
             if @current_table_style
               el = { type: attributes["type"] }
               el[:size] = attributes["size"].to_i if attributes["size"]
-              el[:dxf_id] = attributes["dxfId"].to_i if attributes["dxfId"]
+              el[:differential_format_id] = attributes["dxfId"].to_i if attributes["dxfId"]
               @current_table_style[:elements] << el
             end
           end

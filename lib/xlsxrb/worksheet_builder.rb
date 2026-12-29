@@ -2585,7 +2585,7 @@ module Xlsxrb
     # @api public
     #: (?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, ?style: untyped, **untyped opts) -> void
     def initialize(ref = nil, columns: nil, name: nil, display_name: nil, style: nil, **opts)
-      @options = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_KEYS, context: "TableBuilder")
+      @options = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_KEYS, context: "TableBuilder", aliases: DslHelpers::REMOVED_TABLE_FORMAT_KEYWORDS)
       @options[:ref] = ref if ref
       if columns
         col_list = columns.is_a?(Array) ? columns.dup : [columns]
@@ -3382,7 +3382,7 @@ module Xlsxrb
     # @api public
     #: (?(String | Symbol)? sqref, **untyped opts) -> void
     def initialize(sqref = nil, **opts)
-      validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::CONDITIONAL_FORMAT_KEYS, context: "ConditionalFormatBuilder", changes: DslHelpers::CONDITIONAL_FORMAT_KEYWORDS)
+      validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::CONDITIONAL_FORMAT_KEYS, context: "ConditionalFormatBuilder", aliases: DslHelpers::REMOVED_RULE_KEYWORDS, changes: DslHelpers::CONDITIONAL_FORMAT_KEYWORDS)
       unless validated.empty?
         DslHelpers.validate_enum_fields!(validated, { type: :cf_type, operator: :cf_operator, time_period: :cf_time_period, icon_style: :cf_icon_set })
         DslHelpers.validate_font_fill_enums!(validated)
@@ -4113,7 +4113,7 @@ module Xlsxrb
     # @api public
     #: () -> Integer?
     def differential_format_id
-      @options[:dxf_id]
+      @options[:differential_format_id]
     end
 
     # Sets the differential format identifier (dxfId).
@@ -4123,30 +4123,7 @@ module Xlsxrb
     # @api public
     #: (Integer val) -> Integer
     def differential_format_id=(val)
-      @options[:dxf_id] = DslHelpers.integer_option("ConditionalFormatBuilder#differential_format_id=", val)
-    end
-
-    # Gets the differential format identifier (dxfId).
-    #
-    # @return [Integer, nil]
-    # @deprecated Removed in 0.4.0. Use {#differential_format_id}.
-    # @api public
-    #: () -> Integer?
-    def dxf_id
-      Deprecation.warn("ConditionalFormatBuilder#dxf_id is deprecated and will be removed in 0.4.0; use differential_format_id.")
-      differential_format_id
-    end
-
-    # Sets the differential format identifier (dxfId).
-    #
-    # @param val [Integer] Differential format ID.
-    # @return [Integer]
-    # @deprecated Removed in 0.4.0. Use {#differential_format_id=}.
-    # @api public
-    #: (Integer val) -> Integer
-    def dxf_id=(val)
-      Deprecation.warn("ConditionalFormatBuilder#dxf_id= is deprecated and will be removed in 0.4.0; use differential_format_id=.")
-      self.differential_format_id = val
+      @options[:differential_format_id] = DslHelpers.integer_option("ConditionalFormatBuilder#differential_format_id=", val)
     end
 
     # Returns the conditional formatting configuration options Hash.

@@ -225,17 +225,17 @@ module Xlsxrb
       # and its keyword. The parts are Hashes, or the value objects of them.
       #: (rules: Array[untyped], tables: Array[untyped], filters: Hash[Integer, untyped], sort_state: untyped) -> Array[[String, untyped]]
       def format_indexes(rules:, tables:, filters:, sort_state:)
-        given = rules.map(&:to_h).map { |rule| ["The conditional format on #{rule[:sqref]} has differential_format_id:", rule[:dxf_id]] } #: Array[[String, untyped]]
+        given = rules.map(&:to_h).map { |rule| ["The conditional format on #{rule[:sqref]} has differential_format_id:", rule[:differential_format_id]] } #: Array[[String, untyped]]
         tables.map(&:to_h).each do |table|
           DslHelpers::TABLE_FORMAT_KEYS.each { |key| given << ["The table on #{table[:ref]} has #{key}:", table[key]] }
           table[:columns].grep_v(String).map(&:to_h).each do |column|
             what = "The column #{shown(column[:name].to_s)} of the table on #{table[:ref]} has"
-            given.push(["#{what} data_differential_format_id:", column[:data_dxf_id]], ["#{what} totals_row_differential_format_id:", column[:totals_row_dxf_id]])
+            given.push(["#{what} data_differential_format_id:", column[:data_differential_format_id]], ["#{what} totals_row_differential_format_id:", column[:totals_row_differential_format_id]])
           end
         end
         filters.each { |index, filter| given << ["The filter of column #{index} has differential_format_id:", (filter.is_a?(Elements::FilterColumn) ? filter.to_spec : filter)[:dxf_id]] }
         conditions = sort_state.to_h.values_at(:conditions, :sort_conditions).compact.first || []
-        conditions.map(&:to_h).each { |condition| given << ["The sort condition on #{condition[:ref]} has differential_format_id:", condition[:dxf_id]] }
+        conditions.map(&:to_h).each { |condition| given << ["The sort condition on #{condition[:ref]} has differential_format_id:", condition[:differential_format_id]] }
         given.select { |_, index| index.is_a?(Integer) }
       end
 
@@ -560,8 +560,8 @@ module Xlsxrb
         check_length(what, :table_column, column[:name])
         check_length("The unique_name of #{what.sub("The", "the")}", :table_column, column[:unique_name])
         check_length("The totals_row_label of #{what.sub("The", "the")}", :table_label, column[:totals_row_label])
-        header = %i[header_row_dxf_id header_row_cell_style].find { |key| column[key] }
-        refuse(what, "has #{DslHelpers::TABLE_COLUMN_KEYWORDS[:renames].key(header) || header}:, a format of its header cell; format the cell itself") if header
+        header = %i[header_row_differential_format_id header_row_cell_style].find { |key| column[key] }
+        refuse(what, "has #{header}:, a format of its header cell; format the cell itself") if header
         formulas = column.values_at(:calculated_column_formula, :totals_row_formula).compact
         refuse(what, "has an empty formula") if formulas.include?("")
         check_formulas(what.sub("The", "the"), formulas, :cell)

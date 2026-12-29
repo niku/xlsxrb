@@ -495,7 +495,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "a table column takes every key of a table column when built, streamed, and loaded" do
     columns_xml = ->(io) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(io.string), &:read_all)["xl/tables/table1.xml"][%r{<tableColumns.*</tableColumns>}m] }
     keys = {
-      unique_name: "u<1>", totals_row_function: :sum, totals_row_label: "Total", header_row_dxf_id: 0, data_dxf_id: 1, totals_row_dxf_id: 2,
+      unique_name: "u<1>", totals_row_function: :sum, totals_row_label: "Total", header_row_differential_format_id: 0, data_differential_format_id: 1, totals_row_differential_format_id: 2,
       header_row_cell_style: "Heading 1", data_cell_style: "Normal", totals_row_cell_style: "Total"
     }
     written = 'id="1" uniqueName="u&lt;1&gt;" name="a" totalsRowFunction="sum" totalsRowLabel="Total" headerRowDxfId="0" dataDxfId="1" totalsRowDxfId="2" ' \
@@ -1323,7 +1323,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { comment: "x" * 255 } => nil,
       { comment: "x" * 256 } => "The comment of the table on A1:B3",
       { data_differential_format_id: 7 } => "The table on A1:B3 has data_differential_format_id: 7, and the workbook has no such format",
-      { data_dxf_id: 0 } => "data_dxf_id",
+      { table_border_differential_format_id: 7 } => "The table on A1:B3 has table_border_differential_format_id: 7",
       { sort_state: { ref: "A2:B3", column_sort: true, conditions: [{ ref: "A2:B2" }] } } => "The table on A1:B3 has a sort_state with column_sort:, and a table sorts its rows",
       { sort_state: { ref: "A2:B3", conditions: [{ ref: "A2:B3" }] } } => "The sort_state on A2:B3",
       { filter_columns: { 0 => { type: :top10 } } } => "The filter of column 0 is of type :top10 and has no value:",
@@ -4117,8 +4117,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([{ font: { bold: true, italic: true }, fill: { pattern_type: :solid, foreground_color: yellow, background_color: yellow } }], built.styles.differential_formats.map(&:to_h))
     assert_equal(
       [
-        { sqref: "A1:A5", type: :expression, dxf_id: 0, priority: 1, formulas: ["A1>0"] },
-        { sqref: "B1:B5", type: :expression, dxf_id: 0, priority: 2, formulas: ["B1>0"] }
+        { sqref: "A1:A5", type: :expression, differential_format_id: 0, priority: 1, formulas: ["A1>0"] },
+        { sqref: "B1:B5", type: :expression, differential_format_id: 0, priority: 2, formulas: ["B1>0"] }
       ],
       built.sheets[0].conditional_formats.map(&:to_h)
     )
@@ -5104,7 +5104,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     on = 'column "a" of the table on A1:B2'
     {
       { id: 7 } => "keyword :id for table column is not written to the file. It will be rejected in version 0.4.0.",
-      { data_differential_format_id: "1" } => 'table column data_dxf_id: takes an Integer in 0..4294967295, got "1". It will raise ArgumentError in version 0.4.0.',
+      { data_differential_format_id: "1" } => 'table column data_differential_format_id: takes an Integer in 0..4294967295, got "1". It will raise ArgumentError in version 0.4.0.',
       { totals_row_label: false } => "table column totals_row_label: takes a String or a Symbol, got false. #{later}",
       { header_row_differential_format_id: 0 } => "The #{on} has header_row_differential_format_id:, a format of its header cell; format the cell itself. #{refused}",
       { header_row_cell_style: "Normal" } => "The #{on} has header_row_cell_style:, a format of its header cell; format the cell itself. #{refused}",
@@ -5502,7 +5502,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "the table styles, the palette, and the flags of cell formats in a stylesheet are read and written" do
     elements = Xlsxrb::Elements
-    parts = [{ type: "wholeTable", dxf_id: 1 }, { type: "firstRowStripe", size: 2, dxf_id: 0 }]
+    parts = [{ type: "wholeTable", differential_format_id: 1 }, { type: "firstRowStripe", size: 2, differential_format_id: 0 }]
     table_styles = { default_table_style: "Mine", default_pivot_style: "PivotStyleLight16", styles: [{ name: "Mine", pivot: false, elements: parts }, { name: "None", elements: [] }] }
     palette = elements::ColorPalette.new(indexed: %w[FF010203 FF040506], recent: [{ rgb: "FFABCDEF" }, { theme: 4, tint: 0.5 }])
     workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }

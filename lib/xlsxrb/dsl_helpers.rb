@@ -476,13 +476,13 @@ module Xlsxrb
     def self.sort_state_options(options)
       options = options.reject { |key, value| SORT_STATE_FLAGS.include?(key) && !value }
       %i[sort_conditions conditions].each do |key|
-        given = with_references(rename_keywords(options[key], SORT_CONDITION_KEYWORDS, "sort_state conditions"), :ref) { |ref| range_ref!(ref, context: "sort_state condition") }
+        given = with_references(options[key], :ref) { |ref| range_ref!(ref, context: "sort_state condition") }
         conditions = Elements::MetadataRecord.parts(Elements::SortCondition, key, given)
         next unless conditions
 
         options[key] = conditions.map do |condition|
           held = condition.to_h
-          warn_criterion_values({ **held, differential_format_id: held[:dxf_id] }, SORT_CONDITION_VALUES, "sort_state conditions")
+          warn_criterion_values(held, SORT_CONDITION_VALUES, "sort_state conditions")
           # to_h leaves out what is nil, so the only value this drops is a flag that is off.
           held.select { |_name, value| value }
         end
@@ -1840,7 +1840,7 @@ module Xlsxrb
     def self.normalize_table_options(ref, columns:, name: nil, display_name: nil, style: nil, **opts)
       ref = second_range(range_ref!(ref, context: "table"), opts[:ref], "table") { |given| range_ref!(given, context: "table") }
       opts = opts.except(:ref)
-      opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table").compact
+      opts = validate_allowed_keywords(opts, allowed: TABLE_KEYS, context: "table", aliases: REMOVED_TABLE_FORMAT_KEYWORDS).compact
       # The flag shows the row, so there is one unless its number is given.
       opts[:totals_row_count] ||= 1 if opts[:totals_row_shown]
       check_option_types(:table, { name: name, display_name: display_name, **opts })
@@ -1991,6 +1991,7 @@ module Xlsxrb
       when Hash
         column = symbol_keys(columns)
         warn_unwritten_keyword(:id, nil, context) if column.key?(:id)
+        reject_removed_keywords(column, TABLE_COLUMN_KEYWORDS, context)
         rename_keywords(column.except(:id), TABLE_COLUMN_KEYWORDS, context)
       # A column that was read has a number, which a table gives anew.
       when Elements::TableColumn then columns.to_h.compact.except(:id)
@@ -6551,6 +6552,10 @@ module Xlsxrb
     # The words that others have for the format of a rule.
     CONDITIONAL_FORMAT_HINTS = { format: "font: and fill:", style: "font: and fill:" }.freeze
     private_constant :CONDITIONAL_FORMAT_HINTS
+    # The names that the index of the differential format of a conditional format had before 0.4.0 (ADR 0041).
+    #
+    # @api private
+    REMOVED_RULE_KEYWORDS = { dxf_id: :differential_format_id, format_id: :differential_format_id }.freeze
 
     # The name that the outline level of cell_style had before 0.4.0.
     #
@@ -6567,9 +6572,9 @@ module Xlsxrb
     #
     # @api private
     CONDITIONAL_FORMAT_KEYWORDS = {
-      renames: { standard_deviation: :std_dev, differential_format_id: :dxf_id }.freeze,
+      renames: { standard_deviation: :std_dev }.freeze,
       deprecated: {
-        format_id: :differential_format_id, formula: :formulas, color: "data_bar: { color: }",
+        formula: :formulas, color: "data_bar: { color: }",
         colors: "color_scale: { colors: }", icon_style: "icon_set: { icon_style: }"
       }.freeze
     }.freeze
@@ -6584,21 +6589,19 @@ module Xlsxrb
     # Those of an icon set, with the name of its icons, which 0.4.0 takes as icon_style: only.
     ICON_SET_KEYWORDS = { **VISUAL_RULE_KEYWORDS, deprecated: { icon_set: :icon_style }.freeze }.freeze
     private_constant :ICON_SET_KEYWORDS
-    # The index of the differential format of a sort condition, whose name changes in 0.4.0 (ADR 0041).
-    SORT_CONDITION_KEYWORDS = { renames: { differential_format_id: :dxf_id }.freeze }.freeze
-    # The indexes of the differential formats of a table column, whose names change in 0.4.0 (ADR 0041).
+    # The names that the indexes of the differential formats of a table, and of its columns, had before 0.4.0 (ADR 0041).
+    #
+    # @api private
+    REMOVED_TABLE_FORMAT_KEYWORDS = %i[header_row data totals_row header_row_border table_border totals_row_border]
+                                    .to_h { |part| [:"#{part}_dxf_id", :"#{part}_differential_format_id"] }.freeze
+    # The keywords of a table column that 0.4.0 removes or removed.
     #
     # @api private
     TABLE_COLUMN_KEYWORDS = {
-      renames: {
-        header_row_differential_format_id: :header_row_dxf_id, data_differential_format_id: :data_dxf_id,
-        totals_row_differential_format_id: :totals_row_dxf_id
-      }.freeze,
+      removed: REMOVED_TABLE_FORMAT_KEYWORDS.slice(:header_row_dxf_id, :data_dxf_id, :totals_row_dxf_id).freeze,
       # A stream writes data_formula as the formula of a calculated column, and a built workbook rejects it.
       deprecated: { data_formula: :calculated_column_formula }.freeze
     }.freeze
-    # The number format id of a pivot data field, whose name changes in 0.4.0 (ADR 0041).
-    private_constant :SORT_CONDITION_KEYWORDS
     # The keywords of the format of a conditional format that 0.4.0 removed, as {reject_removed_keywords} takes them.
     conditional_format_parts = {
       font: { removed: { sz: :size, vert_align: :vertical_align }.freeze }.freeze,
@@ -6675,11 +6678,11 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.with_one_format(opts)
-      return opts unless opts[:dxf] || opts[:dxf_id]
+      return opts unless opts[:dxf] || opts[:differential_format_id]
 
       opts = opts.dup
       flat = extract_dxf_from_rule!(opts)
-      if opts[:dxf_id]
+      if opts[:differential_format_id]
         given = [*flat&.keys, *(:dxf if opts[:dxf])]
         warn_unwritten_value("#{given.map { |part| "#{part}:" }.join(" and ")} of a conditional format is not written next to differential_format_id:, which is the whole format") if given.any?
         return opts.except(:dxf)
@@ -6708,7 +6711,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] rule) -> String?
     def self.rule_format_problem(rule)
       flat = extract_dxf_from_rule!(rule.dup)
-      return if rule[:dxf_id]
+      return if rule[:differential_format_id]
 
       dxf = rule[:dxf] || flat
       return unless dxf.is_a?(Hash)
@@ -6827,7 +6830,7 @@ module Xlsxrb
         opts = builder.to_h
         sqref = nil
       else
-        opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", aliases: CONDITIONAL_FORMAT_HINTS, changes: CONDITIONAL_FORMAT_KEYWORDS)
+        opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", aliases: { **CONDITIONAL_FORMAT_HINTS, **REMOVED_RULE_KEYWORDS }, changes: CONDITIONAL_FORMAT_KEYWORDS)
       end
       opts = opts.merge(named_colors(opts.slice(:fill_color, :font_color, :font, :fill, :dxf)))
       # A format is made for each of them that is held.
@@ -6860,8 +6863,6 @@ module Xlsxrb
         warn_unwritten_value("formulas: of a conditional format has #{text}, which is no number of a sheet") if text.is_a?(Float) && !text.finite?
       end
       opts[:formulas] = Array(formulas).map { |text| formula_string(text) } unless formulas.nil?
-      format_id = opts.delete(:format_id)
-      opts[:dxf_id] ||= format_id if format_id
 
       misplaced = misplaced_rule_keys(type, opts)
       misplaced.each { |key| warn_unwritten_keyword(key, nil, "a conditional_format of type #{type.inspect}") }
@@ -7613,8 +7614,6 @@ module Xlsxrb
     TABLE_KEYS = %i[
       id ref columns name display_name style style_info totals_row_count totals_row_shown
       header_row_count published comment insert_row insert_row_shift
-      header_row_dxf_id data_dxf_id totals_row_dxf_id
-      header_row_border_dxf_id table_border_dxf_id totals_row_border_dxf_id
       header_row_cell_style data_cell_style totals_row_cell_style connection_id table_type
       auto_filter show_first_column show_last_column show_row_stripes show_column_stripes
       filter_columns sort_state
@@ -7624,29 +7623,25 @@ module Xlsxrb
     # The keywords of a table that name a differential format of the workbook by its index.
     TABLE_FORMAT_KEYS = TABLE_KEYS.grep(/_differential_format_id\z/).freeze
     # The keywords of a table that no file is written with: a new table gets its id from its place, and
-    # the others name a connection or a state that only a file which was read has, or a format by an
-    # abbreviation of the keyword that is written.
-    TABLE_UNWRITTEN_KEYS = %i[
-      id published insert_row insert_row_shift header_row_dxf_id data_dxf_id totals_row_dxf_id header_row_border_dxf_id
-      table_border_dxf_id totals_row_border_dxf_id connection_id table_type
-    ].freeze
+    # the others name a connection or a state that only a file which was read has.
+    TABLE_UNWRITTEN_KEYS = %i[id published insert_row insert_row_shift connection_id table_type].freeze
     private_constant :TABLE_UNWRITTEN_KEYS
     # The flags of the style of a table. 0.4.0 takes them in +style_info:+ and rejects them next to it.
     TABLE_STYLE_FLAGS = %i[show_first_column show_last_column show_row_stripes show_column_stripes].freeze
     TABLE_COLUMN_KEYS = %i[
       id name unique_name formula data_formula calculated_column_formula totals_row_formula
-      totals_row_function totals_row_label data_dxf_id totals_row_dxf_id header_row_dxf_id
+      totals_row_function totals_row_label data_differential_format_id totals_row_differential_format_id header_row_differential_format_id
       data_cell_style header_row_cell_style totals_row_cell_style
     ].freeze
     TABLE_COLUMN_VALUES = {
       name: %i[text number].freeze, **%i[unique_name totals_row_label data_cell_style header_row_cell_style totals_row_cell_style].to_h { |key| [key, :text] },
       **%i[formula data_formula calculated_column_formula totals_row_formula].to_h { |key| [key, :formula] },
-      **%i[header_row_dxf_id data_dxf_id totals_row_dxf_id].to_h { |key| [key, Elements::AttributeTypes::UNSIGNED_INT] }
+      **%i[header_row_differential_format_id data_differential_format_id totals_row_differential_format_id].to_h { |key| [key, Elements::AttributeTypes::UNSIGNED_INT] }
     }.freeze
     TABLE_STYLE_VALUES = { name: :text, **TABLE_STYLE_FLAGS.to_h { |key| [key, :boolean] } }.freeze
     private_constant :TABLE_COLUMN_VALUES, :TABLE_STYLE_VALUES
     CONDITIONAL_FORMAT_KEYS = %i[
-      sqref columns rows except_rows type operator formula formulas priority dxf dxf_id format_id
+      sqref columns rows except_rows type operator formula formulas priority dxf differential_format_id
       font fill fill_color font_color bold italic underline font_name font_size stop_if_true
       above_average equal_average std_dev rank percent bottom text time_period
       color_scale colors data_bar color icon_set icon_style pivot
@@ -8913,7 +8908,7 @@ module Xlsxrb
     OPTION_TYPES = {
       conditional_format: {
         **option_typed.call(:boolean, :bold, :italic, :stop_if_true, :above_average, :equal_average, :percent, :bottom, :pivot),
-        font_name: :string, font_size: (1.0..409.0), text: %i[text number].freeze, **option_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :dxf_id, :rank),
+        font_name: :string, font_size: (1.0..409.0), text: %i[text number].freeze, **option_typed.call(Elements::AttributeTypes::UNSIGNED_INT, :differential_format_id, :rank),
         **option_typed.call(option_integer, :priority, :std_dev)
       }.freeze,
       data_validation: {
@@ -8983,7 +8978,7 @@ module Xlsxrb
     }.freeze
     # The options above that have another name in a message: the one that 0.4.0 keeps.
     OPTION_NAMES = {
-      std_dev: :standard_deviation, dxf_id: :differential_format_id
+      std_dev: :standard_deviation
     }.freeze
     private_constant :OPTION_TYPES, :WRITABLE_OPTION_TYPES, :OPTION_NAMES
 

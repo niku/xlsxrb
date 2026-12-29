@@ -3713,7 +3713,7 @@ module Xlsxrb
         @differential_formats ||= []
         @dxf_places ||= {}
         @current_conditional_formats = @current_conditional_formats.map do |rule|
-          next rule if rule[:dxf_id] || rule[:format_id]
+          next rule if rule[:differential_format_id]
 
           normalized = rule.dup
           dxf = normalized.delete(:dxf) || DslHelpers.extract_dxf_from_rule!(normalized)
@@ -3724,7 +3724,7 @@ module Xlsxrb
             @differential_formats << dxf
             dxf_id = @dxf_places[dxf] = @differential_formats.size - 1
           end
-          normalized[:dxf_id] = dxf_id
+          normalized[:differential_format_id] = dxf_id
           normalized
         end
       end

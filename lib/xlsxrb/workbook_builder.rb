@@ -1309,7 +1309,6 @@ module Xlsxrb
         norm_cfs = ws.conditional_formats.each_with_index.map do |cf, idx|
           opts = cf.to_h.except(*Elements::ConditionalFormat.const_get(:ALLOWED_KEYWORDS))
           opts.delete(:dxf)
-          opts.delete(:format_id)
           opts.delete(:formula)
           priority = priorities[idx]
           dxf_id = cf.differential_format_id
@@ -1358,7 +1357,7 @@ module Xlsxrb
 
           cf.with(
             priority: priority,
-            dxf_id: dxf_id,
+            differential_format_id: dxf_id,
             formulas: formulas,
             color_scale: color_scale,
             data_bar: data_bar,

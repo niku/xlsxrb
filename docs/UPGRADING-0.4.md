@@ -71,6 +71,10 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `sz:` and `vert_align:` in `font:` of `conditional_format` | `size:` and `vertical_align:` | Raises |
 | `pattern:`, `color:`, and `fill_color:` in `fill:` of `conditional_format` | `pattern_type:` and `foreground_color:` | Raises |
 | `num_fmt:` in `dxf:` of `conditional_format` | `number_format:` | Raises |
+| `dxf_id` of `Elements::ConditionalFormat`, `Elements::SortCondition`, `ConditionalFormatBuilder`, `conditional_format`, and the conditions of `sort_state` | `differential_format_id` | The readers are removed; the keywords raise |
+| `format_id:` of `conditional_format` | `differential_format_id:` | Raises |
+| `data_dxf_id`, `header_row_dxf_id`, and `totals_row_dxf_id` of `Elements::TableColumn` and a column of `table`; these and the `*_border_dxf_id:` of the whole table | `data_differential_format_id`, `header_row_differential_format_id`, and so on | The readers are removed; the keywords raise |
+| `dxf_id` in the elements of `Elements::TableStyles` | `differential_format_id` | The key is not there; 0.3.x does not warn |
 
 ## Workbook properties
 

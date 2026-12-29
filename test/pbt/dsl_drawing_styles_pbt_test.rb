@@ -151,7 +151,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
         !cf.color_scale.nil?,
         !cf.data_bar.nil?,
         cf.icon_set&.[](:icon_set),
-        normalize_cf_dxf(styles, cf.dxf_id)
+        normalize_cf_dxf(styles, cf.differential_format_id)
       ]
     end
     entries.sort_by { |entry| [entry[0].to_s, entry[1].to_s, entry[2].to_s, entry[4].to_i, entry[9].to_s, entry[8].to_s] }

@@ -2594,7 +2594,7 @@ module Xlsxrb
         t_parser.parse
         table = t_listener.table or next
         {
-          **table.transform_keys { |key| key.name.sub(/_dxf_id\z/, "_differential_format_id").to_sym },
+          **table,
           filter_columns: filter_listener.filter_columns, sort_state: sort_listener.sort_state
         }
       end

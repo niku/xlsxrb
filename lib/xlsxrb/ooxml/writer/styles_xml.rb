@@ -132,7 +132,7 @@ module Xlsxrb
                             xml.empty_tag("tableStyleElement", {
                                             type: el[:type] || "",
                                             size: el[:size] && el[:size] != 1 ? el[:size] : nil,
-                                            dxfId: el[:dxf_id]
+                                            dxfId: el[:differential_format_id]
                                           })
                           end
                         end

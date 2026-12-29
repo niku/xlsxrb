@@ -1152,16 +1152,16 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", "Item")
     writer.set_cell("B1", "Price")
     writer.add_table("A1:B5", columns: [
-                       { name: "Item", totals_row_label: "Total", header_row_dxf_id: 1 },
-                       { name: "Price", totals_row_function: "sum", data_dxf_id: 2,
-                         totals_row_dxf_id: 3, data_cell_style: "Currency" }
+                       { name: "Item", totals_row_label: "Total", header_row_differential_format_id: 1 },
+                       { name: "Price", totals_row_function: "sum", data_differential_format_id: 2,
+                         totals_row_differential_format_id: 3, data_cell_style: "Currency" }
                      ], totals_row_count: 1)
     tbls = writer.tables
     cols = tbls[0][:columns]
     assert_equal("Total", cols[0][:totals_row_label])
-    assert_equal(1, cols[0][:header_row_dxf_id])
-    assert_equal(2, cols[1][:data_dxf_id])
-    assert_equal(3, cols[1][:totals_row_dxf_id])
+    assert_equal(1, cols[0][:header_row_differential_format_id])
+    assert_equal(2, cols[1][:data_differential_format_id])
+    assert_equal(3, cols[1][:totals_row_differential_format_id])
     assert_equal("Currency", cols[1][:data_cell_style])
   end
 
@@ -3986,8 +3986,8 @@ class WriterTest < Test::Unit::TestCase
     writer.set_table_styles_option(:default_table_style, "TableStyleMedium2")
     writer.set_table_styles_option(:default_pivot_style, "PivotStyleLight16")
     writer.add_table_style(name: "MyStyle", elements: [
-                             { type: "wholeTable", dxf_id: dxf_id },
-                             { type: "headerRow", dxf_id: dxf_id, size: 2 }
+                             { type: "wholeTable", differential_format_id: dxf_id },
+                             { type: "headerRow", differential_format_id: dxf_id, size: 2 }
                            ], pivot: false)
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-ts", ".xlsx"])
@@ -4243,7 +4243,7 @@ class WriterTest < Test::Unit::TestCase
     writer.add_table("A1:B5", columns: %w[Name Age],
                               header_row_count: 0, published: true, comment: "Test table",
                               insert_row: true, insert_row_shift: true,
-                              header_row_dxf_id: 1, data_dxf_id: 2, totals_row_dxf_id: 3)
+                              header_row_differential_format_id: 1, data_differential_format_id: 2, totals_row_differential_format_id: 3)
     xlsx_path = File.join(Dir.tmpdir, "table_ext_attrs_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
     tbl_xml = read_xml_from_xlsx(xlsx_path, "xl/tables/table1.xml")
@@ -4264,17 +4264,17 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", "Name")
     writer.set_cell("B1", "Age")
     writer.add_table("A1:B5", columns: %w[Name Age],
-                              header_row_border_dxf_id: 10,
-                              table_border_dxf_id: 11,
-                              totals_row_border_dxf_id: 12,
+                              header_row_border_differential_format_id: 10,
+                              table_border_differential_format_id: 11,
+                              totals_row_border_differential_format_id: 12,
                               header_row_cell_style: "HeaderStyle",
                               totals_row_cell_style: "TotalsStyle",
                               connection_id: 5,
                               table_type: "queryTable")
     tbls = writer.tables
-    assert_equal(10, tbls[0][:header_row_border_dxf_id])
-    assert_equal(11, tbls[0][:table_border_dxf_id])
-    assert_equal(12, tbls[0][:totals_row_border_dxf_id])
+    assert_equal(10, tbls[0][:header_row_border_differential_format_id])
+    assert_equal(11, tbls[0][:table_border_differential_format_id])
+    assert_equal(12, tbls[0][:totals_row_border_differential_format_id])
     assert_equal("HeaderStyle", tbls[0][:header_row_cell_style])
     assert_equal("TotalsStyle", tbls[0][:totals_row_cell_style])
     assert_equal(5, tbls[0][:connection_id])
@@ -4394,7 +4394,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("B1", "Value")
     writer.set_auto_filter("A1:B10")
     writer.set_sort_state("A2:B10",
-                          [{ ref: "A2:A10", sort_by: "cellColor", dxf_id: 0 }],
+                          [{ ref: "A2:A10", sort_by: "cellColor", differential_format_id: 0 }],
                           column_sort: true, case_sensitive: true, sort_method: "pinYin")
     xlsx_path = File.join(Dir.tmpdir, "sort_ext_#{Process.pid}.xlsx")
     writer.write(xlsx_path)
@@ -9142,8 +9142,8 @@ class WriterTest < Test::Unit::TestCase
 
     cfs = writer.conditional_formats
     assert_equal(2, cfs.size)
-    assert_equal(0, cfs[0][:format_id])
-    assert_equal(0, cfs[1][:format_id])
+    assert_equal(0, cfs[0][:differential_format_id])
+    assert_equal(0, cfs[1][:differential_format_id])
     assert_equal(1, writer.differential_formats.size)
   end
 

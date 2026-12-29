@@ -2548,7 +2548,7 @@ class ElementsTest < Test::Unit::TestCase
       totals_row_function: "sum",
       totals_row_label: "Sum",
       totals_row_formula: "SUM([Total])",
-      data_dxf_id: 5,
+      data_differential_format_id: 5,
       calculated_column_formula: "[@[Price]]*[@[Qty]]"
     )
     assert_equal(1, tc1.id)
@@ -2565,7 +2565,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "table_column holds the name and the header and totals formatting of a column" do
-    attributes = { unique_name: "u1", header_row_dxf_id: 3, totals_row_dxf_id: 4, header_row_cell_style: "Heading 1", totals_row_cell_style: "Total" }
+    attributes = { unique_name: "u1", header_row_differential_format_id: 3, totals_row_differential_format_id: 4, header_row_cell_style: "Heading 1", totals_row_cell_style: "Total" }
     column = Xlsxrb::Elements::TableColumn.new(name: "a", data_cell_style: "Normal", **attributes)
 
     assert_equal("u1", column.unique_name)
@@ -4518,7 +4518,7 @@ class ElementsTest < Test::Unit::TestCase
       active_cell_id row outline_level_row outline_level_column workbook_view_id
       zoom_scale zoom_scale_normal zoom_scale_page_layout_view zoom_scale_sheet_layout_view color_id
       tab_color_theme tab_color_indexed font_id column_id local_sheet_id id max min man shape_id author_id
-      dxf_id data_dxf_id header_row_dxf_id totals_row_dxf_id priority rank std_dev totals_row_count header_row_count page_wrap family charset
+      differential_format_id data_differential_format_id header_row_differential_format_id totals_row_differential_format_id priority rank std_dev totals_row_count header_row_count page_wrap family charset
       text_rotation indent relative_indent reading_order number_format_id fill_id border_id cell_style_format_id
       builtin_id outline_level indexed theme
       from_column from_row to_column to_row
@@ -4595,7 +4595,7 @@ class ElementsTest < Test::Unit::TestCase
       return [seed] if %i[row_fields column_fields].include?(attr)
       return seed if %i[field base_field base_item].include?(attr) && klass == Xlsxrb::Elements::PivotDataField
       return "set#{seed}" if attr == :icon_set && klass == Xlsxrb::Elements::SortCondition
-      return seed if %i[dxf_id icon_id].include?(attr) && klass == Xlsxrb::Elements::SortCondition
+      return seed if %i[differential_format_id icon_id].include?(attr) && klass == Xlsxrb::Elements::SortCondition
       return seed + 0.5 if %i[x y w h line_width].include?(attr) && [Xlsxrb::Elements::ChartLayout, Xlsxrb::Elements::ChartLegend].include?(klass)
       return Xlsxrb::Elements::ChartLayout.new(x: seed) if attr == :layout
       return Xlsxrb::Elements::BorderSide.new(style: seed.even? ? :medium : :thin) if %i[left right top bottom diagonal start end vertical horizontal].include?(attr) && klass == Xlsxrb::Elements::Border
@@ -5469,13 +5469,13 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "SortCondition is a value with a range and an order, and to_h gives the keywords it was made from" do
-    condition = Xlsxrb::Elements::SortCondition.new(ref: "A1:A9", descending: true, sort_by: "icon", custom_list: "a,b", dxf_id: 2, icon_set: "3Arrows", icon_id: 1)
+    condition = Xlsxrb::Elements::SortCondition.new(ref: "A1:A9", descending: true, sort_by: "icon", custom_list: "a,b", differential_format_id: 2, icon_set: "3Arrows", icon_id: 1)
     assert_equal(["A1:A9", "icon", "a,b", 2, :three_arrows, 1], [condition.ref, condition.sort_by, condition.custom_list, condition.differential_format_id, condition.icon_set, condition.icon_id])
     assert_true(condition.descending?)
-    assert_equal({ ref: "A1:A9", descending: true, sort_by: "icon", custom_list: "a,b", dxf_id: 2, icon_set: :three_arrows, icon_id: 1 }, condition.to_h)
+    assert_equal({ ref: "A1:A9", descending: true, sort_by: "icon", custom_list: "a,b", differential_format_id: 2, icon_set: :three_arrows, icon_id: 1 }, condition.to_h)
     assert_equal(condition, Xlsxrb::Elements::SortCondition.new(**condition.to_h))
     assert_equal(condition, condition.with(icon_set: :three_arrows))
-    %i[ref descending sort_by custom_list dxf_id icon_set icon_id].each { |name| assert_not_equal(condition, condition.with(name => nil), name.to_s) }
+    %i[ref descending sort_by custom_list differential_format_id icon_set icon_id].each { |name| assert_not_equal(condition, condition.with(name => nil), name.to_s) }
     assert_true(condition.frozen?)
 
     plain = Xlsxrb::Elements::SortCondition.new
@@ -10653,8 +10653,7 @@ class ElementsTest < Test::Unit::TestCase
     types = Xlsxrb::Elements
     assert_raise(ArgumentError.new("unknown keyword: :evaluation_eror for Xlsxrb::Elements::IgnoredError; did you mean :evaluation_error?")) { types::IgnoredError.new(evaluation_eror: true) }
     assert_raise(ArgumentError.new("unknown keyword: :titel for Xlsxrb::Elements::CoreProperties; did you mean :title?")) { types::CoreProperties.new(titel: "a") }
-    assert_not_include(types::StrictKeywords.suggested_names(types::SortCondition), :dxf_id)
-    assert_equal(:differential_format_id, types::StrictKeywords.suggested_names(types::SortCondition).last)
+    assert_raise(ArgumentError.new("unknown keyword: :differential_format for Xlsxrb::Elements::SortCondition; did you mean :differential_format_id?")) { types::SortCondition.new(differential_format: 1) }
   end
 
   test "Styles holds its formats and recent colors under spelled-out names" do
@@ -10692,24 +10691,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_removed_attribute(Xlsxrb::Elements::ColorPalette, :recent, :mru, [{ rgb: "FFFF0000" }], [])
   end
 
-  test "an index into the styles is read under a name that spells out the words before _id, and the shortened names warn" do
+  test "an index into the styles is read under a name that spells out the words before _id" do
     types = Xlsxrb::Elements
     [
-      [types::SortCondition, "SortCondition", :differential_format_id, :dxf_id],
-      [types::ConditionalFormat, "ConditionalFormat", :differential_format_id, :dxf_id],
-      [types::TableColumn, "TableColumn", :data_differential_format_id, :data_dxf_id],
-      [types::TableColumn, "TableColumn", :header_row_differential_format_id, :header_row_dxf_id],
-      [types::TableColumn, "TableColumn", :totals_row_differential_format_id, :totals_row_dxf_id]
-    ].each do |klass, name, new, old|
-      record = assert_renamed_attribute(klass, new, old, 3, 4)
-      warnings = capture_warnings { assert_equal(3, record.public_send(old), "#{name}##{old}") }
-      assert_include(warnings, "[Xlsxrb DEPRECATION] Elements::#{name}##{old} is deprecated and will be removed in 0.4.0; use #{new}.\n")
-      assert_equal("", capture_warnings { assert_equal([nil, nil], [klass.new.public_send(new), klass.new.to_h[old]], "#{name}##{new}") })
-    end
-    column = types::TableColumn.new(name: "a", data_differential_format_id: 1)
-    assert_deprecated("Elements::TableColumn#data_dxf_id is deprecated and will be removed in 0.4.0; use data_differential_format_id.") { assert_equal(1, column.data_dxf_id) }
-
-    [
+      [types::SortCondition, :differential_format_id, :dxf_id], [types::ConditionalFormat, :differential_format_id, :dxf_id],
+      [types::TableColumn, :data_differential_format_id, :data_dxf_id], [types::TableColumn, :header_row_differential_format_id, :header_row_dxf_id],
+      [types::TableColumn, :totals_row_differential_format_id, :totals_row_dxf_id],
       [types::PivotDataField, :number_format_id, :num_fmt_id], [types::CellFormat, :number_format_id, :num_fmt_id], [types::CellFormat, :cell_style_format_id, :xf_id],
       [types::NumberFormat, :number_format_id, :num_fmt_id], [types::CellStyle, :cell_style_format_id, :xf_id]
     ].each { |klass, new, old| assert_removed_attribute(klass, new, old, 3, 4) }

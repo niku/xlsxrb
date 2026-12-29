@@ -329,7 +329,7 @@ module Xlsxrb
             styles.push({ name: attrs["name"], pivot: given_flag(attrs["pivot"]), table: given_flag(attrs["table"]), elements: [] }.compact)
           else
             style = @result.dig(:table_styles, :styles)&.last
-            style[:elements] << { type: attrs["type"], size: attrs["size"]&.to_i, dxf_id: attrs["dxfId"]&.to_i }.compact if style
+            style[:elements] << { type: attrs["type"], size: attrs["size"]&.to_i, differential_format_id: attrs["dxfId"]&.to_i }.compact if style
           end
         end
 
