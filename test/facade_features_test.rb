@@ -9380,6 +9380,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [{ "XFD" => { bold: true } }, [{ bold: true }, *([nil] * 17_000)]].each { |styles| assert_equal("", written.call(styles)) }
   end
 
+  test "a shared formula without a text of its own is built" do
+    formula = Xlsxrb::Elements::Formula
+    define = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1, formula.new(expression: "A1*2", type: :shared, ref: "B1:B2", shared_index: 0)])
+        s.row([2, formula.new(expression: nil, type: :shared, shared_index: 0)])
+      end
+    end
+    [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each { |bytes| assert_equal("A2*2", Xlsxrb.load(StringIO.new(bytes))[0]["B2"].formula.expression) }
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

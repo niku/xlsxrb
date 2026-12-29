@@ -964,7 +964,7 @@ module Xlsxrb
 
           again ? "is a shared formula with the shared_index: #{formula.shared_index} of one before it" : place_problem(type, formula.ref, place)
         elsif type == "array" then ("is an array formula without ref:" unless formula.dynamic?)
-        elsif type == "shared" && formula.expression.empty? && !shared[formula.shared_index] then "is a shared formula without ref:, and no cell before it gives one"
+        elsif type == "shared" && formula.expression.to_s.empty? && !shared[formula.shared_index] then "is a shared formula without ref:, and no cell before it gives one"
         end
       end
 

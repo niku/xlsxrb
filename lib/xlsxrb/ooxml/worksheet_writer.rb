@@ -656,7 +656,7 @@ module Xlsxrb
               value = placed_formula(value, "#{col_ref}#{row_num_str}") if value.type
               raise DslHelpers.unsupported_cell_value(value.cached_value, "#{col_ref}#{row_num_str}") if value.cached_value.is_a?(Float) && !value.cached_value.finite?
 
-              formula_expr = value.expression
+              formula_expr = value.expression || ""
               formula_expr = formula_expr[1..] if formula_expr.start_with?("=")
               dynamic = value.dynamic?
               f_attrs = formula_attributes(value, value.type, value.ref || ("#{col_ref}#{row_num_str}" if dynamic), value.shared_index, value.calculate_always? || value.cached_value.nil?)
@@ -923,7 +923,7 @@ module Xlsxrb
       # of its own range, or with an index that is given before: Excel does not open a file with these.
       #: (Elements::Formula formula, String ref) -> Elements::Formula
       def placed_formula(formula, ref)
-        return formula unless formula.type&.to_sym == :shared && !formula.expression.empty?
+        return formula unless formula.type&.to_sym == :shared && !formula.expression.to_s.empty?
 
         row, column = Elements::Cell._parse_ref(ref)
         master, master_row, master_column, bounds = @shared_masters[formula.shared_index]
