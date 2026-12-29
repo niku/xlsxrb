@@ -912,9 +912,11 @@ module Xlsxrb
       # Adds a formatted Excel Table to the sheet.
       #
       # @example Standard keyword arguments
+      #   s.row(["ID", "Name", "Total"])
       #   s.table("A1:C10", columns: ["ID", "Name", "Total"], name: "SalesTable", style_info: "TableStyleMedium9")
       #
       # @example Block syntax
+      #   s.row(["ID", "Name", "Total"])
       #   s.table("A1:C10") do |t|
       #     t.columns = ["ID", "Name", "Total"]
       #     t.style_info = "TableStyleMedium9"
@@ -1980,6 +1982,10 @@ module Xlsxrb
       DslHelpers.check_option_types(:sheet, { active: active, hidden: hidden })
       state ||= :hidden if hidden
       state = Elements::Enums.normalize_input!(:sheet_state, state, name: :state) || :visible
+      ExcelInput.check_length("The code_name of a sheet", :code_name, code_name) if @strict_excel_mode
+      DslHelpers.check_option_types(:sheet, { code_name: code_name })
+      properties = opts.empty? ? {} : DslHelpers.normalize_sheet_properties_options(opts)
+      tab_color &&= DslHelpers.normalize_tab_color(tab_color)
 
       internal_sheet_setup(name, state: state)
       @sheet_name_keys[name_key] = true
@@ -1988,9 +1994,8 @@ module Xlsxrb
         @workbook_view.delete(:active_sheet_index)
         @current_sheet_view[:tab_selected] = true
       end
-      self._sheet_tab_color = tab_color if tab_color
-      self.code_name = code_name if code_name
-      _sheet_sheet_properties(**opts) unless opts.empty?
+      @current_settings.called(:sheet_properties) unless opts.empty?
+      @current_sheet_properties.update({ tab_color: tab_color, code_name: code_name&.to_s }.compact, properties)
 
       proxy = @sheet_proxies[name] = WorksheetProxy.new(self, name)
       yield proxy if block_given?
@@ -2309,8 +2314,9 @@ module Xlsxrb
     def app_properties=(props)
       check_open!
       props = DslHelpers.given_options("app_properties=", props) unless props.is_a?(Elements::AppProperties)
-      @app_properties = DslHelpers.normalize_app_properties(props)
-      ExcelInput.check_app_version(@app_properties[:app_version]) if @strict_excel_mode
+      validated = DslHelpers.normalize_app_properties(props)
+      ExcelInput.check_app_version(validated[:app_version]) if @strict_excel_mode
+      @app_properties = validated
       @settings.assigned(:app_properties, props)
       nil
     end
@@ -2480,14 +2486,9 @@ module Xlsxrb
       check_style_name!(row_style, :row_style) unless row_style.nil?
 
       if @strict_excel_mode
-        raise ArgumentError, "Row contains #{values.length} columns, exceeding Excel limit of 16_384 columns" if values.length > 16_384
-
-        styled = case cell_styles
-                 when Array then cell_styles.length > 16_384 ? (cell_styles.rindex(&:itself) || -1) + 1 : 0
-                 when Hash then (cell_styles.keys.grep(Integer).max || -1) + 1
-                 else 0
-                 end
-        ExcelInput.check_styled_columns(styled)
+        count = values.length
+        count = [count, (cell_styles.rindex(&:itself) || -1) + 1].max if cell_styles.is_a?(Array) && cell_styles.length > 16_384
+        raise ArgumentError, "Row contains #{count} columns, exceeding Excel limit of 16_384 columns" if count > 16_384
       end
 
       row_style_id = if row_style.is_a?(Hash)
@@ -2733,8 +2734,8 @@ module Xlsxrb
       sheet if @current_sheet.nil?
       link = DslHelpers.hyperlink_entry(cell, url, { display: display, tooltip: tooltip, location: location })
       ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, link[:tooltip]) if @strict_excel_mode
+      ExcelInput.check_links(@current_hyperlinks.size + 1) if @strict_excel_mode
       DslHelpers.add_hyperlink(@current_hyperlinks, @current_linked_cells, link)
-      ExcelInput.check_links(@current_hyperlinks.size) if @strict_excel_mode
       nil
     end
 
@@ -2745,12 +2746,12 @@ module Xlsxrb
 
     def _sheet_auto_filter=(range)
       ensure_sheet_started!
-      @current_auto_filter = range.nil? ? nil : Elements.frozen_value(DslHelpers.range_ref!(range, context: "auto_filter"))
+      range = Elements.frozen_value(DslHelpers.range_ref!(range, context: "auto_filter")) unless range.nil?
       if @strict_excel_mode
-        @current_tables.each { |table| ExcelInput.check_filter(table, @current_auto_filter) }
-        ExcelInput.check_sort_state(@current_sort_state, @current_auto_filter)
+        @current_tables.each { |table| ExcelInput.check_filter(table, range) }
+        ExcelInput.check_sort_state(@current_sort_state, range)
       end
-      @current_auto_filter
+      @current_auto_filter = range
     end
 
     def _sheet_filter_column(col_id, filter)
@@ -2780,8 +2781,9 @@ module Xlsxrb
         h = DslHelpers.given_options("sort_state=", opts)
         validated = DslHelpers.sort_state_keywords(h)
         DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
-        @current_sort_state = DslHelpers.sort_state_options(validated)
-        ExcelInput.check_sort_state(@current_sort_state, @current_auto_filter) if @strict_excel_mode
+        options = DslHelpers.sort_state_options(validated)
+        ExcelInput.check_sort_state(options, @current_auto_filter) if @strict_excel_mode
+        @current_sort_state = options
       end
       @current_settings.assigned(:sort_state, opts)
       nil
@@ -2836,13 +2838,10 @@ module Xlsxrb
           if (hit_merge = @current_merge_index.find_overlap(bounds))
             raise ArgumentError, "Table range #{tbl[:ref]} overlaps merged cell range #{hit_merge}"
           end
-
-          @current_table_index.add(tbl[:ref], bounds)
         end
-        DslHelpers.register_table_names!(tbl, @seen_table_names, @seen_table_display_names)
-      end
-      if @strict_excel_mode
         ExcelInput.check_table(tbl, @current_auto_filter)
+        DslHelpers.register_table_names!(tbl, @seen_table_names, @seen_table_display_names)
+        @current_table_index.add(tbl[:ref], bounds) if bounds
         ExcelInput.checked_rows(tbl).each { |row| @current_checked_rows[row] = true }
       end
       @current_tables << tbl
@@ -3290,8 +3289,8 @@ module Xlsxrb
     def _sheet_row_break(row_index)
       sheet if @current_sheet.nil?
       DslHelpers.check_break(:row_break, row_index, MAX_ROW)
+      ExcelInput.check_breaks("row", @current_row_breaks.size + 1) if @strict_excel_mode
       @current_row_breaks << { id: row_index, max: 16_383, manual: true }
-      ExcelInput.check_breaks("row", @current_row_breaks.size) if @strict_excel_mode
       nil
     end
 
@@ -3299,8 +3298,8 @@ module Xlsxrb
       col_index = Elements::Cell._column_index(col)
       sheet if @current_sheet.nil?
       DslHelpers.check_break(:column_break, col_index, MAX_COLUMN)
+      ExcelInput.check_breaks("column", @current_col_breaks.size + 1) if @strict_excel_mode
       @current_col_breaks << { id: col_index, max: 1_048_575, manual: true }
-      ExcelInput.check_breaks("column", @current_col_breaks.size) if @strict_excel_mode
       nil
     end
 
@@ -3690,6 +3689,7 @@ module Xlsxrb
       filter_columns = DslHelpers.placed_filter_columns(@current_filter_columns, @current_auto_filter)
       if @strict_excel_mode
         check_table_cells
+        ExcelInput.check_selections(@current_selection, @current_freeze_pane, @current_split_pane)
         @format_indexes.concat(
           ExcelInput.format_indexes(rules: @current_conditional_formats, tables: @current_tables, filters: filter_columns, sort_state: @current_sort_state)
         )
@@ -3716,7 +3716,6 @@ module Xlsxrb
       end
 
       start_sheet_entry unless @sheet_entry_started
-      ExcelInput.check_selections(@current_selection, @current_freeze_pane, @current_split_pane) if @strict_excel_mode
 
       sheet_data = {
         name: @current_sheet,

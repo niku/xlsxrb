@@ -442,11 +442,6 @@ module Xlsxrb
       state ||= :hidden if hidden
       state = Elements::Enums.normalize_input!(:sheet_state, state, name: :state) || :visible
 
-      if active
-        @active_sheet = Elements.frozen_value(name)
-        @workbook_view.delete(:active_sheet_index)
-      end
-
       sheet_builder = WorksheetBuilder.new(
         name,
         strict_excel_mode: @strict_excel_mode,
@@ -463,6 +458,10 @@ module Xlsxrb
       sheet_builder.sheet_properties(**opts) unless opts.empty?
       @sheet_builders << sheet_builder
       @sheet_name_keys[name_key] = true
+      if active
+        @active_sheet = Elements.frozen_value(name)
+        @workbook_view.delete(:active_sheet_index)
+      end
       yield sheet_builder if block_given?
       sheet_builder
     end
@@ -644,8 +643,9 @@ module Xlsxrb
     def app_properties=(props)
       check_open!
       props = DslHelpers.given_options("app_properties=", props) unless props.is_a?(Elements::AppProperties)
-      @app_properties = DslHelpers.normalize_app_properties(props)
-      ExcelInput.check_app_version(@app_properties[:app_version]) if @strict_excel_mode
+      validated = DslHelpers.normalize_app_properties(props)
+      ExcelInput.check_app_version(validated[:app_version]) if @strict_excel_mode
+      @app_properties = validated
       @settings.assigned(:app_properties, props)
       nil
     end

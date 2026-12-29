@@ -175,6 +175,7 @@ class XsdValidationTest < Test::Unit::TestCase
   end
 
   def test_table_column_attributes_validation
+    # Excel does not open a file with a format of the header cell, so the file is made for other programs.
     definition = lambda do |w|
       w.sheet("TableSheet") do |s|
         s.row(%w[ID Name])
@@ -190,8 +191,8 @@ class XsdValidationTest < Test::Unit::TestCase
     streamed = Tempfile.new(["xsd_table_column_streamed", ".xlsx"])
     built = Tempfile.new(["xsd_table_column_built", ".xlsx"])
     begin
-      Xlsxrb.write(streamed.path, &definition)
-      Xlsxrb.write(built.path, Xlsxrb.build(&definition))
+      Xlsxrb.write(streamed.path, strict_excel_mode: false, &definition)
+      Xlsxrb.write(built.path, Xlsxrb.build(strict_excel_mode: false, &definition))
 
       validate_xlsx_file(streamed.path)
       validate_xlsx_file(built.path)
@@ -733,7 +734,7 @@ class XsdValidationTest < Test::Unit::TestCase
         w.sheet("BgSheet") do |s|
           s.row([1, 2, 3])
           s.background_image = { data: dummy_png, extension: "png" }
-          s.table("A1:C1", columns: %w[Col1 Col2 Col3], name: "Table1")
+          s.table("A1:C1", columns: %w[Col1 Col2 Col3], header_row_count: 0, name: "Table1")
         end
       end
 

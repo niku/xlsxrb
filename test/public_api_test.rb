@@ -745,7 +745,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.column_break(2)
         s.protected_range("R", "A1:B2")
         s.cell_watch("A1")
-        s.auto_filter = "A1:D3"
+        s.auto_filter = "J1:K3"
         s.filter_column(0, { type: :filters, values: ["1"] })
         s.pivot_table("A1:D3", destination: "J1", name: "P", row_fields: [0], data_fields: [{ field: 1, name: "Sum" }])
         read[key] = SHEET_COLLECTION_READERS.to_h { |name| [name, s.public_send(name)] }
@@ -1217,6 +1217,7 @@ class PublicApiTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("S") do |s|
         s.row([1])
+        2.times { |index| s.conditional_format("B#{index + 1}", **rule, bold: index.zero?, italic: true) }
         s.conditional_format("C1:C9", **rule) do |cf|
           assert_equal("", capture_warnings { assert_equal([nil, 1, 1], [cf.differential_format_id, cf.public_send(:differential_format_id=, 1), cf.differential_format_id]) })
         end
@@ -1224,7 +1225,7 @@ class PublicApiTest < Test::Unit::TestCase
     end
     built = Xlsxrb.build(&definition)
     written = Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition)))
-    [built, written].each { |workbook| assert_equal("", capture_warnings { assert_equal([1], workbook.sheets[0].conditional_formats.map(&:differential_format_id)) }) }
+    [built, written].each { |workbook| assert_equal("", capture_warnings { assert_equal([0, 1, 1], workbook.sheets[0].conditional_formats.map(&:differential_format_id)) }) }
   end
 
   test "writing a background or header image that has a name and no extension names the file as before, without a warning" do
@@ -3915,7 +3916,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "WorksheetBuilder#conditional_format configures correctly" do
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
-        s.conditional_format("A1", type: :cell_is)
+        s.conditional_format("A1", type: :cell_is, operator: :equal, formulas: "1")
       end
     end
     val = wb.sheet(0).conditional_formats
@@ -5974,8 +5975,8 @@ class PublicApiTest < Test::Unit::TestCase
         assert_raises(ArgumentError) { s.state = :invalid_state }
 
         # TableBuilder totals_row_count
-        s.row([1, 2])
-        s.table("A1:B1", columns: %w[A B]) do |t|
+        [%w[A B], [1, 2], ["Total", nil]].each { |row| s.row(row) }
+        s.table("A1:B3", columns: [{ name: "A", totals_row_label: "Total" }, "B"]) do |t|
           assert_nil t.totals_row_count
           assert_equal false, t.totals_row_shown?
           refute_respond_to(t, :totals_row?)
@@ -7669,8 +7670,8 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil s.print_titles
 
         # TableBuilder
-        s.row([1, 2])
-        s.table("A1:B1") do |t|
+        [%w[Col1 Col2], [1, 2]].each { |row| s.row(row) }
+        s.table("A1:B2") do |t|
           assert_nil t.column("Col1")
           assert_nil t.column("Col2", totals_row_function: :sum)
           tbl_cols = t.columns
@@ -8201,15 +8202,15 @@ class PublicApiTest < Test::Unit::TestCase
 
     populate = lambda do |wb|
       wb.sheet("S1") do |s|
-        s.row(%w[Alpha Beta])
         s.row([10, 20])
+        s.row(["Total", nil])
         s.header_footer(odd_header: "&L&G", different_first: true, first_footer: "&R&G")
         s.header_footer_image(png, position: :left_header, extension: "png")
         s.header_footer_image(png, position: :right_footer_first, extension: "png")
         s.comment("A1", "Custom anchored note", author: "QA", visible: true,
                                                 from_column: 2, from_column_offset: 10, from_row: 1, from_row_offset: 5,
                                                 to_column: 5, to_column_offset: 10, to_row: 6, to_row_offset: 4)
-        s.table("A1:B2", name: "NoHeaderTbl", columns: %w[Alpha Beta]) do |t|
+        s.table("A1:B2", name: "NoHeaderTbl", columns: [{ name: "Alpha", totals_row_label: "Total" }, "Beta"]) do |t|
           assert_nil(t.header_row_count)
           t.header_row_count = 0
           assert_equal(0, t.header_row_count)
@@ -8883,7 +8884,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.protected_range("r", "A1:B2")
         s.data_validation("A1:B2", type: :list, list: ["a"])
         s.conditional_format("A1:B2", type: :expression, formulas: "1")
-        s.table("A1:A2", columns: ["H"])
+        s.table("A1:A2", columns: ["ok"])
       end
     end
   end
@@ -8899,8 +8900,8 @@ class PublicApiTest < Test::Unit::TestCase
       end
       assert_raise_message("Duplicate table name: #{"\uFF33ales".inspect}", "#{label} table names") do
         run.call do |w|
-          w.sheet("S1") { |s| s.table("A1:B2", columns: %w[A B], name: "Sales") }
-          w.sheet("S2") { |s| s.table("A1:B2", columns: %w[A B], name: "\uFF33ales") }
+          w.sheet("S1") { |s| s.table("A1:B2", columns: %w[A B], header_row_count: 0, name: "Sales") }
+          w.sheet("S2") { |s| s.table("A1:B2", columns: %w[A B], header_row_count: 0, name: "\uFF33ales") }
         end
       end
       assert_nothing_raised("#{label} dakuten stays distinct") do

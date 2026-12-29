@@ -611,8 +611,8 @@ module Xlsxrb
       cell = DslHelpers.range_ref!(cell, context: "hyperlink")
       link = DslHelpers.hyperlink_entry(cell, url, { display: display, tooltip: tooltip, location: location })
       ExcelInput.check_length("The tooltip of the link on #{cell}", :tooltip, link[:tooltip]) if @strict_excel_mode
+      ExcelInput.check_links(@hyperlinks.size + 1) if @strict_excel_mode
       DslHelpers.add_hyperlink(@hyperlinks, @linked_cells, link)
-      ExcelInput.check_links(@hyperlinks.size) if @strict_excel_mode
       nil
     end
 
@@ -630,12 +630,12 @@ module Xlsxrb
     #: ((String | Symbol)? range) -> String?
     def auto_filter=(range)
       check_open!
-      @auto_filter = range.nil? ? nil : Elements.frozen_value(DslHelpers.range_ref!(range, context: "auto_filter"))
+      range = Elements.frozen_value(DslHelpers.range_ref!(range, context: "auto_filter")) unless range.nil?
       if @strict_excel_mode
-        @tables.each { |table| ExcelInput.check_filter(table, @auto_filter) }
-        ExcelInput.check_sort_state(@sort_state, @auto_filter)
+        @tables.each { |table| ExcelInput.check_filter(table, range) }
+        ExcelInput.check_sort_state(@sort_state, range)
       end
-      @auto_filter
+      @auto_filter = range
     end
 
     # Configures filtering rules on a specific column of an auto-filter.
@@ -694,8 +694,9 @@ module Xlsxrb
         h = DslHelpers.given_options("sort_state=", opts)
         validated = DslHelpers.sort_state_keywords(h)
         DslHelpers.validate_enum_fields!(validated, { sort_method: :sort_method })
-        @sort_state = DslHelpers.sort_state_options(validated)
-        ExcelInput.check_sort_state(@sort_state, @auto_filter) if @strict_excel_mode
+        options = DslHelpers.sort_state_options(validated)
+        ExcelInput.check_sort_state(options, @auto_filter) if @strict_excel_mode
+        @sort_state = options
       end
       @settings.assigned(:sort_state, opts)
       nil
@@ -799,12 +800,11 @@ module Xlsxrb
           if (hit_merge = @merge_index.find_overlap(bounds))
             raise ArgumentError, "Table range #{tbl[:ref]} overlaps merged cell range #{hit_merge}"
           end
-
-          @table_index.add(tbl[:ref], bounds)
         end
+        ExcelInput.check_table(tbl, @auto_filter)
         DslHelpers.register_table_names!(tbl, @seen_table_names, @seen_table_display_names)
+        @table_index.add(tbl[:ref], bounds) if bounds
       end
-      ExcelInput.check_table(tbl, @auto_filter) if @strict_excel_mode
       @tables << tbl
       nil
     end
@@ -1177,8 +1177,9 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] | Elements::PageSetup | nil opts) -> void
     def page_setup=(opts)
       check_open!
-      @page_setup = DslHelpers.page_setup_attributes(opts)
-      ExcelInput.check_page_setup(@page_setup) if @strict_excel_mode
+      validated = DslHelpers.page_setup_attributes(opts)
+      ExcelInput.check_page_setup(validated) if @strict_excel_mode
+      @page_setup = validated
       @sheet_properties[:fit_to_page] = true if (@page_setup[:fit_to_width] || @page_setup[:fit_to_height]) && !@sheet_properties.key?(:fit_to_page)
       @settings.assigned(:page_setup, opts)
       nil
@@ -1733,8 +1734,8 @@ module Xlsxrb
     def row_break(row_index)
       check_open!
       DslHelpers.check_break(:row_break, row_index, MAX_ROW)
+      ExcelInput.check_breaks("row", @row_breaks.size + 1) if @strict_excel_mode
       @row_breaks << { id: row_index, max: 16_383, manual: true }
-      ExcelInput.check_breaks("row", @row_breaks.size) if @strict_excel_mode
       nil
     end
 
@@ -1748,8 +1749,8 @@ module Xlsxrb
       check_open!
       col_index = Elements::Cell._column_index(col)
       DslHelpers.check_break(:column_break, col_index, MAX_COLUMN)
+      ExcelInput.check_breaks("column", @col_breaks.size + 1) if @strict_excel_mode
       @col_breaks << { id: col_index, max: 1_048_575, manual: true }
-      ExcelInput.check_breaks("column", @col_breaks.size) if @strict_excel_mode
       nil
     end
 

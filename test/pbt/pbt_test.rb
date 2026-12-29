@@ -3057,7 +3057,8 @@ class PbtTest < Test::Unit::TestCase
         end
 
         m.command :add_table, weight: 2 do |c|
-          c.guard { |s| !s.active_sheet.nil? && s.row_counts.fetch(s.active_sheet) >= 2 && s.tables.fetch(s.active_sheet).empty? }
+          # A sheet does not have a filter on a table, which has its own.
+          c.guard { |s| !s.active_sheet.nil? && s.row_counts.fetch(s.active_sheet) >= 2 && s.tables.fetch(s.active_sheet).empty? && !s.filters.fetch(s.active_sheet) }
           c.arguments do |s|
             sname = s.active_sheet
             sidx = s.sheets.index(sname) + 1
@@ -3075,7 +3076,7 @@ class PbtTest < Test::Unit::TestCase
         end
 
         m.command :add_filter_and_sort, weight: 2 do |c|
-          c.guard { |s| !s.active_sheet.nil? && s.row_counts.fetch(s.active_sheet) >= 2 && !s.filters.fetch(s.active_sheet) }
+          c.guard { |s| !s.active_sheet.nil? && s.row_counts.fetch(s.active_sheet) >= 2 && s.tables.fetch(s.active_sheet).empty? && !s.filters.fetch(s.active_sheet) }
           c.arguments do |s|
             last_r = s.row_counts.fetch(s.active_sheet)
             Pbt.fixed_hash(

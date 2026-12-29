@@ -77,7 +77,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         s.print_options(grid_lines: true)
         s.sheet_protection(sheet: true)
         s.merge("C1:D2")
-        s.auto_filter = "A1:D1"
+        s.auto_filter = "F1:G2"
         s.conditional_format("A1:A5", type: :cell_is, operator: :greater_than, formulas: "10")
         s.data_validation("B1:B5", type: :whole, operator: :between, formula1: "1", formula2: "100")
         s.row_break(5)
@@ -139,7 +139,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         assert_equal({ grid_lines: true }, s.print_options.to_h)
         assert_equal({ sheet: true }, s.sheet_protection.to_h)
         assert_equal ["C1:D2"], s.merged_cells
-        assert_equal "A1:D1", s.auto_filter
+        assert_equal "F1:G2", s.auto_filter
         assert_equal [{ id: 5, max: 16_383, manual: true }], s.row_breaks.map(&:to_h)
         assert_equal [{ id: 3, max: 1_048_575, manual: true }], s.column_breaks.map(&:to_h)
         assert_equal({ "A2" => { url: "https://example.com", tooltip: "Example" } }, s.hyperlinks.transform_values(&:to_h))

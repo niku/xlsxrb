@@ -200,6 +200,17 @@ module Test
         end
       end
 
+      # Asserts as {assert_rejected} does that the block raises because Excel does not open a file with what it
+      # gives, and that it does not raise without strict_excel_mode.
+      def assert_refused_by_excel(problem, before: nil, &call)
+        assert_rejected("#{problem}. Excel does not open a file with it", before: before, &call)
+        %i[build write].each do |way|
+          assert_nothing_raised(ArgumentError, "#{way}: #{problem}") do
+            Xlsxrb.public_send(way, strict_excel_mode: false) { |w| w.sheet("S") { |s| before&.call(s, w) || call.call(s, w) } }
+          end
+        end
+      end
+
       # Asserts that a value object takes, holds, and reads an attribute as +new+, and no longer as +old+, and
       # returns an instance that holds +value+. +reader+ names the reader of the attribute where it is not +new+,
       # as for a predicate, and +old_reader+ the one that is removed.

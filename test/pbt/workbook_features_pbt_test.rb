@@ -955,7 +955,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       4.times do |i|
         sheet.row(["Alpha", 10 + i, 2.5, 25 + i, "", "A#{i}", 1 + i, 10, 10 + i, "", "B#{i}", 2 + i, 10, 20 + i])
       end
-      sheet.row(["End", 0, 0, 0, "", "Total", 10, 0, 10, "", "Total", 14, 0, 14])
+      sheet.row(["End", 0, 0, 0, "", *totals_cells(spec[:tables][0]), "", *totals_cells(spec[:tables][1])])
 
       sheet.conditional_format("A2:A5", type: :cell_is, operator: :greater_than, formulas: "0", fill_color: "FFEEEE") if spec[:needs_dxf]
       spec[:tables].each do |tbl|
@@ -983,6 +983,17 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
 
       ss = spec[:sort_state]
       sheet.sort_state(ss[:ref], ss[:conditions], case_sensitive: ss[:case_sensitive], sort_method: ss[:sort_method])
+    end
+
+    # The cells of a totals row, which hold what the columns of the table give for them.
+    def totals_cells(table)
+      return [nil] * 4 unless table
+
+      table[:columns].map do |column|
+        next Xlsxrb.formula(column[:totals_row_formula], cached_value: 10) if column[:totals_row_formula]
+
+        column[:totals_row_label] || (10 if column[:totals_row_function])
+      end
     end
   end
 

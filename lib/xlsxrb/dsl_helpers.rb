@@ -1453,21 +1453,15 @@ module Xlsxrb
     # @raise [ArgumentError] If name or display_name duplicates an existing entry.
     #: (Hash[Symbol, untyped] table, Hash[String, bool] seen_names, Hash[String, bool] seen_display_names) -> void
     def self.register_table_names!(table, seen_names, seen_display_names)
-      name = table[:name]
-      if name.is_a?(String)
-        key = excel_name_key(name)
-        raise ArgumentError, "Duplicate table name: #{name.inspect}" if seen_names.key?(key)
+      name, display_name = table.values_at(:name, :display_name).map { |text| text if text.is_a?(String) }
+      key = excel_name_key(name) if name
+      raise ArgumentError, "Duplicate table name: #{name.inspect}" if key && seen_names.key?(key)
 
-        seen_names[key] = true
-      end
+      display_key = excel_name_key(display_name) if display_name
+      raise ArgumentError, "Duplicate table display name: #{display_name.inspect}" if display_key && seen_display_names.key?(display_key)
 
-      display_name = table[:display_name]
-      return unless display_name.is_a?(String)
-
-      dkey = excel_name_key(display_name)
-      raise ArgumentError, "Duplicate table display name: #{display_name.inspect}" if seen_display_names.key?(dkey)
-
-      seen_display_names[dkey] = true
+      seen_names[key] = true if key
+      seen_display_names[display_key] = true if display_key
     end
 
     # Returns what tells a defined name from others in Excel, its name and its scope without letter case.

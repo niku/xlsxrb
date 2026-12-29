@@ -118,7 +118,7 @@ module Xlsxrb
     # Where {problems} keeps what it collects, for each fiber.
     PROBLEMS: ::Symbol
 
-    # Warns that Excel does not open a file with +what+ because of +problem+, unless that is nil.
+    # Raises that Excel does not open a file with +what+ because of +problem+, unless that is nil.
     # In the block of {problems} it is told there instead.
     # : (String what, String? problem) -> void
     def self.refuse: (String what, String? problem) -> void
@@ -234,12 +234,9 @@ module Xlsxrb
     # : (Array[Integer] indexes) -> void
     def self.check_columns: (Array[Integer] indexes) -> void
 
-    # Checks the number of page breaks of a sheet after one is added, and reports the first over the limit.
+    # Checks the number of page breaks that a sheet is to have, and reports the first over the limit.
     # : (String kind, Integer count) -> void
     def self.check_breaks: (String kind, Integer count) -> void
-
-    # : (Integer count) -> void
-    def self.check_styled_columns: (Integer count) -> void
 
     # : (Integer count) -> void
     def self.check_links: (Integer count) -> void
@@ -281,7 +278,7 @@ module Xlsxrb
     # : (untyped name) -> void
     def self.check_font_name: (untyped name) -> void
 
-    # Checks the font that a workbook is created with: its name, its options, or an object of another kind, which warns elsewhere.
+    # Checks the font that a workbook is created with: its name, its options, or an object of another kind.
     # : (untyped font) -> void
     def self.check_default_font: (untyped font) -> void
 

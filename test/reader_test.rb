@@ -1458,8 +1458,9 @@ class ReaderTest < Test::Unit::TestCase
       wb.sheet("S1") do |s|
         s.row(["Name", "Value", nil, "Name", "Value"])
         s.row(["A", 10])
+        s.row(["B", 2])
         s.table("A1:B2", name: "TFalse", columns: %w[Name Value], totals_row_shown: false)
-        s.table("D1:E2", name: "TTrue", columns: %w[Name Value], totals_row_shown: true)
+        s.table("D1:E3", name: "TTrue", columns: %w[Name Value], totals_row_shown: true)
       end
     end
 

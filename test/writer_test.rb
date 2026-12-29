@@ -1203,8 +1203,9 @@ class WriterTest < Test::Unit::TestCase
       wb.sheet("S1") do |s|
         s.row(["Item", "Price", nil, "Item", "Price"])
         s.row(["A", 1])
+        s.row(["B", 2])
         s.table("A1:B2", name: "TableZero", columns: %w[Item Price], totals_row_shown: false)
-        s.table("D1:E2", name: "TableOne", columns: %w[Item Price], totals_row_shown: true)
+        s.table("D1:E3", name: "TableOne", columns: %w[Item Price], totals_row_shown: true)
       end
     end
 

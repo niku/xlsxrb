@@ -479,3 +479,10 @@ These keywords and readers keep their names and take and return another unit in 
 | `fill: { background_color: "FF0000" }` of a cell | `fill_color: "FF0000"` |
 | `workbook.with(sheets: [other.sheet(0)])` with styles or dates of another workbook | Build the sheet from the values of its rows |
 | `cell.with(hyperlink: ...)`, `cell.with(comment: ...)`, `cell.with(number_format: ...)` | `sheet.with(hyperlinks: ...)`, `sheet.with(comments: ...)`, and `style_index:` |
+| A table whose header cells do not hold the names of its `columns:` ([ADR 0051](adr/0051-input-excel-cannot-open-is-rejected-where-it-is-given.md)) | Write the header row with the names, or `header_row_count: 0` for a table without one |
+| A table with `totals_row_count: 1` whose last row holds data, or without what the columns give for it | A row for the totals: the text of `totals_row_label:`, a number or `SUBTOTAL` formula for `totals_row_function:`, and an empty cell for a column without either |
+| A table without a row for data, as `table("A1:C1", ...)` | A range with one row of data at least |
+| `auto_filter =` with a range on a table | Leave it out: a table has its own filter, and `filter_columns:` of `table` gives its criteria |
+| A formula that Excel does not read, as `formula("SUM(1;2)")` or `formula1: "A1:A3,C1"` | The formula in the form of a file, with commas between its arguments |
+| An index of a style or a format that the workbook does not have, as `cell_styles: [5]` | The name of a style, or its options |
+| Input with which Excel does not open a file, for a program that does | `strict_excel_mode: false` in `Xlsxrb.build` or `Xlsxrb.write` |

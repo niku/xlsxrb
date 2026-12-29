@@ -565,9 +565,11 @@ module Xlsxrb
       # Adds a formatted Excel Table to the sheet.
       #
       # @example Standard keyword arguments
+      #   s.row(["ID", "Name", "Total"])
       #   s.table("A1:C10", columns: ["ID", "Name", "Total"], name: "SalesTable", style_info: "TableStyleMedium9")
       #
       # @example Block syntax
+      #   s.row(["ID", "Name", "Total"])
       #   s.table("A1:C10") do |t|
       #     t.columns = ["ID", "Name", "Total"]
       #     t.style_info = "TableStyleMedium9"

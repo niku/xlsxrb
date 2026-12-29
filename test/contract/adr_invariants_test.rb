@@ -149,7 +149,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         sheet.comment("A2", "note", author: "QA").tap { |ret| assert_nil(ret, "#comment must return nil") }
         sheet.threaded_comment("B2", "thread", author: "QA").tap { |ret| assert_nil(ret, "#threaded_comment must return nil") }
         sheet.image(KitchenSinkWorkbook::MINIMAL_PNG, extension: "png", from_column: 5, from_row: 0, to_column: 6, to_row: 2).tap { |ret| assert_nil(ret, "#image must return nil") }
-        sheet.table("A3:B4", name: "SalesTable", columns: %w[C1 C2]).tap { |ret| assert_nil(ret, "#table must return nil") }
+        sheet.table("A3:B4", name: "SalesTable", columns: %w[C1 C2], header_row_count: 0).tap { |ret| assert_nil(ret, "#table must return nil") }
         sheet.chart(type: :column, from_column: 5, from_row: 3, to_column: 8, to_row: 10, series: [{ categories: "S1!$A$1:$A$2", values: "S1!$B$1:$B$2" }]).tap { |ret| assert_nil(ret, "#chart must return nil") }
         sheet.shape(preset: :rect, text: "ok", from_column: 5, from_row: 11, to_column: 7, to_row: 12).tap { |ret| assert_nil(ret, "#shape must return nil") }
         sheet.data_validation("C1:C2", list: %w[A B]).tap { |ret| assert_nil(ret, "#data_validation must return nil") }
@@ -190,7 +190,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       w.sheet("Visible") do |s|
         s.page_setup(orientation: :landscape, page_order: :over_then_down)
         s.row(["Value", Xlsxrb::Elements::CellError.new(code: "#REF!")], cell_styles: [:styled])
-        s.table("A1:B1", columns: %w[Header Err], style_info: "TableStyleMedium2")
+        s.table("A1:B1", columns: %w[Header Err], header_row_count: 0, style_info: "TableStyleMedium2")
         s.conditional_format("A1:A1", type: :cell_is, operator: :greater_than_or_equal, formulas: "0")
         s.conditional_format("A1:A1", type: :icon_set, icon_set: { icon_style: :three_arrows })
         s.data_validation("A1", type: :text_length, operator: :not_between, formula1: "1", formula2: "5")
@@ -1007,14 +1007,14 @@ class AdrInvariantsTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row(%w[a b c])
         s.row([1, 2, 3])
-        s.auto_filter = "A1:C2"
-        s.sort_state("A1:C2", [{ ref: "A1:A2", descending: true }, { ref: "B1:B2", descending: false, sort_by: "icon", icon_set: :three_arrows, icon_id: 1 },
-                               { ref: "C1:C2", sort_by: "cellColor", differential_format_id: 0, custom_list: "x,y" }], column_sort: true, case_sensitive: false)
+        s.conditional_format("E1", type: :duplicate_values, bold: true)
+        s.sort_state("A1:C3", [{ ref: "A1:C1", descending: true }, { ref: "A2:C2", descending: false, sort_by: "icon", icon_set: :three_arrows, icon_id: 1 },
+                               { ref: "A3:C3", sort_by: "cellColor", differential_format_id: 0, custom_list: "x,y" }], column_sort: true, case_sensitive: false)
       end
     end
     condition = Xlsxrb::Elements::SortCondition
-    conditions = [condition.new(ref: "A1:A2", descending: true), condition.new(ref: "B1:B2", sort_by: "icon", icon_set: :three_arrows, icon_id: 1),
-                  condition.new(ref: "C1:C2", sort_by: "cellColor", differential_format_id: 0, custom_list: "x,y")]
+    conditions = [condition.new(ref: "A1:C1", descending: true), condition.new(ref: "A2:C2", sort_by: "icon", icon_set: :three_arrows, icon_id: 1),
+                  condition.new(ref: "A3:C3", sort_by: "cellColor", differential_format_id: 0, custom_list: "x,y")]
     holder = ->(workbook) { workbook.sheet(0).sort_state }
     assert_adr_0037_part(conditions, :conditions, dsl, holder: holder, read: lambda(&:conditions))
     # Whether the sort orders columns is kept by a built sheet, a loaded one, and a streamed one.
@@ -1308,7 +1308,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
   def test_adr_0010_built_cells_report_the_style_metadata_of_loaded_cells
     metadata = ->(workbook) { workbook.sheet(0).rows.map { |row| row.cells.map { |cell| [cell.to_h[:style], cell.style_index, cell.number_format] } } }
 
-    built = Xlsxrb.build do |w|
+    # Excel does not open a file with an index of a style that is not there, so these are made for other programs.
+    built = Xlsxrb.build(strict_excel_mode: false) do |w|
       w.style(:money, number_format: "#,##0.00")
       w.style(:bold, bold: true)
       w.sheet("S") do |s|
@@ -1338,7 +1339,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(expected, metadata.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))))
 
     # A workbook without styles is written with the default cell format alone.
-    plain = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1, 2, 3, 4], cell_styles: [:default, nil, 0, 5]) } }
+    plain = Xlsxrb.build(strict_excel_mode: false) { |w| w.sheet("S") { |s| s.row([1, 2, 3, 4], cell_styles: [:default, nil, 0, 5]) } }
     expected = [[[nil, 0, "General"], [nil, nil, nil], [nil, 0, "General"], [nil, 5, nil]]]
     assert_equal(expected, metadata.call(plain))
     assert_equal(expected, metadata.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(plain)))))
@@ -1501,7 +1502,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         s.header_footer_image(png, position: :right_footer)
       end
       w.sheet("Second") do |s|
-        s.row(%w[c d])
+        s.row(["c", "d", nil, "e", "f"])
         s.row([3, 4])
         s.table("A1:B2", name: "Flagged", columns: %w[c d], style_info: { show_row_stripes: false, show_first_column: true })
         s.table("D1:E2", name: "Named", columns: %w[e f], style_info: { name: "TableStyleLight1", show_column_stripes: true })
@@ -1763,11 +1764,12 @@ class AdrInvariantsTest < Test::Unit::TestCase
             unfrozen << "Xlsxrb::ChartBuilder#series" unless Ractor.shareable?(chart.series)
             check.call(chart)
           end
-          s.table(+"A1:C2") do |table|
+          s.table(+"E1:G2") do |table|
             table.name = +"Table1"
             table.display_name = +"Table1"
             table.style_info = +"TableStyleMedium2"
             table.columns = [+"a", +"b", +"c"]
+            table.header_row_count = 0
             check.call(table)
           end
           s.conditional_format(+"A1:A2") do |format|

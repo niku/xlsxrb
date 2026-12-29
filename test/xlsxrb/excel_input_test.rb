@@ -7,7 +7,27 @@ require "test_helper"
 class ExcelInputTest < Test::Unit::TestCase
   cover "Xlsxrb::ExcelInput*"
 
-  ENDING = ". Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, except with strict_excel_mode: false."
+  ENDING = ". Excel does not open a file with it"
+
+  # Passes calls on to a builder and keeps what they are refused with, so that the block of a test
+  # goes on after the error, as a caller can who rescues it.
+  class Recorder < BasicObject
+    def initialize(target, refusals)
+      @target = target
+      @refusals = refusals
+    end
+
+    def respond_to_missing?(...)
+      true
+    end
+
+    def method_missing(...)
+      @target.public_send(...)
+    rescue ::ArgumentError => e
+      @refusals << e.message
+      nil
+    end
+  end
 
   test "formula_problem finds what makes a formula of a cell not one" do
     {
@@ -76,8 +96,8 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_refused('The sparkline on C1 has the formula "S!A1:B2", which is not the cells of one row or one column, such as "Sheet1!A1:E1"') do |s, _w|
       s.sparkline_group(sparklines: [{ sqref: "C1", formula: "S!A1:B2" }, Xlsxrb::Elements::Sparkline.new(sqref: "C2:C3", formula: "S!A1:B1"), { sqref: "C2 C3", formula: "S!A1:B1" }])
     end
-    warnings = capture_warnings { Xlsxrb::ExcelInput.check_sparklines([{ sqref: "zz", formula: "S!A1:B1" }, { sqref: "C2 C3", formula: "S!A1:B1" }]) }
-    assert_equal(['The sparkline on "zz" is not on a cell'], warnings.scan(/DEPRECATION\] (.*?)\. Excel does not open/).flatten)
+    message = rejection { Xlsxrb::ExcelInput.check_sparklines([{ sqref: "C2 C3", formula: "S!A1:B1" }, { sqref: "zz", formula: "S!A1:B1" }]) }
+    assert_equal("The sparkline on \"zz\" is not on a cell#{ENDING}", message)
     assert_refused("A sparkline_group has no sparklines") { |s, _w| s.sparkline_group(sparklines: []) }
   end
 
@@ -94,23 +114,21 @@ class ExcelInputTest < Test::Unit::TestCase
     ].each { |code| assert_nil(Xlsxrb::ExcelInput.number_format_problem(code), code) }
   end
 
-  # Runs the block for the sheet "S" in a build and in a stream and asserts that both warn with
-  # +messages+ and nothing else, and that neither warns without strict_excel_mode.
+  # Runs the block for the sheet "S" in a build and in a stream and asserts that both raise
+  # +messages+ and nothing else, in the calls or at the end, and that neither raises without strict_excel_mode.
   def assert_refused(*messages, &block)
     both = [->(**options, &sheet) { Xlsxrb.build(**options, &sheet) }, ->(**options, &sheet) { Xlsxrb.write(StringIO.new, **options, &sheet) }]
     both.each do |run|
-      strict, lenient = [{}, { strict_excel_mode: false }].map do |options|
-        warnings = capture_warnings { run.call(**options) { |w| w.sheet("S") { |s| block.call(s, w) } } }
-        lines = warnings.lines(chomp: true).map { |line| line.sub(/\A.*?: warning: /, "") }
-        # RBS runtime checks read the deprecated attributes of the values they check, which warns too.
-        defined?(RBS::Test) ? lines.select { |line| line.end_with?(ENDING) } : lines
-      end
-      assert_equal(messages.map { |message| "[Xlsxrb DEPRECATION] #{message}#{ENDING}" }, strict)
+      refusals = []
+      ending = rejection { run.call { |w| w.sheet("S") { |s| block.call(Recorder.new(s, refusals), Recorder.new(w, refusals)) } } }
+      assert_equal(messages.map { |message| "#{message}#{ENDING}" }, [*refusals, *ending])
+      lenient = []
+      run.call(strict_excel_mode: false) { |w| w.sheet("S") { |s| block.call(Recorder.new(s, lenient), Recorder.new(w, lenient)) } }
       assert_equal([], lenient)
     end
   end
 
-  test "a build and a stream warn about a formula that Excel does not read" do
+  test "a build and a stream raise for a formula that Excel does not read" do
     formula = Xlsxrb.method(:formula)
     assert_refused('The formula "SUM(1;2)" has a semicolon, where a file has a comma between arguments') { |s, _w| s.row([formula.call("SUM(1;2)")]) }
     assert_refused('The formula "1+" ends with "+"') { |s, _w| s.row([formula.call("1+")], cell_styles: [{ bold: true }]) }
@@ -120,14 +138,19 @@ class ExcelInputTest < Test::Unit::TestCase
       assert_refused('The formula "A2" is an array formula whose ref: B1:B2 does not start at its cell B2', 'The formula "A2" is a shared formula whose ref: C1:D1 does not include its cell D2',
                      'The formula "A3" is a shared formula with the shared_index: 2 of one before it') do |s, _w|
         s.row([1, formula.call("A1", type: :shared, ref: "B1:C2", shared_index: 2)], cell_styles: [style] * 2)
-        s.row([1, formula.call("A2", type: :array, ref: "B1:B2"), formula.call("A2", type: :shared, ref: "B1:D2", shared_index: 1), formula.call("A2", type: :shared, ref: "C1:D1", shared_index: 0)],
-              cell_styles: [style] * 4)
+        s.row([1, formula.call("A2", type: :array, ref: "B1:B2")], cell_styles: [style] * 2)
+        # The row that is refused leaves its first shared formula to the next one.
+        [[formula.call("A2", type: :shared, ref: "C1:D1", shared_index: 0)], []].each do |last|
+          s.row([1, 2, formula.call("A2", type: :shared, ref: "B1:D2", shared_index: 1), *last], cell_styles: [style] * 4)
+        end
         s.row([formula.call("A3", type: :shared, ref: "A3", shared_index: 2)], cell_styles: [style])
       end
     end
     assert_refused('The formula "" is a shared formula without ref:, and no cell before it gives one') do |s, _w|
       s.row([1, formula.call("A1", type: :shared, ref: "B1:B2", shared_index: 0)])
-      s.row([1, formula.call("", type: :shared, shared_index: 0), formula.call("", type: :shared, shared_index: 1), formula.call("A1", type: :shared, shared_index: 1)])
+      [[formula.call("", type: :shared, shared_index: 1)], [2, formula.call("A1", type: :shared, shared_index: 1)], []].each do |cells|
+        s.row([1, formula.call("", type: :shared, shared_index: 0), *cells])
+      end
     end
     assert_refused('The formula "1+" of a conditional format ends with "+"') { |s, _w| s.conditional_format("A1", type: :expression, formulas: ["1+"], bold: true) }
     assert_refused('The formula "foo bar" of a data validation has a space between two values, which Excel does not take here') do |s, _w|
@@ -136,16 +159,16 @@ class ExcelInputTest < Test::Unit::TestCase
       s.data_validation("A1", type: :custom, formula1: "A1>1")
     end
     assert_refused('The formula "A1+B1" of a sparkline names a cell without its sheet', 'The formula "S!$A$" of a sparkline has a "$" without a reference') do |s, _w|
-      s.sparkline_group(sparklines: [{ sqref: "C1", formula: "A1+B1" }, { sqref: "C2", formula: "S!$A$" }, { sqref: "C3", formula: "S!A1:B1" }])
+      ["A1+B1", "S!$A$", "S!A1:B1"].each { |line| s.sparkline_group(sparklines: [{ sqref: "C3", formula: "S!A1:B1" }, { sqref: "C1", formula: line }]) }
     end
     assert_refused('The formula "$A$1:$B$2" of the defined name nm names a cell without its sheet') { |_s, w| w.defined_name("nm", "A1:B2") && w.defined_name("ok", "A1:B2", sheet: "S") }
   end
 
-  test "a build and a stream warn about the second formula of a data validation" do
+  test "a build and a stream raise for the second formula of a data validation" do
     assert_refused('The formula "2+" of a data validation ends with "+"') { |s, _w| s.data_validation("A1", type: :whole, operator: :between, formula1: "1", formula2: "2+") }
   end
 
-  test "a warning holds the start of a long text" do
+  test "an error holds the start of a long text" do
     assert_refused(%(The formula "#{"1+" * 30}"... ends with "+")) { |s, _w| s.row([Xlsxrb.formula("1+" * 31)]) }
     assert_refused(%(The formula "#{"1+" * 30}" ends with "+")) { |s, _w| s.row([Xlsxrb.formula("1+" * 30)]) }
   end
@@ -162,7 +185,7 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_equal(['The formula "A1" of a sparkline names a cell without its sheet'], Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_sparklines(group.sparklines) })
   end
 
-  test "a build and a stream warn about a text that is too long for Excel, counted as Excel does" do
+  test "a build and a stream raise for a text that is too long for Excel, counted as Excel does" do
     assert_refused("The odd_header of a sheet has 256 characters, more than 255") { |s, _w| s.header_footer(odd_header: "\u{1F600}" * 128, odd_footer: "a" * 255) }
     assert_refused("The even_footer of a sheet has 256 characters, more than 255") { |s, _w| s.header_footer = { even_footer: "a" * 256, different_odd_even: true } }
     assert_refused("The tooltip of the link on A1 has 256 characters, more than 255") do |s, _w|
@@ -173,10 +196,14 @@ class ExcelInputTest < Test::Unit::TestCase
       s.hyperlink("A1", Xlsxrb::Elements::Hyperlink.new(url: "https://example.com/", tooltip: "a" * 256))
     end
     assert_refused("The prompt_title of a data validation has 256 characters, more than 255", "The error of a data validation has 256 characters, more than 255") do |s, _w|
-      s.data_validation("A1:A3 B1", type: :whole, operator: :greater_than, formula1: "1", prompt: "#{"a" * 250}#{"\n" * 5}", prompt_title: "a" * 256, error: "a" * 256)
+      rule = { type: :whole, operator: :greater_than, formula1: "1", prompt: "#{"a" * 250}#{"\n" * 5}" }
+      s.data_validation("A1:A3 B1", **rule, prompt_title: "a" * 256)
+      s.data_validation("A1:A3 B1", **rule, error: "a" * 256)
     end
     assert_refused("The prompt of a data validation has 256 characters, more than 255", "The error_title of a data validation has 256 characters, more than 255") do |s, _w|
-      s.data_validation("A1", type: :whole, operator: :greater_than, formula1: "1", prompt: "a" * 256, prompt_title: "a" * 255, error: "a" * 255, error_title: "a" * 256)
+      rule = { type: :whole, operator: :greater_than, formula1: "1", prompt_title: "a" * 255, error: "a" * 255 }
+      s.data_validation("A1", **rule, prompt: "a" * 256)
+      s.data_validation("A1", **rule, error_title: "a" * 256)
     end
     assert_refused("The comment on A1 has 32768 characters, more than 32767", "The threaded comment on B1 has 32768 characters, more than 32767") do |s, _w|
       s.comment("A1", "a" * 32_768)
@@ -186,7 +213,7 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_refused("The font name #{("a" * 32).inspect} has 32 characters, more than 31") { |_s, w| w.style(:x, font_name: "a" * 32) || w.style(:y, font_name: "a" * 31) }
   end
 
-  test "a build and a stream warn about a number format and a second comment" do
+  test "a build and a stream raise for a number format and a second comment" do
     assert_refused('The number format "0 kg" has "g" next to digits and not in quotes', 'The number format "yen 0" has a "n" that is not in quotes') do |_s, w|
       w.style(:a, number_format: "0 kg")
       w.cell_style("b", number_format: "yen 0")
@@ -199,27 +226,21 @@ class ExcelInputTest < Test::Unit::TestCase
     end
   end
 
-  test "a build and a stream warn about a rule, a pane, and a sheet name that Excel does not read" do
+  test "a build and a stream raise for a rule, a pane, and a sheet name that Excel does not read" do
     assert_refused("The conditional format on A1:B2 has no type:", "The conditional format on A1 is of type :cell_is and has no operator:") do |s, _w|
       s.conditional_format("A1:B2", bold: true)
       s.conditional_format("A1", type: :cell_is, formulas: ["1"])
       s.conditional_format("B1", type: :cell_is, operator: :equal, formulas: ["1"])
       s.conditional_format("A1", type: :expression, formulas: ["A1>1"])
     end
-    assert_refused("A freeze_pane of 1048576 rows leaves no row of the sheet", "A freeze_pane of 16384 columns leaves no column of the sheet") do |s, _w|
-      s.freeze_pane(row: 1_048_576, column: 16_384)
-    end
+    assert_refused("A freeze_pane of 1048576 rows leaves no row of the sheet") { |s, _w| s.freeze_pane(row: 1_048_576, column: 16_384) }
     assert_refused("A freeze_pane of 1048576 rows leaves no row of the sheet") { |s, _w| s.freeze_pane = { row: 1_048_576, column: 16_383 } }
     assert_refused("A freeze_pane of 16384 columns leaves no column of the sheet") { |s, _w| s.freeze_pane = { row: 1_048_575, column: 16_384 } }
-    assert_refused("A freeze_pane of 2000000 rows leaves no row of the sheet", "A freeze_pane of 16385 columns leaves no column of the sheet") { |s, _w| s.freeze_pane(row: 2_000_000, column: 16_385) }
-    [->(&block) { Xlsxrb.build(&block) }, ->(&block) { Xlsxrb.write(&block) }].each do |run|
-      warnings = capture_warnings { run.call { |w| w.sheet("") && w.sheet } }
-      assert_equal(1, warnings.scan("DEPRECATION").size)
-      assert_include(warnings, "The sheet name \"\" is empty#{ENDING}")
-    end
+    assert_refused("A freeze_pane of 16385 columns leaves no column of the sheet") { |s, _w| s.freeze_pane(column: 16_385) }
+    assert_refused('The sheet name "" is empty') { |_s, w| w.sheet("") }
   end
 
-  test "a build and a stream warn about a workbook that a formula names by a number" do
+  test "a build and a stream raise for a workbook that a formula names by a number" do
     problem = "names another workbook by a number, for which the file has no link; name it as in [Book1.xlsx]Sheet1!A1"
     numbered = ["[1]S!A1", "'[1]My S'!A1", "[12]!nm", "SUM([1]S!A1:A3)", "1+'[2]It''s'!A1", '"a"&[1]S!A1', "[1]S1:S3!A1", "SUM(1,[1]S!A1)", '"a"&"b"&[1]S!A1']
     assert_refused(*numbered.map { |text| "The formula #{text.inspect} #{problem}" }) do |s, _w|
@@ -231,20 +252,19 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_refused { |s, _w| named.each { |text| s.row([Xlsxrb.formula(text)]) } }
   end
 
-  test "a build and a stream warn about a setting over the largest number of Excel" do
+  test "a build and a stream raise for a setting over the largest number of Excel" do
     assert_refused("The tab_ratio 1001 is more than 1000") do |_s, w|
       w.tab_ratio = 1001
       w.tab_ratio = 1000
       w.tab_ratio = nil
     end
-    assert_refused("copies: 32768 of a page setup is more than 32767", "fit_to_width: 32768 of a page setup is more than 32767") do |s, _w|
-      s.page_setup(copies: 32_768, fit_to_width: 32_768, fit_to_height: 32_767, first_page_number: 40_000)
-    end
+    assert_refused("copies: 32768 of a page setup is more than 32767") { |s, _w| s.page_setup(copies: 32_768, fit_to_height: 32_767, first_page_number: 40_000) }
+    assert_refused("fit_to_width: 32768 of a page setup is more than 32767") { |s, _w| s.page_setup(copies: 32_767, fit_to_width: 32_768) }
     assert_refused { |s, _w| s.page_setup(copies: nil, scale: 50) }
     assert_refused("fit_to_height: 32768 of a page setup is more than 32767") { |s, _w| s.page_setup = { copies: 32_767, fit_to_height: 32_768 } }
     assert_refused("A sheet with 1025 row breaks has more than 1024", "A sheet with 1025 column breaks has more than 1024") do |s, _w|
-      1026.times { |index| s.row_break(index + 1) }
-      1026.times { |index| s.column_break(index + 1) }
+      1025.times { |index| s.row_break(index + 1) }
+      1025.times { |index| s.column_break(index + 1) }
     end
     assert_refused("The code_name of a sheet has 32 characters, more than 31") do |s, _w|
       s.code_name = "\u{1F600}" * 16
@@ -253,33 +273,32 @@ class ExcelInputTest < Test::Unit::TestCase
     end
   end
 
-  test "a build and a stream warn about the code name of a workbook that is too long" do
-    block = lambda do |w|
-      w.code_name = "a" * 32
-      w.code_name = "a" * 31
-      w.sheet("S")
-    end
-    [-> { Xlsxrb.build(&block) }, -> { Xlsxrb.write(&block) }].each do |run|
-      warnings = capture_warnings(&run)
-      assert_equal(1, warnings.scan("DEPRECATION").size)
-      assert_include(warnings, "The code_name of a workbook has 32 characters, more than 31#{ENDING}")
+  test "a build and a stream raise for the code name of a workbook that is too long" do
+    %i[build write].each do |way|
+      names = []
+      Xlsxrb.public_send(way) do |w|
+        w.code_name = "a" * 31
+        names << rejection { w.code_name = "a" * 32 } << w.code_name
+        w.sheet("S")
+      end
+      assert_equal(["The code_name of a workbook has 32 characters, more than 31#{ENDING}", "a" * 31], names)
     end
   end
 
-  test "a build and a stream warn about the name of a protected range" do
+  test "a build and a stream raise for the name of a protected range" do
     assert_refused('The protected range "" has an empty name', 'The protected range "a b!" has a name with "!"', 'The protected range "1a" has a name with "1"',
                    "The protected range #{("a" * 60).inspect}... has 256 characters, more than 255", 'The protected range "OK" has the name of another one') do |s, _w|
       ["", "a b!", "1a", "a" * 256, "ok", "OK"].each { |name| s.protected_range(name, "A1") }
     end
-    check = ->(name) { capture_warnings { Xlsxrb::ExcelInput.check_protected_range(name, Set.new) } }
-    assert_equal(1, capture_warnings { Xlsxrb::ExcelInput.check_protected_range("", Set[""]) }.scan("DEPRECATION").size)
-    assert_equal("", check.call("\u{65E5}\u{672C}".encode(Encoding::Shift_JIS)))
-    ["a b", " a", "a ", "A1", "R1C1", "a.b", "a?b", "a\\b", "\\a", "_a", "true", "RC", "\u{65E5}\u{672C}", "a\u{1F600}b", "a1", "a" * 255].each { |name| assert_equal("", check.call(name), name) }
-    "!-/:(),&'\"+#@$%=;[]~<>^{|}`*".each_char { |char| assert_include(check.call("a#{char}b"), "has a name with #{char.inspect}#{ENDING}") }
-    %w[.a ?a 0a 9a].each { |name| assert_include(check.call(name), "has a name with #{name[0].inspect}#{ENDING}") }
+    check = ->(name) { Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_protected_range(name, Set.new) } }
+    assert_equal(1, Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_protected_range("", Set[""]) }.size)
+    assert_equal([], check.call("\u{65E5}\u{672C}".encode(Encoding::Shift_JIS)))
+    ["a b", " a", "a ", "A1", "R1C1", "a.b", "a?b", "a\\b", "\\a", "_a", "true", "RC", "\u{65E5}\u{672C}", "a\u{1F600}b", "a1", "a" * 255].each { |name| assert_equal([], check.call(name), name) }
+    "!-/:(),&'\"+#@$%=;[]~<>^{|}`*".each_char { |char| assert_equal(["The protected range #{"a#{char}b".inspect} has a name with #{char.inspect}"], check.call("a#{char}b")) }
+    %w[.a ?a 0a 9a].each { |name| assert_equal(["The protected range #{name.inspect} has a name with #{name[0].inspect}"], check.call(name)) }
   end
 
-  test "a build and a stream warn about totals cells that do not hold what the columns of a table give" do
+  test "a build and a stream raise for totals cells that do not hold what the columns of a table give" do
     formula = ->(text) { Xlsxrb.formula(text) }
     table = lambda do |column, cell, **options|
       lambda do |s, _w|
@@ -313,7 +332,7 @@ class ExcelInputTest < Test::Unit::TestCase
     end
   end
 
-  test "a build and a stream warn about a table with more than one header row or totals row" do
+  test "a build and a stream raise for a table with more than one header row or totals row" do
     table = ->(s, **options) { [%w[a b], [nil, nil], [nil, nil], [nil, nil]].each { |row| s.row(row) } && s.table("A1:B4", columns: %w[a b], **options) }
     assert_refused("The table on A1:B4 has header_row_count: 2, more than 1") { |s, _w| table.call(s, header_row_count: 2) }
     assert_refused("The table on A1:B4 has totals_row_count: 2, more than 1") { |s, _w| table.call(s, totals_row_count: 2) }
@@ -321,7 +340,7 @@ class ExcelInputTest < Test::Unit::TestCase
   end
 
   test "a stream checks the totals row that was given, not what the caller has put into its Array since" do
-    warnings = capture_warnings do
+    message = rejection do
       Xlsxrb.write(StringIO.new) do |w|
         w.sheet("S") do |s|
           row = ["N"]
@@ -333,12 +352,12 @@ class ExcelInputTest < Test::Unit::TestCase
         end
       end
     end
-    assert_equal("", warnings)
+    assert_nil(message)
   end
 
   test "a stream checks the totals row of a table given before its rows, and the last row for one given after them" do
     write = lambda do |given_first|
-      capture_warnings do
+      rejection do
         Xlsxrb.write(StringIO.new) do |w|
           w.sheet("S") do |s|
             table = -> { s.table("A1:A41", columns: ["N"], totals_row_count: 1) }
@@ -354,7 +373,7 @@ class ExcelInputTest < Test::Unit::TestCase
     [true, false].each { |given_first| assert_include(write.call(given_first), 'for the column "N", but the totals cell A41 holds 39 (Integer)') }
   end
 
-  test "a build and a stream warn about a table that does not fit its cells" do
+  test "a build and a stream raise for a table that does not fit its cells" do
     table = ->(s, ref = "A1:B2", **options) { s.table(ref, columns: %w[Name Price], **options) }
     assert_refused('The table on A1:B2 has a column "Price", but its header cell B1 holds "Cost"') { |s, _w| (s << %w[name Cost] << [1, 2]) && table.call(s) }
     assert_refused('The table on A1:B2 has a column "Price", but its header cell B1 is empty') { |s, _w| (s << ["Name"] << [1, 2]) && table.call(s) }
@@ -405,17 +424,19 @@ class ExcelInputTest < Test::Unit::TestCase
       s.row(%w[x y])
       s.row([1, 2])
     end
-    warning = /The table on A21:B22 has a column "Name", but its header cell A21 holds "x"/
+    message = /The table on A21:B22 has a column "Name", but its header cell A21 holds "x"/
     before = ->(w) { w.sheet("S") { |s| s.table("A21:B22", columns: %w[Name Price]) || wrong.call(s) } }
     after = ->(w) { w.sheet("S") { |s| wrong.call(s) || s.table("A21:B22", columns: %w[Name Price]) } }
-    [-> { Xlsxrb.build(&before) }, -> { Xlsxrb.build(&after) }, -> { Xlsxrb.write(StringIO.new, &before) }].each { |run| assert_match(warning, capture_warnings(&run)) }
-    assert_equal("", capture_warnings { Xlsxrb.write(StringIO.new, &after) })
+    [-> { Xlsxrb.build(&before) }, -> { Xlsxrb.build(&after) }, -> { Xlsxrb.write(StringIO.new, &before) }].each { |run| assert_match(message, rejection(&run)) }
+    assert_nil(rejection { Xlsxrb.write(StringIO.new, &after) })
   end
 
-  # Returns the problems that the parts of a chart have, each without the ending that they share.
+  # Returns the problems that the parts of a chart have, and the warnings about them.
   def chart_problems(**options)
     chart = Xlsxrb::DslHelpers.held_chart_keywords(Xlsxrb::DslHelpers.chart_keywords({ type: :line, series: [{ values: "S!$A$1:$A$2" }], **options }))
-    capture_warnings { Xlsxrb::ExcelInput.check_chart(chart) }.scan(/DEPRECATION\] (.*)/).flatten.map { |message| message.delete_suffix(ENDING) }
+    problems = nil
+    warnings = capture_warnings { problems = Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_chart(chart) } }
+    problems + warnings.scan(/DEPRECATION\] (.*)/).flatten
   end
 
   test "check_chart finds the numbers of a chart that Excel does not open" do
@@ -540,7 +561,7 @@ class ExcelInputTest < Test::Unit::TestCase
   test "check_pivot_table finds the fields, names, and items that Excel does not take" do
     problems = lambda do |source = "S!A1:C4", **options|
       entry = Xlsxrb::DslHelpers.normalize_pivot_table_options(source, row_fields: [0], data_fields: [{ field: 2 }], **options)
-      capture_warnings { Xlsxrb::ExcelInput.check_pivot_table(entry) }.scan(/DEPRECATION\] (.*)/).flatten.map { |message| message.delete_suffix(ENDING) }
+      Xlsxrb::ExcelInput.problems { Xlsxrb::ExcelInput.check_pivot_table(entry) }
     end
     unknown = ->(field, count = 3) { ["The field #{field} of a pivot table is none of its source, which has #{count}, counted from 0"] }
     twice = ->(field) { ["The field #{field} of a pivot table is given twice in row_fields: and column_fields:"] }

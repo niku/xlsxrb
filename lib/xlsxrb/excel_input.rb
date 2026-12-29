@@ -119,7 +119,7 @@ module Xlsxrb
     private_constant :PROBLEMS
 
     class << self
-      # Warns that Excel does not open a file with +what+ because of +problem+, unless that is nil.
+      # Raises that Excel does not open a file with +what+ because of +problem+, unless that is nil.
       # In the block of {problems} it is told there instead.
       #: (String what, String? problem) -> void
       def refuse(what, problem)
@@ -128,8 +128,7 @@ module Xlsxrb
         found = Thread.current[PROBLEMS]
         return found << "#{what} #{problem}" if found
 
-        Deprecation.warn("#{what} #{problem}. Excel does not open a file with it. It will raise ArgumentError in version 0.4.0, " \
-                         "except with strict_excel_mode: false.", uplevel: nil)
+        raise ArgumentError, "#{what} #{problem}. Excel does not open a file with it"
       end
 
       # Returns what the checks that the block calls find, for a workbook that is asked whether it is valid.
@@ -286,7 +285,7 @@ module Xlsxrb
         area = formula.strip.delete_prefix("=")[ONE_AREA, :area]
         first, last = (area || formula).upcase.delete("$").split(":", 2)
         return formula.empty? || formula == "#REF!" if area.nil?
-        # A name, or a cell without its sheet, about which a formula warns.
+        # A name, or a cell without its sheet, which {check_formulas} refuses.
         return !%w[TRUE FALSE].include?(first) if last.nil?
 
         rows, columns = [first, last].map { |ref| [ref[/\d+\z/].to_i, ref[/\A[A-Z]+/].to_s] }.transpose
@@ -321,13 +320,11 @@ module Xlsxrb
         refuse(what, "has the id #{id}, which is no GUID") unless id.match?(DslHelpers::GUID)
         refuse(what, "has the id of another comment, #{id}") if threads.key?(id)
         refuse(what, "answers #{parent_id}, which is no comment before it that starts a thread") if parent_id&.match?(DslHelpers::GUID) && !threads[parent_id]
-        threads[id] = parent_id.nil?
-        return if parent_id
-
         held = (cells[comment[:ref]] ||= [])
         other = held.include?(true) ? "another thread" : "a comment"
-        check_thread_shown(comment[:ref], other) unless held.all? { |author| thread_author?(author) }
-        held << true
+        check_thread_shown(comment[:ref], other) unless parent_id || held.all? { |author| thread_author?(author) }
+        threads[id] = parent_id.nil?
+        held << true unless parent_id
       end
 
       # Whether +author+ is the one of a comment that stands for a thread, by which Excel finds the thread.
@@ -394,15 +391,10 @@ module Xlsxrb
         refuse("The column #{outside}", "is outside a sheet, whose last one is #{MAX_COLUMN - 1}, counted from 0") if outside
       end
 
-      # Checks the number of page breaks of a sheet after one is added, and reports the first over the limit.
+      # Checks the number of page breaks that a sheet is to have, and reports the first over the limit.
       #: (String kind, Integer count) -> void
       def check_breaks(kind, count)
         refuse("A sheet with #{count} #{kind} breaks", "has more than #{MAX_BREAKS}") if count == MAX_BREAKS + 1
-      end
-
-      #: (Integer count) -> void
-      def check_styled_columns(count)
-        refuse("A row with cell_styles: for #{count} columns", "has more than 16384") if count > 16_384
       end
 
       #: (Integer count) -> void
@@ -517,7 +509,7 @@ module Xlsxrb
         check_length(what, :font_name, name)
       end
 
-      # Checks the font that a workbook is created with: its name, its options, or an object of another kind, which warns elsewhere.
+      # Checks the font that a workbook is created with: its name, its options, or an object of another kind.
       #: (untyped font) -> void
       def check_default_font(font)
         check_font_name(font.is_a?(Hash) ? font[:name] : font)
