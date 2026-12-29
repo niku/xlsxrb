@@ -1996,9 +1996,8 @@ class DslHelpersTest < Test::Unit::TestCase
     end
 
     sparkline = Xlsxrb::Elements::Sparkline
-    entries = [{ sqref: "$a$1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "b2", formula: "f"), sparkline.new(formula: "f"), "$c$3", :d4, "zz", { location_ref: "e5" }, { location_ref: "zz" }]
-    assert_equal([{ sqref: "A1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "B2", formula: "f"), sparkline.new(formula: "f"), { sqref: "C3" }, { sqref: "D4" }, { sqref: "zz" }, { sqref: "E5" }, { sqref: "zz" }],
-                 without_warnings { helpers.sparkline_entries(entries) })
+    entries = [{ sqref: "$a$1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "b2", formula: "f"), sparkline.new(formula: "f"), "$c$3", :d4, "zz"]
+    assert_equal([{ sqref: "A1", formula: "f" }, { formula: "f" }, sparkline.new(sqref: "B2", formula: "f"), sparkline.new(formula: "f"), { sqref: "C3" }, { sqref: "D4" }, { sqref: "zz" }], helpers.sparkline_entries(entries))
     assert_equal("$a$1", entries.first[:sqref])
     assert_nil(helpers.sparkline_entries(nil))
     ["A1", { sqref: "zz" }, [5], [{ sqref: "A1" }, nil]].each do |value|
@@ -2060,9 +2059,10 @@ class DslHelpersTest < Test::Unit::TestCase
     whole = { sqref: "C1", formula: "S!A1:B1" }
     assert_equal([whole], parts.call(whole))
     assert_equal([whole], parts.call({ "sqref" => :c1, "formula" => :"=S!A1:B1" }))
-    %i[data_ref f data].each { |key| assert_equal([whole, "keyword #{key.inspect} for a sparkline is deprecated; use :formula. It will be rejected in version 0.4.0."], parts.call({ sqref: "C1", key => "S!A1:B1" })) }
-    %i[location_ref location].each { |key| assert_equal([whole, "keyword #{key.inspect} for a sparkline is deprecated; use :sqref. It will be rejected in version 0.4.0."], parts.call({ formula: "S!A1:B1", key => "c1" })) }
-    assert_equal([whole], [parts.call({ **whole, data_ref: "S!Z1", location_ref: "Z1" }).first])
+    { data_ref: :formula, f: :formula, "data" => :formula, location_ref: :sqref, location: :sqref }.each do |old, name|
+      message = "unknown keyword: :#{old} for a sparkline; use #{name.inspect}"
+      [{ **whole.except(name), old => "C1" }, { **whole, old => nil }].each { |entry| assert_raise(ArgumentError.new(message)) { parts.call(entry) } }
+    end
     { cell: ":sqref", ref: ":sqref", range: ":formula", source: ":formula", values: ":formula" }.each do |key, name|
       assert_equal([whole, "keyword #{key.inspect} for a sparkline is not written to the file; use #{name}. It will be rejected in version 0.4.0."], parts.call({ **whole, key => 1 }))
     end
@@ -2281,17 +2281,18 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_deprecated(rejected) { assert_raise(ArgumentError.new("threaded_comment takes :created or :created_at, not both")) { helpers.threaded_comment_created(false, time) } }
   end
 
-  test "sparkline_group_keywords symbolizes keys, warns for the keywords another one replaces, and rejects an unknown keyword" do
+  test "sparkline_group_keywords symbolizes keys and rejects a removed and an unknown keyword" do
     helpers = Xlsxrb::DslHelpers
     given = { "manual_max" => 2, manual_min: 1, display_empty_cells_as: :gap }
     assert_equal("", capture_warnings { assert_equal({ manual_max: 2, manual_min: 1, display_empty_cells_as: :gap, max_axis_type: :custom, min_axis_type: :custom }, helpers.sparkline_group_keywords(given)) })
     assert_equal({ "manual_max" => 2, manual_min: 1, display_empty_cells_as: :gap }, given)
-    rejected = ->(old, new) { "keyword :#{old} for sparkline_group is deprecated; use :#{new}. It will be rejected in version 0.4.0." }
-    assert_deprecated(rejected.call(:max, :manual_max)) { assert_equal({ manual_max: 2, max_axis_type: :custom }, helpers.sparkline_group_keywords({ "max" => 2 })) }
-    assert_deprecated(rejected.call(:min, :manual_min)) { assert_equal({ manual_min: 3, min_axis_type: :custom }, helpers.sparkline_group_keywords({ min: 1, manual_min: 3 })) }
-    assert_deprecated(rejected.call(:display_empty, :display_empty_cells_as)) { assert_equal({ display_empty_cells_as: :zero }, helpers.sparkline_group_keywords({ display_empty: :zero })) }
-    assert_raise(ArgumentError.new("unknown keyword: :manual_maxx for Xlsxrb::Elements::SparklineGroup; did you mean :manual_max?")) { helpers.sparkline_group_keywords({ manual_maxx: 1 }) }
-    assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for Xlsxrb::Elements::SparklineGroup")) { helpers.sparkline_group_keywords({ "zzzzzz" => 1 }) }
+    { "max" => :manual_max, min: :manual_min, display_empty: :display_empty_cells_as }.each do |old, name|
+      assert_raise(ArgumentError.new("unknown keyword: :#{old} for sparkline_group; use #{name.inspect}")) { helpers.sparkline_group_keywords({ name => 3, old => 2 }) }
+    end
+    assert_equal({ manual_max: 2, max_axis_type: :custom }, helpers.sparkline_group_keywords({ manual_max: 2 }))
+    assert_equal({ manual_min: 3, min_axis_type: :custom }, helpers.sparkline_group_keywords({ manual_min: 3 }))
+    assert_raise(ArgumentError.new("unknown keyword: :manual_maxx for sparkline_group; did you mean :manual_max?")) { helpers.sparkline_group_keywords({ manual_maxx: 1 }) }
+    assert_raise(ArgumentError.new("unknown keyword: :zzzzzz for sparkline_group")) { helpers.sparkline_group_keywords({ "zzzzzz" => 1 }) }
   end
 
   test "warn_outside_worksheet names the reference and the function that was given it, at the line that called the function" do

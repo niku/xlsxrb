@@ -106,3 +106,12 @@ To upgrade, move to 0.3.8 first, resolve every `[Xlsxrb DEPRECATION]` warning th
 | `val`, `val_iso`, `max_val`, `max_val_iso`, `filter_val`, and `dxf_id` in the criteria of `filter_column` and in the Hashes of `Elements::FilterColumn` | `value`, `value_iso`, `max_value`, `max_value_iso`, `filter_value`, and `differential_format_id` | Raises; the Hashes that a filter column holds have the new keys |
 | `sort_conditions:` of `sort_state` and `Elements::SortState` | `conditions:` | Raises |
 | An unknown keyword of `Elements::SortState.new` or `with` | | Raises |
+
+## Sparklines
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `max:`, `min:`, and `display_empty:` of `sparkline_group` and `Elements::SparklineGroup` | `manual_max:`, `manual_min:`, and `display_empty_cells_as:` | Raises |
+| `data_ref:`, `f:`, and `data:` of a sparkline | `formula:` | Raises |
+| `location_ref:` and `location:` of a sparkline | `sqref:` | Raises |
+| An unknown keyword of `Elements::SparklineGroup.new` or `with` | | Raises |

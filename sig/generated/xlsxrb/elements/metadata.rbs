@@ -2120,6 +2120,8 @@ module Xlsxrb
     class Sparkline
       include MetadataRecord
 
+      REMOVED_KEYWORDS: untyped
+
       FORMULA_ATTRIBUTES: untyped
 
       include FormulaValues::With
@@ -2139,7 +2141,7 @@ module Xlsxrb
     class SparklineGroup
       include MetadataRecord
 
-      include UnknownKeywords::With
+      REMOVED_KEYWORDS: untyped
 
       # Sparkline type (`line`, `column`, or `stacked`).
       attr_reader type: (String | Symbol)?
@@ -2190,8 +2192,8 @@ module Xlsxrb
       # What the vertical axis ends at, as `min_axis_type`, with the greatest value and `manual_max`.
       attr_reader max_axis_type: (String | Symbol)?
 
-      # : (?type: (String | Symbol)?, ?color_series: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_negative: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_axis: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_markers: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_first: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_last: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_high: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_low: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, ?min_axis_type: (String | Symbol)?, ?max_axis_type: (String | Symbol)?, ?display_x_axis: bool?, ?display_hidden: bool?, ?right_to_left: bool?, **untyped) -> void
-      def initialize: (?type: (String | Symbol)?, ?color_series: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_negative: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_axis: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_markers: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_first: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_last: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_high: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_low: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, ?min_axis_type: (String | Symbol)?, ?max_axis_type: (String | Symbol)?, ?display_x_axis: bool?, ?display_hidden: bool?, ?right_to_left: bool?, **untyped) -> void
+      # : (?type: (String | Symbol)?, ?color_series: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_negative: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_axis: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_markers: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_first: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_last: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_high: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_low: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, ?min_axis_type: (String | Symbol)?, ?max_axis_type: (String | Symbol)?, ?display_x_axis: bool?, ?display_hidden: bool?, ?right_to_left: bool?) -> void
+      def initialize: (?type: (String | Symbol)?, ?color_series: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_negative: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_axis: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_markers: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_first: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_last: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_high: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_low: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, ?min_axis_type: (String | Symbol)?, ?max_axis_type: (String | Symbol)?, ?display_x_axis: bool?, ?display_hidden: bool?, ?right_to_left: bool?) -> void
 
       # Returns whether the horizontal axis is drawn.
       # @return [Boolean]

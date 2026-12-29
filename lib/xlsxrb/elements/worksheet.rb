@@ -233,10 +233,7 @@ module Xlsxrb
           when Hash
             sls = (sg[:sparklines] || []).map do |s|
               case s
-              when Hash
-                sqref = s[:sqref] || s[:location_ref] || s[:location]
-                formula = s[:formula] || s[:data_ref] || s[:f] || s[:data]
-                Sparkline.new(sqref: sqref&.to_s, formula: formula&.to_s)
+              when Hash then Sparkline.new(**s, sqref: s[:sqref]&.to_s, formula: s[:formula]&.to_s)
               when Sparkline then s
               else Sparkline.new(sqref: s.to_s)
               end

@@ -548,7 +548,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
       assert_nil(sheet.conditional_format("D1:D2", type: :cell_is, operator: :greater_than, formulas: "0", priority: 1, fill_color: "FFDBEAFE"))
       assert_nil(sheet.row_break(1))
       assert_nil(sheet.column_break(1))
-      assert_nil(sheet.sparkline_group(sparklines: [{ location: "E1", formula: "S!A1:B1" }]))
+      assert_nil(sheet.sparkline_group(sparklines: [{ sqref: "E1", formula: "S!A1:B1" }]))
       assert_nil(sheet.ignored_error("A1", number_stored_as_text: true))
       assert_nil(sheet.protected_range("R1", "A1:B1"))
       assert_nil(sheet.cell_watch("A1"))

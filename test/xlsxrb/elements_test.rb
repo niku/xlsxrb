@@ -3726,8 +3726,6 @@ class ElementsTest < Test::Unit::TestCase
   test "value objects drop an old key name given together with its member" do
     pane = Xlsxrb::Elements::FreezePane.new(row: 1, column: 2, col: 2)
     assert_equal({ row: 1, column: 2, state: :frozen }, pane.to_h)
-    sparkline = Xlsxrb::Elements::Sparkline.new(sqref: "E1", location_ref: "E1", formula: "S!A1:D1", data_ref: "S!A1:D1")
-    assert_equal({ sqref: "E1", formula: "S!A1:D1" }, sparkline.to_h)
   end
 
   test "value objects with an options member keep collecting extra keys there" do
@@ -8059,13 +8057,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_deprecated(message.call(:cache_id, "")) { pivot.with(cache_id: 2) }
   end
 
-  test "SparklineGroup and Table warn for a keyword they do not have, given to new or with" do
+  test "Table warns for a keyword that it does not have, given to new or with" do
     types = Xlsxrb::Elements
     unknown = ->(key, klass, hint = ".") { "unknown keyword: #{key.inspect} for #{klass}#{hint} It will be rejected in version 0.4.0." }
     # Under RBS runtime checks the call of new inside with warns too.
     warned = ->(message, &block) { defined?(RBS::Test) ? assert_include(capture_warnings(&block), message) : assert_deprecated(message, &block) }
     {
-      types::SparklineGroup => [{ line_weight: 1.5 }, :line_wieght, "; did you mean :line_weight?", { max: :manual_max, min: :manual_min, display_empty: :display_empty_cells_as }],
       types::Table => [{ ref: "A1:B2" }, :header_row_shwn, "; did you mean :header_row_shown?", { style: :style_info }]
     }.each do |klass, (attributes, misspelled, hint, aliases)|
       record = klass.new(**attributes)
@@ -8083,12 +8080,8 @@ class ElementsTest < Test::Unit::TestCase
       end
       assert_equal("", quiet)
     end
-    # A flag of a table that is not one of its attributes, and an old name next to the new one, which is read instead.
-    quiet = capture_warnings do
-      assert_equal(0, types::Table.new(header_row_shown: false).header_row_count)
-      assert_equal(5, types::SparklineGroup.new(max: 1, manual_max: 5).manual_max)
-    end
-    assert_equal("", quiet)
+    # A flag of a table that is not one of its attributes.
+    assert_equal("", capture_warnings { assert_equal(0, types::Table.new(header_row_shown: false).header_row_count) })
   end
 
   test "UnknownKeywords.warn warns once for each keyword that is not allowed, in the order given" do
@@ -9770,12 +9763,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::Elements::Worksheet.new(name: "S").print_titles)
   end
 
-  test "Worksheet.new builds sparklines from Hashes with any of their key spellings, from elements, and from ranges" do
+  test "Worksheet.new builds sparklines from Hashes, from elements, and from ranges" do
     sparkline = Xlsxrb::Elements::Sparkline.new(sqref: "Z1", formula: "S!Z2:Z3")
     group = Xlsxrb::Elements::SparklineGroup.new(type: :column, sparklines: [sparkline])
     specs = [
-      { sqref: :A1, formula: :"S!A2:A3" }, { location_ref: "B1", data_ref: "S!B2:B3" }, { location: "C1", f: "S!C2:C3" },
-      { location: "D1", data: "S!D2:D3" }, { sqref: "E1" }, sparkline, :F1, { formula: "S!G2:G3" }
+      { sqref: :A1, formula: :"S!A2:A3" }, { sqref: "B1", formula: "S!B2:B3" }, { sqref: "C1", formula: "S!C2:C3" },
+      { sqref: "D1", formula: "S!D2:D3" }, { sqref: "E1" }, sparkline, :F1, { formula: "S!G2:G3" }
     ]
     groups = Xlsxrb::Elements::Worksheet.new(name: "S", sparkline_groups: [{ type: :line, sparklines: specs }, group, { type: :win_loss }]).sparkline_groups
     expected = [

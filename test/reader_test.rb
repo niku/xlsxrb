@@ -11845,18 +11845,18 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(1, listener.groups.size)
     g = listener.groups.first
     assert_equal("column", g[:type])
-    assert_equal("gap", g[:display_empty])
+    assert_equal("gap", g[:display_empty_cells_as])
     assert_equal(true, g[:markers])
     assert_equal(true, g[:high])
     assert_nil(g[:low])
-    assert_equal(100.5, g[:max])
-    assert_equal(10.0, g[:min])
+    assert_equal(100.5, g[:manual_max])
+    assert_equal(10.0, g[:manual_min])
     assert_equal(2.5, g[:line_weight])
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), g[:color_series])
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), g[:color_high])
     assert_equal(1, g[:sparklines].size)
-    assert_equal("Sheet1!A1:A5", g[:sparklines].first[:data_ref])
-    assert_equal("B1", g[:sparklines].first[:location_ref])
+    assert_equal("Sheet1!A1:A5", g[:sparklines].first[:formula])
+    assert_equal("B1", g[:sparklines].first[:sqref])
   end
 
   test "VmlHeaderFooterListener parses VML drawing shapes and image relations" do

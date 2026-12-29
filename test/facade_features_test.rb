@@ -4873,7 +4873,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       after.call(->(s, _w) { s.sheet_protection(sheet: nil, allow_sort: true) }) => [sheet, '<sheetProtection sheet="1"'],
       after.call(->(s, _w) { s.table("A1:B3", columns: %w[a b], show_row_stripes: nil) }) => [table, 'showRowStripes="1"'],
       after.call(->(s, _w) { s.table("A1:B3", columns: %w[a b], totals_row_shown: true) }) => [table, 'totalsRowCount="1"'],
-      after.call(->(s, _w) { s.sparkline_group(sparklines: [{ sqref: "C1", formula: "S!A1:B1" }], max: 9, min: 1, display_empty: :zero) }) => [sheet, 'displayEmptyCellsAs="zero" manualMax="9" manualMin="1"']
+      after.call(->(s, _w) { s.sparkline_group(sparklines: [{ sqref: "C1", formula: "S!A1:B1" }], manual_max: 9, manual_min: 1, display_empty_cells_as: :zero) }) => [sheet, 'displayEmptyCellsAs="zero" manualMax="9" manualMin="1"']
     }.each_with_index do |(define, (part, expected)), index|
       files = []
       capture_warnings { files.push(Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)) }

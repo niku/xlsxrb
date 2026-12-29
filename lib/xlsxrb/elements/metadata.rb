@@ -3115,6 +3115,8 @@ module Xlsxrb
 
       value_attributes :sqref, :formula
 
+      REMOVED_KEYWORDS = { data_ref: "use :formula", f: "use :formula", data: "use :formula", location_ref: "use :sqref", location: "use :sqref" }.freeze
+
       FORMULA_ATTRIBUTES = %i[formula].freeze
       private_constant :FORMULA_ATTRIBUTES
       singleton_class.prepend(FormulaValues)
@@ -3143,12 +3145,10 @@ module Xlsxrb
         :color_first, :color_last, :color_high, :color_low, :sparklines,
         :display_empty_cells_as, :markers, :high, :low, :first, :last, :negative,
         :manual_max, :manual_min, :line_weight,
-        :min_axis_type, :max_axis_type, :display_x_axis, :display_hidden, :right_to_left,
-        open_keywords: true
+        :min_axis_type, :max_axis_type, :display_x_axis, :display_hidden, :right_to_left
       )
 
-      singleton_class.prepend(UnknownKeywords)
-      include UnknownKeywords::With
+      REMOVED_KEYWORDS = { display_empty: "use :display_empty_cells_as", max: "use :manual_max", min: "use :manual_min" }.freeze
 
       # Sparkline type (`line`, `column`, or `stacked`).
       attr_reader :type #: (String | Symbol)?
@@ -3184,8 +3184,8 @@ module Xlsxrb
       # What the vertical axis ends at, as `min_axis_type`, with the greatest value and `manual_max`.
       attr_reader :max_axis_type #: (String | Symbol)?
 
-      #: (?type: (String | Symbol)?, ?color_series: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_negative: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_axis: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_markers: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_first: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_last: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_high: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_low: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, ?min_axis_type: (String | Symbol)?, ?max_axis_type: (String | Symbol)?, ?display_x_axis: bool?, ?display_hidden: bool?, ?right_to_left: bool?, **untyped) -> void
-      def initialize(type: nil, color_series: nil, color_negative: nil, color_axis: nil, color_markers: nil, color_first: nil, color_last: nil, color_high: nil, color_low: nil, sparklines: nil, display_empty_cells_as: nil, markers: nil, high: nil, low: nil, first: nil, last: nil, negative: nil, manual_max: nil, manual_min: nil, line_weight: nil, min_axis_type: nil, max_axis_type: nil, display_x_axis: nil, display_hidden: nil, right_to_left: nil, **)
+      #: (?type: (String | Symbol)?, ?color_series: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_negative: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_axis: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_markers: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_first: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_last: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_high: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?color_low: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?, ?sparklines: Array[Elements::Sparkline | Hash[Symbol, untyped]]?, ?display_empty_cells_as: (String | Symbol)?, ?markers: bool?, ?high: bool?, ?low: bool?, ?first: bool?, ?last: bool?, ?negative: bool?, ?manual_max: (Integer | Float)?, ?manual_min: (Integer | Float)?, ?line_weight: (Integer | Float)?, ?min_axis_type: (String | Symbol)?, ?max_axis_type: (String | Symbol)?, ?display_x_axis: bool?, ?display_hidden: bool?, ?right_to_left: bool?) -> void
+      def initialize(type: nil, color_series: nil, color_negative: nil, color_axis: nil, color_markers: nil, color_first: nil, color_last: nil, color_high: nil, color_low: nil, sparklines: nil, display_empty_cells_as: nil, markers: nil, high: nil, low: nil, first: nil, last: nil, negative: nil, manual_max: nil, manual_min: nil, line_weight: nil, min_axis_type: nil, max_axis_type: nil, display_x_axis: nil, display_hidden: nil, right_to_left: nil)
         @type = Enums.from_xml(:sparkline_type, type)
         @color_series = Color.normalize(color_series)
         @color_negative = Color.normalize(color_negative)
@@ -5647,8 +5647,6 @@ module Xlsxrb
     SplitPane::KEY_ALIASES = { row: :y_split, column: :x_split, col: :x_split }.freeze
     SheetFormat::KEY_ALIASES = { default_col_width: :default_column_width, base_col_width: :base_column_width, outline_level_col: :outline_level_column }.freeze
     Table::KEY_ALIASES = { style: :style_info }.freeze
-    SparklineGroup::KEY_ALIASES = { display_empty: :display_empty_cells_as, max: :manual_max, min: :manual_min }.freeze
-    Sparkline::KEY_ALIASES = { data_ref: :formula, location_ref: :sqref }.freeze
     AppProperties::KEY_ALIASES = { application: :app_name }.freeze
     TableColumn::KEY_ALIASES = { data_formula: :calculated_column_formula }.freeze
     Font::KEY_ALIASES = { sz: :size, vert_align: :vertical_align }.freeze

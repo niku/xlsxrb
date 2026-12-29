@@ -2170,11 +2170,8 @@ module Xlsxrb
 
             @current_group = {
               type: attributes["type"] || "line",
-              display_empty: disp,
               display_empty_cells_as: disp,
-              max: max,
               manual_max: max,
-              min: min,
               manual_min: min,
               line_weight: line_weight,
               sparklines: []
@@ -2214,14 +2211,12 @@ module Xlsxrb
           when "f"
             if @current_sparkline && @inside_f
               val = @text_buffer.strip
-              @current_sparkline[:data_ref] = val
               @current_sparkline[:formula] = val
               @inside_f = false
             end
           when "sqref"
             if @current_sparkline && @inside_sqref
               val = @text_buffer.strip
-              @current_sparkline[:location_ref] = val
               @current_sparkline[:sqref] = val
               @inside_sqref = false
             end

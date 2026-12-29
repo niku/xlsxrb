@@ -1347,7 +1347,7 @@ class PublicApiTest < Test::Unit::TestCase
     assert_equal([nil, 3], built.call(outline_level: 3))
   end
 
-  test "sparkline_group warns for max, min and display_empty, and a table column for data_formula" do
+  test "sparkline_group rejects max, min and display_empty, and a table column warns for data_formula" do
     omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     write = ->(mode, definition) { mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition) }
     entry = ->(bytes, name) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry(name).force_encoding(Encoding::UTF_8) } }
@@ -1363,20 +1363,15 @@ class PublicApiTest < Test::Unit::TestCase
     end
 
     group = ->(keywords) { ->(w) { w.sheet("S") { |s| s.row([1, 2, 3]) || s.sparkline_group(sparklines: [{ formula: "S!A1:C1", sqref: "D1" }], **keywords) } } }
-    place = group.source_location.join(":")
-    warned = ->(old, new) { "#{place}: warning: [Xlsxrb DEPRECATION] keyword :#{old} for sparkline_group is deprecated; use :#{new}. It will be rejected in version 0.4.0.\n" }
     read_group = ->(bytes) { entry.call(bytes, "xl/worksheets/sheet1.xml")[/<x14:sparklineGroup(?=[ >])[^>]*>/] }
     same = ->(xml) { { build: xml, stream: xml } }
     written = '<x14:sparklineGroup displayEmptyCellsAs="zero" manualMax="9.5" manualMin="-2.5" minAxisType="custom" maxAxisType="custom">'
     check.call(group.call({ manual_max: 9.5, manual_min: -2.5, display_empty_cells_as: :zero }), read_group, same.call(written), "", "the keywords that are written")
-    {
-      { max: 9.5 } => ['<x14:sparklineGroup manualMax="9.5" maxAxisType="custom">', warned.call(:max, :manual_max)],
-      { min: -2.5 } => ['<x14:sparklineGroup manualMin="-2.5" minAxisType="custom">', warned.call(:min, :manual_min)],
-      { display_empty: :zero } => ['<x14:sparklineGroup displayEmptyCellsAs="zero">', warned.call(:display_empty, :display_empty_cells_as)]
-    }.each do |keywords, (xml, warning)|
-      check.call(group.call(keywords), read_group, same.call(xml), warning, keywords.to_s)
+    { { max: 9.5 } => %i[max manual_max], { min: -2.5, manual_min: 1 } => %i[min manual_min], { display_empty: :zero } => %i[display_empty display_empty_cells_as] }.each do |keywords, (old, new)|
+      %i[build stream].each do |mode|
+        assert_raise(ArgumentError.new("unknown keyword: #{old.inspect} for sparkline_group; use #{new.inspect}")) { write.call(mode, group.call(keywords)) }
+      end
     end
-    check.call(group.call({ max: 1, manual_max: 9.5 }), read_group, same.call('<x14:sparklineGroup manualMax="9.5" maxAxisType="custom">'), warned.call(:max, :manual_max), "both")
 
     table = ->(column) { ->(w) { w.sheet("S") { |s| s.row(%w[a b]) || s.row([1, 2]) || s.table("A1:B2", name: "T", columns: [{ name: "a" }, { name: "b", **column }]) } } }
     old = "#{table.source_location.join(":")}: warning: [Xlsxrb DEPRECATION] keyword :data_formula for table column is deprecated; use :calculated_column_formula. It will be rejected in version 0.4.0.\n"

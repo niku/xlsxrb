@@ -345,7 +345,7 @@ module Xlsxrb
 
         return unless feature_set[:sparklines_and_metadata]
 
-        sheet.sparkline_group(sparklines: [{ location: "G2", formula: "Main!E2:E5" }], type: :line)
+        sheet.sparkline_group(sparklines: [{ sqref: "G2", formula: "Main!E2:E5" }], type: :line)
         sheet.ignored_error("E2:E5", number_stored_as_text: true)
         sheet.cell_watch("E2")
       end

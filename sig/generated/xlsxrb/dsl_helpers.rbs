@@ -454,15 +454,15 @@ module Xlsxrb
     # : (untyped entries, Symbol name) { (untyped) -> untyped } -> untyped
     def self.with_references: (untyped entries, Symbol name) { (untyped) -> untyped } -> untyped
 
-    # The names of the parts of a sparkline that 0.4.0 rejects, and the ones that replace them.
-    SPARKLINE_KEYWORDS: untyped
+    # The names that the parts of a sparkline had before 0.4.0, as {reject_removed_keywords} takes them.
+    SPARKLINE_CHANGES: untyped
 
     # The parts of a sparkline, and what is close to them.
     SPARKLINE_PARTS: untyped
 
     # Returns the +sparklines:+ of a sparkline group with the parts of each under the names of
     # {Elements::Sparkline} and the cell as a file holds it. An entry that is a String or a Symbol is
-    # the cell itself. Such an entry, and a cell given under a name that 0.4.0 rejects, can be no reference.
+    # the cell itself, and can be no reference.
     #
     # @raise [ArgumentError] If the +sqref:+ of a sparkline is not a reference.
     # @api private
@@ -471,7 +471,7 @@ module Xlsxrb
 
     # Returns the cell and the data range of a sparkline, and warns for the other keywords.
     #
-    # @raise [ArgumentError] If +sqref:+ is not a reference.
+    # @raise [ArgumentError] If +sqref:+ is not a reference, or a keyword has the name that it had before 0.4.0.
     # @api private
     # : (Hash[Symbol, untyped] entry) -> Hash[Symbol, untyped]
     def self.sparkline_parts: (Hash[Symbol, untyped] entry) -> Hash[Symbol, untyped]
@@ -4010,10 +4010,7 @@ module Xlsxrb
 
     SPARKLINE_GROUP_KEYS: untyped
 
-    # The keywords of sparkline_group that 0.4.0 rejects, and the keyword that replaces each.
-    SPARKLINE_GROUP_KEYWORDS: untyped
-
-    # Returns the keywords of a sparkline group with Symbol keys, and warns for the ones that 0.4.0 rejects.
+    # Returns the keywords of a sparkline group with Symbol keys, and with what follows from them.
     #
     # @param opts [Hash] Keywords of sparkline_group other than sparklines and type.
     # @return [Hash{Symbol => Object}]

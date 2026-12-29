@@ -851,15 +851,15 @@ module Xlsxrb
       end
     end
 
-    # The names of the parts of a sparkline that 0.4.0 rejects, and the ones that replace them.
-    SPARKLINE_KEYWORDS = { data_ref: :formula, f: :formula, data: :formula, location_ref: :sqref, location: :sqref }.freeze
+    # The names that the parts of a sparkline had before 0.4.0, as {reject_removed_keywords} takes them.
+    SPARKLINE_CHANGES = { removed: { data_ref: :formula, f: :formula, data: :formula, location_ref: :sqref, location: :sqref }.freeze }.freeze
     # The parts of a sparkline, and what is close to them.
     SPARKLINE_PARTS = Ractor.make_shareable({ sqref: %i[cell ref], formula: %i[range source values] })
-    private_constant :SPARKLINE_KEYWORDS, :SPARKLINE_PARTS
+    private_constant :SPARKLINE_CHANGES, :SPARKLINE_PARTS
 
     # Returns the +sparklines:+ of a sparkline group with the parts of each under the names of
     # {Elements::Sparkline} and the cell as a file holds it. An entry that is a String or a Symbol is
-    # the cell itself. Such an entry, and a cell given under a name that 0.4.0 rejects, can be no reference.
+    # the cell itself, and can be no reference.
     #
     # @raise [ArgumentError] If the +sqref:+ of a sparkline is not a reference.
     # @api private
@@ -881,20 +881,17 @@ module Xlsxrb
 
     # Returns the cell and the data range of a sparkline, and warns for the other keywords.
     #
-    # @raise [ArgumentError] If +sqref:+ is not a reference.
+    # @raise [ArgumentError] If +sqref:+ is not a reference, or a keyword has the name that it had before 0.4.0.
     # @api private
     #: (Hash[Symbol, untyped] entry) -> Hash[Symbol, untyped]
     def self.sparkline_parts(entry)
+      reject_removed_keywords(entry, SPARKLINE_CHANGES, "a sparkline")
       (entry.keys - SPARKLINE_PARTS.keys).each do |key|
-        if (name = SPARKLINE_KEYWORDS[key])
-          warn_deprecated_keyword(key, name, "a sparkline")
-        else
-          warn_unwritten_keyword(key, SPARKLINE_PARTS.keys.find { |part| SPARKLINE_PARTS.fetch(part).include?(key) }&.inspect, "a sparkline")
-        end
+        warn_unwritten_keyword(key, SPARKLINE_PARTS.keys.find { |part| SPARKLINE_PARTS.fetch(part).include?(key) }&.inspect, "a sparkline")
       end
-      formula, cell = %i[formula sqref].map { |part| [part, *SPARKLINE_KEYWORDS.keys.select { |key| SPARKLINE_KEYWORDS[key] == part }].filter_map { |key| entry[key] }.first }
+      formula = entry[:formula]
       warn_value("a sparkline formula", "the range of the data, such as \"Sheet1!A1:E1\"", formula) unless [NilClass, String, Symbol].any? { |kind| formula.is_a?(kind) }
-      cell = entry[:sqref] ? sqref!(cell, context: "sparkline_group") : canonical_range(cell) || cell&.to_s
+      cell = sqref!(entry[:sqref], context: "sparkline_group") if entry[:sqref]
       { sqref: cell, formula: (formula_string(formula) unless formula.nil?) }.compact
     end
 
@@ -7514,14 +7511,11 @@ module Xlsxrb
     SPARKLINE_GROUP_KEYS = %i[
       type color_series color_negative color_axis color_markers color_first color_last
       color_high color_low sparklines display_empty_cells_as markers high low first
-      last negative manual_max manual_min line_weight display_empty max min
+      last negative manual_max manual_min line_weight
       min_axis_type max_axis_type display_x_axis display_hidden right_to_left
     ].freeze
-    # The keywords of sparkline_group that 0.4.0 rejects, and the keyword that replaces each.
-    SPARKLINE_GROUP_KEYWORDS = { deprecated: { display_empty: :display_empty_cells_as, max: :manual_max, min: :manual_min }.freeze }.freeze
-    private_constant :SPARKLINE_GROUP_KEYWORDS
 
-    # Returns the keywords of a sparkline group with Symbol keys, and warns for the ones that 0.4.0 rejects.
+    # Returns the keywords of a sparkline group with Symbol keys, and with what follows from them.
     #
     # @param opts [Hash] Keywords of sparkline_group other than sparklines and type.
     # @return [Hash{Symbol => Object}]
@@ -7529,12 +7523,8 @@ module Xlsxrb
     # @api private
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.sparkline_group_keywords(opts)
-      opts = rename_keywords(symbol_keys(opts), SPARKLINE_GROUP_KEYWORDS, "sparkline_group")
-      opts = validate_allowed_keywords(opts, allowed: SPARKLINE_GROUP_KEYS, context: "Xlsxrb::Elements::SparklineGroup")
-      SPARKLINE_GROUP_KEYWORDS.fetch(:deprecated).each do |old, name|
-        given = opts.delete(old)
-        opts[name] = given if opts[name].nil? && !given.nil?
-      end
+      opts = validate_allowed_keywords(symbol_keys(opts), allowed: SPARKLINE_GROUP_KEYS, context: "sparkline_group",
+                                                          aliases: { display_empty: :display_empty_cells_as, max: :manual_max, min: :manual_min })
       # Excel uses the limits of an axis of the type "custom" only, and the color of an axis that it draws.
       opts[:max_axis_type] ||= :custom if opts[:manual_max]
       opts[:min_axis_type] ||= :custom if opts[:manual_min]

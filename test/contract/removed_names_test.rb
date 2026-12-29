@@ -22,6 +22,8 @@ class RemovedNamesTest < Test::Unit::TestCase
       dxf_id: "use :differential_format_id", format_id: "use :differential_format_id", std_dev: "use :standard_deviation", formula: "use :formulas",
       colors: "use color_scale: { colors: }", color: "use data_bar: { color: }", icon_style: "use icon_set: { icon_style: }"
     }],
+    [E::SparklineGroup, {}, { display_empty: "use :display_empty_cells_as", max: "use :manual_max", min: "use :manual_min" }],
+    [E::Sparkline, {}, { data_ref: "use :formula", f: "use :formula", data: "use :formula", location_ref: "use :sqref", location: "use :sqref" }],
     [E::SortState, {}, { sort_conditions: "use :conditions" }],
     [E::SortCondition, {}, { dxf_id: "use :differential_format_id" }],
     [E::TableColumn, {}, {
@@ -121,6 +123,8 @@ class RemovedNamesTest < Test::Unit::TestCase
      "unknown keyword: :gte for icon_set thresholds; use :greater_than_or_equal"],
     [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", dxf: { font: { bold: true } }) },
      "dxf: of conditional_format has no border:, number_format:, alignment:, or protection:; use font: and fill:"],
+    [->(s) { s.sparkline_group(sparklines: [{ sqref: "B1", formula: "S!A1:A2" }], max: 1) }, "unknown keyword: :max for sparkline_group; use :manual_max"],
+    [->(s) { s.sparkline_group(sparklines: [{ location: "B1", formula: "S!A1:A2" }]) }, "unknown keyword: :location for a sparkline; use :sqref"],
     [->(s) { s.sort_state("A1:A2", nil, sort_conditions: [{ ref: "A1:A2" }]) }, "unknown keyword: :sort_conditions for sort_state; use :conditions"],
     [->(s) { s.filter_column(0, { type: :top10, val: 1 }) }, "unknown keyword: :val for filter_column type: :top10; use :value"],
     [->(s) { s.table("A1:A2", columns: %w[a], header_row_dxf_id: 0) }, "unknown keyword: :header_row_dxf_id for table; use :header_row_differential_format_id"],

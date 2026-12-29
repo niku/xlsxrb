@@ -1719,7 +1719,7 @@ module Xlsxrb
           sg_attrs = {}
           type = Elements::Enums.to_xml(:sparkline_type, group[:type]) if group[:type]
           sg_attrs[:type] = type unless type == "line" # The type without the attribute.
-          disp_empty = group[:display_empty_cells_as] || group[:display_empty]
+          disp_empty = group[:display_empty_cells_as]
           sg_attrs[:displayEmptyCellsAs] = Elements::Enums.to_xml(:display_empty_cells_as, disp_empty) if disp_empty
           sg_attrs[:markers] = "1" if group[:markers]
           sg_attrs[:high] = "1" if group[:high]
@@ -1727,8 +1727,8 @@ module Xlsxrb
           sg_attrs[:first] = "1" if group[:first]
           sg_attrs[:last] = "1" if group[:last]
           sg_attrs[:negative] = "1" if group[:negative]
-          max_val = group[:manual_max] || group[:max]
-          min_val = group[:manual_min] || group[:min]
+          max_val = group[:manual_max]
+          min_val = group[:manual_min]
           sg_attrs[:manualMax] = max_val.to_s if max_val
           sg_attrs[:manualMin] = min_val.to_s if min_val
           sg_attrs[:lineWeight] = group[:line_weight].to_s if group[:line_weight]
@@ -1755,10 +1755,10 @@ module Xlsxrb
             sp = sp.to_h if sp.is_a?(Elements::MetadataRecord)
             @builder.open_tag("x14:sparkline")
             @builder.open_tag("xm:f")
-            @builder.text(sp[:formula] || sp[:data_ref] || sp[:f])
+            @builder.text(sp[:formula])
             @builder.close_tag("xm:f")
             @builder.open_tag("xm:sqref")
-            @builder.text(sp[:sqref] || sp[:location_ref] || sp[:location])
+            @builder.text(sp[:sqref])
             @builder.close_tag("xm:sqref")
             @builder.close_tag("x14:sparkline")
           end

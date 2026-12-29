@@ -128,7 +128,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         s.print_area = "A1:C4"
         s.print_titles(rows: "1:1", columns: "A:A")
         s.sparkline_group(
-          sparklines: [{ location: "D2", data: "B2:C2" }],
+          sparklines: [{ sqref: "D2", formula: "B2:C2" }],
           type: :line,
           markers: true,
           high: true,
