@@ -21,144 +21,6 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("custom_range", Xlsxrb::DslHelpers.normalize_merge_range("custom_range", strict_excel_mode: false))
   end
 
-  # --- normalize_protection_options ---
-
-  test "normalize_protection_options hashes plain text password" do
-    # A plain-text password of 4 hex digits is hashed like any other (ADR 0031)
-    opts = { allow_select_locked_cells: false, password: "04B2" }
-    normalized = Xlsxrb::DslHelpers.normalize_protection_options(opts)
-
-    assert_nil(normalized[:password])
-    assert_nil(normalized[:legacy_password_hash])
-    assert_equal("SHA-512", normalized[:algorithm_name])
-    assert_not_nil(normalized[:hash_value])
-    assert_not_nil(normalized[:salt_value])
-    assert_equal(100_000, normalized[:spin_count])
-    assert_equal(false, normalized[:allow_select_locked_cells])
-
-    # Original opts must not be mutated
-    assert_equal("04B2", opts[:password])
-    refute(opts.key?(:hash_value))
-
-    # Explicit legacy_password_hash is preserved verbatim
-    assert_equal({ legacy_password_hash: "04B2" }, Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: "04B2" }))
-
-    # Combining password with legacy_password_hash or pre-hashed SHA-512 fields raises ArgumentError
-    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", legacy_password_hash: "04B2" }) }
-    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", hash_value: "already_hashed" }) }
-    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", algorithm_name: "SHA-512" }) }
-    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", salt_value: "salt" }) }
-    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", spin_count: 100 }) }
-
-    # Nil or missing password is allowed and does not hash
-    assert_equal({ allow_sort: true }, Xlsxrb::DslHelpers.normalize_protection_options({ "allow_sort" => true }))
-    assert_equal({ allow_sort: true, sheet: true }, Xlsxrb::DslHelpers.normalize_protection_options({ allow_sort: true }, element_class: Xlsxrb::Elements::SheetProtection))
-    assert_equal({ allow_sort: true, sheet: false }, Xlsxrb::DslHelpers.normalize_protection_options({ allow_sort: true, sheet: false }, element_class: Xlsxrb::Elements::SheetProtection))
-    assert_equal({ name: "r", sqref: "A1:B2" }, Xlsxrb::DslHelpers.normalize_protection_options({ name: "r", sqref: "A1:B2" }, element_class: Xlsxrb::Elements::ProtectedRange))
-
-    # Empty or non-String password / legacy_password_hash raises ArgumentError
-    err_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "" }) }
-    assert_equal("password must be a non-empty String", err_empty.message)
-    err_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: 1234 }) }
-    assert_equal("password must be a non-empty String", err_int.message)
-    err_legacy_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: "" }) }
-    assert_equal("legacy_password_hash must be a 4-character hexadecimal string", err_legacy_empty.message)
-    err_legacy_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: 1234 }) }
-    assert_equal("legacy_password_hash must be a 4-character hexadecimal string", err_legacy_int.message)
-    %w[zzzz CC3D1 CC3].each do |bad_hash|
-      assert_raises(ArgumentError, bad_hash) { Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: bad_hash }) }
-      assert_raises(ArgumentError, bad_hash) { Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_revisions_password_hash: bad_hash }) }
-    end
-  end
-
-  test "normalize_workbook_protection hashes plain text password and validates password type" do
-    hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ "password" => "ABCD", "lock_structure" => true })
-    assert_nil(hashed[:password])
-    assert_nil(hashed[:legacy_password_hash])
-    assert_equal("SHA-512", hashed[:algorithm_name])
-    assert_not_nil(hashed[:hash_value])
-    assert_not_nil(hashed[:salt_value])
-    assert_equal(100_000, hashed[:spin_count])
-    assert_equal(true, hashed[:lock_structure])
-
-    assert_equal({ legacy_password_hash: "ABCD" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_password_hash: "ABCD" }))
-    assert_equal({ legacy_revisions_password_hash: "1234" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_revisions_password_hash: "1234" }))
-    assert_equal({ lock_structure: true }, Xlsxrb::DslHelpers.normalize_workbook_protection({ password: nil, lock_structure: true }))
-
-    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "ABCD", legacy_password_hash: "1234" }) }
-    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "ABCD", hash_value: "abc" }) }
-    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_password_hash: "" }) }
-    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_revisions_password_hash: "" }) }
-
-    err_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "" }) }
-    assert_equal("password must be a non-empty String", err_empty.message)
-    err_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: 1234 }) }
-    assert_equal("password must be a non-empty String", err_int.message)
-  end
-
-  test "normalize_workbook_protection skips nil legacy hashes, names the key in errors, and rejects password with any pre-hashed field" do
-    assert_equal(
-      { lock_structure: true, legacy_password_hash: "CC1D", legacy_revisions_password_hash: nil },
-      Xlsxrb::DslHelpers.normalize_workbook_protection({ "lock_structure" => true, legacy_password_hash: "CC1D", legacy_revisions_password_hash: nil })
-    )
-    %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
-      assert_raise(ArgumentError.new("#{key} must be a 4-character hexadecimal string")) { Xlsxrb::DslHelpers.normalize_workbook_protection({ key => "XYZ" }) }
-    end
-
-    nil_fields = { legacy_password_hash: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil }
-    string_subclass = Class.new(String)
-    hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ password: string_subclass.new("secret"), lock_structure: true, **nil_fields })
-    assert_equal({ legacy_password_hash: nil, algorithm_name: "SHA-512", spin_count: 100_000, lock_structure: true }, hashed.except(:hash_value, :salt_value))
-    assert_kind_of(String, hashed[:hash_value])
-    assert_kind_of(String, hashed[:salt_value])
-    assert_equal({ legacy_password_hash: "CC1D" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_password_hash: string_subclass.new("CC1D") }))
-
-    { legacy_password_hash: "CC1D", algorithm_name: "SHA-512", hash_value: "v", salt_value: "v", spin_count: 100 }.each do |key, value|
-      assert_raise(ArgumentError.new("cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields")) do
-        Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "x", key => value })
-      end
-    end
-    ["", 5].each do |password|
-      assert_raise(ArgumentError.new("password must be a non-empty String")) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: password }) }
-    end
-  end
-
-  test "protection options hash a plain password and reject other password fields next to it" do
-    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-
-    helpers = Xlsxrb::DslHelpers
-    elements = Xlsxrb::Elements
-    given = { "password" => Class.new(String).new("secret"), "algorithm_name" => nil }
-    normalized = helpers.normalize_protection_options(given)
-    assert_equal(%i[algorithm_name hash_value salt_value spin_count], normalized.keys.sort)
-    assert_equal("SHA-512", normalized[:algorithm_name])
-    assert_equal(%w[password algorithm_name], given.keys)
-
-    ["", 1, false].each do |password|
-      assert_raise(ArgumentError.new("password must be a non-empty String")) { helpers.normalize_protection_options({ password: password }) }
-    end
-    { legacy_password_hash: "ABCD", algorithm_name: "SHA-512", hash_value: "h", salt_value: "s", spin_count: 1 }.each do |key, value|
-      assert_raise(ArgumentError.new("cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields"), key.inspect) do
-        helpers.normalize_workbook_protection({ password: "x", key => value })
-      end
-    end
-    %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
-      [Class.new(String).new("aB09"), nil].each { |value| assert_equal(value, helpers.normalize_workbook_protection({ key => value })[key]) }
-      ["ABC", "ABCDE", "ABCG", 1234, :ABCD].each do |value|
-        assert_raise(ArgumentError.new("#{key} must be a 4-character hexadecimal string")) { helpers.normalize_workbook_protection({ key => value }) }
-      end
-    end
-
-    assert_equal({ sheet: true }, helpers.normalize_protection_options({}, element_class: elements::SheetProtection))
-    assert_equal({ sheet: false }, helpers.normalize_protection_options({ "sheet" => false }, element_class: elements::SheetProtection))
-    assert_equal({ name: "r", sqref: "A1" }, helpers.normalize_protection_options({ name: "r", sqref: "A1" }, element_class: elements::ProtectedRange))
-    assert_equal({ zzz: 1 }, helpers.normalize_protection_options({ zzz: 1 }))
-    assert_raise(ArgumentError.new("unknown keyword: :zzz for Xlsxrb::Elements::SheetProtection")) do
-      helpers.normalize_protection_options({ zzz: 1 }, element_class: elements::SheetProtection)
-    end
-    assert_raise(ArgumentError.new("unknown keyword: :zzz for Xlsxrb::Elements::WorkbookProtection")) { helpers.normalize_workbook_protection({ zzz: 1 }) }
-  end
-
   # --- normalize_page_margins ---
 
   test "normalize_page_margins compacts nil values" do
@@ -2140,142 +2002,6 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown keyword: :cust for chart units; use :custom")) { check.call({ units: { cust: 1 } }) }
     assert_raise(ArgumentError.new("unknown keyword: :titel for chart; did you mean :title?")) { check.call({ titel: 1 }) }
     assert_raise(ArgumentError.new("unknown keyword: :bogus for chart")) { check.call({ bogus: 1 }) }
-  end
-
-  # --- MergeRangeIndex ---
-
-  def merge_index_node(leaf, *bounds)
-    index = Xlsxrb::DslHelpers::MergeRangeIndex
-    index.const_get(:Node).new(leaf, bounds.map { |rectangle| index.const_get(:Rectangle).new(*rectangle, rectangle.join(",")) })
-  end
-
-  def merge_index_bounds(entry)
-    [entry.min_row, entry.min_col, entry.max_row, entry.max_col]
-  end
-
-  test "MergeRangeIndex bounds overlap exactly when the rectangles share a cell" do
-    rectangles = (0..2).to_a.repeated_permutation(4).select { |r1, c1, r2, c2| r1 <= r2 && c1 <= c2 }
-    rectangles.product(rectangles) do |first, second|
-      nodes = [merge_index_node(true, first), merge_index_node(true, second)]
-      assert_equal(Xlsxrb::DslHelpers.ranges_overlap?(first, second), nodes[0].overlaps?(nodes[1]), [first, second].inspect)
-    end
-  end
-
-  test "MergeRangeIndex nodes cover their entries and measure their growth" do
-    node = merge_index_node(true, [5, 6, 7, 8], [4, 7, 5, 9], [6, 2, 9, 3])
-    assert_equal([4, 2, 9, 9], merge_index_bounds(node))
-    assert_equal(48, node.area)
-    { [4, 2, 9, 9] => 0, [5, 5, 6, 6] => 0, [3, 2, 4, 3] => 8, [9, 9, 10, 9] => 8, [4, 1, 4, 2] => 6, [4, 9, 4, 11] => 12, [3, 1, 10, 10] => 32 }.each do |bounds, growth|
-      assert_equal(growth, node.enlargement(merge_index_node(true, bounds)), bounds.inspect)
-    end
-    node.entries = node.entries.first(1)
-    assert_equal([5, 6, 7, 8], merge_index_bounds(node))
-    node.cover(merge_index_node(true, [6, 7, 9, 7]))
-    assert_equal([5, 6, 9, 8], merge_index_bounds(node))
-    assert_equal([0, 0, 1_048_575, 16_383], merge_index_bounds(merge_index_node(true, [0, 0, 1_048_575, 16_383])))
-  end
-
-  test "MergeRangeIndex adds to the child that grows least, then to the smallest" do
-    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
-    choose = lambda do |bounds, *children|
-      nodes = children.map { |child| merge_index_node(true, child) }
-      parent = merge_index_node(false)
-      parent.entries = nodes
-      nodes.index(index.__send__(:choose_child, parent, merge_index_node(true, bounds).entries.first))
-    end
-    assert_equal(1, choose.call([10, 0, 10, 0], [0, 0, 1, 1], [8, 0, 9, 0]))
-    assert_equal(1, choose.call([10, 0, 10, 0], [0, 0, 8, 99], [9, 0, 9, 90]))
-    assert_equal(1, choose.call([3, 3, 3, 3], [0, 0, 9, 9], [2, 2, 4, 4], [1, 1, 5, 5]))
-    assert_equal(0, choose.call([2, 0, 2, 0], [0, 0, 1, 0], [3, 0, 4, 0]))
-    assert_equal(0, choose.call([1, 0, 1, 0], [0, 0, 0, 16_383], [0, 0, 0, 16_383]))
-    assert_equal(1, choose.call([1, 5, 1, 5], [0, 0, 0, 0], [0, 4, 1_048_575, 16_383]))
-  end
-
-  test "MergeRangeIndex divides a full node by row or by column" do
-    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
-    split = lambda do |leaf, rectangles|
-      node = merge_index_node(leaf, *rectangles)
-      sibling = index.__send__(:split!, node)
-      assert_equal([leaf, leaf], [node.leaf, sibling.leaf])
-      [node, sibling].each do |part|
-        columns = part.entries.map { |entry| merge_index_bounds(entry) }.transpose
-        assert_equal([columns[0].min, columns[1].min, columns[2].max, columns[3].max], merge_index_bounds(part))
-      end
-      [node, sibling].map { |part| part.entries.map(&:range) }
-    end
-    names = ->(rectangles) { rectangles.map { |rectangle| rectangle.join(",") } }
-    [true, false].each do |leaf|
-      rows = (0..16).map { |i| [i * 3, 16 - i, (i * 3) + 1, 16 - i] }
-      wide = (0..16).map { |i| [i, i % 2, i, 50] }
-      tall = (0..16).map { |i| [i % 2, i, 50, i] }
-      [rows, wide, tall].each do |rectangles|
-        assert_equal([names.call(rectangles.first(8)), names.call(rectangles.drop(8))], split.call(leaf, rectangles.reverse))
-      end
-      # Equal areas are divided by row.
-      diagonal = (0..16).map { |i| [i, 16 - i, i, 16 - i] }
-      assert_equal(names.call(diagonal.first(8)), split.call(leaf, diagonal.reverse).first)
-    end
-  end
-
-  test "MergeRangeIndex finds what a scan of every range finds and keeps its tree balanced" do
-    random = Random.new(20)
-    rectangles = (0...20).to_a.product((0...20).to_a).map do |row, column|
-      top = (row * 6) + random.rand(3)
-      left = (column * 6) + random.rand(3)
-      [top, left, top + random.rand(3), left + random.rand(3)]
-    end
-    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
-    assert_nil(index.find_overlap([0, 0, 1_048_575, 16_383]))
-    rectangles.shuffle(random: random).each { |bounds| index.add(bounds.join(","), bounds) }
-
-    500.times do
-      top = random.rand(125)
-      left = random.rand(125)
-      query = [top, left, top + random.rand(4), left + random.rand(4)]
-      expected = rectangles.select { |bounds| Xlsxrb::DslHelpers.ranges_overlap?(bounds, query) }.map { |bounds| bounds.join(",") }
-      found = index.find_overlap(query)
-      expected.empty? ? assert_nil(found) : assert_include(expected, found)
-    end
-
-    depths = []
-    ranges = []
-    visit = lambda do |node, depth|
-      assert_operator(node.entries.size, :<=, 16)
-      assert_operator(node.entries.size, :>=, depth.zero? ? 2 : 8)
-      columns = node.entries.map { |entry| merge_index_bounds(entry) }.transpose
-      assert_equal([columns[0].min, columns[1].min, columns[2].max, columns[3].max], merge_index_bounds(node))
-      if node.leaf
-        depths << depth
-        ranges.concat(node.entries.map(&:range))
-      else
-        node.entries.each { |child| visit.call(child, depth + 1) }
-      end
-    end
-    visit.call(index.instance_variable_get(:@root), 0)
-    assert_equal([2], depths.uniq)
-    assert_equal(rectangles.map { |bounds| bounds.join(",") }.sort, ranges.sort)
-  end
-
-  test "MergeRangeIndex#check_and_add! names both ranges and adds only ranges it can read" do
-    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
-    assert_equal("B2:C3", index.check_and_add!("B2:C3"))
-    assert_equal("custom", index.check_and_add!("custom", [9, 9, 9, 9]))
-    assert_equal("bad range", index.check_and_add!("bad range"))
-    assert_equal("D1", index.check_and_add!("D1", nil))
-    assert_raise(ArgumentError.new("Overlapping merged cell ranges: B2:C3 and C3:D4")) { index.check_and_add!("C3:D4") }
-    assert_raise(ArgumentError.new("Overlapping merged cell ranges: custom and J10")) { index.check_and_add!("J10") }
-    assert_equal("D1:E4", index.check_and_add!("D1:E4"))
-  end
-
-  test "MergeRangeIndex starts empty and divides a node that is already overfull" do
-    empty = merge_index_node(true)
-    assert_equal([1_048_576, 16_384, -1, -1], merge_index_bounds(empty))
-
-    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
-    index.instance_variable_set(:@root, merge_index_node(true, *(0..16).map { |row| [row, 0, row, 0] }))
-    index.add("A18", [17, 0, 17, 0])
-    root = index.instance_variable_get(:@root)
-    assert_equal([false, [8, 10]], [root.leaf, root.entries.map { |node| node.entries.size }])
   end
 
   test "range_corners and parse_merge_bounds read one or two cells" do
@@ -6575,5 +6301,289 @@ class DslHelpersFilterTest < Test::Unit::TestCase
     assert_equal('keyword :filename for image is not written to the file; use extension: "png"', outcome { @helpers.image_file(png, "png", { filename: "a.gif" }) })
     assert_equal("keyword :content_type for image is not written to the file; use the first argument", outcome { @helpers.image_file(png, nil, { content_type: "image/gif" }) })
     assert_equal("keyword :data for image is not written to the file; use the first argument", outcome { @helpers.image_file(png, nil, { data: "x".b }) })
+  end
+end
+
+# Hashing a password takes about as long as all other tests of this file. These tests are kept out of
+# DslHelpersTest, so mutant does not run them for mutations of the other helpers.
+class DslHelpersPasswordTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.normalize_protection_options"
+  cover "Xlsxrb::DslHelpers.normalize_workbook_protection"
+  cover "Xlsxrb::DslHelpers.hash_password_option"
+  cover "Xlsxrb::DslHelpers.validate_legacy_password_hash!"
+
+  test "normalize_protection_options hashes plain text password" do
+    # A plain-text password of 4 hex digits is hashed like any other (ADR 0031)
+    opts = { allow_select_locked_cells: false, password: "04B2" }
+    normalized = Xlsxrb::DslHelpers.normalize_protection_options(opts)
+
+    assert_nil(normalized[:password])
+    assert_nil(normalized[:legacy_password_hash])
+    assert_equal("SHA-512", normalized[:algorithm_name])
+    assert_not_nil(normalized[:hash_value])
+    assert_not_nil(normalized[:salt_value])
+    assert_equal(100_000, normalized[:spin_count])
+    assert_equal(false, normalized[:allow_select_locked_cells])
+
+    # Original opts must not be mutated
+    assert_equal("04B2", opts[:password])
+    refute(opts.key?(:hash_value))
+
+    # Explicit legacy_password_hash is preserved verbatim
+    assert_equal({ legacy_password_hash: "04B2" }, Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: "04B2" }))
+
+    # Combining password with legacy_password_hash or pre-hashed SHA-512 fields raises ArgumentError
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", legacy_password_hash: "04B2" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", hash_value: "already_hashed" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", algorithm_name: "SHA-512" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", salt_value: "salt" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "secret", spin_count: 100 }) }
+
+    # Nil or missing password is allowed and does not hash
+    assert_equal({ allow_sort: true }, Xlsxrb::DslHelpers.normalize_protection_options({ "allow_sort" => true }))
+    assert_equal({ allow_sort: true, sheet: true }, Xlsxrb::DslHelpers.normalize_protection_options({ allow_sort: true }, element_class: Xlsxrb::Elements::SheetProtection))
+    assert_equal({ allow_sort: true, sheet: false }, Xlsxrb::DslHelpers.normalize_protection_options({ allow_sort: true, sheet: false }, element_class: Xlsxrb::Elements::SheetProtection))
+    assert_equal({ name: "r", sqref: "A1:B2" }, Xlsxrb::DslHelpers.normalize_protection_options({ name: "r", sqref: "A1:B2" }, element_class: Xlsxrb::Elements::ProtectedRange))
+
+    # Empty or non-String password / legacy_password_hash raises ArgumentError
+    err_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: "" }) }
+    assert_equal("password must be a non-empty String", err_empty.message)
+    err_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ password: 1234 }) }
+    assert_equal("password must be a non-empty String", err_int.message)
+    err_legacy_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: "" }) }
+    assert_equal("legacy_password_hash must be a 4-character hexadecimal string", err_legacy_empty.message)
+    err_legacy_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: 1234 }) }
+    assert_equal("legacy_password_hash must be a 4-character hexadecimal string", err_legacy_int.message)
+    %w[zzzz CC3D1 CC3].each do |bad_hash|
+      assert_raises(ArgumentError, bad_hash) { Xlsxrb::DslHelpers.normalize_protection_options({ legacy_password_hash: bad_hash }) }
+      assert_raises(ArgumentError, bad_hash) { Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_revisions_password_hash: bad_hash }) }
+    end
+  end
+
+  test "normalize_workbook_protection hashes plain text password and validates password type" do
+    hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ "password" => "ABCD", "lock_structure" => true })
+    assert_nil(hashed[:password])
+    assert_nil(hashed[:legacy_password_hash])
+    assert_equal("SHA-512", hashed[:algorithm_name])
+    assert_not_nil(hashed[:hash_value])
+    assert_not_nil(hashed[:salt_value])
+    assert_equal(100_000, hashed[:spin_count])
+    assert_equal(true, hashed[:lock_structure])
+
+    assert_equal({ legacy_password_hash: "ABCD" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_password_hash: "ABCD" }))
+    assert_equal({ legacy_revisions_password_hash: "1234" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_revisions_password_hash: "1234" }))
+    assert_equal({ lock_structure: true }, Xlsxrb::DslHelpers.normalize_workbook_protection({ password: nil, lock_structure: true }))
+
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "ABCD", legacy_password_hash: "1234" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "ABCD", hash_value: "abc" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_password_hash: "" }) }
+    assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_revisions_password_hash: "" }) }
+
+    err_empty = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "" }) }
+    assert_equal("password must be a non-empty String", err_empty.message)
+    err_int = assert_raises(ArgumentError) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: 1234 }) }
+    assert_equal("password must be a non-empty String", err_int.message)
+  end
+
+  test "normalize_workbook_protection skips nil legacy hashes, names the key in errors, and rejects password with any pre-hashed field" do
+    assert_equal(
+      { lock_structure: true, legacy_password_hash: "CC1D", legacy_revisions_password_hash: nil },
+      Xlsxrb::DslHelpers.normalize_workbook_protection({ "lock_structure" => true, legacy_password_hash: "CC1D", legacy_revisions_password_hash: nil })
+    )
+    %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
+      assert_raise(ArgumentError.new("#{key} must be a 4-character hexadecimal string")) { Xlsxrb::DslHelpers.normalize_workbook_protection({ key => "XYZ" }) }
+    end
+
+    nil_fields = { legacy_password_hash: nil, algorithm_name: nil, hash_value: nil, salt_value: nil, spin_count: nil }
+    string_subclass = Class.new(String)
+    hashed = Xlsxrb::DslHelpers.normalize_workbook_protection({ password: string_subclass.new("secret"), lock_structure: true, **nil_fields })
+    assert_equal({ legacy_password_hash: nil, algorithm_name: "SHA-512", spin_count: 100_000, lock_structure: true }, hashed.except(:hash_value, :salt_value))
+    assert_kind_of(String, hashed[:hash_value])
+    assert_kind_of(String, hashed[:salt_value])
+    assert_equal({ legacy_password_hash: "CC1D" }, Xlsxrb::DslHelpers.normalize_workbook_protection({ legacy_password_hash: string_subclass.new("CC1D") }))
+
+    { legacy_password_hash: "CC1D", algorithm_name: "SHA-512", hash_value: "v", salt_value: "v", spin_count: 100 }.each do |key, value|
+      assert_raise(ArgumentError.new("cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields")) do
+        Xlsxrb::DslHelpers.normalize_workbook_protection({ password: "x", key => value })
+      end
+    end
+    ["", 5].each do |password|
+      assert_raise(ArgumentError.new("password must be a non-empty String")) { Xlsxrb::DslHelpers.normalize_workbook_protection({ password: password }) }
+    end
+  end
+
+  test "protection options hash a plain password and reject other password fields next to it" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    helpers = Xlsxrb::DslHelpers
+    elements = Xlsxrb::Elements
+    given = { "password" => Class.new(String).new("secret"), "algorithm_name" => nil }
+    normalized = helpers.normalize_protection_options(given)
+    assert_equal(%i[algorithm_name hash_value salt_value spin_count], normalized.keys.sort)
+    assert_equal("SHA-512", normalized[:algorithm_name])
+    assert_equal(%w[password algorithm_name], given.keys)
+
+    ["", 1, false].each do |password|
+      assert_raise(ArgumentError.new("password must be a non-empty String")) { helpers.normalize_protection_options({ password: password }) }
+    end
+    { legacy_password_hash: "ABCD", algorithm_name: "SHA-512", hash_value: "h", salt_value: "s", spin_count: 1 }.each do |key, value|
+      assert_raise(ArgumentError.new("cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields"), key.inspect) do
+        helpers.normalize_workbook_protection({ password: "x", key => value })
+      end
+    end
+    %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
+      [Class.new(String).new("aB09"), nil].each { |value| assert_equal(value, helpers.normalize_workbook_protection({ key => value })[key]) }
+      ["ABC", "ABCDE", "ABCG", 1234, :ABCD].each do |value|
+        assert_raise(ArgumentError.new("#{key} must be a 4-character hexadecimal string")) { helpers.normalize_workbook_protection({ key => value }) }
+      end
+    end
+
+    assert_equal({ sheet: true }, helpers.normalize_protection_options({}, element_class: elements::SheetProtection))
+    assert_equal({ sheet: false }, helpers.normalize_protection_options({ "sheet" => false }, element_class: elements::SheetProtection))
+    assert_equal({ name: "r", sqref: "A1" }, helpers.normalize_protection_options({ name: "r", sqref: "A1" }, element_class: elements::ProtectedRange))
+    assert_equal({ zzz: 1 }, helpers.normalize_protection_options({ zzz: 1 }))
+    assert_raise(ArgumentError.new("unknown keyword: :zzz for Xlsxrb::Elements::SheetProtection")) do
+      helpers.normalize_protection_options({ zzz: 1 }, element_class: elements::SheetProtection)
+    end
+    assert_raise(ArgumentError.new("unknown keyword: :zzz for Xlsxrb::Elements::WorkbookProtection")) { helpers.normalize_workbook_protection({ zzz: 1 }) }
+  end
+end
+
+# Kept out of DslHelpersTest for the same reason as the tests of passwords.
+class DslHelpersMergeRangeIndexTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers::MergeRangeIndex*"
+
+  def merge_index_node(leaf, *bounds)
+    index = Xlsxrb::DslHelpers::MergeRangeIndex
+    index.const_get(:Node).new(leaf, bounds.map { |rectangle| index.const_get(:Rectangle).new(*rectangle, rectangle.join(",")) })
+  end
+
+  def merge_index_bounds(entry)
+    [entry.min_row, entry.min_col, entry.max_row, entry.max_col]
+  end
+
+  test "MergeRangeIndex bounds overlap exactly when the rectangles share a cell" do
+    rectangles = (0..2).to_a.repeated_permutation(4).select { |r1, c1, r2, c2| r1 <= r2 && c1 <= c2 }
+    rectangles.product(rectangles) do |first, second|
+      nodes = [merge_index_node(true, first), merge_index_node(true, second)]
+      assert_equal(Xlsxrb::DslHelpers.ranges_overlap?(first, second), nodes[0].overlaps?(nodes[1]), [first, second].inspect)
+    end
+  end
+
+  test "MergeRangeIndex nodes cover their entries and measure their growth" do
+    node = merge_index_node(true, [5, 6, 7, 8], [4, 7, 5, 9], [6, 2, 9, 3])
+    assert_equal([4, 2, 9, 9], merge_index_bounds(node))
+    assert_equal(48, node.area)
+    { [4, 2, 9, 9] => 0, [5, 5, 6, 6] => 0, [3, 2, 4, 3] => 8, [9, 9, 10, 9] => 8, [4, 1, 4, 2] => 6, [4, 9, 4, 11] => 12, [3, 1, 10, 10] => 32 }.each do |bounds, growth|
+      assert_equal(growth, node.enlargement(merge_index_node(true, bounds)), bounds.inspect)
+    end
+    node.entries = node.entries.first(1)
+    assert_equal([5, 6, 7, 8], merge_index_bounds(node))
+    node.cover(merge_index_node(true, [6, 7, 9, 7]))
+    assert_equal([5, 6, 9, 8], merge_index_bounds(node))
+    assert_equal([0, 0, 1_048_575, 16_383], merge_index_bounds(merge_index_node(true, [0, 0, 1_048_575, 16_383])))
+  end
+
+  test "MergeRangeIndex adds to the child that grows least, then to the smallest" do
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    choose = lambda do |bounds, *children|
+      nodes = children.map { |child| merge_index_node(true, child) }
+      parent = merge_index_node(false)
+      parent.entries = nodes
+      nodes.index(index.__send__(:choose_child, parent, merge_index_node(true, bounds).entries.first))
+    end
+    assert_equal(1, choose.call([10, 0, 10, 0], [0, 0, 1, 1], [8, 0, 9, 0]))
+    assert_equal(1, choose.call([10, 0, 10, 0], [0, 0, 8, 99], [9, 0, 9, 90]))
+    assert_equal(1, choose.call([3, 3, 3, 3], [0, 0, 9, 9], [2, 2, 4, 4], [1, 1, 5, 5]))
+    assert_equal(0, choose.call([2, 0, 2, 0], [0, 0, 1, 0], [3, 0, 4, 0]))
+    assert_equal(0, choose.call([1, 0, 1, 0], [0, 0, 0, 16_383], [0, 0, 0, 16_383]))
+    assert_equal(1, choose.call([1, 5, 1, 5], [0, 0, 0, 0], [0, 4, 1_048_575, 16_383]))
+  end
+
+  test "MergeRangeIndex divides a full node by row or by column" do
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    split = lambda do |leaf, rectangles|
+      node = merge_index_node(leaf, *rectangles)
+      sibling = index.__send__(:split!, node)
+      assert_equal([leaf, leaf], [node.leaf, sibling.leaf])
+      [node, sibling].each do |part|
+        columns = part.entries.map { |entry| merge_index_bounds(entry) }.transpose
+        assert_equal([columns[0].min, columns[1].min, columns[2].max, columns[3].max], merge_index_bounds(part))
+      end
+      [node, sibling].map { |part| part.entries.map(&:range) }
+    end
+    names = ->(rectangles) { rectangles.map { |rectangle| rectangle.join(",") } }
+    [true, false].each do |leaf|
+      rows = (0..16).map { |i| [i * 3, 16 - i, (i * 3) + 1, 16 - i] }
+      wide = (0..16).map { |i| [i, i % 2, i, 50] }
+      tall = (0..16).map { |i| [i % 2, i, 50, i] }
+      [rows, wide, tall].each do |rectangles|
+        assert_equal([names.call(rectangles.first(8)), names.call(rectangles.drop(8))], split.call(leaf, rectangles.reverse))
+      end
+      # Equal areas are divided by row.
+      diagonal = (0..16).map { |i| [i, 16 - i, i, 16 - i] }
+      assert_equal(names.call(diagonal.first(8)), split.call(leaf, diagonal.reverse).first)
+    end
+  end
+
+  test "MergeRangeIndex#check_and_add! names both ranges and adds only ranges it can read" do
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    assert_equal("B2:C3", index.check_and_add!("B2:C3"))
+    assert_equal("custom", index.check_and_add!("custom", [9, 9, 9, 9]))
+    assert_equal("bad range", index.check_and_add!("bad range"))
+    assert_equal("D1", index.check_and_add!("D1", nil))
+    assert_raise(ArgumentError.new("Overlapping merged cell ranges: B2:C3 and C3:D4")) { index.check_and_add!("C3:D4") }
+    assert_raise(ArgumentError.new("Overlapping merged cell ranges: custom and J10")) { index.check_and_add!("J10") }
+    assert_equal("D1:E4", index.check_and_add!("D1:E4"))
+  end
+
+  test "MergeRangeIndex starts empty and divides a node that is already overfull" do
+    empty = merge_index_node(true)
+    assert_equal([1_048_576, 16_384, -1, -1], merge_index_bounds(empty))
+
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    index.instance_variable_set(:@root, merge_index_node(true, *(0..16).map { |row| [row, 0, row, 0] }))
+    index.add("A18", [17, 0, 17, 0])
+    root = index.instance_variable_get(:@root)
+    assert_equal([false, [8, 10]], [root.leaf, root.entries.map { |node| node.entries.size }])
+  end
+
+  test "MergeRangeIndex finds what a scan of every range finds and keeps its tree balanced" do
+    random = Random.new(20)
+    rectangles = (0...20).to_a.product((0...20).to_a).map do |row, column|
+      top = (row * 6) + random.rand(3)
+      left = (column * 6) + random.rand(3)
+      [top, left, top + random.rand(3), left + random.rand(3)]
+    end
+    index = Xlsxrb::DslHelpers::MergeRangeIndex.new
+    assert_nil(index.find_overlap([0, 0, 1_048_575, 16_383]))
+    rectangles.shuffle(random: random).each { |bounds| index.add(bounds.join(","), bounds) }
+
+    500.times do
+      top = random.rand(125)
+      left = random.rand(125)
+      query = [top, left, top + random.rand(4), left + random.rand(4)]
+      expected = rectangles.select { |bounds| Xlsxrb::DslHelpers.ranges_overlap?(bounds, query) }.map { |bounds| bounds.join(",") }
+      found = index.find_overlap(query)
+      expected.empty? ? assert_nil(found) : assert_include(expected, found)
+    end
+
+    depths = []
+    ranges = []
+    visit = lambda do |node, depth|
+      assert_operator(node.entries.size, :<=, 16)
+      assert_operator(node.entries.size, :>=, depth.zero? ? 2 : 8)
+      columns = node.entries.map { |entry| merge_index_bounds(entry) }.transpose
+      assert_equal([columns[0].min, columns[1].min, columns[2].max, columns[3].max], merge_index_bounds(node))
+      if node.leaf
+        depths << depth
+        ranges.concat(node.entries.map(&:range))
+      else
+        node.entries.each { |child| visit.call(child, depth + 1) }
+      end
+    end
+    visit.call(index.instance_variable_get(:@root), 0)
+    assert_equal([2], depths.uniq)
+    assert_equal(rectangles.map { |bounds| bounds.join(",") }.sort, ranges.sort)
   end
 end
