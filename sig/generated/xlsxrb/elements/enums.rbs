@@ -25,49 +25,11 @@ module Xlsxrb
 
       FROM_XML: untyped
 
-      # The values that 0.4.0 renames because they contain a word that OOXML shortens, by category:
-      # the Symbol that a workbook holds and its readers return in the 0.3 series, and the Symbol
-      # that 0.4.0 holds in its place. The builders take both and hold the first, so the tables
-      # above name the first. 0.4.0 moves the second into the tables above and empties this one.
-      RENAMED_VALUES: untyped
-
-      # The Symbol that a workbook holds for each Symbol of 0.4.0 in {RENAMED_VALUES}.
-      HELD_VALUES: untyped
-
       # An error message lists all values of an enumeration up to this number of values.
       MAX_LISTED_VALUES: ::Integer
 
-      # Returns the Symbol that a workbook holds for +value+: for a Symbol that 0.4.0 gives to a
-      # renamed value, the Symbol of the 0.3 series, and any other value as it is.
-      #
-      # @param category [Symbol] Enum category name.
-      # @param value [Object] A value of the category.
-      # @return [Object]
-      # : (Symbol category, untyped value) -> untyped
-      def self.held: (Symbol category, untyped value) -> untyped
-
-      # Returns the Symbol that 0.4.0 holds for +value+: for a Symbol that it renames, the new
-      # Symbol, and any other value as it is.
-      #
-      # @param category [Symbol] Enum category name.
-      # @param value [Object] A value of the category.
-      # @return [Object]
-      # : (Symbol category, untyped value) -> untyped
-      def self.renamed: (Symbol category, untyped value) -> untyped
-
-      # Warns, at the first caller outside this library, that +value+ is a Symbol that 0.4.0
-      # renames, and names the new one. Other values do not warn.
-      #
-      # @param category [Symbol] Enum category name.
-      # @param value [Object] The value as a caller gave it.
-      # @param name [Symbol, String] Option name used in the message.
-      # @return [void]
-      # : (Symbol category, untyped value, ?name: Symbol | String) -> void
-      def self.warn_renamed: (Symbol category, untyped value, ?name: Symbol | String) -> void
-
       # Normalizes an XML string or Symbol into a canonical Symbol if recognized,
-      # leaving unknown external XML strings untouched. A Symbol that 0.4.0 gives to a renamed
-      # value is returned as the Symbol a workbook holds.
+      # leaving unknown external XML strings untouched.
       #
       # @param category [Symbol] Enum category name.
       # @param value [Object] Raw XML string or symbol value.
@@ -121,8 +83,6 @@ module Xlsxrb
 
       # Validates and returns a canonical Symbol for strict high-level DSL inputs.
       # Rejects Strings and non-canonical camelCase Symbols with ArgumentError.
-      # A Symbol that 0.4.0 gives to a renamed value is taken, and returned as the Symbol a
-      # workbook holds; the message for a rejected value names the Symbols of 0.4.0.
       #
       # @param category [Symbol] Enum category name.
       # @param value [Object] User-supplied enum value.

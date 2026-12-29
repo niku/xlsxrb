@@ -1881,17 +1881,7 @@ module Xlsxrb
     # : (untyped value, untyped enums, ?untyped name, ?untyped holder) { (Symbol, untyped, untyped, untyped) -> void } -> void
     def self.each_nested_enum: (untyped value, untyped enums, ?untyped name, ?untyped holder) { (Symbol, untyped, untyped, untyped) -> void } -> void
 
-    # The name of a line option in messages: +line_dash+, or +head_end w+ for an option in a Hash.
-    #
-    # @api private
-    # : (untyped name, untyped holder) -> String
-    def self.line_option_name: (untyped name, untyped holder) -> String
-
     THRESHOLD_ENUMS: untyped
-
-    # The options that hold an enumeration value, by the part of a sheet that takes them, for
-    # {warn_renamed_values}.
-    RENAMED_VALUE_ENUMS: untyped
 
     # The attributes of value objects that hold an enumeration value, by the name of their class, for {enum_problems}.
     OBJECT_ENUMS: untyped
@@ -1905,23 +1895,6 @@ module Xlsxrb
     # @api private
     # : (untyped item) -> Array[String]
     def self.enum_problems: (untyped item) -> Array[String]
-
-    # Warns for each enumeration value in +value+ that 0.4.0 renames, as
-    # {Elements::Enums.warn_renamed} describes, and returns +value+. +part+ names what +value+ is:
-    # the options of a +:chart+ or of a +:conditional_format+, the +:table_columns+ of a table, or
-    # the +:pivot_data_fields+ of a pivot table. The builders call this with what their caller gave;
-    # what a workbook holds is written without a warning.
-    #
-    # @api private
-    # : (Symbol part, untyped value) -> untyped
-    def self.warn_renamed_values: (Symbol part, untyped value) -> untyped
-
-    # Returns the rules of a conditional format as {normalize_conditional_format} does, and warns
-    # for the values that 0.4.0 renames, in the keywords and in what the block sets.
-    #
-    # @api private
-    # : ((String | Symbol)? sqref, Hash[Symbol, untyped] opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
-    def self.conditional_format_rules: ((String | Symbol)? sqref, Hash[Symbol, untyped] opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
 
     # Returns +value+ with the DrawingML colors that +contexts+ names converted by {normalize_drawing_color!}.
     #
@@ -3613,14 +3586,6 @@ module Xlsxrb
     # @raise [ArgumentError] If it is a value of another kind.
     # : (Symbol name, untyped value) { () -> String } -> untyped
     def self.conditional_format_part!: (Symbol name, untyped value) { () -> String } -> untyped
-
-    # Returns whether +part+ is a color scale, a data bar, or an icon set as a rule of a workbook holds
-    # it: frozen with its thresholds, and with its colors as {Elements::Color} or its icons. Given to a
-    # builder it has the values that 0.4.0 changes, which its caller did not choose, so there is no warning for them.
-    #
-    # @api private
-    # : (untyped part) -> bool
-    def self.held_visual_rule?: (untyped part) -> bool
 
     # Returns the keywords of a color scale, a data bar, or an icon set.
     #

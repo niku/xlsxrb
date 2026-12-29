@@ -4943,7 +4943,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.add_conditional_format("A1:A10",
                                   type: :color_scale,
                                   color_scale: {
-                                    thresholds: [{ type: :min }, { type: :num, value: "50", greater_than_or_equal: false }, { type: :max }],
+                                    thresholds: [{ type: :min }, { type: :number, value: "50", greater_than_or_equal: false }, { type: :max }],
                                     colors: [{ rgb: "FFFF0000" }, { rgb: "FFFFFF00" }, { rgb: "FF00FF00" }]
                                   })
     writer.write(xlsx_path)
@@ -5817,7 +5817,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 10)
     writer.add_conditional_format("A1:A5", type: :icon_set, priority: 1,
                                            icon_set: { icon_style: :three_arrows, percent: false,
-                                                       thresholds: [{ type: :min }, { type: :num, value: "33" }, { type: :num, value: "67" }] })
+                                                       thresholds: [{ type: :min }, { type: :number, value: "33" }, { type: :number, value: "67" }] })
     writer.write(xlsx_path)
 
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)

@@ -282,7 +282,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(:min_max, loaded_chart.to_h[:cat_axis_orientation])
     assert_equal(:next_to, loaded_chart.to_h[:cat_axis_tick_lbl_pos])
     assert_equal(:left, loaded_chart.value_axis[:position])
-    assert_equal(:mid_cat, loaded_chart.to_h[:val_axis_cross_between])
+    assert_equal(:mid_category, loaded_chart.to_h[:val_axis_cross_between])
     assert_equal(:thousands, loaded_chart.to_h[:val_axis_disp_units])
   end
 
@@ -501,10 +501,9 @@ class AdrInvariantsTest < Test::Unit::TestCase
                     '<a:prstDash val="futureDash"/>')
   end
 
-  # Rule 8: a value that is behind is taken under the Symbol it gets and under the one it has, and
-  # the one it has warns. Until the release that renames it, a workbook holds the one it has.
-  def test_adr_0040_a_value_that_is_behind_is_taken_under_both_symbols_and_the_old_one_warns
-    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+  # Rule 1: a value spells out the word that OOXML shortens, in what the builders take and in what a workbook holds.
+  def test_adr_0040_a_value_spells_out_the_word_that_ooxml_shortens
+    given = %i[number count_numbers variance standard_deviation_p variance_p position mid_category polynomial moving_average standard_error fixed_value].to_h { |name| [name, name] }
     definition = lambda do |v|
       lambda do |w|
         w.sheet("S") do |s|
@@ -524,62 +523,37 @@ class AdrInvariantsTest < Test::Unit::TestCase
         end
       end
     end
-    old = { number: :num, count_numbers: :count_nums, variance: :var, standard_deviation_p: :std_devp, variance_p: :varp, position: :pos,
-            mid_category: :mid_cat, polynomial: :poly, moving_average: :moving_avg, standard_error: :std_err, fixed_value: :fixed_val }
-    new = old.keys.to_h { |name| [name, name] }
-    renames = ["thresholds type: :num is deprecated; use :number.", "thresholds type: :num is deprecated; use :number.",
-               "totals_row_function: :count_nums is deprecated; use :count_numbers.", "totals_row_function: :var is deprecated; use :variance.",
-               "subtotal: :std_devp is deprecated; use :standard_deviation_p.", "subtotal: :varp is deprecated; use :variance_p.",
-               "subtotal: :count_nums is deprecated; use :count_numbers.", "split_type: :pos is deprecated; use :position.",
-               "value_axis cross_between: :mid_cat is deprecated; use :mid_category.", "trendlines type: :poly is deprecated; use :polynomial.",
-               "trendlines type: :moving_avg is deprecated; use :moving_average.", "error_bars value_type: :std_err is deprecated; use :standard_error.",
-               "error_bars value_type: :fixed_val is deprecated; use :fixed_value."]
     held = lambda do |workbook|
       sheet = workbook.sheet("S")
       series = sheet.charts.last.series.first
-      [sheet.conditional_formats.map { |format| (format.color_scale || format.data_bar)[:thresholds].map { |cfvo| cfvo[:type] } },
+      [sheet.conditional_formats.map { |format| (format.color_scale || format.data_bar)[:thresholds].map { |threshold| threshold[:type] } },
        sheet.tables.first.columns.map(&:totals_row_function), sheet.pivot_tables.first.data_fields.map(&:subtotal),
        options_of(sheet.charts.first)[:split_type], sheet.charts.last.value_axis[:cross_between] || sheet.charts.last.to_h[:val_axis_cross_between],
        series[:trendlines].map { |line| line[:type] }, series[:error_bars].map { |bars| bars[:value_type] }]
     end
-    values = [[%i[min num max], %i[num max]], [nil, :count_nums, :var], %i[std_devp varp count_nums], :pos, :mid_cat, %i[poly moving_avg], %i[std_err fixed_val]]
-    # Under RBS runtime checks a reader that warns its outside callers warns the library as well, so
-    # the warnings for the values are told apart by their text, and nothing else is expected without the checks.
-    renamed = lambda do |&block|
-      warnings = capture_warnings(&block)
-      found = warnings.lines.filter_map { |line| line[/DEPRECATION\] (.*) It will be rejected in version 0\.4\.0\.$/, 1] }
-      assert_equal(found.size, warnings.lines.size, warnings) unless defined?(RBS::Test)
-      found
+    values = [[%i[min number max], %i[number max]], [nil, :count_numbers, :variance], %i[standard_deviation_p variance_p count_numbers], :position, :mid_category,
+              %i[polynomial moving_average], %i[standard_error fixed_value]]
+    writes = [->(dsl) { Xlsxrb.write(Xlsxrb.build(&dsl)) }, ->(dsl) { Xlsxrb.write(&dsl) }]
+    warnings = capture_warnings do
+      assert_equal(values, held.call(Xlsxrb.build(&definition.call(given))))
+      writes.each do |write|
+        loaded = Xlsxrb.load(StringIO.new(write.call(definition.call(given))))
+        assert_equal(values, held.call(loaded))
+        Xlsxrb.write(loaded)
+      end
     end
+    # Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn.
+    assert_equal("", warnings) unless defined?(RBS::Test)
 
-    files = [->(dsl) { Xlsxrb.write(Xlsxrb.build(&dsl)) }, ->(dsl) { Xlsxrb.write(&dsl) }].map do |write|
-      bytes = nil
-      assert_equal([], renamed.call { bytes = write.call(definition.call(new)) })
-      assert_equal(renames, renamed.call { assert_equal(bytes, write.call(definition.call(old))) })
-      bytes
+    # Rule 6: the message for the Symbol of the 0.3 series, and for the token, names the Symbol to use.
+    { number: [:num, "num"], count_numbers: [:count_nums, "countNums"], variance: [:var, "var"], standard_deviation_p: [:std_devp, "stdDevp"], variance_p: [:varp, "varp"],
+      position: [:pos, "pos"], mid_category: [:mid_cat, "midCat"], polynomial: [:poly, "poly"], moving_average: [:moving_avg, "movingAvg"],
+      standard_error: [:std_err, "stdErr"], fixed_value: [:fixed_val, "fixedVal"] }.each do |name, others|
+      others.product(writes).each do |other, write|
+        error = assert_raises(ArgumentError, other.inspect) { write.call(definition.call(given.merge(name => other))) }
+        assert_match(/\AInvalid .*: #{Regexp.escape(other.inspect)} \(expected a canonical Symbol such as .*\); did you mean #{name.inspect}\?\z/, error.message)
+      end
     end
-    built = Xlsxrb.build(&definition.call(new))
-    assert_equal(without_warnings { Xlsxrb.build(&definition.call(old)) }, built)
-    assert_equal(values, held.call(built))
-    files.each do |bytes|
-      loaded = Xlsxrb.load(StringIO.new(bytes))
-      assert_equal([], renamed.call { assert_equal(values, held.call(loaded)) })
-      assert_equal([], renamed.call { Xlsxrb.write(loaded) })
-    end
-
-    # A constructor of Elements takes both, as it is given what a workbook holds, and does not warn.
-    elements = Xlsxrb::Elements
-    constructed = renamed.call do
-      assert_equal(%i[std_dev std_dev], %i[standard_deviation std_dev].map { |value| elements::TableColumn.new(name: "Qty", totals_row_function: value).totals_row_function })
-      assert_equal(%i[varp varp], %i[variance_p varp].map { |value| elements::PivotDataField.new(field: 0, subtotal: value).subtotal })
-      assert_equal(%i[num num], %i[number num].map { |value| elements::ConditionalFormat.new(type: :data_bar, data_bar: { thresholds: [{ type: value, value: 1 }, { type: :max }] }).data_bar[:thresholds].first[:type] })
-      assert_equal(%i[log log], %i[logarithmic log].map { |value| elements::Chart.new(type: :line, series: [{ trendlines: [{ type: value }] }]).series.first[:trendlines].first[:type] })
-    end
-    assert_equal([], constructed)
-
-    # Rule 6: the message for another spelling names the Symbol the value gets.
-    error = assert_raises(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.table("A1:B2", columns: [{ name: "a", totals_row_function: "stdDev" }, "b"]) } } }
-    assert_match(/\AInvalid totals_row_function: "stdDev" .*:count_numbers, :standard_deviation, :variance, :custom\); did you mean :standard_deviation\?\z/, error.message)
   end
 
   def test_adr_0025_and_0026_workbook_view_calc_properties_and_sheet_reference_symmetry

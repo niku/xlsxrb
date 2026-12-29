@@ -5484,7 +5484,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(:center, chart.category_axis[:label_alignment])
     assert_equal(:days, chart.category_axis[:base_time_unit])
     assert_equal(:left, chart.value_axis[:position])
-    assert_equal(:mid_cat, chart.value_axis[:cross_between])
+    assert_equal(:mid_category, chart.value_axis[:cross_between])
     assert_equal({ built_in_unit: :thousands }, chart.value_axis[:display_units])
     ser = chart.series.first
     assert_equal(:line, ser[:type])
@@ -5492,16 +5492,16 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ symbol: :diamond }, ser[:marker])
     assert_equal(:circle, ser[:marker_symbol])
     assert_equal(:square, ser[:data_points][0][:marker_symbol])
-    assert_equal(:moving_avg, ser[:trendlines][0][:type])
+    assert_equal(:moving_average, ser[:trendlines][0][:type])
     assert_equal({ y_mode: :edge }, ser[:trendlines][0][:label][:layout])
-    assert_equal({ direction: :y, bar_type: :both, value_type: :fixed_val }, ser[:error_bars][0])
+    assert_equal({ direction: :y, bar_type: :both, value_type: :fixed_value }, ser[:error_bars][0])
     assert_equal(:column, options_of(chart)[:bar_direction])
     assert_equal(:zero, options_of(chart)[:display_blanks_as])
     assert_equal(:smooth_marker, options_of(chart)[:scatter_style])
     assert_equal(:filled, options_of(chart)[:radar_style])
     assert_equal(:width, options_of(chart)[:size_represents])
     assert_equal(:bar, options_of(chart)[:of_pie_type])
-    assert_equal(:cust, options_of(chart)[:split_type])
+    assert_equal(:custom, options_of(chart)[:split_type])
     assert_equal(:millions, options_of(chart)[:val_axis_disp_units])
     assert_equal({ position: :bottom, orientation: :max_min }, options_of(chart)[:series_axis])
     assert_equal(:landscape, options_of(chart)[:print_settings][:page_setup][:orientation])
@@ -5533,7 +5533,7 @@ class ElementsTest < Test::Unit::TestCase
       { thresholds: [{ type: :min }, { type: :percentile, value: "50" }, { type: :max, value: nil }, { value: "7" }, "raw"], colors: [color.call("FFFF0000"), color.call("FF00FF00")], extra: 1 },
       cf.color_scale
     )
-    assert_equal({ thresholds: [{ type: :num, value: "1.5" }], color: color.call("FF0000FF"), min_length: 10 }, cf.data_bar)
+    assert_equal({ thresholds: [{ type: :number, value: "1.5" }], color: color.call("FF0000FF"), min_length: 10 }, cf.data_bar)
     assert_equal({ icon_style: :three_arrows, thresholds: [{ type: :percent, value: "33" }], reverse: true }, cf.icon_set)
     assert_equal(["5"], cf.formulas)
     assert_equal({ a: 1, b: 2 }, options_of(cf))
@@ -6126,7 +6126,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(enums.symbols_for(:cf_operator).frozen?)
   end
 
-  # The values that 0.4.0 renames: the Symbol of the 0.3 series and the Symbol of 0.4.0, by category.
+  # The values that contained a word that OOXML shortens: the Symbol of the 0.3 series and the Symbol of 0.4.0, by category.
   RENAMED_ENUM_VALUES = {
     cfvo_type: { num: :number },
     totals_row_function: { count_nums: :count_numbers, std_dev: :standard_deviation, var: :variance },
@@ -6139,31 +6139,31 @@ class ElementsTest < Test::Unit::TestCase
     chart_error_value_type: { cust: :custom, fixed_val: :fixed_value, std_dev: :standard_deviation, std_err: :standard_error }
   }.freeze
 
-  test "Enums takes the Symbol that 0.4.0 gives to a renamed value and holds the Symbol of the 0.3 series" do
+  test "Enums holds the Symbol that spells the word out, and names it for the Symbol of the 0.3 series" do
     enums = Xlsxrb::Elements::Enums
     RENAMED_ENUM_VALUES.each do |category, values|
       values.each do |old, new|
-        token = enums.to_xml(category, old)
-        assert_equal([old, old], [enums.held(category, new), enums.held(category, old)], new.inspect)
-        assert_equal([new, new], [enums.renamed(category, old), enums.renamed(category, new)], new.inspect)
-        assert_equal([old, old], [enums.normalize_input!(category, new), enums.normalize_input!(category, old)], new.inspect)
-        assert_equal([old, old, old, old], [new, old, token, token.to_sym].map { |given| enums.from_xml(category, given) }, new.inspect)
+        token = enums.to_xml(category, new)
+        assert_equal(new, enums.normalize_input!(category, new))
+        [old, old.name, token].each do |given|
+          error = assert_raise(ArgumentError) { enums.normalize_input!(category, given, name: :value) }
+          assert_true(error.message.start_with?("Invalid value: #{given.inspect} ") && error.message.end_with?("; did you mean #{new.inspect}?"), error.message)
+        end
+        assert_equal([new, new, new], [new, token, token.to_sym].map { |given| enums.from_xml(category, given) }, new.inspect)
         assert_equal([token, token], [enums.to_xml(category, new), enums.to_xml(category, token)], new.inspect)
         # The text of a Symbol is not taken where a file is read: a String that is no token stays as it is.
-        assert_equal([new.to_s, new.to_s], [enums.from_xml(category, new.to_s), enums.held(category, new.to_s)], new.inspect)
-        assert_false(enums.symbols_for(category).include?(new), new.inspect)
-        assert_false(enums.xml_values_for(category).include?(new.to_s), new.inspect)
+        assert_equal(new.name == token ? new : new.name, enums.from_xml(category, new.name), new.inspect)
+        assert_equal([true, false], [new, old].map { |value| enums.symbols_for(category).include?(value) }, new.inspect)
+        assert_true(enums.xml_values_for(category).include?(token), new.inspect)
       end
     end
-    # A value that is not renamed stays, and the Symbol of another category is not taken.
-    assert_equal(%i[percent percent hidden hidden], [enums.held(:cfvo_type, :percent), enums.renamed(:cfvo_type, :percent), enums.held(:sheet_state, :hidden), enums.renamed(:sheet_state, :hidden)])
-    assert_equal([:number, :num, nil, nil], [enums.held(:sheet_state, :number), enums.renamed(:sheet_state, :num), enums.held(:cfvo_type, nil), enums.renamed(:cfvo_type, nil)])
+    # The Symbol of another category is not taken.
     assert_equal(%w[number variance_p], [enums.to_xml(:totals_row_function, :number), enums.to_xml(:totals_row_function, :variance_p)])
     assert_raise(ArgumentError) { enums.normalize_input!(:totals_row_function, :number) }
     assert_raise(ArgumentError) { enums.normalize_input!(:totals_row_function, :variance_p) }
   end
 
-  test "Enums.normalize_input! lists and suggests the Symbols that 0.4.0 gives to the renamed values" do
+  test "Enums.normalize_input! lists and suggests the Symbols that spell the words out" do
     enums = Xlsxrb::Elements::Enums
     expected = "(expected a canonical Symbol such as :custom, :fixed_value, :percentage, :standard_deviation, :standard_error)"
     {
@@ -6175,30 +6175,6 @@ class ElementsTest < Test::Unit::TestCase
     end
     functions = "(expected a canonical Symbol such as :average, :count, :count_numbers, :max, :min, :product, :standard_deviation, :standard_deviation_p, :sum, :variance, :variance_p)"
     assert_raise(ArgumentError.new("Invalid data_consolidate_function: \"varp\" #{functions}; did you mean :variance_p?")) { enums.normalize_input!(:data_consolidate_function, "varp") }
-  end
-
-  test "Enums.warn_renamed warns at the caller for a Symbol that 0.4.0 renames and names the new one" do
-    enums = Xlsxrb::Elements::Enums
-    deprecated = "[Xlsxrb DEPRECATION] %s is deprecated; use %s. It will be rejected in version 0.4.0."
-    {
-      [:cfvo_type, :num, { name: "cfvo type" }] => format(deprecated, "cfvo type: :num", ":number"),
-      [:cfvo_type, :num, {}] => format(deprecated, "cfvo_type: :num", ":number"),
-      [:chart_split_type, :pos, { name: :split_type }] => format(deprecated, "split_type: :pos", ":position"),
-      [:cfvo_type, :number, { name: :type }] => nil,
-      [:cfvo_type, :percent, {}] => nil,
-      [:cfvo_type, "num", {}] => nil,
-      [:cfvo_type, nil, {}] => nil,
-      [:sheet_state, :num, {}] => nil
-    }.each do |(category, value, kwargs), message|
-      line = __LINE__ + 1
-      warnings = capture_warnings { assert_nil(enums.warn_renamed(category, value, **kwargs)) }
-      assert_equal(message ? "#{__FILE__}:#{line}: warning: #{message}\n" : "", warnings, [category, value].inspect) unless defined?(RBS::Test)
-      assert_equal([message].compact, warnings.lines.map { |warning| warning[/\[Xlsxrb DEPRECATION\].*/] }, [category, value].inspect)
-    end
-    # The warning names the first caller outside the library, however deep in it the value was found.
-    line = __LINE__ + 1
-    warnings = capture_warnings { Xlsxrb::DslHelpers.warn_renamed_values(:table_columns, [{ totals_row_function: :var }]) }
-    assert_equal("#{__FILE__}:#{line}: warning: #{format(deprecated, "totals_row_function: :var", ":variance")}\n", warnings) unless defined?(RBS::Test)
   end
 
   test "Enums spells out the words that the OOXML tokens of the line options shorten" do
@@ -7667,7 +7643,7 @@ class ElementsTest < Test::Unit::TestCase
   test "Elements::Chart normalizes each closed enum of its axes and options" do
     axis = {
       orientation: %w[maxMin max_min], position: %w[r right], tick_label_position: %w[nextTo next_to], major_tick_mark: %w[out out], minor_tick_mark: %w[in in],
-      crosses: %w[autoZero auto_zero], cross_between: %w[midCat mid_cat], label_alignment: %w[ctr center], base_time_unit: %w[days days], major_time_unit: %w[months months], minor_time_unit: %w[years years]
+      crosses: %w[autoZero auto_zero], cross_between: %w[midCat mid_category], label_alignment: %w[ctr center], base_time_unit: %w[days days], major_time_unit: %w[months months], minor_time_unit: %w[years years]
     }
     options = {
       edit_as: %w[oneCell one_cell], bar_direction: %w[col column], display_blanks_as: %w[gap gap], scatter_style: %w[lineMarker line_marker],
@@ -7715,7 +7691,7 @@ class ElementsTest < Test::Unit::TestCase
   test "ConditionalFormat takes and holds its thresholds under spelled-out names" do
     format = Xlsxrb::Elements::ConditionalFormat
     given = [{ type: :number, value: 5, greater_than_or_equal: false }, { type: :max }]
-    held = [{ type: :num, value: "5", greater_than_or_equal: false }, { type: :max }]
+    held = [{ type: :number, value: "5", greater_than_or_equal: false }, { type: :max }]
     %i[color_scale data_bar icon_set].each do |part|
       warnings = capture_warnings { assert_equal({ thresholds: held }, format.new(part => { thresholds: given }).public_send(part)) }
       assert_not_include(warnings, "is deprecated")
@@ -7727,7 +7703,7 @@ class ElementsTest < Test::Unit::TestCase
   test "ConditionalFormat keeps the unnamed cfvo entries and reads an above average rule" do
     format = Xlsxrb::Elements::ConditionalFormat
     cfvo = [{ type: "num", value: 5, greater_than_or_equal: false }, { type: :max, value: nil }]
-    assert_equal([{ type: :num, value: "5", greater_than_or_equal: false }, { type: :max, value: nil }], format.new(type: "iconSet", icon_set: { thresholds: cfvo }).icon_set[:thresholds])
+    assert_equal([{ type: :number, value: "5", greater_than_or_equal: false }, { type: :max, value: nil }], format.new(type: "iconSet", icon_set: { thresholds: cfvo }).icon_set[:thresholds])
     { nil => true, true => true, false => false }.each do |given, expected|
       assert_equal(expected, format.new(type: :above_average, above_average: given).above_average?, given.inspect)
       assert_equal(given ? true : false, format.new(type: :top10, above_average: given).above_average?, given.inspect)
@@ -8147,12 +8123,12 @@ class ElementsTest < Test::Unit::TestCase
     field = Xlsxrb::Elements::PivotDataField.new(field: 1)
     fields = [{ field: 0, subtotal: "countNums" }, field]
     pivot = without_warnings { Xlsxrb::Elements::PivotTable.new(data_fields: fields, a: 1, b: 2) }
-    assert_equal([Xlsxrb::Elements::PivotDataField.new(field: 0, subtotal: :count_nums), field], pivot.data_fields)
+    assert_equal([Xlsxrb::Elements::PivotDataField.new(field: 0, subtotal: :count_numbers), field], pivot.data_fields)
     assert_same(field, pivot.data_fields[1])
     assert_true(pivot.data_fields.frozen?)
     assert_equal([{ field: 0, subtotal: "countNums" }, field], fields)
     # to_h gives the data fields as the Hashes the constructor takes.
-    assert_equal([{ field: 0, subtotal: :count_nums }, { field: 1 }], pivot.to_h[:data_fields])
+    assert_equal([{ field: 0, subtotal: :count_numbers }, { field: 1 }], pivot.to_h[:data_fields])
     assert_equal(pivot, Xlsxrb::Elements::PivotTable.new(**pivot.to_h))
     assert_not_equal(pivot, pivot.with(data_fields: [{ field: 0 }, field]))
     assert_equal([], Xlsxrb::Elements::PivotTable.new(data_fields: []).data_fields)
@@ -8466,10 +8442,10 @@ class ElementsTest < Test::Unit::TestCase
 
   test "PivotDataField is a value with a field, a name, and how the field is summarized" do
     field = Xlsxrb::Elements::PivotDataField.new(name: "Share", field: 2, subtotal: "countNums", show_data_as: "percentOfTotal", base_field: 0, base_item: 1, number_format_id: 10)
-    assert_equal(["Share", 2, :count_nums, :percent_of_total, 0, 1, 10], [field.name, field.field, field.subtotal, field.show_data_as, field.base_field, field.base_item, field.number_format_id])
-    assert_equal({ name: "Share", field: 2, subtotal: :count_nums, show_data_as: :percent_of_total, base_field: 0, base_item: 1, number_format_id: 10 }, field.to_h)
+    assert_equal(["Share", 2, :count_numbers, :percent_of_total, 0, 1, 10], [field.name, field.field, field.subtotal, field.show_data_as, field.base_field, field.base_item, field.number_format_id])
+    assert_equal({ name: "Share", field: 2, subtotal: :count_numbers, show_data_as: :percent_of_total, base_field: 0, base_item: 1, number_format_id: 10 }, field.to_h)
     assert_equal(field, Xlsxrb::Elements::PivotDataField.new(**field.to_h))
-    assert_equal(field, field.with(subtotal: :count_nums))
+    assert_equal(field, field.with(subtotal: :count_numbers))
     %i[name field subtotal show_data_as base_field base_item number_format_id].each { |name| assert_not_equal(field, field.with(name => nil), name.to_s) }
     assert_true(field.frozen?)
     plain = Xlsxrb::Elements::PivotDataField.new
@@ -8925,7 +8901,7 @@ class ElementsTest < Test::Unit::TestCase
       [
         {
           type: :line, shape: :box, marker_symbol: :dash, marker: { symbol: :star, size: 5 }, data_labels: { position: :center },
-          data_points: [{ index: 0, marker_symbol: :plus }, { index: 1 }, "raw"], trendlines: [{ type: :poly, label: { layout: { x_mode: :edge } } }, "raw"],
+          data_points: [{ index: 0, marker_symbol: :plus }, { index: 1 }, "raw"], trendlines: [{ type: :polynomial, label: { layout: { x_mode: :edge } } }, "raw"],
           error_bars: [{ bar_type: :minus }, "raw"]
         },
         { name: "S2" },
@@ -10542,7 +10518,7 @@ class ElementsEnumsXsdTest < Test::Unit::TestCase
     assert_equal("veryHidden", Xlsxrb::Elements::Enums.to_xml(:sheet_state, :very_hidden))
 
     # Unknown external XML data_consolidate_function values stay String for round-trip fidelity
-    assert_equal(:count_nums, Xlsxrb::Elements::Enums.from_xml(:data_consolidate_function, "countNums"))
+    assert_equal(:count_numbers, Xlsxrb::Elements::Enums.from_xml(:data_consolidate_function, "countNums"))
     assert_equal("vendorAgg", Xlsxrb::Elements::Enums.from_xml(:data_consolidate_function, "vendorAgg"))
     assert_equal("vendorAgg", Xlsxrb::Elements::Enums.to_xml(:data_consolidate_function, "vendorAgg"))
     pt_unknown = Xlsxrb::Elements::PivotTable.new(

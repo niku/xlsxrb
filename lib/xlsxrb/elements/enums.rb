@@ -84,7 +84,7 @@ module Xlsxrb
                                 between notBetween containsText notContains beginsWith endsWith
                               ]),
         cf_time_period: enum_map(%w[today yesterday tomorrow last7Days thisMonth lastMonth nextMonth thisWeek lastWeek nextWeek]),
-        cfvo_type: enum_map(%w[num percent max min formula percentile]),
+        cfvo_type: { number: "num", **enum_map(%w[percent max min formula percentile]) }.freeze,
         cf_icon_set: {
           three_arrows: "3Arrows",
           three_arrows_gray: "3ArrowsGray",
@@ -118,8 +118,13 @@ module Xlsxrb
                                ]),
         horizontal_alignment: enum_map(%w[general left center right fill justify centerContinuous distributed]),
         vertical_alignment: enum_map(%w[top center bottom justify distributed]),
-        totals_row_function: enum_map(%w[none sum min max average count countNums stdDev var custom]),
-        data_consolidate_function: enum_map(%w[average count countNums max min product stdDev stdDevp sum var varp]),
+        totals_row_function: {
+          **enum_map(%w[none sum min max average count]), count_numbers: "countNums", standard_deviation: "stdDev", variance: "var", custom: "custom"
+        }.freeze,
+        data_consolidate_function: {
+          average: "average", count: "count", count_numbers: "countNums", max: "max", min: "min", product: "product",
+          standard_deviation: "stdDev", standard_deviation_p: "stdDevp", sum: "sum", variance: "var", variance_p: "varp"
+        }.freeze,
         sort_method: enum_map(%w[stroke pinYin none]),
         sort_by: enum_map(%w[value cellColor fontColor icon]),
         filter_operator: enum_map(%w[equal lessThan lessThanOrEqual notEqual greaterThanOrEqual greaterThan]),
@@ -203,7 +208,7 @@ module Xlsxrb
         chart_size_represents: { area: "area", width: "w" }.freeze,
         chart_axis_orientation: enum_map(%w[maxMin minMax]),
         chart_axis_crosses: enum_map(%w[autoZero max min]),
-        chart_axis_cross_between: enum_map(%w[between midCat]),
+        chart_axis_cross_between: { between: "between", mid_category: "midCat" }.freeze,
         chart_tick_mark: enum_map(%w[cross in none out]),
         chart_tick_label_position: enum_map(%w[high low nextTo none]),
         chart_time_unit: enum_map(%w[days months years]),
@@ -216,12 +221,16 @@ module Xlsxrb
         chart_radar_style: enum_map(%w[standard marker filled]),
         chart_bar_shape: enum_map(%w[cone coneToMax box cylinder pyramid pyramidToMax]),
         chart_of_pie_type: enum_map(%w[pie bar]),
-        chart_split_type: enum_map(%w[auto cust percent pos val]),
+        chart_split_type: { auto: "auto", custom: "cust", percent: "percent", position: "pos", value: "val" }.freeze,
         chart_marker_style: enum_map(%w[circle dash diamond dot none picture plus square star triangle x auto]),
-        chart_trendline_type: enum_map(%w[exp linear log movingAvg poly power]),
+        chart_trendline_type: {
+          exponential: "exp", linear: "linear", logarithmic: "log", moving_average: "movingAvg", polynomial: "poly", power: "power"
+        }.freeze,
         chart_error_direction: enum_map(%w[x y]),
         chart_error_bar_type: enum_map(%w[both minus plus]),
-        chart_error_value_type: enum_map(%w[cust fixedVal percentage stdDev stdErr]),
+        chart_error_value_type: {
+          custom: "cust", fixed_value: "fixedVal", percentage: "percentage", standard_deviation: "stdDev", standard_error: "stdErr"
+        }.freeze,
         chart_layout_target: enum_map(%w[inner outer]),
         chart_layout_mode: enum_map(%w[edge factor]),
         line_cap: { round: "rnd", square: "sq", flat: "flat" }.freeze,
@@ -423,69 +432,12 @@ module Xlsxrb
       end.freeze
       private_constant :FROM_XML
 
-      # The values that 0.4.0 renames because they contain a word that OOXML shortens, by category:
-      # the Symbol that a workbook holds and its readers return in the 0.3 series, and the Symbol
-      # that 0.4.0 holds in its place. The builders take both and hold the first, so the tables
-      # above name the first. 0.4.0 moves the second into the tables above and empties this one.
-      RENAMED_VALUES = {
-        cfvo_type: { num: :number }.freeze,
-        totals_row_function: { count_nums: :count_numbers, std_dev: :standard_deviation, var: :variance }.freeze,
-        data_consolidate_function: {
-          count_nums: :count_numbers, std_dev: :standard_deviation, std_devp: :standard_deviation_p, var: :variance, varp: :variance_p
-        }.freeze,
-        chart_axis_cross_between: { mid_cat: :mid_category }.freeze,
-        chart_split_type: { cust: :custom, pos: :position, val: :value }.freeze,
-        chart_trendline_type: { exp: :exponential, log: :logarithmic, moving_avg: :moving_average, poly: :polynomial }.freeze,
-        chart_error_value_type: { cust: :custom, fixed_val: :fixed_value, std_dev: :standard_deviation, std_err: :standard_error }.freeze
-      }.freeze
-      # The Symbol that a workbook holds for each Symbol of 0.4.0 in {RENAMED_VALUES}.
-      HELD_VALUES = RENAMED_VALUES.transform_values { |renamed| renamed.invert.freeze }.freeze
-      private_constant :RENAMED_VALUES, :HELD_VALUES
-
       # An error message lists all values of an enumeration up to this number of values.
       MAX_LISTED_VALUES = 12
       private_constant :MAX_LISTED_VALUES
 
-      # Returns the Symbol that a workbook holds for +value+: for a Symbol that 0.4.0 gives to a
-      # renamed value, the Symbol of the 0.3 series, and any other value as it is.
-      #
-      # @param category [Symbol] Enum category name.
-      # @param value [Object] A value of the category.
-      # @return [Object]
-      #: (Symbol category, untyped value) -> untyped
-      def self.held(category, value)
-        HELD_VALUES.fetch(category, EMPTY_HASH).fetch(value, value)
-      end
-
-      # Returns the Symbol that 0.4.0 holds for +value+: for a Symbol that it renames, the new
-      # Symbol, and any other value as it is.
-      #
-      # @param category [Symbol] Enum category name.
-      # @param value [Object] A value of the category.
-      # @return [Object]
-      #: (Symbol category, untyped value) -> untyped
-      def self.renamed(category, value)
-        RENAMED_VALUES.fetch(category, EMPTY_HASH).fetch(value, value)
-      end
-
-      # Warns, at the first caller outside this library, that +value+ is a Symbol that 0.4.0
-      # renames, and names the new one. Other values do not warn.
-      #
-      # @param category [Symbol] Enum category name.
-      # @param value [Object] The value as a caller gave it.
-      # @param name [Symbol, String] Option name used in the message.
-      # @return [void]
-      #: (Symbol category, untyped value, ?name: Symbol | String) -> void
-      def self.warn_renamed(category, value, name: category)
-        current = renamed(category, value)
-        return if current.equal?(value)
-
-        Deprecation.warn("#{name}: #{value.inspect} is deprecated; use #{current.inspect}. It will be rejected in version 0.4.0.", uplevel: nil)
-      end
-
       # Normalizes an XML string or Symbol into a canonical Symbol if recognized,
-      # leaving unknown external XML strings untouched. A Symbol that 0.4.0 gives to a renamed
-      # value is returned as the Symbol a workbook holds.
+      # leaving unknown external XML strings untouched.
       #
       # @param category [Symbol] Enum category name.
       # @param value [Object] Raw XML string or symbol value.
@@ -495,7 +447,7 @@ module Xlsxrb
         case value
         when Symbol, String
           # The text of a canonical Symbol is no other Symbol's XML value, so it stays as it is.
-          FROM_XML.fetch(category)[value.to_s] || held(category, value)
+          FROM_XML.fetch(category)[value.to_s] || value
         else
           value
         end
@@ -511,7 +463,7 @@ module Xlsxrb
       def self.to_xml(category, value)
         return nil if value.nil?
 
-        (TO_XML.fetch(category)[held(category, value)] || value).to_s
+        (TO_XML.fetch(category)[value] || value).to_s
       end
 
       # Converts a value to the OOXML token of an attribute that takes nothing but the tokens of
@@ -547,7 +499,7 @@ module Xlsxrb
       def self.form(category, value)
         return if value.nil? || FROM_XML.fetch(category).key?(to_xml(category, value).to_s)
 
-        "one of #{listed(TO_XML.fetch(category).keys.map { |key| renamed(category, key) })}"
+        "one of #{listed(TO_XML.fetch(category).keys)}"
       end
 
       # Returns the Symbols of a category for a message: all of them, or the first ones if there are many.
@@ -561,8 +513,6 @@ module Xlsxrb
 
       # Validates and returns a canonical Symbol for strict high-level DSL inputs.
       # Rejects Strings and non-canonical camelCase Symbols with ArgumentError.
-      # A Symbol that 0.4.0 gives to a renamed value is taken, and returned as the Symbol a
-      # workbook holds; the message for a rejected value names the Symbols of 0.4.0.
       #
       # @param category [Symbol] Enum category name.
       # @param value [Object] User-supplied enum value.
@@ -574,16 +524,14 @@ module Xlsxrb
         return nil if value.nil?
 
         to_xml_map = TO_XML.fetch(category)
-        canonical = held(category, value)
-        return canonical if to_xml_map.key?(canonical)
+        return value if to_xml_map.key?(value)
 
         text = value.to_s
-        keys = to_xml_map.keys.map { |key| renamed(category, key) }
-        # The value is close when it is a token, the text of a Symbol of either series, or a misspelling.
+        keys = to_xml_map.keys
+        # The value is close when it is a token, a token in snake_case, the text of a Symbol, or a misspelling.
         suggested = FROM_XML.fetch(category)[text] ||
-                    [*to_xml_map.keys, *keys].find { |key| key.name == text } ||
+                    to_xml_map.find { |key, token| key.name == text || xml_to_symbol(token).name == text }&.first ||
                     DidYouMean::SpellChecker.new(dictionary: keys).correct(text).first
-        suggested = renamed(category, suggested)
 
         msg = "Invalid #{name}: #{value.inspect} (expected a canonical Symbol such as #{listed(keys)})"
         msg << "; did you mean #{suggested.inspect}?" if suggested

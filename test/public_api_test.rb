@@ -3517,7 +3517,7 @@ class PublicApiTest < Test::Unit::TestCase
     written = chart_part(Xlsxrb.write(loaded))
     assert_equal([[%w[1 2], settings], [%w[2 1], settings]], written.scan(%r{<c:valAx><c:axId val="(\d)"/>.*?<c:crossAx val="(\d)"/>(.*?)</c:valAx>}).map { |id, crossing, rest| [[id, crossing], rest] })
     options = loaded.sheet("S").charts.first.to_h
-    assert_equal(%i[mid_cat thousands], [options[:cat_axis_cross_between], options.dig(:cat_axis_disp_units, :built_in_unit)])
+    assert_equal(%i[mid_category thousands], [options[:cat_axis_cross_between], options.dig(:cat_axis_disp_units, :built_in_unit)])
   end
 
   test "a loaded chart keeps the data labels of a series, of a group of series, and of the chart apart" do

@@ -22,6 +22,7 @@
 - `Elements::Chart.new` and `#with` raise `ArgumentError` for the names that `chart` rejects.
 - `Elements::ChartLegend` holds `line` and `fill`, an `Elements::DrawingLine` and an `Elements::DrawingFill`, in place of six flat attributes, and its `to_h` and `deconstruct_keys` have the keys `:line` and `:fill`.
 - `line_dash`, `line_cap`, `line_join`, and `marker_line_dash` of a chart that is read are Symbols, such as `:system_dash` for `"sysDash"`, as other enumeration values are.
+- The readers return these new Symbols: `Elements::TableColumn#totals_row_function`, `Elements::PivotDataField#subtotal`, the `type` of a threshold in `Elements::ConditionalFormat#color_scale`, `#data_bar`, and `#icon_set`, and `cross_between`, `split_type`, the `type` of a trendline, and the `value_type` of error bars in what `Elements::Chart` holds. Code that compares one of them with `:std_dev` compares it with `:standard_deviation`.
 
 ### Removed
 - `trim_empty_rows:`, `pad_empty_rows:`, and `pad_empty_cells:` of `Xlsxrb.load`, `Xlsxrb.read`, `Elements::Worksheet.new`, and `Elements::Worksheet#with` raise `ArgumentError`; pass them to `each`, `each_row`, `each_cell`, or `each_row_values` ([ADR 0035](docs/adr/0035-row-iteration-options-belong-to-the-iteration.md)). `#trim_empty_rows?`, `#pad_empty_rows?`, and `#pad_empty_cells?` of `Elements::Worksheet` and `StreamSheet`, and `StreamRow#pad_empty_cells?`, are removed, and `Elements::Worksheet#to_h` and pattern matching no longer have these keys.
@@ -69,6 +70,7 @@
 - In the Hash of a chart part, of a series, and of a data point, and in the setters of `ChartBuilder`, `line_color:`, `line_width:`, `line_dash:`, `no_line:`, `line_cap:`, `line_join:`, `line_miter_limit:`, `fill_color:`, `no_fill:`, and the keywords that start with `marker_` raise `ArgumentError`, and so does a color given directly as `fill:`. Use `line:`, `fill: { color: }`, and `marker:`.
 - `Elements::ChartLegend#fill_color`, `#no_fill?`, `#line_color`, `#line_width`, and `#line_dash`, and the keywords of these names of `Elements::ChartLegend.new` and `#with`. Use `line` and `fill`.
 - An OOXML token given for `dash:`, `cap:`, or `join:` of a line of a chart, such as `"sysDash"`, raises `ArgumentError` that names the Symbol, such as `:system_dash` ([ADR 0040](docs/adr/0040-enumeration-values-spell-out-the-words-that-ooxml-shortens.md)).
+- The enumeration values `:num`, `:count_nums`, `:std_dev`, `:std_devp`, `:var`, `:varp`, `:mid_cat`, `:cust`, `:pos`, `:val`, `:exp`, `:log`, `:moving_avg`, `:poly`, `:fixed_val`, and `:std_err` raise `ArgumentError` in `conditional_format`, `table`, `pivot_table`, and `chart`. Use the Symbol that spells the word out, which the message names: `:number`, `:count_numbers`, `:standard_deviation`, `:standard_deviation_p`, `:variance`, `:variance_p`, `:mid_category`, `:custom`, `:position`, `:value`, `:exponential`, `:logarithmic`, `:moving_average`, `:polynomial`, `:fixed_value`, and `:standard_error` ([ADR 0040](docs/adr/0040-enumeration-values-spell-out-the-words-that-ooxml-shortens.md)).
 
 ## [0.3.8] - 2026-12-29
 

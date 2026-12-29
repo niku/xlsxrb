@@ -391,3 +391,17 @@ The options of the title, of an axis, of the plot area, and of the chart space a
 | `"sysDash"`, `"rnd"`, and the other tokens in the `line:` of a chart part | `:system_dash`, `:round`, and the other Symbols | Raises |
 | `Elements::ChartLegend#line_color`, `#line_width`, `#line_dash` | `#line`, with its `color`, `width`, and `dash` | `NoMethodError` |
 | `Elements::ChartLegend#fill_color`, `#no_fill?` | `#fill`, with its `color` and `none?` | `NoMethodError` |
+
+## Enumeration values
+
+These Symbols were given to `conditional_format`, `table`, `pivot_table`, and `chart`, and returned by the readers of what a workbook holds. The readers return the new Symbols without a warning in 0.3.x, so check the code that compares what they return.
+
+| 0.3.x | 0.4.0 | What happens to the old name |
+| :--- | :--- | :--- |
+| `:num` as the `type:` of a threshold | `:number` | Raises |
+| `:count_nums`, `:std_dev`, `:var` as `totals_row_function:` | `:count_numbers`, `:standard_deviation`, `:variance` | Raises |
+| `:count_nums`, `:std_dev`, `:std_devp`, `:var`, `:varp` as `subtotal:` | `:count_numbers`, `:standard_deviation`, `:standard_deviation_p`, `:variance`, `:variance_p` | Raises |
+| `:mid_cat` as `cross_between:` | `:mid_category` | Raises |
+| `:cust`, `:pos`, `:val` as `split_type:` | `:custom`, `:position`, `:value` | Raises |
+| `:exp`, `:log`, `:moving_avg`, `:poly` as the `type:` of a trendline | `:exponential`, `:logarithmic`, `:moving_average`, `:polynomial` | Raises |
+| `:cust`, `:fixed_val`, `:std_dev`, `:std_err` as the `value_type:` of error bars | `:custom`, `:fixed_value`, `:standard_deviation`, `:standard_error` | Raises |

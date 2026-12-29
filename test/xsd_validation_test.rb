@@ -345,7 +345,7 @@ class XsdValidationTest < Test::Unit::TestCase
     tmp = Tempfile.new(["xsd_chart_options", ".xlsx"])
     options = {
       grouping: :stacked, bar_direction: :bar, vary_colors: true, wireframe: true, band_formats: [{ index: 0 }], gap_width: 50, gap_depth: 60, overlap: 10,
-      bar_shape: :cone, bubble_3d: true, bubble_scale: 50, show_negative_bubbles: true, size_represents: :area, of_pie_type: :bar, split_type: :pos, split_position: 1,
+      bar_shape: :cone, bubble_3d: true, bubble_scale: 50, show_negative_bubbles: true, size_represents: :area, of_pie_type: :bar, split_type: :position, split_position: 1,
       custom_split: [1], second_pie_size: 70, first_slice_angle: 30, hole_size: 40, series_lines: true, drop_lines: true, high_low_lines: true, up_down_bars: true,
       marker: true, smooth: true, scatter_style: :line, radar_style: :filled, data_labels: { show_value: true }
     }

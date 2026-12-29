@@ -3572,23 +3572,7 @@ module Xlsxrb
       end
     end
 
-    # The name of a line option in messages: +line_dash+, or +head_end w+ for an option in a Hash.
-    #
-    # @api private
-    #: (untyped name, untyped holder) -> String
-    def self.line_option_name(name, holder)
-      [holder, name].compact.join(" ")
-    end
-
     THRESHOLD_ENUMS = { thresholds: { type: :cfvo_type }.freeze }.freeze
-    # The options that hold an enumeration value, by the part of a sheet that takes them, for
-    # {warn_renamed_values}.
-    RENAMED_VALUE_ENUMS = {
-      chart: CHART_OPTION_ENUMS,
-      table_columns: { totals_row_function: :totals_row_function }.freeze,
-      pivot_data_fields: { subtotal: :data_consolidate_function }.freeze,
-      conditional_format: { color_scale: THRESHOLD_ENUMS, data_bar: THRESHOLD_ENUMS, icon_set: THRESHOLD_ENUMS }.freeze
-    }.freeze
     # The attributes of value objects that hold an enumeration value, by the name of their class, for {enum_problems}.
     OBJECT_ENUMS = {
       WorkbookProperties: { update_links: :update_links }.freeze,
@@ -3623,7 +3607,7 @@ module Xlsxrb
       BorderSide: { style: :border_style }.freeze,
       Alignment: { horizontal: :horizontal_alignment, vertical: :vertical_alignment }.freeze
     }.freeze
-    private_constant :THRESHOLD_ENUMS, :RENAMED_VALUE_ENUMS, :OBJECT_ENUMS
+    private_constant :THRESHOLD_ENUMS, :OBJECT_ENUMS
 
     # Returns one message for each enumeration value in a value object, or in those that it or a
     # list holds, that is neither a Symbol nor the OOXML text of its enumeration. Such a value
@@ -3654,38 +3638,6 @@ module Xlsxrb
       # The Hash of a value object holds its parts as Hashes, so they are taken from the attributes.
       parts = item.class.const_get(:VALUE_IVARS).each_value.map { |ivar| item.instance_variable_get(ivar) }
       (problems + enum_problems(parts)).uniq
-    end
-
-    # Warns for each enumeration value in +value+ that 0.4.0 renames, as
-    # {Elements::Enums.warn_renamed} describes, and returns +value+. +part+ names what +value+ is:
-    # the options of a +:chart+ or of a +:conditional_format+, the +:table_columns+ of a table, or
-    # the +:pivot_data_fields+ of a pivot table. The builders call this with what their caller gave;
-    # what a workbook holds is written without a warning.
-    #
-    # @api private
-    #: (Symbol part, untyped value) -> untyped
-    def self.warn_renamed_values(part, value)
-      each_nested_enum(value, RENAMED_VALUE_ENUMS.fetch(part)) do |category, item, key, holder|
-        Elements::Enums.warn_renamed(category, item, name: line_option_name(key, holder))
-      end
-      value
-    end
-
-    # Returns the rules of a conditional format as {normalize_conditional_format} does, and warns
-    # for the values that 0.4.0 renames, in the keywords and in what the block sets.
-    #
-    # @api private
-    #: ((String | Symbol)? sqref, Hash[Symbol, untyped] opts) ?{ (ConditionalFormatBuilder) -> void } -> Array[Hash[Symbol, untyped]]
-    def self.conditional_format_rules(sqref, opts, &block)
-      given = opts
-      configure = block && lambda do |builder|
-        block.call(builder)
-        given = builder.to_h
-      end
-      rules = normalize_conditional_format(sqref, **opts, &configure)
-      # What a workbook holds has the values under the old names.
-      warn_renamed_values(:conditional_format, given.reject { |_, part| held_visual_rule?(part) })
-      rules
     end
 
     # Returns +value+ with the DrawingML colors that +contexts+ names converted by {normalize_drawing_color!}.
@@ -6737,20 +6689,6 @@ module Xlsxrb
       return value if !value || value.is_a?(Hash)
 
       raise ArgumentError, "Invalid #{name}: #{value.inspect} (expected a Hash such as #{yield})"
-    end
-
-    # Returns whether +part+ is a color scale, a data bar, or an icon set as a rule of a workbook holds
-    # it: frozen with its thresholds, and with its colors as {Elements::Color} or its icons. Given to a
-    # builder it has the values that 0.4.0 changes, which its caller did not choose, so there is no warning for them.
-    #
-    # @api private
-    #: (untyped part) -> bool
-    def self.held_visual_rule?(part)
-      return false unless part.is_a?(Hash) && part.frozen? && part[:thresholds].is_a?(Array)
-      return false unless [part[:thresholds], *part[:thresholds]].all?(&:frozen?)
-
-      drawn = [*part[:colors], part[:color]].compact
-      drawn.empty? ? part.key?(:icon_style) : drawn.all?(Elements::Color)
     end
 
     # Returns the keywords of a color scale, a data bar, or an icon set.

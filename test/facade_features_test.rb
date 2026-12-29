@@ -1667,8 +1667,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         chart.with(category_axis: chart.category_axis.merge(tick_label_position: :high)) => '<c:tickLblPos val="high"/>',
         chart.with(series: [series.merge(line: blue)]) => blue_line,
         chart.with(series: series.merge(marker: { symbol: :square })) => '<c:marker><c:symbol val="square"/></c:marker>',
-        chart.with(series: [series.merge(trendlines: { type: :log })]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
-        chart.with(series: [series.merge(trendlines: [{ type: :log }])]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
+        chart.with(series: [series.merge(trendlines: { type: :logarithmic })]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
+        chart.with(series: [series.merge(trendlines: [{ type: :logarithmic }])]) => '<c:trendline><c:trendlineType val="log"/></c:trendline>',
         chart.with(series: [series.merge(error_bars: { value_type: :percentage, value: 7 })]) => '<c:val val="7"/></c:errBars>',
         chart.with(series: [series.merge(error_bars: [{ value_type: :percentage, value: 7 }])]) => '<c:val val="7"/></c:errBars>',
         change.call(:trendlines, line: blue) => blue_line,
@@ -1727,8 +1727,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
         scale.with(color_scale: scale.color_scale) => [%w[min max], %w[FF0000 00FF00], nil],
         scale.with(color_scale: { colors: three }) => [["min", "percent 50", "max"], three, nil],
         scale.with(color_scale: scale.color_scale.merge(colors: three)) => [["min", "percent 50", "max"], three, nil],
-        scale.with(color_scale: scale.color_scale.merge(thresholds: [{ type: :num, value: 1 }, { type: :max }])) => [["num 1", "max"], %w[FF0000 00FF00], nil],
-        scale.with(color_scale: { thresholds: [{ type: :num, value: 1 }, { type: :max }], colors: %w[FF0000 00FF00] }) => [["num 1", "max"], %w[FF0000 00FF00], nil],
+        scale.with(color_scale: scale.color_scale.merge(thresholds: [{ type: :number, value: 1 }, { type: :max }])) => [["num 1", "max"], %w[FF0000 00FF00], nil],
+        scale.with(color_scale: { thresholds: [{ type: :number, value: 1 }, { type: :max }], colors: %w[FF0000 00FF00] }) => [["num 1", "max"], %w[FF0000 00FF00], nil],
         bar.with(data_bar: { color: "FF0000" }) => [%w[min max], %w[FF0000], nil],
         icons.with(icon_set: { icon_style: :four_arrows }) => [four, [], "4Arrows"],
         icons.with(icon_set: icons.icon_set.merge(icon_style: :four_arrows)) => [four, [], "4Arrows"],
@@ -1738,7 +1738,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_empty(warnings)
     {
-      { color_scale: { thresholds: [{ type: :num, valu: 1 }, { type: :max }], colors: %w[FF0000 00FF00] } } => /keyword :valu for color_scale thresholds is not written to the file.*type :num has no value:/m,
+      { color_scale: { thresholds: [{ type: :number, valu: 1 }, { type: :max }], colors: %w[FF0000 00FF00] } } => /keyword :valu for color_scale thresholds is not written to the file.*type :number has no value:/m,
       { color_scale: { thresholds: [{ type: :min }, { type: :percent, value: 9 }], colors: three } } => /gives 3 in colors: and 2 in thresholds:/,
       { data_bar: true } => /Invalid data_bar: true/,
       { icon_set: "3Flags" } => /Invalid icon_set: "3Flags"/,
@@ -3926,13 +3926,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
     blue = Xlsxrb::Elements::Color.new(rgb: "FF5A8DD4")
     ends = [{ type: :min }, { type: :max }]
-    own = [{ type: :num, value: "1" }, { type: :max }]
+    own = [{ type: :number, value: "1" }, { type: :max }]
     xml = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml").force_encoding(Encoding::UTF_8)[%r{<dataBar.*</dataBar>}] } }
     {
       { color: "FF0000" } => [{ thresholds: ends, color: red }, '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FFFF0000"/></dataBar>'],
       { "color" => "FF0000", show_value: nil } => [{ thresholds: ends, color: red }, '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FFFF0000"/></dataBar>'],
       { show_value: false } => [{ thresholds: ends, color: blue, show_value: false }, '<dataBar showValue="0"><cfvo type="min"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>'],
-      { thresholds: [{ type: :num, value: 1 }, { type: :max }], color: nil } => [{ thresholds: own, color: blue }, '<dataBar><cfvo type="num" val="1"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>'],
+      { thresholds: [{ type: :number, value: 1 }, { type: :max }], color: nil } => [{ thresholds: own, color: blue }, '<dataBar><cfvo type="num" val="1"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>'],
       {} => [{ thresholds: ends, color: blue }, '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FF5A8DD4"/></dataBar>']
     }.each do |bar, (held, written)|
       definition = ->(w) { w.sheet("Rules") { |s| s.conditional_format("A1:A5", type: :data_bar, data_bar: bar) || s.row([1]) } }

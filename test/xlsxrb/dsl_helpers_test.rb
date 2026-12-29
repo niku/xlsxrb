@@ -1418,8 +1418,8 @@ class DslHelpersTest < Test::Unit::TestCase
   test "normalize_conditional_format completes color scales, data bars, and icon sets" do
     cf = ->(**opts) { Xlsxrb::DslHelpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
     red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
-    own = [{ type: :num, value: 1 }, { type: nil, value: nil }, { greater_than_or_equal: true }]
-    own_out = [{ type: :num, value: "1" }, {}, { greater_than_or_equal: true }]
+    own = [{ type: :number, value: 1 }, { type: nil, value: nil }, { greater_than_or_equal: true }]
+    own_out = [{ type: :number, value: "1" }, {}, { greater_than_or_equal: true }]
     two = [{ type: :min }, { type: :max }]
     three = [{ type: :min }, { type: :percent, value: "50" }, { type: :max }]
     {
@@ -1441,7 +1441,7 @@ class DslHelpersTest < Test::Unit::TestCase
       type = given[:type] || given.compact.keys.first
       assert_equal({ type: type, **expected }.compact, without_warnings { cf.call(**given) }, given.inspect)
     end
-    assert_equal([{ type: :num, value: 1 }, { type: nil, value: nil }, { greater_than_or_equal: true }], own)
+    assert_equal([{ type: :number, value: 1 }, { type: nil, value: nil }, { greater_than_or_equal: true }], own)
 
     {
       { color_scale: { zzz: 1 } } => "unknown keyword: :zzz for color_scale",
@@ -1453,20 +1453,6 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_match(/\AInvalid icon_style: "3Flags" /, error.message)
     error = assert_raise(ArgumentError) { cf.call(data_bar: { thresholds: [{ type: "num" }] }) }
     assert_match(/\AInvalid type: "num" /, error.message)
-  end
-
-  test "held_visual_rule? tells a scale, a bar, or icons that a workbook holds from what a caller writes" do
-    held = Xlsxrb::DslHelpers.method(:held_visual_rule?)
-    color = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
-    limits = [{ type: :min }.freeze, { type: :max }.freeze].freeze
-    [{ thresholds: limits, colors: [color, color] }, { thresholds: limits, color: color }, { thresholds: limits, icon_style: :three_arrows }, { thresholds: limits, color: nil, icon_style: nil }].each do |part|
-      assert_true(held.call(part.freeze), part.inspect)
-      assert_false(held.call(part.dup), part.inspect)
-    end
-    [
-      nil, false, "x", {}, { thresholds: nil }, { thresholds: "x" }, { thresholds: limits }, { thresholds: limits.dup, color: color }, { thresholds: [limits[0], { type: :max }].freeze, color: color },
-      { thresholds: limits, color: "FF0000" }, { thresholds: limits, colors: [color, "FF0000"] }, { thresholds: limits, color: "FF0000", icon_style: :three_arrows }
-    ].each { |part| assert_false(held.call(part.freeze), part.inspect) }
   end
 
   test "option_group! returns a Hash, nil, and what converts to a Hash, takes false as nil, and raises for another value" do
@@ -1634,8 +1620,8 @@ class DslHelpersTest < Test::Unit::TestCase
     hourly = Struct.new(:hour).new(5)
     assert_same(hourly, dv.call(:time, hourly).first)
 
-    assert_equal([{ type: :num, value: "DATE(2024,1,31)" }, { type: :num, value: "5" }, { type: :min }],
-                 helpers.normalize_thresholds!([{ type: :num, value: date }, { type: :num, value: 5 }, { type: :min, value: nil }], "data_bar thresholds"))
+    assert_equal([{ type: :number, value: "DATE(2024,1,31)" }, { type: :number, value: "5" }, { type: :min }],
+                 helpers.normalize_thresholds!([{ type: :number, value: date }, { type: :number, value: 5 }, { type: :min, value: nil }], "data_bar thresholds"))
     assert_equal("DATE(2024,1,31)", helpers.normalize_defined_name_value(date))
   end
 
@@ -1645,8 +1631,8 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal(["A1>5"], cf.call(type: :expression, formulas: "=A1>5")[:formulas])
     assert_equal(["1", "=10", "A1"], cf.call(type: :cell_is, formulas: ["=1", "==10", :"=A1"])[:formulas])
     assert_equal(%w[1 10], cf.call(type: :cell_is, formulas: [1, "10"])[:formulas])
-    scale = cf.call(type: :color_scale, color_scale: { colors: %w[FF0000 00FF00], thresholds: [{ type: :formula, value: "=MIN(A1:A9)" }, { type: :num, value: 5 }] })
-    assert_equal([{ type: :formula, value: "MIN(A1:A9)" }, { type: :num, value: "5" }], scale[:color_scale][:thresholds])
+    scale = cf.call(type: :color_scale, color_scale: { colors: %w[FF0000 00FF00], thresholds: [{ type: :formula, value: "=MIN(A1:A9)" }, { type: :number, value: 5 }] })
+    assert_equal([{ type: :formula, value: "MIN(A1:A9)" }, { type: :number, value: "5" }], scale[:color_scale][:thresholds])
     assert_equal([{ type: :formula, value: "A1" }, { type: :max }], helpers.normalize_thresholds!([{ type: :formula, value: :"=A1" }, { type: :max, value: nil }], "data_bar thresholds"))
 
     dv = ->(**opts) { helpers.normalize_data_validation("A1", **opts).first.except(:show_error_message) }
@@ -1672,7 +1658,7 @@ class DslHelpersTest < Test::Unit::TestCase
       [held.first, *warnings.scan(/DEPRECATION\] (.*)/).flatten]
     end
     later = "It will raise ArgumentError in version 0.4.0."
-    assert_equal([{ type: :num, value: "3", greater_than_or_equal: false }], list.call({ "type" => :number, "value" => 3, "greater_than_or_equal" => false }))
+    assert_equal([{ type: :number, value: "3", greater_than_or_equal: false }], list.call({ "type" => :number, "value" => 3, "greater_than_or_equal" => false }))
     %i[min max].each { |type| assert_equal([{ type: type }], list.call({ type: type })) }
     assert_equal([{}], list.call({}))
     assert_equal([{ type: :percent }, "icon_set thresholds of type :percent has no value:. #{later}"], list.call({ type: :percent }))
@@ -1680,7 +1666,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal({ type: :max, greater_than_or_equal: 1 }, held)
     assert_equal(3, warnings.size, warnings.inspect)
     { val: :value, "gte" => :greater_than_or_equal }.each do |old, new|
-      assert_raise(ArgumentError.new("unknown keyword: :#{old} for icon_set thresholds; use :#{new}")) { list.call({ type: :num, old => 3 }) }
+      assert_raise(ArgumentError.new("unknown keyword: :#{old} for icon_set thresholds; use :#{new}")) { list.call({ type: :number, old => 3 }) }
     end
     [/keyword :valu for icon_set thresholds is not written/, /:zz/, /greater_than_or_equal: .*true or false.*1/].zip(warnings) { |pattern, warning| assert_match(pattern, warning) }
   end
@@ -2090,7 +2076,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new('pivot table field :Other is not in field_names ["Region", "Sales"]')) { helpers.resolve_pivot_field(:Other, names) }
     data = ->(field, given = names) { helpers.resolve_pivot_data_field(field, given) }
     assert_equal({ field: 1, name: "Sum of Sales", subtotal: :sum }, data.call({ "field" => "Sales", subtotal: nil, name: nil }))
-    assert_equal({ field: 0, name: "CountNums of Region", subtotal: :count_nums, base_item: 1 }, data.call({ field: 0, subtotal: :count_nums, base_item: 1 }))
+    assert_equal({ field: 0, name: "CountNums of Region", subtotal: :count_numbers, base_item: 1 }, data.call({ field: 0, subtotal: :count_numbers, base_item: 1 }))
     assert_equal({ field: 0, name: "Mine", subtotal: :sum }, data.call({ field: 0, name: "Mine" }, nil))
     assert_raise(ArgumentError.new('pivot table data field {name: "x"} needs field:')) { data.call({ name: "x" }) }
     assert_raise(ArgumentError.new("unknown keyword: :fld for pivot_table data_fields; use :field")) { data.call({ fld: 1 }) }
@@ -2574,14 +2560,6 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("bad is not taken")) { seen.call({ bad: nil }, table) }
   end
 
-  test "line_option_name names a line option with the option that holds it" do
-    helpers = Xlsxrb::DslHelpers
-    assert_equal("line_dash", helpers.line_option_name(:line_dash, nil))
-    assert_equal("head_end w", helpers.line_option_name(:w, :head_end))
-    assert_equal("series line_cap", helpers.line_option_name("line_cap", "series"))
-    assert_equal("series", helpers.line_option_name(nil, :series))
-  end
-
   test "validate_nested_enums! takes the canonical Symbols, and names an option of a line end with the end" do
     helpers = Xlsxrb::DslHelpers
     table = { line_dash: :line_dash, marker_symbol: :chart_marker_style, head_end: { type: :line_end_type, w: :line_end_size }.freeze }.freeze
@@ -2601,68 +2579,6 @@ class DslHelpersTest < Test::Unit::TestCase
       helpers.validate_nested_enums!({ line_dash: "sysDash" }, table)
     end
     assert_raise(ArgumentError.new("Invalid dash: 5 (expected a canonical Symbol such as #{LINE_DASHES})")) { helpers.validate_nested_enums!(5, :line_dash, :dash) }
-  end
-
-  test "warn_renamed_values warns at the caller for each value of a part that 0.4.0 renames, and returns what it was given" do
-    helpers = Xlsxrb::DslHelpers
-    deprecated = "[Xlsxrb DEPRECATION] %s is deprecated; use %s. It will be rejected in version 0.4.0."
-    cfvo = [{ type: :min }, { type: :num, value: 5 }, "raw", { type: :number }]
-    series = {
-      trendlines: [{ type: :moving_avg, label: { layout: { target: :outer } } }, { type: :exp }, { type: :polynomial }],
-      error_bars: [{ value_type: :std_err, direction: :y }, { value_type: :cust }], line_dash: "sysDash"
-    }
-    {
-      [:table_columns, ["Region", { name: "Qty", totals_row_function: :count_nums }, { name: "Price", totals_row_function: :variance }, { totals_row_function: :sum }]] =>
-        [format(deprecated, "totals_row_function: :count_nums", ":count_numbers")],
-      [:table_columns, { name: "Qty", totals_row_function: :std_dev }] => [format(deprecated, "totals_row_function: :std_dev", ":standard_deviation")],
-      [:table_columns, "Qty"] => [],
-      [:pivot_data_fields, [0, "Sales", { field: 1, subtotal: :varp }, { field: 2, subtotal: :standard_deviation }, { field: 3 }]] => [format(deprecated, "subtotal: :varp", ":variance_p")],
-      [:conditional_format, { type: :color_scale, color_scale: { thresholds: cfvo }, data_bar: { thresholds: cfvo.first(2) }, icon_set: { thresholds: cfvo.last(3), icon_style: :three_arrows } }] =>
-        [format(deprecated, "thresholds type: :num", ":number")] * 3,
-      [:conditional_format, { type: :cell_is, operator: :num, color_scale: true, data_bar: nil, thresholds: [{ type: :num }] }] => [],
-      [:chart, { type: :of_pie, split_type: :cust, val_axis_cross_between: :mid_cat, value_axis: { cross_between: :mid_cat, position: :left }, series: [series, {}] }] => [
-        format(deprecated, "split_type: :cust", ":custom"), format(deprecated, "val_axis_cross_between: :mid_cat", ":mid_category"),
-        format(deprecated, "value_axis cross_between: :mid_cat", ":mid_category"), format(deprecated, "trendlines type: :moving_avg", ":moving_average"),
-        format(deprecated, "trendlines type: :exp", ":exponential"), format(deprecated, "error_bars value_type: :std_err", ":standard_error"),
-        format(deprecated, "error_bars value_type: :cust", ":custom")
-      ],
-      [:chart, { type: :of_pie, split_type: :value, value_axis: { cross_between: :mid_category }, series: [{ trendlines: { type: :logarithmic }, error_bars: { value_type: :fixed_value } }] }] => []
-    }.each do |(part, given), messages|
-      line = __LINE__ + 1
-      warnings = capture_warnings { assert_same(given, helpers.warn_renamed_values(part, given)) }
-      assert_equal(messages.map { |message| "#{__FILE__}:#{line}: warning: #{message}\n" }.join, warnings, given.inspect) unless defined?(RBS::Test)
-      assert_equal(messages, warnings.lines.map { |warning| warning[/\[Xlsxrb DEPRECATION\].*/] }, given.inspect)
-    end
-    assert_raise(KeyError) { helpers.warn_renamed_values(:shape, {}) }
-  end
-
-  test "conditional_format_rules gives the rules of normalize_conditional_format and warns for the renamed values of the keywords and of the block" do
-    helpers = Xlsxrb::DslHelpers
-    warning = "[Xlsxrb DEPRECATION] thresholds type: :num is deprecated; use :number. It will be rejected in version 0.4.0."
-    scale = ->(type) { { colors: %w[FF0000 00FF00], thresholds: [{ type: :min }, { type: type, value: 5 }] } }
-    held = helpers.normalize_conditional_format("A1:A9", type: :color_scale, color_scale: scale.call(:num))
-    assert_equal([{ type: :min }, { type: :num, value: "5" }], held.first[:color_scale][:thresholds])
-    configure = ->(type) { ->(builder) { builder.type = :color_scale and builder.color_scale = scale.call(type) } }
-    {
-      [{ type: :color_scale, color_scale: scale.call(:number) }, nil] => [],
-      [{ type: :color_scale, color_scale: scale.call(:num) }, nil] => [warning],
-      [{}, configure.call(:number)] => [],
-      [{}, configure.call(:num)] => [warning],
-      [{ type: :color_scale, color_scale: scale.call(:num) }, ->(builder) { builder.priority = 2 }] => [warning],
-      [{ type: :color_scale, color_scale: scale.call(:num) }, configure.call(:number)] => []
-    }.each do |(opts, block), messages|
-      given = Marshal.load(Marshal.dump(opts))
-      line = __LINE__ + 1
-      warnings = capture_warnings { assert_equal(held.first[:color_scale], helpers.conditional_format_rules("A1:A9", opts, &block).first[:color_scale], opts.inspect) }
-      assert_equal(messages.map { |message| "#{__FILE__}:#{line}: warning: #{message}\n" }.join, warnings, opts.inspect) unless defined?(RBS::Test)
-      assert_equal(messages, warnings.lines.map { |text| text[/\[Xlsxrb DEPRECATION\].*/] }, opts.inspect)
-      assert_equal(given, opts)
-    end
-    rules = helpers.conditional_format_rules(nil, { columns: 0..1, rows: [1, 3], type: :cell_is, operator: :greater_than, formulas: "0" }) { |builder| builder.priority = 2 }
-    assert_equal(helpers.normalize_conditional_format(columns: 0..1, rows: [1, 3], type: :cell_is, operator: :greater_than, formulas: "0", priority: 2), rules)
-    assert_equal([2], rules.map { |rule| rule[:priority] })
-    assert_raise(ArgumentError) { helpers.conditional_format_rules("A1", { type: :color_scale, color_scale: scale.call(:nmber) }) }
-    assert_equal("", capture_warnings { assert_raise(ArgumentError) { helpers.conditional_format_rules("A1", { type: :color_scale, color_scale: scale.call(:num), nope: 1 }) } })
   end
 
   test "validate_chart_options! checks the line options that every part of a chart holds" do
@@ -2933,7 +2849,7 @@ class DslHelpersTest < Test::Unit::TestCase
       legend: { position: :right, layout: { target: :inner, x_mode: :edge } },
       data_labels: { position: :out_end, labels: [{ index: 0, position: :center, layout: { width_mode: :factor } }] },
       category_axis: { position: :bottom, orientation: :min_max, tick_label_position: :next_to, major_tick_mark: :cross, crosses: :auto_zero, label_alignment: :center, base_time_unit: :days },
-      value_axis: { position: :left, cross_between: :mid_cat, display_units: { built_in_unit: :thousands } },
+      value_axis: { position: :left, cross_between: :mid_category, display_units: { built_in_unit: :thousands } },
       val_axis_disp_units: :millions,
       plot_area: { layout: { y_mode: :edge } },
       title: { layout: { height_mode: :factor } },
@@ -2945,8 +2861,8 @@ class DslHelpersTest < Test::Unit::TestCase
         marker: { symbol: :diamond },
         marker_symbol: :circle,
         data_points: [{ index: 0, marker_symbol: :square }],
-        trendlines: [{ type: :moving_avg, label: { layout: { target: :outer } } }, { type: :linear }],
-        error_bars: [{ direction: :y, bar_type: :both, value_type: :fixed_val }, { direction: :x, bar_type: :plus, value_type: :percentage }]
+        trendlines: [{ type: :moving_average, label: { layout: { target: :outer } } }, { type: :linear }],
+        error_bars: [{ direction: :y, bar_type: :both, value_type: :fixed_value }, { direction: :x, bar_type: :plus, value_type: :percentage }]
       }]
     }
     assert_equal(opts, Xlsxrb::DslHelpers.validate_chart_options!(opts))
