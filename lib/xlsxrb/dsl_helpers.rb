@@ -3312,7 +3312,7 @@ module Xlsxrb
     #: (String what, untyped name) -> String
     def self.given_name(what, name)
       reject_value(what, "a String or a Symbol", name) unless name.is_a?(String) || name.is_a?(Symbol)
-      check_characters({ name: name })
+      check_characters(name.to_s)
       name.is_a?(String) ? own_text(name) : name.to_s
     end
 

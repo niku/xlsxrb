@@ -7580,3 +7580,26 @@ class DslHelpersPivotNamesTest < Test::Unit::TestCase
     }.each { |header, fields| assert_equal(fields, names("A1:#{%w[A B C D E][header.size - 1]}9", header), header.inspect) }
   end
 end
+
+class DslHelpersNamesTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.given_name"
+  cover "Xlsxrb::DslHelpers.sheet_place"
+
+  test "given_name takes a String or a Symbol, and gives a text of its own" do
+    given = +"a"
+    assert_equal(["a", "a", ""], [given, :a, ""].map { |name| Xlsxrb::DslHelpers.given_name("the name of a style", name) })
+    assert_not_same(given, Xlsxrb::DslHelpers.given_name("the name of a style", given))
+    assert_equal(Encoding::UTF_8, Xlsxrb::DslHelpers.given_name("the name of a style", "\u3042".encode("Shift_JIS")).encoding)
+    error = assert_raise(ArgumentError) { Xlsxrb::DslHelpers.given_name("the name of a style", 1) }
+    assert_equal("the name of a style: takes a String or a Symbol, got 1", error.message)
+    ["a\u0001", :"a\x01"].each { |name| assert_match(/has U\+0001, which XML cannot hold/, assert_raise(ArgumentError) { Xlsxrb::DslHelpers.given_name("the name of a style", name) }.message) }
+  end
+
+  test "sheet_place finds a sheet by its exact name first, then as Excel compares names" do
+    {
+      [%w[a A], "A"] => 1, [%w[a A], :a] => 0, [%w[Data data], "DATA"] => 0, [%w[Other Data], :dATA] => 1, [[nil, "Data"], "data"] => 1,
+      [["\u00e9"], "\u00c9".b] => 0, [["1"], 1] => 0, [["Data"], "x"] => nil, [[nil], "x"] => nil, [[], "x"] => nil
+    }.each { |(names, name), place| assert_equal([place], [Xlsxrb::DslHelpers.sheet_place(names, name)], "#{name.inspect} in #{names}") }
+  end
+end
+
