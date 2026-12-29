@@ -38,8 +38,6 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     /\Asheets\[\]\.sheet_view\.tab_selected\z/ => GALLERY.keys,
     # A stream has no cells left to take the cached values of a chart from.
     /\Asheets\[\]\.charts\[\]\.series\[\]\.\w+_cache\z/ => GALLERY_CHARTS,
-    # A stream writes the print titles and the print area in the order of the calls.
-    /\Adefined_names\[\]\.(name|value)\z/ => %w[report_multipage_ja],
     # A password gets a new salt each time the block runs. This difference stays.
     /\Asheets\[\]\.sheet_protection\.(hash|salt)_value\z/ => %w[sheet_protection]
   }.freeze

@@ -6473,6 +6473,17 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal([:red, "FFFF0000", nil], [helpers.named_colors(:red), helpers.named_colors(:red, :font_color), helpers.named_colors(nil, :font_color)])
   end
 
+  test "resolve_defined_names gives the index of the sheet and puts the print names last" do
+    name = ->(text, sheet = nil) { { name: text, value: "v", local_sheet_name: sheet }.compact }
+    names = [name.call("_xlnm.Print_Titles", "b"), name.call("_xlnm.Print_Titles", "A"), name.call("Rate"), name.call("_xlnm.Print_Area", "A"), name.call("Own", "B"), name.call("_xlnm.Print_Area")]
+    expected = [["Rate", nil], ["Own", 1], ["_xlnm.Print_Area", nil], ["_xlnm.Print_Area", 0], ["_xlnm.Print_Titles", 0], ["_xlnm.Print_Titles", 1]]
+    resolved = Xlsxrb::DslHelpers.resolve_defined_names(names, %w[A B])
+    assert_equal(expected, resolved.map { |entry| entry.values_at(:name, :local_sheet_id) })
+    assert(resolved.none? { |entry| entry.key?(:local_sheet_name) })
+    assert_equal("b", names.first[:local_sheet_name])
+    assert_raise_message('Defined name "Own" references unknown scope sheet "C"') { Xlsxrb::DslHelpers.resolve_defined_names([name.call("Own", "C")], %w[A B]) }
+  end
+
   test "warn_collapsed_group warns for a group that is collapsed and not hidden" do
     ending = "visible, and will hide them in version 0.4.0. Add hidden: true to hide them, or pass collapsed: true to"
     assert_deprecated("group_rows(collapsed: true) without hidden: true leaves the rows #{ending} row for the one that stands for a collapsed group.") { helpers.warn_collapsed_group(true, false, "rows") }

@@ -1482,6 +1482,34 @@ module Xlsxrb
       taken.delete(defined_name_key!(name, sheet, {}))
     end
 
+    # The names of the print settings of a sheet, in the order that a workbook has them in.
+    PRINT_NAMES = %w[_xlnm.Print_Area _xlnm.Print_Titles].freeze
+    private_constant :PRINT_NAMES
+
+    # Returns the defined names with the index of the sheet that each one belongs to in place of its name.
+    # The print areas and print titles come last, by sheet, whatever the order of the calls that gave them.
+    #
+    # @param names [Array<Hash{Symbol => Object}>]
+    # @param sheet_names [Array<String>]
+    # @return [Array<Hash{Symbol => Object}>]
+    # @raise [ArgumentError] If a name belongs to a sheet that the workbook does not have.
+    # @api private
+    #: (Array[Hash[Symbol, untyped]] names, Array[String] sheet_names) -> Array[Hash[Symbol, untyped]]
+    def self.resolve_defined_names(names, sheet_names)
+      places = sheet_places(sheet_names)
+      resolved = names.map do |entry|
+        sheet = entry[:local_sheet_name]
+        next entry.dup unless sheet
+
+        index = places[excel_name_key(sheet.to_s)]
+        raise ArgumentError, "Defined name #{entry[:name].inspect} references unknown scope sheet #{sheet.inspect}" if index.nil?
+
+        { **entry.except(:local_sheet_name), local_sheet_id: index }
+      end
+      print, others = resolved.partition { |entry| entry[:local_sheet_id] && PRINT_NAMES.include?(entry[:name]) }
+      others + print.sort_by { |entry| [entry[:local_sheet_id], PRINT_NAMES.index(entry[:name])] }
+    end
+
     # Returns collision error messages where a table name or display_name matches any
     # workbook- or sheet-scoped defined name (case-insensitively).
     #

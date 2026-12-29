@@ -941,18 +941,7 @@ module Xlsxrb
 
     #: (untyped names, untyped sheets) -> untyped
     def resolve_defined_names(names, sheets)
-      places = DslHelpers.sheet_places(sheets.map(&:name))
-      names.map do |dn|
-        resolved = dn.dup
-        if dn[:local_sheet_name]
-          idx = places[DslHelpers.excel_name_key(dn[:local_sheet_name].to_s)]
-          raise ArgumentError, "Defined name #{dn[:name].inspect} references unknown scope sheet #{dn[:local_sheet_name].inspect}" if idx.nil?
-
-          resolved[:local_sheet_id] = idx
-          resolved.delete(:local_sheet_name)
-        end
-        resolved
-      end
+      DslHelpers.resolve_defined_names(names, sheets.map(&:name))
     end
 
     # Registers the styles of every sheet and builds the sheets' rows with their style

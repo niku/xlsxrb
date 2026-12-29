@@ -824,6 +824,20 @@ module Xlsxrb
     # : (Array[untyped] names, Hash[[String, String?], bool] taken, String name, String sheet) -> void
     def self.remove_defined_name: (Array[untyped] names, Hash[[ String, String? ], bool] taken, String name, String sheet) -> void
 
+    # The names of the print settings of a sheet, in the order that a workbook has them in.
+    PRINT_NAMES: untyped
+
+    # Returns the defined names with the index of the sheet that each one belongs to in place of its name.
+    # The print areas and print titles come last, by sheet, whatever the order of the calls that gave them.
+    #
+    # @param names [Array<Hash{Symbol => Object}>]
+    # @param sheet_names [Array<String>]
+    # @return [Array<Hash{Symbol => Object}>]
+    # @raise [ArgumentError] If a name belongs to a sheet that the workbook does not have.
+    # @api private
+    # : (Array[Hash[Symbol, untyped]] names, Array[String] sheet_names) -> Array[Hash[Symbol, untyped]]
+    def self.resolve_defined_names: (Array[Hash[Symbol, untyped]] names, Array[String] sheet_names) -> Array[Hash[Symbol, untyped]]
+
     # Returns collision error messages where a table name or display_name matches any
     # workbook- or sheet-scoped defined name (case-insensitively).
     #

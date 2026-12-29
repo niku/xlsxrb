@@ -75,6 +75,7 @@
 
 ### Fixed
 - A column of a table that is given with options, as in `t.column("Total", totals_row_function: :sum)`, has its `id` in a built workbook. It had `nil`, and the table was not equal to the one loaded from the file.
+- A stream writes the names of the print areas and the print titles after the other defined names, by sheet, as a built workbook has them. They were in the order of the calls, so the two workbooks were not equal.
 
 ## [0.3.8] - 2026-12-29
 
