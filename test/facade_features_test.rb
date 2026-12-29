@@ -9445,6 +9445,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([["Date is before the 1904 date system epoch (1904-01-01)", 0, 1]], errors.call(Date.new(1903, 1, 1), workbook_properties: { date1904: true }))
   end
 
+  test "a link given as the value of a cell is rejected with the method that takes it" do
+    message = "An Elements::Hyperlink is no value of a cell; give the text to show, and the link to hyperlink of the sheet with the reference of the cell (cell A1)"
+    %i[build write].each do |entry|
+      assert_raise(ArgumentError.new(message)) { Xlsxrb.public_send(entry) { |w| w.sheet("S") { |s| s.row([Xlsxrb::Elements::Hyperlink.new(url: "http://e/")]) } } }
+    end
+  end
+
   test "the rows of a sheet are found when its attributes hold the names of elements" do
     write = lambda do |w|
       w.sheet("S", code_name: "sheetData") do |s|

@@ -48,6 +48,7 @@
 - The errors for a text that is too long or has bytes that are no characters, and for a date outside what Excel holds, name the cell. The one for a cell that was read, as in `row(loaded_row.cells)`, says to give its value.
 - Cells with the same value are equal however the file spells it, such as `1E-3` and `0.001`: `==`, `eql?`, and `hash` of a cell leave out `raw_value`. A changed cell was never equal to the one that is read back.
 - Finding the links of cells in a sheet with many links on ranges takes less time: the ranges are read once, and not on each call.
+- The error for an `Elements::Hyperlink` given as the value of a cell names `hyperlink` of the sheet, which takes it.
 
 ### Deprecated
 - A number or a flag of a chart or of a pivot table that is given as a value of another type warns, and will raise `ArgumentError` in 0.4.0: `value_axis: { min: "abc" }`, `gap_width: 50.5`, `smooth: 1`, and `plot_area: true` of `chart`; `column_grand_totals: 1`, an unknown `show_data_as:`, and `items: { "Region" => [...] }`, whose keys are the indexes of fields, of `pivot_table`. They are written as they are, as "on", or not at all, and Excel does not open a file with some of them.

@@ -330,6 +330,7 @@ module Xlsxrb
       problem = case value
                 when Hash then "Hash cell values are not supported; pass Xlsxrb.formula(...) or Elements::Formula.new(...) for formulas"
                 when Array then "Array cell values are not supported; pass Xlsxrb.rich_text(...) or Elements::RichText.new(...) for rich text"
+                when Elements::Hyperlink then "An Elements::Hyperlink is no value of a cell; give the text to show, and the link to hyperlink of the sheet with the reference of the cell"
                 when Elements::Cell then "An Elements::Cell is no value of a cell; give its value, as cell.value or row.values"
                 when Float, BigDecimal then "Non-finite #{value.class} #{value} is not supported in XLSX"
                 else
