@@ -677,7 +677,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "cell column_index raises ArgumentError for invalid values" do
     err_neg_str = assert_raises(ArgumentError) { Xlsxrb.column_index("-1") }
-    assert_equal("Column index must be >= 0, got -1", err_neg_str.message)
+    assert_equal('Invalid column letter: "-1"; pass an Integer for a column index', err_neg_str.message)
 
     err_excl = assert_raises(ArgumentError) { Xlsxrb.column_index("!") }
     assert_equal('Invalid column letter: "!"', err_excl.message)
@@ -4071,8 +4071,8 @@ class ElementsTest < Test::Unit::TestCase
         assert_equal(message, error.message)
       end
       # A column that is not an Integer is the column's to reject, as in Row#cell_at.
-      assert_equal("Column index must be >= 0, got -1", assert_raises(ArgumentError) { ws[0, "-1"] }.message)
-      assert_equal("Column index must be >= 0, got -1", assert_raises(ArgumentError) { ws[-1, "-1"] }.message)
+      assert_equal('Invalid column letter: "-1"; pass an Integer for a column index', assert_raises(ArgumentError) { ws[0, "-1"] }.message)
+      assert_equal('Invalid column letter: "-1"; pass an Integer for a column index', assert_raises(ArgumentError) { ws[-1, "-1"] }.message)
       assert_equal("Invalid column letter: 0..1", assert_raises(ArgumentError) { ws[0, 0..1] }.message) unless defined?(RBS::Test)
     end
     assert_equal("", quiet)
@@ -7515,10 +7515,9 @@ class ElementsTest < Test::Unit::TestCase
     read = ->(column) { Xlsxrb::Elements::Cell._column_index(column) }
     assert_equal([0, 26**32], [read.call("A"), read.call("A" * 32).then { |index| (index * 25) + 26 }])
     assert_raise(ArgumentError) { read.call("A" * 33) }
-    { 0 => 0, 5 => 5, "010" => 10, "5": 5, "A" => 0, "aB" => 27, xfd: 16_383 }.each { |column, index| assert_equal(index, read.call(column), column.inspect) }
-    { "010" => 10, "5": 5 }.each { |column, index| assert_match(/The column #{column.inspect} is taken as the index #{index}, /, capture_warnings { read.call(column) }) }
-    assert_equal("", capture_warnings { [5, "A", :b].each(&read) })
-    { -1 => -1, "-2" => -2 }.each { |column, index| assert_raise(ArgumentError.new("Column index must be >= 0, got #{index}")) { read.call(column) } }
+    { 0 => 0, 5 => 5, "A" => 0, "aB" => 27, xfd: 16_383 }.each { |column, index| assert_equal(index, read.call(column), column.inspect) }
+    ["010", :"5", "-2"].each { |column| assert_raise(ArgumentError.new("Invalid column letter: #{column.inspect}; pass an Integer for a column index")) { read.call(column) } }
+    assert_raise(ArgumentError.new("Column index must be >= 0, got -1")) { read.call(-1) }
     ["", "A1", "1A", "A\n", "5\n", :-, nil, 1.0].each { |column| assert_raise(ArgumentError.new("Invalid column letter: #{column.inspect}")) { read.call(column) } }
   end
 

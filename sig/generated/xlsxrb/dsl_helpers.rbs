@@ -1173,18 +1173,12 @@ module Xlsxrb
     # : (untyped key) -> Integer
     def self.hash_column: (untyped key) -> Integer
 
-    # Warns that a Hash of columns has two keys for one column, of which only the last is written.
+    # Rejects a Hash of columns that has two keys for one column, as "A" and 0 are.
     #
+    # @raise [ArgumentError] Always.
     # @api private
-    # : (String what, Integer index, untyped unwritten) -> nil
-    def self.warn_repeated_column: (String what, Integer index, untyped unwritten) -> nil
-
-    # Warns that a column is given as a String of digits, which reads as the number of a column that is
-    # counted from 1 and is taken as an index that is counted from 0.
-    #
-    # @api private
-    # : (String | Symbol column, Integer index) -> nil
-    def self.warn_digit_column: (String | Symbol column, Integer index) -> nil
+    # : (String what, Integer index) -> bot
+    def self.reject_repeated_column: (String what, Integer index) -> bot
 
     # What row in Xlsxrb.build and in a stream reads from values that are neither an Array nor
     # a Hash. Each lists what its row calls, so that a value written today is still written.
@@ -1193,7 +1187,7 @@ module Xlsxrb
     STREAMED_ROW_READERS: untyped
 
     # Raises unless +values+, given to row and neither an Array nor a Hash, can be read as
-    # the cells of a row.
+    # the cells of a row. A text is none, though its characters can be read in the same way.
     #
     # @param values [Object] The values given to row.
     # @param readers [Array<Symbol>] The methods the row calls on them.

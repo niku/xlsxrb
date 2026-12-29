@@ -1958,33 +1958,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "two keys for one column of a row give a warning" do
-    calls = { [{ "A" => 1, 0 => 2 }] => /row has two keys for column A, and 1 is not written\. It will raise ArgumentError in version 0\.4\.0\./,
-              [{ "b" => :x, B: nil }] => /row has two keys for column B, and :x is not written/,
-              [[1, 2], { cell_styles: { "B" => { bold: true }, 1 => { italic: true } } }] => /cell_styles has two keys for column B, and \{bold: true\} is not written/ }
-    calls.each do |(row, options), message|
-      write = ->(w) { w.sheet("S") { |s| s.row(row, **options.to_h) } }
-      [capture_warnings { Xlsxrb.build(&write) }, capture_warnings { Xlsxrb.write(&write) }].each do |warnings|
-        assert_equal(1, warnings.lines.size)
-        assert_match(message, warnings)
-      end
+  test "two keys for one column of a row raise" do
+    { "row has two keys for column A; give each column once" => [{ "A" => 1, 0 => 2 }], "row has two keys for column B; give each column once" => [{ "b" => :x, B: nil }],
+      "cell_styles has two keys for column B; give each column once" => [[1, 2], { cell_styles: { "B" => { bold: true }, 1 => { italic: true } } }] }.each do |message, (row, options)|
+      assert_rejected(message) { |s, _w| s.row(row, **options.to_h) }
     end
     # Nothing is lost where the first value is nil, or where a column of a range gets a style of its own.
     write = ->(w) { w.sheet("S") { |s| s.row({ "A" => nil, 0 => 2 }, cell_styles: { 0..3 => { bold: true }, 1 => { italic: true }, "C" => nil, 2 => { bold: true } }) } }
-    assert_empty(capture_warnings { Xlsxrb.build(&write) } + capture_warnings { Xlsxrb.write(&write) })
+    [Xlsxrb.build(&write), Xlsxrb.load(StringIO.new(Xlsxrb.write(&write)))].each { |workbook| assert_equal(2, workbook[0]["A1"].value) }
   end
 
-  test "a column given as digits gives a warning" do
-    given = { "row" => ->(s) { s.row({ "1" => 5 }) }, "cell_styles" => ->(s) { s.row([1, 2], cell_styles: { "1": { bold: true } }) }, "column" => ->(s) { s.column("1", width: 5) },
-              "group_columns" => ->(s) { s.group_columns("1") }, "column_break" => ->(s) { s.column_break("1") },
-              "freeze_pane" => ->(s) { s.freeze_pane(column: "1") } }
-    given.each do |name, settings|
-      write = ->(w) { w.sheet("S", &settings) }
-      [capture_warnings { Xlsxrb.build(&write) }, capture_warnings { Xlsxrb.write(&write) }].each do |warnings|
-        assert_equal(1, warnings.lines.size, "#{name}: #{warnings}")
-        assert_match(/The column :?"1" is taken as the index 1, which is column B\. It will raise ArgumentError in version 0\.4\.0; pass the letters of the column or an Integer\./, warnings, name)
-      end
-    end
+  test "a column given as digits raises" do
+    given = [->(s) { s.row({ "1" => 5 }) }, ->(s) { s.column("1", width: 5) }, ->(s) { s.group_columns("1") }, ->(s) { s.column_break("1") }, ->(s) { s.freeze_pane(column: "1") }]
+    given.each { |call| assert_rejected('Invalid column letter: "1"; pass an Integer for a column index') { |s, _w| call.call(s) } }
+    assert_rejected("Invalid column letter: #{:"1".inspect}; pass an Integer for a column index") { |s, _w| s.row([1, 2], cell_styles: { "1": { bold: true } }) }
   end
 
   test "a quote in an item of a list of a data validation is doubled" do
@@ -8675,12 +8662,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "a Symbol given to row of a stream warns, as a String does" do
+  test "a text given to row raises" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-    bytes = nil
-    warnings = capture_warnings { bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.row(:ab) } } }
-    assert_include(warnings, "row(:ab) in a stream writes each character to a cell of its own")
-    assert_equal([%w[a b]], Xlsxrb.load(StringIO.new(bytes))[0].rows.map(&:values))
+
+    ["ab", :ab].each { |text| assert_rejected("row expects an Array or a Hash of cell values, got #{text.inspect}") { |s, _w| s.row(text) } }
   end
 
   test "defined_name of a workbook finds a name whatever its case, as Excel does" do

@@ -458,3 +458,6 @@ These keywords and readers keep their names and take and return another unit in 
 | A second `selection` for the same pane | Give the cell and the range in one call, or replace the selections with `s.selection = { ... }` |
 | `Xlsxrb.parse_ref`, `parse_range`, `cell_to_ref`, `range_to_ref`, or `column_letter` with coordinates outside a worksheet | Check a row index against `Xlsxrb::MAX_ROW` and a column index against `Xlsxrb::MAX_COLUMN` first |
 | `sheet["1", "A"]`, a row that is not an Integer beside a column, on `Elements::Worksheet` | `sheet[0, "A"]` or `sheet["A1"]` |
+| `row("text")` and `row(:text)` in a stream | `row(["text"])` |
+| Two keys for one column in a Hash given to `row` or `cell_styles:`, as `{ "A" => 1, 0 => 2 }` | One key for each column |
+| A column given as digits in a text, as `row({ "1" => 5 })` or `column("1", width: 5)` | The letters (`"B"`) or the Integer index (`1`) |

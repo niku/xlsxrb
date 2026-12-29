@@ -194,18 +194,12 @@ class StreamSheetTest < Test::Unit::TestCase
     assert_equal({ location: "Sheet1!C3" }, sheet.hyperlink("B2").to_h)
     assert_nil(sheet.hyperlink("C3"))
 
-    # A column is read as Elements::Worksheet reads it, without a warning.
+    # A column is read as Elements::Worksheet reads it.
     ws = sheet.load
-    warnings = capture_warnings do
-      [sheet, ws].each do |source|
-        assert_equal({ location: "Sheet1!C3" }, source.hyperlink(1, "B").to_h)
-        assert_nil(source.hyperlink(0, 16_384))
-      end
-    end
-    assert_equal("", warnings)
     [sheet, ws].each do |source|
-      warnings = capture_warnings { assert_equal({ location: "Sheet1!C3" }, source.hyperlink(1, "1").to_h) }
-      assert_match(/The column "1" is taken as the index 1, which is column B/, warnings)
+      assert_equal({ location: "Sheet1!C3" }, source.hyperlink(1, "B").to_h)
+      assert_nil(source.hyperlink(0, 16_384))
+      assert_raise(ArgumentError.new('Invalid column letter: "1"; pass an Integer for a column index')) { source.hyperlink(1, "1") }
     end
 
     assert_equal(2, ws.hyperlinks.size)

@@ -644,8 +644,6 @@ module Xlsxrb
   # @api public
   #: (String | Symbol | Integer col) -> Integer
   def self.column_index(col)
-    raise ArgumentError, "Invalid column letter: #{col.inspect}; pass an Integer for a column index" if col.is_a?(String) && col.match?(/\A\d+\z/)
-
     idx = Elements::Cell._column_index(DslHelpers.relative_column(col))
     raise ArgumentError, "Column #{col.inspect} is beyond the last column, XFD (index 16383)" if idx >= 16_384
 

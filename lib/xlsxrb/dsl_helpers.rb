@@ -2124,7 +2124,7 @@ module Xlsxrb
       values.each do |k, v|
         index = hash_column(k)
         previous = cells_array.at(index)
-        warn_repeated_column("row", index, previous) unless previous.nil?
+        reject_repeated_column("row", index) unless previous.nil?
         cells_array[index] = v
       end
       cells_array
@@ -2137,28 +2137,18 @@ module Xlsxrb
     #: (untyped key) -> Integer
     def self.hash_column(key)
       index = Elements::Cell._column_index(key)
-      return index if index < MAX_COLUMN || key.to_s.match?(/\d/)
+      return index if index < MAX_COLUMN || key.is_a?(Integer)
 
       raise ArgumentError, "the keys of a row given as a Hash are columns, such as \"A\" or 0, and #{key.inspect} is none; give the values of a record as an Array"
     end
 
-    # Warns that a Hash of columns has two keys for one column, of which only the last is written.
+    # Rejects a Hash of columns that has two keys for one column, as "A" and 0 are.
     #
+    # @raise [ArgumentError] Always.
     # @api private
-    #: (String what, Integer index, untyped unwritten) -> nil
-    def self.warn_repeated_column(what, index, unwritten)
-      Deprecation.warn("#{what} has two keys for column #{Elements::Cell._column_letter(index)}, and #{unwritten.inspect} is not written. " \
-                       "It will raise ArgumentError in version 0.4.0.", uplevel: nil)
-    end
-
-    # Warns that a column is given as a String of digits, which reads as the number of a column that is
-    # counted from 1 and is taken as an index that is counted from 0.
-    #
-    # @api private
-    #: (String | Symbol column, Integer index) -> nil
-    def self.warn_digit_column(column, index)
-      Deprecation.warn("The column #{column.inspect} is taken as the index #{index}, which is column #{Elements::Cell._column_letter(index)}. " \
-                       "It will raise ArgumentError in version 0.4.0; pass the letters of the column or an Integer.", uplevel: nil)
+    #: (String what, Integer index) -> bot
+    def self.reject_repeated_column(what, index)
+      raise ArgumentError, "#{what} has two keys for column #{Elements::Cell._column_letter(index)}; give each column once"
     end
 
     # What row in Xlsxrb.build and in a stream reads from values that are neither an Array nor
@@ -2167,7 +2157,7 @@ module Xlsxrb
     STREAMED_ROW_READERS = %i[length []].freeze
 
     # Raises unless +values+, given to row and neither an Array nor a Hash, can be read as
-    # the cells of a row.
+    # the cells of a row. A text is none, though its characters can be read in the same way.
     #
     # @param values [Object] The values given to row.
     # @param readers [Array<Symbol>] The methods the row calls on them.
@@ -2175,13 +2165,7 @@ module Xlsxrb
     # @raise [ArgumentError] If +values+ lacks one of the methods, as nil does.
     #: (untyped values, Array[Symbol] readers) -> void
     def self.check_row_values!(values, readers)
-      if readers.all? { |reader| values.respond_to?(reader) }
-        return unless values.is_a?(String) || values.is_a?(Symbol)
-
-        Deprecation.warn("row(#{values.inspect}) in a stream writes each character to a cell of its own; pass row([#{values.inspect}]) to write the text. " \
-                         "It will raise ArgumentError in version 0.4.0, as in Xlsxrb.build.", uplevel: nil)
-        return
-      end
+      return if readers.all? { |reader| values.respond_to?(reader) } && !values.is_a?(String) && !values.is_a?(Symbol)
 
       raise ArgumentError, "row expects an Array or a Hash of cell values, got #{values.inspect}"
     end
@@ -2206,7 +2190,7 @@ module Xlsxrb
         else
           index = Elements::Cell._column_index(k)
           previous = single[index]
-          warn_repeated_column("cell_styles", index, previous) unless previous.nil?
+          reject_repeated_column("cell_styles", index) unless previous.nil?
           single[index] = styles_array[index] = v
         end
       end

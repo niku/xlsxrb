@@ -4061,15 +4061,12 @@ class DslHelpersCheckRowValuesTest < Test::Unit::TestCase
       assert_nil(helpers.check_row_values!(row, readers))
       assert_nil(helpers.check_row_values!([1], readers))
     end
-    warning = capture_warnings { assert_nil(helpers.check_row_values!("ab", helpers::STREAMED_ROW_READERS)) }
-    assert_equal('[Xlsxrb DEPRECATION] row("ab") in a stream writes each character to a cell of its own; pass row(["ab"]) to write the text. ' \
-                 "It will raise ArgumentError in version 0.4.0, as in Xlsxrb.build.", warning.strip.sub(/\A.*?(?=\[Xlsxrb)/, ""))
-    assert_equal("", capture_warnings { helpers.check_row_values!(row, helpers::STREAMED_ROW_READERS) })
 
-    # A String has two of the three readers of a built row, and a Range has one of the two of a streamed row.
+    # A text has both readers of a streamed row and is rejected all the same. A Range has one of the two.
     {
       nil => [helpers::BUILT_ROW_READERS, helpers::STREAMED_ROW_READERS, %i[size], %i[to_s size], %i[size to_s]],
-      "ab" => [helpers::BUILT_ROW_READERS],
+      "ab" => [helpers::BUILT_ROW_READERS, helpers::STREAMED_ROW_READERS],
+      ab: [helpers::BUILT_ROW_READERS, helpers::STREAMED_ROW_READERS],
       (1..2) => [helpers::BUILT_ROW_READERS, helpers::STREAMED_ROW_READERS],
       5 => [helpers::BUILT_ROW_READERS, helpers::STREAMED_ROW_READERS]
     }.each do |values, lists|
@@ -4092,12 +4089,11 @@ class DslHelpersNormalizeRowValuesTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::DslHelpers.normalize_row_values(nil))
   end
 
-  test "normalize_row_values warns about a value that a second key of its column replaces" do
-    values = nil
-    warnings = capture_warnings { values = Xlsxrb::DslHelpers.normalize_row_values({ "A" => 1, "B" => false, "C" => nil, 0 => 2, 1 => 3, 2 => 4 }) }
-    assert_equal([2, 3, 4], values)
-    assert_equal(["row has two keys for column A, and 1 is not written.", "row has two keys for column B, and false is not written."],
-                 warnings.scan(/row has .*? is not written\./))
+  test "normalize_row_values raises for a second key of a column, unless the first gives nothing" do
+    normalize = Xlsxrb::DslHelpers.method(:normalize_row_values)
+    assert_equal([2, 3], normalize.call({ "A" => nil, 1 => 3, 0 => 2 }))
+    assert_raise(ArgumentError.new("row has two keys for column A; give each column once")) { normalize.call({ "A" => 1, 0 => 2 }) }
+    assert_raise(ArgumentError.new("row has two keys for column B; give each column once")) { normalize.call({ "B" => false, 1 => 3 }) }
   end
 
   test "normalize_row_values converts column-keyed hash to sparse array" do
@@ -4131,11 +4127,10 @@ class DslHelpersNormalizeRowStylesTest < Test::Unit::TestCase
     assert_equal(:bold, Xlsxrb::DslHelpers.normalize_row_styles(:bold))
   end
 
-  test "normalize_row_styles warns about a style that a second key of its column replaces" do
-    styles = nil
-    warnings = capture_warnings { styles = Xlsxrb::DslHelpers.normalize_row_styles({ 0..2 => :w, "A" => :x, "B" => nil, 0 => :y, 1 => :z, [2] => :v }) }
-    assert_equal(%i[y z v], styles)
-    assert_equal(["cell_styles has two keys for column A, and :x is not written."], warnings.scan(/cell_styles has .*? is not written\./))
+  test "normalize_row_styles raises for a second key of a column, unless the first is a range or gives nothing" do
+    normalize = Xlsxrb::DslHelpers.method(:normalize_row_styles)
+    assert_equal(%i[y z v], normalize.call({ 0..2 => :w, "B" => nil, 0 => :y, 1 => :z, [2] => :v }))
+    assert_raise(ArgumentError.new("cell_styles has two keys for column A; give each column once")) { normalize.call({ "A" => :x, 0 => :y }) }
   end
 
   test "normalize_row_styles accepts each kind of style in a hash" do

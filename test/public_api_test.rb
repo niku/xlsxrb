@@ -899,17 +899,18 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new('row expects an Array or a Hash of cell values, got "x"')) { Xlsxrb.build { |w| w.sheet("S") { |s| s.row("x") } } }
   end
 
-  test "a stream writes a row read by its characters on a sheet that has a chart as it does on one that has none" do
+  test "a stream writes a row that is no Array on a sheet that has a chart as it does on one that has none" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
+    pair = Struct.new(:a, :b)
     rows = lambda do |chart|
       bytes = Xlsxrb.write do |w|
         w.sheet("S") do |s|
           s.row([1, 2])
           s.chart(:column, series: [{ categories: "S!$A$2:$B$2", values: "S!$A$4:$B$4" }]) if chart
-          s.row("ab")
-          s << :cd
-          s.row(Struct.new(:a, :b).new(nil, 3))
+          s.row(pair.new("a", "b"))
+          s << pair.new("c", "d")
+          s.row(pair.new(nil, 3))
           assert_raise(ArgumentError.new("row expects an Array or a Hash of cell values, got nil")) { s.row(nil) }
           s.row([4])
         end

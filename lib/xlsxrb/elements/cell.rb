@@ -785,13 +785,11 @@ module Xlsxrb
         when String, Symbol
           text = letter.to_s
           return calculate_column_index(text.upcase) if text.match?(/\A[a-zA-Z]{1,32}\z/)
-
-          index = text.to_i if text.match?(/\A-?\d+\z/)
+          raise ArgumentError, "Invalid column letter: #{letter.inspect}; pass an Integer for a column index" if text.match?(/\A-?\d+\z/)
         end
         raise ArgumentError, "Invalid column letter: #{letter.inspect}" unless index
         raise ArgumentError, "Column index must be >= 0, got #{index}" if index.negative?
 
-        DslHelpers.warn_digit_column(letter, index) if text
         index
       end
 
