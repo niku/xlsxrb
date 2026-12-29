@@ -150,7 +150,7 @@ module KitchenSinkWorkbook
           s.row([idx, region, quarter, base_date + (i % 90), 1_000 + (i * 25)])
         end
         data_row.call(0)
-        s.group_rows(level: 1) { (1..3).each(&data_row) }
+        s.group_rows(outline_level: 1) { (1..3).each(&data_row) }
         (4...large_rows).each(&data_row)
         s.table(
           "A1:E#{last_data_row}",

@@ -4350,10 +4350,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     Xlsxrb.write(tmp.path) do |w|
       w.sheet("GroupSheet") do |s|
         s.outline_properties(summary_below: true, summary_right: false, show_outline_symbols: true, apply_styles: true)
-        s.group_columns("B".."D", level: 1, collapsed: true)
+        s.group_columns("B".."D", outline_level: 1, collapsed: true)
 
         s.row(["Header A", "B", "C", "D"])
-        s.group_rows(level: 1, collapsed: true) do
+        s.group_rows(outline_level: 1, collapsed: true) do
           s.row(["Detail 1", 10, 20, 30])
           s.row(["Detail 2", 40, 50, 60])
         end
@@ -4398,10 +4398,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     wb = Xlsxrb.build do |w|
       w.sheet("BuildGroupSheet") do |s|
         s.outline_properties(summary_below: false, summary_right: true, show_outline_symbols: false)
-        s.group_columns(0..2, level: 2, collapsed: false)
+        s.group_columns(0..2, outline_level: 2, collapsed: false)
 
         s.row(["Header 1", "Header 2", "Header 3"])
-        s.group_rows(level: 1, collapsed: true) do
+        s.group_rows(outline_level: 1, collapsed: true) do
           s.row(["Row 1", "R1C2", "R1C3"])
           s.row(["Row 2", "R2C2", "R2C3"])
         end
@@ -8154,13 +8154,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "the rows of a group in a hidden group are hidden with it" do
     rows = built_and_streamed("xl/worksheets/sheet1.xml") do |s|
-      s.group_rows(level: 1, hidden: true) do
+      s.group_rows(outline_level: 1, hidden: true) do
         s.row(["outer"])
-        s.group_rows(level: 2) { s.row(["inner"]) }
+        s.group_rows(outline_level: 2) { s.row(["inner"]) }
         s.row(["outer again"])
       end
-      s.group_rows(level: 1) do
-        s.group_rows(level: 2, hidden: true) { s.row(["inner"]) }
+      s.group_rows(outline_level: 1) do
+        s.group_rows(outline_level: 2, hidden: true) { s.row(["inner"]) }
         s.row(["shown"])
       end
     end

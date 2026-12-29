@@ -679,7 +679,8 @@ module Xlsxrb
       # Groups multiple columns together with outline hierarchy.
       #
       # @param index [Integer, String, Range, Array] Column index, letter, range, or array.
-      # @param level [Integer] Grouping outline level (1 to 7).
+      # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
+      # @param level [Integer] Deprecated; rejected in 0.4.0. Use +outline_level:+.
       # @param collapsed [Boolean] Whether the columns are marked as the summary of a collapsed group one level deeper.
       #   It hides no columns: +hidden:+ does.
       # @param hidden [Boolean] Whether the columns are hidden.
@@ -688,7 +689,7 @@ module Xlsxrb
       # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
       # @return [void]
       # @api public
-      #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
+      #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
       def group_columns(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -701,20 +702,21 @@ module Xlsxrb
       # rows that are already written cannot be grouped.
       #
       # @example Group two rows
-      #   s.group_rows(level: 1) do
+      #   s.group_rows(outline_level: 1) do
       #     s.row(["Detail 1"])
       #     s.row(["Detail 2"])
       #   end
       #
       # @example A group that is collapsed: its rows are hidden, and the row after it says so
-      #   s.group_rows(level: 1, hidden: true) do
+      #   s.group_rows(outline_level: 1, hidden: true) do
       #     s.row(["Detail 1"])
       #     s.row(["Detail 2"])
       #   end
       #   s.row(["Subtotal"], collapsed: true)
       #
       # @param rows [Range, Array, Integer, nil] Unused in streaming write.
-      # @param level [Integer] Grouping outline level (1 to 7).
+      # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
+      # @param level [Integer] Deprecated; rejected in 0.4.0. Use +outline_level:+.
       # @param collapsed [Boolean] Whether the rows are marked as the summary of a collapsed group one level deeper.
       #   It hides no rows: +hidden:+ does.
       # @param hidden [Boolean] Whether the rows are hidden. The rows of a group in the block of a hidden one are hidden too.
@@ -722,16 +724,16 @@ module Xlsxrb
       # @return [void]
       # @raise [ArgumentError] If no block is given.
       # @api public
-      #: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) { (self) -> void } -> void
-      def group_rows(rows = nil, level: 1, collapsed: false, hidden: false)
+      #: (?untyped rows, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool) { (self) -> void } -> void
+      def group_rows(rows = nil, outline_level: DslHelpers::OMITTED, level: DslHelpers::OMITTED, collapsed: false, hidden: false)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
         if block_given?
-          @writer.__send__(:_sheet_group_rows, rows, level: level, collapsed: collapsed, hidden: hidden) do
+          @writer.__send__(:_sheet_group_rows, rows, outline_level: outline_level, level: level, collapsed: collapsed, hidden: hidden) do
             yield self
           end
         else
-          @writer.__send__(:_sheet_group_rows, rows, level: level, collapsed: collapsed, hidden: hidden)
+          @writer.__send__(:_sheet_group_rows, rows, outline_level: outline_level, level: level, collapsed: collapsed, hidden: hidden)
         end
       end
 
@@ -2706,14 +2708,15 @@ module Xlsxrb
       end.freeze
     end
 
-    def _sheet_group_columns(index, level: 1, collapsed: false, hidden: false, width: nil, style: nil, column_style: nil)
+    def _sheet_group_columns(index, outline_level: DslHelpers::OMITTED, level: DslHelpers::OMITTED, collapsed: false, hidden: false, width: nil, style: nil, column_style: nil)
       style = DslHelpers.column_style(column_style, style, "group_columns")
-      _sheet_column(index, outline_level: level, collapsed: collapsed, hidden: hidden, width: width, column_style: style)
+      _sheet_column(index, outline_level: DslHelpers.group_outline_level(outline_level, level, "group_columns"), collapsed: collapsed, hidden: hidden, width: width, column_style: style)
     end
 
-    #: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil
-    def _sheet_group_rows(rows = nil, level: 1, collapsed: false, hidden: false)
-      Elements::AttributeTypes.check!(Elements::Row, { outline_level: level, collapsed: collapsed, hidden: hidden })
+    #: (?untyped rows, ?outline_level: untyped, ?level: untyped, ?collapsed: bool, ?hidden: bool) ?{ (StreamWriter) -> void } -> nil
+    def _sheet_group_rows(rows = nil, outline_level: DslHelpers::OMITTED, level: DslHelpers::OMITTED, collapsed: false, hidden: false)
+      outline_level = DslHelpers.group_outline_level(outline_level, level, "group_rows")
+      Elements::AttributeTypes.check!(Elements::Row, { outline_level: outline_level, collapsed: collapsed, hidden: hidden })
       unless block_given?
         raise ArgumentError, "group_rows needs a block on a stream writer: rows are grouped as they are written. " \
                              "Write the rows of the group inside the block."
@@ -2723,7 +2726,7 @@ module Xlsxrb
       prev_level = @current_row_outline_level
       prev_collapsed = @current_row_collapsed
       prev_hidden = @current_row_hidden
-      @current_row_outline_level = level
+      @current_row_outline_level = outline_level
       @current_row_collapsed = collapsed
       # The rows of a group in a hidden group are hidden with it.
       @current_row_hidden = hidden || prev_hidden

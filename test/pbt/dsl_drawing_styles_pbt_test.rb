@@ -745,7 +745,7 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
       sheet.outline_properties(**@config[:outline_props]) if @config[:outline_props]
       if @config[:col_groups]
         cg = @config[:col_groups]
-        sheet.group_columns(1..2, level: 1, hidden: cg[:hidden], collapsed: cg[:collapsed])
+        sheet.group_columns(1..2, outline_level: 1, hidden: cg[:hidden], collapsed: cg[:collapsed])
       end
       sheet.split_pane(**@config[:split_pane]) if @config[:split_pane]
       if @config[:selection]
@@ -759,9 +759,9 @@ class DslDrawingStylesPbtTest < Test::Unit::TestCase
       sheet.row(%w[H1 H2 H3])
       if @config[:nested_outlines]
         no = @config[:nested_outlines]
-        sheet.group_rows(level: 1) do
+        sheet.group_rows(outline_level: 1) do
           sheet.row(["L1-A", 1, 2])
-          sheet.group_rows(level: 2, hidden: no[:hidden], collapsed: no[:collapsed]) do
+          sheet.group_rows(outline_level: 2, hidden: no[:hidden], collapsed: no[:collapsed]) do
             sheet.row(["L2-A", 3, 4])
             sheet.row(["L2-B", 5, 6])
           end

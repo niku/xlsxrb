@@ -792,10 +792,10 @@ class XsdValidationTest < Test::Unit::TestCase
       Xlsxrb.write(tmp.path) do |w|
         w.sheet("OutlinesSheet") do |s|
           s.outline_properties(apply_styles: true, summary_below: true, summary_right: false, show_outline_symbols: true)
-          s.group_columns(0..2, level: 1, collapsed: true)
+          s.group_columns(0..2, outline_level: 1, collapsed: true)
 
           s.row(%w[A B C D])
-          s.group_rows(level: 1, collapsed: true) do
+          s.group_rows(outline_level: 1, collapsed: true) do
             s.row([1, 2, 3, 4])
             s.row([5, 6, 7, 8])
           end

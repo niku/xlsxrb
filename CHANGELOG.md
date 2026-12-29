@@ -8,6 +8,7 @@
 - `Elements::PivotTable#destination` returns the place of a pivot table, which `pivot_table` takes as `destination:`.
 - An item in `fields:` of `pivot_table` takes `index:` and `type:`, which the file calls `x` and `t`.
 - A series of a chart takes the cells with the sizes of its bubbles as `bubble_sizes:`, and its block has `bubble_sizes` and `bubble_sizes=`. The cached values that a series which was read holds are taken as `categories_cache:`, `values_cache:`, and `bubble_sizes_cache:`, which are not written yet.
+- `group_rows` and `group_columns` take `outline_level:`, as `row` and `column` do.
 
 ### Deprecated
 - The names with the shortened words `doc` and `eval` warn through `Xlsxrb::Deprecation` and are rejected or removed in 0.4.0: `doc_security:`, `shared_doc:`, `scale_with_doc:`, and `eval_error:`, and the readers `AppProperties#doc_security`, `AppProperties#shared_doc?`, `HeaderFooter#scale_with_doc?`, and `IgnoredError#eval_error?`. `to_h` of these objects keeps the old keys until then.
@@ -18,6 +19,7 @@
 - `x:` and `t:` of an item in `fields:` of `pivot_table` warn and are rejected in 0.4.0; use `index:` and `type:`. The items that a pivot table which was read returns have the old names until then.
 - `bubble_size_ref:` of a series of a chart warns and is rejected in 0.4.0, and `bubble_size_ref` and `bubble_size_ref=` of its block are removed; use `bubble_sizes`. `cat_cache:`, `val_cache:`, and `bubble_size_cache:` warn too; use `categories_cache:`, `values_cache:`, and `bubble_sizes_cache:`. A series that was read has the old names until 0.4.0.
 - The short names of the criteria of `filter_column` warn and are rejected in 0.4.0: `val:`, `val_iso:`, `max_val:`, `max_val_iso:`, `filter_val:`, and `dxf_id:`. Use `value:`, `value_iso:`, `max_value:`, `max_value_iso:`, `filter_value:`, and `differential_format_id:`, which 0.3.7 added.
+- `level:` of `group_rows` and `group_columns` warns and is rejected in 0.4.0; use `outline_level:`.
 
 ### Fixed
 - The criteria given to `filter_column` without `type:`, such as `{ top10: { value: 5 } }`, take the full names too. They were not written under these.

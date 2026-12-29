@@ -1088,8 +1088,8 @@ class PbtTest < Test::Unit::TestCase
     end
 
     def group_rows_block(pair, values)
-      b_ret = pair.builder_sheet.group_rows(level: 1, collapsed: false) { |sh| sh.row(values) }
-      s_ret = pair.stream_proxy.group_rows(level: 1, collapsed: false) { |sh| sh.row(values) }
+      b_ret = pair.builder_sheet.group_rows(outline_level: 1, collapsed: false) { |sh| sh.row(values) }
+      s_ret = pair.stream_proxy.group_rows(outline_level: 1, collapsed: false) { |sh| sh.row(values) }
       @recorded_ops << [:group_rows_block, values]
       [b_ret, s_ret]
     end
@@ -1169,8 +1169,8 @@ class PbtTest < Test::Unit::TestCase
             b_sheet.skip_rows(op[1])
             s_proxy.skip_rows(op[1])
           when :group_rows_block
-            b_sheet.group_rows(level: 1, collapsed: false) { |sh| sh.row(op[1]) }
-            s_proxy.group_rows(level: 1, collapsed: false) { |sh| sh.row(op[1]) }
+            b_sheet.group_rows(outline_level: 1, collapsed: false) { |sh| sh.row(op[1]) }
+            s_proxy.group_rows(outline_level: 1, collapsed: false) { |sh| sh.row(op[1]) }
           when :set_sheet_features
             b_sheet.auto_filter = op[1]
             s_proxy.auto_filter = op[1]

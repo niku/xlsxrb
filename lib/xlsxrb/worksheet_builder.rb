@@ -413,14 +413,15 @@ module Xlsxrb
     # Groups multiple columns together with outline hierarchy.
     #
     # @example Group columns B through D
-    #   sheet.group_columns("B".."D", level: 1)
+    #   sheet.group_columns("B".."D", outline_level: 1)
     #
     # @example A group that is collapsed: its columns are hidden, and the column after it says so
-    #   sheet.group_columns(1..3, level: 1, hidden: true)
+    #   sheet.group_columns(1..3, outline_level: 1, hidden: true)
     #   sheet.column(4, collapsed: true)
     #
     # @param index [Integer, String, Range, Array] Column index (0-based), letter, range, or array.
-    # @param level [Integer] Grouping outline level (1 to 7).
+    # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
+    # @param level [Integer] Deprecated; rejected in 0.4.0. Use +outline_level:+.
     # @param collapsed [Boolean] Whether the columns are marked as the summary of a collapsed group one level deeper.
     #   It hides no columns: +hidden:+ does.
     # @param hidden [Boolean] Whether the columns are hidden.
@@ -429,50 +430,52 @@ module Xlsxrb
     # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
     # @return [void]
     # @api public
-    #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
-    def group_columns(index, level: 1, collapsed: false, hidden: false, width: nil, style: nil, column_style: nil)
+    #: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
+    def group_columns(index, outline_level: DslHelpers::OMITTED, level: DslHelpers::OMITTED, collapsed: false, hidden: false, width: nil, style: nil, column_style: nil)
       check_open!
       style = DslHelpers.column_style(column_style, style, "group_columns")
-      column(index, outline_level: level, collapsed: collapsed, hidden: hidden, width: width, column_style: style)
+      column(index, outline_level: DslHelpers.group_outline_level(outline_level, level, "group_columns"), collapsed: collapsed, hidden: hidden, width: width, column_style: style)
     end
 
     # Groups multiple rows with outline hierarchy, either by range or with a block.
     #
     # @example Group rows with a block
-    #   sheet.group_rows(level: 1) do
+    #   sheet.group_rows(outline_level: 1) do
     #     sheet.row(["Item 1"])
     #     sheet.row(["Item 2"])
     #   end
     #   sheet.row(["Subtotal"])
     #
     # @example A group that is collapsed: its rows are hidden, and the row after it says so
-    #   sheet.group_rows(level: 1, hidden: true) do
+    #   sheet.group_rows(outline_level: 1, hidden: true) do
     #     sheet.row(["Item 1"])
     #     sheet.row(["Item 2"])
     #   end
     #   sheet.row(["Subtotal"], collapsed: true)
     #
     # @example Group rows by 0-based range
-    #   sheet.group_rows(1..3, level: 1)
+    #   sheet.group_rows(1..3, outline_level: 1)
     #
     # @param rows [Range, Array, Integer, nil] 0-based row index or range.
-    # @param level [Integer] Grouping outline level (1 to 7).
+    # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
+    # @param level [Integer] Deprecated; rejected in 0.4.0. Use +outline_level:+.
     # @param collapsed [Boolean] Whether the rows are marked as the summary of a collapsed group one level deeper.
     #   It hides no rows: +hidden:+ does.
     # @param hidden [Boolean] Whether the rows are hidden. The rows of a group in the block of a hidden one are hidden too.
     # @yield Optional block executed with active group outline settings.
     # @return [void]
     # @api public
-    #: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void
-    def group_rows(rows = nil, level: 1, collapsed: false, hidden: false)
+    #: (?untyped rows, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void
+    def group_rows(rows = nil, outline_level: DslHelpers::OMITTED, level: DslHelpers::OMITTED, collapsed: false, hidden: false)
       check_open!
-      Elements::AttributeTypes.check!(Elements::Row, { outline_level: level, collapsed: collapsed, hidden: hidden })
+      outline_level = DslHelpers.group_outline_level(outline_level, level, "group_rows")
+      Elements::AttributeTypes.check!(Elements::Row, { outline_level: outline_level, collapsed: collapsed, hidden: hidden })
       if block_given?
         DslHelpers.warn_unwritten_value("group_rows with a block groups the rows written in it, and #{rows.inspect} is ignored") unless rows.nil?
         prev_level = @current_row_outline_level
         prev_collapsed = @current_row_collapsed
         prev_hidden = @current_row_hidden
-        @current_row_outline_level = level
+        @current_row_outline_level = outline_level
         @current_row_collapsed = collapsed
         # The rows of a group in a hidden group are hidden with it.
         @current_row_hidden = hidden || prev_hidden
@@ -499,10 +502,10 @@ module Xlsxrb
             @rows[existing_idx] = existing_row.with_outline(
               hidden: hidden || existing_row.hidden,
               collapsed: collapsed || existing_row.collapsed,
-              outline_level: level
+              outline_level: outline_level
             )
           else
-            @pending_row_attributes[idx] = { outline_level: level, collapsed: collapsed, hidden: hidden }
+            @pending_row_attributes[idx] = { outline_level: outline_level, collapsed: collapsed, hidden: hidden }
           end
         end
       else

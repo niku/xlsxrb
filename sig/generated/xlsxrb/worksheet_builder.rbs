@@ -119,14 +119,15 @@ module Xlsxrb
     # Groups multiple columns together with outline hierarchy.
     #
     # @example Group columns B through D
-    #   sheet.group_columns("B".."D", level: 1)
+    #   sheet.group_columns("B".."D", outline_level: 1)
     #
     # @example A group that is collapsed: its columns are hidden, and the column after it says so
-    #   sheet.group_columns(1..3, level: 1, hidden: true)
+    #   sheet.group_columns(1..3, outline_level: 1, hidden: true)
     #   sheet.column(4, collapsed: true)
     #
     # @param index [Integer, String, Range, Array] Column index (0-based), letter, range, or array.
-    # @param level [Integer] Grouping outline level (1 to 7).
+    # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
+    # @param level [Integer] Deprecated; rejected in 0.4.0. Use +outline_level:+.
     # @param collapsed [Boolean] Whether the columns are marked as the summary of a collapsed group one level deeper.
     #   It hides no columns: +hidden:+ does.
     # @param hidden [Boolean] Whether the columns are hidden.
@@ -135,38 +136,39 @@ module Xlsxrb
     # @param style [Integer, Symbol, String, Hash, nil] Deprecated; rejected in 0.4.0. Use +column_style:+.
     # @return [void]
     # @api public
-    # : (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
-    def group_columns: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?level: Integer, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
+    # : (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
+    def group_columns: (Integer | String | Range[Integer | String] | Array[Integer | String] index, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool, ?width: Float | Integer | nil, ?style: untyped, ?column_style: untyped) -> void
 
     # Groups multiple rows with outline hierarchy, either by range or with a block.
     #
     # @example Group rows with a block
-    #   sheet.group_rows(level: 1) do
+    #   sheet.group_rows(outline_level: 1) do
     #     sheet.row(["Item 1"])
     #     sheet.row(["Item 2"])
     #   end
     #   sheet.row(["Subtotal"])
     #
     # @example A group that is collapsed: its rows are hidden, and the row after it says so
-    #   sheet.group_rows(level: 1, hidden: true) do
+    #   sheet.group_rows(outline_level: 1, hidden: true) do
     #     sheet.row(["Item 1"])
     #     sheet.row(["Item 2"])
     #   end
     #   sheet.row(["Subtotal"], collapsed: true)
     #
     # @example Group rows by 0-based range
-    #   sheet.group_rows(1..3, level: 1)
+    #   sheet.group_rows(1..3, outline_level: 1)
     #
     # @param rows [Range, Array, Integer, nil] 0-based row index or range.
-    # @param level [Integer] Grouping outline level (1 to 7).
+    # @param outline_level [Integer] Outline level of the group (1 to 7), 1 by default.
+    # @param level [Integer] Deprecated; rejected in 0.4.0. Use +outline_level:+.
     # @param collapsed [Boolean] Whether the rows are marked as the summary of a collapsed group one level deeper.
     #   It hides no rows: +hidden:+ does.
     # @param hidden [Boolean] Whether the rows are hidden. The rows of a group in the block of a hidden one are hidden too.
     # @yield Optional block executed with active group outline settings.
     # @return [void]
     # @api public
-    # : (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void
-    def group_rows: (?untyped rows, ?level: Integer, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void
+    # : (?untyped rows, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void
+    def group_rows: (?untyped rows, ?outline_level: Integer?, ?level: Integer?, ?collapsed: bool, ?hidden: bool) ?{ (self) -> void } -> void
 
     # Configures or queries worksheet-level outline and grouping view properties.
     #

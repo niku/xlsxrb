@@ -7022,6 +7022,16 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_raise(KeyError) { helpers.chart_part(:bogus, {}, "chart") }
   end
 
+  test "group_outline_level is 1 without a keyword, and takes the one that is given" do
+    omitted = helpers::OMITTED
+    assert_equal("", capture_warnings { assert_equal([1, 3, nil], [omitted, 3, nil].map { |level| helpers.group_outline_level(level, omitted, "group_rows") }) })
+    assert_deprecated("keyword :level for group_rows is deprecated; use :outline_level. It will be rejected in version 0.4.0.") { assert_equal(2, helpers.group_outline_level(omitted, 2, "group_rows")) }
+    without_warnings do
+      assert_nil(helpers.group_outline_level(omitted, nil, "group_rows"))
+      [nil, 1].each { |level| assert_raise(ArgumentError.new("group_rows takes :outline_level or :level, not both")) { helpers.group_outline_level(level, 1, "group_rows") } }
+    end
+  end
+
   test "read_part? knows a part of a loaded workbook, whose names do not warn" do
     changes = { renames: { new: :old }, read: %i[a b], nested: { old: { renames: { inner: :in } } } }
     read = { a: 1, b: nil, old: { in: 1 }.freeze }.freeze

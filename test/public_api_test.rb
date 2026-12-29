@@ -590,8 +590,8 @@ class PublicApiTest < Test::Unit::TestCase
       "fit_to_page=" => ->(s) { s.fit_to_page = true },
       "freeze_pane" => ->(s) { s.freeze_pane(row: 1) },
       "freeze_pane=" => ->(s) { s.freeze_pane = nil },
-      "group_columns" => ->(s) { s.group_columns(0..1, level: 1) },
-      "group_rows" => ->(s) { s.group_rows(level: 1) { nil } },
+      "group_columns" => ->(s) { s.group_columns(0..1, outline_level: 1) },
+      "group_rows" => ->(s) { s.group_rows(outline_level: 1) { nil } },
       "header_footer" => ->(s) { s.header_footer(odd_header: "&CTitle") },
       "header_footer=" => ->(s) { s.header_footer = { odd_header: "&CTitle" } },
       "header_footer_image" => ->(s) { s.header_footer_image("png", position: :left_header, extension: "png") },
@@ -1294,6 +1294,24 @@ class PublicApiTest < Test::Unit::TestCase
     end
   end
 
+  test "group_rows and group_columns take outline_level and warn for level" do
+    sheet = { scope: :workbook, part: "xl/worksheets/sheet1.xml" }
+    assert_renamed_keyword(:outline_level, :level, 2, **sheet, context: "group_rows", xml: '<row r="1" outlineLevel="2">') { |w, level| w.sheet("T") { |s| s.group_rows(**level) { s.row([1]) } } }
+    assert_renamed_keyword(:outline_level, :level, 2, **sheet, context: "group_columns", xml: '<col min="2" max="2" outlineLevel="2"/>') { |w, level| w.sheet("T") { |s| s.group_columns(1, **level) } }
+    outlines = lambda do |**options|
+      define = ->(w) { w.sheet("S") { |s| s.group_columns(1, **options) || s.group_rows(**options) { s.row([1]) } } }
+      [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].flat_map do |bytes|
+        read = Xlsxrb.load(StringIO.new(bytes))[0]
+        [read.columns.map(&:outline_level), read.rows.map(&:outline_level)]
+      end
+    end
+    assert_equal([[1]] * 4, outlines.call)
+    assert_equal(outlines.call(outline_level: nil), without_warnings { outlines.call(level: nil) })
+    assert_not_include(outlines.call(outline_level: nil).flatten, 1)
+    built = ->(**options) { Xlsxrb.build { |w| w.sheet("S") { |s| 2.times { |i| s.row([i]) } && s.group_rows(1, **options) } }[0].rows.map(&:outline_level) }
+    assert_equal([nil, 3], built.call(outline_level: 3))
+  end
+
   test "sparkline_group warns for max, min and display_empty, and a table column for data_formula" do
     omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
     write = ->(mode, definition) { mode == :build ? Xlsxrb.write(Xlsxrb.build(&definition)) : Xlsxrb.write(&definition) }
@@ -1669,14 +1687,14 @@ class PublicApiTest < Test::Unit::TestCase
       [:column, [0], { best_fit: 1 }] => "Invalid best_fit: 1 (expected true or false)",
       [:column, [0], { collapsed: :a }] => "Invalid collapsed: :a (expected true or false)",
       [:column, [0], { outline_level: -1 }] => "Invalid outline_level: -1 (expected an Integer in 0..7)",
-      [:group_columns, [0..1], { level: 8 }] => "Invalid outline_level: 8 (expected an Integer in 0..7)",
+      [:group_columns, [0..1], { outline_level: 8 }] => "Invalid outline_level: 8 (expected an Integer in 0..7)",
       [:group_columns, [0..1], { hidden: "no" }] => 'Invalid hidden: "no" (expected true or false)'
     }
     modes.each do |mode, run|
       row_and_column_options.each do |(name, args, opts), message|
         assert_raise(ArgumentError.new(message), "#{mode} #{name}") { run.call { |w| w.sheet("S") { |s| s.public_send(name, *args, **opts) } } }
       end
-      { { level: 8 } => "Invalid outline_level: 8 (expected an Integer in 0..7)", { collapsed: 1 } => "Invalid collapsed: 1 (expected true or false)",
+      { { outline_level: 8 } => "Invalid outline_level: 8 (expected an Integer in 0..7)", { collapsed: 1 } => "Invalid collapsed: 1 (expected true or false)",
         { hidden: "no" } => 'Invalid hidden: "no" (expected true or false)' }.each do |opts, message|
         assert_raise(ArgumentError.new(message), "#{mode} group_rows") { run.call { |w| w.sheet("S") { |s| s.group_rows(**opts) { s.row([1]) } } } }
       end
@@ -1689,7 +1707,7 @@ class PublicApiTest < Test::Unit::TestCase
       s.sheet_format(outline_level_row: 7, default_row_height: 20.5)
       s.column(0, width: 20, hidden: true, outline_level: 7, best_fit: true)
       s.row([0], height: 30.5, hidden: true, custom_height: true, collapsed: true, outline_level: 7)
-      s.group_rows(level: 1, hidden: true) { s.row([0]) }
+      s.group_rows(outline_level: 1, hidden: true) { s.row([0]) }
       s.row([1])
     end
     built = Xlsxrb.build { |w| w.sheet("S", &settings) }
@@ -6873,11 +6891,11 @@ class PublicApiTest < Test::Unit::TestCase
       [:fit_to_page=, ->(w) { w.fit_to_page = false }],
       [:column, ->(w) { w.column(0, width: 15) }],
       [:columns, :columns.to_proc],
-      [:group_columns, ->(w) { w.group_columns(1..2, level: 1) }],
+      [:group_columns, ->(w) { w.group_columns(1..2, outline_level: 1) }],
       [:row, ->(w) { w.row(%w[A B]) }],
       [:<<, ->(w) { w << [1, 2] }],
       [:skip_rows, ->(w) { w.skip_rows(1) }],
-      [:group_rows, ->(w) { w.group_rows(level: 1) { |_wr| nil } }],
+      [:group_rows, ->(w) { w.group_rows(outline_level: 1) { |_wr| nil } }],
       [:merge, ->(w) { w.merge("A1:B1") }],
       [:hyperlink, ->(w) { w.hyperlink("A1", "https://example.com") }],
       [:auto_filter, :auto_filter.to_proc],
@@ -6946,10 +6964,10 @@ class PublicApiTest < Test::Unit::TestCase
           s.outline_properties(summary_below: true)
           s.outline_properties = { summary_below: false }
           s.column(0, width: 12)
-          s.group_columns(1..2, level: 1)
+          s.group_columns(1..2, outline_level: 1)
           s.row(%w[A B])
           s << [1, 2]
-          s.group_rows(level: 1) { |sub| sub.row([3, 4]) }
+          s.group_rows(outline_level: 1) { |sub| sub.row([3, 4]) }
           s.merge("A1:B1")
           s.auto_filter = "A1:B2"
           assert_equal("A1:B2", s.auto_filter)
@@ -8826,12 +8844,12 @@ class PublicApiTest < Test::Unit::TestCase
     err = capture_stderr do
       Xlsxrb.write(io) do |w|
         w.sheet("S1") do |s|
-          error = assert_raise(ArgumentError) { s.group_rows(0..1, level: 1) }
+          error = assert_raise(ArgumentError) { s.group_rows(0..1, outline_level: 1) }
           assert_equal("group_rows needs a block on a stream writer: rows are grouped as they are written. " \
                        "Write the rows of the group inside the block.", error.message)
-          assert_raise(ArgumentError) { s.group_rows(level: 8) { s.row([0]) } }
+          assert_raise(ArgumentError) { s.group_rows(outline_level: 8) { s.row([0]) } }
           s.row([1])
-          s.group_rows(level: 1) { |sub| sub.row([2]) }
+          s.group_rows(outline_level: 1) { |sub| sub.row([2]) }
         end
       end
     end

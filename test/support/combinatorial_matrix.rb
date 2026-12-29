@@ -251,7 +251,7 @@ module Xlsxrb
           ]
           record_row = ->(rec) { s.row(rec, cell_styles: [nil, nil, nil, nil, amt_style, nil, nil, nil]) }
           if feature_set[:outline_and_breaks]
-            s.group_rows(level: 1) { records.first(2).each(&record_row) }
+            s.group_rows(outline_level: 1) { records.first(2).each(&record_row) }
             records.drop(2).each(&record_row)
           else
             records.each(&record_row)
@@ -278,7 +278,7 @@ module Xlsxrb
         end
 
         if feature_set[:outline_and_breaks]
-          sheet.group_columns(1..2, level: 1)
+          sheet.group_columns(1..2, outline_level: 1)
           sheet.outline_properties(summary_below: true)
         end
 

@@ -291,9 +291,9 @@ class ApiSymmetryTest < Test::Unit::TestCase
         unless defined?(RBS::Test)
           error = assert_raises(ArgumentError) { s.group_rows(0..0) }
           assert_match(/\Agroup_rows needs a block on a stream writer/, error.message)
-          assert_raises(ArgumentError) { s.group_rows(level: 1) }
+          assert_raises(ArgumentError) { s.group_rows(outline_level: 1) }
         end
-        s.group_rows(level: 1) { s.row([2]) }
+        s.group_rows(outline_level: 1) { s.row([2]) }
       end
     end
     assert_equal([nil, 1], Xlsxrb.load(StringIO.new(io.string)).sheet(0).rows.map(&:outline_level))
