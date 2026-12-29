@@ -8644,7 +8644,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["width:100pt;height:25pt;"], styles.call(png.call(400, 100), width: 100))
     assert_equal(["width:42pt;height:10.5pt;"], styles.call(png.call(400, 100), height: 10.5))
     assert_equal(["width:30pt;height:20pt;"], styles.call(png.call(400, 100), width: 30, height: 20))
-    [0, -1, Float::NAN, "10", 1i].each { |size| assert_raise(ArgumentError) { styles.call(png.call(1, 1), width: size) } }
+    [0, -1, Float::NAN, 1i, *("10" unless defined?(RBS::Test))].each { |size| assert_raise(ArgumentError) { styles.call(png.call(1, 1), width: size) } }
 
     bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.header_footer_image(png.call(10, 10)) } }
     { "width:1in;height:2.54cm" => [72.0, 72.0], "HEIGHT:9pt;width:96px" => [72.0, nil], "width:0;height:0pt" => [nil, nil], "width : 25.4mm ; height:1pc" => [72.0, 12.0] }.each do |style, size|
@@ -9310,6 +9310,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "the font and the fill of a rule are written with the other parts of its format" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+
     styles = lambda do |**options|
       define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :cell_is, operator: :equal, formulas: 1, **options) } }
       [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].map { |bytes| zip_entry(bytes, "xl/styles.xml")[%r{<dxfs.*</dxfs>}m] }
