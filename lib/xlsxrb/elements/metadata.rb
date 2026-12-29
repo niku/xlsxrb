@@ -4936,8 +4936,27 @@ module Xlsxrb
 
       # PivotTable name.
       attr_reader :name #: String?
-      # Target worksheet range where the PivotTable is rendered.
-      attr_reader :ref #: String?
+
+      # Returns the cell, or the range in a file that Excel saved, where the pivot table is.
+      #
+      # @return [String, nil]
+      # @api public
+      #: () -> String?
+      def destination
+        @options&.fetch(:destination, nil) || @ref
+      end
+
+      # Returns the place of the pivot table.
+      #
+      # @return [String, nil]
+      # @deprecated Removed in 0.4.0. Use {#destination}.
+      # @api public
+      #: () -> String?
+      def ref
+        Deprecation.warn("Elements::PivotTable#ref is deprecated and will be removed in 0.4.0; use destination.")
+        @ref
+      end
+
       # Source worksheet range supplying PivotCache data.
       attr_reader :source_ref #: String?
       # 0-based indexes of the fields on the row axis.
@@ -4978,7 +4997,7 @@ module Xlsxrb
         )
       end
 
-      # Returns the attributes a pattern asks for, {#style_info} included.
+      # Returns the attributes a pattern asks for, {#destination} and {#style_info} included.
       #
       # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
       # @return [Hash{Symbol => Object}]
@@ -4986,7 +5005,8 @@ module Xlsxrb
       #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
       def deconstruct_keys(keys)
         asked = super
-        keys&.include?(:style_info) ? asked.merge(style_info: style_info).freeze : asked
+        others = %i[destination style_info] & [*keys]
+        others.empty? ? asked : asked.merge(others.to_h { |key| [key, public_send(key)] }).freeze
       end
 
       #: (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[Integer]?, ?column_fields: Array[Integer]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped]]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void

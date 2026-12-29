@@ -5708,6 +5708,10 @@ module Xlsxrb
       # The attribute is written, also where the option was read next to it.
       changes[:column_grand_totals] = changes[:col_grand_totals] if changes.key?(:col_grand_totals) && !changes.key?(:column_grand_totals)
       changes[:first_data_col] = changes.delete(:first_data_column) if changes.key?(:first_data_column)
+      # A pivot table of a builder holds its place under both names, and the writer takes the second one.
+      { ref: :destination, destination: :ref }.each do |name, other|
+        changes[other] = changes[name] if given.key?(name) && !given.key?(other) && held.key?(other)
+      end
       if changes.key?(:style_info)
         raise ArgumentError, "Elements::PivotTable takes :style_info or :pivot_table_style, not both" if changes.key?(:pivot_table_style)
 

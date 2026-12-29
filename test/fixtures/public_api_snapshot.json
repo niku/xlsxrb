@@ -7179,6 +7179,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::PivotTable#destination": {
+      "kind": "method",
+      "signatures": [
+        "() -> String?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PivotTable#name": {
       "kind": "attr_reader",
       "signatures": [
@@ -7208,11 +7215,11 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::PivotTable#ref": {
-      "kind": "attr_reader",
+      "kind": "method",
       "signatures": [
-        "String?"
+        "() -> String?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::PivotTable#row_fields": {
       "kind": "attr_reader",

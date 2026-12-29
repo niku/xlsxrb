@@ -2487,7 +2487,7 @@ class ElementsTest < Test::Unit::TestCase
     # Defaults
     pt1 = Xlsxrb::Elements::PivotTable.new(name: "Pivot1", ref: "A1:D10")
     assert_equal("Pivot1", pt1.name)
-    assert_equal("A1:D10", pt1.ref)
+    assert_equal("A1:D10", pt1.destination)
     assert_nil(pt1.source_ref)
     assert_nil(pt1.row_fields)
     assert_equal([], pt1.column_fields)
@@ -2528,7 +2528,7 @@ class ElementsTest < Test::Unit::TestCase
       )
     end
     assert_equal("Pivot2", pt2.name)
-    assert_equal("B2:E20", pt2.ref)
+    assert_equal("B2:E20", pt2.destination)
     assert_equal("Source!A1:Z100", pt2.source_ref)
     assert_equal([0], pt2.row_fields)
     assert_equal([1], pt2.column_fields)
@@ -8538,6 +8538,18 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(["S", flags.map { |other| other == flag }, { name: "S", flag => true }, true], [style.name, read.call(style), style.to_h, style.frozen?])
       assert_equal([false] * 5, read.call(info.new(flag => false)))
     end
+  end
+
+  test "PivotTable#destination is the place of a pivot table, and ref warns" do
+    pivot = Xlsxrb::Elements::PivotTable
+    both = pivot.new(ref: "A1", destination: "A1")
+    assert_equal(["E1", { destination: "E1" }], pivot.new(destination: "E1").then { |table| [table.destination, table.deconstruct_keys([:destination])] })
+    [pivot.new(ref: "E1"), pivot.new(ref: "A1").with(destination: "E1"), pivot.new(destination: "A1").with(ref: "E1"), both.with(ref: "E1"), both.with(destination: "E1")].each do |table|
+      assert_equal("", capture_warnings { assert_equal(["E1", { destination: "E1" }], [table.destination, table.deconstruct_keys([:destination])]) })
+      assert_deprecated("Elements::PivotTable#ref is deprecated and will be removed in 0.4.0; use destination.") { assert_equal("E1", table.ref) }
+    end
+    assert_nil(pivot.new.destination)
+    assert_nil(pivot.new(tag: "t").destination)
   end
 
   test "PivotTable#style_info is the style and its flags, and the flags of the pivot table itself warn" do

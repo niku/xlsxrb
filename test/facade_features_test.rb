@@ -1038,7 +1038,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     freeze_pane: [:cell, ->(s, ref) { s.freeze_pane(row: 1, top_left_cell: ref) }, ->(s) { s.freeze_pane.top_left_cell }],
     split_pane: [:cell, ->(s, ref) { s.split_pane(x_split: 1000, top_left_cell: ref) }, ->(s) { s.split_pane.top_left_cell }],
     active_cell: [:cell, ->(s, ref) { s.selection(ref) }, ->(s) { s.selections[0].active_cell }],
-    pivot_table: [:cell, ->(s, ref) { s.pivot_table("A1:B4", row_fields: [0], data_fields: [{ field: 1 }], field_names: %w[a b], destination: ref) }, ->(s) { s.pivot_tables[0].ref }],
+    pivot_table: [:cell, ->(s, ref) { s.pivot_table("A1:B4", row_fields: [0], data_fields: [{ field: 1 }], field_names: %w[a b], destination: ref) }, ->(s) { s.pivot_tables[0].destination }],
     auto_filter: [:range, ->(s, ref) { s.auto_filter = ref }, lambda(&:auto_filter)],
     sort_state: [:range, ->(s, ref) { s.sort_state(ref, [{ ref: "A1" }]) }, ->(s) { s.sort_state.ref }],
     sort_condition: [:range, ->(s, ref) { s.sort_state("A1:Z99", [{ ref: ref }]) }, ->(s) { s.sort_state.conditions[0].ref }],
@@ -1505,6 +1505,23 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     message = "Invalid scheme: :body (expected a canonical Symbol such as :none, :major, :minor)"
     assert_equal(message, assert_raises(ArgumentError) { written.call(font: { scheme: :body }) }.message)
     [{ family: 15 }, { charset: 256 }].each { |options| assert_raises(ArgumentError) { written.call(font: options) } }
+  end
+
+  test "a pivot table is moved by its destination, and under the name that 0.4.0 removes" do
+    built = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        [%w[a b], ["x", 2]].each { |row| s.row(row) }
+        s.pivot_table("A1:B2", row_fields: [0], data_fields: [1], destination: "E1")
+      end
+    end
+    [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))].each do |workbook|
+      sheet = workbook[0]
+      %i[destination ref].each do |name|
+        moved = sheet.pivot_tables[0].with(name => "K1")
+        written = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook.with(sheets: [sheet.with(pivot_tables: [moved])]))))
+        assert_equal(%w[K1 K1], [moved.destination, written[0].pivot_tables[0].destination], name.inspect)
+      end
+    end
   end
 
   test "the flags of a pivot table's style are written when they are given to with" do
@@ -4075,13 +4092,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.sheet("Data") do |s|
         [%w[Region Sales], ["East", 1], ["West", 2]].each { |row| s.row(row) }
         s.pivot_table("A1:B3", row_fields: [0], data_fields: [{ field: 1 }], destination: "G3")
-        assert_equal(["G3"], s.pivot_tables.map(&:ref))
+        assert_equal(["G3"], s.pivot_tables.map(&:destination))
       end
     end
     built = Xlsxrb.build(&definition)
-    assert_equal(["G3"], built.sheets[0].pivot_tables.map(&:ref))
-    assert_equal(["G3"], Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheets[0].pivot_tables.map(&:ref))
-    assert_equal(["G3"], Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition))).sheets[0].pivot_tables.map(&:ref))
+    assert_equal(["G3"], built.sheets[0].pivot_tables.map(&:destination))
+    assert_equal(["G3"], Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheets[0].pivot_tables.map(&:destination))
+    assert_equal(["G3"], Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition))).sheets[0].pivot_tables.map(&:destination))
   end
 
   test "a built data bar given as a Hash holds the thresholds and the color that the file gets, as the one read back does" do

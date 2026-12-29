@@ -3396,8 +3396,20 @@ module Xlsxrb
       # PivotTable name.
       attr_reader name: String?
 
-      # Target worksheet range where the PivotTable is rendered.
-      attr_reader ref: String?
+      # Returns the cell, or the range in a file that Excel saved, where the pivot table is.
+      #
+      # @return [String, nil]
+      # @api public
+      # : () -> String?
+      def destination: () -> String?
+
+      # Returns the place of the pivot table.
+      #
+      # @return [String, nil]
+      # @deprecated Removed in 0.4.0. Use {#destination}.
+      # @api public
+      # : () -> String?
+      def ref: () -> String?
 
       # Source worksheet range supplying PivotCache data.
       attr_reader source_ref: String?
@@ -3438,7 +3450,7 @@ module Xlsxrb
       # : () -> Elements::PivotTableStyleInfo?
       def style_info: () -> Elements::PivotTableStyleInfo?
 
-      # Returns the attributes a pattern asks for, {#style_info} included.
+      # Returns the attributes a pattern asks for, {#destination} and {#style_info} included.
       #
       # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
       # @return [Hash{Symbol => Object}]

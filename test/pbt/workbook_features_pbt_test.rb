@@ -238,8 +238,8 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       assert_equal(exp_tcs.map { |tc| [tc[1], tc[2]] }, s_stream_sheets[idx][:tcs])
 
       exp_pts = spec[:pivot_tables].map { |pt| [pt[:name], pt[:ref], [0], (pt[:column_fields].empty? ? [] : [1]), pt[:data_fields].size] }
-      m_pts = m_ws.pivot_tables.map { |pt| [pt.name, pt.ref, pt.row_fields, pt.column_fields, pt.data_fields.size] }
-      s_pts = s_ws.pivot_tables.map { |pt| [pt.name, pt.ref, pt.row_fields, pt.column_fields, pt.data_fields.size] }
+      m_pts = m_ws.pivot_tables.map { |pt| [pt.name, pt.destination, pt.row_fields, pt.column_fields, pt.data_fields.size] }
+      s_pts = s_ws.pivot_tables.map { |pt| [pt.name, pt.destination, pt.row_fields, pt.column_fields, pt.data_fields.size] }
       assert_equal(exp_pts, m_pts)
       assert_equal(exp_pts, s_pts)
       assert_equal(exp_pts.map(&:first), m_stream_sheets[idx][:pts])
