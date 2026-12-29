@@ -1706,6 +1706,8 @@ module Xlsxrb
             @chart_type ||= name
             @chart_types << name
             @current_chart_type = name
+            # The schema gives the direction a default, for a file that leaves it out.
+            @bar_direction ||= "col" if %w[barChart bar3DChart].include?(name)
             @current_chart_series = []
             @chart_axis_ids = []
             @group_data_labels = {}

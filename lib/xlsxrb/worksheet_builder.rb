@@ -560,6 +560,7 @@ module Xlsxrb
     #   s.chart(:line, series: [{ values: "Sheet1!$B$2:$B$5" }], legend: false)
     #
     # @param type [Symbol, nil] Optional chart type (e.g. :column, :bar, :column3d, :line).
+    #   +:bar+ and +:bar3d+ have horizontal bars, +:column+ and +:column3d+ vertical ones.
     # @param options [Hash] Chart configuration options. A chart has a legend at the right unless `legend:`
     #   says otherwise; `legend: false` leaves it out. The cells of a series without a sheet, such as
     #   "B2:B5", are those of this sheet.
@@ -580,7 +581,6 @@ module Xlsxrb
         yield builder
         options = DslHelpers.held_chart_drawing(builder.options)
       end
-      DslHelpers.warn_bar_chart_without_direction(options)
       options = DslHelpers.chart_of_sheet(DslHelpers.held_chart_keywords(options), @name)
       DslHelpers.warn_chart_references(options)
       DslHelpers.warn_chart_values(options)

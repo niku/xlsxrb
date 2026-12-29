@@ -2213,40 +2213,6 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new("unknown keyword: :colour for font; use :size")) { check.call({ colour: 1 }, aliases: { colour: :size }) }
   end
 
-  test "warn_bar_chart_without_direction warns at the caller for the types :bar and :bar3d with no direction, and for nothing else" do
-    message = "chart type :bar without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. " \
-              "Use type :column for vertical bars, or pass bar_direction: :bar to chart for horizontal bars."
-    [{ type: :bar }, { type: :bar, bar_direction: nil, title: "T" }].each do |options|
-      warnings = capture_warnings { Xlsxrb::DslHelpers.warn_bar_chart_without_direction(options) }
-
-      assert_equal(["[Xlsxrb DEPRECATION] #{message}\n"], warnings.lines.map { |line| line.sub(/\A.*?: warning: /, "") })
-    end
-    warnings = capture_warnings { Xlsxrb::DslHelpers.warn_bar_chart_without_direction({ type: :bar3d }) }
-    assert_include(warnings, "chart type :bar3d without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. Use type :column3d for vertical bars, or")
-    [{ type: :bar, bar_direction: :col }, { type: :bar, bar_direction: :bar }, { type: :bar, bar_direction: false }, { type: :column }, { type: :column3d }, { type: :bar3d, bar_direction: :col }, { bar_direction: nil }, {}].each do |options|
-      assert_equal("", capture_warnings { Xlsxrb::DslHelpers.warn_bar_chart_without_direction(options) }, options.inspect)
-    end
-    return if defined?(RBS::Test) # The line a warning names is the wrapper's under RBS runtime checks.
-
-    line = __LINE__ + 1
-    warnings = capture_warnings { Xlsxrb::DslHelpers.warn_bar_chart_without_direction({ type: :bar }) }
-
-    assert_equal("#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] #{message}\n", warnings)
-
-    # Reached through chart, the warning names the line that called chart.
-    definition = lambda do |w|
-      w.sheet("S") do |s|
-        s.row([1])
-        line = __LINE__ + 1
-        s.chart(type: :bar, series: [{ values: "S!$A$1:$A$1" }])
-      end
-    end
-
-    warnings = capture_warnings { Xlsxrb.build(&definition) }
-
-    assert_equal("#{__FILE__}:#{line}: warning: [Xlsxrb DEPRECATION] #{message}\n", warnings)
-  end
-
   test "validate_allowed_keywords rejects the removed keywords of the Hash and of the ones in it, and suggests what is taken" do
     changes = { removed: { num_fmt: :number_format, flat: "units: { format: }" }, nested: { units: { removed: { cust: :custom } } } }
     check = ->(opts) { Xlsxrb::DslHelpers.validate_allowed_keywords(opts, allowed: %i[number_format units title], context: "chart", changes: changes) }

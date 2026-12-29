@@ -213,6 +213,11 @@ module Xlsxrb
         # : (::Array[untyped] groups) -> ::Array[untyped]
         def assign_horizontal_axes: (untyped groups) -> untyped
 
+        # Returns the direction of the bars of a chart. The type +:bar+ is the one of horizontal bars, as in
+        # Excel, and any other chart has vertical ones.
+        # : (untyped chart) -> ::String
+        def bar_direction: (untyped chart) -> untyped
+
         # : (XmlBuilder xml, untyped grp, untyped chart) -> void
         def write_chart_group_xml: (untyped xml, untyped grp, untyped chart) -> untyped
 

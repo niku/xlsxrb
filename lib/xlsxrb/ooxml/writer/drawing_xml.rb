@@ -1404,6 +1404,13 @@ module Xlsxrb
           groups.each { |group| group[:cat_ax_id] = paired && group[:val_ax_id] == 3 ? 4 : 1 }
         end
 
+        # Returns the direction of the bars of a chart. The type +:bar+ is the one of horizontal bars, as in
+        # Excel, and any other chart has vertical ones.
+        # : (untyped chart) -> ::String
+        def bar_direction(chart)
+          Elements::Enums.to_xml(:chart_bar_direction, chart[:bar_direction]) || (%i[bar bar3d].include?(chart[:type]) ? "bar" : "col")
+        end
+
         # : (XmlBuilder xml, untyped grp, untyped chart) -> void
         def write_chart_group_xml(xml, grp, chart)
           g_type = grp[:type]
@@ -1411,12 +1418,13 @@ module Xlsxrb
           g_no_axes = NO_AXIS_CHARTS.include?(g_type)
           type = CHART_TYPE_MAP.key(g_type)
           grouping = grp[:series].filter_map { |ser, _| ser[:grouping] }.first || chart[:grouping]
+          direction = bar_direction(chart)
           chart, = DslHelpers.chart_options_of_type(type, chart, {})
 
           xml.tag("c:#{g_type}") do
             xml.empty_tag("c:ofPieType", { val: Elements::Enums.to_xml(:chart_of_pie_type, chart[:of_pie_type]) || "pie" }) if g_type == "ofPieChart"
             if %w[barChart bar3DChart].include?(g_type)
-              xml.empty_tag("c:barDir", { val: Elements::Enums.to_xml(:chart_bar_direction, chart[:bar_direction]) || "col" })
+              xml.empty_tag("c:barDir", { val: direction })
               xml.empty_tag("c:grouping", { val: Elements::Enums.to_xml(:chart_grouping, grouping) || "clustered" })
             elsif GROUPING_CHARTS.include?(g_type)
               # Lines over clustered columns stand on their own, and the schema has no clustered ones.

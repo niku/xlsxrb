@@ -6065,40 +6065,44 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
-  test "a chart of type :bar or :bar3d without a direction warns that 0.4.0 writes horizontal bars, in build and stream" do
-    omit "Compares the line a warning names, which is the wrapper's under RBS runtime checks" if defined?(RBS::Test)
-
-    message = lambda do |type, column|
-      "warning: [Xlsxrb DEPRECATION] chart type #{type.inspect} without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. " \
-        "Use type #{column.inspect} for vertical bars, or pass bar_direction: :bar to chart for horizontal bars.\n"
-    end
+  test "a chart of type :bar or :bar3d has horizontal bars and any other one vertical bars, unless the direction is given" do
     series = [{ values: "S!$B$1:$C$1" }]
+    line = [{ type: :bar, **series[0] }, { type: :line, **series[0] }]
     direction = ->(bytes) { zip_entry(bytes, "xl/charts/chart1.xml")[/<c:barDir val="(\w+)"/, 1] }
     {
-      ->(s) { s.chart(:bar, series: series) } => [__LINE__, :bar, :column],
-      ->(s) { s.chart(type: :bar, series: series) } => [__LINE__, :bar, :column],
-      ->(s) { s.chart(:bar) { |c| c.series = series } } => [__LINE__, :bar, :column],
-      ->(s) { s.chart(series: series) { |c| c.type = :bar } } => [__LINE__, :bar, :column],
-      ->(s) { s.chart(:bar3d, series: series) } => [__LINE__, :bar3d, :column3d]
-    }.each do |chart, (line, *types)|
-      [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
-        assert_equal("#{__FILE__}:#{line}: #{message.call(*types)}", capture_warnings { assert_equal("col", direction.call(write.call(one_sheet_with_chart(&chart)))) })
-      end
-    end
-
-    {
+      ->(s) { s.chart(:bar, series: series) } => "bar",
+      ->(s) { s.chart(type: :bar, series: series) } => "bar",
+      ->(s) { s.chart(:bar) { |c| c.series = series } } => "bar",
+      ->(s) { s.chart(series: series) { |c| c.type = :bar } } => "bar",
+      ->(s) { s.chart(:bar3d, series: series) } => "bar",
       ->(s) { s.chart(:bar, series: series, bar_direction: :bar) } => "bar",
       ->(s) { s.chart(:bar, series: series, bar_direction: :column) } => "col",
+      ->(s) { s.chart(:bar, series: series, bar_direction: nil) } => "bar",
       ->(s) { s.chart(:column, series: series) } => "col",
       ->(s) { s.chart(series: series) } => "col",
+      ->(s) { s.chart(:combo, series: line) } => "col",
+      ->(s) { s.chart(series: line) } => "col",
       ->(s) { s.chart(:column3d, series: series) } => "col",
       ->(s) { s.chart(series: series) { |c| c.type = :column3d } } => "col",
       ->(s) { s.chart(:bar3d, series: series, bar_direction: :bar) } => "bar",
       ->(s) { s.chart(:bar3d, series: series, bar_direction: :column) } => "col"
-    }.each do |chart, expected|
+    }.each_with_index do |(chart, expected), index|
       [->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }, ->(definition) { Xlsxrb.write(&definition) }].each do |write|
-        assert_equal("", capture_warnings { assert_equal(expected, direction.call(write.call(one_sheet_with_chart(&chart)))) })
+        bytes = nil
+        assert_equal("", capture_warnings { bytes = write.call(one_sheet_with_chart(&chart)) }, index.to_s)
+        loaded = Xlsxrb.load(StringIO.new(bytes))
+        assert_equal([expected, expected], [direction.call(bytes), direction.call(Xlsxrb.write(without_kept_parts(loaded)))], index.to_s)
+        assert_equal(expected == "bar" ? :bar : :column, loaded[0].charts[0].to_h[:bar_direction], index.to_s)
       end
+    end
+  end
+
+  test "a file whose bar chart leaves out the direction has vertical bars, and is written with them" do
+    bytes = Xlsxrb.write(&one_sheet_with_chart { |s| s.chart(:bar, series: [{ values: "S!$B$1:$C$1" }]) })
+    ["<c:barDir/>", ""].each do |element|
+      loaded = Xlsxrb.load(StringIO.new(rewrite_entry(bytes, "xl/charts/chart1.xml") { |xml| xml.sub('<c:barDir val="bar"/>', element) }))
+      assert_equal(:column, loaded[0].charts[0].to_h[:bar_direction])
+      assert_include(zip_entry(Xlsxrb.write(without_kept_parts(loaded)), "xl/charts/chart1.xml"), '<c:barDir val="col"/>')
     end
   end
 

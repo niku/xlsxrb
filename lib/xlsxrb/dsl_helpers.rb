@@ -5063,21 +5063,6 @@ module Xlsxrb
     COLUMN_TYPES = { bar: :column, bar3d: :column3d }.freeze
     private_constant :COLUMN_TYPES
 
-    # Warns about a chart of type +:bar+ or +:bar3d+ whose direction is left out, because 0.4.0 changes what it writes.
-    #
-    # @param options [Hash] The keywords of a chart.
-    # @return [void]
-    # @api private
-    #: (Hash[Symbol, untyped] options) -> void
-    def self.warn_bar_chart_without_direction(options)
-      type = options[:type]
-      column = COLUMN_TYPES[type]
-      return unless column && options[:bar_direction].nil?
-
-      Deprecation.warn("chart type #{type.inspect} without bar_direction: writes vertical bars, and will write horizontal bars in version 0.4.0. " \
-                       "Use type #{column.inspect} for vertical bars, or pass bar_direction: :bar to chart for horizontal bars.", uplevel: nil)
-    end
-
     # Returns the keywords given to +chart+, checked against the keywords of a chart, with the +line:+ and the +fill:+ of each part as
     # {chart_part_drawing} returns them and each enumeration value and color checked. Warns for
     # a keyword of a part that is not written, as {warn_chart_part} describes.
