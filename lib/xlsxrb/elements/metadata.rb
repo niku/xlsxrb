@@ -4853,6 +4853,68 @@ module Xlsxrb
       end
     end
 
+    # The style of a PivotTable (<pivotTableStyleInfo>): its name and the parts of the table that it formats.
+    # @api public
+    class PivotTableStyleInfo
+      include MetadataRecord
+
+      value_attributes :name, :show_row_headers, :show_column_headers, :show_row_stripes, :show_column_stripes, :show_last_column
+
+      # Built-in or custom style name (e.g. "PivotStyleLight16").
+      attr_reader :name #: String?
+
+      #: (?name: String?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?show_last_column: bool?) -> void
+      def initialize(name: nil, show_row_headers: nil, show_column_headers: nil, show_row_stripes: nil, show_column_stripes: nil, show_last_column: nil)
+        @name = name
+        @show_row_headers = show_row_headers
+        @show_column_headers = show_column_headers
+        @show_row_stripes = show_row_stripes
+        @show_column_stripes = show_column_stripes
+        @show_last_column = show_last_column
+        freeze
+      end
+
+      # Returns whether the row headers have the format of the style.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def show_row_headers?
+        @show_row_headers ? true : false
+      end
+
+      # Returns whether the column headers have the format of the style.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def show_column_headers?
+        @show_column_headers ? true : false
+      end
+
+      # Returns whether row stripes are shown.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def show_row_stripes?
+        @show_row_stripes ? true : false
+      end
+
+      # Returns whether column stripes are shown.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def show_column_stripes?
+        @show_column_stripes ? true : false
+      end
+
+      # Returns whether the last column has the format of the style.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def show_last_column?
+        @show_last_column ? true : false
+      end
+    end
+
     # Pivot table entry (<pivotTableDefinition>).
     # @api public
     class PivotTable
@@ -4902,6 +4964,29 @@ module Xlsxrb
       def options
         Deprecation.warn("Elements::PivotTable#options is deprecated and will be removed in 0.4.0; read an option from to_h, which holds each one under its own key.")
         @options
+      end
+
+      # Returns the name of the style and the parts of the pivot table that it formats.
+      #
+      # @return [Elements::PivotTableStyleInfo, nil] nil for a pivot table without a style.
+      # @api public
+      #: () -> Elements::PivotTableStyleInfo?
+      def style_info
+        DslHelpers.pivot_style_info(
+          @options&.fetch(:pivot_table_style, nil),
+          { show_row_headers: @show_row_headers, show_column_headers: @show_column_headers, show_row_stripes: @show_row_stripes, show_column_stripes: @show_column_stripes }
+        )
+      end
+
+      # Returns the attributes a pattern asks for, {#style_info} included.
+      #
+      # @param keys [Array<Symbol>, nil] The keys of the pattern, or nil for every attribute.
+      # @return [Hash{Symbol => Object}]
+      # @api public
+      #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      def deconstruct_keys(keys)
+        asked = super
+        keys&.include?(:style_info) ? asked.merge(style_info: style_info).freeze : asked
       end
 
       #: (?name: String?, ?ref: String?, ?source_ref: String?, ?row_fields: Array[Integer]?, ?column_fields: Array[Integer]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped]]?, ?page_fields: Array[untyped]?, ?data_caption: String?, ?page_wrap: Integer?, ?column_grand_totals: bool?, ?row_grand_totals: bool?, ?show_row_headers: bool?, ?show_column_headers: bool?, ?show_row_stripes: bool?, ?show_column_stripes: bool?, ?cache: Hash[Symbol, untyped]?, ?options: Hash[Symbol, untyped]?, **untyped) -> void
@@ -4954,37 +5039,45 @@ module Xlsxrb
 
       # Returns whether row headers formatting is shown.
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use {#style_info}.
       # @api public
       #: () -> bool
       def show_row_headers?
+        Deprecation.warn("Elements::PivotTable#show_row_headers? is deprecated and will be removed in 0.4.0; use style_info&.show_row_headers?.")
         style_flag?(@show_row_headers, :show_row_headers)
       end
 
       # Returns whether column headers formatting is shown.
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use {#style_info}.
       # @api public
       #: () -> bool
       def show_column_headers?
+        Deprecation.warn("Elements::PivotTable#show_column_headers? is deprecated and will be removed in 0.4.0; use style_info&.show_column_headers?.")
         style_flag?(@show_column_headers, :show_col_headers)
       end
 
       # Returns whether row stripe banding is shown.
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use {#style_info}.
       # @api public
       #: () -> bool
       def show_row_stripes?
+        Deprecation.warn("Elements::PivotTable#show_row_stripes? is deprecated and will be removed in 0.4.0; use style_info&.show_row_stripes?.")
         style_flag?(@show_row_stripes, :show_row_stripes)
       end
 
       # Returns whether column stripe banding is shown.
       # @return [Boolean]
+      # @deprecated Removed in 0.4.0. Use {#style_info}.
       # @api public
       #: () -> bool
       def show_column_stripes?
+        Deprecation.warn("Elements::PivotTable#show_column_stripes? is deprecated and will be removed in 0.4.0; use style_info&.show_column_stripes?.")
         style_flag?(@show_column_stripes, :show_col_stripes)
       end
 
-      # The attribute when it was given, otherwise the flag of the `pivot_table_style:` option,
+      # The attribute when it was given, otherwise the flag of the `style_info:` option,
       # where a builder and the reader keep what `<pivotTableStyleInfo>` holds.
       #: (bool? attribute, Symbol key) -> bool
       def style_flag?(attribute, key)

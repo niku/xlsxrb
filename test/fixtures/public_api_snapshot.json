@@ -324,6 +324,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::PivotTableStyleInfo": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PrintOptions": {
       "kind": "class",
       "deprecated": false
@@ -7168,6 +7172,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::PivotTable#deconstruct_keys": {
+      "kind": "method",
+      "signatures": [
+        "(Array[Symbol]? keys) -> Hash[Symbol, untyped]"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::PivotTable#name": {
       "kind": "attr_reader",
       "signatures": [
@@ -7222,33 +7233,82 @@
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::PivotTable#show_column_stripes?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::PivotTable#show_row_headers?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::PivotTable#show_row_stripes?": {
       "kind": "method",
       "signatures": [
         "() -> bool"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::PivotTable#source_ref": {
       "kind": "attr_reader",
       "signatures": [
         "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTable#style_info": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::PivotTableStyleInfo?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTableStyleInfo#name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTableStyleInfo#show_column_headers?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTableStyleInfo#show_column_stripes?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTableStyleInfo#show_last_column?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTableStyleInfo#show_row_headers?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::PivotTableStyleInfo#show_row_stripes?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
       ],
       "deprecated": false
     },

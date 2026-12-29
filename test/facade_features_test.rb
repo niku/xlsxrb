@@ -1520,7 +1520,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     assert_nil(written.call({}))
     assert_equal('<pivotTableStyleInfo name="PivotStyleLight16" showColHeaders="0" showRowStripes="1"/>',
-                 written.call({ pivot_table_style: "PivotStyleLight16" }, { show_column_headers: false, show_row_stripes: true }))
+                 written.call({ style_info: "PivotStyleLight16" }, { show_column_headers: false, show_row_stripes: true }))
     assert_equal('<pivotTableStyleInfo name="PivotStyleDark1" showRowHeaders="1" showColStripes="1"/>',
                  written.call({ pivot_table_style: "PivotStyleDark1", show_row_headers: true, show_column_stripes: true }))
     assert_equal('<pivotTableStyleInfo name="PivotStyleDark1"/>', written.call({ show_row_stripes: true }, { pivot_table_style: "PivotStyleDark1" }))
@@ -6192,7 +6192,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     xml = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/pivotTables/pivotTable1.xml") } }
     current = { column_fields: ["Product"], destination: "H3", column_grand_totals: false, first_data_column: 2, column_page_count: 3,
-                pivot_table_style: { name: "PivotStyleLight16", show_column_headers: true, show_column_stripes: false } }
+                style_info: { name: "PivotStyleLight16", show_column_headers: true, show_column_stripes: false } }
     going = { col_fields: ["Product"], dest_ref: "H3", col_grand_totals: false, first_data_col: 2, col_page_count: 3,
               pivot_table_style: { name: "PivotStyleLight16", show_col_headers: true, show_col_stripes: false } }
 
@@ -6210,7 +6210,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(built, xml.call(Xlsxrb.write(Xlsxrb.build(&pivot.call(going)))))
       assert_equal(stream, xml.call(Xlsxrb.write(&pivot.call(going))))
     end
-    assert_equal(%i[col_fields dest_ref col_grand_totals first_data_col col_page_count show_col_headers show_col_stripes] * 2,
+    assert_equal(%i[col_fields dest_ref col_grand_totals first_data_col col_page_count pivot_table_style show_col_headers show_col_stripes] * 2,
                  warnings.lines.map { |line| line[/\A#{Regexp.escape(__FILE__)}:\d+: warning: \[Xlsxrb DEPRECATION\] keyword :(\w+) for pivot_table/, 1]&.to_sym })
   end
 
@@ -7834,12 +7834,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     [book, loaded].each do |workbook|
       assert_match(/ colGrandTotals="0"/, written.call(workbook, column_grand_totals: false))
-      assert_match(%r{<pivotTableStyleInfo name="PivotStyleDark1"/>}, written.call(workbook, pivot_table_style: "PivotStyleDark1"))
+      assert_match(%r{<pivotTableStyleInfo name="PivotStyleDark1"/>}, written.call(workbook, style_info: "PivotStyleDark1"))
       assert_match(/ firstDataCol="2"/, written.call(workbook, first_data_column: 2))
       assert_match(%r{<dataField name="Sum of c" fld="2" subtotal="sum"/>}, written.call(workbook, data_fields: ["c"]))
     end
-    warning = capture_warnings { loaded.sheet(0).pivot_tables.first.with(pivot_table_style: 5) }
-    assert_match(/Invalid pivot_table_style: 5/, warning)
+    warning = capture_warnings { loaded.sheet(0).pivot_tables.first.with(style_info: 5) }
+    assert_match(/Invalid style_info: 5/, warning)
   end
 
   test "the display name and the filter of a changed table follow its name and its range" do

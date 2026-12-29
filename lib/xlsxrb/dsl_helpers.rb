@@ -5708,6 +5708,11 @@ module Xlsxrb
       # The attribute is written, also where the option was read next to it.
       changes[:column_grand_totals] = changes[:col_grand_totals] if changes.key?(:col_grand_totals) && !changes.key?(:column_grand_totals)
       changes[:first_data_col] = changes.delete(:first_data_column) if changes.key?(:first_data_column)
+      if changes.key?(:style_info)
+        raise ArgumentError, "Elements::PivotTable takes :style_info or :pivot_table_style, not both" if changes.key?(:pivot_table_style)
+
+        changes[:pivot_table_style] = changes.delete(:style_info)
+      end
       return changes unless changes.key?(:pivot_table_style)
 
       # A new style replaces the flags that were given as attributes before.
@@ -5727,6 +5732,21 @@ module Xlsxrb
       show_row_headers: :show_row_headers, show_column_headers: :show_col_headers, show_row_stripes: :show_row_stripes, show_column_stripes: :show_col_stripes
     }.freeze
     private_constant :PIVOT_STYLE_ATTRIBUTES
+
+    # Returns the style of a pivot table as a value object, from the style and the flags that it holds, or nil.
+    #
+    # @api private
+    #: (untyped style, Hash[Symbol, untyped] pivot_table) -> Elements::PivotTableStyleInfo?
+    def self.pivot_style_info(style, pivot_table)
+      held = case style
+             when String then { name: style }
+             when Hash then style.slice(*PIVOT_TABLE_STYLE_KEYS)
+             end
+      flags = pivot_style_flags(pivot_table)
+      return if held.nil? && flags.empty?
+
+      Elements::PivotTableStyleInfo.new(**{ **held.to_h, **flags }.transform_keys(PIVOT_TABLE_STYLE_KEYWORDS.fetch(:renames).invert))
+    end
 
     # Returns the flags of the style that +pivot_table+ has as attributes, under the names of the style.
     #
@@ -7855,7 +7875,7 @@ module Xlsxrb
         known: [].freeze, unwritten: { icon_style: "icon_set: { icon_style: }", colors: "color_scale: { colors: }", color: "data_bar: { color: }" }.freeze
       }.freeze,
       pivot_table: {
-        known: ((PIVOT_TABLE_KEYS - %i[sheet]) | %i[first_data_column]).freeze,
+        known: ((PIVOT_TABLE_KEYS - %i[sheet]) | %i[first_data_column style_info]).freeze,
         unwritten: { fields: "field_names:", col_fields: "column_fields:", cache_id: nil, page_fields: nil, row_page_count: nil, col_page_count: nil }.freeze
       }.freeze
     }.freeze
@@ -8805,7 +8825,7 @@ module Xlsxrb
       renames: { show_column_headers: :show_col_headers, show_column_stripes: :show_col_stripes }.freeze
     }.freeze
     PIVOT_TABLE_KEYWORDS = {
-      renames: { column_grand_totals: :col_grand_totals, first_data_column: :first_data_col, column_page_count: :col_page_count }.freeze,
+      renames: { style_info: :pivot_table_style, column_grand_totals: :col_grand_totals, first_data_column: :first_data_col, column_page_count: :col_page_count }.freeze,
       deprecated: { col_fields: :column_fields, dest_ref: :destination }.freeze
     }.freeze
     private_constant :PIVOT_TABLE_STYLE_KEYS, :PIVOT_TABLE_STYLE_KEYWORDS, :PIVOT_TABLE_KEYWORDS
@@ -9043,7 +9063,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] pivot_table) -> void
     def self.warn_pivot_table_values(pivot_table)
       warn_pivot_part_values(:pivot_table, pivot_table, "pivot_table")
-      warn_pivot_part_values(:pivot_table_style, pivot_table[:pivot_table_style] || {}, "pivot_table pivot_table_style")
+      warn_pivot_part_values(:pivot_table_style, pivot_table[:pivot_table_style] || {}, "pivot_table style_info")
       pivot_table.fetch(:data_fields).each do |field|
         warn_pivot_part_values(:data_fields, field, "pivot_table data_fields")
         warn_show_data_as(field[:show_data_as])
@@ -9083,9 +9103,9 @@ module Xlsxrb
       end
     end
 
-    # Normalizes the +pivot_table_style:+ option of a pivot table to the Hash the writer reads.
+    # Normalizes the +style_info:+ option of a pivot table to the Hash the writer reads.
     #
-    # @param style [String, Hash, nil] Style name, or a Hash of the name and the flags of +<pivotTableStyleInfo>+.
+    # @param style [String, Hash, Elements::PivotTableStyleInfo, nil] Style name, or a Hash of the name and the flags of +<pivotTableStyleInfo>+.
     # @return [Hash{Symbol => Object}, nil]
     # @raise [ArgumentError] If +style+ is neither, or the Hash has a key that is not written.
     # @api private
@@ -9094,8 +9114,9 @@ module Xlsxrb
       case style
       when nil then nil
       when String then { name: style }
-      when Hash then validate_allowed_keywords(style, allowed: PIVOT_TABLE_STYLE_KEYS, context: "pivot_table pivot_table_style", changes: PIVOT_TABLE_STYLE_KEYWORDS)
-      else raise ArgumentError, "Invalid pivot_table_style: #{style.inspect} (expected a style name String or a Hash)"
+      when Hash, Elements::PivotTableStyleInfo
+        validate_allowed_keywords(style.to_h, allowed: PIVOT_TABLE_STYLE_KEYS, context: "pivot_table style_info", changes: PIVOT_TABLE_STYLE_KEYWORDS)
+      else raise ArgumentError, "Invalid style_info: #{style.inspect} (expected a style name String or a Hash)"
       end
     end
 

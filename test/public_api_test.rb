@@ -1073,6 +1073,17 @@ class PublicApiTest < Test::Unit::TestCase
     end)
   end
 
+  test "pivot_table takes its style as style_info and warns for pivot_table_style" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+
+    pivot = { part: "xl/pivotTables/pivotTable1.xml", context: "pivot_table" }
+    style = { name: "PivotStyleLight16", show_column_headers: true }
+    xml = '<pivotTableStyleInfo name="PivotStyleLight16" showColHeaders="1"/>'
+    assert_renamed_keyword(:style_info, :pivot_table_style, style, **pivot, xml: xml) { |s, info| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1], destination: "E1", **info) }
+    given = Xlsxrb::Elements::PivotTableStyleInfo.new(**style)
+    assert_renamed_keyword(:style_info, :pivot_table_style, given, **pivot, xml: xml) { |s, info| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [1], destination: "E1", **info) }
+  end
+
   test "conditional_format takes the standard deviations as standard_deviation and warns for std_dev" do
     xml = '<cfRule type="aboveAverage" priority="1" stdDev="2"/>'
     assert_renamed_keyword(:standard_deviation, :std_dev, 2, context: "conditional_format", part: "xl/worksheets/sheet1.xml", xml: xml) { |s, deviation| s.conditional_format("A1:A9", **deviation) }

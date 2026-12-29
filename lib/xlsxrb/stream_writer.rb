@@ -1034,6 +1034,8 @@ module Xlsxrb
       # @param opts [Hash] Additional options.
       # @option opts [String] :destination Cell of the top-left corner of the pivot table (default: "E1").
       #   The cells the table takes have to be empty: Excel shows #SPILL! in it otherwise.
+      # @option opts [String, Hash, Elements::PivotTableStyleInfo] :style_info The style: its name (e.g. "PivotStyleLight16"), or a Hash of +name:+ and
+      #   the flags +show_row_headers:+, +show_column_headers:+, +show_row_stripes:+, +show_column_stripes:+, and +show_last_column:+.
       # @return [void]
       # @api public
       #: (String | Symbol source_ref, row_fields: untyped, data_fields: untyped, ?column_fields: untyped, ?ref: (String | Symbol)?, ?name: String?, ?field_names: untyped, ?items: untyped, **untyped opts) -> void

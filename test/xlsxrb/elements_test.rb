@@ -108,6 +108,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::StrictKeywords
   cover Xlsxrb::Elements::Table
   cover Xlsxrb::Elements::TableStyleInfo
+  cover Xlsxrb::Elements::PivotTableStyleInfo
   cover Xlsxrb::Elements::TableStyles
   cover Xlsxrb::Elements::ValueObject
   cover Xlsxrb::Elements::DeepFreeze
@@ -4686,7 +4687,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(87, metadata_classes.size)
+    assert_equal(88, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -8525,6 +8526,44 @@ class ElementsTest < Test::Unit::TestCase
     end
     assert_equal("", quiet)
     assert_equal([nil, nil], capture_warnings { read = Xlsxrb::Elements::SheetProperties.new.then { |empty| [empty.page_setup_properties, empty.outline_properties] } }.then { read })
+  end
+
+  test "PivotTableStyleInfo holds the name and the flags of the style of a pivot table" do
+    info = Xlsxrb::Elements::PivotTableStyleInfo
+    flags = %i[show_row_headers show_column_headers show_row_stripes show_column_stripes show_last_column]
+    read = ->(style) { flags.map { |flag| style.public_send(:"#{flag}?") } }
+    assert_equal([nil, [false] * 5, {}], info.new.then { |style| [style.name, read.call(style), style.to_h] })
+    flags.each do |flag|
+      style = info.new(name: "S", flag => true)
+      assert_equal(["S", flags.map { |other| other == flag }, { name: "S", flag => true }, true], [style.name, read.call(style), style.to_h, style.frozen?])
+      assert_equal([false] * 5, read.call(info.new(flag => false)))
+    end
+  end
+
+  test "PivotTable#style_info is the style and its flags, and the flags of the pivot table itself warn" do
+    omit "Under RBS runtime checks the caller the library asks about is their wrapper, so its own calls warn as calls from outside do" if defined?(RBS::Test)
+
+    pivot = Xlsxrb::Elements::PivotTable
+    info = Xlsxrb::Elements::PivotTableStyleInfo
+    assert_equal("", capture_warnings do
+      assert_nil(pivot.new.style_info)
+      assert_nil(pivot.new(tag: "t").style_info)
+      assert_nil(without_warnings { pivot.new(style_info: 5) }.style_info)
+      [{ style_info: "S" }, { pivot_table_style: "S" }, { style_info: { name: "S" } }, { style_info: info.new(name: "S") }].each { |given| assert_equal(info.new(name: "S"), pivot.new(**given).style_info) }
+      full = { name: "S", show_row_headers: true, show_column_headers: false, show_row_stripes: true, show_column_stripes: false, show_last_column: true }
+      table = pivot.new(style_info: full)
+      assert_equal([info.new(**full), table.style_info], [table.style_info, table.with(style_info: table.style_info).style_info])
+      assert_equal(info.new(**full, show_column_headers: true), table.with(show_column_headers: true).style_info)
+      assert_equal(info.new(show_row_stripes: false), pivot.new(show_row_stripes: false).style_info)
+      assert_equal([{ style_info: table.style_info }, {}, true], [table.deconstruct_keys([:style_info]), table.deconstruct_keys([]), table.deconstruct_keys(nil).key?(:name)])
+    end)
+    assert_raise(ArgumentError.new("Elements::PivotTable takes :style_info or :pivot_table_style, not both")) { pivot.new(style_info: "S", pivot_table_style: "S") }
+    table = pivot.new(style_info: { show_row_headers: true, show_column_headers: true, show_row_stripes: true, show_column_stripes: true })
+    removed = "is deprecated and will be removed in 0.4.0; use"
+    assert_deprecated("Elements::PivotTable#show_row_headers? #{removed} style_info&.show_row_headers?.") { assert_true(table.show_row_headers?) }
+    assert_deprecated("Elements::PivotTable#show_column_headers? #{removed} style_info&.show_column_headers?.") { assert_true(table.show_column_headers?) }
+    assert_deprecated("Elements::PivotTable#show_row_stripes? #{removed} style_info&.show_row_stripes?.") { assert_true(table.show_row_stripes?) }
+    assert_deprecated("Elements::PivotTable#show_column_stripes? #{removed} style_info&.show_column_stripes?.") { assert_true(table.show_column_stripes?) }
   end
 
   test "PivotTable predicates read the options a builder and the reader keep" do

@@ -440,11 +440,11 @@ class RoundTripFidelityTest < Test::Unit::TestCase
   end
 
   def test_pivot_table_predicates_agree_between_built_and_loaded
-    predicates = %i[column_grand_totals? row_grand_totals? show_row_headers? show_column_headers? show_row_stripes? show_column_stripes?]
+    flags = %i[show_row_headers? show_column_headers? show_row_stripes? show_column_stripes?]
     {
-      { column_grand_totals: false, pivot_table_style: { name: "PivotStyleLight16", show_row_headers: true, show_column_headers: true, show_row_stripes: true, show_column_stripes: true } } =>
+      { column_grand_totals: false, style_info: { name: "PivotStyleLight16", show_row_headers: true, show_column_headers: true, show_row_stripes: true, show_column_stripes: true } } =>
         [false, true, true, true, true, true],
-      { row_grand_totals: false, pivot_table_style: { name: "PivotStyleLight16", show_row_headers: true, show_column_headers: false, show_row_stripes: false, show_column_stripes: true } } =>
+      { row_grand_totals: false, style_info: { name: "PivotStyleLight16", show_row_headers: true, show_column_headers: false, show_row_stripes: false, show_column_stripes: true } } =>
         [true, false, true, false, false, true],
       { column_grand_totals: true } => [true, true, false, false, false, false]
     }.each do |options, expected|
@@ -459,7 +459,8 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       workbooks = [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))), Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition)))]
       workbooks.each_with_index do |workbook, index|
         pivot_table = workbook.sheet(0).pivot_tables.first
-        assert_equal(expected, predicates.map { |predicate| pivot_table.public_send(predicate) }, "#{options.inspect} (workbook #{index})")
+        shown = [pivot_table.column_grand_totals?, pivot_table.row_grand_totals?, *flags.map { |flag| pivot_table.style_info&.public_send(flag) || false }]
+        assert_equal(expected, shown, "#{options.inspect} (workbook #{index})")
       end
     end
   end
@@ -585,9 +586,9 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       [written, Xlsxrb.write(&definition), Xlsxrb.write(Xlsxrb.load(StringIO.new(written)))].each do |bytes|
         assert_equal([expected], sheet_xml(bytes, "xl/pivotTables/pivotTable1.xml").scan(/<pivotTableStyleInfo[^>]*>/), style.inspect)
       end
-      flags = %i[show_row_headers? show_column_headers? show_row_stripes? show_column_stripes?]
-      loaded = Xlsxrb.load(StringIO.new(written)).sheet(0).pivot_tables.first
-      assert_equal(flags.map { |flag| built.sheet(0).pivot_tables.first.public_send(flag) }, flags.map { |flag| loaded.public_send(flag) }, style.inspect)
+      loaded = Xlsxrb.load(StringIO.new(written)).sheet(0).pivot_tables.first.style_info
+      assert_equal(Xlsxrb::Elements::PivotTableStyleInfo.new(**(style.is_a?(String) ? { name: style } : style)), loaded)
+      assert_equal(loaded, built.sheet(0).pivot_tables.first.style_info, style.inspect)
     end
   end
 
@@ -595,10 +596,10 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     {
-      { name: "PivotStyleLight16", show_colum_headers: true } => "unknown keyword: :show_colum_headers for pivot_table pivot_table_style; did you mean :show_column_headers?",
-      { show_first_column: true } => "unknown keyword: :show_first_column for pivot_table pivot_table_style; did you mean :show_last_column?",
-      :PivotStyleLight16 => "Invalid pivot_table_style: :PivotStyleLight16 (expected a style name String or a Hash)",
-      16 => "Invalid pivot_table_style: 16 (expected a style name String or a Hash)"
+      { name: "PivotStyleLight16", show_colum_headers: true } => "unknown keyword: :show_colum_headers for pivot_table style_info; did you mean :show_column_headers?",
+      { show_first_column: true } => "unknown keyword: :show_first_column for pivot_table style_info; did you mean :show_last_column?",
+      :PivotStyleLight16 => "Invalid style_info: :PivotStyleLight16 (expected a style name String or a Hash)",
+      16 => "Invalid style_info: 16 (expected a style name String or a Hash)"
     }.each do |style, message|
       definition = pivot_table_with_style(style)
       assert_raise(ArgumentError.new(message)) { Xlsxrb.build(&definition) }
@@ -968,7 +969,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row(%w[k v])
         s.row(["a", 1])
-        s.pivot_table("A1:B2", row_fields: [0], data_fields: [{ field: 1, subtotal: :sum }], pivot_table_style: style)
+        s.pivot_table("A1:B2", row_fields: [0], data_fields: [{ field: 1, subtotal: :sum }], style_info: style)
       end
     end
   end

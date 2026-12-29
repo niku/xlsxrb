@@ -2313,14 +2313,17 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("", capture_warnings { assert_equal(full, helpers.normalize_pivot_table_style(current)) })
     assert_equal(%w[:show_col_headers→:show_column_headers :show_col_stripes→:show_column_stripes],
                  capture_warnings { assert_equal(full, helpers.normalize_pivot_table_style(full)) }
-                   .scan(/keyword (:\w+) for pivot_table pivot_table_style is deprecated; use (:\w+)\. It will be rejected in version 0\.4\.0\./).map { |pair| pair.join("→") })
+                   .scan(/keyword (:\w+) for pivot_table style_info is deprecated; use (:\w+)\. It will be rejected in version 0\.4\.0\./).map { |pair| pair.join("→") })
     assert_equal({ name: "S", show_last_column: false }, helpers.normalize_pivot_table_style({ "name" => "S", "show_last_column" => false }))
     assert_equal({}, helpers.normalize_pivot_table_style({}))
+    info = Xlsxrb::Elements::PivotTableStyleInfo.new(**current)
+    assert_equal("", capture_warnings { assert_equal(full, helpers.normalize_pivot_table_style(info)) })
+    assert_equal({ name: "S" }, helpers.normalize_pivot_table_style(Xlsxrb::Elements::PivotTableStyleInfo.new(name: "S")))
     {
-      { show_colum_headers: true } => "unknown keyword: :show_colum_headers for pivot_table pivot_table_style; did you mean :show_column_headers?",
-      { show_first_column: true } => "unknown keyword: :show_first_column for pivot_table pivot_table_style; did you mean :show_last_column?",
-      :PivotStyleLight16 => "Invalid pivot_table_style: :PivotStyleLight16 (expected a style name String or a Hash)",
-      16 => "Invalid pivot_table_style: 16 (expected a style name String or a Hash)"
+      { show_colum_headers: true } => "unknown keyword: :show_colum_headers for pivot_table style_info; did you mean :show_column_headers?",
+      { show_first_column: true } => "unknown keyword: :show_first_column for pivot_table style_info; did you mean :show_last_column?",
+      :PivotStyleLight16 => "Invalid style_info: :PivotStyleLight16 (expected a style name String or a Hash)",
+      16 => "Invalid style_info: 16 (expected a style name String or a Hash)"
     }.each do |style, message|
       assert_raise(ArgumentError.new(message)) { helpers.normalize_pivot_table_style(style) }
     end
@@ -2328,9 +2331,9 @@ class DslHelpersTest < Test::Unit::TestCase
     pivot = ->(**opts) { helpers.normalize_pivot_table_options("A1:B2", row_fields: [0], data_fields: [1], **opts) }
     assert_equal(%w[F2 G3], pivot.call(destination: "$f$2", dest_ref: "g3").values_at(:ref, :dest_ref))
     assert_false(pivot.call.key?(:pivot_table_style))
-    assert_equal({ name: "PivotStyleLight16" }, pivot.call(pivot_table_style: "PivotStyleLight16")[:pivot_table_style])
-    assert_equal({ pivot_table_style: nil }, pivot.call(pivot_table_style: nil).slice(:pivot_table_style))
-    assert_raise(ArgumentError.new("Invalid pivot_table_style: 16 (expected a style name String or a Hash)")) { pivot.call(pivot_table_style: 16) }
+    assert_equal({ name: "PivotStyleLight16" }, pivot.call(style_info: "PivotStyleLight16")[:pivot_table_style])
+    assert_equal({ pivot_table_style: nil }, pivot.call(style_info: nil).slice(:pivot_table_style))
+    assert_raise(ArgumentError.new("Invalid style_info: 16 (expected a style name String or a Hash)")) { pivot.call(style_info: 16) }
   end
 
   test "threaded_comment_created returns the timestamp of either keyword and warns for created_at" do
@@ -7249,13 +7252,13 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     ending = ". It will raise ArgumentError in version 0.4.0."
     {
       { column_grand_totals: 1 } => ["column_grand_totals: takes true or false, got 1"], { indent: "x", created_version: 256 } => ["indent: takes an Integer in 0..4294967295, got \"x\"", "created_version: takes an Integer in 0..255, got 256"],
-      { pivot_table_style: { name: "S", show_column_stripes: 0 } } => ["pivot_table_style show_column_stripes: takes true or false, got 0"],
+      { style_info: { name: "S", show_column_stripes: 0 } } => ["style_info show_column_stripes: takes true or false, got 0"],
       { data: { number_format_id: "x", base_field: 1.5 } } => ["data_fields number_format_id: takes an Integer in 0..4294967295, got \"x\"", "data_fields base_field: takes an Integer in -2147483648..2147483647, got 1.5"],
       { data: { show_data_as: :bogus } } => ["data_fields show_data_as: takes one of :normal, :difference, :percent, :percent_difference, :run_total, :percent_of_row, :percent_of_column, :percent_of_total, :index, got :bogus"],
       { items: { 0 => [1], "a" => [1] } } => ['items: takes the 0-based index of a field for each list, got "a"']
     }.each { |options, messages| assert_equal(messages.map { |message| "pivot_table #{message}#{ending}" }, warned.call(**options)) }
     { cache_id: 3, sheet: "S" }.each { |key, value| assert_equal(["keyword :#{key} for pivot_table is not written to the file. It will be rejected in version 0.4.0."], warned.call(key => value)) }
-    [{}, { cache_id: nil, sheet: nil }, { items: { 0 => [1] }, column_grand_totals: false, indent: 0, created_version: 255, pivot_table_style: { name: "S" } }, { pivot_table_style: "S" },
+    [{}, { cache_id: nil, sheet: nil }, { items: { 0 => [1] }, column_grand_totals: false, indent: 0, created_version: 255, style_info: { name: "S" } }, { style_info: "S" },
      { data: { show_data_as: :percent_of_total, base_field: -1 } }, { data: { show_data_as: :index } }].each { |options| assert_equal([], warned.call(**options)) }
     { "percentOfTotal" => :percent_of_total, percentDiff: :percent_difference, "index" => :index }.each do |token, symbol|
       assert_equal(["pivot_table data_fields show_data_as: #{token.inspect} is deprecated; use #{symbol.inspect}. It will be rejected in version 0.4.0."], warned.call(data: { show_data_as: token }))
