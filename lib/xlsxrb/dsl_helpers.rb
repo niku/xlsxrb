@@ -3155,7 +3155,7 @@ module Xlsxrb
     # @api private
     #: (untyped opts) -> Hash[Symbol, untyped]
     def self.page_setup_attributes(opts)
-      given = validate_enum_fields!(validate_strict_keywords(Elements::PageSetup, opts.respond_to?(:to_h) ? opts.to_h : (opts || {})), PAGE_SETUP_ENUMS)
+      given = validate_enum_fields!(validate_strict_keywords(Elements::PageSetup, given_options("page_setup=", opts)), PAGE_SETUP_ENUMS)
       reject_unwritten_keyword(:id, nil, "page_setup") if given[:id] && !opts.is_a?(Elements::PageSetup)
       given.reject { |key, value| value.eql?(0) && %i[horizontal_dpi vertical_dpi].include?(key) }
     end
@@ -7610,7 +7610,7 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] held, untyped opts) -> Hash[Symbol, untyped]
     def self.sheet_format_attributes(held, opts)
-      given = validate_strict_keywords(Elements::SheetFormat, opts.respond_to?(:to_h) ? opts.to_h : opts)
+      given = validate_strict_keywords(Elements::SheetFormat, given_options("sheet_format=", opts))
       format = { **held, **given }.compact
       return format if format.empty?
 
@@ -7808,12 +7808,7 @@ module Xlsxrb
     # @raise [ArgumentError] If any unknown keyword is provided.
     #: (Hash[untyped, untyped] | Elements::AppProperties opts) -> Hash[Symbol, untyped]
     def self.normalize_app_properties(opts)
-      opts = opts.is_a?(Hash) ? symbol_keys(opts) : opts.to_h
-      mapped = {} #: Hash[Symbol, untyped]
-      opts.each do |k, v|
-        sym = k.to_sym
-        mapped[sym == :application ? :app_name : sym] = v
-      end
+      mapped = symbol_keys(opts.to_h).transform_keys { |key| key == :application ? :app_name : key }
       { heading_pairs: "an Array of the name and the number of each kind of parts", titles_of_parts: "an Array of names" }.each do |key, form|
         list = mapped[key]
         next unless list

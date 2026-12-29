@@ -150,6 +150,7 @@
 - A chart of a loaded workbook has the date or the time of a cell that was changed with `with` as a number in its cached values. It had the text of the date as a category, and no point as a value, in programs that show the cached values.
 - The size of a font of a chart is rounded to a hundredth of a point: `font: { size: 8.7 }` of an axis is written as 8.7 points. It was cut off, and written as 8.69.
 - `pivot_table` takes the names of its fields from a header row with many equal texts in a time that grows with their number only. A source with the same text in each of its 16,000 header cells took a minute.
+- `page_setup=` and `sheet_format=` of a sheet raise `ArgumentError` with what they take when they are given something else, such as a number, and `app_properties=` for a key that is neither a Symbol nor a String. They raised `NoMethodError` or `TypeError` from inside the library.
 
 ## [0.3.8] - 2026-12-29
 

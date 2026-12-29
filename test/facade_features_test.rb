@@ -9493,9 +9493,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal("#{name}=: takes #{form}, got [1]", workbook_notes { |w| w.public_send(:"#{name}=", [1]) })
       assert_equal([[], [], []], [nil, {}, []].map { |none| workbook_notes { |w| w.public_send(:"#{name}=", none) } })
     end
-    %i[page_margins header_footer print_options print_titles sheet_properties sheet_view outline_properties sort_state].each do |name|
+    %i[page_margins page_setup header_footer print_options print_titles sheet_properties sheet_view sheet_format outline_properties sort_state].each do |name|
       assert_equal("#{name}=: takes #{form}, got 1", sheet_notes { |s| s.public_send(:"#{name}=", 1) })
     end
+    assert_equal("unknown keyword: 1 for Xlsxrb::Elements::AppProperties", workbook_notes { |w| w.app_properties = { 1 => 2 } })
     held = Struct.new(:title).new("T")
     assert_equal("T", Xlsxrb.build { |w| w.sheet("S") && w.core_properties = held }.core_properties.title)
   end
