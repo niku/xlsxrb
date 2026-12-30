@@ -2034,6 +2034,15 @@ class ElementsTest < Test::Unit::TestCase
     assert_match(%r{at xl/worksheets/sheet1.xml row 1 cell A1}, cell.errors.map(&:to_s).first)
   end
 
+  test "an image takes its data as a String" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    [1, :a, []].each do |data|
+      assert_raise(ArgumentError.new("Elements::Image data: takes a String, got #{data.inspect}")) { Xlsxrb::Elements::Image.new(filename: "a.png", data: data) }
+    end
+    assert_nil(Xlsxrb::Elements::Image.new(filename: "a.png").data)
+  end
+
   test "inspect of a workbook, worksheet, row, and cell is a one-line summary" do
     elements = Xlsxrb::Elements
     formula = elements::Formula.new(expression: "A1*2")
