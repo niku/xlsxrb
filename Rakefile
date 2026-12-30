@@ -1492,7 +1492,7 @@ namespace :fuzz do
 end
 
 namespace :api do
-  desc "Regenerate @api public interface snapshot from sig/generated/*.rbs"
+  desc "Regenerate @api public interface snapshot from sig/generated/*.rbs and the loaded library"
   task :snapshot do
     $LOAD_PATH.unshift(File.expand_path("lib", __dir__))
     require "xlsxrb"
@@ -1501,7 +1501,7 @@ namespace :api do
     snapshot = Xlsxrb::Quality::PublicApiSnapshot.extract(sig_dir: File.expand_path("sig/generated", __dir__))
     path = File.expand_path("test/fixtures/public_api_snapshot.json", __dir__)
     File.write(path, Xlsxrb::Quality::PublicApiSnapshot.format_json(snapshot))
-    puts "Wrote #{path} (#{snapshot["containers"].size} containers, #{snapshot["members"].size} members)"
+    puts "Wrote #{path} (#{snapshot.map { |section, entries| "#{entries.size} #{section}" }.join(", ")})"
   end
 end
 
