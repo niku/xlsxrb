@@ -3,6 +3,7 @@
 ### Added
 - `differential_format:` of `conditional_format`, also in its block, is the format of a rule with more than a font and a fill. It is the new name of `dxf:` ([ADR 0054](docs/adr/0054-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). `to_h` of a rule of a workbook that is being built has the new name too.
 - `Elements::FilterColumn#blanks?` tells whether the filter shows empty cells, by the name that `filter_column` takes.
+- `scope:` of `defined_name` takes the 0-based index of a sheet, as that of `Elements::Workbook#defined_name` does and as `Elements::DefinedName#local_sheet_id` returns it.
 
 ### Deprecated
 - These calls warn through `Xlsxrb::Deprecation` and raise `ArgumentError` in 0.5.0, because a part of what they are given is not written or does nothing ([ADR 0053](docs/adr/0053-a-value-that-is-given-is-written-or-rejected.md)):
@@ -28,6 +29,7 @@
 - `perspective:` in `view_3d:` of `chart` warns: the value is in half degrees, as in the file, and 0.5.0 takes and returns degrees, as Excel shows them. The warning gives the value for the same view.
 - A sheet of `Xlsxrb.read` that is used after the block warns when it still reads from the file. It raises `Xlsxrb::Error` in 0.5.0.
 - `max_uncompressed_size: nil` of `Xlsxrb.read` and `Xlsxrb.load` warns. It is taken for the default of 500 MiB, and turns the limit off in 0.5.0, as nil does for the other limits.
+  - `local_sheet_name` of a defined name of a workbook that was read is the name of its sheet. It is nil.
 
 ### Changed
 - `Xlsxrb.parse_ref`, `Xlsxrb.parse_range`, and `sheet["A1"]` read a reference without `$` with fewer steps: `parse_ref` allocates 3 objects for one, not 9, and takes less than half of the time. They had taken longer since 0.3.3.

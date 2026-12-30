@@ -1899,9 +1899,10 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_nil(helpers.resolve_defined_name_scope(nil, current_sheet: "S"))
     assert_nil(helpers.resolve_defined_name_scope(:workbook, current_sheet: "S"))
     assert_equal("S", helpers.resolve_defined_name_scope(Class.new(String).new("S")))
+    [0, 3].each { |index| assert_equal(index, helpers.resolve_defined_name_scope(index, current_sheet: "S")) }
     assert_raise(ArgumentError.new("scope: :sheet is only valid on a worksheet; pass a sheet name String or :workbook")) { helpers.resolve_defined_name_scope(:sheet) }
-    ["", :other, 1].each do |scope|
-      assert_raise(ArgumentError.new("Invalid defined_name scope: #{scope.inspect} (expected :workbook, :sheet, or a sheet name String)")) { helpers.resolve_defined_name_scope(scope) }
+    ["", :other, -1, 1.5].each do |scope|
+      assert_raise(ArgumentError.new("Invalid defined_name scope: #{scope.inspect} (expected :workbook, :sheet, a sheet name String, or the index of a sheet)")) { helpers.resolve_defined_name_scope(scope) }
     end
   end
 
@@ -2703,7 +2704,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.resolve_defined_name_scope(:sheet) }
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.resolve_defined_name_scope(:bogus, current_sheet: "S1") }
     assert_raise(ArgumentError) { Xlsxrb::DslHelpers.resolve_defined_name_scope("", current_sheet: "S1") }
-    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.resolve_defined_name_scope(123, current_sheet: "S1") }
+    assert_raise(ArgumentError) { Xlsxrb::DslHelpers.resolve_defined_name_scope(1.5, current_sheet: "S1") }
 
     assert_equal("'S1'!$A:$B", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0..1))
     assert_equal("'S1'!$A:$B", Xlsxrb::DslHelpers.normalize_defined_name_value(sheet: "S1", columns: 0...2))

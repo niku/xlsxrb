@@ -274,7 +274,7 @@ module Xlsxrb
     # @param name [String] Defined name identifier.
     # @param value [Object, nil] Value or formula expression.
     # @param sheet [String, nil] Reference sheet name for coordinates/formula.
-    # @param scope [String, Symbol, nil] Optional sheet name or :workbook for scope (defaults to workbook).
+    # @param scope [String, Symbol, Integer, nil] Name or 0-based index of the sheet that the name belongs to, or :workbook (the default).
     # @param hidden [Boolean] Whether the defined name is hidden from Excel's UI.
     # @param columns [Integer, String, nil] Column index or letter for coordinate-based reference.
     # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference. Without +columns:+ the whole rows.
@@ -282,8 +282,8 @@ module Xlsxrb
     # @param comment [String, nil] Comment that Excel shows for the name in its Name Manager.
     # @return [void]
     # @api public
-    # : (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?comment: String?) -> void
-    def defined_name: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?comment: String?) -> void
+    # : (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol | Integer)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?comment: String?) -> void
+    def defined_name: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol | Integer)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?comment: String?) -> void
 
     # Returns workbook-level defined names.
     #

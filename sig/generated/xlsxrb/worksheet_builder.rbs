@@ -17,8 +17,8 @@ module Xlsxrb
     #   the sheet adds its own to (internal).
     # @param defined_name_keys [Hash] The keys of those names, as {DslHelpers.defined_name_key!} returns them (internal).
     # @param sheet_rows [Proc, nil] Returns the values of a row of another sheet of the workbook (internal).
-    # : (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?defined_name_keys: Hash[[String, String?], bool], ?sheet_rows: Proc?) -> void
-    def initialize: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?defined_name_keys: Hash[[ String, String? ], bool], ?sheet_rows: Proc?) -> void
+    # : (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?defined_name_keys: Hash[[String, (String | Integer)?], bool], ?sheet_rows: Proc?) -> void
+    def initialize: (String name, ?strict_excel_mode: bool, ?state: Symbol, ?style_log: StyleLog, ?seen_table_names: Hash[String, bool], ?seen_table_display_names: Hash[String, bool], ?existing_defined_names: Array[untyped], ?defined_name_keys: Hash[[ String, (String | Integer)? ], bool], ?sheet_rows: Proc?) -> void
 
     # Worksheet name.
     #
@@ -627,12 +627,12 @@ module Xlsxrb
     # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference. Without +columns:+ the whole rows.
     # @param range [String, Symbol, nil] Cell range reference (e.g. "A1:A10").
     # @param sheet [String, nil] Reference sheet name (defaults to current sheet).
-    # @param scope [String, Symbol, nil] Scope identifier (:workbook or sheet name).
+    # @param scope [String, Symbol, Integer, nil] Name or 0-based index of the sheet that the name belongs to, :sheet for this one, or :workbook (the default).
     # @param comment [String, nil] Comment that Excel shows for the name in its Name Manager.
     # @return [void]
     # @api public
-    # : (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?, ?comment: String?) -> void
-    def defined_name: (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?, ?comment: String?) -> void
+    # : (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol | Integer)?, ?comment: String?) -> void
+    def defined_name: (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol | Integer)?, ?comment: String?) -> void
 
     # Returns the print area for the worksheet, or nil if none.
     #

@@ -889,18 +889,18 @@ module Xlsxrb
     # Returns what tells a defined name from others in Excel, its name and its scope without letter case.
     #
     # @param name [String]
-    # @param local_sheet [String, nil] Local scope sheet name, or nil for workbook scope.
+    # @param local_sheet [String, Integer, nil] Local scope sheet name or index, or nil for workbook scope.
     # @param taken [Hash] What this method returned for the defined names there are, each mapped to true.
-    # @return [Array(String, String), Array(String, nil)]
+    # @return [Array(String, String), Array(String, Integer), Array(String, nil)]
     # @raise [ArgumentError] If +taken+ has it.
-    # : (untyped name, String? local_sheet, Hash[[String, String?], bool] taken) -> [String, String?]
-    def self.defined_name_key!: (untyped name, String? local_sheet, Hash[[ String, String? ], bool] taken) -> [ String, String? ]
+    # : (untyped name, (String | Integer)? local_sheet, Hash[[String, (String | Integer)?], bool] taken) -> [String, (String | Integer)?]
+    def self.defined_name_key!: (untyped name, (String | Integer)? local_sheet, Hash[[ String, (String | Integer)? ], bool] taken) -> [ String, (String | Integer)? ]
 
     # Takes the defined name +name+ of a sheet out of +names+, and what {defined_name_key!} returned for it out of +taken+.
     #
     # @api private
-    # : (Array[untyped] names, Hash[[String, String?], bool] taken, String name, String sheet) -> void
-    def self.remove_defined_name: (Array[untyped] names, Hash[[ String, String? ], bool] taken, String name, String sheet) -> void
+    # : (Array[untyped] names, Hash[[String, (String | Integer)?], bool] taken, String name, String sheet) -> void
+    def self.remove_defined_name: (Array[untyped] names, Hash[[ String, (String | Integer)? ], bool] taken, String name, String sheet) -> void
 
     # The names of the print settings of a sheet, in the order that a workbook has them in.
     PRINT_NAMES: untyped
@@ -915,6 +915,15 @@ module Xlsxrb
     # @api private
     # : (Array[Hash[Symbol, untyped]] names, Array[String] sheet_names) -> Array[Hash[Symbol, untyped]]
     def self.resolve_defined_names: (Array[Hash[Symbol, untyped]] names, Array[String] sheet_names) -> Array[Hash[Symbol, untyped]]
+
+    # Raises when two defined names are one for Excel, the scope of one being given by the index of a sheet and that of
+    # the other by its name, which {defined_name_key!} does not tell.
+    #
+    # @param names [Array<Hash{Symbol => Object}>] What {resolve_defined_names} returned.
+    # @raise [ArgumentError]
+    # @api private
+    # : (Array[Hash[Symbol, untyped]] names) -> void
+    def self.check_defined_name_scopes!: (Array[Hash[Symbol, untyped]] names) -> void
 
     # Returns collision error messages where a table name or display_name matches any
     # workbook- or sheet-scoped defined name (case-insensitively).
@@ -1535,15 +1544,15 @@ module Xlsxrb
     # @param value [Object, nil]
     # @param sheet [String, nil] The sheet that was given.
     # @param default_sheet [String, nil] The sheet that a range without one is on.
-    # Validates and resolves a +defined_name+ +scope:+ option to a local sheet name or nil.
+    # Validates and resolves a +defined_name+ +scope:+ option to a local sheet name, the index of a sheet, or nil.
     #
-    # @param scope [Symbol, String, nil] Scope identifier (:workbook, :sheet, or a sheet name String).
+    # @param scope [Symbol, String, Integer, nil] Scope identifier (:workbook, :sheet, a sheet name String, or the index of a sheet).
     # @param current_sheet [String, nil] Current worksheet name when called on a worksheet builder.
-    # @return [String, nil]
+    # @return [String, Integer, nil]
     # @raise [ArgumentError] If +scope+ is invalid or +:sheet+ is used outside a worksheet.
     # @api private
-    # : (untyped scope, ?current_sheet: String?) -> String?
-    def self.resolve_defined_name_scope: (untyped scope, ?current_sheet: String?) -> String?
+    # : (untyped scope, ?current_sheet: String?) -> (String | Integer)?
+    def self.resolve_defined_name_scope: (untyped scope, ?current_sheet: String?) -> (String | Integer)?
 
     # @param col [Integer, String, nil]
     # @param rows [Integer, Range, nil]

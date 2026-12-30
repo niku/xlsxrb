@@ -1614,13 +1614,13 @@ module Xlsxrb
     # Returns what tells a defined name from others in Excel, its name and its scope without letter case.
     #
     # @param name [String]
-    # @param local_sheet [String, nil] Local scope sheet name, or nil for workbook scope.
+    # @param local_sheet [String, Integer, nil] Local scope sheet name or index, or nil for workbook scope.
     # @param taken [Hash] What this method returned for the defined names there are, each mapped to true.
-    # @return [Array(String, String), Array(String, nil)]
+    # @return [Array(String, String), Array(String, Integer), Array(String, nil)]
     # @raise [ArgumentError] If +taken+ has it.
-    #: (untyped name, String? local_sheet, Hash[[String, String?], bool] taken) -> [String, String?]
+    #: (untyped name, (String | Integer)? local_sheet, Hash[[String, (String | Integer)?], bool] taken) -> [String, (String | Integer)?]
     def self.defined_name_key!(name, local_sheet, taken)
-      key = [excel_name_key(name.to_s), local_sheet && excel_name_key(local_sheet)] #: [String, String?]
+      key = [excel_name_key(name.to_s), local_sheet.is_a?(String) ? excel_name_key(local_sheet) : local_sheet] #: [String, (String | Integer)?]
       raise ArgumentError, "Duplicate defined name #{name.inspect}#{" in scope #{local_sheet.inspect}" if local_sheet}" if taken.key?(key)
 
       key
@@ -1629,7 +1629,7 @@ module Xlsxrb
     # Takes the defined name +name+ of a sheet out of +names+, and what {defined_name_key!} returned for it out of +taken+.
     #
     # @api private
-    #: (Array[untyped] names, Hash[[String, String?], bool] taken, String name, String sheet) -> void
+    #: (Array[untyped] names, Hash[[String, (String | Integer)?], bool] taken, String name, String sheet) -> void
     def self.remove_defined_name(names, taken, name, sheet)
       names.reject! { |entry| entry[:name] == name && entry[:local_sheet_name] == sheet }
       taken.delete(defined_name_key!(name, sheet, {}))
@@ -1651,16 +1651,28 @@ module Xlsxrb
     def self.resolve_defined_names(names, sheet_names)
       places = sheet_places(sheet_names)
       resolved = names.map do |entry|
-        sheet = entry[:local_sheet_name]
+        sheet = entry[:local_sheet_name] || entry[:local_sheet_id]
         next entry.dup unless sheet
 
-        index = places[excel_name_key(sheet.to_s)]
+        index = sheet.is_a?(Integer) ? (sheet if sheet < sheet_names.size) : places[excel_name_key(sheet.to_s)]
         raise ArgumentError, "Defined name #{entry[:name].inspect} references unknown scope sheet #{sheet.inspect}" if index.nil?
 
         { **entry.except(:local_sheet_name), local_sheet_id: index }
       end
       print, others = resolved.partition { |entry| entry[:local_sheet_id] && PRINT_NAMES.include?(entry[:name]) }
       others + print.sort_by { |entry| [entry[:local_sheet_id], PRINT_NAMES.index(entry[:name])] }
+    end
+
+    # Raises when two defined names are one for Excel, the scope of one being given by the index of a sheet and that of
+    # the other by its name, which {defined_name_key!} does not tell.
+    #
+    # @param names [Array<Hash{Symbol => Object}>] What {resolve_defined_names} returned.
+    # @raise [ArgumentError]
+    # @api private
+    #: (Array[Hash[Symbol, untyped]] names) -> void
+    def self.check_defined_name_scopes!(names)
+      taken = {} #: Hash[[String, (String | Integer)?], bool]
+      names.each { |entry| taken[defined_name_key!(entry[:name], entry[:local_sheet_id], taken)] = true }
     end
 
     # Returns collision error messages where a table name or display_name matches any
@@ -2803,14 +2815,14 @@ module Xlsxrb
     # @param value [Object, nil]
     # @param sheet [String, nil] The sheet that was given.
     # @param default_sheet [String, nil] The sheet that a range without one is on.
-    # Validates and resolves a +defined_name+ +scope:+ option to a local sheet name or nil.
+    # Validates and resolves a +defined_name+ +scope:+ option to a local sheet name, the index of a sheet, or nil.
     #
-    # @param scope [Symbol, String, nil] Scope identifier (:workbook, :sheet, or a sheet name String).
+    # @param scope [Symbol, String, Integer, nil] Scope identifier (:workbook, :sheet, a sheet name String, or the index of a sheet).
     # @param current_sheet [String, nil] Current worksheet name when called on a worksheet builder.
-    # @return [String, nil]
+    # @return [String, Integer, nil]
     # @raise [ArgumentError] If +scope+ is invalid or +:sheet+ is used outside a worksheet.
     # @api private
-    #: (untyped scope, ?current_sheet: String?) -> String?
+    #: (untyped scope, ?current_sheet: String?) -> (String | Integer)?
     def self.resolve_defined_name_scope(scope, current_sheet: nil)
       case scope
       when nil, :workbook
@@ -2819,12 +2831,16 @@ module Xlsxrb
         raise ArgumentError, "scope: :sheet is only valid on a worksheet; pass a sheet name String or :workbook" unless current_sheet
 
         current_sheet
+      when Integer
+        raise ArgumentError, "Invalid defined_name scope: #{scope} (expected :workbook, :sheet, a sheet name String, or the index of a sheet)" if scope.negative?
+
+        scope
       when String
-        raise ArgumentError, "Invalid defined_name scope: #{scope.inspect} (expected :workbook, :sheet, or a sheet name String)" if scope.empty?
+        raise ArgumentError, "Invalid defined_name scope: #{scope.inspect} (expected :workbook, :sheet, a sheet name String, or the index of a sheet)" if scope.empty?
 
         scope
       else
-        raise ArgumentError, "Invalid defined_name scope: #{scope.inspect} (expected :workbook, :sheet, or a sheet name String)"
+        raise ArgumentError, "Invalid defined_name scope: #{scope.inspect} (expected :workbook, :sheet, a sheet name String, or the index of a sheet)"
       end
     end
 

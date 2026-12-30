@@ -8211,6 +8211,29 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the scope of a defined name is given by the index of its sheet too" do
+    build = lambda do |*names|
+      define = lambda do |w|
+        names.each { |name, scope| w.defined_name(name, "S!A1", scope: scope) }
+        %w[S T].each { |sheet| w.sheet(sheet) { |s| s.defined_name("Own", "A1", scope: 1) if sheet == "S" } }
+      end
+      [Xlsxrb.build(&define), Xlsxrb.load(StringIO.new(Xlsxrb.write(&define)))]
+    end
+    build.call(["Total", 1], ["Total", 0], ["Total", nil]).each do |book|
+      assert_equal([["Total", 1], ["Total", 0], ["Total", nil], ["Own", 1]].sort_by(&:inspect), book.defined_names.map { |name| [name.name, name.local_sheet_id] }.sort_by(&:inspect))
+      again = Xlsxrb.build do |w|
+        book.each { |sheet| w.sheet(sheet.name) { |s| s.row([1]) } }
+        book.defined_names.each { |name| w.defined_name(name.name, name.value, scope: name.local_sheet_id) }
+      end
+      assert_equal(book.defined_names, again.defined_names)
+    end
+    assert_raise(ArgumentError.new('Defined name "Far" references unknown scope sheet 2')) { build.call(["Far", 2]) }
+    assert_raise(ArgumentError.new('Duplicate defined name "total" in scope 0')) { build.call(%w[Total S], ["total", 0]) }
+    assert_raise(ArgumentError.new('Duplicate defined name "Total" in scope 0')) { build.call(["Total", 0], ["Total", 0]) }
+    loose = Xlsxrb.build(strict_excel_mode: false) { |w| w.sheet("S") && ["S", 0].each { |scope| w.defined_name("Total", "S!A1", scope: scope) } }
+    assert_equal([0, 0], loose.defined_names.map(&:local_sheet_id))
+  end
+
   test "a block that is given to load or to the sheet of a workbook that was read raises" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

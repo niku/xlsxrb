@@ -165,7 +165,7 @@ module Xlsxrb
       @time_like_style_ids = {} # cell style id or column style name => style id for Time-like values, see time_like_style_id
       # Workbook-level settings
       @defined_names = []
-      @defined_name_keys = {} #: Hash[[String, String?], bool]
+      @defined_name_keys = {} #: Hash[[String, (String | Integer)?], bool]
       @sheet_name_keys = {} #: Hash[String, bool]
       @settings = DslHelpers::Settings.new # The settings given for the workbook so far
       @core_properties = {}
@@ -1126,11 +1126,11 @@ module Xlsxrb
       # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference. Without +columns:+ the whole rows.
       # @param range [String, Symbol, nil] Cell range reference.
       # @param sheet [String, nil] Reference sheet name (defaults to current sheet).
-      # @param scope [String, Symbol, nil] Scope identifier (:workbook or sheet name).
+      # @param scope [String, Symbol, Integer, nil] Name or 0-based index of the sheet that the name belongs to, :sheet for this one, or :workbook (the default).
       # @param comment [String, nil] Comment that Excel shows for the name in its Name Manager.
       # @return [void]
       # @api public
-      #: (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol)?, ?comment: String?) -> void
+      #: (String name, ?untyped value, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?sheet: String?, ?scope: (String | Symbol | Integer)?, ?comment: String?) -> void
       def defined_name(name, value = nil, hidden: false, columns: nil, rows: nil, range: nil, sheet: nil, scope: nil, comment: nil)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2207,7 +2207,7 @@ module Xlsxrb
     # @param name [String] The defined name.
     # @param value [Object, nil] The formula or value expression.
     # @param sheet [String, nil] Reference sheet name.
-    # @param scope [String, Symbol, nil] Local scope sheet name or :workbook.
+    # @param scope [String, Symbol, Integer, nil] Name or 0-based index of the sheet that the name belongs to, or :workbook (the default).
     # @param hidden [Boolean] Whether the defined name is hidden.
     # @param columns [Integer, String, nil] Column index or letter for coordinate-based reference.
     # @param rows [Integer, Range, nil] Row or row range (0-based) for coordinate-based reference. Without +columns:+ the whole rows.
@@ -2215,7 +2215,7 @@ module Xlsxrb
     # @param comment [String, nil] Comment that Excel shows for the name in its Name Manager.
     # @return [void]
     # @api public
-    #: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?comment: String?) -> void
+    #: (String name, ?untyped value, ?sheet: String?, ?scope: (String | Symbol | Integer)?, ?hidden: bool, ?columns: untyped, ?rows: untyped, ?range: untyped, ?comment: String?) -> void
     def defined_name(name, value = nil, sheet: nil, scope: nil, hidden: false, columns: nil, rows: nil, range: nil, comment: nil)
       check_open!
       add_defined_name(name, value, DslHelpers.resolve_defined_name_scope(scope), hidden, comment, sheet: sheet, columns: columns, rows: rows, range: range)
@@ -2413,6 +2413,7 @@ module Xlsxrb
 
       resolved_names = resolve_defined_names(@defined_names, @sheets)
       if @strict_excel_mode && !resolved_names.empty?
+        DslHelpers.check_defined_name_scopes!(resolved_names)
         all_tables = @sheets.flat_map { |s| s[:tables] || [] }
         DslHelpers.check_table_defined_name_collisions!(all_tables, resolved_names)
       end
@@ -3418,7 +3419,7 @@ module Xlsxrb
     end
 
     # Adds a defined name. +reference+ holds what {DslHelpers.normalize_defined_name_value} takes.
-    #: (untyped name, untyped value, String? local_sheet, untyped hidden, untyped comment, **untyped reference) -> void
+    #: (untyped name, untyped value, (String | Integer)? local_sheet, untyped hidden, untyped comment, **untyped reference) -> void
     def add_defined_name(name, value, local_sheet, hidden, comment, **reference)
       check_open!
       DslHelpers.check_option_types(:defined_name, { hidden: hidden, sheet: reference[:sheet], comment: comment })
@@ -3431,7 +3432,7 @@ module Xlsxrb
       ExcelInput.check_formulas("the defined name #{name}", normalized_val, :name) if @strict_excel_mode
       ExcelInput.check_length("The comment of the defined name #{name}", :name_comment, comment) if @strict_excel_mode
       entry = { name: name, value: normalized_val, hidden: hidden }
-      entry[:local_sheet_name] = local_sheet if local_sheet
+      entry[local_sheet.is_a?(Integer) ? :local_sheet_id : :local_sheet_name] = local_sheet if local_sheet
       entry[:comment] = Ooxml::Utils.utf8_text(comment.to_s) if comment
       @defined_names << entry
       @defined_name_keys[key] = true if key
