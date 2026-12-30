@@ -29,6 +29,13 @@
 - `perspective:` in `view_3d:` of `chart` warns: the value is in half degrees, as in the file, and 0.5.0 takes and returns degrees, as Excel shows them. The warning gives the value for the same view.
 - A sheet of `Xlsxrb.read` that is used after the block warns when it still reads from the file. It raises `Xlsxrb::Error` in 0.5.0.
 - `max_uncompressed_size: nil` of `Xlsxrb.read` and `Xlsxrb.load` warns. It is taken for the default of 500 MiB, and turns the limit off in 0.5.0, as nil does for the other limits.
+- These results change in 0.5.0, and no call warns about them:
+  - `value` of an `Elements::Cell` that is given a `Date` or a `Time` returns the serial number, as that of a cell of a workbook does. It returns the object. The file is the same.
+  - `each` with a block returns its receiver, as that of the core classes does. It returns nil or the list that it goes through in some classes.
+  - `Elements::Hyperlink#to_s` returns a String for a link without a target too, `""`. It returns nil.
+  - The readers of an element that hold a list return `[]` for none. Some return nil.
+  - `Elements::Image#to_h` leaves out the attributes that are nil, as that of every other element does.
+  - `values_cache` and `bubble_sizes_cache` of a chart series that was read hold numbers. They hold the texts of the file.
   - `local_sheet_name` of a defined name of a workbook that was read is the name of its sheet. It is nil.
 
 ### Changed
