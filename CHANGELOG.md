@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Fixed
+- An image with a line, a source rectangle, or an opacity that was loaded is written as it was read after `with` with the attributes that it has ([ADR 0056](docs/adr/0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md)). It was written from its attributes, without the dash of its line, for example.
+
 ## [0.4.0] - 2026-12-30
 
 ### Added

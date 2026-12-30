@@ -257,7 +257,9 @@ module Xlsxrb
         written = self.class.content_type_of(changes.fetch(:filename, filename))
         raise ArgumentError, "The content_type given to Elements::Image#with is not written; the extension of filename: gives it, #{written.inspect}" if ![nil, content_type, written].include?(changes[:content_type]) && !Deprecation.called_from_library?
 
-        super(**cleared, **DslHelpers.resized_drawing(changes, to_h), **changes).holding(kept)
+        changed = super(**cleared, **DslHelpers.resized_drawing(changes, to_h), **changes).holding(kept)
+        # What a loaded image keeps of its file depends on the attributes of the result, which has the parts that super was not given.
+        @kept ? @kept.carry(self, changed) : changed
       end
 
       # Returns the content type that a file gives an image with this name.

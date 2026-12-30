@@ -105,6 +105,13 @@ class KeptPartsTest < Test::Unit::TestCase
            "xl/drawings/_rels/drawing1.xml.rels" => relationships(*rels), **parts })
   end
 
+  # A picture with a border line, a source rectangle, and an opacity, which `with` puts aside while it checks the changes.
+  def framed_picture(id, rid)
+    picture(id, rid)
+      .sub("<a:blip r:embed=\"#{rid}\"/>", "<a:blip r:embed=\"#{rid}\"><a:alphaModFix amt=\"50000\"/></a:blip><a:srcRect l=\"10000\"/>")
+      .sub("</a:prstGeom>", "</a:prstGeom><a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill><a:prstDash val=\"dash\"/></a:ln>")
+  end
+
   def parts_of(bytes)
     assert_empty ExcelRules.check(bytes)
     Xlsxrb::Ooxml::ZipReader.open(bytes) { |zip| zip.entry_names.to_h { |name| [name, zip.read_entry(name)] } }
@@ -174,6 +181,19 @@ class KeptPartsTest < Test::Unit::TestCase
 
     # Equal attributes are no change.
     assert_equal 3, drawing_of(with_sheet(workbook, shapes: [first.with(name: "One"), second])).scan("<xdr:style>").size
+  end
+
+  test "a picture with a line, a source rectangle, and an opacity is unchanged by the attributes that it has" do
+    workbook = read(with_drawing(anchor(framed_picture(4, "rId3")), rels: [["rId3", "image", "../media/image1.png"]], parts: { "xl/media/image1.png" => PNG }))
+    image = workbook[0].images.first
+    assert_not_nil image.line
+    assert_equal [10.0, 50.0], [image.source_rect.left, image.alpha_modulation]
+
+    assert_same image, image.with(name: image.name)
+    assert_include drawing_of(with_sheet(workbook, images: [image.with(line: image.line)])), '<a:prstDash val="dash"/>'
+    changed = image.with(name: "New")
+    assert_equal [image.line, image.source_rect, 50.0], [changed.line, changed.source_rect, changed.alpha_modulation]
+    assert_not_include drawing_of(with_sheet(workbook, images: [changed])), "prstDash"
   end
 
   test "a line is no longer connected with an object that is removed, and stays without any object" do
