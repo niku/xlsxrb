@@ -350,6 +350,7 @@ module Xlsxrb
         raise ZipBombError, "ZIP bomb detected: Uncompressed size exceeds #{limit} bytes" if entry.method.zero? && entry.compressed_size > limit
 
         raw = if @should_close_io && @raw_io.respond_to?(:closed?) && @raw_io.closed? && @filepath
+                warn_closed if @closed
                 File.open(@filepath, "rb") do |f|
                   f.seek(entry.data_offset, IO::SEEK_SET)
                   f.read(entry.compressed_size)
@@ -421,6 +422,7 @@ module Xlsxrb
         return enum_for(:each_entry_chunk, entry_name, chunk_size: chunk_size, encoding: encoding) unless block
 
         if @should_close_io && @raw_io.respond_to?(:closed?) && @raw_io.closed? && @filepath
+          warn_closed if @closed
           File.open(@filepath, "rb") do |f|
             entry = lookup_entry(entry_name)
             raise ZipError, "Entry not found in archive: #{entry_name}" unless entry
@@ -522,7 +524,7 @@ module Xlsxrb
       #: () -> void
       def warn_closed
         @closed = false
-        return if @io.respond_to?(:closed?) && @io.closed?
+        return if !@filepath && @io.respond_to?(:closed?) && @io.closed?
 
         Deprecation.warn("A sheet of Xlsxrb.read is used after the block, when its file is closed. It will raise Xlsxrb::Error in version 0.5.0. " \
                          "Use it in the block, or load the workbook with Xlsxrb.load.", uplevel: nil)

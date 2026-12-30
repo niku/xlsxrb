@@ -149,9 +149,15 @@ class DeprecationsTest < Test::Unit::TestCase
     file = Xlsxrb.write { |workbook| workbook.sheet("S") { |sheet| sheet.row([1]) } }
     message = "A sheet of Xlsxrb.read is used after the block, when its file is closed. It will raise Xlsxrb::Error in version 0.5.0. " \
               "Use it in the block, or load the workbook with Xlsxrb.load."
-    held = nil
-    assert_quiet { Xlsxrb.read(StringIO.new(file)) { |sheet| held = sheet.tap { |read| read.each_row.to_a } } }
-    assert_deprecated(message) { assert_equal([[1]], held.each_row.map(&:values)) }
+    Dir.mktmpdir do |directory|
+      path = File.join(directory, "a.xlsx")
+      File.binwrite(path, file)
+      [path, Pathname.new(path), StringIO.new(file)].each do |source|
+        held = nil
+        assert_quiet { Xlsxrb.read(source) { |sheet| held = sheet.tap { |read| read.each_row.to_a } } }
+        assert_deprecated(message) { assert_equal([[1]], held.each_row.map(&:values)) }
+      end
+    end
   end
 
   test "a limit of nil for the size of an entry" do
