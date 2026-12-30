@@ -2865,6 +2865,10 @@ module Xlsxrb
     # : (untyped type, untyped value) -> String?
     def self.chart_value_form: (untyped type, untyped value) -> String?
 
+    # Warns about the field of view of a chart, whose unit changes.
+    # : (String context, Integer value) -> void
+    def self.warn_half_degrees: (String context, Integer value) -> void
+
     # Returns what the keyword +key+ of a part of a chart takes when +value+ is not that, or nil.
     #
     # @api private

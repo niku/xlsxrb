@@ -25,6 +25,7 @@
   - `NumberFormatter.format`. Use `Xlsxrb.format_value`, which takes the same.
   - `StreamWriter#close`. `Xlsxrb.write` closes the workbook at the end of its block.
   - `new` of `TableBuilder`, `DataValidationBuilder`, and `ConditionalFormatBuilder`. The blocks of `table`, `data_validation`, and `conditional_format` are given one.
+- `perspective:` in `view_3d:` of `chart` warns: the value is in half degrees, as in the file, and 0.5.0 takes and returns degrees, as Excel shows them. The warning gives the value for the same view.
 
 ### Changed
 - `Xlsxrb.parse_ref`, `Xlsxrb.parse_range`, and `sheet["A1"]` read a reference without `$` with fewer steps: `parse_ref` allocates 3 objects for one, not 9, and takes less than half of the time. They had taken longer since 0.3.3.

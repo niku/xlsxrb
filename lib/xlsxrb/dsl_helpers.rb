@@ -5204,6 +5204,7 @@ module Xlsxrb
         warn_rejected_value("#{chart_context(path)} #{key}: takes :number, or nil for texts, got #{value.inspect}") unless value.nil? || value.equal?(:number)
         return (:number if CHART_NUMBERS.include?(value))
       end
+      warn_half_degrees("#{chart_context(path)} #{key}", value) if type.equal?(:half_degrees) && value
       return value if type.equal?(:date)
 
       # A Symbol stands for its text, which is what a file has.
@@ -5228,6 +5229,7 @@ module Xlsxrb
       when :degrees then "a number from -360 to 360, in degrees" unless Elements::AttributeTypes.match?(-360.0..360.0, value)
       when :title_size then "a number from 1 to 409, in points" unless Elements::AttributeTypes.match?(1.0..409.0, value)
       when :date then ":date" unless value.equal?(:date)
+      when :half_degrees then value_form(Elements::AttributeTypes::UNSIGNED_INT, value)
       when :numbers then ":number, or nil for texts" unless [*CHART_NUMBERS, :str, false].include?(value)
       when :indexes
         return "an Array of the indexes of data points" unless value.is_a?(Array)
@@ -5237,6 +5239,14 @@ module Xlsxrb
       else value_form(type, value)
       end
     end
+
+    # Warns about the field of view of a chart, whose unit changes.
+    #: (String context, Integer value) -> void
+    def self.warn_half_degrees(context, value)
+      degrees = value / 2.0
+      Deprecation.warn("#{context}: #{value} is taken as half degrees. Version 0.5.0 takes degrees, as #{degrees == degrees.to_i ? degrees.to_i : degrees} for the same view.", uplevel: nil)
+    end
+    private_class_method :warn_half_degrees
 
     # Returns what the keyword +key+ of a part of a chart takes when +value+ is not that, or nil.
     #
@@ -7471,7 +7481,7 @@ module Xlsxrb
         ),
         display_units_label: chart_part_spec.call(:ChartDisplayUnitsLabel, parts: chart_text, **chart_box),
         view_3d: chart_part_spec.call(
-          :ChartView3D, { rotation_x: chart_integer, **chart_typed.call(chart_index, :rotation_y, :height_percent, :depth_percent, :perspective), right_angle_axes: :boolean }, removed: chart_removed.fetch(:view_3d)
+          :ChartView3D, { rotation_x: chart_integer, **chart_typed.call(chart_index, :rotation_y, :height_percent, :depth_percent), perspective: :half_degrees, right_angle_axes: :boolean }, removed: chart_removed.fetch(:view_3d)
         ),
         protection: chart_part_spec.call(:ChartProtection, chart_typed.call(:boolean, :chart_object, :data, :formatting, :selection, :user_interface)),
         print_settings: chart_part_spec.call(:ChartPrintSettings, parts: { header_footer: :print_header_footer, page_margins: :print_margins, page_setup: :print_setup }),

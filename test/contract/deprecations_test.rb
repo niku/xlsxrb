@@ -145,6 +145,17 @@ class DeprecationsTest < Test::Unit::TestCase
     end
   end
 
+  test "the field of view of a chart in three dimensions" do
+    each_mode do |sheet|
+      { 30 => 15, 45 => 22.5 }.each do |half, degrees|
+        message = "is taken as half degrees. Version 0.5.0 takes degrees, as #{degrees} for the same view."
+        assert_deprecated("chart view_3d perspective: #{half} #{message}") { sheet.chart(:column3d, view_3d: { perspective: half }, series: [{ values: "A1:A2" }]) }
+        assert_deprecated("chart view_3d perspective: #{half} #{message}") { E::ChartView3D.new(perspective: half) }
+      end
+      assert_quiet { sheet.chart(:column3d, view_3d: { rotation_x: 1 }, series: [{ values: "A1:A2" }]) }
+    end
+  end
+
   test "a type of a chart besides another one" do
     each_mode do |sheet|
       assert_deprecated("chart is given the type :pie and type: :line, and the second is not used. #{REJECTED}") { sheet.chart(:pie, type: :line) }
