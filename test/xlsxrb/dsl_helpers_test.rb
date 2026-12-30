@@ -1516,7 +1516,8 @@ class DslHelpersTest < Test::Unit::TestCase
 
   test "own_numbers keeps the numbers that are given and gives the free ones to the others" do
     {
-      [] => [], [nil, nil] => [1, 2], [5, 3] => [5, 3], [nil, 1, nil] => [2, 1, 3], [2, 2, nil, 2] => [2, 1, 3, 4], [0, -1, 1] => [3, 2, 1], [nil, 9, nil] => [1, 9, 3], [nil, nil, 1, 2] => [3, 4, 1, 2]
+      [] => [], [nil, nil] => [1, 2], [5, 3] => [5, 3], [nil, 1, nil] => [2, 1, 3], [2, 2, nil, 2] => [2, 1, 3, 4], [0, -1, 1] => [3, 2, 1], [nil, 9, nil] => [1, 9, 3], [nil, nil, 1, 2] => [3, 4, 1, 2],
+      ["x", 1, 2.0, nil] => [2, 1, 3, 4]
     }.each { |given, numbers| assert_equal(numbers, Xlsxrb::DslHelpers.own_numbers(given), given.inspect) }
   end
 

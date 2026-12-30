@@ -6862,7 +6862,7 @@ module Xlsxrb
     #: (Array[Integer?] given) -> Array[Integer]
     def self.own_numbers(given)
       taken = {} #: Hash[Integer, bool]
-      kept = given.map { |number| number if number&.positive? && !taken.key?(number) && (taken[number] = true) }
+      kept = given.map { |number| number if number.is_a?(Integer) && number.positive? && !taken.key?(number) && (taken[number] = true) }
       placed = kept.each.with_index(1).map { |number, place| number || (place unless taken.key?(place)) }
       placed.each { |number| taken[number] = true if number }
       last = 0
