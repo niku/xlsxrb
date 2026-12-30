@@ -2107,7 +2107,9 @@ module Xlsxrb
       #: (Hash[Symbol, untyped] given) -> Hash[Symbol, untyped]
       def given_members(given)
         members = super
-        DslHelpers.check_chart_markers(members[:series], given.fetch(:type) { @type })
+        # A new type is one for the series that the chart has.
+        series = members.fetch(:series) { @series if given.key?(:type) }
+        DslHelpers.check_chart_markers(series, given.fetch(:type) { @type })
         members
       end
     end

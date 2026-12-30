@@ -6280,6 +6280,15 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(%i[dot dot], [chart.call(:line).with(series: marked), Xlsxrb::Elements::Chart.new(type: :line, series: marked)].map { |made| made.series[0].marker.symbol })
     assert_equal([refused.call(:bar), refused.call(:area)], [rejection { chart.call(:bar).with(series: marked) }, rejection { Xlsxrb::Elements::Chart.new(type: :area, series: marked) }])
     assert_equal([refused.call(:bar), refused.call(:area)], [rejection { chart.call(:line).with(series: marked, type: :bar) }, rejection { chart.call(:line).with(series: [{ type: :area, **marked[0] }]) }])
+    # The markers that the chart has are not written either with a new type of the chart.
+    lines = Xlsxrb::Elements::Chart.new(type: :line, series: marked)
+    assert_equal([refused.call(:bar)] * 2, [rejection { lines.with(type: :bar) }, rejection { lines.with(type: nil) }])
+    assert_equal(%i[scatter dot], lines.with(type: :scatter).then { |made| [made.type, made.series[0].marker.symbol] })
+    plain = lines.with(type: :bar, series: lines.series.map { |series| series.with(marker: nil) })
+    assert_equal([:bar, nil, "T"], [plain.type, plain.series[0].marker, lines.with(name: "T").name])
+    # A series with a type of its own keeps it.
+    mixed = Xlsxrb::Elements::Chart.new(type: :combo, series: [{ type: :line, **marked[0] }])
+    assert_equal(:bar, mixed.with(type: :bar).type)
   end
 
   test "AutoFilter.changes_apart gives the criteria that a filter holds as changes of the sheet" do
