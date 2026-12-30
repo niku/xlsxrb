@@ -273,7 +273,7 @@ module Xlsxrb
       # : () -> bool
       def two_cell_anchor?: () -> bool
 
-      # Converts this image metadata into a Hash, omitting internal `:unmapped_data`.
+      # Converts this image metadata into a Hash, omitting nil values and internal `:unmapped_data`.
       #
       # @return [Hash{Symbol => Object}]
       # @api public

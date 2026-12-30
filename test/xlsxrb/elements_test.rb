@@ -5045,7 +5045,8 @@ class ElementsTest < Test::Unit::TestCase
     refute_respond_to(img, :published)
     assert_same(img, img.with)
     assert_equal("renamed.png", img.with(filename: "renamed.png").filename)
-    assert_equal(28, img.to_h.size)
+    assert_equal(img, img.class.new(**img.to_h))
+    assert_empty(img.to_h.select { |_, value| value.nil? })
   end
 
   test "all MetadataRecord classes are frozen non-Data value objects supporting ValueObject and to_h contracts" do
@@ -9463,9 +9464,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_same(image, image.with)
     assert_equal(image.to_h.merge(title: "u"), image.with(title: "u").to_h)
     assert_equal(image.to_h.merge(line: { width: 2.0 }), image.with(line: { width: 2 }).to_h)
-    assert_equal(image.to_h.merge(line: nil), image.with(line: nil).to_h)
+    assert_equal(image.to_h.except(:line), image.with(line: nil).to_h)
     assert_equal(image.to_h.merge(source_rect: { left: 5.0 }), image.with(source_rect: { left: 5 }).to_h)
-    assert_equal(image.to_h.merge(source_rect: nil), image.with(source_rect: nil).to_h)
+    assert_equal(image.to_h.except(:source_rect), image.with(source_rect: nil).to_h)
     assert_nil(image.with(source_rect: nil).source_rect)
     assert_equal(image.to_h.merge(alpha_modulation: 50.0), image.with(alpha_modulation: 50).to_h)
     assert_nil(image.with(alpha_modulation: nil).alpha_modulation)
@@ -9480,7 +9481,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_not_equal(image, image.with(source_rect: { top: 2, right: 4 }))
     # A rectangle without a side is no rectangle.
     plain = Xlsxrb::Elements::Image.new(filename: "a.png", source_rect: {}, unmapped_data: { x: 1 })
-    assert_equal([true, nil, false, "a.png"], [plain.to_h.key?(:source_rect), plain.to_h[:source_rect], plain.to_h.key?(:unmapped_data), plain.to_h[:filename]])
+    assert_equal({ filename: "a.png", content_type: "image/png", from_column: 0, from_row: 0 }, plain.to_h)
+    # A pattern can name each attribute.
+    assert_equal({ source_rect: nil, filename: "a.png" }, plain.deconstruct_keys(%i[source_rect filename]))
 
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

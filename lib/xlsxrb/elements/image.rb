@@ -389,13 +389,13 @@ module Xlsxrb
         !one_cell_anchor?
       end
 
-      # Converts this image metadata into a Hash, omitting internal `:unmapped_data`.
+      # Converts this image metadata into a Hash, omitting nil values and internal `:unmapped_data`.
       #
       # @return [Hash{Symbol => Object}]
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        attributes = super.except(:unmapped_data)
+        attributes = super.except(:unmapped_data).compact
         attributes[:line] = line.to_h if line
         attributes[:source_rect] = source_rect.to_h if source_rect
         attributes.freeze

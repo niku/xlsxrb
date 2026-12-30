@@ -60,3 +60,4 @@ These methods are not public:
 | `Elements::Hyperlink#to_s` is nil for a link without a target | `""` | No warning |
 | `local_sheet_name` of a defined name of a workbook is nil, and `to_h` has no `:local_sheet_name` | The name of the sheet at `local_sheet_id`. `with(local_sheet_id: nil)` and `with(local_sheet_name: nil)` remove both | No warning |
 | `values_cache` and `bubble_sizes_cache` of a chart series hold texts, such as `["100", "2.5"]` | They hold numbers, `[100, 2.5]`. An error of a cell stays a text, such as `"#N/A"`. `categories_cache` and `name_cache` still hold texts | No warning |
+| `Elements::Image#to_h` has a key for each attribute, also for one that is nil | No key for an attribute that is nil: use `to_h[:line]` in place of `to_h.fetch(:line)`, or `deconstruct_keys(nil)` for all of them | No warning |
