@@ -1,7 +1,7 @@
 ## [Unreleased]
 
 ### Added
-- `differential_format:` of `conditional_format`, also in its block, is the format of a rule with more than a font and a fill. It is the new name of `dxf:` ([ADR 0054](docs/adr/0054-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). `to_h` of a rule of a workbook that is being built has the new name too.
+- `differential_format:` of `conditional_format`, also in its block, is the format of a rule with more than a font and a fill. It is the new name of `dxf:` ([ADR 0060](docs/adr/0060-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). `to_h` of a rule of a workbook that is being built has the new name too.
 - `Elements::FilterColumn#blanks?` tells whether the filter shows empty cells, by the name that `filter_column` takes.
 - `scope:` of `defined_name` takes the 0-based index of a sheet, as that of `Elements::Workbook#defined_name` does and as `Elements::DefinedName#local_sheet_id` returns it.
 
@@ -40,11 +40,11 @@
 
 ### Changed
 - `Xlsxrb.parse_ref`, `Xlsxrb.parse_range`, and `sheet["A1"]` read a reference without `$` with fewer steps: `parse_ref` allocates 3 objects for one, not 9, and takes less than half of the time. They had taken longer since 0.3.3.
-- A chart takes less time to build and to write: a fifth less for four series of 50 cells each. A workbook with charts that `Xlsxrb.build` makes still takes longer than with 0.3.8, about 0.2 ms for each chart with two series of 10 cells, because since 0.4.0 each chart of the result holds what a loaded one does ([ADR 0010](docs/adr/0010-one-dsl-for-built-and-streamed-workbooks.md)). `Xlsxrb.write` with a block does not take this time.
+- A chart takes less time to build and to write: a fifth less for four series of 50 cells each. A workbook with charts that `Xlsxrb.build` makes still takes longer than with 0.3.8, about 0.2 ms for each chart with two series of 10 cells, because since 0.4.0 each chart of the result holds what a loaded one does ([ADR 0058](docs/adr/0058-one-dsl-for-built-and-streamed-workbooks.md)). `Xlsxrb.write` with a block does not take this time.
 
 ### Fixed
 - An image with a line, a source rectangle, or an opacity that was loaded is written as it was read after `with` with the attributes that it has ([ADR 0056](docs/adr/0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md)). It was written from its attributes, without the dash of its line, for example.
-- `pivot_table`, `defined_name`, `custom_property`, and `default_font` return nil, as every other command does ([ADR 0010](docs/adr/0010-one-dsl-for-built-and-streamed-workbooks.md)). `pivot_table` returned the list that the sheet holds its pivot tables in, and emptying it removed them. `row` of a stream returned the start of the file of the sheet for the row that fills its buffer.
+- `pivot_table`, `defined_name`, `custom_property`, and `default_font` return nil, as every other command does ([ADR 0058](docs/adr/0058-one-dsl-for-built-and-streamed-workbooks.md)). `pivot_table` returned the list that the sheet holds its pivot tables in, and emptying it removed them. `row` of a stream returned the start of the file of the sheet for the row that fills its buffer.
 - `errors` of a workbook names the rotation of a shape, an image, or the labels of a chart that does not fit in the file, and such a rotation of `shape` and `chart` raises `ArgumentError`. Excel does not open a file with one. `shape.with(rotation: 5_400_000)`, in the unit of the file, was written.
 - `Elements::Image.new` with `data:` that is not a String raises `ArgumentError`. The error came when the workbook was written, as a `NoMethodError`.
 - A chart, a shape, or an image whose `id` is not an Integer no longer raises `NoMethodError` when the sheet gives its drawings their numbers.

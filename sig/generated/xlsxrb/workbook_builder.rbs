@@ -397,7 +397,7 @@ module Xlsxrb
     # The flags of a data validation, which are off when the file leaves them out.
     VALIDATION_FLAGS: untyped
 
-    # The sheet with its settings as a loaded sheet reports them (ADR 0010).
+    # The sheet with its settings as a loaded sheet reports them (ADR 0058).
     # : (Elements::Worksheet sheet) -> Elements::Worksheet
     def with_written_settings: (Elements::Worksheet sheet) -> Elements::Worksheet
 

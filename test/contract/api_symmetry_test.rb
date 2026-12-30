@@ -255,7 +255,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
     assert_equal :hidden, stream_wb.sheet(1).state
   end
 
-  # ADR 0010: commands that add rows return nothing in both modes; only << returns the receiver.
+  # ADR 0058: commands that add rows return nothing in both modes; only << returns the receiver.
   def test_row_commands_return_nil_in_both_modes
     results = {}
     collect = lambda do |mode, s|
@@ -273,7 +273,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
     assert_equal({ build: expected, stream: expected }, results)
   end
 
-  # ADR 0010: a write the stream cannot make in order is an error. Rows that are written cannot be grouped.
+  # ADR 0058: a write the stream cannot make in order is an error. Rows that are written cannot be grouped.
   def test_group_rows_by_index_groups_built_rows_and_raises_in_a_stream
     built = Xlsxrb.build do |w|
       w.sheet("S") do |s|

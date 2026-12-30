@@ -3,7 +3,7 @@
 require "test_helper"
 require_relative "../support/chart_samples"
 
-# What ADR 0057 says of value objects, checked for every keyword of every part of a chart.
+# What ADR 0061 says of value objects, checked for every keyword of every part of a chart.
 class ChartValueObjectsTest < Test::Unit::TestCase
   PARTS = ChartSamples::PARTS
   TYPES = %i[bar line area pie doughnut scatter radar bubble stock surface bar3d line3d area3d pie3d surface3d of_pie].freeze

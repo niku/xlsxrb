@@ -1969,7 +1969,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
   private
 
   # Checks that the elements which +method+ makes of each of +given+ are equal when they are built, streamed, and
-  # loaded, and that +method+ makes an equal one of the to_h of each (rule 8 of ADR 0057). Every attribute of +classes+ has
+  # loaded, and that +method+ makes an equal one of the to_h of each (rule 8 of ADR 0061). Every attribute of +classes+ has
   # to be given in at least one of them. A setter gets each of +given+ on a sheet of its own, and a method the keywords
   # named by +positional+ also as its first arguments.
   def assert_made_again(method, reader, *given, classes:, except: {}, positional: [], rows: [%w[a b c d e f]])

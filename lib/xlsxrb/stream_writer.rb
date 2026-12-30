@@ -3462,7 +3462,7 @@ module Xlsxrb
     end
 
     # Raises when a setting that StreamWriter writes at the start of the sheet comes after
-    # rows (or skipped rows) of the sheet, where it could no longer be written (ADR 0010).
+    # rows (or skipped rows) of the sheet, where it could no longer be written (ADR 0058).
     #: (String name) -> void
     def check_sheet_setting_before_rows!(name)
       return unless @current_row_index.positive?

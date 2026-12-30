@@ -154,7 +154,7 @@ Core objects:
 * `Xlsxrb::StreamRow`: Represents a streaming row with lazy cell parsing. Provides `row.each_cell` / `row.each` for $O(1)$ constant memory streaming, caching cells on-demand if indexed or converted to an array.
 * `Xlsxrb::Elements::Column`: Represents column formatting (frozen class). Contains `index` (0-based), `width`, and column-level attributes.
 * `Xlsxrb::Elements::Cell`: Represents a single cell (frozen class). Contains `row_index`, `column_index` (both 0-based), `value` (Ruby native type), `formula`, `style_index`, and `unmapped_data`.
-* The settings and the parts of a sheet, such as `Xlsxrb::Elements::AutoFilter`, `ConditionalFormat`, `Table`, `PivotTable`, `Shape`, and `Chart`: value objects, whose own parts are value objects too ([ADR 0037](adr/0037-structured-attributes-of-elements-are-value-objects.md)). `to_h` returns the keywords of the method that makes such an object, with nested Hashes ([ADR 0057](adr/0057-to-h-of-a-value-object-is-taken-by-the-method-that-makes-it.md)).
+* The settings and the parts of a sheet, such as `Xlsxrb::Elements::AutoFilter`, `ConditionalFormat`, `Table`, `PivotTable`, `Shape`, and `Chart`: value objects, whose own parts are value objects too ([ADR 0037](adr/0037-structured-attributes-of-elements-are-value-objects.md)). `to_h` returns the keywords of the method that makes such an object, with nested Hashes ([ADR 0061](adr/0061-to-h-of-a-value-object-is-taken-by-the-method-that-makes-it.md)).
 
 Design principles:
 * Zero-based indexing: To maintain consistency with Ruby's core language (Arrays/Enumerable), all indices (rows, columns, and worksheets) are 0-based. For Excel-style coordination, use string references like `cell("A1")`.
@@ -292,7 +292,7 @@ Symmetry is valuable, but compatibility is mandatory. A change for symmetry that
 
 #### 7. Follow Ruby's established conventions
 
-This is criterion 4 of [What a Change to the Public API Is Judged By](#what-a-change-to-the-public-api-is-judged-by). Where Ruby's core classes and standard library agree, follow them: `<<` appends and returns the receiver, `name=` assigns, `name?` answers yes or no, and a method that makes or reads a value returns it. Where Ruby itself is not consistent, such as what a named command returns, do not present a choice as Ruby's convention; decide it in an ADR. [ADR 0010](adr/0010-one-dsl-for-built-and-streamed-workbooks.md) decides return values.
+This is criterion 4 of [What a Change to the Public API Is Judged By](#what-a-change-to-the-public-api-is-judged-by). Where Ruby's core classes and standard library agree, follow them: `<<` appends and returns the receiver, `name=` assigns, `name?` answers yes or no, and a method that makes or reads a value returns it. Where Ruby itself is not consistent, such as what a named command returns, do not present a choice as Ruby's convention; decide it in an ADR. [ADR 0058](adr/0058-one-dsl-for-built-and-streamed-workbooks.md) decides return values.
 
 ### Facade Rollout Strategy
 

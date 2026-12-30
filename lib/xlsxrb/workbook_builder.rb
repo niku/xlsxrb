@@ -804,7 +804,7 @@ module Xlsxrb
       end
 
       # Background and header or footer images take the part names they are written to, which are
-      # the names a loaded workbook reports for them (ADR 0010).
+      # the names a loaded workbook reports for them (ADR 0058).
       hf_media_idx = 0
       final_sheets = final_sheets.each_with_index.map do |ws, sheet_idx|
         updates = {} #: Hash[Symbol, untyped]
@@ -853,7 +853,7 @@ module Xlsxrb
       final_sheets, styles_definition = normalize_conditional_formats(final_sheets, styles_definition)
 
       # The stylesheet of the workbook is read from the stylesheet part the workbook is written with,
-      # so it is the stylesheet of the workbook that is loaded from the written file (ADR 0010).
+      # so it is the stylesheet of the workbook that is loaded from the written file (ADR 0058).
       styles = Ooxml::StylesParser.parse(Ooxml::WorkbookWriter.styles_xml(styles_definition))
       # The charts are read from what is written for them in the same way.
       charts = Ooxml::WorkbookWriter.completed_charts(final_sheets, @workbook_properties)
@@ -884,7 +884,7 @@ module Xlsxrb
     VALIDATION_FLAGS = %i[allow_blank show_input_message show_error_message hide_drop_down].freeze
     private_constant :WRITTEN_SETTINGS, :WRITTEN_RULE_OPTIONS, :VALIDATION_FLAGS
 
-    # The sheet with its settings as a loaded sheet reports them (ADR 0010).
+    # The sheet with its settings as a loaded sheet reports them (ADR 0058).
     #: (Elements::Worksheet sheet) -> Elements::Worksheet
     def with_written_settings(sheet)
       updates = WRITTEN_SETTINGS.to_h { |name| [name, sheet.public_send(name)&.then { |part| DslHelpers.without_defaults(part) }] }

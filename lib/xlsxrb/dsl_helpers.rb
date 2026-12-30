@@ -6132,7 +6132,7 @@ module Xlsxrb
     }.freeze
     visual_rule_removed = { cfvo: :thresholds }.freeze
     # The names that the thresholds of a color scale, a data bar, and an icon set, and the icons of
-    # the last one, had before 0.4.0 (ADR 0054), as {reject_removed_keywords} takes them.
+    # the last one, had before 0.4.0 (ADR 0060), as {reject_removed_keywords} takes them.
     #
     # @api private
     THRESHOLD_CHANGES = { removed: { val: :value, gte: :greater_than_or_equal }.freeze }.freeze
