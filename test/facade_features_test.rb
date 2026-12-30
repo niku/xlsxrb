@@ -9594,6 +9594,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "whole numbers around the limits of the fast paths are written with their digits" do
+    numbers = [65_535, 65_536, 10**18, 2**62, 2**64, 10**252].flat_map { |limit| [limit - 1, limit, limit + 1] }.flat_map { |number| [number, -number] }
+    [{}, { cell_styles: :bold }].each do |options|
+      write = lambda do |w|
+        w.style(:bold, bold: true)
+        w.sheet("S") { |s| s.row(numbers, **options) }
+      end
+      [Xlsxrb.write(Xlsxrb.build(&write)), Xlsxrb.write(&write)].each do |file|
+        assert_equal(numbers.map(&:to_s), read_part(file, "xl/worksheets/sheet1.xml").scan(%r{<v>([^<]*)</v>}).flatten)
+      end
+    end
+  end
+
   test "a call that is refused because of Excel leaves the sheet as it was" do
     rows = ->(s, _w) { [%w[a b], [1, 2], [3, 4]].each { |row| s.row(row) } && nil }
     thread = "{00000000-0000-0000-0000-000000000001}"

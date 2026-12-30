@@ -155,9 +155,10 @@ module Xlsxrb
       # : (Elements::RichText value, SharedStringsWriter shared_strings) -> Integer
       def shared_rich_text_index: (Elements::RichText value, SharedStringsWriter shared_strings) -> Integer
 
-      # Returns the text of a whole number of a cell.
+      # Returns the text of a whole number of a cell that has 19 digits or more. The row loops write a shorter
+      # one themselves, and compare it with literals: a call or a constant there is slower with YJIT.
       # : (Integer value) -> String
-      def integer_text: (Integer value) -> String
+      def large_integer_text: (Integer value) -> String
 
       # Returns the text of a BigDecimal of a cell.
       # : (BigDecimal value) -> String

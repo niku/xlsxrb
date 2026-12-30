@@ -395,7 +395,11 @@ module Xlsxrb
             case value
             when Integer, Float
               value_str = if value.is_a?(Integer)
-                            value >= 0 && value < 65_536 ? INTEGER_STRINGS[value] : integer_text(value)
+                            if value >= 0 && value < 65_536
+                              INTEGER_STRINGS[value]
+                            else
+                              value < 1_000_000_000_000_000_000 && value > -1_000_000_000_000_000_000 ? value.to_s : large_integer_text(value)
+                            end
                           else
                             value.to_s
                           end
@@ -603,7 +607,11 @@ module Xlsxrb
 
             case value
             when Integer
-              val_str = value >= 0 && value < 65_536 ? INTEGER_STRINGS[value] : integer_text(value)
+              val_str = if value >= 0 && value < 65_536
+                          INTEGER_STRINGS[value]
+                        else
+                          value < 1_000_000_000_000_000_000 && value > -1_000_000_000_000_000_000 ? value.to_s : large_integer_text(value)
+                        end
               buf << '<c r="' << col_ref << row_num_str << '"><v>' << val_str << "</v></c>"
             when Float
               raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
@@ -836,7 +844,12 @@ module Xlsxrb
           s_attr = style_id ? (style_attrs[style_id] ||= -%(" s="#{style_id})) : ""
           case value
           when Integer
-            buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << (value >= 0 && value < 65_536 ? INTEGER_STRINGS[value] : integer_text(value)) << "</v></c>"
+            val_str = if value >= 0 && value < 65_536
+                        INTEGER_STRINGS[value]
+                      else
+                        value < 1_000_000_000_000_000_000 && value > -1_000_000_000_000_000_000 ? value.to_s : large_integer_text(value)
+                      end
+            buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << val_str << "</v></c>"
           when Float
             raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
 
@@ -1073,11 +1086,10 @@ module Xlsxrb
         shared_strings.index(xml, value) { |buf| buf << xml }
       end
 
-      # Returns the text of a whole number of a cell.
+      # Returns the text of a whole number of a cell that has 19 digits or more. The row loops write a shorter
+      # one themselves, and compare it with literals: a call or a constant there is slower with YJIT.
       #: (Integer value) -> String
-      def integer_text(value)
-        return value.to_s if value.between?(-DslHelpers::SMALL_NUMBER, DslHelpers::SMALL_NUMBER)
-
+      def large_integer_text(value)
         ExcelInput.check_number(value) if @strict_excel_mode
         DslHelpers.number_text(value)
       end
