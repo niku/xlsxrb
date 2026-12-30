@@ -15,6 +15,9 @@ module Xlsxrb
   #     s.values = "Sheet1!$B$2:$B$5"
   #   end
   #
+  # A reader returns what its setter was given, a Hash or a value object. The chart of the built
+  # workbook has value objects for all of them.
+  #
   # @api public
   class ChartBuilder
     # @return [Hash{Symbol => Object}] The configured chart options.
@@ -518,7 +521,8 @@ module Xlsxrb
       value
     end
 
-    # Builder for a single series entry in block-style chart definitions.
+    # Builder for a single series entry in block-style chart definitions. A reader returns what its
+    # setter was given, as those of {ChartBuilder} do.
     #
     # @api public
     class SeriesBuilder

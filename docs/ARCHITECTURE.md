@@ -451,6 +451,11 @@ The images, shapes, charts, and pivot tables of a loaded workbook have no `unmap
   - `Worksheet`: name present and valid, unique row indices
   - `Workbook`: computed on demand across sheets, rows, columns, and cells (at least one sheet and one visible sheet, sheet state values, case-insensitive unique sheet names, `active_sheet_index`/`first_sheet_index` bounds, merge-range format, column widths, row heights, and child cell rules) unless an explicit `errors:` list was provided at construction
 * Invalid objects are still created — the caller decides how to handle `valid? == false`.
+* What `Elements::*.new` and `with` reject, and what they leave to `errors`:
+  - A keyword that the class does not have, a value of another type than the attribute has, and a Symbol that is no value of the enumeration raise `ArgumentError`. No file can hold them as they are given.
+  - A number outside the range of the file format or of Excel, and a combination that Excel does not open, make an object, and `errors` names them. A file that is read can have them.
+  - A String that a file has where the library knows no Symbol for it is kept, so that the file is written as it was read.
+  - The classes of drawings, of pivot tables, and of tables, `Shape`, `Image`, and the chart itself with its placement take values of another type and unknown Symbols for some of their attributes. They are behind the first rule, not exempt from it.
 
 ### Facade Layer
 
