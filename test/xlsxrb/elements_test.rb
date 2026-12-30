@@ -6306,6 +6306,12 @@ class ElementsTest < Test::Unit::TestCase
   test "Image picks a content type from the file extension, defaults from_column to zero, and freezes hash options" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
+    [1, nil, :a].each do |name|
+      message = "Elements::Image filename: takes a String, got #{name.inspect}"
+      assert_equal([message] * 3, [{}, { content_type: "image/png" }].map { |more| rejection { Xlsxrb::Elements::Image.new(filename: name, **more) } } +
+        [rejection { Xlsxrb::Elements::Image.new(filename: "a.png").with(filename: name) }])
+    end
+
     color = { rgb: "FF0000" }
     image = Xlsxrb::Elements::Image.new(filename: "a.PNG", line: { color: color })
     assert_equal(["image/png", 0], [image.content_type, image.from_column])

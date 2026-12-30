@@ -4267,7 +4267,7 @@ module Xlsxrb
     # The methods whose texts are written as those of cells, which hold every character.
     ESCAPED_TEXTS: untyped
 
-    # @raise [ArgumentError] If +value+, or a text in the Hashes and Arrays that it holds, has characters that XML cannot hold.
+    # @raise [ArgumentError] If +value+, or a text in the Hashes, Arrays, and value objects that it holds, has characters that XML cannot hold.
     # @api private
     # : (untyped value) -> void
     def self.check_characters: (untyped value) -> void

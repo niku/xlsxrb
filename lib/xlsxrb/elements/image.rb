@@ -139,8 +139,8 @@ module Xlsxrb
       # @param locks_with_sheet [Boolean, nil] Whether object locks with worksheet protection (`fLocksWithSheet`).
       # @param prints_with_sheet [Boolean, nil] Whether object is printed with worksheet (`fPrintsWithSheet`).
       # @param published [Boolean, nil] Whether object is published (`fPublished`).
-      # @raise [ArgumentError] If +line:+, +source_rect:+, or +alpha_modulation:+ has a value its keyword of
-      #   +image+ rejects.
+      # @raise [ArgumentError] If +filename:+ is not a String, or +line:+, +source_rect:+, or
+      #   +alpha_modulation:+ has a value its keyword of +image+ rejects.
       #: (filename: String, ?name: String?, ?content_type: String?, ?data: String?, ?from_column: Integer?, ?from_row: Integer, ?to_column: Integer?, ?to_row: Integer?, ?width_emu: Integer?, ?height_emu: Integer?, ?unmapped_data: Hash[untyped, untyped], ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?no_change_aspect: bool?, ?no_crop: bool?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?rotation: Numeric?, ?source_rect: (Elements::SourceRect | Hash[Symbol, untyped])?, ?alpha_modulation: (Integer | Float)?, ?edit_as: (Symbol | String)?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?published: bool?) -> void
       def initialize(filename:, name: nil, content_type: nil, data: nil, from_column: nil, from_row: 0,
                      to_column: nil, to_row: nil, width_emu: nil, height_emu: nil, unmapped_data: EMPTY_HASH,
@@ -151,7 +151,8 @@ module Xlsxrb
         checked = DslHelpers.held_image_keywords({ line: line, source_rect: source_rect, alpha_modulation: alpha_modulation }, "Elements::Image")
         @name = name
         @filename = filename
-        @content_type = content_type || self.class.content_type_of(filename)
+        written = self.class.content_type_of(filename)
+        @content_type = content_type || written
         @data = data&.b
         @from_column = from_column || 0
         @from_row = from_row
@@ -261,9 +262,11 @@ module Xlsxrb
 
       # Returns the content type that a file gives an image with this name.
       #
+      # @raise [ArgumentError] If the name is not a String.
       # @api private
       #: (String filename) -> String
       def self.content_type_of(filename)
+        DslHelpers.reject_value("Elements::Image filename", "a String", filename) unless filename.is_a?(String)
         MIME_TYPES.fetch(File.extname(filename).delete_prefix(".").downcase, "application/octet-stream")
       end
 
