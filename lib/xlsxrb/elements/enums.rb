@@ -544,7 +544,7 @@ module Xlsxrb
         # The value is close when it is a token, a token in snake_case, the text of a Symbol, or a misspelling.
         suggested = FROM_XML.fetch(category)[text] ||
                     to_xml_map.find { |key, token| key.name == text || xml_to_symbol(token).name == text }&.first ||
-                    DidYouMean::SpellChecker.new(dictionary: keys).correct(text).first
+                    DslHelpers.closest_name(text, keys)&.to_sym
 
         msg = "Invalid #{name}: #{value.inspect} (expected a canonical Symbol such as #{listed(keys)})"
         msg << "; did you mean #{suggested.inspect}?" if suggested

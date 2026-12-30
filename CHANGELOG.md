@@ -21,6 +21,7 @@
 - `Elements::Image.new` with `data:` that is not a String raises `ArgumentError`. The error came when the workbook was written, as a `NoMethodError`.
 - A chart, a shape, or an image whose `id` is not an Integer no longer raises `NoMethodError` when the sheet gives its drawings their numbers.
 - `inspect` of an element leaves out `options` when there are none, as it does for every other attribute that is nil.
+- The message about an unknown value of an enumeration suggests a Symbol for a value with a typing error, as in `did you mean :medium_dashed?`. It suggested the word of the file.
 
 ## [0.4.0] - 2026-12-30
 

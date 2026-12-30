@@ -2042,6 +2042,21 @@ class ElementsTest < Test::Unit::TestCase
     assert_match(/, pivot=nil, options=\{.*bold.*\}>\z/, held.inspect)
   end
 
+  test "normalize_input! names the closest symbol only where DidYouMean is loaded" do
+    refused = lambda do
+      Xlsxrb::Elements::Enums.normalize_input!(:pane, :botom_right)
+    rescue ArgumentError => e
+      e.message
+    end
+    named = refused.call
+    checker = DidYouMean.send(:remove_const, :SpellChecker)
+    begin
+      assert_equal("#{refused.call}; did you mean :bottom_right?", named)
+    ensure
+      DidYouMean.const_set(:SpellChecker, checker)
+    end
+  end
+
   test "an image takes its data as a String" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
