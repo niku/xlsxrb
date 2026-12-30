@@ -799,6 +799,27 @@ class KeptPartsTest < Test::Unit::TestCase
     end
   end
 
+  test "an object of an anchor with a position in the sheet has the size of the anchor, and gets one at a cell" do
+    place = lambda do |content, client_data = "<xdr:clientData/>"|
+      "<xdr:absoluteAnchor><xdr:pos x=\"5\" y=\"6\"/><xdr:ext cx=\"70\" cy=\"80\"/>#{content}#{client_data}</xdr:absoluteAnchor>"
+    end
+    workbook = read(with_drawing(anchor(shape(2, "Before")), place.call(shape(3, "One"), '<xdr:clientData fPrintsWithSheet="0"/>'), place.call(picture(4, "rId3")), place.call(frame(5, "rId7")),
+                                 rels: [["rId3", "image", "../media/image1.png"], ["rId7", "chart", "../charts/chart1.xml"]], parts: { "xl/media/image1.png" => PNG, "xl/charts/chart1.xml" => chart_part }))
+    sheet = workbook[0]
+    shape = sheet.shapes[1]
+    assert_equal [true, false], [sheet.shapes[0].prints_with_sheet?, shape.prints_with_sheet?]
+    [shape, sheet.images[0], sheet.charts[0]].each do |object|
+      assert_equal [0, 0, nil, nil, 70, 80], [object.from_column.to_i, object.from_row.to_i, object.to_column, object.to_row, object.width_emu, object.height_emu], object.class.name
+    end
+    assert_equal 3, drawing_of(workbook).scan('<xdr:pos x="5" y="6"/>').size
+
+    changed = with_sheet(workbook, shapes: [sheet.shapes[0], shape.with(from_column: 2)], images: [sheet.images[0].with(from_row: 3)])
+    written = drawing_of(changed)
+    assert_equal 1, written.scan("<xdr:absoluteAnchor").size
+    assert_match(%r{<xdr:oneCellAnchor[^>]*><xdr:from><xdr:col>2</xdr:col>.*?</xdr:from><xdr:ext cx="70" cy="80"/><xdr:sp .*?<xdr:style>}, written)
+    assert_match(%r{<xdr:row>3</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="70" cy="80"/><xdr:pic>}, written)
+  end
+
   test "what the root of a drawing declares is declared by the anchor of a moved object" do
     declared = %( xmlns:mc="urn:mc" xmlns:q='urn:"q"' mc:Ignorable="q")
     moved = lambda do |declarations|

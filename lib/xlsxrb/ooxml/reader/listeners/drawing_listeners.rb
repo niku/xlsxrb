@@ -89,7 +89,7 @@ module Xlsxrb
         def start_element(_uri, local_name, qname, attributes)
           name = element_name(local_name, qname)
           case name
-          when "twoCellAnchor", "oneCellAnchor"
+          when "twoCellAnchor", "oneCellAnchor", "absoluteAnchor"
             @inside_anchor = true
             @anchor_from = {}
             @anchor_to = {}
@@ -198,7 +198,7 @@ module Xlsxrb
             end
             @current_image = nil
             @inside_pic = false
-          when "twoCellAnchor", "oneCellAnchor"
+          when "twoCellAnchor", "oneCellAnchor", "absoluteAnchor"
             @images.last[:locks_with_sheet] = Utils.true_text?(@anchor_locks_with_sheet) if @anchor_locks_with_sheet && !@images.empty?
             @images.last[:prints_with_sheet] = Utils.true_text?(@anchor_prints_with_sheet) if @anchor_prints_with_sheet && !@images.empty?
             @images.last[:published] = true if @anchor_published && !@images.empty?
@@ -268,7 +268,7 @@ module Xlsxrb
         def start_element(_uri, local_name, qname, attributes)
           name = element_name(local_name, qname)
           case name
-          when "twoCellAnchor", "oneCellAnchor"
+          when "twoCellAnchor", "oneCellAnchor", "absoluteAnchor"
             @anchor_edit_as = attributes["editAs"]
             @anchor_published = %w[1 true].include?(attributes["fPublished"])
             @inside_anchor = true
@@ -341,7 +341,7 @@ module Xlsxrb
             end
             @current_chart = nil
             @inside_graphic_frame = false
-          when "twoCellAnchor", "oneCellAnchor"
+          when "twoCellAnchor", "oneCellAnchor", "absoluteAnchor"
             @charts.last[:locks_with_sheet] = Utils.true_text?(@anchor_locks_with_sheet) if @anchor_locks_with_sheet && !@charts.empty?
             @charts.last[:prints_with_sheet] = Utils.true_text?(@anchor_prints_with_sheet) if @anchor_prints_with_sheet && !@charts.empty?
             @charts.last[:published] = true if @anchor_published && !@charts.empty?
@@ -437,7 +437,7 @@ module Xlsxrb
           return start_geometry(name, attributes) if @geometry.any? || (name == "custGeom" && @inside_sp_pr)
 
           case name
-          when "twoCellAnchor", "oneCellAnchor"
+          when "twoCellAnchor", "oneCellAnchor", "absoluteAnchor"
             @inside_anchor = true
             @anchor_from = {}
             @anchor_to = {}
@@ -919,7 +919,7 @@ module Xlsxrb
             @inside_sp = false
             @inside_sp_pr = false
             @inside_tx_body = false
-          when "twoCellAnchor", "oneCellAnchor"
+          when "twoCellAnchor", "oneCellAnchor", "absoluteAnchor"
             @shapes.last[:locks_with_sheet] = Utils.true_text?(@anchor_locks_with_sheet) if @anchor_locks_with_sheet && !@shapes.empty?
             @shapes.last[:prints_with_sheet] = Utils.true_text?(@anchor_prints_with_sheet) if @anchor_prints_with_sheet && !@shapes.empty?
             @shapes.last[:published] = true if @anchor_published && !@shapes.empty?
