@@ -4,6 +4,88 @@
 
 module Xlsxrb
   module Elements
+    # Format of one part of the tables or pivot tables that have a style (<tableStyleElement>).
+    #
+    # @example
+    #   element = Elements::TableStyleElement.new(type: :first_row_stripe, size: 2, differential_format_id: 0)
+    #   element.type  #=> :first_row_stripe
+    #
+    # @api public
+    class TableStyleElement
+      include MetadataRecord
+
+      value_attributes :type, :size, :differential_format_id
+
+      # Part that has the format, such as +:whole_table+, +:header_row+, or +:first_row_stripe+, or nil.
+      attr_reader :type #: (Symbol | String)?
+      # Number of rows or columns in a stripe, or nil for 1.
+      attr_reader :size #: Integer?
+      # Index of the format in Styles#differential_formats, or nil.
+      attr_reader :differential_format_id #: Integer?
+
+      # @param type [Symbol, String, nil] Part that has the format.
+      # @param size [Integer, nil] Number of rows or columns in a stripe.
+      # @param differential_format_id [Integer, nil] Index of the format in Styles#differential_formats.
+      #: (?type: (Symbol | String)?, ?size: Integer?, ?differential_format_id: Integer?) -> void
+      def initialize(type: nil, size: nil, differential_format_id: nil)
+        @type = Enums.from_xml(:table_style_type, type)
+        @size = size
+        @differential_format_id = differential_format_id
+        freeze
+      end
+    end
+
+    # Style of tables and pivot tables that a workbook defines (<tableStyle>).
+    #
+    # @example
+    #   style = Elements::TableStyle.new(name: "Mine", pivot: false, elements: [{ type: :header_row, differential_format_id: 0 }])
+    #   style.elements.first.type  #=> :header_row
+    #   style.pivot?               #=> false
+    #
+    # @api public
+    class TableStyle
+      include MetadataRecord
+
+      value_attributes :name, :pivot, :table, :elements
+
+      # Name of the style, or nil.
+      attr_reader :name #: String?
+      # Formats of the parts of a table, or nil.
+      attr_reader :elements #: Array[Elements::TableStyleElement]?
+
+      # @param name [String, nil] Name of the style.
+      # @param pivot [Boolean, nil] Whether pivot tables can have the style.
+      # @param table [Boolean, nil] Whether tables can have the style.
+      # @param elements [Array<Elements::TableStyleElement, Hash>, nil] Formats of the parts of a table.
+      # @raise [ArgumentError] If +elements+ is not an Array of these.
+      #: (?name: String?, ?pivot: bool?, ?table: bool?, ?elements: Array[Elements::TableStyleElement | Hash[Symbol, untyped]]?) -> void
+      def initialize(name: nil, pivot: nil, table: nil, elements: nil)
+        @name = name
+        @pivot = pivot
+        @table = table
+        @elements = MetadataRecord.parts(TableStyleElement, :elements, elements)
+        freeze
+      end
+
+      # Returns whether pivot tables can have the style, as they can unless it says that they cannot.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def pivot?
+        @pivot != false
+      end
+
+      # Returns whether tables can have the style, as they can unless it says that they cannot.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def table?
+        @table != false
+      end
+    end
+
     # Table styles configuration in stylesheet (<tableStyles>).
     # @api public
     class TableStyles
@@ -15,14 +97,18 @@ module Xlsxrb
       attr_reader :default_table_style #: String?
       # Default PivotTable style name.
       attr_reader :default_pivot_style #: String?
-      # Custom tableStyle entries.
-      attr_reader :styles #: Array[Hash[Symbol, untyped]]?
+      # Styles that the workbook defines, or nil.
+      attr_reader :styles #: Array[Elements::TableStyle]?
 
-      #: (?default_table_style: String?, ?default_pivot_style: String?, ?styles: Array[Hash[Symbol, untyped]]?) -> void
+      # @param default_table_style [String, nil] Name of the style of a new table.
+      # @param default_pivot_style [String, nil] Name of the style of a new pivot table.
+      # @param styles [Array<Elements::TableStyle, Hash>, nil] Styles that the workbook defines.
+      # @raise [ArgumentError] If +styles+ is not an Array of these.
+      #: (?default_table_style: String?, ?default_pivot_style: String?, ?styles: Array[Elements::TableStyle | Hash[Symbol, untyped]]?) -> void
       def initialize(default_table_style: nil, default_pivot_style: nil, styles: nil)
         @default_table_style = default_table_style
         @default_pivot_style = default_pivot_style
-        @styles = styles
+        @styles = MetadataRecord.parts(TableStyle, :styles, styles)
         freeze
       end
     end
@@ -40,15 +126,18 @@ module Xlsxrb
       # Indexed RGB hex color entries.
       attr_reader :indexed #: Array[String]?
 
-      #: (?indexed: Array[String]?, ?recent: Array[Color | Hash[Symbol, untyped]]?) -> void
+      # @param indexed [Array<String>, nil] Indexed RGB hex color entries.
+      # @param recent [Array<Elements::Color, Hash>, nil] Most recently used colors.
+      # @raise [ArgumentError] If +recent+ is not an Array of these.
+      #: (?indexed: Array[String]?, ?recent: Array[Elements::Color | Hash[Symbol, untyped]]?) -> void
       def initialize(indexed: nil, recent: nil)
         @indexed = indexed
-        @recent = recent
+        @recent = MetadataRecord.parts(Color, :recent, recent)
         freeze
       end
 
       # Returns the most recently used colors (<mruColors>), or nil.
-      attr_reader :recent #: Array[Color | Hash[Symbol, untyped]]?
+      attr_reader :recent #: Array[Elements::Color]?
     end
 
     # Font definition: a font of the stylesheet (<font>), or the font of a rich text run (<rPr>).

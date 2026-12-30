@@ -49,7 +49,7 @@ module Xlsxrb
         @cell_styles = build { Worksheet.elements_of(CellStyle, @data[:cell_styles]) }
         @table_styles = build { Worksheet.optional_element(TableStyles, @data[:table_styles]) || TableStyles.new }
         @recent_colors = build { Worksheet.elements_of(Color, @data[:recent_colors]) }
-        @colors = build_colors
+        @colors = build { build_colors }
         @format_codes = build { build_format_codes }
         @format_types = build { format_codes.map { |code| NumberFormatter.format_type(code) }.freeze }
         @data = plain_entries
@@ -149,7 +149,7 @@ module Xlsxrb
         @data[:indexed_colors] || EMPTY_ARRAY
       end
 
-      # Returns array of MRU (most recently used) color dictionaries.
+      # Returns the most recently used colors (<mruColors>).
       #
       # @return [Array<Elements::Color>]
       # @api public
@@ -493,7 +493,7 @@ module Xlsxrb
 
       #: () -> Elements::ColorPalette
       def build_colors
-        ColorPalette.new(indexed: @data[:indexed_colors], recent: @data[:recent_colors])
+        ColorPalette.new(indexed: @data[:indexed_colors], recent: (recent_colors if @data[:recent_colors]))
       end
 
       # Returns the entries with each element of the collections as its Hash. A collection that could

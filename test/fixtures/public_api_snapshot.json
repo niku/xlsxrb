@@ -584,6 +584,14 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::TableStyle": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableStyleElement": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::TableStyleInfo": {
       "kind": "class",
       "deprecated": false
@@ -4970,7 +4978,7 @@
     "Xlsxrb::Elements::ColorPalette#recent": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Color | Hash[Symbol, untyped]]?"
+        "Array[Elements::Color]?"
       ],
       "deprecated": false
     },
@@ -11160,6 +11168,55 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::TableStyle#elements": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Array[Elements::TableStyleElement]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableStyle#name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableStyle#pivot?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableStyle#table?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableStyleElement#differential_format_id": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableStyleElement#size": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Integer?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::TableStyleElement#type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::TableStyleInfo#name": {
       "kind": "attr_reader",
       "signatures": [
@@ -11212,7 +11269,7 @@
     "Xlsxrb::Elements::TableStyles#styles": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Hash[Symbol, untyped]]?"
+        "Array[Elements::TableStyle]?"
       ],
       "deprecated": false
     },

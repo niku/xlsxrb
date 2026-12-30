@@ -66,7 +66,7 @@ module Xlsxrb
       # The entries of the styles that hold enumeration values, each with the name for messages.
       STYLE_PARTS = {
         fonts: "font", fills: "fill", borders: "border", cell_formats: "cell_format", cell_style_formats: "cell_style_format",
-        differential_formats: "differential_format"
+        differential_formats: "differential_format", table_styles: "table_style"
       }.freeze
       # The attributes of a sheet that hold any object they are given, each with the class it needs.
       PART_CLASSES = {

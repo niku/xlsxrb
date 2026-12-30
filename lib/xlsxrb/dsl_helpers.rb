@@ -3510,6 +3510,7 @@ module Xlsxrb
         **CONDITIONAL_FORMAT_ENUMS, color_scale: THRESHOLD_ENUMS, data_bar: THRESHOLD_ENUMS, icon_set: { **THRESHOLD_ENUMS, icon_style: :cf_icon_set }.freeze
       }.freeze,
       TableColumn: { totals_row_function: :totals_row_function }.freeze,
+      TableStyleElement: { type: :table_style_type }.freeze,
       SparklineGroup: SPARKLINE_GROUP_ENUMS,
       Shape: { preset: :shape_preset, edit_as: :edit_as }.freeze,
       DrawingLine: {

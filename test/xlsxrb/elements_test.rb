@@ -129,6 +129,8 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::Table
   cover Xlsxrb::Elements::TableStyleInfo
   cover Xlsxrb::Elements::PivotTableStyleInfo
+  cover Xlsxrb::Elements::TableStyle
+  cover Xlsxrb::Elements::TableStyleElement
   cover Xlsxrb::Elements::TableStyles
   cover Xlsxrb::Elements::ValueObject
   cover Xlsxrb::Elements::DeepFreeze
@@ -408,7 +410,7 @@ class ElementsTest < Test::Unit::TestCase
     up_bars: [{}], down_bars: [{}], label: [{}], reflection: [{}], header_footer: [{ odd_header: "a" }], page_setup: [{ orientation: :landscape }], records: [[[1]]], effects: [{ glow: { color: "FF0000", radius: 1 } }],
     styles: [{ fonts: [] }], defined_names: [[{ name: "a", value: "1" }]], workbook_properties: [{ code_name: "a" }], workbook_view: [{ show_sheet_tabs: false }], calculation_properties: [{ full_calculation_on_load: true }],
     core_properties: [{ title: "a" }], app_properties: [{ company: "a" }], workbook_protection: [{ lock_structure: true }], sparklines: [[{ location_ref: "A1", data_ref: "A2:A3" }]], category_ref_type: %i[num],
-    stops: [[{ position: 0, color: "FF0000" }]], custom_dash: [[{ dash: 1, space: 1 }]], transforms: [[{ type: :tint, value: 1 }]], spacing: [{ before: 1 }], tab_stops: [[{ position: 1 }]], runs: [[{ text: "a" }]], paragraph: [{ level: 1 }], paragraphs: [[{ text: "a" }]],
+    stops: [[{ position: 0, color: "FF0000" }]], custom_dash: [[{ dash: 1, space: 1 }]], recent: [[{ rgb: "FF0000" }]], elements: [[{ type: :blank_row }]], transforms: [[{ type: :tint, value: 1 }]], spacing: [{ before: 1 }], tab_stops: [[{ position: 1 }]], runs: [[{ text: "a" }]], paragraph: [{ level: 1 }], paragraphs: [[{ text: "a" }]],
     text_body: [{ wrap: :none }], adjust_values: [[{ name: "a", formula: "val 1" }]], custom_filters: [[{ operator: :equal, value: "1" }]], color_filter: [{ differential_format_id: 1 }], icon_filter: [{ icon_set: :three_arrows }],
     date_group_items: [[{ year: 2024, date_time_grouping: :year }]], icon_style: %i[three_arrows], icon_set: %i[three_arrows], operator: %i[equal], date_time_grouping: %i[year], legend: [{ position: :left }],
     category_axis: [{ delete: true }], value_axis: [{ delete: true }], series_axis: [{ delete: true }], view_3d: [{ rotation_x: 1 }], protection: [{ data: true }], print_settings: [{ page_margins: { left: 1 } }], custom_split: [[1]],
@@ -430,7 +432,7 @@ class ElementsTest < Test::Unit::TestCase
     SheetProperties: %i[enable_format_conditions_calculation auto_page_breaks published summary_below show_outline_symbols summary_right], FilterColumn: %i[show_button], DrawingFont: %i[dirty smart_tag_clean], Table: %i[header_row_shown],
     PivotTable: %i[row_grand_totals column_grand_totals compact_data show_headers show_missing show_multiple_label show_data_drop_down show_data_tips show_member_property_tips show_drill visual_totals enable_drill preserve_formatting multiple_field_filters compact],
     OutlineProperties: %i[summary_below summary_right show_outline_symbols], ConditionalFormatThreshold: %i[greater_than_or_equal], DataBar: %i[show_value], IconSet: %i[show_value percent], ColorFilter: %i[cell_color], Top10Filter: %i[top],
-    Chart: %i[locks_with_sheet prints_with_sheet], WorkbookView: %i[show_sheet_tabs], PageSetup: %i[use_printer_defaults],
+    Chart: %i[locks_with_sheet prints_with_sheet], TableStyle: %i[pivot table], WorkbookView: %i[show_sheet_tabs], PageSetup: %i[use_printer_defaults],
     SheetView: %i[show_grid_lines show_row_column_headers show_zeros show_ruler default_grid_color show_outline_symbols show_white_space]
   }.freeze
 
@@ -4252,7 +4254,8 @@ class ElementsTest < Test::Unit::TestCase
       { fills: [elements::Fill.new(pattern_type: :foo)] } => "fill: Invalid pattern_type: :foo",
       { borders: [elements::Border.new(top: { style: :foo })] } => "border: Invalid style: :foo",
       { cell_formats: styles.cell_formats.map { |format| format.with(alignment: { horizontal: :foo }) } } => "cell_format: Invalid horizontal: :foo",
-      { differential_formats: [{ font: { underline: :foo } }] } => "differential_format: Invalid underline: :foo"
+      { differential_formats: [{ font: { underline: :foo } }] } => "differential_format: Invalid underline: :foo",
+      { table_styles: { styles: [{ name: "Mine", elements: [{ type: :foo }] }] } } => "table_style: Invalid type: :foo"
     }.each do |change, message|
       assert_equal([message], messages.call(book.with(styles: styles.with(**change))).uniq)
     end
@@ -4951,7 +4954,11 @@ class ElementsTest < Test::Unit::TestCase
       return seed + 0.5 if float_attrs.include?(attr)
       return seed if int_attrs.include?(attr)
       return { k: seed } if hash_attrs.include?(attr)
-      return [{ k: seed }] if %i[conditions styles recent].include?(attr)
+      return [Xlsxrb::Elements::TableStyle.new(name: "v#{seed}")] if attr == :styles
+      return [Xlsxrb::Elements::TableStyleElement.new(size: seed)] if attr == :elements
+      return [Xlsxrb::Elements::Color.new(theme: seed)] if attr == :recent
+      return seed if %i[size differential_format_id].include?(attr) && klass == Xlsxrb::Elements::TableStyleElement
+      return [{ k: seed }] if attr == :conditions
       return ["i#{seed}"] if array_attrs.include?(attr)
 
       "v#{seed}"
@@ -4962,7 +4969,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(134, metadata_classes.size)
+    assert_equal(136, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -5606,9 +5613,14 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("Xlsxrb::Elements::ColorPalette", Xlsxrb::Elements::ColorPalette.name)
     palette = Xlsxrb::Elements::ColorPalette.new(indexed: ["FF000000"], recent: [{ rgb: "FFFF0000" }])
     assert_equal(["FF000000"], palette.indexed)
-    assert_equal([{ rgb: "FFFF0000" }], palette.recent)
+    red = Xlsxrb::Elements::Color.new(rgb: "FFFF0000")
+    assert_equal([red], palette.recent)
+    assert_same(red, Xlsxrb::Elements::ColorPalette.new(recent: [red]).recent.first)
+    assert_equal({ indexed: ["FF000000"], recent: [{ rgb: "FFFF0000" }] }, palette.to_h)
+    assert_nil(Xlsxrb::Elements::ColorPalette.new.recent)
+    assert_raise(ArgumentError.new("recent must be an Array or nil (got 5)")) { Xlsxrb::Elements::ColorPalette.new(recent: 5) } unless defined?(RBS::Test)
     given = Xlsxrb::Elements::Styles.new({ colors: palette })
-    assert_equal([palette, { indexed_colors: palette.indexed, recent_colors: palette.recent }], [given.colors, given.to_h])
+    assert_equal([palette, { indexed_colors: palette.indexed, recent_colors: [{ rgb: "FFFF0000" }] }], [given.colors, given.to_h])
     from_hash = Xlsxrb::Elements::Styles.new({ colors: { indexed: ["FF000000"], recent: [{ rgb: "FFFF0000" }] } })
     assert_equal(palette, from_hash.colors)
     assert_same(from_hash.colors, from_hash.colors)
@@ -5705,9 +5717,37 @@ class ElementsTest < Test::Unit::TestCase
       font: { underline: :single }, fill: { pattern_type: :gray125 }, border: { vertical: { style: :slant_dash_dot } },
       alignment: { vertical: :center }, number_format: { number_format_id: 164, format_code: "0.0" }
     }],
-    table_styles: { default_table_style: "T", styles: [{ name: "none", elements: [{ type: "wholeTable", differential_format_id: 0 }] }] },
+    table_styles: { default_table_style: "T", styles: [{ name: "none", elements: [{ type: :whole_table, differential_format_id: 0 }] }] },
     recent_colors: [{ rgb: "FFFF0000" }], number_formats: { 164 => "0.0" }, indexed_colors: ["FF000000"]
   }.freeze
+
+  test "TableStyles holds the styles that a workbook defines, and the parts that they format" do
+    types = Xlsxrb::Elements
+    element = types::TableStyleElement.new(type: "firstRowStripe", size: 2, differential_format_id: 1)
+    assert_equal([:first_row_stripe, 2, 1], [element.type, element.size, element.differential_format_id])
+    assert_equal({ type: :first_row_stripe, size: 2, differential_format_id: 1 }, element.to_h)
+    assert_equal([nil, nil, nil], types::TableStyleElement.new.then { |plain| [plain.type, plain.size, plain.differential_format_id] })
+    assert_equal("newPart", types::TableStyleElement.new(type: "newPart").type)
+
+    style = types::TableStyle.new(name: "Mine", pivot: false, elements: [element, { type: :blank_row }])
+    assert_equal(["Mine", false, true], [style.name, style.pivot?, style.table?])
+    assert_equal([element, types::TableStyleElement.new(type: :blank_row)], style.elements)
+    assert_equal({ name: "Mine", pivot: false, elements: [element.to_h, { type: :blank_row }] }, style.to_h)
+    assert_equal([true, true, nil], types::TableStyle.new.then { |plain| [plain.pivot?, plain.table?, plain.elements] })
+    assert_equal([true, false], [types::TableStyle.new(pivot: true).pivot?, types::TableStyle.new(table: false).table?])
+    assert_raise(ArgumentError.new("unknown keyword: :dxf for Xlsxrb::Elements::TableStyleElement")) { types::TableStyle.new(elements: [{ dxf: 1 }]) }
+
+    styles = types::TableStyles.new(default_table_style: "Mine", default_pivot_style: "P", styles: [style, { name: "None" }])
+    assert_equal(["Mine", "P", [style, types::TableStyle.new(name: "None")]], [styles.default_table_style, styles.default_pivot_style, styles.styles])
+    assert_equal(styles, types::TableStyles.new(**styles.to_h))
+    assert_true(Ractor.shareable?(styles))
+    assert_nil(types::TableStyles.new.styles)
+
+    schema = File.read(File.expand_path("../fixtures/xsd/sml.xsd", __dir__))
+    tokens = schema[%r{<xsd:simpleType name="ST_TableStyleType">.*?</xsd:simpleType>}m].scan(/enumeration value="([^"]*)"/).flatten
+    assert_equal(tokens, types::Enums.xml_values_for(:table_style_type))
+    assert_equal(tokens.map { |token| token.gsub(/[A-Z]/) { |letter| "_#{letter.downcase}" }.to_sym }, types::Enums.symbols_for(:table_style_type))
+  end
 
   test "Styles#to_h gives each entry as to_h of its element does, with the Symbols of the enumerations" do
     types = Xlsxrb::Elements
@@ -11159,7 +11199,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "ColorPalette holds its recent colors as recent" do
-    assert_removed_attribute(Xlsxrb::Elements::ColorPalette, :recent, :mru, [{ rgb: "FFFF0000" }], [])
+    assert_removed_attribute(Xlsxrb::Elements::ColorPalette, :recent, :mru, [Xlsxrb::Elements::Color.new(rgb: "FFFF0000")], [])
   end
 
   test "an index into the styles is read under a name that spells out the words before _id" do

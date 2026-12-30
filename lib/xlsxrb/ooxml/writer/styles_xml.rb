@@ -130,7 +130,7 @@ module Xlsxrb
                         xml.tag("tableStyle", s_attrs) do
                           ts[:elements].each do |el|
                             xml.empty_tag("tableStyleElement", {
-                                            type: el[:type] || "",
+                                            type: Elements::Enums.to_xml(:table_style_type, el[:type]) || "",
                                             size: el[:size] && el[:size] != 1 ? el[:size] : nil,
                                             dxfId: el[:differential_format_id]
                                           })

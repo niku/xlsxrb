@@ -127,6 +127,12 @@ module Xlsxrb
         }.freeze,
         sort_method: enum_map(%w[stroke pinYin none]),
         sort_by: enum_map(%w[value cellColor fontColor icon]),
+        table_style_type: enum_map(%w[
+                                     wholeTable headerRow totalRow firstColumn lastColumn firstRowStripe secondRowStripe firstColumnStripe secondColumnStripe
+                                     firstHeaderCell lastHeaderCell firstTotalCell lastTotalCell firstSubtotalColumn secondSubtotalColumn thirdSubtotalColumn
+                                     firstSubtotalRow secondSubtotalRow thirdSubtotalRow blankRow firstColumnSubheading secondColumnSubheading
+                                     thirdColumnSubheading firstRowSubheading secondRowSubheading thirdRowSubheading pageFieldLabels pageFieldValues
+                                   ]),
         filter_operator: enum_map(%w[equal lessThan lessThanOrEqual notEqual greaterThanOrEqual greaterThan]),
         dynamic_filter_type: enum_map(%w[
                                         null aboveAverage belowAverage tomorrow today yesterday nextWeek thisWeek lastWeek

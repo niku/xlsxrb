@@ -5281,7 +5281,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "the table styles, the palette, and the flags of cell formats in a stylesheet are read and written" do
     elements = Xlsxrb::Elements
-    parts = [{ type: "wholeTable", differential_format_id: 1 }, { type: "firstRowStripe", size: 2, differential_format_id: 0 }]
+    parts = [{ type: :whole_table, differential_format_id: 1 }, { type: :first_row_stripe, size: 2, differential_format_id: 0 }]
     table_styles = { default_table_style: "Mine", default_pivot_style: "PivotStyleLight16", styles: [{ name: "Mine", pivot: false, elements: parts }, { name: "None", elements: [] }] }
     palette = elements::ColorPalette.new(indexed: %w[FF010203 FF040506], recent: [{ rgb: "FFABCDEF" }, { theme: 4, tint: 0.5 }])
     workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
@@ -5293,7 +5293,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     file.rewind
     styles = Xlsxrb.load(file).styles
     assert_equal(table_styles, styles.table_styles.to_h)
-    assert_equal([palette, %w[FF010203 FF040506], palette.recent], [styles.colors, styles.indexed_colors, styles.recent_colors.map(&:to_h)])
+    assert_equal([palette, %w[FF010203 FF040506], palette.recent], [styles.colors, styles.indexed_colors, styles.recent_colors])
+    assert_equal(elements::TableStyles.new(**table_styles), styles.table_styles)
+    assert_equal([1, 1, 1], ['<tableStyle name="Mine" pivot="0" count="2">', '<tableStyleElement type="wholeTable" dxfId="1"/>', '<tableStyleElement type="firstRowStripe" size="2" dxfId="0"/>'].map { |tag| read_part(file.string, "xl/styles.xml").scan(tag).size })
     assert_equal([{ apply_number_format: true }, { quote_prefix: true }, { apply_number_format: true, pivot_button: true, apply_fill: true }],
                  styles.cell_formats.map { |held| held.to_h.select { |_, value| value == true } })
     assert_match('<xf numFmtId="9" fontId="0" fillId="0" borderId="0" applyNumberFormat="0" quotePrefix="1"/>', read_part(file.string, "xl/styles.xml"))

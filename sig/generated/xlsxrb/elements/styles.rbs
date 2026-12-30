@@ -100,7 +100,7 @@ module Xlsxrb
       # : () -> Array[String]
       def indexed_colors: () -> Array[String]
 
-      # Returns array of MRU (most recently used) color dictionaries.
+      # Returns the most recently used colors (<mruColors>).
       #
       # @return [Array<Elements::Color>]
       # @api public

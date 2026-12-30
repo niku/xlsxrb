@@ -3997,7 +3997,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_table_styles_option(:default_pivot_style, "PivotStyleLight16")
     writer.add_table_style(name: "MyStyle", elements: [
                              { type: "wholeTable", differential_format_id: dxf_id },
-                             { type: "headerRow", differential_format_id: dxf_id, size: 2 }
+                             { type: :header_row, differential_format_id: dxf_id, size: 2 }
                            ], pivot: false)
 
     xlsx_tempfile = Tempfile.new(["xlsxrb-ts", ".xlsx"])

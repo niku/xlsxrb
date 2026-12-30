@@ -1356,7 +1356,7 @@ module Xlsxrb
             flags = style.slice(:pivot, :table).compact.transform_values { |flag| flag ? "1" : "0" }
             parts = style[:elements] || []
             builder.tag("tableStyle", { name: style[:name], **flags, count: parts.size.to_s }) do |_|
-              parts.each { |part| builder.empty_tag("tableStyleElement", { type: part[:type]&.to_s, size: part[:size]&.to_s, dxfId: part[:differential_format_id]&.to_s }.compact) }
+              parts.each { |part| builder.empty_tag("tableStyleElement", { type: Elements::Enums.to_xml(:table_style_type, part[:type]), size: part[:size]&.to_s, dxfId: part[:differential_format_id]&.to_s }.compact) }
             end
           end
         end

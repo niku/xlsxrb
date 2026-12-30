@@ -80,7 +80,6 @@ To upgrade:
 | `dxf_id` of `Elements::ConditionalFormat`, `Elements::SortCondition`, `ConditionalFormatBuilder`, `conditional_format`, and the conditions of `sort_state` | `differential_format_id` | The readers are removed; the keywords raise |
 | `format_id:` of `conditional_format` | `differential_format_id:` | Raises |
 | `data_dxf_id`, `header_row_dxf_id`, and `totals_row_dxf_id` of `Elements::TableColumn` and a column of `table`; these and the `*_border_dxf_id:` of the whole table | `data_differential_format_id`, `header_row_differential_format_id`, and so on | The readers are removed; the keywords raise |
-| `dxf_id` in the elements of `Elements::TableStyles` | `differential_format_id` | The key is not there; 0.3.x does not warn |
 
 ## Workbook properties
 
@@ -448,6 +447,8 @@ These attributes return value objects, or an Array of them, where 0.3.x returned
 | `shape.to_h[:text_paragraphs]`, and `shape.text.nil?` for a shape made with `paragraphs:` | `shape.paragraphs`, and `shape.paragraphs.size > 1` |
 | `line.head_end[:type]`, `line.custom_dash.first[:dash]` of an `Elements::DrawingLine` | `line.head_end&.type`, `line.custom_dash&.first&.dash` |
 | `gradient.stops.first[:position]`, `gradient.stops.first[:color]`, `gradient.tile_rect[:left]` of an `Elements::DrawingGradient` | `gradient.stops.first.position`, `gradient.stops.first.color`, `gradient.tile_rect&.left` |
+| `styles.table_styles.styles.first[:name]`, `[:elements].first[:type] == "headerRow"`, `[:elements].first[:dxf_id]` | `styles.table_styles.styles&.first&.name`, `.elements&.first&.type == :header_row`, `.elements&.first&.differential_format_id` |
+| `styles.colors.recent.first[:rgb]` | `styles.colors.recent&.first&.rgb` |
 | `shape.to_h[:adjust_values].first[:fmla]` | `shape.adjust_values&.first&.formula` |
 | `Elements::Shape.new(line_width: 19_050)`, `shape.with(text_wrap: "none")` | `Elements::Shape.new(line: { width: 1.5 })`, `shape.with(text_body: { wrap: :none })` |
 | `chart.title == "Sales"`, `chart.to_h[:title_font]`, `chart.to_h[:title_overlay]` | `chart.title&.text == "Sales"`, `chart.title&.font`, `chart.title&.overlay?` |
