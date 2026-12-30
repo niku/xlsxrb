@@ -1,6 +1,6 @@
 # ADR 0054: Names Spell Out Shortened Words and Say What a Part Holds
 
-* Status: Accepted
+* Status: Superseded by [ADR 0060](0060-names-spell-out-shortened-words-and-say-what-a-part-holds.md)
 * Date: 2026-12-29
 * Deciders: xlsxrb maintainers
 * Supersedes: [ADR 0041](0041-names-spell-out-the-words-that-ooxml-shortens-before-id-too.md)
