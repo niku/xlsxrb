@@ -5148,6 +5148,34 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["Total"] * 2, ["Total", :Total].map { |name| workbook.defined_name(name).name })
   end
 
+  test "each, each_row, each_row_values, and each_cell return their receiver with a block, and an Enumerator that does without one" do
+    file = Xlsxrb.write { |w| %w[S T].each { |name| w.sheet(name) { |s| [1, nil, 3].each { |value| s.row([value].compact) } } } }
+    workbook = Xlsxrb.load(StringIO.new(file))
+    rows = %i[each each_row each_row_values each_cell]
+    receivers = [[workbook, %i[each]], [workbook.sheet(0), rows], [workbook.sheet(0).rows.first, %i[each each_cell]], [Xlsxrb::Elements::RichText.new(runs: [{ text: "a" }]), %i[each]]]
+    check = lambda do |receiver, methods|
+      methods.each do |name|
+        given = 0
+        assert_same(receiver, receiver.public_send(name) { given += 1 }, "#{receiver.class}##{name}")
+        assert_operator(given, :>, 0)
+        assert_same(receiver, receiver.public_send(name).each { given -= 1 }, "#{receiver.class}##{name}")
+        assert_equal(0, given)
+      end
+    end
+    receivers.each { |receiver, methods| check.call(receiver, methods) }
+    assert_equal(2, workbook.each.size)
+    [{ trim_empty_rows: true, pad_empty_rows: true, pad_empty_cells: true }, {}].each do |options|
+      rows.each { |name| assert_same(workbook.sheet(0), workbook.sheet(0).public_send(name, **options) { |part| part }) }
+      Xlsxrb.read(StringIO.new(file)) { |sheet| rows.each { |name| assert_same(sheet, sheet.public_send(name, **options) { |part| part }) } }
+      Xlsxrb.read(StringIO.new(file), max_cells: 100) { |sheet| rows.each { |name| assert_same(sheet, sheet.public_send(name, **options) { |part| part }) } }
+    end
+    Xlsxrb.read(StringIO.new(file)) do |sheet|
+      check.call(sheet, rows)
+      sheet.each_row(pad_empty_cells: true) { |row| assert_same(row, row.each { |cell| cell }) }
+      sheet.each_row { |row| 2.times { [-> { row.each { |cell| cell } }, -> { row.each_cell { |cell| cell } }].each { |use| assert_same(row, use.call) } && row.cells } }
+    end
+  end
+
   test "a sheet of a file raises after the block, whatever the source is" do
     file = Xlsxrb.write { |w| %w[S T].each { |name| w.sheet(name) { |s| s.row([1]) } } }
     closed = Xlsxrb::Error.new("A sheet of Xlsxrb.read is used after the block, when its file is closed; use it in the block, or load the workbook with Xlsxrb.load")

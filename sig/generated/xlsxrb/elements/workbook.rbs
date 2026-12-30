@@ -98,11 +98,11 @@ module Xlsxrb
       #
       # @yield [sheet]
       # @yieldparam sheet [Elements::Worksheet]
-      # @return [Enumerator, void]
-      # : () { (Elements::Worksheet) -> void } -> void
-      # : () -> Enumerator[Elements::Worksheet, void]
-      def each: () { (Elements::Worksheet) -> void } -> void
-              | () -> Enumerator[Elements::Worksheet, void]
+      # @return [Enumerator, self]
+      # : () { (Elements::Worksheet) -> void } -> self
+      # : () -> Enumerator[Elements::Worksheet, self]
+      def each: () { (Elements::Worksheet) -> void } -> self
+              | () -> Enumerator[Elements::Worksheet, self]
 
       # Returns the number of worksheets in this workbook.
       #

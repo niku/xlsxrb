@@ -8681,6 +8681,7 @@ class ElementsTest < Test::Unit::TestCase
     recorder = Class.new(Xlsxrb::Elements::Worksheet) do
       def each_row(**options)
         yield Xlsxrb::Elements::Row.new(index: 0, cells: [Xlsxrb::Elements::Cell.fast_create(0, 0, options)])
+        self
       end
     end
     sheet = recorder.new(name: "S")

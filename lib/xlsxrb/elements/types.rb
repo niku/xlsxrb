@@ -1008,14 +1008,15 @@ module Xlsxrb
       #
       # @yield [run]
       # @yieldparam run [Elements::RichTextRun]
-      # @return [Enumerator, void]
+      # @return [Enumerator, self]
       # @api public
-      #: () { (Elements::RichTextRun) -> void } -> void
-      #: () -> Enumerator[Elements::RichTextRun, void]
+      #: () { (Elements::RichTextRun) -> void } -> self
+      #: () -> Enumerator[Elements::RichTextRun, self]
       def each(&block)
         return enum_for(:each) unless block
 
         runs.each(&block)
+        self
       end
 
       # Accesses a text run by index.

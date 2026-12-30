@@ -386,17 +386,17 @@ module Xlsxrb
       #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
       #   @yield [row]
       #   @yieldparam row [Elements::Row]
-      #   @return [void]
+      #   @return [self]
       #
       # @overload each(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
       #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
       #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
       #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
-      #   @return [Enumerator<Elements::Row, void>]
+      #   @return [Enumerator<Elements::Row, self>]
       #
       # @api public
-      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Elements::Row) -> void } -> void
-      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Elements::Row, void]
+      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Elements::Row) -> void } -> self
+      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Elements::Row, self]
       def each(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &)
         return to_enum(:each, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block_given?
 
@@ -418,17 +418,17 @@ module Xlsxrb
       #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
       #   @yield [row]
       #   @yieldparam row [Elements::Row]
-      #   @return [void]
+      #   @return [self]
       #
       # @overload each_row(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
       #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
       #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
       #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
-      #   @return [Enumerator<Elements::Row, void>]
+      #   @return [Enumerator<Elements::Row, self>]
       #
       # @api public
-      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Elements::Row) -> void } -> void
-      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Elements::Row, void]
+      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Elements::Row) -> void } -> self
+      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Elements::Row, self]
       def each_row(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
         return to_enum(:each_row, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block_given?
 
@@ -438,6 +438,8 @@ module Xlsxrb
           yield(pad_empty_cells ? row.padded : row)
           next_index = row.index + 1
         end
+
+        self
       end
 
       # Iterates over row values as Arrays.
@@ -449,18 +451,18 @@ module Xlsxrb
       #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
       #   @yield [values]
       #   @yieldparam values [Array<Object>] Row values array.
-      #   @return [void]
+      #   @return [self]
       #
       # @overload each_row_values(type_cast: false, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
       #   @param type_cast [Boolean] Whether to coerce date/time serial numbers into Date/Time instances.
       #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
       #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
       #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
-      #   @return [Enumerator<Array<Object>, void>]
+      #   @return [Enumerator<Array<Object>, self>]
       #
       # @api public
-      #: (?type_cast: bool, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Array[untyped]) -> void } -> void
-      #: (?type_cast: bool, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Array[untyped], void]
+      #: (?type_cast: bool, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Array[untyped]) -> void } -> self
+      #: (?type_cast: bool, ?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Array[untyped], self]
       def each_row_values(type_cast: false, trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &block)
         return to_enum(:each_row_values, type_cast: type_cast, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block
 
@@ -477,17 +479,17 @@ module Xlsxrb
       #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
       #   @yield [cell]
       #   @yieldparam cell [Elements::Cell]
-      #   @return [void]
+      #   @return [self]
       #
       # @overload each_cell(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false)
       #   @param trim_empty_rows [Boolean] Whether to omit trailing empty rows.
       #   @param pad_empty_rows [Boolean] Whether to yield empty rows for skipped row numbers.
       #   @param pad_empty_cells [Boolean] Whether to pad missing cells within rows.
-      #   @return [Enumerator<Elements::Cell, void>]
+      #   @return [Enumerator<Elements::Cell, self>]
       #
       # @api public
-      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Elements::Cell) -> void } -> void
-      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Elements::Cell, void]
+      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) { (Elements::Cell) -> void } -> self
+      #: (?trim_empty_rows: bool, ?pad_empty_rows: bool, ?pad_empty_cells: bool) -> Enumerator[Elements::Cell, self]
       def each_cell(trim_empty_rows: false, pad_empty_rows: false, pad_empty_cells: false, &)
         return to_enum(:each_cell, trim_empty_rows: trim_empty_rows, pad_empty_rows: pad_empty_rows, pad_empty_cells: pad_empty_cells) unless block_given?
 

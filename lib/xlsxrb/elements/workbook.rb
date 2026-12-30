@@ -134,11 +134,14 @@ module Xlsxrb
       #
       # @yield [sheet]
       # @yieldparam sheet [Elements::Worksheet]
-      # @return [Enumerator, void]
-      #: () { (Elements::Worksheet) -> void } -> void
-      #: () -> Enumerator[Elements::Worksheet, void]
+      # @return [Enumerator, self]
+      #: () { (Elements::Worksheet) -> void } -> self
+      #: () -> Enumerator[Elements::Worksheet, self]
       def each(&)
+        return to_enum(:each) { size } unless block_given?
+
         sheets.each(&)
+        self
       end
 
       # Returns the number of worksheets in this workbook.

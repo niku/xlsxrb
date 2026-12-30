@@ -109,23 +109,23 @@ module Xlsxrb
     #
     # @yield [cell]
     # @yieldparam cell [Elements::Cell]
-    # @return [Enumerator, void]
+    # @return [Enumerator, self]
     # @api public
-    # : () { (Elements::Cell) -> void } -> void
-    # : () -> Enumerator[Elements::Cell, void]
-    def each_cell: () { (Elements::Cell) -> void } -> void
-                 | () -> Enumerator[Elements::Cell, void]
+    # : () { (Elements::Cell) -> void } -> self
+    # : () -> Enumerator[Elements::Cell, self]
+    def each_cell: () { (Elements::Cell) -> void } -> self
+                 | () -> Enumerator[Elements::Cell, self]
 
     # Iterate over cells in this streaming row.
     #
     # @yield [cell]
     # @yieldparam cell [Elements::Cell]
-    # @return [Enumerator, void]
+    # @return [Enumerator, self]
     # @api public
-    # : () { (Elements::Cell) -> void } -> void
-    # : () -> Enumerator[Elements::Cell, void]
-    def each: () { (Elements::Cell) -> void } -> void
-            | () -> Enumerator[Elements::Cell, void]
+    # : () { (Elements::Cell) -> void } -> self
+    # : () -> Enumerator[Elements::Cell, self]
+    def each: () { (Elements::Cell) -> void } -> self
+            | () -> Enumerator[Elements::Cell, self]
 
     # Returns all cells as an Array. Cached on first access.
     #

@@ -245,14 +245,15 @@ module Xlsxrb
       #
       # @yield [cell]
       # @yieldparam cell [Elements::Cell]
-      # @return [Enumerator, void]
+      # @return [Enumerator, self]
       # @api public
-      #: () { (Elements::Cell) -> void } -> void
-      #: () -> Enumerator[Elements::Cell, void]
+      #: () { (Elements::Cell) -> void } -> self
+      #: () -> Enumerator[Elements::Cell, self]
       def each(&)
         return to_enum(:each) unless block_given?
 
         cells.each(&)
+        self
       end
 
       # Iterate over cells in this row.
@@ -264,14 +265,15 @@ module Xlsxrb
       #
       # @yield [cell]
       # @yieldparam cell [Elements::Cell]
-      # @return [Enumerator, void]
+      # @return [Enumerator, self]
       # @api public
-      #: () { (Elements::Cell) -> void } -> void
-      #: () -> Enumerator[Elements::Cell, void]
+      #: () { (Elements::Cell) -> void } -> self
+      #: () -> Enumerator[Elements::Cell, self]
       def each_cell(&)
         return to_enum(:each_cell) unless block_given?
 
         cells.each(&)
+        self
       end
 
       # Returns whether the row is valid according to OOXML specifications.

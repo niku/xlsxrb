@@ -185,10 +185,10 @@ module Xlsxrb
     #
     # @yield [cell]
     # @yieldparam cell [Elements::Cell]
-    # @return [Enumerator, void]
+    # @return [Enumerator, self]
     # @api public
-    #: () { (Elements::Cell) -> void } -> void
-    #: () -> Enumerator[Elements::Cell, void]
+    #: () { (Elements::Cell) -> void } -> self
+    #: () -> Enumerator[Elements::Cell, self]
     def each_cell(&block)
       return enum_for(:each_cell) unless block
 
@@ -197,16 +197,18 @@ module Xlsxrb
       else
         Ooxml::WorksheetParser.fast_scan_cells_direct(@xml, @from, @to, @shared_strings, @index, @prefix, @styles, @date1904, @shared_formulas, &block)
       end
+
+      self
     end
 
     # Iterate over cells in this streaming row.
     #
     # @yield [cell]
     # @yieldparam cell [Elements::Cell]
-    # @return [Enumerator, void]
+    # @return [Enumerator, self]
     # @api public
-    #: () { (Elements::Cell) -> void } -> void
-    #: () -> Enumerator[Elements::Cell, void]
+    #: () { (Elements::Cell) -> void } -> self
+    #: () -> Enumerator[Elements::Cell, self]
     def each(&)
       each_cell(&)
     end
