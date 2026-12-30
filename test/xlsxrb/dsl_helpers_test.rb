@@ -3714,6 +3714,36 @@ class DslHelpersRelativeReferenceTest < Test::Unit::TestCase
   end
 end
 
+class DslHelpersReferenceCoordinatesTest < Test::Unit::TestCase
+  cover "Xlsxrb::DslHelpers.reference_coordinates"
+
+  test "reference_coordinates reads a cell reference with and without the markers of an absolute one" do
+    {
+      "A1" => [0, 0], "xfd1048576" => [1_048_575, 16_383], "$B$2" => [1, 1], "$B2" => [1, 1], "B$2" => [1, 1],
+      :C3 => [2, 2], :"$c$3" => [2, 2], "ZZZ9" => [8, 18_277]
+    }.each { |given, expected| assert_equal(expected, Xlsxrb::DslHelpers.reference_coordinates(given), given.inspect) }
+  end
+
+  test "reference_coordinates returns nil for what is not a cell reference, in any encoding" do
+    ["", "A", "1", "A0", "$$A1", "A1:B2", "S!A1", " A1", "A1\n", "\u00C41", "A\uFF11", "A1".encode("UTF-16LE"), "$A$1".encode("UTF-32BE"),
+     "\xFFA1", nil, 5, 1.5, ["A1"], { ref: "A1" }].each do |given|
+      assert_nil(Xlsxrb::DslHelpers.reference_coordinates(given), given.inspect)
+    end
+  end
+
+  test "a reference without markers is read without the substitution" do
+    omit "the runtime checks of the signatures allocate objects of their own" if defined?(RBS::Test)
+    { Xlsxrb.method(:parse_ref) => "A1", Xlsxrb.method(:parse_range) => "A1:B2" }.each do |method, reference|
+      method.call(reference)
+      before = GC.stat(:total_allocated_objects)
+      100.times { method.call(reference) }
+      objects = (GC.stat(:total_allocated_objects) - before) / 100.0
+      # They took 9 and 25 when each reference went through the substitution.
+      assert_operator(objects, :<, reference.include?(":") ? 18 : 6, "#{method.name}: #{objects}")
+    end
+  end
+end
+
 class DslHelpersRelativeColumnTest < Test::Unit::TestCase
   cover "Xlsxrb::DslHelpers.relative_column"
 

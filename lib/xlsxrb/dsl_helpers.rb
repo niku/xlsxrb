@@ -2134,6 +2134,20 @@ module Xlsxrb
       end
     end
 
+    # Returns the 0-based row and column of a cell reference, with or without the markers of an absolute
+    # reference, or nil for another value. A caller can ask for each cell of a sheet, so the reference is
+    # first read as it is, which takes a third of the objects.
+    #
+    # @param ref [Object] A cell reference as a String or a Symbol.
+    # @return [Array(Integer, Integer), nil]
+    #: (untyped ref) -> [Integer, Integer]?
+    def self.reference_coordinates(ref)
+      ref = ref.name if ref.is_a?(Symbol)
+      return unless ref.is_a?(String)
+
+      Elements::Cell._parse_ref(ref) || Elements::Cell._parse_ref(relative_reference(ref))
+    end
+
     # Returns the reference of the cell that a reader of a sheet is asked about, "A1" for "$a$1" and
     # for row 0 and column "A".
     #

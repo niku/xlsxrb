@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Changed
+- `Xlsxrb.parse_ref`, `Xlsxrb.parse_range`, and `sheet["A1"]` read a reference without `$` with fewer steps: `parse_ref` allocates 3 objects for one, not 9, and takes less than half of the time. They had taken longer since 0.3.3.
+
 ### Fixed
 - An image with a line, a source rectangle, or an opacity that was loaded is written as it was read after `with` with the attributes that it has ([ADR 0056](docs/adr/0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md)). It was written from its attributes, without the dash of its line, for example.
 - `pivot_table`, `defined_name`, `custom_property`, and `default_font` return nil, as every other command does ([ADR 0010](docs/adr/0010-one-dsl-for-built-and-streamed-workbooks.md)). `pivot_table` returned the list that the sheet holds its pivot tables in, and emptying it removed them. `row` of a stream returned the start of the file of the sheet for the row that fills its buffer.

@@ -597,7 +597,7 @@ module Xlsxrb
   # @api public
   #: (String | Symbol ref) -> [Integer, Integer]
   def self.parse_ref(ref)
-    result = Elements::Cell._parse_ref(DslHelpers.relative_reference(ref))
+    result = DslHelpers.reference_coordinates(ref)
     raise ArgumentError, "invalid cell reference: #{ref.inspect}" unless result
 
     DslHelpers.reject_outside_worksheet(ref) unless Elements::Cell.valid_coordinates?(*result)
@@ -689,10 +689,10 @@ module Xlsxrb
     raise ArgumentError, "invalid cell range: #{range_ref.inspect}" if text.nil? || text.empty?
 
     parts = text.split(":", 2)
-    first = Elements::Cell._parse_ref(DslHelpers.relative_reference(parts[0]))
+    first = DslHelpers.reference_coordinates(parts[0])
     raise ArgumentError, "invalid cell range: #{range_ref.inspect}" unless first
 
-    second = parts[1] ? Elements::Cell._parse_ref(DslHelpers.relative_reference(parts[1])) : first
+    second = parts[1] ? DslHelpers.reference_coordinates(parts[1]) : first
     raise ArgumentError, "invalid cell range: #{range_ref.inspect}" unless second
 
     inside = Elements::Cell.valid_coordinates?(*first) && Elements::Cell.valid_coordinates?(*second)
@@ -773,7 +773,7 @@ module Xlsxrb
     return formula if formula.empty?
 
     if !from_ref.nil? || !to_ref.nil?
-      f_coords, t_coords = [from_ref, to_ref].map { |ref| Elements::Cell._parse_ref(DslHelpers.relative_reference(ref)) }
+      f_coords, t_coords = [from_ref, to_ref].map { |ref| DslHelpers.reference_coordinates(ref) }
       raise ArgumentError, "invalid from_ref/to_ref: #{from_ref.inspect}, #{to_ref.inspect}" unless f_coords && t_coords
 
       rd = t_coords[0] - f_coords[0]

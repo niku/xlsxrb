@@ -94,7 +94,7 @@ module Xlsxrb
         elsif ref_or_row.instance_of?(Integer)
           raise ArgumentError, "Worksheet#[] takes a cell reference or a row and a column; use row_at(#{ref_or_row}) for a row"
         else
-          place = Cell._parse_ref(DslHelpers.relative_reference(ref_or_row.to_s))
+          place = DslHelpers.reference_coordinates(ref_or_row.to_s)
           raise ArgumentError, "Invalid cell reference #{ref_or_row.inspect} in Worksheet#[]" unless place
 
           row_at(place.fetch(0))&.cell_at(place.fetch(1))
