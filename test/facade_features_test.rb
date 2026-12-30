@@ -5596,13 +5596,20 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     custom = '<filterColumn colId="1"><customFilters><customFilter operator="greaterThan" val="5"/></customFilters></filterColumn>'
     read = Xlsxrb::Elements::FilterColumn.new(column_id: 0, custom_filters: [{ operator: "greaterThan", value: "5" }])
-    [{ type: :custom, operator: :greater_than, value: 5 }, { "type" => "custom", "operator" => "greaterThan", "value" => "5" }, { type: :custom, filters: [{ "operator" => :greater_than, value: 5 }] },
-     { custom_filters: [{ operator: :greater_than, value: 5 }] }, read, { custom_filters: read.custom_filters }, { type: :custom, filters: read.custom_filters }].each do |filter|
+    [{ type: :custom, operator: :greater_than, value: 5 }, { "type" => "custom", "operator" => :greater_than, "value" => "5" },
+     { custom_filters: [{ operator: :greater_than, value: 5 }] }, read, { custom_filters: read.custom_filters }].each do |filter|
       assert_equal([[], custom], filter_results { |s| s.filter_column("B", filter) }, filter.inspect)
     end
+    # These have a name or a word that version 0.5.0 rejects.
+    [{ "type" => "custom", "operator" => "greaterThan", "value" => "5" }, { type: :custom, filters: [{ "operator" => :greater_than, value: 5 }] }, { type: :custom, filters: read.custom_filters }].each do |filter|
+      warnings, xml = filter_results { |s| s.filter_column("B", filter) }
+      assert_equal([1, custom], [warnings.size, xml], filter.inspect)
+    end
     shown = ->(*values) { "<filterColumn colId=\"0\"><filters>#{values.map { |value| "<filter val=\"#{value}\"/>" }.join}</filters></filterColumn>" }
-    { [1, "x", true, :y] => shown.call(1, "x", true, "y"), 7 => shown.call(7), { type: :filters, values: 1..2 } => shown.call(1, 2), { type: :filters, values: "x" } => shown.call("x"),
-      { type: :filters, values: [] } => '<filterColumn colId="0"></filterColumn>', {} => '<filterColumn colId="0"></filterColumn>',
+    { { type: :filters, values: 1..2 } => shown.call(1, 2), { type: :filters, values: "x" } => shown.call("x"), { type: :filters, values: [] } => '<filterColumn colId="0"></filterColumn>' }.each do |filter, xml|
+      assert_equal([1, xml], filter_results { |s| s.filter_column(0, filter) }.then { |warnings, written| [warnings.size, written] }, filter.inspect)
+    end
+    { [1, "x", true, :y] => shown.call(1, "x", true, "y"), 7 => shown.call(7), {} => '<filterColumn colId="0"></filterColumn>',
       { type: :filters, blank: true } => '<filterColumn colId="0"><filters blank="1"/></filterColumn>' }.each do |filter, xml|
       assert_equal([[], xml], filter_results { |s| s.filter_column(0, filter) }, filter.inspect)
     end
@@ -5657,7 +5664,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       told = "The filter of column 2 #{problem}"
       assert_refused_by_excel(told, before: ->(s, _w) { (s.auto_filter = "A1:C3") && nil }) { |s, _w| s.filter_column(2, filter) }
     end
-    [{ type: :top10, value: 1 }, { type: :top10, value: 500 }, { type: :icon_filter, icon_set: :five_rating, icon_id: 4 }, { type: :icon_filter, icon_set: :three_arrows }, { type: :dynamic, dynamic_type: :q1 },
+    [{ type: :top10, value: 1 }, { type: :top10, value: 500 }, { type: :icon_filter, icon_set: :five_rating, icon_id: 4 }, { type: :icon_filter, icon_set: :three_arrows }, { dynamic_filter: { type: :q1 } },
      { type: :color_filter }, dates.call(month: 12, day: 31, hour: 23, minute: 59, second: 59), dates.call(year: 0, month: 1, day: 1, hour: 0, minute: 0, second: 0)].each do |filter|
       assert_equal([], filter_results { |s| s.filter_column(2, filter) }.first, filter.inspect)
     end
@@ -5713,7 +5720,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     sorted = ->(conditions, ref: "A2:C3", **options, &setup) { filter_results { |s| setup&.call(s) || s.sort_state(ref, conditions: conditions, **options) } }
-    { cell_color: "cellColor", font_color: "fontColor", icon: "icon", value: "value", "cellColor" => "cellColor" }.each do |by, xml|
+    { cell_color: "cellColor", font_color: "fontColor", icon: "icon", value: "value" }.each do |by, xml|
       assert_equal([[], "<sortState ref=\"A2:C3\"><sortCondition ref=\"A2:A3\" sortBy=\"#{xml}\"/></sortState>"], sorted.call([{ ref: "A2:A3", sort_by: by }]))
     end
     assert_equal(:cell_color, Xlsxrb::Elements::SortCondition.new(sort_by: "cellColor").sort_by)

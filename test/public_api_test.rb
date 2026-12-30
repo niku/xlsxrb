@@ -1191,8 +1191,8 @@ class PublicApiTest < Test::Unit::TestCase
     rule = { type: :cell_is, operator: :greater_than, formulas: "1" }
     assert_removed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "conditional_format", xml: 'operator="greaterThan" dxfId="0"') { |s, id| s.conditional_format("A1:A9", **rule, **id) }
     assert_removed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "ConditionalFormatBuilder", xml: 'operator="greaterThan" dxfId="0"') { |s, id| s.conditional_format("A1:A9", **rule, **id) { |cf| cf.priority = 1 } }
-    assert_removed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "Xlsxrb::Elements::SortCondition", xml: '<sortCondition ref="A1:A2" sortBy="cellColor" dxfId="0"/>') { |s, id| (s.auto_filter = "A1:B2") && s.sort_state("A1:B2", [{ ref: "A1:A2", sort_by: "cellColor", **id }]) }
-    assert_removed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "Xlsxrb::Elements::SortCondition", xml: '<sortCondition ref="A1:A2" sortBy="cellColor" dxfId="0"/>') { |s, id| (s.auto_filter = "A1:B2") && s.sort_state("A1:B2", conditions: [{ ref: "A1:A2", sort_by: "cellColor", **id }]) }
+    assert_removed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "Xlsxrb::Elements::SortCondition", xml: '<sortCondition ref="A1:A2" sortBy="cellColor" dxfId="0"/>') { |s, id| (s.auto_filter = "A1:B2") && s.sort_state("A1:B2", [{ ref: "A1:A2", sort_by: :cell_color, **id }]) }
+    assert_removed_keyword(:differential_format_id, :dxf_id, 0, **sheet, context: "Xlsxrb::Elements::SortCondition", xml: '<sortCondition ref="A1:A2" sortBy="cellColor" dxfId="0"/>') { |s, id| (s.auto_filter = "A1:B2") && s.sort_state("A1:B2", conditions: [{ ref: "A1:A2", sort_by: :cell_color, **id }]) }
     assert_removed_keyword(:number_format_id, :num_fmt_id, 2, context: "pivot_table data_fields", part: "xl/pivotTables/pivotTable1.xml", xml: 'fld="1" subtotal="sum" numFmtId="2"') { |s, id| s.pivot_table("S!A1:B2", field_names: %w[a b], row_fields: [0], data_fields: [{ field: 1, **id }]) }
 
     table = { part: "xl/tables/table1.xml", strict: false }

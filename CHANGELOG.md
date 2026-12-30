@@ -19,6 +19,8 @@
   - `Elements::FilterColumn#blank?`. Use `blanks?`.
   - `Elements::Cell#deconstruct`, which returns the attributes by their order. Match them by name, as in `cell => { value: }`.
   - `:num`, `:str`, and other values than `:number` and nil as `category_ref_type:` of a chart series ([ADR 0024](docs/adr/0024-canonical-snake-case-symbols-for-ooxml-enums.md)).
+  - The words of the file in `filter_column` and `sort_state`, such as `sort_by: "cellColor"` and `operator: "greaterThan"`, where a Symbol such as `:cell_color` is taken ([ADR 0024](docs/adr/0024-canonical-snake-case-symbols-for-ooxml-enums.md)).
+  - `values:`, `filters:`, `and:`, and `dynamic_type:` of `filter_column` with a `type:`. Without `type:`, `filters:`, `custom_filters:`, `custom_filters_and:`, and `dynamic_filter: { type: }` give the same by the names that `Elements::FilterColumn` has. With `type: :custom`, `filters:` were conditions, and elsewhere they are values.
 
 ### Changed
 - `Xlsxrb.parse_ref`, `Xlsxrb.parse_range`, and `sheet["A1"]` read a reference without `$` with fewer steps: `parse_ref` allocates 3 objects for one, not 9, and takes less than half of the time. They had taken longer since 0.3.3.

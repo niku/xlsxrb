@@ -297,6 +297,10 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.sort_state_options: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
 
+    # A condition has the Symbols when it is made, so the words are looked for in what it is made from.
+    # : (untyped conditions) -> void
+    def self.warn_sort_words: (untyped conditions) -> void
+
     FILTER_VALUES: untyped
 
     # The names that the criteria had before 0.4.0, as {reject_removed_keywords} takes them.
@@ -343,6 +347,19 @@ module Xlsxrb
     # @raise [ArgumentError] If the type or a key is unknown.
     # : (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
     def self.typed_filter: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
+
+    # The keys that the criteria of a type have by a name of their own, and the attributes that hold the same.
+    FILTER_TYPE_KEYS: untyped
+
+    # The attributes of a {Elements::FilterColumn} whose parts have a value of an enumeration.
+    FILTER_WORDS: untyped
+
+    # : (Hash[Symbol, untyped] spec) -> void
+    def self.warn_filter_words: (Hash[Symbol, untyped] spec) -> void
+
+    # Warns about a value that is the word which a file has for a value of an enumeration, or its text.
+    # : (String context, Symbol key, Symbol category, untyped value) -> void
+    def self.warn_file_word: (String context, Symbol key, Symbol category, untyped value) -> void
 
     # Returns the criteria as a worksheet holds them, with the lists as Arrays.
     #

@@ -26,7 +26,7 @@ class DeprecationsTest < Test::Unit::TestCase
       assert_deprecated(message) { sheet.filter_column(1, E::FilterColumn.new(column_id: 1, **both)) }
       assert_quiet do
         sheet.filter_column(2, { filters: ["a"], blank: true, custom_filters: [], top10: nil })
-        sheet.filter_column(2, { type: :custom, filters: [{ operator: :equal, value: "b" }] })
+        sheet.filter_column(2, { type: :custom, operator: :equal, value: "b" })
       end
     end
   end
@@ -40,6 +40,47 @@ class DeprecationsTest < Test::Unit::TestCase
         assert_quiet { [:number, nil].each { |known| sheet.chart(:line, series: [{ **series, category_ref_type: known }]) } }
       end
       assert_deprecated(message) { E::ChartSeries.new(**series, category_ref_type: type) }
+    end
+  end
+
+  test "a word of a file as a value of a filter or of a sort condition" do
+    each_mode do |sheet|
+      sheet.auto_filter = "A1:D3"
+      {
+        { type: :custom, operator: "lessThan", value: 1 } => 'filter_column type: :custom operator: takes :less_than, got "lessThan"',
+        { custom_filters: [{ operator: :lessThan, value: 1 }] } => "filter_column custom_filters operator: takes :less_than, got :lessThan",
+        { dynamic_filter: { type: "aboveAverage" } } => 'filter_column dynamic_filter type: takes :above_average, got "aboveAverage"',
+        { type: :icon_filter, icon_set: "3Arrows", icon_id: 0 } => 'filter_column type: :icon_filter icon_set: takes :three_arrows, got "3Arrows"',
+        { icon_filter: { icon_set: "3Arrows", icon_id: 0 } } => 'filter_column icon_filter icon_set: takes :three_arrows, got "3Arrows"',
+        { filters: [], date_group_items: [{ date_time_grouping: "year", year: 2026 }] } => 'filter_column date_group_items date_time_grouping: takes :year, got "year"'
+      }.each { |filter, message| assert_deprecated("#{message}. #{REJECTED}") { sheet.filter_column(0, filter) } }
+      sort = 'sort_state conditions sort_by: takes :cell_color, got "cellColor"'
+      assert_deprecated("#{sort}. #{REJECTED}") { sheet.sort_state("A2:D3", conditions: [{ ref: "A2:A3", sort_by: "cellColor" }]) }
+      assert_quiet do
+        sheet.filter_column(1, { type: "custom", operator: :less_than, value: 1 })
+        sheet.filter_column(2, { icon_filter: { icon_set: :three_arrows, icon_id: 0 } })
+        sheet.filter_column(3, E::FilterColumn.new(column_id: 3, custom_filters: [{ operator: "lessThan", value: 1 }]))
+      end
+    end
+  end
+
+  test "the keys of a filter with a type that no attribute has" do
+    each_mode do |sheet|
+      sheet.auto_filter = "A1:D3"
+      {
+        { type: :filters, values: ["a"] } => ["filters is given values:", "filters:"],
+        { type: :custom, filters: [{ operator: :equal, value: 1 }], and: false } => ["custom is given filters: and and:", "custom_filters:, custom_filters_and:"],
+        { type: :dynamic, dynamic_type: :today } => ["dynamic is given dynamic_type:", "dynamic_filter: { type: }"]
+      }.each do |filter, (given, names)|
+        message = "filter_column type: :#{given}. Leave out type: and use the names of Elements::FilterColumn: #{names}. #{REJECTED}"
+        assert_deprecated(message) { sheet.filter_column(0, filter) }
+      end
+      assert_quiet do
+        sheet.filter_column(0, { filters: ["a"] })
+        sheet.filter_column(1, { custom_filters: [{ operator: :equal, value: 1 }], custom_filters_and: true })
+        sheet.filter_column(2, { dynamic_filter: { type: :today } })
+        sheet.filter_column(3, { type: :top10, value: 3 })
+      end
     end
   end
 

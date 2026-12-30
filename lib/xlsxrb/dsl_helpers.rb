@@ -502,6 +502,7 @@ module Xlsxrb
     def self.sort_state_options(options)
       options = options.reject { |key, value| SORT_STATE_FLAGS.include?(key) && !value }
       given = with_references(options[:conditions], :ref) { |ref| range_ref!(ref, context: "sort_state condition") }
+      warn_sort_words(given)
       conditions = Elements::MetadataRecord.parts(Elements::SortCondition, :conditions, given)
       options[:conditions] = (conditions || []).map do |condition|
         held = condition.to_h
@@ -514,6 +515,18 @@ module Xlsxrb
       options[:ref] = range_ref!(options[:ref], context: "sort_state")
       options
     end
+
+    # A condition has the Symbols when it is made, so the words are looked for in what it is made from.
+    #: (untyped conditions) -> void
+    def self.warn_sort_words(conditions)
+      return unless conditions.is_a?(Array)
+
+      conditions.grep(Hash) do |condition|
+        given = symbol_keys(condition)
+        %i[sort_by icon_set].each { |key| warn_file_word("sort_state conditions", key, SORT_CONDITION_VALUES.fetch(key), given[key]) }
+      end
+    end
+    private_class_method :warn_sort_words
 
     # The values of a filter column of each type and of the parts it holds, each with its type as
     # {Elements::AttributeTypes} takes it, or with the category of {Elements::Enums} it is from.
@@ -626,12 +639,51 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
     def self.typed_filter(spec)
       given = spec[:type]
-      return Elements::FilterColumn.from_spec(0, spec).to_spec if given.nil?
+      if given.nil?
+        warn_filter_words(spec)
+        return Elements::FilterColumn.from_spec(0, spec).to_spec
+      end
 
       type = FILTER_VALUES.keys.find { |name| name.name == given.to_s }
       raise ArgumentError, "unknown filter type: #{given.inspect} (expected one of #{Elements::Enums.listed(FILTER_VALUES.keys)})" unless type
 
+      other_keys = FILTER_TYPE_KEYS.fetch(type, {}).select { |key, _| spec.key?(key) }
+      unless other_keys.empty?
+        warn_rejected_value("filter_column type: #{type.inspect} is given #{other_keys.keys.map { |key| "#{key}:" }.join(" and ")}. " \
+                            "Leave out type: and use the names of Elements::FilterColumn: #{other_keys.values.join(", ")}")
+      end
       { **spec, type: type }
+    end
+
+    # The keys that the criteria of a type have by a name of their own, and the attributes that hold the same.
+    FILTER_TYPE_KEYS = {
+      filters: { values: "filters:" }.freeze,
+      custom: { filters: "custom_filters:", and: "custom_filters_and:" }.freeze,
+      dynamic: { dynamic_type: "dynamic_filter: { type: }" }.freeze
+    }.freeze
+    # The attributes of a {Elements::FilterColumn} whose parts have a value of an enumeration.
+    FILTER_WORDS = {
+      custom_filters: %i[operator filter_operator].freeze, dynamic_filter: %i[type dynamic_filter_type].freeze,
+      icon_filter: %i[icon_set cf_icon_set].freeze, date_group_items: %i[date_time_grouping date_time_grouping].freeze
+    }.freeze
+    private_constant :FILTER_TYPE_KEYS, :FILTER_WORDS
+
+    #: (Hash[Symbol, untyped] spec) -> void
+    def self.warn_filter_words(spec)
+      warn_file_word("filter_column", :calendar_type, :calendar_type, spec[:calendar_type])
+      FILTER_WORDS.each do |name, (key, category)|
+        parts = spec[name]
+        (parts.is_a?(Array) ? parts : [parts]).each { |part| warn_file_word("filter_column #{name}", key, category, symbol_keys(part)[key]) if part.is_a?(Hash) }
+      end
+    end
+
+    # Warns about a value that is the word which a file has for a value of an enumeration, or its text.
+    #: (String context, Symbol key, Symbol category, untyped value) -> void
+    def self.warn_file_word(context, key, category, value)
+      known = Elements::Enums.from_xml(category, value)
+      return if value.nil? || known.equal?(value) || !Elements::Enums.symbols_for(category).include?(known)
+
+      warn_rejected_value("#{context} #{key}: takes #{known.inspect}, got #{value.inspect}")
     end
 
     # Returns the criteria as a worksheet holds them, with the lists as Arrays.
@@ -686,11 +738,13 @@ module Xlsxrb
     def self.check_criterion_values(held, values, context)
       values.each do |key, type|
         value = held[key]
-        form = type.is_a?(Symbol) && Elements::Enums.category?(type) ? Elements::Enums.form(type, value) : value_form(type, value)
+        enumeration = type.is_a?(Symbol) && Elements::Enums.category?(type)
+        form = enumeration ? Elements::Enums.form(type, value) : value_form(type, value)
         reject_value("#{context} #{key}", form, value) if form
+        warn_file_word(context, key, type, value) if enumeration
       end
     end
-    private_class_method :typed_filter, :checked_filter, :filter_values, :filter_parts, :check_criterion_values
+    private_class_method :typed_filter, :warn_filter_words, :warn_file_word, :checked_filter, :filter_values, :filter_parts, :check_criterion_values
 
     AUTO_FILTER_KEYS = %i[ref filter_columns sort_state].freeze
     private_constant :AUTO_FILTER_KEYS
