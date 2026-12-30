@@ -1390,7 +1390,7 @@ namespace :mutant do
     sh({ "RUBYOPT" => "#{ENV.fetch("RUBYOPT", "")} -W0".strip }, "bundle exec mutant run --usage opensource #{requires} -- #{subjects}")
   end
 
-  desc "Run diff-scoped mutation testing on subjects changed since MUTANT_BASE (default: origin/main or HEAD~1)"
+  desc "Mutate every method changed since MUTANT_BASE (default: origin/main or HEAD~1); advisory outside the subjects of mutant:pure"
   task :diff do
     base_ref = ENV.fetch("MUTANT_BASE", nil)
     if base_ref.nil? || base_ref.empty?

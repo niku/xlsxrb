@@ -48,6 +48,13 @@ Running mutation testing across the entire codebase (which includes heavy file I
 - Visual Regression Testing (VRT): Headless rendering with LibreOffice Calc is validated via image diffs in CI.
 - Cryptographic Key Stretching: Password hashing with 100,000 spin iterations is validated by specific contract tests to avoid slow feedback cycles.
 
+## The Gate and the Advisory Run
+
+- `rake mutant:pure` is the gate. It mutates the 75 subjects that `subject_groups` in the `Rakefile` names, and every mutation has to be killed. CI runs all of them on every push and pull request, and a survivor fails the run. `bin/pre-push --all` runs those that belong to the changed files.
+- `rake mutant:diff` mutates every method changed since a base commit, whether or not the gate names it. Outside the named subjects its survivors are advisory: they show where a test may be missing, and a change can land with them. The task itself exits nonzero when a mutation survives. In CI it runs on branches and pull requests, not on `main`, and the job reports survivors as a warning and passes; it fails only when the run does not complete. A survivor in a named subject still fails CI, through `mutant:pure`.
+
+On a push, the CI job starts from the last commit of the branch for which it passed, that is, for which its run completed. A survivor outside the gate is therefore reported by the run that first covers the change, and not again by later pushes.
+
 ## Running Mutation Testing
 
 ```bash
@@ -56,6 +63,9 @@ bundle exec rake mutant:pure
 
 # Run one of the shards that CI runs as parallel jobs
 MUTANT_SHARD=2/5 bundle exec rake mutant:pure
+
+# Mutate the methods changed since origin/main, or since MUTANT_BASE (advisory)
+bundle exec rake mutant:diff
 
 # Or run mutant against a specific class or method using .mutant.yml configuration
 bundle exec mutant run -- 'Xlsxrb::Elements::Cell.valid_value?'

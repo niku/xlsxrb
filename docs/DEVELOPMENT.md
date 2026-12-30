@@ -48,7 +48,7 @@ To run the different tiers of our testing strategy:
    Runs RuboCop, Steep type checks, RBS sync verification, and Unit & Contract tests matching CI requirements:
    ```bash
    bin/pre-push
-   # Or run extended verification including diff-scoped mutation testing:
+   # Or run extended verification including mutant:pure for the subjects of the changed files:
    bin/pre-push --all
    # Scope change detection to the last commit:
    bin/pre-push --all --last

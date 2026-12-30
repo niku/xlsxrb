@@ -43,7 +43,7 @@ xlsxrb is a pure Ruby library for reading and writing Excel spreadsheets with st
   # Run mutant on all 75 pure subjects
   bundle exec rake mutant:pure
 
-  # Run diff-scoped mutation testing on modified subjects
+  # Mutate every changed method (advisory outside the 75 subjects)
   bundle exec rake mutant:diff
   ```
 
@@ -171,7 +171,7 @@ The standard pre-push hook runs the complete verification suite without requirin
 # Standard pre-push checks (RuboCop, Steep, RBS sync, Unit & Contract tests)
 bin/pre-push
 
-# Extended pre-push checks (including diff-scoped mutation testing)
+# Extended pre-push checks (including mutant:pure for the subjects of the changed files)
 bin/pre-push --all
 
 # Extended pre-push checks with full RBS runtime type validation
@@ -187,7 +187,7 @@ When any LLM-powered coding assistant or autonomous agent works on this reposito
 1. Modifying pure algorithms, converters, or boundary validators:
    - Adopt the Test Rigor role (`test-rigor`).
    - Run `bundle exec rake mutant:pure`.
-   - Never accept surviving mutants; preserve the 100.00% kill rate.
+   - Never accept surviving mutants in the subjects it names; preserve their 100.00% kill rate. Survivors that `bundle exec rake mutant:diff` reports in other methods are advisory.
 
 2. Modifying method signatures, interfaces, or public APIs:
    - Adopt the Type Safety role (`type-safety`).

@@ -12,7 +12,7 @@ Guidelines for LLM-powered coding assistants (Claude, Cursor, Copilot, Gemini, A
 - Minimal Surface Area:
   Do not introduce new files, scripts, tasks, or dependencies unless their necessity is explicitly justified. Use existing tools and tasks (`bundle exec rake test:unit`, `rake typecheck`, `rake mutant:pure`, `bin/pre-push`, etc.).
 - Pre-Push Verification:
-  Ensure the verification suite passes before pushing or completing a task: `bin/pre-push --all` (executes linting, static typecheck, test suites, and diff-scoped pure logic mutation tests in ~45s). For intermediate commits or non-logic tasks, run lightweight verification (`bin/pre-push` or component rake tasks, ~20s) to maintain fast feedback loops. Full RBS runtime validation runs in CI and can be triggered on demand via `bin/pre-push --all --rbs`.
+  Ensure the verification suite passes before pushing or completing a task: `bin/pre-push --all` (executes linting, static typecheck, test suites, and `mutant:pure` for the gated subjects of the changed files in ~45s). For intermediate commits or non-logic tasks, run lightweight verification (`bin/pre-push` or component rake tasks, ~20s) to maintain fast feedback loops. Full RBS runtime validation runs in CI and can be triggered on demand via `bin/pre-push --all --rbs`.
 - Atomic Commits & Granularity:
   Each commit must correspond to exactly one logical change, feature, or bug fix. Never bundle multiple unrelated fixes, improvements, or features into a single commit. Every commit must encompass its specific implementation, unit/contract tests, and corresponding CHANGELOG.md entry while satisfying component quality gates. When an ADR involves code changes, include the ADR file (and any superseded status update) in the same commit as the corresponding implementation or deprecation rather than in a separate documentation-only commit. When an ADR requires no code changes (for example, deciding to preserve current behavior or not to adopt a proposed change), commit the ADR file (and any superseded status update) on its own.
 - Changelog Policy:
@@ -35,8 +35,8 @@ When modifying specific parts of the codebase, the following verification standa
 
 1. Pure algorithms and coordinate logic (`lib/xlsxrb/elements/`, `lib/xlsxrb/ooxml/utils.rb`, `lib/xlsxrb/dsl_helpers.rb`, `lib/xlsxrb/number_formatter.rb`):
    - Quality Attribute: Test Suite Rigor / Detection Power
-   - Verification: `bundle exec rake mutant:pure` and `bundle exec rake mutant:diff`
-   - Requirement: Maintain a 100.00% mutation kill rate across all 75 subjects. Do not accept surviving mutants.
+   - Verification: `bundle exec rake mutant:pure`
+   - Requirement: Maintain a 100.00% mutation kill rate across all 75 subjects that `mutant:pure` names in the `Rakefile`. Do not accept surviving mutants in them. `bundle exec rake mutant:diff` also mutates changed methods outside these subjects and is advisory there: a survivor points to a possible gap in the tests, and neither blocks a change nor fails CI.
 
 2. Public interfaces and method signatures (`lib/`, `sig/`):
    - Quality Attribute: Type Safety (Static & Dynamic)
